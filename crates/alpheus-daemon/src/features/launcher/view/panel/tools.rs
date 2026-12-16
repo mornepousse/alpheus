@@ -191,6 +191,7 @@ fn item<'a>(l: &'a Launcher, t: &'a ToolsState, e: usize, k: usize, search: bool
             name_style: Style::NORMAL,
             marks: &[],
             description: None,
+            path: false,
             tall: true,
             trail: Trail::default(),
         };
@@ -217,7 +218,16 @@ fn item<'a>(l: &'a Launcher, t: &'a ToolsState, e: usize, k: usize, search: bool
         note: None,
     };
     // A tool always takes two lines, its second blank when it has nothing to say.
-    Item { tile: Some(tile(t, entry)), name, name_style, marks, description: description.map(Cow::Borrowed), tall: true, trail }
+    Item {
+        tile: Some(tile(t, entry)),
+        name,
+        name_style,
+        marks,
+        description: description.map(Cow::Borrowed),
+        path: false,
+        tall: true,
+        trail,
+    }
 }
 
 /// Tool `e`'s card: its tile, its name, its category and kind dim, its description, its actions
@@ -238,6 +248,7 @@ fn card<'a>(t: &'a ToolsState, e: usize, search: bool) -> Option<Card<'a>> {
         tile: Some(tile(t, entry)),
         title: Cow::Borrowed(&entry.name),
         lines: vec![(Cow::Owned(meta), Style::MUTED)],
+        path: None,
         description: entry.description.as_deref(),
         actions: actions(entry).iter().map(|a| action_line(t, e, a, chips)).collect(),
         picked: None,
@@ -267,5 +278,6 @@ fn action_line<'a>(t: &ToolsState, e: usize, action: &Action<'a>, chips: bool) -
         }
         Action::QuickKey(c) => (Cow::Borrowed("Quick key"), [Some(Cow::Owned(c.to_string())), None]),
     };
-    CardAction { label, keys }
+    let [first, second] = keys;
+    CardAction { label, keys: [first, second, None] }
 }

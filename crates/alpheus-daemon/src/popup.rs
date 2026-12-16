@@ -401,7 +401,7 @@ pub(crate) fn key_to(launcher_open: bool, notes_open: bool, grabbing_popup: bool
 /// it likes, and a letter read as a row could run Log out at once. Top rows type punctuation or
 /// accented letters (AZERTY, Bépo, Czech, programmer Dvorak), so "A digit picks a power row" (docs/decisions.md) holds.
 pub(crate) fn popup_key_of(event: &KeyEvent, mods: Mods, power: bool) -> Option<Key> {
-    let typed = keys::translate(event.keysym, event.utf8.as_deref(), mods).and_then(Key::for_popup);
+    let typed = keys::translate(event.keysym, event.utf8.as_deref(), mods, event.raw_code).and_then(Key::for_popup);
     let by_position = power
         && match typed {
             None => true,

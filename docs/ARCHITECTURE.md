@@ -88,7 +88,7 @@ outright read the comments too — and fails on a forbidden pattern.
    `run_with_stdin_file`, `spawn_with_env`, `spawn_watched`, `spawn_watched_with_input`, `spawn_fed`). `SystemExecutor` takes argument
    vectors, never a shell, and kills and reaps the process group on timeout; `spawn_watched` starts a
    long-running program (a capture's annotation editor or recognizer, the recorder) as the daemon's
-   own child and hands the loop its pidfd, which turns readable only when the program ends, so
+   own child (a capture's tools, the recorder, voice's engines and the launcher's Open folder `gdbus`) and hands the loop its pidfd, which turns readable only when the program ends, so
    nothing polls or waits for it; tests use `FakeExecutor`, which records the command lines, so no
    test calls a real `wpctl`, `nmcli` or `systemctl`. In the daemon it is wrapped in `NonBlocking`,
    which refuses `run` (it would freeze every bar).
@@ -273,7 +273,7 @@ Each move updates its row.
 | [Failed units](features/failed.md) | `failed/`, `sources/dbus/units.rs` | no |
 | [Hooks](features/hooks.md) | `hooks/` | no |
 | [Keyboard](features/keyboard.md) | `segments.rs`, `compositor/`, `sources/mango.rs`, `sources/sway.rs` | no |
-| [Launcher](features/launcher.md) | `features/launcher/` | yes |
+| [Launcher](features/launcher.md) | `features/launcher/` (`files.rs` and `files/` the recent files and Quick Look, `actions.rs` the action list, `queries.rs` the query history) | yes |
 | [Media](features/media.md) | `media/`, `session_bus/mpris.rs` | no |
 | [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs`, `tabs.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs`, `switch.rs` the glue) | yes |
 | [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
@@ -395,11 +395,18 @@ Each has a page in [`features/`](features/README.md) unless noted.
   another mode: `processes.rs` is pure (the `/proc` snapshot, the rows, the exclusions, the one
   `send`, through a `Signaller` seam) and `processes_app.rs` the wiring, with one `DeadlineTimer`
   armed only while the list is open and its second sample or a force-kill question is pending.
+  The recent files are another: `files/xbel.rs` (a hand scanner of GTK's `recently-used.xbel`) and
+  `files/mounts.rs` are pure, `files/recent.rs` reads and `stat`s the entries on the scan thread
+  (delivered as `Mail::Files`, after the catalog), `files/show.rs` starts Open folder's `gdbus` as a
+  watched child whose pidfd lives only until it ends, and `files/preview.rs` (with `md5.rs`) is
+  Quick Look, loaded on one short-lived `alpheus-preview` thread. `actions.rs` is the list of a row's
+  actions that its card and its keys both read; `queries.rs` the opt-in query history.
   **Architecture invariant:** `the_launcher_socket_is_bound_only_in_socket_rs`,
   `every_launcher_activation_stays_on_the_allowlist`,
   `every_tool_run_is_a_configured_argv_with_the_choice_whole`,
   `the_parallel_branches_are_named_only_in_tools_join`,
-  `the_kill_list_has_no_panicking_path_and_logs_fixed_words`.
+  `the_kill_list_has_no_panicking_path_and_logs_fixed_words`, `open_folder_watches_only_gdbus`,
+  `the_query_history_is_written_only_by_queries_rs`, `the_preview_loader_starts_only_behind_its_running_flag`.
 - **`notify/`** ([notifications](features/notifications.md)). The model of alpheus's own
   `org.freedesktop.Notifications` server, the bubbles (`bubbles_surface.rs`), the panel under the
   bell and the battery alerts; the server itself is `session_bus/notifications.rs`. It never
@@ -549,7 +556,8 @@ The daemon is one event loop plus a few threads that block without a timeout:
 | `sound` | reads the `pw-dump -m -N -R` child's output | `sources/sound.rs` (`spawn_source`) | when the sound source is needed |
 | `D-Bus` | the system bus, one connection, blocked on it | `sources/dbus/mod.rs` | when a domain is needed |
 | a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `startup::build_app` | always |
-| the launcher's scan | applications, `$PATH`, then the command sources | `features/launcher/scan.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
+| the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `features/launcher/scan.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
+| `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `features/launcher/files/preview.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
 | `alpheus-tools` | one Tools entry's state or choices | `features/launcher/tools/read.rs` | only while the Tools box is open |
 | `alpheus-shield` | one Shield command or device read | `shield/run.rs` | until it has reported |
 | `alpheus-capture` | cuts, encodes and copies or saves one capture's frame (or copies a tool's result) | `captures/app.rs` | until it has reported (one capture at a time) |

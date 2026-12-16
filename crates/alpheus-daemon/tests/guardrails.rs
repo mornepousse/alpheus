@@ -951,24 +951,6 @@ fn popup_close_resets_tooltip_owner_for_a_closed_tooltip() {
     assert!(popup_close.contains("tooltip_owner = None"), "popup_close must reset tooltip_owner on a closed tooltip: {popup_close}");
 }
 
-/// The launcher socket: bound in exactly one place, its file
-/// name only ever built by `launcher_ipc::socket_path` (never spelled out,
-/// so it cannot drift between the daemon and alpheus-launch).
-#[test]
-fn the_launcher_socket_is_bound_only_in_socket_rs() {
-    let mut binds = 0;
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
-        let prod = production_code(&t);
-        if prod.contains("UnixListener::bind") {
-            assert_eq!(name, "features/launcher/socket.rs", "a listening socket bound in {name}");
-            binds += prod.matches("UnixListener::bind").count();
-        }
-        assert!(!t.contains("alpheus-launcher.sock"), "socket name spelled out in {name}: use launcher_ipc::socket_path");
-    }
-    assert_eq!(binds, 1, "the launcher socket is bound once");
-}
-
 /// Launcher sources and Shield: `Executor::capture` blocks for
 /// up to its deadline, so only the source runner (on the scan thread) and the Shield runner (on its
 /// own worker thread) call it (`NonBlocking` delegates it); and neither builds a shell command from
@@ -1201,6 +1183,8 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("outputs/app.rs", "Generic::new", 1),
         // A dmenu client's hang-up watch: only while its menu is open.
         ("features/launcher/host.rs", "Generic::new", 1),
+        // Open folder's `gdbus` pidfd: only until that `gdbus` ends (D-Bus's default timeout plus 2 s), removed with its answer.
+        ("features/launcher/files/show.rs", "Generic::new", 1),
         // The theme's inotify fd: readable only when theme.toml or a colour file
         // changes; `drain` reads it to EAGAIN, so it never wakes the loop at rest.
         ("watch.rs", "Generic::new", 1),
@@ -1218,8 +1202,9 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("link.rs", "Generic::new", 1),
         // The scan: started at open, ends once its catalog is delivered.
         ("features/launcher/scan.rs", "thread::Builder", 1),
-        // The Tools menu's reader: one short-lived thread per read of states or of a
-        // `choices_cmd`, started while the menu is open, ending with its last delivery.
+        // Quick Look's loader (owner's decision, 2026-12-16; "Quick Look loads off the loop" in `docs/decisions.md`): one short-lived thread, behind its running flag.
+        ("features/launcher/files/preview.rs", "thread::Builder", 1),
+        // The Tools menu's reader: one short-lived thread per read of states or of a `choices_cmd`, while the menu is open.
         ("features/launcher/tools/read.rs", "thread::Builder", 1),
         // The keyboard, shared by the launcher and the grabbing popups: bound
         // while one of them is open, released once neither is, except after a launcher close, which
@@ -1235,9 +1220,8 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // switch waits for its flag (the 5 s grace or the 60 s bound).
         ("shield/run.rs", "thread::Builder", 1),
         ("shield/app.rs", "Timer::", 1),
-        // A capture's worker: the short-lived `alpheus-capture` thread that cuts, encodes and
-        // copies or saves one frame, started when the frame arrives and ending with its report
-        // (one capture at a time, so one thread at most).
+        // A capture's worker: the short-lived `alpheus-capture` thread that cuts, encodes and copies or saves one frame,
+        // started when the frame arrives and ending with its report (one capture at a time).
         ("captures/app.rs", "thread::Builder", 1),
         // The awaited frame's deadline (5 s), built in `CaptureApp::new`: armed only while a frame is
         // awaited, disarmed by every way a capture ends; a compositor that never answers cannot hold
@@ -4668,18 +4652,6 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
     }
 }
 
-/// Quick notes: a press on the bar while the pad is open closes
-/// it, and the launcher button then opens the launcher — opening one closes the other. Only the
-/// launcher's own close swallows its button (`click`'s `launcher_was_open`).
-#[test]
-fn a_bar_press_swallows_only_a_launcher_it_closed() {
-    let (_, text) = source_files().into_iter().find(|(p, _)| relative_path(p) == "wayland.rs").expect("wayland.rs");
-    let prod = production_code_without_comments(&text);
-    let body = function_body(&prod, "fn pointer_frame(");
-    assert!(body.contains("self.click(qh, i, ev.position.0, b, launcher_was_open)"), "click gets the launcher's own state: {body}");
-    assert!(!body.contains("launcher_was_open || notes_was_open"), "the pad's close never swallows the launcher button");
-}
-
 /// The paste pipe is a source of the loop only inside `features/notes/paste.rs`, and
 /// goes with the pad; the pad never owns a selection nor starts a drag.
 #[test]
@@ -5062,32 +5034,6 @@ fn the_log_word_guardrail_helper_bites() {
         "Err(e) => (Default::default(), Some(format!(\"x: {}\", crate::log::kind_word(e.kind())))),",
     ] {
         assert_eq!(log_word_leak(fine), None, "wrongly seen: {fine}");
-    }
-}
-
-/// The launcher's guard logs the place only (as the pad's): a panic message can quote the query, a
-/// menu line or a password, which are never logged. The guard's body is read in both views, and the
-/// whole-file lists keep their comments, so a leak form appears in neither.
-#[test]
-fn the_launcher_guard_never_logs_a_panic_payload() {
-    const LEAKS: [&str; 4] = ["panic_text", "downcast", "Err(p)", "Err(payload)"];
-    let files = source_files();
-    let host = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/host.rs").expect("features/launcher/host.rs").1;
-    assert!(
-        function_body(&production_code_without_comments(host), "fn guarded_with<R>(").contains("Err(_) =>"),
-        "the payload is not even bound"
-    );
-    for guard in both_bodies(host, "fn guarded_with<R>(") {
-        for leak in LEAKS {
-            assert!(!guard.contains(leak), "the launcher's guard must never read the panic's message ({leak}): {guard}");
-        }
-    }
-    assert!(!production_code(host).contains("panic_text"), "features/launcher/host.rs formats no panic payload");
-    // The scan threads read .desktop files and source lines: a payload there can quote them.
-    let scan =
-        production_code(&files.iter().find(|(p, _)| relative_path(p) == "features/launcher/scan.rs").expect("features/launcher/scan.rs").1);
-    for leak in LEAKS.iter().chain(["|p|"].iter()) {
-        assert!(!scan.contains(leak), "features/launcher/scan.rs must never read a panic's message ({leak})");
     }
 }
 

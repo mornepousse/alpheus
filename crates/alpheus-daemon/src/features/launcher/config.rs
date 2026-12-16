@@ -3,6 +3,7 @@
 //!
 //! See: docs/configuration.md (every key and default).
 
+mod files;
 mod prefixes;
 mod sources;
 mod symbols;
@@ -15,6 +16,7 @@ use alpheus_common::config::terminals::Terminals;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
+pub use files::{FILE_ACTIONS_MAX, FileActionConfig, FilesConfig, PLACEHOLDERS, QUERIES_MAX, RECENT_MAX};
 pub use prefixes::Prefixes;
 use prefixes::check_prefixes;
 use sources::check_sources;
@@ -55,6 +57,9 @@ pub struct LauncherConfig {
     /// Entries kept; 0 disables the history (never read, never written).
     pub history: usize,
     pub prefixes: Prefixes,
+    /// Recent files, the query history and the file actions (`recent_files`, `query_history`,
+    /// `[[file_actions]]`).
+    pub files: FilesConfig,
     pub focus: Vec<String>,
     /// Command sources: none by default.
     pub sources: Vec<SourceConfig>,
@@ -81,6 +86,7 @@ impl Default for LauncherConfig {
             proc_dir: PathBuf::from("/proc"),
             history: 200,
             prefixes: Prefixes::default(),
+            files: FilesConfig::default(),
             focus: vec!["wm-set".into(), "focus-window".into(), "{window}".into()],
             sources: Vec::new(),
             tools: ToolsConfig::default(),
@@ -105,6 +111,9 @@ struct Raw {
     proc_dir: PathBuf,
     history: usize,
     prefixes: Prefixes,
+    recent_files: usize,
+    query_history: usize,
+    file_actions: Vec<FileActionConfig>,
     focus: Vec<String>,
     sources: Vec<SourceConfig>,
     tools: ToolsConfig,
@@ -126,6 +135,9 @@ impl Default for Raw {
             proc_dir: d.proc_dir,
             history: d.history,
             prefixes: d.prefixes,
+            recent_files: d.files.recent_files,
+            query_history: d.files.query_history,
+            file_actions: d.files.actions,
             focus: d.focus,
             sources: d.sources,
             tools: d.tools,
@@ -159,9 +171,10 @@ impl LauncherConfig {
     /// - search empty, or a `<scheme>://` URL holding "{query}"; open may be empty, otherwise the same rule as copy;
     /// - focus contains "{window}";
     /// - rows in ROWS_MIN..=ROWS_MAX, history ≤ HISTORY_MAX;
-    /// - prefixes non-empty (`tools` may be empty: off), not starting with whitespace, none a
+    /// - prefixes non-empty (`tools` and `files` may be empty: off), not starting with whitespace, none a
     ///   prefix of another (equal included);
-    ///   a `tools` the file never sets (default `/`) that clashes is turned off with a note, one it sets is refused;
+    ///   a `tools` or `files` the file never sets (defaults `/` and `~`) that clashes is turned off with a note, one it sets is refused;
+    /// - recent_files ≤ RECENT_MAX, query_history ≤ QUERIES_MAX, file_actions: `FilesConfig::checked`;
     /// - sources: `check_sources`;
     /// - tools: `tools_config::validate` on the whole file, then `tools_config::bounded` (its notes go to `notes`);
     /// - wallpaper: `wallpaper::validate`.
@@ -189,16 +202,9 @@ impl LauncherConfig {
         if !r.focus.iter().any(|a| a.contains("{window}")) {
             return Err("focus must contain \"{window}\" (the window to focus)".into());
         }
-        if !(ROWS_MIN..=ROWS_MAX).contains(&r.rows) {
-            return Err(format!("rows {} out of range {ROWS_MIN} to {ROWS_MAX}", r.rows));
-        }
-        if !r.proc_dir.is_absolute() {
-            return Err("proc_dir must be an absolute path".into());
-        }
-        if r.history > HISTORY_MAX {
-            return Err(format!("history {} out of range 0 to {HISTORY_MAX}", r.history));
-        }
+        check_limits(&r)?;
         check_prefixes(&mut r.prefixes, s, &mut notes)?;
+        let files = FilesConfig::checked(r.recent_files, r.query_history, r.file_actions)?;
         check_sources(&r.sources)?;
         let mut tools = r.tools;
         tools_config::number(&mut tools);
@@ -218,6 +224,7 @@ impl LauncherConfig {
             proc_dir: r.proc_dir,
             history: r.history,
             prefixes: r.prefixes,
+            files,
             focus: r.focus,
             sources: r.sources,
             tools,
@@ -225,6 +232,20 @@ impl LauncherConfig {
             notes,
         })
     }
+}
+
+/// `rows`, `proc_dir` and `history`.
+fn check_limits(r: &Raw) -> Result<(), String> {
+    if !(ROWS_MIN..=ROWS_MAX).contains(&r.rows) {
+        return Err(format!("rows {} out of range {ROWS_MIN} to {ROWS_MAX}", r.rows));
+    }
+    if !r.proc_dir.is_absolute() {
+        return Err("proc_dir must be an absolute path".into());
+    }
+    if r.history > HISTORY_MAX {
+        return Err(format!("history {} out of range 0 to {HISTORY_MAX}", r.history));
+    }
+    Ok(())
 }
 
 /// `copy`, `open` and `type` may be empty (the feature is off), otherwise their program is not blank.

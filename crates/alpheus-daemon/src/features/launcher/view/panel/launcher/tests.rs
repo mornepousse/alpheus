@@ -103,7 +103,10 @@ fn the_calculator_row_is_first_in_all() {
     let text = tool_text(&draw_in(&l, &b));
     let calc = row_of(&text, "= 4");
     assert!(text[calc + 1].contains("calculator"), "{text:#?}");
-    assert!(text.iter().take(calc).all(|r| !r.contains("Files") && !r.contains("Browser")), "no app above it: {text:#?}");
+    assert!(
+        text.iter().take(calc).filter(|r| !r.contains("Apps")).all(|r| !r.contains("Files") && !r.contains("Browser")),
+        "no app above it: {text:#?}"
+    );
 }
 
 #[test]
@@ -804,4 +807,18 @@ fn a_missing_nerd_glyph_is_dim_like_any_other() {
     assert!(text[y].contains("U+F02D1 md") && !text[y].contains('…'), "{text:#?}");
     let x = text[y].find("nf-md-heart").unwrap();
     assert_eq!(rows.rows[y].styles().chars().nth(x), Some(Style::MUTED.code()), "{}", rows.rows[y].styles());
+}
+
+#[test]
+fn files_mode_says_scanning_then_no_recent_files() {
+    let mut l = Launcher::for_apps(LauncherConfig::default(), vec![], History::empty(200), NOW);
+    l.key(Key::Char('~'));
+    assert_eq!(l.mode, Mode::Files);
+    assert_eq!(empty(&l), "scanning…", "before the catalog arrives");
+    l.set_catalog(catalog());
+    assert_eq!(empty(&l), "scanning…", "the apps are there, the files are a delivery of their own");
+    l.set_recent(vec![]);
+    assert_eq!(empty(&l), "no recent files", "the delivery holds none");
+    l.key(Key::Char('x'));
+    assert_eq!(empty(&l), "no match");
 }

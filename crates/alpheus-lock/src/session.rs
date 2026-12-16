@@ -651,7 +651,7 @@ impl App {
 
     /// A key press (never a repeat but Backspace's).
     fn key(&mut self, event: KeyEvent) {
-        let key = translate(event.keysym, event.utf8.as_deref(), self.mods);
+        let key = translate(event.keysym, event.utf8.as_deref(), self.mods, 0);
         forget(event);
         let Some(key) = key else { return };
         let can_submit = self.locked && self.children.current().is_some();
@@ -669,7 +669,7 @@ impl App {
 
     /// Only Backspace repeats, and only on the keyboard in use.
     fn repeated(&mut self, keyboard: &wl_keyboard::WlKeyboard, event: KeyEvent) {
-        let backspace = self.keyboard.as_ref() == Some(keyboard) && translate(event.keysym, None, self.mods) == Some(Key::Backspace);
+        let backspace = self.keyboard.as_ref() == Some(keyboard) && translate(event.keysym, None, self.mods, 0) == Some(Key::Backspace);
         if backspace {
             self.key(event);
         } else {

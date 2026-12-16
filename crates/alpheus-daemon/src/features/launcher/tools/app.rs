@@ -408,11 +408,13 @@ impl Default for Scheduler {
 pub struct ToolsApp {
     pub(crate) timer: DeadlineTimer,
     pub(crate) scheduler: Scheduler,
+    /// Open folder's `gdbus` call while it runs (`files::show`): the glue that outlives the box.
+    pub(crate) show: Option<crate::features::launcher::files::show::ShowRun>,
 }
 
 impl ToolsApp {
     pub fn new() -> ToolsApp {
-        ToolsApp { timer: DeadlineTimer::new(), scheduler: Scheduler::new() }
+        ToolsApp { timer: DeadlineTimer::new(), scheduler: Scheduler::new(), show: None }
     }
 }
 

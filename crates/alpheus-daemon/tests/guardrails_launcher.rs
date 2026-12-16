@@ -11,7 +11,7 @@ use std::path::Path;
 
 #[path = "support/code.rs"]
 mod code;
-use code::{function_body, production_code, production_code_without_comments};
+use code::{both_bodies, function_body, panicking_index, production_code, production_code_without_comments};
 #[path = "support/files.rs"]
 mod files;
 use files::{assert_listed, files_under};
@@ -141,4 +141,416 @@ fn a_clipboard_row_spawns_nothing_from_the_launcher() {
         }
     }
     assert!(fake.calls().is_empty(), "{:?}", fake.calls());
+}
+
+/// The launcher socket: bound in exactly one place, its file
+/// name only ever built by `launcher_ipc::socket_path` (never spelled out,
+/// so it cannot drift between the daemon and alpheus-launch).
+#[test]
+fn the_launcher_socket_is_bound_only_in_socket_rs() {
+    let mut binds = 0;
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    for (p, t) in files_under(&src).into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")) {
+        let name = p.strip_prefix(&src).expect("path outside src/").to_string_lossy().into_owned();
+        let prod = production_code(&t);
+        if prod.contains("UnixListener::bind") {
+            assert_eq!(name, "features/launcher/socket.rs", "a listening socket bound in {name}");
+            binds += prod.matches("UnixListener::bind").count();
+        }
+        assert!(!t.contains("alpheus-launcher.sock"), "socket name spelled out in {name}: use launcher_ipc::socket_path");
+    }
+    assert_eq!(binds, 1, "the launcher socket is bound once");
+}
+
+/// The recent files' pure parts (the xbel scanner, the mount table) read a file the user does not
+/// control: no panicking path, no range slice, no log. Production code only.
+#[test]
+fn the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing() {
+    let list = [
+        "features/launcher/files/xbel.rs",
+        "features/launcher/files/mounts.rs",
+        "features/launcher/files/md5.rs",
+        "features/launcher/files/preview.rs",
+        "features/launcher/queries.rs",
+    ];
+    for name in list {
+        let production = production_code(&file(name));
+        for p in [".expect(", ".unwrap()", "panic!(", "unreachable!("] {
+            assert!(!production.contains(p), "{p} in {name}'s production code");
+        }
+        for p in ["log(", "log::write", "crate::log"] {
+            assert!(!production.contains(p), "{p} in {name}'s production code");
+        }
+        for line in production_code_without_comments(&file(name)).lines() {
+            assert_eq!(panicking_index(line), None, "{name}");
+        }
+    }
+}
+
+/// Every `log(` call of `code`, from `log(` to its closing parenthesis (strings aware).
+fn log_statements(code: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for (at, _) in code.match_indices("log(") {
+        if code.get(..at).and_then(|b| b.chars().next_back()).is_some_and(|c| c.is_alphanumeric() || c == '_') {
+            continue;
+        }
+        let (mut in_str, mut escaped, mut depth, mut end) = (false, false, 0usize, code.len());
+        for (i, c) in code.get(at..).unwrap_or("").char_indices() {
+            match (in_str, escaped, c) {
+                (true, true, _) => escaped = false,
+                (true, false, '\\') => escaped = true,
+                (true, false, '"') => in_str = false,
+                (false, _, '"') => in_str = true,
+                (false, _, '(') => depth += 1,
+                (false, _, ')') => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = at + i + 1;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        out.push(code.get(at..end).unwrap_or("").to_string());
+    }
+    out
+}
+
+/// The files read logs two fixed words and nothing else: never a path, a file name or a query.
+#[test]
+fn the_launcher_files_log_fixed_words() {
+    let fixed = ["launcher files: unreadable", "launcher files: too large"];
+    let production = production_code_without_comments(&file("features/launcher/files/recent.rs"));
+    let logs = log_statements(&production);
+    assert!(!logs.is_empty());
+    for l in &logs {
+        assert!(fixed.iter().any(|w| *l == format!("log(\"{w}\")")), "not a fixed word: {l}");
+    }
+    assert!(!production.contains("format!("), "a formatted string in the files read");
+    let leak = log_statements("log(&format!(\"launcher files: {}\", path))");
+    assert!(!fixed.iter().any(|w| leak[0] == format!("log(\"{w}\")")), "the check bites on a leak");
+}
+
+/// A recent file's row runs three shapes and no other: Open (in a scope or bare), a user action with
+/// the file as one whole argument, and the copies on the copy program's stdin, never on its argv.
+/// (Apart from `every_launcher_activation_stays_on_the_allowlist`, which sits in a file at its ceiling.)
+#[test]
+fn a_file_row_stays_on_its_allowlist() {
+    use alpheus_daemon::features::launcher::files::{FileKind, RecentFile};
+    use alpheus_daemon::features::launcher::model::FileAction;
+    use alpheus_daemon::features::launcher::run::SYSTEMD_RUN;
+    use std::os::unix::fs::PermissionsExt;
+    let bin = std::env::temp_dir().join(format!("alpheus-guardrails-files-{}-bin", std::process::id()));
+    std::fs::create_dir_all(&bin).unwrap();
+    for p in ["xdg-open", "clip-it", "print-it"] {
+        std::fs::write(bin.join(p), "#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(bin.join(p), std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let path_dirs = [bin.clone()];
+    let scope = format!("{} ", SYSTEMD_RUN.join(" "));
+    let file_path = "/home/user/Documents/my report; rm -rf ~.pdf";
+    let config = "copy = [\"clip-it\"]\n[[file_actions]]\nname = \"Print\"\nrun = [\"print-it\", \"{path}\"]\n";
+    let mut shapes = Vec::new();
+    for spawner in [Spawner::SystemdScope, Spawner::Detached] {
+        let mut l = Launcher::for_apps(LauncherConfig::from_text(config).unwrap(), vec![], History::empty(200), 1_800_000_000);
+        l.set_recent(vec![RecentFile {
+            path: file_path.into(),
+            href: format!("file://{file_path}"),
+            recency: 0,
+            kind: FileKind::File,
+            mime: None,
+            remote: false,
+            missing: false,
+            facts: None,
+        }]);
+        for action in [FileAction::Open, FileAction::User(0), FileAction::CopyPath, FileAction::CopyName] {
+            let fake = FakeExecutor::new();
+            for line in ["xdg-open", "print-it", "clip-it"] {
+                let argument = if line == "clip-it" { String::new() } else { format!(" {file_path}") };
+                fake.ok(&format!("{scope}{line}{argument}"), "");
+                fake.ok(&format!("{line}{argument}"), "");
+            }
+            let _ = perform(
+                &mut l,
+                Activation::File { index: 0, action },
+                &RunContext { exec: &fake, spawner, history_path: None, path_dirs: &path_dirs },
+            );
+            for c in fake.calls() {
+                let unwrapped = c.strip_prefix(&scope).unwrap_or(&c);
+                let shape = if unwrapped == format!("xdg-open {file_path}") {
+                    "open"
+                } else if unwrapped == format!("print-it {file_path}") {
+                    "user action"
+                } else if c == "clip-it" {
+                    "copy"
+                } else {
+                    panic!("file command outside the allowlist: {c}")
+                };
+                shapes.push((shape, c.starts_with(&scope)));
+            }
+            for (_, input) in fake.inputs() {
+                assert!(input == file_path.as_bytes() || input == b"my report; rm -rf ~.pdf", "only the path or the name is copied");
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&bin);
+    for expected in [("open", true), ("open", false), ("user action", true), ("user action", false), ("copy", false)] {
+        assert!(shapes.contains(&expected), "{expected:?} never reached: {shapes:?}");
+    }
+}
+
+/// Open folder runs two shapes and no other: the `gdbus` ShowItems call with the file as one
+/// percent-encoded element, and on any end but a clean exit `open` of the parent folder (in a scope
+/// or bare). Nothing is spawned by `perform` itself: the box closes first.
+#[test]
+fn open_folder_stays_on_its_allowlist() {
+    use alpheus_daemon::features::launcher::files::show::begin;
+    use alpheus_daemon::features::launcher::files::{FileKind, RecentFile};
+    use alpheus_daemon::features::launcher::model::FileAction;
+    use alpheus_daemon::features::launcher::run::SYSTEMD_RUN;
+    use std::os::unix::fs::PermissionsExt;
+    let bin = std::env::temp_dir().join(format!("alpheus-guardrails-folder-{}-bin", std::process::id()));
+    std::fs::create_dir_all(&bin).unwrap();
+    for p in ["xdg-open", "gdbus"] {
+        std::fs::write(bin.join(p), "#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(bin.join(p), std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let path_dirs = [bin.clone()];
+    let scope = format!("{} ", SYSTEMD_RUN.join(" "));
+    let (parent, name) = ("/home/user/Documents", "my report; rm -rf ~.pdf");
+    let mut l = Launcher::for_apps(LauncherConfig::from_text("open = [\"xdg-open\"]").unwrap(), vec![], History::empty(200), 1_800_000_000);
+    l.set_recent(vec![RecentFile {
+        path: format!("{parent}/{name}"),
+        href: String::new(),
+        recency: 0,
+        kind: FileKind::File,
+        mime: None,
+        remote: false,
+        missing: false,
+        facts: None,
+    }]);
+    let mut shapes = Vec::new();
+    for spawner in [Spawner::SystemdScope, Spawner::Detached] {
+        let fake = FakeExecutor::new();
+        fake.watch_ok("gdbus", None);
+        fake.ok(&format!("{scope}xdg-open {parent}"), "");
+        fake.ok(&format!("xdg-open {parent}"), "");
+        let ctx = RunContext { exec: &fake, spawner, history_path: None, path_dirs: &path_dirs };
+        let done = perform(&mut l, Activation::File { index: 0, action: FileAction::OpenFolder }, &ctx);
+        assert!(fake.calls().is_empty(), "perform spawns nothing");
+        let Ok(Done::ShowFolder(items)) = done else { panic!("{done:?}") };
+        let mut run = begin(&fake, items).expect("gdbus starts");
+        fake.children()[0].end(Some(1));
+        assert!(run.ended(&fake));
+        for c in fake.calls() {
+            let unwrapped = c.strip_prefix(&scope).unwrap_or(&c);
+            let shape = if unwrapped == format!("xdg-open {parent}") {
+                "fallback"
+            } else if c.starts_with("gdbus call --session --dest org.freedesktop.FileManager1 ") && c.ends_with("']  --timeout 2") {
+                let uri = c.split('\'').nth(1).expect("the quoted URI");
+                assert!(uri.starts_with("file:///") && !uri.contains([' ', ';', '"', '\'']), "one encoded element: {uri}");
+                "gdbus"
+            } else {
+                panic!("folder command outside the allowlist: {c}")
+            };
+            shapes.push((shape, c.starts_with(&scope)));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&bin);
+    for expected in [("gdbus", false), ("fallback", true), ("fallback", false)] {
+        assert!(shapes.contains(&expected), "{expected:?} never reached: {shapes:?}");
+    }
+}
+
+/// Open folder's `show.rs` may hold a watched child (an exception of
+/// `the_recording_signal_reaches_only_the_recorder_alpheus_started`, the owner's go of 2026-12-16)
+/// for `gdbus` only: one `spawn_watched(` call, whose program is the first element of the `gdbus`
+/// argv, which `show_items` starts with the literal `"gdbus"`, and no signal of any kind.
+#[test]
+fn open_folder_watches_only_gdbus() {
+    let code = production_code_without_comments(&file("features/launcher/files/show.rs"));
+    assert_eq!(code.matches("spawn_watched(").count(), 1, "one watched child in show.rs");
+    assert_eq!(code.matches("spawn_watched_free(").count(), 0);
+    let begin = function_body(&code, "pub fn begin(");
+    assert!(begin.contains("items.gdbus.split_first()"), "the program is the gdbus argv's first element: {begin}");
+    assert!(begin.contains("exec.spawn_watched(prog, "), "{begin}");
+    let items = function_body(&code, "pub fn show_items(");
+    let argv = items.split_once("let gdbus = [").expect("the gdbus argv").1.trim_start();
+    assert!(argv.starts_with("\"gdbus\","), "the argv starts with gdbus: {argv}");
+    for signal in [".interrupt()", ".terminate()", "kill(", "SIGTERM", "SIGKILL"] {
+        assert!(!code.contains(signal), "{signal} in show.rs");
+    }
+}
+
+/// The launcher's guard logs the place only (as the pad's): a panic message can quote the query, a
+/// menu line or a password, which are never logged. The guard's body is read in both views, and the
+/// whole-file lists keep their comments, so a leak form appears in neither.
+#[test]
+fn the_launcher_guard_never_logs_a_panic_payload() {
+    const LEAKS: [&str; 4] = ["panic_text", "downcast", "Err(p)", "Err(payload)"];
+    let host = &file("features/launcher/host.rs");
+    assert!(
+        function_body(&production_code_without_comments(host), "fn guarded_with<R>(").contains("Err(_) =>"),
+        "the payload is not even bound"
+    );
+    for guard in both_bodies(host, "fn guarded_with<R>(") {
+        for leak in LEAKS {
+            assert!(!guard.contains(leak), "the launcher's guard must never read the panic's message ({leak}): {guard}");
+        }
+    }
+    assert!(!production_code(host).contains("panic_text"), "features/launcher/host.rs formats no panic payload");
+    // The scan threads read .desktop files and source lines: a payload there can quote them.
+    let scan = production_code(&file("features/launcher/scan.rs"));
+    for leak in LEAKS.iter().chain(["|p|"].iter()) {
+        assert!(!scan.contains(leak), "features/launcher/scan.rs must never read a panic's message ({leak})");
+    }
+}
+
+/// The query history is typed text: its file is written by `queries.rs` alone (through `state_file`),
+/// no other file spells its name or writes the disk for it, and the file's path is only built by
+/// `queries::path_for`, which is `None` with the key at 0.
+#[test]
+fn the_query_history_is_written_only_by_queries_rs() {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut users = Vec::new();
+    for (p, t) in files_under(&src).into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && n != "files_tests.rs")) {
+        let name = p.strip_prefix(&src).expect("path outside src/").to_string_lossy().into_owned();
+        let prod = production_code(&t);
+        if name != "features/launcher/queries.rs" {
+            assert!(!prod.contains("launcher-queries") && !prod.contains("queries::FILE_NAME"), "the file's name in {name}");
+            if prod.contains("Queries") {
+                for w in ["write_private(", "fs::write(", "File::create(", "OpenOptions", "rename("] {
+                    assert!(!prod.contains(w), "{w} in {name}, which holds the query history");
+                }
+                users.push(name);
+            }
+        }
+    }
+    users.sort();
+    assert_eq!(users, ["features/launcher/run.rs", "features/launcher/surface/outcome.rs"], "who touches the query history");
+    let q = production_code_without_comments(&file("features/launcher/queries.rs"));
+    assert_eq!(q.matches("write_private(").count(), 1, "one write, through state_file");
+    // Both loads go through `read`, the one place the file is opened.
+    for f in ["pub fn load(", "pub fn load_for_update("] {
+        assert!(function_body(&q, f).contains("Self::read("), "{f} reads through `read`");
+    }
+    assert_eq!(q.matches("read_private(").count(), 1, "one read, through state_file");
+    let (load, save) = (function_body(&q, "fn read("), function_body(&q, "pub fn save("));
+    assert!(
+        load.find("limit > 0").is_some_and(|a| a < load.find("read_private(").unwrap_or(0)),
+        "load asks the key before it reads: {load}"
+    );
+    assert!(save.trim_start_matches('{').trim_start().starts_with("if self.limit == 0 {"), "save asks the key first: {save}");
+    assert!(function_body(&q, "pub fn path_for(").contains("(limit > 0)"), "no path with the key off");
+    // `record` is a no-op with the key off, and the host builds the path only through `path_for`.
+    assert!(function_body(&q, "pub fn record(").contains("self.limit == 0"));
+    assert!(production_code(&file("features/launcher/host.rs")).contains("queries::path_for("));
+}
+
+/// A query is never in a log line: the history logs one fixed word, and nothing formatted.
+#[test]
+fn the_query_history_logs_a_fixed_word() {
+    for name in ["features/launcher/run.rs", "features/launcher/surface/outcome.rs"] {
+        let code = production_code_without_comments(&file(name));
+        for l in log_statements(&code).into_iter().filter(|l| l.contains("queries")) {
+            assert_eq!(l, "log(\"launcher queries: unwritable\")", "{name}");
+        }
+    }
+    let q = production_code(&file("features/launcher/queries.rs"));
+    assert!(!q.contains("log(") && !q.contains("crate::log"), "queries.rs logs nothing");
+    // Nothing in the record and forget paths formats, prints or logs anything but the fixed word:
+    // the query is a local there, and a `{}` or `{q}` would carry it out.
+    let run = production_code_without_comments(&file("features/launcher/run.rs"));
+    let outcome = production_code_without_comments(&file("features/launcher/surface/outcome.rs"));
+    let paths = [
+        ("queries.rs", q.clone()),
+        ("run.rs record_query", function_body(&run, "fn record_query(").to_string()),
+        ("outcome.rs recall", function_body(&outcome, "fn recall(").to_string()),
+        ("outcome.rs forget_query", function_body(&outcome, "fn forget_query(").to_string()),
+    ];
+    for (what, body) in paths {
+        for w in [
+            "format!(",
+            "format_args!(",
+            "println!(",
+            "eprintln!(",
+            "print!(",
+            "eprint!(",
+            "dbg!(",
+            "write!(",
+            "writeln!(",
+            "panic!(",
+            "{}",
+            "{:?}",
+            "{q}",
+        ] {
+            assert!(!body.contains(w), "{w} in {what}: a query would reach a log or a message");
+        }
+    }
+}
+
+/// Quick notes: a press on the bar while the pad is open closes
+/// it, and the launcher button then opens the launcher — opening one closes the other. Only the
+/// launcher's own close swallows its button (`click`'s `launcher_was_open`).
+#[test]
+fn a_bar_press_swallows_only_a_launcher_it_closed() {
+    let prod = production_code_without_comments(&file("wayland.rs"));
+    let body = function_body(&prod, "fn pointer_frame(");
+    assert!(body.contains("self.click(qh, i, ev.position.0, b, launcher_was_open)"), "click gets the launcher's own state: {body}");
+    assert!(!body.contains("launcher_was_open || notes_was_open"), "the pad's close never swallows the launcher button");
+}
+
+/// Quick Look's content follows the selection on every path that redraws the box (a key, a click, the
+/// catalog's, the files' or the windows' mail re-filtering the rows), so the sync sits in the draw,
+/// before the rows are rendered, and not in the key's outcome alone.
+#[test]
+fn the_draw_syncs_the_preview_before_it_renders() {
+    let prod = production_code_without_comments(&file("features/launcher/surface/draw.rs"));
+    let body = function_body(&prod, "fn launcher_draw(");
+    let sync = body.find("preview_sync(").expect("launcher_draw syncs the preview");
+    let render = body.find("render_with(").expect("launcher_draw renders the rows");
+    assert!(sync < render, "the preview is loaded before the rows are rendered: {body}");
+}
+
+/// A thumbnail is blitted over the painted rows, and the rows do not carry its pixels: the draw is
+/// skipped as "the frame on screen" only when the rows AND the shown thumbnail (its file and request)
+/// are unchanged, and the committed thumbnail is remembered for the next comparison.
+#[test]
+fn the_draw_is_skipped_only_when_the_rows_and_the_thumbnail_are_unchanged() {
+    let prod = production_code_without_comments(&file("features/launcher/surface/draw.rs"));
+    let body = function_body(&prod, "fn launcher_draw(");
+    let skip = body.find("open.is_on_screen(&rows, thumbnail)").expect("launcher_draw skips an unchanged frame");
+    assert!(body[..skip].contains("let thumbnail = open.model.thumbnail_id()"), "{body}");
+    assert!(body[skip..].contains("open.last = Some((rows, thumbnail"), "a commit remembers its thumbnail: {body}");
+    let check = function_body(&prod, "fn is_on_screen(");
+    assert!(check.contains("== thumbnail"), "the thumbnail must match too: {check}");
+    assert!(check.contains("r == rows"), "and the rows: {check}");
+}
+
+/// Quick Look's loader is the one thread of the launcher's files: spawned only in `preview.rs`, only
+/// after the running flag was taken, and nothing else in the launcher's folder starts a thread.
+#[test]
+fn the_preview_loader_starts_only_behind_its_running_flag() {
+    let prod = production_code_without_comments(&file("features/launcher/files/preview.rs"));
+    let body = function_body(&prod, "fn spawn_with(");
+    let flag = body.find("LOADER_RUNNING.swap(true").expect("the flag is taken first");
+    let spawn = body.find("thread::Builder").expect("the loader is spawned here");
+    assert!(flag < spawn, "the flag comes before the spawn: {body}");
+    assert!(body[..flag].contains("return") || body[flag..spawn].contains("return Started::Busy"), "a taken flag spawns nothing: {body}");
+    assert_eq!(prod.matches("thread::Builder").count(), 1);
+    assert_eq!(prod.matches("spawn_with(").count(), 2, "its definition and spawn_loader's one call");
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/launcher");
+    for (p, text) in files_under(&src) {
+        if p.ends_with("files/preview.rs") || p.file_name().is_some_and(|n| n == "tests.rs") {
+            continue;
+        }
+        let code = production_code(&text);
+        for token in ["LOADER_RUNNING", "alpheus-preview"] {
+            assert!(!code.contains(token), "{} names the loader's {token}", p.display());
+        }
+        if p.starts_with(src.join("files")) {
+            assert!(!code.contains("thread::"), "{} starts a thread beside the loader", p.display());
+        }
+    }
 }

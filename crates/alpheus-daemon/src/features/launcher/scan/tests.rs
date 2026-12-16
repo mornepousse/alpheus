@@ -67,6 +67,7 @@ fn tree(name: &str) -> (TempDir, ScanEnv) {
         path_dirs: vec![programs(&r, &names)],
         locale: None,
         desktops: vec![],
+        recent: None,
     };
     (r, env)
 }
@@ -205,7 +206,8 @@ fn two_aliases_to_the_same_subdirectory_give_a_stable_id() {
     // dependency on readdir order would likely show up as the wrong id picked.
     symlink(&real, apps_dir.join("zzz-alias")).unwrap();
     symlink(&real, apps_dir.join("aaa-alias")).unwrap();
-    let env = ScanEnv { app_dirs: vec![apps_dir], path_dirs: vec![programs(&r, &["aliased-app"])], locale: None, desktops: vec![] };
+    let env =
+        ScanEnv { app_dirs: vec![apps_dir], path_dirs: vec![programs(&r, &["aliased-app"])], locale: None, desktops: vec![], recent: None };
     assert_eq!(ids(&scan_apps(&env)), ["aaa-alias-app.desktop"], "the alphabetically-first alias claims the id");
 }
 
@@ -239,7 +241,13 @@ fn the_catalog_is_capped() {
     }
     let names: Vec<String> = (0..8).map(|i| format!("app-{i}")).collect();
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
-    let env = ScanEnv { app_dirs: vec![apps_dir], path_dirs: vec![programs(&r.join("progs"), &names)], locale: None, desktops: vec![] };
+    let env = ScanEnv {
+        app_dirs: vec![apps_dir],
+        path_dirs: vec![programs(&r.join("progs"), &names)],
+        locale: None,
+        desktops: vec![],
+        recent: None,
+    };
     assert_eq!(scan_apps_capped(&env, 5, MAX_FILES_PER_DIR).len(), 5);
     assert_eq!(scan_apps(&env).len(), 8);
     let bin = r.join("bin");
@@ -345,11 +353,11 @@ fn has_program_both_forms() {
 
 /// The apps scan alone: no plan, no second delivery.
 fn apps_only(env: ScanEnv, run_scan: fn(&ScanEnv) -> Catalog, deliver: impl FnOnce(Catalog) + Send + 'static) -> io::Result<()> {
-    spawn_with(env, run_scan, None, read_plan, deliver, |_| {})
+    spawn_with(env, run_scan, None, read_plan, deliver, |_| {}, |_| {})
 }
 
 fn empty() -> ScanEnv {
-    ScanEnv { app_dirs: vec![], path_dirs: vec![], locale: None, desktops: vec![] }
+    ScanEnv { app_dirs: vec![], path_dirs: vec![], locale: None, desktops: vec![], recent: None }
 }
 
 fn outils() -> SourceConfig {
@@ -394,7 +402,7 @@ fn spawn_scan_delivers_once_and_the_thread_is_gone() {
     let (_root, env) = tree("spawn");
     let expected = scan(&env);
     let (tx, rx) = mpsc::channel();
-    spawn_scan(env, None, move |c| tx.send((c, std::thread::current().name().map(str::to_string))).unwrap(), |_| {}).unwrap();
+    spawn_scan(env, None, move |c| tx.send((c, std::thread::current().name().map(str::to_string))).unwrap(), |_| {}, |_| {}).unwrap();
     let (catalog, thread) = rx.recv_timeout(Duration::from_secs(5)).unwrap();
     assert_eq!((catalog, thread.as_deref()), (expected, Some(SCAN_THREAD)));
     assert!(rx.recv_timeout(Duration::from_secs(5)).is_err(), "delivered once, then the sender is dropped");
@@ -474,6 +482,7 @@ fn sources_are_read_after_the_apps_and_delivered_second() {
         Some(plan(fake)),
         move |c| tx.send((Delivered::Catalog(c), std::thread::current().name().map(str::to_string))).unwrap(),
         move |e| tx2.send((Delivered::Entries(e), std::thread::current().name().map(str::to_string))).unwrap(),
+        |_| {},
     )
     .unwrap();
     let thread = Some(SCAN_THREAD.to_string());
@@ -489,7 +498,7 @@ fn with_no_source_there_is_no_second_delivery() {
     let _serial = SPAWNS.lock().unwrap_or_else(|p| p.into_inner());
     let (tx, rx) = mpsc::channel();
     let (etx, erx) = mpsc::channel::<Entries>();
-    spawn_scan(empty(), None, move |c| tx.send(c).unwrap(), move |e| etx.send(e).unwrap()).unwrap();
+    spawn_scan(empty(), None, move |c| tx.send(c).unwrap(), move |e| etx.send(e).unwrap(), |_| {}).unwrap();
     assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap(), Catalog::default());
     assert!(erx.recv_timeout(Duration::from_secs(1)).is_err(), "never called: its sender went with the thread");
     assert!(no_scan_thread_within(Duration::from_secs(1)));
@@ -507,6 +516,7 @@ fn a_panicking_source_run_loses_its_entries_never_the_apps() {
         |_| panic!("source exploded"),
         move |c| tx.send(Delivered::Catalog(c)).unwrap(),
         move |e| tx2.send(Delivered::Entries(e)).unwrap(),
+        |_| {},
     )
     .unwrap();
     assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap(), Delivered::Catalog(Catalog::default()));
@@ -537,6 +547,7 @@ fn one_source_run_at_a_time_and_a_reopen_still_gets_its_apps() {
         stuck_sources,
         move |_| c1.send("catalog 1").unwrap(),
         move |_| e1.send("entries 1").unwrap(),
+        |_| {},
     )
     .unwrap();
     assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap(), "catalog 1");
@@ -548,6 +559,7 @@ fn one_source_run_at_a_time_and_a_reopen_still_gets_its_apps() {
         stuck_sources,
         move |_| c2.send("catalog 2").unwrap(),
         move |_| e2.send("entries 2").unwrap(),
+        |_| {},
     )
     .expect("the apps scan is free again");
     assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap(), "catalog 2", "the reopen gets its apps at once");
@@ -557,4 +569,84 @@ fn one_source_run_at_a_time_and_a_reopen_still_gets_its_apps() {
     drop(tx);
     assert!(rx.recv_timeout(Duration::from_secs(1)).is_err(), "no second source run was started");
     assert!(no_scan_thread_within(Duration::from_secs(1)));
+}
+
+/// The recent files are a delivery of their own, after the catalog and the sources, and only with a
+/// plan: the apps never wait for the xbel or a `stat`, and a files read stuck on a dead mount never
+/// holds the sources back.
+#[test]
+fn the_files_come_second_and_only_with_a_plan() {
+    use crate::features::launcher::files::recent::RecentPlan;
+    let _serial = SPAWNS.lock().unwrap_or_else(|p| p.into_inner());
+    let d = temp("recent-files");
+    fs::write(d.join("recently-used.xbel"), "<bookmark href=\"file:///home/user/a.txt\" modified=\"2026-12-14T09:00:00Z\"></bookmark>")
+        .unwrap();
+    fs::write(d.join("mountinfo"), "1 0 0:1 / / rw - ext4 a rw\n").unwrap();
+    let fake = FakeExecutor::new();
+    fake.capture_ok("fake-list", Captured { stdout: b"x\n".to_vec(), end: CaptureEnd::Exited(Some(0)) });
+    let mut env = empty();
+    env.recent = Some(RecentPlan { xbel: d.join("recently-used.xbel"), mountinfo: d.join("mountinfo"), limit: 10 });
+    let (tx, rx) = mpsc::channel();
+    let (t2, t3) = (tx.clone(), tx.clone());
+    spawn_scan(
+        env,
+        Some(plan(fake)),
+        move |_| tx.send("catalog".to_string()).unwrap(),
+        move |_| t2.send("entries".to_string()).unwrap(),
+        move |f| t3.send(format!("files {}", f.iter().map(|f| f.path.as_str()).collect::<Vec<_>>().join(","))).unwrap(),
+    )
+    .unwrap();
+    let got: Vec<String> = (0..3).map(|_| rx.recv_timeout(Duration::from_secs(5)).unwrap()).collect();
+    assert_eq!(got, ["catalog", "entries", "files /home/user/a.txt"]);
+    assert!(no_scan_thread_within(Duration::from_secs(1)));
+    // No plan, no delivery.
+    let (tx, rx) = mpsc::channel::<Vec<RecentFile>>();
+    spawn_scan(empty(), None, |_| {}, |_| {}, move |f| tx.send(f).unwrap()).unwrap();
+    assert!(rx.recv_timeout(Duration::from_secs(1)).is_err(), "never called: its sender went with the thread");
+    assert!(no_scan_thread_within(Duration::from_secs(1)));
+}
+
+/// Holds an injected files read until the test lets it go, like an NFS home that never answers.
+static FILES_GATE: Mutex<()> = Mutex::new(());
+
+fn stuck_files(_: &RecentPlan) -> Vec<RecentFile> {
+    drop(FILES_GATE.lock().unwrap_or_else(|p| p.into_inner()));
+    vec![]
+}
+
+/// A second open while the first open's files read hangs: no second read, no second thread stuck
+/// on the same mount; it gets an empty list at once.
+#[test]
+fn one_files_read_at_a_time_and_a_reopen_gets_an_empty_list() {
+    let _serial = SPAWNS.lock().unwrap_or_else(|p| p.into_inner());
+    let plan = RecentPlan { xbel: "/none".into(), mountinfo: "/none".into(), limit: 10 };
+    let gate = FILES_GATE.lock().unwrap_or_else(|p| p.into_inner());
+    let (tx, rx) = mpsc::channel();
+    let first = {
+        let (plan, tx) = (plan.clone(), tx.clone());
+        std::thread::spawn(move || read_files_after(&plan, stuck_files, move |f| tx.send(("first", f.len())).unwrap()))
+    };
+    assert!(rx.recv_timeout(Duration::from_millis(300)).is_err(), "the first read is stuck");
+    static SECOND_READS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let calls = std::sync::atomic::AtomicUsize::new(0);
+    read_files_after(
+        &plan,
+        |_| {
+            SECOND_READS.fetch_add(1, Ordering::Relaxed);
+            vec![]
+        },
+        |f| {
+            calls.fetch_add(1, Ordering::Relaxed);
+            assert!(f.is_empty());
+        },
+    );
+    assert_eq!(calls.load(Ordering::Relaxed), 1, "the reopen is answered with an empty list");
+    assert_eq!(SECOND_READS.load(Ordering::Relaxed), 0, "a second read started while the first is stuck");
+    drop(gate);
+    assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap(), ("first", 0));
+    first.join().unwrap();
+    // Free again: the next open reads.
+    let (tx2, rx2) = mpsc::channel();
+    read_files_after(&plan, |_| vec![], move |f| tx2.send(f.len()).unwrap());
+    assert_eq!(rx2.recv_timeout(Duration::from_secs(1)).unwrap(), 0);
 }

@@ -5,7 +5,7 @@ use super::*;
 fn launcher_open_latency_under_20ms() {
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("latency");
-    let (sway, _hypr, d) = start_launcher("latency", &bus, None, &many_apps(), None);
+    let (sway, _hypr, d) = start_launcher_with("latency", &bus, None, &many_apps(), None, true);
     std::thread::sleep(Duration::from_secs(2));
     let mut us = Vec::new();
     for n in 1..=20 {
@@ -23,7 +23,7 @@ fn launcher_open_latency_under_20ms() {
 fn launcher_open_close_cycles_no_growth() {
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("cycles");
-    let (sway, _hypr, d) = start_launcher("cycles", &bus, None, &many_apps(), None);
+    let (sway, _hypr, d) = start_launcher_with("cycles", &bus, None, &many_apps(), None, true);
     std::thread::sleep(Duration::from_secs(3)); // startup settled, as in pss_under_budget_and_stable
     let closed = d.pss_kb();
     assert_eq!(launcher(&sway, &Request::Toggle), Reply::Done);

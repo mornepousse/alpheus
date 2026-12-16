@@ -62,7 +62,7 @@ prefix or word prefix only; the `stat` runs on the scan thread, never on the loo
 - Fixed log words only: `"launcher files: unreadable"`, `"launcher files: too large"`,
   `"launcher queries: unwritable"`, `"launcher files: folder fallback failed"`. No path, file name,
   query, file text or thumbnail name in a log, a fixture or `launcher-history`.
-- No new `App` field, thread, timer or socket. `App`'s method count does not rise
+- No new `App` field, thread, timer or socket. One exception, the owner's, 2026-12-16: Quick Look's loader, one short-lived thread behind its running flag (`docs/decisions.md`, "Quick Look loads off the loop"). `App`'s method count does not rise
   (`tests/ratchets.rs` `APP_METHODS`): new loop-side glue is free functions `fn f(app: &mut App, …)`.
   `surface.rs` gains no line (`tests/size_ceiling.rs` holds it at 877, only downward).
 - Production files ≤ 800 lines, test files ≤ 1 500 (`launcher/view/tests.rs` is at 1 462: new view
@@ -98,13 +98,13 @@ prefix or word prefix only; the `stat` runs on the scan thread, never on the loo
 
 ## Lot overview
 
-- [ ] Lot 0 : preflight, the symbol picker has landed (Task 0)
-- [ ] Lot 1 : the keys, the xbel scanner, the mount table, the read on the scan thread (Tasks 1-3)
-- [ ] Lot 2 : the Files mode, files in All, the file rows and card (Tasks 4-6)
-- [ ] Lot 3 : the new keys, the action list, the file activations (Tasks 7-9)
-- [ ] Lot 4 : Open folder, the query history (Tasks 10-12)
-- [ ] Lot 5 : Quick Look (Tasks 13-15)
-- [ ] Lot 6 : docs, guardrails, measurements (Tasks 16-17)
+- [x] Lot 0 : preflight, the symbol picker has landed (Task 0)
+- [x] Lot 1 : the keys, the xbel scanner, the mount table, the read on the scan thread (Tasks 1-3)
+- [x] Lot 2 : the Files mode, files in All, the file rows and card (Tasks 4-6)
+- [x] Lot 3 : the new keys, the action list, the file activations (Tasks 7-9)
+- [x] Lot 4 : Open folder, the query history (Tasks 10-12)
+- [x] Lot 5 : Quick Look (Tasks 13-15)
+- [x] Lot 6 : docs, guardrails, measurements (Tasks 16-17)
 
 The order follows the spec's batch order: xbel and the Files mode; actions and file actions; query
 history; Quick Look. The two moves out of `surface.rs` (Tasks 10 and 15) come right before the code
@@ -791,4 +791,55 @@ Each `x.rs` keeps its tests in `x/tests.rs` (`docs/ARCHITECTURE.md`, "Inside a f
 
 ## Progress notes
 
-(Task 0 writes the actual names here.)
+Task 0, checked against `main` at acf4dfd1 (the symbol picker, the notepad's tabs and the network
+extras have landed). Names and paths that differ from the plan, adapted without changing behaviour:
+
+- Module files are `foo.rs` beside a `foo/` folder, never `foo/mod.rs` (the launcher's own layout). So
+  `files/mod.rs` is `features/launcher/files.rs`, and `config/files.rs` is declared from
+  `config.rs` (`mod files;`), which is where `Raw`, `LauncherConfig` and `from_text` live (there is no
+  `config/mod.rs`). Tests stay in `x/tests.rs`.
+- `Prefixes` and `check_prefixes` live in `config/prefixes.rs`; the `files` prefix is added there.
+- The launcher guardrails sit in `crates/alpheus-daemon/tests/guardrails_launcher.rs` (the prefix one
+  is `the_launcher_prefixes_have_no_panicking_path_and_log_nothing`, with `assert_listed`,
+  `production_code`, `panicking_index` from `tests/support/`), not in `guardrails.rs` (at its
+  ceiling). The two new files guardrails go there. `log_statements` is not shared in `support/`: it is
+  private to each guardrail file (`guardrails_auto.rs`, `guardrails_network.rs`), so the launcher file
+  gets its own copy of the same scanner.
+- The symbol picker's names for Task 8: the key's field is `LauncherConfig::type_argv` (TOML key
+  `type`), the typing activation is `Activation::Type { text, record }` (performed as `Done::Type`),
+  the table side is `features/launcher/symbols.rs` (`symbols::rows`, `line`, `shown`, `Row`), the keys
+  are `Key::ShiftEnter` (`keys.rs`), `Source::Symbol`, `Prefix::Symbol`.
+- Owner's answers (spec, last sections) override: recent files only, on by default
+  (`recent_files = 500`, `0` turns them off), read only when the launcher opens.
+
+
+Lot 2, after the review of Lots 0-1 (changes the later tasks must follow):
+
+- The recent files are not in `Catalog`. The scan thread delivers them as their own mail,
+  `Mail::Files(generation, files)`, after the catalog and after the sources (the files are read last), so the app list never
+  waits on the xbel or a `stat`. The model holds them in `Launcher.recent: Option<Vec<RecentFile>>`
+  (`None` while scanning), set by `set_recent`; `Source::File(i)` indexes into it, and every later
+  task that reads `catalog.files` reads `recent` instead. `ScanEnv.recent` stays; `spawn_scan` and
+  `spawn_with` take a third closure for the files. The glue (`start_scan`, `launcher_scan_mail`,
+  `launcher_files`) is in `features/launcher/host/scan_mail.rs`, free functions, no new `App` method.
+- `Stat` has a third case, `Unknown` (neither missing nor given facts). A mount table that cannot be
+  read, or was cut at 8 MiB, holds every entry as remote. A path is resolved link by link before any
+  `stat`, each component checked against the mount table first.
+- The file row and card are `view/panel/files.rs` (`file_item`, `file_card`, `parent_line`,
+  `size_text`); `Launcher.home` is `$HOME`, set in `apps_open_model`. The grid already cleans control
+  and bidi characters of every text it writes, so a file name needs no sanitiser of its own.
+- Files in All is `files/rank.rs` (`word_prefix_match`, `mix_into_all`), called from
+  `rows_around_the_ranking` in `model/rank.rs`.
+
+Lot 3 review, left for Task 16 (docs): a `{name}` or `{path}` argument of a user file action can begin
+with `-` (a file called `-rf`), so `docs/features/launcher.md` tells users whose program takes options
+to put `--` before the placeholders. Lot 4: the query history reads and writes through `state_file`
+(`.launcher-queries.<pid>` temporary, not the `History::save` name), and the Recall sheet keeps the
+launcher's own query untouched under it (no `back`/`query_before` fields: Esc just drops the sheet).
+
+Lot 5 fix round, left for Task 16 (docs): turning `query_history` back to 0 does not delete the file.
+With the key at 0 the file is never opened, read or written, so the old `launcher-queries` stays on
+disk unread; the docs (`docs/features/launcher.md`, `docs/configuration.md`) say so and tell the user
+to remove `$XDG_STATE_HOME/alpheus/launcher-queries` by hand to forget it. A query starting with any
+launcher prefix (built in or configured, on or off) is never recorded, and a history file that exists
+but cannot be read is left alone, never replaced by one row.

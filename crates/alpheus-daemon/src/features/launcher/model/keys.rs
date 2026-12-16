@@ -8,7 +8,7 @@ impl Launcher {
     }
 
     /// `key`, told whether it is an auto-repeat. On a history row a held Enter (Clear), Ctrl+Enter
-    /// (pin) or Delete does nothing: like the power menu, a held key repeats only to move.
+    /// (pin) or Delete, or Delete in the recall sheet, does nothing: like the power menu, a held key repeats only to move.
     pub fn key_repeat(&mut self, k: Key, repeat: bool) -> Outcome {
         // Shift+Enter is Enter on every row but a symbol's (which can type).
         let k =
@@ -33,6 +33,8 @@ impl Launcher {
             let guarded = match k {
                 // A held key never signals a process: one press, one signal.
                 _ if matches!(hit, Some(Source::Proc(_))) => true,
+                // The same in the recall sheet: a held Delete forgets one query, not the list.
+                Key::Delete if self.recall.is_some() => true,
                 Key::Enter => matches!(hit, Some(Source::ClipClear)),
                 _ => matches!(hit, Some(Source::Clip(_) | Source::ClipClear)),
             };
@@ -60,9 +62,8 @@ impl Launcher {
     }
 
     fn apply(&mut self, k: Key) -> Outcome {
-        if self.mode == Mode::Tools
-            && let Some(o) = self.apply_tools(k)
-        {
+        // A file row's keys, or the Tools menu's, when the mode takes the key.
+        if let Some(o) = self.apply_files(k).or_else(|| if self.mode == Mode::Tools { self.apply_tools(k) } else { None }) {
             return o;
         }
         let page = i32::try_from(self.list_rows).unwrap_or(i32::MAX);
@@ -105,8 +106,8 @@ impl Launcher {
             Key::End => self.move_by(i32::MAX),
             Key::Tab if self.is_switcher() => self.step(1),
             Key::BackTab if self.is_switcher() => self.step(-1),
-            Key::Tab => self.switch_mode(self.mode.next()),
-            Key::BackTab => self.switch_mode(self.mode.previous()),
+            Key::Tab => self.switch_mode(self.mode.next(self.cycle())),
+            Key::BackTab => self.switch_mode(self.mode.previous(self.cycle())),
             // Forgets the selected history row (nothing on any other row).
             Key::Delete => self.delete(),
             Key::Left => self.pick_action(-1),
@@ -114,10 +115,13 @@ impl Launcher {
             Key::Escape => Outcome::Close,
             Key::Enter => self.primary(),
             Key::CtrlEnter => self.secondary(),
-            Key::ShiftEnter | Key::CtrlC => self.symbol_key(k),
+            Key::ShiftEnter | Key::CtrlC | Key::CtrlShiftC => self.symbol_key(k),
+            Key::CtrlK | Key::CtrlR | Key::CtrlSpace | Key::Alt(_) => Outcome::Nothing,
         }
     }
 
+    /// Ctrl+Shift+C copies a symbol as Ctrl+C always did (Shift was ignored). Ctrl+K, R, Space and
+    /// Alt+digit come with the action list.
     /// Shift+Enter and Ctrl+C mean something on a symbol row only (Shift+Enter was read as Enter
     /// anywhere else): Shift+Enter types when `type` is set, Ctrl+C copies as Enter does.
     fn symbol_key(&self, k: Key) -> Outcome {
@@ -143,6 +147,8 @@ impl Launcher {
             Mode::Windows
         } else if !p.tools.is_empty() && self.query == p.tools && self.tools.is_some() {
             Mode::Tools
+        } else if !p.files.is_empty() && self.query == p.files && self.files_on() {
+            Mode::Files
         } else {
             return None;
         };

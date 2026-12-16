@@ -169,8 +169,24 @@ fn start_launcher(
     apps: &[(String, String)],
     launcher_toml: Option<&dyn Fn(&Path) -> String>,
 ) -> (Sway, FakeHyprland, Daemon) {
+    start_launcher_with(name, bus, bar_toml, apps, launcher_toml, false)
+}
+
+/// `start_launcher`, with `recent` writing the recent files' fixtures first (`launcher_files::write_fixtures`:
+/// a 500-entry xbel, the files, a thumbnail, stubs for `gdbus` and `xdg-open`).
+fn start_launcher_with(
+    name: &str,
+    bus: &PrivateBus,
+    bar_toml: Option<&str>,
+    apps: &[(String, String)],
+    launcher_toml: Option<&dyn Fn(&Path) -> String>,
+    recent: bool,
+) -> (Sway, FakeHyprland, Daemon) {
     let files: Vec<(&str, &str)> = apps.iter().map(|(n, t)| (n.as_str(), t.as_str())).collect();
     let sway = Sway::start(name, 1);
+    if recent {
+        launcher_files::write_fixtures(&sway.runtime);
+    }
     let hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
     let toml = launcher_toml.map(|build| build(&sway.runtime));
     let options = DaemonOptions {
@@ -848,6 +864,8 @@ mod backends;
 mod bar_modules;
 #[path = "memory/failed_clip.rs"]
 mod failed_clip;
+#[path = "memory/launcher_files.rs"]
+mod launcher_files;
 #[path = "memory/quick.rs"]
 mod quick;
 #[path = "memory/res_priv_disp.rs"]

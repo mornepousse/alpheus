@@ -244,7 +244,7 @@ pub(super) fn kind(s: Source) -> u8 {
         Source::Command(_) => 4,
         Source::Line(_) => 5,
         Source::Calc => 6,
-        Source::Search | Source::Symbol(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) => 7,
+        Source::Search | Source::Symbol(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) | Source::File(_) => 7,
     }
 }
 
@@ -257,7 +257,8 @@ pub(super) fn index(s: Source) -> usize {
         | Source::Entry(i)
         | Source::Tool(i)
         | Source::Clip(i)
-        | Source::Proc(i) => i,
+        | Source::Proc(i)
+        | Source::File(i) => i,
         Source::Symbol(row) => row.en as usize,
         Source::Calc | Source::Search | Source::Shell | Source::ClipClear => 0,
     }
@@ -277,7 +278,14 @@ pub(super) fn name<'a>(q: &Query<'a>, s: Source) -> &'a str {
         Source::Line(i) => &q.lines[i],
         Source::Entry(i) => &q.entries[i].entry,
         Source::Tool(i) => &q.tools[i].name,
-        Source::Calc | Source::Search | Source::Symbol(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) => "",
+        Source::Calc
+        | Source::Search
+        | Source::Symbol(_)
+        | Source::Shell
+        | Source::Clip(_)
+        | Source::ClipClear
+        | Source::Proc(_)
+        | Source::File(_) => "",
     }
 }
 
@@ -309,7 +317,7 @@ impl Ranker {
         }
     }
 
-    fn score(&mut self, p: &Pattern, text: &str) -> Option<u32> {
+    pub(crate) fn score(&mut self, p: &Pattern, text: &str) -> Option<u32> {
         p.score(Utf32Str::new(text, &mut self.buf), &mut self.matcher)
     }
 
@@ -468,7 +476,7 @@ impl Ranker {
             Mode::Tools => {
                 hits.extend((0..q.tools.len()).take(MAX_RESULTS).map(|i| Hit { source: Source::Tool(i), score: 0, frecency: 0 }));
             }
-            Mode::All | Mode::Apps | Mode::Windows | Mode::Calc | Mode::Clipboard | Mode::Processes => {}
+            Mode::All | Mode::Apps | Mode::Windows | Mode::Calc | Mode::Clipboard | Mode::Processes | Mode::Files => {}
         }
         hits
     }
@@ -584,7 +592,14 @@ pub(super) fn finish(hits: Vec<Hit>, q: &Query, pr: &Prepared) -> Vec<Hit> {
             // The Tools mode keeps the level's order between equal hits (the index decides).
             Source::Tool(_) if q.mode == Mode::Tools => 0,
             Source::Tool(i) => pr.tool_name_rank[i],
-            Source::Calc | Source::Search | Source::Symbol(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) => 0,
+            Source::Calc
+            | Source::Search
+            | Source::Symbol(_)
+            | Source::Shell
+            | Source::Clip(_)
+            | Source::ClipClear
+            | Source::Proc(_)
+            | Source::File(_) => 0,
         }
     };
     let cmp = |&ia: &usize, &ib: &usize| -> Ordering {

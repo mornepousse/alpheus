@@ -95,13 +95,20 @@ impl Lists {
 
 #[test]
 fn modes_cycle_and_labels() {
-    assert_eq!(Mode::All.next(), Mode::Apps);
-    assert_eq!(Mode::Commands.next(), Mode::All, "wraps");
-    assert_eq!(Mode::All.previous(), Mode::Commands, "wraps backwards");
-    assert_eq!(Mode::Windows.previous(), Mode::Apps);
-    assert_eq!((Mode::Script.next(), Mode::Script.previous()), (Mode::Script, Mode::Script));
-    let labels: Vec<&str> = Mode::CYCLE.iter().map(|m| m.label()).collect();
+    let cycle = Mode::cycle(false);
+    assert_eq!(Mode::All.next(cycle), Mode::Apps);
+    assert_eq!(Mode::Commands.next(cycle), Mode::All, "wraps");
+    assert_eq!(Mode::All.previous(cycle), Mode::Commands, "wraps backwards");
+    assert_eq!(Mode::Windows.previous(cycle), Mode::Apps);
+    assert_eq!((Mode::Script.next(cycle), Mode::Script.previous(cycle)), (Mode::Script, Mode::Script));
+    let labels: Vec<&str> = cycle.iter().map(|m| m.label()).collect();
     assert_eq!(labels, ["All", "Apps", "Windows", "Commands"]);
+    let with_files = Mode::cycle(true);
+    assert_eq!(
+        (Mode::Commands.next(with_files), Mode::Files.next(with_files), Mode::All.previous(with_files)),
+        (Mode::Files, Mode::All, Mode::Files)
+    );
+    assert_eq!(Mode::Files.next(cycle), Mode::Files, "outside the cycle it stays");
     assert_eq!(Mode::Script.label(), "Script");
 }
 

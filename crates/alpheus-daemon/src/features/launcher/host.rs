@@ -5,15 +5,16 @@
 use crate::compositor::Toplevel;
 use crate::config::FontConfig;
 use crate::features::launcher::config::{LauncherConfig, config_path};
+use crate::features::launcher::files::recent::RecentPlan;
 use crate::features::launcher::history::History;
 use crate::features::launcher::model::{Launcher, Origin, Outcome};
-use crate::features::launcher::scan::{self, Catalog, ScanEnv, SourcePlan};
+use crate::features::launcher::queries;
+use crate::features::launcher::scan::{Catalog, ScanEnv, SourcePlan};
 use crate::features::launcher::socket::Conn;
 use crate::features::launcher::sources::Entries;
 use crate::features::launcher::surface::{CloseReason, history_path_for, reply_on_close};
 use crate::features::launcher::symbols;
 use crate::log::write as log;
-use crate::startup::Mail;
 use crate::state::Feed;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{DmenuFlags, Reply, Request};
@@ -295,6 +296,7 @@ pub(crate) fn read_config(config_dir: &Path, log: &mut dyn FnMut(&str)) -> Launc
 fn apps_open_model(config: LauncherConfig, windows: Vec<Toplevel>, (history, now): (History, u64), font: &FontConfig) -> Launcher {
     let mut model = Launcher::for_apps(config, windows, history, now);
     model.nerd = symbols::nerd_on(font);
+    model.home = std::env::var("HOME").ok().filter(|h| h.starts_with('/'));
     model
 }
 
@@ -324,6 +326,13 @@ pub(crate) fn windows_changed(current: &[Toplevel], new: &[Toplevel]) -> bool {
 /// one log line (the caller), never closed, never retried in a loop.
 pub(crate) fn scan_failure_message(e: &io::Error) -> String {
     format!("could not scan applications: {e}")
+}
+
+/// A scan that failed for good: an empty catalog and the message in its place.
+pub(crate) fn scan_failed(model: &mut Launcher, e: &io::Error) {
+    model.set_catalog(Catalog::default());
+    model.set_recent(Vec::new());
+    model.show_message(scan_failure_message(e));
 }
 
 pub(crate) fn unix_now() -> u64 {
@@ -559,10 +568,16 @@ impl App {
         let sources = config.sources.clone();
         let now = unix_now();
         let history = load_history(&config, now);
-        let env = ScanEnv::from_env(|k| std::env::var_os(k));
+        let env = ScanEnv::from_env(|k| std::env::var_os(k))
+            .with_recent(RecentPlan::from_env(|k| std::env::var_os(k), config.files.recent_files));
         let (tools, folder) = self.tools_catalog(&config, false);
         let mut model = apps_open_model(config, self.launcher_toplevels(), (history, now), &self.bar.config.font);
         model.path_dirs = env.path_dirs.clone();
+        model.queries_path = queries::path_for(model.config.files.query_history, &paths::state_dir());
+        // No plan to read (no home): nothing will come, so the list is empty rather than scanning.
+        if model.files_on() && env.recent.is_none() {
+            model.set_recent(Vec::new());
+        }
         // The Tools entries rank in the typed search and the `/` prefix jumps in (rebuilt at each open).
         model.set_tools(tools);
         model.set_tools_folder(folder);
@@ -577,21 +592,11 @@ impl App {
         let Some(tx) = self.mail.clone() else { return };
         // Sources: read after the apps on the same thread; no plan, no cost.
         let plan = (!sources.is_empty()).then(|| SourcePlan { sources, exec: self.exec.clone() });
-        let entries_tx = tx.clone();
         // How long the scan this reopen is about to wait on (if refused) has
         // already been running: computed BEFORE `spawn_scan`, which is the
         // one call that would start a brand new one.
         let running_for = self.scan_started.map(|t| t.elapsed());
-        match scan::spawn_scan(
-            env,
-            plan,
-            move |catalog| {
-                let _ = tx.send(Mail::Catalog { generation, catalog });
-            },
-            move |entries| {
-                let _ = entries_tx.send(Mail::Entries { generation, entries });
-            },
-        ) {
+        match start_scan(env, plan, tx, generation) {
             Ok(()) => {
                 self.scan_started = Some(Instant::now());
                 log("launcher scan: started");
@@ -614,8 +619,7 @@ impl App {
                 // line — never closed, never retried in a loop.
                 log(&format!("launcher scan: {word}", word = crate::log::error_word(&e)));
                 if let Some(open) = self.launcher.as_mut() {
-                    open.model.set_catalog(Catalog::default());
-                    open.model.show_message(scan_failure_message(&e));
+                    scan_failed(&mut open.model, &e);
                 }
                 self.launcher_redraw();
             }
@@ -755,6 +759,11 @@ impl App {
         }
     }
 }
+
+mod scan_mail;
+pub use scan_mail::launcher_scan_mail;
+pub use scan_mail::start_loader;
+use scan_mail::start_scan;
 
 #[cfg(test)]
 mod tests;

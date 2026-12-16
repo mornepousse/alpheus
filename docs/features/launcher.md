@@ -1,13 +1,13 @@
 # The launcher
 
-A centred box for apps, open windows, `$PATH` commands, a calculator, symbols, a web search and the
+A centred box for apps, open windows, `$PATH` commands, recent files, a calculator, symbols, a web search and the
 lines of your own menu scripts, opened and closed by the daemon itself. This page says what it does,
 how to use it, how to configure it, how it is built, which rules the tests enforce on it, and what it
 costs. It describes the code as it is today.
 
 ## What it does
 
-The box has four modes: **All**, **Apps**, **Windows** and **Commands** (the executables on `$PATH`).
+The box has five modes: **All**, **Apps**, **Windows**, **Commands** (the executables on `$PATH`) and **Files** (the recent files; only while `recent_files` is above 0).
 Typing ranks the results with [nucleo](https://github.com/helix-editor/nucleo) (Helix's fuzzy
 matcher) and then by frecency, which also orders the empty query, most-used first. Nothing of the
 launcher stays resident while it is closed, not even a thread.
@@ -84,6 +84,111 @@ Of the four, `:` and `$` are always claimed: a query that starts with one never 
 `[prefixes]` to something else if you search names that start with them; a configured mode prefix is
 taken first). The attribution of the symbol names and the Nerd Fonts licence are in `NOTICE`.
 
+### Recent files
+
+The **Files** tab lists the files and folders GTK applications recorded in
+`$XDG_DATA_HOME/recently-used.xbel` (`~/.local/share` by default), newest first (the later of their
+`modified` and `visited` times), at most `recent_files` (500 by default; `0` turns the files off
+entirely: no read, no tab, no prefix, no row). Typing ranks them on the file name, a folder on its
+name. `~` (`prefixes.files`) jumps into the tab, as `>` does into Commands.
+
+- **Read at each open, never indexed.** The file is read on the scan thread when the app launcher
+  opens (Mod+Space), after the apps, and nowhere else: not for dmenu, a script, the calculator, the
+  clipboard, the Tools menu or the kill list. No index, no watch, nothing between two opens: a file
+  saved while the box is open shows at the next open. Only `file://` entries are kept (a `file://`
+  with a host other than empty or `localhost`, `sftp:`, `smb:`, `recent:` are dropped), each path once;
+  a path that is not valid UTF-8 is dropped; a file over 4 MiB is not read.
+- **In All**, a query of two characters or more shows at most three file rows, after the third
+  regular result, and only when the name matches by its start or by the start of one of its words (never
+  by fuzzy match alone). Never with an empty or a prefixed query.
+- **Rows.** A file or folder row has its own glyph; the second line is the folder (`~` for the
+  home, cut in its middle when long); the card shows the kind, size and date. A file that is gone stays
+  listed, muted and marked "missing"; Open, Open folder and Preview on it say "the file is gone" and the
+  box stays open. A file on a network or FUSE mount (read once from `/proc/self/mountinfo`) is never
+  `stat`ed nor read: it shows no "missing" mark and no text head. A path that goes through a link into
+  such a mount counts as remote. The `stat` runs on the scan thread, never on the loop.
+- **Private.** Files never enter `launcher-history`, which keeps ids and numbers only; a file row
+  ranks by the xbel's own recency. A path, a name or a query is never logged.
+
+### The action list
+
+`Ctrl+K` replaces the results with the actions of the selected row, each with its keys on the right;
+`↑` `↓` pick, `Enter` runs the picked one, `Esc` or `Ctrl+K` returns with the query intact. The keys
+work on the row directly, without opening the list. It exists for file and symbol rows; on any other
+row `Ctrl+K` does nothing yet. The same list fills the row's card, so the card and the list never
+disagree.
+
+| Action | Key | What it does |
+| --- | --- | --- |
+| Open | `Enter` | the file through `open` (`xdg-open`), in a systemd scope like an app; a folder row opens the folder |
+| Open folder | `Ctrl+Enter` | the file manager shows the folder with the file selected |
+| Copy path | `Ctrl+C` | the path on the `copy` program's standard input, never its argv; the box closes |
+| Copy name | `Ctrl+Shift+C` | the file name, the same way |
+| Preview | `Ctrl+Space` | Quick Look (not on a folder) |
+| each `[[file_actions]]` | `Alt+1` to `Alt+9` | its `run`, in this order |
+
+A symbol row's list is Copy (`Enter`, `Ctrl+C`), Copy name (`Ctrl+Enter`) and, when `type` is set,
+Type (`Shift+Enter`). An empty `open` hides Open and the folder fallback; an empty `copy` hides the
+copies. A right click on a row of the list does nothing: it takes a left click or a key.
+
+**Open folder** calls `org.freedesktop.FileManager1.ShowItems` on the session bus through `gdbus call`,
+started as a watched child: the loop hears its end on a pidfd, so nothing blocks or polls. The call
+carries `--timeout 2`, and D-Bus's own default reply timeout (about 25 s) still bounds it, so the
+longest it can take is that plus 2 s. If `gdbus` is missing, fails to start, times out, or ends with any
+status but 0 (it exits 1 and prints `Error: ...` on `ServiceUnknown` and on its own timeout; read from
+GLib's source from memory, since no test runs `gdbus`), the launcher opens the parent folder with `open`
+instead, and the file is then not selected. Closing the box while the call runs drops the call and its
+child.
+
+**Your own actions.** `[[file_actions]]` entries are argv lists with no shell. `{path}`, `{uri}`,
+`{name}` and `{dir}` count only as a whole element and become exactly one argument, so a name full of
+shell syntax reaches the program as one string. `{name}` and `{path}` can begin with `-` (a file called
+`-rf`): when the program reads options, put `--` before the placeholder, as in
+`run = ["my-tool", "--", "{path}"]`.
+
+### Quick Look
+
+`Ctrl+Space` (or the Preview action) on a file row replaces its card with a preview; `Ctrl+Space`
+again or `Esc` brings the card back (the footer then says `Esc Back`). While it is on it follows the
+selection, and a row that is not a file shows its card. The preview is, in order:
+
+1. **an existing freedesktop thumbnail**, `$XDG_CACHE_HOME/thumbnails/{x-large,large,normal}/<md5 of
+   the file's URI>.png`, the largest that exists, scaled down to fit and never up. The URI is hashed
+   as GTK wrote it, never re-encoded. A thumbnail whose `Thumb::MTime` is missing or differs from the
+   file's modification time is stale and not shown. At most 512 px on a side, a 2 MiB file and 1 MiB
+   decoded, checked on the header before any buffer. Nothing makes a thumbnail: one a file manager
+   never made shows none;
+2. **else the first 4 KiB of a local text file** (`text/*`, JSON, XML, shell, TOML), refused with a NUL
+   byte or invalid UTF-8, tabs as four spaces, as many lines as fit;
+3. **else "no preview"** with the card's facts. A folder has no preview.
+
+The reads run on one short-lived thread, `alpheus-preview`, never on the event loop, so a disk that
+has spun down stalls the loader and not the bar; the pane shows an ellipsis until it answers. One
+loader runs at a time. See "Quick Look loads off the loop" in [decisions](../decisions.md) (the owner
+approved the thread on 2026-12-16).
+
+### The query history
+
+Off by default (`query_history = 0`): the file is never opened, read or written, and `Ctrl+R` says
+"search history is off". With `query_history` above 0 (at most 200), the query typed when an action ran
+on a result is kept in `$XDG_STATE_HOME/alpheus/launcher-queries` (a 0600 file in a 0700 folder, one
+query per line, written atomically), newest first, a repeat moving to the top. `Ctrl+R` opens "Recent
+searches": typing filters them, `Enter` puts the chosen query in the field (it runs nothing), `Delete`
+forgets one, `Esc` or `Ctrl+R` goes back. It works in the five tabs that record.
+
+Never kept: a query closed with `Esc`; an empty one, one that starts with a space (the way to search
+without a trace) or over 256 bytes; one that starts with a launcher prefix. The prefix rule: the
+configured prefixes (`prefixes.commands`, `windows`, `tools`, `files`, each if not empty, on or off) are
+compared whole, so `@x` is kept when `windows = "@@"`; the built-in ones (`?`, `/`, `~`, `:`, `$`, `"`,
+`=`) by their first character, so a prefix switched off later leaves no typed text behind. Also never:
+a query whose action ran typed text in a shell, answered a script menu, copied a clipboard row, ran a
+Tools row or the calculator; anything in dmenu, `--password` or a script menu. A history file that
+exists but cannot be read is left alone, never replaced by one row. Separate from `launcher-history`,
+whose rule (ids and numbers only) stays true.
+
+Turning `query_history` back to 0 does not delete the file: it stays on disk, unread. Remove
+`$XDG_STATE_HOME/alpheus/launcher-queries` by hand to forget it.
+
 ### The window switcher
 
 `alpheus-launch --windows` opens the windows with the previous one selected, so Enter goes back to
@@ -119,10 +224,15 @@ unit with `KillMode=control-group` (the default) cleans them up.
 | typing | filters the results; the first one is selected |
 | `Tab`, `Shift+Tab` | the next or the previous mode (in the window switcher, the next or the previous window) |
 | `↑` `↓`, `Ctrl+P` `Ctrl+N`, `Page Up` `Page Down`, `Home` `End` | move the selection |
-| `Enter` | runs the selection: a command or typed shell text goes to the held terminal, which stays open so you can read the output |
-| `Ctrl+Enter` | runs it detached instead, or acts on the row (a clipboard entry's pin, a symbol's name or a Nerd glyph's id) |
+| `Enter` | runs the selection: a command or typed shell text goes to the held terminal, which stays open so you can read the output; on a file row, opens it |
+| `Ctrl+Enter` | runs it detached instead, or acts on the row (a clipboard entry's pin, a symbol's name or a Nerd glyph's id); on a file row, shows it in the file manager |
 | `Shift+Enter` | on a `:` symbol row, types it through `type` after the box closes; without `type`, or on any other row, it does what Enter does |
-| `Ctrl+C` | on a `:` symbol row, does what Enter does; on any other row it does nothing, but like any key it clears a shown message and cancels a pending question |
+| `Ctrl+K` | opens the action list of a file or symbol row; again, `Esc` or a pick leaves it |
+| `Ctrl+C` | on a file row, copies its path; on a `:` symbol row, does what Enter does; on any other row it does nothing, but like any key it clears a shown message and cancels a pending question |
+| `Ctrl+Shift+C` | on a file row, copies its name |
+| `Ctrl+Space` | Quick Look on a file row; again to leave |
+| `Ctrl+R` | the recent searches (with `query_history` on) |
+| `Alt+1` to `Alt+9` | your `[[file_actions]]` on a file row, by the key's position |
 | `Backspace`, `Ctrl+W`, `Ctrl+U` | erase a character, a word, the whole query |
 | `Delete` | forgets the selected entry, where the mode has one to forget |
 | `Esc` | closes the box |
@@ -161,9 +271,10 @@ needs no restart and nothing of it is kept while the box is closed. Absent: the 
 message. Invalid: the defaults and one line in the daemon's log, never an abort.
 
 Every key is in [`docs/configuration.md`](../configuration.md#launchertoml): the terminals
-(`terminal`, `terminal_hold`), `rows`, `history`, `focus`, `copy`, `type`, `skin_tone`, `search` and `open` at the top
+(`terminal`, `terminal_hold`), `rows`, `history`, `focus`, `copy`, `type`, `skin_tone`, `search`, `open`, `recent_files` and `query_history` at the top
 level, the mode prefixes in [`[prefixes]`](../configuration.md#prefixes), and the command sources in
-[`[[sources]]`](../configuration.md#sources) (at most 8). The bar's own `[font]` and the theme decide
+[`[[sources]]`](../configuration.md#sources) (at most 8) and your own file actions in
+[`[[file_actions]]`](../configuration.md#file_actions) (at most 9). The bar's own `[font]` and the theme decide
 how the box looks.
 
 The `launcher` module (the icon that opens the box, the first module of the default `modules`) is
@@ -194,6 +305,15 @@ freed at close.
 - `calc.rs`: the calculator — a hand-written lexer, a recursive-descent parser with a depth counter,
   and evaluation over exact `i128` values that fall back to `f64`. No state, no I/O.
 - `prefix.rs`: the prefixes of the All mode.
+- `files.rs` and `files/`: the recent files. `xbel.rs` is a hand scanner of `recently-used.xbel` (no XML
+  dependency; bytes in, entries out, malformed input yields fewer entries), `mounts.rs` reads
+  `/proc/self/mountinfo` to know which entries are on a network or FUSE mount, `recent.rs` reads and
+  `stat`s them on the scan thread (delivered as its own mail, `Mail::Files`, after the catalog, so the app
+  list never waits on it), `rank.rs` mixes up to three into All, `show.rs` builds Open folder's `gdbus`
+  call and its watched pidfd, and `preview.rs` with `md5.rs` is Quick Look (a hand-written RFC 1321 MD5
+  names the thumbnail; the `png` crate the wallpaper uses decodes it).
+- `actions.rs`: the list of a file or symbol row, one function the card and the keys both read.
+- `queries.rs`: the opt-in query history (`keeps`, load, record, atomic save), on the model of `history.rs`.
 - `symbols.rs` and `symbols/`: the `:` search. `symbols/tables/` holds five generated `.txt` tables,
   each one `&'static str` of `symbol\tname\tkeywords\tfolded\tflags` lines pulled in by
   `include_str!` from an `.rs` wrapper that carries the header: `emoji` and `emoji_fr` (1,906 lines
@@ -261,6 +381,18 @@ These are enforced by tests, so a change that breaks one fails the build.
   Commands mode only; the focus template, never wrapped; a command-source entry as its source's `run`
   with the whole line as one argument, never through a shell, from the All mode only. Each shape is
   reached by the test.
+- `a_file_row_stays_on_its_allowlist` and `open_folder_stays_on_its_allowlist`
+  (`tests/guardrails_launcher.rs`): a file's Open, the `gdbus` line, its fallback and a user action
+  (with a path full of shell syntax reaching its program as one argument) are the only shapes a file row
+  starts. `open_folder_watches_only_gdbus` pins the one watched child the launcher starts (the
+  owner's go, 2026-12-16).
+- `the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing`,
+  `the_launcher_files_log_fixed_words` and `the_query_history_logs_a_fixed_word`: no path, name, query,
+  file text or thumbnail name in a log line. `the_query_history_is_written_only_by_queries_rs` pins
+  the file's one writer and that the key at 0 opens nothing.
+- `the_draw_syncs_the_preview_before_it_renders`, `the_draw_is_not_skipped_while_a_thumbnail_shows` and
+  `the_preview_loader_starts_only_behind_its_running_flag`: Quick Look is loaded off the loop, one
+  loader at a time.
 - `the_launcher_socket_is_bound_only_in_socket_rs`: the socket is bound in exactly one place, and its
   file name is only ever built by `launcher_ipc::socket_path`.
 - `the_launcher_prefixes_have_no_panicking_path_and_log_nothing`: the prefix parser runs on each
@@ -338,3 +470,15 @@ here).
   box itself showing first at ≈ 1.7–2.2 ms against ≈ 1.6–1.9 ms with no source, with 0 wake-ups at
   rest after (`launcher_sources_pss_latency_and_rest`).
 - **A 100,000-line dmenu:** ≈ +6.6–6.8 MB open, back to +0.5 MB one second after it is cancelled.
+- **Recent files, the action list, the query history and Quick Look:** nothing while the box is
+  closed: no thread, timer, descriptor or buffer. At an app-launcher open the scan thread reads the xbel
+  (at most 4 MiB, dropped on the thread) and delivers at most `recent_files` entries, a few hundred
+  bytes each, freed with the box. The `gdbus` pidfd exists only until `gdbus` ends; the preview loader
+  thread only while a load runs. A thumbnail is at most 1 MiB decoded, a text head 4 KiB, the recall
+  sheet at most 200 × 256 bytes, all freed on close. Measured with 500 recent files: `~report` typed is
+  +2.3–2.4 MB over closed (bound 3 MB), with the preview of a thumbnail +2.5–2.7 MB (bound 4 MB), the
+  closed box returns to within 0.3 MB of before, 20 previews left early keep at most +0.2 MB of
+  anonymous memory and no thread, and the loop has 0 wake-ups at rest after file opens, an Open folder
+  and a preview (`launcher_files_pss_open_and_closed`, `launcher_preview_pss_open_and_closed`,
+  `at_rest_no_wakeups_after_launcher_files`); closed, start and latency read within the harness's
+  spread of `main`'s ([measurements](../measurements.md#launcher-files-2026-12-16)).

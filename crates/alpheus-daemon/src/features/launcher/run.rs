@@ -3,9 +3,13 @@
 //! windows are focused through the `focus` template, the only write path to the compositor.
 
 use crate::actions::substitute;
+use crate::captures::tools::fill;
 use crate::features::launcher::desktop::{BadExec, DesktopEntry, ExecContext, exec_argv};
+use crate::features::launcher::files::RecentFile;
+use crate::features::launcher::files::show::{ShowItems, path_uri, show_items};
 use crate::features::launcher::history::{History, app_key, command_key, source_key};
-use crate::features::launcher::model::{Activation, Launcher};
+use crate::features::launcher::model::{Activation, FileAction, Launcher};
+use crate::features::launcher::queries::Queries;
 use crate::features::launcher::scan::has_program;
 use crate::features::launcher::sources::run_argv;
 use crate::features::launcher::tools::catalog::{BUILTINS, BuiltinAction, Choices, EntryKind};
@@ -84,6 +88,13 @@ pub fn tool_argv(e: &EntryConfig, choice: Option<&str>, text: Option<&str>, term
     front.iter().cloned().chain(run).collect()
 }
 
+/// A user file action's argv: `run`, each element that is exactly `{path}`, `{uri}`, `{name}` or
+/// `{dir}` replaced by that of the file, whole (`captures::tools::fill`); no shell is involved.
+pub fn user_argv(run: &[String], file: &RecentFile) -> Vec<String> {
+    let uri = path_uri(&file.path);
+    fill(run, &[("{path}", &file.path), ("{uri}", &uri), ("{name}", file.name()), ("{dir}", file.parent())])
+}
+
 pub struct RunContext<'a> {
     pub exec: &'a dyn Executor,
     pub spawner: Spawner,
@@ -114,6 +125,8 @@ pub enum Done {
         /// The history id, kept once the typing command started (`type_recorded`).
         record: String,
     },
+    /// Open folder: the box closes, then the glue starts the `gdbus` call (`files::show::start`).
+    ShowFolder(ShowItems),
 }
 
 fn spawn(exec: &dyn Executor, argv: &[String]) -> Result<(), ExecError> {
@@ -178,6 +191,28 @@ fn copy(l: &mut Launcher, ctx: &RunContext, text: &str, record: Option<String>) 
         remember(l, ctx, &key);
     }
     Ok(())
+}
+
+/// A file row's action. Never recorded: a path is not an id the history may hold. Open folder asks
+/// the file manager (`Done::ShowFolder`); without `gdbus` it opens the parent at once.
+fn perform_file(l: &mut Launcher, index: usize, action: FileAction, ctx: &RunContext) -> Result<Done, String> {
+    let gone = || "the list changed: try again".to_string();
+    let file = l.recent.as_ref().and_then(|r| r.get(index)).ok_or_else(gone)?.clone();
+    match action {
+        FileAction::Open => launch(ctx, l.config.open.iter().cloned().chain([file.path]).collect())?,
+        FileAction::OpenFolder if has_program(ctx.path_dirs, "gdbus") => {
+            return Ok(Done::ShowFolder(show_items(&file, &l.config, ctx.spawner)));
+        }
+        FileAction::OpenFolder if l.config.open.is_empty() => return Err(failure("gdbus", ExecError::NotFound)),
+        FileAction::OpenFolder => launch(ctx, l.config.open.iter().cloned().chain([file.parent().to_string()]).collect())?,
+        FileAction::CopyPath => copy(l, ctx, &file.path, None)?,
+        FileAction::CopyName => copy(l, ctx, file.name(), None)?,
+        FileAction::User(n) => {
+            let run = &l.config.files.actions.get(n).ok_or_else(gone)?.run;
+            launch(ctx, user_argv(run, &file))?;
+        }
+    }
+    Ok(Done::Close)
 }
 
 /// A picked symbol to type: the program is looked up while the box is open (a missing one is said
@@ -284,6 +319,27 @@ fn perform_tool(l: &mut Launcher, action: ToolAction, ctx: &RunContext) -> Resul
 /// loop). Err(message) on a missing program or a spawn failure: the caller shows it in the box
 /// and stays open.
 pub fn perform(l: &mut Launcher, a: Activation, ctx: &RunContext) -> Result<Done, String> {
+    let keep = l.keeps_query(&a);
+    let done = act(l, a, ctx)?;
+    if keep {
+        record_query(l);
+    }
+    Ok(done)
+}
+
+/// The search that led to the action just done goes on top of the query history (read and written
+/// back: nothing of it stays in memory). Only the fixed word is logged on a failure.
+fn record_query(l: &Launcher) {
+    let Some(path) = l.queries_path.as_deref() else { return };
+    // A history that exists but cannot be read is left alone, never replaced by one row.
+    let Some(mut q) = Queries::load_for_update(path, l.config.files.query_history) else { return };
+    q.record(&l.query);
+    if q.save(path).is_err() {
+        log("launcher queries: unwritable");
+    }
+}
+
+fn act(l: &mut Launcher, a: Activation, ctx: &RunContext) -> Result<Done, String> {
     let gone = || "the list changed: try again".to_string();
     match a {
         // Never recorded: no typed text, and a dmenu line is not an app.
@@ -326,6 +382,7 @@ pub fn perform(l: &mut Launcher, a: Activation, ctx: &RunContext) -> Result<Done
         Activation::Open { url } => {
             launch(ctx, l.config.open.iter().cloned().chain([url]).collect())?;
         }
+        Activation::File { index, action } => return perform_file(l, index, action, ctx),
         // A history row never runs here: the app copies it from its own history first.
         Activation::Clip { .. } => return Err("not a launcher action".to_string()),
         Activation::Tool(action) => return perform_tool(l, action, ctx),
@@ -338,5 +395,7 @@ pub fn perform(l: &mut Launcher, a: Activation, ctx: &RunContext) -> Result<Done
     Ok(Done::Close)
 }
 
+#[cfg(test)]
+mod files_tests;
 #[cfg(test)]
 mod tests;

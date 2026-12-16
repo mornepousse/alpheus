@@ -267,8 +267,8 @@ pub struct OpenLauncher {
     scale: i32,
     configured: bool,
     shown_logged: bool,
-    /// Rows last committed: an unchanged frame is not repainted.
-    last: Option<Boxed>,
+    /// Rows last committed and the thumbnail (file, request) drawn over them: an unchanged frame is not repainted.
+    last: Option<(Boxed, Option<(String, u64)>)>,
     /// A draw found both buffers held by the compositor: drawn again after the release
     /// (`launcher_after_dispatch`), so a burst of redraws coalesces instead of growing the pool.
     waiting: bool,
@@ -531,54 +531,6 @@ impl App {
         self.launcher_draw();
     }
 
-    fn launcher_draw(&mut self) {
-        let height = self.bar.config.height;
-        let App { launcher, fonts, roles, .. } = self;
-        let Some(open) = launcher.as_mut() else { return };
-        if !open.configured {
-            return;
-        }
-        let e = open.scale.max(1);
-        let row_height = height * e as u32;
-        let rows = view::render_with(&open.model, &open.layout, fonts);
-        if open.last.as_ref() == Some(&rows) {
-            // Back to the frame on screen while a draw waited: nothing left to draw.
-            open.waiting = false;
-            return;
-        }
-        let (w, h) = (open.size.0 * e as u32, open.size.1 * e as u32);
-        let OpenLauncher { buffers, pool, box_layer, waiting, .. } = open;
-        let used = match pick_buffer_or_wait(buffers, pool, w, h) {
-            Pick::Buffer(i) => i,
-            Pick::Wait => {
-                *waiting = true;
-                return;
-            }
-            Pick::Failed => return,
-        };
-        *waiting = false;
-        let Some(px) = buffers[used].0.canvas(pool) else {
-            log(&format!("launcher buffer {w}×{h}: unexpectedly busy"));
-            return;
-        };
-        // A Tools question waiting for its second Enter turns the frame urgent; its row changes
-        // with it, so the `last` check above never skips that frame.
-        fonts.paint_boxed(&rows, roles, px, w, h, row_height, e, view::frame_ink(&open.model));
-        let surface = box_layer.wl_surface();
-        surface.set_buffer_scale(e);
-        surface.damage_buffer(0, 0, w as i32, h as i32);
-        if buffers[used].0.attach_to(surface).is_err() {
-            return;
-        }
-        box_layer.commit();
-        open.last = Some(rows);
-        if !open.shown_logged {
-            open.shown_logged = true;
-            let place = open.output_name.as_deref().unwrap_or("the compositor's choice of output");
-            log(&format!("launcher shown on {place} ({w}×{h} px) in {} µs", open.requested_at.elapsed().as_micros()));
-        }
-    }
-
     /// Applies an Outcome: Activate → run::perform (Err → model.show_message + redraw;
     /// Ok(Done::Reply) → that reply (Chosen or Index; a password's text wiped once sent) + close;
     /// Ok(Done::Close) → close Activated).
@@ -613,6 +565,8 @@ impl App {
                 self.launcher_redraw();
             }
             Outcome::Close => self.launcher_close(CloseReason::Escape),
+            Outcome::Recall => outcome::recall(self),
+            Outcome::ForgetQuery(q) => outcome::forget_query(self, &q),
             // The history's pin, delete or clear: applied to the real one, the box stays open.
             Outcome::Edit(edit) => {
                 self.clipboard_guarded("edit", |app| app.clipboard_edit(&edit));
@@ -675,6 +629,7 @@ impl App {
                     }
                     Ok(Done::Close) => self.launcher_close(CloseReason::Activated),
                     Ok(Done::Type { argv, text, record }) => outcome::type_after_close(self, (&argv, &text, &record)),
+                    Ok(Done::ShowFolder(items)) => outcome::show_after_close(self, items),
                     // The built-in's verb is replayed once the box is gone, as the socket verb would
                     // (this runs inside `launcher_guarded`: a panic there is caught like the box's).
                     Ok(Done::Builtin(i)) => {
@@ -697,7 +652,7 @@ impl App {
     /// without a keyboard yet is retried when the capability appears.
     pub(crate) fn launcher_key(&mut self, event: KeyEvent) {
         let Some(open) = self.launcher.as_mut() else { return };
-        let Some(key) = keys::translate(event.keysym, event.utf8.as_deref(), self.keyboard.mods) else { return };
+        let Some(key) = keys::translate(event.keysym, event.utf8.as_deref(), self.keyboard.mods, event.raw_code) else { return };
         // The Clear question's clock: read once, by this key only (the model resets it).
         open.model.set_now(Instant::now());
         let outcome = open.model.key_repeat(key, self.keyboard.repeat);
@@ -850,6 +805,7 @@ impl App {
     }
 }
 
+mod draw;
 mod outcome;
 #[cfg(test)]
 mod tests;

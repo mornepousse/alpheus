@@ -43,7 +43,8 @@ impl Launcher {
                 Some(Source::Clip(i)) => self.clips.get(i).map_or(Outcome::Nothing, |c| Outcome::Activate(Activation::Clip { id: c.id })),
                 Some(Source::ClipClear) => self.clear(),
                 // A kill-list row exists only in `Mode::Processes`, handled above.
-                Some(Source::Proc(_)) | None => Outcome::Nothing,
+                // A file row's activations come with the file keys.
+                Some(Source::Proc(_) | Source::File(_)) | None => Outcome::Nothing,
             },
         }
     }
@@ -226,6 +227,17 @@ impl Launcher {
     /// into a `Redraw` when it clears a message — otherwise the error line would linger after
     /// a click that already invalidated it.
     pub fn click(&mut self, index: usize, secondary: bool) -> Outcome {
+        if self.recall.is_some() {
+            return self.recall_click(index);
+        }
+        // The open list's lines are not the results: it has its own bound (`run_listed`). Only a
+        // left click runs one; a right click does nothing and the list stays.
+        if secondary && self.action_list.is_some() {
+            return Outcome::Nothing;
+        }
+        if let Some(list) = self.action_list.take() {
+            return self.run_listed(list, index);
+        }
         if index >= self.results.len() {
             return Outcome::Nothing;
         }

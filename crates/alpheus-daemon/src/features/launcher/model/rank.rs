@@ -1,9 +1,11 @@
 //! Ranking: the results of the query in each mode, the refilter that keeps the selection.
 
 use super::*;
+use crate::features::launcher::files::rank::mix_into_all;
 
 impl Launcher {
     pub(super) fn rank(&mut self) {
+        self.action_list = None;
         self.rank_results();
     }
 
@@ -25,6 +27,7 @@ impl Launcher {
                 Source::Line(i) => self.lines.get(i).map(String::as_str),
                 Source::Entry(i) => self.entries.as_ref().and_then(|e| e.items.get(i)).map(|e| e.entry.as_str()),
                 Source::Proc(i) => self.procs.get(i).map(|p| p.name.as_str()),
+                Source::File(i) => self.recent.as_ref().and_then(|r| r.get(i)).map(|f| f.name()),
                 _ => None,
             };
             self.marks.push(name.map(|n| self.ranker.marks(&self.query, n)).unwrap_or_default());
@@ -55,6 +58,13 @@ impl Launcher {
         }
         if self.mode == Mode::Tools {
             self.rank_tools();
+            return;
+        }
+        // The recent files: the query filters their names (none before the catalog arrives).
+        if self.mode == Mode::Files {
+            let files = self.recent.as_deref().unwrap_or(&[]);
+            self.results = self.ranker.rank_files(&self.query, files);
+            self.calc = None;
             return;
         }
         // A prefix lists only its own rows: no catalog ranking, no calculator.
@@ -98,6 +108,15 @@ impl Launcher {
             now: self.now,
         };
         self.results = self.ranker.rank(&q);
+        self.rows_around_the_ranking();
+    }
+
+    /// What the catalog's ranking gets around it: the recent files in All, `--visible N`'s cut, the
+    /// calculator row.
+    fn rows_around_the_ranking(&mut self) {
+        if self.mode == Mode::All && self.files_on() {
+            mix_into_all(&mut self.results, self.recent.as_deref().unwrap_or(&[]), &self.query);
+        }
         // `--visible N`: an empty query lists the first N lines (`everything` keeps input order).
         // Empty as the ranker sees it: a blank query ("  ") holds no atom and lists every line.
         if let Some(n) = self.visible
@@ -105,7 +124,11 @@ impl Launcher {
         {
             self.results.truncate(n);
         }
-        // The calculator row: first in All (for a query that looks like math), alone in Calc.
+        self.calculator_row();
+    }
+
+    /// The calculator row: first in All (for a query that looks like math), alone in Calc.
+    fn calculator_row(&mut self) {
         self.calc = match self.mode {
             Mode::All => evaluate(&self.query).filter(|_| looks_like_math(&self.query)),
             Mode::Calc => evaluate(&self.query),

@@ -6,6 +6,8 @@ use crate::clipboard::history::{ClipRow, MAX_PINS};
 use crate::compositor::Toplevel;
 use crate::features::launcher::calc::{Calc, evaluate, looks_like_math};
 use crate::features::launcher::config::LauncherConfig;
+use crate::features::launcher::files::RecentFile;
+use crate::features::launcher::files::preview::{PreviewContent, PreviewState};
 use crate::features::launcher::history::{History, source_key, symbol_key};
 use crate::features::launcher::matching::{
     Hit, Mode, Query, Ranker, Source, ToolHitRow, group_by_category, group_choices, holds_every_word,
@@ -27,10 +29,13 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 mod choose;
+mod files;
 mod keys;
 mod processes;
 mod rank;
 mod tools;
+
+pub use files::Recall;
 
 /// Bytes reserved for a password's query at open (`for_dmenu`).
 const PASSWORD_ROOM: usize = 256;
@@ -86,6 +91,22 @@ pub enum Activation {
     },
     /// A Tools menu row: what the glue runs after the box closed.
     Tool(ToolAction),
+    /// A recent file's row (`index` into `Launcher::recent`): never recorded in the history.
+    File {
+        index: usize,
+        action: FileAction,
+    },
+}
+
+/// What a file row does (`actions::RowAction` names them for the keys).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileAction {
+    Open,
+    OpenFolder,
+    CopyPath,
+    CopyName,
+    /// The `n`th `[[file_actions]]` entry.
+    User(usize),
 }
 
 /// A change to the clipboard history the launcher asks for: ids only, never text. The model has
@@ -120,6 +141,10 @@ pub enum Outcome {
     /// Enter on the Keybindings built-in: the host reads the compositor's bindings and hands them
     /// to `open_binds`.
     OpenBinds,
+    /// Ctrl+R with the query history on: the host reads the file and hands the rows to `open_recall`.
+    Recall,
+    /// Delete in the sheet of recent searches: the host drops the query from the file.
+    ForgetQuery(String),
     /// The kill list's Enter (`Sig::Term`) or its confirmed Ctrl+Enter (`Sig::Kill`): the glue
     /// sends the signal if the pid still started at `start`, then reports back (`signal_result`).
     Signal {
@@ -162,6 +187,16 @@ enum Identity {
     /// A kill-list row by its pid and start time: the sort moves rows, the pair stays, and a pid
     /// reused since the last read is another process.
     Proc(i32, u64),
+    /// A recent file by its path.
+    File(String),
+}
+
+/// Ctrl+K's open list: the row it was opened on and the action picked (an index into
+/// `actions::row_actions`). A new ranking or a click closes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ActionList {
+    pub source: Source,
+    pub picked: usize,
 }
 
 pub struct Launcher {
@@ -182,6 +217,19 @@ pub struct Launcher {
     /// Command-source entries: None until the scan delivers them (never with no
     /// source configured). Changed only through `set_entries`, for the reason `catalog` is.
     pub entries: Option<Entries>,
+    /// The recent files: None until the scan delivers them (never with `recent_files` at 0 or
+    /// outside the app launcher). Changed only through `set_recent`, for the reason `entries` is.
+    pub recent: Option<Vec<RecentFile>>,
+    /// Quick Look: on or off, and the one file loaded; `None` until first turned on, dropped when off.
+    pub preview: Option<PreviewState>,
+    /// Ctrl+K's list of the selected file or symbol row, while it is open.
+    pub action_list: Option<ActionList>,
+    /// The query history's file, set at open only with `query_history` above 0 (`queries::path_for`).
+    pub queries_path: Option<PathBuf>,
+    /// Ctrl+R's sheet of the kept searches, while it is open.
+    pub recall: Option<Recall>,
+    /// `$HOME`, shown as `~` in a file's folder line; set by the host at open.
+    pub home: Option<String>,
     /// Changed only through `set_windows`: a direct assignment skips `ranker.forget_windows()`
     /// and the identity-preserving reselection `set_windows` does (`Launcher::identity`).
     pub windows: Vec<Toplevel>,
@@ -299,6 +347,12 @@ impl Launcher {
             prompt: None,
             catalog: None,
             entries: None,
+            recent: None,
+            preview: None,
+            action_list: None,
+            queries_path: None,
+            recall: None,
+            home: None,
             windows: Vec::new(),
             lines: Vec::new(),
             index: false,
@@ -496,6 +550,7 @@ impl Launcher {
                 Identity::Proc(row.pid, row.start)
             }
             Source::Tool(i) => Identity::Tool(self.tool_rows().get(i)?.id),
+            Source::File(i) => Identity::File(self.recent.as_ref()?.get(i)?.path.clone()),
             Source::Entry(i) => {
                 let e = self.entries.as_ref()?;
                 let item = e.items.get(i)?;
@@ -517,14 +572,19 @@ impl Launcher {
     }
 
     fn switch_mode(&mut self, m: Mode) -> Outcome {
-        if self.is_bare() || self.switcher || m == self.mode {
+        if self.is_bare() || self.switcher {
             return Outcome::Nothing;
+        }
+        if m == self.mode {
+            // The tab already shown: the sheet over it still closes.
+            return if self.recall.take().is_some() { Outcome::Redraw } else { Outcome::Nothing };
         }
         if self.mode == Mode::Tools {
             self.forget_tools();
         }
         self.mode = m;
         self.by_prefix = false;
+        self.recall = None;
         self.query_changed()
     }
 

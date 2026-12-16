@@ -5,9 +5,11 @@
 //! See: docs/features/launcher.md and docs/decisions.md ("Nothing of the launcher stays resident while it
 //! is closed", "A launched program is never a child of the bar").
 
+pub mod actions;
 pub mod calc;
 pub mod config;
 pub mod desktop;
+pub mod files;
 pub mod history;
 pub mod host;
 pub mod matching;
@@ -15,6 +17,7 @@ pub mod model;
 pub mod prefix;
 pub mod processes;
 pub(crate) mod processes_app;
+pub mod queries;
 pub mod run;
 pub mod scan;
 pub mod socket;

@@ -2,8 +2,24 @@
 //! dmenu client's reply and a symbol typed after the box closes.
 
 use super::*;
+use crate::features::launcher::queries::Queries;
 use smithay_client_toolkit::reexports::client::Proxy;
 use smithay_client_toolkit::registry::ProvidesRegistryState;
+
+/// Quick Look: the file the selection now names is asked of the loader thread before the draw (the
+/// pane shows an ellipsis until its mail comes; nothing when the preview is off or the box closed).
+pub(super) fn preview_sync(app: &mut App) {
+    use crate::features::launcher::files::preview::{PreviewEnv, sync};
+    use crate::features::launcher::host::start_loader;
+    if app.launcher.as_ref().is_none_or(|o| o.model.preview.is_none()) {
+        return;
+    }
+    let Some(tx) = app.mail.clone() else { return };
+    let Some(open) = app.launcher.as_mut() else { return };
+    if let Some(env) = PreviewEnv::from_env(|k| std::env::var_os(k)) {
+        sync(&mut open.model, &env, |job| start_loader(job, tx));
+    }
+}
 
 /// A history row's Enter: the entry becomes the clipboard again; a failure shows in the box.
 pub(super) fn clip_to_selection(app: &mut App, id: u64) {
@@ -44,4 +60,36 @@ pub(super) fn type_after_close(app: &mut App, (argv, text, record): (&[String], 
         let _ = backend.flush();
     }
     run::type_recorded(app.exec.as_ref(), (argv, text, record), at.as_ref().map(|(p, n, t)| (p.as_path(), *n, *t)));
+}
+
+/// Open folder: the box closes, then the file manager is asked (`files::show::start`).
+pub(super) fn show_after_close(app: &mut App, items: crate::features::launcher::files::show::ShowItems) {
+    app.launcher_close(CloseReason::Activated);
+    crate::features::launcher::files::show::start(app, items);
+}
+
+/// Ctrl+R with the history on: the file is read now, never kept by the box, and the rows go to the
+/// sheet (`Queries::load`; a missing or unreadable file is an empty sheet).
+pub(super) fn recall(app: &mut App) {
+    if let Some(open) = app.launcher.as_mut()
+        && let Some(path) = open.model.queries_path.clone()
+    {
+        let rows = Queries::load(&path, open.model.config.files.query_history).rows().to_vec();
+        open.model.open_recall(rows);
+    }
+    app.launcher_redraw();
+}
+
+/// Delete in the sheet: the query leaves the file. A failure logs a fixed word, never the query.
+pub(super) fn forget_query(app: &mut App, query: &str) {
+    if let Some(open) = app.launcher.as_ref()
+        && let Some(path) = open.model.queries_path.as_deref()
+        && let Some(mut q) = Queries::load_for_update(path, open.model.config.files.query_history)
+    {
+        q.forget(query);
+        if q.save(path).is_err() {
+            log("launcher queries: unwritable");
+        }
+    }
+    app.launcher_redraw();
 }

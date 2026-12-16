@@ -4,7 +4,8 @@
 //!
 //! See: docs/features/launcher.md ("How it is built").
 
-use super::{hit_sheet, pane_lines, render_sheet};
+use super::{files, hit_sheet, pane_lines, render_sheet};
+use crate::features::launcher::actions::row_actions;
 use crate::features::launcher::matching::{Mode, Source, app_for_window, command_path, exec_program};
 use crate::features::launcher::model::Launcher;
 use crate::features::launcher::prefix::{self, Prefix, search_url};
@@ -33,6 +34,11 @@ const MODE_CLOSE_HINTS: [Hint; 2] = [(&["Tab"], "Mode"), (&["Esc"], "Close")];
 // The menus with no modes row.
 const CHOOSE_HINTS: [Hint; 2] = [(&["⏎"], "Choose"), (&["Esc"], "Cancel")];
 const SWITCH_HINTS: [Hint; 3] = [(&["⏎"], "Focus"), (&["Tab"], "Next"), (&["Esc"], "Close")];
+/// With Quick Look on, Esc closes the preview first: it goes back to the list.
+const PREVIEW_HINTS: [Hint; 4] = [(&["⏎"], "Open"), (&["Ctrl", "K"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Back")];
+const OPEN_LIST_HINTS: [Hint; 4] = [(&["⏎"], "Open"), (&["Ctrl", "K"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const COPY_LIST_HINTS: [Hint; 4] = [(&["⏎"], "Copy"), (&["Ctrl", "K"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const COPY_BARE_LIST_HINTS: [Hint; 3] = [(&["⏎"], "Copy"), (&["Ctrl", "K"], "Actions"), (&["Esc"], "Close")];
 const COPY_BARE_HINTS: [Hint; 2] = [(&["⏎"], "Copy"), (&["Esc"], "Close")];
 const CLIP_HINTS: [Hint; 4] = [(&["⏎"], "Copy"), (&["Ctrl", "⏎"], "Pin"), (&["Del"], "Forget"), (&["Esc"], "Close")];
 const PROC_HINTS: [Hint; 3] = [(&["⏎"], "Quit"), (&["Ctrl", "⏎"], "Force kill"), (&["Esc"], "Close")];
@@ -53,7 +59,7 @@ pub(in crate::features::launcher::view) fn render(l: &Launcher, b: &BoxLayout, g
 /// Cell (column, row) of the box → what it hits: a tab is the mode it names.
 pub(in crate::features::launcher::view) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16, eighth: u8) -> Click {
     match hit_sheet(&sheet(l, page(l, b), &mut AllDrawn), b, column, row, eighth) {
-        Click::Tab(i) => Mode::CYCLE.get(i).map_or(Click::Inside, |m| Click::Mode(*m)),
+        Click::Tab(i) => l.cycle().get(i).map_or(Click::Inside, |m| Click::Mode(*m)),
         click => click,
     }
 }
@@ -82,11 +88,12 @@ fn tint(source: Source) -> Tint {
         Source::Window(_) => Tint::Accent2,
         Source::Command(_) | Source::Shell => Tint::Warn,
         Source::Calc | Source::Search | Source::Symbol(_) => Tint::Hue(Hue::Green),
+        Source::File(_) => Tint::Hue(Hue::Cyan),
         _ => Tint::Accent,
     }
 }
 
-fn tile(glyph: char, source: Source) -> Option<Tile> {
+pub(in crate::features::launcher::view) fn tile(glyph: char, source: Source) -> Option<Tile> {
     Some(Tile { glyph, fallback: FALLBACK, tint: tint(source) })
 }
 
@@ -108,11 +115,11 @@ pub(in crate::features::launcher::view) fn sheet<'a>(l: &'a Launcher, page: usiz
         Mode::Processes => PROCESSES_PLACEHOLDER,
         _ => "",
     };
-    Sheet {
+    let s = Sheet {
         look: Look::Classic,
         field: Field { text: &l.query, placeholder, keys: &[], crumb: l.prompt.as_deref().filter(|_| l.is_script()), masked: l.password },
-        tabs: if tabs { Mode::CYCLE.iter().map(|m| Cow::Borrowed(m.label())).collect() } else { Vec::new() },
-        open_tab: Mode::CYCLE.iter().position(|m| *m == l.mode).filter(|_| tabs),
+        tabs: if tabs { l.cycle().iter().map(|m| Cow::Borrowed(m.label())).collect() } else { Vec::new() },
+        open_tab: l.cycle().iter().position(|m| *m == l.mode).filter(|_| tabs),
         rows,
         first,
         selected,
@@ -123,6 +130,11 @@ pub(in crate::features::launcher::view) fn sheet<'a>(l: &'a Launcher, page: usiz
         letter_hints: None,
         message: l.message.as_deref(),
         empty: empty(l),
+    };
+    match (&l.recall, &l.action_list) {
+        (Some(recall), _) => files::recall_sheet(recall, s),
+        (None, Some(list)) => files::action_sheet(l, list, s),
+        (None, None) => s,
     }
 }
 
@@ -131,7 +143,18 @@ fn hints(l: &Launcher) -> &'static [Hint] {
     let tabs = l.has_modes();
     let copies = !l.config.copy.is_empty();
     let source = l.selected_hit().map(|h| h.source);
+    // Ctrl+K lists what a file or a symbol can do, when it can do anything.
+    let listed = source.is_some_and(|s| !row_actions(l, s).is_empty());
     match (l.mode, source) {
+        (_, Some(Source::File(_))) if listed && tabs && l.preview.as_ref().is_some_and(|p| p.on) => &PREVIEW_HINTS,
+        (_, Some(Source::File(_))) if listed && tabs => &OPEN_LIST_HINTS,
+        (_, Some(Source::Symbol(_))) if listed && copies => {
+            if tabs {
+                &COPY_LIST_HINTS
+            } else {
+                &COPY_BARE_LIST_HINTS
+            }
+        }
         (Mode::Processes, _) if l.proc_question() => &PROC_ASK_HINTS,
         (Mode::Processes, Some(_)) => &PROC_HINTS,
         (_, Some(Source::Clip(_))) => &CLIP_HINTS,
@@ -177,6 +200,8 @@ fn empty(l: &Launcher) -> &'static str {
         Mode::Calc => "type an expression",
         Mode::Clipboard if l.query.trim().is_empty() => prefix::hint(Prefix::Clipboard),
         Mode::Processes if l.procs.is_empty() => "no process",
+        Mode::Files if l.recent.as_ref().is_some_and(Vec::is_empty) && l.query.trim().is_empty() => "no recent files",
+        Mode::Files if l.recent.is_none() => "scanning…",
         _ if l.is_switcher() => "no window open",
         _ if l.catalog.is_none() && !l.is_script() => "scanning…",
         _ => "no match",
@@ -218,9 +243,35 @@ fn symbol_item<'a>(
     (None, Cow::Owned(format!("{}{gap}{}", l.symbol, l.name)), Some(set_label(row.set).into()))
 }
 
+/// A kill-list row: the name over the pid and memory; the question, or the mark of a signal sent.
+fn proc_item<'a>(
+    l: &'a Launcher,
+    i: usize,
+    (note, name_style): (&mut Option<Cow<'a, str>>, &mut Style),
+) -> (Option<Tile>, Cow<'a, str>, Option<Cow<'a, str>>) {
+    match l.procs.get(i) {
+        Some(p) if l.proc_question_key() == Some((p.pid, p.start)) => {
+            *name_style = Style::WARN;
+            (None, Cow::Owned(format!("Force kill {}? Enter again", p.name)), None)
+        }
+        Some(p) => {
+            // A process that was sent a signal stays listed, dim, until the next read.
+            if let Some(sig) = l.proc_mark(p.pid) {
+                *name_style = Style::MUTED;
+                *note = Some(if sig == Sig::Kill { "killed" } else { "asked to quit" }.into());
+            }
+            (None, Cow::Borrowed(&p.name[..]), Some(Cow::Owned(format!("{} · {}", p.pid, memory_text(p.rss_kb)))))
+        }
+        None => (None, Cow::Borrowed(""), None),
+    }
+}
+
 /// `source` as a row: its tile, its name, and under it what says more (the old right-aligned
 /// kind when nothing does).
 fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn GlyphCheck) -> Item<'a> {
+    if let Source::File(file) = source {
+        return files::file_item(l, index, file);
+    }
     let apps = l.catalog.as_ref().map(|c| &c.apps[..]).unwrap_or(&[]);
     let commands = l.catalog.as_ref().map(|c| &c.commands[..]).unwrap_or(&[]);
     let mut note = None;
@@ -272,21 +323,9 @@ fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn Glyp
                 (None, "Clear history".into(), None)
             }
         }
-        Source::Proc(i) => match l.procs.get(i) {
-            Some(p) if l.proc_question_key() == Some((p.pid, p.start)) => {
-                name_style = Style::WARN;
-                (None, Cow::Owned(format!("Force kill {}? Enter again", p.name)), None)
-            }
-            Some(p) => {
-                // A process that was sent a signal stays listed, dim, until the next read.
-                if let Some(sig) = l.proc_mark(p.pid) {
-                    name_style = Style::MUTED;
-                    note = Some(if sig == Sig::Kill { "killed" } else { "asked to quit" }.into());
-                }
-                (None, Cow::Borrowed(&p.name[..]), Some(Cow::Owned(format!("{} · {}", p.pid, memory_text(p.rss_kb)))))
-            }
-            None => (None, Cow::Borrowed(""), None),
-        },
+        Source::Proc(i) => proc_item(l, i, (&mut note, &mut name_style)),
+        // Drawn by `files::file_item`, above.
+        Source::File(_) => (None, Cow::Borrowed(""), None),
         Source::Tool(i) => match l.tool_rows().get(i) {
             Some(r) => {
                 // A tile needs a second line: a root entry (no category) says "tool", as the
@@ -303,7 +342,16 @@ fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn Glyp
     if matches!(source, Source::Calc) && matches!(l.calc, Some(Err(_))) {
         name_style = Style::ERROR;
     }
-    Item { tile, name, name_style, marks: l.row_marks(index), description, tall: false, trail: Trail { note, ..Trail::default() } }
+    Item {
+        tile,
+        name,
+        name_style,
+        marks: l.row_marks(index),
+        description,
+        path: false,
+        tall: false,
+        trail: Trail { note, ..Trail::default() },
+    }
 }
 
 /// What the `?`, `$` prefix's row was typed after it.
@@ -317,14 +365,33 @@ fn muted(t: Cow<'_, str>) -> (Cow<'_, str>, Style) {
 
 fn act(label: &'static str, keys: &[&'static str]) -> CardAction<'static> {
     let key = |i: usize| keys.get(i).map(|k| Cow::Borrowed(*k));
-    CardAction { label: Cow::Borrowed(label), keys: [key(0), key(1)] }
+    CardAction { label: Cow::Borrowed(label), keys: [key(0), key(1), key(2)] }
+}
+
+/// The card of a clipboard history row, or of its Clear row.
+fn clip_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) -> Option<()> {
+    match source {
+        Source::Clip(i) => {
+            let clip = l.clips.get(i)?;
+            c.title = Cow::Borrowed("Clipboard");
+            c.description = Some(&clip.preview);
+            c.actions.push(act("Copy", &["⏎"]));
+            c.actions.push(act("Pin", &["Ctrl", "⏎"]));
+            c.actions.push(act("Forget", &["Del"]));
+        }
+        _ => {
+            c.title = Cow::Borrowed("Forget every copy");
+            c.lines.push(muted("pinned ones stay".into()));
+            c.actions.push(act("Clear", &["⏎"]));
+        }
+    }
+    Some(())
 }
 
 /// The card of the selected `source`: what it is, then what Enter and the other keys do with it.
-fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
+pub(super) fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
     let copies = !l.config.copy.is_empty();
-    let mut c =
-        Card { tile: None, title: Cow::Borrowed(""), lines: Vec::new(), description: None, actions: Vec::new(), picked: None, tail: None };
+    let mut c = Card::bare();
     match source {
         Source::App(i) => {
             let e = l.catalog.as_ref()?.apps.get(i)?;
@@ -338,7 +405,7 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             // Ctrl+Enter runs the first one (`Launcher::secondary`).
             c.actions.extend(e.actions.iter().enumerate().map(|(k, a)| CardAction {
                 label: Cow::Borrowed(&a.name),
-                keys: [(k == 0).then_some(Cow::Borrowed("Ctrl")), (k == 0).then_some(Cow::Borrowed("⏎"))],
+                keys: [(k == 0).then_some(Cow::Borrowed("Ctrl")), (k == 0).then_some(Cow::Borrowed("⏎")), None],
             }));
         }
         Source::Window(i) => {
@@ -385,13 +452,10 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.actions.push(act("Search", &["⏎"]));
         }
         Source::Symbol(row) => {
-            let l = symbols::shown(row)?;
-            c.title = Cow::Borrowed(l.name);
-            c.lines.push((Cow::Borrowed(l.symbol), Style::NORMAL));
-            if copies {
-                c.actions.push(act("Copy", &["⏎"]));
-                c.actions.push(act("Copy name", &["Ctrl", "⏎"]));
-            }
+            let shown = symbols::shown(row)?;
+            c.title = Cow::Borrowed(shown.name);
+            c.lines.push((Cow::Borrowed(shown.symbol), Style::NORMAL));
+            c.actions = row_actions(l, source).into_iter().map(files::card_action).collect();
         }
         Source::Shell => {
             c.tile = tile(COMMAND_ICON, source);
@@ -399,19 +463,7 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.actions.push(act("Run in background", &["⏎"]));
             c.actions.push(act("Run in terminal", &["Ctrl", "⏎"]));
         }
-        Source::Clip(i) => {
-            let clip = l.clips.get(i)?;
-            c.title = Cow::Borrowed("Clipboard");
-            c.description = Some(&clip.preview);
-            c.actions.push(act("Copy", &["⏎"]));
-            c.actions.push(act("Pin", &["Ctrl", "⏎"]));
-            c.actions.push(act("Forget", &["Del"]));
-        }
-        Source::ClipClear => {
-            c.title = Cow::Borrowed("Forget every copy");
-            c.lines.push(muted("pinned ones stay".into()));
-            c.actions.push(act("Clear", &["⏎"]));
-        }
+        Source::Clip(_) | Source::ClipClear => clip_card(l, source, &mut c)?,
         Source::Tool(i) => {
             let row = l.tool_rows().get(i)?;
             c.title = Cow::Borrowed(&row.text);
@@ -433,6 +485,7 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.actions.push(act("Force kill", &["Ctrl", "⏎"]));
         }
         // A menu's line has neither a description nor an action: no card.
+        Source::File(i) => return if l.preview().is_some() { files::preview_card(l, i) } else { files::file_card(l, i) },
         Source::Line(_) => return None,
     }
     // Nothing to say beyond the title: no card.
