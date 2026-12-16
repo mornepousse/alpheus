@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::config::NotificationsConfig;
-use crate::media::{Control, PositionSync, Value};
+use crate::features::media::{Control, PositionSync, Value};
 use crate::notify::{Action, Incoming, Urgency};
 use std::time::Duration;
 

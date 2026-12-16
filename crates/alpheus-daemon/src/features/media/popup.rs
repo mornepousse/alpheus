@@ -16,10 +16,10 @@
 //! docs/decisions.md ("The media popup computes the position, and reads it only while open", "The
 //! active media player is the pinned one, else the best status").
 
+use crate::features::media::{self, Control, Player, Players, Status};
 use crate::grid::{Grid, Style, text_width};
 use crate::keys::Key;
 use crate::list::{self, Boxed};
-use crate::media::{self, Control, Player, Players, Status};
 use crate::segments::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
 use std::time::{Duration, Instant};
 

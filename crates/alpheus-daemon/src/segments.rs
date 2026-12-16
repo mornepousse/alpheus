@@ -23,9 +23,9 @@
 use crate::compositor::CompositorState;
 use crate::config::{BarConfig, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
 use crate::features::battery::charge_style;
+use crate::features::media::MediaView;
 use crate::grid::{Hue, Style, Target, truncate};
 use crate::layout::{Piece, Segment, piece};
-use crate::media::MediaView;
 use crate::notify::NotifyView;
 use crate::privacy::{CAMERA, MIC, Privacy, SCREEN};
 use crate::session::POWER;

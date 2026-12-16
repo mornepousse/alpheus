@@ -16,9 +16,9 @@
 //! docs/decisions.md ("The bubbles move to the focused output only when the stack changes").
 
 use crate::clock::{DAY_MINUTES, SHORT_MONTHS, civil_from_days};
+use crate::features::media::truncate_title;
 use crate::grid::{Grid, Style, text_width};
 use crate::list::{self, Boxed};
-use crate::media::truncate_title;
 use crate::notify::{Center, Entry, Shown};
 
 /// Logical px between two bubbles, and between the bar and the first one.

@@ -28,8 +28,8 @@ use super::{Gesture, ItemKey, MAX_ITEMS, WATCHER_INTERFACE, WATCHER_NAME, WATCHE
 use crate::appearance::Appearance;
 use crate::config::{MediaConfig, NotificationsConfig};
 use crate::failed::app::UserUnits;
+use crate::features::media::MediaView;
 use crate::log::write as log;
-use crate::media::MediaView;
 use crate::notify::NotifyView;
 use alpheus_common::theme::Mode;
 use dbus::Message;

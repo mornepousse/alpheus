@@ -35,7 +35,6 @@ pub mod link;
 pub mod list;
 pub mod lock;
 pub mod log;
-pub mod media;
 pub mod modules;
 pub mod nonblocking;
 pub mod notify;

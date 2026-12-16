@@ -22,7 +22,7 @@ use crate::clock::LocalTime;
 use crate::compositor::CompositorState;
 use crate::config::{BarConfig, ModuleId};
 use crate::features::battery::PowerState;
-use crate::media::MediaView;
+use crate::features::media::MediaView;
 use crate::notify::NotifyView;
 use crate::privacy::Privacy;
 use crate::session_bus::icons::TrayIcon;
@@ -553,7 +553,7 @@ mod tests {
 
     #[test]
     fn media_message_redraws_only_on_change() {
-        use crate::media::MediaView;
+        use crate::features::media::MediaView;
         let song = |playing| Some(MediaView { playing, title: "Bohemian Rhapsody".into() });
         let mut b = Bar::new(BarConfig::default());
         assert_eq!(b.media, None, "nothing at start");

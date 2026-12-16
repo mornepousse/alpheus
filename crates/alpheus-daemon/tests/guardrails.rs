@@ -298,10 +298,10 @@ fn the_mango_and_sway_backends_have_no_panicking_path() {
 }
 
 /// The media model parses what a player publishes over D-Bus (titles, positions, lengths): no
-/// path in `media/mod.rs`, `media/popup.rs` or `media/app.rs` may panic. Production code only.
+/// path in `features/media/mod.rs`, `features/media/popup.rs` or `features/media/app.rs` may panic. Production code only.
 #[test]
 fn the_media_files_have_no_panicking_path() {
-    for file in listed("media", &[], ["media/mod.rs", "media/popup.rs", "media/app.rs"]) {
+    for file in listed("features/media", &[], ["features/media/mod.rs", "features/media/popup.rs", "features/media/app.rs"]) {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
         let prod = production_code(&text);
         for never in [".unwrap()", ".expect(", "panic!(", "unreachable!(", "[0]", "[1]", "[..n]"] {
@@ -1679,7 +1679,7 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
 const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "session_bus/",
     "tray/",
-    "media/mod.rs",
+    "features/media/mod.rs",
     "notify/mod.rs",
     "notify/text.rs",
     "osd/mod.rs",
@@ -1688,7 +1688,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "notify/bubbles.rs",
     "notify/bubbles_surface.rs",
     "notify/panel.rs",
-    "media/popup.rs",
+    "features/media/popup.rs",
     "popup.rs",
     "features/calendar/mod.rs",
     "deadline.rs",
@@ -2930,12 +2930,12 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let row = popup_ops_row(&quick_app);
     assert!(row.contains("flush: App::quick_flush,") && row.contains("closed: App::quick_closed,"), "the quick panel's row: {row}");
     // The media popup's and the panel's card's Seeked rule and 1 s tick go when either closes.
-    for name in ["media/app.rs", "notify/panel_app.rs"] {
+    for name in ["features/media/app.rs", "notify/panel_app.rs"] {
         let text = src(name);
         let row = popup_ops_row(&text);
         assert!(row.contains("closed: App::media_closed,"), "{name}: the tick must go with the popup: {row}");
     }
-    let media_closed = function_body(&src("media/app.rs"), "pub(crate) fn media_closed(").to_string();
+    let media_closed = function_body(&src("features/media/app.rs"), "pub(crate) fn media_closed(").to_string();
     assert!(media_closed.contains("popup_closed(out)") && media_closed.contains("self.media_timer_sync()"), "{media_closed}");
     let tick = function_body(&quick_app, "pub(crate) fn quick_tick(");
     assert!(tick.contains("due.run") && tick.contains("quick_spawn("), "the tick sends the levels that waited: {tick}");

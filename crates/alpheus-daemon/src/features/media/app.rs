@@ -20,10 +20,10 @@
 //! docs/decisions.md ("The media popup computes the position, and reads it only while open").
 
 use crate::actions::Button;
+use crate::features::media::popup::{MediaAction, MediaPopup};
+use crate::features::media::{self, MediaView, Players};
 use crate::keys::Key;
 use crate::log::write as log;
-use crate::media::popup::{MediaAction, MediaPopup};
-use crate::media::{self, MediaView, Players};
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
 use crate::session_bus::mpris::Mpris;
 use crate::state::Msg;

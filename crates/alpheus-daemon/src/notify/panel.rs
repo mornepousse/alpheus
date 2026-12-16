@@ -17,11 +17,11 @@
 //! See: docs/features/notifications.md.
 
 use crate::actions::Button;
+use crate::features::media::popup::{MediaAction, MediaPopup};
+use crate::features::media::{self, Players};
 use crate::grid::{Grid, Style};
 use crate::keys::Key;
 use crate::list::{self, Boxed, Row};
-use crate::media::popup::{MediaAction, MediaPopup};
-use crate::media::{self, Players};
 use crate::notify::bubbles::{DEFAULT_ACTION, clock};
 use crate::notify::{Center, Entry};
 use std::time::Instant;

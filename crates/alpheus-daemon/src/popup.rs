@@ -38,11 +38,11 @@
 
 use crate::actions::{Button, Wheel};
 use crate::features::calendar::Calendar;
+use crate::features::media::popup::MediaPopup;
 use crate::grid::Target;
 use crate::keys::{self, Key, Mods};
 use crate::list::Boxed;
 use crate::log::write as log;
-use crate::media::popup::MediaPopup;
 use crate::notify::panel::Panel;
 #[cfg(test)]
 use crate::painter::Frame;
@@ -284,7 +284,7 @@ pub(crate) struct PopupOps {
 /// listed here, and the module's `popup` in `modules.rs`.
 static POPUPS: [PopupOps; 8] = [
     crate::features::calendar::app::OPS,
-    crate::media::app::OPS,
+    crate::features::media::app::OPS,
     crate::notify::panel_app::OPS,
     crate::quick::app::OPS,
     crate::power::app::OPS,

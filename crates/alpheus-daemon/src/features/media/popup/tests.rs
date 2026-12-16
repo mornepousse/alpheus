@@ -2,8 +2,8 @@
 //! and its tick. No bus, no clock: each test passes the instant it wants.
 
 use super::*;
+use crate::features::media::{PositionSync, Value};
 use crate::grid::text_width;
-use crate::media::{PositionSync, Value};
 use crate::segments::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
 
 const PREFIX: &str = "org.mpris.MediaPlayer2.";
