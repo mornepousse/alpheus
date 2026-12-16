@@ -113,9 +113,9 @@ what runs.
 | Pocket TTS, peak RSS, held while it reads | 1,023 MB | 1,024 MB |
 | Pocket TTS, exit after the input ends | 0.4 to 0.6 s | 0.8 s |
 | Speed x2 holds (every sentence ready before the one before ends, at x2) | yes, 0 late of 11 | no: 3 to 17 sentences late, worst 1.3 to 2.3 s |
-| Speed x1 holds | yes | in 7 of 9 runs, one sentence late by 0.3 s at most in the others |
+| Speed x1 holds | yes | in 7 of 9 runs; in the other two, one sentence late by 0.07 to 0.29 s |
 | `--quantize` | works, peak RSS unchanged | **dies with SIGILL**: the int8 kernels need AVX2 |
-| whisper.cpp `tiny-q5_1`, 4.8 / 8 / 19.2 s of speech | under 1.2 s, 126 MB | 2.7 / 3.6 / 5.4 s, 127 MB |
+| whisper.cpp `tiny-q5_1`, 4.8 / 8 / 19.2 s of speech | 0.65 / 0.86 / 1.14 s, 126 to 127 MB | 2.7 / 3.6 / 5.4 s, 127 MB |
 | whisper.cpp `base-q5_1`, same clips | 2.6 to 5.6 s, 192 MB | 5.7 / 7.8 / 11 s, 193 MB |
 
 What to write in `tts`, by machine:
