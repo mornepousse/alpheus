@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus/src/ui/home/tests.rs
+source: crates/alpheus-center/src/ui/home/tests.rs
 expression: all
 ---
                                                                                        
@@ -23,7 +23,7 @@ expression: all
                    󰖩 MON_WIFI_1     󰂯 CasqueBT       󰂛 off            󰅶 off            
   󰃤 Diag     8                                                                         
                   ┌ 󰛳 Connections ────────────────┐ ┌ 󰂯 Devices ────────────────────┐  
-                  │ 󰖩 MON_WIFI_1           Wi-Fi  │ │ 󰂱 CasqueBT        ● connected │  
+  󰔊 Voice    9    │ 󰖩 MON_WIFI_1           Wi-Fi  │ │ 󰂱 CasqueBT        ● connected │  
                   │ 󰈀 Wired connection 1          │ │                               │  
   ● ready         │                               │ │                               │  
                   └───────────────────────────────┘ └───────────────────────────────┘  

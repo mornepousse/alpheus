@@ -440,10 +440,10 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
 **Interfaces:**
 - Produces: `pub(super) fn items(data: &Loadable<VoiceBody>) -> Vec<Item>` in `app/voice.rs` (off: none; `Nowhere`: no `VoiceSpeed`; no voices: no `VoiceChoice`; always `Try` and `Reset` when on; the lexicon row an item only when the lexicon is set); `ui::voice::draw` (rows of the spec's "What it shows": `Read aloud on · fed engine` / `one run per sentence`, `Speed ×1.50 … saved|bar.toml`, `Voice ‹ Alpha › saved`, `(saved voice not offered)`, `Try [ Read a sample ]`, `Pronunciations <path> [ Edit ]` / `not set in bar.toml` / `set $EDITOR to edit`, `Reset [ Back to bar.toml's speed and voice ]`; off: the one line `Read aloud is off: [voice] tts is not set in bar.toml` and `See docs/features/voice.md`).
 
-- [ ] **Step 1: Write the failing tests:** `voice_items_follow_the_body` (table: `Off`, `Nowhere`, no voices, no lexicon, all); `the_voice_tab_is_ninth_and_keyed_9` (`Tab::from_slug("voice")`, `digit(8) == Some("9")`); snapshots at 80×24 and 87×26 for: off, on with everything, stale voice, fixed speed, daemon not running (`NOT_RUNNING`), older daemon (`OLDER`).
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-center voice | tail` → FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run → PASS (review each new snapshot by eye before accepting it). Mutate: show `VoiceChoice` with no voices, see the items table fail; restore.
+- [x] **Step 1: Write the failing tests:** `voice_items_follow_the_body` (table: `Off`, `Nowhere`, no voices, no lexicon, all); `the_voice_tab_is_ninth_and_keyed_9` (`Tab::from_slug("voice")`, `digit(8) == Some("9")`); snapshots at 80×24 and 87×26 for: off, on with everything, stale voice, fixed speed, daemon not running (`NOT_RUNNING`), older daemon (`OLDER`).
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-center voice | tail` → FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run → PASS (review each new snapshot by eye before accepting it). Mutate: show `VoiceChoice` with no voices, see the items table fail; restore.
 - [ ] **Step 5:** Commit `feat(center): the Voice tab, tab 9`.
 
 ### Task 17: The Voice tab acts

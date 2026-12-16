@@ -134,6 +134,7 @@ fn tab_hues() {
         (Tab::Displays, th.green),
         (Tab::Appearance, th.orange),
         (Tab::Diagnostics, th.yellow),
+        (Tab::Voice, th.accent2),
     ];
     assert_eq!(want.len(), Tab::ALL.len());
     for (t, c) in want {

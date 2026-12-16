@@ -27,6 +27,7 @@ use super::power;
 use super::rail::tab_hue;
 use super::shape::{self, Ink};
 use super::sound;
+use super::voice;
 use crate::app::action::{Tab, profile_label};
 use crate::app::{App, Item, Loadable, SliderId, ToggleId, toggle_label};
 use crate::theme::{Shape, Theme};
@@ -55,6 +56,9 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, chrome
     }
     if app.tab == Tab::Diagnostics {
         return diagnostics::render(buf, body, app, hits, chrome, now);
+    }
+    if app.tab == Tab::Voice {
+        return voice::render(buf, body, app, hits, chrome);
     }
     // Home as a dashboard beside the rail when its body has room (the classic chrome keeps the rows).
     if app.tab == Tab::Home && chrome == Chrome::Rail && home::fits(body) {
@@ -125,7 +129,7 @@ fn rows(app: &App, map_rows: usize, rail: bool) -> Vec<Row> {
         }
         Tab::Sound => sound::rows(app, &items, &mut rows),
         Tab::Network => network::rows(app, rail, &mut rows),
-        Tab::Appearance | Tab::Diagnostics => {}
+        Tab::Appearance | Tab::Diagnostics | Tab::Voice => {}
         Tab::Displays => displays::rows(app, map_rows, &mut rows),
         Tab::Bluetooth => bluetooth::rows(app, &mut rows),
     }
@@ -174,7 +178,7 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
         Item::ShieldDevice(id) => network::shield::draw_device(buf, body, y, i, *id, focused, app, hits, rail),
         Item::BtDevice(mac) => bluetooth::draw_device(buf, body, y, i, mac, focused, app, hits, rail),
         Item::NightLight => displays::draw_night(buf, body, y, i, focused, app, hits, rail),
-        Item::Diag(_) => {} // drawn by `diagnostics`, which has its own rows
+        Item::Diag(_) | Item::Voice(_) => {} // drawn by `diagnostics` and `voice`, which have their own rows
         Item::Button(c) => {
             let w = if rail {
                 controls::button(buf, body, lx, y, c, focused, th, hue)

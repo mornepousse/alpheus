@@ -42,6 +42,7 @@ use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::night::NightBody;
 use alpheus_common::wire::shield::ShieldBody;
+use alpheus_common::wire::voice::VoiceBody;
 use std::ffi::OsString;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -71,6 +72,8 @@ pub enum Domain {
     NightAuto,
     /// The paired Bluetooth devices.
     Paired,
+    /// The Voice tab's settings, asked of the daemon.
+    Voice,
     /// The failed units of both managers.
     Failed,
     /// The session health checks that are cheap enough to repeat.
@@ -79,7 +82,7 @@ pub enum Domain {
 
 impl Domain {
     /// Every domain.
-    pub const ALL: [Domain; 17] = [
+    pub const ALL: [Domain; 18] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
@@ -95,6 +98,7 @@ impl Domain {
         Domain::Shield,
         Domain::NightAuto,
         Domain::Paired,
+        Domain::Voice,
         Domain::Failed,
         Domain::Health,
     ];
@@ -224,6 +228,7 @@ pub enum Update {
     Battery(BResult<BatteryBody>),
     Shield(BResult<ShieldBody>),
     NightAuto(BResult<NightBody>),
+    Voice(Result<VoiceBody, String>),
     Failed(Scope, BResult<Vec<FailedUnit>>),
     Health(HealthRead),
     Diag(DiagRead, DiagResult),
@@ -308,6 +313,7 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::Battery => Update::Battery(b.battery.read().map_err(BackendError::Daemon)),
         Domain::Shield => Update::Shield(b.shield.devices().map_err(BackendError::Daemon)),
         Domain::NightAuto => Update::NightAuto(b.night_light.read().map_err(BackendError::Daemon)),
+        Domain::Voice => Update::Voice(b.voice.read()),
         Domain::Failed => Update::Failed(Scope::System, b.diagnostics.failed(Scope::System)),
         Domain::Health => Update::Health(health(b, var)),
     }

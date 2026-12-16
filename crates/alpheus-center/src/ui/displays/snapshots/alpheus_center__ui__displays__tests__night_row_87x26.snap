@@ -23,7 +23,7 @@ expression: "night_screen(held(), 87, 26)"
                     1 Laptop     [■] on        2560×1600@60  position 0, 1080          
   󰃤 Diag     8      2 Alpha      [■] on        1920×1080@60  origin                    
                     3 Bravo      [■] on        1920×1080@240 right of Alpha            
-                                                                                       
+  󰔊 Voice    9                                                                         
                     Night light   ‹ on until 07:12 ›                                   
   ● ready                                                                              
                                                                                        

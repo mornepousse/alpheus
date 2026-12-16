@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus/src/ui/diagnostics/tests.rs
+source: crates/alpheus-center/src/ui/diagnostics/tests.rs
 expression: "rows(&a, 87, 26)"
 ---
                                                                                        
@@ -23,7 +23,7 @@ expression: "rows(&a, 87, 26)"
                   CRASHES (7 DAYS) ────────────────────────────────────────            
  ▌󰃤 Diag     8      no crash in 7 days                                                 
                                                                                        
-                    Boot   Startup finished in 18.1s (firmware) + 3.3s (loader) + 0.…  
+  󰔊 Voice    9      Boot   Startup finished in 18.1s (firmware) + 3.3s (loader) + 0.…  
                                                                                        
   ● ready         JOURNAL ────────────────────────────────────────                     
                      Errors this boot   USB   Suspend and resume                       

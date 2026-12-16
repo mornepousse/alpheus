@@ -4,6 +4,7 @@
 
 use super::DiagItem;
 use super::Loadable;
+use super::VoiceItem;
 use super::action::Command;
 use super::worker::Update;
 use crate::backends::{AudioStatus, BtDevice, BtStatus, DndState, NetStatus, Profiles, Volume};
@@ -12,9 +13,10 @@ use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::night::NightBody;
 use alpheus_common::wire::shield::ShieldBody;
+use alpheus_common::wire::voice::VoiceBody;
 
-/// What the worker has read, one field per domain that the Home, Sound, Network, Bluetooth and
-/// Displays tabs show.
+/// What the worker has read, one field per domain that the Home, Sound, Network, Bluetooth,
+/// Displays and Voice tabs show.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Data {
     pub volume: Loadable<Volume>,
@@ -41,6 +43,8 @@ pub struct Data {
     pub paired: Loadable<Vec<BtDevice>>,
     /// The device a connect or disconnect is running on, and which: its row says so.
     pub bt_busy: Option<(String, bool)>,
+    /// The Voice tab's settings, as the daemon states them (names only).
+    pub voice: Loadable<VoiceBody>,
 }
 
 impl Data {
@@ -61,6 +65,7 @@ impl Data {
             Update::Battery(r) => self.battery = r.into(),
             Update::Shield(r) => self.shield = r.into(),
             Update::NightAuto(r) => self.night_auto = r.into(),
+            Update::Voice(r) => self.voice = r.map_or_else(Loadable::Failed, Loadable::Ready),
             other => return Some(other),
         }
         None
@@ -109,4 +114,6 @@ pub enum Item {
     Diag(DiagItem),
     /// A blocked USB device of the Network tab's Shield section, by the id of the daemon's listing.
     ShieldDevice(u32),
+    /// A row of the Voice tab.
+    Voice(VoiceItem),
 }

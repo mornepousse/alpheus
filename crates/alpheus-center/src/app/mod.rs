@@ -43,6 +43,7 @@ pub mod report_views;
 pub mod run;
 mod sound;
 pub mod tab;
+pub mod voice;
 pub mod worker;
 
 #[cfg(test)]
@@ -63,6 +64,7 @@ use keymap::Keymap;
 use ratatui::layout::Rect;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
+pub use voice::VoiceItem;
 use worker::{Domain, Op, Request, Update};
 
 /// Slider step (-/+ keys, scroll wheel).
@@ -246,6 +248,7 @@ fn update_domain(u: &Update) -> Option<Domain> {
         Update::Battery(_) => Domain::Battery,
         Update::Shield(_) => Domain::Shield,
         Update::NightAuto(_) => Domain::NightAuto,
+        Update::Voice(_) => Domain::Voice,
         Update::Failed(..) => Domain::Failed,
         Update::Health(_) => Domain::Health,
         Update::Done(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
@@ -274,6 +277,7 @@ pub struct App {
     pub displays: DisplaysTab,
     pub appearance: AppearanceTab,
     pub diag: DiagnosticsTab,
+    pub voice: voice::VoiceTab,
     /// Slider currently being dragged with the mouse, and its bar.
     pub(crate) dragging: Option<(SliderId, Rect)>,
     /// When the shown tab was last asked for a whole refresh (`on_tick` compares it with the
@@ -327,6 +331,7 @@ impl App {
             displays: DisplaysTab::default(),
             appearance: AppearanceTab::default(),
             diag: DiagnosticsTab::default(),
+            voice: voice::VoiceTab::default(),
             dragging: None,
             last_refresh: now,
             requests: Vec::new(),
@@ -617,6 +622,7 @@ impl App {
             Domain::Battery => self.data.battery.is_failed(),
             Domain::Shield => self.data.shield.is_failed(),
             Domain::NightAuto => self.data.night_auto.is_failed(),
+            Domain::Voice => self.data.voice.is_failed(),
             Domain::Failed => self.domain_diag_failing(d),
             Domain::Health => false,
         }
@@ -668,6 +674,7 @@ impl App {
             Tab::Appearance => appearance::items(),
             Tab::Diagnostics => self.diag_items(),
             Tab::Displays => displays::items(self),
+            Tab::Voice => voice::items(&self.data.voice),
         }
     }
 

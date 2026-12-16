@@ -1,0 +1,28 @@
+---
+source: crates/alpheus-center/src/ui/voice/tests.rs
+expression: text
+---
+  1 Home 2 Sound 3 Network 4 BT 5 Power 6 Displays 7 Theme 8 Diag 9 Voice       
+                                                                                
+   Read aloud          on · fed engine                                          
+   the speed is fixed: no {speed} in [voice] tts or player                      
+ ▶ Voice               ‹ Alpha ›  saved                                         
+   Try                 [ Read a sample ]                                        
+   Pronunciations      /home/u/.config/alpheus/lexicon.txt  [ Edit ]            
+   Reset               [ Back to bar.toml's speed and voice ]                   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Voice · ready                                                                  
+ -/+ Speed  ←/→ Voice  Enter Activate  q Quit  F1 Help  Ctrl+P Palette  Esc Back
