@@ -10,6 +10,11 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **The battery and the power menu's own rows in the control center's Power tab.** A Battery section
+  (health, limit, `Charge to 100 % until unplugged` / `Keep the limit`) with the quick panel's own
+  rule, answered by the daemon from memory (`battery`, `battery full|keep`; nothing new resident,
+  nothing wakes), and the `[[power.entry]]` rows of the bar's menu after the five buttons, with
+  their `confirm`. See [docs/features/control-center.md](docs/features/control-center.md#power).
 - **Kyutai TTS 1.6B for read aloud.** `contrib/kyutai-tts-lines` feeds Kyutai TTS (en_fr) one sentence
   per line, on an NVIDIA GPU with CUDA (no CPU fallback), with the same recording `estelle` comes
   from. See [docs/features/voice.md](docs/features/voice.md).

@@ -806,6 +806,28 @@ after the card closes (the keyring prompt exits 4.5 s after the answer, the pine
 script's final `pgrep` on its marker found nothing). The polkit prompt's figures moved by
 472 KB at first and are back to the base's after the fix above.
 
+### The control center's Power tab: Battery section and menu rows (2026-12-16)
+
+Release, pc-simu, base `5eaa3ca7` against the tip of the Power lot, each in a throwaway directory with
+its own target directory, three alternated pairings under `flock -o /tmp/alpheus-memory.lock`,
+`nice -n 19`, `the_control_center_stays_light_through_every_tab` (the Power tab is visited, its battery
+read goes to a socket that does not exist, so the section shows the daemon's error):
+
+| Part | Base | Tip |
+|---|---:|---:|
+| `alpheus` PSS at start | 3,620–3,624 KB | 3,692 KB (+68…+72) |
+| every tab visited | 3,848 KB | 3,920–3,924 KB (+72…+76) |
+| after 20 more cycles | 3,952–3,960 KB | 4,028 KB (+68…+76) |
+| anonymous (start / every tab / after cycles) | 720–724 / 884 / 988–996 KB | 724 / 888–892 / 996 KB (+0…+8) |
+| peak resident size | 5,552–5,560 KB | 5,628 KB (+68…+76) |
+| stripped binary, bytes | `alpheus` 2,221,056; `alpheus-demon` 10,154,936 | 2,225,152; 10,159,032 (+4,096 each) |
+
+The growth is file-backed pages (the code of the section and the rows); the anonymous memory, which
+the leak bound reads, moves within 8 KB. The daemon only gained two routes answered from memory
+(`battery`, `battery full|keep`): no thread, timer or resident state was added, so its wake-ups at
+rest are unchanged by construction; its own start and steady PSS were not re-measured. The headless
+`battery_verb_round_trip` checks the round trip on a real daemon.
+
 ## CPU
 
 What a heavy gesture costs in processor time, and the longest burst of computation inside it. A

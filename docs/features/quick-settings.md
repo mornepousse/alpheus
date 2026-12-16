@@ -63,7 +63,8 @@ A row whose tool, hardware or command is missing is not shown.
   unplugged`. It turns the limit off at once; the limit comes back by itself at the first reading
   with every line power device offline, never by a timer, and a restart of the daemon loses the
   flag and puts the limit back with the start rule. During the one-shot the button reads `Keep the
-  limit` and undoes it. The log is a fixed word: `quick: charge limit asked`. See
+  limit` and undoes it. The control center's Power tab has the same row and button
+  ([control-center.md](control-center.md#power)). The log is a fixed word: `quick: charge limit asked`. See
   [decisions.md](../decisions.md), "The charge limit goes through UPower, and alpheus reasserts it
   at start".
 - **Keep awake and night light.** Rows for the toggles you configure (`[quick] keep_awake`,

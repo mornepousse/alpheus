@@ -23,6 +23,7 @@ use super::draw::{put, truncate};
 use super::hit::{HitMap, Target};
 use super::home::{self, LocalTime};
 use super::network;
+use super::power;
 use super::rail::tab_hue;
 use super::shape::{self, Ink};
 use super::sound;
@@ -113,7 +114,8 @@ fn rows(app: &App, map_rows: usize, rail: bool) -> Vec<Row> {
     }
     let items = app.items();
     match app.tab {
-        Tab::Home | Tab::Power => {
+        Tab::Power => power::rows(app, &items, &mut rows),
+        Tab::Home => {
             for i in 0..items.len() {
                 if i > 0 {
                     rows.push(Row::Blank);

@@ -258,3 +258,31 @@ fn a_click_on_the_row_opens_the_detail_and_the_button_line_follows_the_state() {
     let at = all.len() as u16 - 1;
     assert_eq!(q.press(&l, (3, at), Button::Left, now), QuickAction::ChargeLimit(true));
 }
+
+fn info(body: BatteryBody) -> BatteryInfo {
+    match body {
+        BatteryBody::On(i) => i,
+        BatteryBody::Off => panic!("expected a limitable battery"),
+    }
+}
+
+#[test]
+fn battery_body_follows_the_reading() {
+    let desktop = PowerState { laptop: None, peripherals: vec![], limit: Some(limit(true, Some(80), false)), on_mains: Some(true) };
+    assert_eq!(battery_body(Some(&desktop), Some(true)), BatteryBody::Off, "no laptop battery");
+    assert_eq!(battery_body(Some(&laptop(None)), Some(true)), BatteryBody::Off, "UPower cannot limit");
+    assert_eq!(battery_body(None, Some(true)), BatteryBody::Off, "no reading");
+
+    let on_mains = laptop(Some(limit(true, Some(80), false)));
+    let i = info(battery_body(Some(&on_mains), Some(true)));
+    assert_eq!((i.limit, i.health, i.cycles, i.on_mains), (Some((75, 80)), Some(87), Some(277), Some(true)));
+    assert!(i.can_one_shot && !i.one_shot);
+    assert!(!info(battery_body(Some(&on_mains), None)).can_one_shot, "the key is not true");
+    let off_mains = PowerState { on_mains: Some(false), ..on_mains.clone() };
+    assert!(!info(battery_body(Some(&off_mains), Some(true))).can_one_shot, "off mains");
+    let one_shot = laptop(Some(limit(false, Some(80), true)));
+    let i = info(battery_body(Some(&one_shot), Some(true)));
+    assert!(i.one_shot && i.can_one_shot, "the one-shot can be ended");
+    let no_end = laptop(Some(ChargeLimit { end: None, ..limit(true, None, false) }));
+    assert_eq!(info(battery_body(Some(&no_end), Some(true))).limit, None, "a start alone is no limit");
+}

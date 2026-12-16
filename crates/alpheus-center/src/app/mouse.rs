@@ -174,7 +174,7 @@ mod tests {
 
     use super::super::testing::*;
     use super::super::worker::{Op, Request};
-    use super::super::{Confirm, Palette, SliderId};
+    use super::super::{Asked, Confirm, Palette, SliderId};
     use super::*;
     use crate::app::action::Tab;
     use crate::backends::{NodeRef, PowerAction};
@@ -267,7 +267,7 @@ mod tests {
     #[test]
     fn confirmation_with_the_mouse() {
         let mut a = ready_app();
-        a.overlay = Overlay::Confirm(Confirm { action: PowerAction::Reboot, yes_focused: false });
+        a.overlay = Overlay::Confirm(Confirm { action: Asked::Session(PowerAction::Reboot), yes_focused: false });
         click(&mut a, 0, 23); // outside: the confirmation stays
         assert!(matches!(a.overlay, Overlay::Confirm(_)));
         let (x, y) = center(&a, Target::Tab(Tab::Sound));

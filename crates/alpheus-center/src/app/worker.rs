@@ -36,6 +36,7 @@ use crate::diagnostics::show::Restarts;
 use crate::diagnostics::units::FailedUnit;
 use crate::displays::Plan;
 use crate::displays::wire::Snapshot;
+use alpheus_common::wire::battery::BatteryBody;
 use std::ffi::OsString;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -53,6 +54,8 @@ pub enum Domain {
     Bluetooth,
     Audio,
     Displays,
+    /// The daemon's last battery reading and its charge limit (the Power tab).
+    Battery,
     /// The failed units of both managers.
     Failed,
     /// The session health checks that are cheap enough to repeat.
@@ -61,7 +64,7 @@ pub enum Domain {
 
 impl Domain {
     /// Every domain.
-    pub const ALL: [Domain; 11] = [
+    pub const ALL: [Domain; 12] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
@@ -71,6 +74,7 @@ impl Domain {
         Domain::Bluetooth,
         Domain::Audio,
         Domain::Displays,
+        Domain::Battery,
         Domain::Failed,
         Domain::Health,
     ];
@@ -94,6 +98,10 @@ pub enum Op {
     },
     SetProfile(String),
     Power(PowerAction),
+    /// The Power tab's charge limit button: charge to 100 % once (`true`), or keep the limit.
+    BatteryAsk(bool),
+    /// A `[[power.entry]]` row of the power menu, by position, run as the menu runs it.
+    PowerEntry(usize),
     /// Display setting, tried by the daemon: answered once the compositor
     /// has, its 15 s trial then open there.
     TryDisplays(Plan),
@@ -169,6 +177,7 @@ pub enum Update {
     Profiles(BResult<Profiles>),
     Audio(BResult<AudioStatus>),
     Displays(BResult<Snapshot>),
+    Battery(BResult<BatteryBody>),
     Failed(Scope, BResult<Vec<FailedUnit>>),
     Health(HealthRead),
     Diag(DiagRead, DiagResult),
@@ -195,8 +204,9 @@ impl Op {
             Op::ToggleKeepAwake { .. } => &[Domain::KeepAwake],
             Op::SetProfile(_) => &[Domain::Profiles],
             Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => &[Domain::Displays],
+            Op::BatteryAsk(_) => &[Domain::Battery],
             Op::UnitUser(..) => &[Domain::Failed],
-            Op::Power(_) | Op::FailedRefresh | Op::Copy { .. } => &[],
+            Op::Power(_) | Op::PowerEntry(_) | Op::FailedRefresh | Op::Copy { .. } => &[],
         }
     }
 }
@@ -238,6 +248,7 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::Bluetooth => Update::Bluetooth(b.bluetooth.status()),
         Domain::Audio => Update::Audio(b.sound.status()),
         Domain::Displays => Update::Displays(b.displays.snapshot().map_err(BackendError::Daemon)),
+        Domain::Battery => Update::Battery(b.battery.read().map_err(BackendError::Daemon)),
         Domain::Failed => Update::Failed(Scope::System, b.diagnostics.failed(Scope::System)),
         Domain::Health => Update::Health(health(b, var)),
     }
@@ -303,6 +314,8 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::ToggleKeepAwake { .. } => b.energy.toggle_keep_awake(),
         Op::SetProfile(p) => b.energy.set_profile(p),
         Op::Power(a) => b.power.perform(*a),
+        Op::PowerEntry(i) => b.power.entry(*i),
+        Op::BatteryAsk(full) => b.battery.ask(*full).map_err(BackendError::Daemon),
         Op::TryDisplays(plan) => b.displays.try_(&plan.steps).map_err(BackendError::Daemon),
         Op::KeepDisplays => b.displays.keep().map_err(BackendError::Daemon),
         Op::RevertDisplays => b.displays.revert().map_err(BackendError::Daemon),

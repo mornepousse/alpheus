@@ -7,6 +7,7 @@ use super::Loadable;
 use super::action::Command;
 use crate::backends::{AudioStatus, BtStatus, NetStatus, Profiles, Volume};
 use crate::displays::Output;
+use alpheus_common::wire::battery::BatteryBody;
 
 /// What the worker has read, one field per domain that the Home, Sound, Network, Bluetooth and
 /// Displays tabs show.
@@ -22,6 +23,8 @@ pub struct Data {
     pub profiles: Loadable<Profiles>,
     pub audio: Loadable<AudioStatus>,
     pub displays: Loadable<Vec<Output>>,
+    /// The daemon's last battery reading (the Power tab's section).
+    pub battery: Loadable<BatteryBody>,
 }
 
 /// A slider: the default output's volume, the backlight, or one node of the Sound tab.

@@ -3,7 +3,7 @@
 
 use super::super::testing::*;
 use super::super::worker::{Op, Request};
-use super::super::{Confirm, SliderId, ToggleId};
+use super::super::{Asked, Confirm, SliderId, ToggleId};
 use super::*;
 use crate::backends::{NodeRef, PowerAction};
 use ratatui::crossterm::event::KeyEventState;
@@ -105,7 +105,7 @@ fn confirmation_from_the_keyboard() {
     c(&mut a, '5');
     a.focus = 4; // Power off
     k(&mut a, KeyCode::Enter);
-    assert_eq!(a.overlay, Overlay::Confirm(Confirm { action: PowerAction::Poweroff, yes_focused: false }));
+    assert_eq!(a.overlay, Overlay::Confirm(Confirm { action: Asked::Session(PowerAction::Poweroff), yes_focused: false }));
     c(&mut a, 'q');
     assert!(!a.should_quit, "q cancels the confirmation, does not quit");
     assert_eq!(a.overlay, Overlay::None);

@@ -105,6 +105,7 @@ fn every_launched_command_is_on_the_allowlist() {
         Op::TryDisplays(Plan { steps: vec![Step { output: "eDP-1".into(), active: None }] }),
         Op::KeepDisplays,
         Op::RevertDisplays,
+        Op::BatteryAsk(true),
     ];
     for op in ops.into_iter().chain(PowerAction::ALL.map(Op::Power)) {
         let _ = perform(&b, &op);

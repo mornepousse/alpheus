@@ -121,10 +121,18 @@ pub struct Palette {
     pub selected: usize,
 }
 
+/// What a confirmation box asks about: a session action, or one of the power menu's own rows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Asked {
+    Session(PowerAction),
+    /// A `[[power.entry]]` row, by position in the file.
+    Row(usize),
+}
+
 /// The power confirmation box (`Overlay::Confirm`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Confirm {
-    pub action: PowerAction,
+    pub action: Asked,
     /// Focus starts on "Cancel": Enter by reflex powers nothing off.
     pub yes_focused: bool,
 }
@@ -199,6 +207,8 @@ fn op_label(op: &Op) -> String {
         Op::ToggleKeepAwake { .. } => toggle_label(ToggleId::KeepAwake).into(),
         Op::SetProfile(_) => "Energy profile".into(),
         Op::Power(a) => a.label().into(),
+        Op::BatteryAsk(_) => "Battery".into(),
+        Op::PowerEntry(_) => "Power menu".into(),
         Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => "Displays".into(),
         Op::UnitUser(UnitAction::Restart, _) => "Restart".into(),
         Op::UnitUser(UnitAction::ResetFailed, _) => "Reset failed".into(),
@@ -219,6 +229,7 @@ fn update_domain(u: &Update) -> Option<Domain> {
         Update::Profiles(_) => Domain::Profiles,
         Update::Audio(_) => Domain::Audio,
         Update::Displays(_) => Domain::Displays,
+        Update::Battery(_) => Domain::Battery,
         Update::Failed(..) => Domain::Failed,
         Update::Health(_) => Domain::Health,
         Update::Done(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
@@ -407,6 +418,7 @@ impl App {
             Update::Profiles(r) => self.data.profiles = r.into(),
             Update::Audio(r) => self.data.audio = r.into(),
             Update::Displays(r) => self.displays_read(r, now),
+            Update::Battery(r) => self.data.battery = r.into(),
             Update::Failed(Scope::System, r) => self.diag.failed_system.set(r),
             Update::Failed(Scope::User, r) => self.diag.failed_user.set(r),
             Update::Health(h) => self.diag.health = Some(h),
@@ -484,6 +496,9 @@ impl App {
             Op::ToggleKeepAwake { now_on } => onoff(ToggleId::KeepAwake, *now_on),
             Op::SetProfile(p) => format!("Profile: {}", profile_label(p)),
             Op::Power(a) => a.label().to_string(),
+            Op::PowerEntry(i) => self.session.power.entry.get(*i)?.name.clone(),
+            Op::BatteryAsk(true) => "Charging to 100 %".to_string(),
+            Op::BatteryAsk(false) => "Limit kept".to_string(),
             Op::UnitUser(UnitAction::Restart, unit) => format!("Restart queued: {unit}"),
             Op::UnitUser(UnitAction::ResetFailed, unit) => format!("Cleared: {unit}"),
             Op::Copy { .. } => "Copied to the clipboard".to_string(),
@@ -562,6 +577,7 @@ impl App {
             Domain::Bluetooth => self.data.bluetooth.is_failed(),
             Domain::Audio => self.data.audio.is_failed(),
             Domain::Displays => self.data.displays.is_failed(),
+            Domain::Battery => self.data.battery.is_failed(),
             Domain::Failed => self.domain_diag_failing(d),
             Domain::Health => false,
         }
@@ -609,7 +625,7 @@ impl App {
             Tab::Sound => sound::items(self),
             Tab::Network => network::items(),
             Tab::Bluetooth => bluetooth::items(),
-            Tab::Power => power::items(&self.session),
+            Tab::Power => power::items(&self.session, &self.data.battery),
             Tab::Appearance => appearance::items(),
             Tab::Diagnostics => self.diag_items(),
             Tab::Displays => displays::items(self),
@@ -656,9 +672,15 @@ impl App {
                 self.send_op(Op::SetProfile(name));
             }
             Command::Power(a) if a.needs_confirm() => {
-                self.overlay = Overlay::Confirm(Confirm { action: a, yes_focused: false });
+                self.overlay = Overlay::Confirm(Confirm { action: Asked::Session(a), yes_focused: false });
             }
             Command::Power(a) => self.send_op(Op::Power(a)),
+            // The menu's `confirm` is honoured, its countdown is not: the window is a deliberate place.
+            Command::PowerEntry(i, _) if self.session.power.entry.get(i).is_some_and(|e| e.confirm) => {
+                self.overlay = Overlay::Confirm(Confirm { action: Asked::Row(i), yes_focused: false });
+            }
+            Command::PowerEntry(i, _) => self.send_op(Op::PowerEntry(i)),
+            Command::BatteryAsk(full) => self.send_op(Op::BatteryAsk(full)),
             Command::Open(e) => self.external = Some(e),
             Command::GoTab(t) => self.go_tab(t, now),
             Command::ApplyDisplayProfile(name) => {
@@ -790,7 +812,10 @@ impl App {
         match std::mem::replace(&mut self.overlay, Overlay::None) {
             Overlay::Confirm(c) => {
                 if yes {
-                    self.send_op(Op::Power(c.action));
+                    self.send_op(match c.action {
+                        Asked::Session(a) => Op::Power(a),
+                        Asked::Row(i) => Op::PowerEntry(i),
+                    });
                 }
             }
             Overlay::UnitConfirm { scope, unit, action, .. } => {
@@ -1002,6 +1027,7 @@ pub(crate) mod testing {
                 sources: vec![node(113, "Stereo Microphone", 100, true)],
             }),
             displays: Loadable::Ready(crate::displays::testing::machine()),
+            battery: Loadable::Ready(alpheus_common::wire::battery::BatteryBody::Off),
         };
         a.displays.profiles = crate::displays::profiles::parse(PROFILES).unwrap();
         a

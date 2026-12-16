@@ -95,7 +95,7 @@ pub const TABS: [TabSpec; 8] = [
         aliases: &[],
         searchable: false,
         refresh: None,
-        domains: &[],
+        domains: &[Domain::Battery],
         label_width: 20,
     },
     TabSpec {
