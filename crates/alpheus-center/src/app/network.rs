@@ -18,13 +18,24 @@
 //! See: docs/features/control-center.md.
 
 use super::action::{Command, External};
-use super::{Item, ToggleId};
+use super::{Item, Loadable, ToggleId};
+use alpheus_common::wire::shield::ShieldBody;
+
+pub(crate) mod shield;
 
 /// The focusable items of the Network tab, in the order they are drawn: the Wi-Fi switch, then
 /// the "Choose a network" and "Edit connections" buttons.
 ///
 /// `ui/network.rs` draws the switch before the list of active connections and the buttons after
 /// it, and finds them by these three positions (0, 1 and 2).
-pub(super) fn items() -> Vec<Item> {
-    vec![Item::Toggle(ToggleId::Wifi), Item::Button(Command::Open(External::Network)), Item::Button(Command::Open(External::Connections))]
+///
+/// The Shield section's items (`shield::items`) follow them.
+pub(super) fn items(shield: &Loadable<ShieldBody>) -> Vec<Item> {
+    let mut v = vec![
+        Item::Toggle(ToggleId::Wifi),
+        Item::Button(Command::Open(External::Network)),
+        Item::Button(Command::Open(External::Connections)),
+    ];
+    v.extend(shield::items(shield));
+    v
 }

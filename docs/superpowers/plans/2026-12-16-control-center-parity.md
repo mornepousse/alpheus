@@ -553,9 +553,9 @@ Worktree `.worktrees/ccp-shield`.
 **Interfaces:**
 - Produces: `pub(super) fn items(body: &Loadable<ShieldBody>) -> Vec<Item>`: hidden when the daemon answers `shield is not configured in bar.toml` (`ERR_NOT_CONFIGURED` text matched in one place); a switch; while on, one item per device (`vid:pid name`), Enter → `Op::ShieldAllow(id)`; words `Reading…` (Loading), `No blocked device`, `Cannot list the devices` (`Unlisted`), `Shield is off`.
 
-- [ ] **Step 1: Write the failing tests:** `shield_items_follow_the_body` (table); `enter_on_a_device_allows_its_id`; snapshots 80×24, 87×26 (on with two devices; off; not configured = no block).
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: list devices while off, see the table fail; restore.
-- [ ] **Step 3:** Commit `feat(center): Shield and its blocked devices in the Network tab`.
+- [x] **Step 1: Write the failing tests:** `shield_items_follow_the_body` (table); `enter_on_a_device_allows_its_id`; snapshots 80×24, 87×26 (on with two devices; off; not configured = no block).
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: list devices while off, see the table fail; restore.
+- [x] **Step 3:** Commit `feat(center): Shield and its blocked devices in the Network tab`.
 
 ### Task 26: Shield docs and measurements
 

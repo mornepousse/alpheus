@@ -1,0 +1,99 @@
+//! Tests of the Network tab's Shield section: which items each answer of the daemon gives, and what
+//! the keys on them ask of the worker.
+
+use super::*;
+use crate::app::action::Tab;
+use crate::app::testing::ready_app;
+use crate::app::worker::{Op, Request};
+use alpheus_common::wire::shield::BlockedDevice;
+use std::time::Instant;
+
+fn dev(id: u32) -> BlockedDevice {
+    BlockedDevice { id, vid_pid: "1234:5678".into(), name: format!("Stick {id}") }
+}
+
+#[test]
+fn shield_items_follow_the_body() {
+    let sw = Item::Toggle(ToggleId::Shield);
+    let table: [(Loadable<ShieldBody>, Vec<Item>, bool); 9] = [
+        (Loadable::Loading, vec![], true),
+        (Loadable::Failed(NOT_CONFIGURED.into()), vec![], false),
+        (Loadable::Failed("the alpheus daemon is not running".into()), vec![], true),
+        (Loadable::Ready(ShieldBody::Unknown), vec![sw.clone()], true),
+        (Loadable::Ready(ShieldBody::Off), vec![sw.clone()], true),
+        (Loadable::Ready(ShieldBody::Unlisted), vec![sw.clone()], true),
+        (Loadable::Ready(ShieldBody::Listed(vec![])), vec![sw.clone()], true),
+        (Loadable::Ready(ShieldBody::Listed(vec![dev(3), dev(5)])), vec![sw.clone(), Item::ShieldDevice(3), Item::ShieldDevice(5)], true),
+        (Loadable::Ready(ShieldBody::Listed(vec![dev(7)])), vec![sw, Item::ShieldDevice(7)], true),
+    ];
+    for (body, want, shown) in table {
+        assert_eq!(items(&body), want, "{body:?}");
+        assert_eq!(visible(&body), shown, "{body:?}");
+    }
+}
+
+#[test]
+fn the_switch_reads_the_body_and_never_reads_unknown_as_off() {
+    assert_eq!(shield_loadable(&Loadable::Ready(ShieldBody::Off)), Loadable::Ready(false));
+    assert_eq!(shield_loadable(&Loadable::Ready(ShieldBody::Unlisted)), Loadable::Ready(true));
+    assert_eq!(shield_loadable(&Loadable::Ready(ShieldBody::Listed(vec![dev(1)]))), Loadable::Ready(true));
+    assert!(shield_loadable(&Loadable::Ready(ShieldBody::Unknown)).is_failed());
+    assert_eq!(shield_loadable(&Loadable::Loading), Loadable::Loading);
+}
+
+/// The Network tab with `body` answered, the focus on the item at `at`; the requests so far taken.
+fn on_network(body: ShieldBody, at: &Item) -> crate::app::App {
+    let mut a = ready_app();
+    a.data.shield = Loadable::Ready(body);
+    a.go_tab(Tab::Network, Instant::now());
+    let i = a.items().iter().position(|i| i == at).expect("the item is on the tab");
+    a.focus = i;
+    a.take_requests();
+    a
+}
+
+#[test]
+fn enter_on_a_device_allows_its_id() {
+    let mut a = on_network(ShieldBody::Listed(vec![dev(3), dev(5)]), &Item::ShieldDevice(5));
+    a.activate(Instant::now());
+    assert_eq!(a.take_requests(), vec![Request::Do(Op::ShieldAllow(5))]);
+}
+
+#[test]
+fn enter_and_space_on_the_switch_ask_the_daemon_to_toggle() {
+    let sw = Item::Toggle(ToggleId::Shield);
+    let mut a = on_network(ShieldBody::Off, &sw);
+    a.activate(Instant::now());
+    assert_eq!(a.take_requests(), vec![Request::Do(Op::ShieldToggle)]);
+}
+
+#[test]
+fn a_switch_that_cannot_be_told_asks_nothing() {
+    let sw = Item::Toggle(ToggleId::Shield);
+    let mut a = on_network(ShieldBody::Unknown, &sw);
+    a.activate(Instant::now());
+    assert_eq!(a.take_requests(), vec![], "never toggled blind");
+}
+
+#[test]
+fn a_hidden_section_adds_nothing_to_the_tab() {
+    let mut a = ready_app();
+    a.go_tab(Tab::Network, Instant::now());
+    assert_eq!(a.items().len(), 3, "the Wi-Fi switch and the two buttons");
+}
+
+#[test]
+fn a_read_of_shield_fills_the_data_and_a_pending_action_holds_it_back() {
+    use crate::app::worker::Update;
+    let mut a = ready_app();
+    a.on_update(Update::Shield(Ok(ShieldBody::Off)), Instant::now());
+    assert_eq!(a.data.shield, Loadable::Ready(ShieldBody::Off));
+    a.on_update(Update::Shield(Err(crate::backends::BackendError::Daemon(NOT_CONFIGURED.into()))), Instant::now());
+    assert_eq!(a.data.shield, Loadable::Failed(NOT_CONFIGURED.into()));
+    // An action in flight: a read that arrives meanwhile is stale and dropped.
+    a.go_tab(Tab::Network, Instant::now());
+    a.data.shield = Loadable::Ready(ShieldBody::Off);
+    a.send_op(Op::ShieldToggle);
+    a.on_update(Update::Shield(Ok(ShieldBody::Listed(vec![]))), Instant::now());
+    assert_eq!(a.data.shield, Loadable::Ready(ShieldBody::Off));
+}

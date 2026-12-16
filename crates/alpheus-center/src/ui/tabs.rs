@@ -186,6 +186,7 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
         }
         Item::DisplayProfiles => displays::draw_profiles(buf, body, y, focused, app, hits, rail),
         Item::Output(name) => displays::draw_output(buf, body, y, i, name, focused, app, hits, rail),
+        Item::ShieldDevice(id) => network::shield::draw_device(buf, body, y, i, *id, focused, app, hits, rail),
         Item::Diag(_) => {} // drawn by `diagnostics`, which has its own rows
         Item::Button(c) => {
             let w = if rail {

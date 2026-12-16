@@ -1,8 +1,10 @@
 //! The Network tab's whole screen at 80 by 24, as a snapshot.
 
+use crate::app::Loadable;
 use crate::app::action::Tab;
 use crate::app::testing::ready_app;
 use crate::ui::testing::draw;
+use alpheus_common::wire::shield::{BlockedDevice, NOT_CONFIGURED, ShieldBody};
 use std::time::Instant;
 
 #[test]
@@ -10,4 +12,52 @@ fn the_network_tab_at_80_by_24_matches_its_snapshot() {
     let mut a = ready_app();
     a.go_tab(Tab::Network, Instant::now());
     insta::assert_snapshot!("network_tab", draw(&a, 80, 24).0.join("\n"));
+}
+
+/// The Network tab with the daemon's Shield answer `body`, drawn at `w` by `h`.
+fn shield_tab(body: Loadable<ShieldBody>, w: u16, h: u16) -> String {
+    let mut a = ready_app();
+    a.data.shield = body;
+    a.go_tab(Tab::Network, Instant::now());
+    draw(&a, w, h).0.join("\n")
+}
+
+fn two_devices() -> Loadable<ShieldBody> {
+    let d = |id, vid_pid: &str, name: &str| BlockedDevice { id, vid_pid: vid_pid.into(), name: name.into() };
+    Loadable::Ready(ShieldBody::Listed(vec![d(3, "1234:5678", "Example Stick"), d(5, "abcd:0001", "Example Keyboard")]))
+}
+
+#[test]
+fn shield_on_with_two_devices_at_80_by_24_and_87_by_26() {
+    insta::assert_snapshot!("shield_on_80x24", shield_tab(two_devices(), 80, 24));
+    insta::assert_snapshot!("shield_on_87x26", shield_tab(two_devices(), 87, 26));
+}
+
+#[test]
+fn shield_off_at_80_by_24_and_87_by_26() {
+    insta::assert_snapshot!("shield_off_80x24", shield_tab(Loadable::Ready(ShieldBody::Off), 80, 24));
+    insta::assert_snapshot!("shield_off_87x26", shield_tab(Loadable::Ready(ShieldBody::Off), 87, 26));
+}
+
+#[test]
+fn a_shield_that_is_not_configured_draws_no_block() {
+    let text = shield_tab(Loadable::Failed(NOT_CONFIGURED.into()), 87, 26);
+    assert!(!text.contains("Shield"), "{text}");
+    // The same screen as the tab without any Shield answer at all being hidden: the earlier
+    // snapshot is this one at 80 by 24.
+    insta::assert_snapshot!("shield_hidden_87x26", text);
+}
+
+#[test]
+fn the_words_of_the_states_without_devices() {
+    for (body, word) in [
+        (Loadable::Loading, "Reading…"),
+        (Loadable::Ready(ShieldBody::Listed(vec![])), "No blocked device"),
+        (Loadable::Ready(ShieldBody::Unlisted), "Cannot list the devices"),
+        (Loadable::Ready(ShieldBody::Off), "Shield is off"),
+        (Loadable::Failed("the alpheus daemon is not running".into()), "the alpheus daemon is not running"),
+    ] {
+        let text = shield_tab(body, 87, 30);
+        assert!(text.contains(word), "{word}: {text}");
+    }
 }

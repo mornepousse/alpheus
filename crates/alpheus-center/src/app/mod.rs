@@ -37,7 +37,7 @@ mod item;
 pub mod journal;
 pub mod keymap;
 mod mouse;
-mod network;
+pub(crate) mod network;
 mod power;
 pub mod report_views;
 pub mod run;
@@ -184,6 +184,7 @@ pub fn toggle_label(id: ToggleId) -> &'static str {
         ToggleId::Bluetooth => "Bluetooth",
         ToggleId::Dnd => "Do not disturb",
         ToggleId::KeepAwake => "Keep awake",
+        ToggleId::Shield => "Shield",
     }
 }
 
@@ -200,6 +201,8 @@ fn op_label(op: &Op) -> String {
         Op::SetProfile(_) => "Energy profile".into(),
         Op::Power(a) => a.label().into(),
         Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => "Displays".into(),
+        Op::ShieldToggle => toggle_label(ToggleId::Shield).into(),
+        Op::ShieldAllow(_) => "USB device".into(),
         Op::UnitUser(UnitAction::Restart, _) => "Restart".into(),
         Op::UnitUser(UnitAction::ResetFailed, _) => "Reset failed".into(),
         Op::FailedRefresh => "Failed units".into(),
@@ -219,6 +222,7 @@ fn update_domain(u: &Update) -> Option<Domain> {
         Update::Profiles(_) => Domain::Profiles,
         Update::Audio(_) => Domain::Audio,
         Update::Displays(_) => Domain::Displays,
+        Update::Shield(_) => Domain::Shield,
         Update::Failed(..) => Domain::Failed,
         Update::Health(_) => Domain::Health,
         Update::Done(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
@@ -407,6 +411,7 @@ impl App {
             Update::Profiles(r) => self.data.profiles = r.into(),
             Update::Audio(r) => self.data.audio = r.into(),
             Update::Displays(r) => self.displays_read(r, now),
+            Update::Shield(r) => self.data.shield = r.into(),
             Update::Failed(Scope::System, r) => self.diag.failed_system.set(r),
             Update::Failed(Scope::User, r) => self.diag.failed_user.set(r),
             Update::Health(h) => self.diag.health = Some(h),
@@ -486,6 +491,8 @@ impl App {
             Op::Power(a) => a.label().to_string(),
             Op::UnitUser(UnitAction::Restart, unit) => format!("Restart queued: {unit}"),
             Op::UnitUser(UnitAction::ResetFailed, unit) => format!("Cleared: {unit}"),
+            Op::ShieldToggle => "Shield: asked".to_string(),
+            Op::ShieldAllow(_) => "USB device: allow asked".to_string(),
             Op::Copy { .. } => "Copied to the clipboard".to_string(),
         })
     }
@@ -562,6 +569,7 @@ impl App {
             Domain::Bluetooth => self.data.bluetooth.is_failed(),
             Domain::Audio => self.data.audio.is_failed(),
             Domain::Displays => self.data.displays.is_failed(),
+            Domain::Shield => self.data.shield.is_failed(),
             Domain::Failed => self.domain_diag_failing(d),
             Domain::Health => false,
         }
@@ -607,7 +615,7 @@ impl App {
         match self.tab {
             Tab::Home => home::items(&self.session),
             Tab::Sound => sound::items(self),
-            Tab::Network => network::items(),
+            Tab::Network => network::items(&self.data.shield),
             Tab::Bluetooth => bluetooth::items(),
             Tab::Power => power::items(&self.session),
             Tab::Appearance => appearance::items(),
@@ -698,6 +706,8 @@ impl App {
                 self.data.keep_awake = Loadable::Ready(Some(!on));
                 Op::ToggleKeepAwake { now_on: !on }
             }
+            // Shown only once the daemon has answered: the switch follows the next read.
+            ToggleId::Shield => Op::ShieldToggle,
         };
         self.send_op(op);
     }
@@ -711,6 +721,7 @@ impl App {
             Some(Item::DisplayProfiles) => self.profile_bar_activate(now),
             Some(Item::Output(name)) => self.open_panel(&name, now),
             Some(Item::Diag(item)) => self.diag_activate(item),
+            Some(Item::ShieldDevice(id)) => self.send_op(Op::ShieldAllow(id)),
             _ => {}
         }
     }
@@ -893,6 +904,7 @@ impl App {
             ToggleId::Bluetooth => self.data.bluetooth.map(|b| b.powered),
             ToggleId::Dnd => self.data.dnd.clone(),
             ToggleId::KeepAwake => self.data.keep_awake.map(|on| on.unwrap_or(false)),
+            ToggleId::Shield => network::shield::shield_loadable(&self.data.shield),
         }
     }
 }
@@ -1002,6 +1014,8 @@ pub(crate) mod testing {
                 sources: vec![node(113, "Stereo Microphone", 100, true)],
             }),
             displays: Loadable::Ready(crate::displays::testing::machine()),
+            // Not configured: the Network tab has no Shield section.
+            shield: Loadable::Failed(alpheus_common::wire::shield::NOT_CONFIGURED.into()),
         };
         a.displays.profiles = crate::displays::profiles::parse(PROFILES).unwrap();
         a

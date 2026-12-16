@@ -7,6 +7,7 @@ use super::Loadable;
 use super::action::Command;
 use crate::backends::{AudioStatus, BtStatus, NetStatus, Profiles, Volume};
 use crate::displays::Output;
+use alpheus_common::wire::shield::ShieldBody;
 
 /// What the worker has read, one field per domain that the Home, Sound, Network, Bluetooth and
 /// Displays tabs show.
@@ -22,6 +23,8 @@ pub struct Data {
     pub profiles: Loadable<Profiles>,
     pub audio: Loadable<AudioStatus>,
     pub displays: Loadable<Vec<Output>>,
+    /// The daemon's Shield state and blocked devices (the Network tab's Shield section).
+    pub shield: Loadable<ShieldBody>,
 }
 
 /// A slider: the default output's volume, the backlight, or one node of the Sound tab.
@@ -40,6 +43,8 @@ pub enum ToggleId {
     Bluetooth,
     Dnd,
     KeepAwake,
+    /// Shield mode, on the Network tab.
+    Shield,
 }
 
 /// Focusable element of the current tab (order = display order).
@@ -55,4 +60,6 @@ pub enum Item {
     Output(String),
     /// A row of the Diag tab's overview.
     Diag(DiagItem),
+    /// A blocked USB device of the Network tab's Shield section, by the id of the daemon's listing.
+    ShieldDevice(u32),
 }

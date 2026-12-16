@@ -218,7 +218,7 @@ pub const ERR_UNKNOWN: &str = "the shield state is unknown";
 pub const ERR_SAME: &str = "already in that state";
 pub const ERR_NO_ALLOW: &str = "allow is not configured";
 pub const ERR_OFF: &str = "the shield is off";
-pub const ERR_NOT_CONFIGURED: &str = "shield is not configured in bar.toml";
+pub const ERR_NOT_CONFIGURED: &str = alpheus_common::wire::shield::NOT_CONFIGURED;
 /// `shield allow <id>` for an id the last listing does not have.
 pub const ERR_NO_SUCH: &str = "no such blocked device";
 /// Every word a refusal may carry (the log's closed list).

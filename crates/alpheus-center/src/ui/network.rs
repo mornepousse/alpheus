@@ -11,6 +11,8 @@
 //! See: docs/features/control-center.md.
 
 use super::tabs::Row;
+
+pub(super) mod shield;
 use crate::app::action::Action;
 use crate::app::keymap::Keymap;
 use crate::app::{App, Loadable};
@@ -54,6 +56,7 @@ pub(super) fn rows(app: &App, rail: bool, rows: &mut Vec<Row>) {
     rows.push(Row::Blank);
     rows.push(Row::Item(1));
     rows.push(Row::Item(2));
+    shield::rows(app, rows);
 }
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on this tab: switch Wi-Fi, open the network tool, and search
