@@ -159,8 +159,8 @@
 use crate::clock;
 use crate::features::auto::AutoConfig;
 use crate::features::battery::BatteryConfig;
-use crate::features::voice::VoiceConfig;
 use crate::features::portal::{NetworkConfig, check_network};
+use crate::features::voice::VoiceConfig;
 use crate::grid::text_width;
 use crate::modules::Needs;
 use crate::system::DISKS;
