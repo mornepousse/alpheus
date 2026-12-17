@@ -4,6 +4,8 @@ This page says how alpheus's code is written, so that someone who reads Rust wit
 still find a feature, read it and change it. The test for every rule is one question: can a
 programmer who knows another language, with no AI assistant, find this, read it and change it?
 
+What a chord means on every surface is one page, [`keys.md`](keys.md); new keys follow it.
+
 Each rule has a real example from alpheus. Where the code does not follow a rule yet, the example
 says so: the code is tidied when real work touches it, not in a sweep
 ([`ARCHITECTURE.md`](ARCHITECTURE.md), "When code is tidied").

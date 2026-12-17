@@ -109,7 +109,8 @@ state.
 
 The popup stays open after an action. The first action is selected when it opens, and again each
 time the list of actions changes. Keys: ↑ ↓ Tab Shift+Tab move (they stop at the first and last
-row), Enter or Space act, ← → change the length on the `Timer` row, Esc closes. With the pointer,
+row), Enter or Space act, ← → change the length on the `Timer` row, Esc closes ([the key
+grammar](../keys.md)). With the pointer,
 hovering selects, a left press acts, and the wheel over the `Timer` row changes its length (up
 lengthens). The length goes in steps of one minute below 10 minutes and five minutes from 10, from
 1 to 180 minutes. The time in the popup ticks each second, but only while the popup is open.

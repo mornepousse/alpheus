@@ -53,8 +53,10 @@ A row whose tool, hardware or command is missing is not shown.
   `30 minutes`, `1 hour`, `2 hours`, `Until <dnd_until>`, `Until I turn it off`); a timed one reads
   `until HH:MM` on the row. Shown only with the `notifications` module. Home in the control center
   offers the same six choices on Enter or →.
-- **Power profile.** The active profile of `net.hadess.PowerProfiles`, read only; Enter or a click
-  cycles to the next one offered with `powerprofilesctl set`. Hidden when the service has no owner.
+- **Power profile.** The active profile of `net.hadess.PowerProfiles`, drawn `‹ balanced ›` like the
+  headset row; Enter, Space, → or a click steps to the next one offered, ← to the previous one (both
+  wrap), with `powerprofilesctl set`. A held arrow sends one command. Hidden when the service has no
+  owner.
 - **Battery.** Right under the power profile: UPower's charge limit as `Limited to 80 %` (the end
   threshold; `Limited` when UPower gives none, and only when every limitable battery is limited),
   `Charging to 100 %` during the one-shot full charge, or `No limit`. Shown for a present laptop
@@ -284,7 +286,8 @@ nothing.
 
 **Keys.** ↑ ↓ and Home End move between rows (Ctrl+P and Ctrl+N too); ← → change a slider by
 `[quick] step` percent, or move between session buttons; Space and Enter toggle a row, Enter on the
-volume opens the outputs; on the keyboard backlight ← → move one level (or `step` percent of a
+volume opens the outputs; Space acts on the session row as Enter does (the first Reboot or Power off
+asks, a second activation confirms); on the keyboard backlight ← → move one level (or `step` percent of a
 maximum above 10) and Space or Enter cycle the levels, the maximum wrapping to 0; Esc leaves a detail, else closes the panel. Only the moving keys (arrows,
 Ctrl+P and Ctrl+N) and erasing repeat when held. The wheel over a slider changes it; elsewhere it moves the window over the rows when they do
 not fit.

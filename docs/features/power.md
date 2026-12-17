@@ -45,10 +45,11 @@ that names one is refused (see Configuration).
 ## Using it
 
 - **Left click on ⏻** opens the menu; a second left click on it closes it.
-- **↓ or Tab** selects the first row, **↑ or Shift+Tab** the last. Nothing is selected when the menu
-  opens. Ctrl+N and Ctrl+P move too. The selection stops at the ends; it does not wrap round.
-- **Enter or Space** runs the selected row (Enter with nothing selected does nothing). A **left
-  press** on a row selects it and runs it. **Hovering** a row selects it.
+- The menu opens on its first row (Lock). **↓ or Tab** and **↑ or Shift+Tab** move the selection,
+  Ctrl+N and Ctrl+P too. The selection stops at the ends; it does not wrap round
+  ([the key grammar](../keys.md)).
+- **Enter or Space** runs the selected row. A **left press** on a row selects it and runs it.
+  **Hovering** a row selects it.
 - **A digit**, 1 to 9, selects its row and activates it: a row that does not ask runs at once; a
   row that asks asks, and the same digit pressed again 0.4 s to 3 s later confirms it (so does
   Enter). Another digit asks its own row's question; a digit past the rows does nothing but drop
@@ -212,7 +213,7 @@ start), never as its command or its name, which can name the user.
   `a_power_entry_naming_sleep_makes_bar_toml_invalid`: a row of your own that names a sleep word is
   refused at load. The source matches the stem `dpm`, since `output_power_management_never_appears`
   keeps the word itself out of every source file.
-- The headless tests (`power_a_click_opens_the_menu_and_down_enter_locks`,
+- The headless tests (`power_a_click_opens_the_menu_and_enter_locks`,
   `power_a_click_on_a_row_runs_it`, `power_off_asks_then_a_second_enter_after_half_a_second_runs_it`,
   `power_two_enters_a_tenth_of_a_second_apart_run_nothing`,
   `power_escape_closes_it_with_its_question_and_nothing_stays_awake`,
@@ -222,8 +223,8 @@ start), never as its command or its name, which can name the user.
   a fake executor that records each command; no test runs a real `loginctl` or `systemctl`.
 - The reasons are in [decisions.md](../decisions.md): "The power menu runs the `[quick]` commands,
   and `[power]` adds rows", "A user row of the power menu never sleeps", "Reboot and power off ask
-  first, and a second activation confirms from 0.4 s to 3 s", "Nothing is selected when the power
-  menu opens", "A held key repeats only to move, in the power menu", "A digit picks a power row,
+  first, and a second activation confirms from 0.4 s to 3 s", "The first row is selected when a
+  popup opens", "A held key repeats only to move, in the power menu", "A digit picks a power row,
   and the same digit confirms", "The power menu's countdown lives and dies with the menu", "The power menu has its own
   timer", "`alpheus-launch --power` opens the menu without a grab".
 

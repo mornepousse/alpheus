@@ -6,6 +6,17 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Changed
+
+- **Keys.** Ctrl+U clears the field of every card (polkit, keyring, pinentry), as on the lock
+  screen; Esc still cancels. The quick panel's Power profile row draws `‹ balanced ›`: Enter, Space
+  and → step to the next profile, ← to the previous one, and Space acts on the session row. Every
+  bar popup with a list opens on its first row (the notifications panel on the newest entry) and
+  hovering a row selects it: the power menu now opens on Lock, and the resources popup on
+  `Monitor…`. One page, [docs/keys.md](docs/keys.md), says what each chord means on every surface.
+
 ## [0.4.8] - 2026-12-16
 
 ### Added
