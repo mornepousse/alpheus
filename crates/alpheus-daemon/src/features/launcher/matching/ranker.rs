@@ -265,7 +265,8 @@ pub(super) fn index(s: Source) -> usize {
     }
 }
 
-/// Case-insensitive order without allocating.
+/// Case-insensitive order without allocating (the tests' reference order).
+#[cfg(test)]
 pub(super) fn cmp_ci(a: &str, b: &str) -> Ordering {
     a.chars().flat_map(char::to_lowercase).cmp(b.chars().flat_map(char::to_lowercase))
 }
@@ -482,26 +483,32 @@ impl Ranker {
         hits
     }
 
+    /// The window rows that match: by title, by class, or through the app the class names.
+    fn window_hits(&mut self, q: &Query, pr: &Prepared, p: &Pattern, hits: &mut Vec<Hit>) {
+        for (i, w) in q.windows.iter().enumerate() {
+            let mut score = self.score(p, &w.title);
+            let class = self.score(p, &w.class);
+            if let Some(a) = pr.window_apps[i] {
+                // A class that names an app (the client's own choice) finds the window through
+                // the app's score, name included, and never above it: the class lifts the
+                // window no higher than the app's row (decisions.md, "A window's class never
+                // stands for its app"). Its own title may still score better.
+                let app = self.app_score(p, &q.apps[a], pr.programs[a].as_deref());
+                score = score.max(app.map_or(class, |s| class.map(|c| c.min(s)))).max(app);
+            } else {
+                score = score.max(class);
+            }
+            if let Some(score) = score {
+                hits.push(Hit { source: Source::Window(i), score, frecency: 0 });
+            }
+        }
+    }
+
     fn matching(&mut self, q: &Query, pr: &Prepared, p: &Pattern) -> Vec<Hit> {
         let mut hits = Vec::new();
         let wants_apps = matches!(q.mode, Mode::All | Mode::Apps);
         if matches!(q.mode, Mode::All | Mode::Windows) {
-            for (i, w) in q.windows.iter().enumerate() {
-                let mut score = self.score(p, &w.title);
-                let class = self.score(p, &w.class);
-                if let Some(a) = pr.window_apps[i] {
-                    // A class that names an app (the client's own choice) finds the window
-                    // through the app's score, name included, and never above it: the app's
-                    // row ranks first (decisions.md, "A window's class never stands for its app").
-                    let app = self.app_score(p, &q.apps[a], pr.programs[a].as_deref());
-                    score = score.max(app.map_or(class, |s| class.map(|c| c.min(s)))).max(app);
-                } else {
-                    score = score.max(class);
-                }
-                if let Some(score) = score {
-                    hits.push(Hit { source: Source::Window(i), score, frecency: 0 });
-                }
-            }
+            self.window_hits(q, pr, p, &mut hits);
         }
         if wants_apps {
             for (i, e) in q.apps.iter().enumerate() {
@@ -588,7 +595,7 @@ pub(super) fn finish(hits: Vec<Hit>, q: &Query, pr: &Prepared) -> Vec<Hit> {
     let typed = q.text.trim();
     let exact: Vec<bool> = hits.iter().map(|h| is_exact(q, h.source, typed)).collect();
     // The kind order, doubled so a window linked to an app by its class falls just after the
-    // App row (never before it, whatever else ties).
+    // App row when everything else ties (a better score of its own title still ranks it first).
     let rank_kind = |s: Source| match s {
         Source::Window(i) if pr.window_is_linked(i) => kind(Source::App(0)) * 2 + 1,
         _ => kind(s) * 2,

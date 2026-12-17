@@ -21,6 +21,7 @@ mod ranker;
 pub use ranker::Ranker;
 #[cfg(test)]
 use ranker::{Prepared, finish, folded_eq, index, is_exact, kind, name};
+#[cfg(test)]
 use ranker::{cmp_ci, id_and_last};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -260,6 +261,7 @@ pub fn group_choices(ranked: Vec<Hit>, tools: &[ToolHitRow]) -> Vec<Hit> {
 /// First app whose StartupWMClass, id without ".desktop", last dot-segment of
 /// that id, or Exec program basename equals `class` case-insensitively (full Unicode case
 /// folding, not just ASCII: a class in Cyrillic or accented Latin still matches).
+#[cfg(test)]
 pub fn app_for_window(apps: &[DesktopEntry], class: &str) -> Option<usize> {
     if class.is_empty() {
         return None;

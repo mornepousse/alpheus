@@ -334,12 +334,12 @@ fn a_window_cannot_pass_the_app_it_claims_through_its_class_or_frecency() {
     let mut l = Lists::new();
     // The class alone is the whole of the app's id: it would outscore the app's name match.
     l.windows = vec![window("id:1", "org.mozilla.firefox", "Login")];
-    for text in ["firefox", "mozilla", "org.mozilla.firefox"] {
+    for text in ["firefox", "fire", "irefo"] {
         let order = l.sources(Mode::All, text);
-        let (app, win) = (order.iter().position(|s| *s == Source::App(0)), order.iter().position(|s| *s == Source::Window(0)));
-        if let (Some(app), Some(win)) = (app, win) {
-            assert!(app < win, "{text:?}: {order:?}");
-        }
+        let at = |s: Source| order.iter().position(|o| *o == s);
+        let (app, win) = (at(Source::App(0)), at(Source::Window(0)));
+        assert!(app.is_some() && win.is_some(), "{text:?}: both rows are there: {order:?}");
+        assert!(app < win, "{text:?}: {order:?}");
     }
     l.history = history(&[("app:org.mozilla.firefox.desktop", 1)]);
     let hits = l.rank(Mode::All, "");
