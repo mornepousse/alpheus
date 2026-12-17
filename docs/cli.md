@@ -105,6 +105,7 @@ alpheus-launch [--toggle | --close
                | --failed-refresh
                | --osd brightness
                | --quick [sound|wifi|bluetooth|vpn]
+               | --popup <module>
                | --center [TAB] [--preset SLUG | --tool NAME]
                | --calc | --windows | --notes
                | --timer start DURATION|pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup
@@ -136,6 +137,7 @@ for the answer: no Wayland, no fonts. Exactly one verb is allowed; with none,
 | `--osd brightness` | show the laptop backlight's level in the OSD (read once, never changed) |
 | `--quick [sound\|wifi\|bluetooth\|vpn]` | open or close the quick settings panel on the focused output; the word opens it on that detail (`sound`: at the volume; exit 0 also without the `quick` module); a `--quick` less than 250 ms after the one that opened the panel is ignored |
 | `--center [TAB] [--preset SLUG \| --tool NAME]` | ask the daemon for the control center's managed terminal window: started, focused or closed by the daemon, on `TAB` (a word of `a-z`, `0-9` and `-`, 1 to 24 bytes; the wire is `center[ <tab>[ preset=<slug>\| tool=<name>]]`). `--preset` (a Diagnostics preset) and `--tool` (a tool to run) each take one such word, go only with `--center` and a tab, and not together; `alpheus` checks their meaning. Exit 3 when the daemon is not running or too old to know `center` |
+| `--popup <module>` | open a bar module's popup from a key, as its left click does on the focused output (your `[bindings]` left button first, else the module's popup, else its control center tab); the words are `media`, `privacy`, `shield`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `notifications`, `timer`, `clock` and `power`; the keyboard is taken without a grab; exit 2 with `the <module> module is not on the bar` when the module is not in `modules` or has no cell on that bar; a `--popup` less than 250 ms after the one that opened the popup is ignored |
 | `--calc` | open the launcher in calculator mode: closed, it opens; open, in whatever mode (apps box or script menu), it closes, as `--toggle` does; a `--calc` less than 250 ms after the one that opened it is ignored |
 | `--windows` | open the window switcher with the previous window selected; a second `--windows` while it is open steps to the next window; it replaces any other open launcher and cancels a waiting `--dmenu` (a password prompt included); only a `--windows` within 250 ms of the switcher's own open is ignored |
 | `--notes` | open or close the quick notepad ([notes](features/notes.md)); a `--notes` less than 250 ms after the one that opened it is ignored |
@@ -218,8 +220,8 @@ and bytes; over the cap is an error before any connection).
 | 3 | `alpheus-demon` is not running (no socket), or is older than the verb or option used (it answers a verb or a word of one as unknown, or a dmenu flag it lacks: `--index`, `--password`, `--visible`): restart it after an upgrade (a script then falls back to another menu with the same options). The only code on which a caller should fall back to another menu |
 
 Messages go to standard error, prefixed `alpheus-launch:`. The 250 ms rule on
-`--quick`, `--calc`, `--windows`, `--notes`, `--timer popup`, `--clipboard`, `--tools`, `--binds` and
-`--kill` exists so that a compositor that re-fires a press bind does not close
+`--quick`, `--popup`, `--calc`, `--windows`, `--notes`, `--timer popup`, `--clipboard`, `--tools`, `--binds`,
+`--kill` and `--power` exists so that a compositor that re-fires a press bind does not close
 what it just opened.
 
 Examples:

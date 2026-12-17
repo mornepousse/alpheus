@@ -6,6 +6,17 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## [Unreleased]
+
+### Changed
+
+- **Keyboard reach.** `alpheus-launch --popup <module>` opens a bar module's popup from a key, as
+  its left click does (`media`, `privacy`, `shield`, `volume`, `network`, `bluetooth`, `battery`,
+  `resources`, `notifications`, `timer`, `clock`, `power`); a module not on the bar exits 2. The Tools
+  menu gains Notifications, Voice, Read selection and Dictate, the Theme row is Appearance and
+  Schedule shutdown is Schedule power off. See [docs/cli.md](docs/cli.md) and
+  [docs/features/tools-menu.md](docs/features/tools-menu.md).
+
 ## [0.4.8] - 2026-12-16
 
 ### Added

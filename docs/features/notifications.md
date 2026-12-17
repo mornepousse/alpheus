@@ -55,7 +55,8 @@ closes unless the notification is resident), otherwise it only dismisses. A righ
 (`NotificationClosed` with reason 2). A late click on a bubble that was replaced does nothing.
 
 **The bell.** A left click opens the panel (a second click closes it); a middle click toggles
-do-not-disturb.
+do-not-disturb. `alpheus-launch --popup notifications` opens it from a key, and the Tools menu has a
+Notifications entry (Tools › Utilities) that does the same.
 
 **The panel.** ↑ ↓ (Ctrl+P, Ctrl+N), Home and End move; Enter runs the `default` action of a live entry
 (on an entry that has expired it does nothing); Delete removes an entry; Escape closes. A left press on an
