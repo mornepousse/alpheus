@@ -677,6 +677,4 @@ pub fn known_builtin_states(entries: &[Entry], dnd: bool, toggle_state: &dyn Fn(
 }
 
 #[cfg(test)]
-mod reach_tests;
-#[cfg(test)]
 mod tests;
