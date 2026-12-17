@@ -9,7 +9,6 @@ pub const SLACK: usize = 10;
 
 /// Production functions over the ceiling (workspace path, function name, lines).
 pub const LONG: &[(&str, &str, usize)] = &[
-    ("crates/alpheus-daemon/src/background.rs", "opaque_rects", 76),
     ("crates/alpheus-daemon/src/features/captures/pick_app.rs", "pick_paint", 94),
     ("crates/alpheus-daemon/src/features/captures/select_app.rs", "select_draw", 61),
     ("crates/alpheus-daemon/src/compositor/hypr.rs", "apply", 66),
@@ -42,10 +41,8 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/features/notes/view.rs", "render", 76),
     ("crates/alpheus-daemon/src/features/notify/mod.rs", "take_in", 109),
     ("crates/alpheus-daemon/src/features/osd/mod.rs", "side", 74),
-    ("crates/alpheus-daemon/src/painter.rs", "paint_bar", 95),
     ("crates/alpheus-daemon/src/painter.rs", "paint_boxed", 68),
     ("crates/alpheus-daemon/src/painter/shapes.rs", "paint_shapes", 71),
-    ("crates/alpheus-daemon/src/popup/open.rs", "popup_open", 107),
     ("crates/alpheus-daemon/src/popup.rs", "popup_close", 62),
     ("crates/alpheus-daemon/src/features/quick/app.rs", "quick_toggle", 74),
     ("crates/alpheus-daemon/src/features/quick/app.rs", "quick_tick", 66),
