@@ -5,7 +5,7 @@
 //! urgency from `urgent>>` events alone.
 
 use super::{CompositorState, Toplevel, Window, Workspace};
-use crate::privacy::CAST_HOLD;
+use crate::features::privacy::CAST_HOLD;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 

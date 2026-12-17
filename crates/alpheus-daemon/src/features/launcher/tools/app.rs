@@ -32,10 +32,10 @@ use crate::features::launcher::tools::catalog::{
 use crate::features::launcher::tools::diag::{self, Scan, Subnet};
 use crate::features::launcher::tools::nav::{Counts, Job, StateJob};
 use crate::features::launcher::tools::read::{self, JobEvent};
+use crate::features::quick::Toggle;
 use crate::features::timer::shutdown::ShutdownChoice;
 use crate::features::wallpaper::{WallpaperConfig, resolve_dir};
 use crate::log::write as log;
-use crate::quick::Toggle;
 use crate::startup::Mail;
 use crate::wayland::App;
 use alpheus_common::compositor::Compositor;
@@ -71,7 +71,7 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         night_light: join.night || !Toggle::NightLight.config(&bar.quick).toggle.is_empty(),
         wifi_qr: false,
         lock: !bar.quick.lock.is_empty(),
-        session: crate::power::any_rows(bar),
+        session: crate::features::power::any_rows(bar),
         reload: !launcher.tools.reload.is_empty(),
         shield: join.shield,
         clipboard: join.clipboard,

@@ -399,7 +399,7 @@ fn arm_with(fd: &Inotify, dir: &Path, mask: u32, keep: Option<i32>, between: imp
 }
 
 /// The flag to watch: the configured one, when Shield mode is on.
-fn flag_to_watch(shield: Option<&crate::shield::app::ShieldApp>) -> Option<PathBuf> {
+fn flag_to_watch(shield: Option<&crate::features::shield::app::ShieldApp>) -> Option<PathBuf> {
     shield.map(|s| s.flag().to_path_buf())
 }
 

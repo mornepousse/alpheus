@@ -4,9 +4,9 @@ use crate::compositor::example;
 use crate::config::{BarConfig, KeyboardConfig, ResourceItem, ResourcesConfig};
 use crate::features::battery::{Battery, BatteryConfig, Charge, Peripheral, PeripheralKind, PowerState};
 use crate::features::notify::NotifyView;
+use crate::features::privacy::{Capture, Indicator};
 use crate::grid::Grid;
 use crate::layout::lay_out;
-use crate::privacy::{Capture, Indicator};
 use crate::session_bus::ItemKey;
 use crate::session_bus::icons::{DISCORD, STEAM, TELEGRAM};
 use crate::state::{Bar, Msg};
@@ -946,8 +946,13 @@ fn the_timer_chip_by_look() {
 fn the_shield_glyph_shows_only_while_on() {
     for mc in [ModuleColors::None, ICONS, FULL, ModuleColors::Pills] {
         let mut b = full_bar();
-        b.shield =
-            Some(crate::shield::ShieldView { state: Some(true), switching: false, failed_until: None, can_list: true, can_allow: true });
+        b.shield = Some(crate::features::shield::ShieldView {
+            state: Some(true),
+            switching: false,
+            failed_until: None,
+            can_list: true,
+            can_allow: true,
+        });
         assert_eq!(bar_styles(&mut b, mc, "\u{f0498}"), "g", "in the bar under {mc:?}");
         let s = shield(Some(true)).unwrap_or_else(|| panic!("{mc:?}"));
         assert_eq!(draw(&s), ("\u{f0498}".into(), "g".into()), "{mc:?}");

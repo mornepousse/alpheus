@@ -5,7 +5,7 @@ use crate::config::{BarConfig, ModuleId};
 use crate::features::battery::{Battery, BatteryConfig, BatteryVisibility, Charge, Peripheral, PeripheralKind, PowerState};
 use crate::features::media::MediaView;
 use crate::features::notify::NotifyView;
-use crate::privacy::{Capture, Indicator};
+use crate::features::privacy::{Capture, Indicator};
 use crate::state::Msg;
 use crate::system::{Link, NetState, Reach, SoundState, Volume};
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
@@ -676,8 +676,13 @@ fn shield_is_its_own_block_dropped_just_before_privacy() {
         let mut b = styled(bar_with_right_modules(), style);
         let at = b.config.modules.iter().position(|m| *m == ModuleId::Volume).unwrap();
         b.config.modules.splice(at..at, [ModuleId::Privacy, ModuleId::Shield]);
-        b.shield =
-            Some(crate::shield::ShieldView { state: Some(true), switching: false, failed_until: None, can_list: false, can_allow: false });
+        b.shield = Some(crate::features::shield::ShieldView {
+            state: Some(true),
+            switching: false,
+            failed_until: None,
+            can_list: false,
+            can_allow: false,
+        });
         let b = with_mic(b);
         for w in (45u16..=140).rev() {
             let g = b.grid("HDMI-A-1", w);

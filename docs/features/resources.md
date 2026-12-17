@@ -99,7 +99,7 @@ already full. It has no setting of its own.
 
 ## How it is built
 
-Two files in `crates/alpheus-daemon/src/resources/`, and the figures they read in `system.rs`:
+Two files in `crates/alpheus-daemon/src/features/resources/`, and the figures they read in `system.rs`:
 
 - `mod.rs`: the pure model. `ResourcesPopup` (whether `Monitor…` is selected and whether it exists),
   `ResourcesAction` (what a key or the pointer asks of the wiring: nothing, redraw, run the
@@ -133,7 +133,7 @@ reading. The popup owns no timer: opening it adds no wake-up.
 
 ## Rules it keeps
 
-- `the_tray_spawns_no_thread`: `resources/mod.rs` and `sources/resources.rs` start no thread,
+- `the_tray_spawns_no_thread`: `features/resources/mod.rs` and `sources/resources.rs` start no thread,
   process or command.
 - `the_resources_reader_never_logs_a_mount_an_interface_or_a_card`: no log line of the reader names
   a disk path, a mount, an interface or a GPU card.

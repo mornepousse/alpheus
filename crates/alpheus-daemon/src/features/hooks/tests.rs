@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::config::{HooksConfig, OsdConfig};
-use crate::privacy::Indicator;
+use crate::features::privacy::Indicator;
 use crate::system::{BtDevice, Reach};
 
 /// The `[hooks]` table with the given keys set, each to a command named after it.

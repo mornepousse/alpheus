@@ -18,12 +18,12 @@
 use crate::actions::Button;
 use crate::config::QuickConfig;
 use crate::features::portal::PortalAsk;
+pub use crate::features::quick::FAILED_SHOWN;
+use crate::features::quick::secret::Secret;
+use crate::features::quick::{FAILED_TAG, LOCK, Line, QuickAction, RUNNING_TAG, argv, moved, nav, note_row, run, text_row};
 use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
 use crate::list;
-pub use crate::quick::FAILED_SHOWN;
-use crate::quick::secret::Secret;
-use crate::quick::{FAILED_TAG, LOCK, Line, QuickAction, RUNNING_TAG, argv, moved, nav, note_row, run, text_row};
 use crate::session;
 use crate::system::{AccessPoint, SavedWifi, Security, WifiDevice, WifiScope, WifiState};
 use crate::text;
@@ -102,7 +102,7 @@ pub fn starts_attempt(what: &str) -> bool {
 /// `More…`: `wifi_more` as given, else the managed window on the network tool; then the panel
 /// closes. Nothing when it is empty.
 fn run_more(config: &QuickConfig) -> QuickAction {
-    crate::quick::more::wifi(config).action("wifi more")
+    crate::features::quick::more::wifi(config).action("wifi more")
 }
 
 /// One row of the detail: an SSID at its strongest access point.
@@ -435,7 +435,7 @@ impl Wifi {
         if self.login {
             v.push(Pick::Login);
         }
-        if crate::quick::more::wifi(config).shown() {
+        if crate::features::quick::more::wifi(config).shown() {
             v.push(Pick::More);
         }
         v
@@ -492,7 +492,7 @@ impl Wifi {
                 }
             }
         }
-        let more = crate::quick::more::wifi(config).shown();
+        let more = crate::features::quick::more::wifi(config).shown();
         if self.login || more {
             v.push(Line::Separator);
         }
@@ -636,7 +636,7 @@ impl Wifi {
                 self.pick = Pick::Password;
                 QuickAction::Redraw
             }
-            Kind::Unsupported if crate::quick::more::wifi(config).shown() => {
+            Kind::Unsupported if crate::features::quick::more::wifi(config).shown() => {
                 self.pick = Pick::More;
                 QuickAction::Redraw
             }
@@ -661,7 +661,7 @@ impl Wifi {
             Line::Network(i) => {
                 let nets = self.networks();
                 let Some(n) = nets.get(i) else { return QuickAction::Nothing };
-                if tag_columns(crate::quick::WIDTH + 2).contains(&x)
+                if tag_columns(crate::features::quick::WIDTH + 2).contains(&x)
                     && let Some(share) = self.share_shown(n)
                 {
                     self.pick = Pick::Network(n.ssid.clone());

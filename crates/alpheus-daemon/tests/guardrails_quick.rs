@@ -4,9 +4,9 @@
 use alpheus_daemon::actions::Button;
 use alpheus_daemon::config::{QuickConfig, ToggleConfig};
 use alpheus_daemon::features::portal::PortalAsk;
+use alpheus_daemon::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction};
 use alpheus_daemon::kbd_backlight::Kbd;
 use alpheus_daemon::keys::Key;
-use alpheus_daemon::quick::{self, Backlight, Focus, Live, Quick, QuickAction};
 use alpheus_daemon::rfkill::Airplane;
 use alpheus_daemon::system::*;
 use std::time::{Duration, Instant};

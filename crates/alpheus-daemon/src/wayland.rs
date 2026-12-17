@@ -479,16 +479,16 @@ pub struct App {
     pub(crate) portal: crate::features::portal::PortalApp,
     /// The failed-units notice (failed/mod.rs): only with `[failed] notify` and the failed and
     /// notifications modules.
-    pub(crate) failed_notice: Option<crate::failed::Notice>,
+    pub(crate) failed_notice: Option<crate::features::failed::Notice>,
     /// The event hooks (hooks/app.rs): None when `[hooks]` sets none.
     pub(crate) hooks: Option<crate::features::hooks::app::HooksApp>,
     /// Shield mode (shield/app.rs): None unless `[shield]` is configured.
-    pub(crate) shield: Option<crate::shield::app::ShieldApp>,
+    pub(crate) shield: Option<crate::features::shield::app::ShieldApp>,
     /// The OSD's trigger memory, surface and hide timer (osd/surface.rs).
     pub(crate) osd: crate::features::osd::surface::OsdSurface,
     /// The quick panel's timer, taps, acting Bluetooth connection and followed Wi-Fi attempt
     /// (`quick/app.rs`).
-    pub(crate) quick: crate::quick::app::QuickApp,
+    pub(crate) quick: crate::features::quick::app::QuickApp,
     /// The failed-units count's word to the D-Bus thread; None without the `Units` domain.
     pub(crate) units_tap: Option<Arc<crate::sources::dbus::UnitsTap>>,
     /// The power menu's timer: armed only while it is open and the reboot or
@@ -509,7 +509,7 @@ pub struct App {
     /// indicator is pending off, popup open or not.
     pub(crate) privacy_timer: DeadlineTimer,
     /// The camera devices' watch and scan state (privacy/camera_app.rs).
-    pub(crate) camera: crate::privacy::camera_app::Camera,
+    pub(crate) camera: crate::features::privacy::camera_app::Camera,
     /// The tray menus' and tooltip's state (tray/menu_app.rs).
     pub(crate) menu: crate::features::tray::menu_app::TrayMenu,
     /// The module popup last closed by `done`, and when (the calendar on Hyprland and niri; the media
@@ -607,9 +607,9 @@ impl App {
             .flatten();
         let clipboard = Wants::of(&bar.config).any().then(|| clip::ClipboardApp::bind(globals, qh, &bar.config)).flatten();
         let timer = crate::features::timer::app::TimerApp::new(&bar.config);
-        let failed_notice = crate::failed::notice_wanted(&bar.config).then(crate::failed::Notice::default);
+        let failed_notice = crate::features::failed::notice_wanted(&bar.config).then(crate::features::failed::Notice::default);
         let hooks = crate::features::hooks::app::HooksApp::new(&bar.config.hooks);
-        let shield = crate::shield::app::ShieldApp::new(&bar.config.shield);
+        let shield = crate::features::shield::app::ShieldApp::new(&bar.config.shield);
         // Optional: without it, no popup (menus, tooltips, calendar); the bar is unaffected.
         let xdg =
             XdgShell::bind(globals, qh).map_err(|e| log(&format!("popups unavailable: {word}", word = crate::log::error_word(&e)))).ok();
@@ -676,7 +676,7 @@ impl App {
             hooks,
             shield,
             osd: crate::features::osd::surface::OsdSurface::new(),
-            quick: crate::quick::app::QuickApp::new(),
+            quick: crate::features::quick::app::QuickApp::new(),
             units_tap: None,
             power_timer: DeadlineTimer::new(),
             tools: crate::features::launcher::tools::app::ToolsApp::new(),
@@ -684,7 +684,7 @@ impl App {
             power_verb_opened: None,
             timer,
             privacy_timer: DeadlineTimer::new(),
-            camera: crate::privacy::camera_app::Camera::new(),
+            camera: crate::features::privacy::camera_app::Camera::new(),
             menu: Default::default(),
             recently_closed_popup: None,
             // Asked of the compositor actually on the other end of the connection (its own

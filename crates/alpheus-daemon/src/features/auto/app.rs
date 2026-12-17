@@ -218,7 +218,7 @@ impl App {
 fn shield_started(auto: &mut AutoApp, started: Result<(), &'static str>) {
     match started {
         Ok(()) => {}
-        Err(e) if e == crate::shield::ERR_BUSY => auto.shield_busy(),
+        Err(e) if e == crate::features::shield::ERR_BUSY => auto.shield_busy(),
         Err(_) => auto.shield_refused(),
     }
 }

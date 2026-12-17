@@ -125,7 +125,7 @@ pub enum Mail {
         failed: bool,
     },
     /// A Shield worker's report.
-    Shield(crate::shield::ShieldMail),
+    Shield(crate::features::shield::ShieldMail),
     /// A capture's frame, or the worker's ending.
     Capture(crate::features::captures::app::CaptureMail),
     Wallpaper(crate::features::wallpaper::app::WallpaperMail),
@@ -358,7 +358,7 @@ impl App {
         let units = matches!(m, Msg::Units(_));
         on_message(self, m, || LocalTime::now().0);
         if units {
-            self.failed_notice.iter_mut().for_each(crate::failed::Notice::settle_system);
+            self.failed_notice.iter_mut().for_each(crate::features::failed::Notice::settle_system);
             self.failed_notify();
         }
         if quick {
@@ -741,7 +741,7 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
     crate::watch::start(state, handle);
     // The camera devices: an inotify fd and one scan, only with `privacy`.
     if plan.privacy {
-        crate::privacy::camera_app::start(state, handle, &plan.camera_roots.0, &plan.camera_roots.1);
+        crate::features::privacy::camera_app::start(state, handle, &plan.camera_roots.0, &plan.camera_roots.1);
     }
     if want.tray {
         start_tray(state, handle);

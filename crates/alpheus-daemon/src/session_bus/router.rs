@@ -27,7 +27,7 @@ use super::watcher::Watcher;
 use super::{Gesture, ItemKey, MAX_ITEMS, WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH};
 use crate::appearance::Appearance;
 use crate::config::{MediaConfig, NotificationsConfig};
-use crate::failed::app::UserUnits;
+use crate::features::failed::app::UserUnits;
 use crate::features::media::MediaView;
 use crate::features::notify::NotifyView;
 use crate::log::write as log;

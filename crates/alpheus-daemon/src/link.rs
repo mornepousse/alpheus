@@ -27,7 +27,7 @@
 use crate::appearance::Appearance;
 use crate::config::{MediaConfig, ModuleId, NotificationsConfig};
 use crate::deadline::DeadlineTimer;
-use crate::failed::app::UserUnits;
+use crate::features::failed::app::UserUnits;
 use crate::features::media::MediaView;
 use crate::features::notify::NotifyView;
 use crate::log::write as log;

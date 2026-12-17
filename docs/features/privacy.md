@@ -79,7 +79,7 @@ scanned; the `[privacy]` keys are still checked when `bar.toml` is read.
 
 ## How it is built
 
-Five files in `crates/alpheus-daemon/src/privacy/`, and the graph in
+Five files in `crates/alpheus-daemon/src/features/privacy/`, and the graph in
 `crates/alpheus-daemon/src/pipewire/`:
 
 - `mod.rs`: the model, pure. `GraphNode` and `GraphLink` are the graph, `capture` turns it into a
@@ -122,7 +122,7 @@ repainted by each change and closed when nothing is left.
 
 - `the_privacy_module_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in `mod.rs`, `app.rs`
   or the privacy functions of the sound model.
-- `the_tray_spawns_no_thread` (its list names `privacy/mod.rs`, `camera.rs` and `camera_app.rs`): no
+- `the_tray_spawns_no_thread` (its list names `features/privacy/mod.rs`, `camera.rs` and `camera_app.rs`): no
   thread, process or command.
 - `the_theme_and_camera_watches_only_read`: `camera.rs`, `watch.rs` and `inotify.rs` never write,
   create or remove a file, and no other file of the daemon names inotify.
@@ -131,12 +131,12 @@ repainted by each change and closed when nothing is left.
 - `the_privacy_timer_is_bar_level_and_fired_before_due`: the off-delay's timer is the bar's and not
   the popup's, it follows every change, and a message that changes nothing shown still syncs it.
 - `privacy_changed_follows_sharing_for_dnd`: do-not-disturb is told after the timer is synced.
-- `recording_lights_the_privacy_screen_glyph` (`privacy/tests.rs`) and the headless
+- `recording_lights_the_privacy_screen_glyph` (`features/privacy/tests.rs`) and the headless
   `recording_lights_the_privacy_screen_glyph_on_the_bar`: alpheus's own recording lights the screen,
   named `alpheus`, and it goes one delay after the recording; the guardrail
   `a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it` pins where the
   captures turn it on and off.
-- The unit tests of `privacy/tests.rs` and the camera tests pin the rules and the scan, with fake
+- The unit tests of `features/privacy/tests.rs` and the camera tests pin the rules and the scan, with fake
   `/proc` and `/dev` trees and a temporary directory for inotify; the headless tests (names starting
   `privacy_`) run the daemon against a fake `pw-dump` and fake trees. No privacy test reads the real
   `/dev` or `/proc` of the machine or calls a real tool.

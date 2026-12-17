@@ -13,7 +13,7 @@
 #[path = "support/code.rs"]
 mod code;
 use code::{
-    assert_placeholders_reached, both_bodies, call_texts, function_body, log_calls, panicking_index, popup_ops_row, production_code,
+    assert_placeholders_reached, both_bodies, function_body, log_calls, panicking_index, popup_ops_row, production_code,
     production_code_without_comments, without_comments,
 };
 
@@ -33,9 +33,9 @@ use alpheus_daemon::features::launcher::run::{RunContext, SYSTEMD_RUN, Spawner, 
 use alpheus_daemon::features::launcher::scan::Catalog;
 use alpheus_daemon::features::launcher::sources::{Entries, SourceEntry};
 use alpheus_daemon::features::notify::NotifyView;
+use alpheus_daemon::features::power::{Power, PowerAction, PowerEntry};
+use alpheus_daemon::features::privacy::{Capture, Indicator};
 use alpheus_daemon::keys::Key;
-use alpheus_daemon::power::{Power, PowerAction, PowerEntry};
-use alpheus_daemon::privacy::{Capture, Indicator};
 use alpheus_daemon::session;
 use alpheus_daemon::session_bus::bus::{Call, DBUS_NAME_FLAG_DO_NOT_QUEUE, Method as TrayMethod, NOTIFICATIONS_NAME_FLAGS, message};
 use alpheus_daemon::session_bus::{
@@ -977,17 +977,17 @@ fn only_the_runners_capture_and_never_through_a_shell() {
         let prod = production_code(&t);
         if prod.contains(".capture(") {
             assert!(
-                matches!(name.as_str(), "features/launcher/sources.rs" | "shield/run.rs" | "nonblocking.rs"),
+                matches!(name.as_str(), "features/launcher/sources.rs" | "features/shield/run.rs" | "nonblocking.rs"),
                 ".capture( in {name}: it blocks"
             );
         }
         // `run_silent` waits with no bound of its own: the Shield worker's thread alone (and the delegate).
         if prod.contains(".run_silent(") {
-            assert!(matches!(name.as_str(), "shield/run.rs" | "nonblocking.rs"), ".run_silent( in {name}: it blocks");
+            assert!(matches!(name.as_str(), "features/shield/run.rs" | "nonblocking.rs"), ".run_silent( in {name}: it blocks");
         }
         if name == "features/launcher/sources.rs" {
             runner = Some(prod);
-        } else if name == "shield/run.rs" {
+        } else if name == "features/shield/run.rs" {
             shield = Some(prod);
         }
     }
@@ -998,7 +998,7 @@ fn only_the_runners_capture_and_never_through_a_shell() {
     }
     // The Shield runner: a configured argv through `capture`, on its own worker
     // thread (`thread::Builder` is its one way to start it), never a shell and never a detached spawn.
-    let shield = shield.expect("shield/run.rs");
+    let shield = shield.expect("features/shield/run.rs");
     assert!(shield.contains(".capture("), "the Shield runner reads through the executor");
     for never in ["spawn_with_", ".run(", "exec.spawn(", "executor.spawn(", "\"sh\"", "\"-c\"", "shell_argv", "Command::new"] {
         assert!(!shield.contains(never), "{never} in shield/run.rs");
@@ -1163,12 +1163,12 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The camera scan's debounce (see "A burst of camera triggers is scanned at most one second after its first" in
         // `docs/decisions.md`), built in `Camera::new`: armed only for
         // 300 ms after a device open, close, creation or removal.
-        ("privacy/camera_app.rs", "Timer::", 1),
+        ("features/privacy/camera_app.rs", "Timer::", 1),
         // The quick panel's timer, built in `QuickApp::new`: armed only while it is open and a
         // re-read (150 ms, 300 ms), the reboot question (3 s) or a Wi-Fi deadline is pending, or a
         // Bluetooth call's 30 s deadline (suspended while a code shows), its 4 s `failed` or the 3 s
         // forget question is.
-        ("quick/app.rs", "Timer::", 1),
+        ("features/quick/app.rs", "Timer::", 1),
         // The focus timer's DeadlineTimers, built in `TimerApp::new`: the timer's, armed only
         // while a timer runs (at its end, and at each minute of the chip), and the scheduled
         // shutdown's, armed only while a shutdown is scheduled (at its warning, its end and each
@@ -1212,11 +1212,11 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("watch.rs", "Generic::new", 1),
         // The camera watch's inotify fd (see "The camera watch is a second inotify instance" in `docs/decisions.md`): readable only on an open, close,
         // creation or removal of a video device; `drain` reads it to EAGAIN.
-        ("privacy/camera_app.rs", "Generic::new", 1),
+        ("features/privacy/camera_app.rs", "Generic::new", 1),
         // The quick panel's acting Bluetooth connection: inserted only while the
         // Bluetooth detail is open or a call is in flight, removed with it; readable only when BlueZ
         // answers or calls the agent.
-        ("quick/bt_app.rs", "Generic::new", 1),
+        ("features/quick/bt_app.rs", "Generic::new", 1),
         // The bar's own session link: only when the tray module is off
         // and mode = "auto" or the media module needs the session bus, ONE connection for both;
         // readable only when the portal or a player speaks. Its deadline timer, above, is
@@ -1240,8 +1240,8 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // command or read runs (one action slot and one read slot, each held until the worker's
         // report), and its one DeadlineTimer, built in `ShieldApp::new`: armed only while a
         // switch waits for its flag (the 5 s grace or the 60 s bound).
-        ("shield/run.rs", "thread::Builder", 1),
-        ("shield/app.rs", "Timer::", 1),
+        ("features/shield/run.rs", "thread::Builder", 1),
+        ("features/shield/app.rs", "Timer::", 1),
         // A capture's worker: the short-lived `alpheus-capture` thread that cuts, encodes and copies or saves one frame,
         // started when the frame arrives and ending with its report (one capture at a time).
         ("features/captures/app.rs", "thread::Builder", 1),
@@ -1331,7 +1331,11 @@ fn d_bus_is_confined_to_sources_and_read_only() {
             assert!(DBUS_FILES.contains(&name.as_str()), "the dbus crate used in {name}");
         }
         // bt_act.rs, Bluetooth's acting connection, has its own guardrail, below.
-        if (name.starts_with("sources/dbus/") || name.starts_with("features/")) && name != "sources/dbus/bt_act.rs" {
+        // features/quick/draw.rs spells "Reboot" as a session button label, not as a method.
+        if (name.starts_with("sources/dbus/") || name.starts_with("features/"))
+            && name != "sources/dbus/bt_act.rs"
+            && name != "features/quick/draw.rs"
+        {
             let prod = production_code(&t);
             for word in [
                 "\"Set\"",
@@ -1663,7 +1667,7 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
     assert_eq!(sub.destination().as_deref(), Some(":1.9"), "to its unique name, never the well-known one");
     assert!(!sub.get_auto_start());
     assert_eq!(SYSTEMD_NAME, "org.freedesktop.systemd1");
-    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "failed/app.rs").expect("failed/app.rs").1;
+    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "features/failed/app.rs").expect("features/failed/app.rs").1;
     let prod = production_code(&file);
     assert!(!uses_crate(&prod, "dbus"), "failed/app.rs goes through the tray's typed calls and codec");
     assert!(!prod.contains("method_call(") && !prod.contains("get_all") && !prod.contains("GetAll"), "one Get, built by bus::message");
@@ -1712,16 +1716,16 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "state_file.rs",
     "features/notify/app.rs",
     "link.rs",
-    "failed/app.rs",
+    "features/failed/app.rs",
     "background.rs",
     "painter/",
     "placement.rs",
     "text.rs",
-    "quick/mod.rs",
-    "quick/rows.rs",
-    "quick/keys.rs",
-    "quick/follow.rs",
-    "quick/draw.rs",
+    "features/quick/mod.rs",
+    "features/quick/rows.rs",
+    "features/quick/keys.rs",
+    "features/quick/follow.rs",
+    "features/quick/draw.rs",
     "alpheus-common/toggle_state.rs",
     "alpheus-common/dnd_file.rs",
     "alpheus-common/radios/mod.rs",
@@ -1733,25 +1737,25 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/wifi/mod.rs",
     "features/wifi/attempt.rs",
     "features/wifi/rows.rs",
-    "quick/secret.rs",
-    "quick/bt.rs",
-    "quick/vpn.rs",
-    "quick/dnd.rs",
-    "quick/shield.rs",
-    "shield/mod.rs",
-    "shield/usb.rs",
+    "features/quick/secret.rs",
+    "features/quick/bt.rs",
+    "features/quick/vpn.rs",
+    "features/quick/dnd.rs",
+    "features/quick/shield.rs",
+    "features/shield/mod.rs",
+    "features/shield/usb.rs",
     "compositor/mango.rs",
     "sources/mango.rs",
     "compositor/sway.rs",
     "sources/sway.rs",
     "session.rs",
-    "power/mod.rs",
-    "privacy/mod.rs",
-    "privacy/camera.rs",
-    "privacy/camera_app.rs",
+    "features/power/mod.rs",
+    "features/privacy/mod.rs",
+    "features/privacy/camera.rs",
+    "features/privacy/camera_app.rs",
     "sources/dbus/bt.rs",
     "sources/dbus/bt_act.rs",
-    "quick/bt_app.rs",
+    "features/quick/bt_app.rs",
     "features/displays/",
     "features/launcher/calc.rs",
     "features/launcher/calc/units.rs",
@@ -1760,7 +1764,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/launcher/prefix.rs",
     "features/launcher/symbols.rs",
     "features/launcher/symbols/",
-    "resources/mod.rs",
+    "features/resources/mod.rs",
     "sources/resources.rs",
     "features/timer/mod.rs",
     "features/timer/popup.rs",
@@ -1786,9 +1790,9 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/launcher/tools/join.rs",
     "features/launcher/tools/panel.rs",
     "features/launcher/tools/binds/",
-    "quick/more.rs",
+    "features/quick/more.rs",
     "features/notes/mod.rs",
-    "privacy/app.rs",
+    "features/privacy/app.rs",
     "features/notify/panel_app.rs",
     "features/battery/",
 ];
@@ -1796,13 +1800,13 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
 /// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or
 /// runs a command, and says which.
 const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
-    ("quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
+    ("features/quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
     ("features/timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
     ("features/notes/app.rs", "runs the copy program through the executor (copy_call)"),
-    ("shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
-    ("shield/run.rs", "the shield's worker thread and its executor calls"),
-    ("power/app.rs", "runs the session command of a power entry (spawn_session)"),
-    ("resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
+    ("features/shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
+    ("features/shield/run.rs", "the shield's worker thread and its executor calls"),
+    ("features/power/app.rs", "runs the session command of a power entry (spawn_session)"),
+    ("features/resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
     ("features/launcher/tools/app.rs", "runs a built-in tool's command (spawn_builtin, tools_spawn)"),
     ("features/launcher/tools/read.rs", "reads a tool's output on its own thread (spawn_job)"),
     ("features/wifi/follow.rs", "runs the failed profile's cleanup through the executor (spawn_logged)"),
@@ -1816,7 +1820,7 @@ fn the_tray_spawns_no_thread() {
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
     for folder in
-        "quick features/notify features/osd features/timer features/notes shield power privacy resources features/launcher/tools features/battery features/wifi"
+        "features/quick features/notify features/osd features/timer features/notes features/shield features/power features/privacy features/resources features/launcher/tools features/battery features/wifi"
             .split(' ')
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
@@ -2332,7 +2336,7 @@ fn the_theme_and_camera_watches_only_read() {
         let name = relative_path(&p);
         let prod = production_code(&t);
         // privacy/camera.rs holds the second inotify instance, on /dev's video nodes.
-        if name == "watch.rs" || name == "privacy/camera.rs" || name == "inotify.rs" {
+        if name == "watch.rs" || name == "features/privacy/camera.rs" || name == "inotify.rs" {
             found |= name == "watch.rs";
             for never in
                 ["fs::write", "create_dir", "OpenOptions", "remove_file", "remove_dir", "fs::rename", "set_permissions", "File::create"]
@@ -2643,7 +2647,7 @@ fn the_osd_log_guardrail_bites() {
 #[test]
 fn the_resources_popup_has_no_panicking_path() {
     let files = source_files();
-    for name in listed("resources", &[], ["resources/mod.rs", "resources/app.rs"]) {
+    for name in listed("features/resources", &[], ["features/resources/mod.rs", "features/resources/app.rs"]) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -2660,27 +2664,31 @@ fn the_quick_model_and_its_state_reader_only_read() {
     let wiring = "the wiring half: it runs the panel's commands, the model is what only reads";
     let secret =
         "its one `unsafe` is the password buffer's volatile wipe, pinned to one by the_wifi_password_goes_to_stdin_only_and_is_wiped_after";
-    assert_listed(QUICK_MODEL_FILES, "quick", &[("quick/app.rs", wiring), ("quick/bt_app.rs", wiring), ("quick/secret.rs", secret)]);
+    assert_listed(
+        QUICK_MODEL_FILES,
+        "features/quick",
+        &[("features/quick/app.rs", wiring), ("features/quick/bt_app.rs", wiring), ("features/quick/secret.rs", secret)],
+    );
     let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads";
     assert_listed(QUICK_MODEL_FILES, "features/wifi", &[("features/wifi/follow.rs", follow)]);
     const QUICK_MODEL_FILES: &[&str] = &[
-        "quick/mod.rs",
-        "quick/rows.rs",
-        "quick/keys.rs",
-        "quick/follow.rs",
-        "quick/draw.rs",
+        "features/quick/mod.rs",
+        "features/quick/rows.rs",
+        "features/quick/keys.rs",
+        "features/quick/follow.rs",
+        "features/quick/draw.rs",
         "alpheus-common/toggle_state.rs",
         "alpheus-common/dnd_choices.rs",
         "alpheus-common/quick_argv.rs",
         "features/wifi/mod.rs",
         "features/wifi/attempt.rs",
         "features/wifi/rows.rs",
-        "quick/bt.rs",
-        "quick/vpn.rs",
-        "quick/dnd.rs",
+        "features/quick/bt.rs",
+        "features/quick/vpn.rs",
+        "features/quick/dnd.rs",
         "features/battery/panel.rs",
-        "quick/shield.rs",
-        "quick/more.rs",
+        "features/quick/shield.rs",
+        "features/quick/more.rs",
     ];
     let common = common_sources(&["toggle_state.rs", "dnd_choices.rs", "quick_argv.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
@@ -2714,28 +2722,28 @@ fn the_quick_model_and_its_state_reader_only_read() {
 fn the_quick_panel_has_no_panicking_path() {
     let files = source_files();
     let names = listed(
-        "quick",
+        "features/quick",
         &[],
         [
-            "quick/mod.rs",
-            "quick/rows.rs",
-            "quick/keys.rs",
-            "quick/follow.rs",
-            "quick/draw.rs",
-            "quick/app.rs",
+            "features/quick/mod.rs",
+            "features/quick/rows.rs",
+            "features/quick/keys.rs",
+            "features/quick/follow.rs",
+            "features/quick/draw.rs",
+            "features/quick/app.rs",
             "features/wifi/mod.rs",
             "features/wifi/attempt.rs",
             "features/wifi/rows.rs",
             "features/wifi/follow.rs",
-            "quick/secret.rs",
-            "quick/bt.rs",
-            "quick/vpn.rs",
-            "quick/dnd.rs",
+            "features/quick/secret.rs",
+            "features/quick/bt.rs",
+            "features/quick/vpn.rs",
+            "features/quick/dnd.rs",
             "features/battery/panel.rs",
-            "quick/shield.rs",
-            "quick/more.rs",
+            "features/quick/shield.rs",
+            "features/quick/more.rs",
             "session.rs",
-            "quick/bt_app.rs",
+            "features/quick/bt_app.rs",
         ],
     );
     assert_listed(&names, "features/wifi", &[]);
@@ -2759,7 +2767,7 @@ fn the_bluetooth_connection_goes_with_the_panel() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (quick_app, bt_app) = (src("quick/app.rs"), src("quick/bt_app.rs"));
+    let (quick_app, bt_app) = (src("features/quick/app.rs"), src("features/quick/bt_app.rs"));
     let closed = function_body(&quick_app, "pub(crate) fn quick_closed(");
     assert!(closed.contains("BtScope::Closed") && closed.contains("self.bt_close()"), "{closed}");
     let flush = function_body(&quick_app, "pub(crate) fn quick_flush(");
@@ -2819,11 +2827,11 @@ fn only_bt_app_and_bt_act_name_btact() {
             naming.push(name.clone());
         }
         if prod.contains(".bt_act") {
-            assert_eq!(name, "quick/bt_app.rs", "the acting connection used outside quick/bt_app.rs");
+            assert_eq!(name, "features/quick/bt_app.rs", "the acting connection used outside quick/bt_app.rs");
         }
     }
     naming.sort();
-    assert_eq!(naming, ["quick/app.rs", "quick/bt_app.rs", "sources/dbus/bt_act.rs"]);
+    assert_eq!(naming, ["features/quick/app.rs", "features/quick/bt_app.rs", "sources/dbus/bt_act.rs"]);
 }
 
 /// A log line never names a device (BlueZ paths embed the address), and
@@ -2834,7 +2842,7 @@ fn only_bt_app_and_bt_act_name_btact() {
 fn the_bluetooth_logs_name_no_device() {
     let files = source_files();
     let mut lines = 0;
-    for name in ["quick/bt.rs", "quick/bt_app.rs", "sources/dbus/bt_act.rs", "sources/dbus/bt.rs"] {
+    for name in ["features/quick/bt.rs", "features/quick/bt_app.rs", "sources/dbus/bt_act.rs", "sources/dbus/bt.rs"] {
         let prod =
             production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
         for line in prod.lines().filter(|l| l.contains("log(") || l.contains("\"quick: ")) {
@@ -2847,8 +2855,9 @@ fn the_bluetooth_logs_name_no_device() {
         }
     }
     assert!(lines >= 3, "the log lines were not found: the check is hollow");
-    let bt_app =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "quick/bt_app.rs").expect("quick/bt_app.rs").1);
+    let bt_app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/bt_app.rs").expect("features/quick/bt_app.rs").1,
+    );
     for line in bt_app.lines().filter(|l| l.contains(":?") || l.contains(":#?")) {
         assert!(line.contains(".kind()"), "bt_app.rs: Debug of anything but an io::ErrorKind: {line}");
     }
@@ -2863,24 +2872,24 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
     // The order of the calls is read from the code alone; the leak forms below are a word list, so
     // they keep the comments and the form appears in neither.
-    let quick_app = production_code_without_comments(raw("quick/app.rs"));
+    let quick_app = production_code_without_comments(raw("features/quick/app.rs"));
     let body = function_body(&quick_app, "fn quick_spawn_secret(");
     let (input, sent) = (body.find("spawn_with_input("), body.find("password_sent()"));
     assert!(matches!((input, sent), (Some(i), Some(s)) if i < s), "handed on stdin, then the field closed: {body}");
     assert!(body.contains("b\"\\n\""), "followed by a newline: {body}");
     assert!(!body.contains(".spawn("), "never an argument: {body}");
     let names = [
-        "quick/mod.rs",
-        "quick/rows.rs",
-        "quick/keys.rs",
-        "quick/follow.rs",
+        "features/quick/mod.rs",
+        "features/quick/rows.rs",
+        "features/quick/keys.rs",
+        "features/quick/follow.rs",
         "features/wifi/mod.rs",
         "features/wifi/attempt.rs",
         "features/wifi/rows.rs",
         "features/wifi/follow.rs",
-        "quick/secret.rs",
-        "quick/app.rs",
-        "quick/draw.rs",
+        "features/quick/secret.rs",
+        "features/quick/app.rs",
+        "features/quick/draw.rs",
         "popup.rs",
     ];
     assert_listed(&names, "features/wifi", &[]);
@@ -2902,7 +2911,7 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
             }
         }
     }
-    let secret = production_code_without_comments(raw("quick/secret.rs"));
+    let secret = production_code_without_comments(raw("features/quick/secret.rs"));
     assert_eq!(secret.matches("unsafe").count(), 1, "one unsafe block: the volatile write");
     assert!(secret.contains("write_volatile") && secret.contains("compiler_fence"));
     assert!(!secret.contains("derive(Debug") && !secret.contains("derive(Clone"), "its own Debug (no byte) and Clone");
@@ -2932,7 +2941,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, quick_app, notify_app) = (src("popup.rs"), src("quick/app.rs"), src("features/notify/app.rs"));
+    let (popup, quick_app, notify_app) = (src("popup.rs"), src("features/quick/app.rs"), src("features/notify/app.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     // A slider level still waiting for its window is sent before the panel's body goes:
     // the row's `flush` runs before the take, its `closed` once the body is dropped.
@@ -3226,7 +3235,7 @@ fn a_power_entry_naming_sleep_or_dpms_makes_bar_toml_invalid() {
 #[test]
 fn the_power_menu_has_no_panicking_path() {
     let files = source_files();
-    for name in listed("power", &[], ["power/mod.rs", "power/app.rs"]) {
+    for name in listed("features/power", &[], ["features/power/mod.rs", "features/power/app.rs"]) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3911,7 +3920,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, power_app) = (src("popup.rs"), src("power/app.rs"));
+    let (popup, power_app) = (src("popup.rs"), src("features/power/app.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     assert!(close.contains("(p.ops().closed)(self)"), "popup_close must let a module popup's hooks run: {close}");
     let row = popup_ops_row(&power_app);
@@ -3927,7 +3936,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     assert!(spawn.contains("entry.command(&self.bar.config)") && spawn.contains("spawn_session("), "{spawn}");
     // The command `power_spawn` hands on is the row's own and nothing else: a fixed row's `[quick]`
     // command, a user row's `run` (nothing past the rows), in exactly two arms.
-    let power_mod = src("power/mod.rs");
+    let power_mod = src("features/power/mod.rs");
     let command = function_body(&power_mod, "pub fn command(self, c: &BarConfig) -> &[String]");
     assert!(command.contains("PowerEntry::Session(s) => s.command(&c.quick),"), "{command}");
     assert!(command.contains("PowerEntry::User(i) => c.power.entry.get(i).map_or(&[], |e| e.run.as_slice()),"), "{command}");
@@ -3954,7 +3963,7 @@ fn power_countdown_closed_popup_disarms_the_timer() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (power_mod, power_app, wayland) = (src("power/mod.rs"), src("power/app.rs"), src("wayland.rs"));
+    let (power_mod, power_app, wayland) = (src("features/power/mod.rs"), src("features/power/app.rs"), src("wayland.rs"));
     let closed = function_body(&power_app, "pub(crate) fn power_closed(");
     assert!(closed.contains("self.power_timer.sync_opt(self.loop_handle.as_ref(), None, App::power_tick)"), "{closed}");
     let tick = function_body(&power_app, "pub(crate) fn power_tick(");
@@ -3970,7 +3979,7 @@ fn power_countdown_closed_popup_disarms_the_timer() {
     assert!(power.contains("pub counting: Option<Countdown>,"), "{power}");
     for (path, text) in &files {
         let name = relative_path(path);
-        if name == "power/mod.rs" {
+        if name == "features/power/mod.rs" {
             continue;
         }
         let code = production_code_without_comments(text);
@@ -4021,7 +4030,7 @@ fn the_keyboards_own_repeat_is_told_from_a_press() {
 fn the_privacy_module_has_no_panicking_path() {
     let files = source_files();
     let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    let mut texts = vec![production_code(raw("privacy/mod.rs")), production_code(raw("privacy/app.rs"))];
+    let mut texts = vec![production_code(raw("features/privacy/mod.rs")), production_code(raw("features/privacy/app.rs"))];
     // The graph's privacy functions only: each body in both views, so neither a token in a comment
     // nor a comment's brace ending a body early can hide a line from the scan.
     for f in ["fn flag(", "fn graph_node(", "pub fn apply_privacy(", "fn track(", "fn bound(", "fn bound_line(", "fn held("] {
@@ -4040,8 +4049,9 @@ fn the_privacy_module_has_no_panicking_path() {
 #[test]
 fn privacy_changed_follows_sharing_for_dnd() {
     let files = source_files();
-    let app =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "privacy/app.rs").expect("privacy/app.rs").1);
+    let app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/privacy/app.rs").expect("features/privacy/app.rs").1,
+    );
     let changed = function_body(&app, "pub(crate) fn privacy_changed(");
     let (sync, follow) = (changed.find("self.privacy_timer_sync()"), changed.find("self.dnd_sharing_follow()"));
     assert!(matches!((sync, follow), (Some(s), Some(f)) if s < f), "dnd_sharing_follow after the timer sync: {changed}");
@@ -4056,7 +4066,7 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (app, popup) = (src("privacy/app.rs"), src("popup.rs"));
+    let (app, popup) = (src("features/privacy/app.rs"), src("popup.rs"));
     let tick = function_body(&app, "pub(crate) fn privacy_tick(");
     let (fired, due) = (tick.find(".fired()"), tick.find(".due("));
     assert!(matches!((fired, due), (Some(f), Some(d)) if f < d), "the dropped source forgotten first: {tick}");
@@ -4097,7 +4107,7 @@ fn a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let app = src("resources/app.rs");
+    let app = src("features/resources/app.rs");
     let tick = function_body(&app, "pub(crate) fn resources_tick(");
     let (applied, shown, painted) = (tick.find("on_message("), tick.find("self.resources_shown()"), tick.find("self.resources_refresh()"));
     assert!(
@@ -4113,7 +4123,7 @@ fn a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading() {
 
 fn camera_sources() -> Vec<(&'static str, String)> {
     let files = source_files();
-    ["privacy/camera.rs", "privacy/camera_app.rs"]
+    ["features/privacy/camera.rs", "features/privacy/camera_app.rs"]
         .into_iter()
         .map(|name| (name, production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)))
         .collect()
@@ -4123,7 +4133,7 @@ fn camera_sources() -> Vec<(&'static str, String)> {
 /// can satisfy one of those checks, nor move a body's boundaries.
 fn camera_code() -> Vec<(&'static str, String)> {
     let files = source_files();
-    ["privacy/camera.rs", "privacy/camera_app.rs"]
+    ["features/privacy/camera.rs", "features/privacy/camera_app.rs"]
         .into_iter()
         .map(|name| {
             let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
@@ -4148,7 +4158,7 @@ fn the_camera_watch_has_no_panicking_path() {
 fn the_camera_watch_opens_nothing_under_dev() {
     let sources = camera_sources();
     let dev = &sources[0];
-    assert_eq!(dev.0, "privacy/camera.rs");
+    assert_eq!(dev.0, "features/privacy/camera.rs");
     for never in ["File::open", "OpenOptions", "fs::read("] {
         assert!(!dev.1.contains(never), "{never} in privacy/camera.rs's production code");
     }
@@ -4221,7 +4231,8 @@ fn the_resources_reader_never_logs_a_mount_an_interface_or_a_card() {
 #[test]
 fn the_bluetooth_row_reuses_the_modules_glyphs() {
     let files = source_files();
-    let quick_bt = production_code(&files.iter().find(|(p, _)| relative_path(p) == "quick/bt.rs").expect("quick/bt.rs").1);
+    let quick_bt =
+        production_code(&files.iter().find(|(p, _)| relative_path(p) == "features/quick/bt.rs").expect("features/quick/bt.rs").1);
     for copy in ["\\u{f00af}", "\\u{f00b1}", "\u{f00af}", "\u{f00b1}"] {
         assert!(!quick_bt.contains(copy), "a copy of a module glyph in quick/bt.rs: {copy}");
     }
@@ -4375,9 +4386,9 @@ fn the_hooks_are_fed_where_state_changes() {
         ("startup.rs", "fn on_bar_message(", "hooks_msg("),
         ("features/notify/app.rs", "fn dnd_apply(", "hooks_dnd("),
         ("appearance.rs", "fn publish_mode(", "hooks_mode("),
-        ("privacy/app.rs", "fn privacy_changed(", "hooks_capture("),
+        ("features/privacy/app.rs", "fn privacy_changed(", "hooks_capture("),
         ("startup.rs", "pub fn run(", "hooks_started("),
-        ("shield/app.rs", "fn shield_readable(", "hooks_shield("),
+        ("features/shield/app.rs", "fn shield_readable(", "hooks_shield("),
     ] {
         let t = text(file);
         assert!(function_body(&t, signature).contains(call), "{signature} in {file} must call {call}");
@@ -5043,9 +5054,9 @@ fn the_vpn_logs_name_no_profile() {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
     let mut statements = 0;
-    for name in ["quick/vpn.rs", "sources/dbus/vpn.rs", "quick/app.rs"] {
+    for name in ["features/quick/vpn.rs", "sources/dbus/vpn.rs", "features/quick/app.rs"] {
         let prod = src(name);
-        let own = name != "quick/app.rs";
+        let own = name != "features/quick/app.rs";
         for statement in vpn_log_statements(&prod) {
             if !own && !statement.to_ascii_lowercase().contains("vpn") {
                 continue;
@@ -5083,8 +5094,9 @@ fn vpn_log_statements(text: &str) -> Vec<&str> {
 #[test]
 fn the_vpn_tap_follows_the_panel() {
     let files = source_files();
-    let quick_app =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "quick/app.rs").expect("quick/app.rs").1);
+    let quick_app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/app.rs").expect("features/quick/app.rs").1,
+    );
     let closed = function_body(&quick_app, "pub(crate) fn quick_closed(");
     assert!(closed.contains("VpnScope::Closed"), "{closed}");
     for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_toggle("] {
@@ -5521,191 +5533,15 @@ fn the_tools_reads_belong_to_the_tools_mode_and_stop_with_the_box() {
     assert!(tick.contains("launcher_guarded(\"tools timer\""), "the timer's tick runs guarded");
 }
 
-/// The string literals of `call` (escapes skipped) and what is left of it once they are removed.
-fn literals_and_rest(call: &str) -> (Vec<String>, String) {
-    let (mut quoted, mut rest, mut cur, mut inside, mut escaped) = (Vec::new(), String::new(), String::new(), false, false);
-    for c in call.chars() {
-        if inside {
-            if escaped {
-                cur.push(c);
-                escaped = false;
-            } else if c == '\\' {
-                cur.push(c);
-                escaped = true;
-            } else if c == '"' {
-                inside = false;
-                quoted.push(std::mem::take(&mut cur));
-                rest.push('"');
-            } else {
-                cur.push(c);
-            }
-        } else {
-            if c == '"' {
-                inside = true;
-            }
-            rest.push(c);
-        }
-    }
-    (quoted, rest)
-}
-
-/// A log line is one of the closed list's fixed words. No device name, id, `vid:pid`,
-/// command, argument or path: what is left of each whole `log(` call once its literals are removed
-/// names none of them, and every literal is one of the list's (a `<reason>` slot is filled by
-/// `Reason::text` alone).
-#[test]
-fn the_shield_logs_name_nothing() {
-    const CLOSED: [&str; 19] = [
-        "shield: on",
-        "shield: off",
-        "shield: allow",
-        "shield: now on",
-        "shield: now off",
-        "shield: switching {} failed ({})",
-        "shield: allow failed ({})",
-        "shield: listing failed ({})",
-        "shield: more than 64 blocked devices; the rest not listed",
-        "shield: the flag cannot be read",
-        "shield: flag not watched ({})",
-        "shield: flag not watched ({e})",
-        "shield: flag not watched (shares the config directory's watch)",
-        "shield: no notification (not serving)",
-        "shield: worker failed",
-        "shield: not started ({why})",
-        "theme: mask not restored; watching again",
-        "on",
-        "off",
-    ];
-    const FORBIDDEN: [&str; 8] = ["name", "vid_pid", "id", "argv", "flag", "path", "config", "device"];
-    let files = source_files();
-    // The code alone, as in every other log guardrail of the repository: a commented example of a
-    // line that would leak is not read as a log call.
-    let src = |name: &str| {
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
-    };
-    // Every log call of the Shield's own files, and the Shield's lines of the others.
-    let mut calls: Vec<(String, String)> = Vec::new();
-    for name in listed("shield", &[], ["shield/app.rs", "shield/mod.rs", "shield/run.rs", "shield/usb.rs", "quick/shield.rs"]) {
-        calls.extend(log_calls(&src(name)).into_iter().map(|c| (name.to_string(), c.to_string())));
-        // The worker's line goes through `crate::log::write(` rather than the `log` alias.
-        calls.extend(call_texts(&src(name), &["log::write("]).into_iter().map(|c| (name.to_string(), c)));
-    }
-    for name in [
-        "quick/app.rs",
-        "features/notify/app.rs",
-        "features/launcher/socket_glue.rs",
-        "features/launcher/host.rs",
-        "features/launcher/surface.rs",
-        "features/hooks/app.rs",
-        "watch.rs",
-    ] {
-        calls.extend(
-            log_calls(&src(name)).into_iter().filter(|c| c.to_lowercase().contains("shield")).map(|c| (name.to_string(), c.to_string())),
-        );
-    }
-    // The watch's one line built apart (`shield_unwatched_line`): its `format!` is read the same
-    // way, from its body in the code view, so a comment can neither end it early nor pass for a log
-    // call.
-    let watch = src("watch.rs");
-    calls.push(("watch.rs".into(), function_body(&watch, "fn shield_unwatched_line(").to_string()));
-    // The theme watch's own line for the flag's rearm.
-    calls
-        .extend(log_calls(&watch).into_iter().filter(|c| c.contains("mask not restored")).map(|c| ("watch.rs".to_string(), c.to_string())));
-    calls.sort();
-    calls.dedup();
-    assert!(calls.len() >= 10, "the Shield's log calls were found: {}", calls.len());
-    let mut reached = std::collections::BTreeSet::new();
-    for (name, call) in &calls {
-        let (quoted, rest) = literals_and_rest(call);
-        for l in &quoted {
-            assert!(CLOSED.contains(&l.as_str()), "a literal outside the closed list in {name}: {l:?} in {call}");
-            reached.insert(l.clone());
-        }
-        for word in rest.split(|c: char| !(c.is_alphanumeric() || c == '_')) {
-            assert!(!FORBIDDEN.contains(&word), "a log call in {name} names `{word}`: {call}");
-        }
-    }
-    for entry in CLOSED {
-        assert!(reached.contains(entry), "entry never used: {entry}");
-    }
-    // The `<reason>` slot of the failure lines is `Reason::text`.
-    for call in calls.iter().map(|(_, c)| c).filter(|c| c.contains("failed ({})")) {
-        assert!(call.contains("why.text()"), "{call}");
-    }
-}
-
-/// The flag is watched in the theme watch's one inotify instance; the
-/// Shield's own files create none.
-#[test]
-fn the_shield_watch_is_the_theme_watchs_instance() {
-    let files = source_files();
-    for name in listed("shield", &[], ["shield/app.rs", "shield/mod.rs", "shield/run.rs", "shield/usb.rs", "quick/shield.rs"]) {
-        let t = production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
-        for never in ["Inotify::new", "inotify_", "inotify::"] {
-            assert!(!t.contains(never), "{never} in {name}");
-        }
-    }
-    let watch = production_code(&files.iter().find(|(p, _)| relative_path(p) == "watch.rs").expect("watch.rs").1);
-    assert_eq!(watch.matches("Inotify::new()").count(), 1, "one inotify instance, the theme watch's, carries both targets");
-}
-
-/// The pure model, the parser, the runner and the panel
-/// detail have no panicking path (a USB name is hostile text).
-#[test]
-fn the_shield_files_have_no_panicking_path() {
-    let files = source_files();
-    for name in listed("shield", &[], ["shield/mod.rs", "shield/usb.rs", "shield/run.rs", "quick/shield.rs", "shield/app.rs"]) {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!(", "unreachable!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-        for code in production_code_without_comments(t).lines() {
-            if let Some(why) = panicking_index(code) {
-                panic!("{why} in {name}'s production code");
-            }
-        }
-    }
-}
-
-/// An action (on, off, allow) never goes through a pipe it could
-/// be cut by (`capture` drops its read end at a deadline: a privileged helper we cannot kill would die
-/// of SIGPIPE half way through its work); only the listing does. And the daemon's shutdown stops what
-/// it can still reach.
-#[test]
-fn a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands() {
-    let files = source_files();
-    let t = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "shield/run.rs").expect("shield/run.rs").1);
-    let body = function_body(&t, "pub fn run_job(");
-    let list_at = body.find("exec.capture(").expect("the listing's capture");
-    let silent_at = body.find("exec.run_silent(").expect("the actions' run_silent");
-    assert!(silent_at < list_at, "the actions' branch comes first and returns before the listing's capture");
-    assert_eq!(body.matches("exec.capture(").count(), 1);
-    // A failed switch and a deadline are judged after one look at the flag.
-    let app = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "shield/app.rs").expect("shield/app.rs").1);
-    let mail = function_body(&app, "fn shield_mail(");
-    assert!(
-        mail.find("self.shield_readable()").expect("a read in shield_mail") < mail.find("model.done(").expect("model.done"),
-        "shield_mail reads the flag before it judges a failed switch"
-    );
-    let tick = function_body(&app, "fn shield_tick(");
-    assert!(
-        tick.find("shield_readable()").expect("a read in shield_tick") < tick.find("model.expired(").expect("expired"),
-        "shield_tick reads the flag before it judges the deadline, watched or not"
-    );
-    assert!(!tick.contains("shield_watched"), "the deadline's read does not depend on the watch");
-    let startup = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup.rs").expect("startup.rs").1);
-    assert!(function_body(&startup, "fn shut_down(").contains("exec.stop_running()"), "shut_down must stop the running commands");
-}
-
 /// The panel's timer follows its view from the open, so a
 /// `failed` shown at open (a switch that failed a moment before the panel was reopened) clears at its
 /// 4 s: `quick_toggle` syncs it itself, whatever refresh happens to follow.
 #[test]
 fn the_quick_panels_timer_follows_the_view_from_the_open() {
     let files = source_files();
-    let quick_app =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "quick/app.rs").expect("quick/app.rs").1);
+    let quick_app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/app.rs").expect("features/quick/app.rs").1,
+    );
     for f in ["pub(crate) fn quick_toggle(", "pub(crate) fn quick_refresh("] {
         assert!(function_body(&quick_app, f).contains("self.quick_timer_sync()"), "{f} must sync the panel's timer");
     }

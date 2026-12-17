@@ -14,8 +14,8 @@
 
 use crate::config::{HooksConfig, ModuleId, OsdConfig};
 use crate::features::battery::{Battery, Charge, PowerState};
+use crate::features::privacy::Capture;
 use crate::modules::{Needs, needs_of};
-use crate::privacy::Capture;
 use crate::state::{Failed, Msg};
 use crate::system::{BtState, Link, NetState, Profile, ProfileState};
 use crate::text;
@@ -569,7 +569,7 @@ impl Hooks {
     /// whenever it arrives, only moves the seed: it is no change, just one more count known.
     fn failed_edge(&mut self, seed: bool) -> Option<Event> {
         // `?` after a value that may be None ends the function with None: no count known yet.
-        let total = crate::failed::total(&self.failed)?;
+        let total = crate::features::failed::total(&self.failed)?;
         let old = self.failed_total.replace(total);
         if seed {
             return None;

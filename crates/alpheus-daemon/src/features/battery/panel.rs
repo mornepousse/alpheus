@@ -7,9 +7,9 @@
 
 use crate::actions::Button;
 use crate::features::battery::{BATTERY_FULL, ChargeLimit, PowerState};
+use crate::features::quick::{Line, Live, Quick, QuickAction, text_row};
 use crate::grid::{Grid, Style};
 use crate::keys::Key;
-use crate::quick::{Line, Live, Quick, QuickAction, text_row};
 use alpheus_common::wire::battery::{BatteryBody, BatteryInfo};
 
 /// The row's state column: the limit's end threshold, the one-shot's `100 %`, or no limit. The

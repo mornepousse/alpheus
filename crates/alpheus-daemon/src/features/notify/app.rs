@@ -300,9 +300,9 @@ impl App {
     fn failed_deliver(&mut self, again: bool) {
         let serving = self.notifications().is_some_and(|n| n.held());
         let Some(notice) = self.failed_notice.as_mut() else { return };
-        let total = if again { notice.last() } else { crate::failed::total(&self.bar.failed) };
+        let total = if again { notice.last() } else { crate::features::failed::total(&self.bar.failed) };
         let Some(n) = notice.feed(total, serving) else { return };
-        let incoming = crate::failed::incoming(n);
+        let incoming = crate::features::failed::incoming(n);
         self.notify_act(move |s| {
             s.act(|c| {
                 c.notify(incoming, Instant::now(), minute_now());
@@ -314,13 +314,13 @@ impl App {
 
     /// A Shield notice, through the server only while it serves: app `alpheus`,
     /// normal urgency; under do-not-disturb it goes to the history like every notice.
-    pub(crate) fn shield_notice(&mut self, kind: crate::shield::NoticeKind) {
+    pub(crate) fn shield_notice(&mut self, kind: crate::features::shield::NoticeKind) {
         let Some(sh) = self.shield.as_ref() else { return };
         if !self.notifications().is_some_and(|n| n.held()) {
             log("shield: no notification (not serving)");
             return;
         }
-        let n = crate::shield::app::incoming(&kind, &sh.config);
+        let n = crate::features::shield::app::incoming(&kind, &sh.config);
         self.notify_act(move |s| {
             s.act(|c| {
                 c.notify(n, Instant::now(), minute_now());

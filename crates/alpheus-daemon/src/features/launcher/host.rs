@@ -708,7 +708,7 @@ impl App {
             }
             let config = read_config(&paths::config_dir(), &mut |m| log(m));
             let flags = DmenuFlags { index: true, ..DmenuFlags::default() };
-            let model = Launcher::for_dmenu(config, Some(crate::shield::PICKER_PROMPT.into()), lines, flags);
+            let model = Launcher::for_dmenu(config, Some(crate::features::shield::PICKER_PROMPT.into()), lines, flags);
             app.launcher_open(&qh, model, Some(pending), Instant::now());
             if let Some(open) = app.launcher.as_mut() {
                 open.owner = ScriptOwner::Shield(ids);
