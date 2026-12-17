@@ -23,8 +23,8 @@ mod bluetooth;
 mod dnd;
 mod focus;
 mod kbd_backlight;
-mod session_row;
 mod keys_rows;
+mod session_row;
 mod shield;
 mod vpn_panel;
 
