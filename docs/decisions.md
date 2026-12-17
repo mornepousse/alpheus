@@ -2917,3 +2917,14 @@ Date: 2026-12-16 · Source: `crates/alpheus-common/src/backends/voice.rs` (`voic
 The control center's Power tab lists Lock, Log out, Reboot and Power off, and no Suspend: the button, `PowerAction::Suspend` and the `systemctl suspend` fallback are gone, and the center's test of allowed `systemctl` lines no longer names it. alpheus never handles sleep: the bar's menu and the quick panel have no suspend entry, and a `[[power.entry]]` row that names one is refused. The Suspend button was the one exception, on one surface only. The same change gives the three surfaces one question rule: Reboot and Power off ask (`Reboot?`, `Power off?`), Lock and Log out run at once.
 
 Date: 2026-12-17 · Source: `no_suspend_anywhere_in_the_center` (`crates/alpheus-center/tests/guardrails.rs`), `only_reboot_and_power_off_ask` and `questions_use_the_action_words` (`crates/alpheus-common/src/backends/power.rs`), `logout_runs_at_once` (`crates/alpheus-center/src/app/tests.rs`)
+
+### A confirmation card's Enter waits 0.4 s after the card has the keyboard
+
+On a confirmation card (pinentry CONFIRM, the keyring prompt's confirm) Enter answers only as a fresh
+press at least 0.4 s after the card took the keyboard or was asked again, and never as a key repeat
+(`alpheus_card::shell::held_back`). The Enter of a command typed in another window, landing as the
+card appears, therefore cannot allow what the card asks; Escape (deny) works at once. It is the
+power menu's `CONFIRM_AFTER`, measured against the instant of the keyboard's `enter`: no timer, no
+redraw. Cards with a typed field are unchanged.
+
+Source: tests `a_confirm_card_ignores_enter_until_it_has_had_the_keyboard_for_a_moment` and `a_repeat_never_answers_a_confirm_card`
