@@ -119,7 +119,14 @@ test("only the pinned raw images pass; every other scheme is dropped", () => {
 test("fetchText gives up on a hanging fetch, with the signal it passes", async () => {
   const hang = (_url, opts = {}) =>
     new Promise((_, reject) => opts.signal?.addEventListener("abort", () => reject(opts.signal.reason)));
-  await assert.rejects(fetchText("https://x/y", hang, 20), { name: "TimeoutError" });
+  // AbortSignal.timeout's timer does not hold the event loop (Node 22): without
+  // this one the loop empties before the abort and the runner cancels the file.
+  const hold = setTimeout(() => {}, 5000);
+  try {
+    await assert.rejects(fetchText("https://x/y", hang, 20), { name: "TimeoutError" });
+  } finally {
+    clearTimeout(hold);
+  }
 });
 
 test("fetchText returns the body and refuses a bad status", async () => {
