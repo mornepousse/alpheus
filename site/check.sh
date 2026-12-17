@@ -82,8 +82,8 @@ check_ref() {
 
 # A link into the doc reader, `docs.html?p=<page>[#<heading>]`: the page is one
 # of the manifest and the heading is a heading of that page in the docs. The
-# slug is reader.js's (ASCII only: the docs' headings are), a repeated heading
-# gets -1, -2... so `x-N` is accepted when `x` is a slug of the page.
+# slug is reader.js's (ASCII only: the docs' headings are; h1 to h4, which get
+# ids), a repeated heading gets -1, -2... in order: the match is exact.
 check_doc_ref() {
 	file=$1 target=$2
 	page=${target%%#*}
@@ -93,11 +93,11 @@ check_doc_ref() {
 	fi
 	case $target in *'#'*) ;; *) return ;; esac
 	want=${target#*#}
-	slugs=$(sed -n '/^```/,/^```/!p' "$docs/$page" | grep '^#\{1,6\} ' |
+	slugs=$(sed -n '/^```/,/^```/!p' "$docs/$page" | grep '^#\{1,4\} ' |
 		sed 's/^#*  *//; s/  *$//; s/\[\([^]]*\)\]([^)]*)/\1/g; s/`//g' |
-		tr 'A-Z' 'a-z' | tr -cd 'a-z0-9 _\n-' | tr ' ' '-')
-	base=$(printf '%s' "$want" | sed 's/-[0-9][0-9]*$//')
-	printf '%s\n' "$slugs" | grep -qxF -e "$want" -e "$base" || fault "$file: no heading for $target"
+		tr 'A-Z' 'a-z' | tr -cd 'a-z0-9 _\n-' | tr ' ' '-' |
+		awk '{ n = seen[$0]++; print (n ? $0 "-" n : $0) }')
+	printf '%s\n' "$slugs" | grep -qxF -e "$want" || fault "$file: no heading for $target"
 }
 
 # Whether the page `$1` has an element with the id `$2`.

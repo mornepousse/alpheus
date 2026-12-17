@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -165,6 +165,34 @@ test("a link into the reader to a heading the page lacks fails", () => {
   const r = runCheck((dir) => addDocLinks(dir, "configuration.md#no-such-heading"));
   assert.equal(r.code, 1);
   assert.match(r.out, /no heading/);
+});
+
+// A copy of the docs whose configuration.md ends with `body`, for the anchors.
+function withConfiguration(body, run) {
+  const docs = mkdtempSync(join(tmpdir(), "site-docs-"));
+  try {
+    cpSync(join(repo, "docs"), docs, { recursive: true, filter: (s) => !s.includes("/docs/images") && !s.includes("/docs/superpowers") && !s.includes("/docs/history") });
+    appendFileSync(join(docs, "configuration.md"), body);
+    return run(docs);
+  } finally {
+    rmSync(docs, { recursive: true, force: true });
+  }
+}
+
+test("a repeated heading's anchors are exact: zebra, zebra-1, not zebra-7", () => {
+  const body = "\n## Zebra\n\n## Zebra\n\n## Okapi\n";
+  const check = (ref) =>
+    withConfiguration(body, (docs) =>
+      runCheck((dir) => addDocLinks(dir, `configuration.md#${ref}`), false, { SITE_DOCS_DIR: docs }),
+    );
+  const ok = check("zebra");
+  assert.equal(ok.code, 0, ok.out);
+  assert.equal(check("zebra-1").code, 0);
+  const r = check("zebra-7");
+  assert.equal(r.code, 1);
+  assert.match(r.out, /no heading/);
+  assert.equal(check("zebra-2").code, 1);
+  assert.equal(check("okapi-1").code, 1);
 });
 
 const siteDir = join(repo, "site");
