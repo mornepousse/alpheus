@@ -2776,9 +2776,9 @@ fn the_bluetooth_connection_goes_with_the_panel() {
     for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_toggle(", "pub(crate) fn quick_take("] {
         assert!(function_body(&quick_app, f).contains("self.quick_bt_sync()"), "{f}: the tap and the connection follow the panel");
     }
-    let take = function_body(&quick_app, "pub(crate) fn quick_take(");
+    let take = ["fn quick_take(", "fn quick_take_bt(", "fn quick_take_wifi("].map(|f| function_body(&quick_app, f)).concat();
     assert!(take.contains("taken_bt(") && take.contains("snapshot()") && take.contains("open_current("), "{take}");
-    let (dropped, panel) = (take.find("self.bt_drop()"), take.find("panel_bt("));
+    let (dropped, panel) = (take.find("app.bt_drop()"), take.find("panel_bt("));
     assert!(matches!((dropped, panel), (Some(d), Some(p)) if d < p), "BlueZ gone: dropped before the panel's orders: {take}");
     // The headset is read before the sink list, which marks a panel-scope message.
     let (headset, sinks) = (take.find("taken_headset("), take.find("taken_sinks("));
@@ -2979,15 +2979,15 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
         let body = function_body(&quick_app, f);
         assert!(body.contains("self.quick_wifi_sync()"), "{f}: the tap follows the panel: {body}");
     }
-    let take = function_body(&quick_app, "pub(crate) fn quick_take(");
-    assert!(take.contains("taken_wifi(") && take.contains("panel_wifi("), "the Wi-Fi state goes to the panel, never kept: {take}");
+    let take = ["fn quick_take(", "fn quick_take_wifi("].map(|f| function_body(&quick_app, f)).concat();
+    assert!(take.contains("taken_wifi(") && take.contains("quick_take_wifi(") && take.contains("panel_wifi("), "to the panel only: {take}");
     // Only a state read for the tap's current open reaches the panel or the follower.
     let panel = function_body(&src("features/quick/taken.rs"), "pub(crate) fn panel_wifi(").to_string();
     assert!(panel.contains("open_current(") && panel.contains("follow_wifi("), "{panel}");
     assert!(take.contains("open_current(") && take.contains("snapshot()"), "{take}");
     // Decision "A Wi-Fi attempt on a new network outlives the quick panel" (docs/decisions.md): with no panel, the state and the clock go to the follower, which ends with
     // its attempt (the tap and the timer let go then).
-    assert!(take.contains("quick.wifi_follow") && take.contains(".set_state(") && take.contains("self.quick_follow("), "{take}");
+    assert!(take.contains("quick.wifi_follow") && take.contains(".set_state(") && take.contains("app.quick_follow("), "{take}");
     assert!(tick.contains("self.quick.wifi_follow") || tick.contains("app.quick.wifi_follow"), "the follower's timeout: {tick}");
     // A panel reopened while an attempt is followed takes it back: no second attempt.
     let toggle = function_body(&quick_app, "pub(crate) fn quick_toggle(");
@@ -5097,8 +5097,8 @@ fn the_vpn_tap_follows_the_panel() {
     for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_toggle("] {
         assert!(function_body(&quick_app, f).contains("self.quick_vpn_sync()"), "{f}: the tap follows the panel");
     }
-    let take = function_body(&quick_app, "pub(crate) fn quick_take(");
-    assert!(take.contains("taken_vpn(") && take.contains("panel_vpn("), "{take}");
+    let take = ["fn quick_take(", "fn quick_take_vpn("].map(|f| function_body(&quick_app, f)).concat();
+    assert!(take.contains("taken_vpn(") && take.contains("quick_take_vpn(") && take.contains("panel_vpn("), "{take}");
     assert!(take.contains("Msg::Vpn { .. }"), "a VPN message refreshes the panel it shows: {take}");
     let tick = function_body(&quick_app, "pub(crate) fn quick_tick(");
     assert!(tick.contains("vpn_failed"), "the attempt's timeout is logged: {tick}");
