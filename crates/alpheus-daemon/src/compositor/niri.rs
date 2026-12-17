@@ -92,58 +92,16 @@ impl Model {
                 }
                 Ok(true)
             }
-            "WorkspaceActivated" => {
-                let (id, focused) = (field_u64(body, "id")?, field_bool(body, "focused")?);
-                let output = self.workspaces.get(&id).and_then(|w| w.output.clone());
-                for w in self.workspaces.values_mut() {
-                    if w.output == output {
-                        w.is_active = w.id == id;
-                    }
-                    if focused {
-                        w.is_focused = w.id == id;
-                    }
-                }
-                Ok(true)
-            }
-            "WindowsChanged" => {
-                let l: Vec<WindowN> = read(name, body.get("windows"))?;
-                self.windows = l.into_iter().map(|w| (w.id, w)).collect();
-                self.recent.retain(|id| self.windows.contains_key(id));
-                if let Some(id) = self.windows.values().find(|w| w.is_focused).map(|w| w.id) {
-                    self.focus(id);
-                }
-                Ok(true)
-            }
-            "WindowOpenedOrChanged" => {
-                let w: WindowN = read(name, body.get("window"))?;
-                if w.is_focused {
-                    for g in self.windows.values_mut() {
-                        g.is_focused = false;
-                    }
-                }
-                let (id, focused) = (w.id, w.is_focused);
-                self.windows.insert(id, w);
-                if focused {
-                    self.focus(id);
-                }
-                Ok(true)
-            }
+            "WorkspaceActivated" => self.workspace_activated(body),
+            "WindowsChanged" => self.windows_changed(name, body),
+            "WindowOpenedOrChanged" => self.window_opened(name, body),
             "WindowClosed" => {
                 let id = field_u64(body, "id")?;
                 self.windows.remove(&id);
                 self.recent.retain(|r| *r != id);
                 Ok(true)
             }
-            "WindowFocusChanged" => {
-                let id = body.get("id").and_then(Value::as_u64); // null: no more focus
-                for w in self.windows.values_mut() {
-                    w.is_focused = Some(w.id) == id;
-                }
-                if let Some(id) = id {
-                    self.focus(id);
-                }
-                Ok(true)
-            }
+            "WindowFocusChanged" => self.window_focus_changed(body),
             "WindowUrgencyChanged" => {
                 let (id, urgent) = (field_u64(body, "id")?, field_bool(body, "urgent")?);
                 if let Some(w) = self.windows.get_mut(&id) {
@@ -151,38 +109,94 @@ impl Model {
                 }
                 Ok(true)
             }
-            "CastsChanged" => {
-                let Some(list) = body.get("casts").and_then(Value::as_array) else { return Ok(false) };
-                let before = self.casting();
-                self.casts.clear();
-                for c in list {
-                    let Some(id) = c.get("stream_id").and_then(Value::as_u64) else { continue };
-                    if self.casts.len() < MAX_CASTS {
-                        self.casts.insert(id, c.get("is_active").and_then(Value::as_bool).unwrap_or(false));
-                    }
-                }
-                Ok(self.casting() != before)
-            }
-            "CastStartedOrChanged" => {
-                let Some(cast) = body.get("cast") else { return Ok(false) };
-                let Some(id) = cast.get("stream_id").and_then(Value::as_u64) else { return Ok(false) };
-                let active = cast.get("is_active").and_then(Value::as_bool).unwrap_or(false);
-                let before = self.casting();
-                if let Some(a) = self.casts.get_mut(&id) {
-                    *a = active;
-                } else if self.casts.len() < MAX_CASTS {
-                    self.casts.insert(id, active);
-                }
-                Ok(self.casting() != before)
-            }
-            "CastStopped" => {
-                let Some(id) = body.get("stream_id").and_then(Value::as_u64) else { return Ok(false) };
-                let before = self.casting();
-                self.casts.remove(&id);
-                Ok(self.casting() != before)
-            }
+            "CastsChanged" => self.casts_changed(body),
+            "CastStartedOrChanged" => self.cast_started(body),
+            "CastStopped" => self.cast_stopped(body),
             _ => Ok(false),
         }
+    }
+
+    fn workspace_activated(&mut self, body: &Value) -> Result<bool, String> {
+        let (id, focused) = (field_u64(body, "id")?, field_bool(body, "focused")?);
+        let output = self.workspaces.get(&id).and_then(|w| w.output.clone());
+        for w in self.workspaces.values_mut() {
+            if w.output == output {
+                w.is_active = w.id == id;
+            }
+            if focused {
+                w.is_focused = w.id == id;
+            }
+        }
+        Ok(true)
+    }
+
+    fn windows_changed(&mut self, name: &str, body: &Value) -> Result<bool, String> {
+        let l: Vec<WindowN> = read(name, body.get("windows"))?;
+        self.windows = l.into_iter().map(|w| (w.id, w)).collect();
+        self.recent.retain(|id| self.windows.contains_key(id));
+        if let Some(id) = self.windows.values().find(|w| w.is_focused).map(|w| w.id) {
+            self.focus(id);
+        }
+        Ok(true)
+    }
+
+    fn window_opened(&mut self, name: &str, body: &Value) -> Result<bool, String> {
+        let w: WindowN = read(name, body.get("window"))?;
+        if w.is_focused {
+            for g in self.windows.values_mut() {
+                g.is_focused = false;
+            }
+        }
+        let (id, focused) = (w.id, w.is_focused);
+        self.windows.insert(id, w);
+        if focused {
+            self.focus(id);
+        }
+        Ok(true)
+    }
+
+    fn window_focus_changed(&mut self, body: &Value) -> Result<bool, String> {
+        let id = body.get("id").and_then(Value::as_u64); // null: no more focus
+        for w in self.windows.values_mut() {
+            w.is_focused = Some(w.id) == id;
+        }
+        if let Some(id) = id {
+            self.focus(id);
+        }
+        Ok(true)
+    }
+
+    fn casts_changed(&mut self, body: &Value) -> Result<bool, String> {
+        let Some(list) = body.get("casts").and_then(Value::as_array) else { return Ok(false) };
+        let before = self.casting();
+        self.casts.clear();
+        for c in list {
+            let Some(id) = c.get("stream_id").and_then(Value::as_u64) else { continue };
+            if self.casts.len() < MAX_CASTS {
+                self.casts.insert(id, c.get("is_active").and_then(Value::as_bool).unwrap_or(false));
+            }
+        }
+        Ok(self.casting() != before)
+    }
+
+    fn cast_started(&mut self, body: &Value) -> Result<bool, String> {
+        let Some(cast) = body.get("cast") else { return Ok(false) };
+        let Some(id) = cast.get("stream_id").and_then(Value::as_u64) else { return Ok(false) };
+        let active = cast.get("is_active").and_then(Value::as_bool).unwrap_or(false);
+        let before = self.casting();
+        if let Some(a) = self.casts.get_mut(&id) {
+            *a = active;
+        } else if self.casts.len() < MAX_CASTS {
+            self.casts.insert(id, active);
+        }
+        Ok(self.casting() != before)
+    }
+
+    fn cast_stopped(&mut self, body: &Value) -> Result<bool, String> {
+        let Some(id) = body.get("stream_id").and_then(Value::as_u64) else { return Ok(false) };
+        let before = self.casting();
+        self.casts.remove(&id);
+        Ok(self.casting() != before)
     }
 
     fn casting(&self) -> bool {
