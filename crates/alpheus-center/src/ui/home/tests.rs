@@ -107,7 +107,7 @@ fn a_90_by_26_window_shows_the_whole_dashboard() {
         assert!(all.contains(s), "{s:?} missing:\n{all}");
     }
     // The three cards and the four tiles, each with its hit region.
-    for (i, title) in [(VOLUME, "Volume"), (BRIGHTNESS, "Brightness"), (profile_index(&a), "Energy")] {
+    for (i, title) in [(VOLUME, "Volume"), (BRIGHTNESS, "Brightness"), (profile_index(&a), "Power profile")] {
         assert!(inside(&rows, item(&hits, i)).lines().next().unwrap().contains(title), "{title}:\n{all}");
     }
     for (i, label) in [(WIFI, "Wi-Fi"), (BLUETOOTH, "Bluetooth"), (DND, "Do not disturb"), (KEEP_AWAKE, "Keep awake")] {

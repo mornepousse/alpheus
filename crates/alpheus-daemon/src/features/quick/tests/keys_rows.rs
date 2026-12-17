@@ -19,7 +19,7 @@ fn set_profile(name: &str) -> QuickAction {
 fn power_profile_row_draws_both_arrows() {
     let (w, q) = profile_panel(Profile::Balanced);
     let text = row_texts(&rows(&w.live(), &q))[5].clone();
-    assert!(text.ends_with("‹ balanced ›"), "{text:?}");
+    assert!(text.ends_with("‹ Balanced ›"), "{text:?}");
     assert_eq!(text.matches('›').count(), 1);
     assert_eq!(text.matches('‹').count(), 1, "no lone ›");
 }

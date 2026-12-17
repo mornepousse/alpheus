@@ -443,7 +443,7 @@ fn backlight_card(buf: &mut Buffer, r: Rect, app: &App, kbd: usize, hits: &mut H
 fn profile_card(buf: &mut Buffer, r: Rect, app: &App, item: usize, hits: &mut HitMap) {
     let th = &app.theme;
     let focused = app.focus == item;
-    let inner = card(buf, r, " 󰓅 Energy ", th.green, focused, th);
+    let inner = card(buf, r, " 󰓅 Power profile ", th.green, focused, th);
     hits.push(r, Target::Item(item));
     match &app.data.profiles {
         Loadable::Loading => {
