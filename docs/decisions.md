@@ -728,19 +728,6 @@ consumers that live on the tray's connection go with it.
 
 Date: 2026-10-05 · Source: tests `a_call_after_the_bus_closed_is_disconnected_with_no_timer` and `the_bus_going_away_is_closed_once` (`tests/tray_private_bus.rs`); headless `a_closed_session_bus_empties_the_tray_once`; `tray_output`
 
-### Every stream that records the microphone lights it
-
-The microphone indicator lights for a link from an audio source to a `Stream/Input/Audio` where the
-link is active or the stream runs. A stream that declares `stream.monitor`, `stream.capture.sink`, a
-`node.link-group` or `node.passive` is no longer exempt: those properties are set by the client, so
-trusting them let a recorder switch the indicator off. Such a stream is shown without an app name,
-because its name is the client's too, and the ignore list (which matches names) cannot hide it. A
-peak meter, a filter chain or a loopback therefore lights the indicator: accepted. A stream that reads
-a playback sink's monitor links from a sink, not a source, and never counted. This replaces the
-2026-10-16 rule that exempted meters, visualizers, filters and passive streams.
-
-Date: 2026-12-17 · Source: tests `a_stream_that_declares_itself_a_meter_or_a_filter_still_lights_it_unnamed`, `a_declared_passive_stream_cannot_hide_behind_an_ignored_name`, `a_sink_monitor_is_no_microphone`; headless `privacy_a_meter_lights_it_unnamed`
-
 ### A muted app stream still lights the microphone
 
 The model has no per-stream mute: a stream that is linked and running holds the device, so the
@@ -851,7 +838,7 @@ descriptors each: 5.7 s before, 45 ms after. When the budget runs out the scan s
 bounded (one log line, as for the other bounds); the holders already found stay lit, and only processes
 not yet read (higher pids) are missed.
 
-Date: 2026-10-20 · Source: guardrail `the_camera_tick_fires_before_scanning`; the measurement `camera_scan_duration` (`tests/memory.rs`)
+Date: 2026-10-20 · Source: guardrail `the_camera_tick_fires_before_scanning`; test `the_total_bound_cuts_many_processes_each_within_the_per_process_bound`; the measurement `camera_scan_duration` (`tests/memory.rs`)
 
 ### The camera watch is a second inotify instance
 
@@ -2937,7 +2924,7 @@ card appears, therefore cannot allow what the card asks; Escape (deny) works at 
 power menu's `CONFIRM_AFTER`, measured against the instant of the keyboard's `enter`: no timer, no
 redraw. Cards with a typed field are unchanged.
 
-Source: tests `a_confirm_card_ignores_enter_until_it_has_had_the_keyboard_for_a_moment` and `a_repeat_never_answers_a_confirm_card`
+Date: 2026-12-17 · Source: tests `a_confirm_card_ignores_enter_until_it_has_had_the_keyboard_for_a_moment` and `a_repeat_never_answers_a_confirm_card`
 
 ### A bus peer never touches the shell's own notices
 
@@ -2946,11 +2933,26 @@ with no ownership check (like mako and dunst): volume and brightness scripts sta
 per key press and replace the last bubble with `-r` or a tag, and each call is a new sender. What a
 peer cannot reach is alpheus's own notices (battery, the power-off warning, the portal, ...): by id or
 by tag it gets a new entry under a fresh id, and a `CloseNotification` on them is ignored. The shutdown
-warning's click also checks the id is not a peer's entry before it cancels the power off (tests in
-`session_bus/notifications/tests.rs`).
+warning's click also checks, before the click is applied, that the id is the shell's own notice, so a
+peer's entry never cancels the power off, and a peer's repeat never merges into one of the shell's.
+
+Date: 2026-12-17 · Source: tests in `session_bus/notifications/tests.rs`, `a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off` (`features/timer/app/tests.rs`), `a_peers_repeat_never_merges_into_the_shells_own_notice` (`features/notify/tests.rs`)
 
 ### A window's class never stands for its app
 
-A window's class is the app id its client chose: nothing proves it is the app of the same name. A window linked to an installed app through its class (or `StartupWMClass`, or the `Exec` binary) is still found by the app's name, but it takes none of the app's standing: no frecency, no typed-whole rank, a class score capped at the app's, and in a tie it comes after the App row, so Enter on the app's name launches the app. To reach the open window, go down one row or use the Windows mode. A window that matches the query by its own title ranks by that title, as before. Its card shows the window's own class, never the app's name.
+A window's class is the app id its client chose: nothing proves it is the app of the same name. A window linked to an installed app through its class (or `StartupWMClass`, or the `Exec` binary) is still found by the app's name, but it takes none of the app's standing: no frecency, no typed-whole rank, a class score capped at the app's, and in a tie it comes after the App row, so Enter on the app's name launches the app. To reach the open window, go down one row or use the Windows mode. A window that matches the query by its own title ranks by that title, as before: if that scores better than the app's row, it ranks first. Its card shows the window's own class, never the app's name.
 
 Date: 2026-12-17 · Source: `a_window_linked_to_an_app_by_its_class_ranks_below_the_app`, `a_window_cannot_pass_the_app_it_claims_through_its_class_or_frecency`, `a_class_that_matches_better_than_the_app_does_not_lift_the_window_over_it` (`crates/alpheus-daemon/src/features/launcher/matching/tests.rs`), `the_window_card_shows_its_own_class_never_the_linked_apps_name` (`view/panel/launcher/tests.rs`)
+
+### Every stream that records the microphone lights it
+
+The microphone indicator lights for a link from an audio source to a `Stream/Input/Audio` where the
+link is active or the stream runs. A stream that declares `stream.monitor`, `stream.capture.sink`, a
+`node.link-group` or `node.passive` is no longer exempt: those properties are set by the client, so
+trusting them let a recorder switch the indicator off. Such a stream is shown without an app name,
+because its name is the client's too, and the ignore list (which matches names) cannot hide it. A
+peak meter, a filter chain or a loopback therefore lights the indicator: accepted. A stream that reads
+a playback sink's monitor links from a sink, not a source, and never counted. This replaces the
+2026-10-16 rule that exempted meters, visualizers, filters and passive streams.
+
+Date: 2026-12-17 · Source: tests `a_stream_that_declares_itself_a_meter_or_a_filter_still_lights_it_unnamed`, `a_declared_passive_stream_cannot_hide_behind_an_ignored_name`, `a_sink_monitor_is_no_microphone`; headless `privacy_a_meter_lights_it_unnamed`

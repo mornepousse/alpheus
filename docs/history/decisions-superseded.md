@@ -123,3 +123,17 @@ still to be confirmed.
 
 Date: 2026-11-28 (confirmed in part 2026-11-29) · Source: tests `a_unit_s_terminal_that_ends_refreshes_without_a_toast`, `a_second_tool_waits_for_the_first`
 Status: awaiting confirmation at the trial for one part, the silent wait of a second tool; the rest is settled
+
+### The microphone lights for a recording stream, never a meter or a filter
+
+Replaced by: "Every stream that records the microphone lights it"
+
+The microphone indicator lights for a link from an audio source to a `Stream/Input/Audio` where the
+link is active or the stream runs. It is not lit for a stream that is a meter (`stream.monitor`, such as
+pavucontrol's), one that reads a sink's monitor (`stream.capture.sink`, the visualizers), a member of
+a `node.link-group` (filter chains, loopbacks and echo cancellation, which forward sound and do not
+record) or a passive stream.
+
+Date: 2026-10-16 · Source: tests `the_microphone_is_a_source_linked_to_a_recording_stream` and `meters_visualisers_filters_and_passive_streams_never_light_it`; headless `privacy_a_meter_never_lights_it`
+
+Status: superseded
