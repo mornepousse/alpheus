@@ -247,6 +247,7 @@ impl App {
         let now = Instant::now();
         let action = match (kind, cell) {
             (PopupPointer::Press(b), Some(c)) => self.quick_with(|q, live| q.press(live, c, b, now)),
+            (PopupPointer::Motion, Some(c)) => self.quick_with(|q, live| q.hover(live, c)),
             (PopupPointer::Scroll(steps), _) => self.quick_with(|q, live| q.scroll(live, cell, steps, now)),
             _ => QuickAction::Nothing,
         };

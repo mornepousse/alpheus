@@ -46,7 +46,8 @@ on the active one. A player is named by its `Identity`, else by the first label 
   They stop at the ends and do not wrap round.
 - ← → choose a button, on the buttons row; a button the player cannot use is skipped.
 - Enter acts on the selected row: a button runs, a player becomes the active one.
-- A left press on a button or a player does what Enter does; hovering does nothing.
+- A left press on a button or a player does what Enter does; hovering one selects it and runs
+  nothing ([the key grammar](../keys.md)).
 - Esc closes it. So do a click outside, a restyle that moves the bar, and the last player going
   away (`player gone`). While it is open, the next active player is shown if the active one goes.
 

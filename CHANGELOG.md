@@ -29,6 +29,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   menu gains Notifications, Voice, Read selection and Dictate, the Theme row is Appearance and
   Schedule shutdown is Schedule power off. See [docs/cli.md](docs/cli.md) and
   [docs/features/tools-menu.md](docs/features/tools-menu.md).
+- **Keys.** Ctrl+U clears the field of every card (polkit, keyring, pinentry), as on the lock
+  screen; Esc still cancels. The quick panel's Power profile row draws `‹ balanced ›`: Enter, Space
+  and → step to the next profile, ← to the previous one, and Space acts on the session row. Every
+  bar popup with a list opens on its first row (the notifications panel on the newest entry) and
+  hovering a row selects it: the power menu now opens on Lock, and the resources popup on
+  `Monitor…`. One page, [docs/keys.md](docs/keys.md), says what each chord means on every surface.
 
 ## [0.4.8] - 2026-12-16
 

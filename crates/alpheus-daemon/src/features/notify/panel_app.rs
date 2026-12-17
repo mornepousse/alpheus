@@ -179,6 +179,10 @@ impl App {
                 let action = self.panel_with(|p, center, players| panel::press(p, center, players, c, b));
                 self.panel_action(action);
             }
+            (PopupPointer::Motion, Some(c)) => {
+                let action = self.panel_with(|p, center, players| panel::hover(p, center, players, c));
+                self.panel_action(action);
+            }
             (PopupPointer::Scroll(steps), _) => {
                 let action = self.panel_with(|p, center, players| panel::scroll(p, center, players, steps));
                 self.panel_action(action);

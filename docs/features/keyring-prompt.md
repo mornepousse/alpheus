@@ -43,7 +43,7 @@ black at 40 %, in the theme's colours and font, the field masked.
 
 ## Using them
 
-- `⏎` answers, `Esc` cancels. On a one-button card both answer OK.
+- `⏎` answers, `Esc` cancels, `Ctrl+U` clears the field. On a one-button card both answer OK.
 - The keyring prompt needs the session bus to find it and the compositor's `WAYLAND_DISPLAY` and
   `XDG_RUNTIME_DIR` in the bus's activation environment: have the compositor's startup run
   `dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_RUNTIME_DIR` before the first

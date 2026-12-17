@@ -159,13 +159,22 @@ fn the_rows_follow_the_commands_in_order_and_none_means_no_menu() {
 }
 
 #[test]
-fn the_keys_move_clamped_from_nothing_selected() {
+fn power_menu_opens_on_its_first_row() {
+    let p = Power::new(&all_four_commands_set()).unwrap();
+    assert_eq!(p.selected, Some(0), "the first row, as every list");
+    let b = p.render();
+    let w = usize::from(p.width());
+    assert_eq!(b.rows[0].styles()[..w - 5], "S".repeat(w - 5), "and drawn selected");
+}
+
+#[test]
+fn the_keys_move_clamped_from_the_first_row() {
     let t = Instant::now();
     let mut p = Power::new(&all_four_commands_set()).unwrap();
-    assert_eq!(p.key(Key::Enter, false, t), PowerAction::Nothing, "nothing selected at open: Enter does nothing");
-    assert_eq!(p.key(Key::Down, false, t), PowerAction::Redraw);
-    assert_eq!(p.selected, Some(0), "↓ from nothing: the first");
     assert_eq!(p.key(Key::Up, false, t), PowerAction::Nothing, "the top: no wrap");
+    assert_eq!(p.key(Key::Down, false, t), PowerAction::Redraw);
+    assert_eq!(p.selected, Some(1));
+    p.selected = Some(0);
     for k in [Key::Tab, Key::Down, Key::CtrlN] {
         assert_eq!(p.key(k, false, t), PowerAction::Redraw, "{k:?} moves down");
     }
@@ -173,9 +182,9 @@ fn the_keys_move_clamped_from_nothing_selected() {
     assert_eq!(p.key(Key::Tab, false, t), PowerAction::Nothing, "the end: no wrap");
     assert_eq!(p.key(Key::BackTab, false, t), PowerAction::Redraw);
     assert_eq!(p.selected, Some(2), "Shift+Tab moves up");
-    let mut p = Power::new(&all_four_commands_set()).unwrap();
+    p.selected = None;
     assert_eq!(p.key(Key::Up, false, t), PowerAction::Redraw);
-    assert_eq!(p.selected, Some(3), "↑ from nothing: the last");
+    assert_eq!(p.selected, Some(3), "↑ from nothing selected (a cleared selection): the last");
     assert_eq!(p.key(Key::Escape, false, t), PowerAction::Close);
     let b = p.render();
     let w = usize::from(p.width());
@@ -188,8 +197,7 @@ fn the_keys_move_clamped_from_nothing_selected() {
 fn lock_and_log_out_run_at_once() {
     let t = Instant::now();
     let mut p = Power::new(&all_four_commands_set()).unwrap();
-    p.key(Key::Down, false, t);
-    assert_eq!(p.key(Key::Enter, false, t), PowerAction::RunAndClose(PowerEntry::Session(Session::Lock)));
+    assert_eq!(p.key(Key::Enter, false, t), PowerAction::RunAndClose(PowerEntry::Session(Session::Lock)), "open on the first row");
     p.key(Key::Down, false, t);
     assert_eq!(p.key(Key::Char(' '), false, t), PowerAction::RunAndClose(PowerEntry::Session(Session::Logout)), "Space too");
 }
@@ -200,7 +208,7 @@ fn lock_and_log_out_run_at_once() {
 fn power_off_asks_and_a_second_activation_confirms_it() {
     let t = Instant::now();
     let mut p = Power::new(&BarConfig::default()).unwrap();
-    p.key(Key::Up, false, t);
+    p.selected = Some(2);
     assert_eq!(p.deadline(), None, "no question: no timer");
     assert_eq!(p.key(Key::Enter, false, t), PowerAction::Redraw, "the first activation asks");
     assert_eq!(p.question, Some((PowerEntry::Session(Session::Poweroff), t + CONFIRM)));
@@ -230,7 +238,7 @@ fn power_off_asks_and_a_second_activation_confirms_it() {
 fn a_held_enter_acts_once() {
     let t = Instant::now();
     let mut p = Power::new(&BarConfig::default()).unwrap();
-    p.key(Key::Up, false, t);
+    p.selected = Some(2);
     p.key(Key::Enter, false, t);
     assert_eq!(p.key(Key::Enter, true, t + Duration::from_millis(600)), PowerAction::Nothing, "the repeat never confirms");
     assert_eq!(p.key(Key::Char(' '), true, t + Duration::from_millis(650)), PowerAction::Nothing);
@@ -245,7 +253,7 @@ fn moving_another_entry_a_key_or_3_s_cancel_the_question() {
     let t = Instant::now();
     let asking = || {
         let mut p = Power::new(&BarConfig::default()).unwrap();
-        p.key(Key::Up, false, t);
+        p.selected = Some(2);
         p.key(Key::Enter, false, t);
         p
     };
@@ -282,7 +290,7 @@ fn moving_another_entry_a_key_or_3_s_cancel_the_question() {
 fn escape_closes_the_menu_even_while_a_question_is_pending() {
     let t = Instant::now();
     let mut p = Power::new(&BarConfig::default()).unwrap();
-    p.key(Key::Up, false, t);
+    p.selected = Some(2);
     p.key(Key::Enter, false, t);
     assert!(p.question.is_some());
     assert_eq!(p.key(Key::Escape, false, t), PowerAction::Close);
@@ -327,7 +335,7 @@ fn the_top_rows_keys_are_digits_by_position() {
     }
 }
 
-/// `1` on Lock, which does not ask: it runs at once, from nothing selected.
+/// `1` on Lock, which does not ask: it runs at once.
 #[test]
 fn a_digit_runs_a_row_that_does_not_ask() {
     let t = Instant::now();
@@ -370,7 +378,7 @@ fn a_digit_past_the_rows_does_nothing() {
     for d in ['4', '9', '0'] {
         assert_eq!(digit(&mut p, d, t), PowerAction::Nothing, "{d}");
     }
-    assert_eq!((p.selected, p.question), (None, None));
+    assert_eq!((p.selected, p.question), (Some(0), None));
     digit(&mut p, '3', t);
     assert!(p.question.is_some());
     assert_eq!(digit(&mut p, '7', t + CONFIRM_AFTER), PowerAction::Redraw, "past the rows: the question dropped");
@@ -384,7 +392,7 @@ fn a_held_digit_never_acts() {
     let mut p = Power::new(&BarConfig::default()).unwrap();
     assert_eq!(p.key(Key::Char('1'), true, t), PowerAction::Nothing, "a held 1 never locks");
     assert_eq!(p.key(Key::Char('3'), true, t), PowerAction::Nothing, "nor asks");
-    assert_eq!((p.selected, p.question), (None, None));
+    assert_eq!((p.selected, p.question), (Some(0), None));
     digit(&mut p, '3', t);
     assert_eq!(p.key(Key::Char('3'), true, t + CONFIRM_AFTER), PowerAction::Nothing, "the repeat never confirms");
     assert!(p.question.is_some(), "and leaves the question");

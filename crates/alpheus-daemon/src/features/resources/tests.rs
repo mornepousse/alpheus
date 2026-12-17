@@ -240,32 +240,28 @@ fn the_header_span_follows_the_interval() {
 }
 
 #[test]
-fn the_keys_select_the_monitor_row_and_run_it_only_once_selected() {
+fn resources_popup_opens_on_its_first_row() {
+    assert!(ResourcesPopup::default().selected, "Monitor… is the one row, selected at open");
+    assert!(!ResourcesPopup::new(false).selected, "no row, nothing selected");
+}
+
+#[test]
+fn the_keys_run_the_monitor_row_and_never_move_off_it() {
     let mut p = ResourcesPopup::default();
-    assert!(!p.selected);
-    assert_eq!(p.key(Key::Enter), ResourcesAction::Nothing, "nothing selected at open");
-    assert_eq!(p.key(Key::Char(' ')), ResourcesAction::Nothing);
-    assert_eq!(p.key(Key::Down), ResourcesAction::Redraw);
-    assert!(p.selected);
-    assert_eq!(p.key(Key::Down), ResourcesAction::Nothing, "already selected");
-    assert_eq!(p.key(Key::Enter), ResourcesAction::Monitor);
+    assert_eq!(p.key(Key::Enter), ResourcesAction::Monitor, "selected at open");
     assert_eq!(p.key(Key::Char(' ')), ResourcesAction::Monitor);
-    for k in [Key::Up, Key::Tab, Key::BackTab, Key::Home, Key::End] {
-        let mut p = ResourcesPopup::default();
-        assert_eq!(p.key(k), ResourcesAction::Redraw, "{k:?}");
+    for k in [Key::Down, Key::Up, Key::Tab, Key::BackTab, Key::Home, Key::End] {
+        assert_eq!(p.key(k), ResourcesAction::Nothing, "{k:?}: the only row, no wrap");
         assert!(p.selected, "{k:?}");
     }
     assert_eq!(p.key(Key::Escape), ResourcesAction::Close);
-    let mut p = ResourcesPopup::default();
     assert_eq!(p.key(Key::Char('x')), ResourcesAction::Nothing);
-    assert!(!p.selected);
 }
 
 #[test]
 fn the_selection_band_spans_the_monitor_row() {
     let c = ResourcesConfig::default();
-    let mut p = ResourcesPopup::default();
-    p.key(Key::Down);
+    let p = ResourcesPopup::default();
     let b = p.render(&Resources::default(), &c);
     assert_eq!(b.rows[usize::from(monitor_row(&c))].styles(), "S".repeat(usize::from(WIDTH)));
 }
@@ -275,7 +271,7 @@ fn the_pointer_selects_and_runs_the_monitor_row() {
     let c = ResourcesConfig::default();
     let m = monitor_row(&c);
     let mut p = ResourcesPopup::default();
-    assert_eq!(p.pointer(Some(m), PopupPointer::Motion, &c), ResourcesAction::Redraw);
+    assert_eq!(p.pointer(Some(m), PopupPointer::Motion, &c), ResourcesAction::Nothing, "already selected at open");
     assert!(p.selected);
     assert_eq!(p.pointer(Some(m), PopupPointer::Press(Button::Left), &c), ResourcesAction::Monitor);
     assert_eq!(p.pointer(Some(0), PopupPointer::Press(Button::Left), &c), ResourcesAction::Nothing);
@@ -285,8 +281,10 @@ fn the_pointer_selects_and_runs_the_monitor_row() {
         assert_eq!(p.pointer(None, kind, &c), ResourcesAction::Nothing);
     }
     assert_eq!(p.pointer(None, PopupPointer::Motion, &c), ResourcesAction::Nothing);
-    let mut fresh = ResourcesPopup::default();
+    let mut fresh = ResourcesPopup { selected: false, monitor: true };
     assert_eq!(fresh.pointer(Some(m), PopupPointer::Press(Button::Left), &c), ResourcesAction::Monitor, "a press needs no hover first");
+    assert_eq!(fresh.pointer(Some(m), PopupPointer::Motion, &c), ResourcesAction::Redraw, "a hover selects it");
+    assert!(fresh.selected);
 }
 
 /// `[actions] resources` empty: no separator, no `Monitor…`, nothing to select, run or hover.

@@ -25,7 +25,7 @@ comparison with hyprlock is in [the audit](../superpowers/audits/2026-12-03-lock
 ## Using it
 
 Run `alpheus-lock`, with no argument (any argument is ignored and logged). Type the password and press
-Enter. Backspace deletes a character (and repeats while held), Escape or Ctrl+U clears the field.
+Enter. Backspace deletes a character (and repeats while held), Escape or Ctrl+U clears the field (the cards' `Esc` cancels instead; see [the key grammar](../keys.md)).
 The pointer is ignored; a click does not move the focus away from the field.
 
 If another `alpheus-lock` already holds the lock it exits 0 at once. If the compositor refuses the

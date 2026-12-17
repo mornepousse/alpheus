@@ -429,3 +429,23 @@ fn two_instants_in_the_same_second_render_the_same_rows() {
     assert_eq!(rows(&players, &popup, t0, WIDTH), rows(&players, &popup, t0 + Duration::from_millis(400), WIDTH));
     assert_ne!(rows(&players, &popup, t0, WIDTH), rows(&players, &popup, t0 + Duration::from_millis(1_000), WIDTH));
 }
+
+#[test]
+fn media_hover_selects_the_button() {
+    let t0 = Instant::now();
+    let mut players = one_playing_player(t0);
+    add_player(&mut players, "beta", 8, player_properties("Paused", "Quiet Song", &[], Some(LEN)));
+    let mut p = MediaPopup::new(&players);
+    // ⏭ is at content 20 (cell 21): the pointer there selects the buttons row and that button.
+    assert_eq!(hover(&mut p, &players, (21, 3), WIDTH), MediaAction::Redraw);
+    assert_eq!((p.selected, p.button), (3, 2));
+    assert_eq!(hover(&mut p, &players, (21, 3), WIDTH), MediaAction::Nothing, "nothing moved: no redraw");
+    // A second player's row (the first of the list: row 6 below the separator).
+    assert_eq!(hover(&mut p, &players, (5, 6), WIDTH), MediaAction::Redraw);
+    assert_eq!(p.selected, 6, "the player under the pointer");
+    assert_eq!(p.chosen, Some(Chosen::Player("org.mpris.MediaPlayer2.beta".into())), "remembered across changes");
+    // Hovering never activates, and a title or a separator selects nothing.
+    assert_eq!(hover(&mut p, &players, (5, 0), WIDTH), MediaAction::Nothing);
+    assert_eq!(hover(&mut p, &players, (5, 4), WIDTH), MediaAction::Nothing);
+    assert_eq!(p.selected, 6);
+}

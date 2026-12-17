@@ -155,10 +155,10 @@ pub(super) fn draw_mic(g: &mut Grid, live: &Live, _: &Quick, selected: bool) {
     }
 }
 
-/// The power profile row: the active profile's label, with `›`.
+/// The power profile row: the active profile's label between arrows, `‹ balanced ›`, as the headset row.
 pub(super) fn draw_profile(g: &mut Grid, live: &Live, _: &Quick, selected: bool) {
     if let Some(p) = live.profile.and_then(|p| p.active) {
-        text_row(g, Some(PROFILE), "Power profile", &format!("{} ›", p.label()), Style::NORMAL, selected);
+        text_row(g, Some(PROFILE), "Power profile", &format!("‹ {} ›", p.label()), Style::NORMAL, selected);
     }
 }
 

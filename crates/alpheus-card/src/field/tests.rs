@@ -201,3 +201,33 @@ fn a_plain_ask_after_a_new_password_wipes_the_first_entry() {
     f.ask("Password: ".into(), Echo::Hidden);
     assert!(f.first.as_ref().is_none_or(|s| s.bytes().is_empty()), "nothing parked once a plain answer is asked");
 }
+
+#[test]
+fn ctrl_u_clears_the_field() {
+    let mut f = Field::new();
+    type_str(&mut f, "hunter2");
+    assert_eq!(f.key(Key::ClearLine, 1), Action::Redraw);
+    assert!(f.secret().is_empty());
+    assert!(matches!(f.view().shown, Shown::Dots(0)));
+}
+
+#[test]
+fn ctrl_u_wipes_the_secret_bytes() {
+    let mut f = Field::new();
+    type_str(&mut f, "hunter2");
+    f.key(Key::ClearLine, 1);
+    assert!(f.secret.raw().iter().all(|&b| b == 0), "the buffer is zeroed, not only shortened");
+}
+
+#[test]
+fn ctrl_u_on_an_empty_field_changes_nothing() {
+    let mut f = Field::new();
+    assert_eq!(f.key(Key::ClearLine, 1), Action::None);
+}
+
+#[test]
+fn escape_still_cancels() {
+    let mut f = Field::new();
+    type_str(&mut f, "x");
+    assert_eq!(f.key(Key::Escape, 1), Action::Cancel);
+}

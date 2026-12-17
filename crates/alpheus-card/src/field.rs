@@ -21,6 +21,8 @@ pub enum Key {
     Escape,
     Tab,
     Backspace,
+    /// Ctrl+U: clear what is typed (the lock screen's meaning of the chord).
+    ClearLine,
     Text(char),
 }
 
@@ -150,6 +152,11 @@ impl Field {
             Key::Tab if users > 1 => Action::NextUser,
             Key::Enter | Key::Tab => Action::None,
             Key::Backspace => changed(self.secret.pop()),
+            Key::ClearLine => {
+                let had = !self.secret.is_empty();
+                self.secret.wipe();
+                changed(had)
+            }
             Key::Text(c) if c.is_control() => Action::None,
             Key::Text(c) => changed(self.secret.push(c)),
         }

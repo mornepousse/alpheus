@@ -13,6 +13,7 @@ fn key_of_maps_enter_escape_tab_backspace_and_text() {
     assert!(matches!(key_of(Keysym::ISO_Left_Tab, None), Some(Key::Tab)));
     assert!(matches!(key_of(Keysym::BackSpace, Some("\u{8}")), Some(Key::Backspace)));
     assert!(matches!(key_of(Keysym::a, Some("é")), Some(Key::Text('é'))), "the first char of what was typed");
+    assert!(matches!(key_of(Keysym::u, Some("\u{15}")), Some(Key::ClearLine)), "Ctrl+U");
     assert!(key_of(Keysym::Shift_L, None).is_none(), "a modifier types nothing");
     assert!(key_of(Keysym::a, Some("")).is_none());
 }

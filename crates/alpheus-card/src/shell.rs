@@ -121,13 +121,14 @@ fn wipe_text(text: &mut Option<String>) {
 }
 
 /// What a key means to the card: Return and keypad Enter, Escape, Tab (and Shift-Tab), BackSpace,
-/// else the first character it typed.
+/// Ctrl+U (the control character U+0015), else the first character it typed.
 pub fn key_of(sym: Keysym, utf8: Option<&str>) -> Option<Key> {
     match sym {
         Keysym::Return | Keysym::KP_Enter => Some(Key::Enter),
         Keysym::Escape => Some(Key::Escape),
         Keysym::Tab | Keysym::ISO_Left_Tab => Some(Key::Tab),
         Keysym::BackSpace => Some(Key::Backspace),
+        _ if utf8.is_some_and(|t| t.starts_with('\u{15}')) => Some(Key::ClearLine),
         _ => utf8.and_then(|t| t.chars().next()).map(Key::Text),
     }
 }

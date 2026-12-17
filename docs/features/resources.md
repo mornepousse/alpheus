@@ -64,8 +64,9 @@ timer, and only while it is open.
   it was the left click's job before the popup existed. That path goes through `actions::run`, which
   logs `action: could not start (<kind word>)` when the start fails, never the argv (it can name the
   user).
-- **Keys:** nothing is selected when the popup opens. ↓, ↑, Tab, Shift+Tab, Home and End select
-  `Monitor…`; Enter or Space runs it once selected; Esc closes. Every other key does nothing.
+- **Keys:** `Monitor…` is selected when the popup opens, as the first row of a list; Enter or
+  Space runs it; ↓, ↑, Tab, Shift+Tab, Home and End keep it selected (there is no other row, and
+  no wrap); Esc closes. Every other key does nothing ([the key grammar](../keys.md)).
 - **Mouse:** hovering `Monitor…` selects it, and a left press on it runs it. The wheel and the
   other buttons do nothing.
 - **Esc**, a click outside, a restyle that moves the bar and the output going away close the popup,

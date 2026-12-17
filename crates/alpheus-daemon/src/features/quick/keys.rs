@@ -19,8 +19,7 @@ impl Quick {
             return QuickAction::Nothing;
         }
         self.fit(live);
-        // Moving away cancels "Reboot? ⏎": any key but Enter, its second activation.
-        let cancelled = k != Key::Enter && self.confirm.take().is_some();
+        let cancelled = !self.second_activation(k) && self.confirm.take().is_some();
         let action = if self.bt.open {
             let a = self.bt.key(k, &mut self.confirm, now);
             if !self.bt.open {
@@ -62,8 +61,7 @@ impl Quick {
             a
         } else if self.detail {
             self.detail_key(k)
-        } else if repeat && self.selected == Row::Headset && matches!(k, Key::Left | Key::Right) {
-            // A held arrow would send `wpctl set-profile` again before pw-dump reports the switch.
+        } else if repeat && self.steps_a_service(k) {
             QuickAction::Nothing
         } else {
             self.rows_key(live, k, now)
@@ -71,6 +69,18 @@ impl Quick {
         self.after_radio(&action, now);
         self.keep_in_view(live);
         if cancelled && action == QuickAction::Nothing { QuickAction::Redraw } else { action }
+    }
+
+    /// Moving away cancels "Reboot? ⏎": any key but its second activation, Enter (or Space on the
+    /// session row).
+    fn second_activation(&self, k: Key) -> bool {
+        k == Key::Enter || (k == Key::Char(' ') && self.selected == Row::Session)
+    }
+
+    /// A held arrow on the headset or the power profile row would send `wpctl set-profile` (or
+    /// `powerprofilesctl set`) again before the switch is reported.
+    fn steps_a_service(&self, k: Key) -> bool {
+        matches!(self.selected, Row::Headset | Row::Profile) && matches!(k, Key::Left | Key::Right)
     }
 
     fn rows_key(&mut self, live: &Live, k: Key, now: Instant) -> QuickAction {
@@ -127,7 +137,8 @@ impl Quick {
             (Row::Dnd, Key::Char(' ')) => QuickAction::ToggleDnd,
             (Row::Dnd, Key::Enter | Key::Right) => self.open_dnd(live),
             (Row::Battery, Key::Enter | Key::Right) => self.open_battery(live),
-            (Row::Profile, Key::Enter) => cycle(live),
+            (Row::Profile, Key::Char(' ') | Key::Enter | Key::Right) => cycle(live, 1),
+            (Row::Profile, Key::Left) => cycle(live, -1),
             (Row::KeepAwake, Key::Char(' ') | Key::Enter) => self.toggle(live, Toggle::KeepAwake, now),
             (Row::NightLight, Key::Char(' ') | Key::Enter) => match live.night {
                 Some(NightRow::InUse) => QuickAction::Nothing,
@@ -136,7 +147,7 @@ impl Quick {
             },
             (Row::Session, Key::Left) => self.move_button(live, -1),
             (Row::Session, Key::Right) => self.move_button(live, 1),
-            (Row::Session, Key::Enter) => self.activate(live, self.button, now),
+            (Row::Session, Key::Char(' ') | Key::Enter) => self.activate(live, self.button, now),
             _ => QuickAction::Nothing,
         }
     }
@@ -251,6 +262,21 @@ impl Quick {
         let action = self.press_line(live, line, cell, b, now);
         self.after_radio(&action, now);
         if action == QuickAction::Nothing && (cancelled || self.selected != before) { QuickAction::Redraw } else { action }
+    }
+
+    /// The pointer at `cell` (as for `press`): the row of the main list under it is selected; a
+    /// detail's lines, a separator or nothing change nothing. It never runs or opens anything, and
+    /// moving to another row cancels a pending question, as an arrow does.
+    pub fn hover(&mut self, live: &Live, cell: (u16, u16)) -> QuickAction {
+        self.fit(live);
+        let all = lines(live, self);
+        let top = self.top.min(all.len().saturating_sub(self.visible()));
+        let Some(Line::Row(r)) = all.get(top + usize::from(cell.1)).copied() else { return QuickAction::Nothing };
+        if r == self.selected {
+            return QuickAction::Nothing;
+        }
+        self.confirm = None;
+        moved(&mut self.selected, r)
     }
 
     /// What a press on `line` does: the detail views take their own lines, the rows are `press_row`.

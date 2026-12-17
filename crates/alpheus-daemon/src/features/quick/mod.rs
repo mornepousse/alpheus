@@ -204,12 +204,14 @@ fn bar_value(col: u16) -> Option<u8> {
     Some(((u32::from(col - BAR_START) + 1) * 100 / u32::from(BAR)) as u8)
 }
 
-/// Enter or a click on the profile: the next one the daemon offers, wrapping.
-fn cycle(live: &Live) -> QuickAction {
+/// Enter, Space, → or a click on the profile (`by` 1): the next one the daemon offers; ← (`by` -1):
+/// the previous one. Both wrap.
+fn cycle(live: &Live, by: isize) -> QuickAction {
     let Some(p) = live.profile else { return QuickAction::Nothing };
     let Some(active) = p.active else { return QuickAction::Nothing };
+    let n = p.offered.len() as isize;
     let next = match p.offered.iter().position(|o| *o == active) {
-        Some(i) => p.offered.get((i + 1) % p.offered.len()).copied(),
+        Some(i) => p.offered.get((i as isize + by).rem_euclid(n) as usize).copied(),
         None => p.offered.first().copied(),
     };
     match next {
