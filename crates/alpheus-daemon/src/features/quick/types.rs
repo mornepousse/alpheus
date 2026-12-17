@@ -1,3 +1,9 @@
+//! The quick panel's inputs and outputs: where it opens, the live view it reads, and the actions and
+//! questions it hands back.
+//!
+//! Never: read a clock, run a command, or panic.
+//! See: docs/features/quick-settings.md
+
 use super::*;
 
 /// Where the panel opens.
