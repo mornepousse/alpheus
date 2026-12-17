@@ -1724,6 +1724,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/quick/draw.rs",
     "features/quick/taken.rs",
     "features/quick/types.rs",
+    "features/quick/bt/input.rs",
     "alpheus-common/toggle_state.rs",
     "alpheus-common/dnd_file.rs",
     "alpheus-common/radios/mod.rs",
@@ -1795,8 +1796,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/battery/",
 ];
 
-/// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or
-/// runs a command, and says which.
+/// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or runs a command, and says which.
 const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("features/quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
     ("features/timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
@@ -2675,6 +2675,7 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "features/quick/follow.rs",
         "features/quick/draw.rs",
         "features/quick/types.rs",
+        "features/quick/bt/input.rs",
         "alpheus-common/toggle_state.rs",
         "alpheus-common/dnd_choices.rs",
         "alpheus-common/quick_argv.rs",
@@ -2729,6 +2730,7 @@ fn the_quick_panel_has_no_panicking_path() {
             "features/quick/follow.rs",
             "features/quick/draw.rs",
             "features/quick/types.rs",
+            "features/quick/bt/input.rs",
             "features/quick/app.rs",
             "features/quick/taken.rs",
             "features/wifi/mod.rs",
@@ -4166,8 +4168,7 @@ fn the_camera_watch_opens_nothing_under_dev() {
     assert!(reads > 0, "the comm read was not found: the check is hollow");
 }
 
-/// The debounce's timer is forgotten first, and a scan that
-/// changes nothing still syncs the off-delay's timer (a pending off arms it).
+/// The debounce's timer is forgotten first, and a scan that changes nothing still syncs the off-delay's timer (a pending off arms it).
 #[test]
 fn the_camera_tick_fires_before_scanning() {
     let sources = camera_code();
@@ -4253,8 +4254,7 @@ fn on_bar_message_feeds_the_battery_alerts() {
     }
 }
 
-/// A server that just started serving re-offers the last battery
-/// reading (an alert held back before the name was held must not be lost).
+/// A server that just started serving re-offers the last battery reading (an alert held back before the name was held must not be lost).
 #[test]
 fn a_new_server_gets_the_last_battery_reading() {
     let files = source_files();
