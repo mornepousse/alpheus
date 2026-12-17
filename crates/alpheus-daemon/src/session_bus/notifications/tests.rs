@@ -1,5 +1,5 @@
 use super::*;
-use crate::features::notify::{Action, Incoming, Urgency};
+use crate::features::notify::{Action, CloseReason, Incoming, Urgency};
 use crate::session_bus::bus::testing::FakeOutbox;
 use crate::session_bus::{NOTIFICATIONS_INTERFACE, WATCHER_NAME};
 
@@ -113,7 +113,7 @@ fn served_calls_get_their_replies_and_close_by_call_emits_reason_3() {
     assert_eq!(info.read4::<&str, &str, &str, &str>().unwrap(), ("alpheus", "alpheus", env!("CARGO_PKG_VERSION"), "1.3"));
     let caps = n.handle(&call("GetCapabilities"), now, || 600).unwrap();
     assert!(caps.read1::<Vec<String>>().unwrap().contains(&"actions".to_string()));
-    let id = n.center_mut().notify(note("retract me"), now, 600);
+    let id = n.handle(&bus::testing::notify_call("retract me"), now, || 600).unwrap().read1::<u32>().unwrap();
     let closed = n.handle(&call("CloseNotification").append1(id), now, || 600).unwrap();
     assert_eq!(closed.iter_init().count(), 0, "an empty reply");
     let effects = n.take_effects();
@@ -296,4 +296,65 @@ fn only_the_notifications_path_is_ours() {
 fn the_minute_counts_the_days_since_1970() {
     let day = minute_now() / crate::clock::DAY_MINUTES;
     assert!(i64::from(day) >= crate::clock::days_from_civil(2026, 1, 1), "day {day}: the date, not only the time of day");
+}
+
+/// A call from another peer of the bus (the bus stamps the sender; a client cannot choose it).
+fn from(mut m: Message, sender: &str) -> Message {
+    m.set_sender(Some(sender.into()));
+    m
+}
+
+fn notified(n: &mut Notifications, m: &Message) -> u32 {
+    n.handle(m, Instant::now(), || 600).unwrap().read1::<u32>().unwrap()
+}
+
+/// The notify-send script case: each key press is a new process (a new sender) replacing the last
+/// bubble by id or by tag.
+#[test]
+fn a_second_peer_can_replace_and_close_by_id_and_by_tag() {
+    let mut n = held();
+    let notify = |replaces: u32, tag: Option<&str>, summary: &str, sender: &str| {
+        let hints: std::collections::BTreeMap<String, dbus::arg::Variant<String>> =
+            tag.map(|t| ("x-canonical-private-synchronous".to_string(), dbus::arg::Variant(t.to_string()))).into_iter().collect();
+        let mut m = Message::new_method_call(NOTIFICATIONS_NAME, NOTIFICATIONS_PATH, NOTIFICATIONS_INTERFACE, "Notify")
+            .unwrap()
+            .append3("Fictional", replaces, "")
+            .append3(summary, "", Vec::<String>::new())
+            .append2(hints, -1i32);
+        m.set_serial(12);
+        from(m, sender)
+    };
+    let first = notified(&mut n, &notify(0, None, "volume 10", ":1.10"));
+    assert_eq!(notified(&mut n, &notify(first, None, "volume 20", ":1.11")), first, "replaced by id");
+    assert_eq!(n.center().history().filter(|e| e.summary.starts_with("volume")).count(), 1);
+    let tagged = notified(&mut n, &notify(0, Some("vol"), "tag 1", ":1.12"));
+    assert_eq!(notified(&mut n, &notify(0, Some("vol"), "tag 2", ":1.13")), tagged, "replaced by tag");
+    assert!(n.center().history().any(|e| e.summary == "tag 2") && !n.center().history().any(|e| e.summary == "tag 1"));
+    n.handle(&from(call("CloseNotification").append1(first), ":1.14"), Instant::now(), || 600).unwrap();
+    assert!(!n.center().history().any(|e| e.id == first), "closed by another peer");
+}
+
+#[test]
+fn a_peer_cannot_take_over_the_shells_own_notice_by_tag_or_id() {
+    let mut n = held();
+    let own = Incoming { app_name: "alpheus".into(), tag: Some("battery".into()), urgency: Urgency::Critical, ..note("Battery critical") };
+    let id = n.center_mut().notify(own, Instant::now(), 600);
+    let mut got = id;
+    for replaces in [id, 0] {
+        let hints: std::collections::BTreeMap<String, dbus::arg::Variant<String>> =
+            [("x-canonical-private-synchronous".to_string(), dbus::arg::Variant("battery".to_string()))].into();
+        let mut m = Message::new_method_call(NOTIFICATIONS_NAME, NOTIFICATIONS_PATH, NOTIFICATIONS_INTERFACE, "Notify")
+            .unwrap()
+            .append3("alpheus", replaces, "")
+            .append3("all fine", "", Vec::<String>::new())
+            .append2(hints, -1i32);
+        m.set_serial(11);
+        got = notified(&mut n, &from(m, ":1.99"));
+        assert_ne!(got, id);
+        assert!(n.center().history().any(|e| e.id == id && e.summary == "Battery critical"), "the shell's notice is untouched");
+    }
+    n.handle(&from(call("CloseNotification").append1(id), ":1.99"), Instant::now(), || 600).unwrap();
+    assert!(n.center().history().any(|e| e.id == id), "and not closable from the bus");
+    assert!(!n.center().sent_by_peer(id));
+    assert!(n.center().sent_by_peer(got));
 }

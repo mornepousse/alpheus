@@ -27,7 +27,7 @@ use super::codec::{self, Inbound, Reply, Signal};
 use super::{NOTIFICATIONS_NAME, NOTIFICATIONS_PATH};
 use crate::clock::{LocalTime, local_minutes};
 use crate::config::NotificationsConfig;
-use crate::features::notify::{Center, CloseReason, Effect, NotifyView};
+use crate::features::notify::{Center, Effect, NotifyView};
 use crate::log::write as log;
 use std::time::Instant;
 
@@ -155,14 +155,14 @@ impl Notifications {
         }
         let reply = match codec::inbound(call) {
             Inbound::Notify(n) => {
-                let id = self.center.notify(n, now, minute());
+                let id = self.center.notify_from(n, now, minute());
                 // A critical demoted by a flood ends like any bubble: NotificationClosed (1).
                 let effects = self.center.take_effects();
                 self.emit(effects);
                 bus::notify_reply(call, id)
             }
             Inbound::Close(id) => {
-                let effects = self.center.close(id, CloseReason::Closed, now);
+                let effects = self.center.close_from(id, now);
                 self.emit(effects);
                 bus::empty_reply(call)
             }

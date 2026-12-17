@@ -2917,3 +2917,13 @@ Date: 2026-12-16 · Source: `crates/alpheus-common/src/backends/voice.rs` (`voic
 The control center's Power tab lists Lock, Log out, Reboot and Power off, and no Suspend: the button, `PowerAction::Suspend` and the `systemctl suspend` fallback are gone, and the center's test of allowed `systemctl` lines no longer names it. alpheus never handles sleep: the bar's menu and the quick panel have no suspend entry, and a `[[power.entry]]` row that names one is refused. The Suspend button was the one exception, on one surface only. The same change gives the three surfaces one question rule: Reboot and Power off ask (`Reboot?`, `Power off?`), Lock and Log out run at once.
 
 Date: 2026-12-17 · Source: `no_suspend_anywhere_in_the_center` (`crates/alpheus-center/tests/guardrails.rs`), `only_reboot_and_power_off_ask` and `questions_use_the_action_words` (`crates/alpheus-common/src/backends/power.rs`), `logout_runs_at_once` (`crates/alpheus-center/src/app/tests.rs`)
+
+### A bus peer never touches the shell's own notices
+
+Between bus peers, `replaces_id`, the synchronous tag and `CloseNotification` work as the spec says,
+with no ownership check (like mako and dunst): volume and brightness scripts start a new `notify-send`
+per key press and replace the last bubble with `-r` or a tag, and each call is a new sender. What a
+peer cannot reach is alpheus's own notices (battery, the power-off warning, the portal, ...): by id or
+by tag it gets a new entry under a fresh id, and a `CloseNotification` on them is ignored. The shutdown
+warning's click also checks the id is not a peer's entry before it cancels the power off (tests in
+`session_bus/notifications/tests.rs`).

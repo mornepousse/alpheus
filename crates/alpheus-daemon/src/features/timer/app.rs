@@ -724,6 +724,10 @@ impl App {
         if self.timer.warn_id != Some(id) {
             return;
         }
+        // The id must still be ours: a bus peer's entry never cancels a power off.
+        if self.notifications().is_some_and(|n| n.center().sent_by_peer(id)) {
+            return;
+        }
         // The click already closed the notice: only the shutdown is left to cancel.
         self.timer.warn_id = None;
         self.shutdown_do(ShutdownChoice::Cancel);
