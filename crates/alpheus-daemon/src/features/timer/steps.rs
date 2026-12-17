@@ -1,3 +1,9 @@
+//! The focus timer's steps that need no app: the effects and log lines of an end, the load of the saved
+//! state, the shutdown's step and its lock hold, and the commands it spawns.
+//!
+//! Never: wait for the sound or the power off command, log a command or a path, or panic.
+//! See: docs/features/timer.md
+
 use crate::features::timer::shutdown::{self, Shutdown, ShutdownStep, warning_holds};
 use crate::features::timer::{Change, End, Lengths, Phase, Timer as Model, length_text};
 use alpheus_common::exec::{Executor, Watched};
