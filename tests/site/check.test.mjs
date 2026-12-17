@@ -278,3 +278,18 @@ test("a stale release link in the footer fails though a correct one is elsewhere
   assert.equal(r.code, 1);
   assert.match(r.out, /footer version/);
 });
+
+test("a footer with a second release link fails though the right one is there", () => {
+  const r = runCheck((dir) => {
+    const p = join(dir, "index.html");
+    writeFileSync(
+      p,
+      readFileSync(p, "utf8").replace(
+        "</footer>",
+        '<a href="https://github.com/mornepousse/alpheus/releases/tag/v0.4.7">0.4.7</a>\n</footer>',
+      ),
+    );
+  });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /footer version/);
+});

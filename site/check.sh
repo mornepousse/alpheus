@@ -176,9 +176,11 @@ done
 # page (releases/tag/vX, text X) and the <noscript> link of docs.html (tree/vX).
 [ -n "$version" ] || fault "$dir/docs.js: no VERSION"
 for f in "$dir"/*.html; do
-	sed -n '/<footer>/,/<\/footer>/p' "$f" |
+	footer=$(sed -n '/<footer>/,/<\/footer>/p' "$f")
+	[ "$(printf '%s\n' "$footer" | grep -o 'releases/tag/' | wc -l | tr -d ' ')" -eq 1 ] &&
+		printf '%s\n' "$footer" |
 		grep -qF "href=\"https://github.com/mornepousse/alpheus/releases/tag/v$version\">$version</a>" ||
-		fault "$f: footer version is not $version"
+		fault "$f: footer version is not $version (one release link, the right one)"
 done
 if [ -f "$dir/docs.html" ]; then
 	grep -qF "href=\"https://github.com/mornepousse/alpheus/tree/v$version/docs\">docs at v$version</a>" "$dir/docs.html" ||
