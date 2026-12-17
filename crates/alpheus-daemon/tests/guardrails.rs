@@ -1726,6 +1726,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/quick/keys.rs",
     "features/quick/follow.rs",
     "features/quick/draw.rs",
+    "features/quick/taken.rs",
     "alpheus-common/toggle_state.rs",
     "alpheus-common/dnd_file.rs",
     "alpheus-common/radios/mod.rs",
@@ -2661,13 +2662,13 @@ fn the_resources_popup_has_no_panicking_path() {
 /// command run. Production code only.
 #[test]
 fn the_quick_model_and_its_state_reader_only_read() {
-    let wiring = "the wiring half: it runs the panel's commands, the model is what only reads";
-    let secret =
+    let w = "the wiring half: it runs the panel's commands, the model is what only reads";
+    let s =
         "its one `unsafe` is the password buffer's volatile wipe, pinned to one by the_wifi_password_goes_to_stdin_only_and_is_wiped_after";
     assert_listed(
         QUICK_MODEL_FILES,
         "features/quick",
-        &[("features/quick/app.rs", wiring), ("features/quick/bt_app.rs", wiring), ("features/quick/secret.rs", secret)],
+        &[("features/quick/app.rs", w), ("features/quick/taken.rs", w), ("features/quick/bt_app.rs", w), ("features/quick/secret.rs", s)],
     );
     let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads";
     assert_listed(QUICK_MODEL_FILES, "features/wifi", &[("features/wifi/follow.rs", follow)]);
@@ -2731,6 +2732,7 @@ fn the_quick_panel_has_no_panicking_path() {
             "features/quick/follow.rs",
             "features/quick/draw.rs",
             "features/quick/app.rs",
+            "features/quick/taken.rs",
             "features/wifi/mod.rs",
             "features/wifi/attempt.rs",
             "features/wifi/rows.rs",
@@ -2759,8 +2761,7 @@ fn the_quick_panel_has_no_panicking_path() {
     }
 }
 
-/// The acting connection goes with the panel and is
-/// let go without a call when BlueZ goes.
+/// The acting connection goes with the panel and is let go without a call when BlueZ goes.
 #[test]
 fn the_bluetooth_connection_goes_with_the_panel() {
     let files = source_files();
@@ -2983,7 +2984,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let take = function_body(&quick_app, "pub(crate) fn quick_take(");
     assert!(take.contains("taken_wifi(") && take.contains("panel_wifi("), "the Wi-Fi state goes to the panel, never kept: {take}");
     // Only a state read for the tap's current open reaches the panel or the follower.
-    let panel = function_body(&quick_app, "pub(crate) fn panel_wifi(");
+    let panel = function_body(&src("features/quick/taken.rs"), "pub(crate) fn panel_wifi(").to_string();
     assert!(panel.contains("open_current(") && panel.contains("follow_wifi("), "{panel}");
     assert!(take.contains("open_current(") && take.contains("snapshot()"), "{take}");
     // Decision "A Wi-Fi attempt on a new network outlives the quick panel" (docs/decisions.md): with no panel, the state and the clock go to the follower, which ends with
@@ -5089,8 +5090,7 @@ fn vpn_log_statements(text: &str) -> Vec<&str> {
     found
 }
 
-/// The D-Bus thread reads the VPNs only while the panel is open and follows it,
-/// and the VPN state goes to the panel alone.
+/// The D-Bus thread reads the VPNs only while the panel is open and follows it, and the VPN state goes to the panel alone.
 #[test]
 fn the_vpn_tap_follows_the_panel() {
     let files = source_files();
