@@ -245,7 +245,12 @@ impl ToolsState {
                 _ => (RowId::Entry(f.entry), e.name.clone(), e.key.clone()),
             };
             let category = e.category.and_then(|c| self.catalog.categories.get(c)).map(|c| c.name.as_str());
-            let path_text = category.map(|c| format!("{c} {text}")).unwrap_or_default();
+            // A built-in's hidden words follow, matched like the category and never drawn.
+            let words = match e.kind {
+                EntryKind::Builtin(b) => BUILTINS.get(b).map_or("", |b| b.words),
+                EntryKind::User(_) => "",
+            };
+            let path_text = category.map(|c| format!("{c} {text}{}{words}", if words.is_empty() { "" } else { " " })).unwrap_or_default();
             flat.push(ToolRow { id, icon: e.icon, text: text.clone(), trail: Trail::Category(category.unwrap_or_default().to_string()) });
             // `Catalog::flat` lists every entry first, in order: an entry's row is its index.
             hits.push(ToolHitRow { name: text, path_text, key, parent: f.choice.map(|k| (f.entry, k)), category: e.category });

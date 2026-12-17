@@ -87,6 +87,10 @@ category. The results are grouped by category, the groups ordered by their best 
 label; tools with no category sit under `PINNED`. The matched characters are drawn in the accent
 colour. Erasing the query, then ⌫ once more after `/` or Space, gives the letters back; Esc closes
 the box. Esc on a level opened from the search goes back to the tool's row in the open tab.
+A few built-ins carry a word the search matches and never draws, for the name people reach for:
+`shutdown` finds Schedule power off, `theme` Appearance, `bt` Bluetooth and `diag` Diagnostics. It is
+a field of the built-in's table row (`words`), matched with the category's words (ranked below a hit on
+the name) and shown nowhere.
 
 **Chips.** In the search, an entry with fixed choices shows them as chips on its second line. No chip is
 ever picked by default: a chip is picked by ← and →, by a click on it (which never runs it), or by a

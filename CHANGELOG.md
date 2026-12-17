@@ -27,7 +27,7 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   its left click does (`media`, `privacy`, `shield`, `volume`, `network`, `bluetooth`, `battery`,
   `resources`, `notifications`, `timer`, `clock`, `power`); a module not on the bar exits 2. The Tools
   menu gains Notifications, Voice, Read selection and Dictate, the Theme row is Appearance and
-  Schedule shutdown is Schedule power off. See [docs/cli.md](docs/cli.md) and
+  Schedule shutdown is Schedule power off; searching `shutdown`, `theme`, `bt` or `diag` finds Schedule power off, Appearance, Bluetooth and Diagnostics. See [docs/cli.md](docs/cli.md) and
   [docs/features/tools-menu.md](docs/features/tools-menu.md).
 - **Keys.** Ctrl+U clears the field of every card (polkit, keyring, pinentry), as on the lock
   screen; Esc still cancels. The quick panel's Power profile row draws `‹ balanced ›`: Enter, Space
