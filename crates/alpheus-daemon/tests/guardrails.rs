@@ -1803,6 +1803,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
 const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("features/quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
     ("features/timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
+    ("features/timer/steps.rs", "spawns the alarm sound and the poweroff command through the executor (`spawn_sound`, `spawn_poweroff`)"),
     ("features/notes/app.rs", "runs the copy program through the executor (copy_call)"),
     ("features/shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
     ("features/shield/run.rs", "the shield's worker thread and its executor calls"),
@@ -2316,8 +2317,7 @@ impl Executor for ArgvSpy {
     }
 }
 
-/// The daemon paints with the 16 roles only. The old 7-colour
-/// `Palette` is never named in its sources.
+/// The daemon paints with the 16 roles only. The old 7-colour `Palette` is never named in its sources.
 #[test]
 fn the_daemon_paints_with_roles_never_the_legacy_palette() {
     let files = all_source_files();
@@ -2502,8 +2502,7 @@ fn the_osd_only_reads() {
     assert_eq!(checked, 3, "features/osd/mod.rs, features/osd/surface.rs and backlight.rs");
 }
 
-/// No panic in the OSD's production code: with its tests left out, each file has no
-/// `.expect(`, `.unwrap()` nor `panic!(`.
+/// No panic in the OSD's production code: with its tests left out, each file has no `.expect(`, `.unwrap()` nor `panic!(`.
 #[test]
 fn the_osd_has_no_panicking_path() {
     let files = source_files();
@@ -2918,8 +2917,7 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     assert!(!secret.contains("derive(Debug") && !secret.contains("derive(Clone"), "its own Debug (no byte) and Clone");
 }
 
-/// No panic in the panel readers (the D-Bus thread's):
-/// bounded, cleaned, never unwrapped.
+/// No panic in the panel readers (the D-Bus thread's): bounded, cleaned, never unwrapped.
 #[test]
 fn the_panel_readers_have_no_panicking_path() {
     let files = source_files();
@@ -3304,9 +3302,8 @@ fn the_timer_is_wired_through_one_path() {
 /// `shutdown_step` yields after a warning; and the state is written whenever it changes.
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
-    let app = production_code_without_comments(
-        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/timer/app.rs")).unwrap(),
-    );
+    let read = |f: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("src/features/timer/{f}.rs"))).unwrap();
+    let app = production_code_without_comments(&(read("app") + &read("steps")));
     let tick = function_body(&app, "fn shutdown_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("shutdown_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3475,8 +3472,7 @@ fn the_shutdown_scan_is_not_fooled() {
     assert_eq!(bad("fn a() {\n    timer_verb(&sway, &[\"--timer\", \"stop\"]);\n}\n"), 0);
 }
 
-/// No panic in the focus timer's production code (it parses a file it did not
-/// write, and does arithmetic on wall-clock times).
+/// No panic in the focus timer's production code (it parses a file it did not write, and does arithmetic on wall-clock times).
 #[test]
 fn the_timer_has_no_panicking_path() {
     let files = source_files();
@@ -3486,6 +3482,7 @@ fn the_timer_has_no_panicking_path() {
         [
             "features/timer/mod.rs",
             "features/timer/app.rs",
+            "features/timer/steps.rs",
             "features/timer/popup.rs",
             "features/timer/shutdown.rs",
             "features/timer/lockscreen.rs",
@@ -4153,8 +4150,7 @@ fn the_camera_watch_has_no_panicking_path() {
     }
 }
 
-/// Nothing under /dev is ever opened or read; the one `read_to_string` is a
-/// process's `comm`.
+/// Nothing under /dev is ever opened or read; the one `read_to_string` is a process's `comm`.
 #[test]
 fn the_camera_watch_opens_nothing_under_dev() {
     let sources = camera_sources();
@@ -4240,8 +4236,7 @@ fn the_bluetooth_row_reuses_the_modules_glyphs() {
     assert!(quick_bt.contains("segments::{BLUETOOTH, BLUETOOTH_CONNECTED}"), "quick/bt.rs takes the module's glyphs");
 }
 
-/// The alerts' production code cannot panic, and `on_bar_message` feeds
-/// them before the bar keeps the message.
+/// The alerts' production code cannot panic, and `on_bar_message` feeds them before the bar keeps the message.
 #[test]
 fn on_bar_message_feeds_the_battery_alerts() {
     let files = source_files();

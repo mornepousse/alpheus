@@ -622,6 +622,7 @@ pub mod app;
 pub mod lockscreen;
 pub mod popup;
 pub mod shutdown;
+pub mod steps;
 
 #[cfg(test)]
 mod tests;
