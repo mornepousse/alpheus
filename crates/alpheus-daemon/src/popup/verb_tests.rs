@@ -54,8 +54,7 @@ fn popup_volume_without_quick_asks_for_the_sound_tab() {
 
 #[test]
 fn popup_battery_with_quick_opens_the_panel_on_battery() {
-    // Today the battery's left click is its tab; the panel row comes with the click rule
-    // (the plan's lot A): the verb follows whatever the click is.
+    // The battery's left click opens the panel on its Battery row, and the verb follows it.
     let mods = [ModuleId::Quick, ModuleId::Volume, ModuleId::Battery];
     let b = bar(&mods);
     let g = grid(&mods);
@@ -64,8 +63,8 @@ fn popup_battery_with_quick_opens_the_panel_on_battery() {
     assert_eq!((anchor.start, anchor.end), (5, 8), "the module's own cells");
     let (click, _, target) = resolve(&b, "DP-1", Some(&g), PopupVerb::Battery).unwrap();
     assert_eq!(target, Target::Module(ModuleId::Battery));
-    let expected = actions::action(&b, "DP-1", &target, Button::Left);
-    assert_eq!(click, Click::Action(expected), "the battery follows its own left click");
+    assert_eq!(click, Click::Popup(ModulePopup::Quick), "the battery follows its own left click");
+    assert_eq!(crate::features::quick::Focus::of(&target), crate::features::quick::Focus::Battery, "on the Battery row");
 }
 
 #[test]
