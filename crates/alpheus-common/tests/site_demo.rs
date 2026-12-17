@@ -1,7 +1,5 @@
 //! The home page's demo desktop (`site/desktop-data.js`) follows the code: its preset colours are
 //! the ones of `presets.rs`, and every bar style it offers exists.
-//!
-//! See: docs/superpowers/specs/2026-12-16-site-docs-vitrine-design.md ("The living desktop").
 
 use alpheus_common::theme::presets::{PRESETS, preset};
 use alpheus_common::theme::settings::BarStyle;
