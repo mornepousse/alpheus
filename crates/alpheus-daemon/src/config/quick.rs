@@ -21,6 +21,9 @@ pub struct ToggleConfig {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct QuickConfig {
+    /// The `quick` module's cell: one glyph that opens the whole panel (Nerd Font "tune" by default);
+    /// empty draws no cell.
+    pub glyph: String,
     /// Percent per ←/→ or wheel notch on a slider, 1 to 25.
     pub step: u8,
     pub keep_awake: ToggleConfig,
@@ -69,6 +72,7 @@ impl Default for QuickConfig {
         // The session commands are alpheus-common's: the control center's Power tab runs the same.
         let session = alpheus_common::backends::SessionCommands::default();
         QuickConfig {
+            glyph: "\u{F062E}".into(),
             step: 5,
             keep_awake: ToggleConfig::default(),
             night_light: ToggleConfig::default(),
@@ -93,6 +97,9 @@ impl Default for QuickConfig {
 pub(super) fn check_quick(q: &QuickConfig) -> Result<(), String> {
     if !(1..=QUICK_STEP_MAX).contains(&q.step) {
         return Err(format!("quick.step {} out of range 1 to {QUICK_STEP_MAX}", q.step));
+    }
+    if q.glyph.chars().count() > 1 {
+        return Err("quick.glyph: at most one character".into());
     }
     let no_more: &[String] = &[];
     for (key, command) in [

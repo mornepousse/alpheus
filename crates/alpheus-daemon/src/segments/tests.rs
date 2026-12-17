@@ -449,7 +449,10 @@ fn resources_cpu_memory_temperature() {
 }
 
 fn full_bar() -> Bar {
-    let mut b = Bar::new(BarConfig::default());
+    // Without the quick button (`quick_cell_draws_its_glyph` is about it): the snapshots are of the other modules.
+    let mut config = BarConfig::default();
+    config.quick.glyph = String::new();
+    let mut b = Bar::new(config);
     b.apply(Msg::Compositor(Some(example())));
     b.apply(Msg::Clock(SUN));
     b.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 84, muted: false }), ..SoundState::default() })));
@@ -1018,4 +1021,23 @@ fn the_keyboard_segment_shows_the_layout_and_the_mode() {
     }
     assert!(keyboard(&Feed::Down, &SHORT).is_none(), "not a status that can be down");
     assert!(keyboard(&Feed::Waiting, &SHORT).is_none());
+}
+
+#[test]
+fn quick_cell_draws_its_glyph() {
+    let mut c = BarConfig::default();
+    assert_eq!(draw(&quick(&c.quick).unwrap()).0, "\u{F062E}");
+    c.quick.glyph = "Q".into();
+    let s = quick(&c.quick).unwrap();
+    assert_eq!((draw(&s).0.as_str(), s.target.clone()), ("Q", Some(Target::Module(ModuleId::Quick))));
+}
+
+#[test]
+fn quick_glyph_empty_draws_no_cell() {
+    let mut c = BarConfig::default();
+    c.quick.glyph = String::new();
+    assert!(quick(&c.quick).is_none());
+    let mut b = Bar::new(c);
+    b.config.modules = vec![ModuleId::Quick];
+    assert!(!b.grid("eDP-1", 80).zones().iter().any(|z| z.target == Target::Module(ModuleId::Quick)));
 }

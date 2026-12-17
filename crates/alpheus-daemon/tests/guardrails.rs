@@ -143,6 +143,7 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
         "alpheus --tab network",
         "alpheus --tab bluetooth",
         "alpheus --tab power",
+        "alpheus --tab home",
         "foot -e btop",
         "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
         "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+",
@@ -165,13 +166,10 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
 #[test]
 fn every_user_binding_runs_as_written() {
     use alpheus_daemon::grid::Target;
+    #[rustfmt::skip]
     let tabs = [
-        (ModuleId::Failed, "diagnostics"),
-        (ModuleId::Volume, "sound"),
-        (ModuleId::Network, "network"),
-        (ModuleId::Bluetooth, "bluetooth"),
-        (ModuleId::Shield, "network"),
-        (ModuleId::Battery, "power"),
+        (ModuleId::Failed, "diagnostics"), (ModuleId::Volume, "sound"), (ModuleId::Network, "network"),
+        (ModuleId::Bluetooth, "bluetooth"), (ModuleId::Shield, "network"), (ModuleId::Battery, "power"),
     ];
     let tab = |m: ModuleId| tabs.iter().find(|(t, _)| *t == m).map(|(_, name)| *name);
     let mut toml = String::new();

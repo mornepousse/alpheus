@@ -579,3 +579,40 @@ fn bindings_still_win_over_the_rule() {
     b.config.modules.retain(|m| *m != ModuleId::Quick);
     assert_eq!(bound(&b, "DP-1", &Target::Module(ModuleId::Volume), Button::Right), run_argv(&["my-mixer", "DP-1"]));
 }
+
+#[test]
+fn quick_cell_left_opens_the_whole_panel() {
+    use crate::features::quick::Focus;
+    let t = Target::Module(ModuleId::Quick);
+    assert_eq!(Focus::of(&t), Focus::Top);
+    assert_eq!(ModulePopup::of(&t, Button::Left, true), Some(ModulePopup::Quick));
+    assert_eq!(action(&full(), "eDP-1", &t, Button::Left), None, "the popup's, no command");
+}
+
+#[test]
+fn quick_cell_right_opens_the_center_without_a_tab() {
+    let t = Target::Module(ModuleId::Quick);
+    assert_eq!(action(&full(), "eDP-1", &t, Button::Right), Some(Action::Center(CenterAsk { tab: None, then: None })));
+    let mut set = full();
+    set.config.actions.open_tab = vec!["my-panel".into(), "--tab={tab}".into()];
+    assert_eq!(action(&set, "eDP-1", &t, Button::Right), act(&["my-panel", "--tab=home"]), "{{tab}} is home");
+    for other in [Button::Middle, Button::WheelUp, Button::WheelDown] {
+        assert_eq!(action(&full(), "eDP-1", &t, other), None, "{other:?}");
+    }
+}
+
+#[test]
+fn battery_left_click_with_quick_opens_the_panel_on_battery() {
+    use crate::features::quick::Focus;
+    let t = Target::Module(ModuleId::Battery);
+    assert_eq!(ModulePopup::of(&t, Button::Left, true), Some(ModulePopup::Quick));
+    assert_eq!(Focus::of(&t), Focus::Battery);
+    assert_eq!(action(&full(), "eDP-1", &t, Button::Left), None);
+}
+
+#[test]
+fn battery_left_click_without_quick_opens_the_power_tab() {
+    let t = Target::Module(ModuleId::Battery);
+    assert_eq!(ModulePopup::of(&t, Button::Left, false), None);
+    assert_eq!(action(&without_quick(full()), "eDP-1", &t, Button::Left), center("power"));
+}

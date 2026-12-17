@@ -46,9 +46,9 @@ fn names_are_unique_and_lowercase() {
 #[test]
 fn segments_and_popups_belong_to_the_right_modules() {
     let no_segment: Vec<ModuleId> = MODULES.iter().filter(|m| m.segment.is_none()).map(|m| m.id).collect();
-    assert_eq!(no_segment, [ModuleId::Osd, ModuleId::Quick, ModuleId::Displays]);
+    assert_eq!(no_segment, [ModuleId::Osd, ModuleId::Displays]);
     let gated: Vec<ModuleId> = MODULES.iter().filter(|m| m.popup_needs_quick).map(|m| m.id).collect();
-    assert_eq!(gated, [ModuleId::Shield, ModuleId::Volume, ModuleId::Network, ModuleId::Bluetooth]);
+    assert_eq!(gated, [ModuleId::Shield, ModuleId::Volume, ModuleId::Network, ModuleId::Bluetooth, ModuleId::Battery]);
     assert!(MODULES.iter().filter(|m| m.popup_needs_quick).all(|m| m.popup == Some(ModulePopup::Quick)));
     assert_eq!(ModuleId::Notifications.spec().group, GroupKind::Status, "the bell joins the status block");
 }
