@@ -6,6 +6,7 @@ use serde::Deserialize;
 /// One object of an array; every field this module doesn't name is skipped.
 #[derive(Deserialize)]
 pub struct Object {
+    #[serde(default = "invalid_id", deserialize_with = "lenient_id")]
     pub id: u32,
     /// Absent on a removed object.
     #[serde(rename = "type")]
@@ -51,6 +52,7 @@ pub struct NodeProps {
 /// the module the lean `Object` is parsed and nothing more.
 #[derive(Deserialize)]
 pub struct PrivacyObject {
+    #[serde(default = "invalid_id", deserialize_with = "lenient_id")]
     pub id: u32,
     #[serde(rename = "type")]
     pub kind: Option<String>,
@@ -141,8 +143,9 @@ pub struct ProfileParam {
 
 #[derive(Deserialize)]
 pub struct PropsParam {
-    #[serde(rename = "channelVolumes")]
+    #[serde(rename = "channelVolumes", default, deserialize_with = "lenient_volumes")]
     pub channel_volumes: Option<Vec<f64>>,
+    #[serde(default, deserialize_with = "lenient_bool")]
     pub mute: Option<bool>,
 }
 
@@ -159,10 +162,13 @@ pub struct MetaProps {
 pub struct MetaEntry {
     #[serde(default, deserialize_with = "lenient_u32")]
     pub subject: Option<u32>,
-    #[serde(default)]
+    /// `None` is a null or missing key (every key cleared); a key that is no text reads as one no
+    /// default is named by, never as a null.
+    #[serde(default, deserialize_with = "lenient_key")]
     pub key: Option<String>,
-    #[serde(default)]
-    pub value: serde_json::Value,
+    /// The `name` of a value that is an object; only that is ever read.
+    #[serde(default, deserialize_with = "name_of")]
+    pub value: Option<String>,
 }
 
 /// A property pw-dump may print as a bare JSON number or boolean instead of
@@ -214,4 +220,150 @@ where
         Some(serde_json::Value::Number(n)) => n.as_i64(),
         _ => None,
     })
+}
+
+/// SPA_ID_INVALID: the id of an object whose `id` is missing or no number. It names no real object,
+/// so the object adds nothing and removes nothing.
+fn invalid_id() -> u32 {
+    u32::MAX
+}
+
+fn lenient_id<'de, D>(deserializer: D) -> Result<u32, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(lenient_u32(deserializer)?.unwrap_or(u32::MAX))
+}
+
+/// A boolean as such; any other type is `None`, never a failed batch.
+fn lenient_bool<'de, D>(deserializer: D) -> Result<Option<bool>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(match Option::<serde_json::Value>::deserialize(deserializer)? {
+        Some(serde_json::Value::Bool(b)) => Some(b),
+        _ => None,
+    })
+}
+
+/// Channel volumes as an array of numbers; any other shape, or a non-number inside, is `None`.
+fn lenient_volumes<'de, D>(deserializer: D) -> Result<Option<Vec<f64>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(match Option::<serde_json::Value>::deserialize(deserializer)? {
+        Some(serde_json::Value::Array(a)) => a.iter().map(serde_json::Value::as_f64).collect(),
+        _ => None,
+    })
+}
+
+/// A metadata key: null or missing is `None`; text, a number or a boolean is its text (the way
+/// pw-dump may print a key that looks like one); any other type is a key nothing matches.
+fn lenient_key<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(match Option::<serde_json::Value>::deserialize(deserializer)? {
+        None | Some(serde_json::Value::Null) => None,
+        Some(serde_json::Value::String(s)) => Some(s),
+        Some(serde_json::Value::Number(n)) => Some(n.to_string()),
+        Some(serde_json::Value::Bool(b)) => Some(b.to_string()),
+        Some(_) => Some(String::new()),
+    })
+}
+
+/// The `name` of a metadata value that is an object, as text; everything else in it, and any value
+/// that is no object, is skipped without being built.
+fn name_of<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    struct Named;
+    impl<'de> serde::de::Visitor<'de> for Named {
+        type Value = Option<String>;
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            f.write_str("any value")
+        }
+        fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+            let mut name = None;
+            while let Some(key) = map.next_key::<std::borrow::Cow<str>>()? {
+                if key == "name" {
+                    name = lenient_name(&mut map)?;
+                } else {
+                    map.next_value::<serde::de::IgnoredAny>()?;
+                }
+            }
+            Ok(name)
+        }
+        fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
+            while seq.next_element::<serde::de::IgnoredAny>()?.is_some() {}
+            Ok(None)
+        }
+        fn visit_bool<E>(self, _: bool) -> Result<Self::Value, E> {
+            Ok(None)
+        }
+        fn visit_i64<E>(self, _: i64) -> Result<Self::Value, E> {
+            Ok(None)
+        }
+        fn visit_u64<E>(self, _: u64) -> Result<Self::Value, E> {
+            Ok(None)
+        }
+        fn visit_f64<E>(self, _: f64) -> Result<Self::Value, E> {
+            Ok(None)
+        }
+        fn visit_str<E>(self, _: &str) -> Result<Self::Value, E> {
+            Ok(None)
+        }
+        fn visit_unit<E>(self) -> Result<Self::Value, E> {
+            Ok(None)
+        }
+    }
+    deserializer.deserialize_any(Named)
+}
+
+/// A `name` that is text; any other type is `None`, and a nested one is skipped without being built.
+fn lenient_name<'de, A: serde::de::MapAccess<'de>>(map: &mut A) -> Result<Option<String>, A::Error> {
+    map.next_value_seed(TextSeed)
+}
+
+struct Text;
+impl<'de> serde::de::Visitor<'de> for Text {
+    type Value = Option<String>;
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("any value")
+    }
+    fn visit_str<E>(self, v: &str) -> Result<Self::Value, E> {
+        Ok(Some(v.to_owned()))
+    }
+    fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+        while map.next_entry::<serde::de::IgnoredAny, serde::de::IgnoredAny>()?.is_some() {}
+        Ok(None)
+    }
+    fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
+        while seq.next_element::<serde::de::IgnoredAny>()?.is_some() {}
+        Ok(None)
+    }
+    fn visit_bool<E>(self, _: bool) -> Result<Self::Value, E> {
+        Ok(None)
+    }
+    fn visit_i64<E>(self, _: i64) -> Result<Self::Value, E> {
+        Ok(None)
+    }
+    fn visit_u64<E>(self, _: u64) -> Result<Self::Value, E> {
+        Ok(None)
+    }
+    fn visit_f64<E>(self, _: f64) -> Result<Self::Value, E> {
+        Ok(None)
+    }
+    fn visit_unit<E>(self) -> Result<Self::Value, E> {
+        Ok(None)
+    }
+}
+
+struct TextSeed;
+impl<'de> serde::de::DeserializeSeed<'de> for TextSeed {
+    type Value = Option<String>;
+    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
+        d.deserialize_any(Text)
+    }
 }
