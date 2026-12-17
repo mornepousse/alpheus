@@ -159,9 +159,14 @@ impl VoiceApp {
     /// What a step asked, for the state it can reach alone: the note, with its end.
     fn settle_note(&mut self, out: &Out) {
         if let Some(note) = out.note {
-            self.note = Some(note);
-            self.note_until = Some(Instant::now() + note.lasts());
+            self.show_note(note);
         }
+    }
+
+    /// Shows `note` until its end: the one way a note is set, so none stays on screen for good.
+    fn show_note(&mut self, note: Note) {
+        self.note = Some(note);
+        self.note_until = Some(Instant::now() + note.lasts());
     }
 
     /// The lexicon of `[voice] lexicon`, if set and readable; else the reading goes on without it.
@@ -191,7 +196,7 @@ impl VoiceApp {
         let sentences = prepare(&text, lexicon);
         wipe(&mut text);
         if sentences.is_empty() {
-            self.note = Some(Note::NothingToRead);
+            self.show_note(Note::NothingToRead);
         }
         sentences
     }
@@ -245,6 +250,7 @@ impl VoiceApp {
 /// answered with a fixed word, never its message.
 pub(crate) fn request(app: &mut App, request: &Request) -> Reply {
     let reply = guard(|| answer_request(app, request));
+    sync_timer(app);
     surface::sync(app);
     reply
 }
@@ -285,7 +291,7 @@ fn read_selection(app: &mut App) {
         if app.clipboard.is_none() && !std::mem::replace(&mut app.voice.no_protocol_logged, true) {
             log("voice: no data-control protocol; the selection is not read");
         }
-        app.voice.note = Some(Note::NothingToRead);
+        app.voice.show_note(Note::NothingToRead);
     }
 }
 
@@ -521,6 +527,7 @@ pub(crate) fn read_text(app: &mut App, source: Source, text: String) {
     if !sentences.is_empty() {
         read::begin(app, source, sentences);
     }
+    sync_timer(app);
     surface::sync(app);
 }
 

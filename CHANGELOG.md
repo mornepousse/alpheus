@@ -50,6 +50,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   spelling (`-ize`) across the docs with the rule in `docs/STYLE.md`, and one Type for path keys in
   `docs/configuration.md` (`path (~/ allowed)` or `absolute path`).
 
+### Fixed
+
+- **Voice pill.** `nothing to read` now goes after its 2 s like the other notes; it used to stay on
+  screen until the next read or dictation, because that note was set without an end and the timer
+  was never armed for it.
+
 ## [0.4.8] - 2026-12-16
 
 ### Added
