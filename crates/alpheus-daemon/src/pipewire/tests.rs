@@ -370,7 +370,12 @@ fn stops_when_the_bar_stops_and_refuses_garbage() {
 /// stream: the next array is applied as if the object had not been there.
 fn hostile_objects() -> Vec<String> {
     let deep = format!("{}1{}", "[".repeat(300), "]".repeat(300));
+    let deep_props =
+        |field: &str| format!(r#"[{{"id":500,"type":"PipeWire:Interface:Node","info":{{"params":{{"Props":[{{"{field}":{deep}}}]}}}}}}]"#);
     vec![
+        deep_props("mute"),
+        deep_props("channelVolumes"),
+        format!(r#"[{{"id":500,"type":"PipeWire:Interface:Node","info":{{"params":{{"Props":[{{"channelVolumes":[1,{deep}]}}]}}}}}}]"#),
         r#"[{"id":500,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Audio/Source"},"params":{"Props":[{"mute":1,"channelVolumes":"x"}]}}}]"#.into(),
         r#"[{"id":500,"type":"PipeWire:Interface:Node","info":{"params":{"Props":[{"mute":"yes","channelVolumes":[1,"a"]}]}}}]"#.into(),
         r#"[{"id":"x"}]"#.into(),
