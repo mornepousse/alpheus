@@ -64,7 +64,6 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/session_bus/watcher.rs", "handle", 72),
     ("crates/alpheus-daemon/src/sources/dbus/mod.rs", "start", 76),
     ("crates/alpheus-daemon/src/sources/dbus/run.rs", "run_supervised", 79),
-    ("crates/alpheus-daemon/src/sources/dbus/session.rs", "session", 249),
     ("crates/alpheus-daemon/src/sources/mod.rs", "supervise", 67),
     ("crates/alpheus-daemon/src/startup.rs", "build_app", 66),
     ("crates/alpheus-daemon/src/features/timer/app.rs", "shutdown_check_clock", 80),
