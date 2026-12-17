@@ -595,6 +595,20 @@ impl Quick {
             // The Wi-Fi detail closed under it (its device gone): back on the rows, from the top.
             self.back_on(Row::Wifi);
         }
+        self.fit_volume(live);
+        if self.detail && self.sinks.len() < 2 {
+            self.detail = false;
+            self.top = 0;
+        }
+        if self.detail && !self.sinks.iter().any(|s| Some(s.id) == self.sink) {
+            self.sink = default_sink(&self.sinks);
+        }
+        self.fit_selection(live);
+    }
+
+    /// A level sent and not yet read back is forgotten once the default sink switched, or once
+    /// pw-dump reports it.
+    fn fit_volume(&mut self, live: &Live) {
         if self.volume_level.is_some() {
             let sound = live.sound;
             let sink = sound.and_then(|s| s.sink_name.as_ref()).map(|d| d.node.as_str());
@@ -609,13 +623,10 @@ impl Quick {
                 self.volume_settle = None;
             }
         }
-        if self.detail && self.sinks.len() < 2 {
-            self.detail = false;
-            self.top = 0;
-        }
-        if self.detail && !self.sinks.iter().any(|s| Some(s.id) == self.sink) {
-            self.sink = default_sink(&self.sinks);
-        }
+    }
+
+    /// The selection back on a shown row, the session button on a drawn one.
+    fn fit_selection(&mut self, live: &Live) {
         let rows = shown(live, self);
         if !rows.contains(&self.selected) {
             // The selected row went. `self.selected as usize` is its index in `ROWS` (the variant's

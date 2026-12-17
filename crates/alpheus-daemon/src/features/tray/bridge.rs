@@ -35,20 +35,7 @@ impl App {
             self.portal_said(mode);
         }
         if out.bus_closed {
-            // A closed bus is never reconnected: the tray stays empty. See docs/decisions.md,
-            // "A closed session bus is never reconnected". The other consumers on this connection
-            // say that they went with it.
-            log("tray: the session bus closed; the tray stays empty");
-            if self.tray.as_ref().is_some_and(|t| t.media().is_some()) {
-                log("media: the session bus closed");
-            }
-            if self.tray.as_ref().is_some_and(|t| t.notifications().is_some()) {
-                log("notifications: the session bus closed");
-            }
-            if self.tray.as_ref().is_some_and(|t| t.failed().is_some()) {
-                log("failed: the session bus closed");
-            }
-            self.tray = None;
+            tray_bus_closed(self);
         }
         if let Some(view) = out.media {
             self.media_view(view);
@@ -63,66 +50,17 @@ impl App {
             self.bubbles_sync();
         }
         if out.redraw || out.bus_closed {
-            // An item leaving the tray closes its tooltip at once, whatever else changed, so this
-            // comes first and does not depend on the grid built below.
-            self.tooltip_item_gone();
-            let shown = match &self.tray {
-                Some(t) => icons::icons(t.items(), &self.bar.config.tray.icons),
-                None => Vec::new(),
-            };
-            if shown.len() != self.bar.tray.len() {
-                log(&format!("tray: icons shown: {}", shown.len()));
-            }
-            // `out.redraw` is set when any property of any item changes (a messenger's unread
-            // counter, an icon that animates faster than twice a second), and most of those leave
-            // the drawn grid as it was. Only a real change of the grid (`apply` returns true) can
-            // have moved or dropped the zone of the icon the pointer rests on, so the hover is
-            // cancelled only then, and only when `hover_target_moved` confirms that this very zone
-            // is the one that changed.
-            let changed = self.bar.apply(Msg::Tray(shown));
-            if changed {
-                self.dirty = true;
-                if self.hover_target_moved() {
-                    let c = self.hover.cancel();
-                    self.hover_apply(c);
-                }
-            }
+            tray_icons_redraw(self);
         }
         if out.bus_closed && self.menu.target.is_some() {
-            // The menu's session went with the bus (the tray is already dropped): a menu on screen
-            // closes, and a request still waiting for its layout ends.
-            if matches!(self.popup_body(), Some(PopupBody::Menu(_))) {
-                self.popup_close(PopupClose::ItemGone);
-            }
-            self.menu_end();
+            tray_menu_gone_with_bus(self);
         }
         // A menu closed comes before a menu opened. Both can arrive in one batch (one message ends
         // the menu of an item, another opens the menu of a different item), and handling the open
         // first would let this close, meant for the old request, end the new one that the open
         // just put in its place.
         if out.close_menu && self.menu.target.is_some() {
-            // The item is gone when the tray no longer has it (or no tray is left).
-            let gone = match &self.menu.target {
-                Some((key, _)) => match &self.tray {
-                    Some(tray) => tray.item(key).is_none(),
-                    None => true,
-                },
-                None => false,
-            };
-            let why = if gone {
-                PopupClose::ItemGone
-            } else if out.menu_path_changed {
-                PopupClose::MenuMoved
-            } else {
-                PopupClose::Timeout
-            };
-            if matches!(self.popup_body(), Some(PopupBody::Menu(_))) {
-                self.popup_close(why);
-            } else {
-                // The menu was never shown (no layout came in time): only the request is left to end.
-                self.menu_end();
-                log(&format!("tray: menu not shown ({})", why.text()));
-            }
+            tray_menu_closed(self, out.menu_path_changed);
         }
         if let Some(key) = out.open_menu {
             // The remembered press is used up by the answer that opens its menu. A second, late
@@ -330,6 +268,88 @@ fn take_icon_for(last: &mut Option<(ItemKey, PopupAnchor, Button)>, key: &ItemKe
     match last.take() {
         Some(press) if press.0 == *key => Some(press),
         _ => None,
+    }
+}
+
+/// The session bus closed: logged once, the tray dropped and left empty.
+fn tray_bus_closed(app: &mut App) {
+    // A closed bus is never reconnected: the tray stays empty. See docs/decisions.md,
+    // "A closed session bus is never reconnected". The other consumers on this connection
+    // say that they went with it.
+    log("tray: the session bus closed; the tray stays empty");
+    if app.tray.as_ref().is_some_and(|t| t.media().is_some()) {
+        log("media: the session bus closed");
+    }
+    if app.tray.as_ref().is_some_and(|t| t.notifications().is_some()) {
+        log("notifications: the session bus closed");
+    }
+    if app.tray.as_ref().is_some_and(|t| t.failed().is_some()) {
+        log("failed: the session bus closed");
+    }
+    app.tray = None;
+}
+
+/// The icons rebuilt from the tray's items; the hover cancelled when the grid really changed.
+fn tray_icons_redraw(app: &mut App) {
+    // An item leaving the tray closes its tooltip at once, whatever else changed, so this
+    // comes first and does not depend on the grid built below.
+    app.tooltip_item_gone();
+    let shown = match &app.tray {
+        Some(t) => icons::icons(t.items(), &app.bar.config.tray.icons),
+        None => Vec::new(),
+    };
+    if shown.len() != app.bar.tray.len() {
+        log(&format!("tray: icons shown: {}", shown.len()));
+    }
+    // `out.redraw` is set when any property of any item changes (a messenger's unread
+    // counter, an icon that animates faster than twice a second), and most of those leave
+    // the drawn grid as it was. Only a real change of the grid (`apply` returns true) can
+    // have moved or dropped the zone of the icon the pointer rests on, so the hover is
+    // cancelled only then, and only when `hover_target_moved` confirms that this very zone
+    // is the one that changed.
+    let changed = app.bar.apply(Msg::Tray(shown));
+    if changed {
+        app.dirty = true;
+        if app.hover_target_moved() {
+            let c = app.hover.cancel();
+            app.hover_apply(c);
+        }
+    }
+}
+
+/// The menu's session went with the bus.
+fn tray_menu_gone_with_bus(app: &mut App) {
+    // The tray is already dropped: a menu on screen
+    // closes, and a request still waiting for its layout ends.
+    if matches!(app.popup_body(), Some(PopupBody::Menu(_))) {
+        app.popup_close(PopupClose::ItemGone);
+    }
+    app.menu_end();
+}
+
+/// A menu closed: on screen it is closed with its reason, a menu never shown only has its request ended.
+fn tray_menu_closed(app: &mut App, menu_path_changed: bool) {
+    // The item is gone when the tray no longer has it (or no tray is left).
+    let gone = match &app.menu.target {
+        Some((key, _)) => match &app.tray {
+            Some(tray) => tray.item(key).is_none(),
+            None => true,
+        },
+        None => false,
+    };
+    let why = if gone {
+        PopupClose::ItemGone
+    } else if menu_path_changed {
+        PopupClose::MenuMoved
+    } else {
+        PopupClose::Timeout
+    };
+    if matches!(app.popup_body(), Some(PopupBody::Menu(_))) {
+        app.popup_close(why);
+    } else {
+        // The menu was never shown (no layout came in time): only the request is left to end.
+        app.menu_end();
+        log(&format!("tray: menu not shown ({})", why.text()));
     }
 }
 

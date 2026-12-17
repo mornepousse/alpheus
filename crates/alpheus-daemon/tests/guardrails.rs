@@ -3313,13 +3313,13 @@ fn the_shutdown_is_wired_through_one_path() {
     assert!(clock.contains("shutdown_check_clock()"), "the clock tick re-checks the shutdown: {clock}");
     let load = function_body(&app, "pub(crate) fn timer_load(");
     assert!(load.contains("shutdown_check_clock()"), "a late shutdown is noticed at load: {load}");
-    let check = function_body(&app, "pub(crate) fn shutdown_check_clock(");
-    assert!(check.contains("shutdown_step("), "the check goes through the pure step: {check}");
+    let check = ["pub(crate) fn shutdown_check_clock(", "fn shutdown_run_step("].map(|f| function_body(&app, f)).concat();
+    assert!(check.contains("shutdown_step(") && check.contains("shutdown_run_step(self, due)"), "the pure step, then its run: {check}");
     let power = check.find("spawn_poweroff(").expect("the power off");
     let arm = check.find("Some(ShutdownStep::PowerOff) =>").expect("its arm");
     let warn = check.find("Some(ShutdownStep::Warn").expect("the warning's arm");
     assert!(warn < arm && arm < power, "the power off is spawned in its own arm, after the warning's: {check}");
-    assert_eq!(app.matches("spawn_poweroff(self.").count(), 1, "one place powers off");
+    assert_eq!(app.matches("spawn_poweroff(app.").count(), 1, "one place powers off");
     let step = function_body(&app, "pub(crate) fn shutdown_step(");
     assert!(step.contains("warned_at(now)"), "a warning moves the end a minute away at least: {step}");
     let do_ = function_body(&app, "pub(crate) fn shutdown_do(");
@@ -3359,8 +3359,8 @@ fn the_shutdown_is_wired_through_one_path() {
     // A power off that did not happen is told: a command that cannot start, and one that ends with
     // an error, both end at the failure notice, and the end is heard on the loop, never waited for.
     let arm = &check[check.find("Some(ShutdownStep::PowerOff) =>").unwrap_or(0)..];
-    assert!(arm.contains("Err(line)") && arm.contains("self.shutdown_failed()"), "a command that cannot start is told: {arm}");
-    assert!(arm.contains("self.shutdown_watch("), "the command's end is heard: {arm}");
+    assert!(arm.contains("Err(line)") && arm.contains("app.shutdown_failed()"), "a command that cannot start is told: {arm}");
+    assert!(arm.contains("app.shutdown_watch("), "the command's end is heard: {arm}");
     let ready = function_body(&app, "fn shutdown_command_ready(");
     assert!(ready.contains("poweroff_end(") && ready.contains("self.shutdown_failed()"), "an error exit is told: {ready}");
     let failed = function_body(&app, "fn shutdown_failed(");

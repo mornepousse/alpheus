@@ -98,6 +98,67 @@ pub fn flipped(a: Volume, b: Volume) -> bool {
     a.muted != b.muted
 }
 
+/// The default is another device now: a new grace; the card of the new one, or its wait for a
+/// volume not known yet. (`pending` is an `Option` holding a reference that can change the value;
+/// `as_deref_mut` borrows it again, so it can still be used below.)
+fn switched(
+    b: &DeviceName,
+    volume: Option<Volume>,
+    quiet: bool,
+    grace: &mut Option<Instant>,
+    mut pending: Option<&mut Option<String>>,
+    now: Instant,
+) -> Change {
+    *grace = Some(now + GRACE);
+    if let Some(p) = pending.as_deref_mut() {
+        *p = None;
+    }
+    match volume {
+        Some(v) if !quiet => Change::Card(v),
+        // Not known yet: the card waits for it, unless an earlier grace keeps quiet.
+        None if !quiet => {
+            if let Some(p) = pending {
+                *p = Some(b.node.clone());
+            }
+            Change::Nothing
+        }
+        _ => Change::Nothing,
+    }
+}
+
+/// The default device is unchanged. `waited` is the node name taken out of `pending` if this very
+/// node was the one whose card waited for its volume.
+fn unchanged(
+    b: &DeviceName,
+    (old, new): (Option<Volume>, Option<Volume>),
+    (worth, inside, card): (fn(Volume, Volume) -> bool, bool, bool),
+    mut pending: Option<&mut Option<String>>,
+) -> Change {
+    let mut waited = None;
+    if let Some(p) = pending.as_deref_mut()
+        && p.as_deref() == Some(b.node.as_str())
+    {
+        waited = p.take();
+    }
+    match (old, new) {
+        (None, Some(v)) if waited.is_some() && inside => Change::Card(v),
+        (None, None) => {
+            // Still waiting for it: put the name back.
+            if let Some(p) = pending
+                && let Some(n) = waited
+            {
+                *p = Some(n);
+            }
+            Change::Nothing
+        }
+        (Some(a), Some(v)) if worth(a, v) && !inside => Change::Level(v),
+        (Some(a), Some(v)) if worth(a, v) && card => Change::Card(v),
+        // Inside the grace with no card shown, unmoved, or a volume not known before
+        // (known again: the new level is the baseline) or not known now: no pill.
+        _ => Change::Nothing,
+    }
+}
+
 /// One stream (the sink or the source), from (`name`, `volume`) before to after. `worth`: what
 /// counts as a change; `card`: a name card is on screen (a change inside the grace updates it);
 /// `pending`: the node whose card waits for its volume (None for the source: it has no card).
@@ -108,7 +169,7 @@ fn side(
     worth: fn(Volume, Volume) -> bool,
     card: bool,
     grace: &mut Option<Instant>,
-    mut pending: Option<&mut Option<String>>,
+    pending: Option<&mut Option<String>>,
     now: Instant,
 ) -> Change {
     // Inside the grace: before its end (at exactly its end it is over).
@@ -119,52 +180,10 @@ fn side(
     // A grace keeps quiet unless the name card is on screen (then a change updates the card).
     let quiet = inside && !card;
     match (old.0, new.0) {
-        // The default is another device now. (`pending` is an `Option` holding a reference that
-        // can change the value; `as_deref_mut` borrows it again, so it can still be used below.)
-        (Some(a), Some(b)) if a.node != b.node => {
-            *grace = Some(now + GRACE);
-            if let Some(p) = pending.as_deref_mut() {
-                *p = None;
-            }
-            match new.1 {
-                Some(v) if !quiet => Change::Card(v),
-                // Not known yet: the card waits for it, unless an earlier grace keeps quiet.
-                None if !quiet => {
-                    if let Some(p) = pending {
-                        *p = Some(b.node.clone());
-                    }
-                    Change::Nothing
-                }
-                _ => Change::Nothing,
-            }
-        }
-        // The default device is unchanged. `waited` is the node name taken out of `pending` if this very
-        // node was the one whose card waited for its volume.
-        (Some(_), Some(b)) => {
-            let mut waited = None;
-            if let Some(p) = pending.as_deref_mut()
-                && p.as_deref() == Some(b.node.as_str())
-            {
-                waited = p.take();
-            }
-            match (old.1, new.1) {
-                (None, Some(v)) if waited.is_some() && inside => Change::Card(v),
-                (None, None) => {
-                    // Still waiting for it: put the name back.
-                    if let Some(p) = pending
-                        && let Some(n) = waited
-                    {
-                        *p = Some(n);
-                    }
-                    Change::Nothing
-                }
-                (Some(a), Some(v)) if worth(a, v) && !inside => Change::Level(v),
-                (Some(a), Some(v)) if worth(a, v) && card => Change::Card(v),
-                // Inside the grace with no card shown, unmoved, or a volume not known before
-                // (known again: the new level is the baseline) or not known now: no pill.
-                _ => Change::Nothing,
-            }
-        }
+        // The default is another device now.
+        (Some(a), Some(b)) if a.node != b.node => switched(b, new.1, quiet, grace, pending, now),
+        // The default device is unchanged.
+        (Some(_), Some(b)) => unchanged(b, (old.1, new.1), (worth, inside, card), pending),
         (None, None) => Change::Nothing,
         // A default appeared or went: its levels settle (WirePlumber restores them) in silence.
         _ => {

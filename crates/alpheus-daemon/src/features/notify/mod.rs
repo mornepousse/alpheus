@@ -419,31 +419,7 @@ impl Center {
                 None => None,
             }
         };
-        // A merge never swallows a higher urgency, nor a bubble the first one never got (do-not-
-        // disturb, the bucket) while this one would. The condition below is a chain: every line
-        // must hold, and `let Some(i) = ...` in the middle names the entry this one merges into,
-        // for the lines after it and for the body.
-        if n.replaces_id == 0
-            && target.is_none()
-            && let Some(i) = self.slots.iter().position(|s| {
-                s.entry.identity == identity
-                    && s.entry.summary == n.summary
-                    && s.entry.body == n.body
-                    && s.entry.urgency == n.urgency
-                    && now.saturating_duration_since(s.arrived) < MERGE_WINDOW
-            })
-            && (self.slots[i].entry.live || muted || !self.would_show(&identity, critical, now))
-        {
-            self.slots[i].arrived = now;
-            let id = self.slots[i].entry.id;
-            // A live bubble still waiting beyond `max_visible` comes to the top, as a fresh one would,
-            // with the copy's time: the history stays newest first, its times in order.
-            let waiting = self.shows(&self.slots[i]) && !self.bubbles().iter().any(|b| b.entry.id == id);
-            if waiting && let Some(mut slot) = self.slots.remove(i) {
-                slot.entry.at = at;
-                self.slots.push_front(slot);
-            }
-            self.arm(now);
+        if let Some(id) = self.merge_into_recent(&n, &identity, target, (muted, critical), now, at) {
             return id;
         }
         // A live bubble replaced stays live under do-not-disturb (updated in place, its expiry
@@ -462,14 +438,7 @@ impl Center {
             Some(i) => self.slots.remove(i),
             None => None,
         };
-        let (id, revision) = match replaced {
-            Some(old) => (old.entry.id, old.entry.revision.wrapping_add(1)),
-            None if n.replaces_id != 0 => {
-                self.reserve(n.replaces_id);
-                (n.replaces_id, 1)
-            }
-            None => (self.fresh_id(), 1),
-        };
+        let (id, revision) = self.claim_id(replaced, n.replaces_id);
         let glyph = glyph_for(&identity, n.category.as_deref());
         let life = if bubble { timeout(n.urgency, n.expire_ms, &self.timeouts) } else { None };
         let kept = !n.transient && self.history > 0;
@@ -500,6 +469,59 @@ impl Center {
         self.trim();
         self.arm(now);
         id
+    }
+
+    /// Folds a repeat of a recent bubble into it: the id it got, or `None` when this one is its own.
+    fn merge_into_recent(
+        &mut self,
+        n: &Incoming,
+        identity: &str,
+        target: Option<usize>,
+        (muted, critical): (bool, bool),
+        now: Instant,
+        at: u32,
+    ) -> Option<u32> {
+        // A merge never swallows a higher urgency, nor a bubble the first one never got (do-not-
+        // disturb, the bucket) while this one would. The condition below is a chain: every line
+        // must hold, and `let Some(i) = ...` in the middle names the entry this one merges into,
+        // for the lines after it and for the body.
+        if n.replaces_id == 0
+            && target.is_none()
+            && let Some(i) = self.slots.iter().position(|s| {
+                s.entry.identity == identity
+                    && s.entry.summary == n.summary
+                    && s.entry.body == n.body
+                    && s.entry.urgency == n.urgency
+                    && now.saturating_duration_since(s.arrived) < MERGE_WINDOW
+            })
+            && (self.slots[i].entry.live || muted || !self.would_show(identity, critical, now))
+        {
+            self.slots[i].arrived = now;
+            let id = self.slots[i].entry.id;
+            // A live bubble still waiting beyond `max_visible` comes to the top, as a fresh one would,
+            // with the copy's time: the history stays newest first, its times in order.
+            let waiting = self.shows(&self.slots[i]) && !self.bubbles().iter().any(|b| b.entry.id == id);
+            if waiting && let Some(mut slot) = self.slots.remove(i) {
+                slot.entry.at = at;
+                self.slots.push_front(slot);
+            }
+            self.arm(now);
+            Some(id)
+        } else {
+            None
+        }
+    }
+
+    /// The id and revision of a stored bubble: the replaced one's, one revision up, or a fresh one.
+    fn claim_id(&mut self, replaced: Option<Slot>, replaces_id: u32) -> (u32, u32) {
+        match replaced {
+            Some(old) => (old.entry.id, old.entry.revision.wrapping_add(1)),
+            None if replaces_id != 0 => {
+                self.reserve(replaces_id);
+                (replaces_id, 1)
+            }
+            None => (self.fresh_id(), 1),
+        }
     }
 
     /// The oldest live bubble that is not critical goes to the history, closed as expired (the live

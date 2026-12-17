@@ -929,15 +929,7 @@ impl App {
         let Some(s) = self.timer.shutdown else { return };
         // Nothing to run at the end: the shutdown goes before any warning.
         if shutdown_refusal(&self.bar.config.quick.poweroff).is_some() {
-            self.timer.shutdown = None;
-            self.timer.warned = None;
-            self.timer.deferred_since = None;
-            self.timer.lock_held = false;
-            self.shutdown_notice_close();
-            self.timer_save();
-            log(Dropped::NoPoweroff.line());
-            self.timer_chip();
-            self.shutdown_sync();
+            shutdown_drop_no_poweroff(self);
             return;
         }
         let memo = self.timer.lock_held && self.timer.lock_seen.is_some_and(|t| t.elapsed() < HELD_MEMO);
@@ -975,33 +967,7 @@ impl App {
         }
         self.timer.shutdown = after;
         self.timer.warned = warned;
-        match due {
-            Some(ShutdownStep::Warn { .. }) => {
-                self.timer.deferred_since = None;
-                self.timer.warned_mono = Some(Instant::now());
-                self.timer_save();
-                log("timer: shutdown warning");
-                // A warning given again replaces the old notice.
-                self.shutdown_notice_close();
-                self.shutdown_warn();
-            }
-            Some(ShutdownStep::PowerOff) => {
-                self.timer_save();
-                self.shutdown_notice_close();
-                match spawn_poweroff(self.exec.as_ref(), &self.bar.config.quick.poweroff) {
-                    Ok(child) => {
-                        log("timer: shutdown power off");
-                        self.shutdown_watch(child);
-                    }
-                    // The shutdown is gone and nothing powers off: the user is told.
-                    Err(line) => {
-                        log(&line);
-                        self.shutdown_failed();
-                    }
-                }
-            }
-            None => {}
-        }
+        shutdown_run_step(self, due);
         self.timer_chip();
         self.shutdown_sync();
     }
@@ -1113,6 +1079,50 @@ impl App {
             return;
         }
         self.timer.shutdown_deadline.sync_opt(self.loop_handle.as_ref(), at, App::shutdown_tick);
+    }
+}
+
+/// Nothing is left to run at the end of the shutdown: it is dropped, with its warning.
+fn shutdown_drop_no_poweroff(app: &mut App) {
+    app.timer.shutdown = None;
+    app.timer.warned = None;
+    app.timer.deferred_since = None;
+    app.timer.lock_held = false;
+    app.shutdown_notice_close();
+    app.timer_save();
+    log(Dropped::NoPoweroff.line());
+    app.timer_chip();
+    app.shutdown_sync();
+}
+
+/// Runs the step that was due: the warning, or the power off.
+fn shutdown_run_step(app: &mut App, due: Option<ShutdownStep>) {
+    match due {
+        Some(ShutdownStep::Warn { .. }) => {
+            app.timer.deferred_since = None;
+            app.timer.warned_mono = Some(Instant::now());
+            app.timer_save();
+            log("timer: shutdown warning");
+            // A warning given again replaces the old notice.
+            app.shutdown_notice_close();
+            app.shutdown_warn();
+        }
+        Some(ShutdownStep::PowerOff) => {
+            app.timer_save();
+            app.shutdown_notice_close();
+            match spawn_poweroff(app.exec.as_ref(), &app.bar.config.quick.poweroff) {
+                Ok(child) => {
+                    log("timer: shutdown power off");
+                    app.shutdown_watch(child);
+                }
+                // The shutdown is gone and nothing powers off: the user is told.
+                Err(line) => {
+                    log(&line);
+                    app.shutdown_failed();
+                }
+            }
+        }
+        None => {}
     }
 }
 
