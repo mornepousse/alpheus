@@ -1,0 +1,206 @@
+use super::*;
+
+impl App {
+    /// Whether the keyboard is needed: the launcher, the quick notepad, or a grabbing popup.
+    pub(crate) fn keyboard_wanted(&self) -> bool {
+        self.launcher_is_open()
+            || self.notes_is_open()
+            || self.select_is_open()
+            || self.pick_is_open()
+            || self.popup.as_ref().is_some_and(|p| p.grab)
+    }
+
+    /// Binds the keyboard (with repeat on the event loop) on the seat if none: the launcher is open, or a
+    /// grabbing popup. (The guardrail counts the binding call: never name it in a comment.)
+    pub(crate) fn keyboard_acquire(&mut self, qh: &QueueHandle<App>) {
+        if self.keyboard_wanted() {
+            // Wanted again before a deferred release happened: kept.
+            self.keyboard.release_deferred = false;
+        }
+        if self.keyboard.device.is_some() || !self.keyboard_wanted() {
+            return;
+        }
+        let (Some(handle), Some(seat)) = (self.loop_handle.clone(), self.seat.clone()) else { return };
+        let repeat = Box::new(|app: &mut App, _: &wl_keyboard::WlKeyboard, event: KeyEvent| {
+            // SCTK's own repeat: the quick panel lets only the arrows repeat.
+            app.keyboard.repeat = true;
+            app.key_event(event);
+            app.keyboard.repeat = false;
+        });
+        match overlay::keyboard_with_repeat(&mut self.seats, qh, &seat, handle, repeat) {
+            Ok(k) => self.keyboard.device = Some(k),
+            // UnsupportedCapability just means the seat has no keyboard yet
+            // (retried once the capability appears, new_capability): routine,
+            // not worth a line every time.
+            Err(e) if crate::features::launcher::surface::should_log_keyboard_error(&e) => {
+                log(&format!("keyboard: {word}", word = crate::log::error_word(&e)));
+            }
+            Err(_) => {}
+        }
+    }
+
+    /// release() once neither the launcher nor a grabbing popup needs it, and no key is down
+    /// (`release_decision`): else at that key's release or the focus leaving.
+    pub(crate) fn keyboard_release(&mut self) {
+        let focus_alive = self.keyboard.focus.as_ref().is_some_and(Proxy::is_alive);
+        match release_decision(self.keyboard_wanted(), &self.keyboard.keys_down, focus_alive) {
+            Release::Keep => return,
+            Release::Defer => {
+                self.keyboard.release_deferred = true;
+                return;
+            }
+            Release::Now => {}
+        }
+        self.keyboard.release_deferred = false;
+        if let Some(k) = self.keyboard.device.take() {
+            // The keyboards released before and still held: 0 unless one is still in use elsewhere.
+            let earlier = self.keyboard.retired.len();
+            self.keyboard_retire(k);
+            log(&format!("keyboard released ({earlier} retired)"));
+        }
+        // What the released keyboard reported is gone with it.
+        self.keyboard.keys_down.clear();
+        self.keyboard.focus = None;
+        self.keyboard.mods = Mods::default();
+    }
+
+    /// A key went up or the focus left: the release `keyboard_release` deferred, if any, now.
+    pub(crate) fn keyboard_release_deferred(&mut self) {
+        if self.keyboard.release_deferred {
+            self.keyboard_release();
+        }
+    }
+
+    /// The seat lost its keyboard: the object goes now, whoever wanted it, and with it the
+    /// modifiers it reported (a Ctrl held then must not stick to the next keyboard).
+    /// A key repeating then, with no `leave` first, keeps repeating until its surface dies: SCTK
+    /// gives no way to stop it (`retired`'s module doc).
+    pub(crate) fn keyboard_lost(&mut self) {
+        if let Some(k) = self.keyboard.device.take() {
+            self.keyboard_retire(k);
+        }
+        (self.keyboard.keys_down, self.keyboard.focus, self.keyboard.release_deferred) = (KeysDown::default(), None, false);
+        self.keyboard.mods = Mods::default();
+    }
+
+    /// Releases `k` and keeps it until no one else holds it (`retired`): wayland-backend drops its own
+    /// reference when it reads the compositor's `delete_id`, inside calloop's dispatch, and the last
+    /// one dropped there would remove SCTK's repeat token from the loop while calloop borrows it.
+    /// Before version 3 there is no release: the backend keeps the object to the end, never ours.
+    fn keyboard_retire(&mut self, k: wl_keyboard::WlKeyboard) {
+        if k.version() >= 3 {
+            k.release();
+            self.keyboard.retired.hold(k);
+        }
+    }
+
+    /// A key (press or repeat): to the launcher when it is open, else to a grabbing popup.
+    pub(crate) fn key_event(&mut self, event: KeyEvent) {
+        self.keyboard.time = event.time;
+        // The capture selector is never open with the launcher, the pad or a popup (it closes them
+        // as it opens): it takes the keys first, whatever `key_to` says.
+        if self.select_is_open() {
+            self.select_guarded("key", move |app| app.select_key(event));
+            return;
+        }
+        // The colour picker likewise.
+        if self.pick_is_open() {
+            self.pick_guarded("key", move |app| app.pick_key(event));
+            return;
+        }
+        match key_to(self.launcher_is_open(), self.notes_is_open(), self.popup.as_ref().is_some_and(|p| p.grab)) {
+            KeyTo::Launcher => {
+                self.launcher_guarded("key", move |app| app.launcher_key(event));
+            }
+            KeyTo::Notes => {
+                self.notes_guarded("key", move |app| app.notes_key(event));
+            }
+            KeyTo::Popup => {
+                if let Some(k) = popup_key_of(&event, self.keyboard.mods, self.power_shown()) {
+                    self.popup_key(k);
+                }
+            }
+            KeyTo::Nobody => {}
+        }
+    }
+}
+
+impl KeyboardHandler for App {
+    #[allow(clippy::too_many_arguments)]
+    fn enter(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        surface: &wl_surface::WlSurface,
+        _: u32,
+        held: &[u32],
+        _: &[Keysym],
+    ) {
+        // The keys already down count: their release must not make another key look up.
+        self.keyboard.keys_down.entered(held);
+        self.keyboard.focus = Some(surface.clone());
+    }
+
+    fn leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, surface: &wl_surface::WlSurface, _: u32) {
+        // A leave ends every repeat (SCTK): no key counts as down any more.
+        self.keyboard.keys_down.clear();
+        self.keyboard.focus = None;
+        if self.launcher_owns_box(surface) {
+            self.launcher_guarded("focus", |app| app.launcher_close(crate::features::launcher::surface::CloseReason::FocusLost));
+        }
+        if self.notes_owns_box(surface) {
+            self.notes_guarded("focus", |app| app.notes_close(crate::features::launcher::surface::CloseReason::FocusLost));
+        }
+        if self.select_owns_surface(surface) {
+            self.select_guarded("focus", |app| app.select_focus_lost());
+        }
+        if self.pick_owns_surface(surface) {
+            self.pick_guarded("focus", |app| app.pick_focus_lost());
+        }
+        self.keyboard_release_deferred();
+    }
+
+    fn press_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: KeyEvent) {
+        self.keyboard.pressed(&event);
+        self.key_event(event);
+    }
+
+    /// wl_keyboard v10 repeats (compositor-side); calloop repeats go through
+    /// the callback given at bind time, to the same place.
+    fn repeat_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: KeyEvent) {
+        self.keyboard.repeat = true;
+        self.key_event(event);
+        self.keyboard.repeat = false;
+    }
+
+    fn release_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: KeyEvent) {
+        self.keyboard.keys_down.released(event.raw_code);
+        if self.select_is_open() {
+            self.select_guarded("key", move |app| app.select_key_released(event));
+        }
+        self.keyboard_release_deferred();
+    }
+
+    /// wlroots sends the keymap to every bound keyboard when the seat's active one changes (a second
+    /// keyboard, an input method, a layout reload) and SCTK compiles it: a keyboard kept past the
+    /// launcher's close is dropped here, after that one compile, not recompiled at every change.
+    fn update_keymap(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: Keymap<'_>) {
+        // A no-op while the keyboard is wanted (the first keymap, at the bind, arrives then).
+        self.keyboard_release();
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn update_modifiers(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: u32,
+        m: Modifiers,
+        _: RawModifiers,
+        _: u32,
+    ) {
+        self.keyboard.mods = Mods { ctrl: m.ctrl, shift: m.shift, alt: m.alt, logo: m.logo };
+    }
+}

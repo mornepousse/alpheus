@@ -46,7 +46,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/painter.rs", "paint_bar", 95),
     ("crates/alpheus-daemon/src/painter.rs", "paint_boxed", 68),
     ("crates/alpheus-daemon/src/painter/shapes.rs", "paint_shapes", 71),
-    ("crates/alpheus-daemon/src/popup.rs", "popup_open", 107),
+    ("crates/alpheus-daemon/src/popup/open.rs", "popup_open", 107),
     ("crates/alpheus-daemon/src/popup.rs", "popup_close", 62),
     ("crates/alpheus-daemon/src/features/quick/app.rs", "quick_toggle", 74),
     ("crates/alpheus-daemon/src/features/quick/app.rs", "quick_tick", 66),
