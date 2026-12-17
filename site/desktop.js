@@ -95,6 +95,10 @@ function wire(desk) {
     }
   }
 
+  // The pickers are filled: show them (hidden in the page, empty without JS).
+  const controls = document.getElementById("desk-controls");
+  if (controls) controls.hidden = false;
+
   let note = 0;
   let tick = 0;
   const drawClock = () => {
