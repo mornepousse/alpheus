@@ -62,7 +62,7 @@ fn default_of(entries: &[MetaEntry], key: &str) -> Option<Option<String>> {
     let e = entries.iter().rev().find(|e| e.subject == Some(0) && e.key.as_deref().is_none_or(|k| k == key))?;
     Some(match e.key {
         None => None,
-        Some(_) => e.value.get("name").and_then(|n| n.as_str()).map(String::from),
+        Some(_) => e.value.clone(),
     })
 }
 
