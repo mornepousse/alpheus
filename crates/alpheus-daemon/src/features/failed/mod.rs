@@ -5,7 +5,8 @@
 //!   failed-units notice waits for both managers")
 
 use crate::config::{BarConfig, ModuleId};
-use crate::features::notify::{Incoming, Urgency};
+use crate::features::notify::bubbles::FAILED_TAG;
+use crate::features::notify::{Incoming, Urgency, action};
 use crate::state::Failed;
 
 /// The system count plus the user count, each when known; None when neither is known.
@@ -88,21 +89,22 @@ pub fn notice_wanted(c: &BarConfig) -> bool {
 }
 
 /// The notification for `n` failed units: "N units failed" ("1 unit failed" for one), pointing at
-/// the Diag tab. Normal urgency, the server's default timeout (`expire_ms` of -1) and no action.
+/// the Diagnostics tab: its `default` action, a click on the notice, opens it (`bubbles::click_action`). Normal
+/// urgency and the server's default timeout (`expire_ms` of -1).
 pub fn incoming(n: u32) -> Incoming {
     Incoming {
         app_name: "alpheus".into(),
         replaces_id: 0,
         summary: if n == 1 { "1 unit failed".to_string() } else { format!("{n} units failed") },
-        body: "Open Diag in the control center".into(),
-        actions: Vec::new(),
+        body: "Click to open Diagnostics".into(),
+        actions: action("default", "Open").into_iter().collect(),
         urgency: Urgency::Normal,
         expire_ms: -1,
         desktop_entry: None,
         category: None,
         transient: false,
         resident: false,
-        tag: None,
+        tag: Some(FAILED_TAG.into()),
     }
 }
 

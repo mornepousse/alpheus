@@ -4,6 +4,7 @@
 //! Never: what `mod.rs` never does (a command, a thread, a clock, a panic).
 
 use super::*;
+use std::time::Duration;
 
 impl Quick {
     /// A key. `repeat`: the keyboard's auto-repeat, which only ↑ ↓ ← → (and Ctrl+P,
@@ -18,11 +19,11 @@ impl Quick {
         if repeat && matches!(self.bt.code, Some(Code::Question { .. })) {
             return QuickAction::Nothing;
         }
-        self.wifi.focus_pending = false;
-        self.vpn.focus_pending = false;
         self.fit(live);
-        // Moving away cancels "Reboot? ⏎": any key but Enter, its second activation.
-        let cancelled = k != Key::Enter && self.confirm.take().is_some();
+        if let Some(done) = self.counting_key(k) {
+            return done;
+        }
+        let cancelled = !self.second_activation(k) && self.confirm.take().is_some();
         let action = if self.bt.open {
             let a = self.bt.key(k, &mut self.confirm, now);
             if !self.bt.open {
@@ -64,8 +65,7 @@ impl Quick {
             a
         } else if self.detail {
             self.detail_key(k)
-        } else if repeat && self.selected == Row::Headset && matches!(k, Key::Left | Key::Right) {
-            // A held arrow would send `wpctl set-profile` again before pw-dump reports the switch.
+        } else if repeat && self.steps_a_service(k) {
             QuickAction::Nothing
         } else {
             self.rows_key(live, k, now)
@@ -73,6 +73,18 @@ impl Quick {
         self.after_radio(&action, now);
         self.keep_in_view(live);
         if cancelled && action == QuickAction::Nothing { QuickAction::Redraw } else { action }
+    }
+
+    /// Moving away cancels "Reboot? ⏎": any key but its second activation, Enter (or Space on the
+    /// session row).
+    fn second_activation(&self, k: Key) -> bool {
+        k == Key::Enter || (k == Key::Char(' ') && self.selected == Row::Session)
+    }
+
+    /// A held arrow on the headset or the power profile row would send `wpctl set-profile` (or
+    /// `powerprofilesctl set`) again before the switch is reported.
+    fn steps_a_service(&self, k: Key) -> bool {
+        matches!(self.selected, Row::Headset | Row::Profile) && matches!(k, Key::Left | Key::Right)
     }
 
     fn rows_key(&mut self, live: &Live, k: Key, now: Instant) -> QuickAction {
@@ -129,7 +141,8 @@ impl Quick {
             (Row::Dnd, Key::Char(' ')) => QuickAction::ToggleDnd,
             (Row::Dnd, Key::Enter | Key::Right) => self.open_dnd(live),
             (Row::Battery, Key::Enter | Key::Right) => self.open_battery(live),
-            (Row::Profile, Key::Enter) => cycle(live),
+            (Row::Profile, Key::Char(' ') | Key::Enter | Key::Right) => cycle(live, 1),
+            (Row::Profile, Key::Left) => cycle(live, -1),
             (Row::KeepAwake, Key::Char(' ') | Key::Enter) => self.toggle(live, Toggle::KeepAwake, now),
             (Row::NightLight, Key::Char(' ') | Key::Enter) => match live.night {
                 Some(NightRow::InUse) => QuickAction::Nothing,
@@ -138,7 +151,7 @@ impl Quick {
             },
             (Row::Session, Key::Left) => self.move_button(live, -1),
             (Row::Session, Key::Right) => self.move_button(live, 1),
-            (Row::Session, Key::Enter) => self.activate(live, self.button, now),
+            (Row::Session, Key::Char(' ') | Key::Enter) => self.activate(live, self.button, now),
             _ => QuickAction::Nothing,
         }
     }
@@ -229,20 +242,27 @@ impl Quick {
             // confirms from 0.4 s to 3 s".
             Activation::Wait => QuickAction::Nothing,
             Activation::Ask => QuickAction::Redraw,
+            Activation::Run if s.asks() => self.confirmed(live, s, argv, now),
             Activation::Run => QuickAction::RunAndClose { argv, what: s.word().to_string() },
         }
     }
 
     /// A press at `cell` (Boxed coordinates: column 0 the pad, row 0 the first line shown).
     pub fn press(&mut self, live: &Live, cell: (u16, u16), b: Button, now: Instant) -> QuickAction {
-        self.wifi.focus_pending = false;
-        self.vpn.focus_pending = false;
         self.fit(live);
         let all = lines(live, self);
         // The window may start below where the lines now end (a list shrank): it is cut to the last
         // window that fits.
         let top = self.top.min(all.len().saturating_sub(self.visible()));
         let Some(line) = all.get(top + usize::from(cell.1)).copied() else { return QuickAction::Nothing };
+        // The counting row itself ignores a press (it must not cut the countdown short); a press on
+        // any other line cancels it and runs nothing.
+        if self.ticking.is_some() && line == Line::Row(Row::Session) {
+            return QuickAction::Nothing;
+        }
+        if self.cancel_counting() {
+            return QuickAction::Redraw;
+        }
         // A press anywhere but the question's own line cancels it: the session row for a session
         // question, the asking device for a forget one.
         let keep = match (&self.confirm, line) {
@@ -255,6 +275,23 @@ impl Quick {
         let action = self.press_line(live, line, cell, b, now);
         self.after_radio(&action, now);
         if action == QuickAction::Nothing && (cancelled || self.selected != before) { QuickAction::Redraw } else { action }
+    }
+
+    /// The pointer at `cell` (as for `press`): the row of the main list under it is selected; a
+    /// detail's lines, a separator or nothing change nothing. It never runs or opens anything, and
+    /// moving to another row cancels a pending question, as an arrow does.
+    pub fn hover(&mut self, live: &Live, cell: (u16, u16)) -> QuickAction {
+        self.fit(live);
+        let all = lines(live, self);
+        let top = self.top.min(all.len().saturating_sub(self.visible()));
+        let Some(Line::Row(r)) = all.get(top + usize::from(cell.1)).copied() else { return QuickAction::Nothing };
+        // Another row than the counting one cancels the countdown, as in the ⏻ menu.
+        let cancelled = r != Row::Session && self.cancel_counting();
+        if r == self.selected {
+            return if cancelled { QuickAction::Redraw } else { QuickAction::Nothing };
+        }
+        self.confirm = None;
+        moved(&mut self.selected, r)
     }
 
     /// What a press on `line` does: the detail views take their own lines, the rows are `press_row`.
@@ -389,8 +426,6 @@ impl Quick {
         if notches == 0 {
             return QuickAction::Nothing;
         }
-        self.wifi.focus_pending = false;
-        self.vpn.focus_pending = false;
         self.fit(live);
         let all = lines(live, self);
         let visible = self.visible();
@@ -420,5 +455,84 @@ impl Quick {
             }
             _ => QuickAction::Nothing,
         }
+    }
+}
+
+// The `[power] countdown` in the panel: after the confirming press on Reboot or Power off, the
+// session row reads "<glyph> <label> in N s · Esc", and the command runs at 0. Escape and every
+// key but Enter and Space cancel it, a press or a hover on another row cancels it, and so does a
+// reload that hides the row: the ⏻ menu's rules. No timer of its own: `Quick::deadline` wakes it once a second, `Quick::due`
+// steps it, as the ⏻ menu's `Power::due` does; it lives and dies with the panel. See docs/features/power.md.
+
+/// A session row counting down: its command `argv` runs at `ends`; `left` is the whole seconds drawn.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Counting {
+    pub session: Session,
+    argv: Vec<String>,
+    pub ends: Instant,
+    pub left: u8,
+}
+
+impl Counting {
+    /// The row's text, drawn in warn: "⏻ Power off in 5 s · Esc" (the ⏻ menu's words).
+    pub fn line(&self) -> String {
+        format!("{} {} in {} s · Esc", self.session.glyph(), self.session.prompt(), self.left)
+    }
+
+    /// The instant `left` next changes: the end of the current second.
+    pub fn next(&self) -> Instant {
+        self.ends - Duration::from_secs(u64::from(self.left.saturating_sub(1)))
+    }
+}
+
+impl Quick {
+    /// `s` confirmed at `now`: its countdown starts when `[power] countdown` is set, and the order
+    /// to run waits for `due`; else it runs now.
+    pub(super) fn confirmed(&mut self, live: &Live, s: Session, argv: Vec<String>, now: Instant) -> QuickAction {
+        let secs = live.session_countdown;
+        if secs == 0 {
+            return QuickAction::RunAndClose { argv, what: s.word().to_string() };
+        }
+        self.ticking = Some(Counting { session: s, argv, ends: now + Duration::from_secs(u64::from(secs)), left: secs });
+        QuickAction::Redraw
+    }
+
+    /// The session row's countdown, if one runs.
+    pub fn counting(&self) -> Option<&Counting> {
+        self.ticking.as_ref()
+    }
+
+    /// A countdown takes every key, as the ⏻ menu's does: Enter and Space do nothing (the key that
+    /// confirmed must not cut it short), any other cancels it and nothing else happens. None when
+    /// nothing counts.
+    fn counting_key(&mut self, k: Key) -> Option<QuickAction> {
+        self.ticking.as_ref()?;
+        if matches!(k, Key::Enter | Key::Char(' ')) {
+            return Some(QuickAction::Nothing);
+        }
+        self.ticking = None;
+        Some(QuickAction::Redraw)
+    }
+
+    /// A key or a press that cancels a countdown and does nothing else; true when one was.
+    pub(super) fn cancel_counting(&mut self) -> bool {
+        self.ticking.take().is_some()
+    }
+
+    /// At `now`: the session question gone once its 3 s passed, the countdown's order to run at its end
+    /// (the countdown gone); and whether the row is to be redrawn (the question went, the seconds left changed).
+    pub(super) fn step_session(&mut self, now: Instant) -> (Option<QuickAction>, bool) {
+        let expired = session::expire(&mut self.confirm, now);
+        let Some(c) = self.ticking.as_mut() else { return (None, expired) };
+        if now >= c.ends {
+            let done = self.ticking.take();
+            return (done.map(|c| QuickAction::RunAndClose { argv: c.argv, what: c.session.word().to_string() }), true);
+        }
+        // The seconds left, rounded up: 5 at the start, 4 once a whole second has passed.
+        let rest = c.ends.saturating_duration_since(now);
+        let left = u8::try_from(rest.as_secs() + u64::from(rest.subsec_nanos() > 0)).unwrap_or(u8::MAX);
+        let changed = left != c.left;
+        c.left = left;
+        (None, changed || expired)
     }
 }

@@ -208,8 +208,8 @@ pub fn failure() -> Incoming {
     Incoming {
         app_name: "alpheus".into(),
         replaces_id: 0,
-        summary: "Shutdown".into(),
-        body: "Shutdown failed".into(),
+        summary: "Power off".into(),
+        body: "Power off failed".into(),
         actions: Vec::new(),
         urgency: Urgency::Critical,
         // A negative value asks for the server's default; a critical notice has no timeout anyway.

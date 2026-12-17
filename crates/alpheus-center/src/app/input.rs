@@ -2,7 +2,7 @@
 //!
 //! A key goes to the first of these that is open: an overlay (a confirmation, the palette, help,
 //! the display trial's Keep box, an output's settings panel, the save-profile box), then the
-//! search box, then the Diag tab's own views, then the key table (`keymap.rs`), whose `Action`
+//! search box, then the Diagnostics tab's own views, then the key table (`keymap.rs`), whose `Action`
 //! `do_action` carries out. The mouse equivalent is in `mouse.rs`.
 //!
 //! Never:
@@ -264,7 +264,7 @@ impl App {
         self.clamp_focus();
     }
 
-    /// Carries out a key-table action. The Theme tab and the Diag tab, when shown, get the first
+    /// Carries out a key-table action. The Appearance tab and the Diagnostics tab, when shown, get the first
     /// try (`appearance_action`, `diagnostics_action`): an action they handle stops here.
     fn do_action(&mut self, a: Action, now: Instant) {
         if self.tab == Tab::Appearance && self.appearance_action(a, now) {
@@ -308,7 +308,7 @@ impl App {
                 _ => {}
             },
             Action::Activate => self.activate(now),
-            // Only the Diag tab acts on these two, and `diagnostics_action` took them above; on any
+            // Only the Diagnostics tab acts on these two, and `diagnostics_action` took them above; on any
             // other tab they do nothing.
             Action::UnitRestart | Action::UnitReset => {}
             Action::Refresh => self.refresh_tab(now),

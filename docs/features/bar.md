@@ -50,6 +50,7 @@ nothing: its source is never started. Its code is still linked in, a one-time co
 | `network` | the link icon and the VPN count | below |
 | `bluetooth` | the connected device and its battery | below |
 | `battery` | the laptop's battery and its peripherals' | below |
+| `quick` | `[quick] glyph` (`U+F062E`, Nerd Font "tune", by default), the quick panel's own button; `""` draws none | [quick settings](quick-settings.md) |
 | `resources` | CPU, memory and temperature, each an icon and a figure | [the resources popup](resources.md) |
 | `tray` | one glyph per application that registers a status icon | [the system tray](tray.md) |
 | `notifications` | a bell with the unread count | [notifications](notifications.md) |
@@ -65,7 +66,7 @@ nothing: its source is never started. Its code is still linked in, a one-time co
 - **The launcher button.** An icon, the first module of the default list. A left click opens or
   closes the launcher inside the daemon, so nothing is run.
 - **Workspaces.** One dot per window in each workspace, an empty workspace dimmed, the active one on
-  `accent_container`, an urgent one in `urgent`. Beyond four windows the dots are summarised with a
+  `accent_container`, an urgent one in `urgent`. Beyond four windows the dots are summarized with a
   `+`, and a workspace name longer than 12 cells is cut. A left click goes to that workspace, and the wheel
   moves to the next or the previous one; both go through the `[workspaces] command`, never a write to
   the compositor.
@@ -75,20 +76,23 @@ nothing: its source is never started. Its code is still linked in, a one-time co
   configured order. The title is dropped when fewer than 8 cells are left for it.
 - **Volume.** An icon by the level (low below 34 %, medium below 67 %, high above) and the
   percentage; muted, the off glyph and the word `muted`, both dim. The wheel changes the level by
-  5 %, never above 100 %. With the `quick` module a left click opens the quick panel and a right
-  click opens the control center's Sound tab; without it, a right click mutes.
+  5 %, never above 100 %. With the `quick` module a left click opens the quick panel on its Volume
+  row; without it, the control center's Sound tab. A right click opens the Sound tab, a middle click
+  mutes, with or without `quick`.
 - **Network.** The link icon (one Wi-Fi glyph, the wired one, or a VPN-only link's), a dim glyph when
   the link is offline, and `!` in the error colour when connectivity is limited. A VPN that is up
-  adds its glyph, with the count from two VPNs on. A left click opens the quick panel, a right click
-  (or the left one without `quick`) the control center's Network tab.
+  adds its glyph, with the count from two VPNs on. A left click opens the quick panel on the Wi-Fi
+  detail at once (its list reads `…` until NetworkManager's state arrives), a right click (or the
+  left one without `quick`) the control center's Network tab.
 - **Bluetooth.** The connected device, cut to fit, with its battery when the device reports one and
   `+N` when more than one is connected; the plain glyph, dim, with nothing connected, and nothing at
-  all with no adapter or the adapter powered off. A left click opens the quick panel, a right click
-  (or the left one without `quick`) the control center's Bluetooth tab.
+  all with no adapter or the adapter powered off. A left click opens the quick panel on the Bluetooth
+  detail, a right click (or the left one without `quick`) the control center's Bluetooth tab.
 - **Battery.** The laptop's battery and the peripherals that report one: an icon and the percentage,
   in `warn` below 20 % and `error` below 10 %, both fixed; the separate `[battery] warn` list sends
-  the low-battery notifications (see [notifications](notifications.md)). A left click opens the
-  control center's Home tab.
+  the low-battery notifications (see [notifications](notifications.md)). With `quick`, a left click
+  opens the quick panel on its Battery row; without it, the control center's Power tab. A right
+  click opens the Power tab.
 - **The clock.** The date, muted, then the time in bold accent (`[clock] date` and `format`, both
   strftime). A left click opens the month's calendar under it.
 
@@ -98,19 +102,31 @@ and then `–`.
 ### On a narrow screen
 
 Modules disappear in a fixed order until the bar fits: the resources, the tray, media, the window
-title, the keyboard layout, then Bluetooth, the network, the volume, the battery, the launcher button, the timer chip, the
+title, the keyboard layout, then Bluetooth, the network, the volume, the battery, the quick button, the launcher button, the timer chip, the
 failed-units count, the Shield glyph, the privacy indicators, and last the power button. The
 workspaces, the clock and the notification bell always stay.
 
 ## Using it
 
-**Clicks.** A left click opens the module's popup where it has one (media, privacy, the resources
-figures, the timer chip, the bell, the clock, the power button, and the quick panel on volume,
-network, Bluetooth and the Shield glyph); the other button — the right one, or the left one on a
-module with no popup — opens the matching tab of the control center, in the managed window (or through `[actions] open_tab` when set).
-A middle click toggles do-not-disturb on the bell, pauses or resumes the timer on its chip, and
-mutes the microphone on the privacy indicators. The wheel changes the volume on the volume module,
-the track on media, and the workspace on the workspaces. Each module's page has its own table.
+**Clicks.** One rule for every module; the left click is the module's popup where it has one, else
+its tab, the right click is its tab, and your own `[bindings]` win over all of it.
+
+| Module | Left | Right | Middle |
+|---|---|---|---|
+| `quick` | the whole quick panel, first row selected | the control center, as it opens | nothing |
+| volume | the panel on the Volume row (with `quick`); else the Sound tab | Sound tab | **mute**, with or without `quick` |
+| network | the panel on the Wi-Fi detail (with `quick`); else the Network tab | Network tab | nothing |
+| Bluetooth | the panel on the Bluetooth detail (with `quick`); else the Bluetooth tab | Bluetooth tab | nothing |
+| Shield | the panel on the Shield detail (with `quick`); else the Network tab | Network tab | nothing |
+| battery | the panel on the Battery row (with `quick`); else the Power tab | Power tab | nothing |
+| failed | Diagnostics tab | Diagnostics tab | nothing |
+| resources | its popup | `[actions] resources` (btop) | nothing |
+| media, privacy, timer, clock, bell, power | their popup | nothing | play/pause, the microphone's mute, the timer's pause, do-not-disturb |
+
+The right click never mutes (it used to without `quick`: mute is on the middle button now).
+"Tab" is the managed window, or `[actions] open_tab` when set (`{tab}` is `home` for the `quick`
+button's right click). The wheel changes the volume on the volume module, the track on media, and
+the workspace on the workspaces. Each module's page has its own table.
 
 **Your own bindings.** `[bindings.<module>]` in `bar.toml` changes what one button of one module
 does: `left`, `middle`, `right`, `wheel_up` and `wheel_down`, each either an argument list run as

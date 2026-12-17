@@ -306,6 +306,11 @@ impl Center {
         self.rules.iter().find(|r| r.app == name || entry.as_deref() == Some(r.app.as_str()))
     }
 
+    /// The synchronous tag notification `id` arrived with, while it is kept.
+    pub fn tag(&self, id: u32) -> Option<&str> {
+        self.slots.iter().find(|s| s.entry.id == id)?.tag.as_deref()
+    }
+
     fn position(&self, id: u32) -> Option<usize> {
         self.slots.iter().position(|s| s.entry.id == id)
     }

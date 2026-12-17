@@ -3,9 +3,9 @@
 `alpheus` is the control center: a ratatui program that runs in a terminal (the daemon's managed
 window, or one you open yourself), with
 nine tabs (Home, Sound, Network,
-Bluetooth (BT), Power, Displays, Theme, Diag, Voice). This page is written one tab at a time, in the order the
+Bluetooth, Power, Displays, Appearance, Diagnostics, Voice). This page is written one tab at a time, in the order the
 tabs are brought to the house standard (`docs/STYLE.md`); today it holds the Sound, Network,
-Bluetooth, Power, Home, Displays, Theme, Diag and Voice tabs, which is all of them.
+Bluetooth, Power, Home, Displays, Appearance, Diagnostics and Voice tabs, which is all of them.
 
 How the program is laid out, for every tab. The state lives in `crates/alpheus-center/src/app/` (one
 `App` that every key, mouse event and worker answer changes, with no terminal and no thread of its
@@ -82,7 +82,7 @@ the old daemon is still open next to the new one, a press can focus or close the
 
 ### Using it
 
-From a terminal, run `alpheus` (or `alpheus --tab sound`, `--preset <slug>` for a Diag preset); it needs
+From a terminal, run `alpheus` (or `alpheus --tab sound`, `--preset <slug>` for a Diagnostics preset); it needs
 no Wayland. From a key binding, a launcher entry or the bar's click, the same command, or
 `alpheus-launch --center [TAB]`, opens the managed window: point the binding at either (no terminal in
 the command). A tab asked while the window is open switches it. `docs/cli.md` has the synopsis.
@@ -127,7 +127,7 @@ are in `docs/measurements.md`.
 
 `alpheus --tab <name>` opens directly on a tab (`home`, `sound`, `network`, `bluetooth`, `power`,
 `displays`, `appearance`, `diagnostics`, `voice`; `theme` is accepted for `appearance`, `diag` for
-`diagnostics`, `read` and `speech` for `voice`; see [../cli.md](../cli.md)). `alpheus --tab diagnostics --preset <slug>` opens the Diag
+`diagnostics`, `read` and `speech` for `voice`; see [../cli.md](../cli.md)). `alpheus --tab diagnostics --preset <slug>` opens the Diagnostics
 tab on one journal preset, as Enter on its row would: the slugs are `errors`, `usb`, `suspend`, `oom`,
 `thermal`, `network`, `live` and `service` (`Preset::slug` in `alpheus-common/src/diagnostics/query.rs`;
 the Tools menu's Diagnostics entries use them). A preset without `--tab diagnostics`, or an unknown
@@ -136,11 +136,11 @@ one, is refused (exit 2).
 **Rail and hues.** In a terminal of at least 84 columns and 26 rows (an 87×26 window is enough) the
 tabs become a left rail: the brand, then icon, name and number per tab, the active one filled with the
 theme's accent container, and the status line at its foot. Each tab has its own hue (Home the accent,
-Sound blue, Network cyan, BT purple, Power red, Displays green, Theme orange, Diag yellow) for its
+Sound blue, Network cyan, Bluetooth purple, Power red, Displays green, Appearance orange, Diagnostics yellow, Voice the second accent) for its
 header, headings, gauges and switches; a hue is only ever the ink of a glyph or a heading, never of text
 on a fill (labels on a button, a chip or a tag are `fg`). Below that size the classic top tab bar and
 rows are drawn, as before except for three changes: the keycaps' order, the Displays row dropping its
-scale column at 80 columns, and the Theme tab's caption hiding when the rows need its room.
+scale column at 80 columns, and the Appearance tab's caption hiding when the rows need its room.
 
 **Controls.** The rail's tabs draw their controls in the theme: selection bands, knob gauges for volume
 and brightness, switches and glyph buttons.
@@ -164,7 +164,7 @@ terminal without a Nerd Font they show as boxes; the other styles need none.
 The Home dashboard opens in well under 100 ms and shows only what the control center already reads:
 the same keys and clicks reach the same items as in the classic rows.
 
-The Diag tab's redaction is a safety net: it replaces the user name, home, host name and machine id,
+The Diagnostics tab's redaction is a safety net: it replaces the user name, home, host name and machine id,
 MAC and IP addresses, UUIDs and anything shaped like an e-mail address; **Wi-Fi network names and USB
 serial numbers are not touched**. Read the report before copying it.
 
@@ -202,7 +202,7 @@ actions of the control center until it answers.
 
 The `App` itself holds no terminal and no thread: a key, a mouse event, a worker answer and a tick
 are method calls, and what it wants done outside is mostly left in boxes the loop empties. Two
-writes it makes itself, on the loop thread: theme.toml (the Theme tab's `appearance_apply`, which
+writes it makes itself, on the loop thread: theme.toml (the Appearance tab's `appearance_apply`, which
 then reloads the theme) and displays.toml (the Displays tab's save box, `profiles::save`). That is
 why nearly everything is tested by calling methods on an `App` with no worker thread; the fake
 backends are for the worker's own tests.
@@ -214,11 +214,11 @@ never freezes the screen (a tool is killed after 2 seconds) while the program is
 - `Request::Refresh(domains)`: read these domains;
 - `Request::Do(op)`: do this action (`Op`: set a volume, switch Wi-Fi, try a display layout,
   restart a user unit...);
-- `Request::Diag(read)`: one of the Diag tab's reads that is not a repeated domain (crashes, the
+- `Request::Diag(read)`: one of the Diagnostics tab's reads that is not a repeated domain (crashes, the
   journal, the boot report, the bug report...).
 
 and gets `Update`s back. The thread takes everything that has piled up, merges it (`coalesce`: the
-last setting per slider wins, one refresh covers the union of the domains, a Diag read asked twice
+last setting per slider wins, one refresh covers the union of the domains, a Diagnostics read asked twice
 is made once, a newer journal read replaces an older one), runs the requests in order and answers
 each as soon as it is done. Every action the `App` counts in flight (those whose `Op::domains` is
 not empty) gets exactly one answer, `Update::Done` or, for a setting dropped by the merge,
@@ -229,12 +229,12 @@ manager). The functions that do the work (`fetch_with`, `diag_fetch`, `perform`)
 functions over the backends, called directly by tests.
 
 **Domains and the refresh rule.** A `Domain` is a group of values read together: the volume, the
-brightness, do not disturb, keep awake, the energy profiles, the network, Bluetooth, the audio
+brightness, do not disturb, keep awake, the power profiles, the network, Bluetooth, the audio
 nodes, the displays, the failed units, and the session health. Each tab names the domains it
 shows (`app/tab.rs`), and only the shown tab is read: nothing runs in the background, and nothing
 when the window is closed (decisions: "The control center reads only the visible tab, and a failed domain waits"). `App::on_tick` asks for the shown tab's domains
-once its period has passed: Home 1 second; Sound, Network, BT and Displays 2 seconds; Diag 5
-seconds (held back while its journal view is open, which reads for itself); Power and Theme have
+once its period has passed: Home 1 second; Sound, Network, Bluetooth and Displays 2 seconds; Diagnostics 5
+seconds (held back while its journal view is open, which reads for itself); Power and Appearance have
 no period and are never read on a tick. A tab is also read when it is entered and after an action
 (except after a slider that succeeded, so a drag does not jump back; a failed slider is read again,
 which cancels the optimistic display). A domain whose read failed is not read on
@@ -251,7 +251,7 @@ usual conventions (Ctrl+P, F1, Esc, the arrows, `1` to `9` for the tabs), plus t
 navigation keys when `[keys] dvorak_nav = true`; `[keys]` in config.toml overrides any action by name and takes its keys from every
 other action, so one key never has two meanings. `app/input.rs` decides who gets a key first: an
 open overlay (a confirmation, the command palette, help, the display trial's Keep box, an output's
-settings panel, the save-profile box), then the search box, then the Diag tab's own views, then the
+settings panel, the save-profile box), then the search box, then the Diagnostics tab's own views, then the
 key table. `app/mouse.rs` does the same for the mouse, from the clickable regions of the last
 drawn screen, and calls the same `App` methods, so a click and a key do the same thing. The
 command palette (Ctrl+P) lists one entry per `Command` (`app/action.rs`: the toggles, going to a
@@ -259,12 +259,12 @@ tab, opening an external tool, the energy and display profiles, the power action
 them with the fuzzy search (`fuzzy.rs`).
 
 **The palette of colours (`theme.rs`).** The control center resolves its theme at start, and again
-after each write the Theme tab makes, through the same resolver the daemon uses (theme.toml, the mode, the colour files), and turns its
+after each write the Appearance tab makes, through the same resolver the daemon uses (theme.toml, the mode, the colour files), and turns its
 roles (16 colours and 7 hues) into ratatui colours (`Theme`). In mode `auto` it reads the mode the daemon
 publishes in `$XDG_RUNTIME_DIR/alpheus/mode` (dark when there is no file); it never uses D-Bus. The
 bar's `style` also gives the controls a `Shape` (square, round caps, arrow tips, underline, double
 frames), which `ui/shape.rs` applies. The drawing only ever reads the `Theme`. The program writes two files of its own:
-theme.toml (the Theme tab, `theme_file.rs`) and displays.toml (the Displays tab's save box,
+theme.toml (the Appearance tab, `theme_file.rs`) and displays.toml (the Displays tab's save box,
 `app/displays.rs` through `profiles::save`).
 
 **The drawing (`ui/`).** `ui::render` draws two layouts: the classic one (tab bar, body, status
@@ -331,31 +331,6 @@ The **Per-app mixer** button opens the program set under `[commands] mixer` in `
 (default `wiremix`) in alpheus's own window. The other keys (the number keys for the tabs, Ctrl+P
 for the palette) are the same on every tab, and `[keys.bindings]` assigns other keys to any of them.
 
-#### Shield
-
-When `[shield]` is configured in `bar.toml` (see [shield.md](shield.md)), the tab ends with the
-quick panel's Shield row: a **Shield** switch and, while Shield is on, one line per blocked USB
-device (`1234:5678  Example Stick`, at most 32, in the panel's order). Space or Enter on the switch
-asks the daemon to switch the mode (`shield toggle`: the daemon runs the configured command, which
-may ask for a password in its own way, and announces the change as it always does); Enter or a
-click on a device asks it to allow that device (`shield allow <id>`). The toast says the request
-was made (`Shield: asked`, `USB device: allow asked`), the switch follows once the daemon's flag
-does, and the list is read again after each request. The tab reads Shield on entering, after a
-Shield request and on the refresh key, never on its 2 second period: that read runs the configured
-`blocked` command, and a change made elsewhere shows at the next of those.
-
-The words of the states without a list are the panel's: `Reading…` while the first answer is
-awaited, `No blocked device`, `Cannot list the devices` (no `blocked` command, or it failed) and
-`Shield is off`; a state that cannot be told is a failed switch, never `off`. With no daemon the
-section says `the alpheus daemon is not running`, and with one older than the control center
-`the alpheus daemon is older than the control center; restart it`. When the daemon says
-`shield is not configured in bar.toml`, the section is not drawn at all. The control center never
-runs `usbguard` or the Shield commands: the daemon does, with the argv you configured.
-
-`shield allow <id>` accepts only an id of the daemon's last listing; a device unplugged and
-plugged again has a new id (USBGuard's), so an old id is refused with `no such blocked device` and
-nothing runs. The tab then reads again and shows the new one.
-
 ### Configuration
 
 The tab has one setting of its own, in `config.toml`, read once when the control center starts:
@@ -369,10 +344,7 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `activate`, `in
 
 ### How it is built
 
-Two files, one per layer, and the tab's row in `app/tab.rs`; the Shield section is two more
-(`app/network/shield.rs`: its items and the switch's state; `ui/network/shield.rs`: its rows and a
-device's line), asking the daemon through `backends::Shield` (`Domain::Shield`, read last: it may
-wait for the daemon's listing; `Op::ShieldToggle` and `Op::ShieldAllow(id)`).
+Two files, one per layer, and the tab's row in `app/tab.rs`.
 
 - `app/sound.rs`: `items` (the focusable items, in drawing order), `App::visible_nodes` (the
   outputs and inputs that pass the search) and `App::set_default` (make a node the default). The
@@ -528,6 +500,31 @@ failed: polkit asks on this terminal) prints its result and waits for Enter, suc
 because the control center now runs in a terminal window of its own and nothing else would show
 the output before the screen is redrawn.
 
+#### Shield
+
+When `[shield]` is configured in `bar.toml` (see [shield.md](shield.md)), the Network tab ends with the
+quick panel's Shield row: a **Shield** switch and, while Shield is on, one line per blocked USB
+device (`1234:5678  Example Stick`, at most 32, in the panel's order). Space or Enter on the switch
+asks the daemon to switch the mode (`shield toggle`: the daemon runs the configured command, which
+may ask for a password in its own way, and announces the change as it always does); Enter or a
+click on a device asks it to allow that device (`shield allow <id>`). The toast says the request
+was made (`Shield: asked`, `USB device: allow asked`), the switch follows once the daemon's flag
+does, and the list is read again after each request. The tab reads Shield on entering, after a
+Shield request and on the refresh key, never on its 2 second period: that read runs the configured
+`blocked` command, and a change made elsewhere shows at the next of those.
+
+The words of the states without a list are the panel's: `Reading…` while the first answer is
+awaited, `No blocked device`, `Cannot list the devices` (no `blocked` command, or it failed) and
+`Shield is off`; a state that cannot be told is a failed switch, never `off`. With no daemon the
+section says `the alpheus daemon is not running`, and with one older than the control center
+`the alpheus daemon is older than the control center; restart it`. When the daemon says
+`shield is not configured in bar.toml`, the section is not drawn at all. The control center never
+runs `usbguard` or the Shield commands: the daemon does, with the argv you configured.
+
+`shield allow <id>` accepts only an id of the daemon's last listing; a device unplugged and
+plugged again has a new id (USBGuard's), so an old id is refused with `no such blocked device` and
+nothing runs. The tab then reads again and shows the new one.
+
 ### Configuration
 
 The tab has one setting of its own, in `config.toml`, read once when the control center starts:
@@ -542,7 +539,10 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `toggle`, `acti
 
 ### How it is built
 
-Two files, one per layer, and the tab's row in `app/tab.rs`.
+Two files, one per layer, and the tab's row in `app/tab.rs`; the Shield section is two more
+(`app/network/shield.rs`: its items and the switch's state; `ui/network/shield.rs`: its rows and a
+device's line), asking the daemon through `backends::Shield` (`Domain::Shield`, read last: it may
+wait for the daemon's listing; `Op::ShieldToggle` and `Op::ShieldAllow(id)`).
 
 - `app/run.rs`: `launcher` decides the newt palette from the environment `run.rs` already reads
   (`process_env`, at each opening) and hands it to `ProcessLauncher`; `external_tools.rs` holds the
@@ -644,7 +644,7 @@ Measured 2026-12-01, release, back to back against the commit before: the stripp
 
 ### What it does
 
-The Bluetooth tab (named **BT** in the tab bar) has the **Bluetooth** switch, the list of
+The Bluetooth tab has the **Bluetooth** switch, the list of
 **paired devices**, and a **Pair a device** button at the end. Each device line gives its name and
 its address, and `connected` when it is; the connected ones come first, then the others by name (at
 most 32). While the data is loading the list shows `…`; if the read failed it shows its error; with
@@ -767,22 +767,19 @@ on. (Reason for the 2 second period: not recorded.)
 
 ### What it does
 
-The Power tab is up to five buttons: **Lock**, **Log out**, **Suspend**, **Reboot** and
-**Power off**. Lock, Log out, Reboot and Power off run the commands of `[quick]` in `bar.toml`, the
+The Power tab is up to four buttons: **Lock**, **Log out**, **Reboot** and **Power off**. They run the commands of `[quick]` in `bar.toml`, the
 same as the bar's ⏻ menu; one whose command is empty is not shown (with the defaults there is no
 Log out, which needs a command of yours). It also carries the quick panel's Battery row and the
 power menu's own rows, below. It reads `[quick]` and `[power]` from `bar.toml` once, when the
-control center starts. Log out, Reboot and Power off ask first: a box
-**Confirmation** with the question (`Log out of the session?`, `Restart the computer?`,
-`Shut down the computer?`) and two buttons, **Cancel** and **Confirm**. Lock and Suspend run at
-once.
+control center starts. Reboot and Power off ask first, as on the bar and in the quick panel: a box
+**Confirmation** with the question (`Reboot?`, `Power off?`) and two buttons, **Cancel** and
+**Confirm**. Lock and Log out run at once. There is no Suspend: alpheus never handles sleep
+(docs/decisions.md, "The control center has no Suspend button").
 
 ```
  ▶ [ Lock ]
 
    [ Log out ]
-
-   [ Suspend ]
 
    [ Reboot ]
 
@@ -802,14 +799,14 @@ If the laptop is unplugged, or the one-shot ends, between the draw and the press
 with the panel's own words (`not on mains`, `the limit is already kept`), nothing reaches the keeper
 and the tab reads again.
 
-**The menu's own rows.** The `[[power.entry]]` rows of the bar's power menu come after the five
+**The menu's own rows.** The `[[power.entry]]` rows of the bar's power menu come after the four
 buttons, in file order, by name. A row with `confirm = true` asks through the same **Confirmation**
 box (`Example Backup?`); its `countdown` is not used here, the window being a deliberate place.
-`[power] builtins = false` hides Lock, Log out, Reboot and Power off, as in the menu; Suspend is the
-tab's own and stays. A row's `run` starts as given, never through a shell, detached. The icon is not
+`[power] builtins = false` hides Lock, Log out, Reboot and Power off, as in the menu, leaving the
+tab with the battery section and the rows of your own. A row's `run` starts as given, never through a shell, detached. The icon is not
 drawn in the window.
 
-(The tab with all five commands set; the default `[quick]` has no log out command, so there the Log
+(The tab with all four commands set; the default `[quick]` has no log out command, so there the Log
 out button is absent and the others keep their order. The classic layout, in a window narrower than
 84 columns or shorter than 26 rows. From that size the tab is drawn with the rail: a red hue, and a
 glyph and an arrow on each button. The items and their order are the same.)
@@ -830,13 +827,11 @@ question, a click on Cancel or Confirm answers it, and a click elsewhere does no
 
 The actions the tab offers are also in the palette (Ctrl+P, on any tab: `palette_entries`), and
 the palette runs them through the same `App::run_command`: **Power off**, **Reboot** and **Log out**
-from the palette get the same question, with the focus on Cancel.
+from the palette get the same question, with the focus on Cancel; Log out runs at once.
 
 In the question the focus starts on **Cancel**, so that an Enter pressed by reflex runs nothing (a
-comment on `Confirm::yes_focused`). The confirmation is asked on power off, reboot and
-log out; the code says the rule is "whatever
-closes the session or the machine" (`PowerAction::needs_confirm`). Why Suspend does not ask: reason
-not recorded.
+comment on `Confirm::yes_focused`). The confirmation is asked on power off and reboot
+only (`PowerAction::needs_confirm`), in the bar's words; Lock and Log out never ask, on any surface.
 
 ### Configuration
 
@@ -848,7 +843,7 @@ wrong type in one of those four keys gives the defaults and a warning on the sta
 control center reads only these four keys, so an error elsewhere in the file (which the daemon
 rejects as a whole) does not show here. A command is run as given, never through a shell and started
 detached, like the bar's, so it is not timed and its exit status is not waited for; an empty one (or
-a blank program) hides its action. Suspend is fixed. The keys come from `[keys]` and
+a blank program) hides its action. The keys come from `[keys]` and
 `[keys.bindings]` (the names are `activate`, `left`, `right`, `back`; see
 [the action list](../configuration.md#configtoml)).
 
@@ -858,7 +853,6 @@ What each button runs (`SessionPower::perform`, through the injectable command e
 | --- | --- |
 | Lock | `[quick] lock` (default `loginctl lock-session`), started detached |
 | Log out | `[quick] logout` (default empty: no button), started detached |
-| Suspend | `systemctl suspend` |
 | Reboot | `[quick] reboot` (default `systemctl reboot`), started detached |
 | Power off | `[quick] poweroff` (default `systemctl poweroff`), started detached |
 
@@ -929,7 +923,7 @@ center as a whole is under 100 milliseconds.
 Home is the first tab and the everyday one: two sliders (**Volume** and **Brightness**), a third
 for the **Keyboard backlight** when the machine has one, four to five
 switches (**Wi-Fi**, **Bluetooth**, **Do not disturb**, then **Keep awake** and **Night light**, each only when
-`bar.toml` configures it) and the **Energy profile**
+`bar.toml` configures it) and the **Power profile**
 (the power profiles the system offers, one of them active). It reads these six to nine things and nothing
 else, apart from the list of active connections and the connected Bluetooth devices, which the
 dashboard shows.
@@ -938,7 +932,7 @@ With the rail and a body of at least 64 columns by 20 rows (an 87 by 26 window, 
 tested at, leaves a 67 by 20 body beside the rail), Home is a **dashboard**: a clock in large
 block digits with the date, a greeting (`Good morning` from 5 to 11 o'clock, `Good afternoon` from 12
 to 17, `Good evening` otherwise) and a one-line summary (`2 connections · 1 device · Balanced`); a card
-for the volume, one for the brightness and one for the energy profile; three or four tiles for the switches,
+for the volume, one for the brightness and one for the power profile; three or four tiles for the switches,
 filled with their colour when on and showing what is connected (the Wi-Fi network, the first
 Bluetooth device); and the two lists, **Connections** and **Devices**. The cards and tiles take the
 shape of the theme's `style` (round caps under `islands`, arrow tips under `powerline`, no fill under
@@ -958,7 +952,7 @@ layout, or any window without the rail):
 
    Keep awake          [ ] off
 
-   Energy profile       Balanced   Performance   Power saver
+   Power profile        Balanced   Performance   Power saver
 ```
 
 (What the rows say is the same on the dashboard: the same six or seven items in the same order, so the
@@ -986,7 +980,7 @@ bar's quick panel runs: the tile runs `toggle` as given and reads `state` (`file
 `process:<name>`) the way the bar does. With no `toggle`, or when `bar.toml` is absent or invalid
 (the bar refuses a `keep_awake` it cannot use, and so does the control center, which then runs on
 its defaults), the tile, its palette entry and its read are absent, as the bar hides its row; the
-energy profile then comes right after Do not disturb. With no `state`, a path that cannot be
+power profile then comes right after Do not disturb. With no `state`, a path that cannot be
 expanded or a file whose existence cannot be told, the tile shows `·` (unknown, never off), as the
 bar's row does, and the toggle still runs.
 
@@ -995,7 +989,7 @@ bar's row does, and the toggle still runs.
 | Key (default) | What it does |
 | --- | --- |
 | ↑ ↓ | move to the previous or next of the six or seven items |
-| ← → or `-` `+` | on a slider: lower or raise it by 5 points; on the energy profile: the previous or next profile |
+| ← → or `-` `+` | on a slider: lower or raise it by 5 points; on the power profile: the previous or next profile |
 | Space | on a switch: turn it on or off |
 | Enter or → | on Do not disturb: open the six durations (↑ ↓ choose, Enter sends, Esc closes) |
 
@@ -1010,7 +1004,7 @@ the brightness never goes below its minimum percentage, `brightness::MIN_PERCENT
 
 None of its own. The keys come from `[keys]` and `[keys.bindings]` (the names are `toggle`,
 `increase`, `decrease`, `left`, `right`). The dashboard's colours and shapes come from the theme
-(`theme.toml`, the Theme tab below).
+(`theme.toml`, the Appearance tab below).
 
 ### How it is built
 
@@ -1203,11 +1197,11 @@ One read of the daemon's model, answered from its memory, every 2 seconds while 
 nothing otherwise. The daemon's own
 costs (the trial's one timer, the hotplug debounce) are in the [component table](../measurements.md#alpheus-component-by-component).
 
-## Theme
+## Appearance
 
 ### What it does
 
-The Theme tab (the seventh; `--tab theme`, or `--tab appearance`) chooses how alpheus looks, for the
+The Appearance tab (the seventh; `--tab theme`, or `--tab appearance`) chooses how alpheus looks, for the
 control center and for the bar, and writes the choice to `theme.toml`. It has a **list of themes**
 (the wallpaper's colours, then the 15 presets; a `●` marks the one in effect, `dark only` the
 presets with no light variant), a **preview** of the theme under the cursor (a mini bar in the chosen
@@ -1314,11 +1308,11 @@ roles and the styles are described in [the `theme.toml` reference](../configurat
 Nothing until the tab is shown; then one read of `theme.toml` and the mode file, and the wallpaper's
 colour file for the mode in use, once. Presets are compiled in. Nothing runs on a timer.
 
-## Diag
+## Diagnostics
 
 ### What it does
 
-The Diag tab (the eighth; `--tab diagnostics`, or `--tab diag`) answers "why does my session not work?"
+The Diagnostics tab (the eighth; `--tab diagnostics`, or `--tab diag`) answers "why does my session not work?"
 without leaving the control center. Nothing is read until it is shown, and leaving it stops the reads
 not yet sent. It is one list in sections:
 

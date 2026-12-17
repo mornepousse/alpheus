@@ -47,6 +47,11 @@ fn requests() -> Vec<Request> {
         Request::Timer(TimerVerb::Start(1500)),
         Request::Timer(TimerVerb::Popup),
         Request::Quick(QuickVerb::Vpn),
+        Request::Quick(QuickVerb::Shield),
+        Request::Quick(QuickVerb::Dnd),
+        Request::Quick(QuickVerb::Battery),
+        Request::Popup(PopupVerb::Media),
+        Request::Popup(PopupVerb::Clock),
         Request::Calc,
         Request::Windows,
         Request::Notes,
@@ -269,7 +274,11 @@ fn every_quick_word_parses_back() {
     assert_eq!(QuickVerb::parse("wifi"), Some(QuickVerb::Wifi), "the wifi word");
     assert_eq!(QuickVerb::parse("bluetooth"), Some(QuickVerb::Bluetooth), "the bluetooth word");
     assert_eq!(QuickVerb::parse("vpn"), Some(QuickVerb::Vpn), "the vpn word");
-    assert_eq!(QuickVerb::ALL.len(), 5);
+    assert_eq!(QuickVerb::ALL.len(), 8);
+    for (w, v) in [("shield", QuickVerb::Shield), ("dnd", QuickVerb::Dnd), ("battery", QuickVerb::Battery)] {
+        assert_eq!(QuickVerb::parse(w), Some(v), "{w}");
+        assert_eq!(encode_request(&Request::Quick(v)), format!("alpheus-launcher/1 quick {w}\n").into_bytes());
+    }
     assert_eq!(QuickVerb::parse("network"), None, "the Wi-Fi's word is wifi");
 }
 
@@ -852,4 +861,42 @@ fn the_new_verbs_wait_as_their_siblings() {
     }
     assert_eq!(NightSet::parse("auto"), Some(NightSet::Auto));
     assert_eq!(NightSet::parse("dim"), None);
+}
+
+#[test]
+fn popup_words_round_trip() {
+    assert_eq!(PopupVerb::ALL.len(), 12);
+    for v in PopupVerb::ALL {
+        assert_eq!(PopupVerb::parse(v.word()), Some(v), "{v:?}");
+        let wire = encode_request(&Request::Popup(v));
+        assert_eq!(wire, format!("alpheus-launcher/1 popup {}\n", v.word()).into_bytes());
+        assert_eq!(decode(&wire), Ok(Some(Request::Popup(v))), "{v:?}");
+    }
+    assert_eq!(PopupVerb::parse("Media"), None, "the words are exact");
+    assert_eq!(PopupVerb::parse("wifi"), None, "the Wi-Fi module is network");
+    assert_eq!(PopupVerb::parse("quick"), None);
+    let words: Vec<_> = PopupVerb::ALL.map(PopupVerb::word).into();
+    assert_eq!(
+        words,
+        [
+            "media",
+            "privacy",
+            "shield",
+            "volume",
+            "network",
+            "bluetooth",
+            "battery",
+            "resources",
+            "notifications",
+            "timer",
+            "clock",
+            "power"
+        ]
+    );
+}
+
+#[test]
+fn an_unknown_popup_word_is_malformed() {
+    let err = decode(b"alpheus-launcher/1 popup quick\n").unwrap_err();
+    assert!(format!("{err:?}").contains("unknown popup word"), "{err:?}");
 }

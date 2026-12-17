@@ -22,7 +22,7 @@ hears nothing. On a narrow bar the module is removed just before the power butto
 **What counts.** The data comes from PipeWire's graph, which the sound source already reads:
 
 - *Microphone.* A link from an audio source to a recording stream, active or running. A meter such as
-  pavucontrol's, a visualiser that reads a sink's monitor, a member of a link group (a filter chain, a
+  pavucontrol's, a visualizer that reads a sink's monitor, a member of a link group (a filter chain, a
   loopback, echo cancellation) and a passive stream never light it.
 - *Camera.* A link from a device video source (v4l2 or libcamera, or the Camera role) to a video
   stream. A running device source with no link lights it with no app name.
@@ -55,7 +55,7 @@ the portal's app id, `application.name`, the process binary and the node's name,
 ## Using it
 
 - Left click on the module opens the popup under it; a second left click closes it. Nothing is
-  selectable. Escape or a click outside closes it, and so does a restyle that moves the bar. It also
+  selectable. Esc or a click outside closes it, and so does a restyle that moves the bar. It also
   closes by itself (`popup closed (nothing captured)`) once everything is off.
 - Middle click runs `wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle`. The glyph's dimming follows from
   the next sound state.

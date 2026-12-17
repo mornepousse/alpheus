@@ -13,17 +13,22 @@ pub enum Focus {
     Top,
     /// The volume row: a click on the volume module, or `--quick sound`.
     Sound,
-    /// The Wi-Fi row, its detail opened once the Wi-Fi state arrives: a
-    /// click on the network module, or `--quick wifi`. Without a Wi-Fi row, the first row.
+    /// The Wi-Fi detail, open at once (its list reads `…` until the state arrives): a click on the
+    /// network module, or `--quick wifi`. Without a Wi-Fi device, the first row.
     Wifi,
     /// The Bluetooth row, its detail opened: a click on the Bluetooth
     /// module, or `--quick bluetooth`. Without a Bluetooth row, the first row.
     Bluetooth,
-    /// The VPN row, its detail opened once the VPN state arrives: `--quick vpn`.
-    /// Without a VPN row, the first row.
+    /// The VPN detail, open at once (`…` until the state arrives): `--quick vpn`. Without a VPN
+    /// profile, the first row.
     Vpn,
-    /// The Shield row: a click on the `shield` glyph. Nothing opens.
+    /// The Shield detail: a click on the `shield` glyph, or `--quick shield`. Without the row, the
+    /// first row.
     Shield,
+    /// The Battery row, no detail: a click on the battery module, or `--quick battery`.
+    Battery,
+    /// The do-not-disturb detail: `--quick dnd`.
+    Dnd,
 }
 
 impl Focus {
@@ -34,6 +39,7 @@ impl Focus {
             Target::Module(ModuleId::Network) => Focus::Wifi,
             Target::Module(ModuleId::Bluetooth) => Focus::Bluetooth,
             Target::Module(ModuleId::Shield) => Focus::Shield,
+            Target::Module(ModuleId::Battery) => Focus::Battery,
             _ => Focus::Top,
         }
     }
@@ -58,6 +64,10 @@ pub struct Live<'a> {
     /// power-profiles-daemon's state; None while the system bus is down.
     pub profile: Option<&'a ProfileState>,
     pub config: &'a QuickConfig,
+    /// `[power] builtins`: false hides the session row's four buttons, as it hides the menu's rows.
+    pub session_builtins: bool,
+    /// `[power] countdown`: the seconds Reboot and Power off count after their confirming press; 0: they run at once.
+    pub session_countdown: u8,
     /// The bar's Bluetooth state; None while it is not read (no row).
     pub bluetooth: Option<&'a BtState>,
     /// Shield mode's view; None without `[shield]` (no row).
@@ -102,6 +112,8 @@ pub fn live_with<'a>(bar: &'a Bar, dnd: &Dnd, night: Option<NightRow>) -> Live<'
             _ => None,
         },
         config: &bar.config.quick,
+        session_builtins: bar.config.power.builtins,
+        session_countdown: bar.config.power.countdown,
         bluetooth: match &bar.bluetooth {
             Feed::Ready(s) => Some(s),
             _ => None,
@@ -182,6 +194,7 @@ pub struct Due {
     pub airplane: bool,
     pub toggles: [bool; Toggle::ALL.len()],
     pub redraw: bool,
+    /// Commands to spawn; a session countdown that ended is a `RunAndClose` (the wiring closes the panel after it).
     pub run: Vec<QuickAction>,
     /// A Wi-Fi connection failed at this tick (the 20 s timeout): why, for the log.
     pub wifi_failed: Option<&'static str>,

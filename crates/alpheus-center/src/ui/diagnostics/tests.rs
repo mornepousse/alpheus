@@ -86,7 +86,7 @@ fn diag_rail_shows_eight_tabs() {
     let a = diag_app(true);
     let (rows, hits) = draw(&a, 87, 26);
     let text = rows.join("\n");
-    for title in ["Home", "Sound", "Network", "BT", "Power", "Displays", "Theme", "Diag"] {
+    for title in ["Home", "Sound", "Network", "Bluetooth", "Power", "Displays", "Appearance", "Diagnostics"] {
         assert!(text.contains(title), "{title} missing:\n{text}");
     }
     for t in Tab::ALL {

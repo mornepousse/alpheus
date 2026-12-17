@@ -169,8 +169,9 @@ pub struct Vpn {
     /// The detail shows in place of the rows.
     pub open: bool,
     pub pick: Pick,
-    /// Opened with `--quick vpn`: the first state opens the detail.
-    pub focus_pending: bool,
+    /// The detail opened before the first state (`--quick vpn`): its header reads `…` and the detail
+    /// stays until a state arrives; a state without a profile then lets it go.
+    pub awaiting: bool,
     /// The connection under way.
     pub attempt: Option<Attempt>,
     /// The profile whose attempt failed, shown `failed` until that instant.
@@ -305,6 +306,7 @@ impl Vpn {
     /// Back to the rows.
     pub fn close_detail(&mut self) {
         self.open = false;
+        self.awaiting = false;
         self.pick = Pick::None;
     }
 
@@ -413,7 +415,9 @@ impl Vpn {
     /// back on a pick that exists, the first one when it has no neighbour to move to.
     pub fn fit(&mut self, config: &QuickConfig) {
         if !self.shows() {
-            self.close_detail();
+            if !self.awaiting {
+                self.close_detail();
+            }
             return;
         }
         if !self.open {
@@ -513,7 +517,7 @@ impl Vpn {
     /// One detail line into `g` (`WIDTH + 2` wide, a pad cell each side).
     pub fn draw(&self, g: &mut Grid, line: Line, listed: &[Listed], selected: bool) {
         match line {
-            Line::VpnHeader => text_row(g, None, "‹ VPN", "", Style::NORMAL, false),
+            Line::VpnHeader => text_row(g, None, "‹ VPN", if self.awaiting { "…" } else { "" }, Style::NORMAL, false),
             Line::VpnMore => text_row(g, Some(' '), "More…", "", Style::NORMAL, selected),
             Line::VpnProfile(i) => {
                 if let Some(p) = listed.get(i) {

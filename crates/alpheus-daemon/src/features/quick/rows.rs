@@ -112,6 +112,8 @@ impl<'a> Live<'a> {
             battery: None,
             charge_limit: None,
             night: None,
+            session_builtins: true,
+            session_countdown: 0,
             portal: Default::default(),
         }
     }
@@ -254,7 +256,13 @@ pub(super) const ROWS: [RowSpec; 17] = [
         present: |live, _| live.night.is_some() || !live.config.night_light.toggle.is_empty(),
         draw: draw_night,
     },
-    RowSpec { row: Row::Session, name: "session", group: 2, present: |live, _| session::any_configured(live.config), draw: session_row },
+    RowSpec {
+        row: Row::Session,
+        name: "session",
+        group: 2,
+        present: |live, _| session::any_panel_button(live.config, live.session_builtins),
+        draw: session_row,
+    },
 ];
 
 /// Whether `r` shows: a row whose tool, hardware or command is missing does not.

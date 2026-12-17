@@ -123,6 +123,9 @@ pub enum Request {
     /// The quick settings panel: toggled, at the volume row with `sound`. Answered
     /// Done, also with the module off (nothing opens).
     Quick(QuickVerb),
+    /// A bar module's left click, from a key: answered Done, or an error when the module is not
+    /// on the bar. An older daemon refuses it as an unknown request.
+    Popup(PopupVerb),
     /// The focus timer: answered Done, or an error when the module is not in `modules`.
     /// An older daemon refuses it as an unknown `timer` request.
     Timer(TimerVerb),
@@ -311,6 +314,7 @@ pub fn encode_request(r: &Request) -> Vec<u8> {
             Some(w) => format!("{MAGIC} quick {w}\n").into_bytes(),
             None => format!("{MAGIC} quick\n").into_bytes(),
         },
+        Request::Popup(v) => format!("{MAGIC} popup {}\n", v.word()).into_bytes(),
         Request::Timer(TimerVerb::Start(secs)) => format!("{MAGIC} timer start {secs}\n").into_bytes(),
         Request::Timer(TimerVerb::Shutdown(secs)) => format!("{MAGIC} timer shutdown {secs}\n").into_bytes(),
         Request::Timer(v) => format!("{MAGIC} timer {}\n", v.word()).into_bytes(),

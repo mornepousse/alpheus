@@ -31,8 +31,8 @@ word where the percentage sits; "off" dims the glyph:
   while alpheus serves the notifications (another server's flag is not ours to show). A toggle by
   `alpheus-launch --dnd`, the bell, the quick panel or `dnd_while_sharing` all show it; so today
   the pill `dnd_while_sharing` causes shows while the screen is being shared.
-- **Power profile**: `󰾅 Power profile … balanced` (the quick panel's word: `saver`, `balanced`,
-  `performance`), when power-profiles-daemon's active profile changes.
+- **Power profile**: `󰾅 Power profile … Balanced` (the quick panel's word: `Power saver`, `Balanced`,
+  `Performance`), when power-profiles-daemon's active profile changes.
 - **Keyboard layout**: `󰌌 French (AZERTY)`, the layout's full name as the compositor gives it
   (whatever `[keyboard] short` says), when it changes. The `keyboard` bar module is not needed. A
   burst of changes (a keyboard plugged in) shows one pill, replaced in place, with the last name.

@@ -4,6 +4,8 @@ This page says how alpheus's code is written, so that someone who reads Rust wit
 still find a feature, read it and change it. The test for every rule is one question: can a
 programmer who knows another language, with no AI assistant, find this, read it and change it?
 
+What a chord means on every surface is one page, [`keys.md`](keys.md); new keys follow it.
+
 Each rule has a real example from alpheus. Where the code does not follow a rule yet, the example
 says so: the code is tidied when real work touches it, not in a sweep
 ([`ARCHITECTURE.md`](ARCHITECTURE.md), "When code is tidied").
@@ -232,6 +234,10 @@ A test cited by another document (memory and headless tests are cited with `--ex
 renamed in a tidy-up commit.
 
 Where a file's tests sit is in [`ARCHITECTURE.md`](ARCHITECTURE.md), "Inside a feature".
+
+**Words.** The key is `Esc`, in prose, tables and tests, never `Escape`. English is Oxford spelling:
+`colour`, but `-ize` (`recognize`, `normalize`, `anonymized`), never `-ise`. Quoted code keeps its
+own spelling: a test or identifier is cited as written, and is not renamed to match.
 
 **Closed sets are enums, not traits.** `Change`, `End` and `Phase` are enums, so every place that
 handles them is a `match` the compiler checks is complete.

@@ -19,7 +19,7 @@ use code::{
 
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream};
-use alpheus_daemon::actions::{Button, command, run};
+use alpheus_daemon::actions::{Bound, Button, bound, command, run};
 use alpheus_daemon::appearance::SETTING_RULE;
 use alpheus_daemon::compositor::{CompositorState, Toplevel, Window, Workspace};
 use alpheus_daemon::config::{BarConfig, ModuleId, PowerEntryConfig, QuickConfig};
@@ -142,6 +142,7 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
         "alpheus --tab sound",
         "alpheus --tab network",
         "alpheus --tab bluetooth",
+        "alpheus --tab power",
         "alpheus --tab home",
         "foot -e btop",
         "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
@@ -164,14 +165,11 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
 /// above pins the defaults; this one pins that a user's argv is run as it stands.
 #[test]
 fn every_user_binding_runs_as_written() {
-    use alpheus_daemon::actions::{Bound, bound};
     use alpheus_daemon::grid::Target;
+    #[rustfmt::skip]
     let tabs = [
-        (ModuleId::Failed, "diagnostics"),
-        (ModuleId::Volume, "sound"),
-        (ModuleId::Network, "network"),
-        (ModuleId::Bluetooth, "bluetooth"),
-        (ModuleId::Battery, "home"),
+        (ModuleId::Failed, "diagnostics"), (ModuleId::Volume, "sound"), (ModuleId::Network, "network"),
+        (ModuleId::Bluetooth, "bluetooth"), (ModuleId::Shield, "network"), (ModuleId::Battery, "power"),
     ];
     let tab = |m: ModuleId| tabs.iter().find(|(t, _)| *t == m).map(|(_, name)| *name);
     let mut toml = String::new();
@@ -1027,7 +1025,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             Request::ClearNotifications => "clear-notifications",
             Request::FailedRefresh => "failed-refresh",
             Request::Osd(_) => "osd",
-            Request::Quick(_) => "quick",
+            Request::Quick(_) | Request::Popup(_) => "quick",
             Request::Timer(_) => "timer",
             Request::Outputs => "outputs",
             Request::OutputsTry(_) => "outputs-try",
@@ -3714,8 +3712,8 @@ fn the_parallel_branches_are_named_only_in_tools_join() {
 }
 
 /// The shield and diagnostics hook points are filled in (they merged): the shield is available
-/// exactly when `[shield]` is configured and the `quick` module is on (what `shield_open_detail`
-/// needs), opens through it, and the tab's slug is the one the control center accepts.
+/// exactly when `[shield]` is configured and the `quick` module is on (what the panel's Shield detail
+/// needs), Tools opens it through `--quick shield`, and the tab's slug is the one the control center accepts.
 #[test]
 fn the_join_hooks_are_filled_in() {
     let files = source_files();
@@ -3724,7 +3722,7 @@ fn the_join_hooks_are_filled_in() {
     );
     let available = function_body(&join, "pub fn shield_available");
     assert!(available.contains("shield.is_some()") && available.contains("quick_enabled()"), "shield_available: {available}");
-    assert!(function_body(&join, "pub fn open_shield").contains("shield_open_detail()"), "open_shield goes through the Shield feature");
+    assert!(!join.contains("fn open_shield"), "Tools opens Shield through the quick verb, no path of its own");
     assert!(join.contains("pub const DIAGNOSTICS_TAB: Option<&str> = Some(\"diagnostics\");"), "DIAGNOSTICS_TAB");
     let tab = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../alpheus-center/src/app/tab.rs")).expect("the TUI's tab.rs");
     assert!(tab.contains("slug: \"diagnostics\""), "the control center has no tab with the slug alpheus-launch passes");
@@ -3949,44 +3947,6 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     assert!(row.contains("key: App::power_key,"), "{row}");
     let key = function_body(&power_app, "fn power_key(");
     assert!(key.contains("self.keyboard.repeat") && key.contains("p.key(k, repeat, now)"), "the repeat reaches the model: {key}");
-}
-
-/// The power menu's countdown lives and dies with the menu: it is a field of the menu's `Power`
-/// (dropped whole with its popup) and of nothing else, `power_closed` disarms the timer whatever
-/// closed the menu, and `power_tick` syncs the timer again after every tick, so the countdown's
-/// one-second timer exists only while a countdown runs. No field of `App` holds a countdown, and
-/// no file but `power/mod.rs` builds or stores one.
-#[test]
-fn power_countdown_closed_popup_disarms_the_timer() {
-    let files = source_files();
-    let src = |name: &str| {
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
-    };
-    let (power_mod, power_app, wayland) = (src("features/power/mod.rs"), src("features/power/app.rs"), src("wayland.rs"));
-    let closed = function_body(&power_app, "pub(crate) fn power_closed(");
-    assert!(closed.contains("self.power_timer.sync_opt(self.loop_handle.as_ref(), None, App::power_tick)"), "{closed}");
-    let tick = function_body(&power_app, "pub(crate) fn power_tick(");
-    let (due, sync) = (tick.find(".due("), tick.rfind("app.power_timer_sync()"));
-    assert!(matches!((due, sync), (Some(d), Some(s)) if d < s), "the timer re-synced after every tick: {tick}");
-    let sync = function_body(&power_app, "pub(crate) fn power_timer_sync(");
-    assert!(sync.contains("p.deadline()") && sync.contains("_ => None"), "no menu, no deadline: {sync}");
-    let app = function_body(&wayland, "pub struct App {");
-    for word in ["Countdown", "counting"] {
-        assert!(!app.contains(word), "a field of App holds {word}: the countdown belongs to the menu");
-    }
-    let power = function_body(&power_mod, "pub struct Power {");
-    assert!(power.contains("pub counting: Option<Countdown>,"), "{power}");
-    for (path, text) in &files {
-        let name = relative_path(path);
-        if name == "features/power/mod.rs" {
-            continue;
-        }
-        let code = production_code_without_comments(text);
-        for form in ["Countdown { entry", "Option<Countdown>", "power::Countdown", ".counting =", "counting: Some"] {
-            assert!(!code.contains(form), "{form} in {name}: only the menu's model holds a countdown");
-        }
-        assert!(!code.lines().any(|l| l.contains("power::") && l.contains("Countdown")), "{name} imports the menu's countdown");
-    }
 }
 
 /// Whatever closes the timer popup, the one-second cadence goes (`timer_sync`

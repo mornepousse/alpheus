@@ -20,7 +20,7 @@ answers `shield is not configured in bar.toml`.
   boot, another session) shows at once, because the flag's directory is watched. When the file cannot
   be tested (any error but "not found") the state is unknown, never off.
 - **The bar.** The `shield` module draws `󰒘`, always green whatever `module_colors` says, in a block
-  of its own, only while the mode is on. A left click opens the quick panel on the Shield row.
+  of its own, only while the mode is on. A left click opens the quick panel on the Shield detail (the Network tab without `quick`); a right click opens the Network tab.
 - **The quick panel.** A Shield row under the VPN row, with a switch. Space runs `off` or `on` and the
   switch reads `…` until the flag follows; a refused or failed command reads `failed` for 4 s. Enter
   or → opens the blocked USB devices; Enter on one runs `allow` with its id.
@@ -48,7 +48,7 @@ on and `blocked` is set, `Blocked USB devices:` with one line per device (`<vid:
 **Allowing a device.** In the panel, open the detail (Enter or →), choose a device and press Enter. A
 row reads `…` while `allow` runs, then the list is read again; a failure reads `failed` on that row for
 4 s. From a script, `alpheus-launch --shield allow` opens the list as a picker in the launcher's box;
-the chosen line runs `allow` and the client hears exit 0, Escape exits 1, nothing blocked gives the
+the chosen line runs `allow` and the client hears exit 0, Esc exits 1, nothing blocked gives the
 `No blocked USB device` notice and exits 0, the mode off exits 2.
 
 **From the control center.** The Network tab (it asks on entering, after a request and on refresh, never on a timer) has the same switch and list (see
@@ -66,7 +66,7 @@ busy (such as `/tmp`) wakes the loop for each change in it.
 
 **Notices.** `Shield on` and `Shield off` (with your `on_text` and `off_text`) at any change, whoever
 made it; `Shield unchanged` for a failed switch; `USB device allowed` with the device's name;
-`USB device not allowed`; `No blocked USB device`.
+`USB device not allowed`; `No blocked USB device`. The two failures say `Command failed` in their body.
 
 **Exit codes.** 0 for a started or finished request, 1 for a cancelled picker, 2 for a refusal
 (unconfigured, unknown state, busy, mode off, no `allow`), 3 when the bar is not running or is older
@@ -101,7 +101,7 @@ allow = ["pkexec", "/run/current-system/sw/bin/shield-root", "allow", "{id}"]
 ```
 
 A `modules` list of your own needs `"shield"` added, after `"privacy"`. The panel row and the detail
-need the `quick` module; a click on the glyph does nothing without it.
+need the `quick` module; without it a click on the glyph opens the control center's Network tab. `alpheus-launch --quick shield` and Tools › Shield open the detail.
 
 ## How it is built
 

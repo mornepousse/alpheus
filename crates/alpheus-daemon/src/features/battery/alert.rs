@@ -7,7 +7,8 @@
 
 use crate::config::ModuleId;
 use crate::features::battery::{Battery, Charge};
-use crate::features::notify::{Incoming, Urgency};
+use crate::features::notify::bubbles::BATTERY_TAG;
+use crate::features::notify::{Incoming, Urgency, action};
 
 /// One alert: the threshold crossed, the percentage seen, and whether it is the lowest threshold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,21 +74,22 @@ impl BatteryAlerts {
 }
 
 /// The notification an alert becomes: category `device.warning`; only the critical alert is
-/// sticky (urgency critical, so no expiry), the others take the server's default timeout.
+/// sticky (urgency critical, so no expiry), the others take the server's default timeout. Its
+/// `default` action, a click, opens the Power tab (`bubbles::click_action`).
 pub(super) fn alert_notification(a: Alert) -> Incoming {
     Incoming {
         app_name: "alpheus".into(),
         replaces_id: 0,
         summary: if a.critical { "Battery critical" } else { "Battery low" }.into(),
         body: format!("{} % left", a.percent),
-        actions: Vec::new(),
+        actions: action("default", "Open").into_iter().collect(),
         urgency: if a.critical { Urgency::Critical } else { Urgency::Normal },
         expire_ms: -1,
         desktop_entry: None,
         category: Some("device.warning".into()),
         transient: false,
         resident: false,
-        tag: None,
+        tag: Some(BATTERY_TAG.into()),
     }
 }
 
@@ -195,6 +197,15 @@ mod tests {
         assert_eq!((n.expire_ms, n.category.as_deref(), n.replaces_id), (-1, Some("device.warning"), 0));
         let n = alert_notification(Alert { threshold: 5, percent: 5, critical: true });
         assert_eq!((n.summary.as_str(), n.urgency), ("Battery critical", Urgency::Critical));
+    }
+
+    #[test]
+    fn battery_alert_has_a_default_action() {
+        for critical in [false, true] {
+            let n = alert_notification(Alert { threshold: 5, percent: 5, critical });
+            assert_eq!(n.actions.iter().map(|a| a.key.as_str()).collect::<Vec<_>>(), ["default"], "critical {critical}");
+            assert_eq!(n.tag.as_deref(), Some(BATTERY_TAG), "critical {critical}");
+        }
     }
 
     #[test]

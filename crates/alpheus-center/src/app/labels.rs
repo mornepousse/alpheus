@@ -26,7 +26,7 @@ pub(super) fn op_label(op: &Op) -> String {
         Op::SetKbd(..) => "Keyboard backlight".into(),
         Op::ToggleMute(_) => "Mute".into(),
         Op::ToggleNightLight { .. } => toggle_label(ToggleId::NightLight).into(),
-        Op::SetProfile(_) => "Energy profile".into(),
+        Op::SetProfile(_) => "Power profile".into(),
         Op::Power(a) => a.label().into(),
         Op::BatteryAsk(_) => "Battery".into(),
         Op::PowerEntry(_) => "Power menu".into(),
@@ -69,4 +69,14 @@ pub(super) fn update_domain(u: &Update) -> Option<Domain> {
         Update::Health(_) => Domain::Health,
         Update::Done(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_profile_operation_reads_power_profile() {
+        assert_eq!(op_label(&Op::SetProfile("balanced".into())), "Power profile");
+    }
 }

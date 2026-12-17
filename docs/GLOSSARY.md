@@ -88,7 +88,7 @@ thread.
 ### Managed window
 
 The one terminal window the daemon starts for the deep tools (the control center, `nmtui`, `wiremix`,
-Diag's actions): app id `alpheus`, running `alpheus --managed <token>`. A press of the `center` verb
+the Diagnostics tab's actions): app id `alpheus`, running `alpheus --managed <token>`. A press of the `center` verb
 starts it, brings it to the front or closes it; the daemon keeps one `Option<Managed>` and only ever
 touches the window it started (`docs/features/control-center.md`).
 

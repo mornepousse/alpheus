@@ -919,7 +919,7 @@ fn a_builtin_choice_activates_the_builtin_with_its_label() {
     let mut l = shutdown_tools(Some(80 * 60_000));
     select(&mut l, "System");
     assert_eq!(l.key(Key::Enter), Outcome::Redraw);
-    select(&mut l, "Schedule shutdown");
+    select(&mut l, "Schedule power off");
     assert_eq!(l.key(Key::Enter), Outcome::Redraw, "an entry with choices drills");
     assert_eq!(texts(&l), ["Cancel shutdown (in 1h20)", "30 min", "1 h", "1 h 30", "2 h", "3 h"]);
     let b = BUILTINS.iter().position(|b| b.id == "shutdown").unwrap();
@@ -980,7 +980,7 @@ fn a_mod_space_hit_on_the_sweep_runs_it_and_one_on_a_scan_asks() {
 #[test]
 fn a_builtin_choice_is_reachable_from_the_flat_search() {
     let mut l = shutdown_tools(None);
-    typed(&mut l, "shutdown 2 h");
+    typed(&mut l, "power off 2 h");
     let t = selected_text(&l);
     assert!(t.contains("2 h"), "{t}");
     let b = BUILTINS.iter().position(|b| b.id == "shutdown").unwrap();
@@ -1117,4 +1117,33 @@ fn a_wallpaper_name_never_joins_the_flat_rows() {
     assert!(t.adopt_choices(at, token, vec!["beach.jpg".into()], false));
     let (rows, hits) = t.flat();
     assert!(rows.iter().all(|r| !r.text.contains("beach")) && hits.iter().all(|h| !h.name.contains("beach") && !h.key.contains("beach")));
+}
+
+/// A Mod+Space launcher whose Tools catalog shows the built-ins that carry a hidden word.
+fn with_hidden_words() -> Launcher {
+    let c = Context { quick: true, timer: true, shutdown: true, diagnostics: true, ..Context::default() };
+    let config = LauncherConfig::from_text("").unwrap();
+    let catalog = Catalog::build(&config.tools, &c, &mut |_| {});
+    let mut l = Launcher::for_apps(config, Vec::new(), History::empty(200), 1_800_000_000);
+    l.set_tools(catalog);
+    l
+}
+
+#[test]
+fn a_hidden_word_finds_its_row_and_is_never_drawn() {
+    for (word, row) in [("shutdown", "Schedule power off"), ("theme", "Appearance"), ("bt", "Bluetooth"), ("diag", "Diagnostics")] {
+        let mut l = with_hidden_words();
+        typed(&mut l, word);
+        assert!(tool_hits(&l).iter().any(|t| t == row), "{word} finds {row}: {:?}", tool_hits(&l));
+        // The word rides in the hit's path text only: the drawn row is its label and its category.
+        let t = l.tools().unwrap();
+        let at = t.flat_hits.iter().position(|h| h.name == row).unwrap();
+        assert!(t.flat_hits[at].path_text.ends_with(&format!(" {word}")), "{word}: {}", t.flat_hits[at].path_text);
+        assert_eq!(t.flat[at].text, row);
+        assert!(matches!(&t.flat[at].trail, Trail::Category(c) if !c.contains(word)), "{word}: {:?}", t.flat[at].trail);
+    }
+    let l = with_hidden_words();
+    let t = l.tools().unwrap();
+    let plain = t.flat_hits.iter().find(|h| h.name == "Sound").unwrap();
+    assert_eq!(plain.path_text, "Quick settings Sound", "a row without a word keeps its path text");
 }

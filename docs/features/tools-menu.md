@@ -3,7 +3,7 @@
 One box for "do something to my session", drawn as the launcher's own box. This page says what it
 does, how to use it, how to configure it, how it is built, which rules the tests enforce on it, and what
 it costs. It describes the code as it is today. This page covers the menu's glue (`features/launcher/tools/app.rs`
-and `join.rs`); the other files of the folder are summarised in "How it is built".
+and `join.rs`); the other files of the folder are summarized in "How it is built".
 
 ## What it does
 
@@ -16,13 +16,15 @@ typing a path that starts with `/` does as well, from its first character (`[pre
 gives the key back). Nothing is resident while it is closed: no thread, no timer, no catalog.
 
 - **Built-in entries**, each shown only when it can work: Sound, Wi-Fi, Wi-Fi QR code (in Quick settings, no default letter; shown when `alpheus-wifi-qr` sits beside the daemon; it shares the active Wi-Fi, see [the network's extras](network.md)), Bluetooth, VPN, Shield, Do not
-  disturb, Keep awake and Night light, the control center's tabs, Notes, Timer, Clipboard, Emoji,
+  disturb, Keep awake and Night light, the control center's tabs (Voice included), Notes, Timer, Clipboard, Emoji, Notifications (with the
+  `notifications` module: `--popup notifications`), Read selection and Dictate (with `[voice] tts` and
+  `stt`: `--read selection`, `--dictate`; see [voice.md](voice.md)),
   Wallpaper (only with `[wallpaper]` set: its level lists the folder's images by
   name, see [wallpaper.md](wallpaper.md)), the captures (Screenshot, Area, Area (save), Annotate, Record screen, Record area, Stop recording, Colour
   picker, Text from area (OCR): a tool's row only when its `[captures]` program is set and found, the
-  Record rows only while nothing records, Stop only while a recording runs), Schedule shutdown, Kill a
+  Record rows only while nothing records, Stop only while a recording runs), Schedule power off, Kill a
   process, Keybindings (on Mango and Sway), Lock, the Power menu, an optional "Reload the bar", and
-  the Diagnostics entries (network scan, USB events and reset, the journal presets). The table has 48.
+  the Diagnostics entries (network scan, USB events and reset, the journal presets). The table has 49 (the Theme row is Appearance and the shutdown row Schedule power off; the ids are unchanged).
 - **Your own entries**, declared in `launcher.toml`: a command with no shell, optionally in the terminal,
   with a confirmation, an on/off state, choices, or a text typed in the box.
 - **A way in from a key:** `alpheus-launch --power` opens the ⏻ menu directly.
@@ -85,6 +87,10 @@ category. The results are grouped by category, the groups ordered by their best 
 label; tools with no category sit under `PINNED`. The matched characters are drawn in the accent
 colour. Erasing the query, then ⌫ once more after `/` or Space, gives the letters back; Esc closes
 the box. Esc on a level opened from the search goes back to the tool's row in the open tab.
+A few built-ins carry a word the search matches and never draws, for the name people reach for:
+`shutdown` finds Schedule power off, `theme` Appearance, `bt` Bluetooth and `diag` Diagnostics. It is
+a field of the built-in's table row (`words`), matched with the category's words (ranked below a hit on
+the name) and shown nowhere.
 
 **Chips.** In the search, an entry with fixed choices shows them as chips on its second line. No chip is
 ever picked by default: a chip is picked by ← and →, by a click on it (which never runs it), or by a
@@ -157,9 +163,9 @@ bytes).
 
 A second `--kill` less than 250 ms after the one that opened it is ignored; an older daemon exits 3.
 
-### Schedule shutdown
+### Schedule power off
 
-Tools › System › Schedule shutdown (shown when `timer` is in `modules` and `[quick] poweroff` is
+Tools › System › Schedule power off (shown when `timer` is in `modules` and `[quick] poweroff` is
 set) has the choices `30 min`, `1 h`, `1 h 30`, `2 h` and `3 h`; while a shutdown is pending, a first
 choice `Cancel shutdown (in 1h20)` cancels it. A duration replaces the shutdown pending. The rest (the
 chip, the warning a minute before, the state file, `--timer shutdown`) is the timer's: see
@@ -253,7 +259,7 @@ output stays readable; alpheus itself never runs as root.
   Enter (default `sudo modprobe -r xhci_pci && sudo modprobe xhci_pci`); `[]` hides it.
 - **The journal presets** (`Errors this boot`, `USB`, `Suspend and resume`, `Out of memory`,
   `Thermal and throttling`, `NetworkManager`, `Live journal`, `Logs of a service…`), shown when the
-  control center's Diag tab is: each asks the managed window for the Diag tab and that preset,
+  control center's Diagnostics tab is: each asks the managed window for the Diagnostics tab and that preset,
   whatever `[actions] open_tab` says (it takes only a tab; see [the control center](control-center.md)).
 
 ### Captures
@@ -335,7 +341,7 @@ twice in Mod+Space's search: drop the source once the menu is yours).
 
 In `crates/alpheus-daemon/src/features/launcher/tools/`:
 
-- `config.rs`, `catalog.rs`, `nav.rs`: pure. The configuration and its bounds; the table of the 48
+- `config.rs`, `catalog.rs`, `nav.rs`: pure. The configuration and its bounds; the table of the 50
   built-ins (`BUILTINS`), the `Context` of booleans that decides which show, and the merged categories and
   entries; the levels (including the prompt level of an `ask` entry), rows and confirmation question.
 - `panel.rs`: pure. The command panel's model: its tabs (`Tab`), the rows of the open tab (All's
@@ -434,7 +440,7 @@ The kill list is a mode of the launcher (`Mode::Processes`), not a file of the T
   socket made and dropped at once (non-blocking: a wedged compositor answers "no" at once). It lives
   under `sources/` because only there may the compositor's sockets be opened.
 
-The Schedule shutdown entry only maps a choice to `features/timer/shutdown.rs` (see the timer's page).
+The Schedule power off entry only maps a choice to `features/timer/shutdown.rs` (see the timer's page).
 
 **The path of a built-in.** Enter on its row; `tools_prepare` checks, while the box is still open, that
 the program it would spawn is on the `$PATH` (a missing one is said in the box, which stays open).

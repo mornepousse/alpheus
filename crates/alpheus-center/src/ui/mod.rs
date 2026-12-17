@@ -109,9 +109,17 @@ fn tab_bar(buf: &mut Buffer, r: Rect, app: &App, hits: &mut HitMap) {
     // Each label carries its own spaces, so the tabs sit glued together; when the padded labels do
     // not fit (nine tabs in 80 columns) the trailing space of each goes and one space is left between.
     let width = |labels: &[String]| labels.iter().map(|l| l.chars().count()).sum::<usize>();
-    let mut labels: Vec<String> = Tab::ALL.iter().enumerate().map(|(i, t)| format!(" {} {} ", i + 1, t.title())).collect();
-    if width(&labels) + 1 > usize::from(r.width) {
-        labels = Tab::ALL.iter().enumerate().map(|(i, t)| format!(" {} {}", i + 1, t.title())).collect();
+    let build = |short: bool, pad: &str| -> Vec<String> {
+        Tab::ALL.iter().enumerate().map(|(i, t)| format!(" {} {}{pad}", i + 1, if short { t.short_title() } else { t.title() })).collect()
+    };
+    // The full titles first; the nine of them are wider than a narrow terminal, whose bar then takes the
+    // short ones (`BT`, `Diag`, `Theme`).
+    let mut labels = build(false, " ");
+    for (short, pad) in [(false, ""), (true, " "), (true, "")] {
+        if width(&labels) < usize::from(r.width) {
+            break;
+        }
+        labels = build(short, pad);
     }
     // The brand ("alpheus" and two spaces) goes first when the nine tabs would not fit beside it.
     let tabs_w = width(&labels);

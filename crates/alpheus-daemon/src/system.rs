@@ -207,9 +207,9 @@ impl Profile {
     /// What the panel shows.
     pub fn label(self) -> &'static str {
         match self {
-            Profile::PowerSaver => "saver",
-            Profile::Balanced => "balanced",
-            Profile::Performance => "performance",
+            Profile::PowerSaver => "Power saver",
+            Profile::Balanced => "Balanced",
+            Profile::Performance => "Performance",
         }
     }
 

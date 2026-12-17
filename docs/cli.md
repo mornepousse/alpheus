@@ -37,7 +37,7 @@ started, and only a process started with it serves the window's control socket. 
 `displays`, `appearance`, `diagnostics`, `voice` (`theme` is accepted for `appearance`,
 `diag` for `diagnostics`, `read` and `speech` for `voice`; case is ignored). The tabs are also reached with
 `1` to `9` once open. `--preset <slug>` (`errors`, `usb`, `suspend`, `oom`, `thermal`, `network`,
-`live`, `service`; only with `--tab diagnostics`) opens the Diag tab on that journal view, as the
+`live`, `service`; only with `--tab diagnostics`) opens the Diagnostics tab on that journal view, as the
 Tools menu's Diagnostics entries do.
 
 There is no `--help`; the usage appears in the error text.
@@ -104,7 +104,8 @@ alpheus-launch [--toggle | --close
                | --clear-notifications
                | --failed-refresh
                | --osd brightness
-               | --quick [sound|wifi|bluetooth|vpn]
+               | --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery]
+               | --popup <module>
                | --center [TAB] [--preset SLUG | --tool NAME]
                | --calc | --windows | --notes
                | --timer start DURATION|pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup
@@ -132,10 +133,11 @@ for the answer: no Wayland, no fonts. Exactly one verb is allowed; with none,
 | `--dmenu` | read lines on standard input, show them in the launcher, print the chosen one on standard output (a `fuzzel --dmenu` replacement) |
 | `--dnd on\|off\|toggle` | set the notifications module's do-not-disturb, kept across restarts in `$XDG_STATE_HOME/alpheus/dnd`; `--dnd on --for 30m` (`2h`, `1h30m`; 1 minute to 24 hours) or `--dnd on --until 22:30` (local time, tomorrow if already past) ends it by itself: one timer, armed only while it runs, and a restarted daemon keeps the end or turns it off if it passed; `off` and `toggle` cancel it; an older daemon exits 3. An alpheus older than this feature reads any state file as plain on, so a rollback keeps do-not-disturb on (untimed) until you toggle it |
 | `--clear-notifications` | empty the notification history |
-| `--failed-refresh` | read the failed-unit counts again now (the system manager's through the D-Bus thread, the user manager's on the loop), whatever `[failed] subscribe` says; the control center sends it itself after a unit action and when the Diag tab shows |
+| `--failed-refresh` | read the failed-unit counts again now (the system manager's through the D-Bus thread, the user manager's on the loop), whatever `[failed] subscribe` says; the control center sends it itself after a unit action and when the Diagnostics tab shows |
 | `--osd brightness` | show the laptop backlight's level in the OSD (read once, never changed) |
-| `--quick [sound\|wifi\|bluetooth\|vpn]` | open or close the quick settings panel on the focused output; the word opens it on that detail (`sound`: at the volume; exit 0 also without the `quick` module); a `--quick` less than 250 ms after the one that opened the panel is ignored |
+| `--quick [sound\|wifi\|bluetooth\|vpn\|shield\|dnd\|battery]` | open or close the quick settings panel on the focused output; the word opens it on its section (`sound`: the Volume row; `wifi`, `vpn`, `bluetooth`, `shield`, `dnd`: that detail, open at once; `battery`: the Battery row; a word whose row is not shown opens the first row; exit 0 also without the `quick` module); a `--quick` less than 250 ms after the one that opened the panel is ignored |
 | `--center [TAB] [--preset SLUG \| --tool NAME]` | ask the daemon for the control center's managed terminal window: started, focused or closed by the daemon, on `TAB` (a word of `a-z`, `0-9` and `-`, 1 to 24 bytes; the wire is `center[ <tab>[ preset=<slug>\| tool=<name>]]`). `--preset` (a Diagnostics preset) and `--tool` (a tool to run) each take one such word, go only with `--center` and a tab, and not together; `alpheus` checks their meaning. Exit 3 when the daemon is not running or too old to know `center` |
+| `--popup <module>` | open a bar module's popup from a key, as its left click does on the focused output (your `[bindings]` left button first, else the module's popup, else its control center tab); the words are `media`, `privacy`, `shield`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `notifications`, `timer`, `clock` and `power`; the keyboard is taken without a grab; exit 2 with `the <module> module is not on the bar` when the module is not in `modules` or has no cell on that bar; a `--popup` less than 250 ms after the one that opened the popup is ignored |
 | `--calc` | open the launcher in calculator mode: closed, it opens; open, in whatever mode (apps box or script menu), it closes, as `--toggle` does; a `--calc` less than 250 ms after the one that opened it is ignored |
 | `--windows` | open the window switcher with the previous window selected; a second `--windows` while it is open steps to the next window; it replaces any other open launcher and cancels a waiting `--dmenu` (a password prompt included); only a `--windows` within 250 ms of the switcher's own open is ignored |
 | `--notes` | open or close the quick notepad ([notes](features/notes.md)); a `--notes` less than 250 ms after the one that opened it is ignored |
@@ -143,8 +145,8 @@ for the answer: no Wayland, no fonts. Exactly one verb is allowed; with none,
 | `--timer shutdown <duration>\|shutdown-cancel` | schedule a power off that long from now (the same forms, 1 second to 24 hours), alongside any timer and replacing the shutdown pending, or cancel it: a minute before the end a critical notice says so, and a click on it cancels; at the end `[quick] poweroff` runs. An end noticed late (a laptop that woke up, a restarted bar) still warns first and powers off a minute later at the earliest ([the focus timer](features/timer.md#the-scheduled-shutdown)). Exit 2 without the `timer` module or, for `shutdown`, with `[quick] poweroff` empty; nothing to cancel is not an error |
 | `--shield on\|off\|toggle\|status\|allow` | drive [Shield mode](features/shield.md); exit 2 when `[shield]` is not set, the state cannot be read, a command is already running, or `allow` is asked with the mode off or nothing to run |
 | `--capture full\|area\|area-save` | take a screenshot: `full` copies the focused output, `area` lets you drag an area (release or Enter confirms; Esc, a right click or a click without a drag cancels, silently) and copies it, `area-save` saves it as `%Y%m%d-%H%M%S.png` in `[captures] dir`. The copy goes through `launcher.toml`'s `copy` (PNG on its standard input; the default `wl-copy` is given `--type image/png`). One notice per capture; a failure is critical and leaves the clipboard untouched. A copy counts only when the copy command exits 0 within 5 s. A verb sent while a capture runs is ignored. Exit 2 when the compositor has no screencopy |
-| `--read selection\|area\|sample\|pause\|faster\|slower\|next\|stop` | read aloud (needs `[voice] tts`): `selection` reads the newer of the primary selection and the clipboard (the key again stops, a newer selection replaces), `area` drags an area and reads its recognised text, `sample` reads `[voice] sample` with the speed and voice in effect (replacing a reading), the others drive the reading. Exit 2 with a fixed text when read aloud is off (`read aloud is off: [voice] tts is not set`), nothing is being read (`nothing is being read`), the speed is fixed, or a dictation runs (`dictation is running`). See [voice](features/voice.md) |
-| `--dictate [toggle\|cancel]` | dictation (needs `[voice] stt`): the first call records, the next stops, recognises and types the text (or copies it); `cancel` throws the recording away. Exit 2 when dictation is off (`dictation is off: [voice] stt is not set`) |
+| `--read selection\|area\|sample\|pause\|faster\|slower\|next\|stop` | read aloud (needs `[voice] tts`): `selection` reads the newer of the primary selection and the clipboard (the key again stops, a newer selection replaces), `area` drags an area and reads its recognized text, `sample` reads `[voice] sample` with the speed and voice in effect (replacing a reading), the others drive the reading. Exit 2 with a fixed text when read aloud is off (`read aloud is off: [voice] tts is not set`), nothing is being read (`nothing is being read`), the speed is fixed, or a dictation runs (`dictation is running`). See [voice](features/voice.md) |
+| `--dictate [toggle\|cancel]` | dictation (needs `[voice] stt`): the first call records, the next stops, recognizes and types the text (or copies it); `cancel` throws the recording away. Exit 2 when dictation is off (`dictation is off: [voice] stt is not set`) |
 | `--capture pick` | the colour picker: the focused output is frozen under a zoom lens; a left click or Enter copies the pixel's colour as text (`#RRGGBB`, or `[captures] pick_format`) through `launcher.toml`'s `copy`, run as written, and one notice gives the value; Esc or a right click cancels, silently. Exit 2 when the compositor has no screencopy |
 | `--capture annotate\|ocr` | drag an area (as `area`), then hand its PNG to `[captures] annotate` or `ocr`: alpheus copies the image the annotation tool wrote back, or the text the recognizer printed, through `launcher.toml`'s `copy`, and says so. A tool closed with nothing is a silent cancel; a tool that fails is critical; neither touches the clipboard. One capture at a time: while the tool is open, other captures are ignored. Exit 2 when the tool is `[]` or the compositor has no screencopy |
 | `--capture record\|record-area` | start `[captures] record` on the focused output, or on a dragged area, into `screenrecord-%Y%m%d-%H%M%S.mp4` in the videos folder; the privacy screen glyph shows while it records. One recording at a time (a second is ignored); screenshots may be taken meanwhile. Exit 2 when the tool is `[]` or the compositor has no screencopy |
@@ -213,13 +215,13 @@ and bytes; over the cap is an error before any connection).
 | Exit code | Meaning |
 |---|---|
 | 0 | done, or a line was chosen (`--osd`: also when there is nothing to show or the `osd` module is off; `--quick`: also without the `quick` module; `--failed-refresh`: also without the `failed` module, where nothing is read) |
-| 1 | the dmenu was cancelled (Escape) |
+| 1 | the dmenu was cancelled (Esc) |
 | 2 | an error: another menu is open, bad usage, no answer, input too large, the bar restarting mid-request, the notifications module not in `bar.toml` (for `--dnd`, `--clear-notifications`) |
 | 3 | `alpheus-demon` is not running (no socket), or is older than the verb or option used (it answers a verb or a word of one as unknown, or a dmenu flag it lacks: `--index`, `--password`, `--visible`): restart it after an upgrade (a script then falls back to another menu with the same options). The only code on which a caller should fall back to another menu |
 
 Messages go to standard error, prefixed `alpheus-launch:`. The 250 ms rule on
-`--quick`, `--calc`, `--windows`, `--notes`, `--timer popup`, `--clipboard`, `--tools`, `--binds` and
-`--kill` exists so that a compositor that re-fires a press bind does not close
+`--quick`, `--popup`, `--calc`, `--windows`, `--notes`, `--timer popup`, `--clipboard`, `--tools`, `--binds`,
+`--kill` and `--power` exists so that a compositor that re-fires a press bind does not close
 what it just opened.
 
 Examples:

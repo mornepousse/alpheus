@@ -1,6 +1,5 @@
 ---
 source: crates/alpheus-center/src/ui/network/tests.rs
-assertion_line: 112
 expression: text
 ---
   1 Home 2 Sound 3 Network 4 BT 5 Power 6 Displays 7 Theme 8 Diag 9 Voice       

@@ -3,30 +3,30 @@ source: crates/alpheus-center/src/ui/sound/tests.rs
 expression: all
 ---
                                                                                                     
-  ◆ alpheus       󰕾  Sound                                                                          
- control center   2 outputs · 1 input · playing on CasqueBT                                         
-                  ━━━━━━━━━━━━────────────────────────────────────────────────────────────────────  
+  ◆ alpheus          󰕾  Sound                                                                       
+ control center      2 outputs · 1 input · playing on CasqueBT                                      
+                     ━━━━━━━━━━━━─────────────────────────────────────────────────────────────────  
                                                                                                     
-  󰋜 Home     1    OUTPUTS ────────────────────────────────────────                                  
-                  ▌   Dock D6000 Dell                 ━━━━━━━━━━━━━━━━━━━━━━━●───────  75%          
- ▌󰕾 Sound    2      ● CasqueBT                        ━━━━━━━━━━━━━━━━━━━●───────────  62%          
+  󰋜 Home        1    OUTPUTS ────────────────────────────────────────                               
+                     ▌   Dock D6000 Dell                 ━━━━━━━━━━━━━━━━━━━━●───────  75%          
+ ▌󰕾 Sound       2      ● CasqueBT                        ━━━━━━━━━━━━━━━━━●──────────  62%          
                                                                                                     
-  󰖩 Network  3    INPUTS ────────────────────────────────────────                                   
-                    ● Stereo Microphone               ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━● 100% 󰝟 muted  
-  󰂯 BT       4                                                                                      
-                      󰝚  Per-app mixer        󰁔                                                     
-  󰐥 Power    5                                                                                      
+  󰖩 Network     3    INPUTS ────────────────────────────────────────                                
+                       ● Stereo Microphone               ━━━━━━━━━━━━━━━━━━━━━━━━━━━● 100% 󰝟 muted  
+  󰂯 Bluetooth   4                                                                                   
+                         󰝚  Per-app mixer        󰁔                                                  
+  󰐥 Power       5                                                                                   
                                                                                                     
-  󰍹 Displays 6                                                                                      
+  󰍹 Displays    6                                                                                   
                                                                                                     
-  󰏘 Theme    7                                                                                      
+  󰏘 Appearance  7                                                                                   
                                                                                                     
-  󰃤 Diag     8                                                                                      
+  󰃤 Diagnostics 8                                                                                   
                                                                                                     
-  󰔊 Voice    9                                                                                      
+  󰔊 Voice       9                                                                                   
                                                                                                     
                                                                                                     
                                                                                                     
   ● ready                                                                                           
                                                                                                     
-                   Enter  Default    -/+  Volume    /  Search    q  Quit    F1  Help
+                      Enter  Default    -/+  Volume    /  Search    q  Quit    F1  Help

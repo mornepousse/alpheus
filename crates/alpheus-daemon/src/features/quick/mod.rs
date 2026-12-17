@@ -204,12 +204,14 @@ fn bar_value(col: u16) -> Option<u8> {
     Some(((u32::from(col - BAR_START) + 1) * 100 / u32::from(BAR)) as u8)
 }
 
-/// Enter or a click on the profile: the next one the daemon offers, wrapping.
-fn cycle(live: &Live) -> QuickAction {
+/// Enter, Space, → or a click on the profile (`by` 1): the next one the daemon offers; ← (`by` -1):
+/// the previous one. Both wrap.
+fn cycle(live: &Live, by: isize) -> QuickAction {
     let Some(p) = live.profile else { return QuickAction::Nothing };
     let Some(active) = p.active else { return QuickAction::Nothing };
+    let n = p.offered.len() as isize;
     let next = match p.offered.iter().position(|o| *o == active) {
-        Some(i) => p.offered.get((i + 1) % p.offered.len()).copied(),
+        Some(i) => p.offered.get((i as isize + by).rem_euclid(n) as usize).copied(),
         None => p.offered.first().copied(),
     };
     match next {
@@ -243,6 +245,8 @@ pub struct Quick {
     pub toggles: [Option<bool>; Toggle::ALL.len()],
     /// "Reboot? ⏎" (or "Power off? ⏎") until that instant.
     pub confirm: Option<(Question, Instant)>,
+    /// Reboot or Power off confirmed with `[power] countdown` set: the session row counts down.
+    pub ticking: Option<keys::Counting>,
     /// The volume shown and sent while its slider moves, and the default sink's node it
     /// was set for; None: pw-dump's own level. Kept until pw-dump reports it, or SETTLE passes.
     pub volume_level: Option<u8>,
@@ -314,6 +318,7 @@ impl Quick {
             reread_airplane: None,
             toggles,
             confirm: None,
+            ticking: None,
             volume_level: None,
             volume_sink: None,
             volume: Pace::default(),
@@ -327,27 +332,42 @@ impl Quick {
             kept_at: None,
             room,
             failed: Vec::new(),
-            wifi: Wifi { focus_pending: focus == Focus::Wifi, ..Wifi::default() },
+            wifi: Wifi::default(),
             bt: Bt::default(),
-            vpn: Vpn { focus_pending: focus == Focus::Vpn, ..Vpn::default() },
+            vpn: Vpn::default(),
             dnd: DndDetail::default(),
             battery: BatteryDetail::default(),
             shield: ShieldPanel::default(),
         };
-        let rows = shown(live, &q);
-        q.selected = match focus {
+        q.focus_on(focus, live);
+        q.fit(live);
+        q
+    }
+
+    /// The section `focus` asks for: its row selected and its detail open at once, never a first row
+    /// by chance. A section without its row opens on the first one. The reads a detail wants
+    /// (discovery, the blocked devices) are taken by the wiring right after the open.
+    fn focus_on(&mut self, focus: Focus, live: &Live) {
+        let rows = shown(live, self);
+        self.selected = match focus {
             Focus::Sound if rows.contains(&Row::Volume) => Row::Volume,
             Focus::Bluetooth if rows.contains(&Row::Bluetooth) => Row::Bluetooth,
             Focus::Shield if rows.contains(&Row::Shield) => Row::Shield,
+            Focus::Dnd if rows.contains(&Row::Dnd) => Row::Dnd,
+            Focus::Battery if rows.contains(&Row::Battery) => Row::Battery,
+            // No state read yet, so no row to look for: the detail opens at once and waits for it.
+            Focus::Wifi => Row::Wifi,
+            Focus::Vpn => Row::Vpn,
             _ => rows.first().copied().unwrap_or(Row::Volume),
         };
-        if focus == Focus::Bluetooth && q.selected == Row::Bluetooth {
-            // Asked for (the module, `--quick bluetooth`), never a first row by chance. No view read
-            // yet: nothing to discover, a repaint the open paints anyway.
-            q.open_bt(live);
+        match (focus, self.selected) {
+            (Focus::Wifi, _) => (self.wifi.open, self.wifi.awaiting) = (true, true),
+            (Focus::Vpn, _) => (self.vpn.open, self.vpn.awaiting) = (true, true),
+            (Focus::Bluetooth, Row::Bluetooth) => _ = self.open_bt(live),
+            (Focus::Shield, Row::Shield) => _ = self.open_shield(live),
+            (Focus::Dnd, Row::Dnd) => _ = self.open_dnd(live),
+            _ => {}
         }
-        q.fit(live);
-        q
     }
 
     /// Nothing to show at all: the wiring opens nothing, or closes the panel.
@@ -357,7 +377,7 @@ impl Quick {
 
     /// The session buttons drawn, left to right.
     fn buttons(&self, live: &Live) -> Vec<Session> {
-        session::configured(live.config)
+        session::panel_buttons(live.config, live.session_builtins)
     }
 
     /// Before each use: the detail closed when fewer than two sinks are left, its sink found again
@@ -371,7 +391,7 @@ impl Quick {
             self.back_on(Row::Bluetooth);
         }
         self.bt.fit();
-        if self.vpn.open && !present(Row::Vpn, live, self) {
+        if self.vpn.open && !self.vpn.awaiting && !present(Row::Vpn, live, self) {
             // The row went (the last profile, or NetworkManager): back on the rows.
             self.vpn.close_detail();
             self.back_on(Row::Vpn);
@@ -409,6 +429,10 @@ impl Quick {
         if self.detail && !self.sinks.iter().any(|s| Some(s.id) == self.sink) {
             self.sink = default_sink(&self.sinks);
         }
+        // A reload that hides the session row takes its countdown with it.
+        if self.ticking.is_some() && !present(Row::Session, live, self) {
+            self.ticking = None;
+        }
         self.fit_selection(live);
     }
 
@@ -434,7 +458,9 @@ impl Quick {
     /// The selection back on a shown row, the session button on a drawn one.
     fn fit_selection(&mut self, live: &Live) {
         let rows = shown(live, self);
-        if !rows.contains(&self.selected) {
+        // A detail waiting for its first state holds the selection on its row, shown or not.
+        let held = (self.selected == Row::Wifi && self.wifi.awaiting) || (self.selected == Row::Vpn && self.vpn.awaiting);
+        if !held && !rows.contains(&self.selected) {
             // The selected row went. `self.selected as usize` is its index in `ROWS` (the variant's
             // number); the slices are the table from that row down, and up to it.
             let at = self.selected as usize;
@@ -508,6 +534,7 @@ impl Quick {
             self.kbd_settle,
             self.reread_airplane,
             self.confirm.as_ref().map(|(_, at)| *at),
+            self.ticking.as_ref().map(keys::Counting::next),
             self.wifi.deadline(),
             self.bt.deadline(),
             self.vpn.deadline(),
@@ -575,9 +602,9 @@ impl Quick {
                 d.toggles[i] = true;
             }
         }
-        if session::expire(&mut self.confirm, now) {
-            d.redraw = true;
-        }
+        let (run, redraw) = self.step_session(now);
+        d.run.extend(run);
+        d.redraw |= redraw;
         let (run, failed, redraw) = self.wifi.due(now);
         d.run.extend(run);
         d.wifi_failed = failed;

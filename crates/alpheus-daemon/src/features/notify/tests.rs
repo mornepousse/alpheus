@@ -4,6 +4,8 @@
 
 use super::*;
 
+mod notice_tabs;
+
 fn secs(n: u64) -> Duration {
     Duration::from_secs(n)
 }

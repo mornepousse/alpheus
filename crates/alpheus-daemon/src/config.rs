@@ -203,7 +203,7 @@ pub enum ModuleId {
     /// detail live in the quick panel.
     Shield,
     /// The failed-units count: `󰀦 N` when a unit of the system or the user
-    /// manager is in the failed state; nothing at 0. A left click opens the control center's Diag tab.
+    /// manager is in the failed state; nothing at 0. A left click opens the control center's Diagnostics tab.
     Failed,
     Volume,
     Network,
@@ -254,7 +254,7 @@ impl ModuleId {
     }
 
     /// Whether `[bindings.<module>]` may name it: every module that draws a segment, except the
-    /// workspaces and the tray, whose zones are per item.
+    /// workspaces and the tray, whose zones are per item, and the quick button, which has the one rule.
     pub fn bindable(self) -> bool {
         !matches!(self, ModuleId::Workspaces | ModuleId::Tray | ModuleId::Osd | ModuleId::Quick | ModuleId::Displays)
     }

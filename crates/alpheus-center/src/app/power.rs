@@ -3,7 +3,7 @@
 //!
 //! The tab's one read is the daemon's last battery reading (`Domain::Battery`, `data.battery`), taken
 //! when the tab is shown and after the button, never on a period (`refresh: None`). What a button does is shared code in `mod.rs`: `App::run_command`
-//! asks for a confirmation first when the action needs one (`PowerAction::needs_confirm`: log out,
+//! asks for a confirmation first when the action needs one (`PowerAction::needs_confirm`:
 //! reboot and power off), and `App::close_confirm` queues `Op::Power` only when the answer is
 //! Confirm (`close_confirm(false)` sends nothing). The commands themselves are in the backend
 //! (`SessionPower`), which runs bar.toml's `[quick]` commands; an action whose command is empty is
@@ -32,11 +32,11 @@ pub(super) fn battery_command(battery: &Loadable<BatteryBody>) -> Option<Command
 
 /// The focusable items of the Power tab: the charge limit button first when shown, then one button
 /// per action of `PowerAction::ALL` that `session` offers (bar.toml's `[quick]`: an empty command
-/// hides its action), in that order (Lock, Log out, Suspend, Reboot, Power off).
+/// hides its action), in that order (Lock, Log out, Reboot, Power off).
 pub(super) fn items(session: &SessionCommands, battery: &Loadable<BatteryBody>) -> Vec<Item> {
     let limit = battery_command(battery).map(Item::Button);
-    // `[power] builtins = false` hides the menu's four fixed rows; Suspend is the tab's own and stays.
-    let builtin = |a: &&PowerAction| session.shows(**a) && (session.power.builtins || **a == PowerAction::Suspend);
+    // `[power] builtins = false` hides the menu's four fixed rows.
+    let builtin = |a: &&PowerAction| session.shows(**a) && session.power.builtins;
     let fixed = PowerAction::ALL.iter().filter(builtin).map(|a| Item::Button(Command::Power(*a)));
     let own = session.power.entry.iter().enumerate().map(|(i, e)| Item::Button(Command::PowerEntry(i, e.name.clone())));
     limit.into_iter().chain(fixed).chain(own).collect()

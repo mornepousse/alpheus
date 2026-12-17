@@ -15,6 +15,7 @@ use crate::config::{ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::host::toggle_is_debounced;
 use crate::features::notify::app::unix_now;
+use crate::features::power::{PowerAction, PowerEntry, app::countdown_log};
 use crate::features::quick::dnd::{dnd_request, dnd_word};
 use crate::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle};
 use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, run_each, starts_attempt, wifi_closed, wifi_scope};
@@ -247,6 +248,7 @@ impl App {
         let now = Instant::now();
         let action = match (kind, cell) {
             (PopupPointer::Press(b), Some(c)) => self.quick_with(|q, live| q.press(live, c, b, now)),
+            (PopupPointer::Motion, Some(c)) => self.quick_with(|q, live| q.hover(live, c)),
             (PopupPointer::Scroll(steps), _) => self.quick_with(|q, live| q.scroll(live, cell, steps, now)),
             _ => QuickAction::Nothing,
         };
@@ -297,6 +299,7 @@ impl App {
             self.quick_wifi_sync();
             self.quick_bt_sync();
             self.quick_vpn_sync();
+            self.shield_panel_sync();
             // A `failed` shown at open expires after its 4 s (the panel's timer follows the view).
             self.quick_timer_sync();
         } else {
@@ -337,6 +340,9 @@ impl App {
             QuickVerb::Wifi => Focus::Wifi,
             QuickVerb::Bluetooth => Focus::Bluetooth,
             QuickVerb::Vpn => Focus::Vpn,
+            QuickVerb::Shield => Focus::Shield,
+            QuickVerb::Dnd => Focus::Dnd,
+            QuickVerb::Battery => Focus::Battery,
         };
         let qh = self.qh.clone();
         self.quick_toggle(&qh, None, focus);
@@ -350,7 +356,12 @@ impl App {
         let App { popup, bar, dnd_timed, auto, .. } = self;
         let live = panel_live(bar, &dnd_timed.model, auto);
         match popup.as_mut().map(|p| &mut p.body) {
-            Some(PopupBody::Quick(q)) => f(q, &live),
+            Some(PopupBody::Quick(q)) => {
+                let before = counting_entry(q);
+                let action = f(q, &live);
+                log_countdown(before, q);
+                action
+            }
             _ => QuickAction::Nothing,
         }
     }
@@ -449,7 +460,9 @@ impl App {
             let live = panel_live(bar, &dnd_timed.model, auto);
             match popup.as_mut().map(|p| &mut p.body) {
                 Some(PopupBody::Quick(q)) => {
+                    let before = counting_entry(q);
                     q.fit(&live);
+                    log_countdown(before, q);
                     if q.is_empty(&live) { None } else { Some(quick::rows(&live, q)) }
                 }
                 _ => None,
@@ -544,9 +557,11 @@ impl App {
         }
         app.bt_run(std::mem::take(&mut due.bt_orders));
         for a in &due.run {
-            if let QuickAction::Run { argv, what } = a {
-                app.quick_spawn(argv, what);
-            }
+            let QuickAction::Run { argv, what } = a else {
+                app.quick_action(a.clone());
+                continue;
+            };
+            app.quick_spawn(argv, what);
         }
         // The device shown, re-read: one failed read keeps the row.
         let dir = &app.bar.config.osd.backlight_dir;
@@ -572,10 +587,8 @@ impl App {
             if let Some(a) = airplane {
                 q.set_airplane(a);
             }
-            for t in Toggle::ALL {
-                if let Some(on) = states[t.index()] {
-                    q.set_toggle(t, on);
-                }
+            for (t, on) in Toggle::ALL.into_iter().zip(states).filter_map(|(t, on)| Some((t, on?))) {
+                q.set_toggle(t, on);
             }
         }
         app.quick_refresh();
@@ -761,6 +774,20 @@ fn quick_build(
         let rows = quick::rows(&live, &q);
         let what = quick::describe(&live, &q);
         Some((q, rows, what))
+    }
+}
+
+/// The row the panel's session countdown is on, if one runs.
+fn counting_entry(q: &Quick) -> Option<PowerEntry> {
+    q.counting().map(|c| PowerEntry::Session(c.session))
+}
+
+/// Logs the countdown's start or cancel across a call, with the ⏻ menu's fixed lines
+/// (`power: countdown power off`, `power: countdown cancelled`). Its end logs nothing here: the
+/// run is logged by `spawn_logged`.
+fn log_countdown(before: Option<PowerEntry>, q: &Quick) {
+    if let Some(line) = countdown_log(before, counting_entry(q), PowerAction::Nothing) {
+        log(&line);
     }
 }
 

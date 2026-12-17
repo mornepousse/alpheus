@@ -2,12 +2,12 @@
 
 use super::*;
 
-fn vpn_uuid(n: usize) -> String {
+pub(super) fn vpn_uuid(n: usize) -> String {
     format!("00000000-0000-4000-8000-{n:012}")
 }
 
 /// VPN-Test-1 and VPN-Test-2 (plugin) and WG-Test (WireGuard), fictional; `active`: (profile, state).
-fn vpn_state(count: usize, active: &[(usize, u32)]) -> VpnState {
+pub(super) fn vpn_state(count: usize, active: &[(usize, u32)]) -> VpnState {
     let names = ["VPN-Test-1", "VPN-Test-2", "WG-Test"];
     VpnState {
         profiles: (1..=count)
@@ -131,43 +131,6 @@ fn a_held_enter_on_the_vpn_row_runs_nothing() {
     assert!(matches!(q.key(&l, Key::Enter, false, t), QuickAction::Run { .. }));
     assert_eq!(q.key(&l, Key::Enter, true, t), QuickAction::Nothing);
     assert_eq!(q.key(&l, Key::Enter, false, t), QuickAction::Nothing, "one attempt at a time");
-}
-
-/// From `--quick vpn`, the first VPN state with a profile selects the row and opens the detail, once;
-/// the user's first key drops the wish.
-#[test]
-fn the_vpn_focus_opens_the_detail_on_the_first_state_with_a_profile() {
-    let (w, t) = (World::full(), Instant::now());
-    let l = w.live();
-    let mut q = panel_opened_on(&w, Focus::Vpn);
-    assert_eq!(q.selected, Row::Volume, "nothing read yet: the first row");
-    assert_eq!(q.set_vpn(Some(VpnState { profiles: vec![], active: vec![] }), t).action, QuickAction::Redraw);
-    assert!(!q.vpn.open, "no profile: kept");
-    let news = q.set_vpn(Some(vpn_state(2, &[])), t);
-    assert_eq!(news, WifiNews { action: QuickAction::Redraw, failed: None });
-    assert!(q.vpn.open && q.selected == Row::Vpn);
-    q.key(&l, Key::Escape, false, t);
-    q.set_vpn(Some(vpn_state(2, &[])), t);
-    assert!(!q.vpn.open, "once only");
-    let mut top = panel_opened_on(&w, Focus::Top);
-    top.set_vpn(Some(vpn_state(2, &[])), t);
-    assert!(!top.vpn.open, "the top: no detail");
-    let mut keyed = panel_opened_on(&w, Focus::Vpn);
-    keyed.key(&l, Key::Down, false, t);
-    keyed.set_vpn(Some(vpn_state(2, &[])), t);
-    assert!(!keyed.vpn.open, "a key drops it");
-    let mut clicked = panel_opened_on(&w, Focus::Vpn);
-    clicked.press(&l, (5, 1), Button::Left, t);
-    clicked.set_vpn(Some(vpn_state(2, &[])), t);
-    assert!(!clicked.vpn.open, "a click drops it");
-    let mut wheeled = panel_opened_on(&w, Focus::Vpn);
-    wheeled.scroll(&l, Some((5, 1)), 1, t);
-    wheeled.set_vpn(Some(vpn_state(2, &[])), t);
-    assert!(!wheeled.vpn.open, "a wheel notch drops it");
-    // follow_vpn: the same, then fitted and the window on the selection.
-    let mut f = panel_opened_on(&w, Focus::Vpn);
-    f.follow_vpn(&l, Some(vpn_state(2, &[])), t);
-    assert!(f.vpn.open && f.selected == Row::Vpn);
 }
 
 #[test]

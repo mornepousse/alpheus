@@ -419,5 +419,24 @@ pub fn press(p: &mut Panel, center: &Center, players: Option<&Players>, cell: (u
     }
 }
 
+/// The pointer at `cell`: the card, entry or footer row under it is selected, nothing runs. On the
+/// card the media popup's own hover picks the button. Redraw when anything moved.
+pub fn hover(p: &mut Panel, center: &Center, players: Option<&Players>, cell: (u16, u16)) -> PanelAction {
+    let items = items(center, players);
+    p.fit(center, &items);
+    let line = layout(center, players, p).get(usize::from(cell.1)).copied();
+    let moved = match (line, players) {
+        (Some(Line::Card(_)), Some(pl)) => {
+            let buttons = media::popup::hover(&mut p.media, pl, cell, WIDTH) != MediaAction::Nothing;
+            select(p, center, &items, Item::Card) || buttons
+        }
+        (Some(Line::Entry(i, _)), _) => select(p, center, &items, Item::Entry(i)),
+        (Some(Line::Dnd), _) => select(p, center, &items, Item::Dnd),
+        (Some(Line::Clear), _) => select(p, center, &items, Item::Clear),
+        _ => false,
+    };
+    if moved { PanelAction::Redraw } else { PanelAction::Nothing }
+}
+
 #[cfg(test)]
 mod tests;

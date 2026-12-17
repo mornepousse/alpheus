@@ -252,7 +252,6 @@ fn opens(action: BuiltinAction) -> bool {
     matches!(
         action,
         BuiltinAction::Quick(_)
-            | BuiltinAction::Shield
             | BuiltinAction::Tab
             | BuiltinAction::Preset(_)
             | BuiltinAction::Notes
@@ -262,6 +261,7 @@ fn opens(action: BuiltinAction) -> bool {
             | BuiltinAction::Power
             | BuiltinAction::Kill
             | BuiltinAction::Binds
+            | BuiltinAction::Popup(_)
     )
 }
 

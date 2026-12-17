@@ -640,6 +640,27 @@ fn quick_defaults_and_settings() {
 }
 
 #[test]
+fn quick_glyph_defaults_to_tune() {
+    assert_eq!(BarConfig::default().quick.glyph, "\u{F062E}");
+    assert_eq!(BarConfig::from_text("[quick]\nglyph = \"\"").unwrap().quick.glyph, "", "empty: no cell");
+}
+
+#[test]
+fn quick_glyph_refuses_a_control_character() {
+    for text in ["[quick]\nglyph = \"\\t\"", "[quick]\nglyph = \"\\n\""] {
+        let e = BarConfig::from_text(text).unwrap_err();
+        assert!(e.contains("quick.glyph"), "{text}: {e}");
+    }
+}
+
+#[test]
+fn quick_glyph_of_two_characters_is_refused() {
+    let e = BarConfig::from_text("[quick]\nglyph = \"ab\"").unwrap_err();
+    assert!(e.contains("quick.glyph"), "{e}");
+    assert!(BarConfig::from_text("[quick]\nglyph = \"x\"").is_ok());
+}
+
+#[test]
 fn quick_refused_with_reason() {
     let err = |t: &str| BarConfig::from_text(t).unwrap_err();
     for (t, want) in [
@@ -1264,7 +1285,8 @@ fn the_binding_table() {
         (on("clock", &["x", "{output}"]), None, vec![]),                            // once
         (on("clock", &["x", "{output}", "{output}"]), Some(vec![]), vec![]),        // twice
         (on("clock", &["{output}"]), Some(vec![]), vec![]),                         // as the program
-        (with(all, "battery", "popup"), Some(vec!["bindings.battery.middle"]), vec![]), // the battery has no popup
+        (with(all, "failed", "popup"), Some(vec!["bindings.failed.middle"]), vec![]), // the failed count has no popup
+        (with(no_quick, "battery", "popup"), Some(vec!["bindings.battery.middle"]), vec![]), // the battery's popup is the quick panel too
         (with(no_quick, "volume", "popup"), Some(vec!["bindings.volume.middle"]), vec![]), // the volume's popup is the quick panel
         (with(all, "volume", "popup"), None, vec![]),
         (with(no_quick, "clock", "popup"), None, vec![]), // the calendar needs no quick panel

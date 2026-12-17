@@ -105,7 +105,7 @@ fn space_only_toggles_switches() {
 fn confirmation_from_the_keyboard() {
     let mut a = ready_app();
     c(&mut a, '5');
-    a.focus = 4; // Power off
+    a.focus = 3; // Power off
     k(&mut a, KeyCode::Enter);
     assert_eq!(a.overlay, Overlay::Confirm(Confirm { action: Asked::Session(PowerAction::Poweroff), yes_focused: false }));
     c(&mut a, 'q');

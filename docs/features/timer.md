@@ -38,7 +38,7 @@ its state is kept in a small file (see "How it is built").
 
 ### The scheduled shutdown
 
-The timer has a second slot: a shutdown, scheduled from Tools › System › Schedule shutdown (30 min,
+The timer has a second slot: a shutdown, scheduled from Tools › System › Schedule power off (30 min,
 1 h, 1 h 30, 2 h or 3 h) or with `alpheus-launch --timer shutdown <duration>`. It runs alongside
 whatever the timer does: a Pomodoro never cancels it, it never ends a Pomodoro, and starting,
 stopping or skipping a timer leaves it as it is. A new duration replaces the shutdown pending.
@@ -52,8 +52,8 @@ stopping or skipping a timer leaves it as it is. A new duration replaces the shu
   notice). Closing it without the click does not cancel: the chip goes on counting.
 - **The end** runs `[quick] poweroff` through the executor, as a child whose end the event loop hears
   (no wait, no polling). A command that cannot start, or that ends with an error (a polkit refusal, an
-  inhibitor, a program that is not there), is not left to the log: a critical notice, `Shutdown` with
-  `Shutdown failed`, stays until it is read. It is set apart from the notification rules like the
+  inhibitor, a program that is not there), is not left to the log: a critical notice, `Power off` with
+  `Power off failed`, stays until it is read. It is set apart from the notification rules like the
   warning, and the shutdown is gone (not retried; schedule another). With no notification server it
   is one log line, `timer: shutdown failure not shown (not serving)`. With `[quick] poweroff` empty the Tools
   entry is hidden, the verb is refused (exit 2), and a shutdown already on file is dropped, with one
@@ -109,7 +109,8 @@ state.
 
 The popup stays open after an action. The first action is selected when it opens, and again each
 time the list of actions changes. Keys: ↑ ↓ Tab Shift+Tab move (they stop at the first and last
-row), Enter or Space act, ← → change the length on the `Timer` row, Esc closes. With the pointer,
+row), Enter or Space act, ← → change the length on the `Timer` row, Esc closes ([the key
+grammar](../keys.md)). With the pointer,
 hovering selects, a left press acts, and the wheel over the `Timer` row changes its length (up
 lengthens). The length goes in steps of one minute below 10 minutes and five minutes from 10, from
 1 to 180 minutes. The time in the popup ticks each second, but only while the popup is open.

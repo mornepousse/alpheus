@@ -393,14 +393,14 @@ fn power_open(sway: &Sway, d: &Daemon, n: usize) {
     power_drawn(sway, d);
 }
 
-/// A click on ⏻ opens the menu (logout is empty by default); ↓ selects Lock
-/// and Enter runs it through the fake loginctl; the menu closes.
+/// A click on ⏻ opens the menu (logout is empty by default) on Lock, its first row;
+/// Enter runs it through the fake loginctl; the menu closes.
 #[test]
 #[ignore = "headless sway, grim and wtype (nix develop)"]
-fn power_a_click_opens_the_menu_and_down_enter_locks() {
+fn power_a_click_opens_the_menu_and_enter_locks() {
     let (sway, _hypr, d) = power_daemon("power-lock");
     power_open(&sway, &d, 1);
-    keys(&sway, &["Down", "Return"]);
+    keys(&sway, &["Return"]);
     assert!(wait_for_call(&sway, "loginctl", "loginctl lock-session"), "{:?} {:?}", recorded(&sway, "loginctl"), d.log());
     assert!(d.wait_for("power: lock", DELAY), "{:?}", d.log());
     assert!(d.wait_for("popup closed (activated)", DELAY), "{:?}", d.log());
@@ -419,14 +419,17 @@ fn power_a_click_on_a_row_runs_it() {
     assert!(d.wait_for("popup closed (activated)", DELAY), "{:?}", d.log());
 }
 
-/// ↑ selects Power off (the last entry); Enter asks; a second Enter 0.8 s later
+/// ↓ ↓ select Power off (the last entry); Enter asks; a second Enter 0.8 s later
 /// runs it (a margin of 0.4 s to the 0.4 s rule, which a loaded machine eats) through the fake systemctl.
 #[test]
 #[ignore = "headless sway, grim and wtype (nix develop)"]
 fn power_off_asks_then_a_second_enter_after_half_a_second_runs_it() {
     let (sway, _hypr, d) = power_daemon("power-off");
     power_open(&sway, &d, 1);
-    assert!(wtype(&sway, &["-s", "300", "-k", "Up", "-s", "100", "-k", "Return", "-s", "800", "-k", "Return"]).success());
+    assert!(
+        wtype(&sway, &["-s", "300", "-k", "Down", "-s", "50", "-k", "Down", "-s", "100", "-k", "Return", "-s", "800", "-k", "Return"])
+            .success()
+    );
     assert!(wait_for_call(&sway, "systemctl", "systemctl poweroff"), "{:?} {:?}", recorded(&sway, "systemctl"), d.log());
     assert!(d.wait_for("power: power off", DELAY), "{:?}", d.log());
     assert!(d.wait_for("popup closed (activated)", DELAY), "{:?}", d.log());
@@ -439,7 +442,10 @@ fn power_off_asks_then_a_second_enter_after_half_a_second_runs_it() {
 fn power_two_enters_a_tenth_of_a_second_apart_run_nothing() {
     let (sway, _hypr, d) = power_daemon("power-double");
     power_open(&sway, &d, 1);
-    assert!(wtype(&sway, &["-s", "300", "-k", "Up", "-s", "100", "-k", "Return", "-s", "100", "-k", "Return"]).success());
+    assert!(
+        wtype(&sway, &["-s", "300", "-k", "Down", "-s", "50", "-k", "Down", "-s", "100", "-k", "Return", "-s", "100", "-k", "Return"])
+            .success()
+    );
     thread::sleep(Duration::from_secs(1));
     assert!(recorded(&sway, "systemctl").is_empty(), "a double Enter never confirms: {:?}", d.log());
     assert_eq!(d.count("popup closed"), 0, "still open, still asking: {:?}", d.log());
@@ -455,7 +461,7 @@ fn power_escape_closes_it_with_its_question_and_nothing_stays_awake() {
     let (sway, _hypr, d) = power_daemon("power-escape");
     power_open(&sway, &d, 1);
     away_from_the_minute(); // the 4 s window below must hold no minute turn (seconds 2 to 50 now)
-    keys(&sway, &["Up", "Return"]);
+    keys(&sway, &["Down", "Down", "Return"]);
     power_asking(&sway, &d);
     keys(&sway, &["Escape"]);
     assert!(d.wait_for("popup closed (escape)", DELAY), "{:?}", d.log());
@@ -510,9 +516,12 @@ fn power_countdown_bar(secs: u8) -> String {
     format!("modules = [\"power\"]\n[quick]\npoweroff = [\"fake-off\", \"now\"]\n[power]\ncountdown = {secs}\n")
 }
 
-/// ↑ selects Power off, Enter asks, a second Enter 0.8 s later confirms: with a countdown, it starts.
+/// Down, Down selects Power off, Enter asks, a second Enter 0.8 s later confirms: with a countdown, it starts.
 fn power_off_confirmed(sway: &Sway, d: &Daemon) {
-    assert!(wtype(sway, &["-s", "300", "-k", "Up", "-s", "100", "-k", "Return", "-s", "800", "-k", "Return"]).success());
+    assert!(
+        wtype(sway, &["-s", "300", "-k", "Down", "-s", "50", "-k", "Down", "-s", "100", "-k", "Return", "-s", "800", "-k", "Return"])
+            .success()
+    );
     assert!(d.wait_for("power: countdown power off", DELAY), "{:?}", d.log());
 }
 
@@ -581,7 +590,7 @@ fn power_verb_drawn(sway: &Sway, d: &Daemon) {
 }
 
 /// `--power` opens the menu under the bar's right end with the keyboard and no grab;
-/// ↓ then Enter runs Lock through the fake loginctl; the verb again, past the debounce, closes it as
+/// Enter (on its first row) runs Lock through the fake loginctl; the verb again, past the debounce, closes it as
 /// "popup closed (verb)"; with all four `[quick]` commands empty it is refused (exit 2's text).
 #[test]
 #[ignore = "headless sway, grim and wtype (nix develop)"]
@@ -596,7 +605,7 @@ fn power_verb_opens_and_closes_the_menu() {
     assert!(d.wait_for("power: toggle debounced", DELAY), "{:?}", d.log());
     assert_eq!(d.count("popup closed"), 0, "{:?}", d.log());
     power_verb_drawn(&sway, &d);
-    keys(&sway, &["Down", "Return"]);
+    keys(&sway, &["Return"]);
     assert!(wait_for_call(&sway, "loginctl", "loginctl lock-session"), "{:?} {:?}", recorded(&sway, "loginctl"), d.log());
     assert!(d.wait_for("popup closed (activated)", DELAY), "{:?}", d.log());
     assert!(recorded(&sway, "systemctl").is_empty(), "nothing else ran");

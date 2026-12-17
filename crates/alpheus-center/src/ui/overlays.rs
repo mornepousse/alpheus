@@ -139,7 +139,7 @@ fn confirm(buf: &mut Buffer, area: Rect, app: &App, c: &Confirm, hits: &mut HitM
     let r = centered(area, 46, 6);
     let inner = frame(buf, r, " Confirmation ", app, hits);
     let question = match c.action {
-        Asked::Session(a) => a.question().to_string(),
+        Asked::Session(a) => a.question().unwrap_or_default().to_string(),
         Asked::Row(i) => app.session.power.entry.get(i).map_or_else(String::new, |e| format!("{}?", e.name)),
     };
     put(buf, inner, inner.x + 1, inner.y, &question, Style::default().fg(th.fg).bg(th.surface).add_modifier(Modifier::BOLD));

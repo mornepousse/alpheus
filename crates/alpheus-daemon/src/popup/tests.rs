@@ -61,6 +61,8 @@ fn every_module_body_names_its_popup_and_the_others_none() {
         shield: None,
         battery: None,
         night: None,
+        session_builtins: true,
+        session_countdown: 0,
         charge_limit: None,
         portal: Default::default(),
     };
@@ -107,20 +109,18 @@ fn only_a_left_press_on_the_clock_toggles_its_popup() {
     assert_eq!(body.module_popup(), Some(ModulePopup::Media), "a second press on the module only closes it");
 }
 
-/// With the module, a left press on the volume, the network or Bluetooth
-/// toggles the panel (one popup for the three); the right press is the TUI tab's;
-/// the battery keeps its click.
+/// With the module, a left press on the volume, the network, Bluetooth, Shield or the battery
+/// toggles the panel (one popup for them all); the right press is the TUI tab's.
 #[test]
 fn a_left_press_on_volume_network_or_bluetooth_toggles_the_quick_panel() {
     use crate::config::ModuleId;
     use crate::grid::Target;
-    for m in [ModuleId::Volume, ModuleId::Network, ModuleId::Bluetooth] {
+    for m in [ModuleId::Volume, ModuleId::Network, ModuleId::Bluetooth, ModuleId::Shield, ModuleId::Battery] {
         let t = Target::Module(m);
         assert_eq!(ModulePopup::of(&t, Button::Left, true), Some(ModulePopup::Quick), "{m:?}");
         assert_eq!(ModulePopup::of(&t, Button::Left, false), None, "{m:?}: without the module, today's click");
         assert_eq!(ModulePopup::of(&t, Button::Right, true), None, "{m:?}");
     }
-    assert_eq!(ModulePopup::of(&Target::Module(ModuleId::Battery), Button::Left, true), None, "the battery keeps its click");
 }
 
 /// A left press on the power button toggles its menu, with or without the quick

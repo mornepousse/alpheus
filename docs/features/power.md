@@ -33,9 +33,13 @@ the clock. A left click on it opens a popup under it with one row per session co
   warning colour. A second activation runs the command, and the menu closes.
 - **Rows of your own** (`[[power.entry]]`) come after the fixed ones, in file order: their icon
   (`•` without one) and their name. One runs at once, or asks first like Reboot when it has
-  `confirm = true`. `[power] builtins = false` hides the four fixed rows.
+  `confirm = true`. `[power] builtins = false` hides the four fixed rows, here and in the quick
+  panel's session row.
+- **One rule on every surface.** Reboot and Power off ask (`Reboot?`, `Power off?`) on the menu, in
+  the quick panel and in the control center; Lock and Log out run at once everywhere. The control
+  center has no Suspend button.
 - The control center's Power tab lists the same rows, after its own buttons (`confirm` is honoured,
-  the countdown is not); see [the control center](control-center.md#power).
+  the countdown is not: its dialog stays as it is); see [the control center](control-center.md#power).
 - With no row at all (the four commands empty or hidden, and no row of your own) there is no menu,
   and no button.
 
@@ -45,10 +49,11 @@ that names one is refused (see Configuration).
 ## Using it
 
 - **Left click on ⏻** opens the menu; a second left click on it closes it.
-- **↓ or Tab** selects the first row, **↑ or Shift+Tab** the last. Nothing is selected when the menu
-  opens. Ctrl+N and Ctrl+P move too. The selection stops at the ends; it does not wrap round.
-- **Enter or Space** runs the selected row (Enter with nothing selected does nothing). A **left
-  press** on a row selects it and runs it. **Hovering** a row selects it.
+- The menu opens on its first row (Lock). **↓ or Tab** and **↑ or Shift+Tab** move the selection,
+  Ctrl+N and Ctrl+P too. The selection stops at the ends; it does not wrap round
+  ([the key grammar](../keys.md)).
+- **Enter or Space** runs the selected row. A **left press** on a row selects it and runs it.
+  **Hovering** a row selects it.
 - **A digit**, 1 to 9, selects its row and activates it: a row that does not ask runs at once; a
   row that asks asks, and the same digit pressed again 0.4 s to 3 s later confirms it (so does
   Enter). Another digit asks its own row's question; a digit past the rows does nothing but drop
@@ -71,13 +76,22 @@ that names one is refused (see Configuration).
   key cancels it too and does nothing else, but **Enter** and **Space** do nothing, so the key that
   confirmed cannot cut it short. Hovering or pressing another row cancels it (the press runs
   nothing); closing the menu by any route drops it.
+  The quick panel's session row counts down the same way after the confirming press of Reboot or
+  Power off, by the same rules: it reads `<label> in N s · Esc`, Escape and any other key cancel
+  it (Escape leaves the panel open) but Enter and Space do nothing, a press or a hover on another
+  row cancels it (a press on its own row does nothing), so does a reload that hides the session
+  row, and the command runs at 0, closing the panel. It logs the menu's lines (`power: countdown
+  power off`, `power: countdown cancelled`). Its seconds are stepped by the panel's own deadline,
+  so it costs no timer of its own.
 - **A held key** repeats only to move: a held Enter or digit acts once. The wheel, and the right and middle
   buttons, do nothing in the menu.
 - **From a key.** `alpheus-launch --power` opens the menu under the bar's right end on the focused
   output (it works without the `power` module, and prints an error and exits 2 when the menu has no
   row or when there is no bar to open the menu under), and the same verb closes it.
   The keyboard is taken without a grab, because a verb has no pointer press to grab with. It is
-  also the Tools menu's `Power menu` entry.
+  A second `--power` less than 250 ms after the one that opened the menu is ignored (a re-fired
+  press bind). It is also the Tools menu's `Power menu` entry, and `alpheus-launch --popup power`
+  opens it as the ⏻ button's click does.
 
 The click-opened menu is a popup with a grab (`Input::Grab`). [The bar page](bar.md) notes what that means for
 the bar's keyboard on Hyprland.
@@ -97,7 +111,7 @@ start (a change needs a restart of the bar).
 
 | Key (under `[power]`) | Default | Meaning |
 | --- | --- | --- |
-| `builtins` | `true` | `false` hides the four rows above from this menu (the quick panel keeps them) |
+| `builtins` | `true` | `false` hides the four rows above from this menu and from the quick panel's session row |
 | `countdown` | `0` | seconds counted after the confirming activation of a row that asks (Reboot, Power off, a `confirm` row), 0 to 30; 0 runs at once |
 | `[[power.entry]]` | none, at most 8 | a row of your own: `name` (1 to 24 characters), `icon` (one character, default `•`), `run` (an argument list, not empty), `confirm` (default `false`: runs at once), `countdown` (0 to 30, this row's own, over the global one, whether the row asks or not; 0 turns it off for the row) |
 
@@ -188,8 +202,11 @@ start), never as its command or its name, which can name the user.
 - `the_tray_spawns_no_thread`: `features/power/mod.rs` starts no thread, process or command.
 - `the_power_menu_has_no_panicking_path`: neither file's production code panics.
 - `power_countdown_closed_popup_disarms_the_timer`: `power_closed` disarms the timer, `power_tick`
-  re-syncs it after every tick, and a countdown is held by the menu's `Power` only, never by a field
-  of `App` nor in any other file.
+  re-syncs it after every tick, and the menu's countdown is held by the menu's `Power` only, never
+  by a field of `App` nor in any other file (`guardrails_power.rs`).
+- `the_panels_countdown_lives_in_the_quick_files_only`: the quick panel's own countdown (`Counting`,
+  the `Quick::ticking` field) is named in `features/quick/mod.rs` and `features/quick/keys.rs` only,
+  `App` holds neither, and the wiring logs its start and cancel with the menu's fixed lines.
 - `the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry`: the popup's `closed` hook releases
   the timer, a repaint re-syncs it, and the only command spawned is the row's own (a fixed row's
   `[quick]` command, a user row's `run`, in the two arms of `PowerEntry::command`), once, through
@@ -212,7 +229,7 @@ start), never as its command or its name, which can name the user.
   `a_power_entry_naming_sleep_makes_bar_toml_invalid`: a row of your own that names a sleep word is
   refused at load. The source matches the stem `dpm`, since `output_power_management_never_appears`
   keeps the word itself out of every source file.
-- The headless tests (`power_a_click_opens_the_menu_and_down_enter_locks`,
+- The headless tests (`power_a_click_opens_the_menu_and_enter_locks`,
   `power_a_click_on_a_row_runs_it`, `power_off_asks_then_a_second_enter_after_half_a_second_runs_it`,
   `power_two_enters_a_tenth_of_a_second_apart_run_nothing`,
   `power_escape_closes_it_with_its_question_and_nothing_stays_awake`,
@@ -222,8 +239,8 @@ start), never as its command or its name, which can name the user.
   a fake executor that records each command; no test runs a real `loginctl` or `systemctl`.
 - The reasons are in [decisions.md](../decisions.md): "The power menu runs the `[quick]` commands,
   and `[power]` adds rows", "A user row of the power menu never sleeps", "Reboot and power off ask
-  first, and a second activation confirms from 0.4 s to 3 s", "Nothing is selected when the power
-  menu opens", "A held key repeats only to move, in the power menu", "A digit picks a power row,
+  first, and a second activation confirms from 0.4 s to 3 s", "The first row is selected when a
+  popup opens", "A held key repeats only to move, in the power menu", "A digit picks a power row,
   and the same digit confirms", "The power menu's countdown lives and dies with the menu", "The power menu has its own
   timer", "`alpheus-launch --power` opens the menu without a grab".
 

@@ -123,6 +123,11 @@ pub(crate) fn power(c: &BarConfig) -> Option<Segment> {
     crate::features::power::any_rows(c).then(|| module_segment(ModuleId::Power, vec![piece(POWER.to_string(), Style::NORMAL)]))
 }
 
+/// The quick panel's button: `[quick] glyph` alone, one click zone; none when the glyph is empty.
+pub(crate) fn quick(c: &crate::config::QuickConfig) -> Option<Segment> {
+    (!c.glyph.is_empty()).then(|| module_segment(ModuleId::Quick, vec![piece(c.glyph.clone(), Style::NORMAL)]))
+}
+
 /// The privacy indicators: a glyph per held device, joined by one space, each in
 /// its own hue (orange, green, red) whatever `module_colors` says; the microphone dim while the
 /// default source is muted. None when nothing is shown. One click zone, no block hue.

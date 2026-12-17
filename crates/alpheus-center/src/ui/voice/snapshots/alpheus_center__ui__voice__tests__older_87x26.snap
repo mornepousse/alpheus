@@ -3,28 +3,28 @@ source: crates/alpheus-center/src/ui/voice/tests.rs
 expression: text
 ---
                                                                                        
-  ◆ alpheus       󰔊  Voice                                                             
- control center   Reading speed, voice and pronunciations                              
-                  ━━━━━━━━━━━━───────────────────────────────────────────────────────  
+  ◆ alpheus          󰔊  Voice                                                          
+ control center      Reading speed, voice and pronunciations                           
+                     ━━━━━━━━━━━━────────────────────────────────────────────────────  
                                                                                        
-  󰋜 Home     1      ✗ the alpheus daemon is older than the control center; restart it  
+  󰋜 Home        1      ✗ the alpheus daemon is older than the control center; restart  
                                                                                        
-  󰕾 Sound    2                                                                         
+  󰕾 Sound       2                                                                      
                                                                                        
-  󰖩 Network  3                                                                         
+  󰖩 Network     3                                                                      
                                                                                        
-  󰂯 BT       4                                                                         
+  󰂯 Bluetooth   4                                                                      
                                                                                        
-  󰐥 Power    5                                                                         
+  󰐥 Power       5                                                                      
                                                                                        
-  󰍹 Displays 6                                                                         
+  󰍹 Displays    6                                                                      
                                                                                        
-  󰏘 Theme    7                                                                         
+  󰏘 Appearance  7                                                                      
                                                                                        
-  󰃤 Diag     8                                                                         
+  󰃤 Diagnostics 8                                                                      
                                                                                        
- ▌󰔊 Voice    9                                                                         
+ ▌󰔊 Voice       9                                                                      
                                                                                        
   ● ready                                                                              
                                                                                        
-                   -/+  Speed    ←/→  Voice    Enter  Activate    q  Quit    F1  Help
+                      -/+  Speed    ←/→  Voice    Enter  Activate    q  Quit

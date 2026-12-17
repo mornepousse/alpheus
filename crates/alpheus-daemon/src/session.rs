@@ -111,6 +111,17 @@ pub fn any_configured(c: &QuickConfig) -> bool {
     Session::ALL.iter().any(|s| !s.command(c).is_empty())
 }
 
+/// The quick panel's buttons: `configured`, none when `[power] builtins` is false (the menu hides
+/// its four fixed rows the same way; `[[power.entry]]` rows live in the menu only).
+pub fn panel_buttons(c: &QuickConfig, builtins: bool) -> Vec<Session> {
+    if builtins { configured(c) } else { Vec::new() }
+}
+
+/// `!panel_buttons(c, builtins).is_empty()` without building the list.
+pub fn any_panel_button(c: &QuickConfig, builtins: bool) -> bool {
+    builtins && any_configured(c)
+}
+
 /// What an activation of an entry does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Activation {

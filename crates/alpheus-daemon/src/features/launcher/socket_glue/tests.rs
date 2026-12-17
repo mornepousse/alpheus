@@ -1,6 +1,7 @@
 use super::*;
 use alpheus_common::launcher_ipc::{
-    CaptureVerb, CenterAsk, DictateVerb, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, ReadVerb, ShieldVerb, TimerVerb, WallpaperVerb,
+    CaptureVerb, CenterAsk, DictateVerb, DmenuFlags, DndEnd, DndVerb, OsdVerb, PopupVerb, QuickVerb, ReadVerb, ShieldVerb, TimerVerb,
+    WallpaperVerb,
 };
 use std::io;
 
@@ -9,6 +10,7 @@ use std::io;
 #[test]
 fn each_verb_goes_to_its_handler() {
     let cases = [
+        (Request::Popup(PopupVerb::Media), Route::Popup),
         (Request::Read(ReadVerb::Stop), Route::Voice),
         (Request::Dictate(DictateVerb::Toggle), Route::Voice),
         (Request::Outputs, Route::Displays),

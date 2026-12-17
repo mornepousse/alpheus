@@ -53,8 +53,10 @@ A row whose tool, hardware or command is missing is not shown.
   `30 minutes`, `1 hour`, `2 hours`, `Until <dnd_until>`, `Until I turn it off`); a timed one reads
   `until HH:MM` on the row. Shown only with the `notifications` module. Home in the control center
   offers the same six choices on Enter or →.
-- **Power profile.** The active profile of `net.hadess.PowerProfiles`, read only; Enter or a click
-  cycles to the next one offered with `powerprofilesctl set`. Hidden when the service has no owner.
+- **Power profile.** The active profile of `net.hadess.PowerProfiles`, drawn `‹ Balanced ›` like the
+  headset row; Enter, Space, → or a click steps to the next one offered, ← to the previous one (both
+  wrap), with `powerprofilesctl set`. A held arrow sends one command. Hidden when the service has no
+  owner.
 - **Battery.** Right under the power profile: UPower's charge limit as `Limited to 80 %` (the end
   threshold; `Limited` when UPower gives none, and only when every limitable battery is limited),
   `Charging to 100 %` during the one-shot full charge, or `No limit`. Shown for a present laptop
@@ -76,11 +78,12 @@ A row whose tool, hardware or command is missing is not shown.
   `[auto]` night light has its own row; the control center's Displays tab shows it too.)
 - **Wi-Fi, Bluetooth, VPN.** One row each, with a detail list behind it (below). The control center's Network tab lists the Wi-Fi networks and the VPN profiles with the same commands.
 - **Shield.** A row and a detail of the blocked USB devices, when `[shield]` is configured (see
-  [shield.md](shield.md)). A left click on the `shield` module opens the panel on the Shield row (it
-  needs `quick`). The control center's Network tab has the same row, through the daemon's
+  [shield.md](shield.md)). A left click on the `shield` module opens the panel on the Shield detail (it
+  needs `quick`; without it the Network tab). The control center's Network tab has the same row, through the daemon's
   `shield devices` and `shield allow <id>`.
 - **Session buttons.** Lock, Log out, Reboot and Power off, each a command from `[quick]`; a button
-  whose command is empty is not drawn. Reboot and power off ask first.
+  whose command is empty is not drawn, and `[power] builtins = false` hides the whole row. Reboot and
+  power off ask first.
 
 ### Wi-Fi
 
@@ -276,25 +279,41 @@ one VPN profile count by the most advanced state".
 
 ## Using it
 
-**Opening.** A left click on the volume, network, Bluetooth or `shield` module opens the panel under
-it (the right click opens the control center's tab). `alpheus-launch --quick [sound|wifi|bluetooth|vpn]`
+**Opening.** A left click on the `quick` button, or on the volume, network, Bluetooth, `shield` or
+battery module, opens the panel under it (the right click opens the control center's tab). Each
+entry lands on its own section:
+
+| Entry | Opens |
+|---|---|
+| `quick` button, `--quick`, Tools › Quick settings | the whole panel, first row |
+| volume module, `--quick sound`, Tools › Sound | the Volume row, no detail |
+| network module, `--quick wifi`, Tools › Wi-Fi | the Wi-Fi detail at once, its list `…` until the state arrives, never a later jump |
+| `--quick vpn`, Tools › VPN | the VPN detail at once, the same rule |
+| Bluetooth module, `--quick bluetooth`, Tools › Bluetooth | the Bluetooth detail |
+| `shield` module, `--quick shield`, Tools › Shield | the Shield detail |
+| battery module, `--quick battery` | the Battery row, no detail |
+| `--quick dnd` | the do-not-disturb detail |
+
+A word whose row is not shown opens on the first row. `alpheus-launch --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery]`
 opens it under the bar's right end on the focused output, on that section; the same verb again closes
 it. Only one bar popup is open at a time. Without `quick` in `modules`, the verb exits 0 and opens
 nothing.
 
 **Keys.** ↑ ↓ and Home End move between rows (Ctrl+P and Ctrl+N too); ← → change a slider by
 `[quick] step` percent, or move between session buttons; Space and Enter toggle a row, Enter on the
-volume opens the outputs; on the keyboard backlight ← → move one level (or `step` percent of a
+volume opens the outputs; Space acts on the session row as Enter does (the first Reboot or Power off
+asks, a second activation confirms); on the keyboard backlight ← → move one level (or `step` percent of a
 maximum above 10) and Space or Enter cycle the levels, the maximum wrapping to 0; Esc leaves a detail, else closes the panel. Only the moving keys (arrows,
 Ctrl+P and Ctrl+N) and erasing repeat when held. The wheel over a slider changes it; elsewhere it moves the window over the rows when they do
 not fit.
 
-**Mouse.** A left press acts on its row; a press on a slider's bar sets the level of the cell; a
-right click on the volume toggles mute.
+**Mouse.** A left press acts on its row; a press on a slider's bar sets the level of the cell.
 
 **Reboot and power off** turn their button into `Reboot? ⏎` for 3 s. A second activation runs the
 command, but only from 0.4 s after the question, so a double click never confirms. Any other key,
-another row or the 3 s cancel it. Lock and Log out run at once. Every session button closes the
+another row or the 3 s cancel it. With `[power] countdown` set, the confirming press starts the
+countdown instead: the button reads `Reboot in 5 s · Esc`, any key or press cancels it, and the
+command runs at 0 (the panel's existing deadline steps each second). Lock and Log out run at once. Every session button closes the
 panel once its command is spawned.
 
 **What closes it.** Esc, the verb again, a click outside, a restyle that moves its bar, or the output

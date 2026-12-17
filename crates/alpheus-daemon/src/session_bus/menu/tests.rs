@@ -204,6 +204,26 @@ fn arrows_skip_separators_and_disabled() {
     assert_eq!(selected_id(&m, &l), Some(8));
 }
 
+/// The popup rule of docs/decisions.md ("The first row is selected when a popup opens"): a menu
+/// opens on its first selectable entry, past a leading separator or disabled one, and hovering
+/// another entry selects it (the hovered one again changes nothing).
+#[test]
+fn a_menu_opens_on_its_first_selectable_entry_and_hover_selects() {
+    let l = root(vec![
+        with(node(1, ""), |p| p.separator = Some(true)),
+        with(node(2, "Disabled"), |p| p.enabled = Some(false)),
+        node(3, "Open"),
+        node(4, "Quit"),
+    ]);
+    let mut m = open(&l);
+    assert_eq!(selected_id(&m, &l), Some(3), "the first enabled entry is selected before the first draw");
+    assert_eq!(m.hover(2, &l), MenuAction::Nothing, "the selected one again: nothing to redraw");
+    assert_eq!(m.hover(3, &l), MenuAction::Redraw);
+    assert_eq!(selected_id(&m, &l), Some(4));
+    assert_eq!(m.hover(1, &l), MenuAction::Nothing, "a disabled entry is never hovered onto");
+    assert_eq!(selected_id(&m, &l), Some(4));
+}
+
 #[test]
 fn enter_on_an_item_clicks() {
     let l = sample();

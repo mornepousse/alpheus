@@ -407,3 +407,34 @@ fn a_notification_arriving_while_open_shows_first() {
     assert_eq!(texts(&after)[1], "   Standup in 5 minutes");
     assert!(p.selected < items(&c, None).len());
 }
+
+#[test]
+fn notifications_panel_still_opens_on_the_newest() {
+    let t0 = Instant::now();
+    let (c, _, _) = center(t0);
+    assert_eq!(Panel::new(&c, None, 40).selected, 0, "no card: the newest entry");
+    let players = one(t0);
+    let p = Panel::new(&c, Some(&players), 40);
+    assert_eq!(p.selected, 1, "after the card: the newest entry, which is item 1");
+}
+
+#[test]
+fn hover_selects_what_is_under_the_pointer_and_runs_nothing() {
+    let t0 = Instant::now();
+    let (c, _, _) = center(t0);
+    let players = one(t0);
+    let mut p = Panel::new(&c, Some(&players), 40);
+    // Rows: 0-3 the card, 4 a separator, 5-6 Chat, 7-8 Mailer, 9 a separator, 10 DND, 11 Clear all.
+    assert_eq!(hover(&mut p, &c, Some(&players), (5, 7)), PanelAction::Redraw);
+    assert_eq!(p.selected, 2, "the second entry");
+    assert_eq!(hover(&mut p, &c, Some(&players), (5, 8)), PanelAction::Nothing, "its other line: already there");
+    assert_eq!(hover(&mut p, &c, Some(&players), (5, 10)), PanelAction::Redraw);
+    assert_eq!(hover(&mut p, &c, Some(&players), (5, 11)), PanelAction::Redraw);
+    assert_eq!(p.selected, 4, "Clear all, selected not run");
+    assert_eq!(hover(&mut p, &c, Some(&players), (21, 3)), PanelAction::Redraw, "the card's button");
+    assert_eq!(p.selected, 0);
+    for row in [4, 9, 12, 40] {
+        assert_eq!(hover(&mut p, &c, Some(&players), (5, row)), PanelAction::Nothing, "row {row}: nothing selectable");
+    }
+    assert_eq!(p.selected, 0);
+}

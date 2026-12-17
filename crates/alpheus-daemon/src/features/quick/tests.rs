@@ -21,7 +21,10 @@ use crate::system::{BtScope, Volume};
 mod airplane;
 mod bluetooth;
 mod dnd;
+mod focus;
 mod kbd_backlight;
+mod keys_rows;
+mod session_row;
 mod shield;
 mod vpn_panel;
 
@@ -57,6 +60,8 @@ struct World {
     battery: Option<PowerState>,
     charge_limit: Option<bool>,
     night: Option<NightRow>,
+    builtins: bool,
+    countdown: u8,
 }
 
 impl World {
@@ -75,6 +80,8 @@ impl World {
             battery: None,
             charge_limit: None,
             night: None,
+            builtins: true,
+            countdown: 0,
         }
     }
 
@@ -90,6 +97,8 @@ impl World {
             battery: self.battery.as_ref(),
             charge_limit: self.charge_limit,
             night: self.night,
+            session_builtins: self.builtins,
+            session_countdown: self.countdown,
             portal: Default::default(),
         }
     }
@@ -292,7 +301,7 @@ fn every_row_shows_in_its_order_with_its_separators() {
     assert_eq!(t[1], format!(" {BRIGHTNESS} {}{}  75%", "━".repeat(16), "─".repeat(6)));
     assert_eq!(t[3], format!(" {MIC_ON} Microphone{} ON  ●", " ".repeat(13)), "the microphone is a switch, on while live");
     assert_eq!(t[4], format!(" {BELL} Do not disturb{} ○ off", " ".repeat(9)));
-    assert_eq!(t[5], format!(" {PROFILE} Power profile{}balanced ›", " ".repeat(7)));
+    assert_eq!(t[5], format!(" {PROFILE} Power profile{}‹ Balanced ›", " ".repeat(5)));
     assert_eq!(
         t[7],
         format!(
@@ -399,6 +408,8 @@ fn with_nothing_to_show_the_panel_is_empty() {
         battery: None,
         charge_limit: None,
         night: None,
+        session_builtins: true,
+        session_countdown: 0,
         portal: Default::default(),
     };
     let q = Quick::new(Focus::Sound, &l, Vec::new(), None, [None, None], 40);
@@ -413,11 +424,7 @@ fn with_nothing_to_show_the_panel_is_empty() {
 fn the_section_asked_for_is_selected_at_open() {
     assert_eq!(Focus::of(&Target::Module(ModuleId::Volume)), Focus::Sound);
     assert_eq!(Focus::of(&Target::Module(ModuleId::Network)), Focus::Wifi, "the network module opens the Wi-Fi detail");
-    assert_eq!(
-        panel_opened_on(&World::full(), Focus::Wifi).selected,
-        Row::Volume,
-        "no Wi-Fi state read yet, so no Wi-Fi row: the first row"
-    );
+    assert_eq!(panel_opened_on(&World::full(), Focus::Wifi).selected, Row::Wifi, "the detail opens at once (tests/focus.rs)");
     assert_eq!(Focus::of(&Target::Module(ModuleId::Bluetooth)), Focus::Bluetooth, "the Bluetooth module opens the Bluetooth detail");
     let w = World::full();
     assert_eq!(panel_opened_on(&w, Focus::Sound).selected, Row::Volume);
@@ -834,14 +841,13 @@ fn the_toggles_run_their_command_and_re_read_their_state() {
 }
 
 #[test]
-fn enter_cycles_the_power_profile_and_space_does_not() {
+fn enter_cycles_the_power_profile() {
     let w = World::full();
     let l = w.live();
     let mut q = panel_opened_on(&w, Focus::Top);
     q.selected = Row::Profile;
     let t = Instant::now();
     assert_eq!(q.key(&l, Key::Enter, false, t), run(&["powerprofilesctl", "set", "performance"], "profile performance"));
-    assert_eq!(q.key(&l, Key::Char(' '), false, t), QuickAction::Nothing, "space does not cycle the profile");
     let top = ProfileState { active: Some(Profile::Performance), offered: Profile::ALL.to_vec() };
     assert_eq!(
         q.key(&Live { profile: Some(&top), ..l }, Key::Enter, false, t),
@@ -1027,60 +1033,6 @@ fn space_toggles_the_radio_and_enter_right_or_a_click_open_the_detail() {
     assert_eq!(q.key(&l, Key::Char(' '), false, t), run_of(&["nmcli", "radio", "wifi", "on"], "wifi on"));
     assert_eq!(q.key(&l, Key::Enter, false, t), QuickAction::Redraw, "off: the detail opens, no rescan");
     assert_eq!(row_texts(&rows(&l, &q))[2].trim(), OFF_NOTE);
-}
-
-/// From the network module (or `--quick wifi`), the first Wi-Fi
-/// state with a device selects the row and opens the detail, once.
-#[test]
-fn the_network_module_opens_the_detail_once_the_state_arrives() {
-    let (w, t) = (World::full(), Instant::now());
-    let l = w.live();
-    let rescan = run_of(&["nmcli", "device", "wifi", "rescan"], "wifi rescan");
-    let mut q = panel_opened_on(&w, Focus::Wifi);
-    assert_eq!(q.selected, Row::Volume, "nothing read yet: the first row");
-    assert_eq!(q.set_wifi(Some(wifi_state(true, true, false)), t), WifiNews { action: rescan, failed: None });
-    assert!(q.wifi.open && q.selected == Row::Wifi);
-    q.key(&l, Key::Escape, false, t);
-    assert_eq!(q.set_wifi(Some(wifi_state(true, true, false)), t).action, QuickAction::Redraw, "once only");
-    assert!(!q.wifi.open);
-    let mut none = panel_opened_on(&w, Focus::Wifi);
-    assert_eq!(none.set_wifi(Some(WifiState { enabled: true, device: None, stale: false }), t).action, QuickAction::Redraw);
-    assert!(!none.wifi.open && none.selected == Row::Volume, "no device: nothing to open");
-    none.set_wifi(Some(wifi_state(true, true, false)), t);
-    assert!(none.wifi.open && none.selected == Row::Wifi, "spent only on a state with a device");
-    let mut top = panel_opened_on(&w, Focus::Top);
-    assert_eq!(top.set_wifi(Some(wifi_state(true, true, false)), t).action, QuickAction::Redraw, "the top: no detail");
-}
-
-/// The focus asked at open waits for the user only until they act. Their first key,
-/// click or wheel notch drops it: a device appearing later moves nothing and opens no detail.
-#[test]
-fn the_users_first_key_or_click_drops_a_pending_wifi_focus() {
-    let (w, t) = (World::full(), Instant::now());
-    let l = w.live();
-    let no_device = || Some(WifiState { enabled: true, device: None, stale: false });
-    let mut keyed = panel_opened_on(&w, Focus::Wifi);
-    keyed.set_wifi(no_device(), t);
-    keyed.key(&l, Key::Down, false, t);
-    let chosen = keyed.selected;
-    assert_eq!(keyed.set_wifi(Some(wifi_state(true, true, false)), t).action, QuickAction::Redraw, "a key: no rescan");
-    assert!(!keyed.wifi.open && keyed.selected == chosen, "a key: the selection stays the user's");
-    let mut clicked = panel_opened_on(&w, Focus::Wifi);
-    clicked.set_wifi(no_device(), t);
-    clicked.press(&l, (5, 1), Button::Left, t);
-    let chosen = clicked.selected;
-    assert_eq!(clicked.set_wifi(Some(wifi_state(true, true, false)), t).action, QuickAction::Redraw, "a click: no rescan");
-    assert!(!clicked.wifi.open && clicked.selected == chosen, "a click: the selection stays the user's");
-    let mut wheeled = panel_opened_on(&w, Focus::Wifi);
-    wheeled.set_wifi(no_device(), t);
-    wheeled.scroll(&l, Some((5, 1)), 1, t);
-    wheeled.set_wifi(Some(wifi_state(true, true, false)), t);
-    assert!(!wheeled.wifi.open, "a wheel notch: no detail");
-    let mut untouched = panel_opened_on(&w, Focus::Wifi);
-    untouched.set_wifi(no_device(), t);
-    untouched.key(&l, Key::Enter, true, t);
-    untouched.set_wifi(Some(wifi_state(true, true, false)), t);
-    assert!(untouched.wifi.open, "an auto-repeat ignored by the panel is no act of the user's");
 }
 
 #[test]

@@ -78,11 +78,12 @@ fn an_unknown_total_changes_nothing() {
 }
 
 #[test]
-fn the_notice_says_how_many_units_failed_and_points_at_the_diag_tab() {
+fn failed_notice_has_a_default_action_and_says_click() {
     assert_eq!(incoming(1).summary, "1 unit failed");
     assert_eq!(incoming(3).summary, "3 units failed");
     let i = incoming(3);
-    assert_eq!((i.app_name.as_str(), i.body.as_str(), i.urgency), ("alpheus", "Open Diag in the control center", Urgency::Normal));
+    assert_eq!((i.app_name.as_str(), i.body.as_str(), i.urgency), ("alpheus", "Click to open Diagnostics", Urgency::Normal));
     assert_eq!(i.expire_ms, -1, "the server's default timeout");
-    assert!(i.actions.is_empty());
+    assert_eq!(i.actions.iter().map(|a| a.key.as_str()).collect::<Vec<_>>(), ["default"]);
+    assert_eq!(i.tag.as_deref(), Some(FAILED_TAG));
 }

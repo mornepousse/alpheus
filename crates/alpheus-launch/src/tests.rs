@@ -1,4 +1,5 @@
 use super::*;
+use alpheus_common::launcher_ipc::PopupVerb;
 use std::os::unix::ffi::OsStringExt;
 
 fn args(a: &[&str]) -> Vec<OsString> {
@@ -50,6 +51,9 @@ fn accepted_invocations() {
     assert_eq!(parse_args(&args(&["--quick", "sound"])), Ok(Invocation::Quick(QuickVerb::Sound)));
     assert_eq!(parse_args(&args(&["--quick", "wifi"])), Ok(Invocation::Quick(QuickVerb::Wifi)));
     assert_eq!(parse_args(&args(&["--quick", "bluetooth"])), Ok(Invocation::Quick(QuickVerb::Bluetooth)));
+    for (w, v) in [("shield", QuickVerb::Shield), ("dnd", QuickVerb::Dnd), ("battery", QuickVerb::Battery)] {
+        assert_eq!(parse_args(&args(&["--quick", w])), Ok(Invocation::Quick(v)), "{w}");
+    }
     let dmenu = |index, password| Ok(Invocation::Dmenu { prompt: None, flags: DmenuFlags { index, password, visible: None } });
     assert_eq!(parse_args(&args(&["--dmenu", "--index"])), dmenu(true, false));
     assert_eq!(parse_args(&args(&["--password", "--dmenu"])), dmenu(false, true));
@@ -105,11 +109,12 @@ fn refused_invocations() {
         (&["--toggle", "--close"], "only one of"),
         (&["--quick", "volume"], "unknown option"),
         (&["--quick", "network"], "unknown option"),
+        (&["--quick", "power"], "unknown option"),
         (&["--quick", "wifi", "sound"], "unknown option"),
         (&["--quick", "--close"], "only one of"),
         (
             &["--calc", "--toggle"],
-            "--quick, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --read, --dictate, --help",
+            "--quick, --popup, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --read, --dictate, --help",
         ),
         (&["--windows", "--toggle"], "--windows"),
         (&["--notes", "--toggle"], "--notes"),
@@ -576,4 +581,52 @@ fn an_older_daemon_does_not_know_read_sample() {
     let (code, err) = old_daemon_answer(&Request::Read(ReadVerb::Sample), "malformed request: unknown read word \"sample\"");
     assert_eq!(code, EXIT_UNREACHABLE);
     assert!(err.contains("`--read`"), "{err}");
+}
+
+#[test]
+fn parse_popup() {
+    for v in PopupVerb::ALL {
+        assert_eq!(parse_args(&args(&["--popup", v.word()])), Ok(Invocation::Popup(v)), "{v:?}");
+        assert_eq!(request_of(Invocation::Popup(v), 0), Ok(Request::Popup(v)));
+    }
+}
+
+#[test]
+fn popup_needs_a_word() {
+    for a in [&["--popup"][..], &["--popup", "--close"]] {
+        let e = parse_args(&args(a)).unwrap_err();
+        assert!(e.contains("--popup needs"), "{e}");
+    }
+}
+
+#[test]
+fn popup_unknown_word_is_refused() {
+    for w in ["quick", "wifi", "Media", ""] {
+        let e = parse_args(&args(&["--popup", w])).unwrap_err();
+        assert!(e.contains("unknown option"), "{e}");
+    }
+}
+
+#[test]
+fn popup_goes_alone() {
+    for other in ["--power", "--close", "--quick"] {
+        let e = parse_args(&args(&["--popup", "media", other])).unwrap_err();
+        assert!(e.contains("only one of"), "{e}");
+        let e = parse_args(&args(&[other, "--popup", "media"])).unwrap_err();
+        assert!(e.contains("only one of"), "{e}");
+    }
+}
+
+#[test]
+fn usage_lists_popup() {
+    assert!(USAGE.contains("--popup <module>"));
+    for v in PopupVerb::ALL {
+        assert!(USAGE.contains(v.word()), "{v:?}");
+    }
+}
+
+#[test]
+fn an_older_daemon_refuses_popup_with_exit_3() {
+    let (code, err) = old_daemon_answer(&Request::Popup(PopupVerb::Media), "malformed request: unknown request \"popup\"");
+    assert!(code == EXIT_UNREACHABLE && err.contains("`--popup`") && err.contains("older"), "{err}");
 }

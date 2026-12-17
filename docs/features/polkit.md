@@ -28,7 +28,8 @@ One agent per session: polkit refuses a second one, so the desktop's own agent m
 
 ## Using it
 
-- `⏎` authenticates, `Esc` cancels, `Tab` changes identity when there are several.
+- `⏎` authenticates, `Esc` cancels, `Ctrl+U` clears the field, `Tab` changes identity when there
+  are several ([the key grammar](../keys.md)).
 - The packages install `alpheus-polkit.service` and never enable it. To switch from another agent:
 
   ```sh

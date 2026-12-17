@@ -168,11 +168,12 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     ModuleSpec {
         hue: Some(Hue::Green),
         segment: Some(|bar, _| segments::shield(bar.shield.and_then(|v| v.state))),
+        tab: Some("network"),
         popup: Some(ModulePopup::Quick),
         popup_needs_quick: true,
         ..row(ModuleId::Shield, "shield", GroupKind::Shield)
     },
-    // `󰀦 N` in the error role, nothing at 0; a left click opens the Diag tab.
+    // `󰀦 N` in the error role, nothing at 0; a click opens the Diagnostics tab.
     ModuleSpec {
         tab: Some("diagnostics"),
         segment: Some(|bar, _| segments::failed(&bar.failed)),
@@ -212,8 +213,10 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     },
     ModuleSpec {
         hue: Some(Hue::Green),
-        tab: Some("home"),
+        tab: Some("power"),
         segment: Some(|bar, _| battery::chip(&bar.battery, &bar.config.battery, bar.module_colors)),
+        popup: Some(ModulePopup::Quick),
+        popup_needs_quick: true,
         needs: Needs::BATTERY,
         tooltip: Some(battery::tooltip),
         ..row(ModuleId::Battery, "battery", GroupKind::Status)
@@ -241,9 +244,12 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     // The OSD draws its own surface (osd/surface.rs), never in the bar. Its sources are its kinds'
     // (`needs_of`), not the row's.
     row(ModuleId::Osd, "osd", GroupKind::Status),
-    // The quick panel is a popup (quick/mod.rs), never a segment. It reads the sink list, NetworkManager
-    // (the Wi-Fi row), BlueZ (the Bluetooth row) and the power profile.
+    // The quick panel is a popup (quick/mod.rs); its cell is one glyph (`[quick] glyph`) that opens it
+    // whole. It reads the sink list, NetworkManager (the Wi-Fi row), BlueZ (the Bluetooth row) and the
+    // power profile.
     ModuleSpec {
+        segment: Some(|bar, _| segments::quick(&bar.config.quick)),
+        popup: Some(ModulePopup::Quick),
         needs: Needs::SOUND.or(Needs::NETWORK).or(Needs::BLUETOOTH).or(Needs::POWER_PROFILE),
         ..row(ModuleId::Quick, "quick", GroupKind::Status)
     },

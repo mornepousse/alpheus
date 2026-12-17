@@ -357,6 +357,7 @@ impl App {
             | Request::FailedRefresh
             | Request::Osd(_)
             | Request::Quick(_)
+            | Request::Popup(_)
             | Request::Timer(_)
             | Request::Notes
             | Request::Clipboard

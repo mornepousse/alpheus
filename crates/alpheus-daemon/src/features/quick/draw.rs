@@ -155,10 +155,10 @@ pub(super) fn draw_mic(g: &mut Grid, live: &Live, _: &Quick, selected: bool) {
     }
 }
 
-/// The power profile row: the active profile's label, with `›`.
+/// The power profile row: the active profile's label between arrows, `‹ Balanced ›`, as the headset row.
 pub(super) fn draw_profile(g: &mut Grid, live: &Live, _: &Quick, selected: bool) {
     if let Some(p) = live.profile.and_then(|p| p.active) {
-        text_row(g, Some(PROFILE), "Power profile", &format!("{} ›", p.label()), Style::NORMAL, selected);
+        text_row(g, Some(PROFILE), "Power profile", &format!("‹ {} ›", p.label()), Style::NORMAL, selected);
     }
 }
 
@@ -296,6 +296,10 @@ pub(crate) fn session_label(s: Session, form: LabelForm) -> String {
 /// in warn.
 pub(super) fn session_row(g: &mut Grid, live: &Live, q: &Quick, selected: bool) {
     let end = g.width();
+    if let Some(c) = q.counting() {
+        g.write(1, end.saturating_sub(1), &c.line(), Style::WARN);
+        return;
+    }
     if let Some((Question::Session(s), _)) = &q.confirm {
         g.write(1, end.saturating_sub(1), &s.question(), Style::WARN);
         return;

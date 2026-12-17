@@ -161,8 +161,9 @@ pub enum PowerAction {
 pub struct Power {
     /// The rows shown, top to bottom; never empty.
     pub rows: Vec<PowerRow>,
-    /// The selected row's index; None at open, as in a tray menu: ↓ selects the first, ↑ the
-    /// last. See docs/decisions.md, "Nothing is selected when the power menu opens".
+    /// The selected row's index: the first at open, as in every list. None only once cleared (the
+    /// pointer left a row): then ↓ selects the first, ↑ the last. See docs/decisions.md, "The first
+    /// row is selected when a popup opens".
     pub selected: Option<usize>,
     /// The row that is asking ("Power off? ⏎") and the instant its question ends.
     pub question: Option<(PowerEntry, Instant)>,
@@ -188,7 +189,7 @@ impl Power {
         if rows.is_empty() {
             return None;
         }
-        Some(Power { rows, selected: None, question: None, counting: None })
+        Some(Power { rows, selected: Some(0), question: None, counting: None })
     }
 
     /// The selection on row `to`; moving it cancels the question, since the question belongs to

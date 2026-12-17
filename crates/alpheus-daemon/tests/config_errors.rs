@@ -62,7 +62,7 @@ const WORDS: &[(&str, &str)] = &[
     ("[osd]\nwidth = 70000", "invalid value: integer `70000`, expected u16"),
     (
         "[quick]\nbogus = 1",
-        "unknown field `bogus`, expected one of `step`, `keep_awake`, `night_light`, `lock`, `logout`, `reboot`, `poweroff`, `wifi_more`, `vpn_more`, `mixer`, `dnd_until`, `kbd_backlight`, `kbd_backlight_dir`, `airplane`, `rfkill_dir`",
+        "unknown field `bogus`, expected one of `glyph`, `step`, `keep_awake`, `night_light`, `lock`, `logout`, `reboot`, `poweroff`, `wifi_more`, `vpn_more`, `mixer`, `dnd_until`, `kbd_backlight`, `kbd_backlight_dir`, `airplane`, `rfkill_dir`",
     ),
     ("[quick]\nstep = 300", "invalid value: integer `300`, expected u8"),
     ("[power]\nbogus = 1", "unknown field `bogus`, expected one of `countdown`, `builtins`, `entry`"),

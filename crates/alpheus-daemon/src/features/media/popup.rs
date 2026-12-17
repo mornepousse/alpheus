@@ -387,6 +387,31 @@ pub fn press(popup: &mut MediaPopup, players: &Players, cell: (u16, u16), width:
     }
 }
 
+/// The pointer at `cell` (as for `press`): the selectable row under it is selected, and the button
+/// when it is the buttons' row and a capable one is there. Nothing runs; Redraw only when the
+/// selection moved.
+pub fn hover(popup: &mut MediaPopup, players: &Players, cell: (u16, u16), width: u16) -> MediaAction {
+    let Some(p) = shown_active(players) else { return MediaAction::Nothing };
+    let lines = lines(players);
+    let row = usize::from(cell.1);
+    if !selectable(&lines, p, row) {
+        return MediaAction::Nothing;
+    }
+    let before = popup.clone();
+    popup.selected = row;
+    if lines.get(row) == Some(&Line::Buttons) {
+        // Column 0 of the cells is the pad, so the content starts at column 1.
+        if let Some(b) = cell.0.checked_sub(1).and_then(|x| button_at(x, width)).filter(|b| capable(p, *b)) {
+            popup.button = b;
+        }
+    }
+    if *popup == before {
+        return MediaAction::Nothing;
+    }
+    popup.remember(players, &lines);
+    MediaAction::Redraw
+}
+
 /// When the open popup must redraw next: at the track's next whole second (real time, at `rate`),
 /// or at its end if that comes first. Faster than 1×, at the first whole second at least
 /// 1 − 1/`rate` real seconds away: about one redraw a real second, never `rate` of them. None when

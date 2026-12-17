@@ -6,6 +6,50 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Changed
+
+- **Bar clicks.** One rule for every module (the table is in [docs/features/bar.md](docs/features/bar.md#using-it)):
+  left is the module's popup, else its tab; right is its tab (Shield and battery now have one: Network
+  and Power). **The right click on the volume no longer mutes: mute is on the middle button**, with or
+  without `quick`. A new `quick` button (`[quick] glyph`, one character that is not a control one, empty for none) opens the whole panel, and
+  the battery's left click opens it on the Battery row. Every way into the panel lands on its own
+  section: the Wi-Fi and VPN details open at once (`…` until the state arrives, no later jump), Shield
+  and Do-not-disturb open their detail, and `--quick` gains `shield`, `dnd` and `battery` plus a
+  Tools › Quick settings entry. See [docs/features/quick-settings.md](docs/features/quick-settings.md).
+- **Session actions.** One rule on the three surfaces: Reboot and Power off ask (`Reboot?`,
+  `Power off?`), Lock and Log out run at once; the control center no longer asks before Log out and
+  speaks the bar's words. The control center's Suspend button is gone (alpheus never handles
+  sleep). `[power] countdown` now also counts down in the quick panel, by the menu's rules (Enter and Space do nothing during it, anything else cancels it). `[power] builtins = false` now hides the quick panel's session row too (your
+  `[[power.entry]]` rows stay in the ⏻ menu). See [docs/features/power.md](docs/features/power.md).
+- **Keyboard reach.** `alpheus-launch --popup <module>` opens a bar module's popup from a key, as
+  its left click does (`media`, `privacy`, `shield`, `volume`, `network`, `bluetooth`, `battery`,
+  `resources`, `notifications`, `timer`, `clock`, `power`); a module not on the bar exits 2. The Tools
+  menu gains Notifications, Voice, Read selection and Dictate, the Theme row is Appearance and
+  Schedule shutdown is Schedule power off; searching `shutdown`, `theme`, `bt` or `diag` finds Schedule power off, Appearance, Bluetooth and Diagnostics. See [docs/cli.md](docs/cli.md) and
+  [docs/features/tools-menu.md](docs/features/tools-menu.md).
+- **Keys.** Ctrl+U clears the field of every card (polkit, keyring, pinentry), as on the lock
+  screen; Esc still cancels. The quick panel's Power profile row draws `‹ Balanced ›`: Enter, Space
+  and → step to the next profile, ← to the previous one, and Space acts on the session row. Every
+  bar popup with a list opens on its first row (the notifications panel on the newest entry) and
+  hovering a row selects it: the power menu now opens on Lock, and the resources popup on
+  `Monitor…`. One page, [docs/keys.md](docs/keys.md), says what each chord means on every surface.
+- **Words.** The control center's tabs are named in full (`Bluetooth`, `Appearance`, `Diagnostics`,
+  in the rail, the palette and the docs; the rail is three columns wider, and a terminal too
+  narrow for nine full titles keeps the short ones on its tab bar), the Power tab's row and the Home card read
+  `Power profile`, and the profiles are `Power saver`, `Balanced` and `Performance` everywhere
+  (the bar's panel and popups, the OSD, the control center). Clicking the `N units failed` notice opens the Diagnostics tab (its body is now
+  `Click to open Diagnostics`) and clicking `Battery low` or `Battery critical` opens the Power
+  tab, through `[actions] open_tab` or the managed window. Failures read `<thing> failed`: `Copy
+  failed`, `Save failed`, Shield's `Command failed`, and the scheduled power off's `Power off` /
+  `Power off failed`. See [docs/features/notifications.md](docs/features/notifications.md) and
+  [docs/features/control-center.md](docs/features/control-center.md).
+- **Docs.** `tab_1`…`tab_9`, the Voice hue and the Shield subsection under Network in the control
+  center's page, the failed module's click going to the managed window by default, `Esc` and Oxford
+  spelling (`-ize`) across the docs with the rule in `docs/STYLE.md`, and one Type for path keys in
+  `docs/configuration.md` (`path (~/ allowed)` or `absolute path`).
+
 ## [0.4.8] - 2026-12-16
 
 ### Added

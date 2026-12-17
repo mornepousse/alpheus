@@ -46,7 +46,7 @@ be untimed or timed, and it is kept in a file across restarts.
 
 **Rules and alerts.** `[[notifications.rules]]` mute or drop an app, or change its urgency. Low-battery
 alerts (`[battery] warn`) and the failed-units notice (`[failed] notify`) go through this server too, and
-wait while it does not serve; a Shield notice is dropped while it does not serve (one log line).
+wait while it does not serve; a click on the battery alert opens the control center's Power tab and one on the failed-units notice its Diagnostics tab (each carries a `default` action, a tag, and goes through `[actions] open_tab` or the managed window as the module's click does; a dismiss opens nothing); a Shield notice is dropped while it does not serve (one log line).
 
 ## Using it
 
@@ -55,10 +55,11 @@ closes unless the notification is resident), otherwise it only dismisses. A righ
 (`NotificationClosed` with reason 2). A late click on a bubble that was replaced does nothing.
 
 **The bell.** A left click opens the panel (a second click closes it); a middle click toggles
-do-not-disturb.
+do-not-disturb. `alpheus-launch --popup notifications` opens it from a key, and the Tools menu has a
+Notifications entry (Tools › Utilities) that does the same.
 
 **The panel.** ↑ ↓ (Ctrl+P, Ctrl+N), Home and End move; Enter runs the `default` action of a live entry
-(on an entry that has expired it does nothing); Delete removes an entry; Escape closes. A left press on an
+(on an entry that has expired it does nothing); Delete removes an entry; Esc closes. A left press on an
 entry acts like Enter and a right press removes it; the wheel moves the selection. On the media card the
 media popup's keys apply. At open the newest entry is selected, else the card, else `Do not disturb`.
 

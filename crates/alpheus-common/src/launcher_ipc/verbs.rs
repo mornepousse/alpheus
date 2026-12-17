@@ -1,4 +1,4 @@
-//! The launcher protocol's verbs: the do-not-disturb, OSD, capture, shield, quick, wallpaper and
+//! The launcher protocol's verbs: the do-not-disturb, OSD, capture, shield, quick, popup, wallpaper and
 //! timer enums, each with its words and its parsing.
 
 /// The shortest and longest timed do-not-disturb, in seconds (1 minute, 24 hours).
@@ -154,16 +154,31 @@ pub enum QuickVerb {
     Top,
     /// `--quick sound`: the volume row.
     Sound,
-    /// `--quick wifi`: the Wi-Fi detail, once the Wi-Fi state is read.
+    /// `--quick wifi`: the Wi-Fi detail, open at once.
     Wifi,
     /// `--quick bluetooth`: the Bluetooth detail.
     Bluetooth,
-    /// `--quick vpn`: the VPN detail.
+    /// `--quick vpn`: the VPN detail, open at once.
     Vpn,
+    /// `--quick shield`: the Shield detail.
+    Shield,
+    /// `--quick dnd`: the do-not-disturb detail.
+    Dnd,
+    /// `--quick battery`: the Battery row, no detail.
+    Battery,
 }
 
 impl QuickVerb {
-    pub const ALL: [QuickVerb; 5] = [QuickVerb::Top, QuickVerb::Sound, QuickVerb::Wifi, QuickVerb::Bluetooth, QuickVerb::Vpn];
+    pub const ALL: [QuickVerb; 8] = [
+        QuickVerb::Top,
+        QuickVerb::Sound,
+        QuickVerb::Wifi,
+        QuickVerb::Bluetooth,
+        QuickVerb::Vpn,
+        QuickVerb::Shield,
+        QuickVerb::Dnd,
+        QuickVerb::Battery,
+    ];
 
     /// The word after `quick` (wire) and `--quick` (command line); None for the top.
     pub fn word(self) -> Option<&'static str> {
@@ -173,10 +188,13 @@ impl QuickVerb {
             QuickVerb::Wifi => Some("wifi"),
             QuickVerb::Bluetooth => Some("bluetooth"),
             QuickVerb::Vpn => Some("vpn"),
+            QuickVerb::Shield => Some("shield"),
+            QuickVerb::Dnd => Some("dnd"),
+            QuickVerb::Battery => Some("battery"),
         }
     }
 
-    /// A word after `quick`: "sound", "wifi", "bluetooth" or "vpn".
+    /// A word after `quick`: "sound", "wifi", "bluetooth", "vpn", "shield", "dnd" or "battery".
     pub fn parse(s: &str) -> Option<QuickVerb> {
         QuickVerb::ALL.into_iter().find(|v| v.word() == Some(s))
     }
@@ -390,4 +408,60 @@ pub enum VoiceSet {
     Voice(String),
     /// Forget what the page saved: back to the configuration's speed and first voice.
     Reset,
+}
+
+/// `--popup`'s word: the bar module whose left click opens a popup from a key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PopupVerb {
+    Media,
+    Privacy,
+    Shield,
+    Volume,
+    Network,
+    Bluetooth,
+    Battery,
+    Resources,
+    Notifications,
+    Timer,
+    Clock,
+    Power,
+}
+
+impl PopupVerb {
+    pub const ALL: [PopupVerb; 12] = [
+        PopupVerb::Media,
+        PopupVerb::Privacy,
+        PopupVerb::Shield,
+        PopupVerb::Volume,
+        PopupVerb::Network,
+        PopupVerb::Bluetooth,
+        PopupVerb::Battery,
+        PopupVerb::Resources,
+        PopupVerb::Notifications,
+        PopupVerb::Timer,
+        PopupVerb::Clock,
+        PopupVerb::Power,
+    ];
+
+    /// The module's own name in `modules`.
+    pub fn word(self) -> &'static str {
+        match self {
+            PopupVerb::Media => "media",
+            PopupVerb::Privacy => "privacy",
+            PopupVerb::Shield => "shield",
+            PopupVerb::Volume => "volume",
+            PopupVerb::Network => "network",
+            PopupVerb::Bluetooth => "bluetooth",
+            PopupVerb::Battery => "battery",
+            PopupVerb::Resources => "resources",
+            PopupVerb::Notifications => "notifications",
+            PopupVerb::Timer => "timer",
+            PopupVerb::Clock => "clock",
+            PopupVerb::Power => "power",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<PopupVerb> {
+        PopupVerb::ALL.into_iter().find(|v| v.word() == s)
+    }
 }

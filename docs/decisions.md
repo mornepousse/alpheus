@@ -255,7 +255,7 @@ Date: 2026-11-21 · Source: tests `a_notice_waits_until_both_managers_answered_o
 
 ### The bar has no ignore list for failed units
 
-A unit that fails at every boot keeps `󰀦 1` on the bar until it is fixed or reset (the Diag tab's
+A unit that fails at every boot keeps `󰀦 1` on the bar until it is fixed or reset (the Diagnostics tab's
 `c`). An ignore list would need the daemon to list units and read their names, which it never
 does (see "The failed-units count is asked for one property, never the whole interface").
 
@@ -370,8 +370,8 @@ Date: 2026-11-27 · Source: tests `a_power_entry_naming_sleep_makes_bar_toml_inv
 reads `⏻ Power off in 5 s · Esc` in the warning colour and runs at 0. It is a field of the menu's
 model (`Power::counting`), so closing the menu by any route drops it, and its one-second ticks use
 the menu's own `DeadlineTimer`, armed only while a question or a countdown is pending: no new
-timer, no wake-up at rest. Escape cancels it and leaves the menu open, so a hand that reached for
-Esc too late does not also lose the menu; a second Escape closes. Any other key or a hover or
+timer, no wake-up at rest. Esc cancels it and leaves the menu open, so a hand that reached for
+Esc too late does not also lose the menu; a second Esc closes. Any other key or a hover or
 press on another row cancels it and does nothing else (a press never runs a second row). Enter
 and Space do nothing, because the key that confirmed may still be down or pressed twice. The
 global countdown applies to the rows that ask; a row's own applies whether it asks or not, and
@@ -393,13 +393,17 @@ Date: 2026-10-13 · Source: tests `power_off_asks_and_a_second_activation_confir
 
 Status: awaiting confirmation at the trial for one part, any other key cancelling the question; the 0.4 s to 3 s rule is settled
 
-### Nothing is selected when the power menu opens
+### The first row is selected when a popup opens
 
-As in a tray menu, no entry is selected at open: ↓ or Tab selects the first, ↑ or Shift+Tab the
-last, and Enter with nothing selected does nothing; this is also how the headless test reads
-(`power_a_click_opens_the_menu_and_down_enter_locks`: Down, then Enter, runs Lock). The selection is clamped and never wraps, as in every alpheus list.
+Every bar popup with a list selects its first row at open (the notifications panel: the newest
+entry; the power menu: Lock; the resources popup: `Monitor…`), and hovering a row selects it; a
+selection is clamped and never wraps, as in every alpheus list. This replaces the 2026-10-13 rule
+that the power menu opened with nothing selected (as in a tray menu), which made ↓ the first key of
+every menu and left the popups answering differently: the owner chose one rule for all of them
+(consistency plan, 2026-12-17). Enter at once therefore acts on the first row; Reboot and Power off
+are never first, and ask anyway.
 
-Date: 2026-10-13 · Source: tests `the_keys_move_clamped_from_nothing_selected` and `the_pointer_selects_and_presses_entries_only`; headless `power_a_click_opens_the_menu_and_down_enter_locks`
+Date: 2026-12-17 · Source: tests `power_menu_opens_on_its_first_row`, `resources_popup_opens_on_its_first_row`, `media_hover_selects_the_button`, `quick_hover_selects_the_row`; headless `power_a_click_opens_the_menu_and_enter_locks`
 
 Status: awaiting confirmation at the trial
 
@@ -431,7 +435,7 @@ NumLock and QWERTY's digits work as before. Only the power menu reads a key by p
 box follows the layout (`keys.rs`), because a letter or a word must mean what the user chose, while
 a row number is a place on the keyboard. Only a top-row key that types no character, or one that
 is not an ASCII letter or digit, is read by position: a typed ASCII letter or digit is that
-character and a named key (an arrow, Enter, Escape) keeps its meaning, whatever code it came on,
+character and a named key (an arrow, Enter, Esc) keeps its meaning, whatever code it came on,
 because a virtual keyboard (wtype, squeekboard) numbers its keys as it likes, and a letter it sent
 on code 3 read as row 2 could run Log out (which does not ask) at once. The layouts whose top row
 needs this type punctuation or accented letters there (AZERTY, Bépo, Czech, programmer Dvorak),
@@ -728,7 +732,7 @@ Date: 2026-10-05 · Source: tests `a_call_after_the_bus_closed_is_disconnected_w
 
 The microphone indicator lights for a link from an audio source to a `Stream/Input/Audio` where the
 link is active or the stream runs. It is not lit for a stream that is a meter (`stream.monitor`, such as
-pavucontrol's), one that reads a sink's monitor (`stream.capture.sink`, the visualisers), a member of
+pavucontrol's), one that reads a sink's monitor (`stream.capture.sink`, the visualizers), a member of
 a `node.link-group` (filter chains, loopbacks and echo cancellation, which forward sound and do not
 record) or a passive stream.
 
@@ -782,7 +786,7 @@ Date: 2026-10-16 · Source: tests `the_screen_merges_pipewire_and_the_compositor
 
 ### The privacy popup lists apps and selects nothing
 
-The popup has one heading per lit indicator and one row per app, and no row can be selected: Escape
+The popup has one heading per lit indicator and one row per app, and no row can be selected: Esc
 closes it and every other key, the wheel and a click inside do nothing. While open it follows what is
 shown, and it closes (`nothing captured`) once nothing is shown, after the off-delay. It is at most 32
 cells wide; a longer name is cut.
@@ -1023,7 +1027,7 @@ Status: awaiting confirmation at the trial
 
 A built-in for a control center tab, and a bar click on a module's tab, ask the daemon's
 managed window (`center`, on that tab) when `[actions] open_tab` is empty, which is the default; a journal
-preset always asks it, on the Diag tab and that preset (`open_tab` takes a tab and nothing else).
+preset always asks it, on the Diagnostics tab and that preset (`open_tab` takes a tab and nothing else).
 A set `open_tab` is run as given, with `{tab}` replaced; when its program is not on the `$PATH` the box says
 `program not found` and stays open, and no terminal is tried in its place. The Tools menu keeps one entry per
 setting: Sound, Network and Bluetooth are the quick settings' entries (their detail has `More…` and `Mixer…`
@@ -1809,7 +1813,7 @@ Home tab as a dashboard when its body is at least 64 by 20; below those sizes it
 bar and rows. The sizes were set after measuring a real 87 by 26 window, and the existing 80 by 24 tests
 cover the classic layout.
 
-Date: 2026-11-15 · Source: tests `the_rail_needs_84_columns_and_26_rows`, `an_87_by_26_window_shows_the_rail` and `resizing_across_the_threshold_keeps_hits_honest` (`ui/rail/tests.rs`), `the_dashboard_needs_a_64x20_body` and `an_87_by_26_window_shows_the_whole_dashboard` (`ui/home`)
+Date: 2026-11-15 · Source: tests `the_rail_needs_84_columns_and_26_rows`, `an_87_by_26_window_shows_the_rail` and `resizing_across_the_threshold_keeps_hits_honest` (`ui/rail/tests.rs`), `the_dashboard_needs_a_64x20_body` and `a_90_by_26_window_shows_the_whole_dashboard` (`ui/home`)
 
 ### Screenshots are encoded by the `png` crate, on a short-lived thread, and nothing of a capture is kept
 
@@ -2007,14 +2011,14 @@ A power off that does not happen is not left to a log line either: the shutdown 
 the chip and the warning when its command runs, so a command that cannot start or ends with an error
 (a polkit refusal, an inhibitor, a missing program) would look, to the user, like a machine that
 simply did not obey. Only a non-zero exit (or a failure to start) is a failure: an end by a signal
-is the session's teardown reaching a power off that is happening. A critical notice, `Shutdown` with `Shutdown failed`, set apart from the rules
+is the session's teardown reaching a power off that is happening. A critical notice, `Power off` with `Power off failed`, set apart from the rules
 like the warning, says so, and the shutdown is not retried. The summary names the feature and the
 body the outcome, as the captures' failures do. The command runs as a watched child whose pidfd the
 event loop hears at its end (nothing polls), the way the recorder does, but started free (no
 PDEATHSIG) and let run on when dropped: a custom command that ends the session before it returns,
 a crash or a pending polkit prompt must never cancel a power off.
 
-Date: 2026-11-24, amended 2026-11-25 · Source: tests `the_warning_comes_sixty_seconds_before_the_end`, `a_past_shutdown_warns_first_then_powers_off`, `a_warning_holds_only_if_the_wall_clock_did_not_outrun_the_monotonic_one`, `the_warning_is_a_sticky_critical_notice_with_a_cancel_action` (`features/timer/shutdown/tests.rs`), `a_timer_change_never_touches_the_shutdown` (`features/timer/tests.rs`), `the_shutdown_check_warns_then_powers_off_and_never_at_once`, `a_suspend_in_the_warning_minute_warns_again_and_never_powers_off_at_once`, `a_short_suspend_in_the_warning_minute_warns_again`, `a_shutdown_from_before_this_boot_is_dropped`, `no_poweroff_command_refuses_the_verb_and_drops_a_pending_shutdown`, `a_warning_waits_for_the_server_but_never_for_long` (`features/timer/app/tests.rs`), `the_failure_notice_is_critical_and_says_the_shutdown_failed` (`features/timer/shutdown/tests.rs`), `only_a_non_zero_exit_is_a_failed_power_off`, `a_power_off_still_running_is_released_never_killed_when_dropped`, `a_lock_inside_the_warning_minute_gives_a_fresh_minute_at_the_unlock`, `a_free_watched_program_outlives_its_launching_thread_and_a_watched_one_does_not` (`alpheus-common/src/exec/tests.rs`), `the_power_off_runs_the_configured_command_and_logs_no_command`, `a_locked_session_is_never_warned_or_powered_off_until_it_unlocks`, `the_lock_is_looked_at_only_when_a_step_is_due_or_a_warning_is_in_force`, `the_lock_is_sampled_only_while_the_warning_minute_runs` (`features/timer/app/tests.rs`), `the_known_lockers_are_told_by_name`, `a_running_locker_of_the_user_is_found`, `a_zombie_locker_holds_no_lock`, `another_users_locker_is_not_ours`, `only_numeric_folders_are_processes`, `an_unreadable_proc_is_not_locked` (`features/timer/lockscreen/tests.rs`), `the_shutdown_is_wired_through_one_path` (`tests/guardrails.rs`), `shutdown_warns_then_runs_poweroff`, `a_past_shutdown_at_start_warns_with_a_bubble_before_any_power_off`, `a_shutdown_due_while_locked_waits_for_the_unlock_then_warns`, `a_failed_power_off_shows_a_critical_notice`, `a_shutdown_and_a_timer_run_side_by_side` (`tests/headless_session.rs`)
+Date: 2026-11-24, amended 2026-11-25 · Source: tests `the_warning_comes_sixty_seconds_before_the_end`, `a_past_shutdown_warns_first_then_powers_off`, `a_warning_holds_only_if_the_wall_clock_did_not_outrun_the_monotonic_one`, `the_warning_is_a_sticky_critical_notice_with_a_cancel_action` (`features/timer/shutdown/tests.rs`), `a_timer_change_never_touches_the_shutdown` (`features/timer/tests.rs`), `the_shutdown_check_warns_then_powers_off_and_never_at_once`, `a_suspend_in_the_warning_minute_warns_again_and_never_powers_off_at_once`, `a_short_suspend_in_the_warning_minute_warns_again`, `a_shutdown_from_before_this_boot_is_dropped`, `no_poweroff_command_refuses_the_verb_and_drops_a_pending_shutdown`, `a_warning_waits_for_the_server_but_never_for_long` (`features/timer/app/tests.rs`), `power_off_failure_notice_words` (`features/timer/shutdown/tests.rs`), `only_a_non_zero_exit_is_a_failed_power_off`, `a_power_off_still_running_is_released_never_killed_when_dropped`, `a_lock_inside_the_warning_minute_gives_a_fresh_minute_at_the_unlock`, `a_free_watched_program_outlives_its_launching_thread_and_a_watched_one_does_not` (`alpheus-common/src/exec/tests.rs`), `the_power_off_runs_the_configured_command_and_logs_no_command`, `a_locked_session_is_never_warned_or_powered_off_until_it_unlocks`, `the_lock_is_looked_at_only_when_a_step_is_due_or_a_warning_is_in_force`, `the_lock_is_sampled_only_while_the_warning_minute_runs` (`features/timer/app/tests.rs`), `the_known_lockers_are_told_by_name`, `a_running_locker_of_the_user_is_found`, `a_zombie_locker_holds_no_lock`, `another_users_locker_is_not_ours`, `only_numeric_folders_are_processes`, `an_unreadable_proc_is_not_locked` (`features/timer/lockscreen/tests.rs`), `the_shutdown_is_wired_through_one_path` (`tests/guardrails.rs`), `shutdown_warns_then_runs_poweroff`, `a_past_shutdown_at_start_warns_with_a_bubble_before_any_power_off`, `a_shutdown_due_while_locked_waits_for_the_unlock_then_warns`, `a_failed_power_off_shows_a_critical_notice`, `a_shutdown_and_a_timer_run_side_by_side` (`tests/headless_session.rs`)
 
 ### A typed text is one argv element and is never logged
 
@@ -2339,7 +2343,7 @@ Date: 2026-12-01 · Source: tests `a_unit_action_waits_for_enter_after_success`,
 
 ### Deep tools run in one terminal window the daemon manages
 
-The control center, the mixer, `nmtui`, `nmtui-edit`, the Bluetooth TUI and the Diag actions are
+The control center, the mixer, `nmtui`, `nmtui-edit`, the Bluetooth TUI and the Diagnostics actions are
 terminal programs, and they open in one terminal window the daemon manages: `alpheus-surface`, the
 layer-shell box that painted the control center's cells in pixels, is removed. The short gestures
 (launcher, Tools menu, quick panel, bar popups) stay drawn natively, in one look.
@@ -2603,7 +2607,7 @@ design; this one replaces the two dialogs.
   `StopPrompting`.
 - **Also `org.gnome.keyring.PrivatePrompter`.** gcr 3 ships an activation file for it too; removing
   gcr removes both, so a second service file points at the same binary, which serves both names
-  through one queue (gcr runs the private one in a multiple mode; serialising is consistent with one
+  through one queue (gcr runs the private one in a multiple mode; serializing is consistent with one
   card on screen).
 - **The pinentry fails fast.** With no Wayland display it cancels at once and keeps serving; there is
   no curses fallback.
@@ -2907,3 +2911,9 @@ Date: 2026-12-16 · Source: `voices_are_checked` (`crates/alpheus-daemon/src/fea
 Every row of the quick panel has a place in the control center, by one of two paths. What a tool answers (`wpctl`, `nmcli`, `rfkill`, sysfs) the control center reads itself through its worker, with the panel's own argv builders moved to `alpheus-common`: it needs no daemon. What only the daemon knows (the battery's limit and its one-shot, the night light, the shield's devices, the voice's saved settings, the portal state) goes through one verb on the socket and one bounded line-based body in `alpheus-common/src/wire/`. A section of the second kind shows `the alpheus daemon is not running` without the daemon (as Displays does) and `the alpheus daemon is older than the control center; restart it` with an older one, while the tool rows keep working. Why not read the daemon's state files from the window: a second reader would drift from the first and would have to repeat the daemon's checks (a file that is not ours, a value outside its bounds); why not tools for everything: the daemon's state is not in any tool. The daemon gains no thread, timer or poll for it: each verb is a free function answering from memory, and a tab that is not shown is never read.
 
 Date: 2026-12-16 · Source: `crates/alpheus-common/src/backends/voice.rs` (`voice_decodes_the_daemon_body`, `an_older_daemon_reads_as_older`, `no_daemon_reads_as_not_running`), `the_page_is_never_read_on_a_period` (`crates/alpheus-center/src/app/voice/tests.rs`)
+
+### The control center has no Suspend button
+
+The control center's Power tab lists Lock, Log out, Reboot and Power off, and no Suspend: the button, `PowerAction::Suspend` and the `systemctl suspend` fallback are gone, and the center's test of allowed `systemctl` lines no longer names it. alpheus never handles sleep: the bar's menu and the quick panel have no suspend entry, and a `[[power.entry]]` row that names one is refused. The Suspend button was the one exception, on one surface only. The same change gives the three surfaces one question rule: Reboot and Power off ask (`Reboot?`, `Power off?`), Lock and Log out run at once.
+
+Date: 2026-12-17 · Source: `no_suspend_anywhere_in_the_center` (`crates/alpheus-center/tests/guardrails.rs`), `only_reboot_and_power_off_ask` and `questions_use_the_action_words` (`crates/alpheus-common/src/backends/power.rs`), `logout_runs_at_once` (`crates/alpheus-center/src/app/tests.rs`)
