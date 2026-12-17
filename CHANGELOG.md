@@ -21,13 +21,13 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 - **Session actions.** One rule on the three surfaces: Reboot and Power off ask (`Reboot?`,
   `Power off?`), Lock and Log out run at once; the control center no longer asks before Log out and
   speaks the bar's words. The control center's Suspend button is gone (alpheus never handles
-  sleep). `[power] builtins = false` now hides the quick panel's session row too (your
+  sleep). `[power] countdown` now also counts down in the quick panel. `[power] builtins = false` now hides the quick panel's session row too (your
   `[[power.entry]]` rows stay in the ⏻ menu). See [docs/features/power.md](docs/features/power.md).
 - **Keyboard reach.** `alpheus-launch --popup <module>` opens a bar module's popup from a key, as
   its left click does (`media`, `privacy`, `shield`, `volume`, `network`, `bluetooth`, `battery`,
   `resources`, `notifications`, `timer`, `clock`, `power`); a module not on the bar exits 2. The Tools
   menu gains Notifications, Voice, Read selection and Dictate, the Theme row is Appearance and
-  Schedule shutdown is Schedule power off. See [docs/cli.md](docs/cli.md) and
+  Schedule shutdown is Schedule power off; searching `shutdown`, `theme`, `bt` or `diag` finds Schedule power off, Appearance, Bluetooth and Diagnostics. See [docs/cli.md](docs/cli.md) and
   [docs/features/tools-menu.md](docs/features/tools-menu.md).
 - **Keys.** Ctrl+U clears the field of every card (polkit, keyring, pinentry), as on the lock
   screen; Esc still cancels. The quick panel's Power profile row draws `‹ Balanced ›`: Enter, Space

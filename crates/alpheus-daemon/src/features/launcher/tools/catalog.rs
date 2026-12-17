@@ -94,9 +94,16 @@ pub struct Builtin {
     pub action: BuiltinAction,
     /// The default letter that runs it from the Tools menu's root (`[tools] keys` overrides it).
     pub key: Option<char>,
+    /// Words the flat search matches that are never drawn ("shutdown" for Schedule power off).
+    pub words: &'static str,
 }
 
 impl Builtin {
+    /// The table row `self` with hidden search words.
+    const fn with_words(self, words: &'static str) -> Builtin {
+        Builtin { words, ..self }
+    }
+
     /// The table row `self` with a default letter.
     const fn with_key(self, key: char) -> Builtin {
         Builtin { key: Some(key), ..self }
@@ -132,7 +139,7 @@ const fn b(
     glyph: char,
     action: BuiltinAction,
 ) -> Builtin {
-    Builtin { id, label, category, description, glyph, action, key: None }
+    Builtin { id, label, category, description, glyph, action, key: None, words: "" }
 }
 
 // `BUILTIN_CATEGORIES`' names, spelled out (a const cannot be indexed here without a panicking
@@ -151,7 +158,7 @@ pub const BUILTINS: [Builtin; 50] = [
     b("quick", "Quick settings", QUICK, "Open the quick settings panel", '\u{F062E}', BuiltinAction::Quick(QuickVerb::Top)),
     b("quick.sound", "Sound", QUICK, "Set the volume in quick settings", '\u{F057E}', BuiltinAction::Quick(QuickVerb::Sound)),
     b("quick.wifi", "Wi-Fi", QUICK, "Pick a Wi-Fi network in quick settings", '\u{F05A9}', BuiltinAction::Quick(QuickVerb::Wifi)).with_key('w'),
-    b("quick.bluetooth", "Bluetooth", QUICK, "Connect a device in quick settings", '\u{F00AF}', BuiltinAction::Quick(QuickVerb::Bluetooth)).with_key('b'),
+    b("quick.bluetooth", "Bluetooth", QUICK, "Connect a device in quick settings", '\u{F00AF}', BuiltinAction::Quick(QuickVerb::Bluetooth)).with_key('b').with_words("bt"),
     b("quick.vpn", "VPN", QUICK, "Connect a VPN in quick settings", '\u{F0582}', BuiltinAction::Quick(QuickVerb::Vpn)).with_key('v'),
     b("quick.shield", "Shield", QUICK, "Open Shield in quick settings", '\u{F0498}', BuiltinAction::Quick(QuickVerb::Shield)).with_key('h'),
     b("dnd", "Do not disturb", QUICK, "Turn do not disturb on or off", '\u{F009B}', BuiltinAction::Dnd).with_key('d'),
@@ -161,8 +168,8 @@ pub const BUILTINS: [Builtin; 50] = [
     b("tab.home", "Home", CONTROL, "Open the control center's Home tab", '\u{F02DC}', BuiltinAction::Tab),
     b("tab.power", "Power", CONTROL, "Open the control center's Power tab", '\u{F0079}', BuiltinAction::Tab),
     b("tab.displays", "Displays", CONTROL, "Open the control center's Displays tab", '\u{F0379}', BuiltinAction::Tab),
-    b("tab.appearance", "Appearance", CONTROL, "Open the control center's Appearance tab", '\u{F03D8}', BuiltinAction::Tab),
-    b("tab.diagnostics", "Diagnostics", CONTROL, "Open Diagnostics in the control center", '\u{F04D9}', BuiltinAction::Tab),
+    b("tab.appearance", "Appearance", CONTROL, "Open the control center's Appearance tab", '\u{F03D8}', BuiltinAction::Tab).with_words("theme"),
+    b("tab.diagnostics", "Diagnostics", CONTROL, "Open Diagnostics in the control center", '\u{F04D9}', BuiltinAction::Tab).with_words("diag"),
     b("tab.voice", "Voice", CONTROL, "Open the control center's Voice tab", '\u{F05CB}', BuiltinAction::Tab),
     b("notes", "Notes", UTILITIES, "Jot down a note", '\u{F039E}', BuiltinAction::Notes).with_key('n'),
     b("timer", "Timer", UTILITIES, "Set a focus timer", '\u{F051B}', BuiltinAction::Timer).with_key('t'),
@@ -181,7 +188,7 @@ pub const BUILTINS: [Builtin; 50] = [
     b("capture.stop", "Stop recording", CAPTURES, "End the recording and save it", '\u{F04DB}', BuiltinAction::Capture(CaptureVerb::Stop)).with_key('r'),
     b("capture.pick", "Colour picker", CAPTURES, "Copy the colour of a pixel", '\u{F020A}', BuiltinAction::Capture(CaptureVerb::Pick)).with_key('p'),
     b("capture.ocr", "Text from area (OCR)", CAPTURES, "Select an area, copy its text", '\u{F113D}', BuiltinAction::Capture(CaptureVerb::Ocr)).with_key('o'),
-    b("shutdown", "Schedule power off", SYSTEM, "Power off after a delay", '\u{F0902}', BuiltinAction::Shutdown).with_key('s'),
+    b("shutdown", "Schedule power off", SYSTEM, "Power off after a delay", '\u{F0902}', BuiltinAction::Shutdown).with_key('s').with_words("shutdown"),
     b("process.kill", "Kill a process", SYSTEM, "Pick a process to end", '\u{F068C}', BuiltinAction::Kill).with_key('k'),
     b("tools.binds", "Keybindings", SYSTEM, "Show the compositor's key bindings", '\u{F030C}', BuiltinAction::Binds),
     b("lock", "Lock", SESSION, "Lock the screen", '\u{F033E}', BuiltinAction::Lock).with_key('l'),

@@ -549,9 +549,11 @@ impl App {
         }
         app.bt_run(std::mem::take(&mut due.bt_orders));
         for a in &due.run {
-            if let QuickAction::Run { argv, what } = a {
-                app.quick_spawn(argv, what);
-            }
+            let QuickAction::Run { argv, what } = a else {
+                app.quick_action(a.clone());
+                continue;
+            };
+            app.quick_spawn(argv, what);
         }
         // The device shown, re-read: one failed read keeps the row.
         let dir = &app.bar.config.osd.backlight_dir;
@@ -577,10 +579,8 @@ impl App {
             if let Some(a) = airplane {
                 q.set_airplane(a);
             }
-            for t in Toggle::ALL {
-                if let Some(on) = states[t.index()] {
-                    q.set_toggle(t, on);
-                }
+            for (t, on) in Toggle::ALL.into_iter().zip(states).filter_map(|(t, on)| Some((t, on?))) {
+                q.set_toggle(t, on);
             }
         }
         app.quick_refresh();

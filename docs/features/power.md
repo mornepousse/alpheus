@@ -39,7 +39,7 @@ the clock. A left click on it opens a popup under it with one row per session co
   the quick panel and in the control center; Lock and Log out run at once everywhere. The control
   center has no Suspend button.
 - The control center's Power tab lists the same rows, after its own buttons (`confirm` is honoured,
-  the countdown is not); see [the control center](control-center.md#power).
+  the countdown is not: its dialog stays as it is); see [the control center](control-center.md#power).
 - With no row at all (the four commands empty or hidden, and no row of your own) there is no menu,
   and no button.
 
@@ -76,6 +76,10 @@ that names one is refused (see Configuration).
   key cancels it too and does nothing else, but **Enter** and **Space** do nothing, so the key that
   confirmed cannot cut it short. Hovering or pressing another row cancels it (the press runs
   nothing); closing the menu by any route drops it.
+  The quick panel's session row counts down the same way after the confirming press of Reboot or
+  Power off: it reads `<label> in N s · Esc`, any key or press cancels it (Escape included, which
+  then leaves the panel open), and the command runs at 0, closing the panel. Its seconds are
+  stepped by the panel's own deadline, so it costs no timer of its own.
 - **A held key** repeats only to move: a held Enter or digit acts once. The wheel, and the right and middle
   buttons, do nothing in the menu.
 - **From a key.** `alpheus-launch --power` opens the menu under the bar's right end on the focused

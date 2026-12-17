@@ -4,6 +4,7 @@
 //! Never: what `mod.rs` never does (a command, a thread, a clock, a panic).
 
 use super::*;
+use std::time::Duration;
 
 impl Quick {
     /// A key. `repeat`: the keyboard's auto-repeat, which only ↑ ↓ ← → (and Ctrl+P,
@@ -19,6 +20,10 @@ impl Quick {
             return QuickAction::Nothing;
         }
         self.fit(live);
+        // A countdown takes every key: it cancels and nothing else happens.
+        if self.cancel_counting() {
+            return QuickAction::Redraw;
+        }
         let cancelled = !self.second_activation(k) && self.confirm.take().is_some();
         let action = if self.bt.open {
             let a = self.bt.key(k, &mut self.confirm, now);
@@ -238,6 +243,7 @@ impl Quick {
             // confirms from 0.4 s to 3 s".
             Activation::Wait => QuickAction::Nothing,
             Activation::Ask => QuickAction::Redraw,
+            Activation::Run if s.asks() => self.confirmed(live, s, argv, now),
             Activation::Run => QuickAction::RunAndClose { argv, what: s.word().to_string() },
         }
     }
@@ -250,6 +256,9 @@ impl Quick {
         // window that fits.
         let top = self.top.min(all.len().saturating_sub(self.visible()));
         let Some(line) = all.get(top + usize::from(cell.1)).copied() else { return QuickAction::Nothing };
+        if self.cancel_counting() {
+            return QuickAction::Redraw;
+        }
         // A press anywhere but the question's own line cancels it: the session row for a session
         // question, the asking device for a forget one.
         let keep = match (&self.confirm, line) {
@@ -440,5 +449,66 @@ impl Quick {
             }
             _ => QuickAction::Nothing,
         }
+    }
+}
+
+// The `[power] countdown` in the panel: after the confirming press on Reboot or Power off, the
+// session row reads "<glyph> <label> in N s · Esc", any key or press cancels it, and the command runs
+// at 0. No timer of its own: `Quick::deadline` wakes it once a second, `Quick::due` steps it, as the
+// ⏻ menu's `Power::due` does; it lives and dies with the panel. See docs/features/power.md.
+
+/// A session row counting down: its command `argv` runs at `ends`; `left` is the whole seconds drawn.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Counting {
+    pub session: Session,
+    argv: Vec<String>,
+    pub ends: Instant,
+    pub left: u8,
+}
+
+impl Counting {
+    /// The row's text, drawn in warn: "⏻ Power off in 5 s · Esc" (the ⏻ menu's words).
+    pub fn line(&self) -> String {
+        format!("{} {} in {} s · Esc", self.session.glyph(), self.session.prompt(), self.left)
+    }
+
+    /// The instant `left` next changes: the end of the current second.
+    pub fn next(&self) -> Instant {
+        self.ends - Duration::from_secs(u64::from(self.left.saturating_sub(1)))
+    }
+}
+
+impl Quick {
+    /// `s` confirmed at `now`: its countdown starts when `[power] countdown` is set, and the order
+    /// to run waits for `due`; else it runs now.
+    pub(super) fn confirmed(&mut self, live: &Live, s: Session, argv: Vec<String>, now: Instant) -> QuickAction {
+        let secs = live.session_countdown;
+        if secs == 0 {
+            return QuickAction::RunAndClose { argv, what: s.word().to_string() };
+        }
+        self.ticking = Some(Counting { session: s, argv, ends: now + Duration::from_secs(u64::from(secs)), left: secs });
+        QuickAction::Redraw
+    }
+
+    /// A key or a press: it cancels a countdown and does nothing else; true when one was.
+    pub(super) fn cancel_counting(&mut self) -> bool {
+        self.ticking.take().is_some()
+    }
+
+    /// At `now`: the session question gone once its 3 s passed, the countdown's order to run at its end
+    /// (the countdown gone); and whether the row is to be redrawn (the question went, the seconds left changed).
+    pub(super) fn step_session(&mut self, now: Instant) -> (Option<QuickAction>, bool) {
+        let expired = session::expire(&mut self.confirm, now);
+        let Some(c) = self.ticking.as_mut() else { return (None, expired) };
+        if now >= c.ends {
+            let done = self.ticking.take();
+            return (done.map(|c| QuickAction::RunAndClose { argv: c.argv, what: c.session.word().to_string() }), true);
+        }
+        // The seconds left, rounded up: 5 at the start, 4 once a whole second has passed.
+        let rest = c.ends.saturating_duration_since(now);
+        let left = u8::try_from(rest.as_secs() + u64::from(rest.subsec_nanos() > 0)).unwrap_or(u8::MAX);
+        let changed = left != c.left;
+        c.left = left;
+        (None, changed || expired)
     }
 }

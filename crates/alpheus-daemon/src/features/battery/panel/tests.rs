@@ -30,6 +30,7 @@ fn live<'a>(power: Option<&'a PowerState>, profile: &'a ProfileState, config: &'
         charge_limit: Some(true),
         night: None,
         session_builtins: true,
+        session_countdown: 0,
         portal: Default::default(),
     }
 }

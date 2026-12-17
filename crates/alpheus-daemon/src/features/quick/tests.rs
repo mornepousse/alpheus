@@ -61,6 +61,7 @@ struct World {
     charge_limit: Option<bool>,
     night: Option<NightRow>,
     builtins: bool,
+    countdown: u8,
 }
 
 impl World {
@@ -80,6 +81,7 @@ impl World {
             charge_limit: None,
             night: None,
             builtins: true,
+            countdown: 0,
         }
     }
 
@@ -96,6 +98,7 @@ impl World {
             charge_limit: self.charge_limit,
             night: self.night,
             session_builtins: self.builtins,
+            session_countdown: self.countdown,
             portal: Default::default(),
         }
     }
@@ -406,6 +409,7 @@ fn with_nothing_to_show_the_panel_is_empty() {
         charge_limit: None,
         night: None,
         session_builtins: true,
+        session_countdown: 0,
         portal: Default::default(),
     };
     let q = Quick::new(Focus::Sound, &l, Vec::new(), None, [None, None], 40);

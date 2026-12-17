@@ -296,6 +296,10 @@ pub(crate) fn session_label(s: Session, form: LabelForm) -> String {
 /// in warn.
 pub(super) fn session_row(g: &mut Grid, live: &Live, q: &Quick, selected: bool) {
     let end = g.width();
+    if let Some(c) = &q.ticking {
+        g.write(1, end.saturating_sub(1), &c.line(), Style::WARN);
+        return;
+    }
     if let Some((Question::Session(s), _)) = &q.confirm {
         g.write(1, end.saturating_sub(1), &s.question(), Style::WARN);
         return;
