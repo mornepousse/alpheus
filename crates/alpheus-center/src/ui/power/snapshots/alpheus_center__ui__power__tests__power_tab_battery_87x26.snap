@@ -3,28 +3,28 @@ source: crates/alpheus-center/src/ui/power/tests.rs
 expression: "power_with(limited(false), 87, 26)"
 ---
                                                                                        
-  ◆ alpheus       󰐥  Power                                                             
- control center   Lock, leave or restart the session                                   
-                  ━━━━━━━━━━━━───────────────────────────────────────────────────────  
+  ◆ alpheus          󰐥  Power                                                          
+ control center      Lock, leave or restart the session                                
+                     ━━━━━━━━━━━━────────────────────────────────────────────────────  
                                                                                        
-  󰋜 Home     1    BATTERY ────────────────────────────────────────                     
-                    Health 87 % (277 cycles)                                           
-  󰕾 Sound    2      Limit 75 – 80 %                                                    
-                  ▌   󰂄  Charge to 100 % until unplugged 󰁔                             
-  󰖩 Network  3                                                                         
-                      󰌾  Lock                 󰁔                                        
-  󰂯 BT       4                                                                         
-                      󰍃  Log out              󰁔                                        
- ▌󰐥 Power    5                                                                         
-                      󰤄  Suspend              󰁔                                        
-  󰍹 Displays 6                                                                         
-                      󰜉  Reboot               󰁔                                        
-  󰏘 Theme    7                                                                         
-                      󰐥  Power off            󰁔                                        
-  󰃤 Diag     8                                                                         
+  󰋜 Home        1    BATTERY ────────────────────────────────────────                  
+                       Health 87 % (277 cycles)                                        
+  󰕾 Sound       2      Limit 75 – 80 %                                                 
+                     ▌   󰂄  Charge to 100 % until unplugged 󰁔                          
+  󰖩 Network     3                                                                      
+                         󰌾  Lock                 󰁔                                     
+  󰂯 Bluetooth   4                                                                      
+                         󰍃  Log out              󰁔                                     
+ ▌󰐥 Power       5                                                                      
+                         󰤄  Suspend              󰁔                                     
+  󰍹 Displays    6                                                                      
+                         󰜉  Reboot               󰁔                                     
+  󰏘 Appearance  7                                                                      
+                         󰐥  Power off            󰁔                                     
+  󰃤 Diagnostics 8                                                                      
                                                                                        
-  󰔊 Voice    9                                                                         
+  󰔊 Voice       9                                                                      
                                                                                        
   ● ready                                                                              
                                                                                        
-                   Enter  Activate    q  Quit    F1  Help    Ctrl+P  Palette
+                      Enter  Activate    q  Quit    F1  Help    Ctrl+P  Palette

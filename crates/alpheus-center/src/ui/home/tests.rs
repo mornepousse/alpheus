@@ -94,11 +94,11 @@ fn the_dashboard_at_120_by_36_matches_its_snapshot() {
     insta::assert_snapshot!("home_dashboard", all);
 }
 
-/// An 87 by 26 window: the rail and the whole dashboard, nothing cut.
+/// A 90 by 26 window (87 is the narrowest that draws the dashboard, with its Do-not-disturb tile cut): the rail and the whole dashboard, nothing cut.
 #[test]
-fn an_87_by_26_window_shows_the_whole_dashboard() {
+fn a_90_by_26_window_shows_the_whole_dashboard() {
     let a = ready_app();
-    let (rows, hits) = draw_at(&a, 87, 26, Some(T));
+    let (rows, hits) = draw_at(&a, 90, 26, Some(T));
     let all = rows.join("\n");
     assert!(rows[1].contains("◆ alpheus"), "the rail");
     // The clock: "14:05" in block digits, then the date and the greeting.
@@ -125,9 +125,9 @@ fn an_87_by_26_window_shows_the_whole_dashboard() {
     // Every region inside the body, below the header.
     for i in 0..7 {
         let r = item(&hits, i);
-        assert!(r.x >= RAIL_BODY_X && r.right() <= 85 && r.y >= 5 && r.bottom() <= 25, "Item({i}) {r:?}");
+        assert!(r.x >= RAIL_BODY_X && r.right() <= 88 && r.y >= 5 && r.bottom() <= 25, "Item({i}) {r:?}");
     }
-    insta::assert_snapshot!("home_dashboard_87x26", all);
+    insta::assert_snapshot!("home_dashboard_90x26", all);
 }
 
 /// Where the rail's body starts (`RAIL_W` + 2).
@@ -168,11 +168,11 @@ fn small_bodies_keep_the_rows() {
         assert_eq!(r.height, 1, "{w}x{h}: a row");
         assert!(inside(&rows, r).contains("Do not disturb"), "{w}x{h}");
     }
-    let (rows, hits) = draw(&a, 84, 26);
+    let (rows, hits) = draw(&a, 87, 26);
     let all = rows.join("\n");
-    assert!(all.contains("Good afternoon") && !rows_at_3(&rows), "84x26 (a 64x20 body):\n{all}");
+    assert!(all.contains("Good afternoon") && !rows_at_3(&rows), "87x26 (a 64x20 body):\n{all}");
     let r = item(&hits, DND);
-    assert!(r.height > 1 && r.x >= RAIL_BODY_X && r.right() <= 84 && r.bottom() <= 25, "{r:?}");
+    assert!(r.height > 1 && r.x >= RAIL_BODY_X && r.right() <= 87 && r.bottom() <= 25, "{r:?}");
     assert!(inside(&rows, r).contains("Do not"), "{}", inside(&rows, r));
     // The body alone decides under the rail: 63×20 and 64×19 keep the rows, 64×20 is the dashboard.
     for (w, h, dashboard) in [(63, 20, false), (64, 19, false), (64, 20, true)] {
@@ -395,7 +395,7 @@ fn the_dashboards_hints_follow_the_keymap() {
     a.focus = VOLUME;
     let km = &a.keymap;
     let want = format!("{}/{} adjust · click the gauge", km.label(Action::Decrease), km.label(Action::Increase));
-    let (rows, hits) = draw_at(&a, 120, 36, Some(T));
+    let (rows, hits) = draw_at(&a, 124, 36, Some(T));
     let r = item(&hits, VOLUME);
     let last = inside(&rows, Rect::new(r.x + 1, r.bottom() - 2, r.width - 2, 1));
     assert_eq!(last.trim(), want);

@@ -83,7 +83,7 @@ pub const TABS: [TabSpec; 9] = [
     },
     TabSpec {
         tab: Tab::Bluetooth,
-        title: "BT",
+        title: "Bluetooth",
         slug: "bluetooth",
         aliases: &[],
         searchable: true,
@@ -113,9 +113,9 @@ pub const TABS: [TabSpec; 9] = [
     },
     TabSpec {
         tab: Tab::Appearance,
-        title: "Theme",
+        title: "Appearance",
         slug: "appearance",
-        // "theme" is the tab's title; "appearance" stays its long name.
+        // "theme" stays an alias of the tab, whose title is "Appearance".
         aliases: &["theme"],
         searchable: false,
         refresh: None,
@@ -124,7 +124,7 @@ pub const TABS: [TabSpec; 9] = [
     },
     TabSpec {
         tab: Tab::Diagnostics,
-        title: "Diag",
+        title: "Diagnostics",
         slug: "diagnostics",
         aliases: &["diag"],
         searchable: false,

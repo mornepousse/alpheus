@@ -24,8 +24,8 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 
-/// The rail's width: icon, name (the longest, "Displays") and number fit.
-pub const RAIL_W: u16 = 16;
+/// The rail's width: icon, name (the longest, "Diagnostics") and number fit.
+pub const RAIL_W: u16 = 19;
 /// The smallest terminal that gets the rail, in columns and rows (84 by 26, measured on a real
 /// 87×26 window).
 pub const RAIL_MIN_W: u16 = 84;
@@ -158,7 +158,7 @@ fn nav(buf: &mut Buffer, r: Rect, app: &App, hits: &mut HitMap) {
                 label = label.add_modifier(Modifier::UNDERLINED);
             }
         }
-        // One cell after the icon, so "Displays" (8) leaves a gap before its number.
+        // One cell after the icon, so "Diagnostics" (11) leaves a gap before its number.
         put(buf, row, row.x + 3, y, t.title(), label);
         put(
             buf,

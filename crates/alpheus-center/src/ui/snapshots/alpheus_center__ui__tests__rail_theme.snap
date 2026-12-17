@@ -3,38 +3,38 @@ source: crates/alpheus-center/src/ui/tests.rs
 expression: "draw(&tab_app(t), 120, 36).0.join(\"\\n\")"
 ---
                                                                                                                         
-  ◆ alpheus       󰏘  Theme                                                                                              
- control center   Theme, mode, bar style and module colours                                                             
-                  ━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────────  
+  ◆ alpheus          󰏘  Appearance                                                                                      
+ control center      Theme, mode, bar style and module colours                                                          
+                     ━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────  
                                                                                                                         
-  󰋜 Home     1    Theme                           Preview — Catppuccin, dark                                            
-                      Wallpaper (matugen)         ┌────────────────────────────────────────────┐                        
-  󰕾 Sound    2    ❯ ● Catppuccin                  │ 1  2  3! notes.md ♪ 84% ≈ ▮ 15% ▤ 6G 14:05 │                        
-                      Gruvbox                     └────────────────────────────────────────────┘                        
-  󰖩 Network  3        Tokyo Night                                                                                       
-                      Rosé Pine                   ┌────────────┐                                                        
-  󰂯 BT       4        Everforest                  │ Open       │                                                        
-                      Kanagawa                    │ ✓ Mute     │                                                        
-  󰐥 Power    5        Solarized                   │   Low      │                                                        
-                      Nord          dark only     └────────────┘                                                        
-  󰍹 Displays 6        Dracula       dark only                                                                           
-                      Ember                                                                                             
- ▌󰏘 Theme    7        Glacier                                                                                           
-                      Ink                                                                                               
-  󰃤 Diag     8        High contrast                                                                                     
-                      Sorbet                                                                                            
-  󰔊 Voice    9        Phosphor      dark only                                                                           
+  󰋜 Home        1    Theme                           Preview — Catppuccin, dark                                         
+                         Wallpaper (matugen)         ┌────────────────────────────────────────────┐                     
+  󰕾 Sound       2    ❯ ● Catppuccin                  │ 1  2  3! notes.md ♪ 84% ≈ ▮ 15% ▤ 6G 14:05 │                     
+                         Gruvbox                     └────────────────────────────────────────────┘                     
+  󰖩 Network     3        Tokyo Night                                                                                    
+                         Rosé Pine                   ┌────────────┐                                                     
+  󰂯 Bluetooth   4        Everforest                  │ Open       │                                                     
+                         Kanagawa                    │ ✓ Mute     │                                                     
+  󰐥 Power       5        Solarized                   │   Low      │                                                     
+                         Nord          dark only     └────────────┘                                                     
+  󰍹 Displays    6        Dracula       dark only                                                                        
+                         Ember                                                                                          
+ ▌󰏘 Appearance  7        Glacier                                                                                        
+                         Ink                                                                                            
+  󰃤 Diagnostics 8        High contrast                                                                                  
+                         Sorbet                                                                                         
+  󰔊 Voice       9        Phosphor      dark only                                                                        
                                                                                                                         
-                  Mode             Auto   Dark   Light                                                                  
-                  Module colours   None   Icons   Full   Pills                                                          
-                  Style  Plain     Flat   Underline   Powerline   Powerline round                                       
-                         Band      Floating   Ghost   Gradient   Stripe   Halo   Fade   Raised   Capsules   Rails       
-                                   Wells   Chips   Dots   Brackets   Dividers                                           
-                         Split     Islands   Float islands   Wings   Tab   Notch                                        
+                     Mode             Auto   Dark   Light                                                               
+                     Module colours   None   Icons   Full   Pills                                                       
+                     Style  Plain     Flat   Underline   Powerline   Powerline round                                    
+                            Band      Floating   Ghost   Gradient   Stripe   Halo   Fade   Raised   Capsules   Rails    
+                                      Wells   Chips   Dots   Brackets   Dividers                                        
+                            Split     Islands   Float islands   Wings   Tab   Notch                                     
                                                                                                                         
                                                                                                                         
                                                                                                                         
                                                                                                                         
   ● ready                                                                                                               
                                                                                                                         
-                   ↑/↓  Choose    Enter  Apply    q  Quit    F1  Help    Ctrl+P  Palette    Esc  Back
+                      ↑/↓  Choose    Enter  Apply    q  Quit    F1  Help    Ctrl+P  Palette    Esc  Back

@@ -68,9 +68,9 @@ fn an_87_by_26_window_shows_the_rail() {
         assert_eq!(hits.find(Target::Tab(*t)), Some(Rect::new(1, entry_row(i), RAIL_W - 2, 1)), "{t:?}");
     }
     assert!(rows[25].contains("F1") && rows[25].contains("Help"), "{:?}", rows[25]);
-    // The body: 87 - 16 - 4 = 67 columns, 26 - 2 - 4 = 20 rows, below the header.
+    // The body: 87 - 19 - 4 = 64 columns, 26 - 2 - 4 = 20 rows, below the header.
     let body = rail_body(&a, 87, 26);
-    assert_eq!(body, Rect::new(RAIL_W + 2, 5, 67, 20));
+    assert_eq!(body, Rect::new(RAIL_W + 2, 5, 64, 20));
 }
 
 fn rail_body(a: &App, w: u16, h: u16) -> Rect {
@@ -322,4 +322,18 @@ fn applying_a_style_reshapes_the_rail_at_once() {
     let b = cells(&a, 120, 36);
     let y = entry_row(Tab::Appearance.index());
     assert_eq!(b[(1, y)].symbol(), "\u{e0b6}");
+}
+
+#[test]
+fn rail_fits_every_title() {
+    let a = ready_app();
+    let (rows, _) = draw(&a, 87, 26);
+    for (i, t) in Tab::ALL.iter().enumerate() {
+        let entry: String = rows[usize::from(entry_row(i))].chars().take(usize::from(RAIL_W)).collect();
+        let entry = entry.trim_end();
+        let number = (i + 1).to_string();
+        assert!(entry.ends_with(&number), "{t:?} lost its number: {entry:?}");
+        let name = entry.trim_end_matches(&number);
+        assert!(name.ends_with(' ') && name.trim_end().ends_with(t.title()), "{t:?} touches its number: {entry:?}");
+    }
 }

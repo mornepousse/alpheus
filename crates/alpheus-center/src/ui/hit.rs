@@ -15,7 +15,7 @@ use crate::app::action::Tab;
 use alpheus_common::theme::settings::{BarStyle, ModeSetting, ModuleColors};
 use ratatui::layout::Rect;
 
-/// What a click on a region means. The Theme tab's targets are named `Appearance...`, its code name.
+/// What a click on a region means. The Appearance tab's targets are named `Appearance...`, its code name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Target {
     Tab(Tab),
@@ -25,7 +25,7 @@ pub enum Target {
     Slider {
         item: usize,
     },
-    /// Energy profile option (index into Profiles::available).
+    /// Power profile option (index into Profiles::available).
     ProfileOption(usize),
     ConfirmYes,
     ConfirmNo,
@@ -46,13 +46,13 @@ pub enum Target {
     },
     PanelCancel,
     PanelApply,
-    /// A row of the Theme tab's theme list (index into `theme_file::entries()`).
+    /// A row of the Appearance tab's theme list (index into `theme_file::entries()`).
     AppearanceTheme(usize),
-    /// A chip of the Theme tab's mode row.
+    /// A chip of the Appearance tab's mode row.
     AppearanceMode(ModeSetting),
-    /// A chip of the Theme tab's module-colours row.
+    /// A chip of the Appearance tab's module-colours row.
     AppearanceColors(ModuleColors),
-    /// A chip of the Theme tab's style row.
+    /// A chip of the Appearance tab's style row.
     AppearanceStyle(BarStyle),
     /// The bug report's `[ Copy ]`.
     ReportCopy,

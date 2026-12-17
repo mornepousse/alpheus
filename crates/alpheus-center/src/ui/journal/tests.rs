@@ -241,10 +241,10 @@ fn a_long_unit_name_is_cut_in_the_middle_in_the_header() {
 }
 
 #[test]
-fn the_journal_hints_fit_the_rail_layout_at_87_columns() {
+fn the_journal_hints_fit_the_rail_layout_at_90_columns() {
     let a = open(Preset::Live, sample());
-    let last = draw(&a, 87, 26).0.pop().unwrap();
+    let last = draw(&a, 90, 26).0.pop().unwrap();
     for hint in ["Filter", "Unit", "Level", "Follow", "Scroll"] {
-        assert!(last.contains(hint), "{hint} dropped from the bar at 87 columns: {last:?}");
+        assert!(last.contains(hint), "{hint} dropped from the bar at 90 columns: {last:?}");
     }
 }

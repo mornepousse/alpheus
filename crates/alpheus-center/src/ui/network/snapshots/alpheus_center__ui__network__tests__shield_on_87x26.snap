@@ -3,28 +3,28 @@ source: crates/alpheus-center/src/ui/network/tests.rs
 expression: "shield_tab(two_devices(), 87, 26)"
 ---
                                                                                        
-  ◆ alpheus       󰖩  Network                                                           
- control center   Wi-Fi on · 2 active connections                                      
-                  ━━━━━━━━━━━━───────────────────────────────────────────────────────  
+  ◆ alpheus          󰖩  Network                                                        
+ control center      Wi-Fi on · 2 active connections                                   
+                     ━━━━━━━━━━━━────────────────────────────────────────────────────  
                                                                                        
-  󰋜 Home     1    ▌ Wi-Fi                ON   ●                                        
+  󰋜 Home        1    ▌ Wi-Fi                ON   ●                                     
                                                                                        
-  󰕾 Sound    2    ACTIVE CONNECTIONS ────────────────────────────────────────          
-                    󰖩  MON_WIFI_1               Wi-Fi      wlp0s1f01                   
- ▌󰖩 Network  3      󰈀  Wired connection 1       Ethernet   enp0s0u1u2i10               
+  󰕾 Sound       2    ACTIVE CONNECTIONS ────────────────────────────────────────       
+                       󰖩  MON_WIFI_1               Wi-Fi      wlp0s1f01                
+ ▌󰖩 Network     3      󰈀  Wired connection 1       Ethernet   enp0s0u1u2i10            
                                                                                        
-  󰂯 BT       4    WI-FI NETWORKS ────────────────────────────────────────              
-                    none                                                               
-  󰐥 Power    5      [ More… ]                                                          
+  󰂯 Bluetooth   4    WI-FI NETWORKS ────────────────────────────────────────           
+                       none                                                            
+  󰐥 Power       5      [ More… ]                                                       
                                                                                        
-  󰍹 Displays 6      Shield               ON   ●                                        
-                      1234:5678  Example Stick                                         
-  󰏘 Theme    7        abcd:0001  Example Keyboard                                      
+  󰍹 Displays    6      Shield               ON   ●                                     
+                         1234:5678  Example Stick                                      
+  󰏘 Appearance  7        abcd:0001  Example Keyboard                                   
                                                                                        
-  󰃤 Diag     8        󰒓  Edit connections     󰁔                                        
+  󰃤 Diagnostics 8        󰒓  Edit connections     󰁔                                     
                                                                                        
-  󰔊 Voice    9                                                                         
+  󰔊 Voice       9                                                                      
                                                                                        
   ● ready                                                                              
                                                                                        
-                   Space  Toggle    Enter  Open    /  Search    q  Quit    F1  Help
+                      Space  Toggle    Enter  Open    /  Search    q  Quit    F1  Help
