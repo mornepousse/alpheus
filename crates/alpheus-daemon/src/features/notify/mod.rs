@@ -410,6 +410,11 @@ impl Center {
         self.position(id).is_some_and(|i| !self.slots[i].own)
     }
 
+    /// Whether `id` is one of alpheus's own notices.
+    pub fn is_own(&self, id: u32) -> bool {
+        self.position(id).is_some_and(|i| self.slots[i].own)
+    }
+
     /// `notify` with the user's rules set aside: neither a drop, a mute nor an urgency rule touches
     /// it. For the one notice that must always be seen, the scheduled shutdown's warning, as
     /// do-not-disturb never hides a critical one (docs/decisions.md, "A scheduled shutdown always

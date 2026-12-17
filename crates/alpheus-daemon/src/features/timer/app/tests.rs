@@ -517,3 +517,22 @@ fn the_warning_minute_is_still_sampled_every_few_seconds() {
     assert_eq!(shutdown_at(s, None, Duration::ZERO, T0, mono, None, Some(grace)), Some(grace));
     assert_eq!(shutdown_at(None, None, Duration::ZERO, T0, mono, None, Some(grace)), None, "no shutdown, no grace");
 }
+
+#[test]
+fn a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off() {
+    use crate::config::NotificationsConfig;
+    use crate::features::notify::{Center, Incoming};
+    use std::time::Instant;
+    let now = Instant::now();
+    let mut c = Center::new(&NotificationsConfig { history: 0, ..NotificationsConfig::default() }, false);
+    let id = c.notify_exempt(shutdown::warning(), now, 0);
+    let mut t = TimerApp::new(&crate::config::BarConfig::default());
+    t.warn_id = Some(id);
+    assert!(t.warning_clicked(id, c.is_own(id)), "the shell's own warning is its Cancel");
+    // The warning leaves (history 0: a dismissal drops it), the id is free; a peer takes it.
+    c.close(id, CloseReason::Dismissed, now);
+    let peer = Incoming { replaces_id: id, ..shutdown::warning() };
+    assert_eq!(c.notify_from(peer, now, 0), id, "the peer got the free id");
+    assert!(!t.warning_clicked(id, c.is_own(id)), "a peer's entry is never the warning");
+    assert_eq!(t.warn_id, None, "the warning forgot its id");
+}
