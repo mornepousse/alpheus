@@ -46,7 +46,7 @@ win over all of it.
 | Shield | the panel, Shield **detail** open (with `quick`); else Network tab | Network tab | nothing |
 | battery | the panel, **Battery row** selected (with `quick`); else Power tab | **Power** tab | nothing |
 | failed | Diagnostics tab | Diagnostics tab | nothing |
-| resources | its popup | `[actions] resources` (btop), unchanged — see Q3 | nothing |
+| resources | its popup | `[actions] resources` (btop), unchanged — Q3: kept | nothing |
 | media, privacy, timer, clock, bell, power | their popup | nothing | unchanged (play/pause, mic mute, timer pause, DnD) |
 
 - The right click never mutes any more; the wheel on volume is unchanged (#24 is out).
@@ -55,7 +55,7 @@ win over all of it.
 - The `quick` module draws one cell: `[quick] glyph`, a string, default `"\u{F062E}"` (Nerd Font
   Material Design "tune"), in the status group, at its place in `modules`. Validation: at most one
   character (`glyph` with two or more characters is a load error naming `[quick] glyph`). The empty
-  string: see Q5.
+  string: no cell (Q5).
 
 ### The quick panel's entry points (#1, #6, #32)
 
@@ -64,7 +64,7 @@ Each entry opens its own section, harmonised; a detail is left with Esc or ← a
 | Entry | Opens |
 |---|---|
 | `quick` cell, `--quick`, Tools › Quick settings | the whole panel, first row |
-| volume module, `--quick sound`, Tools › Sound | Volume row selected, no detail (see Q1) |
+| volume module, `--quick sound`, Tools › Sound | Volume row selected, no detail (Q1) |
 | network module, `--quick wifi`, Tools › Wi-Fi | the Wi-Fi detail **at once**; its list reads `…` until NetworkManager's state arrives; no later jump |
 | `--quick vpn`, Tools › VPN | the VPN detail at once, `…` until the state arrives (the same "no jump" rule) |
 | Bluetooth module, `--quick bluetooth`, Tools › Bluetooth | the Bluetooth detail |
@@ -86,7 +86,7 @@ Each entry opens its own section, harmonised; a detail is left with Esc or ← a
   focused output (toggle its popup; or, where the table above says so, open a tab). The words are
   the module names of `modules` that have a popup or a left click: `media`, `privacy`, `shield`,
   `volume`, `network`, `bluetooth`, `battery`, `resources`, `notifications`, `timer`, `clock`,
-  `power` (see Q4). Any other word: `unknown option`, exit 1, as other bad words.
+  `power` (Q4). Any other word: `unknown option`, exit 1, as other bad words.
 - The module not in `modules`, or with no cell on the focused output: exit 2, `the <module> module is
   not on the bar`. A `--popup` less than 250 ms after the one that opened the same popup is
   ignored (the existing debounce).
@@ -115,7 +115,7 @@ Each entry opens its own section, harmonised; a detail is left with Esc or ← a
 - `[power] builtins = false` hides the four session buttons in the quick panel too (the panel's
   session row then shows nothing; `[[power.entry]]` rows stay in the ⏻ menu only).
 - Space activates on the quick panel's session row as Enter does (#8; done with the keys, Lot D).
-- `[power] countdown` outside the ⏻ menu: see Q2.
+- `[power] countdown` also in the quick panel, not in the control center (Q2).
 
 ### Keys (#9 page, #10, #11, #12)
 
@@ -189,16 +189,16 @@ Each entry opens its own section, harmonised; a detail is left with Esc or ← a
 - How Ctrl+U reaches the card's field (`Key::Text('\u{15}')` or a new `Key` variant).
 - The glyphs of the new Tools entries (the Voice one matches the rail's Voice glyph).
 
-## Open questions for the owner
+## Answered by the owner (2026-12-17)
 
-- **Q1. The volume module's section.** Today: the Volume row, outputs detail closed. Recommended:
-  keep it (the row is the section; the wheel and ← → act on it), only fix Tools' description.
-- **Q2. `[power] countdown` outside the ⏻ menu.** Recommended: it also applies in the quick panel
-  (after the confirming press the button reads the countdown, as the menu's row does); the control
-  center keeps its modal dialog without a countdown (a ticking TUI dialog would need a timer).
-- **Q3. Resources' right click.** The rule says "its tab, else nothing", but resources has no tab
-  and today runs `[actions] resources` (btop). Recommended: keep btop (it is that module's full app).
-- **Q4. The words of `--popup`.** Recommended: the module names of `modules` (`clock` opens the
-  calendar, `notifications` the panel), no aliases.
-- **Q5. `[quick] glyph = ""`.** Recommended: allowed, and draws no cell (the panel stays reachable
-  from the other modules and `--quick`), for users who do not want the new button.
+- **Q1. The volume module's section:** unchanged (the Volume row, outputs detail closed); only Tools'
+  description is fixed. Today's behaviour kept, no owner question needed.
+- **Q2. `[power] countdown`:** also applies in the quick panel (after the confirming press the
+  button reads the countdown, as the menu's row does); the control center keeps its dialog without a
+  countdown.
+- **Q3. Resources' right click:** keeps `[actions] resources` (btop), that module's full app; bar.md
+  writes the rule as "its control-center tab, or its full app".
+- **Q4. The words of `--popup`:** the module names of `modules` (`clock` opens the calendar,
+  `notifications` the panel), no aliases.
+- **Q5. `[quick] glyph = ""`:** allowed, and draws no cell; the panel stays reachable from the other
+  modules and `--quick`.

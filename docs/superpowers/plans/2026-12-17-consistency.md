@@ -8,7 +8,7 @@
 
 **Tech Stack:** Rust 2024; ratatui `TestBackend` snapshots (control center); `FakeExecutor`; the headless harness of `crates/alpheus-daemon/tests/common` (temporary `XDG_RUNTIME_DIR`). No new dependency, thread, timer or poll.
 
-**Spec:** `docs/superpowers/specs/2026-12-17-consistency-design.md`. Its "Decided behaviour" is the text; its open questions Q1-Q5 gate the steps marked **(Qn)**: until the owner answers, such a step is skipped and the lot reports it, it does not guess. The answer, once given, is copied into the spec under "Answered by the owner".
+**Spec:** `docs/superpowers/specs/2026-12-17-consistency-design.md`. Its "Decided behaviour" is the text; the owner answered Q1-Q5 (spec, "Answered by the owner"); a step marked **(Qn)** follows that answer.
 
 **Branches:** the plan's branch `feat/consistency` in `.worktrees/consistency`. Each lot runs in `.worktrees/cons-<lot>` on `feat/cons-<lot>`, cut from `feat/consistency` after this plan is committed, and merges back in the order **A, B, C, D, W, E** (C strictly after A, B after A). The later merge rebases and resolves the shared files by the rules below. The closing task Z runs on `feat/consistency` after all six.
 
@@ -111,11 +111,11 @@ Worktree `.worktrees/cons-bar`, branch `feat/cons-bar`. Findings 1, 2, 3, 4, 6, 
 
 **Files:** Modify `modules.rs` (battery: `popup: Some(ModulePopup::Quick)`, `popup_needs_quick: true`; `quick`: a `segment`), `segments*` (the quick cell), `config/quick.rs` (`glyph: String`, default `"\u{F062E}"`, checked), `actions.rs` (the quick cell's clicks), `modules/tests.rs`, `config/tests.rs`. If `popup.rs` must grow past 800, first move a block out (its own commit `refactor(popup): …`).
 
-**Interfaces:** `QuickConfig.glyph: String`; check: more than one `char` → error naming `[quick] glyph`; `""` **(Q5)**. Left on `ModuleId::Quick` → the panel with `Focus::Top` (no `quick`-gating needed: the module is `quick`); right → `Action::Center(CenterAsk { tab: None, then: None })`, or `[actions] open_tab` with `{tab}` = `home`.
+**Interfaces:** `QuickConfig.glyph: String`; check: more than one `char` → error naming `[quick] glyph`; `""` allowed, no cell (Q5). Left on `ModuleId::Quick` → the panel with `Focus::Top` (no `quick`-gating needed: the module is `quick`); right → `Action::Center(CenterAsk { tab: None, then: None })`, or `[actions] open_tab` with `{tab}` = `home`.
 
 - [ ] **Step 1: failing tests:** `quick_glyph_defaults_to_tune` (`"\u{F062E}"`); `quick_glyph_of_two_characters_is_refused` (the error names `[quick] glyph`); `quick_cell_draws_its_glyph`; `quick_cell_left_opens_the_whole_panel` (`Focus::of` → `Top`, popup `Quick`); `quick_cell_right_opens_the_center_without_a_tab`; `battery_left_click_with_quick_opens_the_panel_on_battery` (`Focus::Battery`); `battery_left_click_without_quick_opens_the_power_tab`; extend `modules/tests.rs`'s gated list with battery.
 - [ ] **Step 2:** run → FAIL; implement; PASS. Mutate: give the quick cell `tab: Some("home")` and its right click `open_tab`; `quick_cell_right_opens_the_center_without_a_tab` fails; restore.
-- [ ] **Step 3:** **(Q5)** once answered: `quick_glyph_empty_draws_no_cell` (or `…_is_refused`).
+- [ ] **Step 3:** `quick_glyph_empty_draws_no_cell` (Q5: `""` draws no cell).
 - [ ] **Step 4:** commit `feat(quick): a bar button that opens the whole panel`.
 
 ### Task A4: `--quick shield|dnd|battery` and the Quick block of Tools
@@ -163,7 +163,7 @@ Worktree `.worktrees/cons-session`, branch `feat/cons-session`. Finding 8 (excep
 - [ ] **Step 1: failing tests:** `builtins_false_hides_the_session_buttons` (no session button drawn, no row selectable); `builtins_true_keeps_them`; the ⏻ menu's `power/tests.rs` builtins test still passes unchanged.
 - [ ] **Step 2:** FAIL; implement; PASS. Mutate: ignore `builtins` in the new reader; the first test fails; restore.
 - [ ] **Step 3:** commit `fix(quick): builtins = false hides the session buttons too`.
-- [ ] **Step 4 (Q2):** once answered, the countdown in the quick panel: `countdown_runs_after_the_confirming_press_in_the_panel` (the button reads the menu's countdown text; a key cancels it); its own commit `feat(quick): the power countdown in the panel`.
+- [ ] **Step 4 (Q2):** the countdown in the quick panel: `countdown_runs_after_the_confirming_press_in_the_panel` (the button reads the menu's countdown text; a key cancels it); its own commit `feat(quick): the power countdown in the panel`.
 
 ### Task B4: Docs
 
