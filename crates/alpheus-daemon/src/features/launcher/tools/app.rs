@@ -429,6 +429,15 @@ impl Default for ToolsApp {
     }
 }
 
+/// The reply of a built-in that replays a key's verb: the popup under the focused bar, or the voice
+/// verb.
+fn key_verb(app: &mut App, qh: &QueueHandle<App>, action: BuiltinAction) -> Option<Reply> {
+    match action {
+        BuiltinAction::Popup(verb) => Some(crate::popup::popup_verb(app, qh, verb)),
+        other => other.request().map(|request| crate::features::voice::request(app, &request)),
+    }
+}
+
 impl App {
     /// The catalog's `Context` from this app's configs.
     fn tools_context(&self, launcher: &LauncherConfig) -> Context {
@@ -716,11 +725,8 @@ impl App {
                 None
             }
             BuiltinAction::Capture(verb) => Some(self.capture_verb(&Request::Capture(verb))),
-            // The keys' own verbs, replayed as the socket would: the popup under the focused bar.
-            BuiltinAction::Popup(verb) => Some(crate::popup::popup_verb(self, qh, verb)),
-            BuiltinAction::Read(_) | BuiltinAction::Dictate(_) => {
-                b.action.request().map(|request| crate::features::voice::request(self, &request))
-            }
+            // The keys' own verbs, replayed as the socket would.
+            BuiltinAction::Popup(_) | BuiltinAction::Read(_) | BuiltinAction::Dictate(_) => key_verb(self, qh, b.action),
         };
         if reply.as_ref().is_some_and(is_refusal) {
             log(&format!("tools: built-in {id} refused"));
