@@ -694,7 +694,7 @@ fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
 ///
 /// The keyboard moved out of `OpenLauncher` into `App`,
 /// shared with a grabbing popup: `new_capability`/`remove_capability`/
-/// `remove_seat` (wayland.rs) now call the shared `keyboard_acquire`/
+/// `remove_seat` (wayland/seat.rs) now call the shared `keyboard_acquire`/
 /// `keyboard_lost` (popup.rs), which only touch Wayland/seat state, not the
 /// launcher's model — nothing there to guard anymore. The guard moved with
 /// the actual launcher calls: `popup.rs`'s `key_event` (every keypress,
@@ -709,7 +709,7 @@ fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
 #[test]
 fn seat_and_keyboard_handlers_guard_their_launcher_calls() {
     let files = source_files();
-    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland.rs").expect("wayland.rs").1;
+    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland/seat.rs").expect("wayland/seat.rs").1;
     let wayland_prod = production_code_without_comments(wayland);
     for (func, call) in
         [("fn new_capability(", "keyboard_acquire"), ("fn remove_capability(", "keyboard_lost"), ("fn remove_seat(", "keyboard_lost")]

@@ -71,7 +71,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/features/tray/bridge.rs", "tray_output", 110),
     ("crates/alpheus-daemon/src/features/tray/menu_app.rs", "menu_layout_changed", 67),
     ("crates/alpheus-daemon/src/wayland.rs", "new", 118),
-    ("crates/alpheus-daemon/src/wayland.rs", "closed", 66),
+    ("crates/alpheus-daemon/src/wayland/layer.rs", "closed", 66),
     ("crates/alpheus-daemon/src/wayland/pointer.rs", "pointer_frame", 142),
 ];
 
