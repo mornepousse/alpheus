@@ -3,7 +3,10 @@
    (nothing downloaded for it); code, names and the menu in JetBrains Mono.
    Colours: the Ink preset (crates/alpheus-common/src/theme/presets.rs),
    dark by default, Ink light when the system asks for light; no colour
-   outside these tokens. */
+   outside these tokens, except in the home page's demo desktop, the one
+   place the presets' own colours appear (the data of desktop-data.js, set
+   as custom properties on the desktop). The doc reader (docs.html) has its
+   own three columns below: navigation, page, table of contents. */
 
 @font-face {
 	font-family: "JetBrains Mono";
@@ -176,7 +179,75 @@ body {
 	color: var(--fg);
 }
 
+/* The doc reader: navigation, text, contents. */
+
+.layout.reader {
+	grid-template-columns: 14rem minmax(0, var(--measure)) var(--toc);
+}
+
+.docnav {
+	position: sticky;
+	top: 24px;
+	align-self: start;
+	max-height: calc(100vh - 48px);
+	overflow-y: auto;
+	font-size: 14px;
+}
+
+.docnav h2 {
+	margin: 16px 0 6px;
+	font-family: var(--mono);
+	font-size: 13px;
+	font-weight: 400;
+	color: var(--fg-dim);
+}
+
+.docnav h2:first-child {
+	margin-top: 0;
+}
+
+.docnav ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.docnav li {
+	margin: 0 0 4px;
+}
+
+.docnav a {
+	color: var(--fg);
+	text-decoration: none;
+}
+
+.docnav a:hover,
+.docnav a[aria-current="page"] {
+	color: var(--accent);
+}
+
+.reader .toc ol ol {
+	margin: 4px 0 0 12px;
+}
+
+.reader main pre {
+	border-top: 2px solid var(--accent);
+}
+
 @media (max-width: 860px) {
+	.layout.reader {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.reader .toc {
+		display: none;
+	}
+
+	.docnav {
+		position: static;
+		max-height: none;
+	}
+
 	.layout {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 16px;
@@ -246,7 +317,8 @@ a:hover {
 	color: var(--accent);
 }
 
-a:focus-visible {
+a:focus-visible,
+.pickers button:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }
@@ -458,7 +530,7 @@ th {
 }
 
 /* The features' cards: a picture over a name and one line, each leading
-   to its section below; the whole card is the link. */
+   to the feature's page in the reader; the whole card is the link. */
 
 .cards {
 	display: grid;
@@ -518,6 +590,261 @@ th {
 	font-size: 14px;
 	line-height: 1.4;
 	color: var(--fg-dim);
+}
+
+/* The home page's demo desktop. Defaults are Ink (dark, then Ink light when
+   the system asks), so with no script it shows Ink; desktop.js sets the --d-*
+   properties of a chosen preset. One rule set per offered style, read from
+   docs/configuration.md#style. Nothing moves. */
+
+#desk {
+	--d-bar: #101010;
+	--d-pill: #1e1e1e;
+	--d-popup: #161616;
+	--d-fg: #e8e6e1;
+	--d-dim: #8f8d88;
+	--d-accent: #ff5a3c;
+	--d-on-accent: #101010;
+	--d-red: #ff5a3c;
+	--d-orange: #e8975c;
+	--d-yellow: #d9c27a;
+	--d-green: #a3b895;
+	--d-cyan: #8fb5b5;
+	--d-blue: #8da2c4;
+	--d-purple: #b49bb8;
+	position: relative;
+	margin: 24px 0;
+	min-height: 15rem;
+	border: 1px solid var(--raised);
+	border-radius: 6px;
+	overflow: hidden;
+	color: var(--d-fg);
+	background: linear-gradient(135deg, var(--d-pill), var(--d-bar) 75%);
+	font-family: var(--mono);
+	font-size: 12px;
+}
+
+@media (prefers-color-scheme: light) {
+	#desk {
+		--d-bar: #ecebe6;
+		--d-pill: #dddbd4;
+		--d-popup: #f4f3ef;
+		--d-fg: #1a1a1a;
+		--d-dim: #5c5a55;
+		--d-accent: #c2381d;
+		--d-on-accent: #f4f3ef;
+		--d-red: #c2381d;
+		--d-orange: #b0521a;
+		--d-yellow: #84650e;
+		--d-green: #4a6b3a;
+		--d-cyan: #2f6a6a;
+		--d-blue: #3d5a8a;
+		--d-purple: #75507a;
+	}
+}
+
+#desk .bar {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 6px;
+	background: var(--d-bar);
+	white-space: nowrap;
+}
+
+#desk .side,
+#desk .grp {
+	display: flex;
+	align-items: center;
+}
+
+#desk .side {
+	gap: 6px;
+}
+
+#desk .grp {
+	gap: 8px;
+	padding: 2px 6px;
+	border-bottom: 2px solid transparent;
+}
+
+#desk .sp {
+	flex: 1;
+}
+
+#desk .g-ws {
+	--h: var(--d-accent);
+}
+
+#desk .g-title {
+	--h: var(--d-blue);
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+#desk .g-media {
+	--h: var(--d-purple);
+}
+
+#desk .g-sys {
+	--h: var(--d-green);
+}
+
+#desk .g-clock {
+	--h: var(--d-orange);
+}
+
+#desk .ws {
+	padding: 0 6px;
+	border-radius: 8px;
+	color: var(--d-dim);
+}
+
+#desk .ws.on {
+	background: var(--d-accent);
+	color: var(--d-on-accent);
+}
+
+/* flat: one line, modules separated by a dim dot */
+#desk[data-style="flat"] .g-title::before,
+#desk[data-style="flat"] .g-media::before,
+#desk[data-style="flat"] .g-sys::before,
+#desk[data-style="flat"] .g-clock::before {
+	content: "·";
+	margin-right: 8px;
+	color: var(--d-dim);
+}
+
+/* underline: no separators, each group underlined in its hue */
+#desk[data-style="underline"] .grp {
+	border-bottom-color: var(--h);
+}
+
+/* powerline: two alternating tones, arrows at the ends */
+#desk[data-style="powerline"] .bar {
+	gap: 0;
+	padding: 0;
+}
+
+#desk[data-style="powerline"] .side {
+	gap: 0;
+}
+
+#desk[data-style="powerline"] .grp {
+	padding: 4px 16px 4px 10px;
+	clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%);
+	margin-right: -6px;
+}
+
+#desk[data-style="powerline"] .g-ws,
+#desk[data-style="powerline"] .g-media,
+#desk[data-style="powerline"] .g-clock {
+	background: var(--d-pill);
+}
+
+#desk[data-style="powerline"] .g-title,
+#desk[data-style="powerline"] .g-sys {
+	background: var(--d-popup);
+}
+
+/* floating: one rounded band, 6 px inset, a light shadow */
+#desk[data-style="floating"] .bar {
+	margin: 6px;
+	border-radius: 12px;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+/* islands: each group in a rounded block, the bar transparent between */
+#desk[data-style="islands"] .bar {
+	margin: 6px;
+	background: transparent;
+}
+
+#desk[data-style="islands"] .grp {
+	padding: 3px 10px;
+	border-radius: 10px;
+	background: var(--d-bar);
+}
+
+/* notch: the clock in a tab hanging from the top, centred; a band each side */
+#desk[data-style="notch"] .bar {
+	margin: 0 6px;
+	padding: 6px 0;
+	background: transparent;
+}
+
+#desk[data-style="notch"] .side {
+	padding: 3px 8px;
+	border-radius: 10px;
+	background: var(--d-bar);
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+#desk[data-style="notch"] .g-clock {
+	position: absolute;
+	top: -6px;
+	left: 50%;
+	transform: translateX(-50%);
+	padding: 8px 12px 3px;
+	border-radius: 0 0 10px 10px;
+	background: var(--d-bar);
+}
+
+#desk .wall {
+	position: relative;
+	min-height: 11rem;
+}
+
+#desk .notif {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	width: 14rem;
+	max-width: calc(100% - 24px);
+	padding: 8px 10px;
+	border-left: 3px solid var(--d-accent);
+	border-radius: 4px;
+	background: var(--d-popup);
+}
+
+#desk .notif-body {
+	color: var(--d-dim);
+}
+
+/* The pickers under the desktop. */
+
+.pickers {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 8px 0;
+}
+
+.pickers button {
+	font: inherit;
+	font-family: var(--mono);
+	font-size: 13px;
+	color: var(--fg);
+	background: var(--pill);
+	border: 2px solid var(--raised);
+	border-radius: 4px;
+	padding: 3px 10px;
+	cursor: pointer;
+}
+
+.pickers button[aria-pressed="true"] {
+	border-color: var(--fg);
+}
+
+#desk-themes button {
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border-radius: 50%;
 }
 
 /* Previous and next at the end of a topic. */

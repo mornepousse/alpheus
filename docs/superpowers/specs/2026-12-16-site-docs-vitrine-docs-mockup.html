@@ -1,0 +1,56 @@
+<style>
+.dp{background:#101010;color:#e8e6e1;font-family:system-ui,sans-serif;font-size:12px;border-radius:6px;overflow:hidden}
+.dp .mono,.dp code{font-family:ui-monospace,monospace}
+.dp .top{display:flex;gap:14px;padding:8px 12px;border-bottom:1px solid #1e1e1e;font-family:ui-monospace,monospace;font-size:11px}
+.dp .top b{color:#ff5a3c}
+.dp .dim{color:#8f8d88}
+.dp .side{width:150px;padding:10px;border-right:1px solid #1e1e1e;font-size:11px;line-height:1.7}
+.dp .side .g{color:#8f8d88;margin-top:6px;font-family:ui-monospace,monospace;font-size:10px}
+.dp .side .cur{color:#ff5a3c}
+.dp .main{flex:1;padding:12px 16px}
+.dp h1{font-size:20px;margin:0 0 4px;font-family:ui-monospace,monospace}
+.dp h2{font-size:14px;margin:12px 0 4px}
+.dp pre{background:#161616;padding:6px 8px;border-radius:4px;font-size:11px;margin:4px 0;color:#c9c6bf}
+.dp .toc{width:110px;padding:12px 8px;font-size:10.5px;color:#8f8d88;line-height:1.8}
+.dp .ver{font-size:10px;background:#1e1e1e;padding:1px 6px;border-radius:8px;color:#8f8d88}
+.dp .card{background:#161616;border:1px solid #1e1e1e;border-radius:5px;padding:8px;font-size:11px}
+.dp .card b{display:block;margin-bottom:2px}
+.dp .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+</style>
+
+<h2>Une page de doc : comment ranger les .md ?</h2>
+<p class="subtitle">La doc pour les utilisateurs : les 28 pages de docs/features/, configuration.md, cli.md, install.md et compositors.md. Elles sont lues depuis le tag de la release. Le haut de page reprend le menu actuel, et la barre vivante reste sur l'accueil (choix A).</p>
+
+<div class="cards">
+
+<div class="card" data-choice="sidebar" onclick="toggleSelect(this)">
+<div class="card-image"><div class="dp">
+ <div class="top"><b>alpheus</b><span>Features</span><span style="color:#ff5a3c">Docs</span><span>Install</span><span class="dim">Source</span></div>
+ <div style="display:flex">
+  <div class="side">
+   <div class="g">START</div>Install<br>Configuration<br>Command line<br>Compositors
+   <div class="g">THE BAR</div><span class="cur">The bar</span><br>Tray<br>Calendar<br>Media<br>…
+   <div class="g">AROUND IT</div>Launcher<br>Notifications<br>Quick settings<br>…
+  </div>
+  <div class="main"><h1>The bar</h1><span class="ver">docs of v0.4.8</span> <span class="dim" style="font-size:10px">· edit on GitHub</span>
+   <h2>Configuration</h2><p class="dim">Modules are listed in <code>bar.toml</code>, left to right…</p>
+   <pre>[bar]
+modules = ["workspaces", "title", "clock"]</pre></div>
+  <div class="toc">On this page<br>What it does<br>Use<br><span style="color:#e8e6e1">Configuration</span><br>How it is built<br>Cost</div>
+ </div>
+</div></div>
+<div class="card-body"><h3>1. Une colonne de navigation</h3><p>Comme les docs de Helix ou de Zig : à gauche, toutes les pages groupées par thème (les mêmes groupes que docs/features/README.md). Au centre, le .md. À droite, la table des matières de la page. On passe d'une page à l'autre sans revenir en arrière.</p></div>
+</div>
+
+<div class="card" data-choice="index" onclick="toggleSelect(this)">
+<div class="card-image"><div class="dp">
+ <div class="top"><b>alpheus</b><span>Features</span><span style="color:#ff5a3c">Docs</span><span>Install</span><span class="dim">Source</span></div>
+ <div class="main"><h1>Docs</h1><span class="ver">v0.4.8</span>
+  <h2>Start</h2><div class="grid"><div class="card"><b>Install</b><span class="dim">Nix, .deb, .rpm</span></div><div class="card"><b>Configuration</b><span class="dim">every key</span></div><div class="card"><b>Command line</b><span class="dim">alpheus-launch…</span></div></div>
+  <h2>The bar</h2><div class="grid"><div class="card"><b>The bar</b><span class="dim">every module</span></div><div class="card"><b>Tray</b><span class="dim">status icons</span></div><div class="card"><b>Calendar</b><span class="dim">month grid</span></div></div>
+ </div>
+</div></div>
+<div class="card-body"><h3>2. Un sommaire en cartes</h3><p>Une page « Docs » qui présente toutes les pages en cartes groupées. Chaque page ouverte prend toute la largeur, avec seulement sa table des matières et un lien de retour. Plus aéré, mais il faut revenir au sommaire pour changer de page.</p></div>
+</div>
+
+</div>

@@ -20,6 +20,16 @@ uploaded by hand.
    git push origin vX.Y.Z
    ```
 
+6. Update the site to the release, in a follow-up commit on `main`
+   (`chore(site): docs of vX.Y.Z`): `VERSION` in `site/docs.js`, the footers of `site/*.html`
+   and the `<noscript>` link of `site/docs.html` (`site/check.sh` refuses a mismatch); add to
+   the manifest the pages that exist at the tag, and a Features card for a new feature page.
+   `site/check.sh` and `tests/site/manifest.test.mjs` read the docs as they are at that tag
+   (`git archive`; `SITE_DOCS_DIR=<dir>` reads a folder instead), so the manifest grows at this
+   step, never before the tag. It comes after the tag because the site deploys on every push to
+   `main` touching `site/`, and the reader fetches the docs at the tag, which would 404 until
+   the tag exists.
+
 ## What the workflow does
 
 `.github/workflows/release.yml` runs on a pushed `v*` tag.

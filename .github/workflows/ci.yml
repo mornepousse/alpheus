@@ -183,9 +183,12 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0   # the tags, with their trees: the site check reads the docs at the release tag
       - uses: EmbarkStudios/cargo-deny-action@v2.1.5
       - uses: crate-ci/typos@v1.52.2
       # The site under site/: relative links that resolve, no outside resource,
-      # no script, sized images, within its budget (site/check.sh).
+      # scripts only from the site, sized images, within its budget (site/check.sh).
       - name: Site check
         run: sh site/check.sh
+      - name: Site tests
+        run: node --test tests/site/*.test.mjs

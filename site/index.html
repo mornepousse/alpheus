@@ -11,6 +11,7 @@
 <meta property="og:image" content="https://mornepousse.github.io/alpheus/images/bar.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script type="module" src="desktop.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the text</a>
@@ -19,9 +20,7 @@
 <nav aria-label="Topics">
 <a class="name" href="index.html" aria-current="page">alpheus</a>
 <a href="features.html">Features</a>
-<a href="how-it-fits.html">How it fits together</a>
-<a href="a-day.html">A day with it</a>
-<a href="install.html">Install and configure</a>
+<a href="docs.html">Docs</a>
 <a href="https://github.com/mornepousse/alpheus">Source</a>
 </nav>
 </header>
@@ -32,12 +31,36 @@
 <h1>alpheus</h1>
 <p class="lede">A Wayland desktop shell written in Rust: a bar, a launcher, notifications, an on-screen display, quick settings and a terminal control center. It keeps nothing resident that it does not need and wakes up for nothing at rest. Mouse and keyboard everywhere.</p>
 
-<figure class="wide bar">
-<img src="images/bar.png" alt="The alpheus bar in the Ink theme, with sample data, in two rows: workspace 1, the window title, the track playing, volume, Bluetooth headset, battery, CPU, memory, temperature, notifications and the clock" width="972" height="44">
-<figcaption>The bar, Ink theme, sample data, split in two rows.</figcaption>
-</figure>
+<div id="desk" data-style="flat" role="img" aria-label="A sample alpheus desktop: the bar with workspaces, a window title, media, volume, battery and the clock, and a notification">
+<div class="bar">
+<div class="side">
+<div class="grp g-ws"><span class="ws on">1</span><span class="ws">2</span><span class="ws">3</span></div>
+<div class="grp g-title">Notes - sample.txt</div>
+</div>
+<span class="sp"></span>
+<div class="side">
+<div class="grp g-media">♪ Sample track</div>
+<div class="grp g-sys"><span>vol 42%</span><span>bat 80%</span></div>
+<div class="grp g-clock"><span class="clock">09:41:00</span></div>
+</div>
+</div>
+<div class="wall">
+<div class="notif"><b class="notif-title">Battery</b><span class="notif-body">Charged to 80 %, held there</span></div>
+</div>
+</div>
+<div id="desk-controls" hidden>
+<div id="desk-themes" class="pickers" role="group" aria-label="Theme"></div>
+<div id="desk-styles" class="pickers" role="group" aria-label="Bar style"></div>
+<pre><code id="desk-line">theme = "ink"
+style = "flat"</code></pre>
+<p>Pick a theme and a bar style: these two lines are what <a href="docs.html?p=configuration.md#themetoml"><code>theme.toml</code></a> takes to get them.</p>
+</div>
 
-<p>A personal project, used daily by its author, who keeps adding to it; expect rough edges outside that setup. It is used and tested on Mango and Sway; Hyprland and niri are supported and tested against fakes and recordings (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/compositors.md">compositors.md</a>).</p>
+<h2>How this is built</h2>
+<p>alpheus is written with substantial help from an AI coding assistant (Claude Code), directed by its maintainer, who sets the scope, the guardrails and the budgets, decides what merges and runs it every day. Every change goes through tests written first and shown to fail without the change, guardrail tests, release memory and wake-up budgets, and automated reviews (<a href="https://github.com/mornepousse/alpheus/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>).</p>
+
+<h2>What it is used on</h2>
+<p>A personal project, used daily by its author, who keeps adding to it; expect rough edges outside that setup. It is used and tested on Mango and Sway; Hyprland and niri are supported and tested against fakes and recordings (<a href="docs.html?p=compositors.md">compositors.md</a>).</p>
 
 <p>Three programs from one Cargo workspace: <code>alpheus-demon</code>, the resident daemon; <code>alpheus-launch</code>, a small client that talks to it from a key bind or a script; and <code>alpheus</code>, the control center, a terminal program. A few small programs are started per use and leave nothing resident: the lock screen, the Wi-Fi QR card and the password cards.</p>
 
@@ -49,7 +72,7 @@
 <p>The resident daemon, the programs started per use, and what an option costs when it is off.</p></li>
 <li><a href="a-day.html">A day with it</a>
 <p>One day of use, key by key: open the launcher, find a recent file, read a text aloud, share the Wi-Fi, lock.</p></li>
-<li><a href="install.html">Install and configure</a>
+<li><a href="docs.html?p=install.md">Docs: install and configure</a>
 <p>Nix, .deb, .rpm or the tarball; the compositor's key binds; a first <code>bar.toml</code>, and where each key is documented.</p></li>
 </ul>
 
@@ -66,19 +89,16 @@
 </tbody>
 </table>
 </div>
-<p>Other shells, measured the same way, range from about 53 MB (waybar, mako and swayosd together) to about 730 MB. Every figure, how it was taken, and alpheus component by component: <a href="https://github.com/mornepousse/alpheus/blob/main/docs/measurements.md">measurements.md</a>; feature by feature against other shells: <a href="https://github.com/mornepousse/alpheus/blob/main/docs/comparison.md">comparison.md</a>.</p>
+<p>Other shells, measured the same way, range from about 53 MB (waybar, mako and swayosd together) to about 730 MB. Every figure, how it was taken, and alpheus component by component: <a href="docs.html?p=measurements.md">measurements.md</a>; feature by feature against other shells: <a href="docs.html?p=comparison.md">comparison.md</a>.</p>
 
 <h2>What it leaves to other tools</h2>
 <p>Idle, sleep and screen power-off (hypridle, swayidle…) and file choosers. alpheus never touches sleep or screen power-off: on some outputs, DisplayLink in particular, a misplaced power-off can freeze the machine.</p>
-
-<h2>How this is built</h2>
-<p>alpheus is written with substantial help from an AI coding assistant (Claude Code), directed by its maintainer, who sets the scope, the guardrails and the budgets, decides what merges and runs it every day. Every change goes through tests written first and shown to fail without the change, guardrail tests, release memory and wake-up budgets, and automated reviews (<a href="https://github.com/mornepousse/alpheus/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>).</p>
 
 </main>
 </div>
 
 <footer>
-alpheus <a href="https://github.com/mornepousse/alpheus/releases/tag/v0.4.7">0.4.7</a> ·
+alpheus <a href="https://github.com/mornepousse/alpheus/releases/tag/v0.4.8">0.4.8</a> ·
 <a href="https://github.com/mornepousse/alpheus/blob/main/LICENSE">MIT</a> ·
 set in JetBrains Mono (<a href="fonts/OFL.txt">OFL</a>) and your system's sans-serif
 </footer>

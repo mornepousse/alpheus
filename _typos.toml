@@ -8,6 +8,8 @@ extend-exclude = [
     "**/tests/fixtures/",
     "**/snapshots/",
     "flake.lock",
+    # Vendored third-party code (site/vendor/), not ours to spell-check.
+    "site/vendor/",
     # Generated Unicode and CLDR data (names and keywords in several languages).
     "crates/alpheus-daemon/src/features/launcher/symbols/tables/*.txt",
 ]

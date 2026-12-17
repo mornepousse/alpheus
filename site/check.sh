@@ -1,14 +1,24 @@
 #!/bin/sh
 # Checks the site before it is published, every page of it: every local link
-# is relative and resolves, its #fragment included (an id of the page it names),
-# no resource comes from another host, no script, every image has alt, width
-# and height, every page has its language, a title and one h1, and the whole
-# stays within its size budget.
-# Usage: sh site/check.sh [dir]   (default: site). Exit 1 on any fault.
+# is relative and resolves, its #fragment included (an id of the page it names);
+# a link into the reader (docs.html?p=PAGE#heading) names a page of the manifest
+# in docs.js and a heading of that doc; every manifest page exists in the docs;
+# no resource comes from another host; no inline script (scripts come from the
+# site only, and a JS file names no host but the repository's); every image has
+# alt, width and height; every page has its language, a title and one h1; the
+# footers and the reader's noscript link carry the VERSION of docs.js; and the
+# whole stays within its size budget.
+# The docs are read as they are at the tag v$VERSION (what the reader fetches),
+# out of this repository's git; SITE_DOCS_DIR=<dir> (or the second argument)
+# reads a folder instead.
+# Usage: sh site/check.sh [dir] [docs]   (default: site, and docs at the tag).
+# Exit 1 on any fault.
 # POSIX sh with grep, sed, find, wc: CI's policy job installs nothing else.
 # Attributes are read in double quotes only, as the page writes them.
 
 dir=${1:-site}
+dir=${dir%/}
+docs=${2:-$SITE_DOCS_DIR}
 faults=0
 
 fault() {
@@ -16,8 +26,23 @@ fault() {
 	faults=$((faults + 1))
 }
 
+# The version first: the docs are those of its tag.
+version=$(sed -n 's/^export const VERSION = "\([^"]*\)";.*/\1/p' "$dir/docs.js" 2>/dev/null)
+if [ -z "$docs" ]; then
+	tmp=$(mktemp -d) || exit 1
+	trap 'rm -rf "$tmp"' EXIT
+	trap 'exit 130' INT TERM
+	here=$(dirname "$0")/..
+	if [ -n "$version" ] && git -C "$here" archive "v$version" docs 2>/dev/null | tar -x -C "$tmp" 2>/dev/null; then
+		docs=$tmp/docs
+	else
+		printf '%s\n' "no tag v$version in this checkout: fetch the tags (git fetch --tags)"
+		exit 1
+	fi
+fi
+
 # Budgets, in bytes.
-text_budget=$((120 * 1024))       # everything but images/
+text_budget=$((240 * 1024))       # everything but images/ (marked and the JS files included)
 image_budget=$((400 * 1024))      # each image
 images_budget=$((2560 * 1024))    # images/ in all
 
@@ -33,6 +58,7 @@ check_ref() {
 		return
 		;;
 	mailto:* | data:*) return ;;
+	docs.html\?p=*) check_doc_ref "$file" "${ref#docs.html?p=}"; return ;;
 	http://* | https://*)
 		[ "$kind" = nav ] || fault "$file: external resource: $ref"
 		return
@@ -55,15 +81,35 @@ check_ref() {
 	esac
 }
 
+# A link into the doc reader, `docs.html?p=<page>[#<heading>]`: the page is one
+# of the manifest and the heading is a heading of that page in the docs. The
+# slug is reader.js's (ASCII only: the docs' headings are; h1 to h4, which get
+# ids), a repeated heading gets -1, -2... in order: the match is exact.
+check_doc_ref() {
+	file=$1 target=$2
+	page=${target%%#*}
+	if ! grep -qF "path: \"$page\"" "$dir/docs.js"; then
+		fault "$file: not in the manifest: $page"
+		return
+	fi
+	case $target in *'#'*) ;; *) return ;; esac
+	want=${target#*#}
+	slugs=$(sed -n '/^```/,/^```/!p' "$docs/$page" | grep '^#\{1,4\} ' |
+		sed 's/^#*  *//; s/  *$//; s/\[\([^]]*\)\]([^)]*)/\1/g; s/`//g' |
+		tr 'A-Z' 'a-z' | tr -cd 'a-z0-9 _\n-' | tr ' ' '-' |
+		awk '{ n = seen[$0]++; print (n ? $0 "-" n : $0) }')
+	printf '%s\n' "$slugs" | grep -qxF -e "$want" || fault "$file: no heading for $target"
+}
+
 # Whether the page `$1` has an element with the id `$2`.
 has_id() {
 	grep -q " id=\"$2\"" "$1"
 }
 
 for f in $(find "$dir" -type f -name '*.html'); do
-	flat=$(tr '\n' ' ' <"$f")
-	if printf '%s' "$flat" | grep -qi '<script'; then
-		fault "$f: script"
+	flat=$(tr '\n\t' '  ' <"$f")
+	if printf '%s' "$flat" | grep -qi '<[a-z][^>]* on[a-z]*='; then
+		fault "$f: inline script: event handler"
 	fi
 	printf '%s' "$flat" | grep -q '<html lang="en">' || fault "$f: no <html lang=\"en\">"
 	printf '%s' "$flat" | grep -q '<title>[^<][^<]*</title>' || fault "$f: no title"
@@ -75,6 +121,14 @@ for f in $(find "$dir" -type f -name '*.html'); do
 	while IFS= read -r tag; do
 		name=${tag#<}
 		name=${name%%[ >]*}
+		case $name in
+		[Ss][Cc][Rr][Ii][Pp][Tt])
+			case $tag in
+			*" src=\""*) ;;
+			*) fault "$f: inline script" ;;
+			esac
+			;;
+		esac
 		if [ "$name" = img ]; then
 			for attr in alt width height; do
 				case $tag in
@@ -100,6 +154,39 @@ for f in $(find "$dir" -type f -name '*.css'); do
 		check_ref "$f" url "$ref"
 	done
 done
+
+# A JS file of the site (the vendored library apart) names no host but the
+# repository's: raw files and the blob links of GitHub, any case; a
+# protocol-relative URL (a quote, then //) is another host.
+for f in $(find "$dir" -type f \( -name '*.js' -o -name '*.mjs' \) ! -path "$dir/vendor/*"); do
+	for url in $(grep -oiE "(https?:|[\"'\`])//[^\"'\` )]+" "$f"); do
+		lower=$(printf '%s' "$url" | tr 'A-Z' 'a-z')
+		case $lower in
+		https://raw.githubusercontent.com/mornepousse/alpheus/* | https://github.com/mornepousse/alpheus/*) ;;
+		*) fault "$f: other host: $url" ;;
+		esac
+	done
+done
+
+# Every page of the docs manifest exists in the docs.
+for path in $(grep -o 'path: "[^"]*"' "$dir/docs.js" 2>/dev/null | sed 's/^path: "//; s/"$//'); do
+	[ -f "$docs/$path" ] || fault "manifest: missing: $path"
+done
+
+# One version for the whole site: VERSION in docs.js, the footer link of every
+# page (releases/tag/vX, text X) and the <noscript> link of docs.html (tree/vX).
+[ -n "$version" ] || fault "$dir/docs.js: no VERSION"
+for f in "$dir"/*.html; do
+	footer=$(sed -n '/<footer>/,/<\/footer>/p' "$f")
+	[ "$(printf '%s\n' "$footer" | grep -o 'releases/tag/' | wc -l | tr -d ' ')" -eq 1 ] &&
+		printf '%s\n' "$footer" |
+		grep -qF "href=\"https://github.com/mornepousse/alpheus/releases/tag/v$version\">$version</a>" ||
+		fault "$f: footer version is not $version (one release link, the right one)"
+done
+if [ -f "$dir/docs.html" ]; then
+	grep -qF "href=\"https://github.com/mornepousse/alpheus/tree/v$version/docs\">docs at v$version</a>" "$dir/docs.html" ||
+		fault "$dir/docs.html: noscript version: the link is not tree/v$version"
+fi
 
 size() { wc -c <"$1" | tr -d ' '; }
 

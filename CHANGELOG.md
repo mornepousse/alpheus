@@ -49,6 +49,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   center's page, the failed module's click going to the managed window by default, `Esc` and Oxford
   spelling (`-ize`) across the docs with the rule in `docs/STYLE.md`, and one Type for path keys in
   `docs/configuration.md` (`path (~/ allowed)` or `absolute path`).
+- **The site opens on a living desktop and reads the docs.** The home page shows an alpheus
+  desktop the visitor can recolour and restyle, with the `theme.toml` line that gives the same
+  look, and says how the project is made. Every user doc is read on the site itself, fetched from
+  GitHub at the release tag (`site/docs.html`); the Features cards lead to the feature pages and
+  `install.html` is folded into the docs. One version across every footer, checked by
+  `site/check.sh`. See [docs/releasing.md](docs/releasing.md).
 
 ### Fixed
 
