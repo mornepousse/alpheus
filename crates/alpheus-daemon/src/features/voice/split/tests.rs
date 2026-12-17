@@ -80,11 +80,11 @@ fn empty_text_has_no_piece() {
 
 #[test]
 fn a_line_wrapped_inside_a_sentence_joins_the_next() {
-    let text = "La lecture découpe le texte en phrases avant de les\nenvoyer au moteur, et chaque phrase est lue sans im-\nportance pour la mise en page d'origine.";
+    let text = "La lecture découpe le texte en phrases avant de les\nenvoyer à la voix, et chaque phrase est lue sans im-\nportance pour la mise en page d'origine.";
     assert_eq!(
         sentences(text),
         [
-            "La lecture découpe le texte en phrases avant de les envoyer au moteur, et chaque phrase est lue sans importance pour la mise en page d'origine."
+            "La lecture découpe le texte en phrases avant de les envoyer à la voix, et chaque phrase est lue sans importance pour la mise en page d'origine."
         ],
         "a wrap is no break, and a hyphen that cut a word goes"
     );
