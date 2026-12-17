@@ -13,7 +13,7 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 - **Bar clicks.** One rule for every module (the table is in [docs/features/bar.md](docs/features/bar.md#using-it)):
   left is the module's popup, else its tab; right is its tab (Shield and battery now have one: Network
   and Power). **The right click on the volume no longer mutes: mute is on the middle button**, with or
-  without `quick`. A new `quick` button (`[quick] glyph`, empty for none) opens the whole panel, and
+  without `quick`. A new `quick` button (`[quick] glyph`, one character that is not a control one, empty for none) opens the whole panel, and
   the battery's left click opens it on the Battery row. Every way into the panel lands on its own
   section: the Wi-Fi and VPN details open at once (`…` until the state arrives, no later jump), Shield
   and Do-not-disturb open their detail, and `--quick` gains `shield`, `dnd` and `battery` plus a
@@ -21,7 +21,7 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 - **Session actions.** One rule on the three surfaces: Reboot and Power off ask (`Reboot?`,
   `Power off?`), Lock and Log out run at once; the control center no longer asks before Log out and
   speaks the bar's words. The control center's Suspend button is gone (alpheus never handles
-  sleep). `[power] countdown` now also counts down in the quick panel. `[power] builtins = false` now hides the quick panel's session row too (your
+  sleep). `[power] countdown` now also counts down in the quick panel, by the menu's rules (Enter and Space do nothing during it, anything else cancels it). `[power] builtins = false` now hides the quick panel's session row too (your
   `[[power.entry]]` rows stay in the ⏻ menu). See [docs/features/power.md](docs/features/power.md).
 - **Keyboard reach.** `alpheus-launch --popup <module>` opens a bar module's popup from a key, as
   its left click does (`media`, `privacy`, `shield`, `volume`, `network`, `bluetooth`, `battery`,
