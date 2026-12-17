@@ -692,6 +692,22 @@ fn a_notification_arriving_while_the_panel_is_open_shows_in_it_read() {
     assert!(d.wait_for("popup closed (escape)", DELAY), "{:?}", d.log());
 }
 
+/// `--popup notifications` is the bell's left click from a key: the panel opens with no press to
+/// grab with, a second verb past the debounce closes it, and a module not on the bar is refused.
+#[test]
+#[ignore = "headless sway and dbus-daemon (nix develop)"]
+fn popup_verb_opens_the_notifications_panel() {
+    let (_bus, sway, _hypr, d, _client, _player) = panel_daemon("panel-verb");
+    let (code, _, err) = script(&sway, &["--popup", "timer"], "").join().unwrap();
+    assert_eq!(code, EXIT_ERROR, "{err}");
+    assert!(err.contains("the timer module is not on the bar"), "{err}");
+    assert_eq!(script(&sway, &["--popup", "notifications"], "").join().unwrap(), (EXIT_OK, String::new(), String::new()));
+    assert!(d.wait_for("panel shown", DELAY), "{:?}", d.log());
+    thread::sleep(Duration::from_millis(400));
+    assert_eq!(script(&sway, &["--popup", "notifications"], "").join().unwrap().0, EXIT_OK);
+    assert!(d.wait_for("popup closed", DELAY), "{:?}", d.log());
+}
+
 /// The keyboard crash (see `a_keyboard_released_after_its_repeat_delay_keeps_the_bar_alive`),
 /// through the panel, whose Down then a click outside is its likeliest trigger: (a) the panel
 /// closed by an outside click past Down's repeat delay, wtype still alive; (b) reopened, Down,

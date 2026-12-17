@@ -88,6 +88,12 @@ fn create_popup(
     Some(popup)
 }
 
+/// A grab needs the press that asked for it: with none (a verb, `--popup`), the popup takes the
+/// keyboard without one, as `--quick` does.
+fn input_without_press(input: Input, pressed: bool) -> Input {
+    if input == Input::Grab && !pressed { Input::Keys } else { input }
+}
+
 impl App {
     /// Closes any open popup (Replaced) and the launcher (which closes with ClickOutside first),
     /// then opens `body` under `anchor`, `columns` × `rows` cells (the frame's margin
@@ -95,6 +101,7 @@ impl App {
     /// click (uses `last_press`'s serial); `Keys` takes the keyboard without a grab (the quick verb);
     /// `Tooltip` neither. false when the output's bar is not configured.
     pub fn popup_open(&mut self, qh: &QueueHandle<App>, anchor: Anchor, body: PopupBody, columns: u16, rows: u16, input: Input) -> bool {
+        let input = input_without_press(input, self.last_press.is_some());
         let (grab, keyed) = (input != Input::Tooltip, input == Input::Keys);
         // Every refusal first (moved above the launcher/popup closes below:
         // `SlotPool::new` and `XdgPositioner::new` can fail too, and must refuse here, before
@@ -104,11 +111,7 @@ impl App {
             return false;
         }
         let Some(i) = self.bar_surface(&anchor.output) else { return false };
-        let serial = match (input, self.last_press) {
-            (Input::Grab, Some((serial, _, _))) => Some(serial),
-            (Input::Grab, None) => return false, // a grab needs the press that asked for it
-            _ => None,
-        };
+        let serial = self.last_press.filter(|_| input == Input::Grab).map(|(serial, _, _)| serial);
         let scale = self.surfaces[i].scale.max(1);
         let height = self.bar.config.height;
         let advance = self.fonts.advance(scale);
@@ -137,6 +140,7 @@ impl App {
             grab,
             parent,
             keyed,
+            verb_at: keyed.then(Instant::now),
             popup,
             pool,
             buffers: Vec::new(),

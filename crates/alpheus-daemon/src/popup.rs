@@ -336,6 +336,8 @@ pub struct OpenPopup {
     /// Opened without an xdg grab (`Input::Keys`): the bar went `Exclusive` on every compositor,
     /// and goes back on close.
     keyed: bool,
+    /// When a verb opened it (`Input::Keys`): the `--popup` debounce reads it.
+    verb_at: Option<Instant>,
     popup: Popup,
     /// Its own pool: dropped with it (a SlotPool never shrinks).
     pool: SlotPool,
@@ -764,3 +766,5 @@ mod keyboard;
 mod open;
 #[cfg(test)]
 mod tests;
+mod verb;
+pub(crate) use verb::popup_verb;

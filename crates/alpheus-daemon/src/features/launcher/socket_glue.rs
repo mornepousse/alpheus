@@ -168,8 +168,10 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
         // The quick panel's verb: answered here like the OSD's.
         Route::Quick => reply_guarded(conn, &state.quick_verb(&request)),
         // A module's popup from a key: its left click's own path.
-        // Not served yet (the daemon opens a popup in the next commit).
-        Route::Popup => reply_guarded(conn, &Reply::Error("not yet".into())),
+        Route::Popup => {
+            let Request::Popup(verb) = request else { return };
+            reply_guarded(conn, &crate::popup::popup_verb(state, q, verb));
+        }
         // The timer's verb: answered here too, before the launcher's guard.
         Route::Timer => reply_guarded(conn, &state.timer_verb(&request)),
         // The quick notepad's verb: answered here, its own guard inside.
