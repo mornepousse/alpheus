@@ -1764,7 +1764,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/launcher/symbols.rs",
     "features/launcher/symbols/",
     "features/resources/mod.rs",
-    "sources/resources.rs",
+    "sources/resources/",
     "features/timer/mod.rs",
     "features/timer/popup.rs",
     "features/timer/shutdown.rs",
@@ -4213,7 +4213,7 @@ fn the_camera_logs_name_no_process() {
 #[test]
 fn the_resources_reader_never_logs_a_mount_an_interface_or_a_card() {
     let files = source_files();
-    let reader = &files.iter().find(|(p, _)| relative_path(p) == "sources/resources.rs").expect("sources/resources.rs").1;
+    let reader = &files.iter().find(|(p, _)| relative_path(p) == "sources/resources/mod.rs").expect("sources/resources/mod.rs").1;
     let mut logs = 0;
     for line in production_code_without_comments(reader).lines().filter(|l| l.contains("log(")) {
         logs += 1;
