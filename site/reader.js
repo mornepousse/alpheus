@@ -41,7 +41,6 @@ export function resolve(fromPath, href) {
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const SAFE_LINK = /^(https?|mailto):/i;
-const SAFE_SRC = /^https?:/i;
 // Browsers ignore spaces and control characters inside a scheme (java\tscript:).
 const bare = (u) => u.replace(/[\x00-\x20]/g, "");
 
@@ -62,7 +61,8 @@ export function rewriteHref(fromPath, href, tag) {
 }
 
 export function rewriteSrc(fromPath, src, tag) {
-  if (SCHEME.test(bare(src))) return SAFE_SRC.test(bare(src)) ? src : "";
+  // Only the pinned raw files load; any other absolute image is dropped (its alt text shows).
+  if (SCHEME.test(bare(src))) return bare(src).startsWith(`${RAW}${tag}/`) ? src : "";
   const path = resolve(fromPath, src);
   return path === null ? `${REPO}tree/${tag}` : rawUrl(tag, path);
 }

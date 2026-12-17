@@ -52,7 +52,20 @@ test("rewriteSrc points images at the tag", () => {
     rewriteSrc(f, "../images/bar.png", TAG),
     "https://raw.githubusercontent.com/mornepousse/alpheus/v0.4.8/docs/images/bar.png",
   );
-  assert.equal(rewriteSrc(f, "https://example.org/i.png", TAG), "https://example.org/i.png");
+  const own = "https://raw.githubusercontent.com/mornepousse/alpheus/v0.4.8/docs/images/bar.png";
+  assert.equal(rewriteSrc(f, own, TAG), own);
+});
+
+test("an image from any other host or tag loads nothing (the alt text shows)", () => {
+  for (const u of [
+    "https://example.org/i.png",
+    "http://example.org/i.png",
+    "https://raw.githubusercontent.com/mornepousse/alpheus/main/docs/images/bar.png",
+    "https://raw.githubusercontent.com/someone/alpheus/v0.4.8/a.png",
+    "https://raw.githubusercontent.com/mornepousse/alpheus/v0.4.80/a.png",
+  ]) {
+    assert.equal(rewriteSrc(f, u, TAG), "", u);
+  }
 });
 
 test("urls", () => {
@@ -94,9 +107,8 @@ test("only http, https and mailto links pass; other schemes become #", () => {
   assert.equal(rewriteHref(f, "HTTPS://example.org/a", TAG), "HTTPS://example.org/a");
 });
 
-test("only http and https images pass; other schemes are dropped", () => {
+test("only the pinned raw images pass; every other scheme is dropped", () => {
   for (const h of ["javascript:x", "data:image/png;base64,AA", "JavaScript:x"]) {
     assert.equal(rewriteSrc(f, h, TAG), "", h);
   }
-  assert.equal(rewriteSrc(f, "http://example.org/i.png", TAG), "http://example.org/i.png");
 });
