@@ -425,10 +425,10 @@ fn the_keywords_key_passes_but_the_keyword_command_does_not() {
 }
 
 /// The daemon only reads from the compositor, plus two writes: the workspace command, and output
-/// configurations (`zwlr_output_configuration_v1`), built and applied in `outputs/wlr.rs` only
-/// and sent only by `outputs/app.rs` (the controller's one-in-flight, last-screen and cap rules);
+/// configurations (`zwlr_output_configuration_v1`), built and applied in `features/displays/wlr.rs` only
+/// and sent only by `features/displays/app.rs` (the controller's one-in-flight, last-screen and cap rules);
 /// never output power management, never dpms (see "alpheus never handles sleep or the screens' power" in `docs/decisions.md`). A third write is the
-/// clipboard's own selection, set in `clipboard/control.rs` only (see "One file names the clipboard protocol, and only it sets the
+/// clipboard's own selection, set in `features/clipboard/control.rs` only (see "One file names the clipboard protocol, and only it sets the
 /// selection" in `docs/decisions.md`): the
 /// daemon's re-copy of a history entry, never a primary selection. A fourth is the night light's gamma ramp, in `features/auto/gamma.rs` only (`gamma_only_in_gamma_rs`).
 #[test]

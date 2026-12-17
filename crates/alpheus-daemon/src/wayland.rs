@@ -212,7 +212,7 @@ pub struct App {
     pub(crate) viewporter: Option<WpViewporter>,
     /// wlr-screencopy, if the compositor has it (captures/screencopy.rs); None hides the captures.
     pub(crate) screencopy: Option<crate::features::captures::screencopy::Screencopy>,
-    /// The screens through the output management protocol (outputs/app.rs); None without `displays` in
+    /// The screens through the output management protocol (features/displays/app.rs); None without `displays` in
     /// `modules` or without the manager.
     pub(crate) displays: Option<crate::features::displays::app::OutputsApp>,
     /// The clipboard history; None with `[clipboard] enabled` off (nothing bound) or

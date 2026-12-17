@@ -174,7 +174,7 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
         // The ⏻ menu's verb: answered here (it closes an open launcher itself, guarded).
         Route::Power => reply_guarded(conn, &state.power_verb(q, &request)),
         // The displays verbs: answered from the output controller, a try once the
-        // compositor answered (its connection kept until then, `outputs/app.rs`).
+        // compositor answered (its connection kept until then, `features/displays/app.rs`).
         // The clipboard history's clear: answered here, never the launcher's.
         Route::Clipboard => reply_guarded(conn, &state.clipboard_verb(&request)),
         Route::Displays => state.displays_verb(&request, conn),
