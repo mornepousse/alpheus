@@ -74,6 +74,7 @@ fn the_shield_logs_name_nothing() {
         "features/launcher/socket_glue.rs",
         "features/launcher/host.rs",
         "features/launcher/surface.rs",
+        "features/launcher/surface/open.rs",
         "features/hooks/app.rs",
         "watch.rs",
     ] {
