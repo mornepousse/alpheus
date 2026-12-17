@@ -44,7 +44,7 @@ example with `kill` and its pid), then start it again.
 | `launcher.toml` | the launcher (terminal command, result rows, history size, mode prefixes, the focus command, command sources) and the Tools menu; nothing kept while the launcher is closed | at each open of the launcher |
 | `theme.toml` | the theme (a preset or the wallpaper), light/dark mode, per-role overrides, the bar style and its opacity | watched, live |
 | `colors.toml`, `colors-light.toml` | the wallpaper's colours, written by matugen | watched, live |
-| `config.toml` | the control center (keys, tools opened for sound, network, Bluetooth, the Diag tab) | once, at the control center's start |
+| `config.toml` | the control center (keys, tools opened for sound, network, Bluetooth, the Diagnostics tab) | once, at the control center's start |
 | `displays.toml` | screen profiles, written by the Displays tab and applied by the daemon on hotplug (exact match of the connected screens, by `make model serial`, else description) | at the control center's start, and by the daemon at the end of each hotplug debounce |
 
 The bar follows theme changes without a restart; the control center reads them when it opens.
@@ -1078,7 +1078,7 @@ their values).
 | `[diagnostics] system_actions` | bool | `true` | | Restart and reset-failed on system units, in the control center's own window (polkit asks there); `false` hides both keys on system units. |
 | `[diagnostics] restart_loop` | integer | `3` | 1 to 1000 | `NRestarts` at or above this is "restarting in a loop". |
 | `[diagnostics] journal_lines` | integer | `500` | 1 to 5000 | Entries read when the journal view opens. |
-| `[[diagnostics.checks]]` | table | none | **at most 8**; a bad one is dropped with a warning | Checks of your own, run on showing the Diag tab and on F5. |
+| `[[diagnostics.checks]]` | table | none | **at most 8**; a bad one is dropped with a warning | Checks of your own, run on showing the Diagnostics tab and on F5. |
 
 `[[diagnostics.checks]]` keys: `name` (required, 1 to 40 characters, no control or invisible
 character), `run` (required, a non-empty command; exit 0 is fine), `fix` (optional, at most 200
@@ -1110,7 +1110,7 @@ network = ["nmtui"]
 bluetooth = ["bluetui"]
 connections = ["nmtui-edit"]
 
-[diagnostics]        # the Diag tab
+[diagnostics]        # the Diagnostics tab
 copy = ["wl-copy"]           # the bug report's clipboard program, the text on its standard input; [] disables Copy
 system_actions = true        # restart / reset-failed on system units, in the control center's own window (polkit asks there)
 restart_loop = 3             # NRestarts at or above this is "restarting in a loop" (1 to 1000)

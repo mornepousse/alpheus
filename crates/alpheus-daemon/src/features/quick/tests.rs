@@ -298,7 +298,7 @@ fn every_row_shows_in_its_order_with_its_separators() {
     assert_eq!(t[1], format!(" {BRIGHTNESS} {}{}  75%", "━".repeat(16), "─".repeat(6)));
     assert_eq!(t[3], format!(" {MIC_ON} Microphone{} ON  ●", " ".repeat(13)), "the microphone is a switch, on while live");
     assert_eq!(t[4], format!(" {BELL} Do not disturb{} ○ off", " ".repeat(9)));
-    assert_eq!(t[5], format!(" {PROFILE} Power profile{}‹ balanced ›", " ".repeat(5)));
+    assert_eq!(t[5], format!(" {PROFILE} Power profile{}‹ Balanced ›", " ".repeat(5)));
     assert_eq!(
         t[7],
         format!(

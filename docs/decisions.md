@@ -255,7 +255,7 @@ Date: 2026-11-21 · Source: tests `a_notice_waits_until_both_managers_answered_o
 
 ### The bar has no ignore list for failed units
 
-A unit that fails at every boot keeps `󰀦 1` on the bar until it is fixed or reset (the Diag tab's
+A unit that fails at every boot keeps `󰀦 1` on the bar until it is fixed or reset (the Diagnostics tab's
 `c`). An ignore list would need the daemon to list units and read their names, which it never
 does (see "The failed-units count is asked for one property, never the whole interface").
 
@@ -1027,7 +1027,7 @@ Status: awaiting confirmation at the trial
 
 A built-in for a control center tab, and a bar click on a module's tab, ask the daemon's
 managed window (`center`, on that tab) when `[actions] open_tab` is empty, which is the default; a journal
-preset always asks it, on the Diag tab and that preset (`open_tab` takes a tab and nothing else).
+preset always asks it, on the Diagnostics tab and that preset (`open_tab` takes a tab and nothing else).
 A set `open_tab` is run as given, with `{tab}` replaced; when its program is not on the `$PATH` the box says
 `program not found` and stays open, and no terminal is tried in its place. The Tools menu keeps one entry per
 setting: Sound, Network and Bluetooth are the quick settings' entries (their detail has `More…` and `Mixer…`
@@ -2343,7 +2343,7 @@ Date: 2026-12-01 · Source: tests `a_unit_action_waits_for_enter_after_success`,
 
 ### Deep tools run in one terminal window the daemon manages
 
-The control center, the mixer, `nmtui`, `nmtui-edit`, the Bluetooth TUI and the Diag actions are
+The control center, the mixer, `nmtui`, `nmtui-edit`, the Bluetooth TUI and the Diagnostics actions are
 terminal programs, and they open in one terminal window the daemon manages: `alpheus-surface`, the
 layer-shell box that painted the control center's cells in pixels, is removed. The short gestures
 (launcher, Tools menu, quick panel, bar popups) stay drawn natively, in one look.

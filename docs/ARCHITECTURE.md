@@ -511,7 +511,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   the terminal to a tool such as wiremix) and `fuzzy.rs` sit beside them.
 
 The control center never talks to Wayland or writes to the compositor; every command goes through
-the executor. The Diag tab reads `systemctl`, `journalctl` and `coredumpctl` through the executor's
+the executor. The Diagnostics tab reads `systemctl`, `journalctl` and `coredumpctl` through the executor's
 bounded `capture` on the worker, and a system unit's restart runs in the tab's own window so that
 the polkit agent can ask (alpheus never runs `sudo` or `pkexec`); see
 [the control center](features/control-center.md).
@@ -548,7 +548,7 @@ compositor, from its environment variables; it opens no socket) and `launcher_ip
 protocol: std only, every size bounded as soon as it is known). `alpheus-launch` is one `run`
 function: parse a verb, send one request on `$XDG_RUNTIME_DIR/alpheus-launcher.sock` (owner-only,
 mode 0600; the daemon's side is `features/launcher/socket.rs`), print the answer. The control center is its
-second client (the Displays tab's verbs, the Diag tab's `failed-refresh`).
+second client (the Displays tab's verbs, the Diagnostics tab's `failed-refresh`).
 
 ## Threads
 

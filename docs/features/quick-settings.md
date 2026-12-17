@@ -53,7 +53,7 @@ A row whose tool, hardware or command is missing is not shown.
   `30 minutes`, `1 hour`, `2 hours`, `Until <dnd_until>`, `Until I turn it off`); a timed one reads
   `until HH:MM` on the row. Shown only with the `notifications` module. Home in the control center
   offers the same six choices on Enter or →.
-- **Power profile.** The active profile of `net.hadess.PowerProfiles`, drawn `‹ balanced ›` like the
+- **Power profile.** The active profile of `net.hadess.PowerProfiles`, drawn `‹ Balanced ›` like the
   headset row; Enter, Space, → or a click steps to the next one offered, ← to the previous one (both
   wrap), with `powerprofilesctl set`. A held arrow sends one command. Hidden when the service has no
   owner.

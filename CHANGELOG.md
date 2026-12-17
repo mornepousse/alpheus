@@ -30,15 +30,16 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   Schedule shutdown is Schedule power off. See [docs/cli.md](docs/cli.md) and
   [docs/features/tools-menu.md](docs/features/tools-menu.md).
 - **Keys.** Ctrl+U clears the field of every card (polkit, keyring, pinentry), as on the lock
-  screen; Esc still cancels. The quick panel's Power profile row draws `‹ balanced ›`: Enter, Space
+  screen; Esc still cancels. The quick panel's Power profile row draws `‹ Balanced ›`: Enter, Space
   and → step to the next profile, ← to the previous one, and Space acts on the session row. Every
   bar popup with a list opens on its first row (the notifications panel on the newest entry) and
   hovering a row selects it: the power menu now opens on Lock, and the resources popup on
   `Monitor…`. One page, [docs/keys.md](docs/keys.md), says what each chord means on every surface.
 - **Words.** The control center's tabs are named in full (`Bluetooth`, `Appearance`, `Diagnostics`,
   in the rail, the palette and the docs; the rail is three columns wider, and a terminal too
-  narrow for nine full titles keeps the short ones on its tab bar), and the Power tab's row reads
-  `Power profile`. Clicking the `N units failed` notice opens the Diagnostics tab (its body is now
+  narrow for nine full titles keeps the short ones on its tab bar), the Power tab's row and the Home card read
+  `Power profile`, and the profiles are `Power saver`, `Balanced` and `Performance` everywhere
+  (the bar's panel and popups, the OSD, the control center). Clicking the `N units failed` notice opens the Diagnostics tab (its body is now
   `Click to open Diagnostics`) and clicking `Battery low` or `Battery critical` opens the Power
   tab, through `[actions] open_tab` or the managed window. Failures read `<thing> failed`: `Copy
   failed`, `Save failed`, Shield's `Command failed`, and the scheduled power off's `Power off` /

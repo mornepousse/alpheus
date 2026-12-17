@@ -37,7 +37,7 @@ started, and only a process started with it serves the window's control socket. 
 `displays`, `appearance`, `diagnostics`, `voice` (`theme` is accepted for `appearance`,
 `diag` for `diagnostics`, `read` and `speech` for `voice`; case is ignored). The tabs are also reached with
 `1` to `9` once open. `--preset <slug>` (`errors`, `usb`, `suspend`, `oom`, `thermal`, `network`,
-`live`, `service`; only with `--tab diagnostics`) opens the Diag tab on that journal view, as the
+`live`, `service`; only with `--tab diagnostics`) opens the Diagnostics tab on that journal view, as the
 Tools menu's Diagnostics entries do.
 
 There is no `--help`; the usage appears in the error text.
@@ -133,7 +133,7 @@ for the answer: no Wayland, no fonts. Exactly one verb is allowed; with none,
 | `--dmenu` | read lines on standard input, show them in the launcher, print the chosen one on standard output (a `fuzzel --dmenu` replacement) |
 | `--dnd on\|off\|toggle` | set the notifications module's do-not-disturb, kept across restarts in `$XDG_STATE_HOME/alpheus/dnd`; `--dnd on --for 30m` (`2h`, `1h30m`; 1 minute to 24 hours) or `--dnd on --until 22:30` (local time, tomorrow if already past) ends it by itself: one timer, armed only while it runs, and a restarted daemon keeps the end or turns it off if it passed; `off` and `toggle` cancel it; an older daemon exits 3. An alpheus older than this feature reads any state file as plain on, so a rollback keeps do-not-disturb on (untimed) until you toggle it |
 | `--clear-notifications` | empty the notification history |
-| `--failed-refresh` | read the failed-unit counts again now (the system manager's through the D-Bus thread, the user manager's on the loop), whatever `[failed] subscribe` says; the control center sends it itself after a unit action and when the Diag tab shows |
+| `--failed-refresh` | read the failed-unit counts again now (the system manager's through the D-Bus thread, the user manager's on the loop), whatever `[failed] subscribe` says; the control center sends it itself after a unit action and when the Diagnostics tab shows |
 | `--osd brightness` | show the laptop backlight's level in the OSD (read once, never changed) |
 | `--quick [sound\|wifi\|bluetooth\|vpn\|shield\|dnd\|battery]` | open or close the quick settings panel on the focused output; the word opens it on its section (`sound`: the Volume row; `wifi`, `vpn`, `bluetooth`, `shield`, `dnd`: that detail, open at once; `battery`: the Battery row; a word whose row is not shown opens the first row; exit 0 also without the `quick` module); a `--quick` less than 250 ms after the one that opened the panel is ignored |
 | `--center [TAB] [--preset SLUG \| --tool NAME]` | ask the daemon for the control center's managed terminal window: started, focused or closed by the daemon, on `TAB` (a word of `a-z`, `0-9` and `-`, 1 to 24 bytes; the wire is `center[ <tab>[ preset=<slug>\| tool=<name>]]`). `--preset` (a Diagnostics preset) and `--tool` (a tool to run) each take one such word, go only with `--center` and a tab, and not together; `alpheus` checks their meaning. Exit 3 when the daemon is not running or too old to know `center` |

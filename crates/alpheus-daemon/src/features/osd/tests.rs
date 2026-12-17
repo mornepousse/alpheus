@@ -557,7 +557,7 @@ fn profile_a_change_shows_its_label() {
     assert_eq!(k.profile(Some(&profile(Some(Profile::Performance))), late + millis(20)), None, "a new baseline");
     assert_eq!(k.profile(None, late + millis(30)), None);
     let b = rows(&Pill::Profile(Profile::PowerSaver), 32);
-    assert!(row_texts(&b)[0].ends_with(" saver "), "the panel's label: {:?}", row_texts(&b));
+    assert!(row_texts(&b)[0].ends_with(" Power saver "), "the panel's label: {:?}", row_texts(&b));
 }
 
 #[test]
@@ -574,12 +574,12 @@ fn rows_of_a_text_pill() {
     assert_eq!(row_texts(&dnd_off), [format!(" {BELL} Do not disturb{}off ", " ".repeat(13))]);
     assert_eq!(row_styles(&dnd_off), [format!(".m.{}.", ".".repeat(30))]);
     let p = rows(&Pill::Profile(Profile::Performance), 32);
-    assert_eq!(row_texts(&p), [format!(" {PROFILE} Power profile{}performance ", " ".repeat(6))]);
+    assert_eq!(row_texts(&p), [format!(" {PROFILE} Power profile{}Performance ", " ".repeat(6))]);
     assert_eq!(row_styles(&p), [format!(".a.{}.", ".".repeat(30))]);
     // The narrowest pill: the label gives way to the word, one blank cell between them.
     let narrow = rows(&Pill::Profile(Profile::Performance), 24);
     let t = &row_texts(&narrow)[0];
-    assert!(t.ends_with("… performance "), "{t}");
+    assert!(t.ends_with("… Performance "), "{t}");
     assert_eq!(text_width(t), 26, "never wider than the pill");
 }
 
