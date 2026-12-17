@@ -445,7 +445,7 @@ fn a_crash_name_is_cleaned_like_the_rest() {
 
 #[test]
 fn invisible_code_points_are_dropped_and_emoji_sequences_kept() {
-    let smuggled = "x\u{fe05}\u{fe0f}\u{fe0f}\u{e0100}\u{180b}\u{206a}\u{34f}\u{3164}\u{ffa0}\u{115f}\u{1160}y";
+    let smuggled = "x\u{fe05}\u{fe0f}\u{fe0f}\u{e0100}\u{180b}\u{206a}\u{34f}\u{3164}\u{ffa0}\u{115f}\u{1160}\u{e0080}\u{e0fff}\u{e01f0}\u{180e}\u{1d173}\u{1d17a}\u{1bca0}\u{1bca3}\u{2065}\u{fff0}\u{fff8}y";
     let kept = [
         "\u{1f3f4}\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}\u{e007f}",
         "\u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467}",
@@ -453,6 +453,11 @@ fn invisible_code_points_are_dropped_and_emoji_sequences_kept() {
         "\u{2764}\u{fe0f}",
         "\u{2764}\u{fe0e}",
         "\u{1f1eb}\u{1f1f7}",
+        "\u{1f3f3}\u{fe0f}\u{200d}\u{1f308}",
+        "\u{2764}\u{fe0f}\u{200d}\u{1f525}",
+        "\u{1f3f3}\u{fe0f}\u{200d}\u{26a7}\u{fe0f}",
+        "\u{1f575}\u{fe0f}\u{200d}\u{2640}\u{fe0f}",
+        "\u{1f441}\u{fe0f}\u{200d}\u{1f5e8}\u{fe0f}",
     ];
     let mut i = inputs();
     i.errors = Some(vec![ReportError { time: "21:00:00".into(), ident: "k".into(), message: format!("{smuggled} {}", kept.join(" ")) }]);
@@ -464,4 +469,6 @@ fn invisible_code_points_are_dropped_and_emoji_sequences_kept() {
     // Runs of joiners carry no bits.
     i.errors = Some(vec![ReportError { time: "21:00:00".into(), ident: "k".into(), message: "p\u{200d}\u{200c}\u{200d}\u{200d}q".into() }]);
     assert!(build(&i, &none()).contains("p\u{200d}q"));
+    i.errors = Some(vec![ReportError { time: "21:00:00".into(), ident: "k".into(), message: "p\u{fe0f}\u{200d}\u{200d}\u{fe0f}q".into() }]);
+    assert!(build(&i, &none()).contains("p\u{fe0f}\u{200d}q"), "one joiner after a selector, nothing else");
 }

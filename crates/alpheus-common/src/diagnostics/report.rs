@@ -110,7 +110,8 @@ fn without_hidden(s: &str) -> String {
                 continue;
             }
             '\u{fe0e}' | '\u{fe0f}' => prev.is_some_and(|p| !hidden_mark(p)),
-            '\u{200c}' | '\u{200d}' => prev.is_some_and(|p| !hidden_mark(p)),
+            // A joiner follows a base or one kept selector (🏳️‍🌈), never another joiner.
+            '\u{200c}' | '\u{200d}' => prev.is_some_and(|p| !hidden_mark(p) || p == '\u{fe0f}'),
             c if tag(c) => false,
             c => !hidden_mark(c),
         };
@@ -131,13 +132,17 @@ fn hidden_mark(c: char) -> bool {
             | '\u{115f}'
             | '\u{1160}'
             | '\u{180b}'..='\u{180f}'
+            | '\u{1bca0}'..='\u{1bca3}'
+            | '\u{1d173}'..='\u{1d17a}'
+            | '\u{2065}'
+            | '\u{fff0}'..='\u{fff8}'
             | '\u{200c}'
             | '\u{200d}'
             | '\u{206a}'..='\u{206f}'
             | '\u{3164}'
             | '\u{fe00}'..='\u{fe0f}'
             | '\u{ffa0}'
-            | '\u{e0100}'..='\u{e01ef}'
+            | '\u{e0080}'..='\u{e0fff}'
     )
 }
 
