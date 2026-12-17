@@ -327,27 +327,42 @@ impl Quick {
             kept_at: None,
             room,
             failed: Vec::new(),
-            wifi: Wifi { focus_pending: focus == Focus::Wifi, ..Wifi::default() },
+            wifi: Wifi::default(),
             bt: Bt::default(),
-            vpn: Vpn { focus_pending: focus == Focus::Vpn, ..Vpn::default() },
+            vpn: Vpn::default(),
             dnd: DndDetail::default(),
             battery: BatteryDetail::default(),
             shield: ShieldPanel::default(),
         };
-        let rows = shown(live, &q);
-        q.selected = match focus {
+        q.focus_on(focus, live);
+        q.fit(live);
+        q
+    }
+
+    /// The section `focus` asks for: its row selected and its detail open at once, never a first row
+    /// by chance. A section without its row opens on the first one. The reads a detail wants
+    /// (discovery, the blocked devices) are taken by the wiring right after the open.
+    fn focus_on(&mut self, focus: Focus, live: &Live) {
+        let rows = shown(live, self);
+        self.selected = match focus {
             Focus::Sound if rows.contains(&Row::Volume) => Row::Volume,
             Focus::Bluetooth if rows.contains(&Row::Bluetooth) => Row::Bluetooth,
             Focus::Shield if rows.contains(&Row::Shield) => Row::Shield,
+            Focus::Dnd if rows.contains(&Row::Dnd) => Row::Dnd,
+            Focus::Battery if rows.contains(&Row::Battery) => Row::Battery,
+            // No state read yet, so no row to look for: the detail opens at once and waits for it.
+            Focus::Wifi => Row::Wifi,
+            Focus::Vpn => Row::Vpn,
             _ => rows.first().copied().unwrap_or(Row::Volume),
         };
-        if focus == Focus::Bluetooth && q.selected == Row::Bluetooth {
-            // Asked for (the module, `--quick bluetooth`), never a first row by chance. No view read
-            // yet: nothing to discover, a repaint the open paints anyway.
-            q.open_bt(live);
+        match (focus, self.selected) {
+            (Focus::Wifi, _) => (self.wifi.open, self.wifi.awaiting) = (true, true),
+            (Focus::Vpn, _) => (self.vpn.open, self.vpn.awaiting) = (true, true),
+            (Focus::Bluetooth, Row::Bluetooth) => _ = self.open_bt(live),
+            (Focus::Shield, Row::Shield) => _ = self.open_shield(live),
+            (Focus::Dnd, Row::Dnd) => _ = self.open_dnd(live),
+            _ => {}
         }
-        q.fit(live);
-        q
     }
 
     /// Nothing to show at all: the wiring opens nothing, or closes the panel.
@@ -371,7 +386,7 @@ impl Quick {
             self.back_on(Row::Bluetooth);
         }
         self.bt.fit();
-        if self.vpn.open && !present(Row::Vpn, live, self) {
+        if self.vpn.open && !self.vpn.awaiting && !present(Row::Vpn, live, self) {
             // The row went (the last profile, or NetworkManager): back on the rows.
             self.vpn.close_detail();
             self.back_on(Row::Vpn);
@@ -434,7 +449,9 @@ impl Quick {
     /// The selection back on a shown row, the session button on a drawn one.
     fn fit_selection(&mut self, live: &Live) {
         let rows = shown(live, self);
-        if !rows.contains(&self.selected) {
+        // A detail waiting for its first state holds the selection on its row, shown or not.
+        let held = (self.selected == Row::Wifi && self.wifi.awaiting) || (self.selected == Row::Vpn && self.vpn.awaiting);
+        if !held && !rows.contains(&self.selected) {
             // The selected row went. `self.selected as usize` is its index in `ROWS` (the variant's
             // number); the slices are the table from that row down, and up to it.
             let at = self.selected as usize;

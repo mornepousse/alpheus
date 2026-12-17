@@ -50,6 +50,9 @@ fn accepted_invocations() {
     assert_eq!(parse_args(&args(&["--quick", "sound"])), Ok(Invocation::Quick(QuickVerb::Sound)));
     assert_eq!(parse_args(&args(&["--quick", "wifi"])), Ok(Invocation::Quick(QuickVerb::Wifi)));
     assert_eq!(parse_args(&args(&["--quick", "bluetooth"])), Ok(Invocation::Quick(QuickVerb::Bluetooth)));
+    for (w, v) in [("shield", QuickVerb::Shield), ("dnd", QuickVerb::Dnd), ("battery", QuickVerb::Battery)] {
+        assert_eq!(parse_args(&args(&["--quick", w])), Ok(Invocation::Quick(v)), "{w}");
+    }
     let dmenu = |index, password| Ok(Invocation::Dmenu { prompt: None, flags: DmenuFlags { index, password, visible: None } });
     assert_eq!(parse_args(&args(&["--dmenu", "--index"])), dmenu(true, false));
     assert_eq!(parse_args(&args(&["--password", "--dmenu"])), dmenu(false, true));
@@ -105,6 +108,7 @@ fn refused_invocations() {
         (&["--toggle", "--close"], "only one of"),
         (&["--quick", "volume"], "unknown option"),
         (&["--quick", "network"], "unknown option"),
+        (&["--quick", "power"], "unknown option"),
         (&["--quick", "wifi", "sound"], "unknown option"),
         (&["--quick", "--close"], "only one of"),
         (

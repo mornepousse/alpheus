@@ -117,7 +117,7 @@ See [the calendar](features/calendar.md).
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `open_tab` | command | `[]` (the managed window) | empty, or a non-blank program | Opens the control center on a tab: a click on volume, network, Bluetooth, battery or `failed`; `{tab}` becomes `sound`, `network`, `bluetooth`, `home` (battery) or `diagnostics` (`failed`); no other module runs it. With the quick panel (`quick` in `modules`) a left click on volume, network or Bluetooth opens the panel instead, and `open_tab` runs on the right click. The Tools menu's control-center entries use it too. Empty (the default), they ask the daemon's managed window (see [the control center](features/control-center.md)); set, the command is run as given; a Journal preset entry always asks the managed window. |
+| `open_tab` | command | `[]` (the managed window) | empty, or a non-blank program | Opens the control center on a tab: a click on volume, network, Bluetooth, battery or `failed`; `{tab}` becomes `sound`, `network` (network and Shield), `bluetooth`, `power` (battery), `diagnostics` (`failed`) or `home` (the `quick` button's right click); no other module runs it. With the quick panel (`quick` in `modules`) a left click on volume, network, Bluetooth, Shield or the battery opens the panel instead, and `open_tab` runs on the right click. The Tools menu's control-center entries use it too. Empty (the default), they ask the daemon's managed window (see [the control center](features/control-center.md)); set, the command is run as given; a Journal preset entry always asks the managed window. |
 | `resources` | command | `["foot", "-e", "btop"]` | non-empty, non-blank program | A system monitor: the right click on the resources module, and the popup's `Monitor…` row (a left click opens the popup); with it empty the popup has no `Monitor…` row. |
 
 ### `[bindings.<module>]`
@@ -275,6 +275,7 @@ See [the on-screen display](features/osd.md).
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
+| `glyph` | string | `"\u{F062E}"` | at most one character | The `quick` module's button in the bar: its left click opens the whole panel, its right click the control center. Empty draws no button. |
 | `step` | integer (percent) | `5` | 1 to 25 | Percent per ←/→ or wheel notch on a slider. |
 | `keep_awake` | inline table `{ toggle, state }` | `{ toggle = [], state = "" }` | see below | The keep-awake row, and the control center's Keep awake tile (hidden with no `toggle`). |
 | `night_light` | inline table `{ toggle, state }` | `{ toggle = [], state = "" }` | see below | The night light row. |
@@ -496,7 +497,7 @@ command = ["wm-set", "workspace", "{workspace}", "{output}"]
 # open_tab = ["alpheus-toggle", "{tab}"] # a click on volume, network, Bluetooth, battery or failed; absent or []: the managed window; {tab} becomes sound, network, bluetooth, home or diagnostics
 resources = ["foot", "-e", "btop"]       # a right click on the resources module, and the popup's Monitor… row (a left click opens the popup)
 # {tab} is "sound" for volume, "network" for network, "bluetooth" for Bluetooth, "home" for battery and "diagnostics" for failed; no other module runs open_tab.
-# With the quick panel (`quick` in modules) a left click on volume, network or Bluetooth opens the panel instead, and open_tab runs on the right click.
+# With the quick panel (`quick` in modules) a left click on volume, network, Bluetooth, Shield or the battery opens the panel instead, and open_tab runs on the right click.
 
 # [bindings.volume]       # one table per module; a button left out keeps today's behaviour
 # right = ["pavucontrol"] # left, middle, right, wheel_up, wheel_down: an argv ({tab}, {output} replaced) or a verb

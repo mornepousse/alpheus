@@ -62,6 +62,8 @@ pub const WIFI_OFF: char = '\u{f092e}';
 /// The detail's notes, shown in place of the list.
 pub const OFF_NOTE: &str = "Wi-Fi is off";
 pub const SEARCHING: &str = "Searching…";
+/// The detail's one line until the first state arrives (`Wifi::awaiting`).
+pub const WAITING: &str = "…";
 pub const NO_NETWORKS: &str = "No networks";
 /// The row's value on a connected network whose SSID shows nothing.
 pub const HIDDEN: &str = "hidden";
@@ -126,8 +128,9 @@ pub struct Wifi {
     /// The detail shows in place of the rows.
     pub open: bool,
     pub pick: Pick,
-    /// Opened from the network module or `--quick wifi`: the first state opens the detail.
-    pub focus_pending: bool,
+    /// The detail opened before the first state (the network module, `--quick wifi`): its list reads
+    /// `…` and the detail stays until a state arrives, then the first one with a device rescans.
+    pub awaiting: bool,
     /// The password field, while it is open.
     pub field: Option<Field>,
     /// The connection under way.
@@ -274,6 +277,12 @@ impl Wifi {
     pub fn open_detail(&mut self) -> QuickAction {
         self.open = true;
         self.pick = Pick::None;
+        self.rescan_and_check()
+    }
+
+    /// The detail's opening reads: one rescan while the radio is on, one connectivity check when a
+    /// portal or a limited network asks for it.
+    pub fn rescan_and_check(&self) -> QuickAction {
         let rescan = self.enabled().then(|| (argv(&["nmcli", "device", "wifi", "rescan"]), "wifi rescan".to_string()));
         // In a portal or limited the user may be back from the login page: ask for one check, here and
         // never on a key (docs/features/bar.md, the network module).
@@ -288,6 +297,7 @@ impl Wifi {
     /// Back to the rows: the field closes, its buffer wiped.
     pub fn close_detail(&mut self) {
         self.open = false;
+        self.awaiting = false;
         self.searching = false;
         self.pick = Pick::None;
         self.field = None;
@@ -446,7 +456,10 @@ impl Wifi {
     pub fn fit(&mut self, config: &QuickConfig, ask: PortalAsk) {
         (self.login, self.recheck) = (ask.login, ask.recheck);
         if !self.shows() {
-            self.close_detail();
+            // The detail opened before the state: it waits for it, closing only on a state without a device.
+            if !self.awaiting {
+                self.close_detail();
+            }
             return;
         }
         if !self.open {
@@ -478,6 +491,10 @@ impl Wifi {
     /// separator when configured.
     pub fn lines(&self, config: &QuickConfig) -> Vec<Line> {
         let mut v = vec![Line::WifiHeader, Line::Separator];
+        if self.awaiting {
+            v.push(Line::WifiNote(WAITING));
+            return v;
+        }
         let nets = self.networks();
         let listed = self.device().is_some_and(|d| d.access_points.is_some());
         if !self.enabled() {

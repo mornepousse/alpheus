@@ -18,8 +18,6 @@ impl Quick {
         if repeat && matches!(self.bt.code, Some(Code::Question { .. })) {
             return QuickAction::Nothing;
         }
-        self.wifi.focus_pending = false;
-        self.vpn.focus_pending = false;
         self.fit(live);
         // Moving away cancels "Reboot? ⏎": any key but Enter, its second activation.
         let cancelled = k != Key::Enter && self.confirm.take().is_some();
@@ -235,8 +233,6 @@ impl Quick {
 
     /// A press at `cell` (Boxed coordinates: column 0 the pad, row 0 the first line shown).
     pub fn press(&mut self, live: &Live, cell: (u16, u16), b: Button, now: Instant) -> QuickAction {
-        self.wifi.focus_pending = false;
-        self.vpn.focus_pending = false;
         self.fit(live);
         let all = lines(live, self);
         // The window may start below where the lines now end (a list shrank): it is cut to the last
@@ -389,8 +385,6 @@ impl Quick {
         if notches == 0 {
             return QuickAction::Nothing;
         }
-        self.wifi.focus_pending = false;
-        self.vpn.focus_pending = false;
         self.fit(live);
         let all = lines(live, self);
         let visible = self.visible();

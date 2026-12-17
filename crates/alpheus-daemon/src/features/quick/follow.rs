@@ -42,42 +42,50 @@ impl Quick {
         self.wifi.open_detail()
     }
 
-    /// The D-Bus thread's Wi-Fi state, while open (`app.rs`, `quick_take`). Asked for from the
-    /// network module or `--quick wifi`, the first state with a device selects the row and opens the
-    /// detail.
+    /// The D-Bus thread's Wi-Fi state, while open (`app.rs`, `quick_take`). The detail opened before
+    /// the state (the network module, `--quick wifi`): the first state rescans for it, or, with no
+    /// device, lets it go (`follow_wifi` then picks the first row). The selection is never touched.
     pub fn set_wifi(&mut self, state: Option<WifiState>, now: Instant) -> WifiNews {
         let (action, failed) = self.wifi.set_state(state, now);
-        WifiNews { action: self.spend_wifi_focus().unwrap_or(action), failed }
+        WifiNews { action: self.spend_wifi_wait().unwrap_or(action), failed }
     }
 
-    /// The focus asked at open, spent on the first state with a device: the row
-    /// selected and the detail opened (its action). A state without one keeps it
-    /// (NetworkManager not read yet is no reason to give up); the user's first key, click or
-    /// wheel notch drops it (the panel never jumps under them).
-    fn spend_wifi_focus(&mut self) -> Option<QuickAction> {
-        // `std::mem::take` reads the flag and leaves `false` behind in one step, so the focus is
-        // spent at most once. It runs only when the row shows (`&&` stops at the first `false`).
-        if !(self.wifi.shows() && std::mem::take(&mut self.wifi.focus_pending)) {
+    /// The wait of a detail opened before the state, spent on the first state read: its opening
+    /// reads (the rescan) when there is a device to read. None: nothing was waited for.
+    fn spend_wifi_wait(&mut self) -> Option<QuickAction> {
+        // `std::mem::take` reads the flag and leaves `false` behind in one step: spent at most once.
+        if !std::mem::take(&mut self.wifi.awaiting) {
             return None;
         }
-        self.selected = Row::Wifi;
-        Some(self.open_wifi())
+        self.wifi.shows().then(|| self.wifi.rescan_and_check())
     }
 
     /// A followed attempt was just taken back with the state it saw (`app.rs`, `resumed`): the
-    /// focus asked at open spent on that state, since none is coming. None: nothing to open.
+    /// wait of the detail opened at once spent on that state, since none is coming. None: nothing
+    /// to read.
     pub fn resumed_wifi_focus(&mut self) -> Option<QuickAction> {
         self.wifi.state.as_ref()?;
-        self.spend_wifi_focus()
+        self.spend_wifi_wait()
     }
 
     /// The D-Bus thread's Wi-Fi state for the open panel (`app.rs`, `quick_take`): `set_wifi`, then
     /// fitted. The window follows the selection only when the state moved it (a reorder, the detail opened),
     /// never undoing a wheel scroll on a mere strength change.
     pub fn follow_wifi(&mut self, live: &Live, state: Option<WifiState>, now: Instant) -> WifiNews {
+        let waited = self.wifi.awaiting;
         let news = self.set_wifi(state, now);
         self.follow_selection(live);
+        if waited && !self.wifi.shows() {
+            self.first_row(live);
+        }
         news
+    }
+
+    /// The selection on the first row shown, from the top: a detail asked for at open that has no row.
+    fn first_row(&mut self, live: &Live) {
+        if let Some(r) = shown(live, self).first() {
+            self.back_on(*r);
+        }
     }
 
     /// Fitted after a list's new state; the window moves only when the selected line did.
@@ -118,28 +126,25 @@ impl Quick {
         self.vpn.open_detail()
     }
 
-    /// The D-Bus thread's VPN state, while open (`app.rs`, `quick_take`). Asked for by `--quick vpn`,
-    /// the first state with a profile selects the row and opens the detail. Returns why a connection failed,
+    /// The D-Bus thread's VPN state, while open (`app.rs`, `quick_take`). The detail opened before the state
+    /// (`--quick vpn`) waits for it: the first state read spends it. Returns why a connection failed,
     /// for the log (`WifiNews`' shape, no action: nothing is cleaned up).
     pub fn set_vpn(&mut self, state: Option<VpnState>, now: Instant) -> WifiNews {
+        // The detail opened before the state waits for it: spent on the first one read.
+        self.vpn.awaiting = false;
         let failed = self.vpn.set_state(state, now);
-        let action = if self.vpn.shows() && std::mem::take(&mut self.vpn.focus_pending) {
-            self.selected = Row::Vpn;
-            self.detail = false;
-            self.wifi.close_detail();
-            self.top = 0;
-            self.vpn.open_detail()
-        } else {
-            QuickAction::Redraw
-        };
-        WifiNews { action, failed }
+        WifiNews { action: QuickAction::Redraw, failed }
     }
 
     /// `set_vpn`, then fitted; the window follows the selection only when the state moved it (as
     /// `follow_wifi`).
     pub fn follow_vpn(&mut self, live: &Live, state: Option<VpnState>, now: Instant) -> WifiNews {
+        let waited = self.vpn.awaiting;
         let news = self.set_vpn(state, now);
         self.follow_selection(live);
+        if waited && !self.vpn.shows() {
+            self.first_row(live);
+        }
         news
     }
 

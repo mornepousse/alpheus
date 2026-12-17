@@ -20,7 +20,7 @@ answers `shield is not configured in bar.toml`.
   boot, another session) shows at once, because the flag's directory is watched. When the file cannot
   be tested (any error but "not found") the state is unknown, never off.
 - **The bar.** The `shield` module draws `󰒘`, always green whatever `module_colors` says, in a block
-  of its own, only while the mode is on. A left click opens the quick panel on the Shield row.
+  of its own, only while the mode is on. A left click opens the quick panel on the Shield detail (the Network tab without `quick`); a right click opens the Network tab.
 - **The quick panel.** A Shield row under the VPN row, with a switch. Space runs `off` or `on` and the
   switch reads `…` until the flag follows; a refused or failed command reads `failed` for 4 s. Enter
   or → opens the blocked USB devices; Enter on one runs `allow` with its id.
@@ -101,7 +101,7 @@ allow = ["pkexec", "/run/current-system/sw/bin/shield-root", "allow", "{id}"]
 ```
 
 A `modules` list of your own needs `"shield"` added, after `"privacy"`. The panel row and the detail
-need the `quick` module; a click on the glyph does nothing without it.
+need the `quick` module; without it a click on the glyph opens the control center's Network tab. `alpheus-launch --quick shield` and Tools › Shield open the detail.
 
 ## How it is built
 

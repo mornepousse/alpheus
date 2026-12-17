@@ -35,11 +35,6 @@ pub fn shield_available(app: &App) -> bool {
     app.shield.is_some() && app.quick_enabled()
 }
 
-/// Opens the quick panel on the shield's detail (a no-op when `shield_available` is false).
-pub fn open_shield(app: &mut App) {
-    app.shield_open_detail();
-}
-
 /// The control center tab of the diagnostics page, if this build has one: the slug `alpheus --tab`
 /// accepts. `None` would hide the row.
 pub const DIAGNOSTICS_TAB: Option<&str> = Some("diagnostics");

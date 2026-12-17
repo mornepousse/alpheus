@@ -76,8 +76,8 @@ A row whose tool, hardware or command is missing is not shown.
   `[auto]` night light has its own row; the control center's Displays tab shows it too.)
 - **Wi-Fi, Bluetooth, VPN.** One row each, with a detail list behind it (below). The control center's Network tab lists the Wi-Fi networks and the VPN profiles with the same commands.
 - **Shield.** A row and a detail of the blocked USB devices, when `[shield]` is configured (see
-  [shield.md](shield.md)). A left click on the `shield` module opens the panel on the Shield row (it
-  needs `quick`). The control center's Network tab has the same row, through the daemon's
+  [shield.md](shield.md)). A left click on the `shield` module opens the panel on the Shield detail (it
+  needs `quick`; without it the Network tab). The control center's Network tab has the same row, through the daemon's
   `shield devices` and `shield allow <id>`.
 - **Session buttons.** Lock, Log out, Reboot and Power off, each a command from `[quick]`; a button
   whose command is empty is not drawn. Reboot and power off ask first.
@@ -276,8 +276,22 @@ one VPN profile count by the most advanced state".
 
 ## Using it
 
-**Opening.** A left click on the volume, network, Bluetooth or `shield` module opens the panel under
-it (the right click opens the control center's tab). `alpheus-launch --quick [sound|wifi|bluetooth|vpn]`
+**Opening.** A left click on the `quick` button, or on the volume, network, Bluetooth, `shield` or
+battery module, opens the panel under it (the right click opens the control center's tab). Each
+entry lands on its own section:
+
+| Entry | Opens |
+|---|---|
+| `quick` button, `--quick`, Tools › Quick settings | the whole panel, first row |
+| volume module, `--quick sound`, Tools › Sound | the Volume row, no detail |
+| network module, `--quick wifi`, Tools › Wi-Fi | the Wi-Fi detail at once, its list `…` until the state arrives, never a later jump |
+| `--quick vpn`, Tools › VPN | the VPN detail at once, the same rule |
+| Bluetooth module, `--quick bluetooth`, Tools › Bluetooth | the Bluetooth detail |
+| `shield` module, `--quick shield`, Tools › Shield | the Shield detail |
+| battery module, `--quick battery` | the Battery row, no detail |
+| `--quick dnd` | the do-not-disturb detail |
+
+A word whose row is not shown opens on the first row. `alpheus-launch --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery]`
 opens it under the bar's right end on the focused output, on that section; the same verb again closes
 it. Only one bar popup is open at a time. Without `quick` in `modules`, the verb exits 0 and opens
 nothing.
@@ -289,8 +303,7 @@ maximum above 10) and Space or Enter cycle the levels, the maximum wrapping to 0
 Ctrl+P and Ctrl+N) and erasing repeat when held. The wheel over a slider changes it; elsewhere it moves the window over the rows when they do
 not fit.
 
-**Mouse.** A left press acts on its row; a press on a slider's bar sets the level of the cell; a
-right click on the volume toggles mute.
+**Mouse.** A left press acts on its row; a press on a slider's bar sets the level of the cell.
 
 **Reboot and power off** turn their button into `Reboot? ⏎` for 3 s. A second activation runs the
 command, but only from 0.4 s after the question, so a double click never confirms. Any other key,

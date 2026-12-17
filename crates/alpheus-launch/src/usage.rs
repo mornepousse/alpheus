@@ -4,7 +4,7 @@
 
 pub(super) const USAGE: &str = "\
 Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [--password] [--visible N]
-                      | --dnd on|off|toggle [--for 1h30m | --until HH:MM] | --clear-notifications | --failed-refresh | --osd brightness | --quick [sound|wifi|bluetooth|vpn] | --center [TAB] [--preset SLUG | --tool NAME] | --calc | --windows
+                      | --dnd on|off|toggle [--for 1h30m | --until HH:MM] | --clear-notifications | --failed-refresh | --osd brightness | --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery] | --center [TAB] [--preset SLUG | --tool NAME] | --calc | --windows
                       | --timer start DURATION|pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup
                       | --timer shutdown DURATION | --timer shutdown-cancel | --notes
                       | --clipboard | --clipboard-clear | --tools | --binds | --kill | --power | --shield on|off|toggle|status|allow | --capture full|area|area-save|pick|annotate|ocr|record|record-area|stop
@@ -29,7 +29,7 @@ Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [-
   --clear-notifications   empty the bar's notification history
   --failed-refresh        read the bar's failed-unit counts again now (the failed module; nothing without it)
   --osd brightness        show the laptop's backlight level (read once; never changed)
-  --quick [sound|wifi|bluetooth|vpn]
+  --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery]
                           open or close the bar's quick settings (at the volume with sound, on the Wi-Fi
                           with wifi, on Bluetooth with bluetooth, on the VPNs with vpn)
   --center [TAB] [--preset SLUG | --tool NAME]

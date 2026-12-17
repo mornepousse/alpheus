@@ -297,6 +297,7 @@ impl App {
             self.quick_wifi_sync();
             self.quick_bt_sync();
             self.quick_vpn_sync();
+            self.shield_panel_sync();
             // A `failed` shown at open expires after its 4 s (the panel's timer follows the view).
             self.quick_timer_sync();
         } else {
@@ -337,6 +338,9 @@ impl App {
             QuickVerb::Wifi => Focus::Wifi,
             QuickVerb::Bluetooth => Focus::Bluetooth,
             QuickVerb::Vpn => Focus::Vpn,
+            QuickVerb::Shield => Focus::Shield,
+            QuickVerb::Dnd => Focus::Dnd,
+            QuickVerb::Battery => Focus::Battery,
         };
         let qh = self.qh.clone();
         self.quick_toggle(&qh, None, focus);

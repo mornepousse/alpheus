@@ -19,7 +19,7 @@ use code::{
 
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream};
-use alpheus_daemon::actions::{Button, command, run};
+use alpheus_daemon::actions::{Bound, Button, bound, command, run};
 use alpheus_daemon::appearance::SETTING_RULE;
 use alpheus_daemon::compositor::{CompositorState, Toplevel, Window, Workspace};
 use alpheus_daemon::config::{BarConfig, ModuleId, PowerEntryConfig, QuickConfig};
@@ -142,6 +142,7 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
         "alpheus --tab sound",
         "alpheus --tab network",
         "alpheus --tab bluetooth",
+        "alpheus --tab power",
         "alpheus --tab home",
         "foot -e btop",
         "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
@@ -164,14 +165,11 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
 /// above pins the defaults; this one pins that a user's argv is run as it stands.
 #[test]
 fn every_user_binding_runs_as_written() {
-    use alpheus_daemon::actions::{Bound, bound};
     use alpheus_daemon::grid::Target;
+    #[rustfmt::skip]
     let tabs = [
-        (ModuleId::Failed, "diagnostics"),
-        (ModuleId::Volume, "sound"),
-        (ModuleId::Network, "network"),
-        (ModuleId::Bluetooth, "bluetooth"),
-        (ModuleId::Battery, "home"),
+        (ModuleId::Failed, "diagnostics"), (ModuleId::Volume, "sound"), (ModuleId::Network, "network"),
+        (ModuleId::Bluetooth, "bluetooth"), (ModuleId::Shield, "network"), (ModuleId::Battery, "power"),
     ];
     let tab = |m: ModuleId| tabs.iter().find(|(t, _)| *t == m).map(|(_, name)| *name);
     let mut toml = String::new();
@@ -3714,8 +3712,8 @@ fn the_parallel_branches_are_named_only_in_tools_join() {
 }
 
 /// The shield and diagnostics hook points are filled in (they merged): the shield is available
-/// exactly when `[shield]` is configured and the `quick` module is on (what `shield_open_detail`
-/// needs), opens through it, and the tab's slug is the one the control center accepts.
+/// exactly when `[shield]` is configured and the `quick` module is on (what the panel's Shield detail
+/// needs), Tools opens it through `--quick shield`, and the tab's slug is the one the control center accepts.
 #[test]
 fn the_join_hooks_are_filled_in() {
     let files = source_files();
@@ -3724,7 +3722,7 @@ fn the_join_hooks_are_filled_in() {
     );
     let available = function_body(&join, "pub fn shield_available");
     assert!(available.contains("shield.is_some()") && available.contains("quick_enabled()"), "shield_available: {available}");
-    assert!(function_body(&join, "pub fn open_shield").contains("shield_open_detail()"), "open_shield goes through the Shield feature");
+    assert!(!join.contains("fn open_shield"), "Tools opens Shield through the quick verb, no path of its own");
     assert!(join.contains("pub const DIAGNOSTICS_TAB: Option<&str> = Some(\"diagnostics\");"), "DIAGNOSTICS_TAB");
     let tab = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../alpheus-center/src/app/tab.rs")).expect("the TUI's tab.rs");
     assert!(tab.contains("slug: \"diagnostics\""), "the control center has no tab with the slug alpheus-launch passes");

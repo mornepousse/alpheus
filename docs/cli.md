@@ -104,7 +104,7 @@ alpheus-launch [--toggle | --close
                | --clear-notifications
                | --failed-refresh
                | --osd brightness
-               | --quick [sound|wifi|bluetooth|vpn]
+               | --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery]
                | --center [TAB] [--preset SLUG | --tool NAME]
                | --calc | --windows | --notes
                | --timer start DURATION|pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup
@@ -134,7 +134,7 @@ for the answer: no Wayland, no fonts. Exactly one verb is allowed; with none,
 | `--clear-notifications` | empty the notification history |
 | `--failed-refresh` | read the failed-unit counts again now (the system manager's through the D-Bus thread, the user manager's on the loop), whatever `[failed] subscribe` says; the control center sends it itself after a unit action and when the Diag tab shows |
 | `--osd brightness` | show the laptop backlight's level in the OSD (read once, never changed) |
-| `--quick [sound\|wifi\|bluetooth\|vpn]` | open or close the quick settings panel on the focused output; the word opens it on that detail (`sound`: at the volume; exit 0 also without the `quick` module); a `--quick` less than 250 ms after the one that opened the panel is ignored |
+| `--quick [sound\|wifi\|bluetooth\|vpn\|shield\|dnd\|battery]` | open or close the quick settings panel on the focused output; the word opens it on its section (`sound`: the Volume row; `wifi`, `vpn`, `bluetooth`, `shield`, `dnd`: that detail, open at once; `battery`: the Battery row; a word whose row is not shown opens the first row; exit 0 also without the `quick` module); a `--quick` less than 250 ms after the one that opened the panel is ignored |
 | `--center [TAB] [--preset SLUG \| --tool NAME]` | ask the daemon for the control center's managed terminal window: started, focused or closed by the daemon, on `TAB` (a word of `a-z`, `0-9` and `-`, 1 to 24 bytes; the wire is `center[ <tab>[ preset=<slug>\| tool=<name>]]`). `--preset` (a Diagnostics preset) and `--tool` (a tool to run) each take one such word, go only with `--center` and a tab, and not together; `alpheus` checks their meaning. Exit 3 when the daemon is not running or too old to know `center` |
 | `--calc` | open the launcher in calculator mode: closed, it opens; open, in whatever mode (apps box or script menu), it closes, as `--toggle` does; a `--calc` less than 250 ms after the one that opened it is ignored |
 | `--windows` | open the window switcher with the previous window selected; a second `--windows` while it is open steps to the next window; it replaces any other open launcher and cancels a waiting `--dmenu` (a password prompt included); only a `--windows` within 250 ms of the switcher's own open is ignored |

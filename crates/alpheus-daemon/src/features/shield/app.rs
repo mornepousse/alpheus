@@ -557,26 +557,6 @@ impl App {
         self.shield_publish();
     }
 
-    /// Opens the quick panel on the Shield row with its detail open (other deliveries call it; there
-    /// is no `--quick shield` word). Nothing without `[shield]` or the `quick` module.
-    pub(crate) fn shield_open_detail(&mut self) {
-        if self.shield.is_none() || !self.quick_enabled() {
-            return;
-        }
-        // One detail at a time: another one open (the Bluetooth one holds
-        // orders for the acting connection) closes the whole panel through its proper path, and it
-        // opens again.
-        if matches!(self.popup_body(), Some(PopupBody::Quick(q)) if q.other_detail_open()) {
-            self.popup_close(crate::popup::PopupClose::Replaced);
-        }
-        if !self.quick_shown() {
-            let qh = self.qh.clone();
-            self.quick_toggle(&qh, None, crate::features::quick::Focus::Shield);
-        }
-        let a = self.quick_with(|q, live| q.open_shield(live));
-        self.quick_action(a);
-    }
-
     /// `Bar.shield` follows the model; a change marks the bar dirty.
     pub(crate) fn shield_publish(&mut self) {
         let Some(sh) = self.shield.as_ref() else { return };

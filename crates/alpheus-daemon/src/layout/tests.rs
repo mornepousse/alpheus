@@ -12,8 +12,16 @@ use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
 
+/// The default bar without the quick button (`[quick] glyph = ""`): these tests are about the other
+/// modules, and `the_quick_module_draws_its_glyph_only` is about the button.
+fn no_quick_cell() -> BarConfig {
+    let mut c = BarConfig::default();
+    c.quick.glyph = String::new();
+    c
+}
+
 fn bar() -> Bar {
-    let mut b = Bar::new(BarConfig::default());
+    let mut b = Bar::new(no_quick_cell());
     b.apply(Msg::Compositor(Some(example())));
     b.apply(Msg::Clock(SUN));
     b
@@ -197,7 +205,7 @@ fn battery_config_reaches_the_segment() {
 
 #[test]
 fn waiting_and_down() {
-    let b = Bar::new(BarConfig::default());
+    let b = Bar::new(no_quick_cell());
     assert!(b.grid("eDP-1", 50).text().starts_with(" \u{f0349}  ·   …   ·  …"), "nothing received: \"…\"");
     let mut b = bar();
     b.apply(Msg::Compositor(None));
@@ -644,6 +652,7 @@ fn the_removal_order_and_the_blocks_of_the_modules_that_leave() {
             M::Network,
             M::Volume,
             M::Battery,
+            M::Quick,
             M::Launcher,
             M::Timer,
             M::Failed,
@@ -904,21 +913,26 @@ fn the_osd_module_draws_nothing_in_the_bar() {
     }
 }
 
-/// The quick panel is a popup of its own: its module draws nothing in the bar.
+/// The quick module's cell is its glyph and nothing else: the bar is the same plus the glyph, in
+/// every style, and an empty glyph is the bar without it.
 #[test]
-fn the_quick_module_draws_nothing_in_the_bar() {
-    let mut with = bar();
-    assert!(with.config.modules.contains(&ModuleId::Quick), "on by default");
-    with.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 84, muted: false }), ..SoundState::default() })));
-    let mut without = with.clone();
-    without.config.modules.retain(|m| *m != ModuleId::Quick);
+fn the_quick_module_draws_its_glyph_only() {
+    let mut without = bar();
+    without.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 84, muted: false }), ..SoundState::default() })));
+    let mut with = without.clone();
+    with.config.quick.glyph = "Q".into();
     for style in [BarStyle::Flat, BarStyle::Islands] {
         let (with, without) = (styled(with.clone(), style), styled(without.clone(), style));
-        for width in [100, 60, 40] {
-            assert_eq!(with.grid("HDMI-A-1", width), without.grid("HDMI-A-1", width), "{style:?}, {width} cells");
-        }
+        let width = 100;
+        let (a, b) = (with.grid("HDMI-A-1", width).text(), without.grid("HDMI-A-1", width).text());
+        assert!(a.contains('Q') && !b.contains('Q'), "{style:?}, {width} cells: {a}");
+        let plain = |t: &str| t.replacen('Q', "", 1).chars().filter(|c| !c.is_whitespace() && *c != '·').collect::<String>();
+        assert_eq!(plain(&a), plain(&b));
     }
     assert_eq!(ModuleId::Quick.spec().hue, None);
+    let mut off = with.clone();
+    off.config.quick.glyph = String::new();
+    assert_eq!(off.grid("HDMI-A-1", 100), without.grid("HDMI-A-1", 100), "an empty glyph: no cell, no gap");
 }
 
 /// The module reads and changes the screens; it draws nothing in the bar, has
