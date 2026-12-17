@@ -6,6 +6,15 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Changed
+
+- **Docs.** `tab_1`…`tab_9`, the Voice hue and the Shield subsection under Network in the control
+  center's page, the failed module's click going to the managed window by default, `Esc` and Oxford
+  spelling (`-ize`) across the docs with the rule in `docs/STYLE.md`, and one Type for path keys in
+  `docs/configuration.md` (`path (~/ allowed)` or `absolute path`).
+
 ## [0.4.8] - 2026-12-16
 
 ### Added
