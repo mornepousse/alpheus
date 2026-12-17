@@ -620,3 +620,61 @@ fn a_whitespace_only_tooltip_is_stored_as_absent() {
     assert!(i.apply(Prop::ToolTip, PropValue::Text("  ".into())), "a real tooltip withdrawn to whitespace");
     assert_eq!(i.tooltip, None);
 }
+
+/// Answers like `nimbus`, but each unique name `:1.<n>` is its own process `n`, and `pids` can force one process for all.
+fn per_process(shared: Option<u32>) -> impl Fn(&Call) -> Result<Reply, CallError> {
+    move |call| match call {
+        Call::GetConnectionUnixProcessID { name } => {
+            Ok(Reply::Pid(shared.unwrap_or_else(|| name.trim_start_matches(":1.").parse().unwrap())))
+        }
+        other => nimbus(other),
+    }
+}
+
+#[test]
+fn one_process_holds_at_most_16_items_however_many_connections() {
+    let (mut h, mut out, _proc) = host("per-process");
+    for conn in 10..14 {
+        for n in 0..MAX_ITEMS_PER_OWNER {
+            h.register(&format!("/item{n}"), &format!(":1.{conn}"), &mut out);
+        }
+    }
+    settle(&mut h, &mut out, per_process(Some(9000)));
+    assert_eq!(h.items().len(), MAX_ITEMS_PER_OWNER, "four connections of one process: one share");
+    assert!(h.take_changes().unregistered.len() >= 3 * MAX_ITEMS_PER_OWNER, "the others announced as gone");
+    h.register(":1.20", ":1.20", &mut out);
+    settle(&mut h, &mut out, per_process(None));
+    assert_eq!(h.items().len(), MAX_ITEMS_PER_OWNER + 1, "another process still has room");
+}
+
+#[test]
+fn items_that_never_answered_give_way_to_a_new_one() {
+    let (mut h, mut out, _proc) = host("evict-silent");
+    for n in 1..=MAX_ITEMS {
+        h.register(&format!(":1.{n}"), "", &mut out);
+    }
+    settle(&mut h, &mut out, |_| Err(CallError::Timeout));
+    assert_eq!(h.items().len(), MAX_ITEMS);
+    h.register(":1.100", "", &mut out);
+    settle(&mut h, &mut out, per_process(None));
+    assert_eq!(h.items().len(), MAX_ITEMS);
+    assert!(h.items().iter().any(|i| i.key.owner == ":1.100"), "the newcomer is in");
+    assert!(!h.items().iter().any(|i| i.key.owner == ":1.1"), "the oldest silent one is out");
+    // Well-known names too: the name is resolved, then the slot is freed.
+    h.register("org.kde.StatusNotifierItem-5-1", "", &mut out);
+    assert_eq!(out.ids(Method::GetNameOwner).len(), 1, "a silent item does not block the resolving");
+}
+
+#[test]
+fn items_that_answered_are_never_evicted() {
+    let (mut h, mut out, _proc) = host("answering");
+    for n in 1..=MAX_ITEMS {
+        h.register(&format!(":1.{n}"), "", &mut out);
+    }
+    settle(&mut h, &mut out, per_process(None));
+    assert_eq!(h.items().len(), MAX_ITEMS);
+    h.register(":1.100", "", &mut out);
+    settle(&mut h, &mut out, per_process(None));
+    assert_eq!(h.items().len(), MAX_ITEMS);
+    assert!(!h.items().iter().any(|i| i.key.owner == ":1.100"), "full of answering items: the newcomer is refused");
+}

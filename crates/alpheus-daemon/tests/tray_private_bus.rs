@@ -1054,17 +1054,18 @@ fn a_burst_of_signals_gives_one_reread_and_one_redraw() {
 
 #[test]
 #[ignore = "private dbus-daemon (nix develop)"]
-fn the_65th_fake_is_refused_and_a_hostile_title_is_cut() {
+fn the_17th_fake_of_one_process_is_dropped_and_a_hostile_title_is_cut() {
+    // Every fake lives in this process, so they share one process id: the per-process cap (16) bites before the global
+    // 64 does, which `the_65th_item_is_refused` (host.rs unit tests) pins.
     let bus = PrivateBus::start("router-bounds");
     let pump = Pump::start(&bus);
     pump.until("watcher", |t| *t.role() == Role::Watcher);
     let hostile = FakeItem::start(&bus, Spec::hostile());
-    let mut fakes: Vec<FakeItem> = (0..63).map(|_| FakeItem::start(&bus, Spec::qt())).collect();
-    pump.until("64 items", ready_count(64));
-    let last = FakeItem::start(&bus, Spec::qt());
+    let mut fakes: Vec<FakeItem> = (0..15).map(|_| FakeItem::start(&bus, Spec::qt())).collect();
+    pump.until("16 items", ready_count(16));
+    let _last = FakeItem::start(&bus, Spec::qt());
     thread::sleep(Duration::from_millis(300));
-    assert_eq!(pump.with(|t| t.items().len()), 64, "the 65th refused");
-    assert!(last.calls().is_empty(), "nothing asked of it");
+    assert_eq!(pump.with(|t| t.items().len()), 16, "the 17th of the same process dropped");
     let title = pump.with(|t| t.item(&item_key(&hostile.unique, "/StatusNotifierItem")).unwrap().title.clone().unwrap());
     assert_eq!(title.chars().count(), 256);
     assert!(title.chars().all(|c| !c.is_control()), "{title:?}");
