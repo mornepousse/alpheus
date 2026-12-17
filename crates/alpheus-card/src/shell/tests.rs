@@ -124,3 +124,26 @@ fn the_rows_of_a_draw_are_wiped() {
     assert_eq!(rows[0][0].text.as_ptr(), ptr);
     assert!(rows[0][0].text.bytes().all(|b| b == 0));
 }
+
+#[test]
+fn a_confirm_card_ignores_enter_until_it_has_had_the_keyboard_for_a_moment() {
+    let t = Instant::now();
+    let held = held_back;
+    // Focus not yet taken, or just taken: the Enter of another window must not answer.
+    assert!(held(BodyKind::Confirm, &Key::Enter, false, None, t));
+    assert!(held(BodyKind::Confirm, &Key::Enter, false, Some(t), t));
+    assert!(held(BodyKind::Confirm, &Key::Enter, false, Some(t), t + ARM_DELAY - Duration::from_millis(1)));
+    // Past the delay a fresh press answers.
+    assert!(!held(BodyKind::Confirm, &Key::Enter, false, Some(t), t + ARM_DELAY));
+    // Escape (deny) and the other kinds are never held back.
+    assert!(!held(BodyKind::Confirm, &Key::Escape, false, Some(t), t));
+    assert!(!held(BodyKind::Field, &Key::Enter, false, Some(t), t));
+    assert!(!held(BodyKind::Picture, &Key::Enter, false, Some(t), t));
+}
+
+#[test]
+fn a_repeat_never_answers_a_confirm_card() {
+    // A press begun inside the delay is dropped, and its auto-repeat must not answer after it.
+    let t = Instant::now();
+    assert!(held_back(BodyKind::Confirm, &Key::Enter, true, Some(t), t + ARM_DELAY * 10));
+}
