@@ -767,22 +767,19 @@ on. (Reason for the 2 second period: not recorded.)
 
 ### What it does
 
-The Power tab is up to five buttons: **Lock**, **Log out**, **Suspend**, **Reboot** and
-**Power off**. Lock, Log out, Reboot and Power off run the commands of `[quick]` in `bar.toml`, the
+The Power tab is up to four buttons: **Lock**, **Log out**, **Reboot** and **Power off**. They run the commands of `[quick]` in `bar.toml`, the
 same as the bar's ⏻ menu; one whose command is empty is not shown (with the defaults there is no
 Log out, which needs a command of yours). It also carries the quick panel's Battery row and the
 power menu's own rows, below. It reads `[quick]` and `[power]` from `bar.toml` once, when the
-control center starts. Log out, Reboot and Power off ask first: a box
-**Confirmation** with the question (`Log out of the session?`, `Restart the computer?`,
-`Shut down the computer?`) and two buttons, **Cancel** and **Confirm**. Lock and Suspend run at
-once.
+control center starts. Reboot and Power off ask first, as on the bar and in the quick panel: a box
+**Confirmation** with the question (`Reboot?`, `Power off?`) and two buttons, **Cancel** and
+**Confirm**. Lock and Log out run at once. There is no Suspend: alpheus never handles sleep
+(docs/decisions.md, "The control center has no Suspend button").
 
 ```
  ▶ [ Lock ]
 
    [ Log out ]
-
-   [ Suspend ]
 
    [ Reboot ]
 
@@ -802,14 +799,14 @@ If the laptop is unplugged, or the one-shot ends, between the draw and the press
 with the panel's own words (`not on mains`, `the limit is already kept`), nothing reaches the keeper
 and the tab reads again.
 
-**The menu's own rows.** The `[[power.entry]]` rows of the bar's power menu come after the five
+**The menu's own rows.** The `[[power.entry]]` rows of the bar's power menu come after the four
 buttons, in file order, by name. A row with `confirm = true` asks through the same **Confirmation**
 box (`Example Backup?`); its `countdown` is not used here, the window being a deliberate place.
-`[power] builtins = false` hides Lock, Log out, Reboot and Power off, as in the menu; Suspend is the
-tab's own and stays. A row's `run` starts as given, never through a shell, detached. The icon is not
+`[power] builtins = false` hides Lock, Log out, Reboot and Power off, as in the menu, leaving the
+tab with the battery section and the rows of your own. A row's `run` starts as given, never through a shell, detached. The icon is not
 drawn in the window.
 
-(The tab with all five commands set; the default `[quick]` has no log out command, so there the Log
+(The tab with all four commands set; the default `[quick]` has no log out command, so there the Log
 out button is absent and the others keep their order. The classic layout, in a window narrower than
 84 columns or shorter than 26 rows. From that size the tab is drawn with the rail: a red hue, and a
 glyph and an arrow on each button. The items and their order are the same.)
@@ -830,13 +827,11 @@ question, a click on Cancel or Confirm answers it, and a click elsewhere does no
 
 The actions the tab offers are also in the palette (Ctrl+P, on any tab: `palette_entries`), and
 the palette runs them through the same `App::run_command`: **Power off**, **Reboot** and **Log out**
-from the palette get the same question, with the focus on Cancel.
+from the palette get the same question, with the focus on Cancel; Log out runs at once.
 
 In the question the focus starts on **Cancel**, so that an Enter pressed by reflex runs nothing (a
-comment on `Confirm::yes_focused`). The confirmation is asked on power off, reboot and
-log out; the code says the rule is "whatever
-closes the session or the machine" (`PowerAction::needs_confirm`). Why Suspend does not ask: reason
-not recorded.
+comment on `Confirm::yes_focused`). The confirmation is asked on power off and reboot
+only (`PowerAction::needs_confirm`), in the bar's words; Lock and Log out never ask, on any surface.
 
 ### Configuration
 
@@ -848,7 +843,7 @@ wrong type in one of those four keys gives the defaults and a warning on the sta
 control center reads only these four keys, so an error elsewhere in the file (which the daemon
 rejects as a whole) does not show here. A command is run as given, never through a shell and started
 detached, like the bar's, so it is not timed and its exit status is not waited for; an empty one (or
-a blank program) hides its action. Suspend is fixed. The keys come from `[keys]` and
+a blank program) hides its action. The keys come from `[keys]` and
 `[keys.bindings]` (the names are `activate`, `left`, `right`, `back`; see
 [the action list](../configuration.md#configtoml)).
 
@@ -858,7 +853,6 @@ What each button runs (`SessionPower::perform`, through the injectable command e
 | --- | --- |
 | Lock | `[quick] lock` (default `loginctl lock-session`), started detached |
 | Log out | `[quick] logout` (default empty: no button), started detached |
-| Suspend | `systemctl suspend` |
 | Reboot | `[quick] reboot` (default `systemctl reboot`), started detached |
 | Power off | `[quick] poweroff` (default `systemctl poweroff`), started detached |
 

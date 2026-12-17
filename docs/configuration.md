@@ -308,7 +308,7 @@ The ⏻ menu's own rows. Absent, the menu shows `[quick]`'s four session rows as
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
 | `countdown` | integer (seconds) | `0` | 0 to 30 | Seconds counted after the confirming activation of a row that asks (Reboot, Power off, a `confirm` row) before it runs; 0 is off. Esc, any key but Enter and Space, another row, or closing the menu cancels it. |
-| `builtins` | bool | `true` | | `false` hides the four fixed rows (Lock, Log out, Reboot, Power off) from the ⏻ menu only; the quick panel keeps its session buttons. |
+| `builtins` | bool | `true` | | `false` hides the four fixed rows (Lock, Log out, Reboot, Power off) from the ⏻ menu and from the quick panel's session row; your `[[power.entry]]` rows stay in the menu only. |
 
 `[[power.entry]]`: a row of your own, after the fixed ones in file order, **at most 8**.
 
@@ -579,7 +579,7 @@ rfkill_dir = "/sys/class/rfkill"            # where rfkill switches are listed (
 
 [power]
 countdown = 0        # seconds counted after a confirming activation (0 to 30); 0: off
-builtins = true      # false hides the four [quick] rows from the ⏻ menu
+builtins = true      # false hides the four [quick] rows from the ⏻ menu and the quick panel
 # [[power.entry]]    # a row of your own after the fixed ones, at most 8; never suspend, hibernate, hybrid-sleep, dpms, power-off-monitors or wlopm
 # name = "Quit session"            # 1 to 24 characters
 # icon = "•"                       # one character; absent: •

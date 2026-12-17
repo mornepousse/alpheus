@@ -80,7 +80,8 @@ A row whose tool, hardware or command is missing is not shown.
   needs `quick`). The control center's Network tab has the same row, through the daemon's
   `shield devices` and `shield allow <id>`.
 - **Session buttons.** Lock, Log out, Reboot and Power off, each a command from `[quick]`; a button
-  whose command is empty is not drawn. Reboot and power off ask first.
+  whose command is empty is not drawn, and `[power] builtins = false` hides the whole row. Reboot and
+  power off ask first.
 
 ### Wi-Fi
 
