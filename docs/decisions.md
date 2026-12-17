@@ -2938,3 +2938,13 @@ power menu's `CONFIRM_AFTER`, measured against the instant of the keyboard's `en
 redraw. Cards with a typed field are unchanged.
 
 Source: tests `a_confirm_card_ignores_enter_until_it_has_had_the_keyboard_for_a_moment` and `a_repeat_never_answers_a_confirm_card`
+
+### A bus peer never touches the shell's own notices
+
+Between bus peers, `replaces_id`, the synchronous tag and `CloseNotification` work as the spec says,
+with no ownership check (like mako and dunst): volume and brightness scripts start a new `notify-send`
+per key press and replace the last bubble with `-r` or a tag, and each call is a new sender. What a
+peer cannot reach is alpheus's own notices (battery, the power-off warning, the portal, ...): by id or
+by tag it gets a new entry under a fresh id, and a `CloseNotification` on them is ignored. The shutdown
+warning's click also checks the id is not a peer's entry before it cancels the power off (tests in
+`session_bus/notifications/tests.rs`).
