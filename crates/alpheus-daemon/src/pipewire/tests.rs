@@ -721,7 +721,7 @@ fn lenient_props_and_states() {
         l(303, 203),
     );
     let (seen, _) = published_with_privacy(&text, Scope::Bar);
-    assert_eq!(mic(seen.last().unwrap()), Some((vec!["42"], false)), "monitor and passive streams never light it; a numeric name reads");
+    assert_eq!(mic(seen.last().unwrap()), Some((vec!["42"], true)), "monitor and passive streams light it unnamed; a numeric name reads");
     let odd = format!(
         "{SOURCE}{}{}",
         r#"[{"id":204,"type":"PipeWire:Interface:Node","info":{"state":7,"props":{"media.class":"Stream/Input/Audio","application.name":"firefox"}}}]"#,

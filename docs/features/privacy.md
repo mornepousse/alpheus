@@ -21,9 +21,10 @@ hears nothing. On a narrow bar the module is removed just before the power butto
 
 **What counts.** The data comes from PipeWire's graph, which the sound source already reads:
 
-- *Microphone.* A link from an audio source to a recording stream, active or running. A meter such as
-  pavucontrol's, a visualizer that reads a sink's monitor, a member of a link group (a filter chain, a
-  loopback, echo cancellation) and a passive stream never light it.
+- *Microphone.* A link from an audio source to a recording stream, active or running. A stream that
+  declares itself a meter, a sink-monitor reader, a member of a link group or passive lights it too,
+  with no app name: those properties are the client's own words and exempt nothing. A stream that
+  reads a playback sink's monitor links from a sink, not a source, and is no microphone.
 - *Camera.* A link from a device video source (v4l2 or libcamera, or the Camera role) to a video
   stream. A running device source with no link lights it with no app name.
 - *Screen.* Any other video producer that runs or has an active link, which is what the portals' and
@@ -140,8 +141,8 @@ repainted by each change and closed when nothing is left.
   `/proc` and `/dev` trees and a temporary directory for inotify; the headless tests (names starting
   `privacy_`) run the daemon against a fake `pw-dump` and fake trees. No privacy test reads the real
   `/dev` or `/proc` of the machine or calls a real tool.
-- The reasons are in [decisions.md](../decisions.md): "The microphone lights for a recording stream,
-  never a meter or a filter", "A muted app stream still lights the microphone", "A running camera
+- The reasons are in [decisions.md](../decisions.md): "Every stream that records the
+  microphone lights it", "A muted app stream still lights the microphone", "A running camera
   with no link lights it unnamed", "An indicator going off stays shown for half a second", "A
   compositor's screencast release counts after a one-second hold", "A screen lit by the compositor
   alone reads `(unnamed)`", "The privacy popup lists apps and selects nothing", "The camera is read

@@ -728,15 +728,18 @@ consumers that live on the tray's connection go with it.
 
 Date: 2026-10-05 · Source: tests `a_call_after_the_bus_closed_is_disconnected_with_no_timer` and `the_bus_going_away_is_closed_once` (`tests/tray_private_bus.rs`); headless `a_closed_session_bus_empties_the_tray_once`; `tray_output`
 
-### The microphone lights for a recording stream, never a meter or a filter
+### Every stream that records the microphone lights it
 
 The microphone indicator lights for a link from an audio source to a `Stream/Input/Audio` where the
-link is active or the stream runs. It is not lit for a stream that is a meter (`stream.monitor`, such as
-pavucontrol's), one that reads a sink's monitor (`stream.capture.sink`, the visualizers), a member of
-a `node.link-group` (filter chains, loopbacks and echo cancellation, which forward sound and do not
-record) or a passive stream.
+link is active or the stream runs. A stream that declares `stream.monitor`, `stream.capture.sink`, a
+`node.link-group` or `node.passive` is no longer exempt: those properties are set by the client, so
+trusting them let a recorder switch the indicator off. Such a stream is shown without an app name,
+because its name is the client's too, and the ignore list (which matches names) cannot hide it. A
+peak meter, a filter chain or a loopback therefore lights the indicator: accepted. A stream that reads
+a playback sink's monitor links from a sink, not a source, and never counted. This replaces the
+2026-10-16 rule that exempted meters, visualizers, filters and passive streams.
 
-Date: 2026-10-16 · Source: tests `the_microphone_is_a_source_linked_to_a_recording_stream` and `meters_visualisers_filters_and_passive_streams_never_light_it`; headless `privacy_a_meter_never_lights_it`
+Date: 2026-12-17 · Source: tests `a_stream_that_declares_itself_a_meter_or_a_filter_still_lights_it_unnamed`, `a_declared_passive_stream_cannot_hide_behind_an_ignored_name`, `a_sink_monitor_is_no_microphone`; headless `privacy_a_meter_lights_it_unnamed`
 
 ### A muted app stream still lights the microphone
 

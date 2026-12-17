@@ -161,20 +161,16 @@ fn privacy_a_recording_stream_shows_the_microphone_then_it_goes() {
     assert!(gone.is_some_and(|t| t <= Duration::from_secs(2)), "gone after the off-delay: {gone:?} {:?}", d.log());
 }
 
-/// A meter (`stream.monitor`) linked and running never lights it.
+/// A stream that declares itself a meter (`stream.monitor`) is still a recording: it lights the glyph.
 #[test]
 #[ignore = "headless sway and grim (nix develop)"]
-fn privacy_a_meter_never_lights_it() {
+fn privacy_a_meter_lights_it_unnamed() {
     let (sway, _hypr, d) = privacy_daemon("privacy-meter", "");
     let meter = capture_delta(201, "pavucontrol", "running", 301, true)
         .replace(r#""application.name":"pavucontrol""#, r#""application.name":"pavucontrol","stream.monitor":"true""#);
     assert!(meter.contains("stream.monitor"), "{meter}");
     pw_dump_send(&sway.runtime, &meter);
-    thread::sleep(Duration::from_secs(1));
-    let shot = sway.screenshot("HEADLESS-1").expect("grim");
-    assert_eq!(on_the_bar(&shot, privacy_orange()), None, "a meter is no recording: {:?}", d.log());
-    // A recorder sent after it lights the glyph: the meter's batch, through the same pipe first, was read.
-    firefox_records(&sway, &d);
+    wait_for_the_glyph(&sway, &d, privacy_orange());
 }
 
 /// A left click opens the popup listing the app; Escape closes it; a middle

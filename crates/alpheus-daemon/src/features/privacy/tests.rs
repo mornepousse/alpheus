@@ -40,15 +40,34 @@ fn the_microphone_is_a_source_linked_to_a_recording_stream() {
 }
 
 #[test]
-fn meters_visualisers_filters_and_passive_streams_never_light_it() {
+fn a_stream_that_declares_itself_a_meter_or_a_filter_still_lights_it_unnamed() {
+    // The properties are the client's own words: they never exempt a recorder, and the name that
+    // comes with them is the client's too, so the holder is shown without one.
     let flags: [fn(&mut GraphNode); 4] = [|n| n.monitor = true, |n| n.capture_sink = true, |n| n.link_group = true, |n| n.passive = true];
     for set in flags {
         let mut consumer = app_node("Stream/Input/Audio", "pavucontrol");
         set(&mut consumer);
         let c = capture_of(vec![(1, running_node("Audio/Source")), (2, consumer)], vec![graph_link(1, 2, true)]);
-        assert!(!c.mic.active());
+        assert_eq!(c.mic, indicator(&[], true));
     }
     let c = capture_of(vec![(1, running_node("Audio/Source")), (2, app_node("Stream/Input/Audio/Foo", "x"))], vec![graph_link(1, 2, true)]);
+    assert!(!c.mic.active());
+}
+
+#[test]
+fn a_declared_passive_stream_cannot_hide_behind_an_ignored_name() {
+    let mut consumer = app_node("Stream/Input/Audio", "easyeffects");
+    consumer.passive = true;
+    let c = capture_of(vec![(1, running_node("Audio/Source")), (2, consumer)], vec![graph_link(1, 2, true)]);
+    assert!(c.without(&["easyeffects".to_string()]).mic.active());
+}
+
+#[test]
+fn a_sink_monitor_is_no_microphone() {
+    // A stream reading a playback sink's monitor links from an `Audio/Sink`, which is no producer.
+    let mut consumer = app_node("Stream/Input/Audio", "cava");
+    consumer.capture_sink = true;
+    let c = capture_of(vec![(1, running_node("Audio/Sink")), (2, consumer)], vec![graph_link(1, 2, true)]);
     assert!(!c.mic.active());
 }
 
