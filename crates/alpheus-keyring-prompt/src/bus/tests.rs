@@ -173,3 +173,27 @@ fn the_owner_watch_is_on_the_one_name() {
         "type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0=':1.7'"
     );
 }
+
+/// An Error answering the owner check of serial 9, from `sender`.
+fn check_error(sender: &str) -> Message {
+    let mut ask = bus_call("GetNameOwner");
+    ask.set_serial(9);
+    let name = ErrorName::new("org.freedesktop.DBus.Error.NameHasNoOwner").unwrap();
+    let mut m = ask.error(&name, c"no owner");
+    m.set_sender(Some(BusName::new(sender).unwrap()));
+    m
+}
+
+#[test]
+fn an_owner_check_error_from_a_peer_is_ignored() {
+    let mut checks = HashMap::from([(9, CLIENT.to_owned())]);
+    assert_eq!(failed_check(&mut checks, &check_error(":1.99")), None);
+    assert!(checks.contains_key(&9), "the check stays pending for the real answer");
+}
+
+#[test]
+fn an_owner_check_error_from_the_bus_daemon_names_the_gone_caller() {
+    let mut checks = HashMap::from([(9, CLIENT.to_owned())]);
+    assert_eq!(failed_check(&mut checks, &check_error(DBUS)).as_deref(), Some(CLIENT));
+    assert!(checks.is_empty());
+}

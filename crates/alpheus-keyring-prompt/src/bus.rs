@@ -171,8 +171,7 @@ impl Bus {
                 }
                 // A callback's reply is dropped; an owner check that failed means the caller left.
                 MessageType::MethodReturn | MessageType::Error => {
-                    let check = m.get_reply_serial().and_then(|s| self.checks.remove(&s));
-                    if let Some(name) = check.filter(|_| m.msg_type() == MessageType::Error) {
+                    if let Some(name) = failed_check(&mut self.checks, &m) {
                         self.gone(name, &mut ins);
                     }
                 }
@@ -255,6 +254,17 @@ fn vanished(m: &Message) -> Option<String> {
     }
     let (name, _, new) = m.read3::<&str, &str, &str>().ok()?;
     new.is_empty().then(|| name.to_owned())
+}
+
+/// The caller whose owner check `m` fails, the check settled. Only the bus daemon answers a check:
+/// a peer can send a reply of its own with the right serial, which leaves the check pending.
+fn failed_check(checks: &mut HashMap<u32, String>, m: &Message) -> Option<String> {
+    let serial = m.get_reply_serial()?;
+    if !m.sender().is_some_and(|s| &*s == DBUS) || !checks.contains_key(&serial) {
+        return None;
+    }
+    let name = checks.remove(&serial);
+    name.filter(|_| m.msg_type() == MessageType::Error)
 }
 
 fn error_reply(call: &Message, name: &str, text: &std::ffi::CStr) -> Message {

@@ -592,7 +592,7 @@ impl SessionBus {
         while let Some(m) = self.channel.pop_message() {
             match m.msg_type() {
                 MessageType::MethodReturn | MessageType::Error => {
-                    if let Some((serial, (call, _))) = m.get_reply_serial().and_then(|s| self.pending.remove(&s).map(|p| (s, p))) {
+                    if let Some((serial, call)) = answered(&mut self.pending, &m) {
                         out.push(Incoming::Answer { id: CallId(serial), call, result: Ok(m) });
                     }
                 }
@@ -690,6 +690,17 @@ impl Outbox for SessionBus {
         m.set_no_reply(true);
         let _ = self.channel.send(m);
     }
+}
+
+/// The pending call `m` answers, settled. A call to the bus driver is answered by the bus driver
+/// alone: a peer can send a reply with the right serial, which leaves the call pending.
+fn answered(pending: &mut BTreeMap<u32, (Call, Instant)>, m: &Message) -> Option<(u32, Call)> {
+    let serial = m.get_reply_serial()?;
+    let (call, _) = pending.get(&serial)?;
+    if call.target().0 == DBUS && !m.sender().is_some_and(|s| &*s == DBUS) {
+        return None;
+    }
+    pending.remove(&serial).map(|(call, _)| (serial, call))
 }
 
 #[cfg(test)]
