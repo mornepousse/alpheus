@@ -2948,3 +2948,9 @@ peer cannot reach is alpheus's own notices (battery, the power-off warning, the 
 by tag it gets a new entry under a fresh id, and a `CloseNotification` on them is ignored. The shutdown
 warning's click also checks the id is not a peer's entry before it cancels the power off (tests in
 `session_bus/notifications/tests.rs`).
+
+### A window's class never stands for its app
+
+A window's class is the app id its client chose: nothing proves it is the app of the same name. A window linked to an installed app through its class (or `StartupWMClass`, or the `Exec` binary) is still found by the app's name, but it takes none of the app's standing: no frecency, no typed-whole rank, a class score capped at the app's, and in a tie it comes after the App row, so Enter on the app's name launches the app. To reach the open window, go down one row or use the Windows mode. A window that matches the query by its own title ranks by that title, as before. Its card shows the window's own class, never the app's name.
+
+Date: 2026-12-17 · Source: `a_window_linked_to_an_app_by_its_class_ranks_below_the_app`, `a_window_cannot_pass_the_app_it_claims_through_its_class_or_frecency`, `a_class_that_matches_better_than_the_app_does_not_lift_the_window_over_it` (`crates/alpheus-daemon/src/features/launcher/matching/tests.rs`), `the_window_card_shows_its_own_class_never_the_linked_apps_name` (`view/panel/launcher/tests.rs`)

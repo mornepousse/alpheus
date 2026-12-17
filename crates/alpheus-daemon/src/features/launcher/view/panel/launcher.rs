@@ -6,7 +6,7 @@
 
 use super::{files, hit_sheet, pane_lines, render_sheet};
 use crate::features::launcher::actions::row_actions;
-use crate::features::launcher::matching::{Mode, Source, app_for_window, command_path, exec_program};
+use crate::features::launcher::matching::{Mode, Source, command_path, exec_program};
 use crate::features::launcher::model::Launcher;
 use crate::features::launcher::prefix::{self, Prefix, search_url};
 use crate::features::launcher::processes::Sig;
@@ -409,10 +409,9 @@ fn app_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>, i: usize) -> 
 /// The card of a selected `Window` source.
 fn window_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>, i: usize) -> Option<()> {
     let w = l.windows.get(i)?;
-    let app = l.catalog.as_ref().and_then(|c| app_for_window(&c.apps, &w.class).and_then(|a| c.apps.get(a)));
     c.tile = tile(icons::glyph(&w.class), source);
     c.title = Cow::Borrowed(window_title(w));
-    c.lines.push(muted(Cow::Borrowed(app.map_or(&w.class[..], |a| &a.name[..]))));
+    c.lines.push(muted(Cow::Borrowed(&w.class[..])));
     c.lines.push(muted(format!("window · workspace {}", w.workspace).into()));
     c.actions.push(act("Focus", &["⏎"]));
     Some(())
