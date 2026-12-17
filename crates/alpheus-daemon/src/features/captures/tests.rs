@@ -173,6 +173,16 @@ fn a_late_frame_from_an_old_generation_is_ignored() {
 }
 
 #[test]
+fn copy_failure_reads_copy_failed() {
+    assert_eq!(notice(&Finish::CopyFailed, job(Scope::Screen, Goal::Copy)).unwrap().body, "Copy failed");
+}
+
+#[test]
+fn save_failure_reads_save_failed() {
+    assert_eq!(notice(&Finish::SaveFailed, job(Scope::Screen, Goal::Copy)).unwrap().body, "Save failed");
+}
+
+#[test]
 fn the_notices_say_what_happened_and_only_a_success_is_a_calm_one() {
     let n = |f: Finish| notice(&f, job(Scope::Screen, Goal::Copy)).unwrap();
     let copied = n(Finish::Copied(Scope::Screen));
