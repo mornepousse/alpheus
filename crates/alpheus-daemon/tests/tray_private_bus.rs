@@ -1055,8 +1055,7 @@ fn a_burst_of_signals_gives_one_reread_and_one_redraw() {
 #[test]
 #[ignore = "private dbus-daemon (nix develop)"]
 fn the_17th_fake_of_one_process_is_dropped_and_a_hostile_title_is_cut() {
-    // Every fake lives in this process, so they share one process id: the per-process cap (16) bites before the global
-    // 64 does, which `the_65th_item_is_refused` (host.rs unit tests) pins.
+    // One process id for every fake here: the per-process cap (16) bites; host.rs pins the global 64.
     let bus = PrivateBus::start("router-bounds");
     let pump = Pump::start(&bus);
     pump.until("watcher", |t| *t.role() == Role::Watcher);
