@@ -90,6 +90,8 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         wallpaper: false,
         // The session's compositor is the daemon's, added by `tools_context`.
         binds: false,
+        tts: bar.voice.reads(),
+        stt: bar.voice.dictates(),
     }
 }
 
@@ -298,6 +300,9 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
         | BuiltinAction::Capture(_)
         | BuiltinAction::Wallpaper
         | BuiltinAction::Binds
+        | BuiltinAction::Popup(_)
+        | BuiltinAction::Read(_)
+        | BuiltinAction::Dictate(_)
         | BuiltinAction::Preset(_) => return Ok(None),
     };
     let Some(program) = argv.first() else { return Err("nothing to run".to_string()) };
@@ -711,6 +716,11 @@ impl App {
                 None
             }
             BuiltinAction::Capture(verb) => Some(self.capture_verb(&Request::Capture(verb))),
+            // The keys' own verbs, replayed as the socket would: the popup under the focused bar.
+            BuiltinAction::Popup(verb) => Some(crate::popup::popup_verb(self, qh, verb)),
+            BuiltinAction::Read(_) | BuiltinAction::Dictate(_) => {
+                b.action.request().map(|request| crate::features::voice::request(self, &request))
+            }
         };
         if reply.as_ref().is_some_and(is_refusal) {
             log(&format!("tools: built-in {id} refused"));

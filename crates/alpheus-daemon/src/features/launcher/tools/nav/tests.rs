@@ -919,7 +919,7 @@ fn a_builtin_choice_activates_the_builtin_with_its_label() {
     let mut l = shutdown_tools(Some(80 * 60_000));
     select(&mut l, "System");
     assert_eq!(l.key(Key::Enter), Outcome::Redraw);
-    select(&mut l, "Schedule shutdown");
+    select(&mut l, "Schedule power off");
     assert_eq!(l.key(Key::Enter), Outcome::Redraw, "an entry with choices drills");
     assert_eq!(texts(&l), ["Cancel shutdown (in 1h20)", "30 min", "1 h", "1 h 30", "2 h", "3 h"]);
     let b = BUILTINS.iter().position(|b| b.id == "shutdown").unwrap();
@@ -980,7 +980,7 @@ fn a_mod_space_hit_on_the_sweep_runs_it_and_one_on_a_scan_asks() {
 #[test]
 fn a_builtin_choice_is_reachable_from_the_flat_search() {
     let mut l = shutdown_tools(None);
-    typed(&mut l, "shutdown 2 h");
+    typed(&mut l, "power off 2 h");
     let t = selected_text(&l);
     assert!(t.contains("2 h"), "{t}");
     let b = BUILTINS.iter().position(|b| b.id == "shutdown").unwrap();

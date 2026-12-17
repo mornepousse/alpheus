@@ -32,6 +32,8 @@ fn all() -> Context {
         record: true,
         wallpaper: true,
         binds: true,
+        tts: true,
+        stt: true,
     }
 }
 
@@ -117,10 +119,14 @@ fn the_table_is_the_specs() {
             "tab.displays",
             "tab.appearance",
             "tab.diagnostics",
+            "tab.voice",
             "notes",
             "timer",
             "clipboard",
             "emoji",
+            "notifications",
+            "voice.read",
+            "voice.dictate",
             "wallpaper.pick",
             "capture.full",
             "capture.area",
@@ -170,12 +176,16 @@ fn the_table_is_the_specs() {
             "Home",
             "Power",
             "Displays",
-            "Theme",
+            "Appearance",
             "Diagnostics",
+            "Voice",
             "Notes",
             "Timer",
             "Clipboard",
             "Emoji",
+            "Notifications",
+            "Read selection",
+            "Dictate",
             "Wallpaper",
             "Screenshot",
             "Area",
@@ -186,7 +196,7 @@ fn the_table_is_the_specs() {
             "Stop recording",
             "Colour picker",
             "Text from area (OCR)",
-            "Schedule shutdown",
+            "Schedule power off",
             "Kill a process",
             "Keybindings",
             "Lock",
@@ -209,8 +219,8 @@ fn the_table_is_the_specs() {
     let [quick, control, utilities, captures, system, session, diagnostics] = BUILTIN_CATEGORIES;
     assert_eq!(captures, "Captures");
     let mut expected = vec![quick; 9];
-    expected.extend([control; 5]);
-    expected.extend([utilities; 5]);
+    expected.extend([control; 6]);
+    expected.extend([utilities; 8]);
     expected.extend([captures; 9]);
     expected.extend([system; 3]);
     expected.extend([session; 3]);
@@ -220,7 +230,7 @@ fn the_table_is_the_specs() {
     let orders: Vec<(&str, u16)> = BUILTIN_CATEGORIES.into_iter().zip(BUILTIN_ORDERS).collect();
     assert_eq!(orders, [(quick, 10), (control, 20), (utilities, 30), (captures, 40), (system, 80), (session, 90), (diagnostics, 70)]);
     let slugs: Vec<&str> = BUILTINS.iter().filter_map(|b| b.tab_slug()).collect();
-    assert_eq!(slugs, ["home", "power", "displays", "appearance", "diagnostics"]);
+    assert_eq!(slugs, ["home", "power", "displays", "appearance", "diagnostics", "voice"]);
     assert!(BUILTINS.iter().all(|b| b.glyph != ' ' && !b.glyph.is_ascii()), "every built-in has a Nerd Font glyph");
     // The verbs they replay.
     let action = |id: &str| BUILTINS.iter().find(|b| b.id == id).unwrap().action;
@@ -273,13 +283,15 @@ fn shown_follows_the_context() {
     let none = Context::default();
     assert_eq!(
         ids_shown(&none),
-        ["tab.home", "tab.power", "tab.displays", "tab.appearance", "notes", "emoji", "process.kill", "diag.usb_events"],
-        "the four tabs (not diagnostics), notes, emoji, the kill list and the USB events"
+        ["tab.home", "tab.power", "tab.displays", "tab.appearance", "tab.voice", "notes", "emoji", "process.kill", "diag.usb_events"],
+        "the five tabs (not diagnostics), notes, emoji, the kill list and the USB events"
     );
     type Flip = (fn(&mut Context), &'static [&'static str]);
-    let flips: [Flip; 18] = [
+    let flips: [Flip; 20] = [
         (|c| c.quick = true, &["quick.sound", "quick.wifi", "quick.bluetooth", "quick.vpn"]),
-        (|c| c.notifications = true, &["dnd"]),
+        (|c| c.notifications = true, &["dnd", "notifications"]),
+        (|c| c.tts = true, &["voice.read"]),
+        (|c| c.stt = true, &["voice.dictate"]),
         (|c| c.timer = true, &["timer"]),
         (|c| c.keep_awake = true, &["keep_awake"]),
         (|c| c.night_light = true, &["night_light"]),
@@ -329,7 +341,7 @@ fn shown_follows_the_context() {
         flip_off(&mut off, rows);
         assert_eq!(before.len() - ids_shown(&off).len(), rows.len());
     }
-    assert_eq!(ids_shown(&all()).len(), 43, "the table's 45, less the two Record rows hidden while recording");
+    assert_eq!(ids_shown(&all()).len(), 47, "the table's 49, less the two Record rows hidden while recording");
 }
 
 /// `all()` with the flag behind `rows` turned off.
@@ -353,6 +365,8 @@ fn flip_off(c: &mut Context, rows: &[&str]) {
         "wallpaper.pick" => c.wallpaper = false,
         "capture.full" => c.captures = false,
         "tools.binds" => c.binds = false,
+        "voice.read" => c.tts = false,
+        "voice.dictate" => c.stt = false,
         other => panic!("{other}"),
     }
 }
@@ -394,11 +408,11 @@ fn the_tools_menu_has_one_entry_per_setting() {
 #[test]
 fn hide_and_builtins_false() {
     let (cat, notes) = build("", &all());
-    assert_eq!(builtin_ids(&cat).len(), 43);
+    assert_eq!(builtin_ids(&cat).len(), 47);
     assert!(notes.is_empty());
     let (cat, _) = build("[tools]\nhide = [\"tab.power\", \"notes\"]\n", &all());
     let ids = builtin_ids(&cat);
-    assert_eq!(ids.len(), 41);
+    assert_eq!(ids.len(), 45);
     assert!(!ids.contains(&"tab.power") && !ids.contains(&"notes"));
     let (cat, _) = build("[tools]\nbuiltins = false\nroot = [\"notes\"]\n[[tools.entry]]\nname = \"Mine\"\nrun = [\"x\"]\n", &all());
     assert!(builtin_ids(&cat).is_empty(), "no built-in, not even a root one");
@@ -675,7 +689,7 @@ fn the_scan_entry_lists_the_ten_scans_and_asks_except_for_the_sweep() {
 fn the_shutdown_choices_follow_the_pending_state() {
     let choices = |left: Option<u64>| {
         let (cat, _) = build("", &Context { shutdown_left: left, ..all() });
-        let e = cat.entries.iter().find(|e| e.name == "Schedule shutdown").expect("the shutdown entry");
+        let e = cat.entries.iter().find(|e| e.name == "Schedule power off").expect("the shutdown entry");
         (e.choices.clone(), e.key.clone())
     };
     let (none, key) = choices(None);
@@ -687,7 +701,7 @@ fn the_shutdown_choices_follow_the_pending_state() {
     assert_eq!(list.len(), 6);
     // It is in the System category, and its choices are in the flat search.
     let (cat, _) = build("", &all());
-    let at = cat.entries.iter().position(|e| e.name == "Schedule shutdown").unwrap();
+    let at = cat.entries.iter().position(|e| e.name == "Schedule power off").unwrap();
     assert_eq!(cat.categories[cat.entries[at].category.unwrap()].name, "System");
     assert_eq!(cat.flat().iter().filter(|f| f.entry == at && f.choice.is_some()).count(), 5);
 }

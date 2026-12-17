@@ -237,6 +237,8 @@ fn panel_context() -> crate::features::launcher::tools::catalog::Context {
         record: true,
         wallpaper: false,
         binds: true,
+        tts: false,
+        stt: false,
     }
 }
 

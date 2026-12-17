@@ -8,7 +8,7 @@ use crate::features::auto::NightRow;
 use crate::features::quick::Toggle;
 use crate::grid::Hue;
 use alpheus_common::diagnostics::query::Preset;
-use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, QuickVerb, Reply};
+use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, DictateVerb, PopupVerb, QuickVerb, ReadVerb, Reply, Request};
 use std::borrow::Cow;
 
 /// A category with no glyph of its own.
@@ -63,6 +63,24 @@ pub enum BuiltinAction {
     /// The Keybindings level, listing the compositor's key bindings (`binds/`): opened in the box,
     /// never run.
     Binds,
+    /// A bar module's popup (`--popup <word>`), replayed after the box closed.
+    Popup(PopupVerb),
+    /// Read aloud (`--read <word>`), replayed after the box closed.
+    Read(ReadVerb),
+    /// Dictation (`--dictate <word>`), replayed after the box closed.
+    Dictate(DictateVerb),
+}
+
+impl BuiltinAction {
+    /// The socket request a verb-replaying built-in sends itself; None for the rest.
+    pub fn request(self) -> Option<Request> {
+        match self {
+            BuiltinAction::Popup(v) => Some(Request::Popup(v)),
+            BuiltinAction::Read(v) => Some(Request::Read(v)),
+            BuiltinAction::Dictate(v) => Some(Request::Dictate(v)),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -130,7 +148,7 @@ const DIAGNOSTICS: &str = "Diagnostics";
 
 /// The built-in table, in its order: one row per line, read as a table.
 #[rustfmt::skip]
-pub const BUILTINS: [Builtin; 45] = [
+pub const BUILTINS: [Builtin; 49] = [
     b("quick.sound", "Sound", QUICK, "Set volume and output in quick settings", '\u{F057E}', BuiltinAction::Quick(QuickVerb::Sound)),
     b("quick.wifi", "Wi-Fi", QUICK, "Pick a Wi-Fi network in quick settings", '\u{F05A9}', BuiltinAction::Quick(QuickVerb::Wifi)).with_key('w'),
     b("quick.bluetooth", "Bluetooth", QUICK, "Connect a device in quick settings", '\u{F00AF}', BuiltinAction::Quick(QuickVerb::Bluetooth)).with_key('b'),
@@ -143,12 +161,16 @@ pub const BUILTINS: [Builtin; 45] = [
     b("tab.home", "Home", CONTROL, "Open the control center's Home tab", '\u{F02DC}', BuiltinAction::Tab),
     b("tab.power", "Power", CONTROL, "Open the control center's Power tab", '\u{F0079}', BuiltinAction::Tab),
     b("tab.displays", "Displays", CONTROL, "Open the control center's Displays tab", '\u{F0379}', BuiltinAction::Tab),
-    b("tab.appearance", "Theme", CONTROL, "Open the control center's Theme tab", '\u{F03D8}', BuiltinAction::Tab),
-    b("tab.diagnostics", "Diagnostics", CONTROL, "Open the control center's Diag tab", '\u{F04D9}', BuiltinAction::Tab),
+    b("tab.appearance", "Appearance", CONTROL, "Open the control center's Appearance tab", '\u{F03D8}', BuiltinAction::Tab),
+    b("tab.diagnostics", "Diagnostics", CONTROL, "Open Diagnostics in the control center", '\u{F04D9}', BuiltinAction::Tab),
+    b("tab.voice", "Voice", CONTROL, "Open the control center's Voice tab", '\u{F05CB}', BuiltinAction::Tab),
     b("notes", "Notes", UTILITIES, "Jot down a note", '\u{F039E}', BuiltinAction::Notes).with_key('n'),
     b("timer", "Timer", UTILITIES, "Set a focus timer", '\u{F051B}', BuiltinAction::Timer).with_key('t'),
     b("clipboard", "Clipboard", UTILITIES, "Pick from the clipboard history", '\u{F014C}', BuiltinAction::Clipboard).with_key('c'),
     b("emoji", "Emoji", UTILITIES, "Find an emoji and copy it", '\u{F0C68}', BuiltinAction::Emoji).with_key('m'),
+    b("notifications", "Notifications", UTILITIES, "Open the notification history", '\u{F009A}', BuiltinAction::Popup(PopupVerb::Notifications)),
+    b("voice.read", "Read selection", UTILITIES, "Read the selected text aloud", '\u{F04C3}', BuiltinAction::Read(ReadVerb::Selection)),
+    b("voice.dictate", "Dictate", UTILITIES, "Turn your speech into text", '\u{F036C}', BuiltinAction::Dictate(DictateVerb::Toggle)),
     b("wallpaper.pick", "Wallpaper", UTILITIES, "Pick a wallpaper from your folder", '\u{F0E09}', BuiltinAction::Wallpaper),
     b("capture.full", "Screenshot", CAPTURES, "Copy a screenshot of this screen", '\u{F0E51}', BuiltinAction::Capture(CaptureVerb::Full)).with_key('f'),
     b("capture.area", "Area", CAPTURES, "Select an area, copy it", '\u{F0489}', BuiltinAction::Capture(CaptureVerb::Area)).with_key('a'),
@@ -159,7 +181,7 @@ pub const BUILTINS: [Builtin; 45] = [
     b("capture.stop", "Stop recording", CAPTURES, "End the recording and save it", '\u{F04DB}', BuiltinAction::Capture(CaptureVerb::Stop)).with_key('r'),
     b("capture.pick", "Colour picker", CAPTURES, "Copy the colour of a pixel", '\u{F020A}', BuiltinAction::Capture(CaptureVerb::Pick)).with_key('p'),
     b("capture.ocr", "Text from area (OCR)", CAPTURES, "Select an area, copy its text", '\u{F113D}', BuiltinAction::Capture(CaptureVerb::Ocr)).with_key('o'),
-    b("shutdown", "Schedule shutdown", SYSTEM, "Power off after a delay", '\u{F0902}', BuiltinAction::Shutdown).with_key('s'),
+    b("shutdown", "Schedule power off", SYSTEM, "Power off after a delay", '\u{F0902}', BuiltinAction::Shutdown).with_key('s'),
     b("process.kill", "Kill a process", SYSTEM, "Pick a process to end", '\u{F068C}', BuiltinAction::Kill).with_key('k'),
     b("tools.binds", "Keybindings", SYSTEM, "Show the compositor's key bindings", '\u{F030C}', BuiltinAction::Binds),
     b("lock", "Lock", SESSION, "Lock the screen", '\u{F033E}', BuiltinAction::Lock).with_key('l'),
@@ -229,6 +251,10 @@ pub struct Context {
     pub wallpaper: bool,
     /// The session's compositor is one whose key bindings `binds/` reads (Mango, Sway).
     pub binds: bool,
+    /// `[voice] tts` is set: read aloud is on.
+    pub tts: bool,
+    /// `[voice] stt` is set: dictation is on.
+    pub stt: bool,
 }
 
 /// Whether the row of capture `verb` shows, the compositor having screencopy: a row whose external
@@ -251,7 +277,7 @@ pub fn shown(b: &Builtin, c: &Context) -> bool {
     match b.action {
         BuiltinAction::Quick(_) => c.quick,
         BuiltinAction::Shield => c.shield,
-        BuiltinAction::Dnd => c.notifications,
+        BuiltinAction::Dnd | BuiltinAction::Popup(PopupVerb::Notifications) => c.notifications,
         BuiltinAction::Toggle(Toggle::KeepAwake) => c.keep_awake,
         BuiltinAction::Toggle(Toggle::NightLight) => c.night_light,
         BuiltinAction::WifiQr => c.wifi_qr,
@@ -270,6 +296,9 @@ pub fn shown(b: &Builtin, c: &Context) -> bool {
         BuiltinAction::Capture(verb) => c.captures && capture_shown(verb, c),
         BuiltinAction::Wallpaper => c.wallpaper,
         BuiltinAction::Binds => c.binds,
+        BuiltinAction::Popup(_) => false,
+        BuiltinAction::Read(_) => c.tts,
+        BuiltinAction::Dictate(_) => c.stt,
     }
 }
 
@@ -647,5 +676,7 @@ pub fn known_builtin_states(entries: &[Entry], dnd: bool, toggle_state: &dyn Fn(
     known
 }
 
+#[cfg(test)]
+mod reach_tests;
 #[cfg(test)]
 mod tests;
