@@ -1,7 +1,7 @@
 //! The command line into an `Invocation`: the modes and the options around them, checked together.
 
 use super::{EndArg, IGNORED, Invocation, choose, ignored, set_end, set_prompt, set_visible, timer_arg, utf8, verb_arg, verb_option};
-use alpheus_common::launcher_ipc::{CenterAsk, CenterThen, DmenuFlags, DndVerb, OsdVerb, QuickVerb, center_word_ok};
+use alpheus_common::launcher_ipc::{CenterAsk, CenterThen, DmenuFlags, DndVerb, OsdVerb, PopupVerb, QuickVerb, center_word_ok};
 use std::ffi::OsString;
 
 /// No argument or --toggle → Toggle; --close; --dmenu [--prompt TEXT | --prompt=TEXT | -p TEXT]
@@ -160,6 +160,7 @@ fn mode_word(arg: &str, it: &mut Words) -> Result<Option<Invocation>, String> {
         "--failed-refresh" => Invocation::FailedRefresh,
         "--osd" => Invocation::Osd(verb_arg(it, "--osd", "brightness", OsdVerb::parse)?),
         "--quick" => Invocation::Quick(quick_arg(it)),
+        "--popup" => Invocation::Popup(popup_arg(it)?),
         "--center" => Invocation::Center(CenterAsk { tab: center_arg(it), then: None }),
         "--timer" => Invocation::Timer(timer_arg(it)?),
         "--calc" => Invocation::Calc,
@@ -186,6 +187,16 @@ fn quick_arg(it: &mut Words) -> QuickVerb {
         }
         None => QuickVerb::Top,
     }
+}
+
+/// `--popup`'s one word: a bar module's name, never an option.
+fn popup_arg(it: &mut Words) -> Result<PopupVerb, String> {
+    let words = || PopupVerb::ALL.map(PopupVerb::word).join(", ");
+    let Some(arg) = it.next_if(|a| !a.as_encoded_bytes().starts_with(b"-")) else {
+        return Err(format!("--popup needs a module: {}", words()));
+    };
+    let word = utf8(arg)?;
+    PopupVerb::parse(word).ok_or_else(|| format!("unknown option {word:?} (--popup takes {})", words()))
 }
 
 /// `--center`'s one optional word: taken only when it has a center word's shape and is no option.

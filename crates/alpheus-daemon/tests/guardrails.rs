@@ -1027,7 +1027,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             Request::ClearNotifications => "clear-notifications",
             Request::FailedRefresh => "failed-refresh",
             Request::Osd(_) => "osd",
-            Request::Quick(_) => "quick",
+            Request::Quick(_) | Request::Popup(_) => "quick",
             Request::Timer(_) => "timer",
             Request::Outputs => "outputs",
             Request::OutputsTry(_) => "outputs-try",

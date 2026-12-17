@@ -23,6 +23,7 @@ enum Header {
     FailedRefresh,
     Osd(OsdVerb),
     Quick(QuickVerb),
+    Popup(PopupVerb),
     Timer(TimerVerb),
     Outputs,
     OutputsTry { body: usize },
@@ -219,6 +220,7 @@ fn bare_request(h: Header) -> Option<Request> {
         Header::FailedRefresh => Some(Request::FailedRefresh),
         Header::Osd(v) => Some(Request::Osd(v)),
         Header::Quick(v) => Some(Request::Quick(v)),
+        Header::Popup(v) => Some(Request::Popup(v)),
         Header::Timer(v) => Some(Request::Timer(v)),
         Header::Outputs => Some(Request::Outputs),
         Header::OutputsKeep => Some(Request::OutputsKeep),
@@ -286,6 +288,7 @@ fn parse_word_header(kind: &str, word: &str) -> Result<Header, IpcError> {
         "wallpaper" => WallpaperVerb::parse(word).map(Header::Wallpaper),
         "read" => ReadVerb::parse(word).map(Header::Read),
         "dictate" => DictateVerb::parse(word).map(Header::Dictate),
+        "popup" => PopupVerb::parse(word).map(Header::Popup),
         _ => None,
     };
     header.ok_or_else(|| IpcError::Malformed(format!("unknown {kind} word {:?}", cut(word))))
@@ -328,6 +331,7 @@ fn parse_header(line: &[u8]) -> Result<Header, IpcError> {
         ["quick", word] => {
             QuickVerb::parse(word).map(Header::Quick).ok_or_else(|| IpcError::Malformed(format!("unknown quick word {:?}", cut(word))))
         }
+        ["popup", word] => parse_word_header("popup", word),
         ["timer", "start", secs] => timer_seconds(secs).map(|s| Header::Timer(TimerVerb::Start(s))),
         ["timer", "shutdown", secs] => timer_seconds(secs).map(|s| Header::Timer(TimerVerb::Shutdown(s))),
         ["timer", word] => {

@@ -167,6 +167,9 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
         Route::Osd => reply_guarded(conn, &state.osd_verb(&request)),
         // The quick panel's verb: answered here like the OSD's.
         Route::Quick => reply_guarded(conn, &state.quick_verb(&request)),
+        // A module's popup from a key: its left click's own path.
+        // Not served yet (the daemon opens a popup in the next commit).
+        Route::Popup => reply_guarded(conn, &Reply::Error("not yet".into())),
         // The timer's verb: answered here too, before the launcher's guard.
         Route::Timer => reply_guarded(conn, &state.timer_verb(&request)),
         // The quick notepad's verb: answered here, its own guard inside.
@@ -291,6 +294,7 @@ enum Route {
     Notifications,
     Osd,
     Quick,
+    Popup,
     Timer,
     Notes,
     Power,
@@ -313,6 +317,7 @@ fn route(request: &Request) -> Route {
         Request::Dnd(_) | Request::DndOn(_) | Request::ClearNotifications => Route::Notifications,
         Request::Osd(_) => Route::Osd,
         Request::Quick(_) => Route::Quick,
+        Request::Popup(_) => Route::Popup,
         Request::Timer(_) => Route::Timer,
         Request::Notes => Route::Notes,
         Request::Center(_) => Route::Center,
