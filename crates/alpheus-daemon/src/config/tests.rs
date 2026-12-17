@@ -646,6 +646,14 @@ fn quick_glyph_defaults_to_tune() {
 }
 
 #[test]
+fn quick_glyph_refuses_a_control_character() {
+    for text in ["[quick]\nglyph = \"\\t\"", "[quick]\nglyph = \"\\n\""] {
+        let e = BarConfig::from_text(text).unwrap_err();
+        assert!(e.contains("quick.glyph"), "{text}: {e}");
+    }
+}
+
+#[test]
 fn quick_glyph_of_two_characters_is_refused() {
     let e = BarConfig::from_text("[quick]\nglyph = \"ab\"").unwrap_err();
     assert!(e.contains("quick.glyph"), "{e}");

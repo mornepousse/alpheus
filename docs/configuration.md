@@ -275,7 +275,7 @@ See [the on-screen display](features/osd.md).
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `glyph` | string | `"\u{F062E}"` | at most one character | The `quick` module's button in the bar: its left click opens the whole panel, its right click the control center. Empty draws no button. |
+| `glyph` | string | `"\u{F062E}"` | at most one character, not a control character | The `quick` module's button in the bar: its left click opens the whole panel, its right click the control center. Empty draws no button. |
 | `step` | integer (percent) | `5` | 1 to 25 | Percent per ←/→ or wheel notch on a slider. |
 | `keep_awake` | inline table `{ toggle, state }` | `{ toggle = [], state = "" }` | see below | The keep-awake row, and the control center's Keep awake tile (hidden with no `toggle`). |
 | `night_light` | inline table `{ toggle, state }` | `{ toggle = [], state = "" }` | see below | The night light row. |

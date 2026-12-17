@@ -98,8 +98,8 @@ pub(super) fn check_quick(q: &QuickConfig) -> Result<(), String> {
     if !(1..=QUICK_STEP_MAX).contains(&q.step) {
         return Err(format!("quick.step {} out of range 1 to {QUICK_STEP_MAX}", q.step));
     }
-    if q.glyph.chars().count() > 1 {
-        return Err("quick.glyph: at most one character".into());
+    if q.glyph.chars().count() > 1 || q.glyph.chars().any(char::is_control) {
+        return Err("quick.glyph: at most one character, not a control character".into());
     }
     let no_more: &[String] = &[];
     for (key, command) in [
