@@ -64,6 +64,8 @@ test("an image from any other host or tag loads nothing (the alt text shows)", (
     "https://raw.githubusercontent.com/mornepousse/alpheus/main/docs/images/bar.png",
     "https://raw.githubusercontent.com/someone/alpheus/v0.4.8/a.png",
     "https://raw.githubusercontent.com/mornepousse/alpheus/v0.4.80/a.png",
+    "https://raw.githubusercontent.com/mornepousse/alpheus/v0.4.8/../../../other/repo/x.png",
+    "https://raw.githubusercontent.com/mornepousse/alpheus/v0.4.8/%2e%2e/main/x.png",
   ]) {
     assert.equal(rewriteSrc(f, u, TAG), "", u);
   }

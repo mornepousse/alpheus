@@ -60,9 +60,18 @@ export function rewriteHref(fromPath, href, tag) {
   return blobUrl(tag, path) + fragment;
 }
 
+// The prefix is tested on the URL as the browser resolves it, so dot segments cannot climb out.
+function pinnedRaw(src, tag) {
+  try {
+    return new URL(src).href.startsWith(`${RAW}${tag}/`);
+  } catch {
+    return false;
+  }
+}
+
 export function rewriteSrc(fromPath, src, tag) {
   // Only the pinned raw files load; any other absolute image is dropped (its alt text shows).
-  if (SCHEME.test(bare(src))) return bare(src).startsWith(`${RAW}${tag}/`) ? src : "";
+  if (SCHEME.test(bare(src))) return pinnedRaw(bare(src), tag) ? src : "";
   const path = resolve(fromPath, src);
   return path === null ? `${REPO}tree/${tag}` : rawUrl(tag, path);
 }
