@@ -24,8 +24,8 @@ which rules the tests enforce on it and what it costs.
 A notice says what happened: `Screen copied`, `Area copied`, `Saved: <file name>` (the name only),
 `Copied: <value>` for the picker (its summary `Colour picker`), `Annotated image copied`, `Text copied`
 (its summary `Text from area`; the text itself is never in the notice), `Recording saved: <file name>`
-(its summary `Screen recording`), or, in the critical colour, `Capture failed`, `Not copied: …`,
-`Not saved: …`, `Annotation failed`, `Text recognition failed` or `Recording failed`. A cancel (Esc, a
+(its summary `Screen recording`), or, in the critical colour, `Capture failed`, `Copy failed`,
+`Save failed`, `Annotation failed`, `Text recognition failed` or `Recording failed`. A cancel (Esc, a
 right click, a click without a drag, focus taken elsewhere, an annotation tool closed without saving,
 a recognizer that read nothing) is silent; a selector that could not open, or that the compositor
 took away, is a `Capture failed`. Nothing is resident between captures, nor once a recording ended.

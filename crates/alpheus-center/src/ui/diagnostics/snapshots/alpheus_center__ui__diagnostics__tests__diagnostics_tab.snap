@@ -24,5 +24,5 @@ expression: "draw(&a, 80, 24).0.join(\"\\n\")"
                                                                                 
    [ Bug report… ]                                                              
                                                                                 
- Diag · ready                                                                   
+ Diagnostics · ready                                                            
  Enter Open  F5 Refresh  q Quit  F1 Help  Ctrl+P Palette  Esc Back

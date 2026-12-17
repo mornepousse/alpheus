@@ -117,7 +117,7 @@ pub enum NoticeKind {
 
 /// A notice's summary and body.
 pub fn notice(kind: &NoticeKind, config: &ShieldConfig) -> (String, String) {
-    const FAILED: &str = "The command failed or was cancelled.";
+    const FAILED: &str = "Command failed";
     let (summary, body) = match kind {
         NoticeKind::On => ("Shield on", config.on_body()),
         NoticeKind::Off => ("Shield off", config.off_body()),

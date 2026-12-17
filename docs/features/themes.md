@@ -54,7 +54,7 @@ so it never warns); under `none` it keeps the accent.
 
 ### Bar styles
 
-The bar has twenty-three styles, in three families (the Theme tab lists them the same way).
+The bar has twenty-three styles, in three families (the Appearance tab lists them the same way).
 `flat`, the default, is the bar as it always was. `style` in `theme.toml` takes any of the names
 below (they are also in [`docs/configuration.md`](../configuration.md#style)); the old name
 `translucent` has been an unknown style since 0.4.6 (the bar falls back to `flat`). A style is always the same bar underneath (the same groups
@@ -231,7 +231,7 @@ the hue. Under the others (`powerline-round`, already filled with hues, included
 
 ## Using it
 
-**Changing the colours or the shape.** Edit `theme.toml`, or use the Theme tab of the control center,
+**Changing the colours or the shape.** Edit `theme.toml`, or use the Appearance tab of the control center,
 which edits the same keys and has a `Module colours` row (None, Icons, Full, Pills) and a `Style`
 row of three lines, Plain, Band and Split, each with a preview (the 23 names; `translucent` is no longer a name). The preview is drawn in terminal cells, so it is an approximation, not the
 real pixels.
@@ -261,7 +261,7 @@ layerrule = blur on, ignore_alpha 0, match:namespace alpheus-bar
 - If `~/.config/alpheus` is itself a symlink (home-manager), the watch follows it to its target, so
   replacing the link is not seen until the bar restarts (the bar logs it once at start).
 - In solarized dark, the hues and the secondary text stay under 3:1 on the `raised` fill.
-- In the Theme tab, each Enter that applies a theme shows its own toast, so several stack over the
+- In the Appearance tab, each Enter that applies a theme shows its own toast, so several stack over the
   preview.
 
 ## Configuration
@@ -280,7 +280,7 @@ with one warning and the rest applies.
 - `theme = "wallpaper"` reads the colour files matugen writes, `colors.toml` for the dark mode and
   `colors-light.toml` for the light one.
 - An `opacity` out of range is clamped with one log line, under any style, even one that does not
-  use it (only `ghost` reads it); it is set in the file only, never from the Theme tab.
+  use it (only `ghost` reads it); it is set in the file only, never from the Appearance tab.
 
 ```toml
 # ~/.config/alpheus/theme.toml

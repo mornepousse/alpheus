@@ -3,27 +3,27 @@ source: crates/alpheus-center/src/ui/tests.rs
 expression: "draw(&tab_app(t), 120, 36).0.join(\"\\n\")"
 ---
                                                                                                                         
-  ◆ alpheus       󰂯  BT                                                                                                 
- control center   On · 1 connected                                                                                      
-                  ━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────────  
+  ◆ alpheus          󰂯  Bluetooth                                                                                       
+ control center      On · 1 connected                                                                                   
+                     ━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────  
                                                                                                                         
-  󰋜 Home     1    ▌ Bluetooth            ON   ●                                                                         
+  󰋜 Home        1    ▌ Bluetooth            ON   ●                                                                      
                                                                                                                         
-  󰕾 Sound    2    PAIRED DEVICES ────────────────────────────────────────                                               
-                    󰂱  CasqueBT                 AA:BB:CC:DD:EE:01  connected                                            
-  󰖩 Network  3      󰂱  Example Mouse            00:11:22:33:44:55                                                       
+  󰕾 Sound       2    PAIRED DEVICES ────────────────────────────────────────                                            
+                       󰂱  CasqueBT                 AA:BB:CC:DD:EE:01  connected                                         
+  󰖩 Network     3      󰂱  Example Mouse            00:11:22:33:44:55                                                    
                                                                                                                         
- ▌󰂯 BT       4        󰂯  Pair a device        󰁔                                                                         
+ ▌󰂯 Bluetooth   4        󰂯  Pair a device        󰁔                                                                      
                                                                                                                         
-  󰐥 Power    5                                                                                                          
+  󰐥 Power       5                                                                                                       
                                                                                                                         
-  󰍹 Displays 6                                                                                                          
+  󰍹 Displays    6                                                                                                       
                                                                                                                         
-  󰏘 Theme    7                                                                                                          
+  󰏘 Appearance  7                                                                                                       
                                                                                                                         
-  󰃤 Diag     8                                                                                                          
+  󰃤 Diagnostics 8                                                                                                       
                                                                                                                         
-  󰔊 Voice    9                                                                                                          
+  󰔊 Voice       9                                                                                                       
                                                                                                                         
                                                                                                                         
                                                                                                                         
@@ -37,4 +37,4 @@ expression: "draw(&tab_app(t), 120, 36).0.join(\"\\n\")"
                                                                                                                         
   ● ready                                                                                                               
                                                                                                                         
-                   Space  Toggle    Enter  Open    /  Search    q  Quit    F1  Help    Ctrl+P  Palette    Esc  Back
+                      Space  Toggle    Enter  Open    /  Search    q  Quit    F1  Help    Ctrl+P  Palette    Esc  Back

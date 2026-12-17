@@ -120,9 +120,9 @@ fn the_warning_is_a_sticky_critical_notice_with_a_cancel_action() {
 /// A power off that did not happen must not vanish: the notice names the feature as its summary
 /// and says what happened as its body, like the captures' failures, and stays until it is read.
 #[test]
-fn the_failure_notice_is_critical_and_says_the_shutdown_failed() {
+fn power_off_failure_notice_words() {
     let n = failure();
-    assert_eq!((n.summary.as_str(), n.body.as_str()), ("Shutdown", "Shutdown failed"));
+    assert_eq!((n.summary.as_str(), n.body.as_str()), ("Power off", "Power off failed"));
     assert_eq!(n.urgency, Urgency::Critical, "critical notices have no timeout");
     assert_eq!(n.expire_ms, -1);
     assert!(n.actions.is_empty(), "nothing to click: the shutdown is gone");

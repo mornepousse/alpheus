@@ -66,7 +66,7 @@ busy (such as `/tmp`) wakes the loop for each change in it.
 
 **Notices.** `Shield on` and `Shield off` (with your `on_text` and `off_text`) at any change, whoever
 made it; `Shield unchanged` for a failed switch; `USB device allowed` with the device's name;
-`USB device not allowed`; `No blocked USB device`.
+`USB device not allowed`; `No blocked USB device`. The two failures say `Command failed` in their body.
 
 **Exit codes.** 0 for a started or finished request, 1 for a cancelled picker, 2 for a refusal
 (unconfigured, unknown state, busy, mode off, no `allow`), 3 when the bar is not running or is older

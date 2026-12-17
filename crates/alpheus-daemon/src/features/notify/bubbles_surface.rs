@@ -154,9 +154,13 @@ impl App {
     pub(crate) fn notify_activate(&mut self, id: u32, revision: u32) {
         let now = Instant::now();
         let mut invoked = false;
+        let mut tab = None;
+        let open_tab = self.bar.config.actions.open_tab.clone();
         self.notify_act(|n| {
             let what = bubbles::activation(bubbles::find(n.center(), id), revision);
             invoked = what.invokes();
+            // Read before the click: invoking closes the notice, and its tag with it.
+            tab = bubbles::click_action(n.center(), id, revision, &open_tab);
             n.act(|c| match what {
                 Activation::Invoke { .. } => c.invoke(id, revision, DEFAULT_ACTION, now),
                 Activation::Dismiss => c.close(id, CloseReason::Dismissed, now),
@@ -169,6 +173,7 @@ impl App {
         // click on a replaced or closed notification does nothing.
         if invoked {
             self.portal.clicked(id, &*self.exec);
+            self.run_action(tab);
         }
     }
 

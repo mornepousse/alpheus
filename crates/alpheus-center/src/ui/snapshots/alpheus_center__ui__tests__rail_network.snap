@@ -3,27 +3,27 @@ source: crates/alpheus-center/src/ui/tests.rs
 expression: "draw(&tab_app(t), 120, 36).0.join(\"\\n\")"
 ---
                                                                                                                         
-  ◆ alpheus       󰖩  Network                                                                                            
- control center   Wi-Fi on · 2 active connections                                                                       
-                  ━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────────  
+  ◆ alpheus          󰖩  Network                                                                                         
+ control center      Wi-Fi on · 2 active connections                                                                    
+                     ━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────  
                                                                                                                         
-  󰋜 Home     1    ▌ Wi-Fi                ON   ●                                                                         
+  󰋜 Home        1    ▌ Wi-Fi                ON   ●                                                                      
                                                                                                                         
-  󰕾 Sound    2    ACTIVE CONNECTIONS ────────────────────────────────────────                                           
-                    󰖩  MON_WIFI_1               Wi-Fi      wlp0s1f01                                                    
- ▌󰖩 Network  3      󰈀  Wired connection 1       Ethernet   enp0s0u1u2i10                                                
+  󰕾 Sound       2    ACTIVE CONNECTIONS ────────────────────────────────────────                                        
+                       󰖩  MON_WIFI_1               Wi-Fi      wlp0s1f01                                                 
+ ▌󰖩 Network     3      󰈀  Wired connection 1       Ethernet   enp0s0u1u2i10                                             
                                                                                                                         
-  󰂯 BT       4    WI-FI NETWORKS ────────────────────────────────────────                                               
-                    none                                                                                                
-  󰐥 Power    5      [ More… ]                                                                                           
-                      󰒓  Edit connections     󰁔                                                                         
-  󰍹 Displays 6                                                                                                          
+  󰂯 Bluetooth   4    WI-FI NETWORKS ────────────────────────────────────────                                            
+                       none                                                                                             
+  󰐥 Power       5      [ More… ]                                                                                        
+                         󰒓  Edit connections     󰁔                                                                      
+  󰍹 Displays    6                                                                                                       
                                                                                                                         
-  󰏘 Theme    7                                                                                                          
+  󰏘 Appearance  7                                                                                                       
                                                                                                                         
-  󰃤 Diag     8                                                                                                          
+  󰃤 Diagnostics 8                                                                                                       
                                                                                                                         
-  󰔊 Voice    9                                                                                                          
+  󰔊 Voice       9                                                                                                       
                                                                                                                         
                                                                                                                         
                                                                                                                         
@@ -37,4 +37,4 @@ expression: "draw(&tab_app(t), 120, 36).0.join(\"\\n\")"
                                                                                                                         
   ● ready                                                                                                               
                                                                                                                         
-                   Space  Toggle    Enter  Open    /  Search    q  Quit    F1  Help    Ctrl+P  Palette    Esc  Back
+                      Space  Toggle    Enter  Open    /  Search    q  Quit    F1  Help    Ctrl+P  Palette    Esc  Back

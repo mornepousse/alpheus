@@ -43,7 +43,7 @@ fn home_frame() {
     assert!(rows[4].contains("Brightness") && rows[4].contains("  20 %"));
     assert!(rows[6].contains("Wi-Fi") && rows[6].contains("[■] on"));
     assert!(rows[10].contains("Do not disturb") && rows[10].contains("[ ] off"));
-    assert!(rows[14].contains("Energy profile") && rows[14].contains("Balanced"));
+    assert!(rows[14].contains("Power profile") && rows[14].contains("Balanced"));
     assert!(rows[22].contains("Home · ready"));
     assert!(rows[23].contains("q Quit  F1 Help  Ctrl+P Palette  Esc Back"), "{:?}", rows[23]);
     assert!(rows[23].contains("Space Toggle"));
@@ -61,7 +61,7 @@ fn clickable_regions() {
     let (_, hits) = draw(&ready_app(), 80, 24);
     let sound = hits.find(Target::Tab(Tab::Sound)).unwrap();
     assert_eq!((sound.y, sound.width), (0, 8), "the nine tabs of the 80-column bar lose their trailing space");
-    let wide = draw(&ready_app(), 100, 24).1.find(Target::Tab(Tab::Sound)).unwrap();
+    let wide = draw(&ready_app(), 120, 24).1.find(Target::Tab(Tab::Sound)).unwrap();
     assert_eq!(wide.width, 9, "with room they keep it");
     assert_eq!(hits.find(Target::Slider { item: 0 }), Some(Rect::new(23, 2, 24, 1)));
     assert_eq!(hits.at(30, 2).map(|h| h.1), Some(Target::Slider { item: 0 }));
@@ -628,16 +628,23 @@ fn power_buttons_with_glyphs() {
 }
 
 #[test]
+fn power_tab_row_reads_power_profile() {
+    let a = ready_app();
+    let (rows, _) = rail_rows(&a, 80, 19);
+    assert!(rows.iter().any(|r| r.contains("Power profile")) && !rows.iter().any(|r| r.contains("Energy profile")));
+}
+
+#[test]
 fn profile_chips_take_the_shape() {
     let mut a = ready_app();
     a.theme.shape = crate::theme::Shape::Round;
     // Beside the rail Home is the dashboard; its rows (and their chips) show in a body below 64×20.
     let (rows, _) = rail_rows(&a, 80, 19);
-    let line = &rows[row_of(&rows, "Energy profile")];
+    let line = &rows[row_of(&rows, "Power profile")];
     assert!(line.contains("\u{e0b6} Balanced \u{e0b4}"), "{line:?}");
     // The active chip's caps are the hue (Home: accent); a resting one's are `raised`.
     let b = rail_buffer(&a, 80, 19);
-    let y = row_of(&rows, "Energy profile") as u16;
+    let y = row_of(&rows, "Power profile") as u16;
     let col = |needle: &str| line[..line.find(needle).unwrap()].chars().count() as u16;
     assert_eq!(b[(col(" Balanced ") - 1, y)].fg, a.theme.accent);
     assert_eq!(b[(col(" Performance ") - 1, y)].fg, a.theme.raised);
@@ -674,7 +681,7 @@ fn rail_controls_fit_an_87_by_26_window() {
     assert!(line.contains("62%"), "{line:?}");
     assert!(rows[row_of(&rows, "Wi-Fi")].contains(" ON   ● "));
     assert!(rows[row_of(&rows, "Do not disturb")].contains(" ○  off "));
-    let chips = &rows[row_of(&rows, "Energy profile")];
+    let chips = &rows[row_of(&rows, "Power profile")];
     for name in ["Performance", "Balanced", "Power saver"] {
         assert!(chips.contains(name), "{chips:?}");
         assert!(

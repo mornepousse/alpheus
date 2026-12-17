@@ -1,6 +1,6 @@
 //! The body of a tab, drawn as rows: one focusable item per row, headings and lists around it.
 //!
-//! `render` sends the Theme and Diag tabs, and Home when it fits as a dashboard, to their own
+//! `render` sends the Theme and Diagnostics tabs, and Home when it fits as a dashboard, to their own
 //! drawing; every other tab is a list of `Row`s that its `ui/<tab>.rs` builds (`rows`) and that
 //! this file scrolls so that the focused row stays visible and draws (`draw_item`). An item is
 //! drawn in the classic way (a `▶` marker, brackets) or in the rail way (`controls.rs`: a band
@@ -172,7 +172,7 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
         }
         Item::Toggle(id) => toggle_row(buf, body, row, (lx, vx), i, *id, label_style, app, hits, (rail, hue)),
         Item::Profile => {
-            put(buf, body, lx, y, "Energy profile", label_style);
+            put(buf, body, lx, y, "Power profile", label_style);
             hits.push(row, Target::Item(i));
             draw_profile_value(buf, body, vx, y, behind, app, hits, rail);
         }
@@ -246,7 +246,7 @@ fn toggle_row(
     }
 }
 
-/// The values of the "Energy profile" row: `…` while loading, the error, or one chip per profile
+/// The values of the "Power profile" row: `…` while loading, the error, or one chip per profile
 /// (the active one filled), each clickable.
 // It takes more arguments than clippy's default limit allows.
 #[allow(clippy::too_many_arguments)]

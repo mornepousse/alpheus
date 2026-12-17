@@ -52,8 +52,8 @@ stopping or skipping a timer leaves it as it is. A new duration replaces the shu
   notice). Closing it without the click does not cancel: the chip goes on counting.
 - **The end** runs `[quick] poweroff` through the executor, as a child whose end the event loop hears
   (no wait, no polling). A command that cannot start, or that ends with an error (a polkit refusal, an
-  inhibitor, a program that is not there), is not left to the log: a critical notice, `Shutdown` with
-  `Shutdown failed`, stays until it is read. It is set apart from the notification rules like the
+  inhibitor, a program that is not there), is not left to the log: a critical notice, `Power off` with
+  `Power off failed`, stays until it is read. It is set apart from the notification rules like the
   warning, and the shutdown is gone (not retried; schedule another). With no notification server it
   is one log line, `timer: shutdown failure not shown (not serving)`. With `[quick] poweroff` empty the Tools
   entry is hidden, the verb is refused (exit 2), and a shutdown already on file is dropped, with one

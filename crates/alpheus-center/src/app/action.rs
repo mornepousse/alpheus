@@ -53,6 +53,16 @@ impl Tab {
         self.spec().title
     }
 
+    /// The tab's label for a bar too narrow for the full titles (the classic layout's tab bar).
+    pub fn short_title(self) -> &'static str {
+        match self {
+            Tab::Bluetooth => "BT",
+            Tab::Appearance => "Theme",
+            Tab::Diagnostics => "Diag",
+            t => t.title(),
+        }
+    }
+
     /// The tab's position, from 0, in tab order.
     pub fn index(self) -> usize {
         // The enum is `repr`-ordered like `TABS` (checked by a test).
@@ -231,9 +241,9 @@ pub enum Action {
     Activate,
     Decrease,
     Increase,
-    /// Diag tab: restart the failed or looping unit under the cursor.
+    /// Diagnostics tab: restart the failed or looping unit under the cursor.
     UnitRestart,
-    /// Diag tab: clear the failed state of the unit under the cursor.
+    /// Diagnostics tab: clear the failed state of the unit under the cursor.
     UnitReset,
     /// Read the tab again, now.
     Refresh,
@@ -379,6 +389,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn tab_titles_are_full_names() {
+        assert_eq!(Tab::Diagnostics.title(), "Diagnostics");
+        assert_eq!(Tab::Appearance.title(), "Appearance");
+        assert_eq!(Tab::Bluetooth.title(), "Bluetooth");
+    }
+
+    #[test]
     fn the_tabs_wrap_around_at_both_ends() {
         assert_eq!(Tab::Home.prev(), Tab::Voice);
         assert_eq!(Tab::Power.next(), Tab::Displays);
@@ -386,9 +403,6 @@ mod tests {
         assert_eq!(Tab::Appearance.next(), Tab::Diagnostics);
         assert_eq!(Tab::Diagnostics.next(), Tab::Voice);
         assert_eq!(Tab::Voice.next(), Tab::Home);
-        assert_eq!(Tab::Diagnostics.title(), "Diag");
-        assert_eq!(Tab::Appearance.title(), "Theme");
-        assert_eq!(Tab::Bluetooth.title(), "BT");
         assert_eq!(Tab::Displays.title(), "Displays");
         assert_eq!(Tab::Network.index(), 2);
     }
@@ -461,8 +475,8 @@ mod tests {
             "Go to: Sound",
             "Profile: Balanced",
             "Go to: Displays",
-            "Go to: Theme",
-            "Go to: BT",
+            "Go to: Appearance",
+            "Go to: Bluetooth",
             "Display profile: Bureau",
         ] {
             assert!(labels.contains(&expected), "{expected} missing");

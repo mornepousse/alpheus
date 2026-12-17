@@ -1,4 +1,4 @@
-//! Tests of the Theme tab's drawing (`ui/appearance.rs`): the list, the three chip rows with their
+//! Tests of the Appearance tab's drawing (`ui/appearance.rs`): the list, the three chip rows with their
 //! clickable regions, the preview of each style and module-colours setting, how the mini bar gives
 //! way in a narrow window, and the tab's screens as snapshots.
 
@@ -189,7 +189,7 @@ fn the_header_names_the_theme_and_the_mode() {
 fn the_regions_and_the_tab_title() {
     let (a, _dir) = open("hits", &[]);
     let (rows, hits) = draw(&a, 100, 24);
-    assert!(rows[0].contains(" 7 Theme "), "{:?}", rows[0]);
+    assert!(rows[0].contains(" 7 Appearance "), "{:?}", rows[0]);
     assert!(hits.find(Target::Tab(Tab::Appearance)).is_some());
     assert_eq!(hits.find(Target::AppearanceTheme(3)).map(|r| (r.y, r.width)), Some((6, 30)));
     for m in ModeSetting::ALL {

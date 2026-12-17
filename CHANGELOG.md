@@ -35,6 +35,15 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   bar popup with a list opens on its first row (the notifications panel on the newest entry) and
   hovering a row selects it: the power menu now opens on Lock, and the resources popup on
   `Monitor…`. One page, [docs/keys.md](docs/keys.md), says what each chord means on every surface.
+- **Words.** The control center's tabs are named in full (`Bluetooth`, `Appearance`, `Diagnostics`,
+  in the rail, the palette and the docs; the rail is three columns wider, and a terminal too
+  narrow for nine full titles keeps the short ones on its tab bar), and the Power tab's row reads
+  `Power profile`. Clicking the `N units failed` notice opens the Diagnostics tab (its body is now
+  `Click to open Diagnostics`) and clicking `Battery low` or `Battery critical` opens the Power
+  tab, through `[actions] open_tab` or the managed window. Failures read `<thing> failed`: `Copy
+  failed`, `Save failed`, Shield's `Command failed`, and the scheduled power off's `Power off` /
+  `Power off failed`. See [docs/features/notifications.md](docs/features/notifications.md) and
+  [docs/features/control-center.md](docs/features/control-center.md).
 
 ## [0.4.8] - 2026-12-16
 

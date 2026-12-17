@@ -16,7 +16,7 @@ expression: "draw(&a, 80, 24).0.join(\"\\n\")"
                                                                                 
    Keep awake          [ ] off                                                  
                                                                                 
-   Energy profile       Performance   Balanced   Power saver                    
+   Power profile        Performance   Balanced   Power saver                    
                                                                                 
                                                                                 
                                                                                 

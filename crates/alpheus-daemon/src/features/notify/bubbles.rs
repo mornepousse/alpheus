@@ -9,11 +9,13 @@
 //! See: docs/features/notifications.md, and
 //! docs/decisions.md ("The bubbles move to the focused output only when the stack changes").
 
+use crate::actions::{Action, substitute};
 use crate::clock::{DAY_MINUTES, SHORT_MONTHS, civil_from_days};
 use crate::features::media::truncate_title;
 use crate::features::notify::{Center, Entry, Shown};
 use crate::grid::{Grid, Style, text_width};
 use crate::list::{self, Boxed};
+use alpheus_common::launcher_ipc::CenterAsk;
 
 /// Logical px between two bubbles, and between the bar and the first one.
 pub const GAP: u32 = 6;
@@ -193,6 +195,32 @@ pub fn start_scale(target: Option<i32>) -> i32 {
 /// choice) is never held here: the compositor's own `closed` takes them down.
 pub fn holds<T: PartialEq>(on: Option<&T>, gone: &T) -> bool {
     on == Some(gone)
+}
+
+/// The failed units notice's tag.
+pub const FAILED_TAG: &str = "failed";
+/// The battery alerts' tag: a critical alert replaces the low one.
+pub const BATTERY_TAG: &str = "battery";
+
+/// Each tag and the tab its notice opens.
+const TAB_OF_TAG: [(&str, &str); 2] = [(FAILED_TAG, "diagnostics"), (BATTERY_TAG, "power")];
+
+/// What a left click on notice (`id`, `revision`) opens: its tab, when the click runs the notice's
+/// `default` action and the notice is one of the table's (the failed units' and the battery's). It
+/// asks the path a module's left click takes: `open_tab` is `[actions] open_tab` (the command with
+/// `{tab}` replaced when set, else the managed window). Read before the click is applied: invoking
+/// a notice closes it, and its tag with it.
+pub fn click_action(center: &Center, id: u32, revision: u32, open_tab: &[String]) -> Option<Action> {
+    if !activation(center.entry(id), revision).invokes() {
+        return None;
+    }
+    let tag = center.tag(id)?;
+    let tab = TAB_OF_TAG.iter().find(|(t, _)| *t == tag).map(|(_, tab)| *tab)?;
+    Some(if open_tab.is_empty() {
+        Action::Center(CenterAsk { tab: Some(tab.to_string()), then: None })
+    } else {
+        Action::Run(open_tab.iter().map(|a| substitute(a, &[("{tab}", tab)])).collect())
+    })
 }
 
 #[cfg(test)]
