@@ -135,6 +135,7 @@ fn the_bars_tab_names_are_all_accepted() {
         ("network", Tab::Network),
         ("bluetooth", Tab::Bluetooth),
         ("home", Tab::Home),
+        ("power", Tab::Power),
         ("diagnostics", Tab::Diagnostics),
     ] {
         assert_eq!(cli(&["--tab", name]).options.tab, tab, "{name}");

@@ -168,11 +168,12 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     ModuleSpec {
         hue: Some(Hue::Green),
         segment: Some(|bar, _| segments::shield(bar.shield.and_then(|v| v.state))),
+        tab: Some("network"),
         popup: Some(ModulePopup::Quick),
         popup_needs_quick: true,
         ..row(ModuleId::Shield, "shield", GroupKind::Shield)
     },
-    // `󰀦 N` in the error role, nothing at 0; a left click opens the Diag tab.
+    // `󰀦 N` in the error role, nothing at 0; a click opens the Diagnostics tab.
     ModuleSpec {
         tab: Some("diagnostics"),
         segment: Some(|bar, _| segments::failed(&bar.failed)),
@@ -212,7 +213,7 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     },
     ModuleSpec {
         hue: Some(Hue::Green),
-        tab: Some("home"),
+        tab: Some("power"),
         segment: Some(|bar, _| battery::chip(&bar.battery, &bar.config.battery, bar.module_colors)),
         needs: Needs::BATTERY,
         tooltip: Some(battery::tooltip),

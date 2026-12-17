@@ -229,10 +229,10 @@ fn volume_clicks_tab_mute_and_wheel() {
     let b = without_quick(full());
     let v = Target::Module(ModuleId::Volume);
     assert_eq!(action(&b, "HDMI-A-1", &v, Button::Left), center("sound"));
-    assert_eq!(command(&b, "HDMI-A-1", &v, Button::Right), argv(&["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]));
+    assert_eq!(command(&b, "HDMI-A-1", &v, Button::Middle), argv(&["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]));
+    assert_eq!(action(&b, "HDMI-A-1", &v, Button::Right), center("sound"));
     assert_eq!(command(&b, "HDMI-A-1", &v, Button::WheelUp), argv(&["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%+"]));
     assert_eq!(command(&b, "HDMI-A-1", &v, Button::WheelDown), argv(&["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%-"]));
-    assert_eq!(command(&b, "HDMI-A-1", &v, Button::Middle), None);
 }
 
 /// The middle click toggles the default source's mute, the quick panel's
@@ -250,10 +250,11 @@ fn a_middle_click_on_privacy_toggles_the_source_mute() {
 #[test]
 fn indicators_open_their_tab() {
     let b = without_quick(full());
-    for (m, tab) in [(ModuleId::Network, "network"), (ModuleId::Bluetooth, "bluetooth"), (ModuleId::Battery, "home")] {
+    for (m, tab) in [(ModuleId::Network, "network"), (ModuleId::Bluetooth, "bluetooth"), (ModuleId::Battery, "power")] {
         let t = Target::Module(m);
         assert_eq!(action(&b, "eDP-1", &t, Button::Left), center(tab), "{m:?}");
-        for other in [Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
+        assert_eq!(action(&b, "eDP-1", &t, Button::Right), center(tab), "{m:?}");
+        for other in [Button::Middle, Button::WheelUp, Button::WheelDown] {
             assert_eq!(command(&b, "eDP-1", &t, other), None, "{m:?} {other:?}");
         }
     }
@@ -275,14 +276,15 @@ fn resources_left_opens_the_popup_right_runs_the_monitor() {
     assert_eq!(ModulePopup::of(&r, Button::Right, false), None);
 }
 
-/// A left click on the failed count opens the Diag tab through `open_tab`;
+/// A left or right click on the failed count opens the Diagnostics tab through `open_tab`;
 /// no other click does anything.
 #[test]
 fn a_left_click_opens_the_diag_tab() {
     let b = full();
     let t = Target::Module(ModuleId::Failed);
     assert_eq!(action(&b, "eDP-1", &t, Button::Left), center("diagnostics"));
-    for other in [Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
+    assert_eq!(action(&b, "eDP-1", &t, Button::Right), center("diagnostics"));
+    for other in [Button::Middle, Button::WheelUp, Button::WheelDown] {
         assert_eq!(command(&b, "eDP-1", &t, other), None, "{other:?}");
     }
     assert_eq!(ModulePopup::of(&t, Button::Left, true), None, "no popup");
@@ -316,7 +318,7 @@ fn click_commands_configurable_in_bar_toml() {
 }
 
 /// With the panel, the left click is its popup's (no command), the right click
-/// takes over the TUI tab on the three modules; the wheel and the battery are unchanged.
+/// opens the TUI tab; the wheel is unchanged.
 #[test]
 fn with_the_quick_panel_the_right_click_opens_the_tab() {
     let b = full();
@@ -327,7 +329,7 @@ fn with_the_quick_panel_the_right_click_opens_the_tab() {
     }
     let v = Target::Module(ModuleId::Volume);
     assert_eq!(command(&b, "eDP-1", &v, Button::WheelUp), argv(&["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%+"]));
-    assert_eq!(action(&b, "eDP-1", &Target::Module(ModuleId::Battery), Button::Left), center("home"));
+    assert_eq!(command(&b, "eDP-1", &Target::Module(ModuleId::Battery), Button::Left), None, "the panel's");
 }
 
 #[test]
@@ -346,12 +348,12 @@ fn only_a_left_click_on_the_launcher_button_toggles_the_launcher() {
 }
 
 #[test]
-fn right_click_on_the_drawn_volume_mutes() {
+fn middle_click_on_the_drawn_volume_mutes() {
     let b = without_quick(full());
     let g = b.grid("HDMI-A-1", 160);
     let col = g.cells().iter().position(|c| c.ch == crate::segments::VOLUME_HIGH).unwrap();
     let x = col as f64 * 8.0 + 4.0;
-    assert_eq!(click(&b, "HDMI-A-1", &g, x, 1, 8.0, Button::Right), act(&["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]));
+    assert_eq!(click(&b, "HDMI-A-1", &g, x, 1, 8.0, Button::Middle), act(&["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]));
     assert_eq!(
         click(&b, "HDMI-A-1", &g, x, 1, 8.0, Button::WheelUp),
         act(&["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%+"])
@@ -507,7 +509,7 @@ fn a_passive_zone_takes_no_click_of_its_own() {
 /// list `alpheus`'s `the_bars_tab_names_are_all_accepted` pins on its side.
 #[test]
 fn every_bar_tab_name_is_a_center_tab() {
-    const CENTER_TABS: [&str; 5] = ["sound", "network", "bluetooth", "home", "diagnostics"];
+    const CENTER_TABS: [&str; 5] = ["sound", "network", "bluetooth", "power", "diagnostics"];
     let mut seen = Vec::new();
     for m in ModuleId::ALL {
         if let Some(t) = tab(m) {
@@ -518,4 +520,62 @@ fn every_bar_tab_name_is_a_center_tab() {
     for t in CENTER_TABS {
         assert!(seen.contains(&t), "no module opens {t}");
     }
+}
+
+/// Volume, network, Bluetooth, Shield, battery and failed: the right click is the tab's, with the quick
+/// panel and without.
+#[test]
+fn right_click_opens_the_tab_on_every_module_that_has_one() {
+    for b in [full(), without_quick(full())] {
+        for (m, tab) in [
+            (ModuleId::Volume, "sound"),
+            (ModuleId::Network, "network"),
+            (ModuleId::Bluetooth, "bluetooth"),
+            (ModuleId::Shield, "network"),
+            (ModuleId::Battery, "power"),
+            (ModuleId::Failed, "diagnostics"),
+        ] {
+            assert_eq!(action(&b, "eDP-1", &Target::Module(m), Button::Right), center(tab), "{m:?}");
+        }
+    }
+}
+
+#[test]
+fn right_click_never_mutes() {
+    for b in [full(), without_quick(full())] {
+        for m in ModuleId::ALL {
+            if let Some(Action::Run(argv)) = module_action(&b, m, Button::Right) {
+                assert!(!argv.contains(&"set-mute".to_string()), "{m:?}: {argv:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn middle_click_mutes_volume_with_or_without_quick() {
+    for b in [full(), without_quick(full())] {
+        assert_eq!(module_action(&b, ModuleId::Volume, Button::Middle), act(&["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]));
+    }
+}
+
+#[test]
+fn shield_without_quick_opens_the_network_tab() {
+    let b = without_quick(full());
+    assert_eq!(action(&b, "eDP-1", &Target::Module(ModuleId::Shield), Button::Left), center("network"));
+    let q = full();
+    assert_eq!(action(&q, "eDP-1", &Target::Module(ModuleId::Shield), Button::Left), None, "the panel's");
+}
+
+#[test]
+fn modules_without_a_tab_ignore_the_right_click() {
+    for m in [ModuleId::Media, ModuleId::Privacy, ModuleId::Timer, ModuleId::Clock, ModuleId::Notifications, ModuleId::Power] {
+        assert_eq!(module_action(&full(), m, Button::Right), None, "{m:?}");
+    }
+}
+
+#[test]
+fn bindings_still_win_over_the_rule() {
+    let mut b = bound_bar("[bindings.volume]\nright = [\"my-mixer\", \"{output}\"]");
+    b.config.modules.retain(|m| *m != ModuleId::Quick);
+    assert_eq!(bound(&b, "DP-1", &Target::Module(ModuleId::Volume), Button::Right), run_argv(&["my-mixer", "DP-1"]));
 }

@@ -177,7 +177,7 @@ fn a_default_bar_click_only_asks_the_window_for_a_tab() {
                     match action(&b, output, &z.target, bt) {
                         Some(Action::Center(ask)) => {
                             let tab = ask.tab.as_deref().unwrap_or_default();
-                            assert!(["home", "sound", "network", "bluetooth", "diagnostics"].contains(&tab), "{tab}");
+                            assert!(["power", "sound", "network", "bluetooth", "diagnostics"].contains(&tab), "{tab}");
                             assert_eq!(ask.then, None, "no preset or tool from a bar click");
                             asked += 1;
                         }

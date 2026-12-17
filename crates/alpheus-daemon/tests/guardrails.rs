@@ -19,7 +19,7 @@ use code::{
 
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream};
-use alpheus_daemon::actions::{Button, command, run};
+use alpheus_daemon::actions::{Bound, Button, bound, command, run};
 use alpheus_daemon::appearance::SETTING_RULE;
 use alpheus_daemon::compositor::{CompositorState, Toplevel, Window, Workspace};
 use alpheus_daemon::config::{BarConfig, ModuleId, PowerEntryConfig, QuickConfig};
@@ -142,7 +142,7 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
         "alpheus --tab sound",
         "alpheus --tab network",
         "alpheus --tab bluetooth",
-        "alpheus --tab home",
+        "alpheus --tab power",
         "foot -e btop",
         "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
         "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+",
@@ -164,14 +164,14 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
 /// above pins the defaults; this one pins that a user's argv is run as it stands.
 #[test]
 fn every_user_binding_runs_as_written() {
-    use alpheus_daemon::actions::{Bound, bound};
     use alpheus_daemon::grid::Target;
     let tabs = [
         (ModuleId::Failed, "diagnostics"),
         (ModuleId::Volume, "sound"),
         (ModuleId::Network, "network"),
         (ModuleId::Bluetooth, "bluetooth"),
-        (ModuleId::Battery, "home"),
+        (ModuleId::Shield, "network"),
+        (ModuleId::Battery, "power"),
     ];
     let tab = |m: ModuleId| tabs.iter().find(|(t, _)| *t == m).map(|(_, name)| *name);
     let mut toml = String::new();

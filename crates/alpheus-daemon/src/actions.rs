@@ -123,24 +123,30 @@ fn open_tab(bar: &Bar, m: ModuleId) -> Option<Action> {
     Some(Action::Run(set.iter().map(|a| substitute(a, &[("{tab}", t)])).collect()))
 }
 
+/// Whether a left click on `m` opens its popup rather than its tab: it has one, and the quick panel
+/// is there when the popup needs it (`ModulePopup::of`).
+fn popup_applies(bar: &Bar, m: ModuleId) -> bool {
+    let spec = m.spec();
+    spec.popup.is_some() && (!spec.popup_needs_quick || bar.config.modules.contains(&ModuleId::Quick))
+}
+
 fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action> {
-    let quick = bar.config.modules.contains(&ModuleId::Quick);
     let run = |argv: Vec<String>| Some(Action::Run(argv));
     match (m, b) {
         // Opens the launcher inside the daemon (`toggles_launcher`): no command.
         (ModuleId::Launcher, _) => None,
-        // With the quick panel: the left click opens it (`ModulePopup::Quick`), the
-        // right click opens the control center's tab for that module.
-        (ModuleId::Volume | ModuleId::Network | ModuleId::Bluetooth, Button::Left) if quick => None,
-        (ModuleId::Volume | ModuleId::Network | ModuleId::Bluetooth, Button::Right) if quick => open_tab(bar, m),
-        (ModuleId::Volume, Button::Right) => run(wpctl(&["set-mute", SINK, "toggle"])),
+        // One rule (docs/features/bar.md): the left click is the module's popup when it applies (no
+        // command), else its tab; the right click is its tab, never a mute.
+        (_, Button::Left) if popup_applies(bar, m) => None,
+        (ModuleId::Resources, Button::Right) => run(bar.config.actions.resources.clone()),
+        (m, Button::Left | Button::Right) => open_tab(bar, m),
+        // The sink's mute, with or without the quick panel.
+        (ModuleId::Volume, Button::Middle) => run(wpctl(&["set-mute", SINK, "toggle"])),
         // `-l 1.0`: a wheel notch never takes the volume beyond 100 %, like the TUI.
         (ModuleId::Volume, Button::WheelUp) => run(wpctl(&["set-volume", "-l", "1.0", SINK, VOLUME_UP])),
         (ModuleId::Volume, Button::WheelDown) => run(wpctl(&["set-volume", "-l", "1.0", SINK, VOLUME_DOWN])),
-        (ModuleId::Resources, Button::Right) => run(bar.config.actions.resources.clone()),
         // The default source's mute, the quick panel's microphone command.
         (ModuleId::Privacy, Button::Middle) => run(wpctl(&["set-mute", crate::features::quick::SOURCE, "toggle"])),
-        (m, Button::Left) => open_tab(bar, m),
         _ => None,
     }
 }
