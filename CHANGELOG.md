@@ -55,6 +55,9 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 - **Voice pill.** `nothing to read` now goes after its 2 s like the other notes; it used to stay on
   screen until the next read or dictation, because that note was set without an end and the timer
   was never armed for it.
+- **Read aloud, wrapped text.** A sentence wrapped over several lines (a terminal, a PDF, a page) is
+  read as one sentence again, and a word cut by a hyphen at a line's end is read whole; every line
+  break used to end a piece, so the reading paused mid-sentence and read `im-` and `portance` apart.
 
 ## [0.4.8] - 2026-12-16
 
