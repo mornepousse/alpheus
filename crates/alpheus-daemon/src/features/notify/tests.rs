@@ -956,3 +956,17 @@ fn a_subdivision_flag_survives_in_the_title_and_the_body() {
     assert_eq!(summary_text(&format!("Match {flag}")), format!("Match {flag}"));
     assert_eq!(body_text(&format!("{flag} wins")), format!("{flag} wins"));
 }
+
+#[test]
+fn a_peers_repeat_never_merges_into_the_shells_own_notice() {
+    let mut c = center();
+    let t0 = Instant::now();
+    let own = c.notify_exempt(note("alpheus", "Powering off"), t0, 0);
+    let peer = c.notify_from(note("alpheus", "Powering off"), t0, 0);
+    assert_ne!(own, peer, "the peer is given its own id");
+    assert!(c.is_own(own) && c.sent_by_peer(peer));
+    // And the other way round.
+    let own2 = c.notify_exempt(note("alpheus", "Powering off"), t0, 0);
+    assert_ne!(own2, peer);
+    assert!(c.sent_by_peer(peer), "the peer's entry stays the peer's");
+}

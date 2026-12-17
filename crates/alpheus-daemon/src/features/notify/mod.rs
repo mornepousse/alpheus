@@ -435,7 +435,7 @@ impl Center {
         let identity = identity_of(&n);
         let critical = n.urgency == Urgency::Critical;
         let target = self.replace_target(&mut n, &identity, own);
-        if let Some(id) = self.merge_into_recent(&n, &identity, target, (muted, critical), now, at) {
+        if let Some(id) = self.merge_into_recent(&n, &identity, target, (muted, critical, own), now, at) {
             return id;
         }
         // A live bubble replaced stays live under do-not-disturb (updated in place, its expiry
@@ -506,7 +506,7 @@ impl Center {
         n: &Incoming,
         identity: &str,
         target: Option<usize>,
-        (muted, critical): (bool, bool),
+        (muted, critical, own): (bool, bool, bool),
         now: Instant,
         at: u32,
     ) -> Option<u32> {
@@ -517,7 +517,8 @@ impl Center {
         if n.replaces_id == 0
             && target.is_none()
             && let Some(i) = self.slots.iter().position(|s| {
-                s.entry.identity == identity
+                s.own == own
+                    && s.entry.identity == identity
                     && s.entry.summary == n.summary
                     && s.entry.body == n.body
                     && s.entry.urgency == n.urgency
