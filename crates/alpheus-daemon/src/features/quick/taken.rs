@@ -1,3 +1,10 @@
+//! What the open quick panel takes from the bar's messages: the sinks and headset at the open, the
+//! Wi-Fi, Bluetooth and VPN states, and the panel's own view of them.
+//!
+//! Never: keep a Wi-Fi, Bluetooth or VPN state in the bar, put a device or profile name in a log
+//!   line, or panic.
+//! See: docs/features/quick-settings.md
+
 use crate::features::quick::{self, Live, Quick, QuickAction, WifiNews};
 use crate::state::{Bar, Msg};
 use crate::system::{BtScope, BtView, Headset, Sink, SoundState, VpnState, WifiState};
