@@ -486,7 +486,7 @@ fn confirmation_screen() {
     a.overlay = Overlay::Confirm(Confirm { action: Asked::Session(PowerAction::Poweroff), yes_focused: false });
     let (rows, hits) = draw(&a, 80, 24);
     let all = rows.join("\n");
-    assert!(all.contains("Shut down the computer?") && all.contains("[ Cancel ]") && all.contains("[ Confirm ]"));
+    assert!(all.contains("Power off?") && all.contains("[ Cancel ]") && all.contains("[ Confirm ]"));
     let no = hits.find(Target::ConfirmNo).unwrap();
     let yes = hits.find(Target::ConfirmYes).unwrap();
     assert!(no.x < yes.x && no.y == yes.y);

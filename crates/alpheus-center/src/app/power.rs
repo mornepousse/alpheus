@@ -3,7 +3,7 @@
 //!
 //! The tab's one read is the daemon's last battery reading (`Domain::Battery`, `data.battery`), taken
 //! when the tab is shown and after the button, never on a period (`refresh: None`). What a button does is shared code in `mod.rs`: `App::run_command`
-//! asks for a confirmation first when the action needs one (`PowerAction::needs_confirm`: log out,
+//! asks for a confirmation first when the action needs one (`PowerAction::needs_confirm`:
 //! reboot and power off), and `App::close_confirm` queues `Op::Power` only when the answer is
 //! Confirm (`close_confirm(false)` sends nothing). The commands themselves are in the backend
 //! (`SessionPower`), which runs bar.toml's `[quick]` commands; an action whose command is empty is

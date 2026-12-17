@@ -291,6 +291,14 @@ fn power_with_or_without_confirmation() {
 }
 
 #[test]
+fn logout_runs_at_once() {
+    let mut a = ready_app();
+    a.run_command(Command::Power(PowerAction::Logout), Instant::now());
+    assert_eq!(a.overlay, Overlay::None, "no dialog");
+    assert_eq!(a.take_requests(), vec![Request::Do(Op::Power(PowerAction::Logout))]);
+}
+
+#[test]
 fn connections_runs_nmtui_edit_by_default() {
     let mut a = ready_app();
     assert_eq!(a.external_argv(External::Connections), ["nmtui-edit"]);

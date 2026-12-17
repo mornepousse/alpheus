@@ -3,7 +3,7 @@
 //! The rows are the Battery section (its health and limit lines, then the charge limit button) when
 //! the daemon reads a battery that can take a limit, then one row per button with a blank row between
 //! them. A button is drawn by the shared item drawing in `tabs.rs`, and the question it asks is drawn
-//! by `overlays.rs` (`confirm`); only Log out, Reboot and Power off ask (`PowerAction::needs_confirm`).
+//! by `overlays.rs` (`confirm`); only Reboot and Power off ask (`PowerAction::needs_confirm`).
 //! The section is hidden when the battery is off, and shows only the daemon's error when it cannot
 //! be asked; the session buttons never depend on it.
 //!

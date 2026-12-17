@@ -226,20 +226,19 @@ impl PowerAction {
         }
     }
 
-    /// Confirmation dialog's question.
-    pub fn question(self) -> &'static str {
+    /// The question asked before the action, in its own words: only Reboot and Power off ask
+    /// (the bar's menu and the quick panel ask the same); Lock and Log out run at once.
+    pub fn question(self) -> Option<&'static str> {
         match self {
-            PowerAction::Lock => "Lock the session?",
-            PowerAction::Logout => "Log out of the session?",
-            PowerAction::Suspend => "Suspend?",
-            PowerAction::Reboot => "Restart the computer?",
-            PowerAction::Poweroff => "Shut down the computer?",
+            PowerAction::Reboot => Some("Reboot?"),
+            PowerAction::Poweroff => Some("Power off?"),
+            _ => None,
         }
     }
 
-    /// Confirmation required: whatever closes the session or the machine.
+    /// Confirmation required: what takes the machine down.
     pub fn needs_confirm(self) -> bool {
-        matches!(self, PowerAction::Logout | PowerAction::Reboot | PowerAction::Poweroff)
+        self.question().is_some()
     }
 }
 
@@ -297,13 +296,20 @@ mod tests {
     fn labels() {
         let l: Vec<_> = PowerAction::ALL.iter().map(|a| a.label()).collect();
         assert_eq!(l, vec!["Lock", "Log out", "Suspend", "Reboot", "Power off"]);
-        assert_eq!(PowerAction::Poweroff.question(), "Shut down the computer?");
     }
 
     #[test]
-    fn confirmation_for_logout_reboot_and_poweroff() {
+    fn only_reboot_and_power_off_ask() {
         let c: Vec<_> = PowerAction::ALL.iter().filter(|a| a.needs_confirm()).copied().collect();
-        assert_eq!(c, vec![PowerAction::Logout, PowerAction::Reboot, PowerAction::Poweroff]);
+        assert_eq!(c, vec![PowerAction::Reboot, PowerAction::Poweroff]);
+    }
+
+    #[test]
+    fn questions_use_the_action_words() {
+        assert_eq!(PowerAction::Reboot.question(), Some("Reboot?"));
+        assert_eq!(PowerAction::Poweroff.question(), Some("Power off?"));
+        assert_eq!(PowerAction::Logout.question(), None);
+        assert_eq!(PowerAction::Lock.question(), None);
     }
 
     fn sp(f: &Arc<FakeExecutor>, c: SessionCommands) -> SessionPower {
