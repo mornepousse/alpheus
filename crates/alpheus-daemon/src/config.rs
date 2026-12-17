@@ -541,148 +541,16 @@ impl BarConfig {
     }
 
     pub fn from_text(s: &str) -> Result<BarConfig, String> {
-        let b = Raw::from_table(s)?;
-        let modules = b.modules.unwrap_or_else(ModuleId::defaults);
-        for (i, m) in modules.iter().enumerate() {
-            if modules[..i].contains(m) {
-                return Err(format!("duplicate module \"{}\"", m.name()));
-            }
-        }
-        if !(12..=64).contains(&b.height) {
-            return Err(format!("height {} out of range 12 to 64 px", b.height));
-        }
-        if !(6.0..=48.0).contains(&b.font.size) {
-            return Err(format!("font.size {} out of range 6 to 48 px", b.font.size));
-        }
-        if b.font.family.trim().is_empty() {
-            return Err("font.family empty".into());
-        }
-        if b.clock.format.trim().is_empty() {
-            return Err("clock.format empty".into());
-        }
-        clock::validate(&b.clock.format).map_err(|m| format!("clock.format: {m}"))?;
-        clock::validate(&b.clock.date).map_err(|m| format!("clock.date: {m}"))?;
-        if b.workspaces.command.first().is_none_or(|p| p.trim().is_empty()) {
-            return Err("workspaces.command empty (expected: [\"program\", \"argument\", …])".into());
-        }
-        if !(1..=60).contains(&b.resources.interval) {
-            return Err(format!("resources.interval {} out of range 1 to 60 s", b.resources.interval));
-        }
-        if b.resources.show.is_empty() {
-            return Err("resources.show empty (remove \"resources\" from modules instead; or list at least one of cpu, memory, temperature, net, disk, gpu)".into());
-        }
-        for (i, item) in b.resources.show.iter().enumerate() {
-            if b.resources.show[..i].contains(item) {
-                return Err(format!("resources.show: duplicate {:?}", item.name()));
-            }
-        }
-        let n = &b.resources.net_interface;
-        if n.len() > NET_INTERFACE_MAX || n.contains(['/', ':']) || n.chars().any(char::is_whitespace) {
-            return Err("resources.net_interface: not an interface name (at most 15 bytes, no '/', ':' or space)".into());
-        }
-        // The paths stay out of the messages: a mount's name can be private (docs/decisions.md).
-        let mounts = &b.resources.disk_mounts;
-        if mounts.len() > DISKS {
-            return Err(format!("resources.disk_mounts: {} entries, at most {DISKS}", mounts.len()));
-        }
-        for (i, path) in mounts.iter().enumerate() {
-            if !path.is_absolute() {
-                return Err(format!("resources.disk_mounts: entry {} is not an absolute path", i + 1));
-            }
-            // Never resolved (resolving could hang on a network mount), so a `..` would match the
-            // path against the wrong mount point.
-            if path.components().any(|c| c == std::path::Component::ParentDir) {
-                return Err(format!("resources.disk_mounts: entry {} holds a '..' component", i + 1));
-            }
-            if mounts[..i].contains(path) {
-                return Err(format!("resources.disk_mounts: entry {} repeats an earlier one", i + 1));
-            }
-        }
-        if !(1..=DISK_INTERVAL_MAX).contains(&b.resources.disk_interval) {
-            return Err(format!("resources.disk_interval {} out of range 1 to {DISK_INTERVAL_MAX} s", b.resources.disk_interval));
-        }
-        // `open_tab` may be empty: the managed window. A set one needs a program.
-        for (key, command, may_be_empty) in
-            [("actions.open_tab", &b.actions.open_tab, true), ("actions.resources", &b.actions.resources, false)]
-        {
-            if command.first().is_none_or(|p| p.trim().is_empty()) && !(may_be_empty && command.is_empty()) {
-                return Err(format!("{key} empty (expected: [\"program\", \"argument\", …])"));
-            }
-        }
-        if !(TITLE_MAX_MIN..=TITLE_MAX_MAX).contains(&b.media.title_max) {
-            return Err(format!("media.title_max {} out of range {TITLE_MAX_MIN} to {TITLE_MAX_MAX} cells", b.media.title_max));
-        }
-        let n = &b.notifications;
-        if !((1..=n.timeout).contains(&n.timeout_min) && (n.timeout..=NOTIFY_TIMEOUT_LIMIT).contains(&n.timeout_max)) {
-            return Err(format!(
-                "notifications: need 1 ≤ timeout_min ≤ timeout ≤ timeout_max ≤ {NOTIFY_TIMEOUT_LIMIT} s (got {}, {}, {})",
-                n.timeout_min, n.timeout, n.timeout_max
-            ));
-        }
-        if !(1..=NOTIFY_VISIBLE_MAX).contains(&n.max_visible) {
-            return Err(format!("notifications.max_visible {} out of range 1 to {NOTIFY_VISIBLE_MAX}", n.max_visible));
-        }
-        if !(NOTIFY_WIDTH_MIN..=NOTIFY_WIDTH_MAX).contains(&n.width) {
-            return Err(format!("notifications.width {} out of range {NOTIFY_WIDTH_MIN} to {NOTIFY_WIDTH_MAX} cells", n.width));
-        }
-        if n.history > NOTIFY_HISTORY_MAX {
-            return Err(format!("notifications.history {} out of range 0 to {NOTIFY_HISTORY_MAX}", n.history));
-        }
-        if n.rules.len() > NOTIFY_RULES_MAX {
-            return Err(format!("notifications.rules: at most {NOTIFY_RULES_MAX} (got {})", n.rules.len()));
-        }
-        for (i, r) in n.rules.iter().enumerate() {
-            let at = i + 1;
-            let app = r.app.trim();
-            if app.is_empty() {
-                return Err(format!("notifications.rules[{at}]: app empty"));
-            }
-            if app.len() > NOTIFY_RULE_APP_MAX || app.chars().any(|c| c.is_control() || crate::text::invisible(c)) {
-                return Err(format!(
-                    "notifications.rules[{at}]: app too long (over {NOTIFY_RULE_APP_MAX} bytes) or with control characters"
-                ));
-            }
-            if r.action.is_none() && r.urgency.is_none() {
-                return Err(format!("notifications.rules[{at}]: needs action or urgency"));
-            }
-            if r.action == Some(RuleAction::Drop) && r.urgency.is_some() {
-                return Err(format!("notifications.rules[{at}]: drop takes no urgency"));
-            }
-        }
-        let o = &b.osd;
-        if !(OSD_TIMEOUT_MIN..=OSD_TIMEOUT_MAX).contains(&o.timeout_ms) {
-            return Err(format!("osd.timeout_ms {} out of range {OSD_TIMEOUT_MIN} to {OSD_TIMEOUT_MAX} ms", o.timeout_ms));
-        }
-        if !(OSD_WIDTH_MIN..=OSD_WIDTH_MAX).contains(&o.width) {
-            return Err(format!("osd.width {} out of range {OSD_WIDTH_MIN} to {OSD_WIDTH_MAX} cells", o.width));
-        }
-        if o.margin > OSD_MARGIN_MAX {
-            return Err(format!("osd.margin {} out of range 0 to {OSD_MARGIN_MAX} px", o.margin));
-        }
-        if !o.backlight.is_empty() && !plain_device(&o.backlight) {
-            return Err(format!("osd.backlight must be a device name (as listed in backlight_dir), not {:?}", o.backlight));
-        }
-        if !o.backlight_dir.is_absolute() {
-            return Err("osd.backlight_dir must be an absolute path".into());
-        }
-        for (i, kind) in o.kinds.iter().enumerate() {
-            if o.kinds[..i].contains(kind) {
-                return Err(format!("osd.kinds: duplicate {:?}", kind.name()));
-            }
-        }
-        // Do-not-disturb is the notification server's: without the module there is nothing to follow.
-        if o.kinds.contains(&OsdKind::Dnd) && !modules.contains(&ModuleId::Notifications) {
-            return Err("osd.kinds: \"dnd\" needs \"notifications\" in modules".into());
-        }
-        if !b.privacy.dev_dir.is_absolute() {
-            return Err("privacy.dev_dir must be an absolute path".into());
-        }
-        if !b.privacy.proc_dir.is_absolute() {
-            return Err("privacy.proc_dir must be an absolute path".into());
-        }
-        if !b.displays.drm_dir.is_absolute() {
-            return Err("displays.drm_dir must be an absolute path".into());
-        }
+        let mut b = Raw::from_table(s)?;
+        let modules = b.modules.take().unwrap_or_else(ModuleId::defaults);
+        check_no_duplicate_modules(&modules)?;
+        check_bar_basics(&b)?;
+        check_resources(&b.resources)?;
+        check_commands(&b.actions)?;
+        check_media(&b.media)?;
+        check_notifications(&b.notifications)?;
+        check_osd(&b.osd, &modules)?;
+        check_dirs(&b)?;
         check_quick(&b.quick)?;
         check_power(&b.power)?;
         check_hooks(&b.hooks)?;
@@ -723,6 +591,172 @@ impl BarConfig {
             notes: Vec::new(),
         })
     }
+}
+
+fn check_no_duplicate_modules(modules: &[ModuleId]) -> Result<(), String> {
+    for (i, m) in modules.iter().enumerate() {
+        if modules[..i].contains(m) {
+            return Err(format!("duplicate module \"{}\"", m.name()));
+        }
+    }
+    Ok(())
+}
+
+fn check_bar_basics(b: &Raw) -> Result<(), String> {
+    if !(12..=64).contains(&b.height) {
+        return Err(format!("height {} out of range 12 to 64 px", b.height));
+    }
+    if !(6.0..=48.0).contains(&b.font.size) {
+        return Err(format!("font.size {} out of range 6 to 48 px", b.font.size));
+    }
+    if b.font.family.trim().is_empty() {
+        return Err("font.family empty".into());
+    }
+    if b.clock.format.trim().is_empty() {
+        return Err("clock.format empty".into());
+    }
+    clock::validate(&b.clock.format).map_err(|m| format!("clock.format: {m}"))?;
+    clock::validate(&b.clock.date).map_err(|m| format!("clock.date: {m}"))?;
+    if b.workspaces.command.first().is_none_or(|p| p.trim().is_empty()) {
+        return Err("workspaces.command empty (expected: [\"program\", \"argument\", …])".into());
+    }
+    Ok(())
+}
+
+fn check_resources(r: &ResourcesConfig) -> Result<(), String> {
+    if !(1..=60).contains(&r.interval) {
+        return Err(format!("resources.interval {} out of range 1 to 60 s", r.interval));
+    }
+    if r.show.is_empty() {
+        return Err("resources.show empty (remove \"resources\" from modules instead; or list at least one of cpu, memory, temperature, net, disk, gpu)".into());
+    }
+    for (i, item) in r.show.iter().enumerate() {
+        if r.show[..i].contains(item) {
+            return Err(format!("resources.show: duplicate {:?}", item.name()));
+        }
+    }
+    let n = &r.net_interface;
+    if n.len() > NET_INTERFACE_MAX || n.contains(['/', ':']) || n.chars().any(char::is_whitespace) {
+        return Err("resources.net_interface: not an interface name (at most 15 bytes, no '/', ':' or space)".into());
+    }
+    // The paths stay out of the messages: a mount's name can be private (docs/decisions.md).
+    let mounts = &r.disk_mounts;
+    if mounts.len() > DISKS {
+        return Err(format!("resources.disk_mounts: {} entries, at most {DISKS}", mounts.len()));
+    }
+    for (i, path) in mounts.iter().enumerate() {
+        if !path.is_absolute() {
+            return Err(format!("resources.disk_mounts: entry {} is not an absolute path", i + 1));
+        }
+        // Never resolved (resolving could hang on a network mount), so a `..` would match the
+        // path against the wrong mount point.
+        if path.components().any(|c| c == std::path::Component::ParentDir) {
+            return Err(format!("resources.disk_mounts: entry {} holds a '..' component", i + 1));
+        }
+        if mounts[..i].contains(path) {
+            return Err(format!("resources.disk_mounts: entry {} repeats an earlier one", i + 1));
+        }
+    }
+    if !(1..=DISK_INTERVAL_MAX).contains(&r.disk_interval) {
+        return Err(format!("resources.disk_interval {} out of range 1 to {DISK_INTERVAL_MAX} s", r.disk_interval));
+    }
+    Ok(())
+}
+
+fn check_commands(actions: &ActionsConfig) -> Result<(), String> {
+    // `open_tab` may be empty: the managed window. A set one needs a program.
+    for (key, command, may_be_empty) in [("actions.open_tab", &actions.open_tab, true), ("actions.resources", &actions.resources, false)] {
+        if command.first().is_none_or(|p| p.trim().is_empty()) && !(may_be_empty && command.is_empty()) {
+            return Err(format!("{key} empty (expected: [\"program\", \"argument\", …])"));
+        }
+    }
+    Ok(())
+}
+
+fn check_media(media: &MediaConfig) -> Result<(), String> {
+    if !(TITLE_MAX_MIN..=TITLE_MAX_MAX).contains(&media.title_max) {
+        return Err(format!("media.title_max {} out of range {TITLE_MAX_MIN} to {TITLE_MAX_MAX} cells", media.title_max));
+    }
+    Ok(())
+}
+
+fn check_notifications(n: &NotificationsConfig) -> Result<(), String> {
+    if !((1..=n.timeout).contains(&n.timeout_min) && (n.timeout..=NOTIFY_TIMEOUT_LIMIT).contains(&n.timeout_max)) {
+        return Err(format!(
+            "notifications: need 1 ≤ timeout_min ≤ timeout ≤ timeout_max ≤ {NOTIFY_TIMEOUT_LIMIT} s (got {}, {}, {})",
+            n.timeout_min, n.timeout, n.timeout_max
+        ));
+    }
+    if !(1..=NOTIFY_VISIBLE_MAX).contains(&n.max_visible) {
+        return Err(format!("notifications.max_visible {} out of range 1 to {NOTIFY_VISIBLE_MAX}", n.max_visible));
+    }
+    if !(NOTIFY_WIDTH_MIN..=NOTIFY_WIDTH_MAX).contains(&n.width) {
+        return Err(format!("notifications.width {} out of range {NOTIFY_WIDTH_MIN} to {NOTIFY_WIDTH_MAX} cells", n.width));
+    }
+    if n.history > NOTIFY_HISTORY_MAX {
+        return Err(format!("notifications.history {} out of range 0 to {NOTIFY_HISTORY_MAX}", n.history));
+    }
+    if n.rules.len() > NOTIFY_RULES_MAX {
+        return Err(format!("notifications.rules: at most {NOTIFY_RULES_MAX} (got {})", n.rules.len()));
+    }
+    for (i, r) in n.rules.iter().enumerate() {
+        let at = i + 1;
+        let app = r.app.trim();
+        if app.is_empty() {
+            return Err(format!("notifications.rules[{at}]: app empty"));
+        }
+        if app.len() > NOTIFY_RULE_APP_MAX || app.chars().any(|c| c.is_control() || crate::text::invisible(c)) {
+            return Err(format!("notifications.rules[{at}]: app too long (over {NOTIFY_RULE_APP_MAX} bytes) or with control characters"));
+        }
+        if r.action.is_none() && r.urgency.is_none() {
+            return Err(format!("notifications.rules[{at}]: needs action or urgency"));
+        }
+        if r.action == Some(RuleAction::Drop) && r.urgency.is_some() {
+            return Err(format!("notifications.rules[{at}]: drop takes no urgency"));
+        }
+    }
+    Ok(())
+}
+
+fn check_osd(o: &OsdConfig, modules: &[ModuleId]) -> Result<(), String> {
+    if !(OSD_TIMEOUT_MIN..=OSD_TIMEOUT_MAX).contains(&o.timeout_ms) {
+        return Err(format!("osd.timeout_ms {} out of range {OSD_TIMEOUT_MIN} to {OSD_TIMEOUT_MAX} ms", o.timeout_ms));
+    }
+    if !(OSD_WIDTH_MIN..=OSD_WIDTH_MAX).contains(&o.width) {
+        return Err(format!("osd.width {} out of range {OSD_WIDTH_MIN} to {OSD_WIDTH_MAX} cells", o.width));
+    }
+    if o.margin > OSD_MARGIN_MAX {
+        return Err(format!("osd.margin {} out of range 0 to {OSD_MARGIN_MAX} px", o.margin));
+    }
+    if !o.backlight.is_empty() && !plain_device(&o.backlight) {
+        return Err(format!("osd.backlight must be a device name (as listed in backlight_dir), not {:?}", o.backlight));
+    }
+    if !o.backlight_dir.is_absolute() {
+        return Err("osd.backlight_dir must be an absolute path".into());
+    }
+    for (i, kind) in o.kinds.iter().enumerate() {
+        if o.kinds[..i].contains(kind) {
+            return Err(format!("osd.kinds: duplicate {:?}", kind.name()));
+        }
+    }
+    // Do-not-disturb is the notification server's: without the module there is nothing to follow.
+    if o.kinds.contains(&OsdKind::Dnd) && !modules.contains(&ModuleId::Notifications) {
+        return Err("osd.kinds: \"dnd\" needs \"notifications\" in modules".into());
+    }
+    Ok(())
+}
+
+fn check_dirs(b: &Raw) -> Result<(), String> {
+    if !b.privacy.dev_dir.is_absolute() {
+        return Err("privacy.dev_dir must be an absolute path".into());
+    }
+    if !b.privacy.proc_dir.is_absolute() {
+        return Err("privacy.proc_dir must be an absolute path".into());
+    }
+    if !b.displays.drm_dir.is_absolute() {
+        return Err("displays.drm_dir must be an absolute path".into());
+    }
+    Ok(())
 }
 
 #[cfg(test)]
