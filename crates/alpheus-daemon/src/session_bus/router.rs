@@ -449,7 +449,8 @@ impl Tray {
         }
         let changes = self.host.take_changes();
         out.redraw |= changes.redraw;
-        for m in self.watcher.publish(&changes) {
+        let live: Vec<String> = self.host.items().iter().map(|i| i.watcher_entry()).collect();
+        for m in self.watcher.publish(&changes, &live) {
             self.bus.send_message(m);
         }
         // The media module's text: once per batch, only when what the bar shows changed; the bus

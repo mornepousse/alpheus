@@ -57,6 +57,10 @@ pub struct Item {
     awaiting_pid: bool,
     /// First Gets answered by a D-Bus error.
     errors: usize,
+    /// Whether any Get was ever answered with a value: an item that never was holds its slot only until room is needed.
+    answered: bool,
+    /// The owner's process id once known (GetConnectionUnixProcessID): the per-application cap counts by it.
+    pid: Option<u32>,
 }
 
 impl Item {
@@ -79,6 +83,8 @@ impl Item {
             asking: PropSet::ALL,
             awaiting_pid: true,
             errors: 0,
+            answered: false,
+            pid: None,
         }
     }
 
@@ -89,6 +95,11 @@ impl Item {
     }
 
     /// Ready and not dropped as a bogus registration: drawn.
+    /// Ready, and no Get ever answered with a value (all timed out): it gives way when the tray is full.
+    fn is_silent(&self) -> bool {
+        self.is_ready() && !self.answered
+    }
+
     fn is_shown(&self) -> bool {
         self.is_ready() && self.errors < Prop::ALL.len()
     }
@@ -277,15 +288,22 @@ impl Host {
         let known = self.items.iter().any(|i| (i.service == name || i.key.owner == sender) && i.key.path == path);
         let asked = self.calls.values().any(|p| matches!(p, Pending::Owner { name: n, path: q } if *n == name && *q == path));
         let resolving = self.calls.values().filter(|p| matches!(p, Pending::Owner { .. })).count();
-        if !known && !asked && !self.refused(resolving) {
+        if !known && !asked && !self.refused(resolving, out) {
             self.call(Call::GetNameOwner { name: name.clone() }, Pending::Owner { name, path }, out);
         }
     }
 
     /// No room for one more item beside the `resolving` names (bounds: MAX_ITEMS); the first refusal is logged.
-    fn refused(&mut self, resolving: usize) -> bool {
+    /// A full tray first drops its oldest silent item (never answered), so a client that never answers cannot keep slots.
+    fn refused(&mut self, resolving: usize, out: &mut dyn Outbox) -> bool {
         if self.items.len() + resolving < MAX_ITEMS {
             return false;
+        }
+        if let Some(silent) = self.items.iter().position(Item::is_silent) {
+            self.remove(silent, out);
+            if self.items.len() + resolving < MAX_ITEMS {
+                return false;
+            }
         }
         if !self.refusal_logged {
             log(&format!("tray: more than {MAX_ITEMS} items, the next ones are not shown"));
@@ -312,7 +330,7 @@ impl Host {
             self.reread_menu(&key, out);
             return;
         }
-        if self.refused(0) {
+        if self.refused(0, out) {
             return;
         }
         // One application cannot take the whole tray.
@@ -377,6 +395,14 @@ impl Host {
             (Pending::Pid(key), result) => {
                 let Some(index) = self.items.iter().position(|i| i.key == key) else { return };
                 if let Ok(Reply::Pid(pid)) = result {
+                    self.items[index].pid = Some(pid);
+                    // One application cannot take the tray with several connections: past the cap for its process, the
+                    // newest is dropped (connections of one process share one cap).
+                    let same = self.items.iter().filter(|i| i.pid == Some(pid)).count();
+                    if same > MAX_ITEMS_PER_OWNER {
+                        self.remove(index, out);
+                        return;
+                    }
                     // Bytes, not a string: a comm with a non-UTF-8 byte (read_to_string would refuse
                     // the whole file) still yields the letter a clean prefix can give.
                     let bytes = std::fs::read(self.proc_root.join(pid.to_string()).join("comm")).unwrap_or_default();
@@ -401,6 +427,7 @@ impl Host {
         let mut changed = false;
         match result {
             Ok(Reply::Prop(v)) => {
+                item.answered = true;
                 item.failed.remove(p);
                 changed = item.apply(p, v);
             }
