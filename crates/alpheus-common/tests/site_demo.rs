@@ -3,7 +3,7 @@
 //!
 //! See: docs/superpowers/specs/2026-12-16-site-docs-vitrine-design.md ("The living desktop").
 
-use alpheus_common::theme::presets::{preset, PRESETS};
+use alpheus_common::theme::presets::{PRESETS, preset};
 use alpheus_common::theme::settings::BarStyle;
 use alpheus_common::theme::{Rgb, Roles};
 
