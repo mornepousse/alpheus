@@ -1,3 +1,8 @@
+//! The flags that keep the bar to one redraw per loop pass: a message only raises one, and
+//! `after_dispatch` draws.
+//!
+//! See: docs/tour.md.
+
 use super::*;
 
 /// Applies a message to the bar. Any compositor event, or a resources tick, also refreshes the

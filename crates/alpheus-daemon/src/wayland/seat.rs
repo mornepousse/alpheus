@@ -1,3 +1,9 @@
+//! The seat callbacks: the pointer and keyboard follow the bar's own seat, and only that one.
+//!
+//! Never: touch the launcher's model from here; the keyboard goes through `keyboard_acquire` and
+//! `keyboard_lost`.
+//! See: docs/ARCHITECTURE.md ("The core").
+
 use super::*;
 
 impl SeatHandler for App {

@@ -1,3 +1,9 @@
+//! The keyboard the launcher, the notepad and the grabbing popups share: bound while one of them
+//! is open, released (and retired, never dropped inside a dispatch) once none is.
+//!
+//! Never: a launcher call outside its guard; a keymap or key kept at rest.
+//! See: docs/decisions.md ("The launcher keeps its keyboard after a close").
+
 use super::*;
 
 impl App {

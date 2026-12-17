@@ -1,3 +1,8 @@
+//! The bar's shared-memory buffers: the pool's size and when it shrinks, which buffer a frame
+//! paints into, and when a draw waits for the compositor's release.
+//!
+//! See: docs/decisions.md.
+
 use super::*;
 
 /// Starting pool size (`App::new`): never taken back below this, so as not

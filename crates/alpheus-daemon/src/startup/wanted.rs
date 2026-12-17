@@ -1,3 +1,8 @@
+//! What the configured modules ask the daemon to start: a module that is not shown costs no
+//! thread, child, timer or connection.
+//!
+//! See: docs/ARCHITECTURE.md ("The core").
+
 use super::*;
 
 /// The sources this bar.toml needs: a module that isn't shown costs nothing

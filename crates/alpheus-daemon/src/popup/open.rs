@@ -1,3 +1,8 @@
+//! Opening a popup: the refusals first, then the positioner, the launcher and notepad closes, and
+//! the `xdg_popup` itself.
+//!
+//! See: docs/features/bar.md.
+
 use super::*;
 
 impl App {

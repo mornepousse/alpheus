@@ -1,3 +1,8 @@
+//! The pointer on the bar and on its popups: presses, the wheel and the hover (tooltips).
+//!
+//! Never: run anything from here but through `click`, which keeps to the allowlist.
+//! See: docs/features/bar.md.
+
 use super::*;
 
 impl PointerHandler for App {

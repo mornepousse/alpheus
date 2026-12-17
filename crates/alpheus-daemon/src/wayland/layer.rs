@@ -1,3 +1,8 @@
+//! The compositor and layer-shell callbacks of the bar's surfaces: scale changes, frames, closes
+//! (an output that went away) and configures.
+//!
+//! See: docs/ARCHITECTURE.md ("The core").
+
 use super::*;
 
 impl CompositorHandler for App {
