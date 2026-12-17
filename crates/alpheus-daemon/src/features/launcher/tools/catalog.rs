@@ -2,7 +2,7 @@
 //! show, and the merged categories and entries. Built at each open, dropped at close. Pure: no thread,
 //! no command, no log.
 
-use super::config::{BUILTIN_CATEGORIES, DEFAULT_ORDER, ToolsConfig};
+use super::config::{BUILTIN_CATEGORIES, DEFAULT_ORDER, EntryConfig, ToolsConfig};
 use super::diag::{PORTS_PROMPT, Scan, TARGET_PROMPT};
 use crate::features::auto::NightRow;
 use crate::features::quick::Toggle;
@@ -406,104 +406,131 @@ fn wanted_letter(e: &Entry, t: &ToolsConfig) -> Option<char> {
     }
 }
 
+/// Notes (once per list, never quoting) the ids of `[tools] hide`, `root` and `keys` no built-in has.
+fn note_unknown_ids(t: &ToolsConfig, note: &mut dyn FnMut(&str)) {
+    let known = |id: &String| BUILTINS.iter().any(|b| b.id == id);
+    if !t.hide.iter().all(known) {
+        note("tools: unknown built-in id in [tools] hide");
+    }
+    if !t.root.iter().all(known) {
+        note("tools: unknown built-in id in [tools] root");
+    }
+    if !t.keys.keys().all(known) {
+        note("tools: unknown built-in id in [tools] keys");
+    }
+}
+
+/// The built-in categories, restyled by the user's of the same name, then the user's own.
+fn build_categories(t: &ToolsConfig) -> Vec<Category> {
+    let mut categories: Vec<Category> = BUILTIN_CATEGORIES
+        .iter()
+        .zip(BUILTIN_GLYPHS)
+        .zip(BUILTIN_ORDERS)
+        .zip(BUILTIN_HUES)
+        .map(|(((name, icon), order), hue)| Category { name: (*name).to_string(), icon, order, hue: Some(hue) })
+        .collect();
+    let mut user_categories = 0;
+    for u in &t.categories {
+        match categories.iter_mut().find(|k| k.name == u.name) {
+            // A user category of a built-in's name restyles it.
+            Some(k) => {
+                k.icon = icon_of(&u.icon).unwrap_or(k.icon);
+                k.order = u.order.unwrap_or(k.order);
+            }
+            None => {
+                categories.push(Category {
+                    name: u.name.clone(),
+                    icon: icon_of(&u.icon).unwrap_or(FOLDER),
+                    order: u.order.unwrap_or(DEFAULT_ORDER),
+                    hue: USER_HUES.get(user_categories % USER_HUES.len()).copied(),
+                });
+                user_categories += 1;
+            }
+        }
+    }
+    categories
+}
+
+/// The built-in entries `c` shows and `t` does not hide.
+fn builtin_entries(t: &ToolsConfig, c: &Context, category_of: &dyn Fn(&str) -> Option<usize>) -> Vec<Entry> {
+    let mut out = Vec::new();
+    for (i, b) in BUILTINS.iter().enumerate() {
+        if shown(b, c) && !t.hide.iter().any(|h| h == b.id) {
+            let Shape { choices, confirm, ask, ask_overrides } = builtin_shape(b.action, c);
+            out.push(Entry {
+                kind: EntryKind::Builtin(i),
+                name: b.label.to_string(),
+                category: category_of(b.category),
+                icon: Some(b.glyph),
+                order: DEFAULT_ORDER,
+                choices,
+                confirm,
+                ask,
+                ask_overrides,
+                has_state: matches!(b.action, BuiltinAction::Dnd | BuiltinAction::Toggle(_)),
+                key: format!("tool:builtin:{}", b.id),
+                letter: None,
+                description: Some(Cow::Borrowed(b.description)),
+            });
+        }
+    }
+    out
+}
+
+/// The entry of `[[tools.entries]]`'s `i`th item.
+fn user_entry(i: usize, e: &EntryConfig, category_of: &dyn Fn(&str) -> Option<usize>) -> Entry {
+    let choices = if !e.choices.is_empty() {
+        Choices::Fixed(e.choices.clone())
+    } else if !e.choices_cmd.is_empty() {
+        Choices::Command
+    } else {
+        Choices::None
+    };
+    Entry {
+        kind: EntryKind::User(i),
+        name: e.name.clone(),
+        category: e.category.as_deref().and_then(category_of),
+        icon: icon_of(&e.icon),
+        order: e.order.unwrap_or(DEFAULT_ORDER),
+        choices,
+        confirm: e.confirm,
+        ask: e.ask.clone(),
+        ask_overrides: Vec::new(),
+        has_state: !e.state.is_empty(),
+        key: format!("tool:user:{}/{}", e.category.as_deref().unwrap_or(""), e.name),
+        letter: None,
+        description: e.description.clone().map(Cow::Owned),
+    }
+}
+
+/// The entries `[tools] root` names, in its order, once each.
+fn root_entries(t: &ToolsConfig, entries: &[Entry]) -> Vec<usize> {
+    let mut root = Vec::new();
+    for id in &t.root {
+        let at = entries.iter().position(|e| matches!(e.kind, EntryKind::Builtin(b) if BUILTINS.get(b).is_some_and(|b| b.id == id)));
+        if let Some(at) = at
+            && !root.contains(&at)
+        {
+            root.push(at);
+        }
+    }
+    root
+}
+
 impl Catalog {
     /// The catalog for `t` under `c`. An unknown id in `hide`, `root` or `keys` is noted once per list,
     /// however many it holds (never quoted), and ignored, so a file written for a newer alpheus stays valid.
     pub fn build(t: &ToolsConfig, c: &Context, note: &mut dyn FnMut(&str)) -> Catalog {
-        let known = |id: &String| BUILTINS.iter().any(|b| b.id == id);
-        if !t.hide.iter().all(known) {
-            note("tools: unknown built-in id in [tools] hide");
-        }
-        if !t.root.iter().all(known) {
-            note("tools: unknown built-in id in [tools] root");
-        }
-        if !t.keys.keys().all(known) {
-            note("tools: unknown built-in id in [tools] keys");
-        }
-        let mut categories: Vec<Category> = BUILTIN_CATEGORIES
-            .iter()
-            .zip(BUILTIN_GLYPHS)
-            .zip(BUILTIN_ORDERS)
-            .zip(BUILTIN_HUES)
-            .map(|(((name, icon), order), hue)| Category { name: (*name).to_string(), icon, order, hue: Some(hue) })
-            .collect();
-        let mut user_categories = 0;
-        for u in &t.categories {
-            match categories.iter_mut().find(|k| k.name == u.name) {
-                // A user category of a built-in's name restyles it.
-                Some(k) => {
-                    k.icon = icon_of(&u.icon).unwrap_or(k.icon);
-                    k.order = u.order.unwrap_or(k.order);
-                }
-                None => {
-                    categories.push(Category {
-                        name: u.name.clone(),
-                        icon: icon_of(&u.icon).unwrap_or(FOLDER),
-                        order: u.order.unwrap_or(DEFAULT_ORDER),
-                        hue: USER_HUES.get(user_categories % USER_HUES.len()).copied(),
-                    });
-                    user_categories += 1;
-                }
-            }
-        }
+        note_unknown_ids(t, note);
+        let categories = build_categories(t);
         // An entry of a category cut past the bound never gets here (`config::bounded` drops it).
         let category_of = |name: &str| categories.iter().position(|k| k.name == name);
         let mut entries = Vec::new();
         if t.builtins {
-            for (i, b) in BUILTINS.iter().enumerate() {
-                if shown(b, c) && !t.hide.iter().any(|h| h == b.id) {
-                    let Shape { choices, confirm, ask, ask_overrides } = builtin_shape(b.action, c);
-                    entries.push(Entry {
-                        kind: EntryKind::Builtin(i),
-                        name: b.label.to_string(),
-                        category: category_of(b.category),
-                        icon: Some(b.glyph),
-                        order: DEFAULT_ORDER,
-                        choices,
-                        confirm,
-                        ask,
-                        ask_overrides,
-                        has_state: matches!(b.action, BuiltinAction::Dnd | BuiltinAction::Toggle(_)),
-                        key: format!("tool:builtin:{}", b.id),
-                        letter: None,
-                        description: Some(Cow::Borrowed(b.description)),
-                    });
-                }
-            }
+            entries.extend(builtin_entries(t, c, &category_of));
         }
-        for (i, e) in t.entries.iter().enumerate() {
-            let choices = if !e.choices.is_empty() {
-                Choices::Fixed(e.choices.clone())
-            } else if !e.choices_cmd.is_empty() {
-                Choices::Command
-            } else {
-                Choices::None
-            };
-            entries.push(Entry {
-                kind: EntryKind::User(i),
-                name: e.name.clone(),
-                category: e.category.as_deref().and_then(category_of),
-                icon: icon_of(&e.icon),
-                order: e.order.unwrap_or(DEFAULT_ORDER),
-                choices,
-                confirm: e.confirm,
-                ask: e.ask.clone(),
-                ask_overrides: Vec::new(),
-                has_state: !e.state.is_empty(),
-                key: format!("tool:user:{}/{}", e.category.as_deref().unwrap_or(""), e.name),
-                letter: None,
-                description: e.description.clone().map(Cow::Owned),
-            });
-        }
-        let mut root = Vec::new();
-        for id in &t.root {
-            let at = entries.iter().position(|e| matches!(e.kind, EntryKind::Builtin(b) if BUILTINS.get(b).is_some_and(|b| b.id == id)));
-            if let Some(at) = at
-                && !root.contains(&at)
-            {
-                root.push(at);
-            }
-        }
+        entries.extend(t.entries.iter().enumerate().map(|(i, e)| user_entry(i, e, &category_of)));
+        let root = root_entries(t, &entries);
         let mut catalog = Catalog { categories, entries, root };
         catalog.claim_letters(t);
         catalog
