@@ -782,7 +782,7 @@ fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
     );
 }
 
-/// `hover_fire` (wayland.rs) must not re-locate its bar
+/// `hover_fire` (wayland/pointer.rs) must not re-locate its bar
 /// by `s.name == anchor.output` — the same stale-name problem as above, reached from the tooltip's
 /// own deferred timer (up to ½ s after `hover_moved` armed it) instead of an output going away.
 /// It carries the surface's identity from `hover_moved`, which knows the exact surface,
@@ -792,7 +792,7 @@ fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
 #[test]
 fn hover_fire_finds_its_bar_by_surface_identity_never_by_name() {
     let files = source_files();
-    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland.rs").expect("wayland.rs").1;
+    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland/pointer.rs").expect("wayland/pointer.rs").1;
     let prod = production_code_without_comments(wayland);
     let hover_fire = function_body(&prod, "pub(crate) fn hover_fire(");
     assert!(!hover_fire.contains(".name =="), "hover_fire must not look up its bar by name: {hover_fire}");
