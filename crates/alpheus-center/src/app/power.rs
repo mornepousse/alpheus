@@ -32,11 +32,11 @@ pub(super) fn battery_command(battery: &Loadable<BatteryBody>) -> Option<Command
 
 /// The focusable items of the Power tab: the charge limit button first when shown, then one button
 /// per action of `PowerAction::ALL` that `session` offers (bar.toml's `[quick]`: an empty command
-/// hides its action), in that order (Lock, Log out, Suspend, Reboot, Power off).
+/// hides its action), in that order (Lock, Log out, Reboot, Power off).
 pub(super) fn items(session: &SessionCommands, battery: &Loadable<BatteryBody>) -> Vec<Item> {
     let limit = battery_command(battery).map(Item::Button);
-    // `[power] builtins = false` hides the menu's four fixed rows; Suspend is the tab's own and stays.
-    let builtin = |a: &&PowerAction| session.shows(**a) && (session.power.builtins || **a == PowerAction::Suspend);
+    // `[power] builtins = false` hides the menu's four fixed rows.
+    let builtin = |a: &&PowerAction| session.shows(**a) && session.power.builtins;
     let fixed = PowerAction::ALL.iter().filter(builtin).map(|a| Item::Button(Command::Power(*a)));
     let own = session.power.entry.iter().enumerate().map(|(i, e)| Item::Button(Command::PowerEntry(i, e.name.clone())));
     limit.into_iter().chain(fixed).chain(own).collect()

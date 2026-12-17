@@ -16,11 +16,11 @@ expression: "power_with(limited(false), 87, 26)"
   󰂯 BT       4                                                                         
                       󰍃  Log out              󰁔                                        
  ▌󰐥 Power    5                                                                         
-                      󰤄  Suspend              󰁔                                        
-  󰍹 Displays 6                                                                         
                       󰜉  Reboot               󰁔                                        
-  󰏘 Theme    7                                                                         
+  󰍹 Displays 6                                                                         
                       󰐥  Power off            󰁔                                        
+  󰏘 Theme    7                                                                         
+                                                                                       
   󰃤 Diag     8                                                                         
                                                                                        
   󰔊 Voice    9                                                                         

@@ -291,6 +291,21 @@ fn power_with_or_without_confirmation() {
 }
 
 #[test]
+fn power_tab_lists_four_actions() {
+    let mut a = ready_app();
+    a.go_tab(Tab::Power, Instant::now());
+    let labels: Vec<_> = a
+        .items()
+        .into_iter()
+        .filter_map(|i| match i {
+            Item::Button(Command::Power(p)) => Some(p.label()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(labels, ["Lock", "Log out", "Reboot", "Power off"]);
+}
+
+#[test]
 fn logout_runs_at_once() {
     let mut a = ready_app();
     a.run_command(Command::Power(PowerAction::Logout), Instant::now());
@@ -546,12 +561,12 @@ fn an_empty_session_command_hides_its_power_action() {
             })
             .collect()
     };
-    assert_eq!(shown(&a), vec![PowerAction::Lock, PowerAction::Suspend, PowerAction::Reboot, PowerAction::Poweroff]);
+    assert_eq!(shown(&a), vec![PowerAction::Lock, PowerAction::Reboot, PowerAction::Poweroff]);
     let labels = |a: &App| a.palette_matches().into_iter().map(|(l, _)| l).collect::<Vec<_>>();
     assert!(!labels(&a).contains(&"Log out".to_string()), "not in the palette either");
-    // Everything empty but Suspend, which is fixed.
+    // Everything empty: no button at all.
     a.session = SessionCommands { lock: vec![], logout: vec![], reboot: vec![], poweroff: vec![], ..SessionCommands::default() };
-    assert_eq!(shown(&a), vec![PowerAction::Suspend]);
+    assert_eq!(shown(&a), vec![]);
     assert!(!labels(&a).contains(&"Power off".to_string()));
     // The focus never points past the shorter list.
     a.focus = 3;

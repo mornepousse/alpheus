@@ -8,8 +8,6 @@ expression: "draw(&with_rows(), 80, 24).0.join(\"\\n\")"
                                                                                 
    [ Log out ]                                                                  
                                                                                 
-   [ Suspend ]                                                                  
-                                                                                
    [ Reboot ]                                                                   
                                                                                 
    [ Power off ]                                                                
@@ -17,6 +15,8 @@ expression: "draw(&with_rows(), 80, 24).0.join(\"\\n\")"
    [ Example Backup ]                                                           
                                                                                 
    [ Example Wipe ]                                                             
+                                                                                
+                                                                                
                                                                                 
                                                                                 
                                                                                 

@@ -130,7 +130,6 @@ pub fn command_glyph(c: &Command) -> &'static str {
     match c {
         Command::Power(PowerAction::Lock) => "󰌾",
         Command::Power(PowerAction::Logout) => "󰍃",
-        Command::Power(PowerAction::Suspend) => "󰤄",
         Command::Power(PowerAction::Reboot) => "󰜉",
         Command::Power(PowerAction::Poweroff) => "󰐥",
         Command::BatteryAsk(true) => "󰂄",
@@ -288,7 +287,6 @@ mod tests {
         for (c, g) in [
             (Power(PowerAction::Lock), "󰌾"),
             (Power(PowerAction::Logout), "󰍃"),
-            (Power(PowerAction::Suspend), "󰤄"),
             (Power(PowerAction::Reboot), "󰜉"),
             (Power(PowerAction::Poweroff), "󰐥"),
             (Open(External::Mixer), "󰝚"),

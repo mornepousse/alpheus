@@ -442,13 +442,13 @@ mod tests {
         std::fs::write(dir.join("bar.toml"), "height = 24\n[quick]\nlogout = [\"session-logout\"]\nreboot = []\n").unwrap();
         let a = build_app(&dir, Tab::Power, Instant::now());
         let power: Vec<_> = a.items().into_iter().map(|i| format!("{i:?}")).collect();
-        assert_eq!(power.len(), 4, "{power:?}");
+        assert_eq!(power.len(), 3, "{power:?}");
         assert!(power.iter().any(|i| i.contains("Logout")) && !power.iter().any(|i| i.contains("Reboot")), "{power:?}");
         assert!(a.status.warning.is_none(), "{:?}", a.status.warning);
         // A broken bar.toml is a warning, and the neutral defaults.
         std::fs::write(dir.join("bar.toml"), "[quick\n").unwrap();
         let b = build_app(&dir, Tab::Power, Instant::now());
-        assert_eq!(b.items().len(), 4);
+        assert_eq!(b.items().len(), 3);
         assert!(!format!("{:?}", b.items()).contains("Logout"));
         assert!(b.status.warning.as_deref().is_some_and(|w| w.starts_with("bar.toml invalid")));
     }

@@ -249,7 +249,7 @@ mod tests {
         let _ = b.network.status();
         let _ = b.bluetooth.status();
         let _ = b.energy.profiles();
-        let _ = b.power.perform(PowerAction::Suspend);
+        let _ = b.power.perform(PowerAction::Poweroff);
         // The displays ask the daemon's socket in the runtime directory, never a command.
         assert_eq!(b.displays.snapshot(), Err(displays::NOT_RUNNING.to_string()));
         let progs: Vec<String> = f.calls().iter().map(|c| c.split(' ').next().unwrap().to_string()).collect();

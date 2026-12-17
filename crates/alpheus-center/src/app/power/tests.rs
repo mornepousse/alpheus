@@ -129,9 +129,9 @@ mod rows {
         let fixed: Vec<Item> = PowerAction::ALL.iter().map(|p| Item::Button(Command::Power(*p))).collect();
         let tail = [row(0, "Example Backup"), row(1, "Example Wipe")];
         assert_eq!(all, [fixed.clone(), tail.to_vec()].concat(), "file order, after the fixed buttons");
-        // `builtins = false` hides the menu's four rows; Suspend is the tab's own and stays.
+        // `builtins = false` hides the menu's four rows.
         let own = items(&with_entries(false), &none);
-        assert_eq!(own, [vec![Item::Button(Command::Power(PowerAction::Suspend))], tail.to_vec()].concat());
+        assert_eq!(own, tail.to_vec());
         assert_eq!(Command::PowerEntry(0, "Example Backup".into()).label(), "Example Backup");
     }
 

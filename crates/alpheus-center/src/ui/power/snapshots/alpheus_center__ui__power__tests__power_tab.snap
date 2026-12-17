@@ -8,11 +8,11 @@ expression: "draw(&a, 80, 24).0.join(\"\\n\")"
                                                                                 
    [ Log out ]                                                                  
                                                                                 
-   [ Suspend ]                                                                  
-                                                                                
    [ Reboot ]                                                                   
                                                                                 
    [ Power off ]                                                                
+                                                                                
+                                                                                
                                                                                 
                                                                                 
                                                                                 
