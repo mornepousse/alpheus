@@ -71,6 +71,12 @@ impl Secret {
         self.bytes().iter().filter(|&&b| b & 0xC0 != 0x80).count()
     }
 
+    /// The whole buffer, spare bytes included: a test reads it to prove a wipe zeroed it.
+    #[cfg(test)]
+    pub(crate) fn raw(&self) -> &[u8] {
+        &self.buf
+    }
+
     pub fn is_empty(&self) -> bool {
         self.len == 0
     }
