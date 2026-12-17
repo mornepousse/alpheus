@@ -127,6 +127,17 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   [docs/compositors.md](docs/compositors.md). Keeping the screen awake in full screen stays the
   compositor's job: the options are in [docs/features/auto.md](docs/features/auto.md).
 
+### Changed
+
+- **Bar clicks.** One rule for every module (the table is in [docs/features/bar.md](docs/features/bar.md#using-it)):
+  left is the module's popup, else its tab; right is its tab (Shield and battery now have one: Network
+  and Power). **The right click on the volume no longer mutes: mute is on the middle button**, with or
+  without `quick`. A new `quick` button (`[quick] glyph`, empty for none) opens the whole panel, and
+  the battery's left click opens it on the Battery row. Every way into the panel lands on its own
+  section: the Wi-Fi and VPN details open at once (`…` until the state arrives, no later jump), Shield
+  and Do-not-disturb open their detail, and `--quick` gains `shield`, `dnd` and `battery` plus a
+  Tools › Quick settings entry. See [docs/features/quick-settings.md](docs/features/quick-settings.md).
+
 ## [0.4.6] - 2026-12-14
 
 ### Removed
