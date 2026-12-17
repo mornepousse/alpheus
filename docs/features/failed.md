@@ -29,8 +29,8 @@ tab.
 
 ## Using it
 
-- **Left click** on the glyph opens the control center's Diag tab (through `[actions] open_tab`,
-  with `{tab}` set to `diagnostics`). There is no other click.
+- **Left click** on the glyph opens the control center's Diag tab in the daemon's managed window,
+  or through `[actions] open_tab` (with `{tab}` set to `diagnostics`) when you set it. There is no other click.
 - **`alpheus-launch --failed-refresh`** reads both counts again now. The control center sends the
   same request when the Diag tab is shown and after each unit action. The daemon answers `Done`
   even when the module is off (nothing is read then). A daemon older than the verb refuses it as an

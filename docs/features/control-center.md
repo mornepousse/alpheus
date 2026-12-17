@@ -136,7 +136,7 @@ one, is refused (exit 2).
 **Rail and hues.** In a terminal of at least 84 columns and 26 rows (an 87×26 window is enough) the
 tabs become a left rail: the brand, then icon, name and number per tab, the active one filled with the
 theme's accent container, and the status line at its foot. Each tab has its own hue (Home the accent,
-Sound blue, Network cyan, BT purple, Power red, Displays green, Theme orange, Diag yellow) for its
+Sound blue, Network cyan, BT purple, Power red, Displays green, Theme orange, Diag yellow, Voice the second accent) for its
 header, headings, gauges and switches; a hue is only ever the ink of a glyph or a heading, never of text
 on a fill (labels on a button, a chip or a tag are `fg`). Below that size the classic top tab bar and
 rows are drawn, as before except for three changes: the keycaps' order, the Displays row dropping its
@@ -331,31 +331,6 @@ The **Per-app mixer** button opens the program set under `[commands] mixer` in `
 (default `wiremix`) in alpheus's own window. The other keys (the number keys for the tabs, Ctrl+P
 for the palette) are the same on every tab, and `[keys.bindings]` assigns other keys to any of them.
 
-#### Shield
-
-When `[shield]` is configured in `bar.toml` (see [shield.md](shield.md)), the tab ends with the
-quick panel's Shield row: a **Shield** switch and, while Shield is on, one line per blocked USB
-device (`1234:5678  Example Stick`, at most 32, in the panel's order). Space or Enter on the switch
-asks the daemon to switch the mode (`shield toggle`: the daemon runs the configured command, which
-may ask for a password in its own way, and announces the change as it always does); Enter or a
-click on a device asks it to allow that device (`shield allow <id>`). The toast says the request
-was made (`Shield: asked`, `USB device: allow asked`), the switch follows once the daemon's flag
-does, and the list is read again after each request. The tab reads Shield on entering, after a
-Shield request and on the refresh key, never on its 2 second period: that read runs the configured
-`blocked` command, and a change made elsewhere shows at the next of those.
-
-The words of the states without a list are the panel's: `Reading…` while the first answer is
-awaited, `No blocked device`, `Cannot list the devices` (no `blocked` command, or it failed) and
-`Shield is off`; a state that cannot be told is a failed switch, never `off`. With no daemon the
-section says `the alpheus daemon is not running`, and with one older than the control center
-`the alpheus daemon is older than the control center; restart it`. When the daemon says
-`shield is not configured in bar.toml`, the section is not drawn at all. The control center never
-runs `usbguard` or the Shield commands: the daemon does, with the argv you configured.
-
-`shield allow <id>` accepts only an id of the daemon's last listing; a device unplugged and
-plugged again has a new id (USBGuard's), so an old id is refused with `no such blocked device` and
-nothing runs. The tab then reads again and shows the new one.
-
 ### Configuration
 
 The tab has one setting of its own, in `config.toml`, read once when the control center starts:
@@ -369,10 +344,7 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `activate`, `in
 
 ### How it is built
 
-Two files, one per layer, and the tab's row in `app/tab.rs`; the Shield section is two more
-(`app/network/shield.rs`: its items and the switch's state; `ui/network/shield.rs`: its rows and a
-device's line), asking the daemon through `backends::Shield` (`Domain::Shield`, read last: it may
-wait for the daemon's listing; `Op::ShieldToggle` and `Op::ShieldAllow(id)`).
+Two files, one per layer, and the tab's row in `app/tab.rs`.
 
 - `app/sound.rs`: `items` (the focusable items, in drawing order), `App::visible_nodes` (the
   outputs and inputs that pass the search) and `App::set_default` (make a node the default). The
@@ -528,6 +500,31 @@ failed: polkit asks on this terminal) prints its result and waits for Enter, suc
 because the control center now runs in a terminal window of its own and nothing else would show
 the output before the screen is redrawn.
 
+#### Shield
+
+When `[shield]` is configured in `bar.toml` (see [shield.md](shield.md)), the Network tab ends with the
+quick panel's Shield row: a **Shield** switch and, while Shield is on, one line per blocked USB
+device (`1234:5678  Example Stick`, at most 32, in the panel's order). Space or Enter on the switch
+asks the daemon to switch the mode (`shield toggle`: the daemon runs the configured command, which
+may ask for a password in its own way, and announces the change as it always does); Enter or a
+click on a device asks it to allow that device (`shield allow <id>`). The toast says the request
+was made (`Shield: asked`, `USB device: allow asked`), the switch follows once the daemon's flag
+does, and the list is read again after each request. The tab reads Shield on entering, after a
+Shield request and on the refresh key, never on its 2 second period: that read runs the configured
+`blocked` command, and a change made elsewhere shows at the next of those.
+
+The words of the states without a list are the panel's: `Reading…` while the first answer is
+awaited, `No blocked device`, `Cannot list the devices` (no `blocked` command, or it failed) and
+`Shield is off`; a state that cannot be told is a failed switch, never `off`. With no daemon the
+section says `the alpheus daemon is not running`, and with one older than the control center
+`the alpheus daemon is older than the control center; restart it`. When the daemon says
+`shield is not configured in bar.toml`, the section is not drawn at all. The control center never
+runs `usbguard` or the Shield commands: the daemon does, with the argv you configured.
+
+`shield allow <id>` accepts only an id of the daemon's last listing; a device unplugged and
+plugged again has a new id (USBGuard's), so an old id is refused with `no such blocked device` and
+nothing runs. The tab then reads again and shows the new one.
+
 ### Configuration
 
 The tab has one setting of its own, in `config.toml`, read once when the control center starts:
@@ -542,7 +539,10 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `toggle`, `acti
 
 ### How it is built
 
-Two files, one per layer, and the tab's row in `app/tab.rs`.
+Two files, one per layer, and the tab's row in `app/tab.rs`; the Shield section is two more
+(`app/network/shield.rs`: its items and the switch's state; `ui/network/shield.rs`: its rows and a
+device's line), asking the daemon through `backends::Shield` (`Domain::Shield`, read last: it may
+wait for the daemon's listing; `Op::ShieldToggle` and `Op::ShieldAllow(id)`).
 
 - `app/run.rs`: `launcher` decides the newt palette from the environment `run.rs` already reads
   (`process_env`, at each opening) and hands it to `ProcessLauncher`; `external_tools.rs` holds the
