@@ -11,14 +11,15 @@ import { fileURLToPath } from "node:url";
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 // Copies site/ to a temporary folder, applies `mutate(dir)`, runs check.sh on
-// the copy against the repository's docs.
-function runCheck(mutate, slash = false) {
+// the copy against the repository's docs (SITE_DOCS_DIR) unless `env` says else.
+function runCheck(mutate, slash = false, env = { SITE_DOCS_DIR: join(repo, "docs") }) {
   const dir = mkdtempSync(join(tmpdir(), "site-check-"));
   try {
     cpSync(join(repo, "site"), dir, { recursive: true });
     mutate(dir);
-    const r = spawnSync("sh", [join(repo, "site", "check.sh"), slash ? dir + "/" : dir, join(repo, "docs")], {
+    const r = spawnSync("sh", [join(repo, "site", "check.sh"), slash ? dir + "/" : dir], {
       cwd: repo,
+      env: { ...process.env, SITE_DOCS_DIR: "", ...env },
       encoding: "utf8",
     });
     return { code: r.status, out: r.stdout + r.stderr };
@@ -36,6 +37,24 @@ function addToHead(dir, tag) {
 test("the real site passes", () => {
   const r = runCheck(() => {});
   assert.equal(r.code, 0, r.out);
+});
+
+test("without an override the docs are read at the release tag", () => {
+  const r = runCheck(() => {}, false, {});
+  assert.equal(r.code, 0, r.out);
+});
+
+test("a missing release tag fails with one line", () => {
+  const r = runCheck(
+    (dir) => {
+      const p = join(dir, "docs.js");
+      writeFileSync(p, readFileSync(p, "utf8").replace(/VERSION = "[^"]*"/, 'VERSION = "9.9.9"'));
+    },
+    false,
+    {},
+  );
+  assert.equal(r.code, 1);
+  assert.match(r.out, /no tag v9\.9\.9/);
 });
 
 test("a local module script passes", () => {

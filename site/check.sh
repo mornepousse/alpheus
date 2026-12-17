@@ -8,20 +8,37 @@
 # alt, width and height; every page has its language, a title and one h1; the
 # footers and the reader's noscript link carry the VERSION of docs.js; and the
 # whole stays within its size budget.
-# Usage: sh site/check.sh [dir] [docs]   (default: site, and docs beside it).
+# The docs are read as they are at the tag v$VERSION (what the reader fetches),
+# out of this repository's git; SITE_DOCS_DIR=<dir> (or the second argument)
+# reads a folder instead.
+# Usage: sh site/check.sh [dir] [docs]   (default: site, and docs at the tag).
 # Exit 1 on any fault.
 # POSIX sh with grep, sed, find, wc: CI's policy job installs nothing else.
 # Attributes are read in double quotes only, as the page writes them.
 
 dir=${1:-site}
 dir=${dir%/}
-docs=${2:-$dir/../docs}
+docs=${2:-$SITE_DOCS_DIR}
 faults=0
 
 fault() {
 	printf '%s\n' "$1"
 	faults=$((faults + 1))
 }
+
+# The version first: the docs are those of its tag.
+version=$(sed -n 's/^export const VERSION = "\([^"]*\)";.*/\1/p' "$dir/docs.js" 2>/dev/null)
+if [ -z "$docs" ]; then
+	tmp=$(mktemp -d) || exit 1
+	trap 'rm -rf "$tmp"' EXIT
+	here=$(dirname "$0")/..
+	if [ -n "$version" ] && git -C "$here" archive "v$version" docs 2>/dev/null | tar -x -C "$tmp" 2>/dev/null; then
+		docs=$tmp/docs
+	else
+		printf '%s\n' "no tag v$version in this checkout: fetch the tags (git fetch --tags)"
+		exit 1
+	fi
+fi
 
 # Budgets, in bytes.
 text_budget=$((240 * 1024))       # everything but images/ (marked and the JS files included)
@@ -157,7 +174,6 @@ done
 
 # One version for the whole site: VERSION in docs.js, the footer link of every
 # page (releases/tag/vX, text X) and the <noscript> link of docs.html (tree/vX).
-version=$(sed -n 's/^export const VERSION = "\([^"]*\)";.*/\1/p' "$dir/docs.js" 2>/dev/null)
 [ -n "$version" ] || fault "$dir/docs.js: no VERSION"
 for f in "$dir"/*.html; do
 	sed -n '/<footer>/,/<\/footer>/p' "$f" |
