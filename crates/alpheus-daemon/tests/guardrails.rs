@@ -637,11 +637,10 @@ fn compositor_sockets_opened_only_in_sources() {
 /// calls swapped back.
 #[test]
 fn scrims_are_created_before_the_box_so_it_stacks_above_them() {
-    let (_, text) = source_files().into_iter().find(|(p, _)| relative_path(p) == "features/launcher/surface.rs").expect("surface.rs");
-    let prod = production_code_without_comments(&text);
-    let body = function_body(&prod, "pub fn launcher_open(");
-    let scrims_at = body.find("self.launcher_scrims(qh)").expect("the scrims are created in launcher_open");
-    let box_at = body.find("Layer::Overlay, Some(NAMESPACE)").expect("the box's layer surface is created in launcher_open");
+    let text = source_files().into_iter().find(|(p, _)| relative_path(p) == "features/launcher/surface/open.rs").expect("open.rs").1;
+    let body = function_body(&production_code_without_comments(&text), "fn open_box(").to_owned();
+    let scrims_at = body.find("app.launcher_scrims(qh)").expect("the scrims are created in open_box");
+    let box_at = body.find("Layer::Overlay, Some(NAMESPACE)").expect("the box's layer surface is created in open_box");
     assert!(scrims_at < box_at, "the scrims must be created before the box, so it stacks above them");
 }
 
@@ -1762,7 +1761,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/launcher/symbols.rs",
     "features/launcher/symbols/",
     "features/resources/mod.rs",
-    "sources/resources.rs",
+    "sources/resources/",
     "features/timer/mod.rs",
     "features/timer/popup.rs",
     "features/timer/shutdown.rs",
@@ -1781,7 +1780,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/clipboard/",
     "features/launcher/tools/config.rs",
     "features/launcher/tools/catalog.rs",
-    "features/launcher/tools/nav.rs",
+    "features/launcher/tools/nav/",
     "features/launcher/tools/mod.rs",
     "features/launcher/tools/diag.rs",
     "features/launcher/tools/join.rs",
@@ -3547,11 +3546,12 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
 /// The Tools menu's pure parts: no panicking path (a name, a command or a choice
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
-const TOOLS_PURE: [&str; 10] = [
+const TOOLS_PURE: [&str; 11] = [
     "features/launcher/tools/mod.rs",
     "features/launcher/tools/config.rs",
     "features/launcher/tools/catalog.rs",
-    "features/launcher/tools/nav.rs",
+    "features/launcher/tools/nav/mod.rs",
+    "features/launcher/tools/nav/steps.rs",
     "features/launcher/tools/diag.rs",
     "features/launcher/tools/panel.rs",
     "features/launcher/tools/binds/mod.rs",
@@ -4210,7 +4210,7 @@ fn the_camera_logs_name_no_process() {
 #[test]
 fn the_resources_reader_never_logs_a_mount_an_interface_or_a_card() {
     let files = source_files();
-    let reader = &files.iter().find(|(p, _)| relative_path(p) == "sources/resources.rs").expect("sources/resources.rs").1;
+    let reader = &files.iter().find(|(p, _)| relative_path(p) == "sources/resources/mod.rs").expect("sources/resources/mod.rs").1;
     let mut logs = 0;
     for line in production_code_without_comments(reader).lines().filter(|l| l.contains("log(")) {
         logs += 1;
@@ -4951,7 +4951,7 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ("features/launcher/run.rs", "{program}: timed out", "the same"),
         ("features/launcher/run.rs", "{program}: {m}", "the same"),
         ("features/launcher/socket.rs", "read: {e}", "the reply to the launcher's client, not the log"),
-        ("features/launcher/surface.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
+        ("features/launcher/surface/open.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
         ("features/displays/app.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),

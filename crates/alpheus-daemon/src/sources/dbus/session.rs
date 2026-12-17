@@ -238,231 +238,327 @@ pub fn session(
     opts: SessionOptions,
     publish: &mut dyn FnMut(SystemState) -> bool,
     units_read: &mut dyn FnMut() -> bool,
-    mut charge: Option<&mut Charging<'_>>,
+    charge: Option<&mut Charging<'_>>,
 ) -> io::Result<()> {
-    let mut s = SystemState { trusted: opts.trusted, ..SystemState::default() };
-    let mut link = UnitsLink::new(opts.units);
-    let mut units_seen = units.pokes();
-    let mut reader = WifiReader::default();
-    let mut bt_reader = BtReader::default();
-    let mut vpn_reader = VpnReader::default();
-    let mut last = None;
-    let mut initial_units_ok = false;
-    let mut failed = read_all(bus, domains, &mut s, log_state, &mut initial_units_ok);
-    if domains.contains(&Domain::Units) && !initial_units_ok && failed.is_none() {
-        link.attempted(bus.now());
-    }
-    // A panel already open when this session starts (a reconnection): its Wi-Fi read now. A word
-    // left waiting from the previous session is answered by this read: drained, never read twice.
-    wifi.drain();
-    let mut wifi_seen = wifi.snapshot();
-    let r = asked(wifi_seen, &mut s.wifi_open, |scope| reader.rescope(bus, scope));
-    if let Err(e) = wifi_into(r, &mut s) {
-        failed = Some(e);
-    }
-    bt.drain();
-    let mut bt_seen = bt.snapshot();
-    let r = asked(bt_seen, &mut s.bt_open, |scope| bt_reader.rescope(bus, scope));
-    if let Err(e) = bt_into(r, &mut s) {
-        failed = Some(e);
-    }
-    vpn.drain();
-    let mut vpn_seen = vpn.snapshot();
-    let r = asked(vpn_seen, &mut s.vpn_open, |scope| vpn_reader.rescope(bus, scope));
-    if let Err(e) = vpn_into(r, &mut s) {
-        failed = Some(e);
-    }
-    if !publish_if_changed(&mut last, &s, publish) {
+    let mut run = Run {
+        s: SystemState { trusted: opts.trusted, ..SystemState::default() },
+        link: UnitsLink::new(opts.units),
+        units_seen: units.pokes(),
+        reader: WifiReader::default(),
+        bt_reader: BtReader::default(),
+        vpn_reader: VpnReader::default(),
+        wifi_seen: wifi.snapshot(),
+        bt_seen: bt.snapshot(),
+        vpn_seen: vpn.snapshot(),
+        last: None,
+        bus,
+        domains,
+        log_state,
+        wifi,
+        bt,
+        vpn,
+        units,
+        publish,
+        units_read,
+        charge,
+    };
+    if !run.start()? {
         return Ok(());
-    }
-    // Right after the initial publish: the startup
-    // GetAll/GetManagedObjects/EnumerateDevices replies are done allocating
-    // by now, and `malloc_trim` is cheap (a few µs) — freeing here, rather
-    // than waiting for a first signal that may be seconds or minutes away,
-    // gives the lower startup footprint (budget: 15 MB) sooner.
-    release_memory();
-    // The count was read: the loop is told, and systemd subscribed to (after the publish, so the
-    // wait for the bus never delays the bar's first state).
-    if initial_units_ok {
-        match units_done(&mut link, bus, s.units, units_read) {
-            Ok(true) => {}
-            Ok(false) => return Ok(()),
-            Err(e) => failed = Some(e),
-        }
-    }
-    if let Some(e) = failed {
-        return Err(e);
-    }
-    // The one activation (module doc): after the publish, so its wait never delays the others.
-    if domains.contains(&Domain::Battery) {
-        battery::activate_if_absent(bus, &mut |m| log(m));
-        // The start rule: after the first publish, so the call never delays the bar's first state.
-        let c = charged(&mut charge, bus, &mut s, log_state);
-        if !publish_if_changed(&mut last, &s, publish) {
-            return Ok(());
-        }
-        c?;
     }
     // A second, equally cheap call once the first signal's own read off the
     // socket (inside `next_signal`) has had its chance to grow a buffer of
     // its own — kept alongside the one above rather than instead of it.
     let mut drained = false;
     loop {
-        let signal = bus.next_signal()?;
+        let signal = run.bus.next_signal()?;
         if !drained {
             release_memory();
             drained = true;
         }
-        if signal.is_poke() {
-            // A poke does not say which tap spoke: each is read only when its own scope or its
-            // opens moved since it was last read, so the failed-units word re-reads no panel.
-            let snap = wifi.snapshot();
-            let r = if spoke(snap, &mut wifi_seen) {
-                wifi_into(asked(snap, &mut s.wifi_open, |scope| reader.rescope(bus, scope)), &mut s)
-            } else {
-                Ok(())
-            };
-            let snap = bt.snapshot();
-            let b = if spoke(snap, &mut bt_seen) {
-                bt_into(asked(snap, &mut s.bt_open, |scope| bt_reader.rescope(bus, scope)), &mut s)
-            } else {
-                Ok(())
-            };
-            let snap = vpn.snapshot();
-            let v = if spoke(snap, &mut vpn_seen) {
-                vpn_into(asked(snap, &mut s.vpn_open, |scope| vpn_reader.rescope(bus, scope)), &mut s)
-            } else {
-                Ok(())
-            };
-            // The loop's `failed-refresh`: the count again, now.
-            let poked = domains.contains(&Domain::Units) && units.poked_since(&mut units_seen);
-            let mut u = poked.then(|| units_soft(read(bus, Domain::Units, &mut s, log_state), &mut link, bus.now()));
-            // An answer from the acting connection, or the panel's ask, comes as a poke.
-            let c = charged(&mut charge, bus, &mut s, log_state);
-            if !publish_if_changed(&mut last, &s, publish) {
-                return Ok(());
+        if !run.on_signal(&signal)? {
+            return Ok(());
+        }
+    }
+}
+
+/// What one session carries from its first read to its last signal. The methods return whether the
+/// session goes on: false is the publication's or the loop's "gone", Err the outage the supervisor
+/// retries after.
+struct Run<'a, 'c> {
+    bus: &'a mut dyn Bus,
+    domains: &'a [Domain],
+    log_state: &'a mut DomainLog,
+    wifi: &'a WifiTap,
+    bt: &'a BtTap,
+    vpn: &'a VpnTap,
+    units: &'a UnitsTap,
+    publish: &'a mut dyn FnMut(SystemState) -> bool,
+    units_read: &'a mut dyn FnMut() -> bool,
+    charge: Option<&'a mut Charging<'c>>,
+    s: SystemState,
+    link: UnitsLink,
+    units_seen: u64,
+    reader: WifiReader,
+    bt_reader: BtReader,
+    vpn_reader: VpnReader,
+    wifi_seen: (PanelScope, u64),
+    bt_seen: (PanelScope, u64),
+    vpn_seen: (PanelScope, u64),
+    last: Option<SystemState>,
+}
+
+impl Run<'_, '_> {
+    fn publish(&mut self) -> bool {
+        publish_if_changed(&mut self.last, &self.s, self.publish)
+    }
+
+    fn charged(&mut self) -> io::Result<()> {
+        charged(&mut self.charge, self.bus, &mut self.s, self.log_state)
+    }
+
+    fn units_done(&mut self) -> io::Result<bool> {
+        units_done(&mut self.link, self.bus, self.s.units, self.units_read)
+    }
+
+    /// `units_done` where its failure only waits in `err`; false: the loop is gone.
+    fn told(&mut self, err: &mut Option<io::Error>) -> bool {
+        match self.units_done() {
+            Ok(more) => more,
+            Err(e) => {
+                *err = Some(e);
+                true
             }
-            match u {
-                Some(Ok(true)) => match units_done(&mut link, bus, s.units, units_read) {
-                    Ok(true) => {}
-                    Ok(false) => return Ok(()),
-                    Err(e) => u = Some(Err(e)),
-                },
-                // A failed or skipped system read: the user manager's count is its own link's, so
-                // `--failed-refresh` still reads it (the loop's word, no D-Bus state touched).
-                Some(_) if !units_read() => return Ok(()),
-                _ => {}
-            }
-            // The panel closed: what this thread's arena held for it goes back, as at startup.
-            if reader.scope() == WifiScope::Closed && bt_reader.scope() == BtScope::Closed && vpn_reader.scope() == VpnScope::Closed {
-                release_memory();
+        }
+    }
+
+    /// The failed-units count read now, its failure softened for the link.
+    fn reread_units(&mut self) -> io::Result<bool> {
+        let r = read(self.bus, Domain::Units, &mut self.s, self.log_state);
+        units_soft(r, &mut self.link, self.bus.now())
+    }
+
+    /// Every wanted domain read; the link told when the count was skipped or failed softly.
+    fn read_wanted(&mut self) -> (Option<io::Error>, bool) {
+        let mut units_ok = false;
+        let failed = read_all(self.bus, self.domains, &mut self.s, self.log_state, &mut units_ok);
+        if self.domains.contains(&Domain::Units) && !units_ok && failed.is_none() {
+            self.link.attempted(self.bus.now());
+        }
+        (failed, units_ok)
+    }
+
+    fn ask_wifi(&mut self, snap: (PanelScope, u64)) -> io::Result<()> {
+        let r = asked(snap, &mut self.s.wifi_open, |scope| self.reader.rescope(self.bus, scope));
+        wifi_into(r, &mut self.s)
+    }
+
+    fn ask_bt(&mut self, snap: (PanelScope, u64)) -> io::Result<()> {
+        let r = asked(snap, &mut self.s.bt_open, |scope| self.bt_reader.rescope(self.bus, scope));
+        bt_into(r, &mut self.s)
+    }
+
+    fn ask_vpn(&mut self, snap: (PanelScope, u64)) -> io::Result<()> {
+        let r = asked(snap, &mut self.s.vpn_open, |scope| self.vpn_reader.rescope(self.bus, scope));
+        vpn_into(r, &mut self.s)
+    }
+
+    /// The initial reads: the domains, then each panel already open when this session starts (a
+    /// reconnection). A word left waiting from the previous session is answered by this read:
+    /// drained, never read twice. Returns the failure, if any, and whether the count was read.
+    fn first_reads(&mut self) -> (Option<io::Error>, bool) {
+        let (mut failed, units_ok) = self.read_wanted();
+        self.wifi.drain();
+        self.wifi_seen = self.wifi.snapshot();
+        if let Err(e) = self.ask_wifi(self.wifi_seen) {
+            failed = Some(e);
+        }
+        self.bt.drain();
+        self.bt_seen = self.bt.snapshot();
+        if let Err(e) = self.ask_bt(self.bt_seen) {
+            failed = Some(e);
+        }
+        self.vpn.drain();
+        self.vpn_seen = self.vpn.snapshot();
+        if let Err(e) = self.ask_vpn(self.vpn_seen) {
+            failed = Some(e);
+        }
+        (failed, units_ok)
+    }
+
+    /// The initial reads and publication, then what waits for it. False: the session is over.
+    fn start(&mut self) -> io::Result<bool> {
+        let (mut failed, units_ok) = self.first_reads();
+        if !self.publish() {
+            return Ok(false);
+        }
+        // Right after the initial publish: the startup
+        // GetAll/GetManagedObjects/EnumerateDevices replies are done allocating
+        // by now, and `malloc_trim` is cheap (a few µs) — freeing here, rather
+        // than waiting for a first signal that may be seconds or minutes away,
+        // gives the lower startup footprint (budget: 15 MB) sooner.
+        release_memory();
+        // The count was read: the loop is told, and systemd subscribed to (after the publish, so the
+        // wait for the bus never delays the bar's first state).
+        if units_ok && !self.told(&mut failed) {
+            return Ok(false);
+        }
+        if let Some(e) = failed {
+            return Err(e);
+        }
+        // The one activation (module doc): after the publish, so its wait never delays the others.
+        if self.domains.contains(&Domain::Battery) {
+            battery::activate_if_absent(self.bus, &mut |m| log(m));
+            // The start rule: after the first publish, so the call never delays the bar's first state.
+            let c = self.charged();
+            if !self.publish() {
+                return Ok(false);
             }
             c?;
-            r?;
-            b?;
-            v?;
-            u.transpose()?;
-            continue;
+        }
+        Ok(true)
+    }
+
+    fn on_signal(&mut self, signal: &Signal) -> io::Result<bool> {
+        if signal.is_poke() {
+            return self.poke();
         }
         if signal.is_wake() {
-            // The machine just resumed: anything may have changed while it
-            // slept (a VPN reconnected, a Bluetooth device, the battery) —
-            // re-read every shown domain, not just the one a match rule
-            // would otherwise point to.
-            let mut units_ok = false;
-            let mut failed = read_all(bus, domains, &mut s, log_state, &mut units_ok);
-            if domains.contains(&Domain::Units) && !units_ok && failed.is_none() {
-                link.attempted(bus.now());
-            }
-            if let Err(e) = wifi_into(reader.reread(bus), &mut s) {
-                failed = Some(e);
-            }
-            if let Err(e) = bt_into(bt_reader.reread(bus), &mut s) {
-                failed = Some(e);
-            }
-            if let Err(e) = vpn_into(vpn_reader.reread(bus), &mut s) {
-                failed = Some(e);
-            }
-            // Unplugged while asleep: the limit comes back now.
-            if let Err(e) = charged(&mut charge, bus, &mut s, log_state) {
-                failed = Some(e);
-            }
-            if !publish_if_changed(&mut last, &s, publish) {
-                return Ok(());
-            }
-            if units_ok {
-                match units_done(&mut link, bus, s.units, units_read) {
-                    Ok(true) => {}
-                    Ok(false) => return Ok(()),
-                    Err(e) => failed = Some(e),
-                }
-            }
-            if let Some(e) = failed {
-                return Err(e);
-            }
-            continue;
+            return self.wake();
         }
         // A detail signal (its rules are on only while the detail is open): never a domain's
         // re-read, an access point's change reads that access point only.
         let change = signal.wifi_change();
         if change.is_some() || under(&signal.path, wifi::AP_ROOT) {
             if let Some(change) = change
-                && reader.scope() == WifiScope::Detail
+                && self.reader.scope() == WifiScope::Detail
             {
-                let r = wifi_into(reader.changed(bus, &change), &mut s);
-                if !publish_if_changed(&mut last, &s, publish) {
-                    return Ok(());
+                let r = wifi_into(self.reader.changed(self.bus, &change), &mut self.s);
+                if !self.publish() {
+                    return Ok(false);
                 }
                 r?;
             }
-            continue;
+            return Ok(true);
         }
+        self.domain_signal(signal)
+    }
+
+    /// A poke does not say which tap spoke: each is read only when its own scope or its opens moved
+    /// since it was last read, so the failed-units word re-reads no panel.
+    fn poke(&mut self) -> io::Result<bool> {
+        let snap = self.wifi.snapshot();
+        let r = if spoke(snap, &mut self.wifi_seen) { self.ask_wifi(snap) } else { Ok(()) };
+        let snap = self.bt.snapshot();
+        let b = if spoke(snap, &mut self.bt_seen) { self.ask_bt(snap) } else { Ok(()) };
+        let snap = self.vpn.snapshot();
+        let v = if spoke(snap, &mut self.vpn_seen) { self.ask_vpn(snap) } else { Ok(()) };
+        // The loop's `failed-refresh`: the count again, now.
+        let poked = self.domains.contains(&Domain::Units) && self.units.poked_since(&mut self.units_seen);
+        let mut u = poked.then(|| self.reread_units());
+        // An answer from the acting connection, or the panel's ask, comes as a poke.
+        let c = self.charged();
+        if !self.publish() {
+            return Ok(false);
+        }
+        match u {
+            Some(Ok(true)) => match self.units_done() {
+                Ok(true) => {}
+                Ok(false) => return Ok(false),
+                Err(e) => u = Some(Err(e)),
+            },
+            // A failed or skipped system read: the user manager's count is its own link's, so
+            // `--failed-refresh` still reads it (the loop's word, no D-Bus state touched).
+            Some(_) if !(self.units_read)() => return Ok(false),
+            _ => {}
+        }
+        // The panel closed: what this thread's arena held for it goes back, as at startup.
+        if self.reader.scope() == WifiScope::Closed
+            && self.bt_reader.scope() == BtScope::Closed
+            && self.vpn_reader.scope() == VpnScope::Closed
+        {
+            release_memory();
+        }
+        c?;
+        r?;
+        b?;
+        v?;
+        u.transpose()?;
+        Ok(true)
+    }
+
+    /// The machine just resumed: anything may have changed while it slept (a VPN reconnected, a
+    /// Bluetooth device, the battery) — re-read every shown domain, not just the one a match rule
+    /// would otherwise point to.
+    fn wake(&mut self) -> io::Result<bool> {
+        let (mut failed, units_ok) = self.read_wanted();
+        if let Err(e) = wifi_into(self.reader.reread(self.bus), &mut self.s) {
+            failed = Some(e);
+        }
+        if let Err(e) = bt_into(self.bt_reader.reread(self.bus), &mut self.s) {
+            failed = Some(e);
+        }
+        if let Err(e) = vpn_into(self.vpn_reader.reread(self.bus), &mut self.s) {
+            failed = Some(e);
+        }
+        // Unplugged while asleep: the limit comes back now.
+        if let Err(e) = self.charged() {
+            failed = Some(e);
+        }
+        if !self.publish() {
+            return Ok(false);
+        }
+        if units_ok && !self.told(&mut failed) {
+            return Ok(false);
+        }
+        failed.map_or(Ok(true), Err)
+    }
+
+    /// A signal of a domain's (or only of the Bluetooth panel's): that domain read again, then the
+    /// readings that ride with it, the publication, and the failures in their order.
+    fn domain_signal(&mut self, signal: &Signal) -> io::Result<bool> {
         // A Bluetooth panel signal: never `continue`d (Connected matters to the bar as well).
         let change = signal.bt_change();
         let b = match &change {
             // `Ok(None)`: nothing read (the row, a device outside the detail): `s.bt` is left as it is.
-            Some(c) => match bt_reader.changed(bus, c) {
+            Some(c) => match self.bt_reader.changed(self.bus, c) {
                 Ok(None) => Ok(()),
-                r => bt_into(r, &mut s),
+                r => bt_into(r, &mut self.s),
             },
             None => Ok(()),
         };
-        let Some(d) = signal.domain().filter(|d| domains.contains(d)) else {
-            if !publish_if_changed(&mut last, &s, publish) {
-                return Ok(());
+        let Some(d) = signal.domain().filter(|d| self.domains.contains(d)) else {
+            if !self.publish() {
+                return Ok(false);
             }
             b?;
-            continue;
+            return Ok(true);
         };
         // A new owner of systemd1 (a `daemon-reexec`, a restart) has no subscriber yet.
         if d == Domain::Units && signal.member == "NameOwnerChanged" {
-            link.new_owner();
+            self.link.new_owner();
         }
         let mut units_read_ok = false;
-        let r = read(bus, d, &mut s, log_state);
-        let r = if d == Domain::Units { units_soft(r, &mut link, bus.now()).map(|ok| units_read_ok = ok) } else { r };
+        let r = read(self.bus, d, &mut self.s, self.log_state);
+        let r = if d == Domain::Units { units_soft(r, &mut self.link, self.bus.now()).map(|ok| units_read_ok = ok) } else { r };
         // An unplug is a battery re-read: the keeper sees it before the publication.
-        let c = if d == Domain::Battery { charged(&mut charge, bus, &mut s, log_state) } else { Ok(()) };
+        let c = if d == Domain::Battery { self.charged() } else { Ok(()) };
         // The count rides another domain's wake-up when it was last read `opts.piggyback` ago or
         // more: no timer, no wake-up of its own. Not when subscribed: systemd then pushes it.
-        let piggyback = d != Domain::Units && domains.contains(&Domain::Units) && !link.subscribed() && link.due(bus.now());
-        let p = piggyback.then(|| units_soft(read(bus, Domain::Units, &mut s, log_state), &mut link, bus.now()));
-        let w = if d == Domain::Network { wifi_into(reader.reread(bus), &mut s) } else { Ok(()) };
+        let piggyback =
+            d != Domain::Units && self.domains.contains(&Domain::Units) && !self.link.subscribed() && self.link.due(self.bus.now());
+        let p = piggyback.then(|| self.reread_units());
+        let w = if d == Domain::Network { wifi_into(self.reader.reread(self.bus), &mut self.s) } else { Ok(()) };
         // The same re-read for an open VPN reading (the actives, not the list at the row).
-        let v = if d == Domain::Network { vpn_into(vpn_reader.reread(bus), &mut s) } else { Ok(()) };
+        let v = if d == Domain::Network { vpn_into(self.vpn_reader.reread(self.bus), &mut self.s) } else { Ok(()) };
         // BlueZ itself changed (its owner, the adapter's or a battery's properties): the panel's
         // view is read again on the owner now there.
-        let b = if d == Domain::Bluetooth && change.is_none() { bt_into(bt_reader.reread(bus), &mut s).and(b) } else { b };
-        if !publish_if_changed(&mut last, &s, publish) {
-            return Ok(());
+        let b = if d == Domain::Bluetooth && change.is_none() { bt_into(self.bt_reader.reread(self.bus), &mut self.s).and(b) } else { b };
+        if !self.publish() {
+            return Ok(false);
         }
         let mut units_err = None;
-        if units_read_ok || matches!(p, Some(Ok(true))) {
-            match units_done(&mut link, bus, s.units, units_read) {
-                Ok(true) => {}
-                Ok(false) => return Ok(()),
-                Err(e) => units_err = Some(e),
-            }
+        if (units_read_ok || matches!(p, Some(Ok(true)))) && !self.told(&mut units_err) {
+            return Ok(false);
         }
         // The Wi-Fi read fails only with the bus itself gone: that outage wins over the domain's.
         w?;
@@ -471,9 +567,7 @@ pub fn session(
         c?;
         r?;
         p.transpose()?;
-        if let Some(e) = units_err {
-            return Err(e);
-        }
+        units_err.map_or(Ok(true), Err)
     }
 }
 

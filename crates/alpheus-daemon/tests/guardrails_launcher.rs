@@ -74,12 +74,12 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
 /// `type_after_close`, which closes the launcher, sends the close to the compositor, then types.
 #[test]
 fn the_box_closes_before_the_symbol_is_typed() {
-    let prod = production_code_without_comments(&file("features/launcher/surface.rs"));
-    let arm = prod.split("Ok(Done::Type {").nth(1).expect("the Done::Type arm of launcher_outcome_inner");
+    let prod = production_code_without_comments(&file("features/launcher/surface/open.rs"));
+    let arm = prod.split("Ok(Done::Type {").nth(1).expect("the Done::Type arm of activate");
     let arm = arm.split("Ok(Done::").next().unwrap_or(arm);
     assert!(arm.contains("type_after_close("), "the arm hands the symbol to type_after_close");
     assert!(!arm.contains("type_text(") && !arm.contains("type_recorded("), "the arm types nothing itself");
-    assert!(function_body(&prod, "fn launcher_outcome_inner(").contains("Done::Type"), "the arm is in launcher_outcome_inner");
+    assert!(function_body(&prod, "fn activate(").contains("Done::Type"), "the arm is in activate");
     let outcome = production_code_without_comments(&file("features/launcher/surface/outcome.rs"));
     let body = function_body(&outcome, "fn type_after_close(");
     let close = body.find("launcher_close(").expect("it closes the launcher");
