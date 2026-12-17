@@ -17,10 +17,10 @@ use crate::features::launcher::surface::{CloseReason, FALLBACK_OUTPUT_SIZE, pool
 use crate::grid::{Grid, Style, text_width};
 use crate::list;
 use crate::log::write as log;
-use crate::painter::{FrameInk, GridPaint};
+use crate::painter::{Fonts, FrameInk, GridPaint};
 use crate::popup::{PopupClose, box_size};
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::{Rgb, Roles};
 use smithay_client_toolkit::reexports::client::Connection;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::{self, Transform};
 use smithay_client_toolkit::reexports::client::protocol::{wl_buffer, wl_surface};
@@ -474,35 +474,9 @@ impl App {
             Some(None) => {}
         }
         let mut drawn = None;
-        if let (Some(at), Some((_, (px_x, px_y)))) = (pointer, shown) {
-            let colour = shot.colour_at(at);
-            let cells = shot.lens(at);
-            // The card: the launcher's frame and colours around the `#RRGGBB` text, painted aside.
-            let text = value_text(colour, DEFAULT_FORMAT);
-            let columns = text_width(&text) + 2;
-            let mut grid = Grid::empty(text_width(&text));
-            grid.write(0, text_width(&text), &text, Style::NORMAL);
-            let boxed = list::padded(&[grid]);
-            let scale = e as i32;
-            let advance = fonts.advance(scale);
-            let frame = fonts.frame(scale);
-            let (lw, lh) = box_size(columns, 1, advance, height * e, scale, &frame);
-            let (cw, ch) = (lw * e, lh * e);
-            card.clear();
-            card.resize(cw as usize * ch as usize * 4, 0);
-            fonts.paint_boxed(&boxed, roles, card, cw, ch, height * e, scale, FrameInk::Border);
-            // The block: the lens, and under it the swatch (as tall as the card) and the card.
-            let lens = LENS as u32 * ZOOM;
-            let gap = LABEL_GAP as u32;
-            let block = (lens.max(lh + gap + lw), lens + gap + lh);
-            let (ox, oy) = lens_origin((px_x, px_y), block, *size);
-            let (pe, ie) = (e as i32, (lens + gap) as i32);
-            let lens_area = paint_lens(px, w, h, (ox * pe, oy * pe, ZOOM * e), &cells, BORDER * e, roles.accent);
-            let swatch = paint_swatch(px, w, h, (ox * pe, (oy + ie) * pe, lh * e), colour, BORDER * e, roles.accent);
-            let card_at = ((ox + (lh + gap) as i32) * pe, (oy + ie) * pe);
-            lay_over(px, w, h, card, cw, ch, card_at);
-            let card_area = (card_at.0, card_at.1, card_at.0 + cw as i32, card_at.1 + ch as i32);
-            drawn = union(union(Some(lens_area), Some(swatch)), Some(card_area));
+        if let (Some(at), Some((_, at_px))) = (pointer, shown) {
+            let ink = PickInk { fonts, roles, height: height * e };
+            drawn = paint_pointer_overlay(px, (w, h, e), (*size, at, at_px), (shot, card), ink);
         }
         let damaged = damage(before, *committed, drawn, whole);
         let surface = layer.wl_surface();
@@ -527,6 +501,53 @@ impl App {
         }
         Painted::Done
     }
+}
+
+/// What the overlay's card is drawn with: the fonts, the colours, the bar's height in pixels.
+struct PickInk<'a> {
+    fonts: &'a mut Fonts,
+    roles: &'a Roles,
+    height: u32,
+}
+
+/// Paints the lens, the swatch and the colour card at the pointer into `px` (`w` by `h` pixels at
+/// scale `e`); the area they cover. `card` is the scratch the colour text is painted aside in.
+fn paint_pointer_overlay(
+    px: &mut [u8],
+    (w, h, e): (u32, u32, u32),
+    (size, at, (px_x, px_y)): ((u32, u32), (f64, f64), (i32, i32)),
+    (shot, card): (&Shot, &mut Vec<u8>),
+    ink: PickInk,
+) -> Option<Area> {
+    let PickInk { fonts, roles, height } = ink;
+    let colour = shot.colour_at(at);
+    let cells = shot.lens(at);
+    // The card: the launcher's frame and colours around the `#RRGGBB` text, painted aside.
+    let text = value_text(colour, DEFAULT_FORMAT);
+    let columns = text_width(&text) + 2;
+    let mut grid = Grid::empty(text_width(&text));
+    grid.write(0, text_width(&text), &text, Style::NORMAL);
+    let boxed = list::padded(&[grid]);
+    let scale = e as i32;
+    let advance = fonts.advance(scale);
+    let frame = fonts.frame(scale);
+    let (lw, lh) = box_size(columns, 1, advance, height, scale, &frame);
+    let (cw, ch) = (lw * e, lh * e);
+    card.clear();
+    card.resize(cw as usize * ch as usize * 4, 0);
+    fonts.paint_boxed(&boxed, roles, card, cw, ch, height, scale, FrameInk::Border);
+    // The block: the lens, and under it the swatch (as tall as the card) and the card.
+    let lens = LENS as u32 * ZOOM;
+    let gap = LABEL_GAP as u32;
+    let block = (lens.max(lh + gap + lw), lens + gap + lh);
+    let (ox, oy) = lens_origin((px_x, px_y), block, size);
+    let (pe, ie) = (e as i32, (lens + gap) as i32);
+    let lens_area = paint_lens(px, w, h, (ox * pe, oy * pe, ZOOM * e), &cells, BORDER * e, roles.accent);
+    let swatch = paint_swatch(px, w, h, (ox * pe, (oy + ie) * pe, lh * e), colour, BORDER * e, roles.accent);
+    let card_at = ((ox + (lh + gap) as i32) * pe, (oy + ie) * pe);
+    lay_over(px, w, h, card, cw, ch, card_at);
+    let card_area = (card_at.0, card_at.1, card_at.0 + cw as i32, card_at.1 + ch as i32);
+    union(union(Some(lens_area), Some(swatch)), Some(card_area))
 }
 
 #[cfg(test)]

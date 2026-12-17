@@ -312,8 +312,7 @@ fn the_media_files_have_no_panicking_path() {
     }
 }
 
-/// Notification rules: the rules never name an app or a text in a log, and
-/// features/notify/mod.rs, the pure model, logs nothing.
+/// Notification rules: the rules never name an app or a text in a log, and features/notify/mod.rs, the pure model, logs nothing.
 #[test]
 fn the_notification_rules_log_nothing() {
     for file in listed(
@@ -357,8 +356,7 @@ fn all_source_files() -> Vec<(PathBuf, String)> {
     f
 }
 
-/// The production files: `all_source_files()` without the `tests.rs` files
-/// (the moved-out `#[cfg(test)] mod tests;` bodies).
+/// The production files: `all_source_files()` without the `tests.rs` files (the moved-out `#[cfg(test)] mod tests;` bodies).
 fn source_files() -> Vec<(PathBuf, String)> {
     all_source_files().into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
 }
@@ -486,8 +484,7 @@ fn the_displays_are_restored_before_the_app_is_dropped() {
 /// The only file that speaks `zwlr_output_manager_v1`.
 const OUTPUTS_PROTOCOL_FILE: &str = "features/displays/wlr.rs";
 
-/// What builds or applies an output configuration. `.apply()` with nothing inside: `Bar::apply`
-/// takes a message.
+/// What builds or applies an output configuration. `.apply()` with nothing inside: `Bar::apply` takes a message.
 const OUTPUT_WRITES: [&str; 4] = ["zwlr_output_configuration", "ZwlrOutputConfiguration", "create_configuration", ".apply()"];
 
 /// One file speaks the output protocol; the glue and the rest of the daemon
@@ -526,8 +523,7 @@ fn screencopy_only_in_screencopy_rs() {
     assert!(seen, "the protocol file names the protocol");
 }
 
-/// No output power management anywhere in alpheus,
-/// never a screen powered off (`dpms` is already a forbidden word in the daemon).
+/// No output power management anywhere in alpheus, never a screen powered off (`dpms` is already a forbidden word in the daemon).
 #[test]
 fn output_power_management_never_appears() {
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
@@ -1726,6 +1722,9 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/quick/keys.rs",
     "features/quick/follow.rs",
     "features/quick/draw.rs",
+    "features/quick/taken.rs",
+    "features/quick/types.rs",
+    "features/quick/bt/input.rs",
     "alpheus-common/toggle_state.rs",
     "alpheus-common/dnd_file.rs",
     "alpheus-common/radios/mod.rs",
@@ -1797,11 +1796,11 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/battery/",
 ];
 
-/// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or
-/// runs a command, and says which.
+/// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or runs a command, and says which.
 const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("features/quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
     ("features/timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
+    ("features/timer/steps.rs", "spawns the alarm sound and the poweroff command through the executor (`spawn_sound`, `spawn_poweroff`)"),
     ("features/notes/app.rs", "runs the copy program through the executor (copy_call)"),
     ("features/shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
     ("features/shield/run.rs", "the shield's worker thread and its executor calls"),
@@ -2315,8 +2314,7 @@ impl Executor for ArgvSpy {
     }
 }
 
-/// The daemon paints with the 16 roles only. The old 7-colour
-/// `Palette` is never named in its sources.
+/// The daemon paints with the 16 roles only. The old 7-colour `Palette` is never named in its sources.
 #[test]
 fn the_daemon_paints_with_roles_never_the_legacy_palette() {
     let files = all_source_files();
@@ -2501,8 +2499,7 @@ fn the_osd_only_reads() {
     assert_eq!(checked, 3, "features/osd/mod.rs, features/osd/surface.rs and backlight.rs");
 }
 
-/// No panic in the OSD's production code: with its tests left out, each file has no
-/// `.expect(`, `.unwrap()` nor `panic!(`.
+/// No panic in the OSD's production code: with its tests left out, each file has no `.expect(`, `.unwrap()` nor `panic!(`.
 #[test]
 fn the_osd_has_no_panicking_path() {
     let files = source_files();
@@ -2661,13 +2658,13 @@ fn the_resources_popup_has_no_panicking_path() {
 /// command run. Production code only.
 #[test]
 fn the_quick_model_and_its_state_reader_only_read() {
-    let wiring = "the wiring half: it runs the panel's commands, the model is what only reads";
-    let secret =
+    let w = "the wiring half: it runs the panel's commands, the model is what only reads";
+    let s =
         "its one `unsafe` is the password buffer's volatile wipe, pinned to one by the_wifi_password_goes_to_stdin_only_and_is_wiped_after";
     assert_listed(
         QUICK_MODEL_FILES,
         "features/quick",
-        &[("features/quick/app.rs", wiring), ("features/quick/bt_app.rs", wiring), ("features/quick/secret.rs", secret)],
+        &[("features/quick/app.rs", w), ("features/quick/taken.rs", w), ("features/quick/bt_app.rs", w), ("features/quick/secret.rs", s)],
     );
     let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads";
     assert_listed(QUICK_MODEL_FILES, "features/wifi", &[("features/wifi/follow.rs", follow)]);
@@ -2677,6 +2674,8 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "features/quick/keys.rs",
         "features/quick/follow.rs",
         "features/quick/draw.rs",
+        "features/quick/types.rs",
+        "features/quick/bt/input.rs",
         "alpheus-common/toggle_state.rs",
         "alpheus-common/dnd_choices.rs",
         "alpheus-common/quick_argv.rs",
@@ -2730,7 +2729,10 @@ fn the_quick_panel_has_no_panicking_path() {
             "features/quick/keys.rs",
             "features/quick/follow.rs",
             "features/quick/draw.rs",
+            "features/quick/types.rs",
+            "features/quick/bt/input.rs",
             "features/quick/app.rs",
+            "features/quick/taken.rs",
             "features/wifi/mod.rs",
             "features/wifi/attempt.rs",
             "features/wifi/rows.rs",
@@ -2759,8 +2761,7 @@ fn the_quick_panel_has_no_panicking_path() {
     }
 }
 
-/// The acting connection goes with the panel and is
-/// let go without a call when BlueZ goes.
+/// The acting connection goes with the panel and is let go without a call when BlueZ goes.
 #[test]
 fn the_bluetooth_connection_goes_with_the_panel() {
     let files = source_files();
@@ -2776,9 +2777,9 @@ fn the_bluetooth_connection_goes_with_the_panel() {
     for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_toggle(", "pub(crate) fn quick_take("] {
         assert!(function_body(&quick_app, f).contains("self.quick_bt_sync()"), "{f}: the tap and the connection follow the panel");
     }
-    let take = function_body(&quick_app, "pub(crate) fn quick_take(");
+    let take = ["fn quick_take(", "fn quick_take_bt(", "fn quick_take_wifi("].map(|f| function_body(&quick_app, f)).concat();
     assert!(take.contains("taken_bt(") && take.contains("snapshot()") && take.contains("open_current("), "{take}");
-    let (dropped, panel) = (take.find("self.bt_drop()"), take.find("panel_bt("));
+    let (dropped, panel) = (take.find("app.bt_drop()"), take.find("panel_bt("));
     assert!(matches!((dropped, panel), (Some(d), Some(p)) if d < p), "BlueZ gone: dropped before the panel's orders: {take}");
     // The headset is read before the sink list, which marks a panel-scope message.
     let (headset, sinks) = (take.find("taken_headset("), take.find("taken_sinks("));
@@ -2917,8 +2918,7 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     assert!(!secret.contains("derive(Debug") && !secret.contains("derive(Clone"), "its own Debug (no byte) and Clone");
 }
 
-/// No panic in the panel readers (the D-Bus thread's):
-/// bounded, cleaned, never unwrapped.
+/// No panic in the panel readers (the D-Bus thread's): bounded, cleaned, never unwrapped.
 #[test]
 fn the_panel_readers_have_no_panicking_path() {
     let files = source_files();
@@ -2980,15 +2980,15 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
         let body = function_body(&quick_app, f);
         assert!(body.contains("self.quick_wifi_sync()"), "{f}: the tap follows the panel: {body}");
     }
-    let take = function_body(&quick_app, "pub(crate) fn quick_take(");
-    assert!(take.contains("taken_wifi(") && take.contains("panel_wifi("), "the Wi-Fi state goes to the panel, never kept: {take}");
+    let take = ["fn quick_take(", "fn quick_take_wifi("].map(|f| function_body(&quick_app, f)).concat();
+    assert!(take.contains("taken_wifi(") && take.contains("quick_take_wifi(") && take.contains("panel_wifi("), "to the panel only: {take}");
     // Only a state read for the tap's current open reaches the panel or the follower.
-    let panel = function_body(&quick_app, "pub(crate) fn panel_wifi(");
+    let panel = function_body(&src("features/quick/taken.rs"), "pub(crate) fn panel_wifi(").to_string();
     assert!(panel.contains("open_current(") && panel.contains("follow_wifi("), "{panel}");
     assert!(take.contains("open_current(") && take.contains("snapshot()"), "{take}");
     // Decision "A Wi-Fi attempt on a new network outlives the quick panel" (docs/decisions.md): with no panel, the state and the clock go to the follower, which ends with
     // its attempt (the tap and the timer let go then).
-    assert!(take.contains("quick.wifi_follow") && take.contains(".set_state(") && take.contains("self.quick_follow("), "{take}");
+    assert!(take.contains("quick.wifi_follow") && take.contains(".set_state(") && take.contains("app.quick_follow("), "{take}");
     assert!(tick.contains("self.quick.wifi_follow") || tick.contains("app.quick.wifi_follow"), "the follower's timeout: {tick}");
     // A panel reopened while an attempt is followed takes it back: no second attempt.
     let toggle = function_body(&quick_app, "pub(crate) fn quick_toggle(");
@@ -3303,9 +3303,8 @@ fn the_timer_is_wired_through_one_path() {
 /// `shutdown_step` yields after a warning; and the state is written whenever it changes.
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
-    let app = production_code_without_comments(
-        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/timer/app.rs")).unwrap(),
-    );
+    let read = |f: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("src/features/timer/{f}.rs"))).unwrap();
+    let app = production_code_without_comments(&(read("app") + &read("steps")));
     let tick = function_body(&app, "fn shutdown_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("shutdown_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3313,13 +3312,13 @@ fn the_shutdown_is_wired_through_one_path() {
     assert!(clock.contains("shutdown_check_clock()"), "the clock tick re-checks the shutdown: {clock}");
     let load = function_body(&app, "pub(crate) fn timer_load(");
     assert!(load.contains("shutdown_check_clock()"), "a late shutdown is noticed at load: {load}");
-    let check = function_body(&app, "pub(crate) fn shutdown_check_clock(");
-    assert!(check.contains("shutdown_step("), "the check goes through the pure step: {check}");
+    let check = ["pub(crate) fn shutdown_check_clock(", "fn shutdown_run_step("].map(|f| function_body(&app, f)).concat();
+    assert!(check.contains("shutdown_step(") && check.contains("shutdown_run_step(self, due)"), "the pure step, then its run: {check}");
     let power = check.find("spawn_poweroff(").expect("the power off");
     let arm = check.find("Some(ShutdownStep::PowerOff) =>").expect("its arm");
     let warn = check.find("Some(ShutdownStep::Warn").expect("the warning's arm");
     assert!(warn < arm && arm < power, "the power off is spawned in its own arm, after the warning's: {check}");
-    assert_eq!(app.matches("spawn_poweroff(self.").count(), 1, "one place powers off");
+    assert_eq!(app.matches("spawn_poweroff(app.").count(), 1, "one place powers off");
     let step = function_body(&app, "pub(crate) fn shutdown_step(");
     assert!(step.contains("warned_at(now)"), "a warning moves the end a minute away at least: {step}");
     let do_ = function_body(&app, "pub(crate) fn shutdown_do(");
@@ -3359,8 +3358,8 @@ fn the_shutdown_is_wired_through_one_path() {
     // A power off that did not happen is told: a command that cannot start, and one that ends with
     // an error, both end at the failure notice, and the end is heard on the loop, never waited for.
     let arm = &check[check.find("Some(ShutdownStep::PowerOff) =>").unwrap_or(0)..];
-    assert!(arm.contains("Err(line)") && arm.contains("self.shutdown_failed()"), "a command that cannot start is told: {arm}");
-    assert!(arm.contains("self.shutdown_watch("), "the command's end is heard: {arm}");
+    assert!(arm.contains("Err(line)") && arm.contains("app.shutdown_failed()"), "a command that cannot start is told: {arm}");
+    assert!(arm.contains("app.shutdown_watch("), "the command's end is heard: {arm}");
     let ready = function_body(&app, "fn shutdown_command_ready(");
     assert!(ready.contains("poweroff_end(") && ready.contains("self.shutdown_failed()"), "an error exit is told: {ready}");
     let failed = function_body(&app, "fn shutdown_failed(");
@@ -3474,8 +3473,7 @@ fn the_shutdown_scan_is_not_fooled() {
     assert_eq!(bad("fn a() {\n    timer_verb(&sway, &[\"--timer\", \"stop\"]);\n}\n"), 0);
 }
 
-/// No panic in the focus timer's production code (it parses a file it did not
-/// write, and does arithmetic on wall-clock times).
+/// No panic in the focus timer's production code (it parses a file it did not write, and does arithmetic on wall-clock times).
 #[test]
 fn the_timer_has_no_panicking_path() {
     let files = source_files();
@@ -3485,6 +3483,7 @@ fn the_timer_has_no_panicking_path() {
         [
             "features/timer/mod.rs",
             "features/timer/app.rs",
+            "features/timer/steps.rs",
             "features/timer/popup.rs",
             "features/timer/shutdown.rs",
             "features/timer/lockscreen.rs",
@@ -4152,8 +4151,7 @@ fn the_camera_watch_has_no_panicking_path() {
     }
 }
 
-/// Nothing under /dev is ever opened or read; the one `read_to_string` is a
-/// process's `comm`.
+/// Nothing under /dev is ever opened or read; the one `read_to_string` is a process's `comm`.
 #[test]
 fn the_camera_watch_opens_nothing_under_dev() {
     let sources = camera_sources();
@@ -4170,8 +4168,7 @@ fn the_camera_watch_opens_nothing_under_dev() {
     assert!(reads > 0, "the comm read was not found: the check is hollow");
 }
 
-/// The debounce's timer is forgotten first, and a scan that
-/// changes nothing still syncs the off-delay's timer (a pending off arms it).
+/// The debounce's timer is forgotten first, and a scan that changes nothing still syncs the off-delay's timer (a pending off arms it).
 #[test]
 fn the_camera_tick_fires_before_scanning() {
     let sources = camera_code();
@@ -4239,8 +4236,7 @@ fn the_bluetooth_row_reuses_the_modules_glyphs() {
     assert!(quick_bt.contains("segments::{BLUETOOTH, BLUETOOTH_CONNECTED}"), "quick/bt.rs takes the module's glyphs");
 }
 
-/// The alerts' production code cannot panic, and `on_bar_message` feeds
-/// them before the bar keeps the message.
+/// The alerts' production code cannot panic, and `on_bar_message` feeds them before the bar keeps the message.
 #[test]
 fn on_bar_message_feeds_the_battery_alerts() {
     let files = source_files();
@@ -4258,8 +4254,7 @@ fn on_bar_message_feeds_the_battery_alerts() {
     }
 }
 
-/// A server that just started serving re-offers the last battery
-/// reading (an alert held back before the name was held must not be lost).
+/// A server that just started serving re-offers the last battery reading (an alert held back before the name was held must not be lost).
 #[test]
 fn a_new_server_gets_the_last_battery_reading() {
     let files = source_files();
@@ -5089,8 +5084,7 @@ fn vpn_log_statements(text: &str) -> Vec<&str> {
     found
 }
 
-/// The D-Bus thread reads the VPNs only while the panel is open and follows it,
-/// and the VPN state goes to the panel alone.
+/// The D-Bus thread reads the VPNs only while the panel is open and follows it, and the VPN state goes to the panel alone.
 #[test]
 fn the_vpn_tap_follows_the_panel() {
     let files = source_files();
@@ -5102,8 +5096,8 @@ fn the_vpn_tap_follows_the_panel() {
     for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_toggle("] {
         assert!(function_body(&quick_app, f).contains("self.quick_vpn_sync()"), "{f}: the tap follows the panel");
     }
-    let take = function_body(&quick_app, "pub(crate) fn quick_take(");
-    assert!(take.contains("taken_vpn(") && take.contains("panel_vpn("), "{take}");
+    let take = ["fn quick_take(", "fn quick_take_vpn("].map(|f| function_body(&quick_app, f)).concat();
+    assert!(take.contains("taken_vpn(") && take.contains("quick_take_vpn(") && take.contains("panel_vpn("), "{take}");
     assert!(take.contains("Msg::Vpn { .. }"), "a VPN message refreshes the panel it shows: {take}");
     let tick = function_body(&quick_app, "pub(crate) fn quick_tick(");
     assert!(tick.contains("vpn_failed"), "the attempt's timeout is logged: {tick}");

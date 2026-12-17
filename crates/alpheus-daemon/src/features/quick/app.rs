@@ -6,13 +6,17 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A Wi-Fi attempt on a new network outlives
 //!   the quick panel")
 
+use super::taken::{
+    bluez_left, open_current, opened_sound, panel_bt, panel_live, panel_vpn, panel_wifi, taken_bt, taken_headset, taken_sinks, taken_vpn,
+    taken_wifi,
+};
 use crate::backlight::{self, Reread};
 use crate::config::{ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::host::toggle_is_debounced;
 use crate::features::notify::app::unix_now;
 use crate::features::quick::dnd::{dnd_request, dnd_word};
-use crate::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle, WifiNews};
+use crate::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle};
 use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, run_each, starts_attempt, wifi_closed, wifi_scope};
 use crate::grid::Target;
 use crate::kbd_backlight::{self, Kbd, KbdReread};
@@ -21,8 +25,8 @@ use crate::log::write as log;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer};
 use crate::rfkill::{self, Airplane};
 use crate::sources::dbus::wifi::WifiTap;
-use crate::state::{Bar, Msg};
-use crate::system::{BtScope, BtView, Headset, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState};
+use crate::state::Msg;
+use crate::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
 use crate::wayland::App;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
@@ -93,162 +97,6 @@ pub(crate) fn airplane_at_open(c: &QuickConfig) -> Option<Airplane> {
         return None;
     }
     rfkill::read(&c.rfkill_dir).map(|r| r.state())
-}
-
-/// What `SoundTap::open` read when the panel opens: its sink list,
-/// returned for the panel, and the rest given to the bar, so a microphone mute the base scope never
-/// published (no `osd` module) shows at once. An empty model (pw-dump starting, or down since the
-/// stream ended) leaves the bar as it is: no level-less row, never a dead PipeWire's volumes. True
-/// when the bar's own drawing changed.
-pub(crate) fn opened_sound(bar: &mut Bar, mut s: SoundState) -> (Vec<Sink>, Option<Headset>, bool) {
-    let sinks = s.sinks.take().unwrap_or_default();
-    let headset = s.headset.take();
-    if s.sink.is_none() && s.source.is_none() {
-        return (sinks, headset, false);
-    }
-    let redraw = bar.apply(Msg::Sound(Some(s)));
-    (sinks, headset, redraw)
-}
-
-/// The sink list a bar message carries for the open panel, taken out of it (the bar never keeps
-/// one): a sound message's own; none at all when pw-dump went (`Msg::Sound(None)`), so the outputs
-/// detail closes and no `set-default` goes to a node id that is gone or recycled.
-pub(crate) fn taken_sinks(m: &mut Msg) -> Option<Vec<Sink>> {
-    match m {
-        Msg::Sound(Some(s)) => s.sinks.take(),
-        Msg::Sound(None) => Some(Vec::new()),
-        _ => None,
-    }
-}
-
-/// The headset a bar message carries for the open panel, taken out of it
-/// like the sink list (the bar never keeps one), and read before `taken_sinks`: a message carries
-/// the panel's state only when it has a sink list (`Scope::Panel`); a base-scope one, whose headset
-/// is None for "not carried", gives None and leaves the panel's row alone. pw-dump gone
-/// (`Msg::Sound(None)`) gives `Some(None)`, so the row goes; None: nothing to set.
-pub(crate) fn taken_headset(m: &mut Msg) -> Option<Option<Headset>> {
-    match m {
-        Msg::Sound(Some(s)) => {
-            let h = s.headset.take();
-            if s.sinks.is_some() { Some(h) } else { None }
-        }
-        Msg::Sound(None) => Some(None),
-        _ => None,
-    }
-}
-
-/// The Wi-Fi state a bar message carries for the open panel, taken out of it
-/// with the open it was read for: the bar never keeps one. None: not a Wi-Fi message.
-pub(crate) fn taken_wifi(m: &mut Msg) -> Option<(Option<u64>, Option<WifiState>)> {
-    match m {
-        Msg::Wifi { open, state } => Some((*open, state.take())),
-        _ => None,
-    }
-}
-
-/// The VPN state a bar message carries for the open panel, taken out of it
-/// with the open it was read for: the bar never keeps one. None: not a VPN message.
-pub(crate) fn taken_vpn(m: &mut Msg) -> Option<(Option<u64>, Option<VpnState>)> {
-    match m {
-        Msg::Vpn { open, state } => Some((*open, state.take())),
-        _ => None,
-    }
-}
-
-/// A panel state read for `open` belongs to the tap's current open (`current`, from
-/// `Tap::snapshot`); one read for an earlier open (a close's last word, a re-read under the
-/// scope before) does not. Untagged (the system bus down), or with no tap: it
-/// does.
-pub(crate) fn open_current(open: Option<u64>, current: Option<u64>) -> bool {
-    match (open, current) {
-        (Some(open), Some(current)) => open == current,
-        _ => true,
-    }
-}
-
-/// The lines of the panel as it is drawn: the bar's state with the native night row, so what a
-/// message follows (`follow_selection`) is what the user sees.
-fn panel_live<'a>(bar: &'a Bar, dnd: &crate::features::notify::dnd::Dnd, auto: &crate::features::auto::AutoApp) -> Live<'a> {
-    quick::live_with(bar, dnd, crate::features::auto::night_row_now(auto))
-}
-
-/// The open panel's part of a Wi-Fi message: `Quick::follow_wifi` on a state of this open, nothing
-/// for an earlier open's (`open_current`).
-pub(crate) fn panel_wifi(
-    q: &mut Quick,
-    live: &Live,
-    open: Option<u64>,
-    state: Option<WifiState>,
-    current: Option<u64>,
-    now: Instant,
-) -> Option<WifiNews> {
-    if !open_current(open, current) {
-        return None;
-    }
-    Some(q.follow_wifi(live, state, now))
-}
-
-/// The open panel's part of a VPN message: `Quick::follow_vpn` on a state of this open
-/// (`open_current`), nothing for an earlier open's.
-pub(crate) fn panel_vpn(
-    q: &mut Quick,
-    live: &Live,
-    open: Option<u64>,
-    state: Option<VpnState>,
-    current: Option<u64>,
-    now: Instant,
-) -> Option<WifiNews> {
-    if !open_current(open, current) {
-        return None;
-    }
-    Some(q.follow_vpn(live, state, now))
-}
-
-/// The Bluetooth view a bar message carries for the open panel, taken out
-/// of it with the open it was read for: the bar never keeps one. None: not a Bluetooth view message.
-pub(crate) fn taken_bt(m: &mut Msg) -> Option<(Option<u64>, Option<BtView>)> {
-    match m {
-        Msg::Bt { open, state } => Some((*open, state.take())),
-        _ => None,
-    }
-}
-
-/// The open panel's part of a Bluetooth view message: `Quick::follow_bt` on a view of this open
-/// (`open_current`, the same tags), nothing for an earlier open's.
-pub(crate) fn panel_bt(
-    q: &mut Quick,
-    live: &Live,
-    open: Option<u64>,
-    view: Option<BtView>,
-    current: Option<u64>,
-    now: Instant,
-) -> Option<QuickAction> {
-    if !open_current(open, current) {
-        return None;
-    }
-    Some(q.follow_bt(live, view, now))
-}
-
-/// A view of this open says BlueZ is no longer there to be reached: none (the bus
-/// down, the Bluetooth domain out), or one with no adapter (BlueZ gone: the D-Bus thread reads
-/// `BtState::Absent` between two owners). The acting connection is then let go.
-pub(crate) fn bluez_left(open: Option<u64>, view: Option<&BtView>, current: Option<u64>) -> bool {
-    if !open_current(open, current) {
-        return false;
-    }
-    match view {
-        Some(v) => v.adapter.is_none(),
-        None => true,
-    }
-}
-
-/// What the D-Bus thread reads of Bluetooth: nothing without a panel, else what its row and
-/// detail show (`row_shown`: `Bt::shows` on the bar's state).
-pub(crate) fn bt_scope_for(panel: Option<&Quick>, row_shown: bool) -> BtScope {
-    match panel {
-        Some(q) => q.bt.scope(row_shown),
-        None => BtScope::Closed,
-    }
 }
 
 /// Whether a verb arriving at `now` is the key press that opened the panel again (Hyprland
@@ -432,36 +280,9 @@ impl App {
         let room = self.popup_room(i).1.saturating_sub(1);
         // From here the sound thread publishes the list (Scope::Panel): every way out below, and
         // every close, goes back through `quick_closed`.
-        let opened = self.quick.sound_tap.as_ref().map(|t| t.open());
-        let (sinks, headset) = match opened {
-            Some(s) => {
-                let (sinks, headset, redraw) = opened_sound(&mut self.bar, s);
-                if redraw {
-                    self.dirty = true;
-                }
-                (sinks, headset)
-            }
-            None => (Vec::new(), None),
-        };
+        let (sinks, headset) = quick_open_sound(self);
         self.shield_before_panel();
-        let backlight = self.quick_backlight();
-        let toggles = [self.quick_toggle_state(Toggle::KeepAwake), self.quick_toggle_state(Toggle::NightLight)];
-        let built = {
-            let live = quick::live_with(&self.bar, &self.dnd_timed.model, crate::features::auto::night_row_now(&self.auto));
-            let mut q = Quick::new(focus, &live, sinks, backlight, toggles, room);
-            q.set_headset(headset);
-            q.set_kbd(self.quick_kbd());
-            q.set_airplane(airplane_at_open(&self.bar.config.quick));
-            // The one stat of the open: the Wi-Fi QR program beside the daemon.
-            q.wifi.share = crate::features::wifi::qr_program(std::env::current_exe(), Path::is_file);
-            if q.is_empty(&live) {
-                None
-            } else {
-                let rows = quick::rows(&live, &q);
-                let what = quick::describe(&live, &q);
-                Some((q, rows, what))
-            }
-        };
+        let built = quick_build(self, focus, sinks, headset, room);
         let Some((q, rows, what)) = built else {
             self.quick_closed();
             log("quick: nothing to show");
@@ -825,65 +646,121 @@ impl App {
             }
         }
         if let Some((open, state)) = taken_wifi(m) {
-            let now = Instant::now();
-            let current = self.quick.wifi_tap.as_ref().map(|t| t.snapshot().1);
-            let App { popup, bar, dnd_timed, quick, auto, .. } = &mut *self;
-            let news = match popup.as_mut().map(|p| &mut p.body) {
-                Some(PopupBody::Quick(q)) => panel_wifi(q, &panel_live(bar, &dnd_timed.model, auto), open, state, current, now),
-                _ => {
-                    // The follower's open is the one the tap still has (it never went Closed).
-                    if open_current(open, current)
-                        && let Some(outcome) = quick.wifi_follow.as_mut().map(|f| f.set_state(state))
-                    {
-                        self.quick_follow(outcome);
-                    }
-                    None
-                }
-            };
-            if let Some(news) = news {
-                if let Some(why) = news.failed {
-                    log(&format!("quick: wifi connection failed ({why})"));
-                }
-                self.quick_action(news.action);
-            }
+            quick_take_wifi(self, open, state);
         }
         if let Some((open, view)) = taken_bt(m) {
-            let now = Instant::now();
-            let current = self.quick.bt_tap.as_ref().map(|t| t.snapshot().1);
-            // BlueZ gone or replaced: the connection let go first, so nothing the panel orders next
-            // reaches the old owner; the next need opens one on the new owner.
-            if bluez_left(open, view.as_ref(), current) {
-                self.bt_drop();
-            }
-            let App { popup, bar, dnd_timed, auto, .. } = &mut *self;
-            let action = match popup.as_mut().map(|p| &mut p.body) {
-                Some(PopupBody::Quick(q)) => panel_bt(q, &panel_live(bar, &dnd_timed.model, auto), open, view, current, now),
-                _ => None,
-            };
-            if let Some(action) = action {
-                self.quick_action(action);
-            }
+            quick_take_bt(self, open, view);
         }
         // The VPN state goes to the open panel only, dropped with none (never kept by the bar).
         if let Some((open, state)) = taken_vpn(m) {
-            let now = Instant::now();
-            let current = self.quick.vpn_tap.as_ref().map(|t| t.snapshot().1);
-            let App { popup, bar, dnd_timed, auto, .. } = &mut *self;
-            let news = match popup.as_mut().map(|p| &mut p.body) {
-                Some(PopupBody::Quick(q)) => panel_vpn(q, &panel_live(bar, &dnd_timed.model, auto), open, state, current, now),
-                _ => None,
-            };
-            if let Some(news) = news {
-                if let Some(why) = news.failed {
-                    log(&format!("quick: vpn connection failed ({why})"));
-                }
-                self.quick_action(news.action);
-            }
+            quick_take_vpn(self, open, state);
         }
         self.quick_bt_sync();
         self.quick_vpn_sync();
         self.quick_shown()
             && matches!(m, Msg::Sound(_) | Msg::Profile(_) | Msg::Wifi { .. } | Msg::Bluetooth(_) | Msg::Bt { .. } | Msg::Vpn { .. })
+    }
+}
+
+/// A Wi-Fi state taken from the bar: to the open panel, or to a followed attempt.
+fn quick_take_wifi(app: &mut App, open: Option<u64>, state: Option<WifiState>) {
+    let now = Instant::now();
+    let current = app.quick.wifi_tap.as_ref().map(|t| t.snapshot().1);
+    let App { popup, bar, dnd_timed, quick, auto, .. } = &mut *app;
+    let news = match popup.as_mut().map(|p| &mut p.body) {
+        Some(PopupBody::Quick(q)) => panel_wifi(q, &panel_live(bar, &dnd_timed.model, auto), open, state, current, now),
+        _ => {
+            // The follower's open is the one the tap still has (it never went Closed).
+            if open_current(open, current)
+                && let Some(outcome) = quick.wifi_follow.as_mut().map(|f| f.set_state(state))
+            {
+                app.quick_follow(outcome);
+            }
+            None
+        }
+    };
+    if let Some(news) = news {
+        if let Some(why) = news.failed {
+            log(&format!("quick: wifi connection failed ({why})"));
+        }
+        app.quick_action(news.action);
+    }
+}
+
+/// A Bluetooth view taken from the bar: to the open panel; BlueZ gone drops the connection.
+fn quick_take_bt(app: &mut App, open: Option<u64>, view: Option<BtView>) {
+    let now = Instant::now();
+    let current = app.quick.bt_tap.as_ref().map(|t| t.snapshot().1);
+    // BlueZ gone or replaced: the connection let go first, so nothing the panel orders next
+    // reaches the old owner; the next need opens one on the new owner.
+    if bluez_left(open, view.as_ref(), current) {
+        app.bt_drop();
+    }
+    let App { popup, bar, dnd_timed, auto, .. } = &mut *app;
+    let action = match popup.as_mut().map(|p| &mut p.body) {
+        Some(PopupBody::Quick(q)) => panel_bt(q, &panel_live(bar, &dnd_timed.model, auto), open, view, current, now),
+        _ => None,
+    };
+    if let Some(action) = action {
+        app.quick_action(action);
+    }
+}
+
+/// A VPN state taken from the bar: to the open panel only, dropped with none.
+fn quick_take_vpn(app: &mut App, open: Option<u64>, state: Option<VpnState>) {
+    let now = Instant::now();
+    let current = app.quick.vpn_tap.as_ref().map(|t| t.snapshot().1);
+    let App { popup, bar, dnd_timed, auto, .. } = &mut *app;
+    let news = match popup.as_mut().map(|p| &mut p.body) {
+        Some(PopupBody::Quick(q)) => panel_vpn(q, &panel_live(bar, &dnd_timed.model, auto), open, state, current, now),
+        _ => None,
+    };
+    if let Some(news) = news {
+        if let Some(why) = news.failed {
+            log(&format!("quick: vpn connection failed ({why})"));
+        }
+        app.quick_action(news.action);
+    }
+}
+
+/// The sound thread's list of sinks and the headset, taken at the open; both empty with no tap.
+fn quick_open_sound(app: &mut App) -> (Vec<Sink>, Option<Headset>) {
+    let opened = app.quick.sound_tap.as_ref().map(|t| t.open());
+    match opened {
+        Some(s) => {
+            let (sinks, headset, redraw) = opened_sound(&mut app.bar, s);
+            if redraw {
+                app.dirty = true;
+            }
+            (sinks, headset)
+        }
+        None => (Vec::new(), None),
+    }
+}
+
+/// The panel's state at the open, its rows and what it shows; `None` when it is empty.
+fn quick_build(
+    app: &mut App,
+    focus: Focus,
+    sinks: Vec<Sink>,
+    headset: Option<Headset>,
+    room: u16,
+) -> Option<(Quick, crate::list::Boxed, String)> {
+    let backlight = app.quick_backlight();
+    let toggles = [app.quick_toggle_state(Toggle::KeepAwake), app.quick_toggle_state(Toggle::NightLight)];
+    let live = quick::live_with(&app.bar, &app.dnd_timed.model, crate::features::auto::night_row_now(&app.auto));
+    let mut q = Quick::new(focus, &live, sinks, backlight, toggles, room);
+    q.set_headset(headset);
+    q.set_kbd(app.quick_kbd());
+    q.set_airplane(airplane_at_open(&app.bar.config.quick));
+    // The one stat of the open: the Wi-Fi QR program beside the daemon.
+    q.wifi.share = crate::features::wifi::qr_program(std::env::current_exe(), Path::is_file);
+    if q.is_empty(&live) {
+        None
+    } else {
+        let rows = quick::rows(&live, &q);
+        let what = quick::describe(&live, &q);
+        Some((q, rows, what))
     }
 }
 

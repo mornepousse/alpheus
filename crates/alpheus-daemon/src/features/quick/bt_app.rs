@@ -6,8 +6,8 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("The Bluetooth acting connection opens with
 //!   one blocking connect and asks for BlueZ's owner itself")
 
-use crate::features::quick::app::bt_scope_for;
 use crate::features::quick::bt::{Bt, BtOrder};
+use crate::features::quick::taken::bt_scope_for;
 use crate::features::quick::{self, Quick, QuickAction};
 use crate::log::write as log;
 use crate::popup::PopupBody;

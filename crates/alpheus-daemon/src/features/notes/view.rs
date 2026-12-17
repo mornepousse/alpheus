@@ -96,6 +96,47 @@ fn title_row(g: &mut Grid, n: &Notes, b: &NotesLayout, tabs: &Tabs) {
     g.write(end.saturating_sub(crate::grid::text_width(status)), end, status, status_style);
 }
 
+/// One wrapped row of text (`shown`, starting at byte `start` of the pad) written from `TEXT_LEFT`
+/// up to `text_end`, the selected scalars in the selected style, the rest in `base`.
+fn write_line(g: &mut Grid, shown: &str, start: usize, text_end: u16, selection: Option<&std::ops::Range<usize>>, base: Style) {
+    let mut x = TEXT_LEFT;
+    let mut at = start;
+    let mut rest = shown;
+    while let Some(c) = rest.chars().next() {
+        // A scalar and the zero-width marks glued to it, written together so NFC composes.
+        let mut len = c.len_utf8();
+        for m in rest.get(len..).unwrap_or("").chars() {
+            if crate::grid::char_width(m) != 0 {
+                break;
+            }
+            len += m.len_utf8();
+        }
+        let cluster = rest.get(..len).unwrap_or("");
+        let style = if selection.is_some_and(|s| s.contains(&at)) { Style::SELECTED } else { base };
+        x = g.write(x, text_end, cluster, style);
+        at += len;
+        rest = rest.get(len..).unwrap_or("");
+    }
+}
+
+/// The text under the caret: its scalar and the zero-width marks glued to it, or a blank at a
+/// row's end (`under` is the scalar, `None` there).
+fn caret_cluster(text: &str, caret: usize, under: Option<char>) -> &str {
+    match under {
+        Some(c) => {
+            let mut len = c.len_utf8();
+            for m in text.get(caret + len..).unwrap_or("").chars() {
+                if crate::grid::char_width(m) != 0 {
+                    break;
+                }
+                len += m.len_utf8();
+            }
+            text.get(caret..caret + len).unwrap_or(" ")
+        }
+        None => " ",
+    }
+}
+
 pub(super) fn render(n: &Notes, b: &NotesLayout, tabs: &Tabs) -> Boxed {
     let end = b.columns.saturating_sub(2);
     let mut rows: Vec<Grid> = (0..b.rows).map(|_| Grid::empty(b.columns)).collect();
@@ -113,45 +154,14 @@ pub(super) fn render(n: &Notes, b: &NotesLayout, tabs: &Tabs) -> Boxed {
     for r in 0..b.text_rows {
         let Some(line) = ls.get(n.top() + usize::from(r)) else { break };
         let Some(shown) = text.get(line.start..line.end) else { continue };
-        set(b.text_top + r, &|g| {
-            let (mut x, base) = (TEXT_LEFT, row_style(text, line.start));
-            let mut at = line.start;
-            let mut rest = shown;
-            while let Some(c) = rest.chars().next() {
-                // A scalar and the zero-width marks glued to it, written together so NFC composes.
-                let mut len = c.len_utf8();
-                for m in rest.get(len..).unwrap_or("").chars() {
-                    if crate::grid::char_width(m) != 0 {
-                        break;
-                    }
-                    len += m.len_utf8();
-                }
-                let cluster = rest.get(..len).unwrap_or("");
-                let style = if selection.as_ref().is_some_and(|s| s.contains(&at)) { Style::SELECTED } else { base };
-                x = g.write(x, text_end, cluster, style);
-                at += len;
-                rest = rest.get(len..).unwrap_or("");
-            }
-        });
+        set(b.text_top + r, &|g| write_line(g, shown, line.start, text_end, selection.as_ref(), row_style(text, line.start)));
     }
     // The caret: the cell under it, or a blank one at a row's end.
     let (row, col) = locate(text, &ls, n.pad.caret());
     if let Some(r) = row.checked_sub(n.top()).filter(|r| *r < usize::from(b.text_rows)) {
         let under = n.pad.text().get(n.pad.caret()..).and_then(|s| s.chars().next()).filter(|c| *c != '\n');
         let on_row = ls.get(row).is_some_and(|l| n.pad.caret() < l.end);
-        let shown = match under {
-            Some(c) if on_row => {
-                let mut len = c.len_utf8();
-                for m in text.get(n.pad.caret() + len..).unwrap_or("").chars() {
-                    if crate::grid::char_width(m) != 0 {
-                        break;
-                    }
-                    len += m.len_utf8();
-                }
-                text.get(n.pad.caret()..n.pad.caret() + len).unwrap_or(" ")
-            }
-            _ => " ",
-        };
+        let shown = caret_cluster(text, n.pad.caret(), under.filter(|_| on_row));
         set(b.text_top + r as u16, &|g| {
             let x = g.write(TEXT_LEFT + col, text_end, shown, Style::ACTIVE);
             // A read-only pad never invites typing.

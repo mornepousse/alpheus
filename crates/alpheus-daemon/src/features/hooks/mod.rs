@@ -485,56 +485,8 @@ impl Hooks {
         match m {
             Msg::Sound(s) => self.sound_down = s.is_none(),
             Msg::Compositor(c) => self.compositor_down = c.is_none(),
-            Msg::Network(Some(state)) => {
-                // The kind of the primary connection (None: offline), and whether a VPN is on.
-                let (link, vpn) = match state {
-                    NetState::Absent => return out,
-                    NetState::Offline => (None, false),
-                    NetState::Online { link, vpns, .. } => (Some(*link), *vpns > 0),
-                };
-                if self.wants(HookId::Network) && changed(&mut self.network, link) {
-                    out.push(Event::Network(link));
-                }
-                if self.wants(HookId::Vpn) && changed(&mut self.vpn, vpn) {
-                    out.push(Event::Vpn(vpn));
-                }
-            }
-            Msg::Bluetooth(Some(state)) if self.wants(HookId::Bluetooth) => {
-                // Whether the adapter is powered, and the connected devices' names, sorted.
-                let now = match state {
-                    BtState::Absent => return out,
-                    BtState::Off => (false, Vec::new()),
-                    BtState::On { devices } => {
-                        let mut names: Vec<String> = devices.iter().map(|d| d.name.clone()).collect();
-                        names.sort();
-                        (true, names)
-                    }
-                };
-                if let Some((was_on, was)) = self.bluetooth.replace(now.clone()) {
-                    let (is_on, names) = now;
-                    // The adapter powering on comes before its devices connecting.
-                    if is_on && !was_on {
-                        out.push(Event::Bluetooth(BtChange::On));
-                    }
-                    // A multiset difference: two devices named alike count twice. A device that was
-                    // connected and no longer is has disconnected; what is left of `added`
-                    // after every old device was looked for is the devices that connected.
-                    let mut added = names;
-                    for old in was {
-                        match added.iter().position(|n| *n == old) {
-                            Some(i) => {
-                                added.remove(i);
-                            }
-                            None => out.push(Event::Bluetooth(BtChange::Disconnected(old))),
-                        }
-                    }
-                    out.extend(added.into_iter().map(|n| Event::Bluetooth(BtChange::Connected(n))));
-                    // The adapter powering off comes after its devices disconnecting.
-                    if !is_on && was_on {
-                        out.push(Event::Bluetooth(BtChange::Off));
-                    }
-                }
-            }
+            Msg::Network(Some(state)) => self.network_edges(state, &mut out),
+            Msg::Bluetooth(Some(state)) if self.wants(HookId::Bluetooth) => self.bluetooth_edges(state, &mut out),
             Msg::Battery(Some(PowerState { laptop: Some(b), .. })) => {
                 // An unknown charge is no state: it neither fires nor moves the seed.
                 if self.wants(HookId::BatteryCharge) && b.charge != Charge::Unknown && changed(&mut self.charge, b.charge) {
@@ -563,6 +515,60 @@ impl Hooks {
             _ => {}
         }
         out
+    }
+
+    /// The edges of a network message: the kind of the primary connection, then the VPN.
+    fn network_edges(&mut self, state: &NetState, out: &mut Vec<Event>) {
+        // The kind of the primary connection (None: offline), and whether a VPN is on.
+        let (link, vpn) = match state {
+            NetState::Absent => return,
+            NetState::Offline => (None, false),
+            NetState::Online { link, vpns, .. } => (Some(*link), *vpns > 0),
+        };
+        if self.wants(HookId::Network) && changed(&mut self.network, link) {
+            out.push(Event::Network(link));
+        }
+        if self.wants(HookId::Vpn) && changed(&mut self.vpn, vpn) {
+            out.push(Event::Vpn(vpn));
+        }
+    }
+
+    /// The edges of a Bluetooth message: the adapter, and the connected devices' names.
+    fn bluetooth_edges(&mut self, state: &BtState, out: &mut Vec<Event>) {
+        // Whether the adapter is powered, and the connected devices' names, sorted.
+        let now = match state {
+            BtState::Absent => return,
+            BtState::Off => (false, Vec::new()),
+            BtState::On { devices } => {
+                let mut names: Vec<String> = devices.iter().map(|d| d.name.clone()).collect();
+                names.sort();
+                (true, names)
+            }
+        };
+        if let Some((was_on, was)) = self.bluetooth.replace(now.clone()) {
+            let (is_on, names) = now;
+            // The adapter powering on comes before its devices connecting.
+            if is_on && !was_on {
+                out.push(Event::Bluetooth(BtChange::On));
+            }
+            // A multiset difference: two devices named alike count twice. A device that was
+            // connected and no longer is has disconnected; what is left of `added`
+            // after every old device was looked for is the devices that connected.
+            let mut added = names;
+            for old in was {
+                match added.iter().position(|n| *n == old) {
+                    Some(i) => {
+                        added.remove(i);
+                    }
+                    None => out.push(Event::Bluetooth(BtChange::Disconnected(old))),
+                }
+            }
+            out.extend(added.into_iter().map(|n| Event::Bluetooth(BtChange::Connected(n))));
+            // The adapter powering off comes after its devices disconnecting.
+            if !is_on && was_on {
+                out.push(Event::Bluetooth(BtChange::Off));
+            }
+        }
     }
 
     /// The total of the known counts against the last one seen. A manager's first answer (`seed`),

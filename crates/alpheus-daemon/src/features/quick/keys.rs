@@ -252,7 +252,14 @@ impl Quick {
         };
         let cancelled = !keep && self.confirm.take().is_some();
         let before = self.selected;
-        let action = match (line, b) {
+        let action = self.press_line(live, line, cell, b, now);
+        self.after_radio(&action, now);
+        if action == QuickAction::Nothing && (cancelled || self.selected != before) { QuickAction::Redraw } else { action }
+    }
+
+    /// What a press on `line` does: the detail views take their own lines, the rows are `press_row`.
+    fn press_line(&mut self, live: &Live, line: Line, cell: (u16, u16), b: Button, now: Instant) -> QuickAction {
+        match (line, b) {
             (Line::Header, Button::Left) => {
                 self.detail = false;
                 self.top = 0;
@@ -307,51 +314,57 @@ impl Quick {
                 }
                 a
             }
-            (Line::Row(Row::Battery), Button::Left) => {
+            (Line::Row(r), _) => self.press_row(live, r, cell, b, now),
+            _ => QuickAction::Nothing,
+        }
+    }
+
+    /// A press on one of the rows of the main list.
+    fn press_row(&mut self, live: &Live, r: Row, cell: (u16, u16), b: Button, now: Instant) -> QuickAction {
+        match (r, b) {
+            (Row::Battery, Button::Left) => {
                 self.selected = Row::Battery;
                 self.open_battery(live)
             }
-            (Line::Row(Row::Dnd), Button::Left) => {
+            (Row::Dnd, Button::Left) => {
                 self.selected = Row::Dnd;
                 // The switch's drawn cells open the detail; the rest of the row toggles.
                 let width = text_width(&dnd_switch(live).0);
                 if cell.0 >= WIDTH + 2 - 1 - width { self.open_dnd(live) } else { QuickAction::ToggleDnd }
             }
-            (Line::Row(Row::Volume), Button::Right) => {
+            (Row::Volume, Button::Right) => {
                 self.selected = Row::Volume;
                 run(&["wpctl", "set-mute", SINK, "toggle"], "mute")
             }
-            (Line::Row(Row::Volume), Button::Left) => {
+            (Row::Volume, Button::Left) => {
                 self.selected = Row::Volume;
                 match bar_value(cell.0) {
                     Some(n) => self.volume(live, Level::Set(n), now),
                     None => self.open_outputs(),
                 }
             }
-            (Line::Row(Row::Brightness), Button::Left) => {
+            (Row::Brightness, Button::Left) => {
                 self.selected = Row::Brightness;
                 match bar_value(cell.0) {
                     Some(n) => self.brightness(Level::Set(n), now),
                     None => QuickAction::Nothing,
                 }
             }
-            (Line::Row(Row::KbdBacklight), Button::Left) => {
+            (Row::KbdBacklight, Button::Left) => {
                 self.selected = Row::KbdBacklight;
                 match bar_value(cell.0) {
                     Some(p) => self.kbd_to(|k| k.nearest(p), now),
                     None => QuickAction::Nothing,
                 }
             }
-            (Line::Row(Row::Session), Button::Left) => self.press_session(live, cell.0, now),
+            (Row::Session, Button::Left) => self.press_session(live, cell.0, now),
             // A left click on any other row is Enter.
-            (Line::Row(r), Button::Left) => {
+            (r, Button::Left) => {
                 self.selected = r;
                 self.act(live, Key::Enter, now)
             }
             _ => QuickAction::Nothing,
-        };
-        self.after_radio(&action, now);
-        if action == QuickAction::Nothing && (cancelled || self.selected != before) { QuickAction::Redraw } else { action }
+        }
     }
 
     /// A left press on the session row: the button under it; while the question shows, anywhere on
