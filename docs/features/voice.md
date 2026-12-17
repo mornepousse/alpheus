@@ -6,6 +6,12 @@ your voice, recognizes it and types the text at the cursor. Both halves are off 
 each is written in `[voice]`, and an absent `[voice]` binds nothing and arms nothing. The engines are
 programs of your own; alpheus owns the text, the queue and the pill.
 
+A text copied from a terminal, a PDF or a page is often wrapped in the middle of its sentences.
+Before the split, a line that goes on in lowercase, a line that ends on a comma and a word cut by a
+hyphen at the end of a line are joined to the next line (the hyphen goes before lowercase:
+`im-`/`portance` reads `importance`; it stays before a capital: `Jean-Pierre`). A blank line, a list
+item, and a line in capitals after a full line (a title, a new paragraph) still end a piece.
+
 This page says what exists, how to use it, how to configure it, how it is built, what the tests
 enforce and what it costs. The decisions are in [../decisions.md](../decisions.md).
 

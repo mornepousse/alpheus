@@ -77,3 +77,40 @@ fn empty_text_has_no_piece() {
     assert!(sentences("").is_empty());
     assert!(sentences("  \n\n ").is_empty());
 }
+
+#[test]
+fn a_line_wrapped_inside_a_sentence_joins_the_next() {
+    let text = "La lecture découpe le texte en phrases avant de les\nenvoyer au moteur, et chaque phrase est lue sans im-\nportance pour la mise en page d'origine.";
+    assert_eq!(
+        sentences(text),
+        [
+            "La lecture découpe le texte en phrases avant de les envoyer au moteur, et chaque phrase est lue sans importance pour la mise en page d'origine."
+        ],
+        "a wrap is no break, and a hyphen that cut a word goes"
+    );
+}
+
+#[test]
+fn a_hyphen_before_a_capital_stays_and_joins() {
+    assert_eq!(sentences("Une lettre écrite par Jean-\nPierre hier soir."), ["Une lettre écrite par Jean-Pierre hier soir."]);
+}
+
+#[test]
+fn a_line_ending_on_a_comma_goes_on() {
+    assert_eq!(
+        sentences("Pour finir la lecture du jour,\nVoici la dernière phrase du texte."),
+        ["Pour finir la lecture du jour, Voici la dernière phrase du texte."]
+    );
+}
+
+#[test]
+fn a_wrapped_list_item_joins_but_items_stay_apart() {
+    let p = sentences("- du pain frais acheté chez le\n  boulanger du coin\n- des pommes bien mûres\n");
+    assert_eq!(p, ["- du pain frais acheté chez le boulanger du coin", "- des pommes bien mûres"]);
+}
+
+#[test]
+fn a_blank_line_is_never_crossed() {
+    let p = sentences("Un premier paragraphe sans point final\n\nsuivi d'un second en minuscule");
+    assert_eq!(p, ["Un premier paragraphe sans point final", "suivi d'un second en minuscule"]);
+}

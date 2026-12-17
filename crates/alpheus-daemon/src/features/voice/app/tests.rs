@@ -176,3 +176,22 @@ fn a_refused_pill_is_logged_once_per_view() {
     v.refusal_forgotten();
     assert!(v.refusal_to_log(), "a later view is logged afresh");
 }
+
+#[test]
+fn nothing_to_read_goes_away_after_its_time() {
+    let mut v = app("[voice]\ntts = [\"t\", \"{out}\"]\n");
+    let before = Instant::now();
+    assert!(v.prepared(" \n\t ".to_string()).is_empty());
+    assert_eq!(v.view(), Some(PillView::Note(Note::NothingToRead)));
+    let until = v.deadline().expect("the timer is armed to the note's end");
+    assert!(until >= before + Note::NothingToRead.lasts() && until <= Instant::now() + Note::NothingToRead.lasts());
+    v.expire_note(until);
+    assert_eq!(v.view(), None, "the note goes at its end");
+}
+
+#[test]
+fn a_shown_note_always_has_an_end() {
+    let mut v = app("[voice]\ntts = [\"t\", \"{out}\"]\n");
+    v.show_note(Note::NothingToRead);
+    assert!(v.deadline().is_some(), "a note without an end would stay on screen for good");
+}

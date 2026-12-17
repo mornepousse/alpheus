@@ -54,8 +54,39 @@ pub fn cut(piece: &str, max: usize) -> Vec<String> {
     parts
 }
 
-/// The pieces between breaks, whitespace collapsed, empty ones gone. Every line break is a break (a
-/// line without a final mark is a title or a list item; one with it ends there anyway).
+/// The lines as the writer meant them: a line the window or the page wrapped inside a sentence is
+/// joined to the next (see `wraps`), so its words are not read apart. A hyphen that cut a word goes
+/// when the word goes on in lowercase (`im-` `portance`), stays before a capital (`Jean-` `Pierre`).
+fn unwrapped(text: &str) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for line in text.lines().map(str::trim) {
+        match lines.last_mut() {
+            Some(last) if wraps(last, line) => {
+                if !last.ends_with('-') {
+                    last.push(' ');
+                } else if line.starts_with(char::is_lowercase) {
+                    last.pop();
+                }
+                last.push_str(line);
+            }
+            _ => lines.push(line.to_string()),
+        }
+    }
+    lines
+}
+
+/// Whether `next` goes on the sentence `last` was cut in: a word cut by a hyphen, a line that ends
+/// on a comma, or a next line in lowercase. A blank line, a list item (`- `, `1.`) or a line in
+/// capitals after a full line stays a line of its own: a title, an item, a new paragraph.
+fn wraps(last: &str, next: &str) -> bool {
+    let (Some(first), false) = (next.chars().next(), last.is_empty()) else { return false };
+    let hyphen = last.ends_with('-') && last.chars().rev().nth(1).is_some_and(char::is_alphabetic);
+    first.is_alphabetic() && (hyphen || last.ends_with(',') || first.is_lowercase())
+}
+
+/// The pieces between breaks, whitespace collapsed, empty ones gone. A line break left by
+/// `unwrapped` is a break (a line without a final mark is a title or a list item; one with it ends
+/// there anyway).
 fn raw_pieces(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut push = |s: &str| {
@@ -64,7 +95,7 @@ fn raw_pieces(text: &str) -> Vec<String> {
             out.push(one);
         }
     };
-    for line in text.split('\n') {
+    for line in &unwrapped(text) {
         let mut start = 0;
         let mut chars = line.char_indices().peekable();
         while let Some((i, c)) = chars.next() {
