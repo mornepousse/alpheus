@@ -94,12 +94,12 @@ impl Item {
         self.first.is_empty() && !self.awaiting_pid
     }
 
-    /// Ready and not dropped as a bogus registration: drawn.
     /// Ready, and no Get ever answered with a value (all timed out): it gives way when the tray is full.
     fn is_silent(&self) -> bool {
         self.is_ready() && !self.answered
     }
 
+    /// Ready and not dropped as a bogus registration: drawn.
     fn is_shown(&self) -> bool {
         self.is_ready() && self.errors < Prop::ALL.len()
     }
