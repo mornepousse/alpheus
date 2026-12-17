@@ -264,9 +264,7 @@ fn a_silent_menu_never_opens_and_leaves_nothing_pending() {
     assert!(d.wait_for("tray: menu not shown (timeout)", Duration::from_secs(4)), "{:?}", d.log());
     assert_eq!(d.count("menu shown"), 0, "{:?}", d.log());
     // Nothing pending: the deadline timer is gone, the loop sleeps (away from a clock tick).
-    while alpheus_daemon::clock::LocalTime::now().0.second > 50 {
-        thread::sleep(Duration::from_millis(200));
-    }
+    away_from_the_minute();
     let (before, ticks) = (d.main_thread_wakeups(), d.main_thread_cpu_ticks());
     thread::sleep(Duration::from_secs(3));
     assert_eq!(d.main_thread_wakeups().saturating_sub(before), 0, "{:?}", d.log());
@@ -532,9 +530,7 @@ fn a_click_elsewhere_closes_it_and_leaves_no_timer() {
     sway.click(640, 10, "button1"); // the bar, far from the clock
     assert!(d.wait_for("popup closed (outside click)", DELAY), "{:?}", d.log());
     sway.hover(640, 400);
-    while alpheus_daemon::clock::LocalTime::now().0.second > 50 {
-        thread::sleep(Duration::from_millis(200));
-    }
+    away_from_the_minute();
     thread::sleep(Duration::from_millis(300));
     let (before, ticks) = (d.main_thread_wakeups(), d.main_thread_cpu_ticks());
     thread::sleep(Duration::from_secs(5));

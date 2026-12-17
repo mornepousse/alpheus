@@ -149,9 +149,7 @@ fn no_hover_timer_where_none_may_arm() {
             (sway, Box::new(hypr), d)
         };
         sway.hover(640, 400); // the virtual pointer exists, off the bar
-        while alpheus_daemon::clock::LocalTime::now().0.second > latest {
-            thread::sleep(Duration::from_millis(200));
-        }
+        away_from_the_minute_until(latest);
         thread::sleep(Duration::from_millis(200));
         sway.hover(x, y); // armed with tooltips on over an icon or a module, never elsewhere or with them off
         thread::sleep(Duration::from_millis(200));
@@ -192,9 +190,7 @@ fn a_module_tooltip_appears_after_half_a_second_and_goes_on_leave() {
 fn a_module_tooltip_fires_once_then_the_loop_sleeps() {
     let (sway, _hypr, d) = clock_bar("tooltip-module-rest", "");
     sway.hover(640, 400);
-    while alpheus_daemon::clock::LocalTime::now().0.second > 48 {
-        thread::sleep(Duration::from_millis(200));
-    }
+    away_from_the_minute_until(48);
     sway.hover(40, 10); // the clock
     assert!(d.wait_for("tooltip shown", DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_millis(200));

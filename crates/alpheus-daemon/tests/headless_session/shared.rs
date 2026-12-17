@@ -248,7 +248,13 @@ pub(crate) fn popup_cell(bar_x: u32, column: u32, row: u32) -> (u32, u32) {
 /// Waits until the minute's turn (the clock's redraw, one per bar) is neither about to come nor
 /// just past: seconds 2 to 50.
 pub(crate) fn away_from_the_minute() {
-    while !(2..=50).contains(&alpheus_daemon::clock::LocalTime::now().0.second) {
+    away_from_the_minute_until(50);
+}
+/// Waits for a second from 2 to `latest`. Seconds 0 and 1 are refused too: the clock redraws at the
+/// turn, and a slow runner handles that redraw after a test that stopped waiting at second 0 has
+/// taken its count.
+pub(crate) fn away_from_the_minute_until(latest: u8) {
+    while !(2..=latest).contains(&alpheus_daemon::clock::LocalTime::now().0.second) {
         thread::sleep(Duration::from_millis(200));
     }
 }
