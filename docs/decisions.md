@@ -841,6 +841,13 @@ user: 93 processes, 2,726 descriptors), where the median is 4.0 to 4.1 ms; beyon
 would have moved to a short-lived thread. A 500 by 20 tree, printed only, reads a median of
 14 to 15 ms and a maximum near 20 ms (`camera_scan_duration`).
 
+The scan also has a total budget of 32,768 descriptors over all processes (`MAX_TOTAL_FDS`; the
+workstation's own user holds about 4,500), beside the 4,096 processes and 4,096 descriptors per process:
+a same-user process can no longer make it read millions of links. Measured on 1,024 processes of 4,096
+descriptors each: 5.7 s before, 45 ms after. When the budget runs out the scan stops and is marked
+bounded (one log line, as for the other bounds); the holders already found stay lit, and only processes
+not yet read (higher pids) are missed.
+
 Date: 2026-10-20 · Source: guardrail `the_camera_tick_fires_before_scanning`; the measurement `camera_scan_duration` (`tests/memory.rs`)
 
 ### The camera watch is a second inotify instance
