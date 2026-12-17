@@ -176,9 +176,14 @@ fn a_default_bar_click_only_asks_the_window_for_a_tab() {
                 for bt in [Button::Left, Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
                     match action(&b, output, &z.target, bt) {
                         Some(Action::Center(ask)) => {
-                            // No tab: the quick button's right click, the window as it opens.
-                            if let Some(tab) = ask.tab.as_deref() {
-                                assert!(["power", "sound", "network", "bluetooth", "diagnostics"].contains(&tab), "{tab}");
+                            match ask.tab.as_deref() {
+                                Some(tab) => assert!(["power", "sound", "network", "bluetooth", "diagnostics"].contains(&tab), "{tab}"),
+                                // No tab only from the quick button's right click: the window as it opens.
+                                None => assert!(
+                                    z.target == alpheus_daemon::grid::Target::Module(ModuleId::Quick) && bt == Button::Right,
+                                    "a bar click without a tab: {:?} {bt:?}",
+                                    z.target
+                                ),
                             }
                             assert_eq!(ask.then, None, "no preset or tool from a bar click");
                             asked += 1;
