@@ -301,7 +301,7 @@ Each move updates its row.
   (`the_panic_hook_is_installed_before_anything_else`), and the `started` hook runs only once the
   launcher socket is watched (`hooks_start_after_the_launcher_socket_watch`).
 - **`state.rs`, `system.rs`, `config.rs`, `modules.rs`.** `state::Bar` is the pure state: what the
-  sources said, nothing else. `system.rs` holds the normalised readings (sound, network, Bluetooth,
+  sources said, nothing else. `system.rs` holds the normalized readings (sound, network, Bluetooth,
   profiles, resources; the battery's types are in `features/battery/`). `config.rs` reads `bar.toml` once at start and defines
   `ModuleId` (the bar's modules in their default order); the sections' structs and checks live in
   `config/` (one file each). `modules.rs` has one row per module (`MODULES`) and the `Needs`
@@ -357,7 +357,7 @@ Each move updates its row.
   `subscribe_units(` only from `units.rs` and the files that define or fake it
   (`no_acting_systemd1_method_in_the_daemon`); the only command the daemon keeps running is the
   sound source's `pw-dump` (`the_only_stream_is_pw_dump_monitor`).
-- **`compositor/`, `pipewire/`.** The normalised compositor state and its four parsers; the model
+- **`compositor/`, `pipewire/`.** The normalized compositor state and its four parsers; the model
   of what `pw-dump -m` says (sinks, sources, defaults and, only when built for privacy, the capture
   graph in `graph.rs`; `tap.rs` is the `SoundTap` the quick panel shares with the sound thread).
   The rest of the daemon sees only these models.
@@ -524,7 +524,7 @@ the polkit agent can ask (alpheus never runs `sudo` or `pkexec`); see
 
 What the bar and the daemon's overlays paint with.
 `fonts.rs` loads the font database once (only the faces that prove useful) and shapes and
-rasterises glyphs through cosmic-text; its glyph cache and shape memo are capped (`MAX_CACHE`).
+rasterizes glyphs through cosmic-text; its glyph cache and shape memo are capped (`MAX_CACHE`).
 `pixels.rs` has the premultiplied ARGB8888 primitives, `masks.rs` the rounded-corner masks (made on
 first use), `frame.rs` the frame of a boxed surface, `memory.rs` the call that hands a peak's freed pages back to the system. `overlay.rs`
 holds the pieces every overlay surface is made of: the output's cell grid, the redraw and configure
@@ -587,6 +587,6 @@ functions over 60 lines) and fail when a figure moves; each only goes down. Inte
 the session or system bus), fake Hyprland and Mango sockets, a headless sway and fake `pw-dump` and
 MPRIS peers; those that need sway are `#[ignore]`d. The [budget tests](GLOSSARY.md#budget-test)
 (`crates/alpheus-daemon/tests/memory.rs` and `memory/`) measure [PSS](GLOSSARY.md#pss) and wake-ups of the real
-daemon in a release build, see [`measurements.md`](measurements.md). Fixtures are anonymised
+daemon in a release build, see [`measurements.md`](measurements.md). Fixtures are anonymized
 captures. Every test must *bite*: [prove-it-bites](GLOSSARY.md#prove-it-bites) and
 [`CONTRIBUTING.md`](../CONTRIBUTING.md).

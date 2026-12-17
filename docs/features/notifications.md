@@ -59,7 +59,7 @@ do-not-disturb. `alpheus-launch --popup notifications` opens it from a key, and 
 Notifications entry (Tools › Utilities) that does the same.
 
 **The panel.** ↑ ↓ (Ctrl+P, Ctrl+N), Home and End move; Enter runs the `default` action of a live entry
-(on an entry that has expired it does nothing); Delete removes an entry; Escape closes. A left press on an
+(on an entry that has expired it does nothing); Delete removes an entry; Esc closes. A left press on an
 entry acts like Enter and a right press removes it; the wheel moves the selection. On the media card the
 media popup's keys apply. At open the newest entry is selected, else the card, else `Do not disturb`.
 

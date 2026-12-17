@@ -288,7 +288,7 @@ anything.
 - Links: `cited_paths_exist` (`crates/alpheus-common/tests/durability/`) checks every relative
   link and anchor of the documents, and every `docs/…` or `crates/…` path a comment cites; it
   runs with `cargo test --workspace`.
-- English everywhere, anonymised fixtures, one logical change per commit.
+- English everywhere, anonymized fixtures, one logical change per commit.
 
 ## The checklist
 

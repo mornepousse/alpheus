@@ -66,7 +66,7 @@ nothing: its source is never started. Its code is still linked in, a one-time co
 - **The launcher button.** An icon, the first module of the default list. A left click opens or
   closes the launcher inside the daemon, so nothing is run.
 - **Workspaces.** One dot per window in each workspace, an empty workspace dimmed, the active one on
-  `accent_container`, an urgent one in `urgent`. Beyond four windows the dots are summarised with a
+  `accent_container`, an urgent one in `urgent`. Beyond four windows the dots are summarized with a
   `+`, and a workspace name longer than 12 cells is cut. A left click goes to that workspace, and the wheel
   moves to the next or the previous one; both go through the `[workspaces] command`, never a write to
   the compositor.

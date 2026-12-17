@@ -3,7 +3,7 @@
 One box for "do something to my session", drawn as the launcher's own box. This page says what it
 does, how to use it, how to configure it, how it is built, which rules the tests enforce on it, and what
 it costs. It describes the code as it is today. This page covers the menu's glue (`features/launcher/tools/app.rs`
-and `join.rs`); the other files of the folder are summarised in "How it is built".
+and `join.rs`); the other files of the folder are summarized in "How it is built".
 
 ## What it does
 

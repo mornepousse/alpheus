@@ -44,6 +44,10 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   failed`, `Save failed`, Shield's `Command failed`, and the scheduled power off's `Power off` /
   `Power off failed`. See [docs/features/notifications.md](docs/features/notifications.md) and
   [docs/features/control-center.md](docs/features/control-center.md).
+- **Docs.** `tab_1`…`tab_9`, the Voice hue and the Shield subsection under Network in the control
+  center's page, the failed module's click going to the managed window by default, `Esc` and Oxford
+  spelling (`-ize`) across the docs with the rule in `docs/STYLE.md`, and one Type for path keys in
+  `docs/configuration.md` (`path (~/ allowed)` or `absolute path`).
 
 ## [0.4.8] - 2026-12-16
 

@@ -121,7 +121,7 @@ launcher's socket (`outputs`, `outputs-try`, `outputs-keep`, `outputs-revert`).
 The daemon holds the 15 s trial, so a TUI that dies cannot leave a bad layout,
 and applies the `displays.toml` profile that matches the connected screens when
 they change (`[displays] auto`, on by default; the `displays` module must be in
-`modules`). A DisplayLink screen is recognised from
+`modules`). A DisplayLink screen is recognized from
 `/sys/class/drm/card*-<name>/device/device/driver` ending in `evdi`
 (`[displays] drm_dir`), and is kept at 120 Hz or below. A compositor without
 the protocol gets the message "the compositor has no output management" and

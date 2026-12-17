@@ -74,7 +74,7 @@ tests/vm/run.sh <host flake> [--on <builder>]     # the session VM test of a hos
 ## Rules for agents
 
 The contributor rules (tests first and mutated to prove they bite, fakes and private buses,
-anonymised fixtures, budgets, one change per commit, English) are in `CONTRIBUTING.md`. Beyond them:
+anonymized fixtures, budgets, one change per commit, English) are in `CONTRIBUTING.md`. Beyond them:
 
 - **Never call a session tool for real.** `wpctl`, `nmcli`, `bluetoothctl`, `systemctl`,
   `loginctl`, `hyprctl`, `wm-set`, `shell-ctl`, `wl-copy`, `xdg-open`, `pkexec` and the rest of
