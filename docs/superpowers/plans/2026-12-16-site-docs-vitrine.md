@@ -285,6 +285,8 @@
 
 - [x] Lot 4 : menu, reader links, one version, release step (ab16d579..49c0c29d). The site's version bump is its own step after the tag push (`chore(site): docs of vX.Y.Z`), so the live site never points at a missing tag. `check.sh` reads the release link in the `<footer>` only; pagers are labelled "Pages". Cards with several docs link the first: Password cards → polkit.md, Notifications and OSD → notifications.md. Still to be done by hand in a browser: dark mode on every page, clicking cards and a fragment link, the offline failure line, the `<noscript>` text, narrow widths (plus Lot 3's list).
 
+- [x] Final branch review (64e64eef..HEAD): eight fixes, then three more from the fix round's review. Owner's decisions: `check.sh` and the manifest test read the docs at tag `v$VERSION` (`SITE_DOCS_DIR` overrides; CI checks out with `fetch-depth: 0`), so the manifest grows only at the release step; the home page's "honest" aside is gone, "How this is built" says it. Images load only from raw at the tag (resolved URL). On merge: `CHANGELOG.md` conflicts (keep main's `## Unreleased` heading, add this branch's lines); `docs/keys.md` joins the manifest at the next release. Still by hand in a browser: Lots 2 to 4's lists.
+
 ### Task 10: the menu on every page; `install.html` removed
 
 **Files:**
