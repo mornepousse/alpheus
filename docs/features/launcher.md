@@ -11,6 +11,9 @@ The box has five modes: **All**, **Apps**, **Windows**, **Commands** (the execut
 Typing ranks the results with [nucleo](https://github.com/helix-editor/nucleo) (Helix's fuzzy
 matcher) and then by frecency, which also orders the empty query, most-used first. Nothing of the
 launcher stays resident while it is closed, not even a thread.
+An open window whose class names an installed app is found by that app's name too, but always ranks
+below the app's own row (a client picks its class itself; see decisions.md, "A window's class never
+stands for its app"), and its card shows the class as is.
 
 ![The alpheus launcher, All mode, sample data (fictional apps and windows), default theme (catppuccin, dark)](../images/launcher.png)
 

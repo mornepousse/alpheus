@@ -515,14 +515,14 @@ fn card_text(l: &Launcher, b: &BoxLayout) -> Vec<String> {
 }
 
 #[test]
-fn the_window_card_names_its_app_through_the_class_link_or_the_class_itself() {
+fn the_window_card_shows_its_own_class_never_the_linked_apps_name() {
     let (mut l, b) = panel_launcher();
     l.key(Key::Tab);
     l.key(Key::Tab);
     assert_eq!(l.mode, Mode::Windows);
     let card = card_text(&l, &b);
-    assert!(card.iter().any(|r| r == "Editor"), "the class \"editor\" links to the app's name: {card:#?}");
-    assert!(!card.iter().any(|r| r == "editor"), "not the raw class: {card:#?}");
+    assert!(card.iter().any(|r| r == "editor"), "the class a client chose, as is: {card:#?}");
+    assert!(!card.iter().any(|r| r == "Editor"), "not the linked app's name: {card:#?}");
     let mut w = windows();
     w[0].class = "unknown-app".into();
     let (mut l, b) = in_panel(Launcher::for_apps(LauncherConfig::default(), w, History::empty(200), NOW));

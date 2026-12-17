@@ -121,7 +121,7 @@ fn each_mode_lists_only_its_sources() {
     l.entry_sources = vec![outils()];
     l.entries = vec![SourceEntry::new(0, "Alarme · fire drill")];
     let kinds = |m: Mode| l.rank(m, "fire").iter().map(|h| kind(h.source)).collect::<Vec<_>>();
-    assert_eq!(kinds(Mode::All), [0, 1, 3], "All: windows, apps, then source entries (kind 2 is the tools')");
+    assert_eq!(kinds(Mode::All), [1, 0, 3], "All: the app, its linked window, then source entries (kind 2 is the tools')");
     assert_eq!(kinds(Mode::Apps), [1]);
     assert_eq!(kinds(Mode::Windows), [0]);
     assert_eq!(kinds(Mode::Commands), [4]);
@@ -311,16 +311,48 @@ fn script_lines_are_plain_text_not_fzf_operators() {
 }
 
 #[test]
-fn a_window_ranks_above_the_app_it_belongs_to() {
+fn a_window_linked_to_an_app_by_its_class_ranks_below_the_app() {
     let mut l = Lists::new();
     l.windows = vec![window("address:0x1", "org.gnome.Nautilus", "Documents")];
     l.history = history(&[("app:org.gnome.Nautilus.desktop", 2)]);
     let hits = l.rank(Mode::All, "files");
-    assert_eq!(hits.iter().map(|h| h.source).collect::<Vec<_>>(), [Source::Window(0), Source::App(1)], "via the app's name");
-    assert_eq!(hits[0].score, hits[1].score, "the window takes its app's score");
-    assert_eq!(hits[0].frecency, 200, "and its frecency");
-    assert_eq!(l.sources(Mode::Windows, "files"), [Source::Window(0)], "Windows mode too");
+    assert_eq!(hits.iter().map(|h| h.source).collect::<Vec<_>>(), [Source::App(1), Source::Window(0)], "the app row first");
+    assert_eq!(hits[0].score, hits[1].score, "the window still matches through the app");
+    assert_eq!(hits[1].frecency, 0, "but takes nothing of the app's frecency");
+    l.history = history(&[]);
+    assert_eq!(
+        l.sources(Mode::All, "fil"),
+        [Source::App(1), Source::Window(0)],
+        "no exact name, no frecency: the tie still goes to the app, not the window kind"
+    );
+    assert_eq!(l.sources(Mode::Windows, "files"), [Source::Window(0)], "Windows mode still finds it");
     assert_eq!(l.sources(Mode::All, "docu"), [Source::Window(0)], "by its own title");
+}
+
+#[test]
+fn a_window_cannot_pass_the_app_it_claims_through_its_class_or_frecency() {
+    let mut l = Lists::new();
+    // The class alone is the whole of the app's id: it would outscore the app's name match.
+    l.windows = vec![window("id:1", "org.mozilla.firefox", "Login")];
+    for text in ["firefox", "mozilla", "org.mozilla.firefox"] {
+        let order = l.sources(Mode::All, text);
+        let (app, win) = (order.iter().position(|s| *s == Source::App(0)), order.iter().position(|s| *s == Source::Window(0)));
+        if let (Some(app), Some(win)) = (app, win) {
+            assert!(app < win, "{text:?}: {order:?}");
+        }
+    }
+    l.history = history(&[("app:org.mozilla.firefox.desktop", 1)]);
+    let hits = l.rank(Mode::All, "");
+    assert!(hits.iter().filter(|h| matches!(h.source, Source::Window(_))).all(|h| h.frecency == 0), "{hits:?}");
+}
+
+#[test]
+fn a_class_that_matches_better_than_the_app_does_not_lift_the_window_over_it() {
+    let mut l = Lists::new();
+    l.apps = vec![DesktopEntry { startup_wm_class: Some("fire".into()), ..app("z.desktop", "Zzz", None, &["xxfirexx"], "zzz") }];
+    l.windows = vec![window("id:1", "fire", "Login")];
+    let hits = l.rank(Mode::All, "fire");
+    assert_eq!(hits.iter().map(|h| h.source).collect::<Vec<_>>(), [Source::App(0), Source::Window(0)], "{hits:?}");
 }
 
 #[test]
@@ -614,12 +646,11 @@ fn optimized_ranking_matches_a_reference_full_sort_on_a_large_tied_list() {
     };
     let mut ranker = Ranker::new();
     let actual2 = ranker.rank(&q2);
-    let pr2 = Prepared::new(&q2);
     let mut expected2 = actual2.clone();
     expected2.sort_by(|a, b| {
         (b.score / SCORE_BUCKET)
             .cmp(&(a.score / SCORE_BUCKET))
-            .then_with(|| is_exact(&q2, &pr2, b.source, "a").cmp(&is_exact(&q2, &pr2, a.source, "a")))
+            .then_with(|| is_exact(&q2, b.source, "a").cmp(&is_exact(&q2, a.source, "a")))
             .then(b.frecency.cmp(&a.frecency))
             .then(kind(a.source).cmp(&kind(b.source)))
             .then_with(|| cmp_ci(name(&q2, a.source), name(&q2, b.source)))
@@ -690,7 +721,7 @@ fn the_kind_order_puts_tools_between_apps_and_source_entries() {
     let mut l = Lists::new();
     // Every kind matches "fire" with the same score: the apps by a search term of theirs (no name bonus), the rest by "Fire it".
     l.apps = vec![app("z.desktop", "Zzz", None, &["fire it"], "zzz")];
-    l.windows = vec![window("id:1", "zzz", "Fire it")];
+    l.windows = vec![window("id:1", "unlinked", "Fire it")];
     l.entry_sources = vec![outils()];
     l.entries = vec![SourceEntry::new(0, "Fire it")];
     l.tools = vec![tool_row("Fire it", "")];
