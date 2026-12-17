@@ -277,3 +277,9 @@ with only one sensible fix.
 - **Session actions aligned:** "Power off" and "Reboot" everywhere; a question before Reboot and Power off only, never before Lock or Log out; no Suspend button in the control center; `[power] builtins = false` hides the session rows in the quick panel too.
 - **Keyboard reach, all added:** `--quick shield|dnd|battery`; `--popup <module>`; a Voice entry in the Tools menu; a key-grammar page with the obvious fixes (Ctrl+U clears every card's field; ← → change the power profile).
 - Not yet decided (later): the config key renames (18, 19, 21, 22), the verbs' exit codes (33), the bar wheel step (24).
+
+## Answered by the owner (2026-12-17)
+
+- **#15 tab names:** full names everywhere: "Bluetooth", "Diagnostics", "Appearance" in the rail, Tools and the docs.
+- **#16 notices:** a click on "Failed units" opens the Diagnostics tab, a click on "Battery low" opens the Power tab, as the portal and shutdown notices do; every failure reads "<thing> failed", no period.
+- **#10 popups:** every bar popup selects its first row at open (the newest entry in the notifications panel) and hover selects; lists still never wrap.
