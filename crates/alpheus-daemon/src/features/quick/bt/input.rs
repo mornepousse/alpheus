@@ -1,3 +1,10 @@
+//! The quick panel's Bluetooth detail: what a key and a press do to the list of devices and the pairing
+//! codes (the other half of `impl Bt`).
+//!
+//! Never: write a file, run a command, read a clock (the wiring passes `now`), put a device in a log
+//!   line, or panic.
+//! See: docs/features/quick-settings.md
+
 use super::*;
 
 impl Bt {
