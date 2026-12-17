@@ -93,7 +93,7 @@ fn a_panel_reopened_on_the_wifi_takes_the_attempt_back_and_opens_the_detail() {
     let action = resumed(&mut q, follow);
     assert_eq!(action, quick::run(&["nmcli", "device", "wifi", "rescan"], "wifi rescan"), "the detail opened");
     assert!(q.wifi.open && q.selected == Row::Wifi && q.wifi.attempt.is_some(), "taken back, the detail open");
-    assert!(!q.wifi.focus_pending, "spent");
+    assert!(!q.wifi.awaiting, "spent");
     let mut top = Quick::new(Focus::Top, &live, vec![], None, [None, None], 20);
     let mut again = panel_with_the_wifi_detail_on("Cafe-Libre");
     again.wifi.key(&QuickConfig::default(), Key::Enter, t);
@@ -116,7 +116,7 @@ fn only_a_state_read_for_this_open_reaches_the_panel() {
     let mut q = Quick::new(Focus::Wifi, &live, vec![], None, [None, None], 20);
     assert_eq!(panel_wifi(&mut q, &live, Some(6), None, current, t), None, "the close's None, queued: dropped");
     assert_eq!(panel_wifi(&mut q, &live, Some(6), Some(wifi_around()), current, t), None, "the open before's: dropped");
-    assert!(q.wifi.focus_pending && q.wifi.state.is_none(), "nothing taken");
+    assert!(q.wifi.awaiting && q.wifi.state.is_none(), "nothing taken");
     let news = panel_wifi(&mut q, &live, Some(7), Some(wifi_around()), current, t).expect("this open's");
     assert_eq!(news.action, rescan, "the detail opened");
     assert!(q.wifi.open && q.selected == Row::Wifi);
@@ -485,7 +485,7 @@ fn a_vpn_state_of_an_earlier_open_is_dropped() {
     let mut q = Quick::new(Focus::Vpn, &live, vec![], None, [None, None], 20);
     assert_eq!(panel_vpn(&mut q, &live, Some(6), Some(vpn_around()), current, t), None, "the open before's: dropped");
     assert_eq!(panel_vpn(&mut q, &live, Some(6), None, current, t), None, "the close's None: dropped");
-    assert!(q.vpn.focus_pending && q.vpn.state.is_none(), "nothing taken");
+    assert!(q.vpn.awaiting && q.vpn.state.is_none(), "nothing taken");
     let news = panel_vpn(&mut q, &live, Some(7), Some(vpn_around()), current, t).expect("this open's");
     assert_eq!(news.action, QuickAction::Redraw, "the detail opened");
     assert!(q.vpn.open && q.selected == Row::Vpn);
@@ -545,5 +545,5 @@ fn a_new_panel_starts_with_no_vpn_attempt() {
     assert!(q.vpn.attempt.is_some());
     drop(q);
     let q = Quick::new(Focus::Top, &live, vec![], None, [None, None], 20);
-    assert!(q.vpn.attempt.is_none() && q.vpn.failed.is_none() && !q.vpn.focus_pending && !q.vpn.open);
+    assert!(q.vpn.attempt.is_none() && q.vpn.failed.is_none() && !q.vpn.awaiting && !q.vpn.open);
 }
