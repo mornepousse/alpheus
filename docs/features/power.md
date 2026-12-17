@@ -77,9 +77,12 @@ that names one is refused (see Configuration).
   confirmed cannot cut it short. Hovering or pressing another row cancels it (the press runs
   nothing); closing the menu by any route drops it.
   The quick panel's session row counts down the same way after the confirming press of Reboot or
-  Power off: it reads `<label> in N s · Esc`, any key or press cancels it (Escape included, which
-  then leaves the panel open), and the command runs at 0, closing the panel. Its seconds are
-  stepped by the panel's own deadline, so it costs no timer of its own.
+  Power off, by the same rules: it reads `<label> in N s · Esc`, Escape and any other key cancel
+  it (Escape leaves the panel open) but Enter and Space do nothing, a press or a hover on another
+  row cancels it (a press on its own row does nothing), so does a reload that hides the session
+  row, and the command runs at 0, closing the panel. It logs the menu's lines (`power: countdown
+  power off`, `power: countdown cancelled`). Its seconds are stepped by the panel's own deadline,
+  so it costs no timer of its own.
 - **A held key** repeats only to move: a held Enter or digit acts once. The wheel, and the right and middle
   buttons, do nothing in the menu.
 - **From a key.** `alpheus-launch --power` opens the menu under the bar's right end on the focused

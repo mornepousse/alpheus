@@ -66,24 +66,86 @@ fn countdown_runs_after_the_confirming_press_in_the_panel() {
     assert_eq!((q.deadline(), q.ticking), (None, None), "and the timer rests");
 }
 
+/// A panel counting down for 3 s, started at `on`.
+fn counting_since(w: &World, t: Instant, on: Instant) -> Quick {
+    let mut q = counting_panel(w, t);
+    q.key(&w.live(), Key::Enter, false, on);
+    assert!(q.ticking.is_some());
+    q
+}
+
 #[test]
-fn a_key_or_a_press_cancels_the_countdown_and_runs_nothing() {
+fn enter_and_space_do_not_cut_the_countdown_short() {
     let mut w = World::full();
     w.countdown = 3;
     let l = w.live();
     let t = Instant::now();
     let on = t + Duration::from_secs(1);
-    for key in [Key::Escape, Key::Down, Key::Enter, Key::Char('x')] {
-        let mut q = counting_panel(&w, t);
-        q.key(&l, Key::Enter, false, on);
+    for key in [Key::Enter, Key::Char(' ')] {
+        let mut q = counting_since(&w, t, on);
+        let running = q.ticking.clone();
+        assert_eq!(q.key(&l, key, false, on), QuickAction::Nothing, "{key:?} does nothing");
+        assert_eq!(q.ticking, running, "{key:?}: still counting");
+        assert_eq!(q.deadline(), Some(on + Duration::from_secs(1)));
+    }
+}
+
+#[test]
+fn escape_and_any_other_key_cancel_the_countdown_and_run_nothing() {
+    let mut w = World::full();
+    w.countdown = 3;
+    let l = w.live();
+    let t = Instant::now();
+    let on = t + Duration::from_secs(1);
+    for key in [Key::Escape, Key::Down, Key::Char('x')] {
+        let mut q = counting_since(&w, t, on);
         assert_eq!(q.key(&l, key, false, on), QuickAction::Redraw, "{key:?} cancels");
         assert_eq!(q.ticking, None);
         assert!(q.due(on + Duration::from_secs(9)).run.is_empty(), "{key:?}: nothing runs");
     }
-    let mut q = counting_panel(&w, t);
-    q.key(&l, Key::Enter, false, on);
-    assert_eq!(q.press(&l, (20, SESSION_LINE), Button::Left, on), QuickAction::Redraw, "a press cancels");
+}
+
+#[test]
+fn a_press_elsewhere_cancels_the_countdown_and_its_own_row_keeps_it() {
+    let mut w = World::full();
+    w.countdown = 3;
+    let l = w.live();
+    let t = Instant::now();
+    let on = t + Duration::from_secs(1);
+    let mut q = counting_since(&w, t, on);
+    assert_eq!(q.press(&l, (20, SESSION_LINE), Button::Left, on), QuickAction::Nothing, "the counting row: nothing");
+    assert!(q.ticking.is_some(), "a press on the counting row never cuts it short");
+    assert_eq!(q.press(&l, (20, 0), Button::Left, on), QuickAction::Redraw, "another row: cancelled");
     assert_eq!(q.ticking, None);
+    assert!(q.due(on + Duration::from_secs(9)).run.is_empty(), "the press ran nothing");
+}
+
+#[test]
+fn hovering_another_row_cancels_the_countdown() {
+    let mut w = World::full();
+    w.countdown = 3;
+    let l = w.live();
+    let t = Instant::now();
+    let on = t + Duration::from_secs(1);
+    let mut q = counting_since(&w, t, on);
+    assert_eq!(q.hover(&l, (20, SESSION_LINE)), QuickAction::Nothing, "its own row: kept");
+    assert!(q.ticking.is_some());
+    assert_eq!(q.hover(&l, (20, 0)), QuickAction::Redraw, "another row: cancelled");
+    assert_eq!((q.ticking, q.selected == Row::Session), (None, false), "and that row selected");
+}
+
+#[test]
+fn a_reload_that_hides_the_session_row_cancels_the_countdown() {
+    let mut w = World::full();
+    w.countdown = 3;
+    let t = Instant::now();
+    let mut q = counting_since(&w, t, t + Duration::from_secs(1));
+    q.fit(&w.live());
+    assert!(q.ticking.is_some(), "the row still shown: it counts on");
+    w.builtins = false;
+    q.fit(&w.live());
+    assert_eq!(q.ticking, None);
+    assert_eq!(q.deadline(), None, "and the timer rests");
 }
 
 #[test]

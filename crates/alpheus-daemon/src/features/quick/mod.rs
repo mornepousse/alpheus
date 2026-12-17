@@ -429,6 +429,10 @@ impl Quick {
         if self.detail && !self.sinks.iter().any(|s| Some(s.id) == self.sink) {
             self.sink = default_sink(&self.sinks);
         }
+        // A reload that hides the session row takes its countdown with it.
+        if self.ticking.is_some() && !present(Row::Session, live, self) {
+            self.ticking = None;
+        }
         self.fit_selection(live);
     }
 

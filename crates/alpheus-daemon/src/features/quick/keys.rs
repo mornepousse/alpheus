@@ -20,7 +20,11 @@ impl Quick {
             return QuickAction::Nothing;
         }
         self.fit(live);
-        // A countdown takes every key: it cancels and nothing else happens.
+        // A countdown takes every key, as the ⏻ menu's does: Enter and Space do nothing (the key that
+        // confirmed must not cut it short), any other cancels it and nothing else happens.
+        if self.ticking.is_some() && matches!(k, Key::Enter | Key::Char(' ')) {
+            return QuickAction::Nothing;
+        }
         if self.cancel_counting() {
             return QuickAction::Redraw;
         }
@@ -256,6 +260,11 @@ impl Quick {
         // window that fits.
         let top = self.top.min(all.len().saturating_sub(self.visible()));
         let Some(line) = all.get(top + usize::from(cell.1)).copied() else { return QuickAction::Nothing };
+        // The counting row itself ignores a press (it must not cut the countdown short); a press on
+        // any other line cancels it and runs nothing.
+        if self.ticking.is_some() && line == Line::Row(Row::Session) {
+            return QuickAction::Nothing;
+        }
         if self.cancel_counting() {
             return QuickAction::Redraw;
         }
@@ -281,8 +290,10 @@ impl Quick {
         let all = lines(live, self);
         let top = self.top.min(all.len().saturating_sub(self.visible()));
         let Some(Line::Row(r)) = all.get(top + usize::from(cell.1)).copied() else { return QuickAction::Nothing };
+        // Another row than the counting one cancels the countdown, as in the ⏻ menu.
+        let cancelled = r != Row::Session && self.cancel_counting();
         if r == self.selected {
-            return QuickAction::Nothing;
+            return if cancelled { QuickAction::Redraw } else { QuickAction::Nothing };
         }
         self.confirm = None;
         moved(&mut self.selected, r)
@@ -453,9 +464,10 @@ impl Quick {
 }
 
 // The `[power] countdown` in the panel: after the confirming press on Reboot or Power off, the
-// session row reads "<glyph> <label> in N s · Esc", any key or press cancels it, and the command runs
-// at 0. No timer of its own: `Quick::deadline` wakes it once a second, `Quick::due` steps it, as the
-// ⏻ menu's `Power::due` does; it lives and dies with the panel. See docs/features/power.md.
+// session row reads "<glyph> <label> in N s · Esc", and the command runs at 0. Escape and every
+// key but Enter and Space cancel it, a press or a hover on another row cancels it, and so does a
+// reload that hides the row: the ⏻ menu's rules. No timer of its own: `Quick::deadline` wakes it once a second, `Quick::due`
+// steps it, as the ⏻ menu's `Power::due` does; it lives and dies with the panel. See docs/features/power.md.
 
 /// A session row counting down: its command `argv` runs at `ends`; `left` is the whole seconds drawn.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -490,7 +502,7 @@ impl Quick {
         QuickAction::Redraw
     }
 
-    /// A key or a press: it cancels a countdown and does nothing else; true when one was.
+    /// A key or a press that cancels a countdown and does nothing else; true when one was.
     pub(super) fn cancel_counting(&mut self) -> bool {
         self.ticking.take().is_some()
     }
