@@ -779,7 +779,7 @@ fn quick_build(
 
 /// The row the panel's session countdown is on, if one runs.
 fn counting_entry(q: &Quick) -> Option<PowerEntry> {
-    q.ticking.as_ref().map(|c| PowerEntry::Session(c.session))
+    q.counting().map(|c| PowerEntry::Session(c.session))
 }
 
 /// Logs the countdown's start or cancel across a call, with the ⏻ menu's fixed lines
