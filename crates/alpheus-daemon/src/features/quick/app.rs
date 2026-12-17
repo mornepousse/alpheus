@@ -15,6 +15,7 @@ use crate::config::{ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::host::toggle_is_debounced;
 use crate::features::notify::app::unix_now;
+use crate::features::power::{PowerAction, PowerEntry, app::countdown_log};
 use crate::features::quick::dnd::{dnd_request, dnd_word};
 use crate::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle};
 use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, run_each, starts_attempt, wifi_closed, wifi_scope};
@@ -355,7 +356,12 @@ impl App {
         let App { popup, bar, dnd_timed, auto, .. } = self;
         let live = panel_live(bar, &dnd_timed.model, auto);
         match popup.as_mut().map(|p| &mut p.body) {
-            Some(PopupBody::Quick(q)) => f(q, &live),
+            Some(PopupBody::Quick(q)) => {
+                let before = counting_entry(q);
+                let action = f(q, &live);
+                log_countdown(before, q);
+                action
+            }
             _ => QuickAction::Nothing,
         }
     }
@@ -454,7 +460,9 @@ impl App {
             let live = panel_live(bar, &dnd_timed.model, auto);
             match popup.as_mut().map(|p| &mut p.body) {
                 Some(PopupBody::Quick(q)) => {
+                    let before = counting_entry(q);
                     q.fit(&live);
+                    log_countdown(before, q);
                     if q.is_empty(&live) { None } else { Some(quick::rows(&live, q)) }
                 }
                 _ => None,
@@ -766,6 +774,20 @@ fn quick_build(
         let rows = quick::rows(&live, &q);
         let what = quick::describe(&live, &q);
         Some((q, rows, what))
+    }
+}
+
+/// The row the panel's session countdown is on, if one runs.
+fn counting_entry(q: &Quick) -> Option<PowerEntry> {
+    q.counting().map(|c| PowerEntry::Session(c.session))
+}
+
+/// Logs the countdown's start or cancel across a call, with the ⏻ menu's fixed lines
+/// (`power: countdown power off`, `power: countdown cancelled`). Its end logs nothing here: the
+/// run is logged by `spawn_logged`.
+fn log_countdown(before: Option<PowerEntry>, q: &Quick) {
+    if let Some(line) = countdown_log(before, counting_entry(q), PowerAction::Nothing) {
+        log(&line);
     }
 }
 

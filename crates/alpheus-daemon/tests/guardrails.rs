@@ -3949,44 +3949,6 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     assert!(key.contains("self.keyboard.repeat") && key.contains("p.key(k, repeat, now)"), "the repeat reaches the model: {key}");
 }
 
-/// The power menu's countdown lives and dies with the menu: it is a field of the menu's `Power`
-/// (dropped whole with its popup) and of nothing else, `power_closed` disarms the timer whatever
-/// closed the menu, and `power_tick` syncs the timer again after every tick, so the countdown's
-/// one-second timer exists only while a countdown runs. No field of `App` holds a countdown, and
-/// no file but `power/mod.rs` builds or stores one.
-#[test]
-fn power_countdown_closed_popup_disarms_the_timer() {
-    let files = source_files();
-    let src = |name: &str| {
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
-    };
-    let (power_mod, power_app, wayland) = (src("features/power/mod.rs"), src("features/power/app.rs"), src("wayland.rs"));
-    let closed = function_body(&power_app, "pub(crate) fn power_closed(");
-    assert!(closed.contains("self.power_timer.sync_opt(self.loop_handle.as_ref(), None, App::power_tick)"), "{closed}");
-    let tick = function_body(&power_app, "pub(crate) fn power_tick(");
-    let (due, sync) = (tick.find(".due("), tick.rfind("app.power_timer_sync()"));
-    assert!(matches!((due, sync), (Some(d), Some(s)) if d < s), "the timer re-synced after every tick: {tick}");
-    let sync = function_body(&power_app, "pub(crate) fn power_timer_sync(");
-    assert!(sync.contains("p.deadline()") && sync.contains("_ => None"), "no menu, no deadline: {sync}");
-    let app = function_body(&wayland, "pub struct App {");
-    for word in ["Countdown", "counting"] {
-        assert!(!app.contains(word), "a field of App holds {word}: the countdown belongs to the menu");
-    }
-    let power = function_body(&power_mod, "pub struct Power {");
-    assert!(power.contains("pub counting: Option<Countdown>,"), "{power}");
-    for (path, text) in &files {
-        let name = relative_path(path);
-        if name == "features/power/mod.rs" {
-            continue;
-        }
-        let code = production_code_without_comments(text);
-        for form in ["Countdown { entry", "Option<Countdown>", "power::Countdown", ".counting =", "counting: Some"] {
-            assert!(!code.contains(form), "{form} in {name}: only the menu's model holds a countdown");
-        }
-        assert!(!code.lines().any(|l| l.contains("power::") && l.contains("Countdown")), "{name} imports the menu's countdown");
-    }
-}
-
 /// Whatever closes the timer popup, the one-second cadence goes (`timer_sync`
 /// sees the popup gone) and an end the popup showed is seen. No fake Wayland popup can be closed
 /// every way in a unit test: the wiring is checked in the source.

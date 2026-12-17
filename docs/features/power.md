@@ -77,9 +77,12 @@ that names one is refused (see Configuration).
   confirmed cannot cut it short. Hovering or pressing another row cancels it (the press runs
   nothing); closing the menu by any route drops it.
   The quick panel's session row counts down the same way after the confirming press of Reboot or
-  Power off: it reads `<label> in N s · Esc`, any key or press cancels it (Escape included, which
-  then leaves the panel open), and the command runs at 0, closing the panel. Its seconds are
-  stepped by the panel's own deadline, so it costs no timer of its own.
+  Power off, by the same rules: it reads `<label> in N s · Esc`, Escape and any other key cancel
+  it (Escape leaves the panel open) but Enter and Space do nothing, a press or a hover on another
+  row cancels it (a press on its own row does nothing), so does a reload that hides the session
+  row, and the command runs at 0, closing the panel. It logs the menu's lines (`power: countdown
+  power off`, `power: countdown cancelled`). Its seconds are stepped by the panel's own deadline,
+  so it costs no timer of its own.
 - **A held key** repeats only to move: a held Enter or digit acts once. The wheel, and the right and middle
   buttons, do nothing in the menu.
 - **From a key.** `alpheus-launch --power` opens the menu under the bar's right end on the focused
@@ -199,8 +202,11 @@ start), never as its command or its name, which can name the user.
 - `the_tray_spawns_no_thread`: `features/power/mod.rs` starts no thread, process or command.
 - `the_power_menu_has_no_panicking_path`: neither file's production code panics.
 - `power_countdown_closed_popup_disarms_the_timer`: `power_closed` disarms the timer, `power_tick`
-  re-syncs it after every tick, and a countdown is held by the menu's `Power` only, never by a field
-  of `App` nor in any other file.
+  re-syncs it after every tick, and the menu's countdown is held by the menu's `Power` only, never
+  by a field of `App` nor in any other file (`guardrails_power.rs`).
+- `the_panels_countdown_lives_in_the_quick_files_only`: the quick panel's own countdown (`Counting`,
+  the `Quick::ticking` field) is named in `features/quick/mod.rs` and `features/quick/keys.rs` only,
+  `App` holds neither, and the wiring logs its start and cancel with the menu's fixed lines.
 - `the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry`: the popup's `closed` hook releases
   the timer, a repaint re-syncs it, and the only command spawned is the row's own (a fixed row's
   `[quick]` command, a user row's `run`, in the two arms of `PowerEntry::command`), once, through

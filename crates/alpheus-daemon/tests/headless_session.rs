@@ -516,7 +516,7 @@ fn power_countdown_bar(secs: u8) -> String {
     format!("modules = [\"power\"]\n[quick]\npoweroff = [\"fake-off\", \"now\"]\n[power]\ncountdown = {secs}\n")
 }
 
-/// ↑ selects Power off, Enter asks, a second Enter 0.8 s later confirms: with a countdown, it starts.
+/// Down, Down selects Power off, Enter asks, a second Enter 0.8 s later confirms: with a countdown, it starts.
 fn power_off_confirmed(sway: &Sway, d: &Daemon) {
     assert!(
         wtype(sway, &["-s", "300", "-k", "Down", "-s", "50", "-k", "Down", "-s", "100", "-k", "Return", "-s", "800", "-k", "Return"])
