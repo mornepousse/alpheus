@@ -415,6 +415,8 @@ pub(super) fn every_builtin() -> crate::features::launcher::tools::catalog::Cont
         record: true,
         wallpaper: false,
         binds: true,
+        tts: false,
+        stt: false,
     }
 }
 
@@ -598,13 +600,13 @@ fn the_detail_card_of_a_toggle_a_confirm_and_a_choices_tool() {
     let keys = rows.shapes.iter().filter(|s| s.row == confirm && matches!(s.kind, ShapeKind::Chip(_)) && s.col > card(&rows).col).count();
     assert_eq!(keys, 2, "Enter twice: {}", snapshot_with_shapes(&rows));
     assert!(text.iter().any(|t| t == "Pinned"), "the hint of a pinned tool: {text:#?}");
-    // Schedule shutdown: choices.
+    // Schedule power off: choices.
     let (mut l, b) = panel_box("");
     l.key(Key::Tab);
-    while !l.tools().unwrap().panel().unwrap().tools().any(|t| t == entry_named(&l, "Schedule shutdown")) {
+    while !l.tools().unwrap().panel().unwrap().tools().any(|t| t == entry_named(&l, "Schedule power off")) {
         l.key(Key::Tab);
     }
-    select_tool(&mut l, "Schedule shutdown");
+    select_tool(&mut l, "Schedule power off");
     let rows = draw_in(&l, &b);
     let text = card_text(&rows);
     assert!(text.iter().any(|t| t.starts_with("Choose") && t.ends_with('→')), "{text:#?}");
@@ -857,7 +859,7 @@ pub(super) fn chips_on(rows: &Boxed, y: usize) -> Vec<(bool, String)> {
         .collect()
 }
 
-/// The search lists Schedule shutdown once, its durations as chips on its second line (none
+/// The search lists Schedule power off once, its durations as chips on its second line (none
 /// picked), under its category's label; → picks the first; the card follows the selection; chips
 /// that do not fit are marked at the cut ends.
 #[test]
@@ -866,8 +868,8 @@ fn fixed_choices_show_as_chips_not_rows() {
     typed(&mut l, "/sh");
     let rows = draw_in(&l, &b);
     let text = tool_text(&rows);
-    assert!(!text.iter().any(|t| t.contains("Schedule shutdown · ")), "no choice row: {text:#?}");
-    let (y, _) = find(&rows, "Schedule shutdown");
+    assert!(!text.iter().any(|t| t.contains("Schedule power off · ")), "no choice row: {text:#?}");
+    let (y, _) = find(&rows, "Schedule power off");
     let chips = chips_on(&rows, y + 1);
     let words: Vec<&str> = chips.iter().map(|(_, w)| w.as_str()).collect();
     assert_eq!(words, ["30 min", "1 h", "1 h 30", "2 h", "3 h"], "{}", snapshot_with_shapes(&rows));
@@ -878,17 +880,17 @@ fn fixed_choices_show_as_chips_not_rows() {
     let description = l.tools().unwrap().catalog.entries[entry_named(&l, "Errors this boot")].description.clone().unwrap();
     assert!(chips_on(&rows, wy + 1).is_empty() && text[wy + 1].contains(description.as_ref()), "{text:#?}");
     // On its row, → moves the pick; the card shows the selected tool.
-    let shutdown = entry_named(&l, "Schedule shutdown");
+    let shutdown = entry_named(&l, "Schedule power off");
     let at = l.results.iter().position(|h| matches!(h.source, Source::Tool(i) if l.tool_rows()[i].id == RowId::Entry(shutdown))).unwrap();
     while l.selected < at {
         l.key(Key::Down);
     }
     l.key(Key::Right);
     let rows = draw_in(&l, &b);
-    let (y, _) = find(&rows, "Schedule shutdown");
+    let (y, _) = find(&rows, "Schedule power off");
     let picked: Vec<String> = chips_on(&rows, y + 1).into_iter().filter(|(p, _)| *p).map(|(_, w)| w).collect();
     assert_eq!(picked, ["30 min"]);
-    assert!(card_text(&rows).iter().any(|t| t == "Schedule shutdown"), "{:#?}", card_text(&rows));
+    assert!(card_text(&rows).iter().any(|t| t == "Schedule power off"), "{:#?}", card_text(&rows));
     insta::assert_snapshot!("panel_search", snapshot_with_shapes(&rows));
     // A click on a search row's name is its result (on a chip, that chip: `a_click_on_a_chip_maps_to_it`).
     let ring = |v: usize| u16::try_from(v + 1).unwrap();
@@ -917,26 +919,26 @@ fn fixed_choices_show_as_chips_not_rows() {
     assert!(line.starts_with('‹') && !line.ends_with('›'), "more chips at the left: {line:?}");
 }
 
-/// `sh` found in `Schedule shutdown`: those two cells in the accent, the rest of the name not.
+/// `po` found in `Schedule power off`: those two cells in the accent, the rest of the name not.
 #[test]
 fn matched_characters_are_accented() {
     let (mut l, b) = panel_box("");
-    typed(&mut l, "/sh");
+    typed(&mut l, "/po");
     let rows = draw_in(&l, &b);
-    let (y, x) = find(&rows, "Schedule shutdown");
+    let (y, x) = find(&rows, "Schedule power off");
     let styles: Vec<char> = rows.rows[y].styles().chars().collect();
     let (accent, normal) = (Style::ACCENT.code(), Style::NORMAL.code());
-    let name: Vec<char> = styles[x..x + "Schedule shutdown".len()].to_vec();
+    let name: Vec<char> = styles[x..x + "Schedule power off".len()].to_vec();
     for (i, c) in name.iter().enumerate() {
         let want = if (9..=10).contains(&i) { accent } else { normal };
         assert_eq!(*c, want, "cell {i} of the name: {name:?}");
     }
     // At home no name is accented.
     let (mut l, b) = panel_box("");
-    select_tool(&mut l, "Schedule shutdown");
+    select_tool(&mut l, "Schedule power off");
     let rows = draw_in(&l, &b);
-    let (y, x) = find(&rows, "Schedule shutdown");
-    let name: String = rows.rows[y].styles().chars().skip(x).take("Schedule shutdown".len()).collect();
+    let (y, x) = find(&rows, "Schedule power off");
+    let name: String = rows.rows[y].styles().chars().skip(x).take("Schedule power off".len()).collect();
     assert!(name.chars().all(|c| c == normal), "{name:?}");
 }
 
@@ -1123,19 +1125,19 @@ pub(super) fn tab_with(l: &mut Launcher, name: &str) {
     }
 }
 
-/// A level below the root (the choices of Schedule shutdown) lists its rows on one line each in
+/// A level below the root (the choices of Schedule power off) lists its rows on one line each in
 /// the list pane and keeps the entry's detail card at the right; a click on the card is no row.
 #[test]
 fn a_level_below_keeps_the_detail_card() {
     let (mut l, b) = panel_box("");
-    tab_with(&mut l, "Schedule shutdown");
-    select_tool(&mut l, "Schedule shutdown");
+    tab_with(&mut l, "Schedule power off");
+    select_tool(&mut l, "Schedule power off");
     l.key(Key::Enter);
-    let shutdown = entry_named(&l, "Schedule shutdown");
+    let shutdown = entry_named(&l, "Schedule power off");
     assert_eq!(l.tools().unwrap().level(), crate::features::launcher::tools::nav::Level::Choices { entry: shutdown });
     let rows = draw_in(&l, &b);
     let text = card_text(&rows);
-    assert!(text.iter().any(|t| t == "Schedule shutdown"), "the entry's card: {}", snapshot_with_shapes(&rows));
+    assert!(text.iter().any(|t| t == "Schedule power off"), "the entry's card: {}", snapshot_with_shapes(&rows));
     let list = list_text(&rows);
     let first = list.iter().position(|t| t.contains("30 min")).unwrap_or_else(|| panic!("{list:#?}"));
     assert!(list[first + 1].contains("1 h"), "one line per choice: {list:#?}");
@@ -1221,7 +1223,7 @@ fn a_click_on_a_chip_maps_to_it() {
     let (mut l, b) = panel_box("");
     typed(&mut l, "/schedule");
     let rows = draw_in(&l, &b);
-    let (y, _) = find(&rows, "Schedule shutdown");
+    let (y, _) = find(&rows, "Schedule power off");
     let ring = |v: usize| u16::try_from(v + 1).unwrap();
     let mut chips: Vec<&Shape> =
         rows.shapes.iter().filter(|s| s.row == y + 1 && s.rows == 1 && matches!(s.kind, ShapeKind::Chip(_))).collect();

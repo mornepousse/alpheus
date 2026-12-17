@@ -81,7 +81,9 @@ that names one is refused (see Configuration).
   output (it works without the `power` module, and prints an error and exits 2 when the menu has no
   row or when there is no bar to open the menu under), and the same verb closes it.
   The keyboard is taken without a grab, because a verb has no pointer press to grab with. It is
-  also the Tools menu's `Power menu` entry.
+  A second `--power` less than 250 ms after the one that opened the menu is ignored (a re-fired
+  press bind). It is also the Tools menu's `Power menu` entry, and `alpheus-launch --popup power`
+  opens it as the ⏻ button's click does.
 
 The click-opened menu is a popup with a grab (`Input::Grab`). [The bar page](bar.md) notes what that means for
 the bar's keyboard on Hyprland.

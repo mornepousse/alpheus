@@ -24,8 +24,8 @@ use alpheus_common::backends::daemon::is_older_refusal;
 use alpheus_common::launcher_ipc::CenterThen;
 use alpheus_common::launcher_ipc::{
     CaptureVerb, CenterAsk, DND_MAX_SECS, DND_MIN_SECS, DictateVerb, DmenuFlags, DndEnd, DndVerb, MAX_DMENU_BYTES, MAX_LINES, MAX_PROMPT,
-    OsdVerb, QuickVerb, REPLY_TIMEOUT, ReadVerb, Reply, Request, ShieldVerb, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb, WallpaperVerb,
-    exchange_waiting, numbered_lines, wipe,
+    OsdVerb, PopupVerb, QuickVerb, REPLY_TIMEOUT, ReadVerb, Reply, Request, ShieldVerb, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb,
+    WallpaperVerb, exchange_waiting, numbered_lines, wipe,
 };
 use alpheus_common::local_time;
 pub use alpheus_common::local_time::parse_clock;
@@ -68,6 +68,7 @@ pub enum Invocation {
     FailedRefresh,
     Osd(OsdVerb),
     Quick(QuickVerb),
+    Popup(PopupVerb),
     Center(CenterAsk),
     Calc,
     Windows,
@@ -140,6 +141,7 @@ pub fn request_of(i: Invocation, now: i64) -> Result<Request, String> {
         Invocation::FailedRefresh => Request::FailedRefresh,
         Invocation::Osd(v) => Request::Osd(v),
         Invocation::Quick(v) => Request::Quick(v),
+        Invocation::Popup(v) => Request::Popup(v),
         Invocation::Center(ask) => Request::Center(ask),
         Invocation::Calc => Request::Calc,
         Invocation::Windows => Request::Windows,
@@ -283,7 +285,7 @@ fn utf8(arg: &OsString) -> Result<&str, String> {
 fn choose(slot: &mut Option<Invocation>, i: Invocation) -> Result<(), String> {
     if slot.is_some() {
         return Err(
-            "only one of --toggle, --close, --dmenu, --dnd, --clear-notifications, --failed-refresh, --osd, --quick, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --read, --dictate, --help"
+            "only one of --toggle, --close, --dmenu, --dnd, --clear-notifications, --failed-refresh, --osd, --quick, --popup, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --read, --dictate, --help"
                 .into(),
         );
     }
@@ -373,6 +375,7 @@ pub fn run(args: &[OsString], socket: &Path, stdin: &mut dyn Read, stdout: &mut 
             | Invocation::FailedRefresh
             | Invocation::Osd(_)
             | Invocation::Quick(_)
+            | Invocation::Popup(_)
             | Invocation::Center(_)
             | Invocation::Calc
             | Invocation::Windows
@@ -426,6 +429,7 @@ fn answers_done(request: &Request) -> bool {
             | Request::FailedRefresh
             | Request::Osd(_)
             | Request::Quick(_)
+            | Request::Popup(_)
             | Request::Center(_)
             | Request::Calc
             | Request::Windows
@@ -541,6 +545,7 @@ fn option_of(request: &Request) -> &'static str {
         Request::FailedRefresh => "--failed-refresh",
         Request::Osd(_) => "--osd",
         Request::Quick(_) => "--quick",
+        Request::Popup(_) => "--popup",
         Request::Timer(_) => "--timer",
         Request::Outputs | Request::OutputsTry(_) | Request::OutputsKeep | Request::OutputsRevert => "displays",
         Request::Shield(_) => "--shield",

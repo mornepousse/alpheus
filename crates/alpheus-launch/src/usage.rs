@@ -4,7 +4,7 @@
 
 pub(super) const USAGE: &str = "\
 Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [--password] [--visible N]
-                      | --dnd on|off|toggle [--for 1h30m | --until HH:MM] | --clear-notifications | --failed-refresh | --osd brightness | --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery] | --center [TAB] [--preset SLUG | --tool NAME] | --calc | --windows
+                      | --dnd on|off|toggle [--for 1h30m | --until HH:MM] | --clear-notifications | --failed-refresh | --osd brightness | --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery] | --popup <module> | --center [TAB] [--preset SLUG | --tool NAME] | --calc | --windows
                       | --timer start DURATION|pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup
                       | --timer shutdown DURATION | --timer shutdown-cancel | --notes
                       | --clipboard | --clipboard-clear | --tools | --binds | --kill | --power | --shield on|off|toggle|status|allow | --capture full|area|area-save|pick|annotate|ocr|record|record-area|stop
@@ -32,6 +32,8 @@ Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [-
   --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery]
                           open or close the bar's quick settings (at the volume with sound, on the Wi-Fi
                           with wifi, on Bluetooth with bluetooth, on the VPNs with vpn)
+  --popup <module>        open a bar module's popup as its left click does, on the focused output (media, privacy,
+                          shield, volume, network, bluetooth, battery, resources, notifications, timer, clock, power)
   --center [TAB] [--preset SLUG | --tool NAME]
                           open, focus or close the control center's terminal window, on TAB, with a
                           Diagnostics preset or a tool started (words: a-z, 0-9 and -)

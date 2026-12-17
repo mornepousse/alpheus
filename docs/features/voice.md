@@ -19,6 +19,8 @@ enforce and what it costs. The decisions are in [../decisions.md](../decisions.m
 | `--read pause`, `faster`, `slower`, `next`, `stop` | The pill's buttons as verbs, for keys. Exit 2 with nothing reading; `faster` and `slower` exit 2 when the speed is fixed. |
 | `--dictate` | Starts recording; again, stops, recognises and types. `--dictate cancel` throws the recording away. |
 
+Tools › Utilities lists Read selection (`--read selection`, with `[voice] tts`) and Dictate (`--dictate`, with `[voice] stt`), and Tools › Control center the Voice tab.
+
 The pill (an `Overlay` surface at the bottom centre, above the on-screen display's place) shows a
 glyph, `3/12`, `…` while a sentence is awaited and `×1.5` when the speed can change, and five
 buttons you can click. It never shows a word of the text. While dictating it shows `● recording` or

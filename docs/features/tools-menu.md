@@ -16,13 +16,15 @@ typing a path that starts with `/` does as well, from its first character (`[pre
 gives the key back). Nothing is resident while it is closed: no thread, no timer, no catalog.
 
 - **Built-in entries**, each shown only when it can work: Sound, Wi-Fi, Wi-Fi QR code (in Quick settings, no default letter; shown when `alpheus-wifi-qr` sits beside the daemon; it shares the active Wi-Fi, see [the network's extras](network.md)), Bluetooth, VPN, Shield, Do not
-  disturb, Keep awake and Night light, the control center's tabs, Notes, Timer, Clipboard, Emoji,
+  disturb, Keep awake and Night light, the control center's tabs (Voice included), Notes, Timer, Clipboard, Emoji, Notifications (with the
+  `notifications` module: `--popup notifications`), Read selection and Dictate (with `[voice] tts` and
+  `stt`: `--read selection`, `--dictate`; see [voice.md](voice.md)),
   Wallpaper (only with `[wallpaper]` set: its level lists the folder's images by
   name, see [wallpaper.md](wallpaper.md)), the captures (Screenshot, Area, Area (save), Annotate, Record screen, Record area, Stop recording, Colour
   picker, Text from area (OCR): a tool's row only when its `[captures]` program is set and found, the
-  Record rows only while nothing records, Stop only while a recording runs), Schedule shutdown, Kill a
+  Record rows only while nothing records, Stop only while a recording runs), Schedule power off, Kill a
   process, Keybindings (on Mango and Sway), Lock, the Power menu, an optional "Reload the bar", and
-  the Diagnostics entries (network scan, USB events and reset, the journal presets). The table has 48.
+  the Diagnostics entries (network scan, USB events and reset, the journal presets). The table has 49 (the Theme row is Appearance and the shutdown row Schedule power off; the ids are unchanged).
 - **Your own entries**, declared in `launcher.toml`: a command with no shell, optionally in the terminal,
   with a confirmation, an on/off state, choices, or a text typed in the box.
 - **A way in from a key:** `alpheus-launch --power` opens the ⏻ menu directly.
@@ -157,9 +159,9 @@ bytes).
 
 A second `--kill` less than 250 ms after the one that opened it is ignored; an older daemon exits 3.
 
-### Schedule shutdown
+### Schedule power off
 
-Tools › System › Schedule shutdown (shown when `timer` is in `modules` and `[quick] poweroff` is
+Tools › System › Schedule power off (shown when `timer` is in `modules` and `[quick] poweroff` is
 set) has the choices `30 min`, `1 h`, `1 h 30`, `2 h` and `3 h`; while a shutdown is pending, a first
 choice `Cancel shutdown (in 1h20)` cancels it. A duration replaces the shutdown pending. The rest (the
 chip, the warning a minute before, the state file, `--timer shutdown`) is the timer's: see

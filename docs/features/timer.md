@@ -38,7 +38,7 @@ its state is kept in a small file (see "How it is built").
 
 ### The scheduled shutdown
 
-The timer has a second slot: a shutdown, scheduled from Tools › System › Schedule shutdown (30 min,
+The timer has a second slot: a shutdown, scheduled from Tools › System › Schedule power off (30 min,
 1 h, 1 h 30, 2 h or 3 h) or with `alpheus-launch --timer shutdown <duration>`. It runs alongside
 whatever the timer does: a Pomodoro never cancels it, it never ends a Pomodoro, and starting,
 stopping or skipping a timer leaves it as it is. A new duration replaces the shutdown pending.

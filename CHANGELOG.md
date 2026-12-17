@@ -10,11 +10,25 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Changed
 
+- **Bar clicks.** One rule for every module (the table is in [docs/features/bar.md](docs/features/bar.md#using-it)):
+  left is the module's popup, else its tab; right is its tab (Shield and battery now have one: Network
+  and Power). **The right click on the volume no longer mutes: mute is on the middle button**, with or
+  without `quick`. A new `quick` button (`[quick] glyph`, empty for none) opens the whole panel, and
+  the battery's left click opens it on the Battery row. Every way into the panel lands on its own
+  section: the Wi-Fi and VPN details open at once (`…` until the state arrives, no later jump), Shield
+  and Do-not-disturb open their detail, and `--quick` gains `shield`, `dnd` and `battery` plus a
+  Tools › Quick settings entry. See [docs/features/quick-settings.md](docs/features/quick-settings.md).
 - **Session actions.** One rule on the three surfaces: Reboot and Power off ask (`Reboot?`,
   `Power off?`), Lock and Log out run at once; the control center no longer asks before Log out and
   speaks the bar's words. The control center's Suspend button is gone (alpheus never handles
   sleep). `[power] builtins = false` now hides the quick panel's session row too (your
   `[[power.entry]]` rows stay in the ⏻ menu). See [docs/features/power.md](docs/features/power.md).
+- **Keyboard reach.** `alpheus-launch --popup <module>` opens a bar module's popup from a key, as
+  its left click does (`media`, `privacy`, `shield`, `volume`, `network`, `bluetooth`, `battery`,
+  `resources`, `notifications`, `timer`, `clock`, `power`); a module not on the bar exits 2. The Tools
+  menu gains Notifications, Voice, Read selection and Dictate, the Theme row is Appearance and
+  Schedule shutdown is Schedule power off. See [docs/cli.md](docs/cli.md) and
+  [docs/features/tools-menu.md](docs/features/tools-menu.md).
 
 ## [0.4.8] - 2026-12-16
 
@@ -136,17 +150,6 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   `[quick] night_light`. Needs a compositor that serves the protocol; see
   [docs/compositors.md](docs/compositors.md). Keeping the screen awake in full screen stays the
   compositor's job: the options are in [docs/features/auto.md](docs/features/auto.md).
-
-### Changed
-
-- **Bar clicks.** One rule for every module (the table is in [docs/features/bar.md](docs/features/bar.md#using-it)):
-  left is the module's popup, else its tab; right is its tab (Shield and battery now have one: Network
-  and Power). **The right click on the volume no longer mutes: mute is on the middle button**, with or
-  without `quick`. A new `quick` button (`[quick] glyph`, empty for none) opens the whole panel, and
-  the battery's left click opens it on the Battery row. Every way into the panel lands on its own
-  section: the Wi-Fi and VPN details open at once (`…` until the state arrives, no later jump), Shield
-  and Do-not-disturb open their detail, and `--quick` gains `shield`, `dnd` and `battery` plus a
-  Tools › Quick settings entry. See [docs/features/quick-settings.md](docs/features/quick-settings.md).
 
 ## [0.4.6] - 2026-12-14
 

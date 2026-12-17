@@ -261,6 +261,7 @@ fn opens(action: BuiltinAction) -> bool {
             | BuiltinAction::Power
             | BuiltinAction::Kill
             | BuiltinAction::Binds
+            | BuiltinAction::Popup(_)
     )
 }
 
