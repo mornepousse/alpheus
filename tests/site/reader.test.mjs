@@ -115,9 +115,9 @@ test("only the pinned raw images pass; every other scheme is dropped", () => {
 });
 
 test("fetchText gives up on a hanging fetch, with the signal it passes", async () => {
-  const hang = (_url, { signal }) =>
-    new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
-  await assert.rejects(fetchText("https://x/y", hang, 20));
+  const hang = (_url, opts = {}) =>
+    new Promise((_, reject) => opts.signal?.addEventListener("abort", () => reject(opts.signal.reason)));
+  await assert.rejects(fetchText("https://x/y", hang, 20), { name: "TimeoutError" });
 });
 
 test("fetchText returns the body and refuses a bad status", async () => {
