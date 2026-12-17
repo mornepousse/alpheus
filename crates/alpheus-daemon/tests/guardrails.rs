@@ -13,7 +13,7 @@
 #[path = "support/code.rs"]
 mod code;
 use code::{
-    assert_placeholders_reached, both_bodies, call_texts, function_body, log_calls, panicking_index, popup_ops_row, production_code,
+    assert_placeholders_reached, both_bodies, function_body, log_calls, panicking_index, popup_ops_row, production_code,
     production_code_without_comments, without_comments,
 };
 
@@ -32,10 +32,10 @@ use alpheus_daemon::features::launcher::model::{Activation, Launcher, Outcome};
 use alpheus_daemon::features::launcher::run::{RunContext, SYSTEMD_RUN, Spawner, perform};
 use alpheus_daemon::features::launcher::scan::Catalog;
 use alpheus_daemon::features::launcher::sources::{Entries, SourceEntry};
+use alpheus_daemon::features::notify::NotifyView;
+use alpheus_daemon::features::power::{Power, PowerAction, PowerEntry};
+use alpheus_daemon::features::privacy::{Capture, Indicator};
 use alpheus_daemon::keys::Key;
-use alpheus_daemon::notify::NotifyView;
-use alpheus_daemon::power::{Power, PowerAction, PowerEntry};
-use alpheus_daemon::privacy::{Capture, Indicator};
 use alpheus_daemon::session;
 use alpheus_daemon::session_bus::bus::{Call, DBUS_NAME_FLAG_DO_NOT_QUEUE, Method as TrayMethod, NOTIFICATIONS_NAME_FLAGS, message};
 use alpheus_daemon::session_bus::{
@@ -298,10 +298,10 @@ fn the_mango_and_sway_backends_have_no_panicking_path() {
 }
 
 /// The media model parses what a player publishes over D-Bus (titles, positions, lengths): no
-/// path in `media/mod.rs`, `media/popup.rs` or `media/app.rs` may panic. Production code only.
+/// path in `features/media/mod.rs`, `features/media/popup.rs` or `features/media/app.rs` may panic. Production code only.
 #[test]
 fn the_media_files_have_no_panicking_path() {
-    for file in listed("media", &[], ["media/mod.rs", "media/popup.rs", "media/app.rs"]) {
+    for file in listed("features/media", &[], ["features/media/mod.rs", "features/media/popup.rs", "features/media/app.rs"]) {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
         let prod = production_code(&text);
         for never in [".unwrap()", ".expect(", "panic!(", "unreachable!(", "[0]", "[1]", "[..n]"] {
@@ -312,21 +312,33 @@ fn the_media_files_have_no_panicking_path() {
     }
 }
 
-/// Notification rules: the rules never name an app or a text in a log, and
-/// notify/mod.rs, the pure model, logs nothing.
+/// Notification rules: the rules never name an app or a text in a log, and features/notify/mod.rs, the pure model, logs nothing.
 #[test]
 fn the_notification_rules_log_nothing() {
     for file in listed(
-        "notify",
+        "features/notify",
         &[
-            ("notify/app.rs", "the server's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it"),
             (
-                "notify/bubbles_surface.rs",
+                "features/notify/app.rs",
+                "the server's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
+            ),
+            (
+                "features/notify/bubbles_surface.rs",
                 "the bubbles' Wayland half: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
             ),
-            ("notify/panel_app.rs", "the panel's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it"),
+            (
+                "features/notify/panel_app.rs",
+                "the panel's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
+            ),
         ],
-        ["notify/mod.rs", "notify/text.rs", "features/battery/alert.rs", "notify/bubbles.rs", "notify/dnd.rs", "notify/panel.rs"],
+        [
+            "features/notify/mod.rs",
+            "features/notify/text.rs",
+            "features/battery/alert.rs",
+            "features/notify/bubbles.rs",
+            "features/notify/dnd.rs",
+            "features/notify/panel.rs",
+        ],
     ) {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
         let prod = production_code(&text);
@@ -344,8 +356,7 @@ fn all_source_files() -> Vec<(PathBuf, String)> {
     f
 }
 
-/// The production files: `all_source_files()` without the `tests.rs` files
-/// (the moved-out `#[cfg(test)] mod tests;` bodies).
+/// The production files: `all_source_files()` without the `tests.rs` files (the moved-out `#[cfg(test)] mod tests;` bodies).
 fn source_files() -> Vec<(PathBuf, String)> {
     all_source_files().into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
 }
@@ -414,10 +425,10 @@ fn the_keywords_key_passes_but_the_keyword_command_does_not() {
 }
 
 /// The daemon only reads from the compositor, plus two writes: the workspace command, and output
-/// configurations (`zwlr_output_configuration_v1`), built and applied in `outputs/wlr.rs` only
-/// and sent only by `outputs/app.rs` (the controller's one-in-flight, last-screen and cap rules);
+/// configurations (`zwlr_output_configuration_v1`), built and applied in `features/displays/wlr.rs` only
+/// and sent only by `features/displays/app.rs` (the controller's one-in-flight, last-screen and cap rules);
 /// never output power management, never dpms (see "alpheus never handles sleep or the screens' power" in `docs/decisions.md`). A third write is the
-/// clipboard's own selection, set in `clipboard/control.rs` only (see "One file names the clipboard protocol, and only it sets the
+/// clipboard's own selection, set in `features/clipboard/control.rs` only (see "One file names the clipboard protocol, and only it sets the
 /// selection" in `docs/decisions.md`): the
 /// daemon's re-copy of a history entry, never a primary selection. A fourth is the night light's gamma ramp, in `features/auto/gamma.rs` only (`gamma_only_in_gamma_rs`).
 #[test]
@@ -441,7 +452,7 @@ fn the_daemon_only_reads_from_the_compositor() {
         }
         // Only the glue sends one, so none bypasses the controller.
         if t.contains("wlr.send(") {
-            assert_eq!(name, "outputs/app.rs", "an output configuration sent outside the displays glue");
+            assert_eq!(name, "features/displays/app.rs", "an output configuration sent outside the displays glue");
         }
     }
 }
@@ -471,10 +482,9 @@ fn the_displays_are_restored_before_the_app_is_dropped() {
 }
 
 /// The only file that speaks `zwlr_output_manager_v1`.
-const OUTPUTS_PROTOCOL_FILE: &str = "outputs/wlr.rs";
+const OUTPUTS_PROTOCOL_FILE: &str = "features/displays/wlr.rs";
 
-/// What builds or applies an output configuration. `.apply()` with nothing inside: `Bar::apply`
-/// takes a message.
+/// What builds or applies an output configuration. `.apply()` with nothing inside: `Bar::apply` takes a message.
 const OUTPUT_WRITES: [&str; 4] = ["zwlr_output_configuration", "ZwlrOutputConfiguration", "create_configuration", ".apply()"];
 
 /// One file speaks the output protocol; the glue and the rest of the daemon
@@ -495,7 +505,7 @@ fn outputs_protocol_only_in_wlr_rs() {
 }
 
 /// The only file that speaks `zwlr_screencopy_manager_v1`.
-const SCREENCOPY_PROTOCOL_FILE: &str = "captures/screencopy.rs";
+const SCREENCOPY_PROTOCOL_FILE: &str = "features/captures/screencopy.rs";
 
 /// One file speaks the screencopy protocol; the rest of the daemon only sees a `Frame`.
 #[test]
@@ -513,8 +523,7 @@ fn screencopy_only_in_screencopy_rs() {
     assert!(seen, "the protocol file names the protocol");
 }
 
-/// No output power management anywhere in alpheus,
-/// never a screen powered off (`dpms` is already a forbidden word in the daemon).
+/// No output power management anywhere in alpheus, never a screen powered off (`dpms` is already a forbidden word in the daemon).
 #[test]
 fn output_power_management_never_appears() {
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
@@ -628,11 +637,10 @@ fn compositor_sockets_opened_only_in_sources() {
 /// calls swapped back.
 #[test]
 fn scrims_are_created_before_the_box_so_it_stacks_above_them() {
-    let (_, text) = source_files().into_iter().find(|(p, _)| relative_path(p) == "features/launcher/surface.rs").expect("surface.rs");
-    let prod = production_code_without_comments(&text);
-    let body = function_body(&prod, "pub fn launcher_open(");
-    let scrims_at = body.find("self.launcher_scrims(qh)").expect("the scrims are created in launcher_open");
-    let box_at = body.find("Layer::Overlay, Some(NAMESPACE)").expect("the box's layer surface is created in launcher_open");
+    let text = source_files().into_iter().find(|(p, _)| relative_path(p) == "features/launcher/surface/open.rs").expect("open.rs").1;
+    let body = function_body(&production_code_without_comments(&text), "fn open_box(").to_owned();
+    let scrims_at = body.find("app.launcher_scrims(qh)").expect("the scrims are created in open_box");
+    let box_at = body.find("Layer::Overlay, Some(NAMESPACE)").expect("the box's layer surface is created in open_box");
     assert!(scrims_at < box_at, "the scrims must be created before the box, so it stacks above them");
 }
 
@@ -657,12 +665,12 @@ fn shutting_down_closes_and_saves_the_pad() {
 fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
     let files = source_files();
     for (name, create) in [
-        ("osd/surface.rs", "fn osd_create("),
-        ("notify/bubbles_surface.rs", "fn bubbles_create("),
+        ("features/osd/surface.rs", "fn osd_create("),
+        ("features/notify/bubbles_surface.rs", "fn bubbles_create("),
         // The capture selector: on Overlay too, or a fullscreen game on Hyprland would hide it.
-        ("captures/select_app.rs", "fn select_open("),
+        ("features/captures/select_app.rs", "fn select_open("),
         // The colour picker: the same, over the frozen output.
-        ("captures/pick_app.rs", "fn pick_open("),
+        ("features/captures/pick_app.rs", "fn pick_open("),
     ] {
         let text = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let prod = production_code_without_comments(text);
@@ -679,24 +687,19 @@ fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
 /// that can reach launcher code goes through `launcher_guarded` — a panic
 /// there must close the launcher, never take the bar down with it.
 ///
-/// The keyboard moved out of `OpenLauncher` into `App`,
-/// shared with a grabbing popup: `new_capability`/`remove_capability`/
-/// `remove_seat` (wayland.rs) now call the shared `keyboard_acquire`/
-/// `keyboard_lost` (popup.rs), which only touch Wayland/seat state, not the
-/// launcher's model — nothing there to guard anymore. The guard moved with
-/// the actual launcher calls: `popup.rs`'s `key_event` (every keypress,
-/// including `update_modifiers`'s own `self.keyboard.mods` write, touches no
-/// launcher state and needs none either) dispatches to the launcher only
-/// for its `KeyTo::Launcher` branch, guarded there; `leave` still guards its
-/// direct `launcher_close` call. The quick notepad's pad gets the same treatment through
-/// `notes_guarded`: its `KeyTo::Notes` arm in `key_event`, and its own close in `leave`. No fake Wayland seat or keyboard exists to
-/// call these trait methods directly in a unit test, so this checks the one
-/// thing that would actually regress it: the guard call disappearing from
-/// the body that still reaches launcher code.
+/// The keyboard moved out of `OpenLauncher` into `App`, shared with a grabbing popup: `new_capability`/`remove_capability`/
+/// `remove_seat` (wayland/seat.rs) now call the shared `keyboard_acquire`/`keyboard_lost` (popup/keyboard.rs), which only touch
+/// Wayland/seat state, not the launcher's model — nothing there to guard anymore. The guard moved with the actual launcher
+/// calls: `popup/keyboard.rs`'s `key_event` (every keypress, including `update_modifiers`'s own `self.keyboard.mods` write,
+/// touches no launcher state and needs none either) dispatches to the launcher only for its `KeyTo::Launcher` branch, guarded
+/// there; `leave` still guards its direct `launcher_close` call. The quick notepad's pad gets the same treatment through
+/// `notes_guarded`: its `KeyTo::Notes` arm in `key_event`, and its own close in `leave`. No fake Wayland seat or keyboard
+/// exists to call these trait methods directly in a unit test, so this checks the one thing that would actually regress it:
+/// the guard call disappearing from the body that still reaches launcher code.
 #[test]
 fn seat_and_keyboard_handlers_guard_their_launcher_calls() {
     let files = source_files();
-    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland.rs").expect("wayland.rs").1;
+    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland/seat.rs").expect("wayland/seat.rs").1;
     let wayland_prod = production_code_without_comments(wayland);
     for (func, call) in
         [("fn new_capability(", "keyboard_acquire"), ("fn remove_capability(", "keyboard_lost"), ("fn remove_seat(", "keyboard_lost")]
@@ -704,7 +707,7 @@ fn seat_and_keyboard_handlers_guard_their_launcher_calls() {
         let body = function_body(&wayland_prod, func);
         assert!(body.contains(call), "{func} must still call {call}: {body}");
     }
-    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup.rs").expect("popup.rs").1;
+    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup/keyboard.rs").expect("popup/keyboard.rs").1;
     let popup_prod = production_code_without_comments(popup);
     let key_event = function_body(&popup_prod, "fn key_event(");
     assert!(key_event.contains("launcher_guarded("), "key_event must guard its launcher call: {key_event}");
@@ -727,7 +730,7 @@ fn seat_and_keyboard_handlers_guard_their_launcher_calls() {
 #[test]
 fn keyboard_entry_points_go_through_key_event_and_bind_no_launcher_call() {
     let files = source_files();
-    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup.rs").expect("popup.rs").1;
+    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup/keyboard.rs").expect("popup/keyboard.rs").1;
     let popup_prod = production_code_without_comments(popup);
     for func in ["fn press_key(", "fn repeat_key("] {
         let body = function_body(&popup_prod, func);
@@ -769,7 +772,7 @@ fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
     );
 }
 
-/// `hover_fire` (wayland.rs) must not re-locate its bar
+/// `hover_fire` (wayland/pointer.rs) must not re-locate its bar
 /// by `s.name == anchor.output` — the same stale-name problem as above, reached from the tooltip's
 /// own deferred timer (up to ½ s after `hover_moved` armed it) instead of an output going away.
 /// It carries the surface's identity from `hover_moved`, which knows the exact surface,
@@ -779,7 +782,7 @@ fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
 #[test]
 fn hover_fire_finds_its_bar_by_surface_identity_never_by_name() {
     let files = source_files();
-    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland.rs").expect("wayland.rs").1;
+    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland/pointer.rs").expect("wayland/pointer.rs").1;
     let prod = production_code_without_comments(wayland);
     let hover_fire = function_body(&prod, "pub(crate) fn hover_fire(");
     assert!(!hover_fire.contains(".name =="), "hover_fire must not look up its bar by name: {hover_fire}");
@@ -831,7 +834,7 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, startup) = (src("popup.rs"), src("startup.rs"));
+    let (popup, startup) = (src("popup/keyboard.rs"), src("startup.rs"));
     for f in ["pub(crate) fn keyboard_release(", "pub(crate) fn keyboard_lost("] {
         let body = function_body(&popup, f);
         assert!(body.contains("self.keyboard_retire(k)"), "{f} must retire the keyboard, never drop it: {body}");
@@ -851,7 +854,7 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
 fn the_panel_marks_read_only_after_it_opened() {
     let files = source_files();
     let panel_app = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "notify/panel_app.rs").expect("notify/panel_app.rs").1,
+        &files.iter().find(|(p, _)| relative_path(p) == "features/notify/panel_app.rs").expect("features/notify/panel_app.rs").1,
     );
     let body = function_body(&panel_app, "pub(crate) fn panel_toggle(");
     let open = body.find("self.popup_open(").expect("panel_toggle opens a popup");
@@ -874,7 +877,7 @@ fn answers_left_by_the_settle_rounds_are_routed_from_an_idle() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (link, bridge) = (src("link.rs"), src("tray/bridge.rs"));
+    let (link, bridge) = (src("link.rs"), src("features/tray/bridge.rs"));
     for (body, ready, read) in [
         (function_body(&link, "pub(crate) fn link_sync("), "SessionLink::has_ready", "app.link_readable()"),
         (function_body(&bridge, "fn tray_sync("), "Tray::has_ready", "app.tray_readable()"),
@@ -887,10 +890,9 @@ fn answers_left_by_the_settle_rounds_are_routed_from_an_idle() {
     assert!(mpris_do.contains("self.link_sync()") && mpris_do.contains("self.tray_sync()"), "mpris_do ends in the syncs: {mpris_do}");
 }
 
-/// Three small orderings no fake Wayland surface can exercise. `menu_repaint`
-/// finds its bar by the popup's parent SURFACE (never an output name); `launcher_open` drops the
-/// remembered tray press (`menu.last_icon`), so a late failed Activate cannot open a menu over the
-/// launcher; and the bar's keyboard interactivity is only reset where `popup_open` set it
+/// Three small orderings no fake Wayland surface can exercise. `menu_repaint` finds its bar by the popup's parent SURFACE
+/// (never an output name); `launcher_open` drops the remembered tray press (`menu.last_icon`), so a late failed Activate
+/// cannot open a menu over the launcher; and the bar's keyboard interactivity is only reset where `popup_open` set it
 /// (`exclusive_during_grab`, false on Hyprland), at both places.
 #[test]
 fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
@@ -898,7 +900,7 @@ fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (menu_app, popup, surface) = (src("tray/menu_app.rs"), src("popup.rs"), src("features/launcher/surface.rs"));
+    let (menu_app, popup, surface) = (src("features/tray/menu_app.rs"), src("popup.rs"), src("features/launcher/surface.rs"));
     let repaint = function_body(&menu_app, "fn menu_repaint(");
     assert!(!repaint.contains(".name =="), "menu_repaint must not find its bar by name: {repaint}");
     assert!(repaint.contains("position_by"), "menu_repaint must find its bar by the popup's parent surface: {repaint}");
@@ -906,12 +908,14 @@ fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
     assert!(open.contains("self.menu.last_icon = None"), "launcher_open must drop the remembered tray press: {open}");
     let close = function_body(&popup, "pub fn popup_close(");
     assert!(close.contains("self.exclusive_during_grab"), "popup_close must only reset what popup_open set: {close}");
-    let opening = function_body(&popup, "pub fn popup_open(");
+    let opened = src("popup/open.rs");
+    let opening = function_body(&opened, "pub fn popup_open(");
+    let creating = function_body(&opened, "fn create_popup(");
     assert!(
-        opening.contains(
-            "if grab && (self.exclusive_during_grab || keyed) {\n                    layer.set_keyboard_interactivity(KeyboardInteractivity::None)"
-        ),
-        "popup_open's error path must only reset what it set (a keyed popup set it on every compositor): {opening}"
+        opening.contains("let exclusive = grab && (self.exclusive_during_grab || keyed);")
+            && opening.contains("create_popup(self, qh, &layer, &positioner, exclusive, serial)")
+            && creating.contains("if exclusive {\n                layer.set_keyboard_interactivity(KeyboardInteractivity::None)"),
+        "popup_open's error path must only reset what it set (a keyed popup set it on every compositor): {opening} {creating}"
     );
 }
 
@@ -964,17 +968,17 @@ fn only_the_runners_capture_and_never_through_a_shell() {
         let prod = production_code(&t);
         if prod.contains(".capture(") {
             assert!(
-                matches!(name.as_str(), "features/launcher/sources.rs" | "shield/run.rs" | "nonblocking.rs"),
+                matches!(name.as_str(), "features/launcher/sources.rs" | "features/shield/run.rs" | "nonblocking.rs"),
                 ".capture( in {name}: it blocks"
             );
         }
         // `run_silent` waits with no bound of its own: the Shield worker's thread alone (and the delegate).
         if prod.contains(".run_silent(") {
-            assert!(matches!(name.as_str(), "shield/run.rs" | "nonblocking.rs"), ".run_silent( in {name}: it blocks");
+            assert!(matches!(name.as_str(), "features/shield/run.rs" | "nonblocking.rs"), ".run_silent( in {name}: it blocks");
         }
         if name == "features/launcher/sources.rs" {
             runner = Some(prod);
-        } else if name == "shield/run.rs" {
+        } else if name == "features/shield/run.rs" {
             shield = Some(prod);
         }
     }
@@ -985,7 +989,7 @@ fn only_the_runners_capture_and_never_through_a_shell() {
     }
     // The Shield runner: a configured argv through `capture`, on its own worker
     // thread (`thread::Builder` is its one way to start it), never a shell and never a detached spawn.
-    let shield = shield.expect("shield/run.rs");
+    let shield = shield.expect("features/shield/run.rs");
     assert!(shield.contains(".capture("), "the Shield runner reads through the executor");
     for never in ["spawn_with_", ".run(", "exec.spawn(", "executor.spawn(", "\"sh\"", "\"-c\"", "shell_argv", "Command::new"] {
         assert!(!shield.contains(never), "{never} in shield/run.rs");
@@ -1150,22 +1154,22 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The camera scan's debounce (see "A burst of camera triggers is scanned at most one second after its first" in
         // `docs/decisions.md`), built in `Camera::new`: armed only for
         // 300 ms after a device open, close, creation or removal.
-        ("privacy/camera_app.rs", "Timer::", 1),
+        ("features/privacy/camera_app.rs", "Timer::", 1),
         // The quick panel's timer, built in `QuickApp::new`: armed only while it is open and a
         // re-read (150 ms, 300 ms), the reboot question (3 s) or a Wi-Fi deadline is pending, or a
         // Bluetooth call's 30 s deadline (suspended while a code shows), its 4 s `failed` or the 3 s
         // forget question is.
-        ("quick/app.rs", "Timer::", 1),
+        ("features/quick/app.rs", "Timer::", 1),
         // The focus timer's DeadlineTimers, built in `TimerApp::new`: the timer's, armed only
         // while a timer runs (at its end, and at each minute of the chip), and the scheduled
         // shutdown's, armed only while a shutdown is scheduled (at its warning, its end and each
         // minute of the chip).
-        ("timer/app.rs", "Timer::", 2),
+        ("features/timer/app.rs", "Timer::", 2),
         // The notification bubbles' expiry, built in `BubbleSurface::new`: armed only while a live
         // bubble (shown, or hidden by do-not-disturb) has a finite timeout; the OSD's hide timer,
         // built in `OsdSurface::new`: armed only while the pill shows.
-        ("notify/bubbles_surface.rs", "Timer::", 1),
-        ("osd/surface.rs", "Timer::", 1),
+        ("features/notify/bubbles_surface.rs", "Timer::", 1),
+        ("features/osd/surface.rs", "Timer::", 1),
         // The Tools menu's confirmation timer, built in `ToolsApp::new`: armed only while a
         // confirm question is pending, disarmed by `launcher_close` and `launcher_fail`.
         ("features/launcher/tools/app.rs", "Timer::", 1),
@@ -1179,17 +1183,17 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The displays' one DeadlineTimer: the hotplug debounce (500 ms after a
         // change of screens), the watchdog (5 s, while a configuration waits for its answer) or the
         // trial (15 s), armed only while one of them is pending.
-        ("outputs/app.rs", "Timer::", 1),
+        ("features/displays/app.rs", "Timer::", 1),
         // The timed do-not-disturb's end, built in `DndTimed::new`: armed only while a timed do-not-disturb is on.
-        ("notify/app.rs", "Timer::", 1),
+        ("features/notify/app.rs", "Timer::", 1),
         // The clipboard history's read deadline, built in `DataDevice::bind`: armed only while a
         // read is pending, disarmed by every way a read ends.
-        ("clipboard/device.rs", "Timer::", 1),
+        ("features/clipboard/device.rs", "Timer::", 1),
         // The pad's save, armed only while it is open and edited (quick notes), built in `NotesApp::new`.
         ("features/notes/app.rs", "Timer::", 1),
         // The Displays tab's try client's hang-up watch: only while its `outputs-try` waits for
         // the compositor's answer (the watchdog: 5 s at most), removed with the answer.
-        ("outputs/app.rs", "Generic::new", 1),
+        ("features/displays/app.rs", "Generic::new", 1),
         // A dmenu client's hang-up watch: only while its menu is open.
         ("features/launcher/host.rs", "Generic::new", 1),
         // Open folder's `gdbus` pidfd: only until that `gdbus` ends (D-Bus's default timeout plus 2 s), removed with its answer.
@@ -1199,11 +1203,11 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("watch.rs", "Generic::new", 1),
         // The camera watch's inotify fd (see "The camera watch is a second inotify instance" in `docs/decisions.md`): readable only on an open, close,
         // creation or removal of a video device; `drain` reads it to EAGAIN.
-        ("privacy/camera_app.rs", "Generic::new", 1),
+        ("features/privacy/camera_app.rs", "Generic::new", 1),
         // The quick panel's acting Bluetooth connection: inserted only while the
         // Bluetooth detail is open or a call is in flight, removed with it; readable only when BlueZ
         // answers or calls the agent.
-        ("quick/bt_app.rs", "Generic::new", 1),
+        ("features/quick/bt_app.rs", "Generic::new", 1),
         // The bar's own session link: only when the tray module is off
         // and mode = "auto" or the media module needs the session bus, ONE connection for both;
         // readable only when the portal or a player speaks. Its deadline timer, above, is
@@ -1222,39 +1226,39 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // `alpheus-paint` (`overlay::keyboard_with_repeat`, shared with the control center's
         // surface): a direct call in the daemon (`get_keyboard`) is in no row and fails, and the
         // helper's one use stays here.
-        ("popup.rs", "keyboard_with_repeat", 1),
+        ("popup/keyboard.rs", "keyboard_with_repeat", 1),
         // The Shield command or read: one worker thread, alive only while that
         // command or read runs (one action slot and one read slot, each held until the worker's
         // report), and its one DeadlineTimer, built in `ShieldApp::new`: armed only while a
         // switch waits for its flag (the 5 s grace or the 60 s bound).
-        ("shield/run.rs", "thread::Builder", 1),
-        ("shield/app.rs", "Timer::", 1),
+        ("features/shield/run.rs", "thread::Builder", 1),
+        ("features/shield/app.rs", "Timer::", 1),
         // A capture's worker: the short-lived `alpheus-capture` thread that cuts, encodes and copies or saves one frame,
         // started when the frame arrives and ending with its report (one capture at a time).
-        ("captures/app.rs", "thread::Builder", 1),
+        ("features/captures/app.rs", "thread::Builder", 1),
         // The awaited frame's deadline (5 s), built in `CaptureApp::new`: armed only while a frame is
         // awaited, disarmed by every way a capture ends; a compositor that never answers cannot hold
         // the one capture slot for ever.
-        ("captures/app.rs", "Timer::", 1),
+        ("features/captures/app.rs", "Timer::", 1),
         // A watched child's pidfd: the external tool of a capture (annotation, text recognition) while
         // it runs, and the recorder while it records, each removed with the child's end. A pidfd turns
         // readable only when its process ends, so it never wakes the loop before.
-        ("captures/app.rs", "Generic::new", 1),
+        ("features/captures/app.rs", "Generic::new", 1),
         // The voice feature's child watch (a pidfd, readable only when its child ends) and a fed engine's answers (only while
         // its reading runs), and its one DeadlineTimer (the cap, a note's end), armed only while pending (owner's go, 2026-12-15).
         ("features/voice/app.rs", "Generic::new", 2),
         ("features/voice/app.rs", "Timer::", 1),
         // The managed control-center window's terminal: its pidfd is on the loop from its start to its
         // end, readable only then (`center/app.rs`).
-        ("center/app.rs", "Generic::new", 1),
+        ("features/center/app.rs", "Generic::new", 1),
         // The scheduled shutdown's power off command (`[quick] poweroff`), a watched child: its pidfd
         // is on the loop from the command's start to its end, so an error exit or a refusal is told
         // to the user instead of vanishing. Readable only when the command ends.
-        ("timer/app.rs", "Generic::new", 1),
+        ("features/timer/app.rs", "Generic::new", 1),
         // The wallpaper's decode thread, `alpheus-wallpaper`: short-lived (it decodes once, mails one
         // frame per buffer size and ends), one at a time, started by a set or a size change and never
         // resident. The owner's decision, 2026-12-03, replacing the setter's pidfd source.
-        ("wallpaper/app.rs", "thread::Builder", 1),
+        ("features/wallpaper/app.rs", "thread::Builder", 1),
         // The bar's sources (compositor, sound; D-Bus).
         ("sources/dbus/mod.rs", "thread::Builder", 1),
         ("sources/mod.rs", "thread::Builder", 1),
@@ -1318,7 +1322,11 @@ fn d_bus_is_confined_to_sources_and_read_only() {
             assert!(DBUS_FILES.contains(&name.as_str()), "the dbus crate used in {name}");
         }
         // bt_act.rs, Bluetooth's acting connection, has its own guardrail, below.
-        if (name.starts_with("sources/dbus/") || name.starts_with("features/")) && name != "sources/dbus/bt_act.rs" {
+        // features/quick/draw.rs spells "Reboot" as a session button label, not as a method.
+        if (name.starts_with("sources/dbus/") || name.starts_with("features/"))
+            && name != "sources/dbus/bt_act.rs"
+            && name != "features/quick/draw.rs"
+        {
             let prod = production_code(&t);
             for word in [
                 "\"Set\"",
@@ -1650,7 +1658,7 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
     assert_eq!(sub.destination().as_deref(), Some(":1.9"), "to its unique name, never the well-known one");
     assert!(!sub.get_auto_start());
     assert_eq!(SYSTEMD_NAME, "org.freedesktop.systemd1");
-    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "failed/app.rs").expect("failed/app.rs").1;
+    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "features/failed/app.rs").expect("features/failed/app.rs").1;
     let prod = production_code(&file);
     assert!(!uses_crate(&prod, "dbus"), "failed/app.rs goes through the tray's typed calls and codec");
     assert!(!prod.contains("method_call(") && !prod.contains("get_all") && !prod.contains("GetAll"), "one Get, built by bus::message");
@@ -1678,37 +1686,42 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
 /// entry would otherwise skip its file without a word (`unmatched_entries`).
 const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "session_bus/",
-    "tray/",
-    "media/mod.rs",
-    "notify/mod.rs",
-    "notify/text.rs",
-    "osd/mod.rs",
-    "osd/surface.rs",
+    "features/tray/",
+    "features/media/mod.rs",
+    "features/notify/mod.rs",
+    "features/notify/text.rs",
+    "features/osd/mod.rs",
+    "features/osd/surface.rs",
     "backlight.rs",
-    "notify/bubbles.rs",
-    "notify/bubbles_surface.rs",
-    "notify/panel.rs",
-    "media/popup.rs",
+    "features/notify/bubbles.rs",
+    "features/notify/bubbles_surface.rs",
+    "features/notify/panel.rs",
+    "features/media/popup.rs",
     "popup.rs",
-    "calendar/mod.rs",
+    "popup/keyboard.rs",
+    "popup/open.rs",
+    "features/calendar/mod.rs",
     "deadline.rs",
     "list.rs",
     "keys.rs",
     "watch.rs",
     "appearance.rs",
     "state_file.rs",
-    "notify/app.rs",
+    "features/notify/app.rs",
     "link.rs",
-    "failed/app.rs",
+    "features/failed/app.rs",
     "background.rs",
     "painter/",
     "placement.rs",
     "text.rs",
-    "quick/mod.rs",
-    "quick/rows.rs",
-    "quick/keys.rs",
-    "quick/follow.rs",
-    "quick/draw.rs",
+    "features/quick/mod.rs",
+    "features/quick/rows.rs",
+    "features/quick/keys.rs",
+    "features/quick/follow.rs",
+    "features/quick/draw.rs",
+    "features/quick/taken.rs",
+    "features/quick/types.rs",
+    "features/quick/bt/input.rs",
     "alpheus-common/toggle_state.rs",
     "alpheus-common/dnd_file.rs",
     "alpheus-common/radios/mod.rs",
@@ -1720,39 +1733,39 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/wifi/mod.rs",
     "features/wifi/attempt.rs",
     "features/wifi/rows.rs",
-    "quick/secret.rs",
-    "quick/bt.rs",
-    "quick/vpn.rs",
-    "quick/dnd.rs",
-    "quick/shield.rs",
-    "shield/mod.rs",
-    "shield/usb.rs",
+    "features/quick/secret.rs",
+    "features/quick/bt.rs",
+    "features/quick/vpn.rs",
+    "features/quick/dnd.rs",
+    "features/quick/shield.rs",
+    "features/shield/mod.rs",
+    "features/shield/usb.rs",
     "compositor/mango.rs",
     "sources/mango.rs",
     "compositor/sway.rs",
     "sources/sway.rs",
     "session.rs",
-    "power/mod.rs",
-    "privacy/mod.rs",
-    "privacy/camera.rs",
-    "privacy/camera_app.rs",
+    "features/power/mod.rs",
+    "features/privacy/mod.rs",
+    "features/privacy/camera.rs",
+    "features/privacy/camera_app.rs",
     "sources/dbus/bt.rs",
     "sources/dbus/bt_act.rs",
-    "quick/bt_app.rs",
-    "outputs/",
+    "features/quick/bt_app.rs",
+    "features/displays/",
     "features/launcher/calc.rs",
     "features/launcher/calc/units.rs",
-    "notify/dnd.rs",
-    "hooks/mod.rs",
+    "features/notify/dnd.rs",
+    "features/hooks/mod.rs",
     "features/launcher/prefix.rs",
     "features/launcher/symbols.rs",
     "features/launcher/symbols/",
-    "resources/mod.rs",
-    "sources/resources.rs",
-    "timer/mod.rs",
-    "timer/popup.rs",
-    "timer/shutdown.rs",
-    "timer/lockscreen.rs",
+    "features/resources/mod.rs",
+    "sources/resources/",
+    "features/timer/mod.rs",
+    "features/timer/popup.rs",
+    "features/timer/shutdown.rs",
+    "features/timer/lockscreen.rs",
     "features/notes/text.rs",
     "features/notes/lines.rs",
     "features/notes/keys.rs",
@@ -1764,32 +1777,32 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notes/surface.rs",
     "features/notes/paste.rs",
     "features/notes/switch.rs",
-    "clipboard/",
+    "features/clipboard/",
     "features/launcher/tools/config.rs",
     "features/launcher/tools/catalog.rs",
-    "features/launcher/tools/nav.rs",
+    "features/launcher/tools/nav/",
     "features/launcher/tools/mod.rs",
     "features/launcher/tools/diag.rs",
     "features/launcher/tools/join.rs",
     "features/launcher/tools/panel.rs",
     "features/launcher/tools/binds/",
-    "quick/more.rs",
+    "features/quick/more.rs",
     "features/notes/mod.rs",
-    "privacy/app.rs",
-    "notify/panel_app.rs",
+    "features/privacy/app.rs",
+    "features/notify/panel_app.rs",
     "features/battery/",
 ];
 
-/// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or
-/// runs a command, and says which.
+/// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or runs a command, and says which.
 const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
-    ("quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
-    ("timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
+    ("features/quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
+    ("features/timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
+    ("features/timer/steps.rs", "spawns the alarm sound and the poweroff command through the executor (`spawn_sound`, `spawn_poweroff`)"),
     ("features/notes/app.rs", "runs the copy program through the executor (copy_call)"),
-    ("shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
-    ("shield/run.rs", "the shield's worker thread and its executor calls"),
-    ("power/app.rs", "runs the session command of a power entry (spawn_session)"),
-    ("resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
+    ("features/shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
+    ("features/shield/run.rs", "the shield's worker thread and its executor calls"),
+    ("features/power/app.rs", "runs the session command of a power entry (spawn_session)"),
+    ("features/resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
     ("features/launcher/tools/app.rs", "runs a built-in tool's command (spawn_builtin, tools_spawn)"),
     ("features/launcher/tools/read.rs", "reads a tool's output on its own thread (spawn_job)"),
     ("features/wifi/follow.rs", "runs the failed profile's cleanup through the executor (spawn_logged)"),
@@ -1803,7 +1816,7 @@ fn the_tray_spawns_no_thread() {
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
     for folder in
-        "quick notify osd timer features/notes shield power privacy resources features/launcher/tools features/battery features/wifi"
+        "features/quick features/notify features/osd features/timer features/notes features/shield features/power features/privacy features/resources features/launcher/tools features/battery features/wifi"
             .split(' ')
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
@@ -2298,8 +2311,7 @@ impl Executor for ArgvSpy {
     }
 }
 
-/// The daemon paints with the 16 roles only. The old 7-colour
-/// `Palette` is never named in its sources.
+/// The daemon paints with the 16 roles only. The old 7-colour `Palette` is never named in its sources.
 #[test]
 fn the_daemon_paints_with_roles_never_the_legacy_palette() {
     let files = all_source_files();
@@ -2319,7 +2331,7 @@ fn the_theme_and_camera_watches_only_read() {
         let name = relative_path(&p);
         let prod = production_code(&t);
         // privacy/camera.rs holds the second inotify instance, on /dev's video nodes.
-        if name == "watch.rs" || name == "privacy/camera.rs" || name == "inotify.rs" {
+        if name == "watch.rs" || name == "features/privacy/camera.rs" || name == "inotify.rs" {
             found |= name == "watch.rs";
             for never in
                 ["fs::write", "create_dir", "OpenOptions", "remove_file", "remove_dir", "fs::rename", "set_permissions", "File::create"]
@@ -2356,7 +2368,7 @@ fn the_startup_theme_is_resolved_again_after_the_watch_and_the_portal() {
 /// (a suspended laptop's monotonic timer is late).
 #[test]
 fn the_dnd_tick_fires_before_checking() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/notify/app.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/notify/app.rs")).unwrap();
     let start = text.find("fn dnd_tick(").expect("dnd_tick");
     let body = &text[start..];
     let body = &body[..body.find("\n    }\n").expect("the end of dnd_tick")];
@@ -2381,13 +2393,13 @@ fn every_dnd_change_goes_through_dnd_apply() {
         let name = relative_path(&p);
         let prod = production_code_without_comments(&t);
         assert!(!prod.contains("state.dnd ="), "state.dnd = in {name}");
-        // notify/mod.rs's `Center` has a `dnd` of its own (the server's copy, told by `set_dnd`).
-        if name == "notify/app.rs" || name == "notify/mod.rs" {
+        // features/notify/mod.rs's `Center` has a `dnd` of its own (the server's copy, told by `set_dnd`).
+        if name == "features/notify/app.rs" || name == "features/notify/mod.rs" {
             continue;
         }
         assert!(!prod.contains("self.dnd ="), "self.dnd = in {name}");
     }
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/notify/app.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/notify/app.rs")).unwrap();
     let prod = production_code_without_comments(&text);
     let mut owner = String::new();
     let mut allowed = true;
@@ -2400,7 +2412,7 @@ fn every_dnd_change_goes_through_dnd_apply() {
         }
     }
     assert!(prod.contains("self.dnd ="), "dnd_apply sets it");
-    assert!(allowed, "self.dnd = outside dnd_apply and dnd_load in notify/app.rs");
+    assert!(allowed, "self.dnd = outside dnd_apply and dnd_load in features/notify/app.rs");
 }
 
 /// No panic in the notification server's production code: its model,
@@ -2414,18 +2426,18 @@ fn the_notification_server_has_no_panicking_path() {
     let text =
         |name: &str| files.iter().find(|(p, _)| relative_path(p) == name).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{name}"));
     for name in listed(
-        "notify",
+        "features/notify",
         &[],
         [
-            "notify/mod.rs",
-            "notify/text.rs",
+            "features/notify/mod.rs",
+            "features/notify/text.rs",
             "session_bus/notifications.rs",
-            "notify/app.rs",
-            "notify/dnd.rs",
-            "notify/bubbles.rs",
-            "notify/bubbles_surface.rs",
-            "notify/panel.rs",
-            "notify/panel_app.rs",
+            "features/notify/app.rs",
+            "features/notify/dnd.rs",
+            "features/notify/bubbles.rs",
+            "features/notify/bubbles_surface.rs",
+            "features/notify/panel.rs",
+            "features/notify/panel_app.rs",
             "features/battery/alert.rs",
             "features/battery/app.rs",
             "state_file.rs",
@@ -2446,14 +2458,14 @@ fn the_notification_server_has_no_panicking_path() {
 
 /// The OSD's three files, each checked by the guardrails below; every entry must name a file
 /// (`unmatched_entries`), so a rename cannot take one out of the checks in silence.
-const OSD_FILES: &[&str] = &["osd/mod.rs", "osd/surface.rs", "backlight.rs"];
+const OSD_FILES: &[&str] = &["features/osd/mod.rs", "features/osd/surface.rs", "backlight.rs"];
 
 /// The OSD reads sysfs and shows, nothing else. Its three files
 /// write no file, create nothing, change no permission, make no raw system call (no `libc::`, no
 /// `unsafe`), and, through `NO_THREAD_NOR_COMMAND`, run no command. Production code only.
 #[test]
 fn the_osd_only_reads() {
-    assert_listed(OSD_FILES, "osd", &[]);
+    assert_listed(OSD_FILES, "features/osd", &[]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).collect();
     let unmatched = unmatched_entries(OSD_FILES, &names);
     assert!(unmatched.is_empty(), "OSD_FILES names no existing file: {unmatched:?}");
@@ -2481,11 +2493,10 @@ fn the_osd_only_reads() {
             assert!(!prod.contains(never), "{never} in {name}: the OSD only reads");
         }
     }
-    assert_eq!(checked, 3, "osd/mod.rs, osd/surface.rs and backlight.rs");
+    assert_eq!(checked, 3, "features/osd/mod.rs, features/osd/surface.rs and backlight.rs");
 }
 
-/// No panic in the OSD's production code: with its tests left out, each file has no
-/// `.expect(`, `.unwrap()` nor `panic!(`.
+/// No panic in the OSD's production code: with its tests left out, each file has no `.expect(`, `.unwrap()` nor `panic!(`.
 #[test]
 fn the_osd_has_no_panicking_path() {
     let files = source_files();
@@ -2566,7 +2577,7 @@ fn the_osd_logs_are_fixed_words() {
     assert!(seen >= 8, "the OSD's log calls were found: {seen}");
     assert_placeholders_reached(&OSD_LOG_PLACEHOLDERS, &all, &["log("]);
     let surface =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "osd/surface.rs").expect("surface.rs").1);
+        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "features/osd/surface.rs").expect("surface.rs").1);
     // `what` comes from `describe` alone, and travels by `osd_sync(&what)` to the surface's line.
     assert_eq!(surface.matches("let what = ").count(), 1, "one place makes `what`");
     assert!(surface.contains("let what = osd::describe(&pill);"), "`what` is describe's");
@@ -2587,7 +2598,7 @@ fn the_osd_logs_are_fixed_words() {
         let arg = &arg[arg.find('(').unwrap_or(0) + 1..];
         assert!(arg.starts_with('"'), "a drop's reason is a literal: {}", &arg[..arg.find(')').unwrap_or(0)]);
     }
-    let model = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "osd/mod.rs").expect("mod.rs").1);
+    let model = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "features/osd/mod.rs").expect("mod.rs").1);
     let describe = function_body(&model, "pub fn describe(");
     // Each arm is a literal, or a format of numbers: a level's percent and its "muted" word.
     let mut arms = 0;
@@ -2630,7 +2641,7 @@ fn the_osd_log_guardrail_bites() {
 #[test]
 fn the_resources_popup_has_no_panicking_path() {
     let files = source_files();
-    for name in listed("resources", &[], ["resources/mod.rs", "resources/app.rs"]) {
+    for name in listed("features/resources", &[], ["features/resources/mod.rs", "features/resources/app.rs"]) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -2644,30 +2655,36 @@ fn the_resources_popup_has_no_panicking_path() {
 /// command run. Production code only.
 #[test]
 fn the_quick_model_and_its_state_reader_only_read() {
-    let wiring = "the wiring half: it runs the panel's commands, the model is what only reads";
-    let secret =
+    let w = "the wiring half: it runs the panel's commands, the model is what only reads";
+    let s =
         "its one `unsafe` is the password buffer's volatile wipe, pinned to one by the_wifi_password_goes_to_stdin_only_and_is_wiped_after";
-    assert_listed(QUICK_MODEL_FILES, "quick", &[("quick/app.rs", wiring), ("quick/bt_app.rs", wiring), ("quick/secret.rs", secret)]);
+    assert_listed(
+        QUICK_MODEL_FILES,
+        "features/quick",
+        &[("features/quick/app.rs", w), ("features/quick/taken.rs", w), ("features/quick/bt_app.rs", w), ("features/quick/secret.rs", s)],
+    );
     let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads";
     assert_listed(QUICK_MODEL_FILES, "features/wifi", &[("features/wifi/follow.rs", follow)]);
     const QUICK_MODEL_FILES: &[&str] = &[
-        "quick/mod.rs",
-        "quick/rows.rs",
-        "quick/keys.rs",
-        "quick/follow.rs",
-        "quick/draw.rs",
+        "features/quick/mod.rs",
+        "features/quick/rows.rs",
+        "features/quick/keys.rs",
+        "features/quick/follow.rs",
+        "features/quick/draw.rs",
+        "features/quick/types.rs",
+        "features/quick/bt/input.rs",
         "alpheus-common/toggle_state.rs",
         "alpheus-common/dnd_choices.rs",
         "alpheus-common/quick_argv.rs",
         "features/wifi/mod.rs",
         "features/wifi/attempt.rs",
         "features/wifi/rows.rs",
-        "quick/bt.rs",
-        "quick/vpn.rs",
-        "quick/dnd.rs",
+        "features/quick/bt.rs",
+        "features/quick/vpn.rs",
+        "features/quick/dnd.rs",
         "features/battery/panel.rs",
-        "quick/shield.rs",
-        "quick/more.rs",
+        "features/quick/shield.rs",
+        "features/quick/more.rs",
     ];
     let common = common_sources(&["toggle_state.rs", "dnd_choices.rs", "quick_argv.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
@@ -2701,28 +2718,31 @@ fn the_quick_model_and_its_state_reader_only_read() {
 fn the_quick_panel_has_no_panicking_path() {
     let files = source_files();
     let names = listed(
-        "quick",
+        "features/quick",
         &[],
         [
-            "quick/mod.rs",
-            "quick/rows.rs",
-            "quick/keys.rs",
-            "quick/follow.rs",
-            "quick/draw.rs",
-            "quick/app.rs",
+            "features/quick/mod.rs",
+            "features/quick/rows.rs",
+            "features/quick/keys.rs",
+            "features/quick/follow.rs",
+            "features/quick/draw.rs",
+            "features/quick/types.rs",
+            "features/quick/bt/input.rs",
+            "features/quick/app.rs",
+            "features/quick/taken.rs",
             "features/wifi/mod.rs",
             "features/wifi/attempt.rs",
             "features/wifi/rows.rs",
             "features/wifi/follow.rs",
-            "quick/secret.rs",
-            "quick/bt.rs",
-            "quick/vpn.rs",
-            "quick/dnd.rs",
+            "features/quick/secret.rs",
+            "features/quick/bt.rs",
+            "features/quick/vpn.rs",
+            "features/quick/dnd.rs",
             "features/battery/panel.rs",
-            "quick/shield.rs",
-            "quick/more.rs",
+            "features/quick/shield.rs",
+            "features/quick/more.rs",
             "session.rs",
-            "quick/bt_app.rs",
+            "features/quick/bt_app.rs",
         ],
     );
     assert_listed(&names, "features/wifi", &[]);
@@ -2738,15 +2758,14 @@ fn the_quick_panel_has_no_panicking_path() {
     }
 }
 
-/// The acting connection goes with the panel and is
-/// let go without a call when BlueZ goes.
+/// The acting connection goes with the panel and is let go without a call when BlueZ goes.
 #[test]
 fn the_bluetooth_connection_goes_with_the_panel() {
     let files = source_files();
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (quick_app, bt_app) = (src("quick/app.rs"), src("quick/bt_app.rs"));
+    let (quick_app, bt_app) = (src("features/quick/app.rs"), src("features/quick/bt_app.rs"));
     let closed = function_body(&quick_app, "pub(crate) fn quick_closed(");
     assert!(closed.contains("BtScope::Closed") && closed.contains("self.bt_close()"), "{closed}");
     let flush = function_body(&quick_app, "pub(crate) fn quick_flush(");
@@ -2755,9 +2774,9 @@ fn the_bluetooth_connection_goes_with_the_panel() {
     for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_toggle(", "pub(crate) fn quick_take("] {
         assert!(function_body(&quick_app, f).contains("self.quick_bt_sync()"), "{f}: the tap and the connection follow the panel");
     }
-    let take = function_body(&quick_app, "pub(crate) fn quick_take(");
+    let take = ["fn quick_take(", "fn quick_take_bt(", "fn quick_take_wifi("].map(|f| function_body(&quick_app, f)).concat();
     assert!(take.contains("taken_bt(") && take.contains("snapshot()") && take.contains("open_current("), "{take}");
-    let (dropped, panel) = (take.find("self.bt_drop()"), take.find("panel_bt("));
+    let (dropped, panel) = (take.find("app.bt_drop()"), take.find("panel_bt("));
     assert!(matches!((dropped, panel), (Some(d), Some(p)) if d < p), "BlueZ gone: dropped before the panel's orders: {take}");
     // The headset is read before the sink list, which marks a panel-scope message.
     let (headset, sinks) = (take.find("taken_headset("), take.find("taken_sinks("));
@@ -2806,11 +2825,11 @@ fn only_bt_app_and_bt_act_name_btact() {
             naming.push(name.clone());
         }
         if prod.contains(".bt_act") {
-            assert_eq!(name, "quick/bt_app.rs", "the acting connection used outside quick/bt_app.rs");
+            assert_eq!(name, "features/quick/bt_app.rs", "the acting connection used outside quick/bt_app.rs");
         }
     }
     naming.sort();
-    assert_eq!(naming, ["quick/app.rs", "quick/bt_app.rs", "sources/dbus/bt_act.rs"]);
+    assert_eq!(naming, ["features/quick/app.rs", "features/quick/bt_app.rs", "sources/dbus/bt_act.rs"]);
 }
 
 /// A log line never names a device (BlueZ paths embed the address), and
@@ -2821,7 +2840,7 @@ fn only_bt_app_and_bt_act_name_btact() {
 fn the_bluetooth_logs_name_no_device() {
     let files = source_files();
     let mut lines = 0;
-    for name in ["quick/bt.rs", "quick/bt_app.rs", "sources/dbus/bt_act.rs", "sources/dbus/bt.rs"] {
+    for name in ["features/quick/bt.rs", "features/quick/bt_app.rs", "sources/dbus/bt_act.rs", "sources/dbus/bt.rs"] {
         let prod =
             production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
         for line in prod.lines().filter(|l| l.contains("log(") || l.contains("\"quick: ")) {
@@ -2834,8 +2853,9 @@ fn the_bluetooth_logs_name_no_device() {
         }
     }
     assert!(lines >= 3, "the log lines were not found: the check is hollow");
-    let bt_app =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "quick/bt_app.rs").expect("quick/bt_app.rs").1);
+    let bt_app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/bt_app.rs").expect("features/quick/bt_app.rs").1,
+    );
     for line in bt_app.lines().filter(|l| l.contains(":?") || l.contains(":#?")) {
         assert!(line.contains(".kind()"), "bt_app.rs: Debug of anything but an io::ErrorKind: {line}");
     }
@@ -2850,25 +2870,27 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
     // The order of the calls is read from the code alone; the leak forms below are a word list, so
     // they keep the comments and the form appears in neither.
-    let quick_app = production_code_without_comments(raw("quick/app.rs"));
+    let quick_app = production_code_without_comments(raw("features/quick/app.rs"));
     let body = function_body(&quick_app, "fn quick_spawn_secret(");
     let (input, sent) = (body.find("spawn_with_input("), body.find("password_sent()"));
     assert!(matches!((input, sent), (Some(i), Some(s)) if i < s), "handed on stdin, then the field closed: {body}");
     assert!(body.contains("b\"\\n\""), "followed by a newline: {body}");
     assert!(!body.contains(".spawn("), "never an argument: {body}");
     let names = [
-        "quick/mod.rs",
-        "quick/rows.rs",
-        "quick/keys.rs",
-        "quick/follow.rs",
+        "features/quick/mod.rs",
+        "features/quick/rows.rs",
+        "features/quick/keys.rs",
+        "features/quick/follow.rs",
         "features/wifi/mod.rs",
         "features/wifi/attempt.rs",
         "features/wifi/rows.rs",
         "features/wifi/follow.rs",
-        "quick/secret.rs",
-        "quick/app.rs",
-        "quick/draw.rs",
+        "features/quick/secret.rs",
+        "features/quick/app.rs",
+        "features/quick/draw.rs",
         "popup.rs",
+        "popup/keyboard.rs",
+        "popup/open.rs",
     ];
     assert_listed(&names, "features/wifi", &[]);
     for name in names {
@@ -2889,14 +2911,13 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
             }
         }
     }
-    let secret = production_code_without_comments(raw("quick/secret.rs"));
+    let secret = production_code_without_comments(raw("features/quick/secret.rs"));
     assert_eq!(secret.matches("unsafe").count(), 1, "one unsafe block: the volatile write");
     assert!(secret.contains("write_volatile") && secret.contains("compiler_fence"));
     assert!(!secret.contains("derive(Debug") && !secret.contains("derive(Clone"), "its own Debug (no byte) and Clone");
 }
 
-/// No panic in the panel readers (the D-Bus thread's):
-/// bounded, cleaned, never unwrapped.
+/// No panic in the panel readers (the D-Bus thread's): bounded, cleaned, never unwrapped.
 #[test]
 fn the_panel_readers_have_no_panicking_path() {
     let files = source_files();
@@ -2919,7 +2940,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, quick_app, notify_app) = (src("popup.rs"), src("quick/app.rs"), src("notify/app.rs"));
+    let (popup, quick_app, notify_app) = (src("popup.rs"), src("features/quick/app.rs"), src("features/notify/app.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     // A slider level still waiting for its window is sent before the panel's body goes:
     // the row's `flush` runs before the take, its `closed` once the body is dropped.
@@ -2930,12 +2951,12 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let row = popup_ops_row(&quick_app);
     assert!(row.contains("flush: App::quick_flush,") && row.contains("closed: App::quick_closed,"), "the quick panel's row: {row}");
     // The media popup's and the panel's card's Seeked rule and 1 s tick go when either closes.
-    for name in ["media/app.rs", "notify/panel_app.rs"] {
+    for name in ["features/media/app.rs", "features/notify/panel_app.rs"] {
         let text = src(name);
         let row = popup_ops_row(&text);
         assert!(row.contains("closed: App::media_closed,"), "{name}: the tick must go with the popup: {row}");
     }
-    let media_closed = function_body(&src("media/app.rs"), "pub(crate) fn media_closed(").to_string();
+    let media_closed = function_body(&src("features/media/app.rs"), "pub(crate) fn media_closed(").to_string();
     assert!(media_closed.contains("popup_closed(out)") && media_closed.contains("self.media_timer_sync()"), "{media_closed}");
     let tick = function_body(&quick_app, "pub(crate) fn quick_tick(");
     assert!(tick.contains("due.run") && tick.contains("quick_spawn("), "the tick sends the levels that waited: {tick}");
@@ -2958,15 +2979,15 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
         let body = function_body(&quick_app, f);
         assert!(body.contains("self.quick_wifi_sync()"), "{f}: the tap follows the panel: {body}");
     }
-    let take = function_body(&quick_app, "pub(crate) fn quick_take(");
-    assert!(take.contains("taken_wifi(") && take.contains("panel_wifi("), "the Wi-Fi state goes to the panel, never kept: {take}");
+    let take = ["fn quick_take(", "fn quick_take_wifi("].map(|f| function_body(&quick_app, f)).concat();
+    assert!(take.contains("taken_wifi(") && take.contains("quick_take_wifi(") && take.contains("panel_wifi("), "to the panel only: {take}");
     // Only a state read for the tap's current open reaches the panel or the follower.
-    let panel = function_body(&quick_app, "pub(crate) fn panel_wifi(");
+    let panel = function_body(&src("features/quick/taken.rs"), "pub(crate) fn panel_wifi(").to_string();
     assert!(panel.contains("open_current(") && panel.contains("follow_wifi("), "{panel}");
     assert!(take.contains("open_current(") && take.contains("snapshot()"), "{take}");
     // Decision "A Wi-Fi attempt on a new network outlives the quick panel" (docs/decisions.md): with no panel, the state and the clock go to the follower, which ends with
     // its attempt (the tap and the timer let go then).
-    assert!(take.contains("quick.wifi_follow") && take.contains(".set_state(") && take.contains("self.quick_follow("), "{take}");
+    assert!(take.contains("quick.wifi_follow") && take.contains(".set_state(") && take.contains("app.quick_follow("), "{take}");
     assert!(tick.contains("self.quick.wifi_follow") || tick.contains("app.quick.wifi_follow"), "the follower's timeout: {tick}");
     // A panel reopened while an attempt is followed takes it back: no second attempt.
     let toggle = function_body(&quick_app, "pub(crate) fn quick_toggle(");
@@ -3213,7 +3234,7 @@ fn a_power_entry_naming_sleep_or_dpms_makes_bar_toml_invalid() {
 #[test]
 fn the_power_menu_has_no_panicking_path() {
     let files = source_files();
-    for name in listed("power", &[], ["power/mod.rs", "power/app.rs"]) {
+    for name in listed("features/power", &[], ["features/power/mod.rs", "features/power/app.rs"]) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3231,7 +3252,7 @@ fn the_timer_is_wired_through_one_path() {
     let src = |f: &str| {
         production_code_without_comments(&std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(f)).unwrap())
     };
-    let app = src("timer/app.rs");
+    let app = src("features/timer/app.rs");
     let tick = function_body(&app, "fn timer_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("timer_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3243,7 +3264,7 @@ fn the_timer_is_wired_through_one_path() {
     let notifications = function_body(modules, "if want.notifications");
     assert!(modules.contains("state.timer_load("), "the timer is loaded at start");
     assert!(!notifications.contains("timer_load"), "not only with the notifications module: {notifications}");
-    // Every file under src/: the model is assigned in timer/app.rs's three owners and nowhere else
+    // Every file under src/: the model is assigned in features/timer/app.rs's three owners and nowhere else
     // (`self.timer.model =`, `app.timer.model =`, `state.timer.model =` alike).
     for (path, text) in source_files() {
         let name = relative_path(&path);
@@ -3261,7 +3282,7 @@ fn the_timer_is_wired_through_one_path() {
             }) || (["replace(&mut", "swap(&mut"].iter().any(|f| line.contains(f)) && line.contains("timer.model"));
             if assigns {
                 assert!(
-                    name == "timer/app.rs" && ["timer_do", "timer_check_clock", "timer_load"].contains(&owner.as_str()),
+                    name == "features/timer/app.rs" && ["timer_do", "timer_check_clock", "timer_load"].contains(&owner.as_str()),
                     "the model changed in {name}'s {owner}"
                 );
             }
@@ -3281,8 +3302,8 @@ fn the_timer_is_wired_through_one_path() {
 /// `shutdown_step` yields after a warning; and the state is written whenever it changes.
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
-    let app =
-        production_code_without_comments(&std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/timer/app.rs")).unwrap());
+    let read = |f: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("src/features/timer/{f}.rs"))).unwrap();
+    let app = production_code_without_comments(&(read("app") + &read("steps")));
     let tick = function_body(&app, "fn shutdown_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("shutdown_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3290,13 +3311,13 @@ fn the_shutdown_is_wired_through_one_path() {
     assert!(clock.contains("shutdown_check_clock()"), "the clock tick re-checks the shutdown: {clock}");
     let load = function_body(&app, "pub(crate) fn timer_load(");
     assert!(load.contains("shutdown_check_clock()"), "a late shutdown is noticed at load: {load}");
-    let check = function_body(&app, "pub(crate) fn shutdown_check_clock(");
-    assert!(check.contains("shutdown_step("), "the check goes through the pure step: {check}");
+    let check = ["pub(crate) fn shutdown_check_clock(", "fn shutdown_run_step("].map(|f| function_body(&app, f)).concat();
+    assert!(check.contains("shutdown_step(") && check.contains("shutdown_run_step(self, due)"), "the pure step, then its run: {check}");
     let power = check.find("spawn_poweroff(").expect("the power off");
     let arm = check.find("Some(ShutdownStep::PowerOff) =>").expect("its arm");
     let warn = check.find("Some(ShutdownStep::Warn").expect("the warning's arm");
     assert!(warn < arm && arm < power, "the power off is spawned in its own arm, after the warning's: {check}");
-    assert_eq!(app.matches("spawn_poweroff(self.").count(), 1, "one place powers off");
+    assert_eq!(app.matches("spawn_poweroff(app.").count(), 1, "one place powers off");
     let step = function_body(&app, "pub(crate) fn shutdown_step(");
     assert!(step.contains("warned_at(now)"), "a warning moves the end a minute away at least: {step}");
     let do_ = function_body(&app, "pub(crate) fn shutdown_do(");
@@ -3310,7 +3331,7 @@ fn the_shutdown_is_wired_through_one_path() {
     let waits = check.find("warning_waits(").unwrap_or(usize::MAX);
     assert!(waits < check.find("self.timer.warned = warned").unwrap_or(0), "the wait comes before `warned` is set: {check}");
     let notify = production_code_without_comments(
-        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/notify/app.rs")).unwrap(),
+        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/notify/app.rs")).unwrap(),
     );
     let view = function_body(&notify, "pub(crate) fn notify_view(");
     assert!(view.contains("shutdown_check_clock()"), "the server's arrival re-runs the check: {view}");
@@ -3336,8 +3357,8 @@ fn the_shutdown_is_wired_through_one_path() {
     // A power off that did not happen is told: a command that cannot start, and one that ends with
     // an error, both end at the failure notice, and the end is heard on the loop, never waited for.
     let arm = &check[check.find("Some(ShutdownStep::PowerOff) =>").unwrap_or(0)..];
-    assert!(arm.contains("Err(line)") && arm.contains("self.shutdown_failed()"), "a command that cannot start is told: {arm}");
-    assert!(arm.contains("self.shutdown_watch("), "the command's end is heard: {arm}");
+    assert!(arm.contains("Err(line)") && arm.contains("app.shutdown_failed()"), "a command that cannot start is told: {arm}");
+    assert!(arm.contains("app.shutdown_watch("), "the command's end is heard: {arm}");
     let ready = function_body(&app, "fn shutdown_command_ready(");
     assert!(ready.contains("poweroff_end(") && ready.contains("self.shutdown_failed()"), "an error exit is told: {ready}");
     let failed = function_body(&app, "fn shutdown_failed(");
@@ -3352,7 +3373,7 @@ fn the_shutdown_is_wired_through_one_path() {
     assert!(watch.contains("Interest::READ") && !watch.contains(".wait_exit("), "a pidfd on the loop, never a wait: {watch}");
     // What the lookup reads is a process's name, the user's business: it logs nothing.
     let lock = production_code_without_comments(
-        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/timer/lockscreen.rs")).unwrap(),
+        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/timer/lockscreen.rs")).unwrap(),
     );
     for p in ["log(", "log::write", "println!", "dbg!"] {
         assert!(!lock.contains(p), "{p} in the lock lookup: it logs nothing");
@@ -3451,12 +3472,22 @@ fn the_shutdown_scan_is_not_fooled() {
     assert_eq!(bad("fn a() {\n    timer_verb(&sway, &[\"--timer\", \"stop\"]);\n}\n"), 0);
 }
 
-/// No panic in the focus timer's production code (it parses a file it did not
-/// write, and does arithmetic on wall-clock times).
+/// No panic in the focus timer's production code (it parses a file it did not write, and does arithmetic on wall-clock times).
 #[test]
 fn the_timer_has_no_panicking_path() {
     let files = source_files();
-    for name in listed("timer", &[], ["timer/mod.rs", "timer/app.rs", "timer/popup.rs", "timer/shutdown.rs", "timer/lockscreen.rs"]) {
+    for name in listed(
+        "features/timer",
+        &[],
+        [
+            "features/timer/mod.rs",
+            "features/timer/app.rs",
+            "features/timer/steps.rs",
+            "features/timer/popup.rs",
+            "features/timer/shutdown.rs",
+            "features/timer/lockscreen.rs",
+        ],
+    ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3515,11 +3546,12 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
 /// The Tools menu's pure parts: no panicking path (a name, a command or a choice
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
-const TOOLS_PURE: [&str; 10] = [
+const TOOLS_PURE: [&str; 11] = [
     "features/launcher/tools/mod.rs",
     "features/launcher/tools/config.rs",
     "features/launcher/tools/catalog.rs",
-    "features/launcher/tools/nav.rs",
+    "features/launcher/tools/nav/mod.rs",
+    "features/launcher/tools/nav/steps.rs",
     "features/launcher/tools/diag.rs",
     "features/launcher/tools/panel.rs",
     "features/launcher/tools/binds/mod.rs",
@@ -3588,17 +3620,17 @@ fn tooltips_name_no_private_field() {
 /// The wallpaper picker's pure files: no panicking path (a file name or the folder may sit in a
 /// message), no log (a name, the folder or an argv never reaches one), no slicing by range.
 /// Production code only; the setter and the glue are pinned by their own test.
-const WALLPAPER_PURE: &[&str] = &["wallpaper.rs", "wallpaper/decode.rs", "wallpaper/job.rs"];
+const WALLPAPER_PURE: &[&str] = &["features/wallpaper/mod.rs", "features/wallpaper/decode.rs", "features/wallpaper/job.rs"];
 
 #[test]
 fn the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing() {
     let files = source_files();
     assert_listed(
         WALLPAPER_PURE,
-        "wallpaper",
+        "features/wallpaper",
         &[
-            ("wallpaper/surface.rs", "the Wayland half: the shm pool and the layer surfaces"),
-            ("wallpaper/app.rs", "the glue, read by `the_wallpaper_hooks_are_guarded`"),
+            ("features/wallpaper/surface.rs", "the Wayland half: the shm pool and the layer surfaces"),
+            ("features/wallpaper/app.rs", "the glue, read by `the_wallpaper_hooks_are_guarded`"),
         ],
     );
     for name in WALLPAPER_PURE.iter().copied() {
@@ -3701,15 +3733,20 @@ fn the_join_hooks_are_filled_in() {
 /// The clipboard history's pure files (and `control.rs`, which never logs either) run on each copy and must never panic (a boundary panic's
 /// message embeds the text), slice a string by range nor log (a copy is private). Production code
 /// only; Tasks 2 and 3 append theirs.
-const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] =
-    &["clipboard/history.rs", "clipboard/offer.rs", "clipboard/control.rs", "clipboard/device.rs", "clipboard/mod.rs"];
+const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] = &[
+    "features/clipboard/history.rs",
+    "features/clipboard/offer.rs",
+    "features/clipboard/control.rs",
+    "features/clipboard/device.rs",
+    "features/clipboard/mod.rs",
+];
 
 #[test]
 fn clipboard_no_panic_no_log_files_have_no_panicking_path_and_log_nothing() {
     assert_listed(
         CLIPBOARD_NO_PANIC_NO_LOG,
-        "clipboard",
-        &[("clipboard/app.rs", "it logs fixed words, clipboard_app_never_panics_and_logs_fixed_words reads it")],
+        "features/clipboard",
+        &[("features/clipboard/app.rs", "it logs fixed words, clipboard_app_never_panics_and_logs_fixed_words reads it")],
     );
     let files = source_files();
     for name in CLIPBOARD_NO_PANIC_NO_LOG.iter().copied() {
@@ -3780,7 +3817,7 @@ fn clipboard_print_macro(code: &str) -> Option<&'static str> {
 #[test]
 fn clipboard_app_never_panics_and_logs_fixed_words() {
     let files = source_files();
-    let name = "clipboard/app.rs";
+    let name = "features/clipboard/app.rs";
     let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
     let production = production_code(t);
     for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3803,7 +3840,7 @@ fn nothing_under_clipboard_prints() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !name.starts_with("clipboard/") {
+        if !name.starts_with("features/clipboard/") {
             continue;
         }
         seen += 1;
@@ -3840,7 +3877,7 @@ fn the_clipboard_sensitive_hint_type_is_never_received() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         let production = production_code(&t);
-        if name == "clipboard/offer.rs" {
+        if name == "features/clipboard/offer.rs" {
             let mut rest = production.clone();
             let start = rest.find("pub const SENSITIVE").expect("SENSITIVE");
             let end = start + rest[start..].find("];").expect("end of SENSITIVE") + 2;
@@ -3882,7 +3919,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, power_app) = (src("popup.rs"), src("power/app.rs"));
+    let (popup, power_app) = (src("popup.rs"), src("features/power/app.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     assert!(close.contains("(p.ops().closed)(self)"), "popup_close must let a module popup's hooks run: {close}");
     let row = popup_ops_row(&power_app);
@@ -3898,7 +3935,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     assert!(spawn.contains("entry.command(&self.bar.config)") && spawn.contains("spawn_session("), "{spawn}");
     // The command `power_spawn` hands on is the row's own and nothing else: a fixed row's `[quick]`
     // command, a user row's `run` (nothing past the rows), in exactly two arms.
-    let power_mod = src("power/mod.rs");
+    let power_mod = src("features/power/mod.rs");
     let command = function_body(&power_mod, "pub fn command(self, c: &BarConfig) -> &[String]");
     assert!(command.contains("PowerEntry::Session(s) => s.command(&c.quick),"), "{command}");
     assert!(command.contains("PowerEntry::User(i) => c.power.entry.get(i).map_or(&[], |e| e.run.as_slice()),"), "{command}");
@@ -3925,7 +3962,7 @@ fn power_countdown_closed_popup_disarms_the_timer() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (power_mod, power_app, wayland) = (src("power/mod.rs"), src("power/app.rs"), src("wayland.rs"));
+    let (power_mod, power_app, wayland) = (src("features/power/mod.rs"), src("features/power/app.rs"), src("wayland.rs"));
     let closed = function_body(&power_app, "pub(crate) fn power_closed(");
     assert!(closed.contains("self.power_timer.sync_opt(self.loop_handle.as_ref(), None, App::power_tick)"), "{closed}");
     let tick = function_body(&power_app, "pub(crate) fn power_tick(");
@@ -3941,7 +3978,7 @@ fn power_countdown_closed_popup_disarms_the_timer() {
     assert!(power.contains("pub counting: Option<Countdown>,"), "{power}");
     for (path, text) in &files {
         let name = relative_path(path);
-        if name == "power/mod.rs" {
+        if name == "features/power/mod.rs" {
             continue;
         }
         let code = production_code_without_comments(text);
@@ -3961,7 +3998,7 @@ fn the_timer_popup_closing_drops_its_tick_and_sees_the_end() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let app = src("timer/app.rs");
+    let app = src("features/timer/app.rs");
     let row = popup_ops_row(&app);
     assert!(row.contains("closed: App::timer_closed,"), "popup_close must run the timer's closed hook: {row}");
     let closed = function_body(&app, "fn timer_closed(");
@@ -3975,7 +4012,7 @@ fn the_timer_popup_closing_drops_its_tick_and_sees_the_end() {
 #[test]
 fn the_keyboards_own_repeat_is_told_from_a_press() {
     let files = source_files();
-    let popup = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "popup.rs").expect("popup.rs").1);
+    let popup = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "popup/keyboard.rs").expect("keyboard").1);
     for f in ["pub(crate) fn keyboard_acquire(", "fn repeat_key("] {
         let body = function_body(&popup, f);
         let (raised, lowered) = (body.find("keyboard.repeat = true"), body.find("keyboard.repeat = false"));
@@ -3992,7 +4029,7 @@ fn the_keyboards_own_repeat_is_told_from_a_press() {
 fn the_privacy_module_has_no_panicking_path() {
     let files = source_files();
     let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    let mut texts = vec![production_code(raw("privacy/mod.rs")), production_code(raw("privacy/app.rs"))];
+    let mut texts = vec![production_code(raw("features/privacy/mod.rs")), production_code(raw("features/privacy/app.rs"))];
     // The graph's privacy functions only: each body in both views, so neither a token in a comment
     // nor a comment's brace ending a body early can hide a line from the scan.
     for f in ["fn flag(", "fn graph_node(", "pub fn apply_privacy(", "fn track(", "fn bound(", "fn bound_line(", "fn held("] {
@@ -4011,8 +4048,9 @@ fn the_privacy_module_has_no_panicking_path() {
 #[test]
 fn privacy_changed_follows_sharing_for_dnd() {
     let files = source_files();
-    let app =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "privacy/app.rs").expect("privacy/app.rs").1);
+    let app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/privacy/app.rs").expect("features/privacy/app.rs").1,
+    );
     let changed = function_body(&app, "pub(crate) fn privacy_changed(");
     let (sync, follow) = (changed.find("self.privacy_timer_sync()"), changed.find("self.dnd_sharing_follow()"));
     assert!(matches!((sync, follow), (Some(s), Some(f)) if s < f), "dnd_sharing_follow after the timer sync: {changed}");
@@ -4027,7 +4065,7 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (app, popup) = (src("privacy/app.rs"), src("popup.rs"));
+    let (app, popup) = (src("features/privacy/app.rs"), src("popup.rs"));
     let tick = function_body(&app, "pub(crate) fn privacy_tick(");
     let (fired, due) = (tick.find(".fired()"), tick.find(".due("));
     assert!(matches!((fired, due), (Some(f), Some(d)) if f < d), "the dropped source forgotten first: {tick}");
@@ -4068,7 +4106,7 @@ fn a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let app = src("resources/app.rs");
+    let app = src("features/resources/app.rs");
     let tick = function_body(&app, "pub(crate) fn resources_tick(");
     let (applied, shown, painted) = (tick.find("on_message("), tick.find("self.resources_shown()"), tick.find("self.resources_refresh()"));
     assert!(
@@ -4084,7 +4122,7 @@ fn a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading() {
 
 fn camera_sources() -> Vec<(&'static str, String)> {
     let files = source_files();
-    ["privacy/camera.rs", "privacy/camera_app.rs"]
+    ["features/privacy/camera.rs", "features/privacy/camera_app.rs"]
         .into_iter()
         .map(|name| (name, production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)))
         .collect()
@@ -4094,7 +4132,7 @@ fn camera_sources() -> Vec<(&'static str, String)> {
 /// can satisfy one of those checks, nor move a body's boundaries.
 fn camera_code() -> Vec<(&'static str, String)> {
     let files = source_files();
-    ["privacy/camera.rs", "privacy/camera_app.rs"]
+    ["features/privacy/camera.rs", "features/privacy/camera_app.rs"]
         .into_iter()
         .map(|name| {
             let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
@@ -4113,13 +4151,12 @@ fn the_camera_watch_has_no_panicking_path() {
     }
 }
 
-/// Nothing under /dev is ever opened or read; the one `read_to_string` is a
-/// process's `comm`.
+/// Nothing under /dev is ever opened or read; the one `read_to_string` is a process's `comm`.
 #[test]
 fn the_camera_watch_opens_nothing_under_dev() {
     let sources = camera_sources();
     let dev = &sources[0];
-    assert_eq!(dev.0, "privacy/camera.rs");
+    assert_eq!(dev.0, "features/privacy/camera.rs");
     for never in ["File::open", "OpenOptions", "fs::read("] {
         assert!(!dev.1.contains(never), "{never} in privacy/camera.rs's production code");
     }
@@ -4131,8 +4168,7 @@ fn the_camera_watch_opens_nothing_under_dev() {
     assert!(reads > 0, "the comm read was not found: the check is hollow");
 }
 
-/// The debounce's timer is forgotten first, and a scan that
-/// changes nothing still syncs the off-delay's timer (a pending off arms it).
+/// The debounce's timer is forgotten first, and a scan that changes nothing still syncs the off-delay's timer (a pending off arms it).
 #[test]
 fn the_camera_tick_fires_before_scanning() {
     let sources = camera_code();
@@ -4168,15 +4204,15 @@ fn the_camera_logs_name_no_process() {
     assert!(logs >= 3, "the log lines were not found: the check is hollow");
 }
 
-/// A log line of the resources reader never names a disk path, a mount, an interface or a GPU
-/// card: no placeholder and no argument with one of those words. The code alone, so a commented
-/// example of a line that would leak is not read as one.
+/// A log line of the resources reader (every file of `sources/resources/`) never names a disk path, a mount, an
+/// interface or a GPU card, in a placeholder or an argument; the code alone, so a commented example is not read.
 #[test]
 fn the_resources_reader_never_logs_a_mount_an_interface_or_a_card() {
     let files = source_files();
-    let reader = &files.iter().find(|(p, _)| relative_path(p) == "sources/resources.rs").expect("sources/resources.rs").1;
+    let reader = |(p, _): &&(PathBuf, String)| relative_path(p).starts_with("sources/resources/") && !p.ends_with("tests.rs");
+    let code: String = files.iter().filter(reader).map(|(_, s)| production_code_without_comments(s)).collect();
     let mut logs = 0;
-    for line in production_code_without_comments(reader).lines().filter(|l| l.contains("log(")) {
+    for line in code.lines().filter(|l| l.contains("log(")) {
         logs += 1;
         for word in ["path", "mount", "iface", "interface", "card", "dir"] {
             let braced = [format!("{{{word}}}"), format!("{{{word}:")];
@@ -4192,15 +4228,15 @@ fn the_resources_reader_never_logs_a_mount_an_interface_or_a_card() {
 #[test]
 fn the_bluetooth_row_reuses_the_modules_glyphs() {
     let files = source_files();
-    let quick_bt = production_code(&files.iter().find(|(p, _)| relative_path(p) == "quick/bt.rs").expect("quick/bt.rs").1);
+    let quick_bt =
+        production_code(&files.iter().find(|(p, _)| relative_path(p) == "features/quick/bt.rs").expect("features/quick/bt.rs").1);
     for copy in ["\\u{f00af}", "\\u{f00b1}", "\u{f00af}", "\u{f00b1}"] {
         assert!(!quick_bt.contains(copy), "a copy of a module glyph in quick/bt.rs: {copy}");
     }
     assert!(quick_bt.contains("segments::{BLUETOOTH, BLUETOOTH_CONNECTED}"), "quick/bt.rs takes the module's glyphs");
 }
 
-/// The alerts' production code cannot panic, and `on_bar_message` feeds
-/// them before the bar keeps the message.
+/// The alerts' production code cannot panic, and `on_bar_message` feeds them before the bar keeps the message.
 #[test]
 fn on_bar_message_feeds_the_battery_alerts() {
     let files = source_files();
@@ -4218,12 +4254,13 @@ fn on_bar_message_feeds_the_battery_alerts() {
     }
 }
 
-/// A server that just started serving re-offers the last battery
-/// reading (an alert held back before the name was held must not be lost).
+/// A server that just started serving re-offers the last battery reading (an alert held back before the name was held must not be lost).
 #[test]
 fn a_new_server_gets_the_last_battery_reading() {
     let files = source_files();
-    let app = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "notify/app.rs").expect("notify/app.rs").1);
+    let app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/notify/app.rs").expect("features/notify/app.rs").1,
+    );
     let view = function_body(&app, "pub(crate) fn notify_view(");
     assert!(view.contains("view.serving") && view.contains("self.battery_deliver(None)"), "{view}");
 }
@@ -4241,9 +4278,9 @@ fn spawn_with_env_only_runs_hooks() {
         }
     }
     seen.sort();
-    // nonblocking.rs declares and delegates it (twice); hooks/app.rs calls it once.
-    assert_eq!(seen.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["hooks/app.rs", "nonblocking.rs"]);
-    assert_eq!(seen[0].1, 1, "hooks/app.rs starts a hook in one place");
+    // nonblocking.rs declares and delegates it (twice); features/hooks/app.rs calls it once.
+    assert_eq!(seen.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["features/hooks/app.rs", "nonblocking.rs"]);
+    assert_eq!(seen[0].1, 1, "features/hooks/app.rs starts a hook in one place");
 }
 
 /// The hooks see a sound or compositor message before the privacy indicators
@@ -4305,7 +4342,7 @@ fn log_statements_span_lines_and_ignore_a_semicolon_in_a_string() {
 #[test]
 fn hook_logs_carry_fixed_words_only() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "hooks/app.rs").expect("hooks/app.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/hooks/app.rs").expect("features/hooks/app.rs").1;
     let production = production_code_without_comments(t);
     let statements = log_statements(&production);
     assert!(statements.len() >= 5, "the hook log statements were not found: {}", statements.len());
@@ -4342,16 +4379,16 @@ fn the_hooks_are_fed_where_state_changes() {
     };
     for (file, signature, call) in [
         ("startup.rs", "fn on_bar_message(", "hooks_msg("),
-        ("notify/app.rs", "fn dnd_apply(", "hooks_dnd("),
+        ("features/notify/app.rs", "fn dnd_apply(", "hooks_dnd("),
         ("appearance.rs", "fn publish_mode(", "hooks_mode("),
-        ("privacy/app.rs", "fn privacy_changed(", "hooks_capture("),
+        ("features/privacy/app.rs", "fn privacy_changed(", "hooks_capture("),
         ("startup.rs", "pub fn run(", "hooks_started("),
-        ("shield/app.rs", "fn shield_readable(", "hooks_shield("),
+        ("features/shield/app.rs", "fn shield_readable(", "hooks_shield("),
     ] {
         let t = text(file);
         assert!(function_body(&t, signature).contains(call), "{signature} in {file} must call {call}");
     }
-    let app = text("hooks/app.rs");
+    let app = text("features/hooks/app.rs");
     let mut checked = 0;
     for (at, _) in app.match_indices("pub(crate) fn hooks_") {
         let body = function_body(&app[at..], "pub(crate) fn hooks_");
@@ -4367,14 +4404,14 @@ fn the_hooks_are_fed_where_state_changes() {
 #[test]
 fn the_selector_model_is_pure_and_cannot_panic() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "captures/select.rs").expect("captures/select.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/captures/select.rs").expect("features/captures/select.rs").1;
     let production = production_code(t);
     for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log", "Instant", "SystemTime"] {
-        assert!(!production.contains(p), "{p} in captures/select.rs's production code");
+        assert!(!production.contains(p), "{p} in features/captures/select.rs's production code");
     }
     for code in production_code_without_comments(t).lines() {
         if let Some(why) = panicking_index(code) {
-            panic!("{why} in captures/select.rs's production code");
+            panic!("{why} in features/captures/select.rs's production code");
         }
     }
 }
@@ -4401,12 +4438,12 @@ fn selector_unfixed_log(code: &str) -> Option<String> {
 #[test]
 fn the_selector_logs_fixed_words_only() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "captures/select_app.rs").expect("select_app.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/captures/select_app.rs").expect("select_app.rs").1;
     let code = production_code_without_comments(t);
     assert_eq!(selector_unfixed_log(&code), None);
     assert!(code.matches("log(").count() >= 6, "the log calls were found");
     for p in [".expect(", ".unwrap()", "panic!("] {
-        assert!(!production_code(t).contains(p), "{p} in captures/select_app.rs's production code");
+        assert!(!production_code(t).contains(p), "{p} in features/captures/select_app.rs's production code");
     }
 }
 
@@ -4431,21 +4468,21 @@ fn captures_file(name: &str) -> String {
 #[test]
 fn the_capture_logs_fixed_words_only() {
     for name in listed(
-        "captures",
+        "features/captures",
         &[],
         [
-            "captures/app.rs",
-            "captures/deliver.rs",
-            "captures/mod.rs",
-            "captures/paths.rs",
-            "captures/tools.rs",
-            "captures/record.rs",
-            "captures/encode.rs",
-            "captures/pick.rs",
-            "captures/pick_app.rs",
-            "captures/screencopy.rs",
-            "captures/select.rs",
-            "captures/select_app.rs",
+            "features/captures/app.rs",
+            "features/captures/deliver.rs",
+            "features/captures/mod.rs",
+            "features/captures/paths.rs",
+            "features/captures/tools.rs",
+            "features/captures/record.rs",
+            "features/captures/encode.rs",
+            "features/captures/pick.rs",
+            "features/captures/pick_app.rs",
+            "features/captures/screencopy.rs",
+            "features/captures/select.rs",
+            "features/captures/select_app.rs",
         ],
     ) {
         let t = captures_file(name);
@@ -4455,24 +4492,24 @@ fn the_capture_logs_fixed_words_only() {
             assert!(!production_code(&t).contains(p), "{p} in {name}'s production code");
         }
     }
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(app.matches("log(").count() >= 10, "the log calls were found");
     // The worker, the protocol, the encoder and the pure files never log at all: the glue says one
     // word per ending, and a frame or a buffer never reaches a log line.
     let logs = "it logs fixed words, the_capture_logs_fixed_words_only reads it";
     for name in listed(
-        "captures",
-        &[("captures/app.rs", logs), ("captures/pick_app.rs", logs), ("captures/select_app.rs", logs)],
+        "features/captures",
+        &[("features/captures/app.rs", logs), ("features/captures/pick_app.rs", logs), ("features/captures/select_app.rs", logs)],
         [
-            "captures/deliver.rs",
-            "captures/mod.rs",
-            "captures/paths.rs",
-            "captures/screencopy.rs",
-            "captures/encode.rs",
-            "captures/pick.rs",
-            "captures/tools.rs",
-            "captures/record.rs",
-            "captures/select.rs",
+            "features/captures/deliver.rs",
+            "features/captures/mod.rs",
+            "features/captures/paths.rs",
+            "features/captures/screencopy.rs",
+            "features/captures/encode.rs",
+            "features/captures/pick.rs",
+            "features/captures/tools.rs",
+            "features/captures/record.rs",
+            "features/captures/select.rs",
         ],
     ) {
         let code = production_code_without_comments(&captures_file(name));
@@ -4486,22 +4523,22 @@ fn the_capture_logs_fixed_words_only() {
 #[test]
 fn the_capture_flow_and_paths_are_pure() {
     for name in listed(
-        "captures",
+        "features/captures",
         &[
-            ("captures/app.rs", "the glue: it owns the clock, the environment and the worker thread"),
-            ("captures/deliver.rs", "the worker's delivery: it saves the file"),
-            ("captures/record.rs", "the recorder: it reads the file the recording leaves"),
-            ("captures/tools.rs", "the external tools: they are judged by the files they leave"),
+            ("features/captures/app.rs", "the glue: it owns the clock, the environment and the worker thread"),
+            ("features/captures/deliver.rs", "the worker's delivery: it saves the file"),
+            ("features/captures/record.rs", "the recorder: it reads the file the recording leaves"),
+            ("features/captures/tools.rs", "the external tools: they are judged by the files they leave"),
         ],
         [
-            "captures/mod.rs",
-            "captures/paths.rs",
-            "captures/encode.rs",
-            "captures/pick.rs",
-            "captures/pick_app.rs",
-            "captures/screencopy.rs",
-            "captures/select.rs",
-            "captures/select_app.rs",
+            "features/captures/mod.rs",
+            "features/captures/paths.rs",
+            "features/captures/encode.rs",
+            "features/captures/pick.rs",
+            "features/captures/pick_app.rs",
+            "features/captures/screencopy.rs",
+            "features/captures/select.rs",
+            "features/captures/select_app.rs",
         ],
     ) {
         let code = production_code_without_comments(&captures_file(name));
@@ -4515,7 +4552,7 @@ fn the_capture_flow_and_paths_are_pure() {
 /// as the user's silent cancel.
 #[test]
 fn a_selector_that_cannot_open_fails_its_capture() {
-    let select = production_code_without_comments(&captures_file("captures/select_app.rs"));
+    let select = production_code_without_comments(&captures_file("features/captures/select_app.rs"));
     let open = function_body(&select, "pub(crate) fn select_open(");
     let refused = open.find("SlotPool::new(").expect("the pool is made at open");
     let answer = open[refused..].find("select_finished(").map(|i| &open[refused + i..]).expect("a refused pool is answered");
@@ -4527,7 +4564,7 @@ fn a_selector_that_cannot_open_fails_its_capture() {
 /// the capture (docs/decisions.md, "A capture waits for the selector's removal").
 #[test]
 fn a_frame_is_asked_only_after_the_selectors_removal_is_settled() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert_eq!(app.matches("capture_output(").count(), 1, "one place asks for a frame");
     assert!(function_body(&app, "fn capture_grab(").contains("capture_output("));
     let selected = function_body(&app, "pub(crate) fn capture_selected(");
@@ -4538,7 +4575,7 @@ fn a_frame_is_asked_only_after_the_selectors_removal_is_settled() {
     // The step that follows the round trip is the only other way to a grab.
     let settled = function_body(&app, "fn event(");
     assert!(settled.contains("flow.settled("), "the round trip's answer is what lets the flow go on");
-    let flow = production_code_without_comments(&captures_file("captures/mod.rs"));
+    let flow = production_code_without_comments(&captures_file("features/captures/mod.rs"));
     assert!(function_body(&flow, "pub fn selected(").contains("Step::Settle"), "a selection waits");
     assert!(!function_body(&flow, "pub fn selected(").contains("Step::Grab"), "and never grabs in the same turn");
     // A whole screen waits too: it is asked as a menu may be closing.
@@ -4557,7 +4594,7 @@ fn the_tools_menu_hides_the_captures_without_screencopy() {
 /// caught there), and the closure sends it after `run`, unconditionally.
 #[test]
 fn the_capture_worker_always_mails_its_ending() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     let deliver_fn = function_body(&app, "fn capture_deliver(");
     let run = deliver_fn.find("let finish = run(").expect("the worker runs the job");
     let after_run = run + deliver_fn[run..].find(';').expect("the job is one statement") + 1;
@@ -4571,7 +4608,7 @@ fn the_capture_worker_always_mails_its_ending() {
     assert!(function_body(&app, "fn capture_tool_ended(").contains("self.capture_deliver(Work::Annotated("));
     assert!(function_body(&app, "fn capture_encode(").contains("self.capture_deliver(Work::Image {"));
     assert!(function_body(&app, "fn capture_copy_value(").contains("self.capture_deliver(Work::Text("));
-    let deliver = production_code_without_comments(&captures_file("captures/deliver.rs"));
+    let deliver = production_code_without_comments(&captures_file("features/captures/deliver.rs"));
     assert!(function_body(&deliver, "pub fn run(").contains("catch_unwind("), "a panic in the job is caught");
 }
 
@@ -4580,7 +4617,7 @@ fn the_capture_worker_always_mails_its_ending() {
 /// too (`a_panicking_executor_ends_the_capture_as_a_failure_and_leaves_no_file`).
 #[test]
 fn an_annotated_image_the_worker_never_runs_is_removed() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     let deliver_fn = function_body(&app, "fn capture_deliver(");
     let named = deliver_fn.find("let owned = work.private_file().map(str::to_owned);").expect("the work's file is named first");
     let remove = "remove_unrun(&temp_dir, owned.as_deref());";
@@ -4590,7 +4627,7 @@ fn an_annotated_image_the_worker_never_runs_is_removed() {
     assert!(named < first && first < early, "removed before the early return");
     let unstarted = deliver_fn.find("if started.is_err() {").expect("the thread that cannot start");
     assert!(deliver_fn[unstarted..].contains(remove), "removed when the thread cannot start");
-    let deliver = production_code_without_comments(&captures_file("captures/deliver.rs"));
+    let deliver = production_code_without_comments(&captures_file("features/captures/deliver.rs"));
     assert!(function_body(&deliver, "pub fn run(").contains("remove_unrun(d.temp_dir, owned.as_deref());"), "and on a panic");
 }
 
@@ -4601,15 +4638,15 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         let code = production_code_without_comments(&t);
-        if name != "captures/encode.rs" && name != "captures/deliver.rs" {
+        if name != "features/captures/encode.rs" && name != "features/captures/deliver.rs" {
             assert!(!code.contains("encode_png("), "{name} encodes a PNG");
         }
     }
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(app.contains(".name(\"alpheus-capture\".into())"), "the worker is named");
     assert!(app.contains("run(exec.as_ref(), work"), "the frame is encoded in the worker's closure");
     assert_eq!(app.matches("Work::Image {").count(), 1, "the frame becomes the worker's work in one place");
-    let deliver = production_code_without_comments(&captures_file("captures/deliver.rs"));
+    let deliver = production_code_without_comments(&captures_file("features/captures/deliver.rs"));
     assert!(deliver.contains("run_with_stdin_file("));
     assert!(deliver.contains("catch_unwind("), "a panic in the worker ends the capture as a failure");
     for p in ["spawn_with_input(", ".spawn(", "Command::new", ".run(", ".capture("] {
@@ -4630,14 +4667,14 @@ fn the_paste_pipe_lives_only_while_the_pad_is_open() {
             seen += 1;
         }
         // The clipboard history reads its offers through the same SCTK pipe, in its one protocol file.
-        if name != "features/notes/paste.rs" && name != "clipboard/control.rs" {
+        if name != "features/notes/paste.rs" && name != "features/clipboard/control.rs" {
             assert!(
                 !((prod.contains("insert_source(") || prod.contains(".receive(")) && prod.contains("ReadPipe")),
                 "a ReadPipe source outside features/notes/paste.rs: {name}"
             );
         }
         for never in ["create_copy_paste_source", "set_selection", "create_drag_and_drop_source"] {
-            let allowed = never == "set_selection" && name == "clipboard/control.rs";
+            let allowed = never == "set_selection" && name == "features/clipboard/control.rs";
             assert!(allowed || !prod.contains(never), "{never} in {name}: the pad never owns a selection");
         }
     }
@@ -4672,11 +4709,11 @@ fn the_clipboard_selection_is_set_only_by_the_own_source() {
         // Word lists over every file: the comments stay, so neither name appears in one either.
         let with_comments = production_code(t);
         assert!(!with_comments.contains("set_primary_selection"), "the primary selection is never set: {name}");
-        if name != "clipboard/control.rs" {
+        if name != "features/clipboard/control.rs" {
             assert!(!with_comments.contains("set_selection("), "set_selection outside clipboard/control.rs: {name}");
         }
     }
-    let control = &files.iter().find(|(p, _)| relative_path(p) == "clipboard/control.rs").expect("control.rs").1;
+    let control = &files.iter().find(|(p, _)| relative_path(p) == "features/clipboard/control.rs").expect("control.rs").1;
     assert!(!production_code(control).contains("set_selection(None"), "the selection is never cleared");
     // The counts and the body are read from the code alone.
     let prod = production_code_without_comments(control);
@@ -4692,7 +4729,7 @@ fn the_clipboard_selection_is_set_only_by_the_own_source() {
 #[test]
 fn the_clipboard_offer_is_wrapped_in_destroy_on_drop() {
     let files = source_files();
-    let app = &files.iter().find(|(p, _)| relative_path(p) == "clipboard/app.rs").expect("clipboard/app.rs").1;
+    let app = &files.iter().find(|(p, _)| relative_path(p) == "features/clipboard/app.rs").expect("features/clipboard/app.rs").1;
     let prod = production_code_without_comments(app);
     let body = function_body(&prod, "fn clipboard_selection_inner(");
     let take = body.find("slot.take()").expect("the offer is taken out of its slot");
@@ -4914,9 +4951,9 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ("features/launcher/run.rs", "{program}: timed out", "the same"),
         ("features/launcher/run.rs", "{program}: {m}", "the same"),
         ("features/launcher/socket.rs", "read: {e}", "the reply to the launcher's client, not the log"),
-        ("features/launcher/surface.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
+        ("features/launcher/surface/open.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
-        ("outputs/app.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
+        ("features/displays/app.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
         ("session_bus/codec.rs", "{what}: {e}", "a `CallError::BadReply` whose text only `CallError::word` reaches the log from"),
         ("session_bus/bus.rs", "tray call {method:?} to {destination} {path}: {e}", "a panic message: the hook never prints one"),
@@ -5012,9 +5049,9 @@ fn the_vpn_logs_name_no_profile() {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
     let mut statements = 0;
-    for name in ["quick/vpn.rs", "sources/dbus/vpn.rs", "quick/app.rs"] {
+    for name in ["features/quick/vpn.rs", "sources/dbus/vpn.rs", "features/quick/app.rs"] {
         let prod = src(name);
-        let own = name != "quick/app.rs";
+        let own = name != "features/quick/app.rs";
         for statement in vpn_log_statements(&prod) {
             if !own && !statement.to_ascii_lowercase().contains("vpn") {
                 continue;
@@ -5047,20 +5084,20 @@ fn vpn_log_statements(text: &str) -> Vec<&str> {
     found
 }
 
-/// The D-Bus thread reads the VPNs only while the panel is open and follows it,
-/// and the VPN state goes to the panel alone.
+/// The D-Bus thread reads the VPNs only while the panel is open and follows it, and the VPN state goes to the panel alone.
 #[test]
 fn the_vpn_tap_follows_the_panel() {
     let files = source_files();
-    let quick_app =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "quick/app.rs").expect("quick/app.rs").1);
+    let quick_app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/app.rs").expect("features/quick/app.rs").1,
+    );
     let closed = function_body(&quick_app, "pub(crate) fn quick_closed(");
     assert!(closed.contains("VpnScope::Closed"), "{closed}");
     for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_toggle("] {
         assert!(function_body(&quick_app, f).contains("self.quick_vpn_sync()"), "{f}: the tap follows the panel");
     }
-    let take = function_body(&quick_app, "pub(crate) fn quick_take(");
-    assert!(take.contains("taken_vpn(") && take.contains("panel_vpn("), "{take}");
+    let take = ["fn quick_take(", "fn quick_take_vpn("].map(|f| function_body(&quick_app, f)).concat();
+    assert!(take.contains("taken_vpn(") && take.contains("quick_take_vpn(") && take.contains("panel_vpn("), "{take}");
     assert!(take.contains("Msg::Vpn { .. }"), "a VPN message refreshes the panel it shows: {take}");
     let tick = function_body(&quick_app, "pub(crate) fn quick_tick(");
     assert!(tick.contains("vpn_failed"), "the attempt's timeout is logged: {tick}");
@@ -5074,7 +5111,7 @@ fn data_control_only_in_control_rs() {
         let name = relative_path(&p);
         for token in ["data_control", "DataControl", "zwlr_data_control", "ext_data_control"] {
             if t.contains(token) {
-                assert_eq!(name, "clipboard/control.rs", "\"{token}\" outside the protocol file");
+                assert_eq!(name, "features/clipboard/control.rs", "\"{token}\" outside the protocol file");
                 seen = true;
             }
         }
@@ -5087,7 +5124,7 @@ fn data_control_only_in_control_rs() {
 #[test]
 fn the_manager_is_bound_only_when_enabled() {
     let src = |name: &str| production_code_without_comments(&captures_file(name));
-    let (wayland, device) = (src("wayland.rs"), src("clipboard/device.rs"));
+    let (wayland, device) = (src("wayland.rs"), src("features/clipboard/device.rs"));
     let at = wayland.find("let clipboard =").expect("the clipboard binding in App::new");
     let stmt = &wayland[at..at + wayland[at..].find(';').expect("end of the statement")];
     let (gate, bind) = (stmt.find("Wants::of(&bar.config).any()"), stmt.find("ClipboardApp::bind("));
@@ -5104,17 +5141,17 @@ fn every_clipboard_read_start_and_end_syncs_the_timer() {
         function_body(&production_code_without_comments(t), sig).to_string()
     };
     for (file, sig) in [
-        ("clipboard/control.rs", "fn start_read("),
-        ("clipboard/app.rs", "fn clipboard_selection_inner("),
-        ("clipboard/app.rs", "fn clipboard_read_done("),
-        ("clipboard/app.rs", "fn clipboard_deadline("),
+        ("features/clipboard/control.rs", "fn start_read("),
+        ("features/clipboard/app.rs", "fn clipboard_selection_inner("),
+        ("features/clipboard/app.rs", "fn clipboard_read_done("),
+        ("features/clipboard/app.rs", "fn clipboard_deadline("),
     ] {
         assert!(body(file, sig).contains("clipboard_timer_sync()"), "{sig} syncs the read deadline");
     }
-    let deadline = body("clipboard/app.rs", "fn clipboard_deadline(");
+    let deadline = body("features/clipboard/app.rs", "fn clipboard_deadline(");
     let (fired, stop) = (deadline.find(".fired()"), deadline.find("clipboard_stop_read()"));
     assert!(fired.is_some() && fired < stop, "the deadline drops its own timer first: {deadline}");
-    assert!(body("clipboard/control.rs", "fn start_read(").contains("clipboard_stop_read()"), "a new read drops the pending one");
+    assert!(body("features/clipboard/control.rs", "fn start_read(").contains("clipboard_stop_read()"), "a new read drops the pending one");
 }
 
 /// The clipboard's log lines are the fixed words, never a text, a type or a count.
@@ -5133,7 +5170,7 @@ fn clipboard_logs_only_fixed_words() {
     ];
     let (mut calls, mut used) = (0, Vec::new());
     for (p, t) in source_files() {
-        if !relative_path(&p).starts_with("clipboard/") {
+        if !relative_path(&p).starts_with("features/clipboard/") {
             continue;
         }
         let prod = production_code(&t);
@@ -5171,7 +5208,7 @@ fn clipboard_logs_only_fixed_words() {
 #[test]
 fn a_cleared_selection_does_not_drop_a_read() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "clipboard/app.rs").expect("app.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/clipboard/app.rs").expect("app.rs").1;
     let prod = production_code_without_comments(t);
     let body = function_body(&prod, "fn clipboard_selection_inner(");
     let (take, stop) = (body.find("let Some(offer) = slot.take() else { return }"), body.find("clipboard_stop_read()"));
@@ -5182,7 +5219,7 @@ fn a_cleared_selection_does_not_drop_a_read() {
 #[test]
 fn the_clipboard_shutdown_wipes_pins_too() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "clipboard/app.rs").expect("app.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/clipboard/app.rs").expect("app.rs").1;
     let prod = production_code_without_comments(t);
     let body = function_body(&prod, "fn clipboard_shutdown(");
     assert!(body.contains("History::default()") && !body.contains(".clear()"), "{body}");
@@ -5490,191 +5527,15 @@ fn the_tools_reads_belong_to_the_tools_mode_and_stop_with_the_box() {
     assert!(tick.contains("launcher_guarded(\"tools timer\""), "the timer's tick runs guarded");
 }
 
-/// The string literals of `call` (escapes skipped) and what is left of it once they are removed.
-fn literals_and_rest(call: &str) -> (Vec<String>, String) {
-    let (mut quoted, mut rest, mut cur, mut inside, mut escaped) = (Vec::new(), String::new(), String::new(), false, false);
-    for c in call.chars() {
-        if inside {
-            if escaped {
-                cur.push(c);
-                escaped = false;
-            } else if c == '\\' {
-                cur.push(c);
-                escaped = true;
-            } else if c == '"' {
-                inside = false;
-                quoted.push(std::mem::take(&mut cur));
-                rest.push('"');
-            } else {
-                cur.push(c);
-            }
-        } else {
-            if c == '"' {
-                inside = true;
-            }
-            rest.push(c);
-        }
-    }
-    (quoted, rest)
-}
-
-/// A log line is one of the closed list's fixed words. No device name, id, `vid:pid`,
-/// command, argument or path: what is left of each whole `log(` call once its literals are removed
-/// names none of them, and every literal is one of the list's (a `<reason>` slot is filled by
-/// `Reason::text` alone).
-#[test]
-fn the_shield_logs_name_nothing() {
-    const CLOSED: [&str; 19] = [
-        "shield: on",
-        "shield: off",
-        "shield: allow",
-        "shield: now on",
-        "shield: now off",
-        "shield: switching {} failed ({})",
-        "shield: allow failed ({})",
-        "shield: listing failed ({})",
-        "shield: more than 64 blocked devices; the rest not listed",
-        "shield: the flag cannot be read",
-        "shield: flag not watched ({})",
-        "shield: flag not watched ({e})",
-        "shield: flag not watched (shares the config directory's watch)",
-        "shield: no notification (not serving)",
-        "shield: worker failed",
-        "shield: not started ({why})",
-        "theme: mask not restored; watching again",
-        "on",
-        "off",
-    ];
-    const FORBIDDEN: [&str; 8] = ["name", "vid_pid", "id", "argv", "flag", "path", "config", "device"];
-    let files = source_files();
-    // The code alone, as in every other log guardrail of the repository: a commented example of a
-    // line that would leak is not read as a log call.
-    let src = |name: &str| {
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
-    };
-    // Every log call of the Shield's own files, and the Shield's lines of the others.
-    let mut calls: Vec<(String, String)> = Vec::new();
-    for name in listed("shield", &[], ["shield/app.rs", "shield/mod.rs", "shield/run.rs", "shield/usb.rs", "quick/shield.rs"]) {
-        calls.extend(log_calls(&src(name)).into_iter().map(|c| (name.to_string(), c.to_string())));
-        // The worker's line goes through `crate::log::write(` rather than the `log` alias.
-        calls.extend(call_texts(&src(name), &["log::write("]).into_iter().map(|c| (name.to_string(), c)));
-    }
-    for name in [
-        "quick/app.rs",
-        "notify/app.rs",
-        "features/launcher/socket_glue.rs",
-        "features/launcher/host.rs",
-        "features/launcher/surface.rs",
-        "hooks/app.rs",
-        "watch.rs",
-    ] {
-        calls.extend(
-            log_calls(&src(name)).into_iter().filter(|c| c.to_lowercase().contains("shield")).map(|c| (name.to_string(), c.to_string())),
-        );
-    }
-    // The watch's one line built apart (`shield_unwatched_line`): its `format!` is read the same
-    // way, from its body in the code view, so a comment can neither end it early nor pass for a log
-    // call.
-    let watch = src("watch.rs");
-    calls.push(("watch.rs".into(), function_body(&watch, "fn shield_unwatched_line(").to_string()));
-    // The theme watch's own line for the flag's rearm.
-    calls
-        .extend(log_calls(&watch).into_iter().filter(|c| c.contains("mask not restored")).map(|c| ("watch.rs".to_string(), c.to_string())));
-    calls.sort();
-    calls.dedup();
-    assert!(calls.len() >= 10, "the Shield's log calls were found: {}", calls.len());
-    let mut reached = std::collections::BTreeSet::new();
-    for (name, call) in &calls {
-        let (quoted, rest) = literals_and_rest(call);
-        for l in &quoted {
-            assert!(CLOSED.contains(&l.as_str()), "a literal outside the closed list in {name}: {l:?} in {call}");
-            reached.insert(l.clone());
-        }
-        for word in rest.split(|c: char| !(c.is_alphanumeric() || c == '_')) {
-            assert!(!FORBIDDEN.contains(&word), "a log call in {name} names `{word}`: {call}");
-        }
-    }
-    for entry in CLOSED {
-        assert!(reached.contains(entry), "entry never used: {entry}");
-    }
-    // The `<reason>` slot of the failure lines is `Reason::text`.
-    for call in calls.iter().map(|(_, c)| c).filter(|c| c.contains("failed ({})")) {
-        assert!(call.contains("why.text()"), "{call}");
-    }
-}
-
-/// The flag is watched in the theme watch's one inotify instance; the
-/// Shield's own files create none.
-#[test]
-fn the_shield_watch_is_the_theme_watchs_instance() {
-    let files = source_files();
-    for name in listed("shield", &[], ["shield/app.rs", "shield/mod.rs", "shield/run.rs", "shield/usb.rs", "quick/shield.rs"]) {
-        let t = production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
-        for never in ["Inotify::new", "inotify_", "inotify::"] {
-            assert!(!t.contains(never), "{never} in {name}");
-        }
-    }
-    let watch = production_code(&files.iter().find(|(p, _)| relative_path(p) == "watch.rs").expect("watch.rs").1);
-    assert_eq!(watch.matches("Inotify::new()").count(), 1, "one inotify instance, the theme watch's, carries both targets");
-}
-
-/// The pure model, the parser, the runner and the panel
-/// detail have no panicking path (a USB name is hostile text).
-#[test]
-fn the_shield_files_have_no_panicking_path() {
-    let files = source_files();
-    for name in listed("shield", &[], ["shield/mod.rs", "shield/usb.rs", "shield/run.rs", "quick/shield.rs", "shield/app.rs"]) {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!(", "unreachable!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-        for code in production_code_without_comments(t).lines() {
-            if let Some(why) = panicking_index(code) {
-                panic!("{why} in {name}'s production code");
-            }
-        }
-    }
-}
-
-/// An action (on, off, allow) never goes through a pipe it could
-/// be cut by (`capture` drops its read end at a deadline: a privileged helper we cannot kill would die
-/// of SIGPIPE half way through its work); only the listing does. And the daemon's shutdown stops what
-/// it can still reach.
-#[test]
-fn a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands() {
-    let files = source_files();
-    let t = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "shield/run.rs").expect("shield/run.rs").1);
-    let body = function_body(&t, "pub fn run_job(");
-    let list_at = body.find("exec.capture(").expect("the listing's capture");
-    let silent_at = body.find("exec.run_silent(").expect("the actions' run_silent");
-    assert!(silent_at < list_at, "the actions' branch comes first and returns before the listing's capture");
-    assert_eq!(body.matches("exec.capture(").count(), 1);
-    // A failed switch and a deadline are judged after one look at the flag.
-    let app = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "shield/app.rs").expect("shield/app.rs").1);
-    let mail = function_body(&app, "fn shield_mail(");
-    assert!(
-        mail.find("self.shield_readable()").expect("a read in shield_mail") < mail.find("model.done(").expect("model.done"),
-        "shield_mail reads the flag before it judges a failed switch"
-    );
-    let tick = function_body(&app, "fn shield_tick(");
-    assert!(
-        tick.find("shield_readable()").expect("a read in shield_tick") < tick.find("model.expired(").expect("expired"),
-        "shield_tick reads the flag before it judges the deadline, watched or not"
-    );
-    assert!(!tick.contains("shield_watched"), "the deadline's read does not depend on the watch");
-    let startup = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup.rs").expect("startup.rs").1);
-    assert!(function_body(&startup, "fn shut_down(").contains("exec.stop_running()"), "shut_down must stop the running commands");
-}
-
 /// The panel's timer follows its view from the open, so a
 /// `failed` shown at open (a switch that failed a moment before the panel was reopened) clears at its
 /// 4 s: `quick_toggle` syncs it itself, whatever refresh happens to follow.
 #[test]
 fn the_quick_panels_timer_follows_the_view_from_the_open() {
     let files = source_files();
-    let quick_app =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "quick/app.rs").expect("quick/app.rs").1);
+    let quick_app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/app.rs").expect("features/quick/app.rs").1,
+    );
     for f in ["pub(crate) fn quick_toggle(", "pub(crate) fn quick_refresh("] {
         assert!(function_body(&quick_app, f).contains("self.quick_timer_sync()"), "{f} must sync the panel's timer");
     }
@@ -5684,14 +5545,14 @@ fn the_quick_panels_timer_follows_the_view_from_the_open() {
 /// frame is read through `screencopy::pixel`, which answers None past its end). Production code only.
 #[test]
 fn the_picker_model_is_pure_and_cannot_panic() {
-    let t = captures_file("captures/pick.rs");
+    let t = captures_file("features/captures/pick.rs");
     let production = production_code(&t);
     for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log", "Instant", "SystemTime", "std::fs", "std::env"] {
-        assert!(!production.contains(p), "{p} in captures/pick.rs's production code");
+        assert!(!production.contains(p), "{p} in features/captures/pick.rs's production code");
     }
     for code in production_code_without_comments(&t).lines() {
         if let Some(why) = panicking_index(code) {
-            panic!("{why} in captures/pick.rs's production code");
+            panic!("{why} in features/captures/pick.rs's production code");
         }
     }
 }
@@ -5700,15 +5561,15 @@ fn the_picker_model_is_pure_and_cannot_panic() {
 /// key. The two variable parts are a close reason's word and the guard's `what`, themselves fixed.
 #[test]
 fn the_picker_logs_fixed_words_only() {
-    let t = captures_file("captures/pick_app.rs");
+    let t = captures_file("features/captures/pick_app.rs");
     let code = production_code_without_comments(&t);
     assert_eq!(selector_unfixed_log(&code), None);
     assert!(code.matches("log(").count() >= 5, "the log calls were found");
     for p in [".expect(", ".unwrap()", "panic!("] {
-        assert!(!production_code(&t).contains(p), "{p} in captures/pick_app.rs's production code");
+        assert!(!production_code(&t).contains(p), "{p} in features/captures/pick_app.rs's production code");
     }
     // The value's text is the notice's, never a log's: the glue's ending word is fixed.
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(app.contains("Finish::Picked(_) => log(\"capture: colour copied\")"));
 }
 
@@ -5718,7 +5579,7 @@ fn the_picker_logs_fixed_words_only() {
 /// flow ignores once the capture has ended).
 #[test]
 fn a_pick_always_ends() {
-    let pick = production_code_without_comments(&captures_file("captures/pick_app.rs"));
+    let pick = production_code_without_comments(&captures_file("features/captures/pick_app.rs"));
     let draw = function_body(&pick, "fn pick_draw(");
     assert!(draw.contains("self.pick_close(PickClose::Error)"), "{draw}");
     let paint = function_body(&pick, "fn pick_paint(");
@@ -5735,7 +5596,7 @@ fn a_pick_always_ends() {
 /// wipe the wrong area and leave a lens behind.
 #[test]
 fn a_picker_buffer_is_recorded_before_its_attach() {
-    let pick = production_code_without_comments(&captures_file("captures/pick_app.rs"));
+    let pick = production_code_without_comments(&captures_file("features/captures/pick_app.rs"));
     let paint = function_body(&pick, "fn pick_paint(");
     let recorded = paint.find("overlays.push((mark, drawn))").expect("the buffer's overlay is recorded");
     let attach = paint.find(".attach_to(").expect("the buffer is attached");
@@ -5752,7 +5613,7 @@ fn the_wallpaper_spawns_nothing_but_then() {
     let mut launches = Vec::new();
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !(name.starts_with("wallpaper/") || name == "wallpaper.rs") {
+        if !(name.starts_with("features/wallpaper/") || name == "features/wallpaper/mod.rs") {
             continue;
         }
         let code = production_code_without_comments(&t);
@@ -5779,14 +5640,14 @@ fn the_wallpaper_spawns_nothing_but_then() {
             launches.push(name.clone());
         }
     }
-    assert_eq!(launches, ["wallpaper/app.rs"], "`then` is started once, in app.rs");
+    assert_eq!(launches, ["features/wallpaper/app.rs"], "`then` is started once, in app.rs");
 }
 
 /// The hooks the compositor's events and the mail reach go through the panic boundary, as the
 /// other features' do: a panic in the wallpaper never takes the bar down.
 #[test]
 fn the_wallpaper_hooks_are_guarded() {
-    let app = production_code_without_comments(&captures_file("wallpaper/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/wallpaper/app.rs"));
     for hook in [
         "pub(crate) fn wallpaper_output_added(",
         "pub(crate) fn wallpaper_output_gone(",
@@ -5807,7 +5668,7 @@ fn the_wallpaper_logs_fixed_words_only() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !(name.starts_with("wallpaper/") || name == "wallpaper.rs") {
+        if !(name.starts_with("features/wallpaper/") || name == "features/wallpaper/mod.rs") {
             continue;
         }
         let code = production_code_without_comments(&t);
@@ -5822,7 +5683,7 @@ fn the_wallpaper_logs_fixed_words_only() {
         for p in ["eprintln!(", "println!(", "dbg!(", "log::write("] {
             assert!(!code.contains(p), "{p} in {name}");
         }
-        if name.starts_with("wallpaper/") {
+        if name.starts_with("features/wallpaper/") && name != "features/wallpaper/mod.rs" {
             assert!(!code.contains("format!("), "format! in {name}");
         }
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -5843,8 +5704,8 @@ fn the_shutdown_ends_the_recording_before_anything_goes() {
     for later in ["stop_running()", "drop(core.state)"] {
         assert!(captures < shut.find(later).expect(later), "the recording ends before {later}");
     }
-    assert!(function_body(&startup, "fn start_guard(").contains("shutdown_grace(crate::captures::record::LIVE.load("));
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    assert!(function_body(&startup, "fn start_guard(").contains("shutdown_grace(crate::features::captures::record::LIVE.load("));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(
         function_body(&app, "pub(crate) fn capture_shutdown(").contains("capture_guarded(\"shutdown\""),
         "a panic never turns a stop into a crash"
@@ -5863,7 +5724,7 @@ fn the_shutdown_ends_the_recording_before_anything_goes() {
 /// recording ends, however it ends. A child's pidfd is watched only while the child runs.
 #[test]
 fn a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     let record = function_body(&app, "fn capture_record(");
     let stored = record.find("self.capture.recording = Some(").expect("the recording is kept");
     assert!(record[stored..].contains("LIVE.store(true") && record[stored..].contains("self.capture_privacy(true)"));
@@ -5892,7 +5753,7 @@ fn a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it
 /// off and judged failed, instead of staying lit with a Stop that reaches nobody.
 #[test]
 fn a_panic_reading_the_recorders_end_ends_the_recording() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     let ready = function_body(&app, "fn capture_child_ready(");
     let guarded = ready.find("self.capture_guarded(\"child\"").expect("the read is guarded");
     let lost = ready.find("if ended.is_none() && child == Child::Recorder {").expect("a panic for the recorder is handled");

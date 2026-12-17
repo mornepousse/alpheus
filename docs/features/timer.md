@@ -163,7 +163,7 @@ The scheduled shutdown has no key of its own: it runs `[quick] poweroff`
 
 ## How it is built
 
-Five files in `crates/alpheus-daemon/src/timer/`, split the way alpheus splits most features: a
+Five files in `crates/alpheus-daemon/src/features/timer/`, split the way alpheus splits most features: a
 pure model, a pure popup, and the wiring that touches the outside world, plus the shutdown's own pure
 model and its lock lookup.
 
@@ -231,7 +231,7 @@ read by the same rules, with its end at most 25 hours ahead; a file without it s
 
 1. The bar's click handler (`App::click` in `wayland.rs`) finds which module was clicked. A left
    click on the timer's zone calls the popup table's `toggle` for it, which is `OPS` in
-   `timer/app.rs`, so `timer_toggle` opens the popup. A middle click goes to
+   `features/timer/app.rs`, so `timer_toggle` opens the popup. A middle click goes to
    `App::timer_middle_click` instead.
 2. Inside the popup, a key reaches `timer_key` (or a pointer event `timer_pointer`), which asks
    `TimerPopup` what to do. If it answers `TimerAction::Do(change)`, the wiring calls `timer_do`.
@@ -261,10 +261,10 @@ These are enforced by tests, so a change that breaks one fails the build.
   goes before any warning; and the check looks for a locker in one place, which logs nothing.
 - `the_timer_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the five files' production
   code (the state file is not ours, and the arithmetic is on wall-clock times).
-- `the_tray_spawns_no_thread`: `timer/mod.rs`, `timer/popup.rs` and `timer/shutdown.rs` start no
+- `the_tray_spawns_no_thread`: `features/timer/mod.rs`, `features/timer/popup.rs` and `features/timer/shutdown.rs` start no
   thread, process or command. The list it reads is itself checked: an entry that names no file fails
   the test.
-- `nothing_resident_while_the_launcher_is_closed`: two `DeadlineTimer`s are built in `timer/app.rs`
+- `nothing_resident_while_the_launcher_is_closed`: two `DeadlineTimer`s are built in `features/timer/app.rs`
   (the timer's and the shutdown's), and no other timer.
 - The shutdown's own tests: `the_warning_comes_sixty_seconds_before_the_end`,
   `a_past_shutdown_warns_first_then_powers_off`, `a_warning_holds_only_if_the_wall_clock_did_not_outrun_the_monotonic_one`

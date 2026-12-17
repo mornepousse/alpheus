@@ -72,7 +72,7 @@ use alpheus_common::displays::{Active, Mode, Scale, Step};
 use alpheus_common::launcher_ipc::{CaptureVerb, DmenuFlags, OsdVerb, Reply, Request, encode_request, socket_path};
 use alpheus_common::theme::Rgb;
 use alpheus_common::theme::presets::preset;
-use alpheus_daemon::quick::{BAR, BAR_START};
+use alpheus_daemon::features::quick::{BAR, BAR_START};
 use alpheus_launch::{EXIT_CANCELLED, EXIT_ERROR, EXIT_OK, EXIT_UNREACHABLE, run};
 use common::bluez::{FakeBluez, device_path};
 use common::displays::{displays, output, outputs_snapshot, snapshot_until};

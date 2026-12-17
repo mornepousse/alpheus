@@ -115,7 +115,7 @@ on_message(self, m, || LocalTime::now().0);   // the bar's own state
 
 For `Msg::Battery` three of them matter.
 
-**The hooks feed.** `App::hooks_msg` (`hooks/app.rs`) calls `Hooks::on_msg` (`hooks/mod.rs`), the
+**The hooks feed.** `App::hooks_msg` (`features/hooks/app.rs`) calls `Hooks::on_msg` (`features/hooks/mod.rs`), the
 pure model. For `Msg::Battery(Some(PowerState { laptop: Some(b), .. }))` it compares the charge
 state and the percentage with the last ones seen, and returns `Event::BatteryCharge` or
 `Event::BatteryLevel` only for a change; the first value of each is a [seed](GLOSSARY.md#seed) and
@@ -137,7 +137,7 @@ only while the server serves"). `BatteryApp` (`App`'s `battery` field) holds the
 
 Both feeds are read-only with respect to the message: neither changes `m`.
 
-**The bar's own state.** `on_message` (`startup.rs`) calls `dispatch_msg`, which calls `Bar::apply`
+**The bar's own state.** `on_message` (`startup/feed.rs`) calls `dispatch_msg`, which calls `Bar::apply`
 (`state.rs`). The arm `Msg::Battery(s) => update(&mut self.battery, s)` stores the reading as a
 `Feed::Ready(PowerState)` (or `Feed::Down` for `None`) and returns whether it differs from the
 stored one (`set_if_changed`). `state::Bar` holds only what the sources said; it has no idea how
@@ -147,13 +147,13 @@ it will be drawn. When `apply` returns true, `on_message` sets `*target.dirty_mu
 
 The loop callback returns. If other messages arrived in the same pass they are handled the same
 way, each only updating state. `main_loop` (`startup.rs`) then reaches the code after
-`event_loop.dispatch`: `after_dispatch` (`startup.rs`) takes the `dirty` flag and, if it was set,
+`event_loop.dispatch`: `after_dispatch` (`startup/feed.rs`) takes the `dirty` flag and, if it was set,
 calls `DeferredRedraw::redraw_now`, which for `App` (`wayland.rs`) is `redraw_all`: `draw(i)` for
 each bar surface (one per output).
 
 ## 9. From state to a grid
 
-`App::draw` (`wayland.rs`) asks the pure side for what to show: `Bar::grid` (`layout.rs`).
+`App::draw` (`wayland/surfaces.rs`) asks the pure side for what to show: `Bar::grid` (`layout.rs`).
 
 1. For each module in `config.modules`, `segment` calls the module's row of `MODULES`
    (`modules.rs`). The battery's row has `segment: Some(|bar, _| battery::chip(&bar.battery,
@@ -199,12 +199,12 @@ woke, and `0` is the number of wake-ups until the next event.
 | dedupe | `session.rs`: `publish_if_changed` | nothing published if equal |
 | to the loop | `session.rs`: `messages`; `startup.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
 | dispatch | `startup.rs`: `insert_core_sources`, `App::on_bar_message` | hooks, alerts, then the bar |
-| hooks | `hooks/app.rs`: `hooks_msg`; `hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
+| hooks | `features/hooks/app.rs`: `hooks_msg`; `features/hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
 | alerts | `features/battery/app.rs`: `battery_feed`; `features/battery/alert.rs`: `BatteryAlerts::feed` | one per threshold |
-| state | `startup.rs`: `on_message`, `dispatch_msg`; `state.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
-| redraw | `startup.rs`: `after_dispatch`; `wayland.rs`: `redraw_all`, `draw` | once per loop pass |
+| state | `startup/feed.rs`: `on_message`, `dispatch_msg`; `state.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
+| redraw | `startup/feed.rs`: `after_dispatch`; `wayland.rs`: `redraw_all`; `wayland/surfaces.rs`: `draw` | once per loop pass |
 | segment, grid | `modules.rs` row; `features/battery/chip.rs`: `chip`; `layout.rs`: `Bar::grid` | cells and zones |
-| paint, commit | `painter.rs`: `Fonts::paint_bar`; `wayland.rs`: `draw` | pixels, `attach_to`, `commit` |
+| paint, commit | `painter.rs`: `Fonts::paint_bar`; `wayland/surfaces.rs`: `draw` | pixels, `attach_to`, `commit` |
 
 ## Where this is tested
 

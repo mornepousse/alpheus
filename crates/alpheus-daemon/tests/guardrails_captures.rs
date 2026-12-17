@@ -33,7 +33,7 @@ fn captures_file(name: &str) -> String {
 /// the user's silent cancel.
 #[test]
 fn a_picker_that_cannot_open_fails_its_capture() {
-    let pick = production_code_without_comments(&captures_file("captures/pick_app.rs"));
+    let pick = production_code_without_comments(&captures_file("features/captures/pick_app.rs"));
     let open = function_body(&pick, "pub(crate) fn pick_open(");
     let refused = open.find("SlotPool::new(").expect("the pool is made at open");
     let answer = open[refused..].find("capture_picked(").map(|i| &open[refused + i..]).expect("a refused pool is answered");
@@ -49,20 +49,20 @@ fn the_picker_frame_is_kept_only_while_the_picker_is_open() {
         let name = relative_path(&p);
         let code = production_code_without_comments(&t);
         let n = code.matches("Shot::new(").count();
-        if name == "captures/pick_app.rs" {
+        if name == "features/captures/pick_app.rs" {
             assert_eq!(n, 1, "one Shot, made at the picker's open");
             assert!(function_body(&code, "pub(crate) fn pick_open(").contains("Shot::new("));
-        } else if name != "captures/pick.rs" {
+        } else if name != "features/captures/pick.rs" {
             assert_eq!(n, 0, "a Shot made in {name}");
         }
     }
-    let pick = production_code_without_comments(&captures_file("captures/pick_app.rs"));
+    let pick = production_code_without_comments(&captures_file("features/captures/pick_app.rs"));
     let close = function_body(&pick, "pub(crate) fn pick_close(");
     let dropped = close.find("drop(open)").expect("the picker, its frame with it, is dropped");
     let released = close.find("release_memory()").expect("the pages are given back");
     let answered = close.find("capture_picked(").expect("the capture is told");
     assert!(dropped < released && released < answered, "dropped, given back, then answered");
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     let picked = function_body(&app, "pub(crate) fn capture_picked(");
     for p in ["capture_grab", "capture_output", "Step::Grab"] {
         assert!(!picked.contains(p), "the picker's answer reaches {p}");
@@ -75,7 +75,7 @@ fn the_picker_frame_is_kept_only_while_the_picker_is_open() {
 /// is always the recording's, whatever capture ran while it recorded.
 #[test]
 fn a_capture_notice_is_told_its_scope() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(function_body(&app, "fn capture_finish(").contains("notice(&finish, self.capture.flow.last_job())"));
     assert!(function_body(&app, "fn capture_recording_notify(").contains("notice(&finish, RECORD_JOB)"));
     assert_eq!(app.matches("notice(&").count(), 2, "one place makes a capture's notice, one a recording's");
@@ -87,9 +87,9 @@ fn a_capture_notice_is_told_its_scope() {
 /// which the flow ignores).
 #[test]
 fn a_picker_never_outlives_its_capture() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(function_body(&app, "fn capture_reset(").contains("self.pick_discard()"), "the reset drops the picker");
-    let pick = production_code_without_comments(&captures_file("captures/pick_app.rs"));
+    let pick = production_code_without_comments(&captures_file("features/captures/pick_app.rs"));
     let discard = function_body(&pick, "pub(crate) fn pick_discard(");
     assert!(discard.contains("self.pick.take()") && discard.contains("release_memory()"), "{discard}");
     for p in ["capture_picked", "capture_guarded", "flow"] {
@@ -105,13 +105,13 @@ fn a_picker_never_outlives_its_capture() {
 /// capture it is for.
 #[test]
 fn a_capture_that_ends_gives_up_its_frame_and_its_deadline() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     let reset = function_body(&app, "fn capture_reset(");
     assert!(reset.contains("pending.cancel()") && reset.contains("due = None") && reset.contains("capture_timer_sync"));
     assert!(function_body(&app, "fn capture_finish(").contains("capture_reset()"), "every ending resets");
     let frame = function_body(&app, "fn capture_frame(");
     assert!(frame.contains("generation != self.capture.flow.generation()"), "a late frame is told by its generation");
-    let screencopy = production_code_without_comments(&captures_file("captures/screencopy.rs"));
+    let screencopy = production_code_without_comments(&captures_file("features/captures/screencopy.rs"));
     assert!(function_body(&screencopy, "pub fn cancel(self)").contains(".destroy()"), "the frame object is destroyed");
 }
 
@@ -120,7 +120,7 @@ fn a_capture_that_ends_gives_up_its_frame_and_its_deadline() {
 /// a capture that no longer waits) and gives the asked frame up.
 #[test]
 fn the_frame_deadline_is_armed_only_while_a_frame_is_awaited() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert_eq!(app.matches("due = Some(").count(), 1, "one place arms the deadline");
     let grab = function_body(&app, "fn capture_grab(");
     let asked = grab.find("Some(pending) =>").expect("the frame was asked");
@@ -145,22 +145,25 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
         let code = production_code_without_comments(&t);
         if code.contains(".interrupt()") {
             assert!(
-                ["captures/record.rs", "features/voice/app/dictate.rs"].contains(&name.as_str()),
+                ["features/captures/record.rs", "features/voice/app/dictate.rs"].contains(&name.as_str()),
                 "a watched child interrupted outside a recorder"
             );
         }
         // The free start (no signal at its launcher's end): the power off command's and the managed
         // control-center window's; this crate's executor wrapper only forwards it.
         if code.contains("spawn_watched_free(") {
-            assert!(["timer/app.rs", "center/run.rs", "nonblocking.rs"].contains(&name.as_str()), "a free watched child in {name}");
+            assert!(
+                ["features/timer/steps.rs", "features/center/run.rs", "nonblocking.rs"].contains(&name.as_str()),
+                "a free watched child in {name}"
+            );
         }
         if code.contains("spawn_watched(") {
             // `features/launcher/files/show.rs`: Open folder's `gdbus`, pinned to that one call by
             // `open_folder_watches_only_gdbus` (guardrails_launcher.rs); the owner's go, 2026-12-16.
             assert!(
                 [
-                    "captures/tools.rs",
-                    "captures/record.rs",
+                    "features/captures/tools.rs",
+                    "features/captures/record.rs",
                     "nonblocking.rs",
                     "features/voice/app/dictate.rs",
                     "features/voice/app/read.rs",
@@ -180,13 +183,13 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
                 "a watched child with input in {name}"
             );
         }
-        if name.starts_with("captures/") || name.starts_with("wallpaper/") || name == "wallpaper.rs" {
+        if name.starts_with("features/captures/") || name.starts_with("features/wallpaper/") || name == "features/wallpaper/mod.rs" {
             for p in ["kill(", "SIGINT", "SIGTERM", "SIGKILL", "pkill", "killall", "pgrep", "pidof", "/proc/"] {
                 assert!(!code.contains(p), "{p} in {name}");
             }
         }
     }
-    let record = production_code_without_comments(&captures_file("captures/record.rs"));
+    let record = production_code_without_comments(&captures_file("features/captures/record.rs"));
     assert_eq!(record.matches(".interrupt()").count(), 2, "the stop and the shutdown");
     let dictate = production_code_without_comments(&captures_file("features/voice/app/dictate.rs"));
     assert_eq!(dictate.matches(".interrupt()").count(), 1, "the dictation's stop of its own recorder");

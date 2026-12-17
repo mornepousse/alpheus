@@ -22,12 +22,12 @@ use crate::clock::LocalTime;
 use crate::compositor::CompositorState;
 use crate::config::{BarConfig, ModuleId};
 use crate::features::battery::PowerState;
-use crate::media::MediaView;
-use crate::notify::NotifyView;
-use crate::privacy::Privacy;
+use crate::features::media::MediaView;
+use crate::features::notify::NotifyView;
+use crate::features::privacy::Privacy;
+use crate::features::timer::TimerChip;
 use crate::session_bus::icons::TrayIcon;
 use crate::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
-use crate::timer::TimerChip;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use std::time::{Duration, Instant};
 
@@ -129,7 +129,7 @@ pub struct Bar {
     /// by the wiring like `module_colors`; `Flat` until then.
     pub style: BarStyle,
     /// Shield mode's view; None without `[shield]`. Set by `ShieldApp`, never by a message.
-    pub shield: Option<crate::shield::ShieldView>,
+    pub shield: Option<crate::features::shield::ShieldView>,
     /// `dividers`: the output and first cell of the block under the pointer, kept by
     /// `bar_pointer` and read by `bar_background`; None under any other style.
     pub hover: Option<(String, u16)>,
@@ -340,8 +340,8 @@ mod tests {
     // ---- privacy ----
 
     fn holding_the_mic() -> SoundState {
-        let mic = crate::privacy::Indicator { names: vec!["firefox".into()], unnamed: false };
-        SoundState { capture: Some(crate::privacy::Capture { mic, ..Default::default() }), ..SoundState::default() }
+        let mic = crate::features::privacy::Indicator { names: vec!["firefox".into()], unnamed: false };
+        SoundState { capture: Some(crate::features::privacy::Capture { mic, ..Default::default() }), ..SoundState::default() }
     }
 
     #[test]
@@ -383,7 +383,7 @@ mod tests {
         assert!(b.privacy.shown().screen.active(), "the off-delay still applies");
         b.privacy_at(&Msg::Compositor(None), now);
         assert!(b.privacy.deadline().is_some());
-        assert!(b.privacy.due(now + crate::privacy::OFF_DELAY));
+        assert!(b.privacy.due(now + crate::features::privacy::OFF_DELAY));
         assert!(!b.privacy.shown().screen.active());
     }
 
@@ -553,7 +553,7 @@ mod tests {
 
     #[test]
     fn media_message_redraws_only_on_change() {
-        use crate::media::MediaView;
+        use crate::features::media::MediaView;
         let song = |playing| Some(MediaView { playing, title: "Bohemian Rhapsody".into() });
         let mut b = Bar::new(BarConfig::default());
         assert_eq!(b.media, None, "nothing at start");
@@ -568,7 +568,7 @@ mod tests {
 
     #[test]
     fn a_timer_message_redraws_only_on_change() {
-        use crate::timer::{ChipLook, DONE, TIMER, TimerChip};
+        use crate::features::timer::{ChipLook, DONE, TIMER, TimerChip};
         let chip = |text: Option<&str>| Some(TimerChip { glyph: TIMER, text: text.map(str::to_string), look: ChipLook::Running });
         let mut b = Bar::new(BarConfig::default());
         assert_eq!(b.timer, None, "nothing at start");
@@ -585,7 +585,7 @@ mod tests {
 
     #[test]
     fn notifications_message_redraws_only_on_change() {
-        use crate::notify::NotifyView;
+        use crate::features::notify::NotifyView;
         let v = |unread| NotifyView { unread, dnd: false, serving: true };
         let mut b = Bar::new(BarConfig::default());
         assert_eq!(b.notifications, None, "nothing heard at start: no bell");

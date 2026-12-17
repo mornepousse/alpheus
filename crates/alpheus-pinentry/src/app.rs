@@ -26,7 +26,7 @@ use std::io::{self, Read, Write};
 use std::os::fd::{AsFd, OwnedFd};
 use std::time::Duration;
 
-use alpheus_card::card::{Body, View};
+use alpheus_card::card::{Body, View, plain};
 use alpheus_card::field::{Action, Echo, Field, Key, Notice, Stage};
 use alpheus_card::secret::Secret;
 use alpheus_card::shell::{self, Driver, EXIT_FAILED, Next, Shell, Unavailable};
@@ -132,21 +132,6 @@ pub fn data_line(answer: &[u8]) -> Option<Box<Secret>> {
     let mut line = Secret::new();
     let built = line.push('D') && line.push(' ') && escape_into(answer, &mut line) && line.push('\n');
     built.then_some(line)
-}
-
-/// A button label without its mnemonic marks: `_` goes, `__` is one `_`.
-pub fn plain(label: &str) -> String {
-    let mut out = String::with_capacity(label.len());
-    let mut chars = label.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c != '_' {
-            out.push(c);
-        } else if chars.peek() == Some(&'_') {
-            out.push('_');
-            chars.next();
-        }
-    }
-    out
 }
 
 /// The key hints: Enter for the OK button, Escape for Cancel (none on a one-button card).

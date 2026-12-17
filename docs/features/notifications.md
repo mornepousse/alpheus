@@ -123,7 +123,7 @@ A `modules` list of your own needs `"notifications"` for the bell and the server
 
 ## How it is built
 
-Files in `crates/alpheus-daemon/src/notify/`, and the parts of other files that carry it:
+Files in `crates/alpheus-daemon/src/features/notify/`, and the parts of other files that carry it:
 
 - `mod.rs`: the pure model. `Incoming` (what a call gives), `Entry` (what the bubbles and the panel
   see) and `Center`: ids, tags and revisions, `notify`, `close`, `invoke`, `expire`, `next_expiry`,
@@ -137,11 +137,15 @@ Files in `crates/alpheus-daemon/src/notify/`, and the parts of other files that 
   feeds it (`battery_feed`, `battery_deliver`) and hands an alert to the server only while it serves.
 - `bubbles.rs`: the pure layout of the bubbles (rows, spans, the hit map, the click rule).
 - `text.rs`: the text rules, the caps, the markup, the cleaners, the glyph of a category.
-- `bubbles_surface.rs`: the layer surface, its buffers, the pointer and the expiry timer.
+- `bubbles_surface.rs`: the layer surface, its buffers, the pointer and the expiry timer. One `Overlay`
+  surface on the focused output (the compositor's choice when that is unknown), anchored at the top only,
+  centred under the bar's exclusive zone (zone 0), sized to the stack; no keyboard, an input region per
+  bubble, a pool of its own. Everything lives in `OpenBubbles`, created with the first bubble and dropped
+  whole with the last, so nothing of it stays resident.
 - `panel.rs` and `panel_app.rs`: the panel's pure rows, selection and keys, and its wiring.
 - Elsewhere: `session_bus/notifications.rs` (the server's D-Bus side), `session_bus/codec.rs` (decoding
   the calls and calling the cleaners), `state_file.rs` (the do-not-disturb file), `segments.rs` (the
-  bell), `quick/dnd.rs` (the duration detail), `tray/bridge.rs` (`notify_do`, the one way the daemon
+  bell), `features/quick/dnd.rs` (the duration detail), `features/tray/bridge.rs` (`notify_do`, the one way the daemon
   reaches the server), `startup.rs` (the clock tick that re-checks a timed end).
 
 **Where the server lives.** It uses the tray's connection or the bar's link (opened for it if nothing
@@ -170,14 +174,14 @@ on or off changed, repaints the quick panel's row and moves the timer. A state r
 
 ## Rules it keeps
 
-- `the_notification_server_has_no_panicking_path`: `notify/mod.rs` (the model), `notify/text.rs`, the server's consumer
-  (`session_bus/notifications.rs`), `notify/app.rs`, `notify/dnd.rs`, `notify/bubbles.rs`,
-  `notify/bubbles_surface.rs`, `notify/panel.rs`, `notify/panel_app.rs`, `state_file.rs`,
+- `the_notification_server_has_no_panicking_path`: `features/notify/mod.rs` (the model), `features/notify/text.rs`, the server's consumer
+  (`session_bus/notifications.rs`), `features/notify/app.rs`, `features/notify/dnd.rs`, `features/notify/bubbles.rs`,
+  `features/notify/bubbles_surface.rs`, `features/notify/panel.rs`, `features/notify/panel_app.rs`, `state_file.rs`,
   `session_bus/codec.rs`, `session_bus/codec/menu.rs`, `session_bus/codec/signal.rs` and the signal builders of `session_bus/bus.rs` hold no `.unwrap()`, `.expect(`
   or `panic!(` in their production code (everything but the items after `#[cfg(test)]`).
-- `the_notification_rules_log_nothing`: `notify/mod.rs` and `notify/text.rs` write no log line, so a rule never names an app
+- `the_notification_rules_log_nothing`: `features/notify/mod.rs` and `features/notify/text.rs` write no log line, so a rule never names an app
   or a text.
-- `the_tray_spawns_no_thread`: `notify/mod.rs`, `notify/text.rs`, `app.rs`, `dnd.rs`, `bubbles.rs`,
+- `the_tray_spawns_no_thread`: `features/notify/mod.rs`, `features/notify/text.rs`, `app.rs`, `dnd.rs`, `bubbles.rs`,
   `bubbles_surface.rs` and `panel.rs` (and `features/battery/alert.rs`) start no thread and run no command (`panel_app.rs` is not on its
   list).
 - `every_dnd_change_goes_through_dnd_apply`, `the_dnd_tick_fires_before_checking` and

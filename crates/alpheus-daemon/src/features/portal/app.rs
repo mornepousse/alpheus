@@ -9,8 +9,8 @@
 
 use super::{Order, Portal, bubble};
 use crate::config::BarConfig;
+use crate::features::notify::CloseReason;
 use crate::log::{exec_word, write as log};
-use crate::notify::CloseReason;
 use crate::popup::PopupClose;
 use crate::session_bus::notifications::minute_now;
 use crate::state::Msg;

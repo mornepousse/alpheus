@@ -272,7 +272,7 @@ pub fn read_wallpaper(state_dir: &Path) -> Option<String> {
     let PrivateRead::Bytes(bytes) = read_private(state_dir, WALLPAPER_FILE, WALLPAPER_READ_CAP) else { return None };
     let text = String::from_utf8(bytes).ok()?;
     let name = text.strip_suffix('\n').unwrap_or(&text);
-    crate::wallpaper::is_plain_name(name).then(|| name.to_string())
+    crate::features::wallpaper::is_plain_name(name).then(|| name.to_string())
 }
 
 /// Saves the wallpaper's name, one line; a name that is not plain is refused (never written).

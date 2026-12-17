@@ -35,8 +35,7 @@
 //! See: docs/ARCHITECTURE.md ("Entry points", "Threads"), docs/tour.md, docs/cli.md (the exit
 //! codes and the lock), docs/measurements.md (the per-source figures).
 
-use crate::clock;
-use crate::clock::LocalTime;
+use crate::clock::{self, LocalTime};
 use crate::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
 use crate::features::launcher::socket::Server;
 use crate::features::launcher::socket_glue::{launcher_socket_outcome, watch_launcher_socket};
@@ -44,6 +43,7 @@ use crate::features::launcher::sources::Entries;
 use crate::features::launcher::surface::CloseReason;
 use crate::features::launcher::tools::nav::{Counts, StateJob};
 use crate::features::launcher::{host::launcher_scan_mail, scan::Catalog};
+use crate::features::wallpaper::WallpaperConfig;
 use crate::lock;
 use crate::modules::{Needs, needs_of};
 use crate::nonblocking::NonBlocking;
@@ -55,7 +55,6 @@ use crate::sources;
 use crate::sources::dbus::Domain;
 use crate::sources::resources;
 use crate::state::{Bar, Msg};
-use crate::wallpaper::WallpaperConfig;
 use crate::wayland::App;
 use alpheus_common::exec::{Executor, SystemExecutor};
 use alpheus_common::launcher_ipc;
@@ -126,10 +125,10 @@ pub enum Mail {
         failed: bool,
     },
     /// A Shield worker's report.
-    Shield(crate::shield::ShieldMail),
+    Shield(crate::features::shield::ShieldMail),
     /// A capture's frame, or the worker's ending.
-    Capture(crate::captures::app::CaptureMail),
-    Wallpaper(crate::wallpaper::app::WallpaperMail),
+    Capture(crate::features::captures::app::CaptureMail),
+    Wallpaper(crate::features::wallpaper::app::WallpaperMail),
     Stop,
 }
 
@@ -166,171 +165,7 @@ pub fn describe(settings: &ThemeSettings, mode: Scheme) -> String {
     format!("{source}, {mode}{auto}")
 }
 
-/// Applies a message to the bar. Any compositor event, or a resources tick, also refreshes the
-/// clock: coming out of sleep, the timer (a monotonic clock, stopped during sleep) can lag by a
-/// minute; the first focus change puts the clock right again — and so does the next resources
-/// reading, which needs no interaction with the compositor at all, so the clock cannot stay stale
-/// for up to a minute after a resume in which nothing compositor-related happens.
-///
-/// This is the cheapest correct option: the resources module, when shown, already ticks on a timer
-/// of its own, so the clock rides a wake-up that exists anyway rather than a new one (the
-/// alternative was a wake flag threaded through the D-Bus session and publish plumbing, from
-/// `PrepareForSleep(false)` into every call site and test there).
-pub fn dispatch_msg(bar: &mut Bar, m: Msg, now: impl Fn() -> LocalTime) -> bool {
-    let refreshes_clock = matches!(m, Msg::Compositor(_) | Msg::Resources(_));
-    let mut changed = bar.apply(m);
-    if refreshes_clock {
-        changed |= bar.apply(Msg::Clock(now()));
-    }
-    changed
-}
-
-/// What the loop needs to redraw at most once per pass through
-/// `loop.dispatch()`, even if a burst of events (e.g. niri, which sends
-/// several lines at once) triggers several callbacks there (channel, clock):
-/// each one calls `on_message`, which updates the bar and raises the
-/// `dirty` flag WITHOUT ever drawing; `after_dispatch`, called once after
-/// `dispatch()` returns, draws if needed and lowers the flag. `App`
-/// (wayland.rs) implements it for real; the tests implement it on a plain
-/// counter, with no Wayland connection.
-pub trait DeferredRedraw {
-    fn bar_mut(&mut self) -> &mut Bar;
-    fn dirty_mut(&mut self) -> &mut bool;
-    fn redraw_now(&mut self);
-    /// The OSD's pill drawn if its row changed during the pass (`osd_sound` only updates the
-    /// model and the row): a burst of sound messages paints it once.
-    fn flush_osd(&mut self);
-}
-
-/// Called by every callback (channel message, clock tick): never a redraw
-/// here, only the flag.
-pub fn on_message(target: &mut impl DeferredRedraw, m: Msg, now: impl Fn() -> LocalTime) {
-    if dispatch_msg(target.bar_mut(), m, now) {
-        *target.dirty_mut() = true;
-    }
-}
-
-/// Called exactly once after `loop.dispatch()` returns: redraws if the flag
-/// was raised by the burst just processed, and clears it in every case; then
-/// the OSD's pill, if its row changed.
-pub fn after_dispatch(target: &mut impl DeferredRedraw) {
-    if std::mem::take(target.dirty_mut()) {
-        target.redraw_now();
-    }
-    target.flush_osd();
-}
-
-/// Mirrors `DeferredRedraw` for the launcher's windows:
-/// `Launcher::set_windows` rebuilds the ranker's per-window facts
-/// and refilters, so it is not free — a burst of several `Msg::Compositor`
-/// messages in the same `dispatch()` pass (niri can send several at once)
-/// must feed an open launcher at most once, not once per message.
-pub trait WindowsFeed {
-    fn windows_dirty_mut(&mut self) -> &mut bool;
-    fn feed_windows_now(&mut self);
-}
-
-/// Called by the mail callback on every `Msg::Compositor`: only raises the
-/// flag, never feeds right away.
-pub fn note_compositor_message(target: &mut impl WindowsFeed, m: &Msg) {
-    if matches!(m, Msg::Compositor(_)) {
-        *target.windows_dirty_mut() = true;
-    }
-}
-
-/// Called once after `loop.dispatch()` returns (alongside `after_dispatch`):
-/// feeds the launcher's windows if the flag was raised by the batch just
-/// processed, and lowers it in every case.
-pub fn after_dispatch_windows(target: &mut impl WindowsFeed) {
-    if std::mem::take(target.windows_dirty_mut()) {
-        target.feed_windows_now();
-    }
-}
-
 use crate::log::write as log;
-
-/// The sources this bar.toml needs: a module that isn't shown costs nothing
-/// (no thread, no child process, no timer).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Wanted {
-    /// The pw-dump child: for the volume module, the OSD with a `volume` or `mic` kind, or the quick
-    /// panel's rows.
-    pub sound: bool,
-    /// The D-Bus domains to read and follow (the quick panel's Wi-Fi row and power profile among
-    /// them); empty: no D-Bus thread.
-    pub dbus: Vec<Domain>,
-    pub resources: bool,
-    /// The tray's session-bus connection; false: no connection, no fd, no timer.
-    pub tray: bool,
-    /// The media module's MPRIS players: on the tray's connection, or on the bar's
-    /// link when the tray is off; false: no connection, no rule, no call.
-    pub media: bool,
-    /// The notifications server and the bell: on the tray's connection, or
-    /// on the bar's link when the tray is off; false: no RequestName, no surface, no call.
-    pub notifications: bool,
-    /// The user manager's failed-units count (the `failed` module): on the tray's connection, or on
-    /// the bar's link when the tray is off; false: no connection, no rule, no call.
-    pub failed: bool,
-}
-
-/// The sources `modules` and, with `osd` among them, the OSD's kinds ask for (`modules::needs_of`).
-pub fn wanted(modules: &[ModuleId], osd: &OsdConfig) -> Wanted {
-    wanted_for(needs_of(modules, osd))
-}
-
-/// What `needs` ask for together (`wanted`; tests give theirs directly).
-pub(crate) fn wanted_for(needs: Needs) -> Wanted {
-    // In this order, whichever modules ask: with the network module and the panel both, the
-    // network domain is read once.
-    let dbus = [
-        (Needs::NETWORK, Domain::Network),
-        (Needs::BLUETOOTH, Domain::Bluetooth),
-        (Needs::BATTERY, Domain::Battery),
-        (Needs::POWER_PROFILE, Domain::Power),
-        (Needs::UNITS, Domain::Units),
-    ]
-    .into_iter()
-    .filter(|(n, _)| needs.contains(*n))
-    .map(|(_, d)| d)
-    .collect();
-    Wanted {
-        sound: needs.contains(Needs::SOUND),
-        dbus,
-        resources: needs.contains(Needs::RESOURCES),
-        tray: needs.contains(Needs::TRAY),
-        media: needs.contains(Needs::MEDIA),
-        notifications: needs.contains(Needs::NOTIFICATIONS),
-        failed: needs.contains(Needs::UNITS),
-    }
-}
-
-/// Whether the camera devices are watched: only with the `privacy` module (no inotify instance,
-/// no timer and no scan otherwise).
-pub fn camera_wanted(modules: &[ModuleId]) -> bool {
-    Needs::of(modules).contains(Needs::CAMERA)
-}
-
-/// Whether the compositor source reads the keyboard layout and mode: only with the `keyboard`
-/// module, or the `osd` module with `layout` in its kinds (`Needs::KEYBOARD`); otherwise a layout
-/// switch publishes nothing, so the main loop does not wake.
-pub fn keyboard_wanted(modules: &[ModuleId], osd: &OsdConfig) -> bool {
-    keyboard_wanted_for(needs_of(modules, osd))
-}
-
-/// `keyboard_wanted` for `needs` (tests give theirs directly).
-pub(crate) fn keyboard_wanted_for(needs: Needs) -> bool {
-    needs.contains(Needs::KEYBOARD)
-}
-
-/// What the sound source publishes for: without the `osd` module and a `volume` or `mic` kind, the
-/// bar's sink volume alone (a microphone or a label change wakes nothing).
-pub fn sound_scope(modules: &[ModuleId], osd: &OsdConfig) -> Scope {
-    if needs_of(modules, osd).contains(Needs::OSD_SCOPE) { Scope::Osd } else { Scope::Bar }
-}
-
-pub fn resources_period(c: &ResourcesConfig) -> Duration {
-    Duration::from_secs(c.interval)
-}
 
 impl App {
     /// One message from a source thread, in the order the readers need: the quick panel takes a
@@ -359,7 +194,7 @@ impl App {
         let units = matches!(m, Msg::Units(_));
         on_message(self, m, || LocalTime::now().0);
         if units {
-            self.failed_notice.iter_mut().for_each(crate::failed::Notice::settle_system);
+            self.failed_notice.iter_mut().for_each(crate::features::failed::Notice::settle_system);
             self.failed_notify();
         }
         if quick {
@@ -742,7 +577,7 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
     crate::watch::start(state, handle);
     // The camera devices: an inotify fd and one scan, only with `privacy`.
     if plan.privacy {
-        crate::privacy::camera_app::start(state, handle, &plan.camera_roots.0, &plan.camera_roots.1);
+        crate::features::privacy::camera_app::start(state, handle, &plan.camera_roots.0, &plan.camera_roots.1);
     }
     if want.tray {
         start_tray(state, handle);
@@ -758,14 +593,15 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
     // The notifications server: do-not-disturb as it was left, then the name requested on the
     // tray's connection or on the bar's link (shared with the media module and the portal).
     if want.notifications {
-        state.dnd_load(crate::notify::app::unix_now());
+        state.dnd_load(crate::features::notify::app::unix_now());
     }
     // The focus timer as it was left (nothing without `timer` in `modules`): its chip, even idle,
     // and its deadline; with the loop handle made, whatever `notifications` is.
-    state.timer_load(crate::timer::app::unix_ms());
+    state.timer_load(crate::features::timer::app::unix_ms());
     state.start_notifications(want.notifications);
     // A capture's or a voice private file left by a daemon that was killed mid-copy or mid-dictation.
-    _ = [crate::captures::deliver::remove_stale, crate::features::voice::remove_stale].map(|f| f(&paths::runtime_dir().join("alpheus")));
+    _ = [crate::features::captures::deliver::remove_stale, crate::features::voice::remove_stale]
+        .map(|f| f(&paths::runtime_dir().join("alpheus")));
     // The mode file for the TUI: $XDG_RUNTIME_DIR/alpheus/mode, nothing when unset.
     state.theme.mode_runtime = alpheus_common::theme::mode_file::runtime_from(|k| std::env::var_os(k));
     // mode = "auto": the portal on the tray's connection, or on the bar's link (shared with the media
@@ -846,7 +682,7 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
 /// finish its file (docs/decisions.md, "Recording is the external tool's, driven and stopped by
 /// alpheus").
 fn shutdown_grace(recording: bool) -> Duration {
-    if recording { GRACE + crate::captures::record::STOP_LIMIT } else { GRACE }
+    if recording { GRACE + crate::features::captures::record::STOP_LIMIT } else { GRACE }
 }
 
 /// Guard thread: waits for a signal without running, asks the loop to
@@ -857,7 +693,7 @@ fn start_guard(signals: libc::sigset_t, tx: channel::Sender<Mail>) -> bool {
         let sig = shutdown::wait_signal(&signals);
         STOP.store(true, Ordering::SeqCst);
         let _ = tx.send(Mail::Stop);
-        let grace = shutdown_grace(crate::captures::record::LIVE.load(Ordering::SeqCst));
+        let grace = shutdown_grace(crate::features::captures::record::LIVE.load(Ordering::SeqCst));
         shutdown::watch(&STOP, &FINISHED, grace, Duration::from_millis(20), || std::process::exit(128 + sig));
     });
     if guard.is_err() {
@@ -908,9 +744,9 @@ fn shut_down(mut core: Core, launcher_server: Option<Rc<Server>>) {
     // The quick notepad saves what was typed (even after a failed autosave) and goes, guarded too.
     core.state.notes_guarded("shutdown", |app| app.notes_close(CloseReason::Close));
     // A selection in progress is cancelled: the daemon is stopping.
-    core.state.select_guarded("shutdown", |app| app.select_close(crate::captures::select_app::SelectClose::Cancelled));
+    core.state.select_guarded("shutdown", |app| app.select_close(crate::features::captures::select_app::SelectClose::Cancelled));
     // A pick in progress likewise: nothing is copied.
-    core.state.pick_guarded("shutdown", |app| app.pick_close(crate::captures::pick_app::PickClose::Cancelled));
+    core.state.pick_guarded("shutdown", |app| app.pick_close(crate::features::captures::pick_app::PickClose::Cancelled));
     // A tool still open is closed; a recording gets SIGINT and at most two seconds to finish its file,
     // then its notice: before the executor kills its commands, and before the app goes.
     core.state.capture_shutdown();
@@ -934,7 +770,11 @@ fn shut_down(mut core: Core, launcher_server: Option<Rc<Server>>) {
     log("shutdown");
 }
 
+mod feed;
 mod shield;
+mod wanted;
+pub use feed::*;
 pub(crate) use shield::resolve_shield;
+pub use wanted::*;
 #[cfg(test)]
 mod tests;

@@ -297,39 +297,7 @@ fn row(ok: bool, text: impl Into<String>, fix: Option<String>) -> HealthRow {
 pub fn health_rows(i: &HealthInputs) -> Vec<HealthRow> {
     let mut rows = Vec::new();
     if let Some(h) = i.read {
-        rows.push(match &h.compositor {
-            None => row(false, "no compositor detected: outside a session?", None),
-            Some(c) if c.answers => row(true, format!("{} answers", c.name), None),
-            Some(c) => row(false, format!("{} does not answer", c.name), None),
-        });
-        rows.push(match &h.wayland {
-            WaylandHealth::Unset => row(false, "WAYLAND_DISPLAY is not set", None),
-            WaylandHealth::Missing(n) => row(false, format!("WAYLAND_DISPLAY {n}: no such socket"), None),
-            WaylandHealth::Reachable(n) => row(true, format!("WAYLAND_DISPLAY {n} reachable"), None),
-        });
-        match &h.systemd_env {
-            Err(e) => rows.push(row(false, format!("systemd user environment unreadable: {e}"), None)),
-            Ok(theirs) => {
-                let before = rows.len();
-                for (name, ours) in &h.own_env {
-                    let fix = Some(format!("systemctl --user import-environment {name}"));
-                    // The compositor variable's value is a path or a signature: only its name is shown.
-                    let plain = name == "WAYLAND_DISPLAY";
-                    match theirs.iter().find(|(n, _)| n == name) {
-                        Some((_, v)) if v == ours => {}
-                        Some((_, v)) if plain => {
-                            rows.push(row(false, format!("systemd --user has {name}={v} (this session: {ours})"), fix));
-                        }
-                        None if plain => rows.push(row(false, format!("systemd --user has no {name} (this session: {ours})"), fix)),
-                        Some(_) => rows.push(row(false, format!("systemd --user has a different {name}"), fix)),
-                        None => rows.push(row(false, format!("systemd --user has no {name}"), fix)),
-                    }
-                }
-                if rows.len() == before {
-                    rows.push(row(true, "systemd --user environment matches this session", None));
-                }
-            }
-        }
+        session_rows(&mut rows, h);
     }
     match (&i.failed_user.items, &i.failed_user.error) {
         (Some(v), _) if v.is_empty() => rows.push(row(true, "no failed user unit", None)),
@@ -355,6 +323,47 @@ pub fn health_rows(i: &HealthInputs) -> Vec<HealthRow> {
         });
     }
     rows
+}
+
+/// The rows of one health read: the compositor, `WAYLAND_DISPLAY`, the systemd user environment.
+fn session_rows(rows: &mut Vec<HealthRow>, h: &HealthRead) {
+    rows.push(match &h.compositor {
+        None => row(false, "no compositor detected: outside a session?", None),
+        Some(c) if c.answers => row(true, format!("{} answers", c.name), None),
+        Some(c) => row(false, format!("{} does not answer", c.name), None),
+    });
+    rows.push(match &h.wayland {
+        WaylandHealth::Unset => row(false, "WAYLAND_DISPLAY is not set", None),
+        WaylandHealth::Missing(n) => row(false, format!("WAYLAND_DISPLAY {n}: no such socket"), None),
+        WaylandHealth::Reachable(n) => row(true, format!("WAYLAND_DISPLAY {n} reachable"), None),
+    });
+    match &h.systemd_env {
+        Err(e) => rows.push(row(false, format!("systemd user environment unreadable: {e}"), None)),
+        Ok(theirs) => env_rows(rows, h, theirs),
+    }
+}
+
+/// One row per variable of this session that systemd's user environment lacks or has differently,
+/// or one ok row when they all match.
+fn env_rows(rows: &mut Vec<HealthRow>, h: &HealthRead, theirs: &[(String, String)]) {
+    let before = rows.len();
+    for (name, ours) in &h.own_env {
+        let fix = Some(format!("systemctl --user import-environment {name}"));
+        // The compositor variable's value is a path or a signature: only its name is shown.
+        let plain = name == "WAYLAND_DISPLAY";
+        match theirs.iter().find(|(n, _)| n == name) {
+            Some((_, v)) if v == ours => {}
+            Some((_, v)) if plain => {
+                rows.push(row(false, format!("systemd --user has {name}={v} (this session: {ours})"), fix));
+            }
+            None if plain => rows.push(row(false, format!("systemd --user has no {name} (this session: {ours})"), fix)),
+            Some(_) => rows.push(row(false, format!("systemd --user has a different {name}"), fix)),
+            None => rows.push(row(false, format!("systemd --user has no {name}"), fix)),
+        }
+    }
+    if rows.len() == before {
+        rows.push(row(true, "systemd --user environment matches this session", None));
+    }
 }
 
 /// "✓ all good" or "✗ N problems".

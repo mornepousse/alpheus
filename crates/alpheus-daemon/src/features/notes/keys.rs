@@ -3,8 +3,8 @@
 //! Never: panic, or log.
 //! See: docs/features/notes.md
 
+use crate::features::power::{KEY_1, KEY_9};
 use crate::keys::Mods;
-use crate::power::{KEY_1, KEY_9};
 use xkeysym::{Keysym, key};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -351,7 +351,7 @@ dnd_until = "07:30"
 
 ## How it is built
 
-The files are in `crates/alpheus-daemon/src/quick/`, split the way alpheus splits most features: a
+The files are in `crates/alpheus-daemon/src/features/quick/`, split the way alpheus splits most features: a
 pure model, pure details, and the wiring that touches the outside world.
 
 - `mod.rs`: the model. `Quick` is the open panel's state, `Live` borrows what the daemon knows and
@@ -382,7 +382,7 @@ pure model, pure details, and the wiring that touches the outside world.
   schedules the 300 ms re-read on the panel's one timer.
 - `session.rs` (outside this folder): the session entries and the confirmation rule, shared with the
   power menu.
-- The tests sit next to each file (`tests.rs`, `app/tests.rs`, `dnd/tests.rs`, `shield/tests.rs`,
+- The tests sit next to each file (`tests.rs`, `app/tests.rs`, `dnd/tests.rs`, `features/shield/tests.rs`,
   and so on); the panel's own tests are `tests.rs` and its children in `tests/` (one per row or
   detail: `airplane.rs`, `bluetooth.rs`, `dnd.rs`, `kbd_backlight.rs`, `shield.rs`, `vpn_panel.rs`).
 
@@ -402,7 +402,7 @@ polls beside the bus). A state read for an earlier open is dropped.
 **The path of a click, from the bar to a command.**
 
 1. The bar's click handler finds which module was clicked. A left click on volume, network or
-   Bluetooth calls the popup table's `toggle` for the quick panel, which is `OPS` in `quick/app.rs`,
+   Bluetooth calls the popup table's `toggle` for the quick panel, which is `OPS` in `features/quick/app.rs`,
    so `quick_toggle_at` and then `quick_toggle` open the popup.
 2. Inside the popup, a key reaches `quick_key` and a pointer event `quick_pointer`, which hand it to
    the model through `quick_with` and get a `QuickAction` back.
@@ -432,7 +432,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   of the panel's files (`mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `draw.rs`, `state.rs`, `app.rs`, `secret.rs`, `bt.rs`,
   `vpn.rs`, `dnd.rs`, `shield.rs`, `session.rs`, `bt_app.rs`, `features/wifi/` and `features/battery/panel.rs`).
 - `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`: the password is written to `nmcli`'s
-  standard input, followed by a newline, and then the field closes; `quick/mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`,
+  standard input, followed by a newline, and then the field closes; `features/quick/mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`,
   `features/wifi/`, `secret.rs`, `app.rs`, `draw.rs` and `popup.rs` format no key, secret, password or field with
   `Debug`; the password buffer derives neither `Debug` nor `Clone` and has one `unsafe` block, the
   volatile wipe.

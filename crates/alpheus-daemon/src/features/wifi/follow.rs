@@ -8,8 +8,8 @@
 //! See: docs/decisions.md ("A Wi-Fi attempt on a new network outlives the quick panel").
 
 use super::*;
-use crate::quick::app::spawn_logged;
-use crate::quick::{Quick, QuickAction};
+use crate::features::quick::app::spawn_logged;
+use crate::features::quick::{Quick, QuickAction};
 use crate::sources::dbus::wifi::WifiTap;
 use crate::system::{WifiScope, WifiState};
 use crate::wayland::App;

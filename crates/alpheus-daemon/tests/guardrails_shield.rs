@@ -1,0 +1,209 @@
+//! Shield mode's guardrails that read the daemon's sources, apart from `guardrails.rs`, which sits at
+//! its ceiling; the scanners are the same (`support/code.rs`).
+
+use std::path::{Path, PathBuf};
+
+#[path = "support/code.rs"]
+mod code;
+use code::{call_texts, function_body, log_calls, panicking_index, production_code, production_code_without_comments};
+#[path = "support/files.rs"]
+mod files;
+use files::{files_under, listed};
+
+/// The production files of `src/` (the moved-out `tests.rs` bodies left out), as `guardrails.rs` reads them.
+fn source_files() -> Vec<(PathBuf, String)> {
+    let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
+    assert!(f.len() > 10);
+    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
+}
+
+/// Path of `p` relative to `src/`.
+fn relative_path(p: &Path) -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    p.strip_prefix(&root).expect("path outside src/").to_string_lossy().into_owned()
+}
+
+/// The files of Shield mode whose guardrails read them all.
+const SHIELD_FILES: [&str; 5] =
+    ["features/shield/app.rs", "features/shield/mod.rs", "features/shield/run.rs", "features/shield/usb.rs", "features/quick/shield.rs"];
+
+/// A log line is one of the closed list's fixed words. No device name, id, `vid:pid`,
+/// command, argument or path: what is left of each whole `log(` call once its literals are removed
+/// names none of them, and every literal is one of the list's (a `<reason>` slot is filled by
+/// `Reason::text` alone).
+#[test]
+fn the_shield_logs_name_nothing() {
+    const CLOSED: [&str; 19] = [
+        "shield: on",
+        "shield: off",
+        "shield: allow",
+        "shield: now on",
+        "shield: now off",
+        "shield: switching {} failed ({})",
+        "shield: allow failed ({})",
+        "shield: listing failed ({})",
+        "shield: more than 64 blocked devices; the rest not listed",
+        "shield: the flag cannot be read",
+        "shield: flag not watched ({})",
+        "shield: flag not watched ({e})",
+        "shield: flag not watched (shares the config directory's watch)",
+        "shield: no notification (not serving)",
+        "shield: worker failed",
+        "shield: not started ({why})",
+        "theme: mask not restored; watching again",
+        "on",
+        "off",
+    ];
+    const FORBIDDEN: [&str; 8] = ["name", "vid_pid", "id", "argv", "flag", "path", "config", "device"];
+    let files = source_files();
+    // The code alone, as in every other log guardrail of the repository: a commented example of a
+    // line that would leak is not read as a log call.
+    let src = |name: &str| {
+        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
+    };
+    // Every log call of the Shield's own files, and the Shield's lines of the others.
+    let mut calls: Vec<(String, String)> = Vec::new();
+    for name in listed("features/shield", &[], SHIELD_FILES) {
+        calls.extend(log_calls(&src(name)).into_iter().map(|c| (name.to_string(), c.to_string())));
+        // The worker's line goes through `crate::log::write(` rather than the `log` alias.
+        calls.extend(call_texts(&src(name), &["log::write("]).into_iter().map(|c| (name.to_string(), c)));
+    }
+    for name in [
+        "features/quick/app.rs",
+        "features/notify/app.rs",
+        "features/launcher/socket_glue.rs",
+        "features/launcher/host.rs",
+        "features/launcher/surface.rs",
+        "features/launcher/surface/open.rs",
+        "features/hooks/app.rs",
+        "watch.rs",
+    ] {
+        calls.extend(
+            log_calls(&src(name)).into_iter().filter(|c| c.to_lowercase().contains("shield")).map(|c| (name.to_string(), c.to_string())),
+        );
+    }
+    // The watch's one line built apart (`shield_unwatched_line`): its `format!` is read the same
+    // way, from its body in the code view, so a comment can neither end it early nor pass for a log
+    // call.
+    let watch = src("watch.rs");
+    calls.push(("watch.rs".into(), function_body(&watch, "fn shield_unwatched_line(").to_string()));
+    // The theme watch's own line for the flag's rearm.
+    calls
+        .extend(log_calls(&watch).into_iter().filter(|c| c.contains("mask not restored")).map(|c| ("watch.rs".to_string(), c.to_string())));
+    calls.sort();
+    calls.dedup();
+    assert!(calls.len() >= 10, "the Shield's log calls were found: {}", calls.len());
+    let mut reached = std::collections::BTreeSet::new();
+    for (name, call) in &calls {
+        let (quoted, rest) = literals_and_rest(call);
+        for l in &quoted {
+            assert!(CLOSED.contains(&l.as_str()), "a literal outside the closed list in {name}: {l:?} in {call}");
+            reached.insert(l.clone());
+        }
+        for word in rest.split(|c: char| !(c.is_alphanumeric() || c == '_')) {
+            assert!(!FORBIDDEN.contains(&word), "a log call in {name} names `{word}`: {call}");
+        }
+    }
+    for entry in CLOSED {
+        assert!(reached.contains(entry), "entry never used: {entry}");
+    }
+    // The `<reason>` slot of the failure lines is `Reason::text`.
+    for call in calls.iter().map(|(_, c)| c).filter(|c| c.contains("failed ({})")) {
+        assert!(call.contains("why.text()"), "{call}");
+    }
+}
+
+/// The flag is watched in the theme watch's one inotify instance; the
+/// Shield's own files create none.
+#[test]
+fn the_shield_watch_is_the_theme_watchs_instance() {
+    let files = source_files();
+    for name in listed("features/shield", &[], SHIELD_FILES) {
+        let t = production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
+        for never in ["Inotify::new", "inotify_", "inotify::"] {
+            assert!(!t.contains(never), "{never} in {name}");
+        }
+    }
+    let watch = production_code(&files.iter().find(|(p, _)| relative_path(p) == "watch.rs").expect("watch.rs").1);
+    assert_eq!(watch.matches("Inotify::new()").count(), 1, "one inotify instance, the theme watch's, carries both targets");
+}
+
+/// The pure model, the parser, the runner and the panel
+/// detail have no panicking path (a USB name is hostile text).
+#[test]
+fn the_shield_files_have_no_panicking_path() {
+    let files = source_files();
+    for name in listed("features/shield", &[], SHIELD_FILES) {
+        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
+        let production = production_code(t);
+        for p in [".expect(", ".unwrap()", "panic!(", "unreachable!("] {
+            assert!(!production.contains(p), "{p} in {name}'s production code");
+        }
+        for code in production_code_without_comments(t).lines() {
+            if let Some(why) = panicking_index(code) {
+                panic!("{why} in {name}'s production code");
+            }
+        }
+    }
+}
+
+/// An action (on, off, allow) never goes through a pipe it could
+/// be cut by (`capture` drops its read end at a deadline: a privileged helper we cannot kill would die
+/// of SIGPIPE half way through its work); only the listing does. And the daemon's shutdown stops what
+/// it can still reach.
+#[test]
+fn a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands() {
+    let files = source_files();
+    let t = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/shield/run.rs").expect("features/shield/run.rs").1,
+    );
+    let body = function_body(&t, "pub fn run_job(");
+    let list_at = body.find("exec.capture(").expect("the listing's capture");
+    let silent_at = body.find("exec.run_silent(").expect("the actions' run_silent");
+    assert!(silent_at < list_at, "the actions' branch comes first and returns before the listing's capture");
+    assert_eq!(body.matches("exec.capture(").count(), 1);
+    // A failed switch and a deadline are judged after one look at the flag.
+    let app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/shield/app.rs").expect("features/shield/app.rs").1,
+    );
+    let mail = function_body(&app, "fn shield_mail(");
+    assert!(
+        mail.find("self.shield_readable()").expect("a read in shield_mail") < mail.find("model.done(").expect("model.done"),
+        "shield_mail reads the flag before it judges a failed switch"
+    );
+    let tick = function_body(&app, "fn shield_tick(");
+    assert!(
+        tick.find("shield_readable()").expect("a read in shield_tick") < tick.find("model.expired(").expect("expired"),
+        "shield_tick reads the flag before it judges the deadline, watched or not"
+    );
+    assert!(!tick.contains("shield_watched"), "the deadline's read does not depend on the watch");
+    let startup = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup.rs").expect("startup.rs").1);
+    assert!(function_body(&startup, "fn shut_down(").contains("exec.stop_running()"), "shut_down must stop the running commands");
+}
+/// The string literals of `call` (escapes skipped) and what is left of it once they are removed.
+fn literals_and_rest(call: &str) -> (Vec<String>, String) {
+    let (mut quoted, mut rest, mut cur, mut inside, mut escaped) = (Vec::new(), String::new(), String::new(), false, false);
+    for c in call.chars() {
+        if inside {
+            if escaped {
+                cur.push(c);
+                escaped = false;
+            } else if c == '\\' {
+                cur.push(c);
+                escaped = true;
+            } else if c == '"' {
+                inside = false;
+                quoted.push(std::mem::take(&mut cur));
+                rest.push('"');
+            } else {
+                cur.push(c);
+            }
+        } else {
+            if c == '"' {
+                inside = true;
+            }
+            rest.push(c);
+        }
+    }
+    (quoted, rest)
+}

@@ -134,7 +134,7 @@ pub(crate) fn window(bar: &Bar) -> Option<String> {
 
 /// How many units failed, and under which manager; never which.
 pub(crate) fn failed(bar: &Bar) -> Option<String> {
-    let total = crate::failed::total(&bar.failed).filter(|n| *n > 0)?;
+    let total = crate::features::failed::total(&bar.failed).filter(|n| *n > 0)?;
     let noun = if total == 1 { "unit" } else { "units" };
     let by: Vec<String> = [("system", bar.failed.system), ("user", bar.failed.user)]
         .into_iter()

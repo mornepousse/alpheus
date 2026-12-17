@@ -178,7 +178,7 @@ fn hooks_displays_runs_once_a_profile_is_applied() {
         .collect();
     std::fs::write(config.join("displays.toml"), profiles).unwrap();
     // Past the quiet window: an edge before it only moves a seed.
-    thread::sleep(alpheus_daemon::hooks::QUIET + Duration::from_millis(500));
+    thread::sleep(alpheus_daemon::features::hooks::QUIET + Duration::from_millis(500));
     sway.command("create_output");
     let placed = |s: &Snapshot| {
         s.outputs.len() == 2 && s.trial == TrialState::None && output(s, "HEADLESS-2").active.as_ref().is_some_and(|a| (a.x, a.y) == (0, 0))

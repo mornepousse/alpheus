@@ -91,63 +91,15 @@ impl RequestDecoder {
         if self.done {
             return if bytes.is_empty() { Ok(None) } else { Err(IpcError::Malformed("bytes after the request".into())) };
         }
-        let mut bytes = bytes;
-        let header = match self.header {
-            Some(ref h) => h.clone(),
-            None => {
-                // Never buffer more than one header line, '\n' included.
-                let room = (MAX_HEADER + 1).saturating_sub(self.buf.len());
-                let window = &bytes[..bytes.len().min(room)];
-                let Some(end) = window.iter().position(|&b| b == b'\n') else {
-                    self.buf.extend_from_slice(window);
-                    return if self.buf.len() > MAX_HEADER { Err(IpcError::TooLarge("header")) } else { Ok(None) };
-                };
-                self.buf.extend_from_slice(&window[..end]);
-                let h = parse_header(&self.buf)?;
-                self.buf = Vec::new();
-                if let Header::Dmenu { prompt, body, .. } = h {
-                    // Bounded by the header check; the pages are only touched as the body arrives.
-                    self.buf.reserve_exact(prompt.unwrap_or(0) + body);
-                }
-                if let Header::OutputsTry { body } | Header::VoiceSetVoice { name: body } = h {
-                    self.buf.reserve_exact(body);
-                }
-                self.header = Some(h.clone());
-                bytes = &bytes[end + 1..];
-                h
-            }
+        let (header, bytes) = match self.header.clone() {
+            Some(h) => (h, bytes),
+            None => match self.take_header(bytes)? {
+                Some(taken) => taken,
+                None => return Ok(None),
+            },
         };
         match header {
-            Header::Dmenu { prompt, body, flags } => {
-                let prompt_len = prompt.unwrap_or(0);
-                let total = prompt_len + body;
-                if self.buf.len() + bytes.len() > total {
-                    return Err(IpcError::Malformed("bytes after the request".into()));
-                }
-                let start = self.buf.len();
-                self.newlines += bytes.iter().enumerate().filter(|&(i, &b)| b == b'\n' && start + i >= prompt_len).count();
-                if self.newlines >= MAX_LINES {
-                    return Err(IpcError::TooLarge("lines"));
-                }
-                self.buf.extend_from_slice(bytes);
-                if self.buf.len() < total {
-                    return Ok(None);
-                }
-                self.done = true;
-                // One buffer of exactly `total` bytes: the prompt is copied out (≤ MAX_PROMPT),
-                // the body becomes the String in place (no second 4 MiB copy).
-                let mut data = std::mem::take(&mut self.buf);
-                let prompt = match prompt {
-                    Some(n) => Some(text(data[..n].to_vec(), "prompt")?),
-                    None => None,
-                };
-                data.drain(..prompt_len);
-                let body = text(data, "dmenu input")?;
-                // The dmenu rule: a blank line carries nothing, so it is dropped
-                // rather than turned into an empty entry (matches fuzzel/wofi).
-                let lines = body.split('\n').filter(|l| !l.is_empty()).map(str::to_string).collect();
-                Ok(Some(Request::Dmenu { prompt, lines, flags }))
-            }
+            Header::Dmenu { prompt, body, flags } => self.dmenu(bytes, prompt, body, flags),
             Header::OutputsTry { body } => match self.fill(bytes, body)? {
                 Some(data) => Ok(Some(Request::OutputsTry(text(data, "outputs body")?))),
                 None => Ok(None),
@@ -168,6 +120,62 @@ impl RequestDecoder {
                 Ok(bare_request(bare))
             }
         }
+    }
+
+    /// Reads the header line from `bytes`: the header and what follows it, or None while the line
+    /// is not complete. The buffer is sized for the body the header announces.
+    fn take_header<'a>(&mut self, bytes: &'a [u8]) -> Result<Option<(Header, &'a [u8])>, IpcError> {
+        // Never buffer more than one header line, '\n' included.
+        let room = (MAX_HEADER + 1).saturating_sub(self.buf.len());
+        let window = &bytes[..bytes.len().min(room)];
+        let Some(end) = window.iter().position(|&b| b == b'\n') else {
+            self.buf.extend_from_slice(window);
+            return if self.buf.len() > MAX_HEADER { Err(IpcError::TooLarge("header")) } else { Ok(None) };
+        };
+        self.buf.extend_from_slice(&window[..end]);
+        let h = parse_header(&self.buf)?;
+        self.buf = Vec::new();
+        if let Header::Dmenu { prompt, body, .. } = h {
+            // Bounded by the header check; the pages are only touched as the body arrives.
+            self.buf.reserve_exact(prompt.unwrap_or(0) + body);
+        }
+        if let Header::OutputsTry { body } | Header::VoiceSetVoice { name: body } = h {
+            self.buf.reserve_exact(body);
+        }
+        self.header = Some(h.clone());
+        Ok(Some((h, &bytes[end + 1..])))
+    }
+
+    /// The dmenu body: the prompt (when announced) then the lines, as `bytes` come.
+    fn dmenu(&mut self, bytes: &[u8], prompt: Option<usize>, body: usize, flags: DmenuFlags) -> Result<Option<Request>, IpcError> {
+        let prompt_len = prompt.unwrap_or(0);
+        let total = prompt_len + body;
+        if self.buf.len() + bytes.len() > total {
+            return Err(IpcError::Malformed("bytes after the request".into()));
+        }
+        let start = self.buf.len();
+        self.newlines += bytes.iter().enumerate().filter(|&(i, &b)| b == b'\n' && start + i >= prompt_len).count();
+        if self.newlines >= MAX_LINES {
+            return Err(IpcError::TooLarge("lines"));
+        }
+        self.buf.extend_from_slice(bytes);
+        if self.buf.len() < total {
+            return Ok(None);
+        }
+        self.done = true;
+        // One buffer of exactly `total` bytes: the prompt is copied out (≤ MAX_PROMPT),
+        // the body becomes the String in place (no second 4 MiB copy).
+        let mut data = std::mem::take(&mut self.buf);
+        let prompt = match prompt {
+            Some(n) => Some(text(data[..n].to_vec(), "prompt")?),
+            None => None,
+        };
+        data.drain(..prompt_len);
+        let body = text(data, "dmenu input")?;
+        // The dmenu rule: a blank line carries nothing, so it is dropped
+        // rather than turned into an empty entry (matches fuzzel/wofi).
+        let lines = body.split('\n').filter(|l| !l.is_empty()).map(str::to_string).collect();
+        Ok(Some(Request::Dmenu { prompt, lines, flags }))
     }
 
     /// Adds `bytes` to a body of `want` bytes: None while it is short, the whole body (and the
@@ -320,22 +328,8 @@ fn parse_header(line: &[u8]) -> Result<Header, IpcError> {
         ["quick", word] => {
             QuickVerb::parse(word).map(Header::Quick).ok_or_else(|| IpcError::Malformed(format!("unknown quick word {:?}", cut(word))))
         }
-        ["timer", "start", secs] => {
-            let secs = number(secs, "timer seconds")?;
-            u32::try_from(secs)
-                .ok()
-                .filter(|s| (TIMER_MIN_SECS..=TIMER_MAX_SECS).contains(s))
-                .map(|s| Header::Timer(TimerVerb::Start(s)))
-                .ok_or_else(|| IpcError::Malformed(format!("timer seconds out of range: {secs}")))
-        }
-        ["timer", "shutdown", secs] => {
-            let secs = number(secs, "timer seconds")?;
-            u32::try_from(secs)
-                .ok()
-                .filter(|s| (TIMER_MIN_SECS..=TIMER_MAX_SECS).contains(s))
-                .map(|s| Header::Timer(TimerVerb::Shutdown(s)))
-                .ok_or_else(|| IpcError::Malformed(format!("timer seconds out of range: {secs}")))
-        }
+        ["timer", "start", secs] => timer_seconds(secs).map(|s| Header::Timer(TimerVerb::Start(s))),
+        ["timer", "shutdown", secs] => timer_seconds(secs).map(|s| Header::Timer(TimerVerb::Shutdown(s))),
         ["timer", word] => {
             TimerVerb::parse_word(word).map(Header::Timer).ok_or_else(|| IpcError::Malformed(format!("unknown timer word {:?}", cut(word))))
         }
@@ -350,19 +344,31 @@ fn parse_header(line: &[u8]) -> Result<Header, IpcError> {
             }
             Ok(Header::OutputsTry { body })
         }
-        ["dmenu", prompt, body, flags @ ..] => {
-            let prompt = if *prompt == "-" { None } else { Some(number(prompt, "prompt length")?) };
-            let body = number(body, "dmenu length")?;
-            if prompt.is_some_and(|n| n > MAX_PROMPT) {
-                return Err(IpcError::TooLarge("prompt"));
-            }
-            if body > MAX_DMENU_BYTES {
-                return Err(IpcError::TooLarge("dmenu input"));
-            }
-            Ok(Header::Dmenu { prompt, body, flags: dmenu_flags(flags)? })
-        }
+        ["dmenu", prompt, body, flags @ ..] => parse_dmenu_header(prompt, body, flags),
         rest => parse_feature_header(rest),
     }
+}
+
+/// A timer's length in seconds, within the timer's limits.
+fn timer_seconds(secs: &str) -> Result<u32, IpcError> {
+    let secs = number(secs, "timer seconds")?;
+    u32::try_from(secs)
+        .ok()
+        .filter(|s| (TIMER_MIN_SECS..=TIMER_MAX_SECS).contains(s))
+        .ok_or_else(|| IpcError::Malformed(format!("timer seconds out of range: {secs}")))
+}
+
+/// `dmenu <prompt length or -> <body length> [flags]`, the lengths checked against their limits.
+fn parse_dmenu_header(prompt: &str, body: &str, flags: &[&str]) -> Result<Header, IpcError> {
+    let prompt = if prompt == "-" { None } else { Some(number(prompt, "prompt length")?) };
+    let body = number(body, "dmenu length")?;
+    if prompt.is_some_and(|n| n > MAX_PROMPT) {
+        return Err(IpcError::TooLarge("prompt"));
+    }
+    if body > MAX_DMENU_BYTES {
+        return Err(IpcError::TooLarge("dmenu input"));
+    }
+    Ok(Header::Dmenu { prompt, body, flags: dmenu_flags(flags)? })
 }
 
 /// The control center's verbs (`battery`, `night-light`, `shield devices|allow <id>`,

@@ -32,11 +32,11 @@ use crate::features::launcher::tools::catalog::{
 use crate::features::launcher::tools::diag::{self, Scan, Subnet};
 use crate::features::launcher::tools::nav::{Counts, Job, StateJob};
 use crate::features::launcher::tools::read::{self, JobEvent};
+use crate::features::quick::Toggle;
+use crate::features::timer::shutdown::ShutdownChoice;
+use crate::features::wallpaper::{WallpaperConfig, resolve_dir};
 use crate::log::write as log;
-use crate::quick::Toggle;
 use crate::startup::Mail;
-use crate::timer::shutdown::ShutdownChoice;
-use crate::wallpaper::{WallpaperConfig, resolve_dir};
 use crate::wayland::App;
 use alpheus_common::compositor::Compositor;
 use alpheus_common::exec::ExecError;
@@ -71,7 +71,7 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         night_light: join.night || !Toggle::NightLight.config(&bar.quick).toggle.is_empty(),
         wifi_qr: false,
         lock: !bar.quick.lock.is_empty(),
-        session: crate::power::any_rows(bar),
+        session: crate::features::power::any_rows(bar),
         reload: !launcher.tools.reload.is_empty(),
         shield: join.shield,
         clipboard: join.clipboard,
@@ -448,7 +448,7 @@ impl App {
             ..context(&self.bar.config, launcher, self.timer.enabled, join)
         };
         // A shutdown pending: the entry's first choice cancels it, with the time left.
-        c.shutdown_left = self.timer.shutdown.map(|s| s.left(crate::timer::app::unix_ms()));
+        c.shutdown_left = self.timer.shutdown.map(|s| s.left(crate::features::timer::app::unix_ms()));
         c
     }
 
@@ -729,7 +729,7 @@ impl App {
             self.wallpaper_apply(wallpaper, choice, true);
             return;
         }
-        let verb = match (b.action, crate::timer::shutdown::choice_of(choice)) {
+        let verb = match (b.action, crate::features::timer::shutdown::choice_of(choice)) {
             (BuiltinAction::Shutdown, Some(ShutdownChoice::Cancel)) => TimerVerb::ShutdownCancel,
             (BuiltinAction::Shutdown, Some(ShutdownChoice::After(ms))) => {
                 // At most 3 h: far inside a u32 of seconds.

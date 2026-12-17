@@ -388,44 +388,95 @@ fn clip_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) -> Option<()
     Some(())
 }
 
+/// The card of a selected `App` source.
+fn app_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>, i: usize) -> Option<()> {
+    let e = l.catalog.as_ref()?.apps.get(i)?;
+    c.tile = tile(icons::glyph(&e.id), source);
+    c.title = Cow::Borrowed(&e.name);
+    c.lines.extend(e.generic_name.as_deref().map(|g| muted(g.into())));
+    c.lines.extend(exec_program(&e.exec).map(|p| muted(format!("exec: {p}").into())));
+    c.description = e.comment.as_deref();
+    c.actions.push(act("Open", &["⏎"]));
+    c.picked = (!e.actions.is_empty()).then(|| l.card_action());
+    // Ctrl+Enter runs the first one (`Launcher::secondary`).
+    c.actions.extend(e.actions.iter().enumerate().map(|(k, a)| CardAction {
+        label: Cow::Borrowed(&a.name),
+        keys: [(k == 0).then_some(Cow::Borrowed("Ctrl")), (k == 0).then_some(Cow::Borrowed("⏎")), None],
+    }));
+    Some(())
+}
+
+/// The card of a selected `Window` source.
+fn window_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>, i: usize) -> Option<()> {
+    let w = l.windows.get(i)?;
+    let app = l.catalog.as_ref().and_then(|c| app_for_window(&c.apps, &w.class).and_then(|a| c.apps.get(a)));
+    c.tile = tile(icons::glyph(&w.class), source);
+    c.title = Cow::Borrowed(window_title(w));
+    c.lines.push(muted(Cow::Borrowed(app.map_or(&w.class[..], |a| &a.name[..]))));
+    c.lines.push(muted(format!("window · workspace {}", w.workspace).into()));
+    c.actions.push(act("Focus", &["⏎"]));
+    Some(())
+}
+
+/// The card of a selected `Command` source.
+fn command_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>, i: usize) -> Option<()> {
+    let name = l.catalog.as_ref()?.commands.get(i)?;
+    c.tile = tile(COMMAND_ICON, source);
+    c.title = Cow::Borrowed(name);
+    let path = command_path(&l.path_dirs, name).map(|p| p.display().to_string()).unwrap_or_else(|| "command on $PATH".into());
+    c.lines.push(muted(path.into()));
+    c.actions.push(act("Run in terminal", &["⏎"]));
+    c.actions.push(act("Run in background", &["Ctrl", "⏎"]));
+    Some(())
+}
+
+/// The card of a selected `Calc` source.
+fn calc_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) -> Option<()> {
+    c.tile = tile(CALC_ICON, source);
+    c.title = Cow::Borrowed(l.query.trim());
+    if l.calc.is_some() {
+        c.lines.push((calc_text(l).into(), if matches!(l.calc, Some(Err(_))) { Style::ERROR } else { Style::NORMAL }));
+    }
+    if !l.config.copy.is_empty() {
+        c.actions.push(act("Copy", &["⏎"]));
+        c.actions.push(act("Copy expression", &["Ctrl", "⏎"]));
+    }
+    Some(())
+}
+
+/// The card of a selected `Tool` source.
+fn tool_card<'a>(l: &'a Launcher, c: &mut Card<'a>, i: usize) -> Option<()> {
+    let row = l.tool_rows().get(i)?;
+    c.title = Cow::Borrowed(&row.text);
+    if let ToolTrail::Category(cat) = &row.trail
+        && !cat.is_empty()
+    {
+        c.lines.push(muted(Cow::Borrowed(cat)));
+    }
+    // A binding is shown, never run: no key to tell.
+    if !matches!(row.id, RowId::Bind(_)) {
+        c.actions.push(act("Open", &["⏎"]));
+    }
+    Some(())
+}
+
+/// The card of a selected `Proc` source.
+fn proc_card<'a>(l: &'a Launcher, c: &mut Card<'a>, i: usize) -> Option<()> {
+    let p = l.procs.get(i)?;
+    c.title = Cow::Borrowed(&p.name);
+    c.lines.extend(Some(&p.cmdline).filter(|c| !c.is_empty()).map(|c| muted(Cow::Borrowed(&c[..]))));
+    c.actions.push(act("Quit", &["⏎"]));
+    c.actions.push(act("Force kill", &["Ctrl", "⏎"]));
+    Some(())
+}
+
 /// The card of the selected `source`: what it is, then what Enter and the other keys do with it.
 pub(super) fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
-    let copies = !l.config.copy.is_empty();
     let mut c = Card::bare();
     match source {
-        Source::App(i) => {
-            let e = l.catalog.as_ref()?.apps.get(i)?;
-            c.tile = tile(icons::glyph(&e.id), source);
-            c.title = Cow::Borrowed(&e.name);
-            c.lines.extend(e.generic_name.as_deref().map(|g| muted(g.into())));
-            c.lines.extend(exec_program(&e.exec).map(|p| muted(format!("exec: {p}").into())));
-            c.description = e.comment.as_deref();
-            c.actions.push(act("Open", &["⏎"]));
-            c.picked = (!e.actions.is_empty()).then(|| l.card_action());
-            // Ctrl+Enter runs the first one (`Launcher::secondary`).
-            c.actions.extend(e.actions.iter().enumerate().map(|(k, a)| CardAction {
-                label: Cow::Borrowed(&a.name),
-                keys: [(k == 0).then_some(Cow::Borrowed("Ctrl")), (k == 0).then_some(Cow::Borrowed("⏎")), None],
-            }));
-        }
-        Source::Window(i) => {
-            let w = l.windows.get(i)?;
-            let app = l.catalog.as_ref().and_then(|c| app_for_window(&c.apps, &w.class).and_then(|a| c.apps.get(a)));
-            c.tile = tile(icons::glyph(&w.class), source);
-            c.title = Cow::Borrowed(window_title(w));
-            c.lines.push(muted(Cow::Borrowed(app.map_or(&w.class[..], |a| &a.name[..]))));
-            c.lines.push(muted(format!("window · workspace {}", w.workspace).into()));
-            c.actions.push(act("Focus", &["⏎"]));
-        }
-        Source::Command(i) => {
-            let name = l.catalog.as_ref()?.commands.get(i)?;
-            c.tile = tile(COMMAND_ICON, source);
-            c.title = Cow::Borrowed(name);
-            let path = command_path(&l.path_dirs, name).map(|p| p.display().to_string()).unwrap_or_else(|| "command on $PATH".into());
-            c.lines.push(muted(path.into()));
-            c.actions.push(act("Run in terminal", &["⏎"]));
-            c.actions.push(act("Run in background", &["Ctrl", "⏎"]));
-        }
+        Source::App(i) => app_card(l, source, &mut c, i)?,
+        Source::Window(i) => window_card(l, source, &mut c, i)?,
+        Source::Command(i) => command_card(l, source, &mut c, i)?,
         Source::Entry(i) => {
             let e = l.entries.as_ref()?.items.get(i)?;
             c.tile = tile(COMMAND_ICON, source);
@@ -433,17 +484,7 @@ pub(super) fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.lines.extend(e.path.as_deref().map(|p| muted(p.into())));
             c.actions.push(act("Run", &["⏎"]));
         }
-        Source::Calc => {
-            c.tile = tile(CALC_ICON, source);
-            c.title = Cow::Borrowed(l.query.trim());
-            if l.calc.is_some() {
-                c.lines.push((calc_text(l).into(), if matches!(l.calc, Some(Err(_))) { Style::ERROR } else { Style::NORMAL }));
-            }
-            if copies {
-                c.actions.push(act("Copy", &["⏎"]));
-                c.actions.push(act("Copy expression", &["Ctrl", "⏎"]));
-            }
-        }
+        Source::Calc => calc_card(l, source, &mut c)?,
         Source::Search => {
             let text = typed(l);
             c.tile = tile(SEARCH_ICON, source);
@@ -464,26 +505,8 @@ pub(super) fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.actions.push(act("Run in terminal", &["Ctrl", "⏎"]));
         }
         Source::Clip(_) | Source::ClipClear => clip_card(l, source, &mut c)?,
-        Source::Tool(i) => {
-            let row = l.tool_rows().get(i)?;
-            c.title = Cow::Borrowed(&row.text);
-            if let ToolTrail::Category(cat) = &row.trail
-                && !cat.is_empty()
-            {
-                c.lines.push(muted(Cow::Borrowed(cat)));
-            }
-            // A binding is shown, never run: no key to tell.
-            if !matches!(row.id, RowId::Bind(_)) {
-                c.actions.push(act("Open", &["⏎"]));
-            }
-        }
-        Source::Proc(i) => {
-            let p = l.procs.get(i)?;
-            c.title = Cow::Borrowed(&p.name);
-            c.lines.extend(Some(&p.cmdline).filter(|c| !c.is_empty()).map(|c| muted(Cow::Borrowed(&c[..]))));
-            c.actions.push(act("Quit", &["⏎"]));
-            c.actions.push(act("Force kill", &["Ctrl", "⏎"]));
-        }
+        Source::Tool(i) => tool_card(l, &mut c, i)?,
+        Source::Proc(i) => proc_card(l, &mut c, i)?,
         // A menu's line has neither a description nor an action: no card.
         Source::File(i) => return if l.preview().is_some() { files::preview_card(l, i) } else { files::file_card(l, i) },
         Source::Line(_) => return None,

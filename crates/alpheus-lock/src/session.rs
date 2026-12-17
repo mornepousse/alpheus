@@ -50,7 +50,7 @@ use smithay_client_toolkit::subcompositor::SubcompositorState;
 use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_handlers};
 use std::io::{ErrorKind, Read};
 use std::os::unix::net::UnixStream;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::Instant;
 
 pub const EXIT_UNLOCKED: i32 = 0;
 pub const EXIT_ERROR: i32 = 1;
@@ -466,7 +466,7 @@ impl App {
     }
 
     fn minute_arm(&self) {
-        let secs = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+        let secs = alpheus_common::local_time::unix_secs() as i64;
         if let Some(Err(e)) = self.minute.as_ref().map(|t| t.arm(secs)) {
             log(&format!("minute timer: {e}"));
         }

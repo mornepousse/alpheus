@@ -4,8 +4,8 @@ use super::*;
 use crate::actions::Button;
 use crate::config::QuickConfig;
 use crate::features::battery::{Battery, Charge, PowerState};
+use crate::features::quick::{Focus, Line, QuickAction, Row, lines, shown};
 use crate::keys::Key;
-use crate::quick::{Focus, Line, QuickAction, Row, lines, shown};
 use crate::system::ProfileState;
 
 fn limit(limited: bool, end: Option<u8>, one_shot: bool) -> ChargeLimit {
@@ -82,8 +82,12 @@ fn the_row_reads_its_state_and_an_arrow() {
     let with = laptop(Some(limit(true, Some(80), false)));
     let l = live(Some(&with), &p, &c);
     let q = Quick::new(Focus::Top, &l, vec![], None, [None, None], 40);
-    let text =
-        crate::quick::rows(&l, &q).rows.iter().map(|g| g.text().trim_end().to_string()).find(|t| t.contains("Battery")).expect("row");
+    let text = crate::features::quick::rows(&l, &q)
+        .rows
+        .iter()
+        .map(|g| g.text().trim_end().to_string())
+        .find(|t| t.contains("Battery"))
+        .expect("row");
     assert!(text.ends_with("Limited to 80 % ›"), "{text}");
 }
 
@@ -119,7 +123,7 @@ fn the_detail_lines_are_the_header_then_what_is_known() {
 /// A line as drawn: its label on the left and its value on the right, the blanks between collapsed
 /// to `|` (the label and the value are what the spec fixes, not the padding).
 fn drawn(d: &BatteryDetail, l: &Live, line: Line) -> String {
-    let mut g = Grid::empty(crate::quick::WIDTH + 2);
+    let mut g = Grid::empty(crate::features::quick::WIDTH + 2);
     d.draw(&mut g, l, line);
     let t = g.text();
     let t = t.trim();

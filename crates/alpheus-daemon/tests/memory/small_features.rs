@@ -578,7 +578,7 @@ fn windows_switcher_pss_and_rest() {
 
 /// `[hooks]` with every key set to the recording stub.
 fn all_hooks() -> String {
-    let keys: String = alpheus_daemon::hooks::HookId::ALL.iter().map(|id| format!("{} = [\"hook-rec\"]\n", id.key())).collect();
+    let keys: String = alpheus_daemon::features::hooks::HookId::ALL.iter().map(|id| format!("{} = [\"hook-rec\"]\n", id.key())).collect();
     format!("[hooks]\n{keys}")
 }
 
@@ -598,7 +598,7 @@ fn hooks_start(name: &str, bus: &PrivateBus, bar_toml: &str) -> (Sway, FakeHyprl
 /// The quiet window behind it (`hooks::QUIET`), then `--dnd toggle` five times, 3.1 s apart (each
 /// runs its hook), then twenty back to back (at most five more run, the rest are throttled).
 fn hooks_burst(sway: &Sway, d: &Daemon) {
-    std::thread::sleep(alpheus_daemon::hooks::QUIET + Duration::from_millis(500));
+    std::thread::sleep(alpheus_daemon::features::hooks::QUIET + Duration::from_millis(500));
     let toggle = || assert_eq!(launcher(sway, &Request::Dnd(DndVerb::Toggle)), Reply::Done, "{:?}", d.log());
     for _ in 0..5 {
         toggle();

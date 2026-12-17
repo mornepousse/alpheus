@@ -415,7 +415,7 @@ fn no_flag_is_watched_without_a_shield_app() {
         off: vec!["x".into()],
         ..Default::default()
     };
-    let app = crate::shield::app::ShieldApp::new(&c).unwrap();
+    let app = crate::features::shield::app::ShieldApp::new(&c).unwrap();
     assert_eq!(flag_to_watch(Some(&app)), Some(PathBuf::from("/var/lib/test-shield/on")));
 }
 

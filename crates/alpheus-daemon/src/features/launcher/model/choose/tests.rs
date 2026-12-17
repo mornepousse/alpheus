@@ -2,7 +2,7 @@
 
 use super::super::tests::{NOW, activate, choose, launcher, sources, typed, windows};
 use super::*;
-use crate::clipboard::history::{ClipRow, MAX_PINS};
+use crate::features::clipboard::history::{ClipRow, MAX_PINS};
 use std::time::{Duration, Instant};
 
 #[test]

@@ -23,17 +23,17 @@
 use crate::compositor::CompositorState;
 use crate::config::{BarConfig, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
 use crate::features::battery::charge_style;
+use crate::features::media::MediaView;
+use crate::features::notify::NotifyView;
+use crate::features::privacy::{CAMERA, MIC, Privacy, SCREEN};
+use crate::features::timer::{ChipLook, TimerChip};
 use crate::grid::{Hue, Style, Target, truncate};
 use crate::layout::{Piece, Segment, piece};
-use crate::media::MediaView;
-use crate::notify::NotifyView;
-use crate::privacy::{CAMERA, MIC, Privacy, SCREEN};
 use crate::session::POWER;
 use crate::session_bus::Status;
 use crate::session_bus::icons::{Icon, TrayIcon};
 use crate::state::{Failed, Feed};
 use crate::system::{BtState, Link, NetState, Reach, Resources, SoundState};
-use crate::timer::{ChipLook, TimerChip};
 use alpheus_common::theme::settings::ModuleColors;
 
 // Material Design glyphs of the Nerd Font, checked by name in the post table
@@ -120,7 +120,7 @@ pub(crate) fn launcher() -> Segment {
 /// lock, logout, reboot and poweroff all empty or hidden by `[power] builtins = false`, and no
 /// `[[power.entry]]`).
 pub(crate) fn power(c: &BarConfig) -> Option<Segment> {
-    crate::power::any_rows(c).then(|| module_segment(ModuleId::Power, vec![piece(POWER.to_string(), Style::NORMAL)]))
+    crate::features::power::any_rows(c).then(|| module_segment(ModuleId::Power, vec![piece(POWER.to_string(), Style::NORMAL)]))
 }
 
 /// The privacy indicators: a glyph per held device, joined by one space, each in
@@ -151,7 +151,7 @@ pub(crate) fn privacy(p: &Privacy) -> Option<Segment> {
 /// The failed units: `󰀦 N` in the error role, whatever `module_colors` says,
 /// one click zone, no block hue. None at 0 and while neither manager's count is known.
 pub(crate) fn failed(f: &Failed) -> Option<Segment> {
-    let n = crate::failed::total(f).filter(|n| *n > 0)?;
+    let n = crate::features::failed::total(f).filter(|n| *n > 0)?;
     Some(module_segment(ModuleId::Failed, vec![piece(format!("{FAILED} {n}"), Style::ERROR)]))
 }
 

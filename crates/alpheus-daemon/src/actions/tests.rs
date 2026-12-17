@@ -20,7 +20,7 @@ fn only_the_timer_chips_middle_button_is_the_timers() {
 
 #[test]
 fn the_media_module_answers_the_middle_button_and_the_wheel() {
-    use crate::media::Control;
+    use crate::features::media::Control;
     let media = Target::Module(ModuleId::Media);
     assert_eq!(media_control(&media, Button::Middle), Some(Control::PlayPause));
     assert_eq!(media_control(&media, Button::WheelUp), Some(Control::Next), "up is next");
@@ -448,7 +448,7 @@ fn an_unbound_button_keeps_today() {
 fn drawn(config: BarConfig) -> Bar {
     let mut b = full();
     b.config = config;
-    b.apply(Msg::Notifications(crate::notify::NotifyView { unread: 2, dnd: false, serving: true }));
+    b.apply(Msg::Notifications(crate::features::notify::NotifyView { unread: 2, dnd: false, serving: true }));
     b
 }
 

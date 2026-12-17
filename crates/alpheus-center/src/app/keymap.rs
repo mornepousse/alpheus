@@ -47,52 +47,9 @@ impl Chord {
         if s.is_empty() {
             return Err("empty key".into());
         }
-        // A lone "+", or "ctrl++": the last "+" is the key.
-        let (mods_part, key) = if s == "+" {
-            ("", "+")
-        } else if let Some(p) = s.strip_suffix("++") {
-            (p, "+")
-        } else {
-            match s.rsplit_once('+') {
-                Some(pair) => pair,
-                None => ("", s),
-            }
-        };
-        let mut mods = KeyModifiers::NONE;
-        for m in mods_part.split('+').filter(|m| !m.is_empty()) {
-            match m.to_lowercase().as_str() {
-                "ctrl" | "control" => mods |= KeyModifiers::CONTROL,
-                "alt" => mods |= KeyModifiers::ALT,
-                "shift" => mods |= KeyModifiers::SHIFT,
-                other => return Err(format!("unknown modifier: {other}")),
-            }
-        }
-        let lower = key.to_lowercase();
-        let mut code = match lower.as_str() {
-            "esc" => KeyCode::Esc,
-            "enter" => KeyCode::Enter,
-            "space" => KeyCode::Char(' '),
-            "tab" => KeyCode::Tab,
-            "backspace" => KeyCode::Backspace,
-            "up" => KeyCode::Up,
-            "down" => KeyCode::Down,
-            "left" => KeyCode::Left,
-            "right" => KeyCode::Right,
-            "pageup" => KeyCode::PageUp,
-            "pagedown" => KeyCode::PageDown,
-            "home" => KeyCode::Home,
-            "end" => KeyCode::End,
-            f if f.len() > 1 && f.starts_with('f') && f[1..].chars().all(|c| c.is_ascii_digit()) => {
-                KeyCode::F(f[1..].parse().map_err(|_| format!("unknown key: {key}"))?)
-            }
-            _ => {
-                let mut cs = key.chars();
-                match (cs.next(), cs.next()) {
-                    (Some(c), None) => KeyCode::Char(c),
-                    _ => return Err(format!("unknown key: {key}")),
-                }
-            }
-        };
+        let (mods_part, key) = split_chord(s);
+        let mut mods = parse_mods(mods_part)?;
+        let mut code = parse_code(key)?;
         // Same normalization as from_event.
         if code == KeyCode::Tab && mods.contains(KeyModifiers::SHIFT) {
             code = KeyCode::BackTab;
@@ -142,6 +99,64 @@ impl Chord {
         }
         s + &key
     }
+}
+
+/// `s` split at the last `+` into the modifiers and the key; a lone "+" or "ctrl++" has "+" as its key.
+fn split_chord(s: &str) -> (&str, &str) {
+    if s == "+" {
+        ("", "+")
+    } else if let Some(p) = s.strip_suffix("++") {
+        (p, "+")
+    } else {
+        match s.rsplit_once('+') {
+            Some(pair) => pair,
+            None => ("", s),
+        }
+    }
+}
+
+/// The modifiers of a chord's `ctrl+alt`-like prefix.
+fn parse_mods(mods_part: &str) -> Result<KeyModifiers, String> {
+    let mut mods = KeyModifiers::NONE;
+    for m in mods_part.split('+').filter(|m| !m.is_empty()) {
+        match m.to_lowercase().as_str() {
+            "ctrl" | "control" => mods |= KeyModifiers::CONTROL,
+            "alt" => mods |= KeyModifiers::ALT,
+            "shift" => mods |= KeyModifiers::SHIFT,
+            other => return Err(format!("unknown modifier: {other}")),
+        }
+    }
+    Ok(mods)
+}
+
+/// The key of a chord: a named key, an `F` key, or one character.
+fn parse_code(key: &str) -> Result<KeyCode, String> {
+    let lower = key.to_lowercase();
+    Ok(match lower.as_str() {
+        "esc" => KeyCode::Esc,
+        "enter" => KeyCode::Enter,
+        "space" => KeyCode::Char(' '),
+        "tab" => KeyCode::Tab,
+        "backspace" => KeyCode::Backspace,
+        "up" => KeyCode::Up,
+        "down" => KeyCode::Down,
+        "left" => KeyCode::Left,
+        "right" => KeyCode::Right,
+        "pageup" => KeyCode::PageUp,
+        "pagedown" => KeyCode::PageDown,
+        "home" => KeyCode::Home,
+        "end" => KeyCode::End,
+        f if f.len() > 1 && f.starts_with('f') && f[1..].chars().all(|c| c.is_ascii_digit()) => {
+            KeyCode::F(f[1..].parse().map_err(|_| format!("unknown key: {key}"))?)
+        }
+        _ => {
+            let mut cs = key.chars();
+            match (cs.next(), cs.next()) {
+                (Some(c), None) => KeyCode::Char(c),
+                _ => return Err(format!("unknown key: {key}")),
+            }
+        }
+    })
 }
 
 /// The keys an action has when config.toml says nothing, as text `Chord::parse` reads. The

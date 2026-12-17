@@ -9,9 +9,9 @@ use crate::backlight::named_reading;
 use crate::config::BarConfig;
 use crate::features::auto::{AutoShield, HeadsetPause, Order, PowerActs, PowerSaver};
 use crate::features::battery::Battery;
+use crate::features::media::{Control, Players};
+use crate::features::notify::{Incoming, Urgency};
 use crate::log::{exec_word, write as log};
-use crate::media::{Control, Players};
-use crate::notify::{Incoming, Urgency};
 use crate::session_bus::mpris::Mpris;
 use crate::session_bus::notifications::minute_now;
 use crate::state::Msg;
@@ -218,7 +218,7 @@ impl App {
 fn shield_started(auto: &mut AutoApp, started: Result<(), &'static str>) {
     match started {
         Ok(()) => {}
-        Err(e) if e == crate::shield::ERR_BUSY => auto.shield_busy(),
+        Err(e) if e == crate::features::shield::ERR_BUSY => auto.shield_busy(),
         Err(_) => auto.shield_refused(),
     }
 }

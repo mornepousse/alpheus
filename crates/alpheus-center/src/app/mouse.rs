@@ -42,28 +42,7 @@ impl App {
     /// nothing below it is reached.
     fn click(&mut self, hit: Option<(Rect, Target)>, x: u16, now: Instant) {
         if self.overlay != Overlay::None {
-            match hit.map(|(_, t)| t) {
-                Some(Target::ConfirmYes) => self.dialog_answer(true, now),
-                Some(Target::ConfirmNo) => self.dialog_answer(false, now),
-                Some(Target::PaletteEntry(i)) => self.palette_run(Some(i), now),
-                Some(Target::DndChoice(i)) => self.dnd_pick(i, now),
-                Some(Target::PanelField(f)) => self.panel_focus(f),
-                Some(Target::PanelStep { field, dir }) => {
-                    self.panel_focus(field);
-                    self.panel_step(dir);
-                }
-                Some(Target::PanelCancel) => self.overlay = Overlay::None,
-                Some(Target::PanelApply) => self.panel_apply(now),
-                Some(Target::Overlay) => {}
-                // Outside the overlay: closes help, the palette, the panel
-                // or an entry; a confirmation and "Keep these settings?"
-                // require an explicit choice.
-                _ => {
-                    if !matches!(self.overlay, Overlay::Confirm(_) | Overlay::UnitConfirm { .. } | Overlay::Keep(_)) {
-                        self.overlay = Overlay::None;
-                    }
-                }
-            }
+            self.click_overlay(hit.map(|(_, t)| t), now);
             return;
         }
         let Some((rect, target)) = hit else { return };
@@ -77,22 +56,7 @@ impl App {
                     self.set_slider(id, slider_pick(rect, x));
                 }
             }
-            Target::ProfileOption(j) => {
-                if let Some(i) = self.items().iter().position(|it| *it == Item::Profile) {
-                    self.focus = i;
-                }
-                // The profile at position `j`, unless it is the one already active.
-                let mut choice = None;
-                if let Some(p) = self.data.profiles.ready()
-                    && let Some(name) = p.available.get(j)
-                    && *name != p.active
-                {
-                    choice = Some(name.clone());
-                }
-                if let Some(name) = choice {
-                    self.run_command(Command::SetProfile(name), now);
-                }
-            }
+            Target::ProfileOption(j) => self.click_profile_option(j, now),
             Target::DisplayProfile(j) => {
                 if let Some(i) = self.items().iter().position(|it| *it == Item::DisplayProfiles) {
                     self.focus = i;
@@ -112,6 +76,50 @@ impl App {
                 }
             }
             _ => {}
+        }
+    }
+
+    /// A click while an overlay is open: what it hit in the overlay, or outside it.
+    fn click_overlay(&mut self, target: Option<Target>, now: Instant) {
+        match target {
+            Some(Target::ConfirmYes) => self.dialog_answer(true, now),
+            Some(Target::ConfirmNo) => self.dialog_answer(false, now),
+            Some(Target::PaletteEntry(i)) => self.palette_run(Some(i), now),
+            Some(Target::DndChoice(i)) => self.dnd_pick(i, now),
+            Some(Target::PanelField(f)) => self.panel_focus(f),
+            Some(Target::PanelStep { field, dir }) => {
+                self.panel_focus(field);
+                self.panel_step(dir);
+            }
+            Some(Target::PanelCancel) => self.overlay = Overlay::None,
+            Some(Target::PanelApply) => self.panel_apply(now),
+            Some(Target::Overlay) => {}
+            // Outside the overlay: closes help, the palette, the panel
+            // or an entry; a confirmation and "Keep these settings?"
+            // require an explicit choice.
+            _ => {
+                if !matches!(self.overlay, Overlay::Confirm(_) | Overlay::UnitConfirm { .. } | Overlay::Keep(_)) {
+                    self.overlay = Overlay::None;
+                }
+            }
+        }
+    }
+
+    /// A press on the power profile's option `j`: the row takes the focus, and the profile is set
+    /// unless it is the one already active.
+    fn click_profile_option(&mut self, j: usize, now: Instant) {
+        if let Some(i) = self.items().iter().position(|it| *it == Item::Profile) {
+            self.focus = i;
+        }
+        let mut choice = None;
+        if let Some(p) = self.data.profiles.ready()
+            && let Some(name) = p.available.get(j)
+            && *name != p.active
+        {
+            choice = Some(name.clone());
+        }
+        if let Some(name) = choice {
+            self.run_command(Command::SetProfile(name), now);
         }
     }
 

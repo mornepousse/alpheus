@@ -4,9 +4,9 @@
 
 use super::*;
 use crate::config::ShieldConfig;
-use crate::shield::app::ShieldApp;
-use crate::shield::run::run_job;
-use crate::shield::{Edge, Finish, Job, ShieldMail, read_flag};
+use crate::features::shield::app::ShieldApp;
+use crate::features::shield::run::run_job;
+use crate::features::shield::{Edge, Finish, Job, ShieldMail, read_flag};
 use crate::sources::dbus::Uplink;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, Captured};

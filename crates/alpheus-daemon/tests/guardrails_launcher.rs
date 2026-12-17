@@ -27,8 +27,8 @@ fn file(name: &str) -> String {
 /// query and must never panic, whatever is typed. Production code only.
 #[test]
 fn the_calculator_has_no_panicking_path() {
-    let list = ["features/launcher/calc.rs", "features/launcher/calc/units.rs", "hooks/mod.rs", "hooks/app.rs"];
-    for folder in ["features/launcher/calc", "hooks"] {
+    let list = ["features/launcher/calc.rs", "features/launcher/calc/units.rs", "features/hooks/mod.rs", "features/hooks/app.rs"];
+    for folder in ["features/launcher/calc", "features/hooks"] {
         assert_listed(&list, folder, &[]);
     }
     for name in list {
@@ -74,12 +74,12 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
 /// `type_after_close`, which closes the launcher, sends the close to the compositor, then types.
 #[test]
 fn the_box_closes_before_the_symbol_is_typed() {
-    let prod = production_code_without_comments(&file("features/launcher/surface.rs"));
-    let arm = prod.split("Ok(Done::Type {").nth(1).expect("the Done::Type arm of launcher_outcome_inner");
+    let prod = production_code_without_comments(&file("features/launcher/surface/open.rs"));
+    let arm = prod.split("Ok(Done::Type {").nth(1).expect("the Done::Type arm of activate");
     let arm = arm.split("Ok(Done::").next().unwrap_or(arm);
     assert!(arm.contains("type_after_close("), "the arm hands the symbol to type_after_close");
     assert!(!arm.contains("type_text(") && !arm.contains("type_recorded("), "the arm types nothing itself");
-    assert!(function_body(&prod, "fn launcher_outcome_inner(").contains("Done::Type"), "the arm is in launcher_outcome_inner");
+    assert!(function_body(&prod, "fn activate(").contains("Done::Type"), "the arm is in activate");
     let outcome = production_code_without_comments(&file("features/launcher/surface/outcome.rs"));
     let body = function_body(&outcome, "fn type_after_close(");
     let close = body.find("launcher_close(").expect("it closes the launcher");
@@ -124,7 +124,7 @@ fn typing_a_symbol_keeps_the_copy_rule() {
 /// from its own history first), and no key or click on the rows reaches an executor.
 #[test]
 fn a_clipboard_row_spawns_nothing_from_the_launcher() {
-    use alpheus_daemon::clipboard::history::ClipRow;
+    use alpheus_daemon::features::clipboard::history::ClipRow;
     let rows = || {
         (0..3).map(|i| ClipRow { id: i, preview: format!("row {i}"), first: format!("row {i}"), more_lines: 0, pinned: i == 0 }).collect()
     };
@@ -495,9 +495,9 @@ fn the_query_history_logs_a_fixed_word() {
 /// launcher's own close swallows its button (`click`'s `launcher_was_open`).
 #[test]
 fn a_bar_press_swallows_only_a_launcher_it_closed() {
-    let prod = production_code_without_comments(&file("wayland.rs"));
-    let body = function_body(&prod, "fn pointer_frame(");
-    assert!(body.contains("self.click(qh, i, ev.position.0, b, launcher_was_open)"), "click gets the launcher's own state: {body}");
+    let prod = production_code_without_comments(&file("wayland/pointer.rs"));
+    let body = function_body(&prod, "fn bar_press(");
+    assert!(body.contains("app.click(qh, i, ev.position.0, b, launcher_was_open)"), "click gets the launcher's own state: {body}");
     assert!(!body.contains("launcher_was_open || notes_was_open"), "the pad's close never swallows the launcher button");
 }
 

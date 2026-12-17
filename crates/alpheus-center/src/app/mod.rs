@@ -44,30 +44,32 @@ pub mod report_views;
 pub mod run;
 mod sound;
 pub mod tab;
+mod updates;
 pub mod voice;
 pub mod worker;
 
 #[cfg(test)]
 use crate::backends::{AudioStatus, BtStatus, NetStatus, Profiles, Volume};
-use crate::backends::{BResult, BackendError, DndState, NodeRef, PowerAction, SessionCommands, UnitAction, brightness};
+use crate::backends::{BResult, DndState, NodeRef, PowerAction, SessionCommands, UnitAction, brightness};
 use crate::config::Config;
 use crate::diagnostics::query::Scope;
 #[cfg(test)]
 use crate::displays::Output;
 use crate::fuzzy;
 use crate::theme::Theme;
-use action::{Command, External, Tab, profile_label};
+use action::{Command, External, Tab};
 pub use appearance::AppearanceTab;
 pub use diagnostics::{DiagItem, DiagnosticsTab};
 pub use displays::{DisplaysTab, KEEP_DELAY, Keep, Panel, PanelField, PlaceChoice, SaveDialog, Trial};
 pub use item::*;
 use keymap::Keymap;
-use labels::{op_label, update_domain};
 use ratatui::layout::Rect;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 pub use voice::VoiceItem;
-use worker::{Domain, Op, Request, Update};
+#[cfg(test)]
+use worker::Update;
+use worker::{Domain, Op, Request};
 
 /// Slider step (-/+ keys, scroll wheel).
 pub const STEP: i32 = 5;
@@ -361,160 +363,6 @@ impl App {
     /// Whether an action on `d` is still waiting for its answer (see the `pending` field).
     fn is_pending(&self, d: Domain) -> bool {
         self.pending.contains_key(&d)
-    }
-
-    /// Applies one answer from the worker: stores a read, or finishes an action.
-    pub fn on_update(&mut self, u: Update, now: Instant) {
-        if let Some(d) = update_domain(&u)
-            && self.is_pending(d)
-        {
-            // Stale read: an action on this domain is in progress. A displays trial's end
-            // is reported once, so it is still told; only the outputs are dropped.
-            if let Update::Displays(Ok(s)) = u {
-                self.trial_read(s.trial, now);
-            }
-            return;
-        }
-        // On the Diag overview a read can add or drop rows above the cursor: a selected unit stays
-        // selected (`r` and `c` act on it), never whatever slid into its place. The other rows keep
-        // their place: the first read must not carry the cursor off the top.
-        let keep = match self.focused() {
-            Some(item @ Item::Diag(DiagItem::Failed(..) | DiagItem::Loop(..))) => Some(item),
-            _ => None,
-        };
-        if let Some(u) = self.data.store(u) {
-            match u {
-                Update::Displays(r) => self.displays_read(r, now),
-                Update::Failed(Scope::System, r) => self.diag.failed_system.set(r),
-                Update::Failed(Scope::User, r) => self.diag.failed_user.set(r),
-                Update::Health(h) => self.diag.health = Some(h),
-                Update::Diag(read, result) => self.diag_update(read, result, now),
-                Update::Poke(answer) => self.diag.daemon = Some(answer),
-                Update::Done(op @ (Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays), r) => {
-                    self.op_answered(&op);
-                    self.displays_done(op, r, now);
-                }
-                Update::Done(op @ Op::NightSet(_), r) => {
-                    self.op_answered(&op);
-                    displays::night_done(self, r, now);
-                }
-                Update::Done(op, r) => {
-                    if matches!(op, Op::BtConnect { .. }) {
-                        self.data.bt_busy = None;
-                    }
-                    self.op_answered(&op);
-                    self.op_done(op, r, now);
-                }
-                Update::Superseded(op) => self.op_answered(&op),
-                // The plain reads `Data::store` keeps: named, so a new variant must be placed. One arm (the
-                // lint refuses the same body twice), its patterns kept by hand in rows of five.
-                #[rustfmt::skip]
-                Update::Volume(_) | Update::Brightness(_) | Update::Network(_) | Update::Bluetooth(_) | Update::Paired(_)
-                | Update::Dnd(_) | Update::KeepAwake(_) | Update::Kbd(_) | Update::NightQuick(_) | Update::Profiles(_)
-                | Update::Audio(_) | Update::Battery(_) | Update::Shield(_) | Update::NightAuto(_) | Update::Airplane(_)
-                | Update::Vpn(_) | Update::Wifi(_) | Update::Portal(_) | Update::Voice(_) => {}
-            }
-        }
-        if let Some(kept) = keep
-            && let Some(i) = self.items().iter().position(|i| *i == kept)
-        {
-            self.focus = i;
-        }
-        self.clamp_focus();
-    }
-
-    /// An action got its answer: a message, and a new read of the tab, except after a slider that
-    /// succeeded (a failed slider is re-read too, which cancels the optimistic display).
-    fn op_done(&mut self, op: Op, r: BResult<()>, now: Instant) {
-        match r {
-            Ok(()) => {
-                self.status.error = None;
-                if let Some(msg) = self.success_message(&op) {
-                    self.status.last = Some(msg.clone());
-                    self.toast(msg, false, now);
-                }
-                // Sliders: the displayed value is already correct; reading
-                // again mid-drag would make the slider jump.
-                if !matches!(op, Op::SetVolume(..) | Op::SetBrightness(_) | Op::SetKbd(..)) {
-                    self.refresh_tab(now);
-                }
-            }
-            Err(e) => {
-                // A queued restart that outlived the 2 s limit may well have worked.
-                let msg = match (&op, &e) {
-                    (Op::UnitUser(..), BackendError::Timeout { .. }) => {
-                        "systemctl is not responding; the list will show the result".to_string()
-                    }
-                    // Joining a network or bringing a VPN up outlives the 2 s limit; NetworkManager carries on.
-                    (Op::WifiEnter(_) | Op::Vpn { .. }, BackendError::Timeout { .. }) => {
-                        "nmcli is not responding; the list will show the result".to_string()
-                    }
-                    _ => format!("{}: {e}", op_label(&op)),
-                };
-                self.status.error = Some(msg.clone());
-                self.toast(msg, true, now);
-                self.refresh_tab(now); // cancels the optimistic display
-            }
-        }
-        if matches!(op, Op::UnitUser(..)) {
-            self.requests.push(Request::Do(Op::FailedRefresh)); // the bar's count follows at once
-        }
-    }
-
-    /// The toast an action's success shows; none for the ones that have nothing to say.
-    fn success_message(&self, op: &Op) -> Option<String> {
-        let onoff = |id: ToggleId, b: bool| format!("{}: {}", toggle_label(id), if b { "on" } else { "off" });
-        Some(match op {
-            Op::SetVolume(..)
-            | Op::SetBrightness(_)
-            | Op::SetKbd(..)
-            | Op::ToggleMute(_)
-            | Op::TryDisplays(_)
-            | Op::KeepDisplays
-            | Op::RevertDisplays
-            | Op::NightSet(_)
-            | Op::FailedRefresh
-            | Op::VoiceSet(_)
-            | Op::VoiceSample => {
-                return None;
-            }
-            Op::SetDefault(id) => {
-                let a = self.data.audio.ready()?;
-                match a.sinks.iter().find(|n| n.id == *id) {
-                    Some(n) => format!("Output: {}", n.name),
-                    None => format!("Input: {}", a.sources.iter().find(|n| n.id == *id)?.name),
-                }
-            }
-            Op::SetWifi(b) => onoff(ToggleId::Wifi, *b),
-            Op::SetBluetooth(b) => onoff(ToggleId::Bluetooth, *b),
-            Op::BtConnect { mac, on } => bluetooth::connect_message(self, mac, *on),
-            Op::SetAirplane(b) => onoff(ToggleId::Airplane, *b),
-            Op::Vpn { uuid, up } => self.vpn_message(uuid, *up)?,
-            Op::WifiEnter(e) => network::wifi::enter_message(e),
-            Op::WifiRescan | Op::WifiShare(_) | Op::PortalLogin => return None,
-            Op::SetDnd(b) => onoff(ToggleId::Dnd, *b),
-            Op::SetDndUntil(_) => onoff(ToggleId::Dnd, true),
-            Op::ToggleKeepAwake { now_on } => onoff(ToggleId::KeepAwake, *now_on),
-            Op::ToggleNightLight { now_on } => onoff(ToggleId::NightLight, *now_on),
-            Op::SetProfile(p) => format!("Profile: {}", profile_label(p)),
-            Op::Power(a) => a.label().to_string(),
-            Op::PowerEntry(i) => self.session.power.entry.get(*i)?.name.clone(),
-            Op::BatteryAsk(true) => "Charging to 100 %".to_string(),
-            Op::BatteryAsk(false) => "Limit kept".to_string(),
-            Op::UnitUser(UnitAction::Restart, unit) => format!("Restart queued: {unit}"),
-            Op::UnitUser(UnitAction::ResetFailed, unit) => format!("Cleared: {unit}"),
-            Op::ShieldToggle => "Shield: asked".to_string(),
-            Op::ShieldAllow(_) => "USB device: allow asked".to_string(),
-            Op::Copy { .. } => "Copied to the clipboard".to_string(),
-        })
-    }
-
-    /// Shows `text` in the corner; at most three at once, the oldest goes first.
-    fn toast(&mut self, text: String, error: bool, now: Instant) {
-        self.toasts.push(Toast { text, error, until: now + TOAST_TTL });
-        if self.toasts.len() > 3 {
-            self.toasts.remove(0);
-        }
     }
 
     // ── Time ─────────────────────────────────────────────────────────

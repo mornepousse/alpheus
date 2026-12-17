@@ -155,6 +155,59 @@ fn resume_listener_later(state: &App, listener: Option<RegistrationToken>) {
     }
 }
 
+/// Who answers a whole request: the verbs answered here, before the launcher's guard, each from its
+/// feature, or the launcher.
+fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
+    match route(&request) {
+        // The notifications verbs are answered here, before the launcher's guard: a
+        // panic in there closes the launcher, and these are not the launcher's.
+        Route::Notifications => reply_guarded(conn, &state.notifications_verb(&request)),
+        // The OSD's verb: a sysfs read and a pill, answered here like the
+        // notifications verbs, before the launcher's guard.
+        Route::Osd => reply_guarded(conn, &state.osd_verb(&request)),
+        // The quick panel's verb: answered here like the OSD's.
+        Route::Quick => reply_guarded(conn, &state.quick_verb(&request)),
+        // The timer's verb: answered here too, before the launcher's guard.
+        Route::Timer => reply_guarded(conn, &state.timer_verb(&request)),
+        // The quick notepad's verb: answered here, its own guard inside.
+        Route::Notes => reply_guarded(conn, &state.notes_verb(q, &request)),
+        // The ⏻ menu's verb: answered here (it closes an open launcher itself, guarded).
+        Route::Power => reply_guarded(conn, &state.power_verb(q, &request)),
+        // The displays verbs: answered from the output controller, a try once the
+        // compositor answered (its connection kept until then, `features/displays/app.rs`).
+        // The clipboard history's clear: answered here, never the launcher's.
+        Route::Clipboard => reply_guarded(conn, &state.clipboard_verb(&request)),
+        Route::Displays => state.displays_verb(&request, conn),
+        // Shield mode's verbs: answered here; `status` and `allow` keep the connection while
+        // the blocked devices are read (`shield/app.rs`).
+        Route::Shield => state.shield_verb(&request, conn),
+        // The failed-units count's verb: answered here, nothing of the launcher's.
+        Route::Failed => reply_guarded(conn, &state.failed_verb(&request)),
+        // The captures', wallpaper's, voice's and managed window's verbs: answered here, each its
+        // own guard inside, never the launcher's.
+        Route::Capture => reply_guarded(conn, &state.capture_verb(&request)),
+        Route::Wallpaper => reply_guarded(conn, &state.wallpaper_verb(&request)),
+        Route::Voice => reply_guarded(conn, &crate::features::voice::request(state, &request)),
+        Route::Center => reply_guarded(conn, &state.center_verb(&request)),
+        // The control center's battery, night light and portal verbs: each from its feature.
+        Route::Battery => reply_guarded(conn, &crate::features::battery::battery_request(state, &request)),
+        Route::NightLight => reply_guarded(conn, &crate::features::auto::night_request(state, &request)),
+        Route::Portal => reply_guarded(conn, &crate::features::portal::portal_request(state, &request)),
+        Route::Launcher => hand_to_launcher(state, q, request, conn),
+    }
+}
+
+/// A request that did not decode: refused, its buffer freed when it was a big one.
+fn refuse(conn: Conn, m: String) {
+    log("launcher socket: request refused");
+    let buffered = conn.received();
+    reply_guarded(conn, &Reply::Error(m));
+    if buffered >= RELEASE_AFTER {
+        // A refused multi-MB request: its buffer is freed, give the pages back.
+        crate::memory::release_memory();
+    }
+}
+
 /// One accepted connection: read when readable; once whole, answered or
 /// handed to the launcher. Its deadline (REQUEST_DEADLINE) is a timer that
 /// exists only while the connection is being read.
@@ -186,52 +239,8 @@ fn watch_connection(state: &mut App, conn: Conn, qh: &QueueHandle<App>, inflight
                 *s.borrow_mut() = Some(conn);
                 return Ok(PostAction::Continue);
             }
-            Progress::Ready(request) => match route(&request) {
-                // The notifications verbs are answered here, before the launcher's guard: a
-                // panic in there closes the launcher, and these are not the launcher's.
-                Route::Notifications => reply_guarded(conn, &state.notifications_verb(&request)),
-                // The OSD's verb: a sysfs read and a pill, answered here like the
-                // notifications verbs, before the launcher's guard.
-                Route::Osd => reply_guarded(conn, &state.osd_verb(&request)),
-                // The quick panel's verb: answered here like the OSD's.
-                Route::Quick => reply_guarded(conn, &state.quick_verb(&request)),
-                // The timer's verb: answered here too, before the launcher's guard.
-                Route::Timer => reply_guarded(conn, &state.timer_verb(&request)),
-                // The quick notepad's verb: answered here, its own guard inside.
-                Route::Notes => reply_guarded(conn, &state.notes_verb(&q, &request)),
-                // The ⏻ menu's verb: answered here (it closes an open launcher itself, guarded).
-                Route::Power => reply_guarded(conn, &state.power_verb(&q, &request)),
-                // The displays verbs: answered from the output controller, a try once the
-                // compositor answered (its connection kept until then, `outputs/app.rs`).
-                // The clipboard history's clear: answered here, never the launcher's.
-                Route::Clipboard => reply_guarded(conn, &state.clipboard_verb(&request)),
-                Route::Displays => state.displays_verb(&request, conn),
-                // Shield mode's verbs: answered here; `status` and `allow` keep the connection while
-                // the blocked devices are read (`shield/app.rs`).
-                Route::Shield => state.shield_verb(&request, conn),
-                // The failed-units count's verb: answered here, nothing of the launcher's.
-                Route::Failed => reply_guarded(conn, &state.failed_verb(&request)),
-                // The captures', wallpaper's, voice's and managed window's verbs: answered here, each its
-                // own guard inside, never the launcher's.
-                Route::Capture => reply_guarded(conn, &state.capture_verb(&request)),
-                Route::Wallpaper => reply_guarded(conn, &state.wallpaper_verb(&request)),
-                Route::Voice => reply_guarded(conn, &crate::features::voice::request(state, &request)),
-                Route::Center => reply_guarded(conn, &state.center_verb(&request)),
-                // The control center's battery, night light and portal verbs: each from its feature.
-                Route::Battery => reply_guarded(conn, &crate::features::battery::battery_request(state, &request)),
-                Route::NightLight => reply_guarded(conn, &crate::features::auto::night_request(state, &request)),
-                Route::Portal => reply_guarded(conn, &crate::features::portal::portal_request(state, &request)),
-                Route::Launcher => hand_to_launcher(state, &q, request, conn),
-            },
-            Progress::Failed(m) => {
-                log("launcher socket: request refused");
-                let buffered = conn.received();
-                reply_guarded(conn, &Reply::Error(m));
-                if buffered >= RELEASE_AFTER {
-                    // A refused multi-MB request: its buffer is freed, give the pages back.
-                    crate::memory::release_memory();
-                }
-            }
+            Progress::Ready(request) => answer(state, &q, request, conn),
+            Progress::Failed(m) => refuse(conn, m),
         }
         if let Some(t) = d.take() {
             h.remove(t);

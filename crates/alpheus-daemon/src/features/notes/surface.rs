@@ -187,28 +187,8 @@ impl App {
     /// compositor's choice) and the scrims; reads the notes file; logs
     /// `"notes shown on <output> (<w>×<h> px) in <µs> µs"` at the first commit.
     pub(super) fn notes_open(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
-        // One of the two at a time: an open launcher goes (a waiting dmenu client: cancelled).
-        if self.launcher_is_open() {
-            self.launcher_guarded("replaced", |app| app.launcher_close(CloseReason::Replaced));
-        }
-        self.select_close(crate::captures::select_app::SelectClose::Replaced);
-        self.pick_close(crate::captures::pick_app::PickClose::Replaced);
-        self.popup_close(PopupClose::Launcher);
-        self.menu.last_icon = None;
-        let c = self.hover.cancel();
-        self.hover_apply(c);
-        let wanted = match &self.bar.compositor {
-            Feed::Ready(c) => c.focused_output().map(str::to_owned),
-            _ => None,
-        };
-        let named = wanted
-            .as_deref()
-            .and_then(|n| self.outputs.outputs().find(|o| self.outputs.info(o).and_then(|i| i.name).as_deref() == Some(n)));
-        let output_name = named.as_ref().and(wanted);
-        let info = named.clone().or_else(|| self.outputs.outputs().next()).and_then(|o| self.outputs.info(&o));
-        let scale = info.as_ref().map_or(1, |i| i.scale_factor).max(1);
-        let output_size =
-            info.as_ref().and_then(|i| i.logical_size).map_or(FALLBACK_OUTPUT_SIZE, |(w, h)| (w.max(1) as u32, h.max(1) as u32));
+        notes_clear_the_way(self);
+        let (named, output_name, scale, output_size) = notes_target_output(self);
         let row_height = self.bar.config.height * scale as u32;
         let advance = self.fonts.advance(scale);
         let (columns, rows) = output_cells(output_size.0, output_size.1, advance, row_height, scale);
@@ -557,6 +537,36 @@ impl App {
         }
         true
     }
+}
+
+/// What the box replaces and what it must not leave behind: one of the two overlays at a time.
+fn notes_clear_the_way(app: &mut App) {
+    // One of the two at a time: an open launcher goes (a waiting dmenu client: cancelled).
+    if app.launcher_is_open() {
+        app.launcher_guarded("replaced", |app| app.launcher_close(CloseReason::Replaced));
+    }
+    app.select_close(crate::features::captures::select_app::SelectClose::Replaced);
+    app.pick_close(crate::features::captures::pick_app::PickClose::Replaced);
+    app.popup_close(PopupClose::Launcher);
+    app.menu.last_icon = None;
+    let c = app.hover.cancel();
+    app.hover_apply(c);
+}
+
+/// The output the box opens on (the focused one by name among the bar's outputs, else the
+/// first), its name when it was found, its scale and its logical size.
+fn notes_target_output(app: &App) -> (Option<wl_output::WlOutput>, Option<String>, i32, (u32, u32)) {
+    let wanted = match &app.bar.compositor {
+        Feed::Ready(c) => c.focused_output().map(str::to_owned),
+        _ => None,
+    };
+    let named =
+        wanted.as_deref().and_then(|n| app.outputs.outputs().find(|o| app.outputs.info(o).and_then(|i| i.name).as_deref() == Some(n)));
+    let output_name = named.as_ref().and(wanted);
+    let info = named.clone().or_else(|| app.outputs.outputs().next()).and_then(|o| app.outputs.info(&o));
+    let scale = info.as_ref().map_or(1, |i| i.scale_factor).max(1);
+    let output_size = info.as_ref().and_then(|i| i.logical_size).map_or(FALLBACK_OUTPUT_SIZE, |(w, h)| (w.max(1) as u32, h.max(1) as u32));
+    (named, output_name, scale, output_size)
 }
 
 #[cfg(test)]

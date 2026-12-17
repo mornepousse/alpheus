@@ -43,12 +43,12 @@ fn the_power_menu_reads_the_top_rows_digits_by_position() {
 /// Which hooks run at a close hang on this map: every module body names its popup.
 #[test]
 fn every_module_body_names_its_popup_and_the_others_none() {
-    use crate::calendar::Calendar;
     use crate::clock::LocalTime;
     use crate::config::{NotificationsConfig, QuickConfig};
-    use crate::media::Players;
-    use crate::notify::Center;
-    use crate::quick::Live;
+    use crate::features::calendar::Calendar;
+    use crate::features::media::Players;
+    use crate::features::notify::Center;
+    use crate::features::quick::Live;
     let today = LocalTime { year: 2026, month: 10, day: 5, weekday: 1, hour: 9, minute: 30, second: 0 };
     let config = QuickConfig::default();
     let live = Live {
@@ -70,13 +70,13 @@ fn every_module_body_names_its_popup_and_the_others_none() {
         (PopupBody::Media(MediaPopup::new(&Players::default())), Some(ModulePopup::Media)),
         (PopupBody::Panel(Panel::new(&center, None, 40)), Some(ModulePopup::Panel)),
         (
-            PopupBody::Quick(Box::new(Quick::new(crate::quick::Focus::Top, &live, Vec::new(), None, [None; 2], 40))),
+            PopupBody::Quick(Box::new(Quick::new(crate::features::quick::Focus::Top, &live, Vec::new(), None, [None; 2], 40))),
             Some(ModulePopup::Quick),
         ),
         (PopupBody::Power(Power::new(&crate::config::BarConfig::default()).unwrap()), Some(ModulePopup::Power)),
         (PopupBody::Privacy, Some(ModulePopup::Privacy)),
         (PopupBody::Resources(ResourcesPopup::default()), Some(ModulePopup::Resources)),
-        (PopupBody::Timer(TimerPopup::new(10, &crate::timer::Timer::Idle { done: false })), Some(ModulePopup::Timer)),
+        (PopupBody::Timer(TimerPopup::new(10, &crate::features::timer::Timer::Idle { done: false })), Some(ModulePopup::Timer)),
         (PopupBody::Menu(Menu::new()), None),
         (PopupBody::Tooltip("x".into()), None),
     ];

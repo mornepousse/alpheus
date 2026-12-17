@@ -27,8 +27,8 @@
 
 use crate::compositor::Workspace;
 use crate::config::{Binding, ModuleId, Verb};
+use crate::features::media::Control;
 use crate::grid::{Grid, Target};
-use crate::media::Control;
 use crate::painter::column_under;
 use crate::popup::ModulePopup;
 use crate::session_bus::{Gesture, Orientation};
@@ -139,7 +139,7 @@ fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action> {
         (ModuleId::Volume, Button::WheelDown) => run(wpctl(&["set-volume", "-l", "1.0", SINK, VOLUME_DOWN])),
         (ModuleId::Resources, Button::Right) => run(bar.config.actions.resources.clone()),
         // The default source's mute, the quick panel's microphone command.
-        (ModuleId::Privacy, Button::Middle) => run(wpctl(&["set-mute", crate::quick::SOURCE, "toggle"])),
+        (ModuleId::Privacy, Button::Middle) => run(wpctl(&["set-mute", crate::features::quick::SOURCE, "toggle"])),
         (m, Button::Left) => open_tab(bar, m),
         _ => None,
     }

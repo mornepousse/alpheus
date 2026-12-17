@@ -200,6 +200,7 @@ pub fn decide(request: Request, open: Option<Opened>, since_open: Duration) -> (
 }
 
 /// The launcher's state after `action`.
+#[cfg(test)]
 pub fn open_after(open: Option<Opened>, action: &Action) -> Option<Opened> {
     match action {
         Action::Nothing | Action::StepWindows => open,
@@ -314,7 +315,7 @@ pub(crate) fn scan_failed(model: &mut Launcher, e: &io::Error) {
 }
 
 pub(crate) fn unix_now() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+    alpheus_common::local_time::unix_secs()
 }
 
 /// The history file of `config` (empty with the history off or no state dir), its warning logged.
@@ -707,7 +708,7 @@ impl App {
             }
             let config = read_config(&paths::config_dir(), &mut |m| log(m));
             let flags = DmenuFlags { index: true, ..DmenuFlags::default() };
-            let model = Launcher::for_dmenu(config, Some(crate::shield::PICKER_PROMPT.into()), lines, flags);
+            let model = Launcher::for_dmenu(config, Some(crate::features::shield::PICKER_PROMPT.into()), lines, flags);
             app.launcher_open(&qh, model, Some(pending), Instant::now());
             if let Some(open) = app.launcher.as_mut() {
                 open.owner = ScriptOwner::Shield(ids);

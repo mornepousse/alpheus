@@ -253,6 +253,39 @@ pub fn directory_inventory(dir: &Path, families: &[&str]) -> fontdb::Database {
     inventory
 }
 
+/// The faces on offer, metadata only: the package's directory, then the system fonts if one of the
+/// configured families has no upright face there.
+fn font_inventory(directory: Option<&Path>, font: &FontConfig) -> fontdb::Database {
+    let mut inventory = fontdb::Database::new();
+    let wanted = std::iter::once(&font.family).chain(&font.fallback);
+    if let Some(d) = directory {
+        let families: Vec<&str> = wanted.clone().map(String::as_str).collect();
+        inventory = directory_inventory(d, &families);
+    }
+    if wanted.clone().any(|f| no_upright_face(&inventory, f)) {
+        inventory.load_system_fonts();
+    }
+    inventory
+}
+
+/// The database of the faces `family` and the fallbacks need, a warning for each fallback with none.
+fn useful_database(inventory: &fontdb::Database, family: &str, font: &FontConfig, warnings: &mut Vec<String>) -> fontdb::Database {
+    let mut db = fontdb::Database::new();
+    for f in useful_faces(inventory, family) {
+        db.push_face_info(f);
+    }
+    for r in &font.fallback {
+        let faces = useful_faces(inventory, r);
+        if faces.is_empty() {
+            warnings.push(format!("fallback font \"{r}\" not found"));
+        }
+        for f in faces {
+            db.push_face_info(f);
+        }
+    }
+    db
+}
+
 impl Fonts {
     pub fn load(font: &FontConfig, height: u32) -> Result<(Fonts, Option<String>), String> {
         let directory = std::env::var_os("ALPHEUS_POLICES")
@@ -265,15 +298,7 @@ impl Fonts {
     pub fn from_dir(directory: Option<&Path>, font: &FontConfig, height: u32) -> Result<(Fonts, Option<String>), String> {
         // 1. Inventory (metadata only, discarded afterwards): the package's
         //    directory, then the system fonts if a family is missing from it.
-        let mut inventory = fontdb::Database::new();
-        let wanted = std::iter::once(&font.family).chain(&font.fallback);
-        if let Some(d) = directory {
-            let families: Vec<&str> = wanted.clone().map(String::as_str).collect();
-            inventory = directory_inventory(d, &families);
-        }
-        if wanted.clone().any(|f| no_upright_face(&inventory, f)) {
-            inventory.load_system_fonts();
-        }
+        let inventory = font_inventory(directory, font);
         let mut warnings = Vec::new();
         let family = if no_upright_face(&inventory, &font.family) {
             // Absent, or present only in italic/oblique (no upright face):
@@ -286,19 +311,7 @@ impl Fonts {
             font.family.clone()
         };
         // 2. Final database: only the useful faces.
-        let mut db = fontdb::Database::new();
-        for f in useful_faces(&inventory, &family) {
-            db.push_face_info(f);
-        }
-        for r in &font.fallback {
-            let faces = useful_faces(&inventory, r);
-            if faces.is_empty() {
-                warnings.push(format!("fallback font \"{r}\" not found"));
-            }
-            for f in faces {
-                db.push_face_info(f);
-            }
-        }
+        let mut db = useful_database(&inventory, &family, font, &mut warnings);
         drop(inventory);
         crate::memory::release_memory();
         db.set_monospace_family(family.clone());

@@ -3,7 +3,7 @@
 //! smart audio and the night light. One pure machine per behaviour, fed by the messages the daemon
 //! already receives; the glue (`app.rs`) carries out what a machine orders.
 
-use crate::media::Control;
+use crate::features::media::Control;
 
 mod app;
 mod config;
