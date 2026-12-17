@@ -89,7 +89,8 @@ const marked = new Marked({
   renderer: {
     // Raw HTML in the docs is shown as text, but <br> (tables use it).
     html({ text }) {
-      return /^<br\s*\/?>$/i.test(text.trim()) ? "<br>" : escapeHtml(text);
+      // A token of only <br> tags and whitespace (a block of them) keeps its breaks.
+      return /^(\s*<br\s*\/?>)+\s*$/i.test(text) ? text.replace(/<br\s*\/?>/gi, "<br>") : escapeHtml(text);
     },
   },
 });

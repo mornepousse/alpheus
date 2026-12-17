@@ -125,3 +125,11 @@ test("fetchText returns the body and refuses a bad status", async () => {
   assert.equal(await fetchText("u", ok), "body");
   await assert.rejects(fetchText("u", async () => ({ ok: false })));
 });
+
+test("a block of only br tags keeps its line breaks; anything else beside them is escaped", () => {
+  const out = render("<br>\n<br>\n");
+  assert.equal((out.match(/<br>/g) || []).length, 2, out);
+  assert.ok(!out.includes("&lt;br"), out);
+  const mixed = render("<br>\n<script>x</script>\n");
+  assert.ok(!mixed.includes("<script"), mixed);
+});
