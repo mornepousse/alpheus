@@ -418,3 +418,50 @@ fn ids_and_unbracketed_v6_with_a_port() {
     assert_eq!(none().apply("peer 2001:db8::1:443 up"), "peer <ip> up");
     assert_eq!(none().apply("peer fe80::1:8080 up"), "peer <ip> up");
 }
+
+#[test]
+fn a_tag_run_that_is_no_flag_is_dropped() {
+    let hidden: String = "secret".chars().map(|c| char::from_u32(0xe0000 + c as u32).unwrap()).collect();
+    let mut i = inputs();
+    i.errors = Some(vec![
+        // Too long, and never closed: not a subdivision flag.
+        ReportError { time: "21:00:00".into(), ident: "k".into(), message: format!("a \u{1f3f4}{hidden}{hidden} b") },
+        // Closed, but far too long.
+        ReportError { time: "21:00:01".into(), ident: "k".into(), message: format!("c \u{1f3f4}{hidden}{hidden}\u{e007f} d") },
+    ]);
+    let text = build(&i, &none());
+    assert!(!text.chars().any(|c| ('\u{e0000}'..='\u{e007f}').contains(&c)), "{text:?}");
+    assert!(text.contains("a \u{1f3f4} b"), "the base stays: {text:?}");
+}
+
+#[test]
+fn a_crash_name_is_cleaned_like_the_rest() {
+    let mut i = inputs();
+    i.crashes =
+        Some(vec![ReportCrash { time: "Nov 20 14:02".into(), exe: "a\u{e0041}\u{e0042}\u{fe01}b".into(), signal: "SIGSEGV".into() }]);
+    let text = build(&i, &none());
+    assert!(text.contains("Nov 20 14:02 ab SIGSEGV"), "{text:?}");
+}
+
+#[test]
+fn invisible_code_points_are_dropped_and_emoji_sequences_kept() {
+    let smuggled = "x\u{fe05}\u{fe0f}\u{fe0f}\u{e0100}\u{180b}\u{206a}\u{34f}\u{3164}\u{ffa0}\u{115f}\u{1160}y";
+    let kept = [
+        "\u{1f3f4}\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}\u{e007f}",
+        "\u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467}",
+        "1\u{fe0f}\u{20e3}",
+        "\u{2764}\u{fe0f}",
+        "\u{2764}\u{fe0e}",
+        "\u{1f1eb}\u{1f1f7}",
+    ];
+    let mut i = inputs();
+    i.errors = Some(vec![ReportError { time: "21:00:00".into(), ident: "k".into(), message: format!("{smuggled} {}", kept.join(" ")) }]);
+    let text = build(&i, &none());
+    assert!(text.contains("x\u{fe0f}y "), "one selector after a base stays: {text:?}");
+    for k in kept {
+        assert!(text.contains(k), "{k:?} kept: {text:?}");
+    }
+    // Runs of joiners carry no bits.
+    i.errors = Some(vec![ReportError { time: "21:00:00".into(), ident: "k".into(), message: "p\u{200d}\u{200c}\u{200d}\u{200d}q".into() }]);
+    assert!(build(&i, &none()).contains("p\u{200d}q"));
+}
