@@ -29,11 +29,11 @@ fn copy_program() -> String {
     alpheus_center::config::DiagnosticsConfig::default().copy.remove(0)
 }
 
-/// The only `systemctl` lines the TUI's executor may run: the three power actions, the
+/// The only `systemctl` lines the TUI's executor may run: the two power actions, the
 /// diagnostics' reads, and the two user-unit actions (`--` before the unit, `--no-block` for the
 /// restart). System-unit actions never reach the executor: they run in the TUI's own window.
 fn systemctl_line_is_allowed(line: &str) -> bool {
-    if ["systemctl suspend", "systemctl reboot", "systemctl poweroff"].contains(&line) {
+    if ["systemctl reboot", "systemctl poweroff"].contains(&line) {
         return true;
     }
     let rest = line.strip_prefix("systemctl ").unwrap_or("");
@@ -296,6 +296,27 @@ fn systemctl_never_starts_stops_or_changes_the_environment() {
         }
     }
     assert!(scanned >= 2, "the files that run systemctl were not found");
+}
+
+/// The control center never suspends: alpheus does not handle sleep (docs/decisions.md). No
+/// production line of the center or of its backends spells `"suspend"` as an argument or `Suspend`
+/// as a label.
+#[test]
+fn no_suspend_anywhere_in_the_center() {
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
+    let mut files = Vec::new();
+    rs_files(&crates.join("alpheus-center").join("src"), &mut files);
+    rs_files(&crates.join("alpheus-common").join("src").join("backends"), &mut files);
+    let mut scanned = 0;
+    for f in files {
+        let text = std::fs::read_to_string(&f).unwrap();
+        let production = text.split("#[cfg(test)]").next().unwrap();
+        scanned += 1;
+        for word in ["\"suspend\"", "\"Suspend\"", "PowerAction::Suspend", "Suspend,"] {
+            assert!(!production.contains(word), "{word} in {}", f.display());
+        }
+    }
+    assert!(scanned > 20, "the center's sources were not found");
 }
 
 fn rs_files(dir: &Path, out: &mut Vec<PathBuf>) {

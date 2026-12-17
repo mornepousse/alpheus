@@ -486,7 +486,7 @@ fn confirmation_screen() {
     a.overlay = Overlay::Confirm(Confirm { action: Asked::Session(PowerAction::Poweroff), yes_focused: false });
     let (rows, hits) = draw(&a, 80, 24);
     let all = rows.join("\n");
-    assert!(all.contains("Shut down the computer?") && all.contains("[ Cancel ]") && all.contains("[ Confirm ]"));
+    assert!(all.contains("Power off?") && all.contains("[ Cancel ]") && all.contains("[ Confirm ]"));
     let no = hits.find(Target::ConfirmNo).unwrap();
     let yes = hits.find(Target::ConfirmYes).unwrap();
     assert!(no.x < yes.x && no.y == yes.y);
@@ -614,7 +614,7 @@ fn power_buttons_with_glyphs() {
     a.focus = 1;
     let (rows, hits) = draw(&a, 120, 36);
     assert!(rows[row_of(&rows, "  󰌾  Lock")].trim_end().ends_with('󰁔'));
-    for (glyph, label) in [("󰍃", "Log out"), ("󰤄", "Suspend"), ("󰜉", "Reboot"), ("󰐥", "Power off")] {
+    for (glyph, label) in [("󰍃", "Log out"), ("󰜉", "Reboot"), ("󰐥", "Power off")] {
         let y = row_of(&rows, &format!("  {glyph}  {label}"));
         assert!(rows[y].trim_end().ends_with('󰁔'), "{:?}", rows[y]);
     }
@@ -707,11 +707,11 @@ fn rail_controls_fit_an_87_by_26_window() {
     for s in ["󰂱  CasqueBT", "AA:BB:CC:DD:EE:01", "  󰂯  Pair a device"] {
         assert!(rows.join("\n").contains(s), "{s}");
     }
-    // Power: five buttons whole, each hit region the drawn width + 2.
+    // Power: four buttons whole, each hit region the drawn width + 2.
     let a = tab_app(Tab::Power);
     let (rows, hits) = draw(&a, 87, 26);
     cut(&rows);
-    for (i, label) in ["Lock", "Log out", "Suspend", "Reboot", "Power off"].iter().enumerate() {
+    for (i, label) in ["Lock", "Log out", "Reboot", "Power off"].iter().enumerate() {
         let r = hits.find(Target::Item(i)).unwrap();
         let line = &rows[usize::from(r.y)];
         assert!(line.contains(label) && line.trim_end().ends_with('󰁔'), "{line:?}");

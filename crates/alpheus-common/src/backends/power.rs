@@ -1,6 +1,6 @@
 //! Session power. Lock, log out, reboot and power off run the commands of bar.toml's `[quick]`
 //! (`SessionCommands`, the same ones as the bar's power menu); an empty command hides its action.
-//! They start detached, as the bar starts them; Suspend is `systemctl suspend`, run and checked.
+//! They start detached, as the bar starts them. There is no Suspend: alpheus never handles sleep.
 //!
 //! Never:
 //! - spell a session command out in code: they are the user's (`[quick]`), with neutral defaults;
@@ -11,7 +11,7 @@
 //! See: docs/features/control-center.md, docs/install.md (the tools), docs/decisions.md ("The
 //! control center's session actions use bar.toml's `[quick]` commands").
 
-use super::{BResult, BackendError, run_ok, spawn_ok};
+use super::{BResult, BackendError, spawn_ok};
 use crate::exec::Executor;
 use crate::local_time::parse_clock;
 use crate::power_menu::{PowerConfig, check_power};
@@ -185,21 +185,20 @@ impl SessionCommands {
         }
     }
 
-    /// The configured command of `a`; Suspend has none (it is fixed).
-    fn command(&self, a: PowerAction) -> Option<&[String]> {
+    /// The configured command of `a`.
+    fn command(&self, a: PowerAction) -> &[String] {
         match a {
-            PowerAction::Lock => Some(&self.lock),
-            PowerAction::Logout => Some(&self.logout),
-            PowerAction::Reboot => Some(&self.reboot),
-            PowerAction::Poweroff => Some(&self.poweroff),
-            PowerAction::Suspend => None,
+            PowerAction::Lock => &self.lock,
+            PowerAction::Logout => &self.logout,
+            PowerAction::Reboot => &self.reboot,
+            PowerAction::Poweroff => &self.poweroff,
         }
     }
 
-    /// Whether the Power tab offers `a`: Suspend always, the others when their command has a
-    /// program (an empty one, or one whose program is blank, hides the action).
+    /// Whether the Power tab offers `a`: when its command has a program (an empty one, or one
+    /// whose program is blank, hides the action).
     pub fn shows(&self, a: PowerAction) -> bool {
-        self.command(a).is_none_or(|c| c.first().is_some_and(|p| !p.trim().is_empty()))
+        self.command(a).first().is_some_and(|p| !p.trim().is_empty())
     }
 }
 
@@ -207,39 +206,35 @@ impl SessionCommands {
 pub enum PowerAction {
     Lock,
     Logout,
-    Suspend,
     Reboot,
     Poweroff,
 }
 
 impl PowerAction {
-    pub const ALL: [PowerAction; 5] =
-        [PowerAction::Lock, PowerAction::Logout, PowerAction::Suspend, PowerAction::Reboot, PowerAction::Poweroff];
+    pub const ALL: [PowerAction; 4] = [PowerAction::Lock, PowerAction::Logout, PowerAction::Reboot, PowerAction::Poweroff];
 
     pub fn label(self) -> &'static str {
         match self {
             PowerAction::Lock => "Lock",
             PowerAction::Logout => "Log out",
-            PowerAction::Suspend => "Suspend",
             PowerAction::Reboot => "Reboot",
             PowerAction::Poweroff => "Power off",
         }
     }
 
-    /// Confirmation dialog's question.
-    pub fn question(self) -> &'static str {
+    /// The question asked before the action, in its own words: only Reboot and Power off ask
+    /// (the bar's menu and the quick panel ask the same); Lock and Log out run at once.
+    pub fn question(self) -> Option<&'static str> {
         match self {
-            PowerAction::Lock => "Lock the session?",
-            PowerAction::Logout => "Log out of the session?",
-            PowerAction::Suspend => "Suspend?",
-            PowerAction::Reboot => "Restart the computer?",
-            PowerAction::Poweroff => "Shut down the computer?",
+            PowerAction::Reboot => Some("Reboot?"),
+            PowerAction::Poweroff => Some("Power off?"),
+            _ => None,
         }
     }
 
-    /// Confirmation required: whatever closes the session or the machine.
+    /// Confirmation required: what takes the machine down.
     pub fn needs_confirm(self) -> bool {
-        matches!(self, PowerAction::Logout | PowerAction::Reboot | PowerAction::Poweroff)
+        self.question().is_some()
     }
 }
 
@@ -263,9 +258,7 @@ impl SessionPower {
 impl Power for SessionPower {
     fn perform(&self, a: PowerAction) -> BResult<()> {
         let e = &*self.exec;
-        let Some(argv) = self.commands.command(a) else {
-            return run_ok(e, "systemctl", &["suspend"]).map(|_| ());
-        };
+        let argv = self.commands.command(a);
         if !self.commands.shows(a) {
             // The tab does not offer it; a stale palette or key still ends in a sentence, not a run.
             return Err(BackendError::NotConfigured(format!("{} is not configured in bar.toml's [quick]", a.label())));
@@ -296,14 +289,21 @@ mod tests {
     #[test]
     fn labels() {
         let l: Vec<_> = PowerAction::ALL.iter().map(|a| a.label()).collect();
-        assert_eq!(l, vec!["Lock", "Log out", "Suspend", "Reboot", "Power off"]);
-        assert_eq!(PowerAction::Poweroff.question(), "Shut down the computer?");
+        assert_eq!(l, vec!["Lock", "Log out", "Reboot", "Power off"]);
     }
 
     #[test]
-    fn confirmation_for_logout_reboot_and_poweroff() {
+    fn only_reboot_and_power_off_ask() {
         let c: Vec<_> = PowerAction::ALL.iter().filter(|a| a.needs_confirm()).copied().collect();
-        assert_eq!(c, vec![PowerAction::Logout, PowerAction::Reboot, PowerAction::Poweroff]);
+        assert_eq!(c, vec![PowerAction::Reboot, PowerAction::Poweroff]);
+    }
+
+    #[test]
+    fn questions_use_the_action_words() {
+        assert_eq!(PowerAction::Reboot.question(), Some("Reboot?"));
+        assert_eq!(PowerAction::Poweroff.question(), Some("Power off?"));
+        assert_eq!(PowerAction::Logout.question(), None);
+        assert_eq!(PowerAction::Lock.question(), None);
     }
 
     fn sp(f: &Arc<FakeExecutor>, c: SessionCommands) -> SessionPower {
@@ -317,16 +317,16 @@ mod tests {
     #[test]
     fn the_defaults_are_neutral_and_log_out_is_absent() {
         let f = Arc::new(FakeExecutor::new());
-        for l in ["loginctl lock-session", "systemctl suspend", "systemctl reboot", "systemctl poweroff"] {
+        for l in ["loginctl lock-session", "systemctl reboot", "systemctl poweroff"] {
             f.ok(l, "");
         }
         let p = sp(&f, SessionCommands::default());
         let shown: Vec<_> = PowerAction::ALL.iter().filter(|a| p.commands.shows(**a)).copied().collect();
-        assert_eq!(shown, vec![PowerAction::Lock, PowerAction::Suspend, PowerAction::Reboot, PowerAction::Poweroff]);
+        assert_eq!(shown, vec![PowerAction::Lock, PowerAction::Reboot, PowerAction::Poweroff]);
         for a in shown {
             p.perform(a).unwrap();
         }
-        assert_eq!(f.calls(), vec!["loginctl lock-session", "systemctl suspend", "systemctl reboot", "systemctl poweroff"]);
+        assert_eq!(f.calls(), vec!["loginctl lock-session", "systemctl reboot", "systemctl poweroff"]);
     }
 
     #[test]
@@ -368,7 +368,6 @@ mod tests {
         for a in [PowerAction::Logout, PowerAction::Reboot, PowerAction::Poweroff] {
             assert_eq!(p.perform(a), Ok(()), "{a:?}");
         }
-        assert_eq!(p.perform(PowerAction::Suspend), Err(BackendError::Missing { tool: "systemctl".into() }), "suspend stays a plain run");
     }
 
     #[test]
@@ -390,7 +389,6 @@ mod tests {
             assert!(!p.commands.shows(a), "{a:?}");
             assert!(p.perform(a).is_err(), "{a:?}");
         }
-        assert!(p.commands.shows(PowerAction::Suspend));
         assert!(f.calls().is_empty(), "{:?}", f.calls());
     }
 

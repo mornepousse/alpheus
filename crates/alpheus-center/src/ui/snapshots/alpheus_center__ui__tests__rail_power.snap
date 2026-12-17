@@ -11,11 +11,11 @@ expression: "draw(&tab_app(t), 120, 36).0.join(\"\\n\")"
                                                                                                                         
   󰕾 Sound    2        󰍃  Log out              󰁔                                                                         
                                                                                                                         
-  󰖩 Network  3        󰤄  Suspend              󰁔                                                                         
+  󰖩 Network  3        󰜉  Reboot               󰁔                                                                         
                                                                                                                         
-  󰂯 BT       4        󰜉  Reboot               󰁔                                                                         
+  󰂯 BT       4        󰐥  Power off            󰁔                                                                         
                                                                                                                         
- ▌󰐥 Power    5        󰐥  Power off            󰁔                                                                         
+ ▌󰐥 Power    5                                                                                                          
                                                                                                                         
   󰍹 Displays 6                                                                                                          
                                                                                                                         

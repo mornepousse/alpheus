@@ -6,6 +6,16 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Changed
+
+- **Session actions.** One rule on the three surfaces: Reboot and Power off ask (`Reboot?`,
+  `Power off?`), Lock and Log out run at once; the control center no longer asks before Log out and
+  speaks the bar's words. The control center's Suspend button is gone (alpheus never handles
+  sleep). `[power] builtins = false` now hides the quick panel's session row too (your
+  `[[power.entry]]` rows stay in the ⏻ menu). See [docs/features/power.md](docs/features/power.md).
+
 ## [0.4.8] - 2026-12-16
 
 ### Added

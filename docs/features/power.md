@@ -33,7 +33,11 @@ the clock. A left click on it opens a popup under it with one row per session co
   warning colour. A second activation runs the command, and the menu closes.
 - **Rows of your own** (`[[power.entry]]`) come after the fixed ones, in file order: their icon
   (`•` without one) and their name. One runs at once, or asks first like Reboot when it has
-  `confirm = true`. `[power] builtins = false` hides the four fixed rows.
+  `confirm = true`. `[power] builtins = false` hides the four fixed rows, here and in the quick
+  panel's session row.
+- **One rule on every surface.** Reboot and Power off ask (`Reboot?`, `Power off?`) on the menu, in
+  the quick panel and in the control center; Lock and Log out run at once everywhere. The control
+  center has no Suspend button.
 - The control center's Power tab lists the same rows, after its own buttons (`confirm` is honoured,
   the countdown is not); see [the control center](control-center.md#power).
 - With no row at all (the four commands empty or hidden, and no row of your own) there is no menu,
@@ -97,7 +101,7 @@ start (a change needs a restart of the bar).
 
 | Key (under `[power]`) | Default | Meaning |
 | --- | --- | --- |
-| `builtins` | `true` | `false` hides the four rows above from this menu (the quick panel keeps them) |
+| `builtins` | `true` | `false` hides the four rows above from this menu and from the quick panel's session row |
 | `countdown` | `0` | seconds counted after the confirming activation of a row that asks (Reboot, Power off, a `confirm` row), 0 to 30; 0 runs at once |
 | `[[power.entry]]` | none, at most 8 | a row of your own: `name` (1 to 24 characters), `icon` (one character, default `•`), `run` (an argument list, not empty), `confirm` (default `false`: runs at once), `countdown` (0 to 30, this row's own, over the global one, whether the row asks or not; 0 turns it off for the row) |
 

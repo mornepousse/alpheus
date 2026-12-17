@@ -23,6 +23,7 @@ mod bluetooth;
 mod dnd;
 mod focus;
 mod kbd_backlight;
+mod session_row;
 mod shield;
 mod vpn_panel;
 
@@ -58,6 +59,7 @@ struct World {
     battery: Option<PowerState>,
     charge_limit: Option<bool>,
     night: Option<NightRow>,
+    builtins: bool,
 }
 
 impl World {
@@ -76,6 +78,7 @@ impl World {
             battery: None,
             charge_limit: None,
             night: None,
+            builtins: true,
         }
     }
 
@@ -91,6 +94,7 @@ impl World {
             battery: self.battery.as_ref(),
             charge_limit: self.charge_limit,
             night: self.night,
+            session_builtins: self.builtins,
             portal: Default::default(),
         }
     }
@@ -400,6 +404,7 @@ fn with_nothing_to_show_the_panel_is_empty() {
         battery: None,
         charge_limit: None,
         night: None,
+        session_builtins: true,
         portal: Default::default(),
     };
     let q = Quick::new(Focus::Sound, &l, Vec::new(), None, [None, None], 40);

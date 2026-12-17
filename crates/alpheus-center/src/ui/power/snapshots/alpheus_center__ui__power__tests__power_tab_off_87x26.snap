@@ -11,11 +11,11 @@ expression: "power_with(Loadable::Ready(BatteryBody::Off), 87, 26)"
                                                                                        
   󰕾 Sound    2        󰍃  Log out              󰁔                                        
                                                                                        
-  󰖩 Network  3        󰤄  Suspend              󰁔                                        
+  󰖩 Network  3        󰜉  Reboot               󰁔                                        
                                                                                        
-  󰂯 BT       4        󰜉  Reboot               󰁔                                        
+  󰂯 BT       4        󰐥  Power off            󰁔                                        
                                                                                        
- ▌󰐥 Power    5        󰐥  Power off            󰁔                                        
+ ▌󰐥 Power    5                                                                         
                                                                                        
   󰍹 Displays 6                                                                         
                                                                                        

@@ -29,6 +29,7 @@ fn live<'a>(power: Option<&'a PowerState>, profile: &'a ProfileState, config: &'
         battery: power,
         charge_limit: Some(true),
         night: None,
+        session_builtins: true,
         portal: Default::default(),
     }
 }
