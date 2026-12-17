@@ -11,6 +11,7 @@ import {
   rawUrl,
   blobUrl,
   failureHtml,
+  fetchText,
 } from "../../site/reader.js";
 
 const TAG = "v0.4.8";
@@ -111,4 +112,16 @@ test("only the pinned raw images pass; every other scheme is dropped", () => {
   for (const h of ["javascript:x", "data:image/png;base64,AA", "JavaScript:x"]) {
     assert.equal(rewriteSrc(f, h, TAG), "", h);
   }
+});
+
+test("fetchText gives up on a hanging fetch, with the signal it passes", async () => {
+  const hang = (_url, { signal }) =>
+    new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+  await assert.rejects(fetchText("https://x/y", hang, 20));
+});
+
+test("fetchText returns the body and refuses a bad status", async () => {
+  const ok = async () => ({ ok: true, text: async () => "body" });
+  assert.equal(await fetchText("u", ok), "body");
+  await assert.rejects(fetchText("u", async () => ({ ok: false })));
 });

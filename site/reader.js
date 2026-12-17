@@ -96,6 +96,15 @@ const marked = new Marked({
 
 export const render = (md) => marked.parse(md);
 
+// A page's text, or a rejection: a bad status, or no answer within the timeout
+// (a hanging network must end in the failure line, not in "Loading…").
+export const FETCH_TIMEOUT_MS = 15000;
+export async function fetchText(url, fetchFn = fetch, timeoutMs = FETCH_TIMEOUT_MS) {
+  const res = await fetchFn(url, { signal: AbortSignal.timeout(timeoutMs) });
+  if (!res.ok) throw new Error("status");
+  return res.text();
+}
+
 export function failureHtml(path, tag) {
   const url = blobUrl(tag, "docs/" + path);
   return `This page could not be loaded. Read it on <a href="${url}">GitHub at ${tag}</a>.`;

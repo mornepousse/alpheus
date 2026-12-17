@@ -2,7 +2,7 @@
 // tag, render it, and fill the navigation column and the table of contents.
 // The rules (what a link becomes, what an id is) live in reader.js.
 import { GROUPS, TAG, VERSION } from "./docs.js";
-import { pageEntry, rawUrl, blobUrl, rewriteHref, rewriteSrc, slugger, render, failureHtml } from "./reader.js";
+import { pageEntry, rawUrl, blobUrl, rewriteHref, rewriteSrc, slugger, render, failureHtml, fetchText } from "./reader.js";
 
 const main = document.getElementById("main");
 const status = document.getElementById("status");
@@ -115,9 +115,7 @@ async function load(entry) {
   status.textContent = "Loading…";
   let md;
   try {
-    const res = await fetch(rawUrl(TAG, "docs/" + entry.path));
-    if (!res.ok) throw new Error("status");
-    md = await res.text();
+    md = await fetchText(rawUrl(TAG, "docs/" + entry.path));
   } catch {
     status.innerHTML = failureHtml(entry.path, TAG);
     return;
