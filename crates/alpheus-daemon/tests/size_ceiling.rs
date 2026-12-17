@@ -17,7 +17,6 @@ const SLACK: usize = 50;
 const PRODUCTION_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/timer/app.rs", 1132),
     ("crates/alpheus-daemon/src/features/quick/app.rs", 915),
-    ("crates/alpheus-daemon/src/startup.rs", 940),
     ("crates/alpheus-daemon/src/painter/shape_tests.rs", 902),
     ("crates/alpheus-daemon/src/features/quick/mod.rs", 958),
     ("crates/alpheus-daemon/src/features/launcher/tools/nav.rs", 911),
