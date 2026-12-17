@@ -113,6 +113,7 @@ impl<'a> Live<'a> {
             charge_limit: None,
             night: None,
             session_builtins: true,
+            session_countdown: 0,
             portal: Default::default(),
         }
     }

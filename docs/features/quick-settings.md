@@ -311,7 +311,9 @@ not fit.
 
 **Reboot and power off** turn their button into `Reboot? ⏎` for 3 s. A second activation runs the
 command, but only from 0.4 s after the question, so a double click never confirms. Any other key,
-another row or the 3 s cancel it. Lock and Log out run at once. Every session button closes the
+another row or the 3 s cancel it. With `[power] countdown` set, the confirming press starts the
+countdown instead: the button reads `Reboot in 5 s · Esc`, any key or press cancels it, and the
+command runs at 0 (the panel's existing deadline steps each second). Lock and Log out run at once. Every session button closes the
 panel once its command is spawned.
 
 **What closes it.** Esc, the verb again, a click outside, a restyle that moves its bar, or the output

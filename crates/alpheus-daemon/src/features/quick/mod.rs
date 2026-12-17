@@ -245,6 +245,8 @@ pub struct Quick {
     pub toggles: [Option<bool>; Toggle::ALL.len()],
     /// "Reboot? ⏎" (or "Power off? ⏎") until that instant.
     pub confirm: Option<(Question, Instant)>,
+    /// Reboot or Power off confirmed with `[power] countdown` set: the session row counts down.
+    pub ticking: Option<keys::Counting>,
     /// The volume shown and sent while its slider moves, and the default sink's node it
     /// was set for; None: pw-dump's own level. Kept until pw-dump reports it, or SETTLE passes.
     pub volume_level: Option<u8>,
@@ -316,6 +318,7 @@ impl Quick {
             reread_airplane: None,
             toggles,
             confirm: None,
+            ticking: None,
             volume_level: None,
             volume_sink: None,
             volume: Pace::default(),
@@ -527,6 +530,7 @@ impl Quick {
             self.kbd_settle,
             self.reread_airplane,
             self.confirm.as_ref().map(|(_, at)| *at),
+            self.ticking.as_ref().map(keys::Counting::next),
             self.wifi.deadline(),
             self.bt.deadline(),
             self.vpn.deadline(),
@@ -594,9 +598,9 @@ impl Quick {
                 d.toggles[i] = true;
             }
         }
-        if session::expire(&mut self.confirm, now) {
-            d.redraw = true;
-        }
+        let (run, redraw) = self.step_session(now);
+        d.run.extend(run);
+        d.redraw |= redraw;
         let (run, failed, redraw) = self.wifi.due(now);
         d.run.extend(run);
         d.wifi_failed = failed;

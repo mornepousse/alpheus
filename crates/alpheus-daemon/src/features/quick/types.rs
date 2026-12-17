@@ -66,6 +66,8 @@ pub struct Live<'a> {
     pub config: &'a QuickConfig,
     /// `[power] builtins`: false hides the session row's four buttons, as it hides the menu's rows.
     pub session_builtins: bool,
+    /// `[power] countdown`: the seconds Reboot and Power off count after their confirming press; 0: they run at once.
+    pub session_countdown: u8,
     /// The bar's Bluetooth state; None while it is not read (no row).
     pub bluetooth: Option<&'a BtState>,
     /// Shield mode's view; None without `[shield]` (no row).
@@ -111,6 +113,7 @@ pub fn live_with<'a>(bar: &'a Bar, dnd: &Dnd, night: Option<NightRow>) -> Live<'
         },
         config: &bar.config.quick,
         session_builtins: bar.config.power.builtins,
+        session_countdown: bar.config.power.countdown,
         bluetooth: match &bar.bluetooth {
             Feed::Ready(s) => Some(s),
             _ => None,
@@ -191,6 +194,7 @@ pub struct Due {
     pub airplane: bool,
     pub toggles: [bool; Toggle::ALL.len()],
     pub redraw: bool,
+    /// Commands to spawn; a session countdown that ended is a `RunAndClose` (the wiring closes the panel after it).
     pub run: Vec<QuickAction>,
     /// A Wi-Fi connection failed at this tick (the 20 s timeout): why, for the log.
     pub wifi_failed: Option<&'static str>,
