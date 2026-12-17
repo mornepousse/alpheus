@@ -31,6 +31,7 @@ version=$(sed -n 's/^export const VERSION = "\([^"]*\)";.*/\1/p' "$dir/docs.js" 
 if [ -z "$docs" ]; then
 	tmp=$(mktemp -d) || exit 1
 	trap 'rm -rf "$tmp"' EXIT
+	trap 'exit 130' INT TERM
 	here=$(dirname "$0")/..
 	if [ -n "$version" ] && git -C "$here" archive "v$version" docs 2>/dev/null | tar -x -C "$tmp" 2>/dev/null; then
 		docs=$tmp/docs
