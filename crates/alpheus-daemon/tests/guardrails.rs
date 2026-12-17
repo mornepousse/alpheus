@@ -312,8 +312,7 @@ fn the_media_files_have_no_panicking_path() {
     }
 }
 
-/// Notification rules: the rules never name an app or a text in a log, and
-/// features/notify/mod.rs, the pure model, logs nothing.
+/// Notification rules: the rules never name an app or a text in a log, and features/notify/mod.rs, the pure model, logs nothing.
 #[test]
 fn the_notification_rules_log_nothing() {
     for file in listed(
@@ -357,8 +356,7 @@ fn all_source_files() -> Vec<(PathBuf, String)> {
     f
 }
 
-/// The production files: `all_source_files()` without the `tests.rs` files
-/// (the moved-out `#[cfg(test)] mod tests;` bodies).
+/// The production files: `all_source_files()` without the `tests.rs` files (the moved-out `#[cfg(test)] mod tests;` bodies).
 fn source_files() -> Vec<(PathBuf, String)> {
     all_source_files().into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
 }
@@ -486,8 +484,7 @@ fn the_displays_are_restored_before_the_app_is_dropped() {
 /// The only file that speaks `zwlr_output_manager_v1`.
 const OUTPUTS_PROTOCOL_FILE: &str = "features/displays/wlr.rs";
 
-/// What builds or applies an output configuration. `.apply()` with nothing inside: `Bar::apply`
-/// takes a message.
+/// What builds or applies an output configuration. `.apply()` with nothing inside: `Bar::apply` takes a message.
 const OUTPUT_WRITES: [&str; 4] = ["zwlr_output_configuration", "ZwlrOutputConfiguration", "create_configuration", ".apply()"];
 
 /// One file speaks the output protocol; the glue and the rest of the daemon
@@ -526,8 +523,7 @@ fn screencopy_only_in_screencopy_rs() {
     assert!(seen, "the protocol file names the protocol");
 }
 
-/// No output power management anywhere in alpheus,
-/// never a screen powered off (`dpms` is already a forbidden word in the daemon).
+/// No output power management anywhere in alpheus, never a screen powered off (`dpms` is already a forbidden word in the daemon).
 #[test]
 fn output_power_management_never_appears() {
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
@@ -1727,6 +1723,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/quick/follow.rs",
     "features/quick/draw.rs",
     "features/quick/taken.rs",
+    "features/quick/types.rs",
     "alpheus-common/toggle_state.rs",
     "alpheus-common/dnd_file.rs",
     "alpheus-common/radios/mod.rs",
@@ -2677,6 +2674,7 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "features/quick/keys.rs",
         "features/quick/follow.rs",
         "features/quick/draw.rs",
+        "features/quick/types.rs",
         "alpheus-common/toggle_state.rs",
         "alpheus-common/dnd_choices.rs",
         "alpheus-common/quick_argv.rs",
@@ -2730,6 +2728,7 @@ fn the_quick_panel_has_no_panicking_path() {
             "features/quick/keys.rs",
             "features/quick/follow.rs",
             "features/quick/draw.rs",
+            "features/quick/types.rs",
             "features/quick/app.rs",
             "features/quick/taken.rs",
             "features/wifi/mod.rs",
