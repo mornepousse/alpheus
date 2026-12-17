@@ -1,5 +1,5 @@
 // The docs shown are those of TAG; at each release change VERSION and list the pages that exist at the tag (docs/releasing.md).
-export const VERSION = "0.4.8";
+export const VERSION = "0.4.9";
 export const TAG = "v" + VERSION;
 
 export const GROUPS = [
