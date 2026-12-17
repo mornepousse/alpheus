@@ -2,7 +2,7 @@
 
 A small `󰀦 N` in the bar when systemd has units in the failed state. This page says what it does,
 how to use it, how to configure it, how it is built, which rules the tests enforce on it, and what
-it costs. It describes the code as it is today. The control center's Diag tab (which lists the
+it costs. It describes the code as it is today. The control center's Diagnostics tab (which lists the
 units and can restart or reset them) is a separate feature; this page is the bar's half.
 
 ## What it does
@@ -24,20 +24,21 @@ count, each when it is known.
 - The module sits after `shield` and before `power` in `ModuleId::ALL`, so in the default `modules`;
   on a narrow bar it is removed after `timer` and before `shield`.
 
-The module reads one number from each manager and never a unit's name: for the names, open the Diag
+The module reads one number from each manager and never a unit's name: for the names, open the Diagnostics
 tab.
 
 ## Using it
 
-- **Left click** on the glyph opens the control center's Diag tab (through `[actions] open_tab`,
+- **Left click** on the glyph opens the control center's Diagnostics tab (through `[actions] open_tab`,
   with `{tab}` set to `diagnostics`). There is no other click.
 - **`alpheus-launch --failed-refresh`** reads both counts again now. The control center sends the
-  same request when the Diag tab is shown and after each unit action. The daemon answers `Done`
+  same request when the Diagnostics tab is shown and after each unit action. The daemon answers `Done`
   even when the module is off (nothing is read then). A daemon older than the verb refuses it as an
   unknown request.
 - **A notification**, if you turn `[failed] notify` on: one notice when the total rises, saying
-  `N units failed` (or `1 unit failed`) with the body `Open Diag in the control center`. It is sent
-  once per rise; a total of 0 arms it again.
+  `N units failed` (or `1 unit failed`) with the body `Click to open Diagnostics`: a click on the notice
+  (its `default` action) opens the Diagnostics tab, through `[actions] open_tab` or the managed
+  window as the glyph's click does. It is sent once per rise; a total of 0 arms it again.
 - **A hook**: `failed_units` in `[hooks]` runs a command when the total changes (see
   [hooks.md](hooks.md)).
 

@@ -6,6 +6,20 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Changed
+
+- **Words.** The control center's tabs are named in full (`Bluetooth`, `Appearance`, `Diagnostics`,
+  in the rail, the palette and the docs; the rail is three columns wider, and a terminal too
+  narrow for nine full titles keeps the short ones on its tab bar), and the Power tab's row reads
+  `Power profile`. Clicking the `N units failed` notice opens the Diagnostics tab (its body is now
+  `Click to open Diagnostics`) and clicking `Battery low` or `Battery critical` opens the Power
+  tab, through `[actions] open_tab` or the managed window. Failures read `<thing> failed`: `Copy
+  failed`, `Save failed`, Shield's `Command failed`, and the scheduled power off's `Power off` /
+  `Power off failed`. See [docs/features/notifications.md](docs/features/notifications.md) and
+  [docs/features/control-center.md](docs/features/control-center.md).
+
 ## [0.4.8] - 2026-12-16
 
 ### Added

@@ -253,7 +253,7 @@ output stays readable; alpheus itself never runs as root.
   Enter (default `sudo modprobe -r xhci_pci && sudo modprobe xhci_pci`); `[]` hides it.
 - **The journal presets** (`Errors this boot`, `USB`, `Suspend and resume`, `Out of memory`,
   `Thermal and throttling`, `NetworkManager`, `Live journal`, `Logs of a service…`), shown when the
-  control center's Diag tab is: each asks the managed window for the Diag tab and that preset,
+  control center's Diagnostics tab is: each asks the managed window for the Diagnostics tab and that preset,
   whatever `[actions] open_tab` says (it takes only a tab; see [the control center](control-center.md)).
 
 ### Captures

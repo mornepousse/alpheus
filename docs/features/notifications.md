@@ -46,7 +46,7 @@ be untimed or timed, and it is kept in a file across restarts.
 
 **Rules and alerts.** `[[notifications.rules]]` mute or drop an app, or change its urgency. Low-battery
 alerts (`[battery] warn`) and the failed-units notice (`[failed] notify`) go through this server too, and
-wait while it does not serve; a Shield notice is dropped while it does not serve (one log line).
+wait while it does not serve; a click on the battery alert opens the control center's Power tab and one on the failed-units notice its Diagnostics tab (each carries a `default` action, a tag, and goes through `[actions] open_tab` or the managed window as the module's click does; a dismiss opens nothing); a Shield notice is dropped while it does not serve (one log line).
 
 ## Using it
 
