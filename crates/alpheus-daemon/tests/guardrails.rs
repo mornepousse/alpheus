@@ -1783,7 +1783,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/clipboard/",
     "features/launcher/tools/config.rs",
     "features/launcher/tools/catalog.rs",
-    "features/launcher/tools/nav.rs",
+    "features/launcher/tools/nav/",
     "features/launcher/tools/mod.rs",
     "features/launcher/tools/diag.rs",
     "features/launcher/tools/join.rs",
@@ -3547,11 +3547,12 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
 /// The Tools menu's pure parts: no panicking path (a name, a command or a choice
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
-const TOOLS_PURE: [&str; 10] = [
+const TOOLS_PURE: [&str; 11] = [
     "features/launcher/tools/mod.rs",
     "features/launcher/tools/config.rs",
     "features/launcher/tools/catalog.rs",
-    "features/launcher/tools/nav.rs",
+    "features/launcher/tools/nav/mod.rs",
+    "features/launcher/tools/nav/steps.rs",
     "features/launcher/tools/diag.rs",
     "features/launcher/tools/panel.rs",
     "features/launcher/tools/binds/mod.rs",
