@@ -58,6 +58,8 @@ pub struct Live<'a> {
     /// power-profiles-daemon's state; None while the system bus is down.
     pub profile: Option<&'a ProfileState>,
     pub config: &'a QuickConfig,
+    /// `[power] builtins`: false hides the session row's four buttons, as it hides the menu's rows.
+    pub session_builtins: bool,
     /// The bar's Bluetooth state; None while it is not read (no row).
     pub bluetooth: Option<&'a BtState>,
     /// Shield mode's view; None without `[shield]` (no row).
@@ -102,6 +104,7 @@ pub fn live_with<'a>(bar: &'a Bar, dnd: &Dnd, night: Option<NightRow>) -> Live<'
             _ => None,
         },
         config: &bar.config.quick,
+        session_builtins: bar.config.power.builtins,
         bluetooth: match &bar.bluetooth {
             Feed::Ready(s) => Some(s),
             _ => None,

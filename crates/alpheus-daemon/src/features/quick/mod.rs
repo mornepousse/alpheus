@@ -357,7 +357,7 @@ impl Quick {
 
     /// The session buttons drawn, left to right.
     fn buttons(&self, live: &Live) -> Vec<Session> {
-        session::configured(live.config)
+        session::panel_buttons(live.config, live.session_builtins)
     }
 
     /// Before each use: the detail closed when fewer than two sinks are left, its sink found again
