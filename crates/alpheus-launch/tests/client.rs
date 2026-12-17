@@ -499,7 +499,7 @@ fn help_prints_usage_and_exits_0() {
         "--placeholder TEXT",
         "--width N",
         "--lines N",
-        "--quick [sound|wifi|bluetooth|vpn]",
+        "--quick [sound|wifi|bluetooth|vpn|shield|dnd|battery]",
         "the verb or a word of it as unknown",
         "--failed-refresh",
     ] {

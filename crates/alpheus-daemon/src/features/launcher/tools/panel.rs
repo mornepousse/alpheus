@@ -252,7 +252,6 @@ fn opens(action: BuiltinAction) -> bool {
     matches!(
         action,
         BuiltinAction::Quick(_)
-            | BuiltinAction::Shield
             | BuiltinAction::Tab
             | BuiltinAction::Preset(_)
             | BuiltinAction::Notes

@@ -3712,8 +3712,8 @@ fn the_parallel_branches_are_named_only_in_tools_join() {
 }
 
 /// The shield and diagnostics hook points are filled in (they merged): the shield is available
-/// exactly when `[shield]` is configured and the `quick` module is on (what `shield_open_detail`
-/// needs), opens through it, and the tab's slug is the one the control center accepts.
+/// exactly when `[shield]` is configured and the `quick` module is on (what the panel's Shield detail
+/// needs), Tools opens it through `--quick shield`, and the tab's slug is the one the control center accepts.
 #[test]
 fn the_join_hooks_are_filled_in() {
     let files = source_files();
@@ -3722,7 +3722,7 @@ fn the_join_hooks_are_filled_in() {
     );
     let available = function_body(&join, "pub fn shield_available");
     assert!(available.contains("shield.is_some()") && available.contains("quick_enabled()"), "shield_available: {available}");
-    assert!(function_body(&join, "pub fn open_shield").contains("shield_open_detail()"), "open_shield goes through the Shield feature");
+    assert!(!join.contains("fn open_shield"), "Tools opens Shield through the quick verb, no path of its own");
     assert!(join.contains("pub const DIAGNOSTICS_TAB: Option<&str> = Some(\"diagnostics\");"), "DIAGNOSTICS_TAB");
     let tab = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../alpheus-center/src/app/tab.rs")).expect("the TUI's tab.rs");
     assert!(tab.contains("slug: \"diagnostics\""), "the control center has no tab with the slug alpheus-launch passes");

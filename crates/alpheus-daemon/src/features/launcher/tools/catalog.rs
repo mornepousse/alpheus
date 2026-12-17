@@ -45,7 +45,6 @@ pub enum BuiltinAction {
     Lock,
     Power,
     Reload,
-    Shield,
     /// The network scans (`diag.rs`): a fixed choice, then the typed target.
     Scan,
     /// `udevadm monitor` and the kernel journal, in the held terminal.
@@ -130,12 +129,13 @@ const DIAGNOSTICS: &str = "Diagnostics";
 
 /// The built-in table, in its order: one row per line, read as a table.
 #[rustfmt::skip]
-pub const BUILTINS: [Builtin; 45] = [
-    b("quick.sound", "Sound", QUICK, "Set volume and output in quick settings", '\u{F057E}', BuiltinAction::Quick(QuickVerb::Sound)),
+pub const BUILTINS: [Builtin; 46] = [
+    b("quick", "Quick settings", QUICK, "Open the quick settings panel", '\u{F062E}', BuiltinAction::Quick(QuickVerb::Top)),
+    b("quick.sound", "Sound", QUICK, "Set the volume in quick settings", '\u{F057E}', BuiltinAction::Quick(QuickVerb::Sound)),
     b("quick.wifi", "Wi-Fi", QUICK, "Pick a Wi-Fi network in quick settings", '\u{F05A9}', BuiltinAction::Quick(QuickVerb::Wifi)).with_key('w'),
     b("quick.bluetooth", "Bluetooth", QUICK, "Connect a device in quick settings", '\u{F00AF}', BuiltinAction::Quick(QuickVerb::Bluetooth)).with_key('b'),
     b("quick.vpn", "VPN", QUICK, "Connect a VPN in quick settings", '\u{F0582}', BuiltinAction::Quick(QuickVerb::Vpn)).with_key('v'),
-    b("quick.shield", "Shield", QUICK, "Open Shield in quick settings", '\u{F0498}', BuiltinAction::Shield).with_key('h'),
+    b("quick.shield", "Shield", QUICK, "Open Shield in quick settings", '\u{F0498}', BuiltinAction::Quick(QuickVerb::Shield)).with_key('h'),
     b("dnd", "Do not disturb", QUICK, "Turn do not disturb on or off", '\u{F009B}', BuiltinAction::Dnd).with_key('d'),
     b("keep_awake", "Keep awake", QUICK, "Keep the screen on, or let it sleep", '\u{F0176}', BuiltinAction::Toggle(Toggle::KeepAwake)).with_key('z'),
     b("night_light", "Night light", QUICK, "Turn warmer screen colours on or off", '\u{F0594}', BuiltinAction::Toggle(Toggle::NightLight)).with_key('i'),
@@ -249,8 +249,8 @@ const fn capture_shown(verb: CaptureVerb, c: &Context) -> bool {
 /// Whether `b` shows under `c`.
 pub fn shown(b: &Builtin, c: &Context) -> bool {
     match b.action {
+        BuiltinAction::Quick(QuickVerb::Shield) => c.shield,
         BuiltinAction::Quick(_) => c.quick,
-        BuiltinAction::Shield => c.shield,
         BuiltinAction::Dnd => c.notifications,
         BuiltinAction::Toggle(Toggle::KeepAwake) => c.keep_awake,
         BuiltinAction::Toggle(Toggle::NightLight) => c.night_light,

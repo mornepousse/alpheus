@@ -47,6 +47,9 @@ fn requests() -> Vec<Request> {
         Request::Timer(TimerVerb::Start(1500)),
         Request::Timer(TimerVerb::Popup),
         Request::Quick(QuickVerb::Vpn),
+        Request::Quick(QuickVerb::Shield),
+        Request::Quick(QuickVerb::Dnd),
+        Request::Quick(QuickVerb::Battery),
         Request::Calc,
         Request::Windows,
         Request::Notes,
@@ -269,7 +272,11 @@ fn every_quick_word_parses_back() {
     assert_eq!(QuickVerb::parse("wifi"), Some(QuickVerb::Wifi), "the wifi word");
     assert_eq!(QuickVerb::parse("bluetooth"), Some(QuickVerb::Bluetooth), "the bluetooth word");
     assert_eq!(QuickVerb::parse("vpn"), Some(QuickVerb::Vpn), "the vpn word");
-    assert_eq!(QuickVerb::ALL.len(), 5);
+    assert_eq!(QuickVerb::ALL.len(), 8);
+    for (w, v) in [("shield", QuickVerb::Shield), ("dnd", QuickVerb::Dnd), ("battery", QuickVerb::Battery)] {
+        assert_eq!(QuickVerb::parse(w), Some(v), "{w}");
+        assert_eq!(encode_request(&Request::Quick(v)), format!("alpheus-launcher/1 quick {w}\n").into_bytes());
+    }
     assert_eq!(QuickVerb::parse("network"), None, "the Wi-Fi's word is wifi");
 }
 

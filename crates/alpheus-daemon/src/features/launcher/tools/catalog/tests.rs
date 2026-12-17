@@ -103,6 +103,7 @@ fn the_table_is_the_specs() {
     assert_eq!(
         ids,
         [
+            "quick",
             "quick.sound",
             "quick.wifi",
             "quick.bluetooth",
@@ -158,6 +159,7 @@ fn the_table_is_the_specs() {
     assert_eq!(
         labels,
         [
+            "Quick settings",
             "Sound",
             "Wi-Fi",
             "Bluetooth",
@@ -208,7 +210,7 @@ fn the_table_is_the_specs() {
     let categories: Vec<&str> = BUILTINS.iter().map(|b| b.category).collect();
     let [quick, control, utilities, captures, system, session, diagnostics] = BUILTIN_CATEGORIES;
     assert_eq!(captures, "Captures");
-    let mut expected = vec![quick; 9];
+    let mut expected = vec![quick; 10];
     expected.extend([control; 5]);
     expected.extend([utilities; 5]);
     expected.extend([captures; 9]);
@@ -232,7 +234,7 @@ fn the_table_is_the_specs() {
     assert_eq!(action("night_light"), BuiltinAction::Toggle(Toggle::NightLight));
     assert_eq!(action("wifi.qr"), BuiltinAction::WifiQr);
     assert_eq!(action("tab.displays"), BuiltinAction::Tab);
-    assert_eq!(action("quick.shield"), BuiltinAction::Shield);
+    assert_eq!(action("quick.shield"), BuiltinAction::Quick(QuickVerb::Shield));
     assert_eq!(action("process.kill"), BuiltinAction::Kill);
     assert_eq!(action("wallpaper.pick"), BuiltinAction::Wallpaper);
     assert_eq!(action("tools.binds"), BuiltinAction::Binds);
@@ -278,7 +280,7 @@ fn shown_follows_the_context() {
     );
     type Flip = (fn(&mut Context), &'static [&'static str]);
     let flips: [Flip; 18] = [
-        (|c| c.quick = true, &["quick.sound", "quick.wifi", "quick.bluetooth", "quick.vpn"]),
+        (|c| c.quick = true, &["quick", "quick.sound", "quick.wifi", "quick.bluetooth", "quick.vpn"]),
         (|c| c.notifications = true, &["dnd"]),
         (|c| c.timer = true, &["timer"]),
         (|c| c.keep_awake = true, &["keep_awake"]),
@@ -329,13 +331,13 @@ fn shown_follows_the_context() {
         flip_off(&mut off, rows);
         assert_eq!(before.len() - ids_shown(&off).len(), rows.len());
     }
-    assert_eq!(ids_shown(&all()).len(), 43, "the table's 45, less the two Record rows hidden while recording");
+    assert_eq!(ids_shown(&all()).len(), 44, "the table's 46, less the two Record rows hidden while recording");
 }
 
 /// `all()` with the flag behind `rows` turned off.
 fn flip_off(c: &mut Context, rows: &[&str]) {
     match rows[0] {
-        "quick.sound" => c.quick = false,
+        "quick" | "quick.sound" => c.quick = false,
         "dnd" => c.notifications = false,
         "timer" => c.timer = false,
         "keep_awake" => c.keep_awake = false,
@@ -394,11 +396,11 @@ fn the_tools_menu_has_one_entry_per_setting() {
 #[test]
 fn hide_and_builtins_false() {
     let (cat, notes) = build("", &all());
-    assert_eq!(builtin_ids(&cat).len(), 43);
+    assert_eq!(builtin_ids(&cat).len(), 44);
     assert!(notes.is_empty());
     let (cat, _) = build("[tools]\nhide = [\"tab.power\", \"notes\"]\n", &all());
     let ids = builtin_ids(&cat);
-    assert_eq!(ids.len(), 41);
+    assert_eq!(ids.len(), 42);
     assert!(!ids.contains(&"tab.power") && !ids.contains(&"notes"));
     let (cat, _) = build("[tools]\nbuiltins = false\nroot = [\"notes\"]\n[[tools.entry]]\nname = \"Mine\"\nrun = [\"x\"]\n", &all());
     assert!(builtin_ids(&cat).is_empty(), "no built-in, not even a root one");
@@ -911,4 +913,26 @@ fn a_wallpaper_name_is_never_in_the_flat_search() {
     let at = cat.entries.iter().position(|e| e.key == "tool:builtin:wallpaper.pick").unwrap();
     let rows: Vec<Flat> = cat.flat().into_iter().filter(|f| f.entry == at).collect();
     assert_eq!(rows, [Flat { entry: at, choice: None }]);
+}
+
+#[test]
+fn quick_settings_entry_comes_first_and_opens_the_top() {
+    let b = &BUILTINS[0];
+    assert_eq!((b.id, b.label, b.description), ("quick", "Quick settings", "Open the quick settings panel"));
+    assert_eq!(b.action, BuiltinAction::Quick(QuickVerb::Top));
+    assert!(shown(b, &Context { quick: true, ..Context::default() }) && !shown(b, &Context::default()), "with the quick module only");
+}
+
+#[test]
+fn tools_shield_goes_through_the_quick_verb() {
+    let b = BUILTINS.iter().find(|b| b.id == "quick.shield").unwrap();
+    assert_eq!(b.action, BuiltinAction::Quick(QuickVerb::Shield));
+    assert!(shown(b, &Context { shield: true, ..Context::default() }), "with Shield");
+    assert!(!shown(b, &Context { quick: true, ..Context::default() }), "the quick module alone is not enough");
+}
+
+#[test]
+fn quick_sound_description_says_volume() {
+    let b = BUILTINS.iter().find(|b| b.id == "quick.sound").unwrap();
+    assert_eq!(b.description, "Set the volume in quick settings");
 }

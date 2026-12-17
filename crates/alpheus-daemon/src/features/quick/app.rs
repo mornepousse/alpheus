@@ -338,6 +338,9 @@ impl App {
             QuickVerb::Wifi => Focus::Wifi,
             QuickVerb::Bluetooth => Focus::Bluetooth,
             QuickVerb::Vpn => Focus::Vpn,
+            QuickVerb::Shield => Focus::Shield,
+            QuickVerb::Dnd => Focus::Dnd,
+            QuickVerb::Battery => Focus::Battery,
         };
         let qh = self.qh.clone();
         self.quick_toggle(&qh, None, focus);
