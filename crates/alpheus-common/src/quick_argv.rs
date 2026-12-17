@@ -52,13 +52,13 @@ pub fn vpn_argv(uuid: &str, up: bool) -> Vec<String> {
     argv(&["nmcli", "connection", if up { "up" } else { "down" }, "uuid", uuid])
 }
 
-/// An SSID that cannot be one nmcli argument as it is: empty, holding a NUL, starting with `-`
+/// An SSID that cannot be one nmcli argument as it is: empty, holding a control character (NUL, newline...), starting with `-`
 /// (read as an option), not UTF-8, or one nmcli reads as something else: `h`, `he`, `hel`, `help`
 /// (the word help), or six hexadecimal groups (a BSSID). See docs/decisions.md, "An SSID that nmcli
 /// would misread is never passed to it".
 pub fn refused(ssid: &[u8]) -> bool {
     ssid.is_empty()
-        || ssid.contains(&0)
+        || ssid.iter().any(u8::is_ascii_control)
         || ssid.first() == Some(&b'-')
         || std::str::from_utf8(ssid).is_err()
         || b"help".starts_with(ssid)
@@ -120,6 +120,14 @@ mod tests {
         let v = wifi_enter_argv(WifiEnter::Open { ssid: "-x a b" });
         assert_eq!(v.last().map(String::as_str), Some("-x a b"));
         assert_eq!(v.len(), 5);
+    }
+
+    #[test]
+    fn a_control_character_is_refused() {
+        for ssid in ["a\nb", "a\rb", "a\x1bb", "a\x7fb", "a\0b"] {
+            assert!(refused(ssid.as_bytes()), "{ssid:?}");
+        }
+        assert!(!refused("café wifi".as_bytes()));
     }
 
     /// nmcli reads a BSSID-looking SSID as a BSSID, and h, he, hel, help as help.
