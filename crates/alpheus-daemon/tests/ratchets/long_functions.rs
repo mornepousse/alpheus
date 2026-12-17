@@ -9,13 +9,11 @@ pub const SLACK: usize = 10;
 
 /// Production functions over the ceiling (workspace path, function name, lines).
 pub const LONG: &[(&str, &str, usize)] = &[
-    ("crates/alpheus-daemon/src/background.rs", "opaque_rects", 76),
     ("crates/alpheus-daemon/src/features/captures/pick_app.rs", "pick_paint", 68),
     ("crates/alpheus-daemon/src/features/captures/select_app.rs", "select_draw", 61),
     ("crates/alpheus-daemon/src/compositor/hypr.rs", "apply", 66),
     ("crates/alpheus-daemon/src/compositor/mango.rs", "state", 81),
     ("crates/alpheus-daemon/src/compositor/niri.rs", "apply_line", 110),
-    ("crates/alpheus-daemon/src/config.rs", "from_text", 187),
     ("crates/alpheus-daemon/src/features/hooks/mod.rs", "env", 66),
     ("crates/alpheus-daemon/src/features/launcher/calc.rs", "lex_number", 64),
     ("crates/alpheus-daemon/src/features/launcher/desktop.rs", "parse", 70),
@@ -40,10 +38,8 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/layout.rs", "lay_out_capped", 66),
     ("crates/alpheus-daemon/src/features/notes/surface.rs", "notes_open", 64),
     ("crates/alpheus-daemon/src/features/notify/mod.rs", "take_in", 78),
-    ("crates/alpheus-daemon/src/painter.rs", "paint_bar", 95),
     ("crates/alpheus-daemon/src/painter.rs", "paint_boxed", 68),
     ("crates/alpheus-daemon/src/painter/shapes.rs", "paint_shapes", 71),
-    ("crates/alpheus-daemon/src/popup.rs", "popup_open", 107),
     ("crates/alpheus-daemon/src/popup.rs", "popup_close", 62),
     ("crates/alpheus-daemon/src/features/quick/app.rs", "quick_tick", 66),
     ("crates/alpheus-daemon/src/features/quick/keys.rs", "key", 65),
@@ -61,9 +57,8 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/sources/mod.rs", "supervise", 67),
     ("crates/alpheus-daemon/src/startup.rs", "build_app", 66),
     ("crates/alpheus-daemon/src/features/tray/menu_app.rs", "menu_layout_changed", 67),
-    ("crates/alpheus-daemon/src/wayland.rs", "new", 118),
-    ("crates/alpheus-daemon/src/wayland.rs", "closed", 66),
-    ("crates/alpheus-daemon/src/wayland.rs", "pointer_frame", 147),
+    ("crates/alpheus-daemon/src/wayland.rs", "new", 101),
+    ("crates/alpheus-daemon/src/wayland/layer.rs", "closed", 66),
 ];
 
 /// Functions over the ceiling whose body is one `match` or one array whose arms are data (workspace

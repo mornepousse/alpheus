@@ -688,24 +688,19 @@ fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
 /// that can reach launcher code goes through `launcher_guarded` — a panic
 /// there must close the launcher, never take the bar down with it.
 ///
-/// The keyboard moved out of `OpenLauncher` into `App`,
-/// shared with a grabbing popup: `new_capability`/`remove_capability`/
-/// `remove_seat` (wayland.rs) now call the shared `keyboard_acquire`/
-/// `keyboard_lost` (popup.rs), which only touch Wayland/seat state, not the
-/// launcher's model — nothing there to guard anymore. The guard moved with
-/// the actual launcher calls: `popup.rs`'s `key_event` (every keypress,
-/// including `update_modifiers`'s own `self.keyboard.mods` write, touches no
-/// launcher state and needs none either) dispatches to the launcher only
-/// for its `KeyTo::Launcher` branch, guarded there; `leave` still guards its
-/// direct `launcher_close` call. The quick notepad's pad gets the same treatment through
-/// `notes_guarded`: its `KeyTo::Notes` arm in `key_event`, and its own close in `leave`. No fake Wayland seat or keyboard exists to
-/// call these trait methods directly in a unit test, so this checks the one
-/// thing that would actually regress it: the guard call disappearing from
-/// the body that still reaches launcher code.
+/// The keyboard moved out of `OpenLauncher` into `App`, shared with a grabbing popup: `new_capability`/`remove_capability`/
+/// `remove_seat` (wayland/seat.rs) now call the shared `keyboard_acquire`/`keyboard_lost` (popup/keyboard.rs), which only touch
+/// Wayland/seat state, not the launcher's model — nothing there to guard anymore. The guard moved with the actual launcher
+/// calls: `popup/keyboard.rs`'s `key_event` (every keypress, including `update_modifiers`'s own `self.keyboard.mods` write,
+/// touches no launcher state and needs none either) dispatches to the launcher only for its `KeyTo::Launcher` branch, guarded
+/// there; `leave` still guards its direct `launcher_close` call. The quick notepad's pad gets the same treatment through
+/// `notes_guarded`: its `KeyTo::Notes` arm in `key_event`, and its own close in `leave`. No fake Wayland seat or keyboard
+/// exists to call these trait methods directly in a unit test, so this checks the one thing that would actually regress it:
+/// the guard call disappearing from the body that still reaches launcher code.
 #[test]
 fn seat_and_keyboard_handlers_guard_their_launcher_calls() {
     let files = source_files();
-    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland.rs").expect("wayland.rs").1;
+    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland/seat.rs").expect("wayland/seat.rs").1;
     let wayland_prod = production_code_without_comments(wayland);
     for (func, call) in
         [("fn new_capability(", "keyboard_acquire"), ("fn remove_capability(", "keyboard_lost"), ("fn remove_seat(", "keyboard_lost")]
@@ -713,7 +708,7 @@ fn seat_and_keyboard_handlers_guard_their_launcher_calls() {
         let body = function_body(&wayland_prod, func);
         assert!(body.contains(call), "{func} must still call {call}: {body}");
     }
-    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup.rs").expect("popup.rs").1;
+    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup/keyboard.rs").expect("popup/keyboard.rs").1;
     let popup_prod = production_code_without_comments(popup);
     let key_event = function_body(&popup_prod, "fn key_event(");
     assert!(key_event.contains("launcher_guarded("), "key_event must guard its launcher call: {key_event}");
@@ -736,7 +731,7 @@ fn seat_and_keyboard_handlers_guard_their_launcher_calls() {
 #[test]
 fn keyboard_entry_points_go_through_key_event_and_bind_no_launcher_call() {
     let files = source_files();
-    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup.rs").expect("popup.rs").1;
+    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup/keyboard.rs").expect("popup/keyboard.rs").1;
     let popup_prod = production_code_without_comments(popup);
     for func in ["fn press_key(", "fn repeat_key("] {
         let body = function_body(&popup_prod, func);
@@ -778,7 +773,7 @@ fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
     );
 }
 
-/// `hover_fire` (wayland.rs) must not re-locate its bar
+/// `hover_fire` (wayland/pointer.rs) must not re-locate its bar
 /// by `s.name == anchor.output` — the same stale-name problem as above, reached from the tooltip's
 /// own deferred timer (up to ½ s after `hover_moved` armed it) instead of an output going away.
 /// It carries the surface's identity from `hover_moved`, which knows the exact surface,
@@ -788,7 +783,7 @@ fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
 #[test]
 fn hover_fire_finds_its_bar_by_surface_identity_never_by_name() {
     let files = source_files();
-    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland.rs").expect("wayland.rs").1;
+    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland/pointer.rs").expect("wayland/pointer.rs").1;
     let prod = production_code_without_comments(wayland);
     let hover_fire = function_body(&prod, "pub(crate) fn hover_fire(");
     assert!(!hover_fire.contains(".name =="), "hover_fire must not look up its bar by name: {hover_fire}");
@@ -840,7 +835,7 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, startup) = (src("popup.rs"), src("startup.rs"));
+    let (popup, startup) = (src("popup/keyboard.rs"), src("startup.rs"));
     for f in ["pub(crate) fn keyboard_release(", "pub(crate) fn keyboard_lost("] {
         let body = function_body(&popup, f);
         assert!(body.contains("self.keyboard_retire(k)"), "{f} must retire the keyboard, never drop it: {body}");
@@ -896,10 +891,9 @@ fn answers_left_by_the_settle_rounds_are_routed_from_an_idle() {
     assert!(mpris_do.contains("self.link_sync()") && mpris_do.contains("self.tray_sync()"), "mpris_do ends in the syncs: {mpris_do}");
 }
 
-/// Three small orderings no fake Wayland surface can exercise. `menu_repaint`
-/// finds its bar by the popup's parent SURFACE (never an output name); `launcher_open` drops the
-/// remembered tray press (`menu.last_icon`), so a late failed Activate cannot open a menu over the
-/// launcher; and the bar's keyboard interactivity is only reset where `popup_open` set it
+/// Three small orderings no fake Wayland surface can exercise. `menu_repaint` finds its bar by the popup's parent SURFACE
+/// (never an output name); `launcher_open` drops the remembered tray press (`menu.last_icon`), so a late failed Activate
+/// cannot open a menu over the launcher; and the bar's keyboard interactivity is only reset where `popup_open` set it
 /// (`exclusive_during_grab`, false on Hyprland), at both places.
 #[test]
 fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
@@ -915,12 +909,14 @@ fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
     assert!(open.contains("self.menu.last_icon = None"), "launcher_open must drop the remembered tray press: {open}");
     let close = function_body(&popup, "pub fn popup_close(");
     assert!(close.contains("self.exclusive_during_grab"), "popup_close must only reset what popup_open set: {close}");
-    let opening = function_body(&popup, "pub fn popup_open(");
+    let opened = src("popup/open.rs");
+    let opening = function_body(&opened, "pub fn popup_open(");
+    let creating = function_body(&opened, "fn create_popup(");
     assert!(
-        opening.contains(
-            "if grab && (self.exclusive_during_grab || keyed) {\n                    layer.set_keyboard_interactivity(KeyboardInteractivity::None)"
-        ),
-        "popup_open's error path must only reset what it set (a keyed popup set it on every compositor): {opening}"
+        opening.contains("let exclusive = grab && (self.exclusive_during_grab || keyed);")
+            && opening.contains("create_popup(self, qh, &layer, &positioner, exclusive, serial)")
+            && creating.contains("if exclusive {\n                layer.set_keyboard_interactivity(KeyboardInteractivity::None)"),
+        "popup_open's error path must only reset what it set (a keyed popup set it on every compositor): {opening} {creating}"
     );
 }
 
@@ -1231,7 +1227,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // `alpheus-paint` (`overlay::keyboard_with_repeat`, shared with the control center's
         // surface): a direct call in the daemon (`get_keyboard`) is in no row and fails, and the
         // helper's one use stays here.
-        ("popup.rs", "keyboard_with_repeat", 1),
+        ("popup/keyboard.rs", "keyboard_with_repeat", 1),
         // The Shield command or read: one worker thread, alive only while that
         // command or read runs (one action slot and one read slot, each held until the worker's
         // report), and its one DeadlineTimer, built in `ShieldApp::new`: armed only while a
@@ -1703,6 +1699,8 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notify/panel.rs",
     "features/media/popup.rs",
     "popup.rs",
+    "popup/keyboard.rs",
+    "popup/open.rs",
     "features/calendar/mod.rs",
     "deadline.rs",
     "list.rs",
@@ -2892,6 +2890,8 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
         "features/quick/app.rs",
         "features/quick/draw.rs",
         "popup.rs",
+        "popup/keyboard.rs",
+        "popup/open.rs",
     ];
     assert_listed(&names, "features/wifi", &[]);
     for name in names {
@@ -4012,7 +4012,7 @@ fn the_timer_popup_closing_drops_its_tick_and_sees_the_end() {
 #[test]
 fn the_keyboards_own_repeat_is_told_from_a_press() {
     let files = source_files();
-    let popup = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "popup.rs").expect("popup.rs").1);
+    let popup = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "popup/keyboard.rs").expect("keyboard").1);
     for f in ["pub(crate) fn keyboard_acquire(", "fn repeat_key("] {
         let body = function_body(&popup, f);
         let (raised, lowered) = (body.find("keyboard.repeat = true"), body.find("keyboard.repeat = false"));

@@ -365,6 +365,98 @@ pub(crate) fn band_rows(style: BarStyle, surface_height: u32, scale: i32) -> (u3
     }
 }
 
+/// What the bar's style asks of its background pass.
+struct Look {
+    /// Islands: transparent around the blocks.
+    outside: Option<blocks::Px>,
+    /// Powerline arrows or round caps.
+    arrows: bool,
+    /// The split shapes (two bands, wings, tab, notch), drawn like floating, then cut into their
+    /// bands by `split::edges`.
+    split: bool,
+    /// The floating look: the band drawn by `floating` and `surfaces`, its edges and shadow by
+    /// `floating::edges` (and the split shapes with it).
+    floating: bool,
+    underline: bool,
+}
+
+impl Look {
+    fn of(bg: &Background) -> Look {
+        let parts = bg.style.parts();
+        let split = matches!(parts.shape, StyleShape::TwoBands | StyleShape::Wings | StyleShape::Tab | StyleShape::Notch);
+        Look {
+            outside: (parts.shape == StyleShape::Islands).then_some(blocks::CLEAR),
+            arrows: matches!(parts.decoration, Decoration::Arrows | Decoration::RoundCaps),
+            split,
+            floating: parts.shape == StyleShape::Band || split,
+            underline: parts.decoration == Decoration::Underline,
+        }
+    }
+
+    /// The block styles keep a cell background inside its block; flat, underline and floating
+    /// without pills draw no block and clip nothing.
+    fn clip<'a>(&self, bg: &'a Background<'a>) -> Clip<'a> {
+        if self.outside.is_some() || self.arrows {
+            Clip::Blocks(bg)
+        } else if self.underline {
+            Clip::Underline
+        } else if self.floating && decorations::draws_blocks(bg) {
+            Clip::Blocks(bg)
+        } else if self.floating && blocks::pills(bg) {
+            Clip::Hued(bg.groups)
+        } else {
+            Clip::None
+        }
+    }
+}
+
+/// The bar's band background pass; the rows the cells' backgrounds may fill.
+fn band_background(
+    px: &mut [u8],
+    (width, band): (u32, u32),
+    (scale, advance): (i32, f32),
+    roles: &Roles,
+    (bg, grid): (&Background, &Grid),
+    look: &Look,
+) -> (u32, u32) {
+    let mut rows = (0, band);
+    match look.outside {
+        _ if look.underline => background::underline_blocks(px, width, band, roles),
+        Some(outside) => {
+            blocks::background(px, width, band, scale, advance, roles, bg, outside);
+            rows = blocks::island_y(band, scale);
+        }
+        None if blocks::round_caps(bg) => roundcaps::background(px, width, band, advance, roles, bg, grid.split()),
+        None if look.arrows => powerline::background(px, width, band, advance, roles, bg, grid.split()),
+        None if look.floating => {
+            floating::background(px, width, band, scale, advance, roles, bg, grid.cells());
+            rows = blocks::island_y(band, scale);
+        }
+        None => fill(px, width, 0, width, band, roles.bar_bg),
+    }
+    rows
+}
+
+/// The floating look's whole surface: the bar's ends, its pills blocks, and the shadow below the band.
+fn band_edges(
+    masks: &mut alpheus_paint::masks::MaskCache,
+    (px, above): (&mut [u8], &mut [u8]),
+    (width, height, band): (u32, u32, u32),
+    (scale, advance): (i32, f32),
+    roles: &Roles,
+    (bg, grid): (&Background, &Grid),
+    (split_look, bands): (bool, &[Option<split::Band>; 3]),
+) {
+    if split_look {
+        split::edges(masks, px, (width, height, band), scale, advance, roles, bg, bands);
+        split::lift(above, width, bands, |col| background::cell_edge(col, advance), roles);
+    } else {
+        floating::edges(masks, px, width, height, band, scale, advance, roles, bg);
+    }
+    surfaces::overlay(masks, px, width, band, scale, roles, bg);
+    decorations::edges(masks, px, width, band, scale, advance, roles, bg, grid.cells());
+}
+
 impl GridPaint for Fonts {
     fn paint_bar(&mut self, grid: &Grid, roles: &Roles, bg: &Background, px: &mut [u8], width: u32, height: u32, scale: i32) {
         if px.len() < (width as usize) * (height as usize) * 4 {
@@ -374,6 +466,7 @@ impl GridPaint for Fonts {
         let advance = self.advance;
         let edge = |col: u16| background::cell_edge(col, advance);
         let parts = bg.style.parts();
+        let look = Look::of(bg);
         // `halo` paints its bar as floating does into a buffer as wide as the band, then moves it
         // in place (`halo::place`): the passes below see that smaller buffer.
         let (full_w, full_h) = (width, height);
@@ -389,64 +482,22 @@ impl GridPaint for Fonts {
         let (above, px) = px.split_at_mut(lead as usize * width as usize * 4);
         above.fill(0);
         let (width, height, band) = (width.saturating_sub(2 * inset), height.saturating_sub(top), bottom.saturating_sub(top));
-        // The floating look: the band drawn by `floating` and `surfaces`, its edges and shadow by
-        // `floating::edges`.
-        // The split shapes (two bands, wings, tab, notch) are drawn the same way, then cut into
-        // their bands by `split::edges`.
-        let split_look = matches!(parts.shape, StyleShape::TwoBands | StyleShape::Wings | StyleShape::Tab | StyleShape::Notch);
-        let floating_look = parts.shape == StyleShape::Band || split_look;
-        let bands = if split_look { split::bands(parts.shape, bg.groups, grid.split(), grid.centred()) } else { [None; 3] };
-        // Islands: transparent around the blocks.
-        let outside = (parts.shape == StyleShape::Islands).then_some(blocks::CLEAR);
-        let arrows = matches!(parts.decoration, Decoration::Arrows | Decoration::RoundCaps);
+        let bands = if look.split { split::bands(parts.shape, bg.groups, grid.split(), grid.centred()) } else { [None; 3] };
         // Rows the shape leaves under the band (a split shape with floating's placement): clear.
-        if !floating_look && band < height {
+        if !look.floating && band < height {
             px[(band as usize) * (width as usize) * 4..(height as usize) * (width as usize) * 4].fill(0);
         }
-        let mut rows = (0, band);
-        match outside {
-            _ if parts.decoration == Decoration::Underline => background::underline_blocks(px, width, band, roles),
-            Some(outside) => {
-                blocks::background(px, width, band, scale, advance, roles, bg, outside);
-                rows = blocks::island_y(band, scale);
-            }
-            None if blocks::round_caps(bg) => roundcaps::background(px, width, band, advance, roles, bg, grid.split()),
-            None if arrows => powerline::background(px, width, band, advance, roles, bg, grid.split()),
-            None if floating_look => {
-                floating::background(px, width, band, scale, advance, roles, bg, grid.cells());
-                rows = blocks::island_y(band, scale);
-            }
-            None => fill(px, width, 0, width, band, roles.bar_bg),
-        }
-        // The block styles keep a cell background inside its block; flat, underline and
-        // floating without pills draw no block and clip nothing.
-        let clip = if outside.is_some() || arrows {
-            Clip::Blocks(bg)
-        } else if parts.decoration == Decoration::Underline {
-            Clip::Underline
-        } else if floating_look && decorations::draws_blocks(bg) {
-            Clip::Blocks(bg)
-        } else if floating_look && blocks::pills(bg) {
-            Clip::Hued(bg.groups)
-        } else {
-            Clip::None
-        };
+        let rows = band_background(px, (width, band), (scale, advance), roles, (bg, grid), &look);
+        let clip = look.clip(bg);
         self.cell_backgrounds(grid, roles, roles.bar_bg, px, width, band, 0, rows, clip);
-        if let Some(outside) = outside {
+        if let Some(outside) = look.outside {
             blocks::round_islands(&mut self.masks, px, width, band, scale, advance, roles, bg, outside);
         }
-        if floating_look {
-            // The whole surface: the bar's ends, its pills blocks, and the shadow below the band.
-            if split_look {
-                split::edges(&mut self.masks, px, (width, height, band), scale, advance, roles, bg, &bands);
-                split::lift(above, width, &bands, edge, roles);
-            } else {
-                floating::edges(&mut self.masks, px, width, height, band, scale, advance, roles, bg);
-            }
-            surfaces::overlay(&mut self.masks, px, width, band, scale, roles, bg);
-            decorations::edges(&mut self.masks, px, width, band, scale, advance, roles, bg, grid.cells());
+        if look.floating {
+            let at = (width, height, band);
+            band_edges(&mut self.masks, (px, above), at, (scale, advance), roles, (bg, grid), (look.split, &bands));
         }
-        if parts.decoration == Decoration::Underline {
+        if look.underline {
             // Over the cell backgrounds, under the glyphs: a descender is never cut.
             background::underline_lines(px, width, band, roles, bg, background::active_runs(grid.cells()), edge, self.scale);
         }

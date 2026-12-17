@@ -51,7 +51,9 @@ use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_pointer, wl_seat, wl_shm, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, Proxy, QueueHandle};
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter};
-use smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEvent, PointerEventKind, PointerHandler, ThemeSpec, ThemedPointer};
+use smithay_client_toolkit::seat::pointer::{
+    AxisScroll, CursorIcon, PointerEvent, PointerEventKind, PointerHandler, ThemeSpec, ThemedPointer,
+};
 use smithay_client_toolkit::seat::{Capability, SeatHandler, SeatState};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{
@@ -74,48 +76,6 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::log::write as log;
-
-/// Starting pool size (`App::new`): never taken back below this, so as not
-/// to keep recreating the pool around a tiny screen or when it's already at
-/// its floor size.
-const POOL_FLOOR: usize = 64 * 1024;
-/// A pool that exceeds what the remaining surfaces need by this factor (or
-/// more) is judged clearly oversized.
-const POOL_OVERSIZE_FACTOR: usize = 4;
-
-/// Bytes needed for a surface's buffer, `width` logical cells wide, at
-/// `scale`, for a bar `height` logical px tall (same computation as `draw`:
-/// ARGB8888, 4 bytes per physical pixel).
-fn buffer_size(width: u32, height: u32, scale: i32) -> usize {
-    let e = scale.max(1) as usize;
-    (width as usize * e) * (height as usize * e) * 4
-}
-
-/// Should the pool (currently `current` bytes) be recreated for the
-/// remaining surfaces, whose needs (in bytes) are `needs`? Returns the
-/// target size if so, `None` otherwise. `SlotPool::resize` (wl_shm) can only
-/// grow, never shrink: the only way to return a large screen's memory once
-/// it's unplugged is to recreate the pool, smaller. This is only done when
-/// clearly worthwhile (`POOL_OVERSIZE_FACTOR`), so as not to recreate it at
-/// the slightest size fluctuation.
-///
-/// The need is the SUM of `needs`, not its maximum: the pool carries every
-/// surface's buffer AT THE SAME TIME (one per screen), not a single buffer
-/// reused in rotation — a pool sized for the largest surface alone would be
-/// too small as soon as a second one also needs room.
-fn target_pool(current: usize, needs: &[usize]) -> Option<usize> {
-    if needs.is_empty() {
-        // No surface left at all: at minimum, return to the floor.
-        return (current > POOL_FLOOR).then_some(POOL_FLOOR);
-    }
-    let required = needs.iter().copied().sum::<usize>().max(POOL_FLOOR);
-    if current > required.saturating_mul(POOL_OVERSIZE_FACTOR) {
-        // Margin (double) so as not to recreate it again right away.
-        Some(required.saturating_mul(2))
-    } else {
-        None
-    }
-}
 
 /// Text logged for an output: its Wayland name if known, otherwise a
 /// readable fallback with its protocol id — a `wl_output` older than
@@ -141,99 +101,6 @@ pub(crate) fn tracks_seat<T: PartialEq>(tracked: &Option<T>, seat: &T) -> bool {
     tracked.as_ref() == Some(seat)
 }
 
-/// What `draw` should do about a surface's persisted SHM buffers, given
-/// each previous buffer's physical size and whether the compositor still
-/// has it (`busy`, i.e. not yet released), and the size now `needed`.
-///
-/// wlroots compositors (sway, Hyprland) keep the surface's CURRENTLY
-/// DISPLAYED buffer locked until a newer one is committed — only then do
-/// they release the previous one. A single persisted buffer is therefore
-/// busy right up to the moment a new one replaces it: checked right
-/// before that replacement, it is always busy, never reusable. Keeping
-/// two buffers breaks the deadlock: whichever one isn't currently on
-/// screen is free, so in steady state the daemon alternates between the
-/// two, painting into whichever was just released, with no further
-/// allocation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum BufferPlan {
-    /// A previous buffer (at this index) already matches `needed` and is
-    /// free: paint into it again.
-    Reuse(usize),
-    /// No previous buffer matches `needed` at all (none yet, or a resize):
-    /// every one of them is useless now, whether busy or not.
-    Resize,
-    /// Every previous buffer matches `needed`, but all are still busy:
-    /// allocate one more rather than paint into a busy buffer. In steady
-    /// state this only ever happens once (growing from one buffer to two);
-    /// a compositor slow enough to need a third is handled (the caller
-    /// prunes down to two again), just not optimized for.
-    Grow,
-}
-
-/// Pure decision, testable with no Wayland connection at all: a resize
-/// always discards every previous buffer, whether free or busy, since a
-/// buffer of the wrong size is useless either way.
-fn plan_buffer(previous: &[((u32, u32), bool)], needed: (u32, u32)) -> BufferPlan {
-    if previous.is_empty() || previous.iter().any(|(size, _)| *size != needed) {
-        return BufferPlan::Resize;
-    }
-    match previous.iter().position(|(_, busy)| !busy) {
-        Some(i) => BufferPlan::Reuse(i),
-        None => BufferPlan::Grow,
-    }
-}
-
-/// Whether a draw opting in (`pick_buffer_or_wait`: the launcher's box) must wait for a release
-/// rather than allocate: `plan_buffer` says Grow while two buffers already exist. Back-to-back
-/// redraws (a key held, steps sent in a burst) otherwise allocate a third buffer each time while
-/// the dropped busy ones still hold their slots, and the SlotPool doubles (it never shrinks).
-fn waits_for_release(previous: &[((u32, u32), bool)], needed: (u32, u32)) -> bool {
-    previous.len() >= 2 && plan_buffer(previous, needed) == BufferPlan::Grow
-}
-
-/// What `pick_buffer_or_wait` found.
-pub(crate) enum Pick {
-    Buffer(usize),
-    /// Both buffers still held by the compositor: draw again once one is released.
-    Wait,
-    /// An allocation failure (logged).
-    Failed,
-}
-
-/// `pick_buffer`, except that with two buffers both busy it allocates nothing and says `Wait`:
-/// the caller redraws after the next release (the launcher, `launcher_after_dispatch`). The other
-/// surfaces (bar, popups, bubbles, OSD) keep `pick_buffer`'s third buffer: they redraw on model
-/// changes that do not come in bursts of keys.
-pub(crate) fn pick_buffer_or_wait(buffers: &mut Vec<(Buffer, u32, u32)>, pool: &mut SlotPool, w: u32, h: u32) -> Pick {
-    let states: Vec<((u32, u32), bool)> = buffers.iter().map(|(b, bw, bh)| ((*bw, *bh), b.slot().has_active_buffers())).collect();
-    if waits_for_release(&states, (w, h)) {
-        return Pick::Wait;
-    }
-    match pick_buffer(buffers, pool, w, h) {
-        Some(i) => Pick::Buffer(i),
-        None => Pick::Failed,
-    }
-}
-
-/// Whether one of `buffers` is free (released by the compositor).
-pub(crate) fn any_buffer_free(buffers: &[(Buffer, u32, u32)]) -> bool {
-    buffers.iter().any(|(b, _, _)| !b.slot().has_active_buffers())
-}
-
-/// Whether a surface may carry the tray's frame request (`tray_sync`):
-/// configured, and currently holding at least one attached buffer from the
-/// live pool — never one `draw()` skipped (not yet sized, an allocation
-/// failure) or whose buffers a pool shrink (`shrink_pool_if_needed`) just
-/// forgot (2026-10-06: `s.last` alone can stay stale across a
-/// shrink, while `s.buffers` correctly empties with it). Picking an
-/// ineligible surface would mean the compositor never fires a frame
-/// callback (nothing attached to repaint), blocking `tray_frame_pending`
-/// forever. Nor a bar waiting for the configure of a new placement (`Surface.placing`): its
-/// attached buffer has the old size, and the commit would show it under the new placement.
-pub(crate) fn eligible_for_frame(configured: bool, has_buffer: bool, placing: bool) -> bool {
-    configured && has_buffer && !placing
-}
-
 /// Whether bar `draw` may paint: configured, with a width, and not waiting for the configure of a
 /// new placement.
 fn drawable(configured: bool, width: u32, placing: bool) -> bool {
@@ -252,15 +119,6 @@ fn still_placing(placing: bool, height: u32, previous: u32, answered: u8) -> boo
     placing && answered == 0 && height == previous
 }
 
-/// Allocates a fresh ARGB8888 buffer `width` × `height` physical px in
-/// `pool` (same format and stride computation everywhere a buffer is
-/// created, whether on first draw, resize, or growing to a second buffer).
-fn new_buffer(pool: &mut SlotPool, width: u32, height: u32) -> Result<Buffer, &'static str> {
-    pool.create_buffer(width as i32, height as i32, width as i32 * 4, wl_shm::Format::Argb8888)
-        .map(|(buffer, _)| buffer)
-        .map_err(|e| crate::log::error_word(&e))
-}
-
 /// Position of the first of `items` whose `key` projection equals `target` — generic over any
 /// `PartialEq` identity so every lookup that must go by surface IDENTITY (never a bar's `name`,
 /// which `update_output` can change after the fact, or which two bars could briefly share) is
@@ -270,47 +128,6 @@ fn new_buffer(pool: &mut SlotPool, width: u32, height: u32) -> Result<Buffer, &'
 /// `hover_fire`'s own parent lookups (popup.rs).
 pub(crate) fn position_by<T, U: PartialEq>(items: &[T], key: impl Fn(&T) -> &U, target: &U) -> Option<usize> {
     items.iter().position(|i| key(i) == target)
-}
-
-/// Which of `buffers` to paint a `w` × `h` physical frame into, allocating
-/// from `pool` when `plan_buffer` says so; None on an allocation failure
-/// (logged). Shared by the bar's surfaces and the launcher's box.
-pub(crate) fn pick_buffer(buffers: &mut Vec<(Buffer, u32, u32)>, pool: &mut SlotPool, w: u32, h: u32) -> Option<usize> {
-    let states: Vec<((u32, u32), bool)> = buffers.iter().map(|(b, bw, bh)| ((*bw, *bh), b.slot().has_active_buffers())).collect();
-    match plan_buffer(&states, (w, h)) {
-        BufferPlan::Resize => {
-            buffers.clear();
-            match new_buffer(pool, w, h) {
-                Ok(buffer) => buffers.push((buffer, w, h)),
-                Err(why) => {
-                    log(&format!("buffer {w}×{h}: {why}"));
-                    return None;
-                }
-            }
-            Some(0)
-        }
-        BufferPlan::Grow => {
-            match new_buffer(pool, w, h) {
-                Ok(buffer) => buffers.push((buffer, w, h)),
-                Err(why) => {
-                    log(&format!("buffer {w}×{h}: {why}"));
-                    return None;
-                }
-            }
-            // Two buffers are enough to alternate forever in steady state
-            // (see `BufferPlan`'s doc): a third was only ever allocated
-            // because neither existing one was free yet. Drop the oldest
-            // rather than let the list grow without bound in a pathological
-            // case (a compositor slower still to release) — safe even if
-            // it's still busy (`Buffer`'s own drop defers its destruction to
-            // the eventual release).
-            while buffers.len() > 2 {
-                buffers.remove(0);
-            }
-            Some(buffers.len() - 1)
-        }
-        BufferPlan::Reuse(i) => Some(i),
-    }
 }
 
 pub(crate) struct Surface {
@@ -580,20 +397,22 @@ pub(crate) fn bar_background<'a>(bar: &Bar, output: &str, settings: &ThemeSettin
     bar.background(output, settings.opacity, grid)
 }
 
-impl App {
-    pub fn new(
-        globals: &GlobalList,
-        qh: &QueueHandle<Self>,
-        bar: Bar,
-        theme_settings: ThemeSettings,
-        roles: Roles,
-        fonts: Fonts,
-        exec: Arc<dyn Executor>,
-    ) -> Result<App, String> {
-        let compositor = CompositorState::bind(globals, qh).map_err(|e| format!("wl_compositor: {}", crate::log::error_word(&e)))?;
-        let layers = LayerShell::bind(globals, qh).map_err(|e| format!("layer-shell unavailable: {}", crate::log::error_word(&e)))?;
-        let shm = Shm::bind(globals, qh).map_err(|e| format!("wl_shm: {}", crate::log::error_word(&e)))?;
-        let pool = SlotPool::new(64 * 1024, &shm).map_err(|e| format!("shared buffer: {}", crate::log::error_word(&e)))?;
+/// The globals and feature objects that are optional or follow the configuration, bound together
+/// before the `App` literal (the order of the binds is the order they have always had).
+struct Optionals {
+    viewporter: Option<WpViewporter>,
+    screencopy: Option<crate::features::captures::screencopy::Screencopy>,
+    displays: Option<crate::features::displays::app::OutputsApp>,
+    clipboard: Option<clip::ClipboardApp>,
+    timer: crate::features::timer::app::TimerApp,
+    failed_notice: Option<crate::features::failed::Notice>,
+    hooks: Option<crate::features::hooks::app::HooksApp>,
+    shield: Option<crate::features::shield::app::ShieldApp>,
+    xdg: Option<XdgShell>,
+}
+
+impl Optionals {
+    fn bind(globals: &GlobalList, qh: &QueueHandle<App>, bar: &Bar) -> Optionals {
         // Optional: without it, the launcher has no click-outside scrim (logged at open).
         let viewporter = globals.bind::<WpViewporter, _, _>(qh, 1..=1, ()).ok();
         // Bound only as a global: nothing is allocated until a capture is asked for.
@@ -613,6 +432,26 @@ impl App {
         // Optional: without it, no popup (menus, tooltips, calendar); the bar is unaffected.
         let xdg =
             XdgShell::bind(globals, qh).map_err(|e| log(&format!("popups unavailable: {word}", word = crate::log::error_word(&e)))).ok();
+        Optionals { viewporter, screencopy, displays, clipboard, timer, failed_notice, hooks, shield, xdg }
+    }
+}
+
+impl App {
+    pub fn new(
+        globals: &GlobalList,
+        qh: &QueueHandle<Self>,
+        bar: Bar,
+        theme_settings: ThemeSettings,
+        roles: Roles,
+        fonts: Fonts,
+        exec: Arc<dyn Executor>,
+    ) -> Result<App, String> {
+        let compositor = CompositorState::bind(globals, qh).map_err(|e| format!("wl_compositor: {}", crate::log::error_word(&e)))?;
+        let layers = LayerShell::bind(globals, qh).map_err(|e| format!("layer-shell unavailable: {}", crate::log::error_word(&e)))?;
+        let shm = Shm::bind(globals, qh).map_err(|e| format!("wl_shm: {}", crate::log::error_word(&e)))?;
+        let pool = SlotPool::new(64 * 1024, &shm).map_err(|e| format!("shared buffer: {}", crate::log::error_word(&e)))?;
+        let Optionals { viewporter, screencopy, displays, clipboard, timer, failed_notice, hooks, shield, xdg } =
+            Optionals::bind(globals, qh, &bar);
         Ok(App {
             registry: RegistryState::new(globals),
             outputs: OutputState::new(globals, qh),
@@ -700,88 +539,6 @@ impl App {
         })
     }
 
-    fn place(&mut self, qh: &QueueHandle<Self>, output: wl_output::WlOutput) {
-        let info = self.outputs.info(&output);
-        let name = info.as_ref().and_then(|i| i.name.clone()).unwrap_or_default();
-        let scale = info.map(|i| i.scale_factor).unwrap_or(1);
-        // The bar's style: set from theme.toml at startup and on reload.
-        let placement = self.bar_placement(&output);
-        let surface = self.compositor.create_surface(qh);
-        let layer = self.layers.create_layer_surface(qh, surface, Layer::Top, Some("alpheus-bar"), Some(&output));
-        layer.set_anchor(Anchor::TOP | Anchor::LEFT | Anchor::RIGHT);
-        placing::apply_placement(&self.compositor, &layer, &placement);
-        layer.set_keyboard_interactivity(KeyboardInteractivity::None);
-        layer.commit();
-        log(&format!("bar placed on {}", log_name(&name, &output)));
-        self.surfaces.push(Surface {
-            output,
-            name,
-            layer,
-            width: 0,
-            scale,
-            configured: false,
-            placement,
-            placing: false,
-            placed_from: placement.surface_height,
-            answered: 0,
-            last: None,
-            buffers: Vec::new(),
-            opaque: Vec::new(),
-            opaque_failing: false,
-        });
-    }
-
-    /// Returns the removed surface's output, so the caller can decide to
-    /// restore the bar onto it (see `closed`) if it still exists.
-    fn remove(&mut self, i: usize) -> wl_output::WlOutput {
-        // A popup hanging from this bar goes first (its parent must outlive it): by this surface's
-        // IDENTITY, never its `name` — `update_output` can rename it,
-        // or another bar could share the name for a moment, and the wrong popup (or none) would
-        // react, leaving a bar stuck `Exclusive`.
-        let surface = self.surfaces[i].layer.wl_surface().clone();
-        self.popup_output_gone(&surface);
-        let s = self.surfaces.remove(i); // the surface is destroyed along with `s`
-        log(&format!("bar removed from {}", log_name(&s.name, &s.output)));
-        self.shrink_pool_if_needed();
-        // A frame asked on this surface never comes now: ask it on another bar.
-        if self.tray_frame_pending.as_ref() == Some(s.layer.wl_surface()) {
-            self.tray_frame_pending = None;
-            self.tray_sync();
-        }
-        // The focus going with this bar (a popup closed by Escape, the key still down, a release
-        // deferred on it): the key-up and leave that would end the wait may never come. Not by
-        // `is_alive`: `closed` holds the layer surface (and so its wl_surface) until it returns.
-        if self.keyboard.focus.as_ref() == Some(&surface) {
-            self.keyboard.focus = None;
-            self.keyboard_release_deferred();
-        }
-        s.output
-    }
-
-    /// Recreates the pool at a size fitted to the remaining surfaces, if
-    /// clearly oversized (see `target_pool`): without this, the peak
-    /// footprint of a large unplugged screen stays in memory forever
-    /// ("running on a potato").
-    fn shrink_pool_if_needed(&mut self) {
-        let needs: Vec<usize> = self.surfaces.iter().map(|s| buffer_size(s.width, s.placement.surface_height, s.scale)).collect();
-        if let Some(size) = target_pool(self.pool.len(), &needs) {
-            match SlotPool::new(size, &self.shm) {
-                Ok(p) => {
-                    self.pool = p;
-                    // Every surviving surface's persisted buffers belong to
-                    // the pool just replaced (`Buffer::canvas` matches it by
-                    // identity): drop them so the next redraw allocates
-                    // fresh ones from the new pool, rather than an orphaned
-                    // buffer silently failing to be reused forever.
-                    for s in &mut self.surfaces {
-                        s.buffers.clear();
-                    }
-                }
-                Err(e) => log(&format!("pool {size}: {word}", word = crate::log::error_word(&e))),
-            }
-        }
-    }
-
     pub(crate) fn index(&self, surface: &wl_surface::WlSurface) -> Option<usize> {
         position_by(&self.surfaces, |s| s.layer.wl_surface(), surface)
     }
@@ -812,67 +569,6 @@ impl App {
             self.awaiting_configure.push(output.clone());
             self.place(qh, output);
         }
-    }
-
-    fn draw(&mut self, i: usize) {
-        let App { surfaces, fonts, bar, roles, pool, theme, compositor, opaque_scratch, .. } = self;
-        let s = &mut surfaces[i];
-        if !drawable(s.configured, s.width, s.placing) {
-            return;
-        }
-        let e = s.scale.max(1);
-        // The surface: the bar, plus floating's shadow below it (`Placement::surface_height`).
-        let (w, h) = (s.width * e as u32, s.placement.surface_height * e as u32);
-        let grid = bar.grid(&s.name, painter::columns(w.saturating_sub(2 * band_inset(bar.style) * e as u32), fonts.advance(e)));
-        if s.last.as_ref() == Some(&grid) {
-            return; // nothing changed on this screen
-        }
-        let Some(used) = pick_buffer(&mut s.buffers, pool, w, h) else { return };
-        // Expected to succeed (`plan_buffer` already checked free-ness for
-        // `Reuse`, and a buffer fresh out of `new_buffer` is always
-        // inactive): `None` here is defensive, never seen in practice.
-        let Some(pixels) = s.buffers[used].0.canvas(pool) else {
-            log(&format!("buffer {w}×{h}: unexpectedly busy right after allocation or reuse"));
-            return;
-        };
-        fonts.paint_bar(&grid, roles, &bar_background(bar, &s.name, &theme.settings, &grid), pixels, w, h, e);
-        let surface = s.layer.wl_surface();
-        // The compositor skips blending what the style paints opaque: told again only
-        // when it changes (a new width, style or block layout).
-        let geometry = BarGeometry {
-            width: s.width,
-            height: bar.config.height,
-            advance: fonts.advance(e),
-            scale: e,
-            split: grid.split(),
-            centred: grid.centred(),
-        };
-        painter::opaque_rects(bar.style, grid.groups(), &geometry, opaque_scratch);
-        let sent = send_opaque(
-            &mut s.opaque,
-            opaque_scratch,
-            |rects| {
-                let region = Region::new(&*compositor)?;
-                for r in rects {
-                    region.add(r.x, r.y, r.width, r.height);
-                }
-                surface.set_opaque_region(Some(region.wl_region()));
-                Ok::<(), smithay_client_toolkit::error::GlobalError>(())
-            },
-            || surface.set_opaque_region(None),
-        );
-        if first_failure(&mut s.opaque_failing, sent.is_err())
-            && let Err(e) = sent
-        {
-            log(&format!("opaque region: {word}", word = crate::log::error_word(&e)));
-        }
-        surface.set_buffer_scale(e);
-        surface.damage_buffer(0, 0, w as i32, h as i32);
-        if s.buffers[used].0.attach_to(surface).is_err() {
-            return;
-        }
-        s.layer.commit();
-        s.last = Some(grid);
     }
 
     /// The zone under `x` on bar `i`: its cells (a popup's anchor) and its target.
@@ -971,514 +667,11 @@ impl App {
     }
 }
 
-impl CompositorHandler for App {
-    fn scale_factor_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface, f: i32) {
-        // Ownership decided first, outside any guard: a panic inside `launcher_scale` must never make a
-        // BAR surface's own scale change look handled.
-        if self.launcher_owns_box(surface) {
-            self.launcher_guarded("scale", |app| app.launcher_scale(surface, f));
-            return;
-        }
-        if self.notes_owns_box(surface) {
-            self.notes_guarded("scale", |app| app.notes_scale(surface, f));
-            return;
-        }
-        if self.select_owns_surface(surface) {
-            self.select_guarded("scale", |app| app.select_scale(f));
-            return;
-        }
-        if self.pick_owns_surface(surface) {
-            self.pick_guarded("scale", |app| app.pick_scale(f));
-            return;
-        }
-        if self.wallpaper_owns(surface) {
-            self.wallpaper_scale(surface, f);
-            return;
-        }
-        if small::scale(self, surface, f) {
-            return;
-        }
-        if self.popup_scale(surface, f) {
-            return;
-        }
-        if let Some(i) = self.index(surface)
-            && self.surfaces[i].scale != f
-        {
-            self.surfaces[i].scale = f;
-            self.surfaces[i].last = None;
-            self.draw(i);
-            self.hover_module_moved();
-        }
-    }
-    fn transform_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: wl_output::Transform) {}
-    fn frame(&mut self, _: &Connection, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface, _: u32) {
-        // Only the tray asks for frames: its dirty properties, re-read once.
-        if self.tray_frame_pending.as_ref() != Some(surface) {
-            return;
-        }
-        self.tray_frame_pending = None;
-        let Some(tray) = self.tray.as_mut() else { return };
-        let out = tray.on_frame();
-        self.tray_output(out);
-    }
-    fn surface_enter(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
-    fn surface_leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
-}
-
-impl LayerShellHandler for App {
-    fn closed(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface) {
-        // Ownership decided first, outside any guard: same reasoning as `scale_factor_changed`. Checked
-        // before the bar's own restore logic below even gets a chance to
-        // read: a launcher surface never goes through it.
-        if self.launcher_owns_surface(layer.wl_surface()) {
-            self.launcher_guarded("closed", |app| app.launcher_layer_closed(layer.wl_surface()));
-            return; // a launcher surface: the bar's restore logic is not involved
-        }
-        if self.notes_owns_surface(layer.wl_surface()) {
-            self.notes_guarded("closed", |app| app.notes_layer_closed(layer.wl_surface()));
-            return; // the pad's surface: the bar's restore logic is not involved
-        }
-        if self.select_owns_surface(layer.wl_surface()) {
-            self.select_guarded("closed", |app| app.select_layer_closed());
-            return; // the selector's surface: the bar's restore logic is not involved
-        }
-        if self.pick_owns_surface(layer.wl_surface()) {
-            self.pick_guarded("closed", |app| app.pick_layer_closed());
-            return; // the picker's surface: the bar's restore logic is not involved
-        }
-        if self.wallpaper_owns(layer.wl_surface()) {
-            self.wallpaper_closed(layer.wl_surface());
-            return; // a backdrop: the bar's restore logic is not involved
-        }
-        if small::closed(self, layer) {
-            return; // the bubbles' or the pill's surface: the bar's restore logic is not involved
-        }
-        // The compositor closed the surface. Usually (screen unplugged),
-        // `output_destroyed` follows: we forget this bar, the others carry
-        // on, never a stop here. But if the output still exists (see
-        // `should_restore`), the compositor expects it to be restored —
-        // otherwise this screen would stay without a bar until the next
-        // output change.
-        //
-        // This only MARKS the output (`pending_restore`); it does not place
-        // it back right away. Some compositors send `closed` and the
-        // matching `output_destroyed` as two events of the very same
-        // dispatch batch, `closed` first: deciding here, synchronously,
-        // would see the output as still known (its `output_destroyed`
-        // hasn't run yet) and restore it, only for `output_destroyed` a
-        // moment later to tear it right back down — an extra remove+place
-        // pair with no purpose. `restore_pending`, called once the whole
-        // batch has been dispatched (`startup::run`), sees the true end
-        // state instead.
-        //
-        // `should_restore_once` (bounding restores to one per output as
-        // long as a `configure` hasn't succeeded — see `configure`, further
-        // below) is checked against BOTH `awaiting_configure` (already
-        // placed, awaiting its first `configure`) and `pending_restore`
-        // (already marked this batch, not yet placed): without the second
-        // check, a compositor that closed the surface in a loop within one
-        // batch (a bug, a protocol violation) could mark the same output
-        // more than once before `restore_pending` ever runs.
-        if let Some(i) = self.index(layer.wl_surface()) {
-            let output = self.remove(i);
-            let already_pending = self.pending_restore.contains(&output);
-            if !already_pending && should_restore_once(&output, &self.awaiting_configure, self.outputs.outputs()) {
-                self.pending_restore.push(output);
-            }
-        }
-    }
-
-    fn configure(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface, c: LayerSurfaceConfigure, _: u32) {
-        // Ownership decided first, outside any guard: same reasoning as `scale_factor_changed`.
-        if self.launcher_owns_surface(layer.wl_surface()) {
-            self.launcher_guarded("configure", |app| app.launcher_configured(layer.wl_surface(), c.new_size));
-            return;
-        }
-        if self.notes_owns_surface(layer.wl_surface()) {
-            self.notes_guarded("configure", |app| app.notes_configured(layer.wl_surface(), c.new_size));
-            return;
-        }
-        if self.select_owns_surface(layer.wl_surface()) {
-            self.select_guarded("configure", |app| app.select_configured(c.new_size));
-            return;
-        }
-        if self.pick_owns_surface(layer.wl_surface()) {
-            self.pick_guarded("configure", |app| app.pick_configured(c.new_size));
-            return;
-        }
-        if self.wallpaper_owns(layer.wl_surface()) {
-            self.wallpaper_configured(layer.wl_surface(), c.new_size);
-            return;
-        }
-        if small::configured(self, layer, c.new_size) {
-            return;
-        }
-        let Some(i) = self.index(layer.wl_surface()) else { return };
-        // First configure of THIS surface: the restore (if there was one
-        // pending) succeeded, the output can again be restored in the
-        // future if the compositor closes its surface again.
-        let first_configure = !self.surfaces[i].configured;
-        // Any configure but the answer to an earlier placement ends a style switch's hold: paint
-        // again, at the new size.
-        let s = &mut self.surfaces[i];
-        let held = s.placing;
-        s.placing = still_placing(s.placing, c.new_size.1, s.placed_from, s.answered);
-        s.answered = s.answered.saturating_add(1);
-        if held && !s.placing {
-            s.last = None;
-        }
-        if self.surfaces[i].width != c.new_size.0 {
-            self.surfaces[i].last = None;
-        }
-        self.surfaces[i].width = c.new_size.0;
-        self.surfaces[i].configured = true;
-        if first_configure {
-            let output = self.surfaces[i].output.clone();
-            self.awaiting_configure.retain(|s| *s != output);
-        }
-        self.draw(i);
-        // A resize may move the hovered module from under a pending tooltip.
-        self.hover_module_moved();
-        // Signals that came before any bar was configured asked no frame yet:
-        // ask it now, on a surface that has a buffer (drawn just above).
-        self.tray_sync();
-    }
-}
-
-impl SeatHandler for App {
-    fn seat_state(&mut self) -> &mut SeatState {
-        &mut self.seats
-    }
-    fn new_seat(&mut self, _: &Connection, qh: &QueueHandle<Self>, seat: wl_seat::WlSeat) {
-        if self.seat.is_none() {
-            self.seat = Some(seat);
-        }
-        self.clipboard_seat(qh);
-    }
-
-    fn new_capability(&mut self, _: &Connection, qh: &QueueHandle<Self>, seat: wl_seat::WlSeat, c: Capability) {
-        if self.seat.is_none() {
-            self.seat = Some(seat.clone());
-        }
-        self.clipboard_seat(qh);
-        if c == Capability::Pointer && self.pointer.is_none() {
-            let surface = self.compositor.create_surface(qh);
-            match self.seats.get_pointer_with_theme::<_, ()>(qh, &seat, self.shm.wl_shm(), surface, ThemeSpec::default()) {
-                Ok(p) => self.pointer = Some(p),
-                Err(e) => log(&format!("pointer unavailable: {word}", word = crate::log::error_word(&e))),
-            }
-        }
-        // A keyboard appearing while the launcher or a grabbing popup is open
-        // (virtual keyboard, a keyboard plugged in): bind it now. At rest:
-        // nothing is bound (keyboard_acquire checks). On a multi-seat
-        // session, only the seat the bar already tracks (`self.seat`) is
-        // ours — a keyboard on another seat is not.
-        if c == Capability::Keyboard && tracks_seat(&self.seat, &seat) {
-            self.notes_attach_data_device(qh);
-            self.keyboard_acquire(qh);
-        }
-    }
-
-    fn remove_capability(&mut self, _: &Connection, _: &QueueHandle<Self>, seat: wl_seat::WlSeat, c: Capability) {
-        if c == Capability::Pointer {
-            self.pointer = None;
-        }
-        // Same multi-seat check as `new_capability`: another seat losing its
-        // keyboard must not forget about ours.
-        if c == Capability::Keyboard && tracks_seat(&self.seat, &seat) {
-            self.keyboard_lost();
-        }
-    }
-
-    fn remove_seat(&mut self, _: &Connection, qh: &QueueHandle<Self>, seat: wl_seat::WlSeat) {
-        if tracks_seat(&self.seat, &seat) {
-            self.seat = None;
-            self.clipboard_seat(qh);
-            self.clipboard_seat_removed(&seat);
-            // The seat itself is gone, not just one of its capabilities: any
-            // keyboard bound through it (the launcher's, a grabbing popup's,
-            // while open) goes with it — `remove_capability` alone never
-            // fires for this case.
-            self.keyboard_lost();
-        }
-    }
-}
-
-impl PointerHandler for App {
-    fn pointer_frame(&mut self, conn: &Connection, qh: &QueueHandle<Self>, _: &wl_pointer::WlPointer, events: &[PointerEvent]) {
-        for ev in events {
-            if self.launcher_guarded("pointer", |app| app.launcher_pointer(conn, ev)).unwrap_or(true) {
-                continue;
-            }
-            if self.notes_guarded("pointer", |app| app.notes_pointer(conn, ev)).unwrap_or(true) {
-                continue;
-            }
-            if self.select_guarded("pointer", |app| app.select_pointer(conn, ev)).unwrap_or(true) {
-                continue;
-            }
-            if self.pick_guarded("pointer", |app| app.pick_pointer(conn, ev)).unwrap_or(true) {
-                continue;
-            }
-            if small::pointer(self, conn, ev) {
-                continue;
-            }
-            if self.popup.as_ref().is_some_and(|p| p.wl_surface() == &ev.surface) {
-                if let (PointerEventKind::Enter { .. }, Some(p)) = (&ev.kind, &self.pointer) {
-                    let _ = p.set_cursor(conn, CursorIcon::Default);
-                }
-                // THIS press's own time — never the bar's
-                // `last_press`, the click that asked the popup to open — so a mouse click running
-                // a menu entry sends dbusmenu's `Event` with the click's own timestamp.
-                if let PointerEventKind::Press { time, .. } = &ev.kind {
-                    self.popup_press_time = *time;
-                }
-                // The popup's OWN wheel accumulator, never the bar's
-                // `self.wheel`: a notch half-scrolled on the bar must not carry into a menu, or
-                // the other way around.
-                let kind = self.popup.as_mut().and_then(|open| popup_pointer_kind(&mut open.wheel, &ev.kind));
-                if let Some(kind) = kind {
-                    self.popup_pointer_event(&ev.surface, ev.position, kind);
-                }
-                continue;
-            }
-            let Some((i, ev)) = self.bar_pointer(&ev.surface, ev) else { continue };
-            match &ev.kind {
-                PointerEventKind::Enter { .. } => {
-                    if let Some(p) = &self.pointer {
-                        let _ = p.set_cursor(conn, CursorIcon::Default);
-                    }
-                    self.hover_moved(i, ev.position.0);
-                }
-                PointerEventKind::Motion { .. } => self.hover_moved(i, ev.position.0),
-                PointerEventKind::Press { button, serial, time } => {
-                    self.last_press = Some((*serial, *time, ev.position));
-                    let c = self.hover.cancel();
-                    self.hover_apply(c);
-                    // A click on the bar while the launcher is open is a click
-                    // outside it: close first, then the bar's own action — but
-                    // the same press must not then reopen it through the
-                    // launcher button (`click`'s `launcher_was_open`).
-                    let launcher_was_open = self.launcher_is_open();
-                    if launcher_was_open {
-                        self.launcher_guarded("click outside", |app| app.launcher_close(CloseReason::ClickOutside));
-                    }
-                    // The quick notepad too: a click on the bar is a click outside it. The launcher
-                    // button then opens the launcher (opening one closes the other): only the
-                    // launcher's own close swallows its button.
-                    if self.notes_is_open() {
-                        self.notes_guarded("click outside", |app| app.notes_close(CloseReason::ClickOutside));
-                    }
-                    let pressed_icon = self.tray_key_at(i, ev.position.0);
-                    // A press that hits no icon drops
-                    // `menu.last_icon` — a failed Activate answered late, for whatever icon was
-                    // pressed before this one, must not open a menu once the user has pressed
-                    // elsewhere on the bar meanwhile.
-                    if pressed_icon.is_none() {
-                        self.menu.last_icon = None;
-                    }
-                    let b = actions::button(*button);
-                    let menu_shown_for = match self.popup_body() {
-                        Some(PopupBody::Menu(_)) => self.menu.target.as_ref().map(|(k, _)| k),
-                        _ => None,
-                    };
-                    let only_closes = closes_own_menu(menu_shown_for, pressed_icon.as_ref(), b, self.menu.opened_by)
-                        || closed_recently(self.menu.recently_closed.as_ref(), pressed_icon.as_ref(), b, Instant::now());
-                    // A press on the bar is delivered to it even while one of its popups grabs
-                    // the pointer (same client): it is a click outside that popup —
-                    // except a module popup's own second click: its toggle closes it.
-                    let pressed_popup = b.and_then(|b| self.module_popup_at(i, ev.position.0, b)).map(|(p, _, _)| p);
-                    let toggles_own_popup = pressed_popup.is_some() && pressed_popup == self.popup_body().and_then(PopupBody::module_popup);
-                    if self.popup.is_some() {
-                        // Where the compositor delivered it: a press meant for the popup but handed
-                        // to the bar (seen on Hyprland) shows here, at a row below the bar's own.
-                        log(&format!("popup: press on the bar at ({:.0}, {:.0})", ev.position.0, ev.position.1));
-                        if !toggles_own_popup {
-                            self.popup_close(PopupClose::OutsideClick);
-                        }
-                    }
-                    // A menu asked for but not shown yet dies with any press on the bar (a menu
-                    // shown has just ended with its popup).
-                    if self.menu.target.is_some() {
-                        self.menu_end();
-                    }
-                    // Consumed by a matching press, and just as irrelevant to any
-                    // other one — never reused by a later, unrelated press. Cleared AFTER the
-                    // close above: a close this press performs itself needs no record (only a
-                    // compositor `done` arriving ahead of the press does), else a quick reopen
-                    // on the same icon would be swallowed.
-                    self.menu.recently_closed = None;
-                    let popup_only_closes = closed_by_done(&mut self.recently_closed_popup, pressed_popup, Instant::now());
-                    if only_closes || popup_only_closes {
-                        continue; // the menu's own icon: closed, never reopened (docs/decisions.md)
-                    }
-                    if let Some(b) = b
-                        && !self.tray_gesture_at(i, ev.position, actions::tray_gesture(b), b)
-                    {
-                        self.click(qh, i, ev.position.0, b, launcher_was_open);
-                    }
-                }
-                PointerEventKind::Axis { horizontal, vertical, .. } => {
-                    if let Some(b) = self.wheel.add(vertical.absolute, vertical.discrete, vertical.value120)
-                        && !self.tray_gesture_at(i, ev.position, actions::tray_gesture(b), b)
-                    {
-                        self.click(qh, i, ev.position.0, b, false);
-                    }
-                    // The horizontal axis only scrolls tray icons.
-                    let h = self.hwheel.add(horizontal.absolute, horizontal.discrete, horizontal.value120);
-                    if let (Some(b), Some(g)) = (h, h.and_then(actions::tray_horizontal)) {
-                        self.tray_gesture_at(i, ev.position, g, b);
-                    }
-                    // End of gesture (notched wheel released, touchpad
-                    // lifted): nothing to carry over to the next gesture.
-                    if vertical.stop {
-                        self.wheel.stop();
-                    }
-                    if horizontal.stop {
-                        self.hwheel.stop();
-                    }
-                }
-                PointerEventKind::Leave { .. } => {
-                    self.wheel.stop();
-                    self.hwheel.stop();
-                    let c = self.hover.cancel();
-                    self.hover_apply(c);
-                }
-                _ => {}
-            }
-        }
-    }
-}
-
 delegate_dispatch2!(App);
 // wp_viewporter and wp_viewport have no events.
 delegate_noop!(App: ignore WpViewporter);
 delegate_noop!(App: ignore WpViewport);
 delegate_registry!(App);
-
-impl App {
-    /// The pointer moved on bar `i` at `x`: over a tray icon or a module with a tooltip, the
-    /// tooltip's timer (only with tooltips on, and never while a grabbing popup or the launcher is
-    /// open: no tooltip could show then).
-    fn hover_moved(&mut self, i: usize, x: f64) {
-        let busy = self.popup.as_ref().is_some_and(|p| p.grab) || self.launcher_is_open() || self.notes_is_open();
-        let tooltips = self.bar.config.tooltips && !busy;
-        let e = self.surfaces[i].scale;
-        let column = painter::column_under(x, e, self.fonts.advance(e));
-        // Borrowed from `self.surfaces[i]`: resting on the same
-        // zone allocates nothing, `Hover::moved` only clones the key and the output name on Arm.
-        let found = self.surfaces[i].last.as_ref().and_then(|g| hover::over(tooltips, g, column));
-        let c = self.hover.moved(found, &self.surfaces[i].name, Instant::now());
-        if matches!(c, HoverChange::Arm(_)) {
-            // This surface's own identity, known here precisely: `hover_fire`, run later by its timer, must find the SAME bar back
-            // by this, never by re-deriving it from a name that could have changed meanwhile.
-            self.hover_surface = Some(self.surfaces[i].layer.wl_surface().clone());
-        }
-        self.hover_apply(c);
-    }
-
-    /// Arm: the timer at that instant (a tooltip shown for another icon goes); Cancel: no timer, no tooltip.
-    pub(crate) fn hover_apply(&mut self, c: HoverChange) {
-        let tooltip_shown = matches!(self.popup_body(), Some(PopupBody::Tooltip(_)));
-        let deadline = match c {
-            HoverChange::Nothing => return,
-            HoverChange::Arm(at) => Some(at),
-            HoverChange::Cancel => {
-                self.hover_surface = None;
-                None
-            }
-        };
-        if tooltip_shown {
-            self.popup_close(PopupClose::HoverEnded);
-        }
-        self.hover_timer.sync_opt(self.loop_handle.as_ref(), deadline, App::hover_fire);
-    }
-
-    /// The tooltip's item left the tray: its tooltip goes. A module's tooltip never goes with the tray.
-    pub(crate) fn tooltip_item_gone(&mut self) {
-        let Some(open) = self.popup.as_ref() else { return };
-        if !matches!(open.body, PopupBody::Tooltip(_)) {
-            return;
-        }
-        // A Tooltip popup is always paired with `menu.tooltip_owner` (set together in `hover_fire`,
-        // cleared together in `popup_close`). Should that ever break, the tooltip closes rather
-        // than the daemon panicking. `self.tray` can be None: the session bus just closed,
-        // taking every item with it.
-        let tray = self.tray.as_ref();
-        if hover::owner_gone(self.menu.tooltip_owner.as_ref(), |key| tray.is_some_and(|t| t.item(key).is_some())) {
-            self.popup_close(PopupClose::ItemGone);
-        }
-    }
-
-    /// True when the icon or module `Hover` is tracking (armed, or already shown as a tooltip) lost its
-    /// zone, or moved to different columns, in the grid `self.bar` would now paint for the
-    /// surface it was armed on — found by `hover_surface`'s
-    /// IDENTITY, never `anchor.output`'s name (it can change meanwhile). An unrelated icon changing elsewhere never moves THIS one's
-    /// zone, so this stays
-    /// false then — the whole point of only cancelling here, not on every redraw. Nothing
-    /// tracked: never "moved".
-    pub(crate) fn hover_target_moved(&self) -> bool {
-        let Some((key, anchor)) = self.hover.target() else { return false };
-        let Some(surface) = self.hover_surface.as_ref() else { return false };
-        let Some(i) = self.index(surface) else { return true }; // the bar surface itself is gone
-        let Some(columns) = self.surfaces[i].last.as_ref().map(Grid::width) else { return true };
-        let grid = self.bar.grid(&self.surfaces[i].name, columns);
-        hover::zone_moved(&grid, key, anchor)
-    }
-
-    /// A module's tooltip, armed or shown, is anchored to its cells: when a redraw moved them (a
-    /// wider volume, a new window title) or dropped them, it goes, as a moved tray icon's does.
-    /// Read from the grid just painted; nothing at all while no module is hovered.
-    fn hover_module_moved(&mut self) {
-        let Some((key @ HoverRef::Module(_), anchor)) = self.hover.target() else { return };
-        let Some(surface) = self.hover_surface.as_ref() else { return };
-        let moved = match self.index(surface).and_then(|i| self.surfaces[i].last.as_ref()) {
-            Some(grid) => hover::zone_moved(grid, key, anchor),
-            None => true,
-        };
-        if moved {
-            let c = self.hover.cancel();
-            self.hover_apply(c);
-        }
-    }
-
-    /// The hover timer fired: the tooltip, unless another popup or the launcher is open.
-    pub(crate) fn hover_fire(app: &mut App, now: Instant) {
-        app.hover_timer.fired();
-        let Some((key, anchor)) = app.hover.fire(now) else { return };
-        if app.popup.is_some() || app.launcher_is_open() || app.notes_is_open() {
-            return;
-        }
-        let text = match &key {
-            HoverKey::Tray(k) => app.tray.as_ref().and_then(|t| t.item(k)).and_then(|i| i.tooltip_text()).map(str::to_owned),
-            // Taken now, never refreshed while shown.
-            HoverKey::Module(m) => m.spec().tooltip.and_then(|f| f(&app.bar)),
-        };
-        // Clean and capped before it is kept (the row draws it so, and the body holds no more);
-        // nothing left to read shows nothing.
-        let Some(text) = hover::shown_text(text) else { return };
-        // By `hover_surface`'s IDENTITY, never by
-        // re-deriving the bar from `anchor.output`: up to ½ s has passed since `hover_moved` armed
-        // this, time enough for `update_output` to rename it, or for the name to be briefly shared.
-        let Some(surface) = app.hover_surface.clone() else { return };
-        let Some(i) = position_by(&app.surfaces, |s| s.layer.wl_surface(), &surface) else { return };
-        let Some(columns) = app.surfaces[i].last.as_ref().map(Grid::width) else { return };
-        // Refreshed to this surface's CURRENT name: `popup_open` (through `bar_surface`) still
-        // picks the bar by name, but now from a name read right now, never a stale one.
-        let anchor = PopupAnchor { output: app.surfaces[i].name.clone(), ..anchor };
-        // Room for the pixel frame's real extra width, not a flat two columns: a tall bar's frame
-        // is wider, and a long tooltip must still fit the output.
-        let e = app.surfaces[i].scale.max(1);
-        let room = hover::tooltip_columns(columns, app.fonts.frame(e).extra().0, app.fonts.advance(e));
-        let rows = crate::list::padded(&[hover::tooltip_row(&text, room)]);
-        let qh = app.qh.clone();
-        let (columns, height) = rows.cells();
-        if app.popup_open(&qh, anchor, PopupBody::Tooltip(text), columns, height, Input::Tooltip) {
-            app.menu.tooltip_owner = Some(key);
-            app.popup_paint(rows);
-            log("tooltip shown");
-        }
-    }
-}
 
 impl App {
     /// Cells a popup may take under bar `i`: its columns, and the output's rows below the bar.
@@ -1516,12 +709,18 @@ impl crate::startup::WindowsFeed for App {
     }
 }
 
+mod buffers;
 mod clicks;
 mod globals;
+mod layer;
 mod outputs;
 mod placing;
+mod pointer;
 mod restore;
+mod seat;
 mod small;
+mod surfaces;
+pub(crate) use buffers::*;
 use clicks::*;
 use restore::{pending_restores, should_restore_once};
 #[cfg(test)]

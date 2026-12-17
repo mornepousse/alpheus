@@ -1,0 +1,66 @@
+//! The seat callbacks: the pointer and keyboard follow the bar's own seat, and only that one.
+//!
+//! Never: touch the launcher's model from here; the keyboard goes through `keyboard_acquire` and
+//! `keyboard_lost`.
+//! See: docs/ARCHITECTURE.md ("The core").
+
+use super::*;
+
+impl SeatHandler for App {
+    fn seat_state(&mut self) -> &mut SeatState {
+        &mut self.seats
+    }
+    fn new_seat(&mut self, _: &Connection, qh: &QueueHandle<Self>, seat: wl_seat::WlSeat) {
+        if self.seat.is_none() {
+            self.seat = Some(seat);
+        }
+        self.clipboard_seat(qh);
+    }
+
+    fn new_capability(&mut self, _: &Connection, qh: &QueueHandle<Self>, seat: wl_seat::WlSeat, c: Capability) {
+        if self.seat.is_none() {
+            self.seat = Some(seat.clone());
+        }
+        self.clipboard_seat(qh);
+        if c == Capability::Pointer && self.pointer.is_none() {
+            let surface = self.compositor.create_surface(qh);
+            match self.seats.get_pointer_with_theme::<_, ()>(qh, &seat, self.shm.wl_shm(), surface, ThemeSpec::default()) {
+                Ok(p) => self.pointer = Some(p),
+                Err(e) => log(&format!("pointer unavailable: {word}", word = crate::log::error_word(&e))),
+            }
+        }
+        // A keyboard appearing while the launcher or a grabbing popup is open
+        // (virtual keyboard, a keyboard plugged in): bind it now. At rest:
+        // nothing is bound (keyboard_acquire checks). On a multi-seat
+        // session, only the seat the bar already tracks (`self.seat`) is
+        // ours — a keyboard on another seat is not.
+        if c == Capability::Keyboard && tracks_seat(&self.seat, &seat) {
+            self.notes_attach_data_device(qh);
+            self.keyboard_acquire(qh);
+        }
+    }
+
+    fn remove_capability(&mut self, _: &Connection, _: &QueueHandle<Self>, seat: wl_seat::WlSeat, c: Capability) {
+        if c == Capability::Pointer {
+            self.pointer = None;
+        }
+        // Same multi-seat check as `new_capability`: another seat losing its
+        // keyboard must not forget about ours.
+        if c == Capability::Keyboard && tracks_seat(&self.seat, &seat) {
+            self.keyboard_lost();
+        }
+    }
+
+    fn remove_seat(&mut self, _: &Connection, qh: &QueueHandle<Self>, seat: wl_seat::WlSeat) {
+        if tracks_seat(&self.seat, &seat) {
+            self.seat = None;
+            self.clipboard_seat(qh);
+            self.clipboard_seat_removed(&seat);
+            // The seat itself is gone, not just one of its capabilities: any
+            // keyboard bound through it (the launcher's, a grabbing popup's,
+            // while open) goes with it — `remove_capability` alone never
+            // fires for this case.
+            self.keyboard_lost();
+        }
+    }
+}
