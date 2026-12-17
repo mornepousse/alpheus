@@ -4204,15 +4204,15 @@ fn the_camera_logs_name_no_process() {
     assert!(logs >= 3, "the log lines were not found: the check is hollow");
 }
 
-/// A log line of the resources reader never names a disk path, a mount, an interface or a GPU
-/// card: no placeholder and no argument with one of those words. The code alone, so a commented
-/// example of a line that would leak is not read as one.
+/// A log line of the resources reader (every file of `sources/resources/`) never names a disk path, a mount, an
+/// interface or a GPU card, in a placeholder or an argument; the code alone, so a commented example is not read.
 #[test]
 fn the_resources_reader_never_logs_a_mount_an_interface_or_a_card() {
     let files = source_files();
-    let reader = &files.iter().find(|(p, _)| relative_path(p) == "sources/resources/mod.rs").expect("sources/resources/mod.rs").1;
+    let reader = |(p, _): &&(PathBuf, String)| relative_path(p).starts_with("sources/resources/") && !p.ends_with("tests.rs");
+    let code: String = files.iter().filter(reader).map(|(_, s)| production_code_without_comments(s)).collect();
     let mut logs = 0;
-    for line in production_code_without_comments(reader).lines().filter(|l| l.contains("log(")) {
+    for line in code.lines().filter(|l| l.contains("log(")) {
         logs += 1;
         for word in ["path", "mount", "iface", "interface", "card", "dir"] {
             let braced = [format!("{{{word}}}"), format!("{{{word}:")];
