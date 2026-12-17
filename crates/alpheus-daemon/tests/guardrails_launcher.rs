@@ -496,8 +496,8 @@ fn the_query_history_logs_a_fixed_word() {
 #[test]
 fn a_bar_press_swallows_only_a_launcher_it_closed() {
     let prod = production_code_without_comments(&file("wayland/pointer.rs"));
-    let body = function_body(&prod, "fn pointer_frame(");
-    assert!(body.contains("self.click(qh, i, ev.position.0, b, launcher_was_open)"), "click gets the launcher's own state: {body}");
+    let body = function_body(&prod, "fn bar_press(");
+    assert!(body.contains("app.click(qh, i, ev.position.0, b, launcher_was_open)"), "click gets the launcher's own state: {body}");
     assert!(!body.contains("launcher_was_open || notes_was_open"), "the pad's close never swallows the launcher button");
 }
 

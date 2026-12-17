@@ -51,7 +51,9 @@ use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_pointer, wl_seat, wl_shm, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, Proxy, QueueHandle};
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter};
-use smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEvent, PointerEventKind, PointerHandler, ThemeSpec, ThemedPointer};
+use smithay_client_toolkit::seat::pointer::{
+    AxisScroll, CursorIcon, PointerEvent, PointerEventKind, PointerHandler, ThemeSpec, ThemedPointer,
+};
 use smithay_client_toolkit::seat::{Capability, SeatHandler, SeatState};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{
@@ -395,20 +397,22 @@ pub(crate) fn bar_background<'a>(bar: &Bar, output: &str, settings: &ThemeSettin
     bar.background(output, settings.opacity, grid)
 }
 
-impl App {
-    pub fn new(
-        globals: &GlobalList,
-        qh: &QueueHandle<Self>,
-        bar: Bar,
-        theme_settings: ThemeSettings,
-        roles: Roles,
-        fonts: Fonts,
-        exec: Arc<dyn Executor>,
-    ) -> Result<App, String> {
-        let compositor = CompositorState::bind(globals, qh).map_err(|e| format!("wl_compositor: {}", crate::log::error_word(&e)))?;
-        let layers = LayerShell::bind(globals, qh).map_err(|e| format!("layer-shell unavailable: {}", crate::log::error_word(&e)))?;
-        let shm = Shm::bind(globals, qh).map_err(|e| format!("wl_shm: {}", crate::log::error_word(&e)))?;
-        let pool = SlotPool::new(64 * 1024, &shm).map_err(|e| format!("shared buffer: {}", crate::log::error_word(&e)))?;
+/// The globals and feature objects that are optional or follow the configuration, bound together
+/// before the `App` literal (the order of the binds is the order they have always had).
+struct Optionals {
+    viewporter: Option<WpViewporter>,
+    screencopy: Option<crate::features::captures::screencopy::Screencopy>,
+    displays: Option<crate::features::displays::app::OutputsApp>,
+    clipboard: Option<clip::ClipboardApp>,
+    timer: crate::features::timer::app::TimerApp,
+    failed_notice: Option<crate::features::failed::Notice>,
+    hooks: Option<crate::features::hooks::app::HooksApp>,
+    shield: Option<crate::features::shield::app::ShieldApp>,
+    xdg: Option<XdgShell>,
+}
+
+impl Optionals {
+    fn bind(globals: &GlobalList, qh: &QueueHandle<App>, bar: &Bar) -> Optionals {
         // Optional: without it, the launcher has no click-outside scrim (logged at open).
         let viewporter = globals.bind::<WpViewporter, _, _>(qh, 1..=1, ()).ok();
         // Bound only as a global: nothing is allocated until a capture is asked for.
@@ -428,6 +432,26 @@ impl App {
         // Optional: without it, no popup (menus, tooltips, calendar); the bar is unaffected.
         let xdg =
             XdgShell::bind(globals, qh).map_err(|e| log(&format!("popups unavailable: {word}", word = crate::log::error_word(&e)))).ok();
+        Optionals { viewporter, screencopy, displays, clipboard, timer, failed_notice, hooks, shield, xdg }
+    }
+}
+
+impl App {
+    pub fn new(
+        globals: &GlobalList,
+        qh: &QueueHandle<Self>,
+        bar: Bar,
+        theme_settings: ThemeSettings,
+        roles: Roles,
+        fonts: Fonts,
+        exec: Arc<dyn Executor>,
+    ) -> Result<App, String> {
+        let compositor = CompositorState::bind(globals, qh).map_err(|e| format!("wl_compositor: {}", crate::log::error_word(&e)))?;
+        let layers = LayerShell::bind(globals, qh).map_err(|e| format!("layer-shell unavailable: {}", crate::log::error_word(&e)))?;
+        let shm = Shm::bind(globals, qh).map_err(|e| format!("wl_shm: {}", crate::log::error_word(&e)))?;
+        let pool = SlotPool::new(64 * 1024, &shm).map_err(|e| format!("shared buffer: {}", crate::log::error_word(&e)))?;
+        let Optionals { viewporter, screencopy, displays, clipboard, timer, failed_notice, hooks, shield, xdg } =
+            Optionals::bind(globals, qh, &bar);
         Ok(App {
             registry: RegistryState::new(globals),
             outputs: OutputState::new(globals, qh),

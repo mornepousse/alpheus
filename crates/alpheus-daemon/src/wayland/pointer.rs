@@ -24,22 +24,7 @@ impl PointerHandler for App {
                 continue;
             }
             if self.popup.as_ref().is_some_and(|p| p.wl_surface() == &ev.surface) {
-                if let (PointerEventKind::Enter { .. }, Some(p)) = (&ev.kind, &self.pointer) {
-                    let _ = p.set_cursor(conn, CursorIcon::Default);
-                }
-                // THIS press's own time — never the bar's
-                // `last_press`, the click that asked the popup to open — so a mouse click running
-                // a menu entry sends dbusmenu's `Event` with the click's own timestamp.
-                if let PointerEventKind::Press { time, .. } = &ev.kind {
-                    self.popup_press_time = *time;
-                }
-                // The popup's OWN wheel accumulator, never the bar's
-                // `self.wheel`: a notch half-scrolled on the bar must not carry into a menu, or
-                // the other way around.
-                let kind = self.popup.as_mut().and_then(|open| popup_pointer_kind(&mut open.wheel, &ev.kind));
-                if let Some(kind) = kind {
-                    self.popup_pointer_event(&ev.surface, ev.position, kind);
-                }
+                popup_surface_pointer(self, conn, ev);
                 continue;
             }
             let Some((i, ev)) = self.bar_pointer(&ev.surface, ev) else { continue };
@@ -52,92 +37,9 @@ impl PointerHandler for App {
                 }
                 PointerEventKind::Motion { .. } => self.hover_moved(i, ev.position.0),
                 PointerEventKind::Press { button, serial, time } => {
-                    self.last_press = Some((*serial, *time, ev.position));
-                    let c = self.hover.cancel();
-                    self.hover_apply(c);
-                    // A click on the bar while the launcher is open is a click
-                    // outside it: close first, then the bar's own action — but
-                    // the same press must not then reopen it through the
-                    // launcher button (`click`'s `launcher_was_open`).
-                    let launcher_was_open = self.launcher_is_open();
-                    if launcher_was_open {
-                        self.launcher_guarded("click outside", |app| app.launcher_close(CloseReason::ClickOutside));
-                    }
-                    // The quick notepad too: a click on the bar is a click outside it. The launcher
-                    // button then opens the launcher (opening one closes the other): only the
-                    // launcher's own close swallows its button.
-                    if self.notes_is_open() {
-                        self.notes_guarded("click outside", |app| app.notes_close(CloseReason::ClickOutside));
-                    }
-                    let pressed_icon = self.tray_key_at(i, ev.position.0);
-                    // A press that hits no icon drops
-                    // `menu.last_icon` — a failed Activate answered late, for whatever icon was
-                    // pressed before this one, must not open a menu once the user has pressed
-                    // elsewhere on the bar meanwhile.
-                    if pressed_icon.is_none() {
-                        self.menu.last_icon = None;
-                    }
-                    let b = actions::button(*button);
-                    let menu_shown_for = match self.popup_body() {
-                        Some(PopupBody::Menu(_)) => self.menu.target.as_ref().map(|(k, _)| k),
-                        _ => None,
-                    };
-                    let only_closes = closes_own_menu(menu_shown_for, pressed_icon.as_ref(), b, self.menu.opened_by)
-                        || closed_recently(self.menu.recently_closed.as_ref(), pressed_icon.as_ref(), b, Instant::now());
-                    // A press on the bar is delivered to it even while one of its popups grabs
-                    // the pointer (same client): it is a click outside that popup —
-                    // except a module popup's own second click: its toggle closes it.
-                    let pressed_popup = b.and_then(|b| self.module_popup_at(i, ev.position.0, b)).map(|(p, _, _)| p);
-                    let toggles_own_popup = pressed_popup.is_some() && pressed_popup == self.popup_body().and_then(PopupBody::module_popup);
-                    if self.popup.is_some() {
-                        // Where the compositor delivered it: a press meant for the popup but handed
-                        // to the bar (seen on Hyprland) shows here, at a row below the bar's own.
-                        log(&format!("popup: press on the bar at ({:.0}, {:.0})", ev.position.0, ev.position.1));
-                        if !toggles_own_popup {
-                            self.popup_close(PopupClose::OutsideClick);
-                        }
-                    }
-                    // A menu asked for but not shown yet dies with any press on the bar (a menu
-                    // shown has just ended with its popup).
-                    if self.menu.target.is_some() {
-                        self.menu_end();
-                    }
-                    // Consumed by a matching press, and just as irrelevant to any
-                    // other one — never reused by a later, unrelated press. Cleared AFTER the
-                    // close above: a close this press performs itself needs no record (only a
-                    // compositor `done` arriving ahead of the press does), else a quick reopen
-                    // on the same icon would be swallowed.
-                    self.menu.recently_closed = None;
-                    let popup_only_closes = closed_by_done(&mut self.recently_closed_popup, pressed_popup, Instant::now());
-                    if only_closes || popup_only_closes {
-                        continue; // the menu's own icon: closed, never reopened (docs/decisions.md)
-                    }
-                    if let Some(b) = b
-                        && !self.tray_gesture_at(i, ev.position, actions::tray_gesture(b), b)
-                    {
-                        self.click(qh, i, ev.position.0, b, launcher_was_open);
-                    }
+                    bar_press(self, qh, i, &ev, *button, *serial, *time);
                 }
-                PointerEventKind::Axis { horizontal, vertical, .. } => {
-                    if let Some(b) = self.wheel.add(vertical.absolute, vertical.discrete, vertical.value120)
-                        && !self.tray_gesture_at(i, ev.position, actions::tray_gesture(b), b)
-                    {
-                        self.click(qh, i, ev.position.0, b, false);
-                    }
-                    // The horizontal axis only scrolls tray icons.
-                    let h = self.hwheel.add(horizontal.absolute, horizontal.discrete, horizontal.value120);
-                    if let (Some(b), Some(g)) = (h, h.and_then(actions::tray_horizontal)) {
-                        self.tray_gesture_at(i, ev.position, g, b);
-                    }
-                    // End of gesture (notched wheel released, touchpad
-                    // lifted): nothing to carry over to the next gesture.
-                    if vertical.stop {
-                        self.wheel.stop();
-                    }
-                    if horizontal.stop {
-                        self.hwheel.stop();
-                    }
-                }
+                PointerEventKind::Axis { horizontal, vertical, .. } => bar_axis(self, qh, i, &ev, horizontal, vertical),
                 PointerEventKind::Leave { .. } => {
                     self.wheel.stop();
                     self.hwheel.stop();
@@ -147,6 +49,123 @@ impl PointerHandler for App {
                 _ => {}
             }
         }
+    }
+}
+
+/// A pointer event on the popup's own surface.
+fn popup_surface_pointer(app: &mut App, conn: &Connection, ev: &PointerEvent) {
+    if let (PointerEventKind::Enter { .. }, Some(p)) = (&ev.kind, &app.pointer) {
+        let _ = p.set_cursor(conn, CursorIcon::Default);
+    }
+    // THIS press's own time — never the bar's
+    // `last_press`, the click that asked the popup to open — so a mouse click running
+    // a menu entry sends dbusmenu's `Event` with the click's own timestamp.
+    if let PointerEventKind::Press { time, .. } = &ev.kind {
+        app.popup_press_time = *time;
+    }
+    // The popup's OWN wheel accumulator, never the bar's
+    // `app.wheel`: a notch half-scrolled on the bar must not carry into a menu, or
+    // the other way around.
+    let kind = app.popup.as_mut().and_then(|open| popup_pointer_kind(&mut open.wheel, &ev.kind));
+    if let Some(kind) = kind {
+        app.popup_pointer_event(&ev.surface, ev.position, kind);
+    }
+}
+
+/// A press on the bar closes the launcher and the notepad (a click outside them); tells whether the launcher was open.
+fn close_launcher_and_notes(app: &mut App) -> bool {
+    // A click on the bar while the launcher is open is a click
+    // outside it: close first, then the bar's own action — but
+    // the same press must not then reopen it through the
+    // launcher button (`click`'s `launcher_was_open`).
+    let launcher_was_open = app.launcher_is_open();
+    if launcher_was_open {
+        app.launcher_guarded("click outside", |app| app.launcher_close(CloseReason::ClickOutside));
+    }
+    // The quick notepad too: a click on the bar is a click outside it. The launcher
+    // button then opens the launcher (opening one closes the other): only the
+    // launcher's own close swallows its button.
+    if app.notes_is_open() {
+        app.notes_guarded("click outside", |app| app.notes_close(CloseReason::ClickOutside));
+    }
+    launcher_was_open
+}
+
+/// A button press on bar `i` (`ev` is the band-relative event).
+fn bar_press(app: &mut App, qh: &QueueHandle<App>, i: usize, ev: &PointerEvent, button: u32, serial: u32, time: u32) {
+    app.last_press = Some((serial, time, ev.position));
+    let c = app.hover.cancel();
+    app.hover_apply(c);
+    let launcher_was_open = close_launcher_and_notes(app);
+    let pressed_icon = app.tray_key_at(i, ev.position.0);
+    // A press that hits no icon drops
+    // `menu.last_icon` — a failed Activate answered late, for whatever icon was
+    // pressed before this one, must not open a menu once the user has pressed
+    // elsewhere on the bar meanwhile.
+    if pressed_icon.is_none() {
+        app.menu.last_icon = None;
+    }
+    let b = actions::button(button);
+    let menu_shown_for = match app.popup_body() {
+        Some(PopupBody::Menu(_)) => app.menu.target.as_ref().map(|(k, _)| k),
+        _ => None,
+    };
+    let only_closes = closes_own_menu(menu_shown_for, pressed_icon.as_ref(), b, app.menu.opened_by)
+        || closed_recently(app.menu.recently_closed.as_ref(), pressed_icon.as_ref(), b, Instant::now());
+    // A press on the bar is delivered to it even while one of its popups grabs
+    // the pointer (same client): it is a click outside that popup —
+    // except a module popup's own second click: its toggle closes it.
+    let pressed_popup = b.and_then(|b| app.module_popup_at(i, ev.position.0, b)).map(|(p, _, _)| p);
+    let toggles_own_popup = pressed_popup.is_some() && pressed_popup == app.popup_body().and_then(PopupBody::module_popup);
+    if app.popup.is_some() {
+        // Where the compositor delivered it: a press meant for the popup but handed
+        // to the bar (seen on Hyprland) shows here, at a row below the bar's own.
+        log(&format!("popup: press on the bar at ({:.0}, {:.0})", ev.position.0, ev.position.1));
+        if !toggles_own_popup {
+            app.popup_close(PopupClose::OutsideClick);
+        }
+    }
+    // A menu asked for but not shown yet dies with any press on the bar (a menu
+    // shown has just ended with its popup).
+    if app.menu.target.is_some() {
+        app.menu_end();
+    }
+    // Consumed by a matching press, and just as irrelevant to any
+    // other one — never reused by a later, unrelated press. Cleared AFTER the
+    // close above: a close this press performs itself needs no record (only a
+    // compositor `done` arriving ahead of the press does), else a quick reopen
+    // on the same icon would be swallowed.
+    app.menu.recently_closed = None;
+    let popup_only_closes = closed_by_done(&mut app.recently_closed_popup, pressed_popup, Instant::now());
+    if only_closes || popup_only_closes {
+        return; // the menu's own icon: closed, never reopened (docs/decisions.md)
+    }
+    if let Some(b) = b
+        && !app.tray_gesture_at(i, ev.position, actions::tray_gesture(b), b)
+    {
+        app.click(qh, i, ev.position.0, b, launcher_was_open);
+    }
+}
+
+/// A wheel event over bar `i`.
+fn bar_axis(app: &mut App, qh: &QueueHandle<App>, i: usize, ev: &PointerEvent, horizontal: &AxisScroll, vertical: &AxisScroll) {
+    if let Some(b) = app.wheel.add(vertical.absolute, vertical.discrete, vertical.value120)
+        && !app.tray_gesture_at(i, ev.position, actions::tray_gesture(b), b)
+    {
+        app.click(qh, i, ev.position.0, b, false);
+    }
+    // The horizontal axis only scrolls tray icons.
+    let h = app.hwheel.add(horizontal.absolute, horizontal.discrete, horizontal.value120);
+    if let (Some(b), Some(g)) = (h, h.and_then(actions::tray_horizontal)) {
+        app.tray_gesture_at(i, ev.position, g, b);
+    }
+    // End of gesture (notched wheel released, touchpad
+    // lifted): nothing to carry over to the next gesture.
+    if vertical.stop {
+        app.wheel.stop();
+    }
+    if horizontal.stop {
+        app.hwheel.stop();
     }
 }
 

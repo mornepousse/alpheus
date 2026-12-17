@@ -69,9 +69,8 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/features/timer/app.rs", "shutdown_check_clock", 80),
     ("crates/alpheus-daemon/src/features/tray/bridge.rs", "tray_output", 110),
     ("crates/alpheus-daemon/src/features/tray/menu_app.rs", "menu_layout_changed", 67),
-    ("crates/alpheus-daemon/src/wayland.rs", "new", 118),
+    ("crates/alpheus-daemon/src/wayland.rs", "new", 101),
     ("crates/alpheus-daemon/src/wayland/layer.rs", "closed", 66),
-    ("crates/alpheus-daemon/src/wayland/pointer.rs", "pointer_frame", 142),
 ];
 
 /// Functions over the ceiling whose body is one `match` or one array whose arms are data (workspace
