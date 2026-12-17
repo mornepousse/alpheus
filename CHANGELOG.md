@@ -6,6 +6,35 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Security
+
+Fixes from a Claude Security scan of 0.4.9 (1 medium and 12 low findings); each has a test that failed before it.
+
+- **Confirmation cards.** gpg's Allow/Deny card and the keyring's confirm card take Enter only as a
+  fresh press 0.4 s after they get the keyboard, so the Enter of a command typed elsewhere can no
+  longer allow an SSH key use. Escape still denies at once. See [docs/decisions.md](docs/decisions.md).
+- **Notifications.** No other program can replace, close or take over alpheus's own notices (battery,
+  power-off warning, portal), and only alpheus's own warning can cancel a scheduled power off. Between
+  apps, replacing a notification works as before, so `notify-send` scripts keep working.
+- **Tray.** One process holds at most 16 icons however many bus connections it opens, an icon that
+  never answers gives way when the tray is full, and the watcher's list no longer keeps stale entries.
+  See [docs/features/tray.md](docs/features/tray.md).
+- **Microphone indicator.** Every stream that records the microphone lights it; one that calls itself
+  a meter or a filter is shown unnamed. **Peak meters and audio filters now light it too.** See
+  [docs/features/privacy.md](docs/features/privacy.md).
+- **Sound and camera.** A malformed PipeWire object is skipped instead of stopping the sound source,
+  and the camera scan reads at most 32,768 descriptors, so a crowd of processes can no longer freeze the bar.
+- **Launcher.** Typing an app's name and pressing Enter launches the app: a window whose class claims
+  that app ranks below it, and its card shows its own class. See [docs/features/launcher.md](docs/features/launcher.md).
+- **Wi-Fi.** One network whose name holds a line break no longer blanks the list, and such names are
+  refused for new profiles.
+- **Keyring and session bus.** Only the bus daemon can answer a call made to the bus daemon, so a forged
+  reply can no longer end another app's keyring prompt.
+- **Bug report.** Invisible characters that could hide text in the copied report are dropped; emoji
+  sequences are kept whole.
+
 ## [0.4.9] - 2026-12-17
 
 ### Changed
