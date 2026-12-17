@@ -2,7 +2,7 @@
 
 `alpheus-launch --read selection` reads the text you selected (or copied) aloud, sentence by
 sentence, with a small pill to pause, change the speed, skip a sentence or stop. `--dictate` records
-your voice, recognises it and types the text at the cursor. Both halves are off until the engine of
+your voice, recognizes it and types the text at the cursor. Both halves are off until the engine of
 each is written in `[voice]`, and an absent `[voice]` binds nothing and arms nothing. The engines are
 programs of your own; alpheus owns the text, the queue and the pill.
 
@@ -14,10 +14,10 @@ enforce and what it costs. The decisions are in [../decisions.md](../decisions.m
 | Verb | What it does |
 |---|---|
 | `--read selection` | Reads the newer of the primary selection and the clipboard. While a reading goes: the same selection stops it, a newer one replaces it. A clipboard offer that carries a password-manager hint is never read. |
-| `--read area` | Drag an area; its text is recognised (`[captures] ocr`) and read. It stops a reading at the request, before the selector opens, so a selector you cancel leaves nothing playing. |
+| `--read area` | Drag an area; its text is recognized (`[captures] ocr`) and read. It stops a reading at the request, before the selector opens, so a selector you cancel leaves nothing playing. |
 | `--read sample` | Reads `[voice] sample` (a fixed sentence, `This is how alpheus reads to you.` unless you wrote another) with the speed and voice in effect, through the lexicon, exactly as a selection is read; it replaces a reading in progress and is refused as `--read selection` is (read aloud off, a dictation running). The control center's Voice page runs it as Try. |
 | `--read pause`, `faster`, `slower`, `next`, `stop` | The pill's buttons as verbs, for keys. Exit 2 with nothing reading; `faster` and `slower` exit 2 when the speed is fixed. |
-| `--dictate` | Starts recording; again, stops, recognises and types. `--dictate cancel` throws the recording away. |
+| `--dictate` | Starts recording; again, stops, recognizes and types. `--dictate cancel` throws the recording away. |
 
 The pill (an `Overlay` surface at the bottom centre, above the on-screen display's place) shows a
 glyph, `3/12`, `…` while a sentence is awaited and `×1.5` when the speed can change, and five
@@ -25,7 +25,7 @@ buttons you can click. It never shows a word of the text. While dictating it sho
 `transcribing…` and one stop button; a note (`nothing to read`, `nothing heard`, `copied, paste it`,
 `nothing to copy with`) stays two or three seconds. Reading and dictating never overlap: the
 dictation key ends a reading first, and `--read` is refused with `dictation is running` while
-dictating (recording or transcribing). The pill's stop button, while recording, stops and recognises
+dictating (recording or transcribing). The pill's stop button, while recording, stops and recognizes
 (the key again); during `transcribing…` it throws the recording away and nothing is typed; while the
 text is being typed or copied it does nothing.
 

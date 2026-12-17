@@ -436,7 +436,7 @@ here).
   ≈ +0.1 MB at rest once a launcher has opened, −3 ms of CPU per open after the first. A daemon whose
   launcher is never opened keeps nothing.
 - **50 open and close cycles:** ≈ +0.1–0.2 MB over the post-warm-up baseline, 17 of them closed by a
-  typed Escape and the rest by the verb (`launcher_open_close_cycles_no_growth`, whose bound is
+  typed Esc and the rest by the verb (`launcher_open_close_cycles_no_growth`, whose bound is
   1 MB; the delivery that added it read 148–220 KB across runs), and 0 wake-ups in 5 s at rest after
   use (2 in one of three runs).
 - **The symbol tables, linked in:** the binary grew by 660 KiB stripped (9,073,592 to 9,749,432

@@ -68,7 +68,7 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   (a disposable sway with a cleared environment and its own runtime
   directory). `wtype`, `grim` and `wl-copy` are used there only against that
   sway.
-- **Anonymised fixtures.** A capture from a real machine is scrubbed before it
+- **Anonymized fixtures.** A capture from a real machine is scrubbed before it
   is committed: Wi-Fi names, VPN names, MAC and IP addresses, device names and
   serials, host names, user names, monitor models. Use neutral invented values.
   A raw capture is never committed.

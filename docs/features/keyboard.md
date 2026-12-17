@@ -148,7 +148,7 @@ Measured in release, back to back with the version before it (the full table is 
 - **Module on, under Mango** (`keyboard_module_pss_under_mango`): +4 KB of anonymous memory over
   the same bar without it (PSS +68 KB), in each of three runs. The anonymous figure is the one that
   counts; PSS moves with the shared pages.
-- **Layout changes:** +40 KB anonymous over the first 100 (the new letters' first rasterisation and
+- **Layout changes:** +40 KB anonymous over the first 100 (the new letters' first rasterization and
   the allocator settling), then +0 KB over the next 100 (bound 8 KB), in each run; flat up to 500
   changes in a longer run.
 - **Under Sway** (`keyboard_module_pss_under_sway`): +4 KB of anonymous memory with the module

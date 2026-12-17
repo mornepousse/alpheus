@@ -381,7 +381,7 @@ at start.
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
 | `flag` | absolute path | `""` | absolute, a file (no trailing `/`), no NUL | The mode is on while this file exists; keep it in a directory of its own, not alpheus's config directory. |
-| `on` | command | `[]` | non-blank program, no NUL | Switches the mode on; its program asks for authorisation itself. |
+| `on` | command | `[]` | non-blank program, no NUL | Switches the mode on; its program asks for authorization itself. |
 | `off` | command | `[]` | same | Switches it off. |
 | `allow` | command | `[]` | exactly one `{id}` element, whole | Allows a blocked USB device; `{id}` is replaced once, as a whole element. Absent: the blocked devices are listed only. |
 | `blocked` | command | `["usbguard", "list-devices", "--blocked"]` | same program rules | Prints USBGuard's blocked-device lines; `[]`: no device list. |
@@ -437,7 +437,7 @@ Read aloud (`alpheus-launch --read`) and dictation (`--dictate`). Read at start.
 | `lexicon` | path | absent | absolute or `~/…`, no NUL | A UTF-8 file of `word = replacement` lines (`#` comments), whole words, any case, the longest entry first, applied to each sentence; at most 64 KiB and 2,000 entries, read at each reading. |
 | `voices` | list of `{ name, value }` | `[]` | at most 32; `name` 1 to 48 bytes, no control character, unique; `value` 1 to 4,096 bytes, no NUL; needs `{voice}` in `tts`, which needs it | The voices the engine offers, written by you (alpheus never asks the engine): the Voice page shows the `name` and chooses among them, and `{voice}` in `tts` is replaced by the chosen `value`, as one whole argument. The first is the voice until the page saves another. `contrib/*-tts-lines --print-voices` prints the voices already in the local Hugging Face cache as these lines. A `value` is never logged and never sent to the control center. |
 | `sample` | string | `This is how alpheus reads to you.` | 1 to 512 bytes, no NUL | The sentence `alpheus-launch --read sample` (the Voice page's Try) reads, with the speed and voice in effect and through the lexicon. |
-| `stt` | command | `[]` | same rules; `{file}` once; `[]` or absent: dictation off | The recogniser: its standard output is the text (at most 256 KiB). |
+| `stt` | command | `[]` | same rules; `{file}` once; `[]` or absent: dictation off | The recognizer: its standard output is the text (at most 256 KiB). |
 | `record` | command | `["pw-record", "--rate", "16000", "--channels", "1", "{out}"]` | same rules; `{out}` once | The recorder; stopped by SIGINT to its process group. |
 | `type` | command | `["wtype", "-"]` | same rules; no placeholder; `[]`: always copy | Types the text at the cursor, the text on standard input. When it fails, the text is copied with `launcher.toml`'s `copy`. |
 | `max_seconds` | integer | `60` | 5 to 300 | A recording is stopped there, as by the key. |
@@ -615,7 +615,7 @@ enabled = false           # true: follow the clipboard and keep a text history i
 # pick_format = "{hex}"   # the colour picker's text: {r}, {g}, {b}, {hex}
 # [shield]                # Shield mode: none set, no Shield anywhere; read at start (restart the daemon after a change)
 # flag = "/var/lib/shield/on"      # absolute: the mode is on while this file exists (not in alpheus's config directory)
-# on = ["pkexec", "/usr/local/bin/shield-root", "on"]     # argv, run as given; their program asks for authorisation itself
+# on = ["pkexec", "/usr/local/bin/shield-root", "on"]     # argv, run as given; their program asks for authorization itself
 # off = ["pkexec", "/usr/local/bin/shield-root", "off"]
 # allow = ["pkexec", "/usr/local/bin/shield-root", "allow", "{id}"]   # {id}: one whole element, once; absent: devices are listed only
 # blocked = ["usbguard", "list-devices", "--blocked"]   # the default; []: no device list
@@ -1014,7 +1014,7 @@ urgent            = "{{colors.error_container.default.hex}}"
 ```
 
 `amber` is a custom colour, tinted toward the wallpaper. The seven hues are custom colours too,
-harmonised with the wallpaper: add these lines to the template, in the same way (the keys are
+harmonized with the wallpaper: add these lines to the template, in the same way (the keys are
 optional; without them alpheus derives the hues from the accent):
 
 ```toml

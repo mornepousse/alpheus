@@ -48,7 +48,7 @@ on and `blocked` is set, `Blocked USB devices:` with one line per device (`<vid:
 **Allowing a device.** In the panel, open the detail (Enter or →), choose a device and press Enter. A
 row reads `…` while `allow` runs, then the list is read again; a failure reads `failed` on that row for
 4 s. From a script, `alpheus-launch --shield allow` opens the list as a picker in the launcher's box;
-the chosen line runs `allow` and the client hears exit 0, Escape exits 1, nothing blocked gives the
+the chosen line runs `allow` and the client hears exit 0, Esc exits 1, nothing blocked gives the
 `No blocked USB device` notice and exits 0, the mode off exits 2.
 
 **From the control center.** The Network tab (it asks on entering, after a request and on refresh, never on a timer) has the same switch and list (see

@@ -44,8 +44,8 @@ On an icon:
 | Hover, ½ s | Shows the tooltip |
 
 In a menu: the mouse selects by hovering and runs an entry on a click. ↑ and ↓ move, Enter runs the
-entry (or opens a submenu), → opens a submenu, ← goes back one level, Escape closes. Only one menu
-is open at a time. It closes on an outside click, on Escape, and after an entry runs. A press on the
+entry (or opens a submenu), → opens a submenu, ← goes back one level, Esc closes. Only one menu
+is open at a time. It closes on an outside click, on Esc, and after an entry runs. A press on the
 icon whose menu is open, with the button that opened it, or with the right button, only closes the
 menu.
 

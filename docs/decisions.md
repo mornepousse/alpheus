@@ -370,8 +370,8 @@ Date: 2026-11-27 · Source: tests `a_power_entry_naming_sleep_makes_bar_toml_inv
 reads `⏻ Power off in 5 s · Esc` in the warning colour and runs at 0. It is a field of the menu's
 model (`Power::counting`), so closing the menu by any route drops it, and its one-second ticks use
 the menu's own `DeadlineTimer`, armed only while a question or a countdown is pending: no new
-timer, no wake-up at rest. Escape cancels it and leaves the menu open, so a hand that reached for
-Esc too late does not also lose the menu; a second Escape closes. Any other key or a hover or
+timer, no wake-up at rest. Esc cancels it and leaves the menu open, so a hand that reached for
+Esc too late does not also lose the menu; a second Esc closes. Any other key or a hover or
 press on another row cancels it and does nothing else (a press never runs a second row). Enter
 and Space do nothing, because the key that confirmed may still be down or pressed twice. The
 global countdown applies to the rows that ask; a row's own applies whether it asks or not, and
@@ -431,7 +431,7 @@ NumLock and QWERTY's digits work as before. Only the power menu reads a key by p
 box follows the layout (`keys.rs`), because a letter or a word must mean what the user chose, while
 a row number is a place on the keyboard. Only a top-row key that types no character, or one that
 is not an ASCII letter or digit, is read by position: a typed ASCII letter or digit is that
-character and a named key (an arrow, Enter, Escape) keeps its meaning, whatever code it came on,
+character and a named key (an arrow, Enter, Esc) keeps its meaning, whatever code it came on,
 because a virtual keyboard (wtype, squeekboard) numbers its keys as it likes, and a letter it sent
 on code 3 read as row 2 could run Log out (which does not ask) at once. The layouts whose top row
 needs this type punctuation or accented letters there (AZERTY, Bépo, Czech, programmer Dvorak),
@@ -728,7 +728,7 @@ Date: 2026-10-05 · Source: tests `a_call_after_the_bus_closed_is_disconnected_w
 
 The microphone indicator lights for a link from an audio source to a `Stream/Input/Audio` where the
 link is active or the stream runs. It is not lit for a stream that is a meter (`stream.monitor`, such as
-pavucontrol's), one that reads a sink's monitor (`stream.capture.sink`, the visualisers), a member of
+pavucontrol's), one that reads a sink's monitor (`stream.capture.sink`, the visualizers), a member of
 a `node.link-group` (filter chains, loopbacks and echo cancellation, which forward sound and do not
 record) or a passive stream.
 
@@ -782,7 +782,7 @@ Date: 2026-10-16 · Source: tests `the_screen_merges_pipewire_and_the_compositor
 
 ### The privacy popup lists apps and selects nothing
 
-The popup has one heading per lit indicator and one row per app, and no row can be selected: Escape
+The popup has one heading per lit indicator and one row per app, and no row can be selected: Esc
 closes it and every other key, the wheel and a click inside do nothing. While open it follows what is
 shown, and it closes (`nothing captured`) once nothing is shown, after the off-delay. It is at most 32
 cells wide; a longer name is cut.
@@ -2603,7 +2603,7 @@ design; this one replaces the two dialogs.
   `StopPrompting`.
 - **Also `org.gnome.keyring.PrivatePrompter`.** gcr 3 ships an activation file for it too; removing
   gcr removes both, so a second service file points at the same binary, which serves both names
-  through one queue (gcr runs the private one in a multiple mode; serialising is consistent with one
+  through one queue (gcr runs the private one in a multiple mode; serializing is consistent with one
   card on screen).
 - **The pinentry fails fast.** With no Wayland display it cancels at once and keeps serving; there is
   no curses fallback.

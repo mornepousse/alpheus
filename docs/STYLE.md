@@ -233,6 +233,10 @@ renamed in a tidy-up commit.
 
 Where a file's tests sit is in [`ARCHITECTURE.md`](ARCHITECTURE.md), "Inside a feature".
 
+**Words.** The key is `Esc`, in prose, tables and tests, never `Escape`. English is Oxford spelling:
+`colour`, but `-ize` (`recognize`, `normalize`, `anonymized`), never `-ise`. Quoted code keeps its
+own spelling: a test or identifier is cited as written, and is not renamed to match.
+
 **Closed sets are enums, not traits.** `Change`, `End` and `Phase` are enums, so every place that
 handles them is a `match` the compiler checks is complete.
 
