@@ -9,6 +9,9 @@ uploaded by hand.
 2. Bump the version: `version` under `[workspace.package]` in `Cargo.toml` and
    `version` in `flake.nix` (the `paquet` helper). Run `cargo update --workspace` so
    `Cargo.lock` follows, and nothing else changes in it.
+   Set the site to the same version: `VERSION` in `site/docs.js` and the release link in every
+   page's footer (`site/check.sh` checks they agree). The site reads the docs at that tag, so push
+   the tag right after the merge.
 3. In `CHANGELOG.md`, rename `## [Unreleased]` (or `## [X.Y.Z] - unreleased`) to
    `## [X.Y.Z] - YYYY-MM-DD` (the release day). Anything merged since goes under that section;
    later work starts a new `## [Unreleased]` heading above it.
