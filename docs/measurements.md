@@ -306,7 +306,7 @@ another lot's release build (load average 6 on 24 threads).
 | Stripped binaries, bytes: `alpheus` / `alpheus-demon` | 2,221,056 / 10,150,840 | 2,245,632 / 10,159,032 (+24,576 / +8,192) |
 | Daemon at rest, `auto_costs_no_thread_and_no_wakeup`, 3 runs | n/a | 5 threads, 0 loop wake-ups, 0 in all over 5 s, both bars |
 
-The control center is not resident and the Displays and BT tabs add one daemon read (`night-light`) and
+The control center is not resident and the Displays and Bluetooth tabs add one daemon read (`night-light`) and
 one `bluetoothctl devices Paired` to the 2-second read of their tab: +72 to +84 KB of file pages, anonymous
 memory within +8 KB. The daemon gains no thread, timer or poll: `night-light` is answered from memory and the
 clock when asked. Not measured: the daemon's wake-ups with the center open on each tab (no harness drives

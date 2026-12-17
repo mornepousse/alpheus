@@ -229,7 +229,7 @@ manager). The functions that do the work (`fetch_with`, `diag_fetch`, `perform`)
 functions over the backends, called directly by tests.
 
 **Domains and the refresh rule.** A `Domain` is a group of values read together: the volume, the
-brightness, do not disturb, keep awake, the energy profiles, the network, Bluetooth, the audio
+brightness, do not disturb, keep awake, the power profiles, the network, Bluetooth, the audio
 nodes, the displays, the failed units, and the session health. Each tab names the domains it
 shows (`app/tab.rs`), and only the shown tab is read: nothing runs in the background, and nothing
 when the window is closed (decisions: "The control center reads only the visible tab, and a failed domain waits"). `App::on_tick` asks for the shown tab's domains
@@ -932,7 +932,7 @@ With the rail and a body of at least 64 columns by 20 rows (an 87 by 26 window, 
 tested at, leaves a 67 by 20 body beside the rail), Home is a **dashboard**: a clock in large
 block digits with the date, a greeting (`Good morning` from 5 to 11 o'clock, `Good afternoon` from 12
 to 17, `Good evening` otherwise) and a one-line summary (`2 connections · 1 device · Balanced`); a card
-for the volume, one for the brightness and one for the energy profile; three or four tiles for the switches,
+for the volume, one for the brightness and one for the power profile; three or four tiles for the switches,
 filled with their colour when on and showing what is connected (the Wi-Fi network, the first
 Bluetooth device); and the two lists, **Connections** and **Devices**. The cards and tiles take the
 shape of the theme's `style` (round caps under `islands`, arrow tips under `powerline`, no fill under
@@ -980,7 +980,7 @@ bar's quick panel runs: the tile runs `toggle` as given and reads `state` (`file
 `process:<name>`) the way the bar does. With no `toggle`, or when `bar.toml` is absent or invalid
 (the bar refuses a `keep_awake` it cannot use, and so does the control center, which then runs on
 its defaults), the tile, its palette entry and its read are absent, as the bar hides its row; the
-energy profile then comes right after Do not disturb. With no `state`, a path that cannot be
+power profile then comes right after Do not disturb. With no `state`, a path that cannot be
 expanded or a file whose existence cannot be told, the tile shows `·` (unknown, never off), as the
 bar's row does, and the toggle still runs.
 
@@ -989,7 +989,7 @@ bar's row does, and the toggle still runs.
 | Key (default) | What it does |
 | --- | --- |
 | ↑ ↓ | move to the previous or next of the six or seven items |
-| ← → or `-` `+` | on a slider: lower or raise it by 5 points; on the energy profile: the previous or next profile |
+| ← → or `-` `+` | on a slider: lower or raise it by 5 points; on the power profile: the previous or next profile |
 | Space | on a switch: turn it on or off |
 | Enter or → | on Do not disturb: open the six durations (↑ ↓ choose, Enter sends, Esc closes) |
 

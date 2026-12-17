@@ -356,7 +356,7 @@ impl Action {
     }
 }
 
-/// The energy profile's name as shown; a name the machine invents is shown as it is.
+/// The power profile's name as shown; a name the machine invents is shown as it is.
 pub fn profile_label(p: &str) -> String {
     match p {
         "performance" => "Performance",

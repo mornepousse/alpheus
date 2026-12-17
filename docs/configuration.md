@@ -308,7 +308,7 @@ The ⏻ menu's own rows. Absent, the menu shows `[quick]`'s four session rows as
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `countdown` | integer (seconds) | `0` | 0 to 30 | Seconds counted after the confirming activation of a row that asks (Reboot, Power off, a `confirm` row) before it runs; 0 is off. Esc, any key but Enter and Space, another row, or closing the menu cancels it. |
+| `countdown` | integer (seconds) | `0` | 0 to 30 | Seconds counted after the confirming activation of a row that asks (Reboot, Power off, a `confirm` row) before it runs; 0 is off. Esc, any key but Enter and Space, another row, or closing the menu cancels it; the quick panel's session row counts down the same way. |
 | `builtins` | bool | `true` | | `false` hides the four fixed rows (Lock, Log out, Reboot, Power off) from the ⏻ menu and from the quick panel's session row; your `[[power.entry]]` rows stay in the menu only. |
 
 `[[power.entry]]`: a row of your own, after the fixed ones in file order, **at most 8**.
@@ -873,7 +873,7 @@ Watched and reloaded live. With no `theme.toml`, or no `theme` key in it, alpheu
 when `colors.toml` exists in the configuration directory, and
 `catppuccin` otherwise. An unknown name falls back to `catppuccin`, with one line in the log. This
 file is lenient: an unknown key, or a value of the wrong kind, is ignored with one warning and the
-rest applies. The Theme tab of the control center edits the same keys. If the configuration
+rest applies. The Appearance tab of the control center edits the same keys. If the configuration
 directory is itself a symlink (home-manager), the watch follows it to its target, so replacing the
 link is not seen until the bar restarts (the bar logs it once at start).
 
