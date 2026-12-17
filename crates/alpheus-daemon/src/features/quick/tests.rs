@@ -22,6 +22,7 @@ mod airplane;
 mod bluetooth;
 mod dnd;
 mod kbd_backlight;
+mod keys_rows;
 mod shield;
 mod vpn_panel;
 
@@ -292,7 +293,7 @@ fn every_row_shows_in_its_order_with_its_separators() {
     assert_eq!(t[1], format!(" {BRIGHTNESS} {}{}  75%", "━".repeat(16), "─".repeat(6)));
     assert_eq!(t[3], format!(" {MIC_ON} Microphone{} ON  ●", " ".repeat(13)), "the microphone is a switch, on while live");
     assert_eq!(t[4], format!(" {BELL} Do not disturb{} ○ off", " ".repeat(9)));
-    assert_eq!(t[5], format!(" {PROFILE} Power profile{}balanced ›", " ".repeat(7)));
+    assert_eq!(t[5], format!(" {PROFILE} Power profile{}‹ balanced ›", " ".repeat(5)));
     assert_eq!(
         t[7],
         format!(
@@ -834,14 +835,13 @@ fn the_toggles_run_their_command_and_re_read_their_state() {
 }
 
 #[test]
-fn enter_cycles_the_power_profile_and_space_does_not() {
+fn enter_cycles_the_power_profile() {
     let w = World::full();
     let l = w.live();
     let mut q = panel_opened_on(&w, Focus::Top);
     q.selected = Row::Profile;
     let t = Instant::now();
     assert_eq!(q.key(&l, Key::Enter, false, t), run(&["powerprofilesctl", "set", "performance"], "profile performance"));
-    assert_eq!(q.key(&l, Key::Char(' '), false, t), QuickAction::Nothing, "space does not cycle the profile");
     let top = ProfileState { active: Some(Profile::Performance), offered: Profile::ALL.to_vec() };
     assert_eq!(
         q.key(&Live { profile: Some(&top), ..l }, Key::Enter, false, t),
