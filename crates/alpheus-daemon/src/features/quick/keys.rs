@@ -268,6 +268,21 @@ impl Quick {
         if action == QuickAction::Nothing && (cancelled || self.selected != before) { QuickAction::Redraw } else { action }
     }
 
+    /// The pointer at `cell` (as for `press`): the row of the main list under it is selected; a
+    /// detail's lines, a separator or nothing change nothing. It never runs or opens anything, and
+    /// moving to another row cancels a pending question, as an arrow does.
+    pub fn hover(&mut self, live: &Live, cell: (u16, u16)) -> QuickAction {
+        self.fit(live);
+        let all = lines(live, self);
+        let top = self.top.min(all.len().saturating_sub(self.visible()));
+        let Some(Line::Row(r)) = all.get(top + usize::from(cell.1)).copied() else { return QuickAction::Nothing };
+        if r == self.selected {
+            return QuickAction::Nothing;
+        }
+        self.confirm = None;
+        moved(&mut self.selected, r)
+    }
+
     /// What a press on `line` does: the detail views take their own lines, the rows are `press_row`.
     fn press_line(&mut self, live: &Live, line: Line, cell: (u16, u16), b: Button, now: Instant) -> QuickAction {
         match (line, b) {

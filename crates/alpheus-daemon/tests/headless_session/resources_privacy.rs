@@ -69,7 +69,7 @@ fn resources_a_click_opens_the_popup_with_graphs() {
     assert!(d.wait_for("popup closed (outside click)", DELAY), "{:?}", d.log());
 }
 
-/// ↓ selects `Monitor…`, Enter runs the command through the fake and
+/// `Monitor…` is selected at open (↓ keeps it there, no wrap), Enter runs the command through the fake and
 /// closes the popup; the log names the monitor, never its command.
 #[test]
 #[ignore = "headless sway, grim and wtype (nix develop)"]

@@ -372,6 +372,8 @@ mod tests {
         let mut menu = Power::new(&c).expect("the default rows");
         assert_eq!(menu.render().cells().1 as usize, menu.rows.len(), "one cell row per row, no ring row");
         let now = Instant::now();
+        assert_eq!(menu.selected, Some(0), "open on the first row");
+        assert_eq!(pointer(&mut menu, Some((3, 1)), PopupPointer::Motion, now), PowerAction::Redraw);
         assert_eq!(pointer(&mut menu, Some((3, 0)), PopupPointer::Motion, now), PowerAction::Redraw);
         assert_eq!(menu.selected, Some(0), "row 0: the first row");
         for kind in [PopupPointer::Press(Button::Right), PopupPointer::Press(Button::Middle), PopupPointer::Scroll(1), PopupPointer::Leave]

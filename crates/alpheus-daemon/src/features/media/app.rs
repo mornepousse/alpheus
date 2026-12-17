@@ -197,12 +197,16 @@ impl App {
         self.media_action(action);
     }
 
-    /// A left press on a button or a player does what Enter does; nothing else reacts.
+    /// A left press on a button or a player does what Enter does; the pointer over one selects it.
     fn media_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
-        if let (PopupPointer::Press(Button::Left), Some(c)) = (kind, cell) {
-            let action = self.media_with(|p, players| media::popup::press(p, players, c, media::popup::WIDTH));
-            self.media_action(action);
-        }
+        let action = match (kind, cell) {
+            (PopupPointer::Press(Button::Left), Some(c)) => {
+                self.media_with(|p, players| media::popup::press(p, players, c, media::popup::WIDTH))
+            }
+            (PopupPointer::Motion, Some(c)) => self.media_with(|p, players| media::popup::hover(p, players, c, media::popup::WIDTH)),
+            _ => return,
+        };
+        self.media_action(action);
     }
 
     /// The media popup or the panel (its card follows the same Seeked rule and tick) went, whatever

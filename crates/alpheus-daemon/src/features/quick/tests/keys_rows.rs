@@ -75,3 +75,46 @@ fn space_on_lock_locks_at_once() {
         QuickAction::RunAndClose { argv: argv(&["loginctl", "lock-session"]), what: "lock".into() }
     );
 }
+
+#[test]
+fn quick_hover_selects_the_row() {
+    let w = World::full();
+    let l = w.live();
+    let mut q = panel_opened_on(&w, Focus::Top);
+    // Lines: volume, brightness, separator, mic, DND, profile, separator, session.
+    assert_eq!(q.hover(&l, (10, 4)), QuickAction::Redraw);
+    assert_eq!(q.selected, Row::Dnd);
+    assert_eq!(q.hover(&l, (12, 4)), QuickAction::Nothing, "the same row: no redraw");
+    assert_eq!(q.hover(&l, (10, 2)), QuickAction::Nothing, "a separator selects nothing");
+    assert_eq!(q.hover(&l, (10, 30)), QuickAction::Nothing, "below the lines");
+    assert_eq!(q.selected, Row::Dnd);
+    assert!(!q.dnd.open && q.confirm.is_none(), "hovering opens and runs nothing");
+}
+
+#[test]
+fn quick_hover_elsewhere_cancels_the_session_question() {
+    let w = World::full();
+    let l = w.live();
+    let mut q = panel_opened_on(&w, Focus::Top);
+    q.selected = Row::Session;
+    q.button = Session::Reboot;
+    let t = Instant::now();
+    assert_eq!(q.key(&l, Key::Enter, false, t), QuickAction::Redraw);
+    assert!(q.confirm.is_some());
+    assert_eq!(q.hover(&l, (10, 3)), QuickAction::Redraw);
+    assert_eq!((q.selected, q.confirm.is_none()), (Row::Mic, true), "moving away cancels the question, as an arrow does");
+}
+
+#[test]
+fn lists_never_wrap() {
+    let w = World::full();
+    let l = w.live();
+    let mut q = panel_opened_on(&w, Focus::Top);
+    q.selected = Row::Session;
+    let t = Instant::now();
+    assert_eq!(q.key(&l, Key::Down, false, t), QuickAction::Nothing, "↓ on the last row stays");
+    assert_eq!(q.selected, Row::Session);
+    q.selected = Row::Volume;
+    assert_eq!(q.key(&l, Key::Up, false, t), QuickAction::Nothing, "↑ on the first row stays");
+    assert_eq!(q.selected, Row::Volume);
+}

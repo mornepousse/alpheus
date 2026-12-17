@@ -287,9 +287,10 @@ pub fn monitor_row(c: &ResourcesConfig) -> u16 {
 }
 
 impl ResourcesPopup {
-    /// A popup with the `Monitor…` row when `monitor`, nothing selected.
+    /// A popup with the `Monitor…` row when `monitor`, which is then selected: the first row of the
+    /// list, as in every popup.
     pub fn new(monitor: bool) -> Self {
-        Self { selected: false, monitor }
+        Self { selected: monitor, monitor }
     }
 
     /// The rows, `WIDTH` cells wide inside `list::boxed`'s ring: the header, a block per item of
@@ -378,8 +379,8 @@ impl ResourcesPopup {
     }
 
     /// ↓ ↑ Tab Shift+Tab Home End select `Monitor…`, Enter and Space run it once selected, Escape
-    /// closes; every other key does nothing. Nothing is selected when the popup opens, as in the
-    /// power menu, so an Enter at once does nothing.
+    /// closes; every other key does nothing. `Monitor…` is selected when the popup opens, as the first
+    /// row of every popup, so an Enter at once runs it.
     pub fn key(&mut self, k: Key) -> ResourcesAction {
         match k {
             Key::Escape => ResourcesAction::Close,

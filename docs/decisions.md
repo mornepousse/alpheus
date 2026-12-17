@@ -393,13 +393,17 @@ Date: 2026-10-13 · Source: tests `power_off_asks_and_a_second_activation_confir
 
 Status: awaiting confirmation at the trial for one part, any other key cancelling the question; the 0.4 s to 3 s rule is settled
 
-### Nothing is selected when the power menu opens
+### The first row is selected when a popup opens
 
-As in a tray menu, no entry is selected at open: ↓ or Tab selects the first, ↑ or Shift+Tab the
-last, and Enter with nothing selected does nothing; this is also how the headless test reads
-(`power_a_click_opens_the_menu_and_down_enter_locks`: Down, then Enter, runs Lock). The selection is clamped and never wraps, as in every alpheus list.
+Every bar popup with a list selects its first row at open (the notifications panel: the newest
+entry; the power menu: Lock; the resources popup: `Monitor…`), and hovering a row selects it; a
+selection is clamped and never wraps, as in every alpheus list. This replaces the 2026-10-13 rule
+that the power menu opened with nothing selected (as in a tray menu), which made ↓ the first key of
+every menu and left the popups answering differently: the owner chose one rule for all of them
+(consistency plan, 2026-12-17). Enter at once therefore acts on the first row; Reboot and Power off
+are never first, and ask anyway.
 
-Date: 2026-10-13 · Source: tests `the_keys_move_clamped_from_nothing_selected` and `the_pointer_selects_and_presses_entries_only`; headless `power_a_click_opens_the_menu_and_down_enter_locks`
+Date: 2026-12-17 · Source: tests `power_menu_opens_on_its_first_row`, `resources_popup_opens_on_its_first_row`, `media_hover_selects_the_button`, `quick_hover_selects_the_row`; headless `power_a_click_opens_the_menu_and_enter_locks`
 
 Status: awaiting confirmation at the trial
 
