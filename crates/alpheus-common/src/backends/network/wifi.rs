@@ -118,8 +118,11 @@ pub fn parse_list(out: &str, saved: &[(String, Vec<u8>)]) -> BResult<Vec<WifiNet
     let mut v: Vec<WifiNetwork> = Vec::new();
     for line in out.lines().filter(|l| !l.trim().is_empty()) {
         let f = split_terse(line);
-        if f.len() != 4 {
-            return Err(unparsable(TOOL, format!("{} fields instead of 4", f.len())));
+        // A line of another shape is the half of an SSID that holds a newline: skipped, with its
+        // other half, so one hostile access point cannot blank the list. An SSID with any control
+        // character is dropped too.
+        if f.len() != 4 || f[1].chars().any(char::is_control) {
+            continue;
         }
         if f[1].is_empty() {
             continue;
