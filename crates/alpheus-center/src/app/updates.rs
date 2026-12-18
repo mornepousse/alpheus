@@ -33,43 +33,7 @@ impl App {
             _ => None,
         };
         if let Some(u) = self.data.store(u) {
-            match u {
-                Update::Displays(r) => self.displays_read(r, now),
-                Update::Failed(Scope::System, r) => self.diag.failed_system.set(r),
-                Update::Failed(Scope::User, r) => self.diag.failed_user.set(r),
-                Update::Health(h) => self.diag.health = Some(h),
-                Update::Diag(read, result) => self.diag_update(read, result, now),
-                Update::Poke(answer) => self.diag.daemon = Some(answer),
-                // A theme key's change or reset belongs to the Appearance tab, whatever tab is shown.
-                Update::Done(op @ Op::Settings(SettingsOp::Set { key, .. } | SettingsOp::Reset(key)), r) if key.starts_with("theme.") => {
-                    self.op_answered(&op);
-                    self.appearance_done(r.map_err(|e| e.to_string()), now);
-                }
-                u @ (Update::Settings(_) | Update::SettingsAnswer(..) | Update::Done(Op::Settings(_), _)) => self.settings_update(u, now),
-                Update::Done(op @ (Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays), r) => {
-                    self.op_answered(&op);
-                    self.displays_done(op, r, now);
-                }
-                Update::Done(op @ Op::NightSet(_), r) => {
-                    self.op_answered(&op);
-                    displays::night_done(self, r, now);
-                }
-                Update::Done(op, r) => {
-                    if matches!(op, Op::BtConnect { .. }) {
-                        self.data.bt_busy = None;
-                    }
-                    self.op_answered(&op);
-                    self.op_done(op, r, now);
-                }
-                Update::Superseded(op) => self.op_answered(&op),
-                // The plain reads `Data::store` keeps: named, so a new variant must be placed. One arm (the
-                // lint refuses the same body twice), its patterns kept by hand in rows of five.
-                #[rustfmt::skip]
-                Update::Volume(_) | Update::Brightness(_) | Update::Network(_) | Update::Bluetooth(_) | Update::Paired(_)
-                | Update::Dnd(_) | Update::KeepAwake(_) | Update::Kbd(_) | Update::NightQuick(_) | Update::Profiles(_)
-                | Update::Audio(_) | Update::Battery(_) | Update::Shield(_) | Update::NightAuto(_) | Update::Airplane(_)
-                | Update::Vpn(_) | Update::Wifi(_) | Update::Portal(_) | Update::Voice(_) => {}
-            }
+            self.route_update(u, now);
         }
         if let Some(kept) = keep
             && let Some(i) = self.items().iter().position(|i| *i == kept)
@@ -77,6 +41,47 @@ impl App {
             self.focus = i;
         }
         self.clamp_focus();
+    }
+
+    /// The update the store kept, to the part of the app it is about.
+    fn route_update(&mut self, u: Update, now: Instant) {
+        match u {
+            Update::Displays(r) => self.displays_read(r, now),
+            Update::Failed(Scope::System, r) => self.diag.failed_system.set(r),
+            Update::Failed(Scope::User, r) => self.diag.failed_user.set(r),
+            Update::Health(h) => self.diag.health = Some(h),
+            Update::Diag(read, result) => self.diag_update(read, result, now),
+            Update::Poke(answer) => self.diag.daemon = Some(answer),
+            // A theme key's change or reset belongs to the Appearance tab, whatever tab is shown.
+            Update::Done(op @ Op::Settings(SettingsOp::Set { key, .. } | SettingsOp::Reset(key)), r) if key.starts_with("theme.") => {
+                self.op_answered(&op);
+                self.appearance_done(r.map_err(|e| e.to_string()), now);
+            }
+            u @ (Update::Settings(_) | Update::SettingsAnswer(..) | Update::Done(Op::Settings(_), _)) => self.settings_update(u, now),
+            Update::Done(op @ (Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays), r) => {
+                self.op_answered(&op);
+                self.displays_done(op, r, now);
+            }
+            Update::Done(op @ Op::NightSet(_), r) => {
+                self.op_answered(&op);
+                displays::night_done(self, r, now);
+            }
+            Update::Done(op, r) => {
+                if matches!(op, Op::BtConnect { .. }) {
+                    self.data.bt_busy = None;
+                }
+                self.op_answered(&op);
+                self.op_done(op, r, now);
+            }
+            Update::Superseded(op) => self.op_answered(&op),
+            // The plain reads `Data::store` keeps: named, so a new variant must be placed. One arm (the
+            // lint refuses the same body twice), its patterns kept by hand in rows of five.
+            #[rustfmt::skip]
+            Update::Volume(_) | Update::Brightness(_) | Update::Network(_) | Update::Bluetooth(_) | Update::Paired(_)
+            | Update::Dnd(_) | Update::KeepAwake(_) | Update::Kbd(_) | Update::NightQuick(_) | Update::Profiles(_)
+            | Update::Audio(_) | Update::Battery(_) | Update::Shield(_) | Update::NightAuto(_) | Update::Airplane(_)
+            | Update::Vpn(_) | Update::Wifi(_) | Update::Portal(_) | Update::Voice(_) => {}
+        }
     }
 
     /// An action got its answer: a message, and a new read of the tab, except after a slider that
