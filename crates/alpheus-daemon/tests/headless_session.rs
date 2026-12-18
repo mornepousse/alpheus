@@ -69,7 +69,7 @@ use shared::*;
 
 use alpheus_common::displays::wire::{self, Snapshot, Status, TrialEnd, TrialState};
 use alpheus_common::displays::{Active, Mode, Scale, Step};
-use alpheus_common::launcher_ipc::{CaptureVerb, DmenuFlags, OsdVerb, Reply, Request, encode_request, socket_path};
+use alpheus_common::launcher_ipc::{CaptureVerb, DmenuFlags, OsdVerb, Reply, Request, SettingsVerb, encode_request, socket_path};
 use alpheus_common::theme::Rgb;
 use alpheus_common::theme::presets::preset;
 use alpheus_daemon::features::quick::{BAR, BAR_START};

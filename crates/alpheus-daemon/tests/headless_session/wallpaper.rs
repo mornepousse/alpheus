@@ -406,3 +406,26 @@ fn a_retired_wallpaper_key_leaves_the_feature_off_and_the_value_out_of_the_log()
     assert!(invalid[0].contains("`restart`"), "the line names the first unknown key: {invalid:?}");
     assert!(!shows_colour(&sway, "HEADLESS-1"), "the file fell back to the defaults: no wallpaper");
 }
+
+/// The control center unsets the folder: every backdrop is freed (the output shows no colour any
+/// more), and setting it again creates them and finds the remembered image in the folder.
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn a_saved_folder_unset_frees_the_backdrops_and_set_again_creates_them() {
+    let (sway, _hypr, d) = start("wall-saved-dir", 1, Some(SPLIT), "", |_| {});
+    expect(shows_split(&sway, "HEADLESS-1"), "the remembered image at start", &d);
+    let dir = |value: &str| {
+        let verb = SettingsVerb::Set { key: "launcher.wallpaper.dir".into(), value: value.into() };
+        assert_eq!(launcher(&sway, &Request::Settings(verb)), Reply::Done, "{:?}", d.log());
+    };
+    dir("\"\"");
+    assert!(
+        sway.wait_for_screen("HEADLESS-1", |s| probes(s).is_some_and(|(l, r)| !near(l, LEFT) && !near(l, COLOR_RGB) && !near(r, RIGHT))),
+        "the backdrop is still drawn: {:?}",
+        d.log()
+    );
+    assert_eq!(remembered_name(&sway).as_deref(), Some(SPLIT), "the remembered name is kept");
+    dir(&format!("\"{}\"", sway.runtime.join("walls").display()));
+    expect(shows_split(&sway, "HEADLESS-1"), "the remembered image in the folder, drawn again", &d);
+    never_names(&d);
+}

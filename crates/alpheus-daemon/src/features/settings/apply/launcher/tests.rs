@@ -67,3 +67,11 @@ fn skin_tone_applies_at_the_next_symbol() {
     ));
     assert_eq!(reach(key("launcher.skin_tone").unwrap()), Reach::Open, "the symbol picker reads it at its open");
 }
+
+#[test]
+fn only_the_wallpaper_folder_reaches_something_running() {
+    for path in ["launcher.wallpaper.remember", "launcher.rows"] {
+        assert_eq!(reach(key(path).unwrap()), Reach::Open, "{path}");
+    }
+    assert_eq!(reach(key("launcher.wallpaper.dir").unwrap()), Reach::Folder);
+}
