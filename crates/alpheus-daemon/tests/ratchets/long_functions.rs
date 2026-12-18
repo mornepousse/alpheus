@@ -50,7 +50,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/sources/mod.rs", "supervise", 67),
     ("crates/alpheus-daemon/src/startup.rs", "build_app", 66),
     ("crates/alpheus-daemon/src/features/tray/menu_app.rs", "menu_layout_changed", 67),
-    ("crates/alpheus-daemon/src/wayland.rs", "new", 101),
+    ("crates/alpheus-daemon/src/wayland.rs", "new", 97),
     ("crates/alpheus-daemon/src/wayland/layer.rs", "closed", 66),
 ];
 

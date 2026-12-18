@@ -436,6 +436,15 @@ impl Optionals {
     }
 }
 
+/// Asked of the compositor actually on the other end of the connection (its own `hyprland_*`
+/// globals), never of the environment: an inherited HYPRLAND_INSTANCE_SIGNATURE would mistake sway
+/// for Hyprland.
+fn exclusive_during_grab(globals: &GlobalList) -> bool {
+    crate::popup::bar_exclusive_during_grab(
+        globals.contents().with_list(|l| crate::popup::is_hyprland(l.iter().map(|g| g.interface.as_str()))),
+    )
+}
+
 impl App {
     pub fn new(
         globals: &GlobalList,
@@ -526,12 +535,7 @@ impl App {
             camera: crate::features::privacy::camera_app::Camera::new(),
             menu: Default::default(),
             recently_closed_popup: None,
-            // Asked of the compositor actually on the other end of the connection (its own
-            // `hyprland_*` globals), never of the environment: an inherited
-            // HYPRLAND_INSTANCE_SIGNATURE would mistake sway for Hyprland.
-            exclusive_during_grab: crate::popup::bar_exclusive_during_grab(
-                globals.contents().with_list(|l| crate::popup::is_hyprland(l.iter().map(|g| g.interface.as_str()))),
-            ),
+            exclusive_during_grab: exclusive_during_grab(globals),
             hover_surface: None,
             windows_dirty: false,
             scan_started: None,
