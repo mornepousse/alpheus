@@ -14,7 +14,7 @@ expression: "draw(a, *w, *h).0.join(\"\\n\")"
   󰖩 Network     3      Font                          Example Sans                      
                        Size                          ██░░░░░░░░ 13.5  bar.toml         
   󰂯 Bluetooth   4      Fallback fonts                ▸ none                            
-                       Clock format                  Example Sans                      
+                       Clock format                  %H:%M                             
   󰐥 Power       5      Date format                   %x  not applied                   
                        Calendar on click             [■] on  saved                     
   󰍹 Displays    6      Week numbers                  [ ] off                           

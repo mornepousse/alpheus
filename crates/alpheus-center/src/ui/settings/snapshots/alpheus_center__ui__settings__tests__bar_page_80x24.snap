@@ -11,7 +11,7 @@ expression: "draw(a, *w, *h).0.join(\"\\n\")"
    Font                          Example Sans                                   
    Size                          ██░░░░░░░░ 13.5  bar.toml                      
    Fallback fonts                ▸ none                                         
-   Clock format                  Example Sans                                   
+   Clock format                  %H:%M                                          
    Date format                   %x  not applied                                
    Calendar on click             [■] on  saved                                  
    Week numbers                  [ ] off                                        

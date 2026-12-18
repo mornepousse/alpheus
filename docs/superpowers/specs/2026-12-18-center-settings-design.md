@@ -255,7 +255,7 @@ change starts or stops a source (`needs` differ), else as L or R.
 | `auto.power_saver` | slider off/5–50 | L / S | Machine created or dropped; S if UPower or the profile source must start or stop. |
 | `auto.headset_pause` | switch | L / S | Same, with the sound and media sources. |
 | `auto.shield.trusted_wifi` | list of names | L / S | Same, with the network domain. Needs a configured `[shield]` (the row is hidden otherwise). |
-| `battery.charge_limit` | chooser on / off | L | Applied to UPower as at a reconnection. "Leave it alone" (unset) is the Reset. |
+| `battery.charge_limit` | chooser on / off | S | The battery thread reads the limit once, when it starts, and no channel carries a new one to it: a change restarts the daemon (confirmed). "Leave it alone" (unset) is the Reset. |
 | `theme.opacity` | slider 0.3–1.0 by 0.05 (Appearance) | L | Laid over theme.toml's value in every theme resolve; the bar repaints. Always saved here, never in `theme.toml` (D3). |
 | `theme.theme`, `theme.mode`, `theme.style`, `theme.module_colors` | Appearance's own rows | L | Saved here only when `theme.toml` cannot be written (D3; "The theme keys" below); laid over `theme.toml` in every resolve; the daemon re-resolves at once. |
 | `displays.auto` | switch | L | Next hotplug. |

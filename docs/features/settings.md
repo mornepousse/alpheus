@@ -127,6 +127,8 @@ from memory.
 | Rebuilt | `height`, the font, `resources.disk_mounts`, `launcher.wallpaper.dir` | the bar's surfaces resized, `Fonts` rebuilt and every surface repainted, the resources reader rebuilt, the backdrops created or dropped |
 | May restart | `modules`, `resources.show`, `osd.kinds`, the power saver, the headset pause, the trusted Wi-Fi, the charge limit | in place when no source starts or stops; otherwise the confirmed restart above |
 
+Turning the power saver off leaves the power profile as it is.
+
 ## Theme keys
 
 `opacity` is always saved in the settings file. `theme`, `mode`, `style` and `module_colors` go to

@@ -8,19 +8,25 @@ use crate::app::testing::ready_app;
 use crate::app::worker::{self, Request};
 use crate::backends::Backends;
 use crate::backends::settings::FakeSettings;
-use alpheus_common::settings::keys::{KEYS, Widget};
+use alpheus_common::settings::keys::{KEYS, Key, Widget};
 use alpheus_common::wire::settings::{Origin, Row, SettingsBody};
 use std::sync::Arc;
 use std::time::Instant;
 
 /// A placeholder value for a widget: the lowest slider step, the first word, nothing listed.
-fn placeholder(w: Widget) -> String {
-    match w {
+fn placeholder(k: &Key) -> String {
+    match k.widget {
         Widget::Switch => "false".into(),
         Widget::Slider { min, step, .. } => super::rows::number(min, step, step.fract() != 0.0),
         Widget::Chooser(words) if words == ["on", "off"] => "false".into(),
         Widget::Chooser(words) => format!("\"{}\"", words[0]),
-        Widget::Text { .. } => "\"Example Sans\"".into(),
+        Widget::Text { .. } => match k.path {
+            "font.family" => "\"Example Sans\"".into(),
+            "clock.format" => "\"%H:%M\"".into(),
+            "clock.date" => "\"%a %d %b\"".into(),
+            "launcher.search" => "\"https://example.org/?q=%s\"".into(),
+            _ => "\"example\"".into(),
+        },
         Widget::Path => "\"~/Pictures\"".into(),
         Widget::Words { all, .. } => format!("[\"{}\", \"{}\"]", all[0], all[1]),
         Widget::Strings { .. } | Widget::Rules => "[]".into(),
@@ -30,7 +36,7 @@ fn placeholder(w: Widget) -> String {
 
 /// Every key at its placeholder, the default origin, `[shield]` and `[voice] stt` configured.
 pub fn body() -> SettingsBody {
-    let rows = KEYS.iter().map(|k| Row { key: k, origin: Origin::Default, value: placeholder(k.widget), file_value: None, note: None });
+    let rows = KEYS.iter().map(|k| Row { key: k, origin: Origin::Default, value: placeholder(k), file_value: None, note: None });
     SettingsBody { rows: rows.collect(), shield: true, stt: true }
 }
 
