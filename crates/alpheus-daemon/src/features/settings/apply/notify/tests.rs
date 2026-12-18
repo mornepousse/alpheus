@@ -1,6 +1,7 @@
 use super::*;
 use crate::config::{BarConfig, Raw, finish, set_key};
 use crate::features::settings::class::restarts;
+use alpheus_common::launcher_ipc::Reply;
 use alpheus_common::settings::keys::{self, Page};
 
 /// `config` with the one key set, through the checks a `set` runs.
@@ -72,4 +73,13 @@ fn a_kind_bringing_a_source_restarts() {
         BarConfig::from_text("modules = [\"osd\"]\n[osd]\nkinds = [\"dnd\"]").unwrap_err(),
         "dnd needs notifications"
     );
+}
+
+#[test]
+fn the_apps_verb_answers_the_history_as_the_wire_reads_it() {
+    use crate::features::settings::app::apps_reply;
+    let apps: Vec<String> = ["Fictional Chat", "Example Mail"].map(Into::into).into();
+    let Reply::Settings(text) = apps_reply(apps.clone()) else { panic!("a body") };
+    assert_eq!(alpheus_common::wire::settings::decode_apps(&text), Ok(apps));
+    assert_eq!(apps_reply(Vec::new()), Reply::Settings(String::new()), "an empty history, an empty body");
 }

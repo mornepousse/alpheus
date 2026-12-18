@@ -6,7 +6,9 @@
 //! - log: a value here is the user's (the rules name apps).
 
 use super::{Center, Rule, Timeouts};
+use crate::config::NOTIFY_RULE_APP_MAX;
 use crate::config::NotificationsConfig;
+use alpheus_common::wire::settings::MAX_APPS;
 use std::time::Instant;
 
 impl Center {
@@ -20,5 +22,30 @@ impl Center {
         self.rules = cfg.rules.iter().map(Rule::of).collect();
         self.trim();
         self.arm(now);
+    }
+
+    /// The apps of the history, newest first, each once whatever its case, at most `MAX_APPS`: the
+    /// names the rules' picker offers, each in the form the rule matcher compares (the app name, or
+    /// the desktop entry of a sender that gave none), so a picked name matches the app's next
+    /// notification. A name a rule could not hold (too long, empty) is left out.
+    pub fn apps(&self) -> Vec<String> {
+        let mut seen: Vec<String> = Vec::new();
+        let mut out = Vec::new();
+        for s in self.slots.iter().filter(|s| s.kept) {
+            let name = if s.named { s.entry.app.trim() } else { s.entry.identity.trim() };
+            if name.is_empty() || name.len() > NOTIFY_RULE_APP_MAX {
+                continue;
+            }
+            let lower = name.to_lowercase();
+            if seen.contains(&lower) {
+                continue;
+            }
+            seen.push(lower);
+            out.push(name.to_string());
+            if out.len() == MAX_APPS {
+                break;
+            }
+        }
+        out
     }
 }
