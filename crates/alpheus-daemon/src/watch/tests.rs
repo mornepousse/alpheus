@@ -77,6 +77,20 @@ fn an_empty_theme_toml_during_a_reload_keeps_the_settings() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// An empty theme.toml keeps the settings in effect, but a key saved from the control center still
+/// applies over them.
+#[test]
+fn a_saved_key_applies_while_theme_toml_is_empty() {
+    let dir = temp("blank-saved");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(THEME_FILE), "").unwrap();
+    let floating = ThemeSettings { style: BarStyle::Floating, ..ThemeSettings::default() };
+    let saved = ThemeSaved::from_table("opacity = 0.5\n".parse().unwrap());
+    let r = reload_settings(&dir, &saved, &floating, || None);
+    assert_eq!((r.settings.opacity, r.settings.style), (0.5, BarStyle::Floating), "the saved key lands, the style stays");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A wallpaper colour file of the 16 roles whose `bar_bg` is `bg`.
 fn colours(bg: &str) -> String {
     let rest = [

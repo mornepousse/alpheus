@@ -519,10 +519,13 @@ pub(crate) fn reload_settings(dir: &Path, saved: &ThemeSaved, previous: &ThemeSe
         return Reload { settings, resolved, kept: false };
     }
     // `portal` is asked only in mode auto, as `resolve_dir` does.
-    let portal = if previous.mode == ModeSetting::Auto { portal() } else { None };
-    let resolved = resolve_detailed(previous, effective_mode(previous.mode, portal), dir);
-    let kept = load_settings_over(dir, saved).0 != *previous;
-    Reload { settings: previous.clone(), resolved, kept }
+    // The saved values still land on top of what is in effect: one saved a moment ago applies.
+    let mut settings = previous.clone();
+    saved.lay_over(&mut settings, &mut Vec::new());
+    let portal = if settings.mode == ModeSetting::Auto { portal() } else { None };
+    let resolved = resolve_detailed(&settings, effective_mode(settings.mode, portal), dir);
+    let kept = load_settings_over(dir, saved).0 != settings;
+    Reload { settings, resolved, kept }
 }
 
 impl App {
