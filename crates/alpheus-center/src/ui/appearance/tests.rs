@@ -3,6 +3,7 @@
 //! way in a narrow window, and the tab's screens as snapshots.
 
 use super::super::testing::draw;
+use super::preview::{Block, Run, TITLE, TITLE_MIN, active_span, fit};
 use super::*;
 use crate::app::action::{Action, Tab};
 use crate::app::appearance::tests::open;
