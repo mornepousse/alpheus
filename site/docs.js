@@ -60,6 +60,7 @@ export const GROUPS = [
     title: "The control center",
     pages: [
       { path: "features/control-center.md", title: "Control center" },
+      { path: "features/settings.md", title: "Settings" },
     ],
   },
   {
