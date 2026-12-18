@@ -9,7 +9,7 @@
 //!   together, since the two ways of saying where the night is exclude each other;
 //! - check a range: the daemon's checks of `bar.toml` say 1000 to 6499, `-90 to 90` and `HH:MM`.
 //!
-//! See: docs/features/control-center.md (Settings).
+//! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
 use super::lists::Entry;
 

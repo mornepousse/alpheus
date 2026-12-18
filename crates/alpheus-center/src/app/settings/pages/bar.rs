@@ -2,7 +2,7 @@
 //! modules (the cells in the bar's order, then a dim line and the features that draw none), the
 //! resources shown, the fallback fonts and the disks measured (four at most); `lists.rs` draws them.
 //!
-//! See: docs/features/control-center.md (Settings).
+//! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
 use super::super::rows::RowView;
 use super::generic;

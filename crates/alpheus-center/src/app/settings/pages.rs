@@ -7,7 +7,7 @@
 //! - hide a row whose feature is off for a reason the person cannot change here: it is drawn dim
 //!   with the reason (`dim`), except the ones the spec names (Trusted Wi-Fi without `[shield]`).
 //!
-//! See: docs/features/control-center.md (Settings).
+//! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
 mod automations;
 mod bar;

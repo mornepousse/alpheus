@@ -13,7 +13,7 @@
 //! - validate a value: the daemon's checks are the ones of `bar.toml`, with the same words;
 //! - log or keep a value beyond the rows of the last reply.
 //!
-//! See: docs/features/control-center.md (Settings).
+//! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
 mod edit;
 mod land;

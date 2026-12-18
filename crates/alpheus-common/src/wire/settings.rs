@@ -8,7 +8,7 @@
 //!   decoder never produces it, so a user's text cannot end a field or start a line;
 //! - accept a key the table does not list, a key twice, or a body past its caps.
 //!
-//! See: docs/cli.md (the verbs), docs/features/control-center.md (Settings).
+//! See: docs/features/settings.md, docs/cli.md (the verbs), docs/features/control-center.md (Settings).
 
 use super::{MAX_LINE, yes_no};
 use crate::launcher_ipc::MAX_SETTINGS_BODY;

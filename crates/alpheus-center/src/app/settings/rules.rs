@@ -7,7 +7,7 @@
 //!   an urgency on a drop): the step does not happen;
 //! - decide what a name matches: the app is the one the daemon listed, or the text typed.
 //!
-//! See: docs/features/control-center.md (Settings).
+//! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
 use super::rows::unquote;
 use crate::app::settings::SettingItem;

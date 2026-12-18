@@ -6,7 +6,7 @@
 //! - guess a name: the list is the daemon's, and what is typed under `Other…` is stored as typed;
 //! - keep the history beyond the last answer, or log it.
 //!
-//! See: docs/features/control-center.md (Settings).
+//! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
 use super::{SettingsOp, edit, rules};
 use crate::app::action::Action;

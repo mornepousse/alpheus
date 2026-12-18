@@ -4,7 +4,7 @@
 //!
 //! Never: bind anything itself; it only hands the call to the registry it was given.
 //!
-//! See: docs/features/control-center.md (Settings).
+//! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
 use super::App;
 use smithay_client_toolkit::reexports::client::globals::{BindError, GlobalList};

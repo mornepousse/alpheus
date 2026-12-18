@@ -7,7 +7,7 @@
 //!   them in view;
 //! - close on a refusal, or send while an answer is awaited.
 //!
-//! See: docs/features/control-center.md (Settings).
+//! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
 use super::night::{self, Field};
 use super::{SettingsOp, lists, rows, rules};

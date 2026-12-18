@@ -11,7 +11,7 @@
 //! - move a word that is off, or past the last one that is on (an off word has no place), or a
 //!   feature without a cell (it has no order).
 //!
-//! See: docs/features/control-center.md (Settings), docs/keys.md.
+//! See: docs/features/settings.md, docs/features/control-center.md (Settings), docs/keys.md.
 
 use super::rows::list_of;
 use super::{SettingItem, edit, night, picker, rules};

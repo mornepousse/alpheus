@@ -7,7 +7,7 @@
 //! - hide a row but Trusted Wi-Fi (`generic`): a dim row says why;
 //! - decide what a value means: the daemon's checks do.
 //!
-//! See: docs/features/control-center.md (Settings).
+//! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
 use super::super::rows::{RowView, list_of};
 use super::generic;

@@ -6,7 +6,7 @@
 //! - ask or send anything: the tab's own file does;
 //! - read the saved file: only what the daemon said in its `settings` reply.
 //!
-//! See: docs/features/control-center.md (Settings).
+//! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
 use alpheus_common::settings::keys::{Key, Widget};
 use alpheus_common::wire::settings::{Origin, Row, quote};

@@ -7,7 +7,7 @@
 //!   engine's argv (`no_out_of_scope_key`): those stay file-only;
 //! - let a bound drift from the daemon's own check: the daemon's tests run each bound through both.
 //!
-//! See: docs/features/control-center.md (the Settings tab).
+//! See: docs/features/settings.md, docs/features/control-center.md (the Settings tab).
 
 /// Where a key is drawn: the four pages of the Settings tab, and Appearance's own rows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

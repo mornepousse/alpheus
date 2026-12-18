@@ -5,7 +5,7 @@
 //! - write the settings file or read it: the daemon is its only writer;
 //! - log a value, a key's content or an app name.
 //!
-//! See: docs/features/control-center.md (Settings).
+//! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
 use super::daemon::{self, UNEXPECTED};
 use super::{BResult, BackendError};

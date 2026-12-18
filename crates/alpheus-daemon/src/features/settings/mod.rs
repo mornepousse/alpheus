@@ -14,7 +14,7 @@
 //! - log a value, a path, an app or a font name: a key name and a count only (`guardrails_settings.rs`);
 //! - write the file anywhere but through `state_file`.
 //!
-//! See: docs/features/control-center.md (the Settings tab).
+//! See: docs/features/settings.md, docs/features/control-center.md (the Settings tab).
 
 use crate::config::{BarConfig, get_key};
 use alpheus_common::settings::keys::Key;

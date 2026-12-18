@@ -6,7 +6,7 @@
 //! - change the state: everything here reads the `App`;
 //! - draw anything for a tab without the daemon but the daemon's own line.
 //!
-//! See: docs/features/control-center.md (Settings).
+//! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
 mod picker;
 

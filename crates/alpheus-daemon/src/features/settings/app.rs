@@ -10,7 +10,7 @@
 //!   after the reply is written (`startup`);
 //! - log a value: the verbs log a write failure's kind and nothing else.
 //!
-//! See: docs/features/control-center.md (the Settings tab).
+//! See: docs/features/settings.md, docs/features/control-center.md (the Settings tab).
 
 use super::apply::apply;
 use super::class::restarts;
