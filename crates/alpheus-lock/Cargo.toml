@@ -27,3 +27,6 @@ smithay-client-toolkit.workspace = true
 name = "alpheus-lock-fake"
 path = "src/bin/alpheus-lock-fake.rs"
 required-features = ["fake-auth"]
+
+[dev-dependencies]
+alpheus-common = { workspace = true, features = ["testing"] }
