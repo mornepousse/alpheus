@@ -15,6 +15,7 @@ use crate::launcher_ipc::MAX_FEATURE_BODY;
 
 pub mod battery;
 pub mod night;
+pub mod settings;
 pub mod shield;
 pub mod voice;
 
