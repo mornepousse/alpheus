@@ -204,3 +204,13 @@ fn a_recorder_that_does_not_stop_is_ended_and_what_it_wrote_is_read() {
     assert_eq!(d.phase(), Phase::Idle);
     assert!(Dictation::new(MAX).stop_limit_reached(true).is_empty());
 }
+
+#[test]
+fn max_seconds_applies_at_the_next_recording() {
+    let mut d = model();
+    assert_eq!(d.key()[1], DAct::ArmCap(MAX), "this recording armed the old cap");
+    d.set_max(Duration::from_secs(120));
+    assert_eq!(d.cap_reached(), [DAct::Interrupt, DAct::ArmStop(STOP_LIMIT)], "the cap in progress is the one already armed");
+    d.recorder_ended(false);
+    assert_eq!(d.key()[1], DAct::ArmCap(Duration::from_secs(120)), "the next recording takes the new limit");
+}

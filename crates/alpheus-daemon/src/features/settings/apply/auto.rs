@@ -6,6 +6,7 @@
 //! start reads it.
 
 use crate::features::settings::Applied;
+use crate::features::timer::Lengths;
 use crate::wayland::App;
 use alpheus_common::settings::keys::Key;
 
@@ -17,6 +18,10 @@ pub(super) fn apply(app: &mut App, key: &'static Key) -> Applied {
             let auto = app.bar.config.displays.auto;
             app.displays.iter_mut().for_each(|d| d.set_auto(auto));
         }
+        "timer.work" | "timer.short_break" | "timer.long_break" | "timer.rounds" => {
+            app.timer.lengths = Lengths::of(&app.bar.config.timer);
+        }
+        "voice.max_seconds" => app.voice.set_max_seconds(app.bar.config.voice.max_seconds),
         // The trusted list and the charge limit: the restart.
         _ => return Applied::AtNextStart,
     }
