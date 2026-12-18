@@ -94,3 +94,17 @@ fn no_daemon_shows_the_not_running_line_only() {
     assert_eq!(a.tab, Tab::Settings);
     shot("loading", &a, &[(87, 26)]);
 }
+
+#[test]
+fn settings_launcher_page() {
+    let mut b = body();
+    set(&mut b, "launcher.rows", Origin::Saved, "12", Some("8"));
+    set(&mut b, "launcher.search", Origin::Default, "\"https://s.example/?q={query}\"", None);
+    set(&mut b, "launcher.query_history", Origin::Default, "0", None);
+    set(&mut b, "launcher.skin_tone", Origin::Saved, "\"medium-dark\"", None);
+    set(&mut b, "launcher.wallpaper.dir", Origin::Saved, "\"~/Pictures/Walls\"", None);
+    let mut a = app(b);
+    a.settings.set_page(alpheus_common::settings::keys::Page::Launcher);
+    a.focus = 0;
+    shot("launcher_page", &a, &[(87, 26)]);
+}

@@ -8,3 +8,6 @@ use alpheus_common::wire::settings::SettingsBody;
 pub(super) fn rows(body: &SettingsBody) -> Vec<RowView> {
     generic(body, Page::Launcher)
 }
+
+#[cfg(test)]
+mod tests;
