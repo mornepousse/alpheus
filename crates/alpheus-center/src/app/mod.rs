@@ -585,6 +585,7 @@ impl App {
             Command::BatteryAsk(full) => self.send_op(Op::BatteryAsk(full)),
             Command::Open(e) => self.external = Some(e),
             Command::GoTab(t) => self.go_tab(t, now),
+            Command::Setting(path) => self.land_on_setting(path, now),
             Command::ApplyDisplayProfile(name) => {
                 // Applied on the next read: never on a stale state.
                 self.go_tab(Tab::Displays, now);

@@ -198,6 +198,8 @@ pub enum Command {
     GoTab(Tab),
     /// Applies a display profile (palette "Display profile: …").
     ApplyDisplayProfile(String),
+    /// A setting by its key (palette "Bar height"): the Settings tab, on its row.
+    Setting(&'static str),
 }
 
 impl Command {
@@ -217,6 +219,7 @@ impl Command {
             Command::Open(e) => e.label().into(),
             Command::GoTab(t) => format!("Go to: {}", t.title()),
             Command::ApplyDisplayProfile(p) => format!("Display profile: {p}"),
+            Command::Setting(path) => alpheus_common::settings::keys::key(path).map_or_else(String::new, |k| k.label.to_string()),
         }
     }
 }
@@ -393,6 +396,7 @@ pub fn palette_entries(profiles: &[String], display_profiles: &[String], session
     v.extend(External::ALL.map(Command::Open));
     v.extend(profiles.iter().cloned().map(Command::SetProfile));
     v.extend(display_profiles.iter().cloned().map(Command::ApplyDisplayProfile));
+    v.extend(alpheus_common::settings::keys::KEYS.iter().map(|k| Command::Setting(k.path)));
     v.extend(PowerAction::ALL.into_iter().filter(|a| session.shows(*a)).map(Command::Power));
     v.into_iter().map(|c| (c.label(), c)).collect()
 }

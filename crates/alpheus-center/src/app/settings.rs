@@ -16,6 +16,7 @@
 //! See: docs/features/control-center.md (Settings).
 
 mod edit;
+mod land;
 mod lists;
 mod night;
 mod pages;
