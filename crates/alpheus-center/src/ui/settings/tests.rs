@@ -108,3 +108,17 @@ fn settings_launcher_page() {
     a.focus = 0;
     shot("launcher_page", &a, &[(87, 26)]);
 }
+
+/// The file's name after a long value is never cut, and a dim row says so in one short word
+/// (the reason is the hint, which has the whole line).
+#[test]
+fn a_long_value_leaves_its_tag_whole() {
+    let mut b = body();
+    set(&mut b, "launcher.search", Origin::File, "\"https://search.example.org/results?q={query}&lang=en\"", None);
+    let mut a = app(b);
+    a.settings.set_page(alpheus_common::settings::keys::Page::Launcher);
+    a.focus = 0;
+    let rows = draw(&a, 87, 26).0;
+    let row = rows.iter().find(|r| r.contains("Web search URL")).expect("the row");
+    assert!(row.contains("launcher.toml"), "{row}");
+}

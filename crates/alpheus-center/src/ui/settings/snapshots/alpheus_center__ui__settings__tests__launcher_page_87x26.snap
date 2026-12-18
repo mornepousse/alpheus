@@ -10,7 +10,7 @@ expression: "draw(a, *w, *h).0.join(\"\\n\")"
   󰋜 Home        1      Bar   Launcher   Notifications   Automations                    
                                                                                        
   󰕾 Sound       2    ▌ Results listed                ███░░░░░░░ 12  saved              
-                       Web search URL                https://s.example…                
+                       Web search URL                https://s.example/?q={query}      
   󰖩 Network     3      History size                  ░░░░░░░░░░ 0                      
                        Search history                ░░░░░░░░░░ off                    
   󰂯 Bluetooth   4      Recent files                  ░░░░░░░░░░ off                    

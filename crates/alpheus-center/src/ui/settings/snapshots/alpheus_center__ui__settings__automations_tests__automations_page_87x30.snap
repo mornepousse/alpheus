@@ -20,11 +20,11 @@ expression: "draw(&a, 87, 30).0.join(\"\\n\")"
   󰍹 Displays    6      Charge limit                  ‹ unset ›                         
                        Displays: apply profiles      [ ] off                           
   󰏘 Appearance  7      Clipboard history             [ ] off                           
-                       Pomodoro work                 ░░░░░░░░░░ 1  no timer module in  
-  󰃤 Diagnostics 8      Pomodoro short break          ░░░░░░░░░░ 1  no timer module in  
-                       Pomodoro long break           ░░░░░░░░░░ 1  no timer module in  
-  󰔊 Voice       9      Pomodoro rounds               ░░░░░░░░░░ 1  no timer module in  
-                       Dictation limit               ░░░░░░░░░░ 5  [voice] stt is not  
+                       Pomodoro work                 ░░░░░░░░░░ 1  inactive            
+  󰃤 Diagnostics 8      Pomodoro short break          ░░░░░░░░░░ 1  inactive            
+                       Pomodoro long break           ░░░░░░░░░░ 1  inactive            
+  󰔊 Voice       9      Pomodoro rounds               ░░░░░░░░░░ 1  inactive            
+                       Dictation limit               ░░░░░░░░░░ 5  inactive            
  ▌󰒓 Settings    0      [ Reset this page ]                                             
                        [ Show as TOML ]                                                
                                                                                        

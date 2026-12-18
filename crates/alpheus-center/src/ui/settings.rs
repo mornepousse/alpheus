@@ -141,8 +141,11 @@ fn item_row(buf: &mut Buffer, area: Rect, y: u16, i: usize, item: &SettingItem, 
             let Some(v) = view(app, path) else { return };
             let (l, m) = if v.dim.is_some() { (muted, muted) } else { (label, fg) };
             put(buf, area, lx, y, &truncate(v.key.label, usize::from(vx - lx).saturating_sub(1)), l);
-            let used = value(buf, area, vx, y, v, m, app);
-            let tag = v.dim.or(v.tag).unwrap_or("");
+            // The tag is whole or absent: the value is cut to leave it room. A dim row says
+            // `inactive`; its reason is the hint, which has the whole line.
+            let tag = if v.dim.is_some() { "inactive" } else { v.tag.unwrap_or("") };
+            let room = u16::try_from(tag.chars().count() + 2).unwrap_or(0);
+            let used = value(buf, Rect { width: area.width.saturating_sub(room), ..area }, vx, y, v, m, app);
             put(buf, area, vx + used + 2, y, tag, muted);
         }
         SettingItem::Entry(path, at) => entry(buf, area, (lx + 2, y), path, *at, app, label),
@@ -191,7 +194,7 @@ fn value(buf: &mut Buffer, area: Rect, x: u16, y: u16, v: &RowView, style: Style
             let open = app.settings.open == Some(v.key.path);
             put(buf, area, x, y, &format!("{} {}", if open { "▾" } else { "▸" }, v.value), style)
         }
-        _ => put(buf, area, x, y, &truncate(&v.value, usize::from(area.right().saturating_sub(x + 14))), style),
+        _ => put(buf, area, x, y, &truncate(&v.value, usize::from(area.right().saturating_sub(x))), style),
     }
 }
 
