@@ -292,6 +292,8 @@ pub struct App {
     pub(crate) auto: crate::features::auto::AutoApp,
     /// Read aloud and dictation of `[voice]` (features/voice/app.rs).
     pub(crate) voice: crate::features::voice::VoiceApp,
+    /// The settings the control center saved, and where each value came from (features/settings/).
+    pub(crate) settings: crate::features::settings::SettingsApp,
     /// The captive-portal bubble and its click (features/portal/app.rs).
     pub(crate) portal: crate::features::portal::PortalApp,
     /// The failed-units notice (failed/mod.rs): only with `[failed] notify` and the failed and
@@ -475,6 +477,7 @@ impl App {
             battery: crate::features::battery::BatteryApp::new(&bar.config),
             auto: crate::features::auto::AutoApp::bound(&bar.config, globals, qh),
             voice: crate::features::voice::VoiceApp::new(&bar.config.voice),
+            settings: Default::default(),
             portal: crate::features::portal::PortalApp::new(&bar.config),
             bar,
             theme: crate::appearance::ThemeState::new(theme_settings),

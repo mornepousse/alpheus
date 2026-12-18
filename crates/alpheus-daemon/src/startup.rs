@@ -371,22 +371,25 @@ struct Loaded {
     theme_warnings: Vec<String>,
     /// launcher.toml's `[wallpaper]`, applied once the loop exists.
     wallpaper: WallpaperConfig,
+    /// The saved settings, already laid over `config`.
+    settings: crate::features::settings::SettingsApp,
 }
 
-/// Reads bar.toml and the theme (warnings logged, the theme line too).
+/// Reads bar.toml, the saved settings over it, and the theme (warnings logged, the theme line too).
 fn load_settings() -> Loaded {
     let config_dir = paths::config_dir();
     let (config, warnings, wallpaper) = settings(&config_dir);
     for a in &warnings {
         log(a);
     }
+    let (settings, config) = crate::features::settings::SettingsApp::at_start(config, &paths::state_dir());
     // No portal yet (the portal is followed once the loop runs): mode auto starts dark.
     let (theme_settings, roles, theme_warnings) = theme(&config_dir, None);
     for a in &theme_warnings {
         log(a);
     }
     log(&format!("theme: {}", describe(&theme_settings, effective_mode(theme_settings.mode, None))));
-    Loaded { config, theme_settings, roles, theme_warnings, wallpaper }
+    Loaded { config, theme_settings, roles, theme_warnings, wallpaper, settings }
 }
 
 /// What the configuration asks for, derived once before the config moves into the bar.
@@ -431,7 +434,7 @@ struct Core {
 /// (the receiver is returned to be inserted by `insert_core_sources`). None: the reason is logged
 /// and `run` returns 1.
 fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel::Channel<Mail>)> {
-    let Loaded { config, theme_settings, roles, theme_warnings, wallpaper: _ } = loaded;
+    let Loaded { config, theme_settings, roles, theme_warnings, wallpaper: _, settings } = loaded;
     // cosmic-text parses fonts with rayon: one thread is enough for a bar,
     // instead of one thread per core kept around for the whole session.
     // SAFETY: no other thread exists yet (sources and the guard start after).
@@ -475,7 +478,7 @@ fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel:
             return None;
         }
     };
-    state.theme.warnings = theme_warnings;
+    (state.theme.warnings, state.settings) = (theme_warnings, settings);
     let event_loop: EventLoop<'static, App> = match EventLoop::try_new() {
         Ok(b) => b,
         Err(e) => {
