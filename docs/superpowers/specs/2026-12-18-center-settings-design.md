@@ -5,8 +5,10 @@ writing: `crates/alpheus-daemon/src/config.rs` (`BarConfig::load`, `from_text`, 
 functions), `startup.rs` (`settings`, `wanted`), `watch.rs` (the theme's inotify instance),
 `state_file.rs` and `features/voice/settings.rs` (the voice override, the precedent),
 `features/launcher/host.rs` (`read_config`), `alpheus-common/src/launcher_ipc.rs` (the socket),
-`alpheus-center/src/app/tab.rs`, `item.rs`, `theme_file.rs`. Choices the owner did not state are
-marked **(my call)**; product-visible ones are in "Open questions for the owner".
+`alpheus-center/src/app/tab.rs`, `item.rs`, `theme_file.rs`, `alpheus-common/src/theme/settings.rs`
+(`parse_settings`, `resolve_dir`). Choices the owner did not state are marked **(my call)**; his
+answers to the product questions are in "Decisions (owner, 2026-12-18)" at the end, cited as
+**(Dn)**.
 
 ## Intent
 
@@ -35,6 +37,9 @@ the user's own files.
      charge_limit`, theme `opacity`, `[displays] auto`, `[clipboard] enabled`, `[timer]` `work`,
      `short_break`, `long_break`, `rounds`, `[wallpaper]` `dir` and `remember`, `[voice]
      max_seconds`.
+  5. Added by the owner's answer **(D3)**: the Appearance tab's `theme`, `mode` and `style` (and
+     `module_colors`, written by the same Enter) go to the settings file when `theme.toml` cannot be
+     written.
 - **Not in scope** (file only): commands of external tools, hooks, bindings and actions, the
   launcher's sources, file actions and tools, Shield's commands, the voice engines' commands,
   `[colors]`.
@@ -45,14 +50,16 @@ the user's own files.
 - Every key above settable from the control center, each with a Reset, and a Reset per page.
 - Each row says where its value comes from: the center, the user's file, or the default.
 - A change reaches the running daemon at once: in place where the code allows it, otherwise by the
-  daemon restarting itself (see Q2), never by asking the user to restart anything.
+  daemon restarting itself after a confirmation (D2), never by asking the user to restart anything.
+- The Appearance tab works when `theme.toml` is a read-only link: its choices then go to the
+  settings file, with the same precedence (D3).
 - A value is validated by the same code that validates `bar.toml` and `launcher.toml`: same
   bounds, same words in the error.
 
 ## Non-goals
 
 - Writing `bar.toml`, `launcher.toml` or any file the user owns; a migration that folds saved
-  settings into them (Q6 offers a read-only view to copy from).
+  settings into them (D6 offers a read-only view to copy from).
 - The keys listed as out of scope, and every key not listed above (they stay file-only; the
   settings file refuses them).
 - Watching `bar.toml` for edits: a hand edit of `bar.toml` still needs a restart, as today.
@@ -117,7 +124,7 @@ how many saved settings are in use.
   from memory, it does not read the file. With no settings file, nothing new is resident.
 - **A disabled feature costs nothing**, also after a change: turning a feature off from the center
   must free what it held, and a change that would leave a source running for nothing restarts the
-  daemon (Q2), so `startup::wanted` stays the truth.
+  daemon (D2), so `startup::wanted` stays the truth.
 - **Ratchets and layout.** A new feature directory `crates/alpheus-daemon/src/features/settings/`;
   `App` gains exactly one field, `settings: crate::features::settings::SettingsApp`, and no method
   (free functions in `features/settings/app.rs`, as `voice/app.rs`); `APP_FIELDS` goes up by one
@@ -136,7 +143,7 @@ how many saved settings are in use.
 
 **A. One TOML file, keyed like the user's files (recommended).** `settings.toml`, its bar keys
 spelled exactly as in `bar.toml`, its launcher keys under a `[launcher]` table spelled as in
-`launcher.toml`, the theme's `opacity` under `[theme]`. A user who reads it recognises every line;
+`launcher.toml`, the theme's keys under `[theme]` spelled as in `theme.toml`. A user who reads it recognises every line;
 the daemon parses each value with the section types it already has; a line can be pasted back into
 a Nix configuration. Cost: the `[launcher]` and `[theme]` prefixes are a small mapping.
 
@@ -163,7 +170,7 @@ daemon later refuses), and of a reload whose diff the daemon must work out from 
 
 **3. Write and restart the daemon every time.** Simple and always right, but the bar blinks and
 loses its in-memory state (notification and clipboard histories) for a timeout change. Kept only
-for the changes that start or stop a source (Q2).
+for the changes that start or stop a source (D2).
 
 ## Design
 
@@ -199,6 +206,7 @@ skin_tone = "medium"
 
 [theme]
 opacity = 0.6
+style = "ghost"
 ```
 
 - **Only the settable keys** (the table below) are accepted; any other key in the file is ignored
@@ -248,7 +256,8 @@ change starts or stops a source (`needs` differ), else as L or R.
 | `auto.headset_pause` | switch | L / S | Same, with the sound and media sources. |
 | `auto.shield.trusted_wifi` | list of names | L / S | Same, with the network domain. Needs a configured `[shield]` (the row is hidden otherwise). |
 | `battery.charge_limit` | chooser on / off | L | Applied to UPower as at a reconnection. "Leave it alone" (unset) is the Reset. |
-| `theme.opacity` | slider 0.3–1.0 by 0.05 | L | Laid over theme.toml's value after every theme resolve; the bar repaints. (Q3) |
+| `theme.opacity` | slider 0.3–1.0 by 0.05 (Appearance) | L | Laid over theme.toml's value in every theme resolve; the bar repaints. Always saved here, never in `theme.toml` (D3). |
+| `theme.theme`, `theme.mode`, `theme.style`, `theme.module_colors` | Appearance's own rows | L | Saved here only when `theme.toml` cannot be written (D3; "The theme keys" below); laid over `theme.toml` in every resolve; the daemon re-resolves at once. |
 | `displays.auto` | switch | L | Next hotplug. |
 | `clipboard.enabled` | switch | L | On: data-control bound, history starts empty. Off: `ClipboardApp` dropped, history freed. |
 | `timer.work`, `short_break`, `long_break`, `rounds` | sliders | L | Next Pomodoro start; a running one keeps its lengths. |
@@ -272,6 +281,46 @@ not follow.
 "From the file" is decided by comparing with the default, not by the key's presence in the file:
 `BarConfig` does not keep presence, and a file that writes the default is the default for the
 user.
+
+### The theme keys (D3)
+
+`opacity` always goes to the settings file. `theme`, `mode`, `style` and `module_colors` go to
+`theme.toml` as today when it can be written, and to the settings file's `[theme]` table when it
+cannot.
+
+- **How Appearance decides it cannot write `theme.toml`** **(my call)**: when the tab is shown,
+  `theme_file::writable(dir)` resolves `theme.toml` as the write does (the link's target), then
+  asks `access(2)` with `W_OK` on the target, or on the directory when the file does not exist. A
+  store link fails there (`EACCES` on a `0444` file, `EROFS` on a read-only mount), with no open
+  and so no inotify event for the daemon. The write itself keeps a second check: a write that fails
+  with `PermissionDenied` or `ReadOnlyFilesystem` falls back to the settings file the same way
+  (the file can change between the tab's open and Enter). Any other error stays an error, as today.
+- **Read-only:** Enter sends one `settings set theme.<key>` per changed key (the dirty keys
+  Appearance already computes); the status line says `Saved in alpheus's settings: theme.toml is
+  read-only`. The rows' tag reads `saved`; `r` on a row resets it; with no daemon the tab says the
+  daemon is not running and changes nothing.
+- **Writable:** Enter writes `theme.toml` as today, then resets each written key that is also
+  saved (`settings reset theme.<key>`), so the choice just made is the one in effect and a stale
+  saved value never masks the user's own file. Without a daemon and with a saved key, the file is
+  written and the status line says the saved value still applies until the bar runs.
+- **Precedence**, the same rule as the other keys: saved, else `theme.toml`, else the default; key
+  by key (a saved `mode` with `theme.toml`'s `theme` and `style`).
+- **One resolver:** `alpheus_common::theme::settings::resolve_dir` gains the saved values as an
+  argument (`&ThemeSaved`), applied after `load_settings` and before the colours resolve, each key
+  through the same code as `parse_settings` (one function per key, shared), so the words and the
+  clamping are `theme.toml`'s. Every reader of the theme goes through it: the daemon (from the
+  values it holds: no read on a reload), and the control center, the cards and the lock screen,
+  which read the settings file's `[theme]` table once when they load their theme, read-only,
+  through one capped reader in `alpheus-common` (`O_NOFOLLOW`, regular file, 16 KiB, only the
+  `[theme]` table kept; any fault reads as nothing saved, no log line beyond a fixed word).
+- **How the daemon applies a theme key:** `settings set theme.*` validates the value with that
+  shared code (a value `parse_settings` would warn about is refused with the same words), writes
+  the file, updates the held values and calls `theme_changed` itself: the daemon is the file's
+  only writer, so no watch is needed. The theme watch (`watch.rs`) is unchanged: a hand edit of
+  `theme.toml` re-resolves with the held values laid over it. The mode file the daemon publishes
+  for the control center follows the resolved mode, saved or not.
+- The control center reloads its own theme after each set or reset (`Theme::load`, which reads the
+  `[theme]` table again).
 
 ### Validation and bad values
 
@@ -307,6 +356,8 @@ Exact spelling is the builder's.
 | `settings check <key> <len>\n<toml value>` | Done, `Reply::Restart`, or Error | Would this value pass, and would it restart the daemon? Nothing changes. |
 | `settings set <key> <len>\n<toml value>` | Done or Error | Validates, writes, applies; for a class S change, answers Done, then restarts. |
 | `settings reset <key>` / `settings reset-page <page>` | Done or Error | Removes the key(s); the file's value or the default applies, by the same path as a set. |
+| `settings apps` | `Reply::Settings(body)`: one app name per line, newest first, each once, at most 32 | From the notification history in memory (D5); empty with history 0. Never logged. |
+| `settings toml <page>` | `Reply::Settings(body)`: the page's saved lines in the user file's words | For Show as TOML (D6); printed by the file's own printer. |
 
 The value travels as TOML text, parsed by the key's own type: the center needs no encoder of its
 own beyond quoting a string and joining a list.
@@ -321,9 +372,10 @@ own beyond quoting a string and joining a list.
 - **Launcher:** every read of `launcher.toml` goes through one function that lays the held values
   over the file's (`host::read_config`; `center/app.rs` and `wallpaper/app.rs` call it instead of
   `LauncherConfig::load`), pinned by a guardrail (`LauncherConfig::load` called only there).
-- **Theme opacity:** applied after `resolve_dir` at start and in every `theme_changed`, so a hand
-  edit of `theme.toml` and a saved opacity combine the same way every time.
-- **The restart (class S, Q2):** after the reply is sent and the file written, the daemon runs its
+- **Theme keys:** laid over `theme.toml` inside the one resolver (`resolve_dir`, "The theme keys"
+  below), at start and in every `theme_changed`, so a hand edit of `theme.toml` and a saved value
+  combine the same way every time.
+- **The restart (class S, D2):** after the reply is sent and the file written, the daemon runs its
   `shut_down` (the notepad saved, a displays trial restored, its commands stopped), then re-executes
   itself (`execv` of `/proc/self/exe` with its own argv and environment): same pid, so a systemd
   unit or a compositor's `exec` sees nothing end. Every descriptor is close-on-exec, the instance
@@ -334,7 +386,7 @@ own beyond quoting a string and joining a list.
 
 ### The control center's side
 
-**Where (Q1, default pending the owner):** a tenth tab, **Settings**, slug `settings` (aliases
+**Where (D1):** a tenth tab, **Settings**, slug `settings` (aliases
 `prefs`, `preferences`), key `0` (free today; `tab::digit` gains it for the tenth index only), its hue chosen by the
 builder in the rail's palette. It holds four pages, listed
 in a sub-rail on its left (or a first row of page chips below 84 columns): **Bar**, **Launcher**,
@@ -343,11 +395,11 @@ anywhere in the tab, change page **(my call)**. The palette lists every setting 
 (`Bar height`, `Clock format`, ...) and lands on its row. `alpheus --tab settings` opens it;
 `--tab settings --page notifications` opens a page.
 
-Theme `opacity` is drawn on the **Appearance** tab under Style (it only acts on `ghost`, so the
-row shows only then), through the same verbs **(my call)**: it is the bar's look.
+Theme `opacity` is drawn on the **Appearance** tab under Style (D1; it only acts on `ghost`, so the
+row shows only then), through the same verbs: it is the bar's look.
 
 **Rows, keys and widgets** follow the existing tabs and `docs/keys.md`; no new `Action` except the
-move of Q4:
+move of D4:
 
 - Switch (`Item::Toggle` kind): Enter or Space.
 - Slider (`Item::Slider` kind): `−`/`+` or `←`/`→`, the table's step; each step is one `settings
@@ -357,7 +409,8 @@ move of Q4:
   saves, Esc cancels); a refusal keeps the box open with the check's words under it.
 - A list (`modules`, `show`, `kinds`, `disk_mounts`, `fallback`, trusted Wi-Fi, rules): a sub-list
   of rows; a switch per row for the fixed-word lists, an `Add…` row and `Delete` (the `Delete` key
-  or `x`) for the free ones; order changes per Q4. A list is saved whole after each change.
+  or `x`) for the free ones; `Shift+↑`/`Shift+↓` moves the selected row (D4; `docs/keys.md`
+  states it for every ordered list). A list is saved whole after each change.
 - `Reset` on a row: `r` resets the selected row's saved value (hint shown only when the row has
   one); each page ends with a `Reset this page` button that asks first (`Reset the bar's settings?`,
   the existing `Confirm` overlay).
@@ -375,8 +428,12 @@ move of Q4:
 - **Launcher**: Results listed, Web search URL, History size, Search history (`0` reads `off`),
   Recent files (`0` reads `off`), Skin tone, Wallpaper folder, Remember the wallpaper.
 - **Notifications**: Bubble time, Shortest, Longest, Bubbles at once, Bubble width, History size,
-  Do not disturb while sharing, Per-app rules (Q5); then the OSD: Pills shown (the kinds), Pill
-  time.
+  Do not disturb while sharing, Per-app rules; then the OSD: Pills shown (the kinds), Pill
+  time. **Per-app rules (D5):** `Add a rule…` opens a picker of the apps in the notification
+  history, newest first, each once (at most 32), then `Other…`, which opens the text box; the
+  chosen name is stored as the rule's `app` in the form the matcher compares; then the action and
+  the urgency are chosen on the new rule's row. The daemon answers the list from memory (a verb
+  below); an empty history shows only `Other…`.
 - **Automations**: Night light (a group: `off`, `hours`, `sun`; then From/To or Latitude/Longitude,
   and Temperature), Power saver at (off or a percent), Pause on headset loss, Trusted Wi-Fi (Shield;
   hidden without a configured `[shield]`), Charge limit, Displays: apply profiles, Clipboard
@@ -385,6 +442,14 @@ move of Q4:
 A row whose feature is off for a reason the center cannot change (the module not in `modules`, no
 `[shield]`, `[voice] stt` unset) is drawn dim with the reason in the hint, never hidden, except
 Trusted Wi-Fi and Opacity as said.
+
+**Show as TOML (D6):** each page ends with `Show as TOML` beside `Reset this page`. It opens a
+read-only overlay with that page's saved lines, printed in `bar.toml`'s (or `launcher.toml`'s)
+own words and tables, ready to copy into a home-manager configuration, in the Diagnostics
+report's view (`report_views`: `[ Copy ]` on Enter through `[diagnostics] copy`, Esc closes); with nothing saved the button is dim and
+says `nothing saved on this page`. The Appearance tab gets the same button when a theme key is
+saved, in `theme.toml`'s words **(my call)**. The lines come from the daemon (`settings toml
+<page>`), printed by the same printer as the file, so what is shown is what is saved.
 
 The tab reads `settings` when shown and after each change, never on a period (`TabSpec.refresh:
 None`); a new `Domain::Settings` in the worker. Without the daemon, the tab shows
@@ -417,7 +482,15 @@ Each mutated once to prove it bites (CONTRIBUTING.md):
   and a line too long.
 - The center: snapshots of each page at 87×26 and in the classic layout; the text box keeps its
   text and shows the refusal; Reset and Reset this page; the restart confirmation; the
-  not-running line; `tab::digit(9) == Some("0")`.
+  not-running line; `tab::digit(9) == Some("0")`; `Shift+↑`/`Shift+↓` moves a row and saves the
+  list once; the rule picker lists the history's apps newest first and `Other…` last; Show as TOML
+  prints exactly the saved lines and they parse back as `bar.toml` text to the same values.
+- The theme keys: a read-only `theme.toml` (a `0444` target behind a link, a read-only directory)
+  sends the change to the settings verbs and leaves the file untouched; a writable one is written
+  and the saved key reset; a write failing with `PermissionDenied` falls back; precedence saved
+  over `theme.toml` over default, key by key, in the daemon, the center, the card and the lock
+  (one test per reader that it passes the saved values); an invalid saved value is dropped with
+  `theme.toml`'s words; a set re-resolves without any watch event.
 
 ## Cost
 
@@ -429,6 +502,8 @@ Each mutated once to prove it bites (CONTRIBUTING.md):
   (`docs/measurements.md`): startup PSS with an empty file and with a full one; the launcher's
   open time; a font change's peak (two `Fonts` alive for a moment) and the PSS after it, which
   must come back within the noise of a fresh start with that font.
+- **Theme readers:** the center, the cards and the lock read one more small file (16 KiB cap) when
+  they load their theme; nothing when it is absent beyond a failed `open`.
 - **Control center:** one tab more, read on show only. Measured: its PSS on the Settings tab, its
   open time on the X230t.
 - **Restart:** a class S change costs one daemon start (about the startup time in
@@ -443,7 +518,9 @@ Each mutated once to prove it bites (CONTRIBUTING.md):
   Appearance's Opacity row.
 - `docs/features/settings.md` (new feature page): what, use, the file, precedence, validation,
   classes, the restart, rules its tests enforce, cost.
-- `docs/keys.md`: `0` for the tenth tab, `r` reset, the move chord (Q4), `Ctrl+PageUp/PageDown`.
+- `docs/keys.md`: `0` for the tenth tab, `r` reset, `Shift+↑`/`Shift+↓` moves a row in any ordered
+  list (D4), `Ctrl+PageUp/PageDown`.
+- `docs/features/themes.md`: the saved theme keys, when they are used, their precedence, Reset.
 - `docs/cli.md`: `--tab settings`, `--page`; the new socket verbs.
 - `docs/decisions.md`: "Saved settings live in the state directory and are written by the daemon
   only"; "A bad saved value is dropped alone"; "A change that starts or stops a source restarts
@@ -460,39 +537,23 @@ Each mutated once to prove it bites (CONTRIBUTING.md):
   `Fonts`), and the clipboard's late bind; moving a key to class S if in-place is unsafe.
 - The verbs' spelling and body framing; `Reply::Restart` vs a word in `Done`.
 - The sub-rail's drawing and the classic layout's page chips; the Settings tab's hue.
-- The order of lots. A sensible split: (0) file, table, verbs, start overlay, `settings` reply;
-  (1) class L keys and the center's Settings tab with Launcher and Notifications pages;
-  (2) class R keys (height, font, resources, wallpaper) and the Bar page; (3) the restart and the
-  class S cases, the Automations page; (4) docs and measurements.
+- The order of lots: `docs/superpowers/plans/2026-12-18-center-settings.md`.
 
-## Open questions for the owner
+## Decisions (owner, 2026-12-18)
 
-1. **Where the settings go in the control center.** A: a tenth tab **Settings** on key `0`, with
-   four pages (Bar, Launcher, Notifications, Automations), Opacity on Appearance. B: spread over
-   the existing tabs (night light, charge limit and trusted Wi-Fi beside their rows on Displays,
-   Power and Network; the rest in a tenth tab). **Recommendation:** A; one place to find "what I
-   changed", one Reset per page, and the existing tabs stay about the machine's state.
-2. **A change that starts or stops a source** (a module added or removed, an OSD kind, an `[auto]`
-   key that needs Bluetooth, UPower or the media players). A: the daemon restarts itself after a
-   confirmation (same pid; notification and clipboard histories cleared, an open launcher closed).
-   B: the change is saved and applies at the next start, the row says `at next start`. C: start the
-   source live and never stop one until the next start (more code, and a removed module keeps
-   costing until then). **Recommendation:** A; it keeps "a module that is off costs nothing" true
-   at every moment, and order, height, fonts and every other change stay in place with no restart.
-3. **Opacity, and theme.toml when it is read-only.** Opacity is a `theme.toml` key. A: keep it in
-   the settings file (`[theme] opacity`), laid over `theme.toml`, shown on Appearance. B: write it
-   to `theme.toml` like the Appearance tab's theme, mode and style. And should those three also go
-   to the settings file when `theme.toml` cannot be written (today an error on your machines if it
-   is a store link)? **Recommendation:** A for opacity now; the theme, mode and style fallback as
-   a separate lead, since it changes a tab that works today.
-4. **The key that moves a row** (the modules' order, the resources' order). `docs/keys.md` has
-   none. A: `Shift+↑`/`Shift+↓`. B: `Alt+↑`/`Alt+↓` (editors' "move line"). C: `[`/`]`.
-   **Recommendation:** A, also written in `docs/keys.md` for any future ordered list.
-5. **How per-app notification rules are added.** A: type the app's name in a text box. B: pick it
-   from the apps in the notification history (newest first), with "Other…" opening the text box.
-   **Recommendation:** B; the app's exact name is what matches, and the history has it.
-6. **A way to move saved settings into your Nix configuration.** A: a `Show as TOML` button on each
-   page that opens a read-only view of that page's saved lines, in `bar.toml`'s own words, to copy
-   into home-manager; after the rebuild, Reset this page. B: nothing; read the state file.
-   **Recommendation:** A; it closes the loop between quick changes and the declared configuration
-   without alpheus ever writing your files.
+The owner answered the six open questions on 2026-12-18; the text above follows these answers.
+
+1. **Where:** option A. A tenth tab, **Settings**, on key `0`, with four pages (Bar, Launcher,
+   Notifications, Automations); theme `opacity` on the Appearance tab.
+2. **A change that starts or stops a source:** option A. The daemon restarts itself after a
+   confirmation: same pid; the notification and clipboard histories are cleared, an open launcher
+   closes.
+3. **Opacity and a read-only `theme.toml`:** opacity goes in the settings file (`[theme] opacity`),
+   **and** the Appearance tab's theme, mode and style also go to the settings file when
+   `theme.toml` cannot be written (a read-only store link), with the same precedence rule. This is
+   part of this work, not a later lead ("The theme keys (D3)").
+4. **Moving a row:** `Shift+↑`/`Shift+↓`, written in `docs/keys.md` for any ordered list.
+5. **Per-app notification rules:** option B. The app is picked from the notification history,
+   newest first; `Other…` opens a text box.
+6. **Back to the Nix configuration:** option A. A `Show as TOML` button per page shows that page's
+   saved lines in `bar.toml`'s own words, read-only, to copy into the Nix configuration.
