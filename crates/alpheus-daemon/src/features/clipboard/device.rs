@@ -6,10 +6,9 @@ use crate::deadline::DeadlineTimer;
 use crate::features::clipboard::app::Destroy;
 use crate::features::clipboard::control::{self, Control, Offer};
 use crate::features::clipboard::offer::{Pick, READ_DEADLINE, Seen, Skip, Verdict, order};
-use crate::wayland::App;
+use crate::wayland::{App, Binder};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::QueueHandle;
-use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::wl_seat::WlSeat;
 use std::time::Instant;
 
@@ -118,7 +117,7 @@ pub(crate) fn deadline_for(history: Option<Instant>, voice: Option<Instant>) -> 
 
 impl DataDevice {
     /// The manager bound, or None (no data-control protocol).
-    pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<App>, wants: Wants) -> Option<DataDevice> {
+    pub(crate) fn bind(globals: &impl Binder, qh: &QueueHandle<App>, wants: Wants) -> Option<DataDevice> {
         let (control, protocol) = control::bind(globals, qh, wants.voice)?;
         Some(DataDevice {
             control,

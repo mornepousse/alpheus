@@ -1,19 +1,17 @@
 //! The clipboard history on `App` (docs/features/clipboard.md): the control, the history, the read
 //! deadline and the episode flags. Logs fixed words only: never a text, a length, a type or a count.
 
-use crate::config::BarConfig;
 use crate::features::clipboard::control::{self, Offer, Reading, is_current, read_once};
 use crate::features::clipboard::device::{DataDevice, Wants, deadline_for, drops_history_read, history_for, plan};
 use crate::features::clipboard::history::History;
 use crate::features::clipboard::offer::{PasswordQuiet, Step, verdict};
 use crate::features::launcher::model::ClipEdit;
 use crate::log::write as log;
-use crate::wayland::App;
+use crate::wayland::{App, Binder};
 use alpheus_common::launcher_ipc::{Reply, Request};
 use smithay_client_toolkit::reexports::calloop::PostAction;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::backend::ObjectId;
-use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::wl_seat::WlSeat;
 use std::io::{ErrorKind, Read};
 use std::os::fd::OwnedFd;
@@ -131,8 +129,7 @@ impl<T: Destroy> Drop for DestroyOnDrop<T> {
 impl ClipboardApp {
     /// The device bound only when asked for (the history, or voice's selections), else nothing is bound
     /// and nothing allocated; None too without a data-control protocol.
-    pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<App>, config: &BarConfig) -> Option<ClipboardApp> {
-        let wants = Wants::of(config);
+    pub(crate) fn bind(globals: &impl Binder, qh: &QueueHandle<App>, wants: Wants) -> Option<ClipboardApp> {
         Some(ClipboardApp {
             device: DataDevice::bind(globals, qh, wants)?,
             history: history_for(wants),
