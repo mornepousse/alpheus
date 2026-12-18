@@ -3,7 +3,8 @@
    (nothing downloaded for it); code, names and the menu in JetBrains Mono.
    Colours: the Ink preset (crates/alpheus-common/src/theme/presets.rs),
    dark by default, Ink light when the system asks for light; no colour
-   outside these tokens. The doc reader (docs.html) has its own three
+   outside these tokens. --code and --term are Ink's cyan and orange, one
+   step brighter (darker in light) for reading. The doc reader (docs.html) has its own three
    columns below: navigation, page, table of contents. */
 
 @font-face {
@@ -29,8 +30,9 @@
 	--fg: #e8e6e1;
 	--fg-dim: #8f8d88;
 	--accent: #ff5a3c;
-	--code: #8fb5b5;
-	--term: #e8975c;
+	--code: #a8dede;
+	--code-bg: #242424;
+	--term: #ffab6e;
 
 	--mono: "JetBrains Mono", ui-monospace, monospace;
 	--sans: system-ui, -apple-system, "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
@@ -50,8 +52,9 @@
 		--fg: #1a1a1a;
 		--fg-dim: #5c5a55;
 		--accent: #c2381d;
-		--code: #2f6a6a;
-		--term: #b0521a;
+		--code: #1f5656;
+		--code-bg: #e4e2db;
+		--term: #963f0e;
 	}
 }
 
@@ -348,7 +351,7 @@ pre {
 code {
 	padding: 1px 5px;
 	border-radius: 3px;
-	background: var(--pill);
+	background: var(--code-bg);
 	color: var(--code);
 }
 
@@ -514,8 +517,9 @@ td {
 
 th {
 	font-weight: 600;
-	color: var(--fg-dim);
+	color: var(--fg);
 	background: var(--popup);
+	border-bottom: 2px solid var(--raised);
 }
 
 td code {
