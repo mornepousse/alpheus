@@ -79,6 +79,7 @@ const LOGS: &[&str] = &[
     // The bar's fonts rebuilt in place (apply/bar.rs): fixed words, the family is never named.
     "log::write(\"settings: font replaced\")",
     "log::write(\"settings: fonts not rebuilt\")",
+    "log::write(\"settings: clock period kept\")",
 ];
 
 #[test]

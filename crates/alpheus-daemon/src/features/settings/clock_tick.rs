@@ -32,10 +32,16 @@ impl ClockTick {
         if self.token.is_none() || self.seconds == seconds {
             return false;
         }
-        if let Some(old) = self.token.take() {
+        // The new source first: a loop that refuses it leaves the clock ticking as it was.
+        let Some(new) = arm(handle, seconds) else {
+            super::clock_kept();
+            return false;
+        };
+        if let Some(old) = self.token.replace(new) {
             handle.remove(old);
         }
-        self.start(handle, seconds, arm)
+        self.seconds = seconds;
+        true
     }
 }
 
@@ -77,6 +83,17 @@ mod tests {
         assert!(tick.follow(&l.handle(), false, arm), "and back");
         run(&mut l, &mut fires);
         assert_eq!(fires.0, [false, true, false], "each armed once, the replaced sources never fire again");
+    }
+
+    #[test]
+    fn a_refused_source_leaves_the_old_one_ticking() {
+        let mut l = EventLoop::<Fires>::try_new().unwrap();
+        let (mut tick, mut fires) = (ClockTick::default(), Fires::default());
+        tick.start(&l.handle(), false, arm);
+        assert!(!tick.follow(&l.handle(), true, |_, _| None), "the loop refused the new period");
+        run(&mut l, &mut fires);
+        assert_eq!(fires.0, [false], "the old source still fires");
+        assert!(!tick.seconds, "and the period is the old one");
     }
 
     #[test]

@@ -61,6 +61,11 @@ pub(super) fn fonts_not_rebuilt() {
     crate::log::write("settings: fonts not rebuilt");
 }
 
+/// The loop refused a new clock period: the clock keeps its old one.
+pub(super) fn clock_kept() {
+    crate::log::write("settings: clock period kept");
+}
+
 /// What the daemon holds of the saved settings (the `App`'s one field for them).
 #[derive(Debug, Default)]
 pub struct SettingsApp {
