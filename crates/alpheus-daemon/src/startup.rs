@@ -135,11 +135,28 @@ pub enum Mail {
 /// bar.toml, read at startup, and its warnings to log, with launcher.toml's `[wallpaper]` kept for the start.
 pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig) {
     let (mut config, warning) = BarConfig::load(&directory.join("bar.toml"));
-    let (launcher, launcher_warning) =
-        crate::features::launcher::config::LauncherConfig::load(&crate::features::launcher::config::config_path(directory));
+    let (launcher, launcher_warning, _) = crate::features::launcher::config::LauncherConfig::load_over(
+        &crate::features::launcher::config::config_path(directory),
+        &toml::Table::new(),
+    );
     let mut warnings: Vec<String> = warning.into_iter().chain(launcher_warning).collect();
     warnings.extend(resolve_shield(&mut config.shield, directory).into_iter().chain(std::mem::take(&mut config.notes)));
     (config, warnings, launcher.wallpaper)
+}
+
+/// The `[wallpaper]` the start uses: launcher.toml's, with the saved launcher values over it when
+/// there are any (the file's own warning was said by `settings`; a saved value that does not pass is
+/// named by its key).
+fn wallpaper_over_saved(directory: &Path, settings: &crate::features::settings::SettingsApp, plain: WallpaperConfig) -> WallpaperConfig {
+    if settings.saved.launcher.is_empty() {
+        return plain;
+    }
+    let path = crate::features::launcher::config::config_path(directory);
+    let (launcher, _, stale) = crate::features::launcher::config::LauncherConfig::load_over(&path, &settings.saved.launcher);
+    for s in &stale {
+        log(&format!("settings: a saved setting was not applied: {}", s.key));
+    }
+    launcher.wallpaper
 }
 
 /// The theme: theme.toml, the mode in effect (`portal`: the portal's word in mode
@@ -392,6 +409,7 @@ fn load_settings() -> Loaded {
         log(a);
     }
     let (settings, config) = crate::features::settings::SettingsApp::at_start(config, &paths::state_dir());
+    let wallpaper = wallpaper_over_saved(&config_dir, &settings, wallpaper);
     // No portal yet (the portal is followed once the loop runs): mode auto starts dark.
     let (theme_settings, roles, theme_warnings) = theme(&config_dir, None);
     for a in &theme_warnings {

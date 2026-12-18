@@ -13,7 +13,9 @@ fn k(path: &str) -> &'static Key {
 fn start(name: &str, text: &str) -> (SettingsApp, BarConfig, TempPath) {
     let dir = TempPath::new(name);
     let config = BarConfig::from_text(text).unwrap();
-    let (app, effective) = SettingsApp::at_start_with(config, &dir, &mut |_| {});
+    let (mut app, effective) = SettingsApp::at_start_with(config, &dir, &mut |_| {});
+    // Never the user's launcher.toml: this test's own folder, empty unless the test writes one.
+    app.config_dir = dir.join("config");
     (app, effective, dir)
 }
 
@@ -157,12 +159,58 @@ fn apps_are_empty_until_the_notification_history_lists_them() {
 }
 
 #[test]
-fn the_other_files_keys_are_not_served_yet() {
-    let (mut s, mut c, dir) = start("verbs-others", "");
-    for key in ["launcher.rows", "theme.mode"] {
-        assert_eq!(answer(&mut s, &mut c, &set(key, "1")).0, Reply::Error(NOT_YET.into()));
-    }
+fn the_theme_keys_are_not_served_yet() {
+    let (mut s, mut c, dir) = start("verbs-theme", "");
+    assert_eq!(answer(&mut s, &mut c, &set("theme.mode", "\"dark\"")).0, Reply::Error(NOT_YET.into()));
     assert_eq!(file(&dir), None);
+}
+
+/// A `launcher.toml` in this test's own config folder.
+fn launcher_file(s: &SettingsApp, text: &str) {
+    // The state directory first, owner-only as the settings file wants it.
+    std::fs::create_dir_all(&s.dir).unwrap();
+    std::fs::set_permissions(&s.dir, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+    std::fs::create_dir_all(&s.config_dir).unwrap();
+    std::fs::write(s.config_dir.join("launcher.toml"), text).unwrap();
+}
+
+#[test]
+fn a_launcher_key_is_validated_by_the_launchers_checks_and_saved() {
+    let (mut s, mut c, dir) = start("verbs-launcher", "");
+    launcher_file(&s, "rows = 8\nhistory = 50\n");
+    let words = crate::features::launcher::config::LauncherConfig::from_text("rows = 99").unwrap_err();
+    assert_eq!(answer(&mut s, &mut c, &set("launcher.rows", "99")).0, Reply::Error(words), "the file's own words");
+    assert_eq!(answer(&mut s, &mut c, &check("launcher.rows", "12")).0, Reply::Done);
+    assert_eq!((file(&dir), s.saved.is_empty()), (None, true), "a check and a refusal write nothing");
+    let (reply, changed) = answer(&mut s, &mut c, &set("launcher.rows", "12"));
+    assert_eq!((reply, changed.iter().map(|k| k.path).collect::<Vec<_>>()), (Reply::Done, vec!["launcher.rows"]));
+    answer(&mut s, &mut c, &set("launcher.wallpaper.remember", "false"));
+    assert_eq!(file(&dir).as_deref(), Some("[launcher]\nrows = 12\n\n[launcher.wallpaper]\nremember = false\n"));
+    assert!(!s.restart, "no source starts");
+    // Then the listing: the saved value, and what the file says under it.
+    let body = body_of(&s, &c);
+    let row = |p: &str| body.rows.iter().find(|r| r.key.path == p).unwrap_or_else(|| panic!("{p}"));
+    let rows = row("launcher.rows");
+    assert_eq!((rows.origin, rows.value.as_str(), rows.file_value.as_deref()), (Origin::Saved, "12", Some("8")));
+    let history = row("launcher.history");
+    assert_eq!((history.origin, history.value.as_str(), history.file_value.clone()), (Origin::File, "50", None));
+    assert_eq!(row("launcher.skin_tone").origin, Origin::Default);
+    assert_eq!(row("launcher.wallpaper.dir").value, "\"\"");
+    settings::encode(&body).unwrap();
+    // Reset goes back to the file's value.
+    assert_eq!(answer(&mut s, &mut c, &SettingsVerb::Reset("launcher.rows".into())).0, Reply::Done);
+    assert_eq!(file(&dir).as_deref(), Some("[launcher.wallpaper]\nremember = false\n"));
+}
+
+#[test]
+fn a_saved_launcher_value_that_stopped_passing_is_listed_stale() {
+    let (mut s, mut c, _) = start("verbs-launcher-stale", "");
+    s.saved.set(k("launcher.rows"), toml::Value::Integer(99));
+    let body = body_of(&s, &c);
+    let rows = body.rows.iter().find(|r| r.key.path == "launcher.rows").unwrap();
+    assert_eq!((rows.origin, rows.value.as_str()), (Origin::Stale, "99"));
+    assert!(rows.note.as_deref().is_some_and(|n| n.contains("rows")), "{:?}", rows.note);
+    let _ = &mut c;
 }
 
 #[test]
@@ -177,7 +225,7 @@ fn the_listing_says_where_each_value_comes_from() {
     );
     assert_eq!((row("font.size").origin, row("font.size").file_value.clone()), (Origin::File, None));
     assert_eq!(row("clock.format").origin, Origin::Default);
-    assert!(body.rows.iter().all(|r| r.key.file == File::Bar), "bar keys only until the launcher's and the theme's readers");
+    assert!(body.rows.iter().all(|r| r.key.file != File::Theme), "the theme's rows come with its reader");
     assert_eq!((body.shield, body.stt), (false, false));
     settings::encode(&body).unwrap();
 }

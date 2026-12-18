@@ -1,4 +1,4 @@
-//! The settings the control center saves (docs/superpowers/specs/2026-12-18-center-settings-design.md):
+//! The settings the control center saves:
 //! the file `$XDG_STATE_HOME/alpheus/settings.toml`, which only this daemon reads and writes
 //! (`file`), the values held in memory with where each came from (`SettingsApp`), their laying over
 //! `bar.toml` at start one key at a time (`overlay`), and one function per page that applies a
@@ -14,7 +14,7 @@
 //! - log a value, a path, an app or a font name: a key name and a count only (`guardrails_settings.rs`);
 //! - write the file anywhere but through `state_file`.
 //!
-//! See: docs/features/settings.md.
+//! See: docs/features/control-center.md (the Settings tab).
 
 use crate::config::{BarConfig, get_key};
 use alpheus_common::settings::keys::Key;
@@ -25,6 +25,7 @@ pub mod app;
 pub mod apply;
 pub mod class;
 pub mod file;
+mod launcher;
 pub mod overlay;
 #[cfg(test)]
 mod tests;
@@ -62,12 +63,16 @@ pub struct SettingsApp {
     pub restart: bool,
     /// The state directory the file is written in.
     pub dir: PathBuf,
+    /// Where launcher.toml is: a launcher key is checked against it, and listed with its value.
+    pub config_dir: PathBuf,
 }
 
 impl SettingsApp {
     /// The saved settings of `state_dir` laid over `config`, logged as the daemon logs.
     pub fn at_start(config: BarConfig, state_dir: &Path) -> (SettingsApp, BarConfig) {
-        SettingsApp::at_start_with(config, state_dir, &mut crate::log::write)
+        let (mut app, config) = SettingsApp::at_start_with(config, state_dir, &mut crate::log::write);
+        app.config_dir = alpheus_common::paths::config_dir();
+        (app, config)
     }
 
     /// `at_start`, the log lines handed to `say`: a count, a key name, nothing else.
@@ -108,7 +113,10 @@ impl SettingsApp {
         if n > 0 {
             say(&format!("settings: {n} saved settings in use"));
         }
-        (SettingsApp { saved, base: Some(Box::new(config)), stale, restart: false, dir: PathBuf::new() }, effective)
+        (
+            SettingsApp { saved, base: Some(Box::new(config)), stale, restart: false, dir: PathBuf::new(), config_dir: PathBuf::new() },
+            effective,
+        )
     }
 
     /// Where `key`'s value in `effective` comes from. The launcher's and the theme's keys are read

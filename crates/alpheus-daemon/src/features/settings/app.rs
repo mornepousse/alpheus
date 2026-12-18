@@ -10,11 +10,12 @@
 //!   after the reply is written (`startup`);
 //! - log a value: the verbs log a write failure's kind and nothing else.
 //!
-//! See: docs/features/settings.md.
+//! See: docs/features/control-center.md (the Settings tab).
 
 use super::apply::apply;
 use super::class::restarts;
 use super::file::{Saved, inline, print, write};
+use super::launcher;
 use super::{SettingsApp, overlay};
 use crate::config::{BarConfig, Raw, finish, get_key, set_key};
 use crate::wayland::App;
@@ -52,8 +53,11 @@ fn answer(s: &mut SettingsApp, config: &mut BarConfig, verb: &SettingsVerb) -> A
         // Until the notification history lists its apps (Lot N).
         SettingsVerb::Apps => (Reply::Settings(String::new()), Vec::new()),
         SettingsVerb::Toml(page) => (Reply::Settings(page_toml(&s.saved, *page)), Vec::new()),
-        SettingsVerb::Check { key, value } => match candidate(config, key, value) {
-            Ok((_, _, next)) => (restarts(config, &next).map_or(Reply::Done, |why| Reply::Restart(why.into())), Vec::new()),
+        SettingsVerb::Check { key, value } => match candidate(s, config, key, value) {
+            Ok((_, _, next)) => {
+                let why = next.and_then(|next| restarts(config, &next));
+                (why.map_or(Reply::Done, |why| Reply::Restart(why.into())), Vec::new())
+            }
             Err(words) => fail(words),
         },
         SettingsVerb::Set { key, value } => set(s, config, key, value),
@@ -65,12 +69,17 @@ fn answer(s: &mut SettingsApp, config: &mut BarConfig, verb: &SettingsVerb) -> A
     }
 }
 
-/// The key, its value as the verb sent it, and the configuration the change would give; or the
-/// words of the check that refuses it.
-fn candidate(config: &BarConfig, key: &str, value: &str) -> Result<(&'static Key, toml::Value, BarConfig), String> {
+/// The key, its value as the verb sent it, and the configuration the change would give (None for a
+/// launcher key: the open reads it); or the words of the check that refuses it.
+fn candidate(
+    s: &SettingsApp,
+    config: &BarConfig,
+    key: &str,
+    value: &str,
+) -> Result<(&'static Key, toml::Value, Option<BarConfig>), String> {
     let key = keys::key(key).ok_or("not a setting")?;
-    // The launcher's and the theme's keys are served by their own readers.
-    if key.file != File::Bar {
+    // The theme's keys are served by their own reader.
+    if key.file == File::Theme {
         return Err(NOT_YET.into());
     }
     if value.contains('\n') {
@@ -78,15 +87,21 @@ fn candidate(config: &BarConfig, key: &str, value: &str) -> Result<(&'static Key
     }
     let mut table: toml::Table = toml::from_str(&format!("v = {value}")).map_err(|_| "not a TOML value")?;
     let value = table.remove("v").ok_or("not a TOML value")?;
+    if key.file == File::Launcher {
+        return match launcher::refusal(s, key, &value) {
+            Some(words) => Err(words),
+            None => Ok((key, value, None)),
+        };
+    }
     let mut raw = Raw::from_config(config);
     set_key(&mut raw, key.path, value.clone())?;
-    Ok((key, value, finish(raw)?))
+    Ok((key, value, Some(finish(raw)?)))
 }
 
 /// Validates, saves, and puts the new configuration in effect; a change that starts or stops a
 /// source raises `restart`. A file that cannot be written changes nothing.
 fn set(s: &mut SettingsApp, config: &mut BarConfig, key: &str, value: &str) -> Answer {
-    let (key, value, next) = match candidate(config, key, value) {
+    let (key, value, next) = match candidate(s, config, key, value) {
         Ok(c) => c,
         Err(words) => return fail(words),
     };
@@ -111,8 +126,10 @@ fn set(s: &mut SettingsApp, config: &mut BarConfig, key: &str, value: &str) -> A
         return fail("settings were not saved");
     }
     s.stale.retain(|x| x.key != key.path);
-    s.restart |= restarts(config, &next).is_some();
-    *config = next;
+    if let Some(next) = next {
+        s.restart |= restarts(config, &next).is_some();
+        *config = next;
+    }
     (Reply::Done, vec![key])
 }
 
@@ -154,8 +171,8 @@ pub fn page_toml(saved: &Saved, page: Page) -> String {
     print(&of_page)
 }
 
-/// The listing: one row per settable key of `bar.toml`, with its origin. The launcher's and the
-/// theme's rows come with their readers.
+/// The listing: one row per settable key of `bar.toml` and of `launcher.toml`, with its origin. The
+/// theme's rows come with its reader.
 pub(crate) fn body_of(s: &SettingsApp, config: &BarConfig) -> SettingsBody {
     let rows = KEYS
         .iter()
@@ -172,6 +189,7 @@ pub(crate) fn body_of(s: &SettingsApp, config: &BarConfig) -> SettingsBody {
             let note = stale.map(|x| x.words.chars().map(|c| if c.is_control() { ' ' } else { c }).collect());
             Some(Row { key, origin, value, file_value, note })
         })
+        .chain(launcher::rows(s))
         .collect();
     SettingsBody { rows, shield: config.shield.configured(), stt: !config.voice.stt.is_empty() }
 }

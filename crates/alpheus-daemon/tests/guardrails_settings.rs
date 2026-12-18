@@ -108,3 +108,37 @@ fn the_restart_says_fixed_words_and_an_error_kind() {
     }
     assert!(code.contains("execv(c\"/proc/self/exe\""), "the daemon starts again from its own image");
 }
+
+/// Every production file of the daemon with its path under `src/` (the `tests.rs` gone).
+fn daemon_files() -> Vec<(String, String)> {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    files_under(&src)
+        .into_iter()
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), production_code_without_comments(&t)))
+        .collect()
+}
+
+/// A launcher read that skips the saved values ignores what the user set in the control center on
+/// that path: launcher.toml is loaded through `load_over` (or `read_config`, which passes the held
+/// values), and the plain `load` stays in the three files that own the reading or say what the
+/// file alone holds.
+#[test]
+fn launcher_config_is_loaded_only_through_the_overlay() {
+    let owners = ["features/launcher/config.rs", "features/launcher/config/saved.rs", "features/settings/launcher.rs"];
+    let (mut over, mut reads) = (0, 0);
+    for (name, code) in daemon_files() {
+        if !owners.contains(&name.as_str()) {
+            assert!(!code.contains("LauncherConfig::load("), "{name} loads launcher.toml without the saved values");
+        }
+        over += code.matches("LauncherConfig::load_over(").count();
+        for call in call_texts(&code, &["read_config("]) {
+            reads += 1;
+            assert!(
+                call.contains("saved.launcher") || call.contains("saved: &toml::Table") || call.contains("&saved,"),
+                "{name}: a launcher read without the held values: {call}"
+            );
+        }
+    }
+    assert!(over >= 5 && reads >= 6, "the readers were found: {over} {reads}");
+}
