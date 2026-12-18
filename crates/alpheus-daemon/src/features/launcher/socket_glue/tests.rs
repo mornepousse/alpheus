@@ -73,6 +73,18 @@ fn every_new_verb_is_routed_and_answers_not_yet() {
     }
 }
 
+/// The settings verbs have their own route, never the launcher's, and answer `not yet` until the
+/// settings feature lands: the center reads that as a daemon that cannot serve it, not as a crash.
+#[test]
+fn settings_verbs_answer_not_yet_until_the_feature_lands() {
+    use alpheus_common::launcher_ipc::SettingsVerb;
+    for verb in [SettingsVerb::List, SettingsVerb::Apps, SettingsVerb::Reset("height".into())] {
+        let request = Request::Settings(verb);
+        assert_eq!(route(&request), Route::Settings, "{request:?}");
+        assert_eq!(settings_reply(&request), Reply::Error("not yet".into()), "{request:?}");
+    }
+}
+
 #[test]
 fn a_socket_bind_failure_is_logged_and_the_bar_runs_without_a_launcher() {
     assert_eq!(launcher_socket_outcome(Ok::<_, io::Error>(5)), (Some(5), None));
