@@ -173,7 +173,7 @@ No settings file: one failed `open` at start, nothing held. With one, a few hund
 the trusted Wi-Fi list at most a few KiB). No watch, no timer, no thread, no poll for the settings.
 The control center reads the settings only when its Settings tab is shown; the center, the cards and
 the lock screen read one more small file (16 KiB cap) when they load their theme. A restart costs one
-daemon start. Measured figures: [../measurements.md](../measurements.md#settings-in-the-control-center).
+daemon start. Measured figures: [../measurements.md](../measurements.md#settings-in-the-control-center-2026-12-18).
 
 ## Known limits
 

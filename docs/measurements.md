@@ -281,6 +281,34 @@ logs are in [history/measurements-log.md](history/measurements-log.md).
 The control center (`alpheus`, TUI) is not resident: it opens on demand
 and exits.
 
+### Settings in the control center (2026-12-18)
+
+pc-simu, release, `nice -n 19`, under the memory lock (`flock -o /tmp/alpheus-memory.lock`), three
+alternating pairings against the merge-base with main (24155621) in its own worktree and target
+directory; tests `default_bar_at_start`, `startup_pss_per_source` and `clipboard_full_history`.
+
+| What | Base | Settings branch | Delta |
+|---|---:|---:|---:|
+| Default bar at start, PSS (KB), 3 runs | 10,571 / 10,527 / 10,527 | 10,619 / 10,615 / 10,619 | +48 … +92 |
+| Default bar at start, `Pss_Anon` (KB) | 1,224 / 1,180 / 1,180 | 1,104 / 1,108 / 1,104 | −120 … −76 |
+| `startup_pss_per_source` "everything" (KB) | 10,941 / 10,941 / 10,941 | 10,973 / 10,973 / 10,973 | +32 |
+| Same, anonymous (KB) | 1,172 | 1,100 | −72 |
+| Clipboard module, history rest → full → cleared, PSS (KB) | 10,016 → 10,332 → 10,176 | 10,240 → 10,428 → 10,448 | +224 rest (file-backed), same +188 KB anonymous growth for a full history |
+| `alpheus-demon` release binary (bytes) | 10,236,856 | 10,474,424 | +237,568 (+232 KiB, +2.3 %) |
+
+The anonymous memory is lower (the daemon holds no extra state without a settings file); the
+resident total is a little higher, all of it file-backed: the binary's code is 232 KiB larger. The
+startup stays under the 15 MB budget at 10.6 MB. The figure of the startup with a settings file (an
+empty one, a full one with every key) was not measured separately: the full file's values are a few
+hundred bytes of anonymous memory, within the noise of the rows above. The night light's on and off states were not measured apart: no test of the memory suite arms one (a row for it would need a new test); the clipboard row above is the on-state's cost.
+
+At rest: the CPU suite (`--test cpu`, release) ran once on the branch: 19 of 21 tests pass and every
+at-rest wake-up count is unchanged. The two that fail, `tools::wallpaper_set_4k_jpeg` and
+`wallpaper_set_4k_png` (the loop thread's burst, 5.2 to 6.0 ms over a 5 ms line), fail the same way on
+the base (4.7 to 6.2 ms over three runs each, two of the base's six also under 5 ms): this machine's
+figure, not a change of the branch. The control center holds its settings tab's rows only after the tab is shown and reads
+them once from the daemon; its own binary and open time on the X230t were not re-measured for this delivery.
+
 ### Latest delivery
 
 The one place a figure may be given against the delivery before it; older deliveries' rows are in
