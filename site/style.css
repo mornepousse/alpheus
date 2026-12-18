@@ -3,8 +3,8 @@
    (nothing downloaded for it); code, names and the menu in JetBrains Mono.
    Colours: the Ink preset (crates/alpheus-common/src/theme/presets.rs),
    dark by default, Ink light when the system asks for light; no colour
-   outside these tokens. --code and --term are Ink's cyan and orange, one
-   step brighter (darker in light) for reading. The doc reader (docs.html) has its own three
+   outside these tokens. --code and --term are Ink's cyan and orange pushed
+   to full strength (darker in light) so code and lead terms stand out. The doc reader (docs.html) has its own three
    columns below: navigation, page, table of contents. */
 
 @font-face {
@@ -30,9 +30,9 @@
 	--fg: #e8e6e1;
 	--fg-dim: #8f8d88;
 	--accent: #ff5a3c;
-	--code: #a8dede;
-	--code-bg: #242424;
-	--term: #ffab6e;
+	--code: #5ff0ea;
+	--code-bg: #0f2e30;
+	--term: #ff9640;
 
 	--mono: "JetBrains Mono", ui-monospace, monospace;
 	--sans: system-ui, -apple-system, "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
@@ -52,9 +52,9 @@
 		--fg: #1a1a1a;
 		--fg-dim: #5c5a55;
 		--accent: #c2381d;
-		--code: #1f5656;
-		--code-bg: #e4e2db;
-		--term: #963f0e;
+		--code: #00504f;
+		--code-bg: #cfeceb;
+		--term: #a33f00;
 	}
 }
 
@@ -282,14 +282,15 @@ main h1 {
 main h2 {
 	margin: 48px 0 12px;
 	padding-top: 8px;
-	border-top: 1px solid var(--raised);
+	border-top: 2px solid var(--accent);
 	font-size: 24px;
 	line-height: 1.3;
 }
 
 main h3 {
 	margin: 32px 0 8px;
-	font-size: 18px;
+	font-size: 19px;
+	color: var(--accent);
 }
 
 p,
@@ -301,6 +302,10 @@ dl {
 
 li {
 	margin-bottom: 10px;
+}
+
+li::marker {
+	color: var(--accent);
 }
 
 main p,
@@ -518,8 +523,8 @@ td {
 th {
 	font-weight: 600;
 	color: var(--fg);
-	background: var(--popup);
-	border-bottom: 2px solid var(--raised);
+	background: var(--raised);
+	border-bottom: 2px solid var(--accent);
 }
 
 td code {
@@ -527,7 +532,7 @@ td code {
 }
 
 tbody tr:nth-child(even) td {
-	background: var(--popup);
+	background: var(--pill);
 }
 
 table + ul,
