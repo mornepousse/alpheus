@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr"]
 
 [workspace.package]
-version = "0.4.9"
+version = "0.4.10"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT"
