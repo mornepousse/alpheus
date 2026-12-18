@@ -64,7 +64,7 @@ use alpheus_common::theme::{Mode as Scheme, Roles};
 use alpheus_common::{paths, shutdown};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
-use smithay_client_toolkit::reexports::calloop::{EventLoop, Interest, LoopHandle, Mode, PostAction, channel};
+use smithay_client_toolkit::reexports::calloop::{EventLoop, Interest, LoopHandle, Mode, PostAction, RegistrationToken, channel};
 use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 use smithay_client_toolkit::reexports::client::globals::registry_queue_init;
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
@@ -340,7 +340,8 @@ pub fn run() -> Ending {
     // `run` (blocking) is refused: see nonblocking.rs.
     let exec: Arc<dyn Executor> = Arc::new(NonBlocking(SystemExecutor::new(Duration::from_secs(2))));
     let Some((mut core, rx)) = build_app(loaded, &exec) else { return Ending::Exit(1) };
-    if !insert_core_sources(&core.handle, rx, &plan) {
+    if !insert_core_sources(&core.handle, rx, &plan) || !core.state.settings.clock.start(&core.handle, plan.seconds, clock_source) {
+        log("event loop: source refused");
         return Ending::Exit(1);
     }
     start_modules(&mut core.state, &core.handle, &plan);
@@ -527,8 +528,25 @@ fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel:
     Some((Core { handle, event_loop, qh, conn, tx, state }, rx))
 }
 
-/// The loop's own sources: the mail channel, the clock, and the resources timer when shown.
-/// False: one was refused (logged).
+/// The clock's source: one wakeup per display change (a minute, or a second if the format shows
+/// one), never more. It fires at once; `SettingsApp::clock` holds it and arms it again when a
+/// format changes the period.
+pub(crate) fn clock_source(handle: &LoopHandle<'static, App>, seconds: bool) -> Option<RegistrationToken> {
+    let timer = Timer::immediate();
+    handle
+        .insert_source(timer, move |_, _, state: &mut App| {
+            let (h, nanos) = LocalTime::now();
+            on_message(state, Msg::Clock(h), || h); // never consulted: Msg::Clock is not "from the compositor"
+            state.dnd_check_clock(); // a timed do-not-disturb's end, by the wall clock (suspend)
+            state.timer_check_clock(); // the focus timer's end, likewise
+            crate::features::auto::night_tick(state); // the night light's colour, caught up after a sleep
+            TimeoutAction::ToDuration(clock::next_tick(h.second, nanos, seconds))
+        })
+        .ok()
+}
+
+/// The loop's own sources: the mail channel and the resources timer when shown (the clock is armed
+/// by `run`, in `SettingsApp::clock`). False: one was refused (logged).
 fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<Mail>, plan: &Plan) -> bool {
     // Each callback (channel, clock) only raises the `dirty` flag (see `DeferredRedraw`): neither one draws. A burst of several
     // messages (e.g. niri, which sends several at once) handled in the same `dispatch()` pass thus redraws only once, after the
@@ -550,17 +568,7 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
         channel::Event::Msg(Mail::Wallpaper(m)) => state.wallpaper_mail(m),
         channel::Event::Msg(Mail::Stop) | channel::Event::Closed => state.stop = true,
     });
-    // Clock: one wakeup per display change (minute, or second if the format shows one), never more.
-    let seconds = plan.seconds;
-    let timer = handle.insert_source(Timer::immediate(), move |_, _, state: &mut App| {
-        let (h, nanos) = LocalTime::now();
-        on_message(state, Msg::Clock(h), || h); // never consulted: Msg::Clock is not "from the compositor"
-        state.dnd_check_clock(); // a timed do-not-disturb's end, by the wall clock (suspend)
-        state.timer_check_clock(); // the focus timer's end, likewise
-        crate::features::auto::night_tick(state); // the night light's colour, caught up after a sleep
-        TimeoutAction::ToDuration(clock::next_tick(h.second, nanos, seconds))
-    });
-    if mail.is_err() || timer.is_err() {
+    if mail.is_err() {
         log("event loop: source refused");
         return false;
     }
