@@ -32,7 +32,7 @@ use smithay_client_toolkit::reexports::protocols_wlr::data_control::v1::client::
 use std::io::{ErrorKind, Read, Write};
 use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
 use std::os::unix::net::UnixStream;
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 
 /// An offer announcing more types than this has the rest ignored.
@@ -269,6 +269,8 @@ impl VoiceRead {
 
 pub(crate) struct Control {
     manager: Manager,
+    /// The wlr version `bind` asked for (what a kept manager is matched on).
+    asked: u32,
     device: Option<Device>,
     pub(crate) reading: Slot<Reading>,
     /// Voice's read on its key: its own slot, which a history read never drops.
@@ -287,24 +289,43 @@ pub(crate) fn wlr_version(voice: bool) -> u32 {
     if voice { 2 } else { 1 }
 }
 
+/// A wlr manager that cannot be destroyed (version 1 has no destructor), with the version asked
+/// for when it was bound: the next `bind` takes it again instead of binding a proxy that would
+/// stay for the life of the connection.
+static KEPT_WLR: Mutex<Option<(u32, ZwlrDataControlManagerV1)>> = Mutex::new(None);
+
+/// The kept manager when it was bound for `asked`; otherwise it stays where it is.
+fn reuse<T>(slot: &mut Option<(u32, T)>, asked: u32) -> Option<T> {
+    slot.take_if(|(was, _)| *was == asked).map(|(_, m)| m)
+}
+
 pub(crate) fn bind(globals: &impl Binder, qh: &QueueHandle<App>, voice: bool) -> Option<(Control, &'static str)> {
+    let asked = wlr_version(voice);
     let (manager, name) = if let Ok(m) = globals.bind_one::<ExtDataControlManagerV1, _>(qh, 1..=1, ()) {
         (Manager::Ext(m), EXT_NAME)
     } else {
-        let m = globals.bind_one::<ZwlrDataControlManagerV1, _>(qh, 1..=wlr_version(voice), ()).ok()?;
+        let kept = reuse(&mut KEPT_WLR.lock().unwrap_or_else(PoisonError::into_inner), asked);
+        let m = match kept {
+            Some(m) => m,
+            None => globals.bind_one::<ZwlrDataControlManagerV1, _>(qh, 1..=asked, ()).ok()?,
+        };
         (Manager::Wlr(m), "wlr-data-control-unstable-v1")
     };
-    Some((Control { manager, device: None, reading: Slot::default(), voice_reading: Slot::default(), next_generation: 0, own: None }, name))
+    Some((
+        Control { manager, asked, device: None, reading: Slot::default(), voice_reading: Slot::default(), next_generation: 0, own: None },
+        name,
+    ))
 }
 
 impl Control {
     /// The manager goes (the history was switched off for good): after the device, when the protocol
     /// version has a destructor for it (the wlr manager's comes with version 2).
     pub(crate) fn destroy_manager(self) {
-        match &self.manager {
+        match self.manager {
             Manager::Ext(m) => m.destroy(),
             Manager::Wlr(m) if m.version() >= 2 => m.destroy(),
-            Manager::Wlr(_) => {}
+            // No destructor: kept for the next time the history is switched on.
+            Manager::Wlr(m) => *KEPT_WLR.lock().unwrap_or_else(PoisonError::into_inner) = Some((self.asked, m)),
         }
     }
 
@@ -654,6 +675,15 @@ data_control_family!(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_kept_manager_is_taken_again_only_for_the_version_it_was_bound_for() {
+        let mut slot = Some((1, "manager"));
+        assert_eq!(reuse(&mut slot, 2), None, "bound for history only: voice needs its own");
+        assert!(slot.is_some(), "and it stays kept");
+        assert_eq!(reuse(&mut slot, 1), Some("manager"));
+        assert_eq!(reuse(&mut slot, 1), None, "taken once: the slot is empty");
+    }
 
     #[test]
     fn only_the_live_devices_events_count() {
