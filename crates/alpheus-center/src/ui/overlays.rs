@@ -11,7 +11,7 @@
 
 use super::draw::{centered, clear, put, truncate};
 use super::hit::{HitMap, Target};
-use super::{diagnostics, displays};
+use super::{diagnostics, displays, settings};
 use crate::app::action::{Action, Tab};
 use crate::app::{App, Asked, Confirm, Overlay, Palette};
 use ratatui::buffer::Buffer;
@@ -33,6 +33,8 @@ pub fn render(buf: &mut Buffer, area: Rect, app: &App, hits: &mut HitMap) {
         Overlay::Keep(k) => displays::keep(buf, area, app, k, hits),
         Overlay::Panel(p) => displays::panel(buf, area, app, p, hits),
         Overlay::SaveProfile(d) => displays::save(buf, area, app, d, hits),
+        Overlay::SettingText(t) => settings::text_box(buf, area, app, t, hits),
+        Overlay::SettingToml(v) => settings::toml_view(buf, area, app, v, hits),
         Overlay::DndDurations(at) => dnd_durations(buf, area, app, *at, hits),
         Overlay::UnitConfirm { scope, unit, action, yes_focused } => {
             diagnostics::unit_confirm(buf, area, app, *scope, unit, *action, *yes_focused, hits);
@@ -73,7 +75,9 @@ fn help(buf: &mut Buffer, area: Rect, app: &App, hits: &mut HitMap) {
     // the whole help screen thus fits in 80×26.
     let mut tab_keys: Vec<String> = Vec::new();
     let mut tab_line: Option<usize> = None;
-    let mut page_keys: Vec<String> = Vec::new();
+    // The pairs that share a line (the box must fit 80 by 26 whatever the actions): the second's
+    // keys follow the first's.
+    let mut held: Option<(&str, Vec<String>)> = None;
     for (a, keys) in app.keymap.all() {
         let k: Vec<String> = keys.iter().map(|c| c.label()).collect();
         if matches!(a, Action::GoTab(_)) {
@@ -82,13 +86,14 @@ fn help(buf: &mut Buffer, area: Rect, app: &App, hits: &mut HitMap) {
                 tab_line = Some(lines.len());
             }
             tab_keys.extend(k);
-        } else if *a == Action::PageUp {
-            // Page up and Page down share a line: the help box must fit 80 by 26 whatever the actions.
-            page_keys = k;
-        } else if *a == Action::PageDown {
-            page_keys.extend(k);
-            if !page_keys.is_empty() {
-                lines.push(line("Page up / down", &page_keys));
+        } else if let Some(label) = shared_first(*a) {
+            held = Some((label, k));
+        } else if shared_second(*a) {
+            if let Some((label, mut first)) = held.take() {
+                first.extend(k);
+                if !first.is_empty() {
+                    lines.push(line(label, &first));
+                }
             }
         } else if !k.is_empty() {
             lines.push(line(&a.label(), &k));
@@ -106,6 +111,21 @@ fn help(buf: &mut Buffer, area: Rect, app: &App, hits: &mut HitMap) {
     for (n, l) in lines.iter().enumerate().take(usize::from(inner.height)) {
         put(buf, inner, inner.x + 1, inner.y + n as u16, l, Style::default().fg(app.theme.fg).bg(app.theme.surface));
     }
+}
+
+/// The first action of a pair that shares a help line, with the line's label.
+fn shared_first(a: Action) -> Option<&'static str> {
+    match a {
+        Action::PageUp => Some("Page up / down"),
+        Action::Home => Some("Home / End"),
+        Action::MoveUp => Some("Move entry up / down"),
+        _ => None,
+    }
+}
+
+/// The second action of such a pair.
+fn shared_second(a: Action) -> bool {
+    matches!(a, Action::PageDown | Action::End | Action::MoveDown)
 }
 
 /// The command palette: the typed text, then the matching entries, scrolled to keep the selection
@@ -135,12 +155,16 @@ fn palette(buf: &mut Buffer, area: Rect, app: &App, p: &Palette, hits: &mut HitM
 
 /// The power confirmation: the question and a Cancel and a Confirm button, the focused one filled.
 fn confirm(buf: &mut Buffer, area: Rect, app: &App, c: &Confirm, hits: &mut HitMap) {
+    if let Some(text) = c.action.settings_question() {
+        return settings::question(buf, area, app, &text, c.yes_focused, hits);
+    }
     let th = &app.theme;
     let r = centered(area, 46, 6);
     let inner = frame(buf, r, " Confirmation ", app, hits);
     let question = match c.action {
         Asked::Session(a) => a.question().unwrap_or_default().to_string(),
         Asked::Row(i) => app.session.power.entry.get(i).map_or_else(String::new, |e| format!("{}?", e.name)),
+        Asked::Setting { .. } | Asked::ResetPage(_) => String::new(),
     };
     put(buf, inner, inner.x + 1, inner.y, &question, Style::default().fg(th.fg).bg(th.surface).add_modifier(Modifier::BOLD));
     let y = inner.y + inner.height.saturating_sub(1);

@@ -25,6 +25,6 @@ expression: all
                                                                                        
   󰔊 Voice       9    CRASHES (7 DAYS) ────────────────────────────────────────         
                        ✗ Nov 20 14:02  example-app       SIGSEGV core present          
-  ● ready                                                                              
-                       Boot   Startup finished in 18.1s (firmware) + 3.3s (loader) +…  
+  󰒓 Settings    0                                                                      
+  ● ready              Boot   Startup finished in 18.1s (firmware) + 3.3s (loader) +…  
                       Enter  Open    F5  Refresh    q  Quit    F1  Help

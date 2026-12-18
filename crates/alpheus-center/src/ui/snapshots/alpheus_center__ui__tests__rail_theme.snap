@@ -25,7 +25,7 @@ expression: "draw(&tab_app(t), 120, 36).0.join(\"\\n\")"
                          Sorbet                                                                                         
   󰔊 Voice       9        Phosphor      dark only                                                                        
                                                                                                                         
-                     Mode             Auto   Dark   Light                                                               
+  󰒓 Settings    0    Mode             Auto   Dark   Light                                                               
                      Module colours   None   Icons   Full   Pills                                                       
                      Style  Plain     Flat   Underline   Powerline   Powerline round                                    
                             Band      Floating   Ghost   Gradient   Stripe   Halo   Fade   Raised   Capsules   Rails    

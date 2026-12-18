@@ -1,0 +1,28 @@
+---
+source: crates/alpheus-center/src/ui/settings/tests.rs
+expression: "draw(a, *w, *h).0.join(\"\\n\")"
+---
+  1 Home 2 Sound 3 Net 4 BT 5 Power 6 Displays 7 Theme 8 Diag 9 Voice 0 Prefs   
+                                                                                
+   Bar   Launcher   Notifications   Automations                                 
+                                                                                
+   Modules                       ▸ 2 shown                                      
+ ▶ Bar height                    ███░░░░░░░ 30  saved                           
+   Font                          Example Sans                                   
+   Size                          ██░░░░░░░░ 13.5  bar.toml                      
+   Fallback fonts                ▸ none                                         
+   Clock format                  Example Sans                                   
+   Date format                   %x  not applied                                
+   Calendar on click             [■] on  saved                                  
+   Week numbers                  [ ] off                                        
+   Resources shown               ▸ 2 shown                                      
+   Disks measured                ▸ none                                         
+   [ Reset this page ]                                                          
+   [ Show as TOML ]                                                             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+   bar.toml says 24 · Reset: 24 from bar.toml                                   
+ Settings · ready                                                               
+ -/+ Change  Enter Edit  r Reset  Ctrl+PgUp/PgDn Page  q Quit  F1 Help

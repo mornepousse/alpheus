@@ -35,6 +35,7 @@ pub(super) fn op_label(op: &Op) -> String {
         Op::ShieldAllow(_) => "USB device".into(),
         Op::VoiceSet(_) => "Voice".into(),
         Op::VoiceSample => "Sample".into(),
+        Op::Settings(_) => "Settings".into(),
         Op::NightSet(_) => "Night light".into(),
         Op::UnitUser(UnitAction::Restart, _) => "Restart".into(),
         Op::UnitUser(UnitAction::ResetFailed, _) => "Reset failed".into(),
@@ -62,12 +63,13 @@ pub(super) fn update_domain(u: &Update) -> Option<Domain> {
         Update::Shield(_) => Domain::Shield,
         Update::NightAuto(_) => Domain::NightAuto,
         Update::Voice(_) => Domain::Voice,
+        Update::Settings(_) => Domain::Settings,
         Update::Airplane(_) => Domain::Airplane,
         Update::Vpn(_) => Domain::Vpn,
         Update::Wifi(_) | Update::Portal(_) => Domain::Wifi,
         Update::Failed(..) => Domain::Failed,
         Update::Health(_) => Domain::Health,
-        Update::Done(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
+        Update::Done(..) | Update::SettingsAnswer(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
     })
 }
 

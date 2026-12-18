@@ -33,6 +33,7 @@ mod overlays;
 mod power;
 pub mod rail;
 mod report_views;
+mod settings;
 pub mod shape;
 mod sound;
 mod tabs;
@@ -110,7 +111,11 @@ fn tab_bar(buf: &mut Buffer, r: Rect, app: &App, hits: &mut HitMap) {
     // not fit (nine tabs in 80 columns) the trailing space of each goes and one space is left between.
     let width = |labels: &[String]| labels.iter().map(|l| l.chars().count()).sum::<usize>();
     let build = |short: bool, pad: &str| -> Vec<String> {
-        Tab::ALL.iter().enumerate().map(|(i, t)| format!(" {} {}{pad}", i + 1, if short { t.short_title() } else { t.title() })).collect()
+        Tab::ALL
+            .iter()
+            .enumerate()
+            .map(|(i, t)| format!(" {} {}{pad}", crate::app::tab::digit(i).unwrap_or("·"), if short { t.short_title() } else { t.title() }))
+            .collect()
     };
     // The full titles first; the nine of them are wider than a narrow terminal, whose bar then takes the
     // short ones (`BT`, `Diag`, `Theme`).
@@ -172,6 +177,7 @@ pub(crate) fn shortcut_pairs(app: &App) -> Vec<(String, &'static str)> {
             Tab::Appearance => appearance::hints(&mut pairs, app, km),
             Tab::Displays => displays::hints(&mut pairs, app, km),
             Tab::Voice => voice::hints(&mut pairs, km),
+            Tab::Settings => settings::hints(&mut pairs, app, km),
         }
         // Generic keys last: a bar too narrow for every pair drops Back, then Palette, then Help
         // then Quit before any key that acts on the focused item.

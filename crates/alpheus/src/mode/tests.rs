@@ -44,6 +44,19 @@ fn terminal_flag_or_tty_runs_here() {
 }
 
 #[test]
+fn tab_page_flag_opens_the_page() {
+    let ask = |a: &[&str]| ask_of(&cli(a).options, tab_given(&args(a)));
+    assert_eq!(ask(&["--tab", "settings"]), CenterAsk { tab: Some("settings".into()), then: None });
+    assert_eq!(
+        ask(&["--tab", "settings", "--page", "notifications"]),
+        CenterAsk { tab: Some("settings/notifications".into()), then: None }
+    );
+    assert_eq!(ask(&["--tab=prefs", "--page=bar"]), CenterAsk { tab: Some("settings/bar".into()), then: None });
+    // An unknown page opens the first: the page is not sent.
+    assert_eq!(ask(&["--tab", "settings", "--page", "nonsense"]), CenterAsk { tab: Some("settings".into()), then: None });
+}
+
+#[test]
 fn ask_of_maps_tab_preset_and_tool() {
     let ask = |a: &[&str]| ask_of(&cli(a).options, tab_given(&args(a)));
     assert_eq!(ask(&[]), CenterAsk { tab: None, then: None });

@@ -28,7 +28,7 @@ impl App {
         // selected (`r` and `c` act on it), never whatever slid into its place. The other rows keep
         // their place: the first read must not carry the cursor off the top.
         let keep = match self.focused() {
-            Some(item @ Item::Diag(DiagItem::Failed(..) | DiagItem::Loop(..))) => Some(item),
+            Some(item @ (Item::Diag(DiagItem::Failed(..) | DiagItem::Loop(..)) | Item::Setting(_))) => Some(item),
             _ => None,
         };
         if let Some(u) = self.data.store(u) {
@@ -39,6 +39,7 @@ impl App {
                 Update::Health(h) => self.diag.health = Some(h),
                 Update::Diag(read, result) => self.diag_update(read, result, now),
                 Update::Poke(answer) => self.diag.daemon = Some(answer),
+                u @ (Update::Settings(_) | Update::SettingsAnswer(..) | Update::Done(Op::Settings(_), _)) => self.settings_update(u, now),
                 Update::Done(op @ (Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays), r) => {
                     self.op_answered(&op);
                     self.displays_done(op, r, now);
@@ -124,6 +125,7 @@ impl App {
             | Op::NightSet(_)
             | Op::FailedRefresh
             | Op::VoiceSet(_)
+            | Op::Settings(_)
             | Op::VoiceSample => {
                 return None;
             }

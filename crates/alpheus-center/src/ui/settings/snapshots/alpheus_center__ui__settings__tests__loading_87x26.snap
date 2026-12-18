@@ -1,0 +1,30 @@
+---
+source: crates/alpheus-center/src/ui/settings/tests.rs
+expression: "draw(a, *w, *h).0.join(\"\\n\")"
+---
+                                                                                       
+  ◆ alpheus          󰒓  Settings                                                       
+ control center      Everyday settings of the bar, the launcher and the notifications  
+                     ━━━━━━━━━━━━────────────────────────────────────────────────────  
+                                                                                       
+  󰋜 Home        1      …                                                               
+                                                                                       
+  󰕾 Sound       2                                                                      
+                                                                                       
+  󰖩 Network     3                                                                      
+                                                                                       
+  󰂯 Bluetooth   4                                                                      
+                                                                                       
+  󰐥 Power       5                                                                      
+                                                                                       
+  󰍹 Displays    6                                                                      
+                                                                                       
+  󰏘 Appearance  7                                                                      
+                                                                                       
+  󰃤 Diagnostics 8                                                                      
+                                                                                       
+  󰔊 Voice       9                                                                      
+                                                                                       
+ ▌󰒓 Settings    0                                                                      
+  ● ready                                                                              
+                      -/+  Change    Enter  Edit    Ctrl+PgUp/PgDn  Page    q  Quit

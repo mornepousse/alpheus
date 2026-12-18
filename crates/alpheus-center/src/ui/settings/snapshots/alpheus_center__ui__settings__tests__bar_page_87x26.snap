@@ -1,0 +1,30 @@
+---
+source: crates/alpheus-center/src/ui/settings/tests.rs
+expression: "draw(a, *w, *h).0.join(\"\\n\")"
+---
+                                                                                       
+  ◆ alpheus          󰒓  Settings                                                       
+ control center      Everyday settings of the bar, the launcher and the notifications  
+                     ━━━━━━━━━━━━────────────────────────────────────────────────────  
+                                                                                       
+  󰋜 Home        1      Bar   Launcher   Notifications   Automations                    
+                                                                                       
+  󰕾 Sound       2      Modules                       ▸ 2 shown                         
+                     ▌ Bar height                    ███░░░░░░░ 30  saved              
+  󰖩 Network     3      Font                          Example Sans                      
+                       Size                          ██░░░░░░░░ 13.5  bar.toml         
+  󰂯 Bluetooth   4      Fallback fonts                ▸ none                            
+                       Clock format                  Example Sans                      
+  󰐥 Power       5      Date format                   %x  not applied                   
+                       Calendar on click             [■] on  saved                     
+  󰍹 Displays    6      Week numbers                  [ ] off                           
+                       Resources shown               ▸ 2 shown                         
+  󰏘 Appearance  7      Disks measured                ▸ none                            
+                       [ Reset this page ]                                             
+  󰃤 Diagnostics 8      [ Show as TOML ]                                                
+                                                                                       
+  󰔊 Voice       9                                                                      
+                                                                                       
+ ▌󰒓 Settings    0                                                                      
+  ● ready              bar.toml says 24 · Reset: 24 from bar.toml                      
+                      -/+  Change    Enter  Edit    r  Reset    Ctrl+PgUp/PgDn  Page
