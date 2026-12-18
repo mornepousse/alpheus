@@ -171,7 +171,7 @@ use std::path::{Path, PathBuf};
 use toml::de::DeTable;
 
 mod assemble;
-use assemble::{Raw, with_trimmed_apps};
+pub(crate) use assemble::{Raw, finish, get_key, set_key};
 mod bindings;
 pub use bindings::*;
 mod resources;
@@ -470,55 +470,7 @@ impl BarConfig {
     }
 
     pub fn from_text(s: &str) -> Result<BarConfig, String> {
-        let mut b = Raw::from_table(s)?;
-        let modules = b.modules.take().unwrap_or_else(ModuleId::defaults);
-        check_no_duplicate_modules(&modules)?;
-        check_bar_basics(&b)?;
-        check_resources(&b.resources)?;
-        check_commands(&b.actions)?;
-        check_media(&b.media)?;
-        check_notifications(&b.notifications)?;
-        check_osd(&b.osd, &modules)?;
-        check_dirs(&b)?;
-        check_quick(&b.quick)?;
-        check_power(&b.power)?;
-        check_hooks(&b.hooks)?;
-        check_shield(&b.shield)?;
-        check_captures(&b.captures)?;
-        let voice = b.voice.checked()?;
-        check_timer(&b.timer)?;
-        check_bindings(&b.bindings, &modules)?;
-        Ok(BarConfig {
-            height: b.height,
-            font: b.font,
-            clock: b.clock,
-            workspaces: b.workspaces,
-            actions: b.actions,
-            resources: b.resources,
-            battery: b.battery.checked(&modules)?,
-            modules,
-            auto: b.auto.checked(&b.shield, &b.quick)?,
-            network: check_network(b.network)?,
-            tray: TrayConfig { icons: tray_icons(b.tray.icons)?, ..b.tray },
-            media: b.media,
-            privacy: b.privacy,
-            failed: b.failed,
-            notifications: with_trimmed_apps(&b.notifications),
-            osd: b.osd,
-            quick: b.quick,
-            power: b.power,
-            timer: b.timer,
-            keyboard: b.keyboard,
-            clipboard: b.clipboard,
-            displays: b.displays,
-            hooks: b.hooks,
-            shield: b.shield,
-            captures: b.captures,
-            voice,
-            bindings: b.bindings,
-            tooltips: b.tooltips,
-            notes: Vec::new(),
-        })
+        finish(Raw::from_table(s)?)
     }
 }
 
