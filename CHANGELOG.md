@@ -8,6 +8,27 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ## Unreleased
 
+### Added
+
+- **Settings in the control center.** A tenth tab (`0`, `alpheus --tab settings`) changes the everyday
+  settings of the bar, the launcher, the notifications and the automations from menus: four pages
+  (Bar, Launcher, Notifications, Automations), each row with its saved, file or default origin, Reset
+  per row (`r`) and per page, `Show as TOML` to copy a page's lines into your own configuration, and
+  every setting in the command palette. Changes apply to the running bar at once and are kept in a
+  settings file in the state directory, laid over `bar.toml` and `launcher.toml`: your files are never
+  written, so it works when they are read-only links. An ordered list moves with `Shift+↑` / `Shift+↓`.
+  A change that starts or stops a source (modules, the resources shown, the on-screen display's pills,
+  the power saver, the headset pause) restarts the daemon after a confirmation, and so do the charge
+  limit and the trusted Wi-Fi list; the notification and clipboard histories are lost on a restart.
+  A saved value that no longer passes the checks is dropped alone and shown as `not applied`.
+  See [docs/features/settings.md](docs/features/settings.md).
+- **Appearance.** An Opacity row (under the `ghost` style), and the theme, mode, style and module
+  colours are saved in the settings file when `theme.toml` is read-only. See
+  [docs/features/themes.md](docs/features/themes.md#saved-theme-keys).
+  Cost: no settings file holds nothing; the daemon at start is +48 to +92 KB PSS against the base
+  (10.6 MB, anonymous memory lower, the binary 232 KiB larger), no timer, thread or wake-up added. See
+  [docs/measurements.md](docs/measurements.md#settings-in-the-control-center-2026-12-18).
+
 ### Security
 
 Fixes from a Claude Security scan of 0.4.9 (1 medium and 12 low findings); each has a test that failed before it.
