@@ -658,9 +658,10 @@ fn the_loop_ends_on_a_restart_request() {
     assert!(!keeps_running(true, &settings), "a stop ends it");
     settings.restart = true;
     assert!(!keeps_running(false, &settings), "a restart request ends it");
-    assert_eq!(ending(false, true), Ending::Restart);
-    assert_eq!(ending(false, false), Ending::Exit(0));
-    assert_eq!(ending(true, true), Ending::Exit(1), "a failed loop is not restarted from inside");
+    assert_eq!(ending(false, true, false), Ending::Restart);
+    assert_eq!(ending(false, false, false), Ending::Exit(0));
+    assert_eq!(ending(true, true, false), Ending::Exit(1), "a failed loop is not restarted from inside");
+    assert_eq!(ending(false, true, true), Ending::Exit(0), "a stop or the end of the session wins over a pending restart");
 }
 
 /// The signal mask outlives `execv`: the new image would never see a SIGTERM if it were left

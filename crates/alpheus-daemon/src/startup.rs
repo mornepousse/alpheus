@@ -360,10 +360,17 @@ pub fn run() -> Ending {
     if !start_guard(signals, core.tx.clone()) {
         return Ending::Exit(1);
     }
-    let dispatch_failure = main_loop(&mut core.state, &mut core.event_loop, &core.qh);
+    let (dispatch_failure, session_ended) = main_loop(&mut core.state, &mut core.event_loop, &core.qh);
+    finish(core, launcher_server, dispatch_failure, session_ended)
+}
+
+/// Shuts down after the loop and says how the daemon ends. A stop asked while a restart was
+/// pending wins, and so does the end of the session.
+fn finish(core: Core, launcher_server: Option<Rc<Server>>, dispatch_failure: bool, session_ended: bool) -> Ending {
     let restart = core.state.settings.restart;
+    let stopped = core.state.stop || STOP.load(Ordering::SeqCst) || session_ended;
     shut_down(core, launcher_server);
-    ending(dispatch_failure, restart)
+    ending(dispatch_failure, restart, stopped)
 }
 
 /// Caps glibc's malloc arenas before any thread starts (startup budget,
@@ -734,18 +741,21 @@ fn keeps_running(stop: bool, settings: &crate::features::settings::SettingsApp) 
 }
 
 /// How `run` ends: a failed loop is an exit code for the supervisor, a requested restart is the
-/// daemon starting itself again.
-fn ending(dispatch_failure: bool, restart: bool) -> Ending {
-    if restart && !dispatch_failure { Ending::Restart } else { Ending::Exit(exit_code(dispatch_failure)) }
+/// daemon starting itself again, unless a stop was asked or the session ended meanwhile.
+fn ending(dispatch_failure: bool, restart: bool, stopped: bool) -> Ending {
+    if restart && !dispatch_failure && !stopped { Ending::Restart } else { Ending::Exit(exit_code(dispatch_failure)) }
 }
 
-/// Dispatches until a stop or a restart is asked, or the loop fails; true when it failed.
-fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &QueueHandle<App>) -> bool {
+/// Dispatches until a stop or a restart is asked, or the loop fails: whether it failed, and whether
+/// the session ended.
+fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &QueueHandle<App>) -> (bool, bool) {
     let mut dispatch_failure = false;
+    let mut session_ended = false;
     while keeps_running(state.stop, &state.settings) {
         if let Err(e) = event_loop.dispatch(None, state) {
             if end_of_session(&e) {
                 log(&format!("end of session: {word}", word = crate::log::error_word(&e)));
+                session_ended = true;
             } else {
                 log(&format!("loop: {word}", word = crate::log::error_word(&e)));
                 dispatch_failure = true;
@@ -767,7 +777,7 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
         // still known now (see `App::restore_pending`'s doc).
         state.restore_pending(qh);
     }
-    dispatch_failure
+    (dispatch_failure, session_ended)
 }
 
 mod feed;
