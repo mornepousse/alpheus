@@ -29,6 +29,7 @@ mod launcher;
 pub mod overlay;
 #[cfg(test)]
 mod tests;
+mod theme;
 
 pub use file::{ReadFile, Saved, parse, print, read, write};
 pub use overlay::{Stale, overlay};

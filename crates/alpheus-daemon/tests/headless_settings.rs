@@ -64,3 +64,31 @@ fn the_restarted_daemon_stops_on_sigterm() {
     d.signal(libc::SIGTERM);
     assert_eq!(d.exit(Duration::from_millis(3000)), Some(0), "the signals are unblocked again: {:?}", d.log());
 }
+
+/// What the daemon publishes of the mode in effect, for the control center to read.
+fn published_mode(sway: &Sway) -> String {
+    std::fs::read_to_string(sway.runtime.join("alpheus/mode")).unwrap_or_default().trim().to_string()
+}
+
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn a_saved_theme_key_is_in_effect_at_once_without_a_watch_event() {
+    let (sway, d) = started("settings-theme");
+    let set = |key: &str, value: &str| settings(&sway, SettingsVerb::Set { key: key.into(), value: value.into() });
+    // Nothing writes theme.toml: only the set itself can make the daemon resolve again.
+    assert_eq!(set("theme.style", "\"ghost\""), Reply::Done);
+    assert!(d.wait_for("style ghost", DELAY), "{:?}", d.log());
+    assert_eq!(set("theme.opacity", "0.6"), Reply::Done);
+    assert!(d.wait_for("opacity 0.6", DELAY), "{:?}", d.log());
+    assert_eq!(set("theme.mode", "\"light\""), Reply::Done);
+    let t0 = std::time::Instant::now();
+    while published_mode(&sway) != "light" && t0.elapsed() < DELAY {
+        thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(published_mode(&sway), "light", "the mode file follows a saved mode: {:?}", d.log());
+    let Reply::Settings(text) = settings(&sway, SettingsVerb::List) else { panic!("a listing") };
+    let body = decode(&text).unwrap();
+    let row = body.rows.iter().find(|r| r.key.path == "theme.opacity").expect("the opacity row");
+    assert_eq!((row.origin, row.value.as_str()), (Origin::Saved, "0.6"));
+    assert_eq!(settings(&sway, SettingsVerb::Reset("theme.mode".into())), Reply::Done);
+}

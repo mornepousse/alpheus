@@ -124,6 +124,26 @@ fn an_empty_theme_toml_still_reads_the_colour_files() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A hand edit of theme.toml (or its truncation mid-save) never lifts the saved values: they are
+/// laid over what the file says at every reload, as at start.
+#[test]
+fn a_hand_edit_of_theme_toml_keeps_the_saved_values_on_top() {
+    let dir = temp("saved-on-top");
+    std::fs::create_dir_all(&dir).unwrap();
+    let saved = ThemeSaved::from_table("mode = \"light\"\nopacity = 0.5\n".parse().unwrap());
+    std::fs::write(dir.join(THEME_FILE), "mode = \"dark\"\nstyle = \"islands\"\n").unwrap();
+    let (startup, _) = resolve_dir(&dir, &saved, || None);
+    assert_eq!((startup.mode, startup.opacity), (ModeSetting::Light, 0.5));
+    std::fs::write(dir.join(THEME_FILE), "mode = \"dark\"\nstyle = \"powerline\"\nopacity = 0.9\n").unwrap();
+    let r = reload_settings(&dir, &saved, &startup, || None);
+    assert_eq!((r.settings.mode, r.settings.opacity), (ModeSetting::Light, 0.5), "the saved values stay on top");
+    assert_eq!(r.settings.style.name(), "powerline", "the file's other keys follow its edit");
+    std::fs::write(dir.join(THEME_FILE), "").unwrap();
+    let r = reload_settings(&dir, &saved, &r.settings, || None);
+    assert_eq!(r.settings.mode, ModeSetting::Light, "an emptied file keeps the settings in effect, the saved ones with them");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A refused colour file (the 7-key form of 0.4.5 and before) is warned of once at the start; the
 /// reload that follows sees the same line and logs nothing (`theme_changed` logs `fresh` lines only).
 #[test]
