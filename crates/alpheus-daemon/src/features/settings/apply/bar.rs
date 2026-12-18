@@ -1,15 +1,16 @@
 //! The bar page's changes, carried to what is running: the clock's tick, the bar's size and
-//! fonts, the layout. What a key reaches is one table (`steps`), so each
+//! fonts, the layout, the resources reader. What a key reaches is one table (`steps`), so each
 //! reach is tested without a compositor.
 //!
 //! Never:
 //! - rebuild the fonts more than once for one change (a height change rebuilds them with the new
 //!   height, a font change with the new face), or keep the old ones' caches;
-//! - arm a second clock source: the clock's source is replaced (`ClockTick`);
+//! - arm a second clock source or a second resources timer: the clock's source is replaced
+//!   (`ClockTick`), the reader is rebuilt by its own timer (`SettingsApp::reader`);
 //! - log a font name: the lines (`font_replaced`, `fonts_not_rebuilt`) say only that fonts were replaced or not rebuilt.
 
 use crate::clock::has_seconds;
-use crate::config::BarConfig;
+use crate::config::{BarConfig, ModuleId};
 use crate::features::settings::Applied;
 use crate::painter::Fonts;
 use crate::wayland::App;
@@ -24,6 +25,8 @@ pub(super) struct Steps {
     pub placement: bool,
     /// The clock's tick period is chosen again.
     pub clock: bool,
+    /// The resources reader follows the new `[resources]`.
+    pub reader: bool,
 }
 
 pub(super) fn steps(path: &str) -> Steps {
@@ -32,6 +35,7 @@ pub(super) fn steps(path: &str) -> Steps {
         "height" => Steps { fonts: true, placement: true, ..none },
         "font.family" | "font.size" | "font.fallback" => Steps { fonts: true, ..none },
         "clock.format" | "clock.date" => Steps { clock: true, ..none },
+        "resources.show" | "resources.disk_mounts" => Steps { reader: true, ..none },
         // `modules` (the layout), `clock.calendar` (the click zone), `clock.week_numbers` (the next open).
         _ => none,
     }
@@ -53,6 +57,9 @@ pub(super) fn apply(app: &mut App, key: &'static Key) -> Applied {
     {
         let seconds = wants_seconds(&app.bar.config);
         app.settings.clock.follow(&handle, seconds, crate::startup::clock_source);
+    }
+    if steps.reader && app.bar.config.modules.contains(&ModuleId::Resources) {
+        app.settings.reader = Some(app.bar.config.resources.clone());
     }
     // The placement first (a moved bar holds its paint until its configure), then every surface.
     app.restyle(steps.placement);

@@ -585,6 +585,10 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
         );
         let period = resources_period(&plan.resources_config);
         let r = handle.insert_source(Timer::immediate(), move |_, _, state: &mut App| {
+            // A change of `show` or `disk_mounts` from the control center: the reader is rebuilt on this timer.
+            if let Some(config) = state.settings.reader.take() {
+                reader.reconfigure(&config);
+            }
             state.resources_tick(reader.sample());
             TimeoutAction::ToDuration(period)
         });

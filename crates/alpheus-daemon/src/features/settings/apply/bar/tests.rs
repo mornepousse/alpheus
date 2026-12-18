@@ -45,12 +45,15 @@ fn calendar_and_week_numbers_apply_at_the_next_open() {
 
 #[test]
 fn each_bar_key_reaches_what_it_changes() {
-    let all = |s: Steps| (s.fonts, s.placement, s.clock);
-    assert_eq!(all(steps("height")), (true, true, false));
+    let all = |s: Steps| (s.fonts, s.placement, s.clock, s.reader);
+    assert_eq!(all(steps("height")), (true, true, false, false));
     for key in ["font.family", "font.size", "font.fallback"] {
-        assert_eq!(all(steps(key)), (true, false, false), "{key}");
+        assert_eq!(all(steps(key)), (true, false, false, false), "{key}");
     }
-    assert_eq!(all(steps("modules")), (false, false, false), "the layout is read at every draw");
+    for key in ["resources.show", "resources.disk_mounts"] {
+        assert_eq!(all(steps(key)), (false, false, false, true), "{key}");
+    }
+    assert_eq!(all(steps("modules")), (false, false, false, false), "the layout is read at every draw");
 }
 
 #[test]

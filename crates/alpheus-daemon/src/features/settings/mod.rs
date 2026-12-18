@@ -78,6 +78,9 @@ pub struct SettingsApp {
     pub config_dir: PathBuf,
     /// The clock's source and the period it was armed for (a seconds format re-arms it).
     pub clock: clock_tick::ClockTick,
+    /// The `[resources]` the reader on the loop has to follow: set by a change of `show` or
+    /// `disk_mounts`, taken by the reader's next tick (the same timer, never a second one).
+    pub reader: Option<crate::config::ResourcesConfig>,
 }
 
 impl SettingsApp {
@@ -135,6 +138,7 @@ impl SettingsApp {
                 dir: PathBuf::new(),
                 config_dir: PathBuf::new(),
                 clock: Default::default(),
+                reader: None,
             },
             effective,
         )

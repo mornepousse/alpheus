@@ -36,4 +36,20 @@ fn restart_decision_table() {
     assert_eq!(restart("modules = [\"battery\", \"quick\"]", "modules = [\"battery\", \"quick\"]\n[auto]\npower_saver = 20"), None);
     // A format is not a source.
     assert_eq!(restart(r#"modules = ["clock"]"#, "modules = [\"clock\"]\n[clock]\nformat = \"%H:%M:%S\""), None);
+    // The bar's own keys that are not sources: nothing starts or stops.
+    assert_eq!(restart(r#"modules = ["clock"]"#, "modules = [\"clock\"]\nheight = 30"), None);
+    assert_eq!(restart(r#"modules = ["clock"]"#, "modules = [\"clock\"]\n[font]\nsize = 14.0"), None);
+    let resources = "modules = [\"resources\"]\n[resources]\nshow = ";
+    assert_eq!(restart(&format!("{resources}[\"cpu\"]"), &format!("{resources}[\"cpu\", \"gpu\", \"disk\"]")), None, "the reader stays");
+    assert_eq!(restart(&format!("{resources}[\"cpu\"]"), r#"modules = ["clock"]"#), Some("to stop the resources reader"));
+    assert_eq!(restart(r#"modules = ["clock"]"#, &format!("{resources}[\"cpu\"]")), Some("to start the resources reader"));
+}
+
+#[test]
+fn a_module_wired_at_start_restarts_the_bar() {
+    // The output manager is bound with the other globals, the focus timer restored with its state.
+    assert_eq!(restart(r#"modules = ["clock"]"#, r#"modules = ["clock", "displays"]"#), Some("to start the display manager"));
+    assert_eq!(restart(r#"modules = ["clock", "displays"]"#, r#"modules = ["clock"]"#), Some("to stop the display manager"));
+    assert_eq!(restart(r#"modules = ["clock"]"#, r#"modules = ["timer", "clock"]"#), Some("to start the focus timer"));
+    assert_eq!(restart(r#"modules = ["timer", "clock"]"#, r#"modules = ["clock", "timer"]"#), None, "its place is not its wiring");
 }

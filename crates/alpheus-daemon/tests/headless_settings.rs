@@ -97,3 +97,21 @@ fn height_and_font_apply_without_a_restart() {
     assert!(d.child.try_wait().unwrap().is_none(), "same process, still running");
     assert_eq!(d.pid(), pid);
 }
+
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn modules_order_applies_without_a_restart() {
+    let (sway, mut d) = started("settings-modules");
+    let pid = d.pid();
+    let reordered = r#"["clock", "workspaces"]"#;
+    assert_eq!(settings(&sway, SettingsVerb::Check { key: "modules".into(), value: reordered.into() }), Reply::Done);
+    assert_eq!(set(&sway, "modules", reordered), Reply::Done);
+    thread::sleep(Duration::from_secs(1));
+    assert_eq!(d.count("settings: restarting"), 0, "{:?}", d.log());
+    assert!(d.child.try_wait().unwrap().is_none(), "same process, still running");
+    assert_eq!(d.pid(), pid);
+    let Reply::Settings(text) = settings(&sway, SettingsVerb::List) else { panic!("a listing") };
+    let body = decode(&text).unwrap();
+    let modules = body.rows.iter().find(|r| r.key.path == "modules").expect("the modules row");
+    assert!(modules.value.starts_with("[\"clock\""), "{}", modules.value);
+}
