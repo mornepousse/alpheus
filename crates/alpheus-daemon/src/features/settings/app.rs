@@ -44,7 +44,7 @@ fn fail(words: impl Into<String>) -> Answer {
     (Reply::Error(words.into()), Vec::new())
 }
 
-fn answer(s: &mut SettingsApp, config: &mut BarConfig, verb: &SettingsVerb) -> Answer {
+pub(in crate::features::settings) fn answer(s: &mut SettingsApp, config: &mut BarConfig, verb: &SettingsVerb) -> Answer {
     match verb {
         SettingsVerb::List => match settings::encode(&body_of(s, config)) {
             Ok(text) => (Reply::Settings(text), Vec::new()),
