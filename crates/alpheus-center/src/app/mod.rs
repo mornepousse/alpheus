@@ -144,13 +144,20 @@ pub enum Asked {
     },
     /// Reset this page of the Settings tab.
     ResetPage(alpheus_common::settings::keys::Page),
+    /// A reset that restarts the daemon (a key's or a page's), and why (the daemon's phrase).
+    Reset {
+        target: settings::ResetTarget,
+        reason: String,
+    },
 }
 
 impl Asked {
     /// The sentence of a Settings question (a restart, a page reset); None for a power one.
     pub fn settings_question(&self) -> Option<String> {
         match self {
-            Asked::Setting { reason, .. } => Some(format!("The bar restarts {reason}. Notification and clipboard histories are cleared.")),
+            Asked::Setting { reason, .. } | Asked::Reset { reason, .. } => {
+                Some(format!("The bar restarts {reason}. Notification and clipboard histories are cleared."))
+            }
             Asked::ResetPage(page) => Some(format!("Reset {} settings?", settings::page_noun(*page))),
             Asked::Session(_) | Asked::Row(_) => None,
         }
@@ -406,6 +413,7 @@ impl App {
         self.toasts.retain(|t| t.until > now);
         self.displays_tick(now);
         self.journal_tick(now);
+        self.settings_tick(now);
         if self.diagnostics_refresh_held() {
             return;
         }
@@ -741,7 +749,7 @@ impl App {
                     match c.action {
                         Asked::Session(a) => self.send_op(Op::Power(a)),
                         Asked::Row(i) => self.send_op(Op::PowerEntry(i)),
-                        ask @ (Asked::Setting { .. } | Asked::ResetPage(_)) => self.settings_confirmed(ask),
+                        ask @ (Asked::Setting { .. } | Asked::ResetPage(_) | Asked::Reset { .. }) => self.settings_confirmed(ask),
                     }
                 }
             }

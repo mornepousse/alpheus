@@ -35,7 +35,10 @@ use super::{App, Asked, Confirm, Item, Loadable, Overlay};
 use crate::backends::{BResult, SettingsControl, Verdict, daemon::NOT_RUNNING};
 use alpheus_common::settings::keys::{Class, Key, Page, Widget};
 use alpheus_common::wire::settings::{Origin, Row, SettingsBody};
-use std::time::Instant;
+use std::time::{Duration, Instant};
+
+/// How long after a confirmed restart the tab reads the daemon again.
+const REREAD_AFTER: Duration = Duration::from_secs(2);
 
 /// A change, a reset or a question for the daemon. The key is the table's own (`&'static`), so a
 /// request can only name a key the table lists.
@@ -52,6 +55,9 @@ pub enum SettingsOp {
     },
     Reset(&'static str),
     ResetPage(Page),
+    /// Would this reset restart the daemon? Nothing changes.
+    CheckReset(&'static str),
+    CheckResetPage(Page),
     /// The page's saved lines, in the user file's words.
     Toml(Page),
     /// The apps of the notification history, newest first.
@@ -61,7 +67,10 @@ pub enum SettingsOp {
 impl SettingsOp {
     /// Whether the daemon's answer is more than done.
     pub fn answers(&self) -> bool {
-        matches!(self, SettingsOp::Check { .. } | SettingsOp::Toml(_) | SettingsOp::Apps)
+        matches!(
+            self,
+            SettingsOp::Check { .. } | SettingsOp::CheckReset(_) | SettingsOp::CheckResetPage(_) | SettingsOp::Toml(_) | SettingsOp::Apps
+        )
     }
 }
 
@@ -81,9 +90,18 @@ pub fn ask(c: &dyn SettingsControl, op: &SettingsOp) -> BResult<SettingsAnswer> 
         SettingsOp::Check { key, value } => SettingsAnswer::Verdict(c.check(key, value)?),
         SettingsOp::Reset(key) => c.reset(key).map(|()| SettingsAnswer::Done)?,
         SettingsOp::ResetPage(page) => c.reset_page(*page).map(|()| SettingsAnswer::Done)?,
+        SettingsOp::CheckReset(key) => SettingsAnswer::Verdict(c.check_reset(key)?),
+        SettingsOp::CheckResetPage(page) => SettingsAnswer::Verdict(c.check_reset_page(*page)?),
         SettingsOp::Toml(page) => SettingsAnswer::Text(c.toml(*page)?),
         SettingsOp::Apps => SettingsAnswer::Apps(c.apps()?),
     })
+}
+
+/// What a reset that restarts the daemon resets.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ResetTarget {
+    Key(&'static str),
+    Page(Page),
 }
 
 /// A focusable row of the tab.
@@ -113,6 +131,8 @@ pub struct SettingsTab {
     pub open: Option<&'static str>,
     /// A confirmed restart is on its way: the tab says the daemon is away until the next read.
     pub restarting: bool,
+    /// When to read the tab again after a confirmed restart (once the daemon is back).
+    pub reread_at: Option<Instant>,
 }
 
 impl Default for SettingsTab {
@@ -125,6 +145,7 @@ impl Default for SettingsTab {
             apps: Vec::new(),
             open: None,
             restarting: false,
+            reread_at: None,
         }
     }
 }
@@ -327,8 +348,8 @@ impl App {
             SettingItem::Entry(path, at) => lists::activate_entry(self, path, *at),
             SettingItem::Add(path) => lists::open_add(self, path),
             SettingItem::ResetPage => {
-                let ask = Asked::ResetPage(self.settings.page);
-                self.overlay = Overlay::Confirm(Confirm { action: ask, yes_focused: false });
+                // The daemon says first whether the reset restarts it: the box words it so.
+                self.send_op(Op::Settings(SettingsOp::CheckResetPage(self.settings.page)));
             }
             SettingItem::ShowToml => self.settings_show_toml(),
         }
@@ -409,7 +430,9 @@ impl App {
     pub(super) fn settings_reset(&mut self) {
         let Some(key) = self.focused_key() else { return };
         if self.settings.row(key.path).is_some_and(|r| matches!(r.origin, Origin::Saved | Origin::Stale)) {
-            self.send_op(Op::Settings(SettingsOp::Reset(key.path)));
+            // Only a key that may restart the daemon is asked about first.
+            let op = if key.class == Class::MayRestart { SettingsOp::CheckReset(key.path) } else { SettingsOp::Reset(key.path) };
+            self.send_op(Op::Settings(op));
         }
     }
 
@@ -445,6 +468,7 @@ impl App {
             Ok(()) if self.settings.restarting => {
                 self.settings.load(Err(NOT_RUNNING.to_string()));
                 self.settings.restarting = true;
+                self.settings.reread_at = Some(now + REREAD_AFTER);
             }
             Ok(()) => self.refresh_tab(now),
             Err(e) => {
@@ -470,9 +494,11 @@ impl App {
             (SettingsOp::Check { key, value }, Ok(SettingsAnswer::Verdict(Verdict::Restarts(reason)))) => {
                 self.overlay = Overlay::Confirm(Confirm { action: Asked::Setting { key, value, reason }, yes_focused: false });
             }
+            (SettingsOp::CheckReset(key), Ok(SettingsAnswer::Verdict(v))) => self.reset_verdict(ResetTarget::Key(key), v),
+            (SettingsOp::CheckResetPage(page), Ok(SettingsAnswer::Verdict(v))) => self.reset_verdict(ResetTarget::Page(page), v),
             (SettingsOp::Toml(_), Ok(SettingsAnswer::Text(text))) => edit::toml_arrived(self, text, now),
             (SettingsOp::Apps, Ok(SettingsAnswer::Apps(apps))) => picker::arrived(self, apps),
-            (SettingsOp::Check { .. }, Err(e)) => {
+            (SettingsOp::Check { .. } | SettingsOp::CheckReset(_) | SettingsOp::CheckResetPage(_), Err(e)) => {
                 if !edit::refuse(self, &e) {
                     let msg = format!("Settings: {e}");
                     self.status.error = Some(msg.clone());
@@ -497,7 +523,33 @@ impl App {
                 self.send_op(Op::Settings(SettingsOp::Set { key, value }));
             }
             Asked::ResetPage(page) => self.send_op(Op::Settings(SettingsOp::ResetPage(page))),
+            Asked::Reset { target, .. } => {
+                self.settings.restarting = true;
+                self.send_op(Op::Settings(match target {
+                    ResetTarget::Key(key) => SettingsOp::Reset(key),
+                    ResetTarget::Page(page) => SettingsOp::ResetPage(page),
+                }));
+            }
             _ => {}
+        }
+    }
+
+    /// The daemon's verdict on a reset: a key's goes on, a page's is asked (as always), and a
+    /// restart is asked in its own words, whichever it is.
+    fn reset_verdict(&mut self, target: ResetTarget, v: Verdict) {
+        let action = match (v, target) {
+            (Verdict::Restarts(reason), target) => Asked::Reset { target, reason },
+            (Verdict::Applies, ResetTarget::Page(page)) => Asked::ResetPage(page),
+            (Verdict::Applies, ResetTarget::Key(key)) => return self.send_op(Op::Settings(SettingsOp::Reset(key))),
+        };
+        self.overlay = Overlay::Confirm(Confirm { action, yes_focused: false });
+    }
+
+    /// The clock tick: reads the tab once after a confirmed restart, when the daemon is back.
+    pub(super) fn settings_tick(&mut self, now: Instant) {
+        if self.settings.reread_at.is_some_and(|t| now >= t) {
+            self.settings.reread_at = None;
+            self.refresh_tab(now);
         }
     }
 }

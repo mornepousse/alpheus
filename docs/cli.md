@@ -48,7 +48,7 @@ The control center talks to the daemon's socket (`$XDG_RUNTIME_DIR/alpheus-launc
 line-based verbs, none of them reachable from `alpheus-launch`: `settings` (every settable key with its
 origin, value and the file's masked value), `settings check <key> <len>` and `settings set <key> <len>`
 (the value follows as one line of TOML; `check` says whether it passes and whether the daemon would
-restart), `settings reset <key>`, `settings reset-page <page>`, `settings apps` (the apps of the
+restart), `settings reset <key>`, `settings reset-page <page>`, `settings check-reset <key>`, `settings check-reset-page <page>`, `settings apps` (the apps of the
 notification history, newest first, at most 32) and `settings toml <page>` (a page's saved lines).
 An older daemon refuses them and the control center says it is older than itself. See
 [features/settings.md](features/settings.md).

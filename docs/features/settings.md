@@ -146,7 +146,7 @@ every theme resolve, so the daemon, the control center, the cards and the lock s
 - `alpheus-center/src/app/settings/` and `ui/settings.rs`: the pages' rows from the table, the
   widgets, the boxes and questions; the center holds no validator of its own, it asks the daemon.
 - The verbs (`alpheus-launch` is not involved; the control center speaks to the daemon's socket):
-  `settings`, `settings check|set <key> <len>`, `settings reset <key>`, `settings reset-page <page>`,
+  `settings`, `settings check|set <key> <len>`, `settings reset <key>`, `settings reset-page <page>`, `settings check-reset <key>`, `settings check-reset-page <page>` (a dry run: would it restart?),
   `settings apps`, `settings toml <page>`. See [../cli.md](../cli.md#the-settings-verbs).
 
 ## Rules it keeps

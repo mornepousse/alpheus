@@ -42,6 +42,8 @@ fn sent(a: &mut App) -> Vec<String> {
             Request::Do(Op::Settings(SettingsOp::Check { key, value })) => format!("check {key} {value}"),
             Request::Do(Op::Settings(SettingsOp::Reset(key))) => format!("reset {key}"),
             Request::Do(Op::Settings(SettingsOp::ResetPage(p))) => format!("reset-page {}", p.slug()),
+            Request::Do(Op::Settings(SettingsOp::CheckReset(key))) => format!("check-reset {key}"),
+            Request::Do(Op::Settings(SettingsOp::CheckResetPage(p))) => format!("check-reset-page {}", p.slug()),
             Request::Do(Op::Settings(SettingsOp::Toml(p))) => format!("toml {}", p.slug()),
             other => format!("{other:?}"),
         })
@@ -323,17 +325,73 @@ fn r_resets_the_selected_saved_row_only() {
 fn reset_this_page_asks_first() {
     let mut b = body();
     set(&mut b, "height", Origin::Saved, "30", None);
-    let mut a = app(b);
+    let (mut a, fake, back) = rig(Page::Bar, b);
     focus(&mut a, SettingItem::ResetPage);
     key_(&mut a, KeyCode::Enter);
+    pump(&mut a, &back);
     let Overlay::Confirm(c) = &a.overlay else { panic!("{:?}", a.overlay) };
     assert_eq!(c.action.settings_question().as_deref(), Some("Reset the bar's settings?"));
     key_(&mut a, KeyCode::Esc);
-    assert!(sent(&mut a).is_empty(), "No sends nothing");
+    assert!(!fake.asks().iter().any(|l| l.starts_with("reset-page")), "No sends nothing");
     key_(&mut a, KeyCode::Enter);
+    pump(&mut a, &back);
     key_(&mut a, KeyCode::Right);
     key_(&mut a, KeyCode::Enter);
     assert_eq!(sent(&mut a), ["reset-page bar"]);
+}
+
+#[test]
+fn a_reset_that_restarts_is_asked_in_the_restart_words_before_it_is_sent() {
+    let mut b = body();
+    set(&mut b, "modules", Origin::Saved, "[\"clock\"]", None);
+    for page in [true, false] {
+        let (mut a, fake, back) = rig(Page::Bar, b.clone());
+        *fake.verdict.lock().unwrap() = Verdict::Restarts("to stop the Bluetooth reader".into());
+        if page {
+            focus(&mut a, SettingItem::ResetPage);
+            key_(&mut a, KeyCode::Enter);
+        } else {
+            focus(&mut a, row_at("modules"));
+            key_(&mut a, KeyCode::Char('r'));
+        }
+        pump(&mut a, &back);
+        let asks = fake.asks();
+        assert!(asks.iter().all(|l| !l.starts_with("reset ") && !l.starts_with("reset-page")), "nothing is reset yet: {asks:?}");
+        let Overlay::Confirm(c) = &a.overlay else { panic!("{:?}", a.overlay) };
+        let q = c.action.settings_question().unwrap();
+        assert!(q.starts_with("The bar restarts to stop the Bluetooth reader."), "{q}");
+        key_(&mut a, KeyCode::Esc);
+        assert!(!a.settings.restarting && sent(&mut a).is_empty(), "No sends nothing");
+        // Yes: sent, and the tab does not read a daemon that is going away.
+        if page {
+            focus(&mut a, SettingItem::ResetPage);
+            key_(&mut a, KeyCode::Enter);
+        } else {
+            focus(&mut a, row_at("modules"));
+            key_(&mut a, KeyCode::Char('r'));
+        }
+        pump(&mut a, &back);
+        key_(&mut a, KeyCode::Right);
+        key_(&mut a, KeyCode::Enter);
+        assert!(a.settings.restarting);
+        assert_eq!(sent(&mut a), [if page { "reset-page bar" } else { "reset modules" }]);
+    }
+}
+
+#[test]
+fn after_a_confirmed_restart_the_tab_reads_again_once_on_its_own() {
+    let mut a = app(body());
+    let now = Instant::now();
+    a.settings.restarting = true;
+    a.settings_done(Op::Settings(SettingsOp::Reset("modules")), Ok(()), now);
+    assert_eq!(a.settings.body, Loadable::Failed(NOT_RUNNING.into()));
+    a.take_requests();
+    a.on_tick(now + Duration::from_millis(500));
+    assert!(a.take_requests().is_empty(), "not before the daemon had time to come back");
+    a.on_tick(now + Duration::from_secs(3));
+    assert!(!a.take_requests().is_empty(), "the tab is read again");
+    a.on_tick(now + Duration::from_secs(4));
+    assert!(a.settings.reread_at.is_none(), "once");
 }
 
 #[test]

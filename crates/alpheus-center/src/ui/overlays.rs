@@ -165,7 +165,7 @@ fn confirm(buf: &mut Buffer, area: Rect, app: &App, c: &Confirm, hits: &mut HitM
     let question = match c.action {
         Asked::Session(a) => a.question().unwrap_or_default().to_string(),
         Asked::Row(i) => app.session.power.entry.get(i).map_or_else(String::new, |e| format!("{}?", e.name)),
-        Asked::Setting { .. } | Asked::ResetPage(_) => String::new(),
+        Asked::Setting { .. } | Asked::ResetPage(_) | Asked::Reset { .. } => String::new(),
     };
     put(buf, inner, inner.x + 1, inner.y, &question, Style::default().fg(th.fg).bg(th.surface).add_modifier(Modifier::BOLD));
     let y = inner.y + inner.height.saturating_sub(1);
