@@ -418,20 +418,20 @@ fn the_theme_is_read_resolved_and_described() {
     let d = std::env::temp_dir().join(format!("alpheus-theme-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
-    let (s, r, w) = theme(&d, None);
+    let (s, r, w) = theme(&d, &ThemeSaved::default(), None);
     assert_eq!((r, w.len()), (Roles::default(), 0), "nothing written: catppuccin, dark (no portal)");
     assert_eq!(describe(&s, Scheme::Dark), "catppuccin, dark (auto)");
     std::fs::write(d.join("colors.toml"), "bg = 3").unwrap();
-    let (s, r, w) = theme(&d, None);
+    let (s, r, w) = theme(&d, &ThemeSaved::default(), None);
     assert_eq!(s.source, ThemeSource::Wallpaper, "colors.toml without theme.toml: the wallpaper, as before themes");
     assert_eq!(r, Roles::default(), "an invalid one: catppuccin");
     assert!(w.iter().any(|m| m.contains("colors.toml")), "{w:?}");
     std::fs::write(d.join("theme.toml"), "theme = \"gruvbox\"\nmode = \"auto\"\n").unwrap();
-    let (s, r, _) = theme(&d, Some(Scheme::Light));
+    let (s, r, _) = theme(&d, &ThemeSaved::default(), Some(Scheme::Light));
     assert_eq!(r, preset("gruvbox").unwrap().light.unwrap(), "auto follows the portal's word");
     assert_eq!(describe(&s, Scheme::Light), "gruvbox, light (auto)");
     std::fs::write(d.join("theme.toml"), "theme = \"wallpaper\"\nmode = \"dark\"\n").unwrap();
-    assert_eq!(describe(&theme(&d, Some(Scheme::Light)).0, Scheme::Dark), "wallpaper, dark");
+    assert_eq!(describe(&theme(&d, &ThemeSaved::default(), Some(Scheme::Light)).0, Scheme::Dark), "wallpaper, dark");
     let _ = std::fs::remove_dir_all(&d);
 }
 

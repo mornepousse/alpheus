@@ -145,7 +145,10 @@ impl Session {
 
     fn popup_bg(&self) -> Rgb {
         let config = self.sway.runtime.join("config/alpheus");
-        resolve_dir(&config, || Some(read_mode(Some(&self.sway.runtime)))).1.roles.popup_bg
+        resolve_dir(&config, &alpheus_common::theme::saved::ThemeSaved::default(), || Some(read_mode(Some(&self.sway.runtime))))
+            .1
+            .roles
+            .popup_bg
     }
 
     fn prompt(&self, request: &Request) -> GroupChild {

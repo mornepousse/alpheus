@@ -13,6 +13,7 @@
 //! See: docs/features/themes.md, docs/configuration.md (`theme.toml`).
 
 use super::presets::{self, DEFAULT_PRESET, PRESETS, Preset};
+use super::saved::ThemeSaved;
 use super::{HUE_NAMES, Mode, ROLE_NAMES, Rgb, Roles, parse_colors, parse_hex};
 use std::path::Path;
 
@@ -371,28 +372,34 @@ fn parse_settings_or(text: &str, source: ThemeSource) -> (ThemeSettings, Vec<Str
         Err(e) => return (s, vec![format!("invalid {THEME_FILE}: {}", e.message().trim())]),
     };
     for (key, value) in &table {
-        match key.as_str() {
-            "theme" => set_source(&mut s, &mut w, value),
-            "mode" => match value.as_str().and_then(ModeSetting::from_name) {
-                Some(mode) => s.mode = mode,
-                None => w.push(format!("{THEME_FILE}: mode must be \"auto\", \"dark\" or \"light\", got {value}; using \"auto\"")),
-            },
-            "module_colors" => match value.as_str().and_then(ModuleColors::from_name) {
-                Some(colors) => s.module_colors = colors,
-                None => w.push(format!(
-                    "{THEME_FILE}: module_colors must be \"none\", \"icons\", \"full\" or \"pills\", got {value}; using \"icons\""
-                )),
-            },
-            "style" => match value.as_str().and_then(BarStyle::from_name) {
-                Some(style) => s.style = style,
-                None => w.push(format!("{THEME_FILE}: style must be one of {}, got {value}; using \"flat\"", style_names())),
-            },
-            "opacity" => set_opacity(&mut s, &mut w, value),
-            "colors" => set_colors(&mut s, &mut w, value),
-            other => w.push(format!("{THEME_FILE}: unknown key {other:?}, ignored")),
-        }
+        apply_key(&mut s, &mut w, key, value);
     }
     (s, w)
+}
+
+/// One key of theme.toml (or of the settings file's `[theme]`) laid over `s`; a bad value is a
+/// warning and leaves what was, or the key's documented fallback. The one place the keys are read.
+pub fn apply_key(s: &mut ThemeSettings, w: &mut Vec<String>, key: &str, value: &toml::Value) {
+    match key {
+        "theme" => set_source(s, w, value),
+        "mode" => match value.as_str().and_then(ModeSetting::from_name) {
+            Some(mode) => s.mode = mode,
+            None => w.push(format!("{THEME_FILE}: mode must be \"auto\", \"dark\" or \"light\", got {value}; using \"auto\"")),
+        },
+        "module_colors" => match value.as_str().and_then(ModuleColors::from_name) {
+            Some(colors) => s.module_colors = colors,
+            None => w.push(format!(
+                "{THEME_FILE}: module_colors must be \"none\", \"icons\", \"full\" or \"pills\", got {value}; using \"icons\""
+            )),
+        },
+        "style" => match value.as_str().and_then(BarStyle::from_name) {
+            Some(style) => s.style = style,
+            None => w.push(format!("{THEME_FILE}: style must be one of {}, got {value}; using \"flat\"", style_names())),
+        },
+        "opacity" => set_opacity(s, w, value),
+        "colors" => set_colors(s, w, value),
+        other => w.push(format!("{THEME_FILE}: unknown key {other:?}, ignored")),
+    }
 }
 
 /// `theme = "..."`: the wallpaper, a preset, or the default one (with a warning) when it is neither.
@@ -473,12 +480,19 @@ pub fn read_capped(path: &Path) -> std::io::Result<String> {
 /// `dir/theme.toml`; absent → Default with no warning; unreadable → Default
 /// with one. Without a `theme` key, `default_source` decides.
 pub fn load_settings(dir: &Path) -> (ThemeSettings, Vec<String>) {
+    load_settings_over(dir, &ThemeSaved::default())
+}
+
+/// `load_settings` with the settings file's saved keys on top of theme.toml, key by key.
+pub fn load_settings_over(dir: &Path, saved: &ThemeSaved) -> (ThemeSettings, Vec<String>) {
     let source = default_source(dir);
-    match read_capped(&dir.join(THEME_FILE)) {
+    let (mut settings, mut warnings) = match read_capped(&dir.join(THEME_FILE)) {
         Ok(text) => parse_settings_or(&text, source),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (ThemeSettings { source, ..ThemeSettings::default() }, Vec::new()),
         Err(e) => (ThemeSettings { source, ..ThemeSettings::default() }, vec![format!("{THEME_FILE} unreadable: {e}")]),
-    }
+    };
+    saved.lay_over(&mut settings, &mut warnings);
+    (settings, warnings)
 }
 
 /// The resolver's lines: `warnings` are errors (something is wrong), `notes` informational
@@ -597,10 +611,10 @@ pub fn resolve_detailed(settings: &ThemeSettings, mode: Mode, dir: &Path) -> Res
 }
 
 /// The one way to the theme in effect, at startup and on every reload: theme.toml (`load_settings`,
-/// whose lines come first among the warnings), the mode (`portal`: the portal's word, asked in mode auto only),
+/// whose lines come first among the warnings) with the settings file's saved keys over it, the mode (`portal`: the portal's word, asked in mode auto only),
 /// the colour files.
-pub fn resolve_dir(dir: &Path, portal: impl FnOnce() -> Option<Mode>) -> (ThemeSettings, Resolved) {
-    let (settings, mut warnings) = load_settings(dir);
+pub fn resolve_dir(dir: &Path, saved: &ThemeSaved, portal: impl FnOnce() -> Option<Mode>) -> (ThemeSettings, Resolved) {
+    let (settings, mut warnings) = load_settings_over(dir, saved);
     // `portal` is asked only in mode auto (the TUI reads a file there).
     let portal = if settings.mode == ModeSetting::Auto { portal() } else { None };
     let mut resolved = resolve_detailed(&settings, effective_mode(settings.mode, portal), dir);

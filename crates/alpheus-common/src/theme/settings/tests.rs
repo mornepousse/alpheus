@@ -155,10 +155,10 @@ fn module_colors_is_carried_through_load_settings_and_resolve_dir() {
     dir.write(THEME_FILE, "module_colors = \"full\"\n");
     let (s, w) = load_settings(&dir);
     assert_eq!((s.module_colors, w), (ModuleColors::Full, NONE));
-    let (s, _) = resolve_dir(&dir, || None);
+    let (s, _) = resolve_dir(&dir, &ThemeSaved::default(), || None);
     assert_eq!(s.module_colors, ModuleColors::Full);
     dir.write(THEME_FILE, "module_colors = \"none\"\nmode = \"light\"\n");
-    assert_eq!(resolve_dir(&dir, || None).0.module_colors, ModuleColors::None);
+    assert_eq!(resolve_dir(&dir, &ThemeSaved::default(), || None).0.module_colors, ModuleColors::None);
 }
 
 // ---- style and opacity ----
@@ -225,11 +225,11 @@ fn style_and_opacity_are_carried_through_load_settings_and_resolve_dir() {
     dir.write(THEME_FILE, "style = \"ghost\"\nopacity = 0.6\n");
     let (s, w) = load_settings(&dir);
     assert_eq!((s.style, s.opacity, w), (BarStyle::Ghost, 0.6, NONE));
-    let (s, r) = resolve_dir(&dir, || None);
+    let (s, r) = resolve_dir(&dir, &ThemeSaved::default(), || None);
     assert_eq!((s.style, s.opacity), (BarStyle::Ghost, 0.6));
     assert!(r.warnings.is_empty(), "{r:?}");
     dir.write(THEME_FILE, "style = \"islands\"\nopacity = 0.1\n");
-    let (s, r) = resolve_dir(&dir, || None);
+    let (s, r) = resolve_dir(&dir, &ThemeSaved::default(), || None);
     assert_eq!((s.style, s.opacity), (BarStyle::Islands, 0.3));
     assert!(r.warnings.len() == 1 && r.warnings[0].contains("opacity"), "the clamp's line reaches the daemon's log: {r:?}");
 }
@@ -388,7 +388,7 @@ fn a_seven_key_colors_toml_is_refused_like_a_file_with_roles_missing() {
     dir.write(DARK_FILE, SEVEN_KEYS);
     let (s, w) = load_settings(&dir);
     assert_eq!((s.source, w.len()), (ThemeSource::Wallpaper, 0), "the file still makes the wallpaper theme");
-    let r = resolve_dir(&dir, || None).1;
+    let r = resolve_dir(&dir, &ThemeSaved::default(), || None).1;
     assert!(r.bad_file, "{r:?}");
     assert_eq!(r.roles, DEFAULT_PRESET.dark, "the default theme, not the file's bg");
     assert_eq!(r.warnings.len(), 1, "{r:?}");
@@ -500,12 +500,12 @@ fn informational_lines_are_notes_and_faults_are_warnings() {
 fn resolve_dir_is_the_one_path() {
     let dir = TempDir::new("theme-resolve-dir");
     std::fs::write(dir.join(THEME_FILE), "theme = \"nord\"\nbogus = 1\n").unwrap();
-    let (s, r) = resolve_dir(&dir, || Some(Mode::Light));
+    let (s, r) = resolve_dir(&dir, &ThemeSaved::default(), || Some(Mode::Light));
     assert_eq!(s.source, ThemeSource::Preset("nord"));
     assert!(r.warnings[0].contains("bogus"), "settings lines first: {r:?}");
     assert!(r.notes[0].contains("no light variant"), "auto asked the portal: light: {r:?}");
     std::fs::write(dir.join(THEME_FILE), "theme = \"nord\"\nmode = \"dark\"\n").unwrap();
-    let (_, r) = resolve_dir(&dir, || panic!("a fixed mode never asks the portal"));
+    let (_, r) = resolve_dir(&dir, &ThemeSaved::default(), || panic!("a fixed mode never asks the portal"));
     assert_eq!(r.roles, named("nord").dark);
 }
 

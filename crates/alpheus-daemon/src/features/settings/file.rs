@@ -5,6 +5,7 @@
 
 use crate::state_file::{PrivateRead, read_private, remove_private, write_private};
 use alpheus_common::settings::keys::{File, KEYS, Key};
+use alpheus_common::theme::saved::ThemeSaved;
 use std::io;
 use std::path::Path;
 use toml::{Table, Value};
@@ -22,7 +23,7 @@ const READ_CAP: u64 = 16 * 1024;
 pub struct Saved {
     pub bar: Table,
     pub launcher: Table,
-    pub theme: Table,
+    pub theme: ThemeSaved,
 }
 
 /// The segments of `key`'s place in its table.
@@ -48,7 +49,7 @@ impl Saved {
         match file {
             File::Bar => &self.bar,
             File::Launcher => &self.launcher,
-            File::Theme => &self.theme,
+            File::Theme => self.theme.table(),
         }
     }
 
@@ -56,7 +57,7 @@ impl Saved {
         match file {
             File::Bar => &mut self.bar,
             File::Launcher => &mut self.launcher,
-            File::Theme => &mut self.theme,
+            File::Theme => self.theme.table_mut(),
         }
     }
 

@@ -15,11 +15,11 @@
 use super::apply::apply;
 use super::class::restarts;
 use super::file::{Saved, inline, print, write};
-use super::launcher;
 use super::{SettingsApp, overlay};
+use super::{launcher, theme};
 use crate::config::{BarConfig, Raw, finish, get_key, set_key};
 use crate::wayland::App;
-use alpheus_common::launcher_ipc::{NOT_YET, Reply, SettingsVerb};
+use alpheus_common::launcher_ipc::{Reply, SettingsVerb};
 use alpheus_common::settings::keys::{self, File, KEYS, Key, Page};
 use alpheus_common::wire::settings::{self, Row, SettingsBody};
 
@@ -87,20 +87,19 @@ fn candidate(
     value: &str,
 ) -> Result<(&'static Key, toml::Value, Option<BarConfig>), String> {
     let key = keys::key(key).ok_or("not a setting")?;
-    // The theme's keys are served by their own reader.
-    if key.file == File::Theme {
-        return Err(NOT_YET.into());
-    }
     if value.contains('\n') {
         return Err("one value on one line".into());
     }
     let mut table: toml::Table = toml::from_str(&format!("v = {value}")).map_err(|_| "not a TOML value")?;
     let value = table.remove("v").ok_or("not a TOML value")?;
-    if key.file == File::Launcher {
-        return match launcher::refusal(s, key, &value) {
-            Some(words) => Err(words),
-            None => Ok((key, value, None)),
-        };
+    // The launcher's and the theme's keys are checked by their own files' checks: no bar change.
+    let refused = match key.file {
+        File::Launcher => Some(launcher::refusal(s, key, &value)),
+        File::Theme => Some(theme::refusal(key, &value)),
+        File::Bar => None,
+    };
+    if let Some(refused) = refused {
+        return refused.map_or(Ok((key, value, None)), Err);
     }
     let mut raw = Raw::from_config(config);
     set_key(&mut raw, key.path, value.clone())?;
@@ -177,11 +176,15 @@ pub fn page_toml(saved: &Saved, page: Page) -> String {
             of_page.set(key, value.clone());
         }
     }
-    print(&of_page)
+    let text = print(&of_page);
+    // Appearance is theme.toml's: its words have no `[theme]` header, so they paste into the file.
+    match (page, text.strip_prefix("[theme]\n")) {
+        (Page::Appearance, Some(rest)) => rest.to_string(),
+        _ => text,
+    }
 }
 
-/// The listing: one row per settable key of `bar.toml` and of `launcher.toml`, with its origin. The
-/// theme's rows come with its reader.
+/// The listing: one row per settable key of `bar.toml`, `launcher.toml` and `theme.toml`, with its origin.
 pub(crate) fn body_of(s: &SettingsApp, config: &BarConfig) -> SettingsBody {
     let rows = KEYS
         .iter()
@@ -199,6 +202,7 @@ pub(crate) fn body_of(s: &SettingsApp, config: &BarConfig) -> SettingsBody {
             Some(Row { key, origin, value, file_value, note })
         })
         .chain(launcher::rows(s))
+        .chain(theme::rows(s))
         .collect();
     SettingsBody { rows, shield: config.shield.configured(), stt: !config.voice.stt.is_empty() }
 }

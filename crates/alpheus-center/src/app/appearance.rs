@@ -1,12 +1,20 @@
-//! The Theme tab's state and logic: the theme list, the light/dark mode, the module colours and
-//! the bar style, their preview, and the write of `theme.toml`.
+//! The Theme tab's state and logic: the theme list, the light/dark mode, the module colours, the
+//! bar style and (under `ghost`) the opacity, their preview, and the write of `theme.toml`, or of the
+//! daemon's settings when `theme.toml` cannot be written (`saved.rs`).
 //!
 //! Nothing is computed until the tab is shown (`appearance_open`). Moving the cursor or a chip only
 //! changes the preview; Enter (or a click on a chip, which applies at once) writes the settings with
 //! `crate::theme_file::write_settings` and reloads the TUI's own theme. The daemon follows by its
 //! own reload of the file (an inotify watch).
 //!
+//! A choice goes to `theme.toml` when it can be written (any saved value of the same key is then
+//! reset, so the last choice wins), else to the daemon's settings file through the settings verbs;
+//! the opacity always goes to the settings. The rows are tagged (`saved`, `theme.toml`, `not
+//! applied`) from the daemon's `settings` reply, which this tab reads when shown.
+//!
 //! Never:
+//! - write the settings file or read it other than as the theme reader does: the daemon is its only
+//!   writer, the verbs its only door;
 //! - touch D-Bus: the tab reads the mode the daemon publishes in `$XDG_RUNTIME_DIR` instead;
 //! - write anything but `theme.toml`'s keys (`theme`, `mode`, `module_colors`, `style`): a setting
 //!   the user left alone is not written, and a failed write changes nothing but the status line;
@@ -17,10 +25,12 @@
 use super::action::Action;
 use super::{App, Item};
 use crate::theme::Theme;
-use crate::theme_file::{Entry, WALLPAPER, entries, write_settings};
+use crate::theme_file::{Entry, WALLPAPER, Where, entries, falls_back, writable, write_settings};
 use alpheus_common::theme::mode_file::read_mode;
+use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{
-    BarStyle, ModeSetting, ModuleColors, Overrides, ThemeSettings, ThemeSource, effective_mode, load_settings, resolve,
+    BarStyle, ModeSetting, ModuleColors, OPACITY_DEFAULT, Overrides, ThemeSettings, ThemeSource, effective_mode, load_settings_over,
+    resolve,
 };
 use alpheus_common::theme::{Mode, Roles};
 use std::path::PathBuf;
@@ -91,15 +101,21 @@ pub enum Focus {
     Mode,
     Colors,
     Style,
+    /// The opacity slider, under `ghost` only.
+    Opacity,
+    /// The `Show as TOML` line, when a theme key is saved.
+    Toml,
 }
 
 impl Focus {
-    /// The row below, stopping on the last one.
+    /// The row below, stopping on the last one (a row that is not shown is skipped by the caller).
     pub fn next(self) -> Focus {
         match self {
             Focus::List => Focus::Mode,
             Focus::Mode => Focus::Colors,
-            Focus::Colors | Focus::Style => Focus::Style,
+            Focus::Colors => Focus::Style,
+            Focus::Style => Focus::Opacity,
+            Focus::Opacity | Focus::Toml => Focus::Toml,
         }
     }
 
@@ -109,6 +125,8 @@ impl Focus {
             Focus::List | Focus::Mode => Focus::List,
             Focus::Colors => Focus::Mode,
             Focus::Style => Focus::Colors,
+            Focus::Opacity => Focus::Style,
+            Focus::Toml => Focus::Opacity,
         }
     }
 }
@@ -118,6 +136,8 @@ impl Focus {
 pub struct AppearanceTab {
     /// The config directory (theme.toml, colors.toml); None: nothing can be written.
     pub dir: Option<PathBuf>,
+    /// The state directory, where the settings file keeps the saved theme keys.
+    pub state: Option<PathBuf>,
     /// $XDG_RUNTIME_DIR, where the daemon publishes its mode.
     pub runtime: Option<PathBuf>,
     /// Empty until the tab is first shown.
@@ -140,6 +160,8 @@ pub struct AppearanceTab {
     pub style: BarStyle,
     /// The bar style in effect, as theme.toml says.
     pub applied_style: BarStyle,
+    /// The opacity in effect (what `ghost` paints with).
+    pub opacity: f32,
     /// The roles under the cursor, for the chosen mode.
     pub preview: Option<Roles>,
     /// The user's `[colors]` overrides: the preview shows what Enter will produce.
@@ -156,6 +178,7 @@ impl Default for AppearanceTab {
     fn default() -> Self {
         AppearanceTab {
             dir: None,
+            state: None,
             runtime: None,
             entries: Vec::new(),
             cursor: 0,
@@ -167,6 +190,7 @@ impl Default for AppearanceTab {
             applied_module_colors: ModuleColors::default(),
             style: BarStyle::default(),
             applied_style: BarStyle::default(),
+            opacity: OPACITY_DEFAULT,
             preview: None,
             preview_note: None,
             overrides: Overrides::default(),
@@ -228,8 +252,9 @@ impl App {
     pub(crate) fn appearance_open(&mut self) {
         let a = &mut self.appearance;
         a.entries = entries();
+        let saved = a.state.as_deref().map(ThemeSaved::read).unwrap_or_default();
         let (settings, _) = match &a.dir {
-            Some(dir) => load_settings(dir),
+            Some(dir) => load_settings_over(dir, &saved),
             None => (ThemeSettings::default(), Vec::new()),
         };
         let key = match &settings.source {
@@ -246,6 +271,7 @@ impl App {
         a.applied_module_colors = settings.module_colors;
         a.style = settings.style;
         a.applied_style = settings.style;
+        a.opacity = settings.opacity;
         a.auto_mode = read_mode(a.runtime.as_deref());
         a.wallpaper = None;
         a.refresh_preview();
@@ -266,8 +292,8 @@ impl App {
                 ap.cursor = ap.applied.unwrap_or(ap.cursor);
                 ap.refresh_preview();
             }
-            Action::Up if focus != Focus::List => ap.focus = focus.prev(),
-            Action::Down if focus != Focus::List => ap.focus = focus.next(),
+            Action::Up if focus != Focus::List => self.appearance_focus(false),
+            Action::Down if focus != Focus::List => self.appearance_focus(true),
             Action::PageUp | Action::PageDown | Action::Home | Action::End if focus != Focus::List => {}
             Action::Up => self.appearance_move(-1),
             Action::Down => self.appearance_move(1),
@@ -281,8 +307,12 @@ impl App {
             Action::Right | Action::Increase if focus == Focus::Colors => self.appearance_step_colors(1),
             Action::Left | Action::Decrease if focus == Focus::Style => self.appearance_step_style(-1),
             Action::Right | Action::Increase if focus == Focus::Style => self.appearance_step_style(1),
+            Action::Left | Action::Decrease if focus == Focus::Opacity => self.appearance_step_opacity(-1),
+            Action::Right | Action::Increase if focus == Focus::Opacity => self.appearance_step_opacity(1),
             Action::Left | Action::Right | Action::Decrease | Action::Increase => {}
+            Action::Activate if focus == Focus::Toml => self.appearance_show_toml(),
             Action::Activate => self.appearance_apply(now),
+            Action::UnitRestart => self.appearance_reset(),
             _ => return false,
         }
         true
@@ -360,31 +390,56 @@ impl App {
     /// Writes theme.toml: the theme when the list has the focus (or the cursor moved off the one in
     /// effect), the mode when the mode row has it (or the chosen mode differs from the one in
     /// effect), the module colours likewise, the style likewise. Then the TUI reloads its own theme;
-    /// the daemon reloads from the file. A failed write changes nothing but the status line.
+    /// the daemon reloads from the file. A failed write changes nothing but the status line. When
+    /// theme.toml cannot be written the choice goes to the daemon's settings instead (`saved.rs`).
     pub(crate) fn appearance_apply(&mut self, now: Instant) {
         let a = &self.appearance;
         let Some(entry) = a.cursor_entry().copied() else { return };
         let dirty = a.dirty(entry);
-        let written = match &a.dir {
-            Some(dir) => write_settings(dir, &dirty.keys()).map_err(|e| e.to_string()),
-            None => Err("no config directory".to_string()),
-        };
-        if let Err(e) = written {
-            let msg = format!("Appearance: {e}");
-            self.status.error = Some(msg.clone());
-            self.toast(msg, true, now);
-            return;
+        let Some(dir) = a.dir.clone() else { return self.appearance_failed("no config directory".into(), now) };
+        if writable(&dir) == Where::Saved {
+            return self.appearance_save(&dirty, entry, now);
         }
-        self.appearance.commit(&dirty);
-        if let Some(dir) = self.appearance.dir.clone() {
-            self.theme = Theme::load(&dir, self.appearance.runtime.as_deref()).0;
+        match write_settings(&dir, &dirty.keys()) {
+            Ok(()) => self.appearance_written(&dirty, entry, now),
+            Err(e) if falls_back(&e) => self.appearance_save(&dirty, entry, now),
+            Err(e) => self.appearance_failed(e.to_string(), now),
+        }
+    }
+
+    /// The status line and the toast of a failed change.
+    pub(super) fn appearance_failed(&mut self, why: String, now: Instant) {
+        let msg = format!("Appearance: {why}");
+        self.status.error = Some(msg.clone());
+        self.toast(msg, true, now);
+    }
+
+    /// theme.toml was written: what was chosen is in effect, the TUI's own theme is read again, and
+    /// a saved value of a key just written goes, so it does not mask the choice.
+    fn appearance_written(&mut self, dirty: &Dirty, entry: Entry, now: Instant) {
+        self.appearance.commit(dirty);
+        self.appearance_reload();
+        for (_, path) in dirty.lines() {
+            self.appearance_unsave(path);
         }
         self.status.error = None;
         let msg = dirty.message(entry, self.appearance.mode);
         self.status.last = Some(msg.clone());
         self.toast(msg, false, now);
     }
+
+    /// The TUI's own theme again, from theme.toml and the saved keys.
+    pub(super) fn appearance_reload(&mut self) {
+        if let Some(dir) = self.appearance.dir.clone() {
+            let saved = self.appearance.state.as_deref().map(ThemeSaved::read).unwrap_or_default();
+            self.theme = Theme::load(&dir, self.appearance.runtime.as_deref(), &saved).0;
+        }
+    }
 }
+
+mod saved;
+
+pub(crate) use saved::focused_path;
 
 /// What one Enter writes to theme.toml: a value per setting that has the focus or differs from the
 /// one in effect.
@@ -405,6 +460,22 @@ impl Dirty {
             }
         }
         lines
+    }
+
+    /// Each line with the path of its key in the settings table.
+    fn lines(&self) -> Vec<((&'static str, &'static str), &'static str)> {
+        self.keys()
+            .into_iter()
+            .map(|l| {
+                let path = match l.0 {
+                    "theme" => "theme.theme",
+                    "mode" => "theme.mode",
+                    "module_colors" => "theme.module_colors",
+                    _ => "theme.style",
+                };
+                (l, path)
+            })
+            .collect()
     }
 
     /// The toast and status line after a successful write of `entry`.

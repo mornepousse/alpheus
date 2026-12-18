@@ -166,3 +166,18 @@ fn apps_never_logged() {
     let body = &verbs[at..verbs[at..].find("\n}\n").map_or(verbs.len(), |e| at + e)];
     assert!(!body.contains("log"), "the apps verb logs: {body}");
 }
+
+/// The readers outside the daemon (the control center, the cards, the lock) read the saved theme
+/// through `ThemeSaved::read` alone: it opens without following a link and without blocking, and
+/// no other call in the file opens or reads a path.
+#[test]
+fn the_theme_reader_opens_with_o_nofollow() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/theme/saved.rs");
+    let code = production_code_without_comments(&std::fs::read_to_string(path).unwrap());
+    assert!(code.contains("O_NOFOLLOW"), "the saved theme is opened without following a link");
+    assert!(code.contains("O_NONBLOCK"), "and without blocking on a FIFO");
+    assert_eq!(code.matches(".open(").count(), 1, "one open");
+    for call in ["fs::read(", "read_to_string(", "File::open("] {
+        assert!(!code.contains(call), "the saved theme is read by its one guarded open, not by {call}");
+    }
+}

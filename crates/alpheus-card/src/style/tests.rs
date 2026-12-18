@@ -6,7 +6,7 @@ use super::*;
 
 #[test]
 fn each_tone_takes_its_role_and_only_the_title_is_bold() {
-    let roles = resolve_dir(Path::new("/nonexistent-alpheus-theme"), || None).1.roles;
+    let roles = resolve_dir(Path::new("/nonexistent-alpheus-theme"), &alpheus_common::theme::saved::ThemeSaved::default(), || None).1.roles;
     assert_eq!(tone_style(Tone::Title, &roles), (roles.fg, true));
     assert_eq!(tone_style(Tone::Text, &roles), (roles.fg, false));
     assert_eq!(tone_style(Tone::Dim, &roles), (roles.fg_dim, false));

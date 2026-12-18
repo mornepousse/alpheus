@@ -158,11 +158,74 @@ fn apps_are_empty_until_the_notification_history_lists_them() {
     assert_eq!(answer(&mut s, &mut c, &SettingsVerb::Apps).0, Reply::Settings(String::new()));
 }
 
+/// A `theme.toml` in this test's own config folder (the state directory made first, owner-only).
+fn theme_file(s: &SettingsApp, text: &str) {
+    std::fs::create_dir_all(&s.dir).unwrap();
+    std::fs::set_permissions(&s.dir, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+    std::fs::create_dir_all(&s.config_dir).unwrap();
+    std::fs::write(s.config_dir.join("theme.toml"), text).unwrap();
+}
+
 #[test]
-fn the_theme_keys_are_not_served_yet() {
+fn an_unknown_theme_name_is_refused_with_theme_tomls_words() {
+    let (mut s, mut c, dir) = start("verbs-theme-refused", "");
+    let words = alpheus_common::theme::settings::parse_settings("theme = \"nosuch\"").1.remove(0);
+    assert_eq!(answer(&mut s, &mut c, &set("theme.theme", "\"nosuch\"")).0, Reply::Error(words.clone()));
+    assert_eq!(answer(&mut s, &mut c, &check("theme.theme", "\"nosuch\"")).0, Reply::Error(words));
+    assert!(matches!(answer(&mut s, &mut c, &set("theme.mode", "\"blue\"")).0, Reply::Error(w) if w.contains("mode must be")));
+    assert!(matches!(answer(&mut s, &mut c, &set("theme.opacity", "2.0")).0, Reply::Error(w) if w.contains("opacity")));
+    assert!(matches!(answer(&mut s, &mut c, &set("theme.style", "7")).0, Reply::Error(_)), "a type error is an error");
+    assert_eq!((file(&dir), s.saved.is_empty()), (None, true), "a refusal writes nothing");
+}
+
+#[test]
+fn a_theme_key_is_saved_applied_listed_and_reset() {
     let (mut s, mut c, dir) = start("verbs-theme", "");
-    assert_eq!(answer(&mut s, &mut c, &set("theme.mode", "\"dark\"")).0, Reply::Error(NOT_YET.into()));
-    assert_eq!(file(&dir), None);
+    theme_file(&s, "theme = \"gruvbox\"\nmode = \"dark\"\n");
+    assert_eq!(answer(&mut s, &mut c, &check("theme.mode", "\"light\"")).0, Reply::Done);
+    let (reply, changed) = answer(&mut s, &mut c, &set("theme.mode", "\"light\""));
+    assert_eq!((reply, changed.iter().map(|k| k.path).collect::<Vec<_>>()), (Reply::Done, vec!["theme.mode"]));
+    answer(&mut s, &mut c, &set("theme.opacity", "0.6"));
+    assert_eq!(file(&dir).as_deref(), Some("[theme]\nopacity = 0.6\nmode = \"light\"\n"), "in the table's order");
+    assert!(!s.restart, "a theme key never restarts");
+    let body = body_of(&s, &c);
+    let row = |p: &str| body.rows.iter().find(|r| r.key.path == p).unwrap_or_else(|| panic!("{p}"));
+    let mode = row("theme.mode");
+    assert_eq!((mode.origin, mode.value.as_str(), mode.file_value.as_deref()), (Origin::Saved, "\"light\"", Some("\"dark\"")));
+    let theme = row("theme.theme");
+    assert_eq!((theme.origin, theme.value.as_str(), theme.file_value.clone()), (Origin::File, "\"gruvbox\"", None));
+    assert_eq!((row("theme.opacity").origin, row("theme.opacity").value.as_str()), (Origin::Saved, "0.6"));
+    assert_eq!(row("theme.style").origin, Origin::Default);
+    assert_eq!(row("theme.module_colors").value, "\"icons\"");
+    settings::encode(&body).unwrap();
+    // Reset goes back to the file's value.
+    assert_eq!(answer(&mut s, &mut c, &SettingsVerb::Reset("theme.mode".into())).0, Reply::Done);
+    assert_eq!(file(&dir).as_deref(), Some("[theme]\nopacity = 0.6\n"));
+    let body = body_of(&s, &c);
+    let mode = body.rows.iter().find(|r| r.key.path == "theme.mode").unwrap();
+    assert_eq!((mode.origin, mode.value.as_str(), mode.file_value.clone()), (Origin::File, "\"dark\"", None));
+}
+
+#[test]
+fn a_saved_theme_value_that_stopped_passing_is_listed_stale() {
+    let (mut s, c, _) = start("verbs-theme-stale", "");
+    s.saved.set(k("theme.style"), toml::Value::String("nosuch".into()));
+    let body = body_of(&s, &c);
+    let row = body.rows.iter().find(|r| r.key.path == "theme.style").unwrap();
+    assert_eq!((row.origin, row.value.as_str()), (Origin::Stale, "\"nosuch\""));
+    assert!(row.note.as_deref().is_some_and(|n| n.contains("style")), "{:?}", row.note);
+}
+
+#[test]
+fn the_toml_of_appearance_is_in_theme_tomls_words() {
+    let (mut s, mut c, _) = start("verbs-theme-toml", "");
+    assert_eq!(answer(&mut s, &mut c, &SettingsVerb::Toml(Page::Appearance)).0, Reply::Settings(String::new()));
+    answer(&mut s, &mut c, &set("theme.mode", "\"light\""));
+    answer(&mut s, &mut c, &set("theme.opacity", "0.6"));
+    let Reply::Settings(text) = answer(&mut s, &mut c, &SettingsVerb::Toml(Page::Appearance)).0 else { panic!("a text") };
+    assert_eq!(text, "opacity = 0.6\nmode = \"light\"\n", "no [theme] header: it pastes into theme.toml");
+    let (settings, warnings) = alpheus_common::theme::settings::parse_settings(&text);
+    assert_eq!((settings.mode, warnings.len()), (alpheus_common::theme::settings::ModeSetting::Light, 0));
 }
 
 /// A `launcher.toml` in this test's own config folder.
@@ -225,7 +288,6 @@ fn the_listing_says_where_each_value_comes_from() {
     );
     assert_eq!((row("font.size").origin, row("font.size").file_value.clone()), (Origin::File, None));
     assert_eq!(row("clock.format").origin, Origin::Default);
-    assert!(body.rows.iter().all(|r| r.key.file != File::Theme), "the theme's rows come with its reader");
     assert_eq!((body.shield, body.stt), (false, false));
     settings::encode(&body).unwrap();
 }
