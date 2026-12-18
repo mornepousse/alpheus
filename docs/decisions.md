@@ -2961,7 +2961,7 @@ Date: 2026-12-17 · Source: tests `a_stream_that_declares_itself_a_meter_or_a_fi
 
 What the control center changes goes to `$XDG_STATE_HOME/alpheus/settings.toml`, laid over `bar.toml`, `launcher.toml` and `theme.toml`, never into them: those files are often read-only links into the Nix store, and writing them would fight the tool that owns them. Only the daemon reads and writes the file (through `state_file`, owner-only, 16 KiB cap, once at start), the control center asks it over the socket, and a key that is not in the table of settable keys is ignored, so a hand-edited file cannot reach a command or a hook. Reset removes the key and your file's value, or the default, shows again.
 
-Date: 2026-12-18 · Source: tests `an_unknown_key_is_ignored_and_named_never_its_value`, `a_link_is_not_ours`, `a_file_over_16_kib_is_refused_and_kept` (`features/settings/tests.rs`), `the_settings_file_is_written_only_through_state_file` and `launcher_config_is_loaded_only_through_the_overlay` (`tests/guardrails_settings.rs`)
+Date: 2026-12-18 · Source: tests `an_unknown_key_is_ignored_and_counted_never_named`, `a_link_is_not_ours`, `a_file_over_16_kib_is_refused_and_kept` (`features/settings/tests.rs`), `the_settings_file_is_written_only_through_state_file` and `launcher_config_is_loaded_only_through_the_overlay` (`tests/guardrails_settings.rs`)
 
 ### A bad saved value is dropped alone
 

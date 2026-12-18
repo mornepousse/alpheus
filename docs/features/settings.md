@@ -155,7 +155,7 @@ every theme resolve, so the daemon, the control center, the cards and the lock s
   (`alpheus-common/src/settings/keys/tests.rs`): the table is the spec's, and each bound is the bound
   of the daemon's check.
 - `one_bad_saved_value_is_dropped_alone_and_kept_in_the_file`, `saved_over_file_over_default_per_key`,
-  `an_unknown_key_is_ignored_and_named_never_its_value`, `a_link_is_not_ours`,
+  `an_unknown_key_is_ignored_and_counted_never_named`, `a_link_is_not_ours`,
   `a_file_over_16_kib_is_refused_and_kept` (`features/settings/tests.rs`): precedence and the file.
 - `a_module_wired_at_start_restarts_the_bar`, `a_trusted_wifi_list_is_read_by_the_network_thread_so_a_change_restarts`,
   `the_charge_limit_is_kept_by_the_battery_thread_so_a_change_restarts` (`features/settings/class/tests.rs`):

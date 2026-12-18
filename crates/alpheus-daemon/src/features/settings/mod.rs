@@ -116,8 +116,9 @@ impl SettingsApp {
             }
             ReadFile::Read(saved, unknown) => (saved, unknown),
         };
-        for key in &unknown {
-            say(&format!("settings: unknown key ignored: {key}"));
+        // A count: the names are the file's own words, not the table's.
+        if !unknown.is_empty() {
+            say(&format!("settings: {} unknown keys ignored", unknown.len()));
         }
         if saved.is_empty() {
             return (SettingsApp::default(), config);

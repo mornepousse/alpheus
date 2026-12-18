@@ -56,15 +56,15 @@ fn parse_print_round_trip() {
 }
 
 #[test]
-fn an_unknown_key_is_ignored_and_named_never_its_value() {
+fn an_unknown_key_is_ignored_and_counted_never_named() {
     let text = "height = 24\nbogus = \"secret-value\"\n[hooks]\nstarted = [\"run-secret\"]\n[font]\nsize = 12.0\nfamily2 = 1\n[launcher]\nrows = 9\nactions = 3\n";
     let (s, unknown) = parse(text).unwrap();
     assert_eq!(unknown, ["bogus", "font.family2", "hooks", "launcher.actions"]);
     assert_eq!(s, saved(&[("height", "24"), ("font.size", "12.0"), ("launcher.rows", "9")]));
     let dir = state_with("settings-unknown", text);
     let (_, _, lines) = start(BarConfig::default(), &dir);
-    assert!(lines.contains(&"settings: unknown key ignored: bogus".to_string()), "{lines:?}");
-    assert!(lines.iter().all(|l| !l.contains("secret")), "{lines:?}");
+    assert!(lines.contains(&"settings: 4 unknown keys ignored".to_string()), "{lines:?}");
+    assert!(lines.iter().all(|l| !l.contains("secret") && !l.contains("bogus") && !l.contains("hooks")), "{lines:?}");
 }
 
 #[test]

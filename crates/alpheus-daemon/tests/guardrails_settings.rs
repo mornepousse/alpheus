@@ -24,12 +24,12 @@ fn settings_files() -> Vec<(String, String)> {
     found
 }
 
-/// The lines the feature may say, as the call is written: a key name and a count, never a value.
+/// The lines the feature may say, as the call is written: a table key's name and counts, never a value or a name of the file's own.
 const SAYS: &[&str] = &[
     "say(\"settings: file not ours\")",
     "say(\"settings: file too large\")",
     "say(\"settings: file not read\")",
-    "say(&format!(\"settings: unknown key ignored: {key}\"))",
+    "say(&format!(\"settings: {} unknown keys ignored\", unknown.len()))",
     "say(&format!(\"settings: a saved setting was not applied: {}\", s.key))",
     "say(&format!(\"settings: {n} saved settings in use\"))",
 ];
