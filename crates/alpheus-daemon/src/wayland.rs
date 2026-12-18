@@ -426,8 +426,7 @@ impl Optionals {
             .contains(&ModuleId::Displays)
             .then(|| crate::features::displays::app::OutputsApp::bind(globals, qh, &bar.config.displays))
             .flatten();
-        let wants = Wants::of(&bar.config);
-        let clipboard = wants.any().then(|| clip::ClipboardApp::bind(globals, qh, wants)).flatten();
+        let clipboard = Wants::of(&bar.config).any().then(|| clip::ClipboardApp::bind(globals, qh, Wants::of(&bar.config))).flatten();
         let timer = crate::features::timer::app::TimerApp::new(&bar.config);
         let failed_notice = crate::features::failed::notice_wanted(&bar.config).then(crate::features::failed::Notice::default);
         let hooks = crate::features::hooks::app::HooksApp::new(&bar.config.hooks);

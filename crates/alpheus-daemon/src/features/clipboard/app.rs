@@ -435,37 +435,6 @@ impl App {
         self.clipboard_timer_sync();
     }
 
-    /// `[clipboard] enabled` changed (the control center): the data-control manager is bound with an
-    /// empty history, or the history wiped and dropped, or everything freed when voice does not ask
-    /// either (`clipboard_move`).
-    pub(crate) fn clipboard_changed(&mut self) {
-        let wants = Wants::of(&self.bar.config);
-        match clipboard_move(self.clipboard.as_ref().map(|c| c.history.is_some()), wants) {
-            ClipMove::Keep => {}
-            ClipMove::Bind => {
-                let qh = self.qh.clone();
-                self.clipboard = ClipboardApp::bind(&*self.registry(), &qh, wants);
-                self.clipboard_start_line();
-                self.clipboard_attach_at_start();
-            }
-            ClipMove::Drop => {
-                self.clipboard_shutdown();
-                if let Some(c) = self.clipboard.take() {
-                    c.device.control.destroy_manager();
-                }
-                self.clipboard_timer_sync();
-            }
-            ClipMove::History => {
-                self.clipboard_stop_read();
-                if let Some(c) = self.clipboard.as_mut() {
-                    // The entries wipe their text as they drop.
-                    c.history = history_for(wants);
-                }
-                self.clipboard_timer_sync();
-            }
-        }
-    }
-
     /// The daemon stops: the read goes and the history is wiped before the app is dropped.
     pub(crate) fn clipboard_shutdown(&mut self) {
         self.clipboard_stop_read();
@@ -477,6 +446,37 @@ impl App {
                 *history = History::default();
             }
             c.device.shutdown();
+        }
+    }
+}
+
+/// `[clipboard] enabled` changed (the control center): the data-control manager is bound with an
+/// empty history, or the history wiped and dropped, or everything freed when voice does not ask
+/// either (`clipboard_move`).
+pub(crate) fn clipboard_changed(app: &mut App) {
+    let wants = Wants::of(&app.bar.config);
+    match clipboard_move(app.clipboard.as_ref().map(|c| c.history.is_some()), wants) {
+        ClipMove::Keep => {}
+        ClipMove::Bind => {
+            let qh = app.qh.clone();
+            app.clipboard = ClipboardApp::bind(&*app.registry(), &qh, wants);
+            app.clipboard_start_line();
+            app.clipboard_attach_at_start();
+        }
+        ClipMove::Drop => {
+            app.clipboard_shutdown();
+            if let Some(c) = app.clipboard.take() {
+                c.device.control.destroy_manager();
+            }
+            app.clipboard_timer_sync();
+        }
+        ClipMove::History => {
+            app.clipboard_stop_read();
+            if let Some(c) = app.clipboard.as_mut() {
+                // The entries wipe their text as they drop.
+                c.history = history_for(wants);
+            }
+            app.clipboard_timer_sync();
         }
     }
 }

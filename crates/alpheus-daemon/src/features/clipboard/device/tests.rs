@@ -110,7 +110,7 @@ fn clipboard_off_drops_clipboard_app_and_its_history() {
 }
 
 #[test]
-fn clipboard_on_binds_data_control_with_an_empty_history() {
+fn clipboard_on_binds_the_clipboard_protocol_with_an_empty_history() {
     let on = Wants { history: true, voice: false };
     assert_eq!(clipboard_move(None, on), ClipMove::Bind);
     assert_eq!(clipboard_move(Some(false), on), ClipMove::History, "the device was there for voice: the history starts empty");

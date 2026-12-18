@@ -13,7 +13,7 @@ use alpheus_common::settings::keys::Key;
 pub(super) fn apply(app: &mut App, key: &'static Key) -> Applied {
     match key.path {
         "auto.night_light" | "auto.power_saver" | "auto.headset_pause" => crate::features::auto::auto_changed(app),
-        "clipboard.enabled" => app.clipboard_changed(),
+        "clipboard.enabled" => crate::features::clipboard::app::clipboard_changed(app),
         "displays.auto" => {
             let auto = app.bar.config.displays.auto;
             app.displays.iter_mut().for_each(|d| d.set_auto(auto));
