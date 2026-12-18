@@ -73,15 +73,13 @@ fn every_new_verb_is_routed_and_answers_not_yet() {
     }
 }
 
-/// The settings verbs have their own route, never the launcher's, and answer `not yet` until the
-/// settings feature lands: the center reads that as a daemon that cannot serve it, not as a crash.
+/// The settings verbs have their own route, never the launcher's: the settings feature answers them.
 #[test]
-fn settings_verbs_answer_not_yet_until_the_feature_lands() {
+fn settings_verbs_have_their_own_route() {
     use alpheus_common::launcher_ipc::SettingsVerb;
     for verb in [SettingsVerb::List, SettingsVerb::Apps, SettingsVerb::Reset("height".into())] {
         let request = Request::Settings(verb);
         assert_eq!(route(&request), Route::Settings, "{request:?}");
-        assert_eq!(settings_reply(&request), Reply::Error("not yet".into()), "{request:?}");
     }
 }
 

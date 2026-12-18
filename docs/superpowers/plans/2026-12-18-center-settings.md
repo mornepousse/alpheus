@@ -71,8 +71,8 @@ Technical calls, named so the reviewer checks them:
 ## Progress
 
 - [x] **Lot F0** — common: the key table, the verbs, the bodies, the client (Tasks 1-4). Alone, first. *Medium.*
-- [ ] **Lot F1** — daemon foundation, part 1: room, one validator, the file and the start overlay (Tasks 5-7). After F0; **parallel with F2**. *Large.*
-- [ ] **Lot F1b** — daemon foundation, part 2: the verbs and the restart decision, the self-restart, the launcher overlay (Tasks 8-10). After F1, in the same worktree (`.worktrees/set-f1`), a fresh implementer; **parallel with F2**. *Large.*
+- [x] **Lot F1** — daemon foundation, part 1: room, one validator, the file and the start overlay (Tasks 5-7). After F0; **parallel with F2**. *Large.*
+- [x] **Lot F1b** — daemon foundation, part 2: the verbs and the restart decision, the self-restart, the launcher overlay (Tasks 8-10). After F1, in the same worktree (`.worktrees/set-f1`), a fresh implementer; **parallel with F2**. *Large.*
 - [ ] **Lot F2** — center foundation: the tab shell, rows, text box and lists, Reset, Show as TOML, restart confirmation (Tasks 11-14). After F0; **parallel with F1 and F1b**; merges after F1b. *Large.*
 - [ ] **Lot B** — the Bar page (Tasks B1-B4). After F1b + F2; parallel with L, N, A, T. *Large.*
 - [ ] **Lot L** — the Launcher page (Tasks L1-L3). After F1b + F2; parallel. *Small.*

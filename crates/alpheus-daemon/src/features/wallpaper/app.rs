@@ -246,7 +246,7 @@ impl App {
 
     fn wallpaper_next(&mut self, request: &Request) -> Reply {
         let Request::Wallpaper(_) = request else { return Reply::Done };
-        let (config, _) = LauncherConfig::load(&config_path(&paths::config_dir()));
+        let (config, ..) = LauncherConfig::load_over(&config_path(&paths::config_dir()), &self.settings.saved.launcher);
         let w = config.wallpaper;
         match next_choice(&w, &paths::state_dir(), home().as_deref(), self.wallpaper.last.as_deref()) {
             Ok(choice) => {

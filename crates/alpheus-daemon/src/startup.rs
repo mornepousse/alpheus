@@ -135,11 +135,28 @@ pub enum Mail {
 /// bar.toml, read at startup, and its warnings to log, with launcher.toml's `[wallpaper]` kept for the start.
 pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig) {
     let (mut config, warning) = BarConfig::load(&directory.join("bar.toml"));
-    let (launcher, launcher_warning) =
-        crate::features::launcher::config::LauncherConfig::load(&crate::features::launcher::config::config_path(directory));
+    let (launcher, launcher_warning, _) = crate::features::launcher::config::LauncherConfig::load_over(
+        &crate::features::launcher::config::config_path(directory),
+        &toml::Table::new(),
+    );
     let mut warnings: Vec<String> = warning.into_iter().chain(launcher_warning).collect();
     warnings.extend(resolve_shield(&mut config.shield, directory).into_iter().chain(std::mem::take(&mut config.notes)));
     (config, warnings, launcher.wallpaper)
+}
+
+/// The `[wallpaper]` the start uses: launcher.toml's, with the saved launcher values over it when
+/// there are any (the file's own warning was said by `settings`; a saved value that does not pass is
+/// named by its key).
+fn wallpaper_over_saved(directory: &Path, settings: &crate::features::settings::SettingsApp, plain: WallpaperConfig) -> WallpaperConfig {
+    if settings.saved.launcher.is_empty() {
+        return plain;
+    }
+    let path = crate::features::launcher::config::config_path(directory);
+    let (launcher, _, stale) = crate::features::launcher::config::LauncherConfig::load_over(&path, &settings.saved.launcher);
+    for s in &stale {
+        log(&format!("settings: a saved setting was not applied: {}", s.key));
+    }
+    launcher.wallpaper
 }
 
 /// The theme: theme.toml, the mode in effect (`portal`: the portal's word in mode
@@ -279,17 +296,15 @@ fn end_of_session(e: &(dyn std::error::Error + 'static)) -> bool {
     false
 }
 
-/// The daemon's exit code depending on how the loop ended: 0 after a
-/// requested stop (signal, `state.stop` cleanly raised) or an end of
-/// session (`end_of_session`); 1 for any other failure of the calloop
-/// dispatch loop (protocol error, bug…) — so a supervisor (systemd,
-/// a session script) knows it must relaunch the bar, instead of believing it
-/// exited on request.
-fn exit_code(dispatch_failure: bool) -> i32 {
-    if dispatch_failure { 1 } else { 0 }
+/// How `run` ended: the exit code, or the daemon starting itself again (`stop::exec_self`, from `main`,
+/// once everything `run` held is dropped).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ending {
+    Exit(i32),
+    Restart,
 }
 
-pub fn run() -> i32 {
+pub fn run() -> Ending {
     // First: a panic anywhere, any thread, logs its place, never its message (private text).
     crate::log::install_panic_hook();
     limit_malloc_arenas();
@@ -299,14 +314,14 @@ pub fn run() -> i32 {
         Ok(s) => s,
         Err(e) => {
             log(&format!("signals: {word}", word = crate::log::error_word(&e)));
-            return 1;
+            return Ending::Exit(1);
         }
     };
     let _lock = match lock::acquire(&paths::runtime_dir().join("alpheus-demon.lock")) {
         Ok(v) => v,
         Err(m) => {
             log(&m);
-            return 1;
+            return Ending::Exit(1);
         }
     };
     // The launcher's socket, right after the lock: the lock guarantees no
@@ -324,9 +339,9 @@ pub fn run() -> i32 {
     let wallpaper = std::mem::take(&mut loaded.wallpaper);
     // `run` (blocking) is refused: see nonblocking.rs.
     let exec: Arc<dyn Executor> = Arc::new(NonBlocking(SystemExecutor::new(Duration::from_secs(2))));
-    let Some((mut core, rx)) = build_app(loaded, &exec) else { return 1 };
+    let Some((mut core, rx)) = build_app(loaded, &exec) else { return Ending::Exit(1) };
     if !insert_core_sources(&core.handle, rx, &plan) {
-        return 1;
+        return Ending::Exit(1);
     }
     start_modules(&mut core.state, &core.handle, &plan);
     start_sources(&mut core.state, &core.tx, &plan, &exec);
@@ -341,11 +356,12 @@ pub fn run() -> i32 {
     // After the socket watch: a `started` hook may call `alpheus-launch`.
     core.state.hooks_started();
     if !start_guard(signals, core.tx.clone()) {
-        return 1;
+        return Ending::Exit(1);
     }
     let dispatch_failure = main_loop(&mut core.state, &mut core.event_loop, &core.qh);
+    let restart = core.state.settings.restart;
     shut_down(core, launcher_server);
-    exit_code(dispatch_failure)
+    ending(dispatch_failure, restart)
 }
 
 /// Caps glibc's malloc arenas before any thread starts (startup budget,
@@ -381,22 +397,26 @@ struct Loaded {
     theme_warnings: Vec<String>,
     /// launcher.toml's `[wallpaper]`, applied once the loop exists.
     wallpaper: WallpaperConfig,
+    /// The saved settings, already laid over `config`.
+    settings: crate::features::settings::SettingsApp,
 }
 
-/// Reads bar.toml and the theme (warnings logged, the theme line too).
+/// Reads bar.toml, the saved settings over it, and the theme (warnings logged, the theme line too).
 fn load_settings() -> Loaded {
     let config_dir = paths::config_dir();
     let (config, warnings, wallpaper) = settings(&config_dir);
     for a in &warnings {
         log(a);
     }
+    let (settings, config) = crate::features::settings::SettingsApp::at_start(config, &paths::state_dir());
+    let wallpaper = wallpaper_over_saved(&config_dir, &settings, wallpaper);
     // No portal yet (the portal is followed once the loop runs): mode auto starts dark.
     let (theme_settings, roles, theme_warnings) = theme(&config_dir, None);
     for a in &theme_warnings {
         log(a);
     }
     log(&format!("theme: {}", describe(&theme_settings, effective_mode(theme_settings.mode, None))));
-    Loaded { config, theme_settings, roles, theme_warnings, wallpaper }
+    Loaded { config, theme_settings, roles, theme_warnings, wallpaper, settings }
 }
 
 /// What the configuration asks for, derived once before the config moves into the bar.
@@ -441,7 +461,7 @@ struct Core {
 /// (the receiver is returned to be inserted by `insert_core_sources`). None: the reason is logged
 /// and `run` returns 1.
 fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel::Channel<Mail>)> {
-    let Loaded { config, theme_settings, roles, theme_warnings, wallpaper: _ } = loaded;
+    let Loaded { config, theme_settings, roles, theme_warnings, wallpaper: _, settings } = loaded;
     // cosmic-text parses fonts with rayon: one thread is enough for a bar,
     // instead of one thread per core kept around for the whole session.
     // SAFETY: no other thread exists yet (sources and the guard start after).
@@ -485,7 +505,7 @@ fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel:
             return None;
         }
     };
-    state.theme.warnings = theme_warnings;
+    (state.theme.warnings, state.settings) = (theme_warnings, settings);
     let event_loop: EventLoop<'static, App> = match EventLoop::try_new() {
         Ok(b) => b,
         Err(e) => {
@@ -677,14 +697,6 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
     }
 }
 
-/// The time the guard leaves the loop after a signal before it forces the exit: `GRACE`, and the
-/// recorder's `STOP_LIMIT` more while alpheus records, so the shutdown can wait for the recorder to
-/// finish its file (docs/decisions.md, "Recording is the external tool's, driven and stopped by
-/// alpheus").
-fn shutdown_grace(recording: bool) -> Duration {
-    if recording { GRACE + crate::features::captures::record::STOP_LIMIT } else { GRACE }
-}
-
 /// Guard thread: waits for a signal without running, asks the loop to
 /// stop, forces an exit if it doesn't finish within the grace period.
 /// False: it could not start (logged).
@@ -703,10 +715,21 @@ fn start_guard(signals: libc::sigset_t, tx: channel::Sender<Mail>) -> bool {
     true
 }
 
-/// Dispatches until a stop is asked or the loop fails; true when it failed.
+/// Whether the loop goes on: no stop was asked and no change asked the daemon to start again.
+fn keeps_running(stop: bool, settings: &crate::features::settings::SettingsApp) -> bool {
+    !stop && !settings.restart
+}
+
+/// How `run` ends: a failed loop is an exit code for the supervisor, a requested restart is the
+/// daemon starting itself again.
+fn ending(dispatch_failure: bool, restart: bool) -> Ending {
+    if restart && !dispatch_failure { Ending::Restart } else { Ending::Exit(exit_code(dispatch_failure)) }
+}
+
+/// Dispatches until a stop or a restart is asked, or the loop fails; true when it failed.
 fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &QueueHandle<App>) -> bool {
     let mut dispatch_failure = false;
-    while !state.stop {
+    while keeps_running(state.stop, &state.settings) {
         if let Err(e) = event_loop.dispatch(None, state) {
             if end_of_session(&e) {
                 log(&format!("end of session: {word}", word = crate::log::error_word(&e)));
@@ -734,44 +757,11 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
     dispatch_failure
 }
 
-/// Closes the launcher and the quick notepad (which saves), drops the app (its surfaces), the socket, flushes the connection and says
-/// the shutdown is over.
-fn shut_down(mut core: Core, launcher_server: Option<Rc<Server>>) {
-    // A script still waiting gets "cancelled" (exit 1), not a cut connection.
-    // Guarded like every launcher entry point: a launcher bug must not turn a
-    // clean stop into a crash.
-    core.state.launcher_guarded("shutdown", |app| app.launcher_close(CloseReason::Close));
-    // The quick notepad saves what was typed (even after a failed autosave) and goes, guarded too.
-    core.state.notes_guarded("shutdown", |app| app.notes_close(CloseReason::Close));
-    // A selection in progress is cancelled: the daemon is stopping.
-    core.state.select_guarded("shutdown", |app| app.select_close(crate::features::captures::select_app::SelectClose::Cancelled));
-    // A pick in progress likewise: nothing is copied.
-    core.state.pick_guarded("shutdown", |app| app.pick_close(crate::features::captures::pick_app::PickClose::Cancelled));
-    // A tool still open is closed; a recording gets SIGINT and at most two seconds to finish its file,
-    // then its notice: before the executor kills its commands, and before the app goes.
-    core.state.capture_shutdown();
-    // A trial left open would outlive the daemon: its state from before goes out with the flush.
-    let state = &mut core.state;
-    crate::features::launcher::host::guarded("displays shutdown", || state.displays_shutdown());
-    // Every child the executor registered is killed with its group and no new one starts: the
-    // pw-dump stream, a launcher source's capture, a Shield action still waiting (a pkexec on its
-    // password is cancelled; a privileged helper already running cannot be signalled and is left to
-    // end, its output being /dev/null). The sound source then sees its stream end and may log one
-    // `sound source down` line just before `shutdown`: accepted, it is the supervisor's own line.
-    state.exec.stop_running();
-    // The history is wiped before the app is dropped.
-    state.clipboard_guarded("shutdown", |app| app.clipboard_shutdown());
-    drop(core.state); // surfaces destroyed
-    // The socket file goes now (Server's Drop), not with the loop: the
-    // loop's sources may keep each other alive through LoopHandle clones.
-    drop(launcher_server);
-    let _ = core.conn.flush();
-    FINISHED.store(true, Ordering::SeqCst);
-    log("shutdown");
-}
-
 mod feed;
 mod shield;
+mod stop;
+pub use stop::exec_self;
+use stop::{exit_code, shut_down, shutdown_grace};
 mod wanted;
 pub use feed::*;
 pub(crate) use shield::resolve_shield;

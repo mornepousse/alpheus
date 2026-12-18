@@ -34,6 +34,7 @@ alpheus-daemon cpu release 1 - -
 alpheus-daemon dbus_private_bus debug - - -
 alpheus-daemon failed_private_bus debug - - -
 alpheus-daemon headless_session debug 1 - -
+alpheus-daemon headless_settings debug 1 - -
 alpheus-daemon keyring_memory release 1 - -
 alpheus-daemon keyring_prompt_headless debug - - -
 alpheus-daemon launch_memory release 1 - -

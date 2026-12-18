@@ -1,7 +1,14 @@
-//! The `alpheus-demon` binary: one call into `startup::run`, whose answer is the exit code.
+//! The `alpheus-demon` binary: one call into `startup::run`, whose answer is the exit code, or the
+//! daemon starting itself again after a change of the control center's settings.
 //!
 //! See: docs/cli.md (the exit codes), docs/ARCHITECTURE.md ("Entry points").
 
+use alpheus_daemon::startup::{Ending, exec_self, run};
+
 fn main() {
-    std::process::exit(alpheus_daemon::startup::run());
+    // `exec_self` comes back only when it failed: its code.
+    std::process::exit(match run() {
+        Ending::Exit(code) => code,
+        Ending::Restart => exec_self(),
+    });
 }

@@ -439,7 +439,7 @@ impl App {
         // The two small files (launcher.toml, user-dirs.dirs) are read here, on the loop, as the
         // launcher reads launcher.toml at each open: read in the worker, a fault in them would come
         // before the job whose panic is caught, and the ending might never be mailed.
-        let launcher = read_config(&paths::config_dir(), &mut |_| {});
+        let launcher = read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |_| {});
         let home = std::env::var_os("HOME").map(PathBuf::from).filter(|p| p.is_absolute());
         let dir = save_dir(&self.bar.config.captures.dir, user_folder("XDG_PICTURES_DIR").as_deref(), home.as_deref());
         let name = file_name(&LocalTime::now().0);

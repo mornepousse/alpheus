@@ -203,7 +203,7 @@ impl App {
                 return;
             }
         };
-        let copy = read_config(&paths::config_dir(), &mut |m| log(m)).copy;
+        let copy = read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m)).copy;
         let path_dirs = ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs;
         // The text a failed close kept opens its own tab while that file is as the pad last saw it
         // (taken before the file is read); the kept text is released only at the end (`unsaved =

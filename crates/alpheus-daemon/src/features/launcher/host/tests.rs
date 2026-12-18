@@ -299,16 +299,16 @@ fn launcher_toml_invalid_gives_defaults_and_one_log_line_per_open() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut lines = Vec::new();
-    assert_eq!(read_config(&dir, &mut |m| lines.push(m.to_string())), LauncherConfig::default());
+    assert_eq!(read_config(&dir, &toml::Table::new(), &mut |m| lines.push(m.to_string())), LauncherConfig::default());
     assert!(lines.is_empty(), "absent: defaults, no message");
     std::fs::write(dir.join("launcher.toml"), "rows = \"many\"\n").unwrap();
     for _ in 0..2 {
-        assert_eq!(read_config(&dir, &mut |m| lines.push(m.to_string())), LauncherConfig::default());
+        assert_eq!(read_config(&dir, &toml::Table::new(), &mut |m| lines.push(m.to_string())), LauncherConfig::default());
     }
     assert_eq!(lines.len(), 2, "one line per open, read again each time: {lines:?}");
     assert!(lines.iter().all(|l| l.contains("launcher.toml")), "{lines:?}");
     std::fs::write(dir.join("launcher.toml"), "rows = 5\n").unwrap();
-    assert_eq!(read_config(&dir, &mut |_| {}).rows, 5, "changes apply at the next open");
+    assert_eq!(read_config(&dir, &toml::Table::new(), &mut |_| {}).rows, 5, "changes apply at the next open");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -321,7 +321,7 @@ fn read_config_logs_the_notes() {
     std::fs::write(dir.join("launcher.toml"), text).unwrap();
     for _ in 0..2 {
         let mut lines = Vec::new();
-        let config = read_config(&dir, &mut |m| lines.push(m.to_string()));
+        let config = read_config(&dir, &toml::Table::new(), &mut |m| lines.push(m.to_string()));
         assert_eq!(config.tools.categories.len(), 16);
         assert_eq!(lines, ["tools: 17 categories in launcher.toml, the first 16 kept"], "once per open, counts only");
     }
@@ -535,4 +535,49 @@ fn a_failed_scan_settles_the_recent_files_too() {
     assert!(m.recent.is_none(), "scanning");
     scan_failed(&mut m, &io::Error::other("refused"));
     assert_eq!(m.recent.as_ref().map(Vec::len), Some(0), "an empty list, not still scanning");
+}
+
+fn saved(text: &str) -> toml::Table {
+    text.parse().unwrap()
+}
+
+/// A launcher key set from the control center applies at the next open, over launcher.toml.
+#[test]
+fn saved_launcher_values_apply_at_the_next_open() {
+    let dir = std::env::temp_dir().join(format!("alpheus-host-saved-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("launcher.toml"), "rows = 8\nhistory = 50\n").unwrap();
+    let on_top = saved("rows = 12\n[wallpaper]\nremember = true\n");
+    let c = read_config(&dir, &on_top, &mut |_| {});
+    assert_eq!((c.rows, c.history, c.wallpaper.remember), (12, 50, true), "saved over the file over the default, key by key");
+    std::fs::write(dir.join("launcher.toml"), "rows = 9\n").unwrap();
+    assert_eq!(read_config(&dir, &on_top, &mut |_| {}).rows, 12, "a later hand edit does not unmask it");
+    assert_eq!(read_config(&dir, &toml::Table::new(), &mut |_| {}).rows, 9);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A saved value that no longer passes is dropped for that open, alone, and named by its key.
+#[test]
+fn a_saved_launcher_value_that_no_longer_passes_is_dropped_for_that_open_and_reported_stale() {
+    let dir = std::env::temp_dir().join(format!("alpheus-host-stale-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("launcher.toml"), "rows = 8\n").unwrap();
+    let mut lines = Vec::new();
+    let c = read_config(&dir, &saved("rows = 99\nhistory = 20\n"), &mut |m| lines.push(m.to_string()));
+    assert_eq!((c.rows, c.history), (8, 20), "the bad one is dropped alone");
+    assert_eq!(lines, ["settings: a saved setting was not applied: launcher.rows"], "a key name, never a value");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The saved values are in memory: the open reads launcher.toml and nothing of the settings file.
+#[test]
+fn the_open_reads_no_settings_file() {
+    let state = alpheus_common::temp_path::TempPath::new("host-no-settings-file");
+    crate::state_file::write_private(&state, "settings.toml", b"[launcher]\nrows = 12\n").unwrap();
+    let (settings, _) = crate::features::settings::SettingsApp::at_start_with(crate::config::BarConfig::default(), &state, &mut |_| {});
+    std::fs::remove_file(state.join("settings.toml")).unwrap();
+    let c = read_config(&state.join("none"), &settings.saved.launcher, &mut |_| {});
+    assert_eq!(c.rows, 12);
 }

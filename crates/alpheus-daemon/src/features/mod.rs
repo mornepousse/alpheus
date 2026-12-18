@@ -19,6 +19,7 @@ pub mod power;
 pub mod privacy;
 pub mod quick;
 pub mod resources;
+pub mod settings;
 pub mod shield;
 pub mod timer;
 pub mod tray;

@@ -1,0 +1,144 @@
+//! The settings feature's guardrails, read from the daemon's sources: its log lines carry a key
+//! name or a count and nothing else, and the settings file reaches the disk through `state_file`
+//! only. Separate from `guardrails.rs`, which sits at its ceiling; the scanners are the same
+//! (`support/code.rs`). The files are read from the folder, so a new one is pinned the day it exists.
+
+use std::path::Path;
+
+#[path = "support/code.rs"]
+mod code;
+use code::{call_texts, production_code_without_comments};
+#[path = "support/files.rs"]
+mod files;
+use files::files_under;
+
+/// Every production file of `features/settings/` with its path under `src/` (the `tests.rs` gone).
+fn settings_files() -> Vec<(String, String)> {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let found: Vec<_> = files_under(&src.join("features/settings"))
+        .into_iter()
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), production_code_without_comments(&t)))
+        .collect();
+    assert!(found.len() >= 8, "the settings files were found: {}", found.len());
+    found
+}
+
+/// The lines the feature may say, as the call is written: a key name and a count, never a value.
+const SAYS: &[&str] = &[
+    "say(\"settings: file not ours\")",
+    "say(\"settings: file too large\")",
+    "say(\"settings: file not read\")",
+    "say(&format!(\"settings: unknown key ignored: {key}\"))",
+    "say(&format!(\"settings: a saved setting was not applied: {}\", s.key))",
+    "say(&format!(\"settings: {n} saved settings in use\"))",
+];
+
+#[test]
+fn settings_logs_are_fixed_words_a_key_name_or_a_count() {
+    let mut seen = 0;
+    for (name, code) in settings_files() {
+        assert!(!code.contains("log::write(") || name == "features/settings/mod.rs", "{name} logs outside `say`");
+        for call in call_texts(&code, &["say(", "log("]) {
+            seen += 1;
+            assert!(SAYS.contains(&call.as_str()), "a settings log that is not listed in {name}: {call}");
+        }
+    }
+    assert!(seen >= SAYS.len(), "the settings log calls were found: {seen}");
+}
+
+/// The file's name is held in `file.rs` only, and it reaches the disk through `state_file`: no
+/// other file of the feature opens, writes or removes anything.
+#[test]
+fn the_settings_file_is_written_only_through_state_file() {
+    for (name, code) in settings_files() {
+        let direct = ["fs::write(", "fs::remove_file(", "File::create(", "OpenOptions", "fs::rename(", "fs::read("];
+        assert!(!direct.iter().any(|d| code.contains(d)), "{name} touches the disk itself");
+        if name != "features/settings/file.rs" {
+            assert!(!code.contains("settings.toml"), "the file's name in {name}");
+            assert!(!code.contains("write_private(") && !code.contains("read_private("), "{name} reaches the file without file.rs");
+        }
+    }
+    let file = settings_files().into_iter().find(|(n, _)| n == "features/settings/file.rs").expect("file.rs").1;
+    assert!(file.contains("write_private(") && file.contains("read_private(") && file.contains("remove_private("));
+}
+
+/// Only the table's keys are read from the file: a value is never looked up by a name of the file's
+/// own, so a hand-edited key reaches no command, hook or binding.
+#[test]
+fn the_file_is_read_through_the_table_of_keys() {
+    let file = settings_files().into_iter().find(|(n, _)| n == "features/settings/file.rs").expect("file.rs").1;
+    assert!(file.contains("for key in KEYS {"), "parse walks the table");
+    assert!(!file.contains("toml::from_str::<BarConfig>") && !file.contains("BarConfig::from_text"), "the file is not read as a bar.toml");
+}
+
+/// The one line of the verbs: a failed write's kind. Every `log::write(` of the feature is in this
+/// list, so a value, a path or a key's content cannot be added to a line without this test seeing it.
+const LOGS: &[&str] = &["log::write(&format!(\"settings: not saved ({kind:?})\"))"];
+
+#[test]
+fn no_log_line_in_settings_formats_a_value() {
+    let mut seen = 0;
+    for (name, code) in settings_files() {
+        for call in call_texts(&code, &["log::write("]) {
+            seen += 1;
+            assert!(LOGS.contains(&call.as_str()), "a settings log that is not listed in {name}: {call}");
+        }
+        assert!(!code.contains("println!") && !code.contains("eprintln!") && !code.contains("dbg!"), "{name} prints");
+    }
+    assert_eq!(seen, LOGS.len(), "the listed log calls were found");
+}
+
+/// The restart's two lines, in `startup/stop.rs`: a fixed word, and the kind of the error that kept
+/// the daemon from starting again, never the program's path or its arguments.
+const RESTART_LOGS: &[&str] = &[
+    "log(\"settings: restarting\")",
+    "log(\"settings: restart failed (InvalidInput)\")",
+    "log(&format!(\"settings: restart failed ({:?})\", io::Error::last_os_error().kind()))",
+];
+
+#[test]
+fn the_restart_says_fixed_words_and_an_error_kind() {
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/stop.rs")).unwrap();
+    let code = production_code_without_comments(&text);
+    let said: Vec<String> = call_texts(&code, &["log("]).into_iter().filter(|c| c.contains("settings:")).collect();
+    assert_eq!(said.len(), RESTART_LOGS.len(), "{said:?}");
+    for call in &said {
+        assert!(RESTART_LOGS.contains(&call.as_str()), "a restart log that is not listed: {call}");
+    }
+    assert!(code.contains("execv(c\"/proc/self/exe\""), "the daemon starts again from its own image");
+}
+
+/// Every production file of the daemon with its path under `src/` (the `tests.rs` gone).
+fn daemon_files() -> Vec<(String, String)> {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    files_under(&src)
+        .into_iter()
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), production_code_without_comments(&t)))
+        .collect()
+}
+
+/// A launcher read that skips the saved values ignores what the user set in the control center on
+/// that path: launcher.toml is loaded through `load_over` (or `read_config`, which passes the held
+/// values), and the plain `load` stays in the three files that own the reading or say what the
+/// file alone holds.
+#[test]
+fn launcher_config_is_loaded_only_through_the_overlay() {
+    let owners = ["features/launcher/config.rs", "features/launcher/config/saved.rs", "features/settings/launcher.rs"];
+    let (mut over, mut reads) = (0, 0);
+    for (name, code) in daemon_files() {
+        if !owners.contains(&name.as_str()) {
+            assert!(!code.contains("LauncherConfig::load("), "{name} loads launcher.toml without the saved values");
+        }
+        over += code.matches("LauncherConfig::load_over(").count();
+        for call in call_texts(&code, &["read_config("]) {
+            reads += 1;
+            assert!(
+                call.contains("saved.launcher") || call.contains("saved: &toml::Table") || call.contains("&saved,"),
+                "{name}: a launcher read without the held values: {call}"
+            );
+        }
+    }
+    assert!(over >= 5 && reads >= 6, "the readers were found: {over} {reads}");
+}
