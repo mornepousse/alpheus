@@ -29,6 +29,9 @@ pub trait SettingsControl: Send + Sync {
     fn set(&self, key: &str, value: &str) -> BResult<()>;
     fn reset(&self, key: &str) -> BResult<()>;
     fn reset_page(&self, page: Page) -> BResult<()>;
+    /// Would resetting `key` (or the whole `page`) restart the daemon? Nothing changes.
+    fn check_reset(&self, key: &str) -> BResult<Verdict>;
+    fn check_reset_page(&self, page: Page) -> BResult<Verdict>;
     /// The page's saved lines in the user file's words.
     fn toml(&self, page: Page) -> BResult<String>;
     /// The apps of the notification history, newest first.
@@ -56,6 +59,14 @@ impl DaemonSettings {
         }
     }
 
+    fn verdict(&self, verb: SettingsVerb) -> BResult<Verdict> {
+        match self.ask(verb)? {
+            Reply::Done => Ok(Verdict::Applies),
+            Reply::Restart(why) => Ok(Verdict::Restarts(why)),
+            _ => Err(unexpected()),
+        }
+    }
+
     fn body(&self, verb: SettingsVerb) -> BResult<String> {
         match self.ask(verb)? {
             Reply::Settings(body) => Ok(body),
@@ -74,11 +85,15 @@ impl SettingsControl for DaemonSettings {
     }
 
     fn check(&self, key: &str, value: &str) -> BResult<Verdict> {
-        match self.ask(SettingsVerb::Check { key: key.into(), value: value.into() })? {
-            Reply::Done => Ok(Verdict::Applies),
-            Reply::Restart(why) => Ok(Verdict::Restarts(why)),
-            _ => Err(unexpected()),
-        }
+        self.verdict(SettingsVerb::Check { key: key.into(), value: value.into() })
+    }
+
+    fn check_reset(&self, key: &str) -> BResult<Verdict> {
+        self.verdict(SettingsVerb::CheckReset(key.into()))
+    }
+
+    fn check_reset_page(&self, page: Page) -> BResult<Verdict> {
+        self.verdict(SettingsVerb::CheckResetPage(page))
     }
 
     fn set(&self, key: &str, value: &str) -> BResult<()> {
@@ -174,6 +189,16 @@ pub mod testing {
             self.note(format!("reset-page {}", page.slug()))
         }
 
+        fn check_reset(&self, key: &str) -> BResult<Verdict> {
+            self.note(format!("check-reset {key}"))?;
+            Ok(self.verdict.lock().unwrap().clone())
+        }
+
+        fn check_reset_page(&self, page: Page) -> BResult<Verdict> {
+            self.note(format!("check-reset-page {}", page.slug()))?;
+            Ok(self.verdict.lock().unwrap().clone())
+        }
+
         fn toml(&self, page: Page) -> BResult<String> {
             self.note(format!("toml {}", page.slug()))?;
             Ok(self.toml.lock().unwrap().clone())
@@ -244,6 +269,12 @@ mod tests {
             Ok(Verdict::Restarts("start the Bluetooth reader".into()))
         );
         h.join().unwrap();
+        let (socket, h) = ask(Reply::Restart("why".into()));
+        assert_eq!(DaemonSettings::new(socket).check_reset("height"), Ok(Verdict::Restarts("why".into())));
+        assert_eq!(h.join().unwrap(), Request::Settings(SettingsVerb::CheckReset("height".into())));
+        let (socket, h) = ask(Reply::Done);
+        assert_eq!(DaemonSettings::new(socket).check_reset_page(Page::Bar), Ok(Verdict::Applies));
+        assert_eq!(h.join().unwrap(), Request::Settings(SettingsVerb::CheckResetPage(Page::Bar)));
         let (socket, h) = ask(Reply::Done);
         assert_eq!(DaemonSettings::new(socket).set("height", "24"), Ok(()));
         assert_eq!(h.join().unwrap(), Request::Settings(SettingsVerb::Set { key: "height".into(), value: "24".into() }));

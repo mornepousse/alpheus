@@ -961,6 +961,15 @@ fn settings_verbs_round_trip() {
 }
 
 #[test]
+fn the_dry_runs_of_a_reset_round_trip() {
+    for v in [SettingsVerb::CheckReset("height".into()), SettingsVerb::CheckResetPage(Page::Bar)] {
+        let bytes = encode_request(&Request::Settings(v.clone()));
+        assert_eq!(decode(&bytes).unwrap(), Some(Request::Settings(v)));
+    }
+    assert!(matches!(decode(format!("{MAGIC} settings check-reset nope\n").as_bytes()), Err(IpcError::Malformed(_))));
+}
+
+#[test]
 fn an_unknown_key_is_refused_at_decode() {
     for line in ["settings reset nope", "settings check nope 2", "settings set bar.height 2", "settings set  2", "settings reset"] {
         let bytes = format!("{MAGIC} {line}\n24");

@@ -490,6 +490,10 @@ pub enum SettingsVerb {
     Reset(String),
     /// `settings reset-page <page>`: forget the saved values of a page.
     ResetPage(Page),
+    /// `settings check-reset <key>`: would that reset restart the bar? Nothing changes.
+    CheckReset(String),
+    /// `settings check-reset-page <page>`: the same for a page's reset.
+    CheckResetPage(Page),
     /// `settings toml <page>`: the page's saved lines in the user file's words.
     Toml(Page),
     /// `settings apps`: the apps of the notification history, newest first.

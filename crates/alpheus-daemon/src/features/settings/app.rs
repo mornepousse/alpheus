@@ -71,10 +71,15 @@ pub(in crate::features::settings) fn answer(s: &mut SettingsApp, config: &mut Ba
         },
         SettingsVerb::Set { key, value } => set(s, config, key, value),
         SettingsVerb::Reset(key) => match keys::key(key) {
-            Some(key) => reset(s, config, &[key]),
+            Some(key) => reset(s, config, &[key], false),
             None => fail("not a setting"),
         },
-        SettingsVerb::ResetPage(page) => reset(s, config, &keys::on_page(*page).collect::<Vec<_>>()),
+        SettingsVerb::ResetPage(page) => reset(s, config, &keys::on_page(*page).collect::<Vec<_>>(), false),
+        SettingsVerb::CheckReset(key) => match keys::key(key) {
+            Some(key) => reset(s, config, &[key], true),
+            None => fail("not a setting"),
+        },
+        SettingsVerb::CheckResetPage(page) => reset(s, config, &keys::on_page(*page).collect::<Vec<_>>(), true),
     }
 }
 
@@ -142,28 +147,33 @@ fn set(s: &mut SettingsApp, config: &mut BarConfig, key: &str, value: &str) -> A
 }
 
 /// Forgets the saved values of `which` and goes back to the file's: the saved ones that stay are
-/// laid over `base` again, one key at a time, as at start.
-fn reset(s: &mut SettingsApp, config: &mut BarConfig, which: &[&'static Key]) -> Answer {
+/// laid over `base` again, one key at a time, as at start. `dry` changes nothing and answers
+/// `Restart` when the reset would restart the daemon, as a `check` does.
+fn reset(s: &mut SettingsApp, config: &mut BarConfig, which: &[&'static Key], dry: bool) -> Answer {
     let present: Vec<&'static Key> = which.iter().copied().filter(|k| s.saved.get(k).is_some()).collect();
     if present.is_empty() {
         return (Reply::Done, Vec::new());
     }
-    let before = s.saved.clone();
+    let mut saved = s.saved.clone();
     for key in &present {
-        s.saved.remove(key);
-    }
-    if let Err(e) = write(&s.dir, &s.saved) {
-        super::not_saved(e.kind());
-        s.saved = before;
-        return fail("settings were not saved");
+        saved.remove(key);
     }
     let base = s.base.as_deref().unwrap_or(config).clone();
-    let (next, stale) = if s.saved.is_empty() { (base, Vec::new()) } else { overlay(&base, &s.saved) };
-    if s.saved.is_empty() {
+    let (next, stale) = if saved.is_empty() { (base, Vec::new()) } else { overlay(&base, &saved) };
+    let why = restarts(config, &next);
+    if dry {
+        return (why.map_or(Reply::Done, |why| Reply::Restart(why.into())), Vec::new());
+    }
+    if let Err(e) = write(&s.dir, &saved) {
+        super::not_saved(e.kind());
+        return fail("settings were not saved");
+    }
+    if saved.is_empty() {
         s.base = None;
     }
+    s.saved = saved;
     s.stale = stale;
-    s.restart |= restarts(config, &next).is_some();
+    s.restart |= why.is_some();
     *config = next;
     (Reply::Done, present)
 }

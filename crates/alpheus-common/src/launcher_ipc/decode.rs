@@ -430,7 +430,7 @@ fn parse_feature_header(words: &[&str]) -> Result<Header, IpcError> {
     }
 }
 
-/// `settings [apps | reset <key> | reset-page <page> | toml <page> | check|set <key> <len>]`: a key
+/// `settings [apps | reset <key> | reset-page <page> | check-reset <key> | check-reset-page <page> | toml <page> | check|set <key> <len>]`: a key
 /// is one of the table's, a page one of its slugs; anything else is refused here, not by the daemon.
 fn parse_settings(words: &[&str]) -> Result<Header, IpcError> {
     let key = |k: &str| {
@@ -444,6 +444,8 @@ fn parse_settings(words: &[&str]) -> Result<Header, IpcError> {
         ["apps"] => Ok(Header::Settings(SettingsVerb::Apps)),
         ["reset", k] => Ok(Header::Settings(SettingsVerb::Reset(key(k)?.to_string()))),
         ["reset-page", p] => Ok(Header::Settings(SettingsVerb::ResetPage(page(p)?))),
+        ["check-reset", k] => Ok(Header::Settings(SettingsVerb::CheckReset(key(k)?.to_string()))),
+        ["check-reset-page", p] => Ok(Header::Settings(SettingsVerb::CheckResetPage(page(p)?))),
         ["toml", p] => Ok(Header::Settings(SettingsVerb::Toml(page(p)?))),
         [verb @ ("check" | "set"), k, len] => {
             let key = key(k)?;

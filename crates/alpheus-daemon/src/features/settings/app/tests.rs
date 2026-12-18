@@ -334,3 +334,22 @@ fn charge_limit_reset_leaves_it_alone() {
     assert_eq!(answer(&mut s, &mut c, &SettingsVerb::Reset("battery.charge_limit".into())).0, Reply::Done);
     assert_eq!((c.battery.charge_limit, s.restart), (None, true), "unset: UPower's limit is never touched after the start");
 }
+
+#[test]
+fn a_reset_that_would_restart_is_answerable_as_a_dry_run() {
+    let (mut s, mut c, dir) = start("verbs-check-reset", "modules = [\"clock\"]");
+    answer(&mut s, &mut c, &set("modules", r#"["clock", "bluetooth"]"#));
+    s.restart = false; // as after the restart that applied it
+    let (saved, config, written) = (s.saved.clone(), c.clone(), file(&dir));
+    let reply = answer(&mut s, &mut c, &SettingsVerb::CheckReset("modules".into())).0;
+    assert!(matches!(reply, Reply::Restart(_)), "{reply:?}");
+    let page = Page::Bar;
+    assert!(matches!(answer(&mut s, &mut c, &SettingsVerb::CheckResetPage(page)).0, Reply::Restart(_)));
+    assert_eq!((s.saved, c, file(&dir), s.restart), (saved, config, written, false), "a dry run changes nothing");
+}
+
+#[test]
+fn a_dry_run_of_a_reset_with_nothing_saved_is_done() {
+    let (mut s, mut c, _dir) = start("verbs-check-reset-none", "");
+    assert_eq!(answer(&mut s, &mut c, &SettingsVerb::CheckReset("height".into())).0, Reply::Done);
+}
