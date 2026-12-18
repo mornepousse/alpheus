@@ -1,5 +1,6 @@
 use super::*;
 use crate::config::{BarConfig, Raw, finish, set_key};
+use crate::features::settings::class::restarts;
 use alpheus_common::settings::keys::{self, Page};
 
 /// `config` with the one key set, through the checks a `set` runs.
@@ -39,4 +40,36 @@ fn every_key_of_the_page_has_its_way_in() {
         let expected = if key.path.starts_with("notifications.") && center.contains(&name) { Way::Center } else { Way::Config };
         assert_eq!(way, expected, "{}", key.path);
     }
+}
+
+const OSD_ON: &str = "modules = [\"osd\", \"bluetooth\"]\n[osd]\nkinds = [\"volume\"]";
+
+#[test]
+fn osd_timeout_applies_at_the_next_pill() {
+    let c = BarConfig::default();
+    assert_eq!(crate::features::osd::timeout(&c.osd), std::time::Duration::from_millis(1300));
+    let c = with(&c, "osd.timeout_ms", "3000").unwrap();
+    assert_eq!(crate::features::osd::timeout(&c.osd), std::time::Duration::from_millis(3000), "the pill reads it as it opens");
+    assert!(with(&c, "osd.timeout_ms", "10").is_err(), "the file's range");
+}
+
+#[test]
+fn a_kind_with_its_source_running_applies_in_place() {
+    let before = BarConfig::from_text(OSD_ON).unwrap();
+    let after = with(&before, "osd.kinds", r#"["volume", "bluetooth", "brightness"]"#).unwrap();
+    assert_eq!(restarts(&before, &after), None, "the Bluetooth reader runs for the module");
+    assert!(after.osd.kinds.contains(&crate::config::OsdKind::Bluetooth), "and the pill reads the kinds at each change");
+}
+
+#[test]
+fn a_kind_bringing_a_source_restarts() {
+    let before = BarConfig::from_text(OSD_ON).unwrap();
+    let after = with(&before, "osd.kinds", r#"["volume", "layout"]"#).unwrap();
+    assert_eq!(restarts(&before, &after), Some("to start the keyboard reader"));
+    let refused = with(&BarConfig::from_text("modules = [\"osd\"]").unwrap(), "osd.kinds", r#"["dnd"]"#);
+    assert_eq!(
+        refused.unwrap_err(),
+        BarConfig::from_text("modules = [\"osd\"]\n[osd]\nkinds = [\"dnd\"]").unwrap_err(),
+        "dnd needs notifications"
+    );
 }
