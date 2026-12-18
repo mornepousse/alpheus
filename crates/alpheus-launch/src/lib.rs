@@ -563,7 +563,8 @@ fn option_of(request: &Request) -> &'static str {
         | Request::ShieldAllowId(_)
         | Request::VoiceSettings
         | Request::VoiceSet(_)
-        | Request::PortalLogin => "the control center",
+        | Request::PortalLogin
+        | Request::Settings(_) => "the control center",
     }
 }
 

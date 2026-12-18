@@ -1,6 +1,8 @@
 //! The launcher protocol's verbs: the do-not-disturb, OSD, capture, shield, quick, popup, wallpaper and
 //! timer enums, each with its words and its parsing.
 
+use crate::settings::keys::Page;
+
 /// The shortest and longest timed do-not-disturb, in seconds (1 minute, 24 hours).
 pub const DND_MIN_SECS: u32 = 60;
 pub const DND_MAX_SECS: u32 = 86_400;
@@ -464,4 +466,23 @@ impl PopupVerb {
     pub fn parse(s: &str) -> Option<PopupVerb> {
         PopupVerb::ALL.into_iter().find(|v| v.word() == s)
     }
+}
+
+/// The control center's settings verbs (`settings ...`): the daemon's saved configuration.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SettingsVerb {
+    /// `settings`: every settable key with its value and where it comes from.
+    List,
+    /// `settings check <key> <len>\n<toml>`: would this value pass, and would it restart the bar?
+    Check { key: String, value: String },
+    /// `settings set <key> <len>\n<toml>`: validate, save and apply.
+    Set { key: String, value: String },
+    /// `settings reset <key>`: forget the saved value.
+    Reset(String),
+    /// `settings reset-page <page>`: forget the saved values of a page.
+    ResetPage(Page),
+    /// `settings toml <page>`: the page's saved lines in the user file's words.
+    Toml(Page),
+    /// `settings apps`: the apps of the notification history, newest first.
+    Apps,
 }

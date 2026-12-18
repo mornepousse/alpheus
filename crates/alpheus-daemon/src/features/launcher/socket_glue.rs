@@ -198,6 +198,8 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
         Route::Battery => reply_guarded(conn, &crate::features::battery::battery_request(state, &request)),
         Route::NightLight => reply_guarded(conn, &crate::features::auto::night_request(state, &request)),
         Route::Portal => reply_guarded(conn, &crate::features::portal::portal_request(state, &request)),
+        // The settings verbs: the daemon's side lands with the settings feature.
+        Route::Settings => reply_guarded(conn, &Reply::Error("unwired".into())),
         Route::Launcher => hand_to_launcher(state, q, request, conn),
     }
 }
@@ -311,6 +313,7 @@ enum Route {
     Wallpaper,
     Voice,
     Center,
+    Settings,
     Launcher,
 }
 
@@ -331,6 +334,7 @@ fn route(request: &Request) -> Route {
         Request::Battery | Request::BatteryAsk(_) => Route::Battery,
         Request::NightLight | Request::NightLightSet(_) => Route::NightLight,
         Request::PortalLogin => Route::Portal,
+        Request::Settings(_) => Route::Settings,
         Request::Capture(_) => Route::Capture,
         Request::Wallpaper(_) => Route::Wallpaper,
         Request::Read(_) | Request::Dictate(_) | Request::VoiceSettings | Request::VoiceSet(_) => Route::Voice,

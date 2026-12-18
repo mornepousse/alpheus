@@ -384,7 +384,8 @@ impl App {
             | Request::ShieldAllowId(_)
             | Request::VoiceSettings
             | Request::VoiceSet(_)
-            | Request::PortalLogin => {}
+            | Request::PortalLogin
+            | Request::Settings(_) => {}
         }
         Reply::Done
     }

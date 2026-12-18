@@ -1041,7 +1041,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             Request::NightLight | Request::NightLightSet(_) => "night-light",
             Request::ShieldDevices | Request::ShieldAllowId(_) => "shield-devices",
             Request::VoiceSettings | Request::VoiceSet(_) => "voice",
-            Request::PortalLogin => "portal-login",
+            Request::PortalLogin | Request::Settings(_) => "control-center",
         }
     }
     let all = [
