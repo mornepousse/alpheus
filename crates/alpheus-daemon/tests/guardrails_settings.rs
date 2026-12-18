@@ -149,7 +149,7 @@ fn launcher_config_is_loaded_only_through_the_overlay() {
 #[test]
 fn apps_never_logged() {
     let files = daemon_files();
-    for name in ["features/notify/live.rs", "features/settings/apply/notify.rs"] {
+    for name in ["features/notify/bubbles.rs", "features/settings/apply/notify.rs"] {
         let code = &files.iter().find(|(n, _)| n == name).unwrap_or_else(|| panic!("{name}")).1;
         assert!(
             !code.contains("log(") && !code.contains("log::write(") && !code.contains("println!") && !code.contains("dbg!"),

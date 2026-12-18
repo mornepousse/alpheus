@@ -199,7 +199,7 @@ struct Slot {
     kept: bool,
     /// One of alpheus's own notices (battery, power-off warning, portal...), out of any bus peer's reach.
     own: bool,
-    /// The sender gave an app name (else only its desktop entry names it: `live::rule_name`).
+    /// The sender gave an app name (else only its desktop entry names it: `Center::apps`).
     named: bool,
 }
 
@@ -773,7 +773,6 @@ pub mod app;
 pub mod bubbles;
 pub mod bubbles_surface;
 pub mod dnd;
-mod live;
 pub mod panel;
 pub mod panel_app;
 mod text;
