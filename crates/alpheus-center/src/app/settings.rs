@@ -18,11 +18,15 @@
 mod edit;
 mod lists;
 mod pages;
+mod picker;
 mod rows;
+mod rules;
 
 pub use edit::{Target as EditTarget, TextEdit, TomlView};
 pub use lists::{Entry, moved, words_value};
+pub use picker::AppPicker;
 pub use rows::{RowView, chooser_next, row_view, step};
+pub use rules::{HINT as RULES_HINT, KEY as RULES_KEY, MAX as RULES_MAX, count as rule_count};
 
 use super::worker::{Op, Update};
 use super::{App, Asked, Confirm, Item, Loadable, Overlay};
@@ -197,6 +201,12 @@ impl SettingsTab {
         self.rebuild();
     }
 
+    /// Why the entry `text` of the list `path` is not live: the OSD's `dnd` kind needs the
+    /// notification server, which `modules` has to start.
+    pub fn entry_dim(&self, path: &str, text: &str) -> Option<&'static str> {
+        pages::entry_dim(self.raw("modules").map(rows::list_of).unwrap_or_default(), path, text)
+    }
+
     /// The `at`th entry of the list `path`.
     pub fn entry(&self, path: &str, at: usize) -> Option<Entry> {
         lists::entries(alpheus_common::settings::keys::key(path)?, self.raw(path)?).into_iter().nth(at)
@@ -215,7 +225,7 @@ impl SettingsTab {
             }
             let n = lists::entries(r.key, self.raw(r.key.path).unwrap_or("")).len();
             v.extend((0..n).map(|i| SettingItem::Entry(r.key.path, i)));
-            if matches!(r.key.widget, Widget::Strings { .. }) {
+            if matches!(r.key.widget, Widget::Strings { .. } | Widget::Rules) {
                 v.push(SettingItem::Add(r.key.path));
             }
         }
@@ -345,7 +355,7 @@ impl App {
                 self.settings.rebuild();
             }
             Widget::Text { .. } | Widget::Path => edit::open(self, key),
-            Widget::Words { .. } | Widget::Strings { .. } => {
+            Widget::Words { .. } | Widget::Strings { .. } | Widget::Rules => {
                 self.settings.open = (self.settings.open != Some(path)).then_some(path);
             }
             _ => {}
@@ -356,6 +366,9 @@ impl App {
     /// page, the way the page rail does.
     pub(super) fn settings_adjust(&mut self, item: &SettingItem, dir: i32) {
         let dir = dir.signum() as i8;
+        if let SettingItem::Entry(rules::KEY, at) = item {
+            return rules::adjust(self, *at, dir);
+        }
         let Some(key) = self.focused_key().filter(|_| matches!(item, SettingItem::Row(_))) else {
             return self.go_settings_page(self.settings.page_by(isize::from(dir)));
         };
@@ -450,7 +463,7 @@ impl App {
                 self.overlay = Overlay::Confirm(Confirm { action: Asked::Setting { key, value, reason }, yes_focused: false });
             }
             (SettingsOp::Toml(_), Ok(SettingsAnswer::Text(text))) => edit::toml_arrived(self, text, now),
-            (SettingsOp::Apps, Ok(SettingsAnswer::Apps(apps))) => self.settings.apps = apps,
+            (SettingsOp::Apps, Ok(SettingsAnswer::Apps(apps))) => picker::arrived(self, apps),
             (SettingsOp::Check { .. }, Err(e)) => {
                 if !edit::refuse(self, &e) {
                     let msg = format!("Settings: {e}");

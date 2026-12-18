@@ -35,6 +35,7 @@ pub fn render(buf: &mut Buffer, area: Rect, app: &App, hits: &mut HitMap) {
         Overlay::SaveProfile(d) => displays::save(buf, area, app, d, hits),
         Overlay::SettingText(t) => settings::text_box(buf, area, app, t, hits),
         Overlay::SettingToml(v) => settings::toml_view(buf, area, app, v, hits),
+        Overlay::AppPicker(p) => settings::app_picker(buf, area, app, p, hits),
         Overlay::DndDurations(at) => dnd_durations(buf, area, app, *at, hits),
         Overlay::UnitConfirm { scope, unit, action, yes_focused } => {
             diagnostics::unit_confirm(buf, area, app, *scope, unit, *action, *yes_focused, hits);

@@ -51,6 +51,7 @@ impl App {
             Overlay::DndDurations(_) => return self.key_dnd(e, now),
             Overlay::SettingText(_) => return self.key_setting_text(e),
             Overlay::SettingToml(_) => return self.key_setting_toml(e, now),
+            Overlay::AppPicker(_) => return self.key_app_picker(e),
             Overlay::None => {}
         }
         if self.search.editing {

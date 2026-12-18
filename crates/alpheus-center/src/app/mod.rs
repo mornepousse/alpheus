@@ -182,6 +182,8 @@ pub enum Overlay {
     SettingText(settings::TextEdit),
     /// Show as TOML: the page's saved lines, read-only.
     SettingToml(settings::TomlView),
+    /// `Add a rule…`: the apps of the notification history, then `Other…`.
+    AppPicker(settings::AppPicker),
     /// Do not disturb's six durations (Home); the choice under the cursor, an index of
     /// `dnd_choices::CHOICES`.
     DndDurations(usize),

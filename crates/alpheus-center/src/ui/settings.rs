@@ -8,6 +8,10 @@
 //!
 //! See: docs/features/control-center.md (Settings).
 
+mod picker;
+
+pub use picker::app_picker;
+
 use super::Chrome;
 use super::draw::{centered, put, truncate};
 use super::hit::{HitMap, Target};
@@ -143,8 +147,15 @@ fn item_row(buf: &mut Buffer, area: Rect, y: u16, i: usize, item: &SettingItem, 
         }
         SettingItem::Entry(path, at) => entry(buf, area, (lx + 2, y), path, *at, app, label),
         SettingItem::Add(path) => {
-            let full = key(path).is_some_and(|k| matches!(k.widget, Widget::Strings { max_items, .. } if app.settings.raw(path).is_some_and(|r| crate::app::settings::list_len(r) >= max_items)));
-            put(buf, area, lx + 2, y, "Add…", if full { muted } else { Style::default().fg(th.accent) });
+            let full = key(path).is_some_and(|k| match k.widget {
+                Widget::Strings { max_items, .. } => app.settings.raw(path).is_some_and(|r| crate::app::settings::list_len(r) >= max_items),
+                Widget::Rules => {
+                    app.settings.raw(path).is_some_and(|r| crate::app::settings::rule_count(r) >= crate::app::settings::RULES_MAX)
+                }
+                _ => false,
+            });
+            let label = if matches!(key(path).map(|k| k.widget), Some(Widget::Rules)) { "Add a rule…" } else { "Add…" };
+            put(buf, area, lx + 2, y, label, if full { muted } else { Style::default().fg(th.accent) });
         }
         SettingItem::ResetPage => {
             put(buf, area, lx, y, "[ Reset this page ]", if focused { th.filled() } else { Style::default().fg(th.accent) });
@@ -176,7 +187,7 @@ fn value(buf: &mut Buffer, area: Rect, x: u16, y: u16, v: &RowView, style: Style
             w + 1 + put(buf, area, x + w + 1, y, &v.value, style)
         }
         Widget::Chooser(_) => put(buf, area, x, y, &format!("‹ {} ›", v.value), style),
-        Widget::Words { .. } | Widget::Strings { .. } => {
+        Widget::Words { .. } | Widget::Strings { .. } | Widget::Rules => {
             let open = app.settings.open == Some(v.key.path);
             put(buf, area, x, y, &format!("{} {}", if open { "▾" } else { "▸" }, v.value), style)
         }
@@ -194,7 +205,8 @@ fn entry(buf: &mut Buffer, area: Rect, (x, y): (u16, u16), path: &str, at: usize
         Widget::Words { .. } => "[ ] ",
         _ => "",
     };
-    let style = if matches!(k.widget, Widget::Words { .. }) && !e.on { Style::default().fg(th.muted) } else { label };
+    let off = matches!(k.widget, Widget::Words { .. }) && !e.on;
+    let style = if off || app.settings.entry_dim(path, &e.text).is_some() { Style::default().fg(th.muted) } else { label };
     put(buf, area, x, y, &format!("{mark}{}", e.text), style);
 }
 
@@ -213,6 +225,8 @@ fn show_toml(buf: &mut Buffer, area: Rect, (x, y): (u16, u16), app: &App, focuse
 fn hint_of(app: &App, item: Option<&Item>) -> String {
     let Some(Item::Setting(s)) = item else { return String::new() };
     match s {
+        SettingItem::Entry(p, _) if *p == crate::app::settings::RULES_KEY => crate::app::settings::RULES_HINT.to_string(),
+        SettingItem::Entry(p, at) if entry_why(app, p, *at).is_some() => entry_why(app, p, *at).unwrap_or_default().to_string(),
         SettingItem::Row(p) | SettingItem::Entry(p, _) | SettingItem::Add(p) => {
             let Some(v) = view(app, p) else { return String::new() };
             if let Some(why) = v.dim {
@@ -223,6 +237,11 @@ fn hint_of(app: &App, item: Option<&Item>) -> String {
         SettingItem::ResetPage => format!("Resets every saved value of {} page", page_noun(app.settings.page)),
         SettingItem::ShowToml => "The saved lines of this page, to copy into your configuration".into(),
     }
+}
+
+/// Why the `at`th entry of `path`'s list is not live, when it is not.
+fn entry_why(app: &App, path: &str, at: usize) -> Option<&'static str> {
+    app.settings.entry_dim(path, &app.settings.entry(path, at)?.text)
 }
 
 /// `text` cut into rows of at most `width` cells at its spaces (a word longer than a row is cut).
@@ -306,5 +325,7 @@ pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Key
     pairs.push(("Ctrl+PgUp/PgDn".into(), "Page"));
 }
 
+#[cfg(test)]
+mod notifications_tests;
 #[cfg(test)]
 mod tests;
