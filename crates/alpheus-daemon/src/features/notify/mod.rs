@@ -770,9 +770,11 @@ pub mod app;
 pub mod bubbles;
 pub mod bubbles_surface;
 pub mod dnd;
+mod live;
 pub mod panel;
 pub mod panel_app;
 mod text;
+pub use app::sharing_enabled;
 pub use text::{action, app_label, app_text, body_text, cap_bytes, glyph_for, hint_text, strip_markup, summary_text};
 
 #[cfg(test)]
