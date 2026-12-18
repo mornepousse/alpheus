@@ -279,7 +279,7 @@ fn parse_center(words: &[&str]) -> Result<CenterAsk, IpcError> {
         [tab, then] => (Some(*tab), Some(*then)),
         _ => return Err(IpcError::Malformed("too many center words".into())),
     };
-    if let Some(tab) = tab.filter(|t| !center_word_ok(t)) {
+    if let Some(tab) = tab.filter(|t| !center_tab_ok(t)) {
         return Err(bad(tab));
     }
     let then = match then {

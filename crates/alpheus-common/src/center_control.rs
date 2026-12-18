@@ -11,7 +11,7 @@
 //!
 //! See: docs/features/control-center.md.
 
-use crate::launcher_ipc::{CenterThen, center_word_ok};
+use crate::launcher_ipc::{CenterThen, center_tab_ok, center_word_ok};
 use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{self, Read};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
@@ -77,7 +77,7 @@ pub fn decode(line: &str) -> Option<Show> {
     if words.next()? != "show" {
         return None;
     }
-    let tab = words.next().filter(|t| center_word_ok(t))?;
+    let tab = words.next().filter(|t| center_tab_ok(t))?;
     let then = match words.next() {
         None => None,
         Some(w) => match (w.strip_prefix("preset="), w.strip_prefix("tool=")) {

@@ -116,6 +116,10 @@ pub struct Key {
     pub file: File,
 }
 
+// The bounds are never NaN (`slider_bounds_match_the_spec`): a key equals itself, which the
+// center's overlays rely on to be `Eq`.
+impl Eq for Key {}
+
 /// Every module of `bar.toml`'s `modules`, in the daemon's order.
 pub const MODULES: &[&str] = &[
     "launcher",

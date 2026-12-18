@@ -730,6 +730,24 @@ fn center_refuses_bad_words() {
 }
 
 #[test]
+fn a_center_tab_may_carry_a_page() {
+    // `alpheus --tab settings --page notifications` travels as one word: no new wire field.
+    let ask = Request::Center(CenterAsk { tab: Some("settings/notifications".into()), then: None });
+    let bytes = format!("{MAGIC} center settings/notifications\n").into_bytes();
+    assert_eq!(encode_request(&ask), bytes);
+    assert_eq!(decode(&bytes), Ok(Some(ask)));
+    assert!(center_tab_ok("settings") && center_tab_ok("settings/automations"));
+    for bad in ["settings/", "/bar", "a/b/c", "settings//bar", "Settings/bar", "settings/Bar", "settings/bar_x", "a/a/"] {
+        assert!(!center_tab_ok(bad), "{bad}");
+    }
+    assert!(!center_tab_ok(&format!("a/{}", "b".repeat(25))), "a page word is a word: at most 24 bytes");
+    let line = format!("{MAGIC} center settings/nope/x\n").into_bytes();
+    assert!(matches!(decode(&line), Err(IpcError::Malformed(_))));
+    let line = format!("{MAGIC} center settings/nope preset=a/b\n").into_bytes();
+    assert!(matches!(decode(&line), Err(IpcError::Malformed(_))), "a preset or a tool word stays a plain word");
+}
+
+#[test]
 fn read_and_dictate_round_trip() {
     for v in ReadVerb::ALL {
         let r = Request::Read(v);

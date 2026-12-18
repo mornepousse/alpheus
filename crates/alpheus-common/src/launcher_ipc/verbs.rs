@@ -377,6 +377,15 @@ pub fn center_word_ok(w: &str) -> bool {
         && w.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
+/// A `center` tab: a word, or a word and a page after a `/` (`settings/notifications`), each of
+/// the shape `center_word_ok`. The page rides on the tab because the wire has no field for it.
+pub fn center_tab_ok(t: &str) -> bool {
+    match t.split_once('/') {
+        None => center_word_ok(t),
+        Some((tab, page)) => center_word_ok(tab) && center_word_ok(page),
+    }
+}
+
 /// `night-light`'s word: the switch of the control center's Displays tab.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NightSet {

@@ -45,7 +45,7 @@ impl Origin {
 }
 
 /// One settable key as the daemon holds it. Values are one-line TOML.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Row {
     pub key: &'static Key,
     pub origin: Origin,
@@ -56,7 +56,7 @@ pub struct Row {
     pub note: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SettingsBody {
     pub rows: Vec<Row>,
     /// A `[shield]` is configured (the trusted Wi-Fi row is shown only then).
