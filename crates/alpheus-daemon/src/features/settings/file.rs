@@ -227,7 +227,15 @@ pub fn read(state_dir: &Path) -> ReadFile {
     }
 }
 
-/// `saved` to the file, or the file removed when nothing is saved.
+/// `saved` to the file, or the file removed when nothing is saved. A file the next start would
+/// refuse as too large is not written: the one on disk stays.
 pub fn write(state_dir: &Path, saved: &Saved) -> io::Result<()> {
-    if saved.is_empty() { remove_private(state_dir, FILE) } else { write_private(state_dir, FILE, print(saved).as_bytes()) }
+    if saved.is_empty() {
+        return remove_private(state_dir, FILE);
+    }
+    let text = print(saved);
+    if text.len() as u64 > READ_CAP {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "settings file too large"));
+    }
+    write_private(state_dir, FILE, text.as_bytes())
 }

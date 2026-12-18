@@ -210,3 +210,12 @@ fn every_key_of_the_table_has_a_place_in_the_file() {
     let (back, unknown) = parse(&print(&s)).unwrap();
     assert_eq!((back, unknown), (s, Vec::new()));
 }
+
+#[test]
+fn a_write_over_the_read_cap_is_refused_and_the_file_kept() {
+    let dir = state_with("settings-write-big", "height = 30\n");
+    let mut s = saved(&[("height", "31")]);
+    s.set(k("launcher.wallpaper.dir"), toml::Value::String("x".repeat(17 * 1024)));
+    assert!(write(&dir, &s).is_err());
+    assert_eq!(std::fs::read_to_string(dir.join("settings.toml")).unwrap(), "height = 30\n", "the file is unchanged");
+}
