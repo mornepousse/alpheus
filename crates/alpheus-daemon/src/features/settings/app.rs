@@ -1,0 +1,180 @@
+//! The control center's settings verbs: what `settings`, `check`, `set`, `reset`, `reset-page`,
+//! `toml` and `apps` answer, from the memory of `SettingsApp` and the configuration in effect.
+//! `answer` decides and saves, `request` then carries each changed key to what is running.
+//!
+//! Never:
+//! - save a value that did not pass the very checks of `bar.toml` (the candidate is the
+//!   configuration in effect with the one change, through `finish`), or read `bar.toml` again;
+//! - write when nothing changes, or change the configuration when the file could not be written;
+//! - restart here: a change that starts or stops a source only raises `restart`, the loop ends
+//!   after the reply is written (`startup`);
+//! - log a value: the verbs log a write failure's kind and nothing else.
+//!
+//! See: docs/features/settings.md.
+
+use super::apply::apply;
+use super::class::restarts;
+use super::file::{Saved, inline, print, write};
+use super::{SettingsApp, overlay};
+use crate::config::{BarConfig, Raw, finish, get_key, set_key};
+use crate::wayland::App;
+use alpheus_common::launcher_ipc::{NOT_YET, Reply, SettingsVerb};
+use alpheus_common::settings::keys::{self, File, KEYS, Key, Page};
+use alpheus_common::wire::settings::{self, Row, SettingsBody};
+
+/// The reply, and the keys whose running value has to follow.
+type Answer = (Reply, Vec<&'static Key>);
+
+/// Answers one settings verb, then carries each changed key to what is running. Guarded as the
+/// other verbs are: a panic reads the user's values, so it is caught and answered with a fixed word.
+pub(crate) fn request(app: &mut App, verb: &SettingsVerb) -> Reply {
+    let answered = crate::features::launcher::host::guarded("settings verb", || answer(&mut app.settings, &mut app.bar.config, verb));
+    let Some((reply, changed)) = answered else { return Reply::Error("settings failed".into()) };
+    // A change that restarts the daemon is applied by the next start, from the file.
+    if !app.settings.restart {
+        for key in changed {
+            _ = apply(app, key);
+        }
+    }
+    reply
+}
+
+fn fail(words: impl Into<String>) -> Answer {
+    (Reply::Error(words.into()), Vec::new())
+}
+
+fn answer(s: &mut SettingsApp, config: &mut BarConfig, verb: &SettingsVerb) -> Answer {
+    match verb {
+        SettingsVerb::List => match settings::encode(&body_of(s, config)) {
+            Ok(text) => (Reply::Settings(text), Vec::new()),
+            Err(_) => fail("settings body too large"),
+        },
+        // Until the notification history lists its apps (Lot N).
+        SettingsVerb::Apps => (Reply::Settings(String::new()), Vec::new()),
+        SettingsVerb::Toml(page) => (Reply::Settings(page_toml(&s.saved, *page)), Vec::new()),
+        SettingsVerb::Check { key, value } => match candidate(config, key, value) {
+            Ok((_, _, next)) => (restarts(config, &next).map_or(Reply::Done, |why| Reply::Restart(why.into())), Vec::new()),
+            Err(words) => fail(words),
+        },
+        SettingsVerb::Set { key, value } => set(s, config, key, value),
+        SettingsVerb::Reset(key) => match keys::key(key) {
+            Some(key) => reset(s, config, &[key]),
+            None => fail("not a setting"),
+        },
+        SettingsVerb::ResetPage(page) => reset(s, config, &keys::on_page(*page).collect::<Vec<_>>()),
+    }
+}
+
+/// The key, its value as the verb sent it, and the configuration the change would give; or the
+/// words of the check that refuses it.
+fn candidate(config: &BarConfig, key: &str, value: &str) -> Result<(&'static Key, toml::Value, BarConfig), String> {
+    let key = keys::key(key).ok_or("not a setting")?;
+    // The launcher's and the theme's keys are served by their own readers.
+    if key.file != File::Bar {
+        return Err(NOT_YET.into());
+    }
+    if value.contains('\n') {
+        return Err("one value on one line".into());
+    }
+    let mut table: toml::Table = toml::from_str(&format!("v = {value}")).map_err(|_| "not a TOML value")?;
+    let value = table.remove("v").ok_or("not a TOML value")?;
+    let mut raw = Raw::from_config(config);
+    set_key(&mut raw, key.path, value.clone())?;
+    Ok((key, value, finish(raw)?))
+}
+
+/// Validates, saves, and puts the new configuration in effect; a change that starts or stops a
+/// source raises `restart`. A file that cannot be written changes nothing.
+fn set(s: &mut SettingsApp, config: &mut BarConfig, key: &str, value: &str) -> Answer {
+    let (key, value, next) = match candidate(config, key, value) {
+        Ok(c) => c,
+        Err(words) => return fail(words),
+    };
+    if s.saved.get(key) == Some(&value) {
+        return (Reply::Done, Vec::new());
+    }
+    let first = s.base.is_none();
+    if first {
+        s.base = Some(Box::new(config.clone()));
+    }
+    let was = s.saved.get(key).cloned();
+    s.saved.set(key, value);
+    if let Err(e) = write(&s.dir, &s.saved) {
+        super::not_saved(e.kind());
+        match was {
+            Some(v) => s.saved.set(key, v),
+            None => _ = s.saved.remove(key),
+        }
+        if first {
+            s.base = None;
+        }
+        return fail("settings were not saved");
+    }
+    s.stale.retain(|x| x.key != key.path);
+    s.restart |= restarts(config, &next).is_some();
+    *config = next;
+    (Reply::Done, vec![key])
+}
+
+/// Forgets the saved values of `which` and goes back to the file's: the saved ones that stay are
+/// laid over `base` again, one key at a time, as at start.
+fn reset(s: &mut SettingsApp, config: &mut BarConfig, which: &[&'static Key]) -> Answer {
+    let present: Vec<&'static Key> = which.iter().copied().filter(|k| s.saved.get(k).is_some()).collect();
+    if present.is_empty() {
+        return (Reply::Done, Vec::new());
+    }
+    let before = s.saved.clone();
+    for key in &present {
+        s.saved.remove(key);
+    }
+    if let Err(e) = write(&s.dir, &s.saved) {
+        super::not_saved(e.kind());
+        s.saved = before;
+        return fail("settings were not saved");
+    }
+    let base = s.base.as_deref().unwrap_or(config).clone();
+    let (next, stale) = if s.saved.is_empty() { (base, Vec::new()) } else { overlay(&base, &s.saved) };
+    if s.saved.is_empty() {
+        s.base = None;
+    }
+    s.stale = stale;
+    s.restart |= restarts(config, &next).is_some();
+    *config = next;
+    (Reply::Done, present)
+}
+
+/// The saved lines of `page`, printed as the settings file prints them.
+pub fn page_toml(saved: &Saved, page: Page) -> String {
+    let mut of_page = Saved::default();
+    for key in keys::on_page(page) {
+        if let Some(value) = saved.get(key) {
+            of_page.set(key, value.clone());
+        }
+    }
+    print(&of_page)
+}
+
+/// The listing: one row per settable key of `bar.toml`, with its origin. The launcher's and the
+/// theme's rows come with their readers.
+pub(crate) fn body_of(s: &SettingsApp, config: &BarConfig) -> SettingsBody {
+    let rows = KEYS
+        .iter()
+        .filter(|k| k.file == File::Bar)
+        .filter_map(|key| {
+            let origin = s.origin(key, config);
+            let stale = s.stale.iter().find(|x| x.key == key.path);
+            let shown = match stale {
+                Some(_) => s.saved.get(key).cloned(),
+                None => get_key(config, key.path),
+            }?;
+            let value = inline(&shown);
+            let file_value = s.file_value(key, config).map(|v| inline(&v)).filter(|f| *f != value);
+            let note = stale.map(|x| x.words.chars().map(|c| if c.is_control() { ' ' } else { c }).collect());
+            Some(Row { key, origin, value, file_value, note })
+        })
+        .collect();
+    SettingsBody { rows, shield: config.shield.configured(), stt: !config.voice.stt.is_empty() }
+}
+
+#[cfg(test)]
+mod tests;

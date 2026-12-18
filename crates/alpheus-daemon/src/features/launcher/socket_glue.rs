@@ -199,14 +199,12 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
         Route::NightLight => reply_guarded(conn, &crate::features::auto::night_request(state, &request)),
         Route::Portal => reply_guarded(conn, &crate::features::portal::portal_request(state, &request)),
         // The control center's settings verbs: from the settings feature.
-        Route::Settings => reply_guarded(conn, &settings_reply(&request)),
+        Route::Settings => {
+            let Request::Settings(verb) = &request else { return };
+            reply_guarded(conn, &crate::features::settings::app::request(state, verb));
+        }
         Route::Launcher => hand_to_launcher(state, q, request, conn),
     }
-}
-
-/// What the settings verbs answer until the settings feature serves them.
-fn settings_reply(_request: &Request) -> Reply {
-    Reply::Error(alpheus_common::launcher_ipc::NOT_YET.into())
 }
 
 /// A request that did not decode: refused, its buffer freed when it was a big one.

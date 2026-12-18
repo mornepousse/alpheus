@@ -71,3 +71,20 @@ fn the_file_is_read_through_the_table_of_keys() {
     assert!(file.contains("for key in KEYS {"), "parse walks the table");
     assert!(!file.contains("toml::from_str::<BarConfig>") && !file.contains("BarConfig::from_text"), "the file is not read as a bar.toml");
 }
+
+/// The one line of the verbs: a failed write's kind. Every `log::write(` of the feature is in this
+/// list, so a value, a path or a key's content cannot be added to a line without this test seeing it.
+const LOGS: &[&str] = &["log::write(&format!(\"settings: not saved ({kind:?})\"))"];
+
+#[test]
+fn no_log_line_in_settings_formats_a_value() {
+    let mut seen = 0;
+    for (name, code) in settings_files() {
+        for call in call_texts(&code, &["log::write("]) {
+            seen += 1;
+            assert!(LOGS.contains(&call.as_str()), "a settings log that is not listed in {name}: {call}");
+        }
+        assert!(!code.contains("println!") && !code.contains("eprintln!") && !code.contains("dbg!"), "{name} prints");
+    }
+    assert_eq!(seen, LOGS.len(), "the listed log calls were found");
+}

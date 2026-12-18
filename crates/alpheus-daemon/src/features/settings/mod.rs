@@ -19,9 +19,11 @@
 use crate::config::{BarConfig, get_key};
 use alpheus_common::settings::keys::Key;
 use alpheus_common::wire::settings::Origin;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+pub mod app;
 pub mod apply;
+pub mod class;
 pub mod file;
 pub mod overlay;
 #[cfg(test)]
@@ -41,6 +43,11 @@ pub enum Applied {
     Restart(&'static str),
 }
 
+/// The one line a failed write says: the kind of the error, never the path.
+pub(super) fn not_saved(kind: std::io::ErrorKind) {
+    crate::log::write(&format!("settings: not saved ({kind:?})"));
+}
+
 /// What the daemon holds of the saved settings (the `App`'s one field for them).
 #[derive(Debug, Default)]
 pub struct SettingsApp {
@@ -53,6 +60,8 @@ pub struct SettingsApp {
     pub stale: Vec<Stale>,
     /// A change started or stopped a source: the loop ends and the daemon starts again.
     pub restart: bool,
+    /// The state directory the file is written in.
+    pub dir: PathBuf,
 }
 
 impl SettingsApp {
@@ -63,6 +72,12 @@ impl SettingsApp {
 
     /// `at_start`, the log lines handed to `say`: a count, a key name, nothing else.
     pub fn at_start_with(config: BarConfig, state_dir: &Path, say: &mut dyn FnMut(&str)) -> (SettingsApp, BarConfig) {
+        let (mut app, config) = SettingsApp::read_at_start(config, state_dir, say);
+        app.dir = state_dir.to_path_buf();
+        (app, config)
+    }
+
+    fn read_at_start(config: BarConfig, state_dir: &Path, say: &mut dyn FnMut(&str)) -> (SettingsApp, BarConfig) {
         let (saved, unknown) = match read(state_dir) {
             ReadFile::Absent => return (SettingsApp::default(), config),
             ReadFile::NotOurs => {
@@ -93,7 +108,7 @@ impl SettingsApp {
         if n > 0 {
             say(&format!("settings: {n} saved settings in use"));
         }
-        (SettingsApp { saved, base: Some(Box::new(config)), stale, restart: false }, effective)
+        (SettingsApp { saved, base: Some(Box::new(config)), stale, restart: false, dir: PathBuf::new() }, effective)
     }
 
     /// Where `key`'s value in `effective` comes from. The launcher's and the theme's keys are read
