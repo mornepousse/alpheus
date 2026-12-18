@@ -79,6 +79,11 @@ impl OutputsApp {
         })
     }
 
+    /// `[displays] auto` changed (the control center): judged at the next hotplug.
+    pub(crate) fn set_auto(&mut self, auto: bool) {
+        self.controller.set_auto(auto);
+    }
+
     /// Runs the controller's actions; a configuration that cannot be built is answered as
     /// invalid, at once.
     fn run(&mut self, actions: Vec<Action>, qh: &QueueHandle<App>, now: Instant) {

@@ -2,7 +2,8 @@
 //! told or dropped, the night light's gamma bound or released, the clipboard bound or dropped, the
 //! display profiles' switch, the Pomodoro's lengths, the dictation's limit. Each applies at its own
 //! next use, as the key's row says; a change that starts or stops a source (or that a thread keeps
-//! for its life) has restarted the daemon instead and is not here.
+//! for its life: the trusted Wi-Fi list, the charge limit) has restarted the daemon instead, and the
+//! start reads it.
 
 use crate::features::settings::Applied;
 use crate::wayland::App;
@@ -10,12 +11,14 @@ use alpheus_common::settings::keys::Key;
 
 pub(super) fn apply(app: &mut App, key: &'static Key) -> Applied {
     match key.path {
-        "auto.night_light" | "auto.power_saver" | "auto.headset_pause" => {
-            crate::features::auto::auto_changed(app);
-            Applied::Now
+        "auto.night_light" | "auto.power_saver" | "auto.headset_pause" => crate::features::auto::auto_changed(app),
+        "clipboard.enabled" => app.clipboard_changed(),
+        "displays.auto" => {
+            let auto = app.bar.config.displays.auto;
+            app.displays.iter_mut().for_each(|d| d.set_auto(auto));
         }
-        // The trusted list is read by the network thread for its whole life: a change of it has
-        // restarted the daemon (`class`), the start reads it.
-        _ => Applied::AtNextStart,
+        // The trusted list and the charge limit: the restart.
+        _ => return Applied::AtNextStart,
     }
+    Applied::Now
 }

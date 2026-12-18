@@ -251,3 +251,24 @@ fn trusted_wifi_needs_a_configured_shield() {
     assert_eq!(answer(&mut s, &mut c, &set("auto.shield.trusted_wifi", r#"["home-5g"]"#)).0, Reply::Error(words));
     assert_eq!((file(&dir), c.auto.shield), (None, None));
 }
+
+const BATTERY: &str = "modules = [\"battery\"]\n";
+
+#[test]
+fn charge_limit_is_applied_as_at_a_reconnection() {
+    let (mut s, mut c, dir) = start("charge-set", BATTERY);
+    let why = Reply::Restart("to ask UPower for the charge limit again".into());
+    assert_eq!(answer(&mut s, &mut c, &check("battery.charge_limit", "true")).0, why, "the confirmation says why");
+    assert_eq!(answer(&mut s, &mut c, &set("battery.charge_limit", "true")).0, Reply::Done);
+    assert_eq!((c.battery.charge_limit, s.restart), (Some(true), true), "saved, the start rule reads it");
+    assert_eq!(file(&dir).as_deref(), Some("[battery]\ncharge_limit = true\n"));
+}
+
+#[test]
+fn charge_limit_reset_leaves_it_alone() {
+    let (mut s, mut c, _dir) = start("charge-reset", BATTERY);
+    answer(&mut s, &mut c, &set("battery.charge_limit", "false"));
+    s.restart = false;
+    assert_eq!(answer(&mut s, &mut c, &SettingsVerb::Reset("battery.charge_limit".into())).0, Reply::Done);
+    assert_eq!((c.battery.charge_limit, s.restart), (None, true), "unset: UPower's limit is never touched after the start");
+}

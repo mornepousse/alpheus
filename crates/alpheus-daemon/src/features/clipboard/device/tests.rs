@@ -97,3 +97,22 @@ fn history_only_users_get_no_primary_events() {
     assert_eq!(control::wlr_version(false), 1);
     assert_eq!(control::wlr_version(true), 2);
 }
+
+#[test]
+fn clipboard_off_drops_clipboard_app_and_its_history() {
+    let off = Wants { history: false, voice: false };
+    assert_eq!(clipboard_move(Some(true), off), ClipMove::Drop, "the device, the manager and the history go");
+    assert_eq!(clipboard_move(Some(false), off), ClipMove::Drop, "a device kept for voice goes too, once voice no longer asks");
+    // Voice still reads selections: the device stays, the history alone goes.
+    assert_eq!(clipboard_move(Some(true), Wants { history: false, voice: true }), ClipMove::History);
+    assert_eq!(clipboard_move(None, off), ClipMove::Keep, "nothing bound, nothing to free");
+    assert_eq!(clipboard_move(Some(true), Wants { history: true, voice: false }), ClipMove::Keep);
+}
+
+#[test]
+fn clipboard_on_binds_data_control_with_an_empty_history() {
+    let on = Wants { history: true, voice: false };
+    assert_eq!(clipboard_move(None, on), ClipMove::Bind);
+    assert_eq!(clipboard_move(Some(false), on), ClipMove::History, "the device was there for voice: the history starts empty");
+    assert!(history_for(on).unwrap().rows().is_empty(), "no entry carried over from before");
+}

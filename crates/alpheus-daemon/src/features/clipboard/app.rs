@@ -2,7 +2,9 @@
 //! deadline and the episode flags. Logs fixed words only: never a text, a length, a type or a count.
 
 use crate::features::clipboard::control::{self, Offer, Reading, is_current, read_once};
-use crate::features::clipboard::device::{DataDevice, Wants, deadline_for, drops_history_read, history_for, plan};
+use crate::features::clipboard::device::{
+    ClipMove, DataDevice, Wants, clipboard_move, deadline_for, drops_history_read, history_for, plan,
+};
 use crate::features::clipboard::history::History;
 use crate::features::clipboard::offer::{PasswordQuiet, Step, verdict};
 use crate::features::launcher::model::ClipEdit;
@@ -13,6 +15,7 @@ use smithay_client_toolkit::reexports::calloop::PostAction;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::backend::ObjectId;
 use smithay_client_toolkit::reexports::client::protocol::wl_seat::WlSeat;
+use smithay_client_toolkit::registry::ProvidesRegistryState;
 use std::io::{ErrorKind, Read};
 use std::os::fd::OwnedFd;
 use std::time::Instant;
@@ -430,6 +433,37 @@ impl App {
             self.clipboard_attach_any(None);
         }
         self.clipboard_timer_sync();
+    }
+
+    /// `[clipboard] enabled` changed (the control center): the data-control manager is bound with an
+    /// empty history, or the history wiped and dropped, or everything freed when voice does not ask
+    /// either (`clipboard_move`).
+    pub(crate) fn clipboard_changed(&mut self) {
+        let wants = Wants::of(&self.bar.config);
+        match clipboard_move(self.clipboard.as_ref().map(|c| c.history.is_some()), wants) {
+            ClipMove::Keep => {}
+            ClipMove::Bind => {
+                let qh = self.qh.clone();
+                self.clipboard = ClipboardApp::bind(&*self.registry(), &qh, wants);
+                self.clipboard_start_line();
+                self.clipboard_attach_at_start();
+            }
+            ClipMove::Drop => {
+                self.clipboard_shutdown();
+                if let Some(c) = self.clipboard.take() {
+                    c.device.control.destroy_manager();
+                }
+                self.clipboard_timer_sync();
+            }
+            ClipMove::History => {
+                self.clipboard_stop_read();
+                if let Some(c) = self.clipboard.as_mut() {
+                    // The entries wipe their text as they drop.
+                    c.history = history_for(wants);
+                }
+                self.clipboard_timer_sync();
+            }
+        }
     }
 
     /// The daemon stops: the read goes and the history is wiped before the app is dropped.

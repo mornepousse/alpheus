@@ -107,6 +107,28 @@ pub(crate) fn history_for(wants: Wants) -> Option<crate::features::clipboard::hi
     wants.history.then(Default::default)
 }
 
+/// What a change of `[clipboard] enabled` does to the device and the history.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ClipMove {
+    Keep,
+    /// Nobody had asked: the data-control manager is bound.
+    Bind,
+    /// Nobody asks any more: the device, the manager and the history go.
+    Drop,
+    /// The device stays (voice asks); the history starts empty or is wiped and dropped.
+    History,
+}
+
+/// From what is bound (`Some(has a history)`, None: nothing) to what `wants` asks.
+pub(crate) fn clipboard_move(bound: Option<bool>, wants: Wants) -> ClipMove {
+    match bound {
+        None if wants.any() => ClipMove::Bind,
+        Some(_) if !wants.any() => ClipMove::Drop,
+        Some(history) if history != wants.history => ClipMove::History,
+        None | Some(_) => ClipMove::Keep,
+    }
+}
+
 /// The earlier of the two reads' deadlines (the history's and voice's), if either is pending.
 pub(crate) fn deadline_for(history: Option<Instant>, voice: Option<Instant>) -> Option<Instant> {
     match (read_deadline(history), read_deadline(voice)) {

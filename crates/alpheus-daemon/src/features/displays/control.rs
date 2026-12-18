@@ -162,6 +162,12 @@ pub struct Controller {
 }
 
 impl Controller {
+    /// The control center turned the automatic profiles on or off: the next hotplug is judged with
+    /// it; nothing is armed or sent now.
+    pub fn set_auto(&mut self, auto: bool) {
+        self.auto = auto;
+    }
+
     pub fn new(auto: bool) -> Self {
         Controller {
             auto,

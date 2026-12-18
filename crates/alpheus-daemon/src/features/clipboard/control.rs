@@ -298,6 +298,16 @@ pub(crate) fn bind(globals: &impl Binder, qh: &QueueHandle<App>, voice: bool) ->
 }
 
 impl Control {
+    /// The manager goes (the history was switched off for good): after the device, when the protocol
+    /// version has a destructor for it (the wlr manager's comes with version 2).
+    pub(crate) fn destroy_manager(self) {
+        match &self.manager {
+            Manager::Ext(m) => m.destroy(),
+            Manager::Wlr(m) if m.version() >= 2 => m.destroy(),
+            Manager::Wlr(_) => {}
+        }
+    }
+
     /// The device of the bar's seat, made once.
     pub(crate) fn attach(&mut self, seat: &WlSeat, qh: &QueueHandle<App>) {
         if self.device.is_some() {
