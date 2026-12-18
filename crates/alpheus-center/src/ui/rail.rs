@@ -43,6 +43,7 @@ pub fn tab_hue(th: &Theme, t: Tab) -> Color {
         Tab::Appearance => th.orange,
         Tab::Diagnostics => th.yellow,
         Tab::Voice => th.accent2,
+        Tab::Settings => th.muted,
     }
 }
 
@@ -58,6 +59,7 @@ pub fn icon(t: Tab) -> &'static str {
         Tab::Appearance => "󰏘",
         Tab::Diagnostics => "󰃤",
         Tab::Voice => "󰔊",
+        Tab::Settings => "󰒓",
     }
 }
 
@@ -107,6 +109,7 @@ pub fn subtitle(app: &App) -> String {
         Tab::Appearance => "Theme, mode, bar style and module colours".into(),
         Tab::Diagnostics => "Session health, failed units and the journal".into(),
         Tab::Voice => "Reading speed, voice and pronunciations".into(),
+        Tab::Settings => "Everyday settings of the bar, the launcher and the notifications".into(),
     }
 }
 
@@ -165,13 +168,15 @@ fn nav(buf: &mut Buffer, r: Rect, app: &App, hits: &mut HitMap) {
             row,
             row.right() - 2,
             y,
-            &(i + 1).to_string(),
+            crate::app::tab::digit(i).unwrap_or(" "),
             Style::default().fg(if active { fg } else { th.ink(th.muted, th.surface, 3.0) }).bg(bg),
         );
         hits.push(row, Target::Tab(*t));
     }
     let last = app.status.last.as_deref().unwrap_or("ready");
-    let fy = r.bottom().saturating_sub(2);
+    // The foot is two rows from the bottom, one when the last tab's entry would touch it (26 rows).
+    let last_tab = r.y + 5 + 2 * (Tab::ALL.len() as u16 - 1);
+    let fy = r.bottom().saturating_sub(if last_tab + 1 >= r.bottom().saturating_sub(2) { 1 } else { 2 });
     let dot = if app.status.error.is_some() || app.status.warning.is_some() { th.error } else { th.ok };
     put(buf, r, r.x + 2, fy, "●", Style::default().fg(th.ink(dot, th.surface, 3.0)).bg(th.surface));
     let dim = th.ink(th.muted, th.surface, 3.0);

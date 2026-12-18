@@ -17,7 +17,7 @@ use super::{ToggleId, toggle_label};
 use crate::backends::{PowerAction, SessionCommands};
 use std::time::Duration;
 
-/// One of the nine tabs, in tab order (the order of `TABS` in `tab.rs`).
+/// One of the ten tabs, in tab order (the order of `TABS` in `tab.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tab {
     Home,
@@ -29,6 +29,7 @@ pub enum Tab {
     Appearance,
     Diagnostics,
     Voice,
+    Settings,
 }
 
 impl Tab {
@@ -56,9 +57,11 @@ impl Tab {
     /// The tab's label for a bar too narrow for the full titles (the classic layout's tab bar).
     pub fn short_title(self) -> &'static str {
         match self {
+            Tab::Network => "Net",
             Tab::Bluetooth => "BT",
             Tab::Appearance => "Theme",
             Tab::Diagnostics => "Diag",
+            Tab::Settings => "Prefs",
             t => t.title(),
         }
     }
@@ -195,6 +198,8 @@ pub enum Command {
     GoTab(Tab),
     /// Applies a display profile (palette "Display profile: …").
     ApplyDisplayProfile(String),
+    /// A setting by its key (palette "Bar height"): the Settings tab, on its row.
+    Setting(&'static str),
 }
 
 impl Command {
@@ -214,6 +219,7 @@ impl Command {
             Command::Open(e) => e.label().into(),
             Command::GoTab(t) => format!("Go to: {}", t.title()),
             Command::ApplyDisplayProfile(p) => format!("Display profile: {p}"),
+            Command::Setting(path) => alpheus_common::settings::keys::key(path).map_or_else(String::new, |k| k.label.to_string()),
         }
     }
 }
@@ -249,12 +255,15 @@ pub enum Action {
     Refresh,
     /// Sound tab: mute or unmute the node under the cursor.
     Mute,
+    /// Settings tab: move the selected entry of an ordered list up or down.
+    MoveUp,
+    MoveDown,
 }
 
 impl Action {
     /// Every action. One `GoTab` per tab, right after `PrevTab`, in tab
     /// order (a test checks the list against `Tab::ALL`).
-    pub const ALL: [Action; 32] = [
+    pub const ALL: [Action; 35] = [
         Action::Quit,
         Action::Back,
         Action::Help,
@@ -271,6 +280,7 @@ impl Action {
         Action::GoTab(Tab::Appearance),
         Action::GoTab(Tab::Diagnostics),
         Action::GoTab(Tab::Voice),
+        Action::GoTab(Tab::Settings),
         Action::Left,
         Action::Right,
         Action::Up,
@@ -287,9 +297,11 @@ impl Action {
         Action::UnitReset,
         Action::Refresh,
         Action::Mute,
+        Action::MoveUp,
+        Action::MoveDown,
     ];
 
-    /// The action's name in `[keys]` of config.toml. The tab keys are `tab_1` to `tab_9`, numbered
+    /// The action's name in `[keys]` of config.toml. The tab keys are `tab_1` to `tab_10`, numbered
     /// as the tab bar is.
     pub fn name(self) -> String {
         match self {
@@ -317,6 +329,8 @@ impl Action {
             Action::UnitReset => "unit_reset".into(),
             Action::Refresh => "refresh".into(),
             Action::Mute => "mute".into(),
+            Action::MoveUp => "move_up".into(),
+            Action::MoveDown => "move_down".into(),
         }
     }
 
@@ -352,6 +366,8 @@ impl Action {
             Action::UnitReset => "Clear failed state".into(),
             Action::Refresh => "Refresh".into(),
             Action::Mute => "Mute".into(),
+            Action::MoveUp => "Move entry up".into(),
+            Action::MoveDown => "Move entry down".into(),
         }
     }
 }
@@ -380,6 +396,7 @@ pub fn palette_entries(profiles: &[String], display_profiles: &[String], session
     v.extend(External::ALL.map(Command::Open));
     v.extend(profiles.iter().cloned().map(Command::SetProfile));
     v.extend(display_profiles.iter().cloned().map(Command::ApplyDisplayProfile));
+    v.extend(alpheus_common::settings::keys::KEYS.iter().map(|k| Command::Setting(k.path)));
     v.extend(PowerAction::ALL.into_iter().filter(|a| session.shows(*a)).map(Command::Power));
     v.into_iter().map(|c| (c.label(), c)).collect()
 }
@@ -397,12 +414,13 @@ mod tests {
 
     #[test]
     fn the_tabs_wrap_around_at_both_ends() {
-        assert_eq!(Tab::Home.prev(), Tab::Voice);
+        assert_eq!(Tab::Home.prev(), Tab::Settings);
         assert_eq!(Tab::Power.next(), Tab::Displays);
         assert_eq!(Tab::Displays.next(), Tab::Appearance);
         assert_eq!(Tab::Appearance.next(), Tab::Diagnostics);
         assert_eq!(Tab::Diagnostics.next(), Tab::Voice);
-        assert_eq!(Tab::Voice.next(), Tab::Home);
+        assert_eq!(Tab::Voice.next(), Tab::Settings);
+        assert_eq!(Tab::Settings.next(), Tab::Home);
         assert_eq!(Tab::Displays.title(), "Displays");
         assert_eq!(Tab::Network.index(), 2);
     }
@@ -411,7 +429,7 @@ mod tests {
     fn tab_names_on_the_command_line() {
         let mut names: Vec<&str> = Tab::ALL.iter().map(|t| t.slug()).collect();
         names.sort();
-        assert_eq!(names, ["appearance", "bluetooth", "diagnostics", "displays", "home", "network", "power", "sound", "voice"]);
+        assert_eq!(names, ["appearance", "bluetooth", "diagnostics", "displays", "home", "network", "power", "settings", "sound", "voice"]);
         for t in Tab::ALL {
             assert_eq!(Tab::from_slug(t.slug()), Some(t));
         }

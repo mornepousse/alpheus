@@ -42,6 +42,7 @@ pub(crate) mod network;
 mod power;
 pub mod report_views;
 pub mod run;
+pub mod settings;
 mod sound;
 pub mod tab;
 mod updates;
@@ -64,6 +65,7 @@ pub use displays::{DisplaysTab, KEEP_DELAY, Keep, Panel, PanelField, PlaceChoice
 pub use item::*;
 use keymap::Keymap;
 use ratatui::layout::Rect;
+pub use settings::{SettingItem, SettingsTab};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 pub use voice::VoiceItem;
@@ -128,15 +130,42 @@ pub struct Palette {
 }
 
 /// What a confirmation box asks about: a session action, or one of the power menu's own rows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Asked {
     Session(PowerAction),
     /// A `[[power.entry]]` row, by position in the file.
     Row(usize),
+    /// A change of the Settings tab that restarts the daemon: the key and value to send on Yes, and
+    /// why it restarts (the daemon's phrase).
+    Setting {
+        key: &'static str,
+        value: String,
+        reason: String,
+    },
+    /// Reset this page of the Settings tab.
+    ResetPage(alpheus_common::settings::keys::Page),
+    /// A reset that restarts the daemon (a key's or a page's), and why (the daemon's phrase).
+    Reset {
+        target: settings::ResetTarget,
+        reason: String,
+    },
+}
+
+impl Asked {
+    /// The sentence of a Settings question (a restart, a page reset); None for a power one.
+    pub fn settings_question(&self) -> Option<String> {
+        match self {
+            Asked::Setting { reason, .. } | Asked::Reset { reason, .. } => {
+                Some(format!("The bar restarts {reason}. Notification and clipboard histories are cleared."))
+            }
+            Asked::ResetPage(page) => Some(format!("Reset {} settings?", settings::page_noun(*page))),
+            Asked::Session(_) | Asked::Row(_) => None,
+        }
+    }
 }
 
 /// The power confirmation box (`Overlay::Confirm`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Confirm {
     pub action: Asked,
     /// Focus starts on "Cancel": Enter by reflex powers nothing off.
@@ -156,6 +185,12 @@ pub enum Overlay {
     Panel(Panel),
     /// "Save current": display profile name.
     SaveProfile(SaveDialog),
+    /// The Settings tab's text box (a text, a path, an entry of a list).
+    SettingText(settings::TextEdit),
+    /// Show as TOML: the page's saved lines, read-only.
+    SettingToml(settings::TomlView),
+    /// `Add a rule…`: the apps of the notification history, then `Other…`.
+    AppPicker(settings::AppPicker),
     /// Do not disturb's six durations (Home); the choice under the cursor, an index of
     /// `dnd_choices::CHOICES`.
     DndDurations(usize),
@@ -232,6 +267,7 @@ pub struct App {
     pub appearance: AppearanceTab,
     pub diag: DiagnosticsTab,
     pub voice: voice::VoiceTab,
+    pub settings: SettingsTab,
     /// Slider currently being dragged with the mouse, and its bar.
     pub(crate) dragging: Option<(SliderId, Rect)>,
     /// When the shown tab was last asked for a whole refresh (`on_tick` compares it with the
@@ -287,6 +323,7 @@ impl App {
             appearance: AppearanceTab::default(),
             diag: DiagnosticsTab::default(),
             voice: voice::VoiceTab::default(),
+            settings: SettingsTab::default(),
             dragging: None,
             last_refresh: now,
             requests: Vec::new(),
@@ -376,6 +413,7 @@ impl App {
         self.toasts.retain(|t| t.until > now);
         self.displays_tick(now);
         self.journal_tick(now);
+        self.settings_tick(now);
         if self.diagnostics_refresh_held() {
             return;
         }
@@ -443,6 +481,7 @@ impl App {
             Domain::Vpn => self.data.vpn.is_failed(),
             Domain::Wifi => self.data.wifi.is_failed(),
             Domain::Voice => self.data.voice.is_failed(),
+            Domain::Settings => self.settings.body.is_failed(),
             Domain::Failed => self.domain_diag_failing(d),
             Domain::Health => false,
         }
@@ -498,6 +537,7 @@ impl App {
             Tab::Diagnostics => self.diag_items(),
             Tab::Displays => displays::items(self),
             Tab::Voice => voice::items(&self.data.voice),
+            Tab::Settings => self.settings.items(),
         }
     }
 
@@ -553,6 +593,7 @@ impl App {
             Command::BatteryAsk(full) => self.send_op(Op::BatteryAsk(full)),
             Command::Open(e) => self.external = Some(e),
             Command::GoTab(t) => self.go_tab(t, now),
+            Command::Setting(path) => self.land_on_setting(path, now),
             Command::ApplyDisplayProfile(name) => {
                 // Applied on the next read: never on a stale state.
                 self.go_tab(Tab::Displays, now);
@@ -613,6 +654,7 @@ impl App {
             Some(Item::WifiShare) => self.wifi_share(),
             Some(Item::WifiLogin) => self.send_op(Op::PortalLogin),
             Some(Item::Voice(item)) => voice::activate(self, &item, &*run::process_env(), now),
+            Some(Item::Setting(item)) => self.settings_activate(&item),
             _ => {}
         }
     }
@@ -627,6 +669,7 @@ impl App {
             Some(Item::NightLight) => displays::night_adjust(self, dir),
             Some(Item::Voice(VoiceItem::Speed)) => voice::adjust(self, dir > 0),
             Some(Item::Voice(VoiceItem::Choice)) => voice::choose(self, dir > 0),
+            Some(Item::Setting(item)) => self.settings_adjust(&item, dir),
             _ => {}
         }
     }
@@ -703,10 +746,11 @@ impl App {
         match std::mem::replace(&mut self.overlay, Overlay::None) {
             Overlay::Confirm(c) => {
                 if yes {
-                    self.send_op(match c.action {
-                        Asked::Session(a) => Op::Power(a),
-                        Asked::Row(i) => Op::PowerEntry(i),
-                    });
+                    match c.action {
+                        Asked::Session(a) => self.send_op(Op::Power(a)),
+                        Asked::Row(i) => self.send_op(Op::PowerEntry(i)),
+                        ask @ (Asked::Setting { .. } | Asked::ResetPage(_) | Asked::Reset { .. }) => self.settings_confirmed(ask),
+                    }
                 }
             }
             Overlay::UnitConfirm { scope, unit, action, .. } => {

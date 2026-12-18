@@ -50,6 +50,8 @@ pub const STATUS_TIMEOUT: Duration = Duration::from_secs(4);
 pub const MAX_SHIELD_BODY: usize = 16 * 1024;
 /// The most a battery, night light, Shield device or voice reply carries (`wire/`).
 pub const MAX_FEATURE_BODY: usize = 8 * 1024;
+/// The most a settings reply carries (the rules and the trusted Wi-Fi names are the long lines).
+pub const MAX_SETTINGS_BODY: usize = 32 * 1024;
 /// The longest voice name `voice-set voice` carries (and `[voice] voices` allows).
 pub const MAX_VOICE_NAME: usize = 48;
 /// What a verb whose daemon side is not built yet answers; the client shows it as is.
@@ -178,6 +180,9 @@ pub enum Request {
     VoiceSet(VoiceSet),
     /// Opens the captive portal's page, as the bubble's click does: answered Done.
     PortalLogin,
+    /// The control center's settings: answered `Reply::Settings` (a listing, the apps, a page's
+    /// TOML), `Reply::Restart` (a check of a change that restarts the bar), or Done / an error.
+    Settings(SettingsVerb),
 }
 
 impl Request {
@@ -219,6 +224,10 @@ pub enum Reply {
     ShieldDevices(String),
     /// `voice-settings`: the encoded body (`wire::voice`).
     Voice(String),
+    /// `settings`, `settings apps`, `settings toml`: the encoded body (`wire::settings`).
+    Settings(String),
+    /// `settings check` of a change that makes the daemon restart itself: why, in one phrase.
+    Restart(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -276,6 +285,8 @@ fn encode_center(ask: &CenterAsk) -> Vec<u8> {
 /// alpheus-launcher/1 shield devices\n | shield allow <id>\n | portal login\n
 /// alpheus-launcher/1 voice-settings\n | voice-set speed <n>\n | voice-set reset\n
 /// alpheus-launcher/1 voice-set voice <name_len>\n<name bytes>
+/// alpheus-launcher/1 settings\n | settings apps\n | settings reset <key>\n | settings check-reset <key>\n | settings reset-page|check-reset-page|toml <page>\n
+/// alpheus-launcher/1 settings check|set <key> <value_len>\n<one line of TOML>
 /// alpheus-launcher/1 outputs-try <body_len>\n<body bytes>
 /// alpheus-launcher/1 dmenu <prompt_len|-> <body_len>[ index][ password][ visible <N>]\n<prompt bytes><body bytes>
 /// ```
@@ -369,7 +380,27 @@ fn encode_feature_request(r: &Request) -> Vec<u8> {
             out.extend_from_slice(name.as_bytes());
             out
         }
+        Request::Settings(v) => encode_settings(v),
         _ => Vec::new(),
+    }
+}
+
+/// `settings`'s verbs: the value of `check` and `set` follows its length, as `voice-set voice`'s name.
+fn encode_settings(v: &SettingsVerb) -> Vec<u8> {
+    match v {
+        SettingsVerb::List => format!("{MAGIC} settings\n").into_bytes(),
+        SettingsVerb::Apps => format!("{MAGIC} settings apps\n").into_bytes(),
+        SettingsVerb::Reset(key) => format!("{MAGIC} settings reset {key}\n").into_bytes(),
+        SettingsVerb::ResetPage(page) => format!("{MAGIC} settings reset-page {}\n", page.slug()).into_bytes(),
+        SettingsVerb::CheckReset(key) => format!("{MAGIC} settings check-reset {key}\n").into_bytes(),
+        SettingsVerb::CheckResetPage(page) => format!("{MAGIC} settings check-reset-page {}\n", page.slug()).into_bytes(),
+        SettingsVerb::Toml(page) => format!("{MAGIC} settings toml {}\n", page.slug()).into_bytes(),
+        SettingsVerb::Check { key, value } | SettingsVerb::Set { key, value } => {
+            let word = if matches!(v, SettingsVerb::Check { .. }) { "check" } else { "set" };
+            let mut out = format!("{MAGIC} settings {word} {key} {}\n", value.len()).into_bytes();
+            out.extend_from_slice(value.as_bytes());
+            out
+        }
     }
 }
 
@@ -377,6 +408,7 @@ fn encode_feature_request(r: &Request) -> Vec<u8> {
 /// done\n | cancelled\n | busy\n | error <text>\n
 /// chosen <len>\n<bytes> | outputs <len>\n<bytes> | shield <len>\n<bytes>
 /// battery <len>\n<bytes> | night-light <len>\n<bytes> | shield-devices <len>\n<bytes> | voice <len>\n<bytes>
+/// settings <len>\n<bytes> | restart <reason>\n
 /// index <n>\n | index -\n
 /// ```
 pub fn encode_reply(r: &Reply) -> Vec<u8> {
@@ -402,6 +434,8 @@ pub fn encode_reply(r: &Reply) -> Vec<u8> {
         Reply::NightLight(s) => sized("night-light", s),
         Reply::ShieldDevices(s) => sized("shield-devices", s),
         Reply::Voice(s) => sized("voice", s),
+        Reply::Settings(s) => sized("settings", s),
+        Reply::Restart(t) => format!("restart {}\n", one_line(t)).into_bytes(),
     }
 }
 

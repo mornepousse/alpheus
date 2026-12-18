@@ -180,8 +180,10 @@ fn gamma_only_in_gamma_rs() {
     assert!(seen, "the protocol file names the protocol");
 }
 
-/// No key, no global bound: the gamma manager is bound in `AutoApp::bound` only after the guard that
-/// returns when `[auto] night_light` is unset, and nowhere else.
+/// No key, no global bound: the gamma manager is bound in two places of one file only, each after
+/// its own guard. At start, `AutoApp::bound` binds after the guard that returns when `[auto]
+/// night_light` is unset; at a change from the control center, `auto_changed` binds only when
+/// `night_move` says the key went from unset to set (`NightMove::Bind`).
 #[test]
 fn the_gamma_global_is_bound_only_with_the_key() {
     let mut calls = 0;
@@ -189,17 +191,21 @@ fn the_gamma_global_is_bound_only_with_the_key() {
         let code = production_code_without_comments(&text);
         let n = code.matches("Gamma::bind(").count();
         if n > 0 {
-            assert_eq!(name, "features/auto/app/night.rs", "the manager is bound from `AutoApp::bound` only");
+            assert_eq!(name, "features/auto/app/night.rs", "the manager is bound from `AutoApp::bound` and `auto_changed` only");
         }
         calls += n;
     }
-    assert_eq!(calls, 1, "one bind, in `bound`");
+    assert_eq!(calls, 2, "one bind at start, one at a change of the key");
     let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/auto/app/night.rs")).unwrap();
     let code = production_code_without_comments(&text);
     let bound = code::function_body(&code, "fn bound(");
     let guard = bound.find("let Some(cfg) = &config.auto.night_light else { return auto };").expect("the guard of `bound`");
     let bind = bound.find("Gamma::bind(").expect("the bind of `bound`");
     assert!(guard < bind, "the key's guard comes before the bind");
+    let changed = code::function_body(&code, "pub(crate) fn auto_changed(");
+    let guard = changed.find("night_move(want.as_ref()) == NightMove::Bind").expect("the guard of `auto_changed`");
+    let bind = changed.find("Gamma::bind(").expect("the bind of `auto_changed`");
+    assert!(guard < bind, "the bind waits for the key to go from unset to set");
 }
 
 /// The night light owns no timer (the clock's tick is its wake-up), and a failed control repaints an

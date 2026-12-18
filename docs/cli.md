@@ -6,7 +6,7 @@ read from their parsers.
 ## `alpheus` (the control center)
 
 ```
-alpheus [--terminal] [--tab <name>] [--preset <slug> | --tool <name>]
+alpheus [--terminal] [--tab <name>] [--page <page>] [--preset <slug> | --tool <name>]
 alpheus [--tab=<name>]
 alpheus --tab diagnostics --preset <slug>
 alpheus --tool network
@@ -34,13 +34,24 @@ started, and only a process started with it serves the window's control socket. 
 (no TTY and no `--terminal`) it is refused: `alpheus: --managed needs a terminal`, exit code 1.
 
 `<name>` is one of `home`, `sound`, `network`, `bluetooth`, `power`,
-`displays`, `appearance`, `diagnostics`, `voice` (`theme` is accepted for `appearance`,
-`diag` for `diagnostics`, `read` and `speech` for `voice`; case is ignored). The tabs are also reached with
-`1` to `9` once open. `--preset <slug>` (`errors`, `usb`, `suspend`, `oom`, `thermal`, `network`,
+`displays`, `appearance`, `diagnostics`, `voice`, `settings` (`theme` is accepted for `appearance`,
+`diag` for `diagnostics`, `read` and `speech` for `voice`, `prefs` and `preferences` for `settings`; case is ignored). The tabs are also reached with
+`1` to `9` and `0` once open. `--page <bar|launcher|notifications|automations>` (only with `--tab settings`; `--tab settings/<page>` is the same) opens the Settings tab on that page; an unknown page is refused (exit 2). `--preset <slug>` (`errors`, `usb`, `suspend`, `oom`, `thermal`, `network`,
 `live`, `service`; only with `--tab diagnostics`) opens the Diagnostics tab on that journal view, as the
 Tools menu's Diagnostics entries do.
 
 There is no `--help`; the usage appears in the error text.
+
+### The settings verbs
+
+The control center talks to the daemon's socket (`$XDG_RUNTIME_DIR/alpheus-launcher.sock`) with
+line-based verbs, none of them reachable from `alpheus-launch`: `settings` (every settable key with its
+origin, value and the file's masked value), `settings check <key> <len>` and `settings set <key> <len>`
+(the value follows as one line of TOML; `check` says whether it passes and whether the daemon would
+restart), `settings reset <key>`, `settings reset-page <page>`, `settings check-reset <key>`, `settings check-reset-page <page>`, `settings apps` (the apps of the
+notification history, newest first, at most 32) and `settings toml <page>` (a page's saved lines).
+An older daemon refuses them and the control center says it is older than itself. See
+[features/settings.md](features/settings.md).
 
 | Exit code | Meaning |
 |---|---|

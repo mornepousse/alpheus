@@ -65,6 +65,7 @@ impl App {
                 self.profile_bar_activate(now);
             }
             Target::ReportCopy => self.report_copy_click(),
+            Target::SettingsPage(p) => self.go_settings_page(p),
             Target::AppearanceTheme(i) => self.appearance_click_theme(i, now),
             Target::AppearanceMode(m) => self.appearance_click_mode(m, now),
             Target::AppearanceColors(m) => self.appearance_click_colors(m, now),

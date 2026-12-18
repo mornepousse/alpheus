@@ -38,7 +38,9 @@ fn tabs() {
     press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);
     press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);
     press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);
-    assert_eq!(a.tab, Tab::Voice, "Shift+Tab from Home: the last tab");
+    assert_eq!(a.tab, Tab::Settings, "Shift+Tab from Home: the last tab");
+    press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);
+    assert_eq!(a.tab, Tab::Voice);
     press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);
     assert_eq!(a.tab, Tab::Diagnostics);
     press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);
@@ -129,7 +131,7 @@ fn arrow_keys_in_the_confirmation() {
     let mut a = ready_app();
     a.run_command(crate::app::action::Command::Power(PowerAction::Poweroff), Instant::now());
     let focus = |a: &App| match a.overlay {
-        Overlay::Confirm(c) => c.yes_focused,
+        Overlay::Confirm(ref c) => c.yes_focused,
         _ => panic!("confirmation closed"),
     };
     k(&mut a, KeyCode::Left);

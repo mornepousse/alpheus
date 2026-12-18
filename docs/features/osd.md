@@ -74,6 +74,8 @@ A held key keeps one surface up and repaints it until the last change.
 
 ## Configuration
 
+`timeout_ms` and `kinds` are also settable from the control center (Settings › Notifications). A change of `kinds` that starts or stops a source restarts the daemon after a confirmation; see [settings.md](settings.md).
+
 In `bar.toml`, read at start (a change needs a restart of the bar). `osd` is in the default
 `modules`. A theme change or a restyle repaints a shown pill.
 

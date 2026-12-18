@@ -316,6 +316,14 @@ impl Reader {
         }
     }
 
+    /// Follows a new `[resources]` (the control center's change of `show` or `disk_mounts`): what
+    /// `new` resolves is resolved again, the GPU card, the sensors and the mounts' filesystem
+    /// types, and the figures start cold. The roots stay.
+    pub fn reconfigure(&mut self, config: &ResourcesConfig) {
+        let roots = Roots { root: self.roots.root.clone(), home: self.roots.home.clone(), statfs: self.roots.statfs };
+        *self = Reader::new(roots, config);
+    }
+
     /// Whether the disks are read on this pass: the first one, then once `disk_interval` has passed
     /// since the last reading.
     fn disk_due(&self, now: Instant) -> bool {

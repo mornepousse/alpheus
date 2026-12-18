@@ -2,7 +2,7 @@
 source: crates/alpheus-center/src/ui/appearance/tests.rs
 expression: "draw(&a, 100, 24).0.join(\"\\n\")"
 ---
-  1 Home 2 Sound 3 Network 4 Bluetooth 5 Power 6 Displays 7 Appearance 8 Diagnostics 9 Voice        
+ alpheus   1 Home  2 Sound  3 Net  4 BT  5 Power  6 Displays  7 Theme  8 Diag  9 Voice  0 Prefs     
                                                                                                     
  Theme                           Preview — Wallpaper (matugen), dark                                
  ❯ ● Wallpaper (matugen)         ┌────────────────────────────────────────────┐                     

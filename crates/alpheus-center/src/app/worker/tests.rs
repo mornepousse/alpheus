@@ -39,7 +39,7 @@ fn each_tab_asks_for_its_own_domains() {
     assert_eq!(Tab::Displays.domains(), &[Domain::Displays, Domain::NightAuto]);
     assert_eq!(Tab::Diagnostics.domains(), &[Domain::Failed, Domain::Health]);
     assert_eq!(Tab::Power.domains(), &[Domain::Battery]);
-    assert!(Tab::Appearance.domains().is_empty());
+    assert_eq!(Tab::Appearance.domains(), &[Domain::Settings], "the daemon says which theme keys are saved");
 }
 
 #[test]

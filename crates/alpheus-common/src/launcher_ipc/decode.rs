@@ -16,7 +16,11 @@ enum Header {
     Binds,
     Kill,
     Power,
-    Dmenu { prompt: Option<usize>, body: usize, flags: DmenuFlags },
+    Dmenu {
+        prompt: Option<usize>,
+        body: usize,
+        flags: DmenuFlags,
+    },
     Dnd(DndVerb),
     DndOn(DndEnd),
     ClearNotifications,
@@ -26,7 +30,9 @@ enum Header {
     Popup(PopupVerb),
     Timer(TimerVerb),
     Outputs,
-    OutputsTry { body: usize },
+    OutputsTry {
+        body: usize,
+    },
     OutputsKeep,
     OutputsRevert,
     Shield(ShieldVerb),
@@ -45,7 +51,16 @@ enum Header {
     VoiceSettings,
     VoiceSetSpeed(u16),
     VoiceSetReset,
-    VoiceSetVoice { name: usize },
+    VoiceSetVoice {
+        name: usize,
+    },
+    Settings(SettingsVerb),
+    /// `settings check|set <key> <len>`: the key is one of the table's.
+    SettingsValue {
+        check: bool,
+        key: &'static str,
+        body: usize,
+    },
 }
 
 /// Incremental decoder (the daemon reads without blocking).
@@ -113,6 +128,15 @@ impl RequestDecoder {
                 }
                 Ok(Some(Request::VoiceSet(VoiceSet::Voice(name))))
             }
+            Header::SettingsValue { check, key, body } => {
+                let Some(data) = self.fill(bytes, body)? else { return Ok(None) };
+                let value = text(data, "settings value")?;
+                if value.is_empty() || value.chars().any(char::is_control) {
+                    return Err(IpcError::Malformed("settings value is empty or not one line".into()));
+                }
+                let (key, value) = (key.to_string(), value);
+                Ok(Some(Request::Settings(if check { SettingsVerb::Check { key, value } } else { SettingsVerb::Set { key, value } })))
+            }
             bare => {
                 if !bytes.is_empty() {
                     return Err(IpcError::Malformed("bytes after the request".into()));
@@ -140,7 +164,7 @@ impl RequestDecoder {
             // Bounded by the header check; the pages are only touched as the body arrives.
             self.buf.reserve_exact(prompt.unwrap_or(0) + body);
         }
-        if let Header::OutputsTry { body } | Header::VoiceSetVoice { name: body } = h {
+        if let Header::OutputsTry { body } | Header::VoiceSetVoice { name: body } | Header::SettingsValue { body, .. } = h {
             self.buf.reserve_exact(body);
         }
         self.header = Some(h.clone());
@@ -241,7 +265,8 @@ fn bare_request(h: Header) -> Option<Request> {
         Header::VoiceSettings => Some(Request::VoiceSettings),
         Header::VoiceSetSpeed(n) => Some(Request::VoiceSet(VoiceSet::Speed(n))),
         Header::VoiceSetReset => Some(Request::VoiceSet(VoiceSet::Reset)),
-        Header::Dmenu { .. } | Header::OutputsTry { .. } | Header::VoiceSetVoice { .. } => None,
+        Header::Settings(v) => Some(Request::Settings(v)),
+        Header::Dmenu { .. } | Header::OutputsTry { .. } | Header::VoiceSetVoice { .. } | Header::SettingsValue { .. } => None,
     }
 }
 
@@ -254,7 +279,7 @@ fn parse_center(words: &[&str]) -> Result<CenterAsk, IpcError> {
         [tab, then] => (Some(*tab), Some(*then)),
         _ => return Err(IpcError::Malformed("too many center words".into())),
     };
-    if let Some(tab) = tab.filter(|t| !center_word_ok(t)) {
+    if let Some(tab) = tab.filter(|t| !center_tab_ok(t)) {
         return Err(bad(tab));
     }
     let then = match then {
@@ -398,9 +423,39 @@ fn parse_feature_header(words: &[&str]) -> Result<Header, IpcError> {
             }
             Ok(Header::VoiceSetVoice { name })
         }
+        ["settings", rest @ ..] => parse_settings(rest),
         ["voice-set", word, ..] => Err(IpcError::Malformed(format!("unknown voice-set word {:?}", cut(word)))),
         [verb, ..] => Err(IpcError::Malformed(format!("unknown request {:?}", cut(verb)))),
         [] => Err(IpcError::Malformed("empty request".into())),
+    }
+}
+
+/// `settings [apps | reset <key> | reset-page <page> | check-reset <key> | check-reset-page <page> | toml <page> | check|set <key> <len>]`: a key
+/// is one of the table's, a page one of its slugs; anything else is refused here, not by the daemon.
+fn parse_settings(words: &[&str]) -> Result<Header, IpcError> {
+    let key = |k: &str| {
+        crate::settings::keys::key(k).map(|k| k.path).ok_or_else(|| IpcError::Malformed(format!("unknown setting key {:?}", cut(k))))
+    };
+    let page = |p: &str| {
+        crate::settings::keys::Page::from_slug(p).ok_or_else(|| IpcError::Malformed(format!("unknown settings page {:?}", cut(p))))
+    };
+    match words {
+        [] => Ok(Header::Settings(SettingsVerb::List)),
+        ["apps"] => Ok(Header::Settings(SettingsVerb::Apps)),
+        ["reset", k] => Ok(Header::Settings(SettingsVerb::Reset(key(k)?.to_string()))),
+        ["reset-page", p] => Ok(Header::Settings(SettingsVerb::ResetPage(page(p)?))),
+        ["check-reset", k] => Ok(Header::Settings(SettingsVerb::CheckReset(key(k)?.to_string()))),
+        ["check-reset-page", p] => Ok(Header::Settings(SettingsVerb::CheckResetPage(page(p)?))),
+        ["toml", p] => Ok(Header::Settings(SettingsVerb::Toml(page(p)?))),
+        [verb @ ("check" | "set"), k, len] => {
+            let key = key(k)?;
+            let body = number(len, "settings value length")?;
+            if body > crate::wire::MAX_LINE {
+                return Err(IpcError::TooLarge("settings value"));
+            }
+            Ok(Header::SettingsValue { check: *verb == "check", key, body })
+        }
+        _ => Err(IpcError::Malformed("malformed settings request".into())),
     }
 }
 
@@ -487,6 +542,13 @@ pub fn decode_reply(bytes: &[u8]) -> Result<Reply, IpcError> {
         Some(("outputs", len)) => Ok(Reply::Outputs(sized_body(rest, len, "outputs", "outputs body", MAX_OUTPUTS_BODY)?)),
         Some(("shield", len)) => Ok(Reply::Shield(sized_body(rest, len, "shield", "shield body", MAX_SHIELD_BODY)?)),
         Some(("chosen", len)) => Ok(Reply::Chosen(sized_body(rest, len, "chosen", "chosen line", MAX_DMENU_BYTES)?)),
+        Some(("settings", len)) => Ok(Reply::Settings(sized_body(rest, len, "settings", "settings body", MAX_SETTINGS_BODY)?)),
+        Some(("restart", t)) => {
+            if t.len() > MAX_ERROR {
+                return Err(IpcError::TooLarge("restart reason"));
+            }
+            alone(Reply::Restart(t.to_string()))
+        }
         Some((kind @ ("battery" | "night-light" | "shield-devices" | "voice"), len)) => {
             let body = sized_body(rest, len, kind, "feature body", MAX_FEATURE_BODY)?;
             Ok(match kind {

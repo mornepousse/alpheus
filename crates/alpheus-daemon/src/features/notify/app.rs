@@ -106,6 +106,12 @@ pub fn bell_lines(before: Option<NotifyView>, after: NotifyView) -> Vec<&'static
     lines
 }
 
+/// `[notifications] dnd_while_sharing` is on and both modules it needs are there. Read from the
+/// configuration at each capture edge, so a change made in the control center applies at the next.
+pub fn sharing_enabled(cfg: &crate::config::BarConfig) -> bool {
+    cfg.notifications.dnd_while_sharing && cfg.modules.contains(&ModuleId::Privacy) && cfg.modules.contains(&ModuleId::Notifications)
+}
+
 impl App {
     /// The notifications server, once, at startup (`wanted`: in `modules`). It goes on the tray's
     /// connection when the tray runs; otherwise on the bar's link, opened here or joined. Without the
@@ -218,8 +224,7 @@ impl App {
 
     /// The option is on and both modules it needs are.
     fn dnd_sharing_enabled(&self) -> bool {
-        let cfg = &self.bar.config;
-        cfg.notifications.dnd_while_sharing && cfg.modules.contains(&ModuleId::Privacy) && cfg.modules.contains(&ModuleId::Notifications)
+        sharing_enabled(&self.bar.config)
     }
 
     /// `[notifications] dnd_while_sharing`: on a capture's start or end (an edge, never a level),
@@ -384,7 +389,8 @@ impl App {
             | Request::ShieldAllowId(_)
             | Request::VoiceSettings
             | Request::VoiceSet(_)
-            | Request::PortalLogin => {}
+            | Request::PortalLogin
+            | Request::Settings(_) => {}
         }
         Reply::Done
     }

@@ -1,4 +1,5 @@
 use super::*;
+use crate::settings::keys::Page;
 
 fn requests() -> Vec<Request> {
     vec![
@@ -729,6 +730,24 @@ fn center_refuses_bad_words() {
 }
 
 #[test]
+fn a_center_tab_may_carry_a_page() {
+    // `alpheus --tab settings --page notifications` travels as one word: no new wire field.
+    let ask = Request::Center(CenterAsk { tab: Some("settings/notifications".into()), then: None });
+    let bytes = format!("{MAGIC} center settings/notifications\n").into_bytes();
+    assert_eq!(encode_request(&ask), bytes);
+    assert_eq!(decode(&bytes), Ok(Some(ask)));
+    assert!(center_tab_ok("settings") && center_tab_ok("settings/automations"));
+    for bad in ["settings/", "/bar", "a/b/c", "settings//bar", "Settings/bar", "settings/Bar", "settings/bar_x", "a/a/"] {
+        assert!(!center_tab_ok(bad), "{bad}");
+    }
+    assert!(!center_tab_ok(&format!("a/{}", "b".repeat(25))), "a page word is a word: at most 24 bytes");
+    let line = format!("{MAGIC} center settings/nope/x\n").into_bytes();
+    assert!(matches!(decode(&line), Err(IpcError::Malformed(_))));
+    let line = format!("{MAGIC} center settings/nope preset=a/b\n").into_bytes();
+    assert!(matches!(decode(&line), Err(IpcError::Malformed(_))), "a preset or a tool word stays a plain word");
+}
+
+#[test]
 fn read_and_dictate_round_trip() {
     for v in ReadVerb::ALL {
         let r = Request::Read(v);
@@ -899,4 +918,121 @@ fn popup_words_round_trip() {
 fn an_unknown_popup_word_is_malformed() {
     let err = decode(b"alpheus-launcher/1 popup quick\n").unwrap_err();
     assert!(format!("{err:?}").contains("unknown popup word"), "{err:?}");
+}
+
+fn settings_requests() -> Vec<Request> {
+    let mut all = vec![
+        Request::Settings(SettingsVerb::List),
+        Request::Settings(SettingsVerb::Apps),
+        Request::Settings(SettingsVerb::Reset("height".into())),
+        Request::Settings(SettingsVerb::Reset("launcher.wallpaper.dir".into())),
+        Request::Settings(SettingsVerb::Check { key: "height".into(), value: "24".into() }),
+        Request::Settings(SettingsVerb::Set { key: "clock.format".into(), value: "\"%H:%M\"".into() }),
+        Request::Settings(SettingsVerb::Set { key: "modules".into(), value: "[\"clock\", \"power\"]".into() }),
+        Request::Settings(SettingsVerb::Set { key: "notifications.rules".into(), value: "x".repeat(crate::wire::MAX_LINE) }),
+        Request::Settings(SettingsVerb::Set { key: "font.family".into(), value: "\"Café ☕ 日本\"".into() }),
+    ];
+    for page in Page::LISTED.into_iter().chain([Page::Appearance]) {
+        all.push(Request::Settings(SettingsVerb::ResetPage(page)));
+        all.push(Request::Settings(SettingsVerb::Toml(page)));
+    }
+    all
+}
+
+#[test]
+fn settings_verbs_round_trip() {
+    for r in settings_requests() {
+        let bytes = encode_request(&r);
+        assert_eq!(decode(&bytes), Ok(Some(r.clone())), "{r:?}");
+        let mut d = RequestDecoder::new();
+        let mut got = None;
+        for b in &bytes {
+            got = d.feed(std::slice::from_ref(b)).unwrap();
+        }
+        assert_eq!(got, Some(r.clone()), "{r:?} byte by byte");
+        assert_eq!(r.reply_timeout(), Some(REPLY_TIMEOUT), "{r:?}");
+    }
+    assert_eq!(encode_request(&Request::Settings(SettingsVerb::List)), b"alpheus-launcher/1 settings\n");
+    assert_eq!(
+        encode_request(&Request::Settings(SettingsVerb::Set { key: "height".into(), value: "24".into() })),
+        b"alpheus-launcher/1 settings set height 2\n24"
+    );
+    assert_eq!(encode_request(&Request::Settings(SettingsVerb::ResetPage(Page::Bar))), b"alpheus-launcher/1 settings reset-page bar\n");
+}
+
+#[test]
+fn the_dry_runs_of_a_reset_round_trip() {
+    for v in [SettingsVerb::CheckReset("height".into()), SettingsVerb::CheckResetPage(Page::Bar)] {
+        let bytes = encode_request(&Request::Settings(v.clone()));
+        assert_eq!(decode(&bytes).unwrap(), Some(Request::Settings(v)));
+    }
+    assert!(matches!(decode(format!("{MAGIC} settings check-reset nope\n").as_bytes()), Err(IpcError::Malformed(_))));
+}
+
+#[test]
+fn an_unknown_key_is_refused_at_decode() {
+    for line in ["settings reset nope", "settings check nope 2", "settings set bar.height 2", "settings set  2", "settings reset"] {
+        let bytes = format!("{MAGIC} {line}\n24");
+        assert!(matches!(decode(bytes.as_bytes()), Err(IpcError::Malformed(_))), "{line}");
+    }
+    let err = decode(format!("{MAGIC} settings set nope 2\n24").as_bytes()).unwrap_err();
+    assert!(format!("{err:?}").contains("unknown setting key"), "{err:?}");
+    for line in ["settings reset-page nope", "settings toml", "settings frob", "settings apps now", "settings set height x"] {
+        let bytes = format!("{MAGIC} {line}\n");
+        assert!(matches!(decode(bytes.as_bytes()), Err(IpcError::Malformed(_))), "{line}");
+    }
+}
+
+#[test]
+fn a_value_with_a_newline_or_over_max_line_is_refused() {
+    for value in ["2\n4", "a\u{0}b", "a\rb"] {
+        let bytes = format!("{MAGIC} settings set height {}\n{value}", value.len());
+        assert!(matches!(decode(bytes.as_bytes()), Err(IpcError::Malformed(_))), "{value:?}");
+    }
+    let over = crate::wire::MAX_LINE + 1;
+    let bytes = format!("{MAGIC} settings check height {over}\n{}", "x".repeat(over));
+    assert_eq!(decode(bytes.as_bytes()), Err(IpcError::TooLarge("settings value")));
+    let bytes = format!("{MAGIC} settings set height 0\n");
+    assert!(matches!(decode(bytes.as_bytes()), Err(IpcError::Malformed(_))), "an empty value");
+    let bytes = format!("{MAGIC} settings set height 2\n2");
+    assert_eq!(decode(bytes.as_bytes()), Ok(None), "short of its body");
+    let bytes = format!("{MAGIC} settings set height 2\n245");
+    assert!(matches!(decode(bytes.as_bytes()), Err(IpcError::Malformed(_))), "bytes after the body");
+}
+
+#[test]
+fn a_settings_body_over_its_cap_is_refused() {
+    let max = "x".repeat(MAX_SETTINGS_BODY);
+    for body in ["", "height\tdefault\t22\n", "café ☕\n", max.as_str()] {
+        let r = Reply::Settings(body.into());
+        assert_eq!(decode_reply(&encode_reply(&r)), Ok(r.clone()));
+    }
+    assert_eq!(MAX_SETTINGS_BODY, 32 * 1024);
+    let over = format!("settings {}\n{}", MAX_SETTINGS_BODY + 1, "x".repeat(MAX_SETTINGS_BODY + 1));
+    assert_eq!(decode_reply(over.as_bytes()), Err(IpcError::TooLarge("settings body")));
+    assert_eq!(decode_reply(b"settings 5\nabc"), Err(IpcError::Truncated));
+    assert!(matches!(decode_reply(b"settings 2\nabc"), Err(IpcError::Malformed(_))));
+}
+
+#[test]
+fn restart_reply_round_trips() {
+    for reason in ["start the Bluetooth reader", "", "café ☕"] {
+        let r = Reply::Restart(reason.into());
+        assert_eq!(decode_reply(&encode_reply(&r)), Ok(r.clone()), "{reason:?}");
+    }
+    assert_eq!(encode_reply(&Reply::Restart("start the Bluetooth reader".into())), b"restart start the Bluetooth reader\n");
+    assert_eq!(decode_reply(format!("restart {}\n", "x".repeat(MAX_ERROR + 1)).as_bytes()), Err(IpcError::TooLarge("restart reason")));
+}
+
+#[test]
+fn an_older_daemon_refusal_reads_as_older() {
+    use crate::backends::daemon::is_older_refusal;
+    // What a daemon that predates the verb says of the whole line, as the decoder words it.
+    let said = format!("malformed request: unknown request \"{}\"", "settings");
+    assert!(is_older_refusal(&said));
+    // What this decoder says of a bad key or page is the daemon's own refusal, not an old daemon's.
+    for line in ["settings set nope 2\n24", "settings reset-page nope\n"] {
+        let Err(IpcError::Malformed(m)) = decode(format!("{MAGIC} {line}").as_bytes()) else { panic!("{line}") };
+        assert!(!is_older_refusal(&format!("malformed request: {m}")), "{m}");
+    }
 }

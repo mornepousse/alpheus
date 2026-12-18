@@ -70,6 +70,8 @@ which a script falls back).
 
 ## Configuration
 
+`enabled` is also settable from the control center (Settings › Automations): on binds data-control with an empty history, off drops the history and frees it, with no restart. See [settings.md](settings.md).
+
 `[clipboard]` in `bar.toml`, read once at start, so a change takes effect when `alpheus-demon`
 restarts.
 

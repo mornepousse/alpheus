@@ -25,7 +25,7 @@ impl CompositorHandler for App {
             self.pick_guarded("scale", |app| app.pick_scale(f));
             return;
         }
-        if self.wallpaper_owns(surface) {
+        if self.wallpaper.owns(surface) {
             self.wallpaper_scale(surface, f);
             return;
         }
@@ -80,7 +80,7 @@ impl LayerShellHandler for App {
             self.pick_guarded("closed", |app| app.pick_layer_closed());
             return; // the picker's surface: the bar's restore logic is not involved
         }
-        if self.wallpaper_owns(layer.wl_surface()) {
+        if self.wallpaper.owns(layer.wl_surface()) {
             self.wallpaper_closed(layer.wl_surface());
             return; // a backdrop: the bar's restore logic is not involved
         }
@@ -140,7 +140,7 @@ impl LayerShellHandler for App {
             self.pick_guarded("configure", |app| app.pick_configured(c.new_size));
             return;
         }
-        if self.wallpaper_owns(layer.wl_surface()) {
+        if self.wallpaper.owns(layer.wl_surface()) {
             self.wallpaper_configured(layer.wl_surface(), c.new_size);
             return;
         }

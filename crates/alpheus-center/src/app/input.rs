@@ -49,6 +49,9 @@ impl App {
             Overlay::Panel(_) => return self.key_panel(e, now),
             Overlay::SaveProfile(_) => return self.key_save(e, now),
             Overlay::DndDurations(_) => return self.key_dnd(e, now),
+            Overlay::SettingText(_) => return self.key_setting_text(e),
+            Overlay::SettingToml(_) => return self.key_setting_toml(e, now),
+            Overlay::AppPicker(_) => return self.key_app_picker(e),
             Overlay::None => {}
         }
         if self.search.editing {
@@ -57,7 +60,7 @@ impl App {
         if self.tab == Tab::Diagnostics {
             self.diag_touch();
         }
-        if self.journal_key(e) || self.report_views_key(e, now) {
+        if self.journal_key(e) || self.report_views_key(e, now) || self.settings_key(e) {
             return;
         }
         if let Some(a) = self.keymap.lookup(&e) {
@@ -273,6 +276,9 @@ impl App {
         if self.diagnostics_action(a, now) {
             return;
         }
+        if self.tab == Tab::Settings && self.settings_action(a) {
+            return;
+        }
         match a {
             Action::Quit => self.should_quit = true,
             // Back undoes one thing at a time: a search first, then the tab (back to Home).
@@ -305,12 +311,13 @@ impl App {
             Action::Toggle => match self.focused() {
                 Some(Item::Toggle(id)) => self.toggle(id, now),
                 Some(Item::Output(name)) => self.toggle_output(&name, now),
+                Some(Item::Setting(item)) => self.settings_toggle(&item),
                 _ => {}
             },
             Action::Activate => self.activate(now),
             // Only the Diagnostics tab acts on these two, and `diagnostics_action` took them above; on any
             // other tab they do nothing.
-            Action::UnitRestart | Action::UnitReset => {}
+            Action::UnitRestart | Action::UnitReset | Action::MoveUp | Action::MoveDown => {}
             Action::Refresh => self.refresh_tab(now),
             Action::Mute => self.mute_focused(),
         }

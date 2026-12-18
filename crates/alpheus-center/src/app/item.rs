@@ -4,6 +4,7 @@
 
 use super::DiagItem;
 use super::Loadable;
+use super::SettingItem;
 use super::VoiceItem;
 use super::action::Command;
 use super::worker::Update;
@@ -141,4 +142,6 @@ pub enum Item {
     WifiLogin,
     /// A row of the Voice tab.
     Voice(VoiceItem),
+    /// A row of the Settings tab.
+    Setting(SettingItem),
 }

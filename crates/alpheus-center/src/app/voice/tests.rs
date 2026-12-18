@@ -54,7 +54,7 @@ fn the_voice_tab_is_ninth_and_keyed_9() {
     assert_eq!(Tab::from_slug("read"), Some(Tab::Voice));
     assert_eq!(Tab::from_slug("speech"), Some(Tab::Voice));
     assert_eq!(Tab::Voice.index(), 8);
-    assert_eq!(Tab::ALL.last(), Some(&Tab::Voice));
+    assert_eq!(Tab::ALL[8], Tab::Voice);
     assert_eq!(crate::app::tab::digit(Tab::Voice.index()), Some("9"));
     assert_eq!(Tab::Voice.spec().refresh, None, "the page reads when shown and after a change, never on a period");
     assert_eq!(Tab::Voice.domains(), &[Domain::Voice]);

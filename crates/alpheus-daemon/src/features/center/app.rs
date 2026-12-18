@@ -30,7 +30,7 @@ impl App {
     /// put on the loop when one was started. Done; an error only when the terminal did not start.
     pub(crate) fn center_verb(&mut self, request: &Request) -> Reply {
         let Request::Center(ask) = request else { return Reply::Done };
-        let (config, _) = LauncherConfig::load(&config_path(&paths::config_dir()));
+        let (config, ..) = LauncherConfig::load_over(&config_path(&paths::config_dir()), &self.settings.saved.launcher);
         let dir = center_control::dir();
         let r = &self.roles;
         let colors = Some(TermColors { background: r.popup_bg, foreground: r.fg, selection: r.selection });

@@ -470,9 +470,9 @@ fn the_displays_timer_is_synced_once_the_loop_exists() {
 /// output manager) still exists, before the connection's last flush carries it.
 #[test]
 fn the_displays_are_restored_before_the_app_is_dropped() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/stop.rs")).unwrap();
     let prod = production_code(&text);
-    let body = &prod[prod.find("fn shut_down(").expect("shut_down in startup.rs")..];
+    let body = &prod[prod.find("fn shut_down(").expect("shut_down in startup/stop.rs")..];
     let at = |needle: &str| body.find(needle).unwrap_or_else(|| panic!("{needle} not found in shut_down"));
     let restore = at("state.displays_shutdown()");
     assert!(restore < at("drop(core.state);"), "restored before the app is dropped");
@@ -646,7 +646,7 @@ fn scrims_are_created_before_the_box_so_it_stacks_above_them() {
 /// autosave) through its close, guarded, before the surfaces go.
 #[test]
 fn shutting_down_closes_and_saves_the_pad() {
-    let (_, text) = source_files().into_iter().find(|(p, _)| relative_path(p) == "startup.rs").expect("startup.rs");
+    let (_, text) = source_files().into_iter().find(|(p, _)| relative_path(p) == "startup/stop.rs").expect("startup/stop.rs");
     let prod = production_code_without_comments(&text);
     let body = function_body(&prod, "fn shut_down(");
     let close = body.find("notes_guarded(\"shutdown\", |app| app.notes_close(").expect("shut_down closes the pad, guarded");
@@ -1041,7 +1041,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             Request::NightLight | Request::NightLightSet(_) => "night-light",
             Request::ShieldDevices | Request::ShieldAllowId(_) => "shield-devices",
             Request::VoiceSettings | Request::VoiceSet(_) => "voice",
-            Request::PortalLogin => "portal-login",
+            Request::PortalLogin | Request::Settings(_) => "control-center",
         }
     }
     let all = [
@@ -4829,7 +4829,7 @@ fn no_test_spawns_wl_copy_outside_the_harness_helper() {
 fn the_panic_hook_is_installed_before_anything_else() {
     let files = source_files();
     let startup = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup.rs").expect("startup.rs").1);
-    let run = function_body(&startup, "pub fn run() -> i32 {");
+    let run = function_body(&startup, "pub fn run() -> Ending {");
     // A comment line is blank in this view, so the first line with anything on it is the first call.
     let first_call = run.lines().map(str::trim).find(|l| !l.is_empty() && l != &"{");
     assert_eq!(first_call, Some("crate::log::install_panic_hook();"), "{run}");
@@ -5658,7 +5658,7 @@ fn the_wallpaper_logs_fixed_words_only() {
 /// before the app is dropped, and the signal guard leaves that time while a recording runs.
 #[test]
 fn the_shutdown_ends_the_recording_before_anything_goes() {
-    let startup = production_code_without_comments(&captures_file("startup.rs"));
+    let startup = production_code_without_comments(&(captures_file("startup.rs") + &captures_file("startup/stop.rs")));
     let shut = function_body(&startup, "fn shut_down(");
     let captures = shut.find("core.state.capture_shutdown();").expect("the shutdown ends the captures' children");
     for later in ["stop_running()", "drop(core.state)"] {

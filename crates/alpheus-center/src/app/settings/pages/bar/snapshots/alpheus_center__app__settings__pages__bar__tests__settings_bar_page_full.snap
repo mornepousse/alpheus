@@ -1,0 +1,48 @@
+---
+source: crates/alpheus-center/src/app/settings/pages/bar/tests.rs
+expression: "draw(&a, 100, 44).0.join(\"\\n\")"
+---
+                                                                                                    
+  ◆ alpheus          󰒓  Settings                                                                    
+ control center      Everyday settings of the bar, the launcher and the notifications               
+                     ━━━━━━━━━━━━─────────────────────────────────────────────────────────────────  
+                                                                                                    
+  󰋜 Home        1      Bar   Launcher   Notifications   Automations                                 
+                                                                                                    
+  󰕾 Sound       2      Modules                       ▾ 5 shown  saved                               
+                         [■] workspaces                                                             
+  󰖩 Network     3    ▌   [■] clock                                                                  
+                         [■] volume                                                                 
+  󰂯 Bluetooth   4        [ ] launcher                                                               
+                         [ ] window                                                                 
+  󰐥 Power       5        [ ] keyboard                                                               
+                         [ ] media                                                                  
+  󰍹 Displays    6        [ ] privacy                                                                
+                         [ ] shield                                                                 
+  󰏘 Appearance  7        [ ] failed                                                                 
+                         [ ] network                                                                
+  󰃤 Diagnostics 8        [ ] bluetooth                                                              
+                         [ ] battery                                                                
+  󰔊 Voice       9        [ ] resources                                                              
+                         [ ] tray                                                                   
+ ▌󰒓 Settings    0        [ ] notifications                                                          
+                         [ ] timer                                                                  
+                         [ ] power                                                                  
+                         ── features without a cell ──                                              
+                         [■] osd                                                                    
+                         [■] displays                                                               
+                         [ ] quick                                                                  
+                       Bar height                    ███░░░░░░░ 30  saved                           
+                       Font                          Example Mono  bar.toml                         
+                       Size                          ░░░░░░░░░░ 6.0                                 
+                       Fallback fonts                ▸ 1                                            
+                       Clock format                  %H:%M:%S  saved                                
+                       Date format                   %a %d %b                                       
+                       Calendar on click             [ ] off                                        
+                       Week numbers                  [ ] off                                        
+                       Resources shown               ▸ 2 shown                                      
+                       Disks measured                ▸ 1                                            
+                       [ Reset this page ]                                                          
+  ● ready                                                                                           
+                       bar.toml says 3 shown · Reset: 3 shown from bar.toml                         
+                      -/+  Change    Enter  Edit    r  Reset    Ctrl+PgUp/PgDn  Page    q  Quit

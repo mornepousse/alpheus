@@ -49,6 +49,70 @@ example with `kill` and its pid), then start it again.
 
 The bar follows theme changes without a restart; the control center reads them when it opens.
 
+## Settable from the control center
+
+The Settings tab of the control center (key `0`) sets the keys below and keeps them in a settings
+file in the state directory (`$XDG_STATE_HOME/alpheus/settings.toml`), laid over `bar.toml`,
+`launcher.toml` and `theme.toml`: the saved value wins, then your file's, then the default. Your files are
+never written, so this works when they are read-only links; Reset on a row or a page goes back to
+them. The daemon reads the settings file once at start and applies a change at once (a few keys restart
+the daemon after a confirmation). A hand edit of `bar.toml` still needs a restart. The tab's rows are
+also reachable from the command palette. Details: [features/settings.md](features/settings.md).
+
+| Key | Page | Applies |
+|---|---|---|
+| `modules` | Bar | may restart |
+| `height` | Bar | rebuilt |
+| `font.family` | Bar | rebuilt |
+| `font.size` | Bar | rebuilt |
+| `font.fallback` | Bar | rebuilt |
+| `clock.format` | Bar | in place |
+| `clock.date` | Bar | in place |
+| `clock.calendar` | Bar | in place |
+| `clock.week_numbers` | Bar | in place |
+| `resources.show` | Bar | may restart |
+| `resources.disk_mounts` | Bar | rebuilt |
+| `launcher.rows` | Launcher | in place |
+| `launcher.search` | Launcher | in place |
+| `launcher.history` | Launcher | in place |
+| `launcher.query_history` | Launcher | in place |
+| `launcher.recent_files` | Launcher | in place |
+| `launcher.skin_tone` | Launcher | in place |
+| `launcher.wallpaper.dir` | Launcher | rebuilt |
+| `launcher.wallpaper.remember` | Launcher | in place |
+| `notifications.timeout` | Notifications | in place |
+| `notifications.timeout_min` | Notifications | in place |
+| `notifications.timeout_max` | Notifications | in place |
+| `notifications.max_visible` | Notifications | in place |
+| `notifications.width` | Notifications | in place |
+| `notifications.history` | Notifications | in place |
+| `notifications.dnd_while_sharing` | Notifications | in place |
+| `notifications.rules` | Notifications | in place |
+| `osd.timeout_ms` | Notifications | in place |
+| `osd.kinds` | Notifications | may restart |
+| `auto.night_light` | Automations | in place |
+| `auto.power_saver` | Automations | may restart |
+| `auto.headset_pause` | Automations | may restart |
+| `auto.shield.trusted_wifi` | Automations | may restart |
+| `battery.charge_limit` | Automations | may restart |
+| `displays.auto` | Automations | in place |
+| `clipboard.enabled` | Automations | in place |
+| `timer.work` | Automations | in place |
+| `timer.short_break` | Automations | in place |
+| `timer.long_break` | Automations | in place |
+| `timer.rounds` | Automations | in place |
+| `voice.max_seconds` | Automations | in place |
+| `theme.opacity` | Appearance | in place |
+| `theme.theme` | Appearance | in place |
+| `theme.mode` | Appearance | in place |
+| `theme.style` | Appearance | in place |
+| `theme.module_colors` | Appearance | in place |
+
+A key not in this list (commands, hooks, bindings, sources, `[colors]`) stays file-only. The
+`Appearance` rows are on the Appearance tab, not the Settings tab; the `theme.*` keys other than
+`opacity` are saved there only when `theme.toml` cannot be written.
+
+
 Conventions in the tables below:
 
 - A **command** is an argv list (`["program", "arg", …]`): the program, then its arguments, run as

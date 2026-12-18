@@ -3,6 +3,7 @@
 //! way in a narrow window, and the tab's screens as snapshots.
 
 use super::super::testing::draw;
+use super::preview::{Block, Run, TITLE, TITLE_MIN, active_span, fit};
 use super::*;
 use crate::app::action::{Action, Tab};
 use crate::app::appearance::tests::open;
@@ -189,7 +190,9 @@ fn the_header_names_the_theme_and_the_mode() {
 fn the_regions_and_the_tab_title() {
     let (a, _dir) = open("hits", &[]);
     let (rows, hits) = draw(&a, 100, 24);
-    assert!(rows[0].contains(" 7 Appearance "), "{:?}", rows[0]);
+    // Ten tabs: 100 columns carry the short titles; the full ones need more room.
+    assert!(rows[0].contains(" 7 Theme "), "{:?}", rows[0]);
+    assert!(draw(&a, 120, 24).0[0].contains(" 7 Appearance "));
     assert!(hits.find(Target::Tab(Tab::Appearance)).is_some());
     assert_eq!(hits.find(Target::AppearanceTheme(3)).map(|r| (r.y, r.width)), Some((6, 30)));
     for m in ModeSetting::ALL {
@@ -644,4 +647,27 @@ fn the_preview_draws_pills_where_the_daemon_does() {
         let blue = cell(&b, 4, "8").1 == rgb(p.hues.blue);
         assert_eq!(blue, drawn, "{style}: the sound block's text under pills");
     }
+}
+
+#[test]
+fn appearance_with_saved_mode_and_opacity() {
+    use crate::app::settings::testing::{body, set};
+    use alpheus_common::wire::settings::Origin;
+    let (mut a, _dir) = open("snap-saved", &[("theme.toml", "theme = \"gruvbox\"\nmode = \"dark\"\nstyle = \"ghost\"\n")]);
+    // The settings file the daemon would have written: the center reads its `[theme]` as the cards do.
+    let state = alpheus_common::temp_path::TempPath::dir("snap-saved-state");
+    std::fs::write(state.join("settings.toml"), "[theme]\nmode = \"light\"\nopacity = 0.6\n").unwrap();
+    a.appearance.state = Some(state.to_path_buf());
+    a.appearance_open();
+    let mut b = body();
+    set(&mut b, "theme.mode", Origin::Saved, "\"light\"", Some("\"dark\""));
+    set(&mut b, "theme.opacity", Origin::Saved, "0.6", None);
+    set(&mut b, "theme.style", Origin::File, "\"ghost\"", None);
+    set(&mut b, "theme.theme", Origin::File, "\"gruvbox\"", None);
+    a.settings.load(Ok(b));
+    a.on_key_action(Action::End);
+    for _ in 0..2 {
+        a.on_key_action(Action::Down);
+    }
+    insta::assert_snapshot!("appearance_with_saved_mode_and_opacity", draw(&a, 100, 30).0.join("\n"));
 }

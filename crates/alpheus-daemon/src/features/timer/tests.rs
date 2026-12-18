@@ -486,3 +486,21 @@ fn a_hostile_pair_is_refused_whole() {
         assert_eq!(Timer::parse_pair(&bad, T0), None, "{bad:?}");
     }
 }
+
+#[test]
+fn pomodoro_lengths_apply_at_the_next_start_and_a_running_one_keeps_its_own() {
+    // The control center changes the lengths while a work phase runs on the old ones.
+    let running = running_pomodoro(T0 + L.work, Phase::Work, 1);
+    let new = Lengths::of(&TimerConfig { work: 50, short_break: 10, long_break: 30, rounds: 2, ..Default::default() });
+    assert_eq!(
+        running.apply(Change::Pause, &new, T0 + 60_000),
+        Timer::Pomodoro { run: Run::Paused(L.work - 60_000), phase: Phase::Work, round: 1 },
+        "the phase in progress ends when it was to"
+    );
+    let (next, _) = running.due(&new, T0 + L.work);
+    assert_eq!(next, running_pomodoro(T0 + L.work + new.short, Phase::ShortBreak, 1), "the break that follows has the new length");
+    // A phase started now has the new work length, and a long break comes after the new rounds.
+    assert_eq!(Timer::Idle { done: false }.apply(Change::Pomodoro, &new, T0), running_pomodoro(T0 + new.work, Phase::Work, 1));
+    let (long, _) = running_pomodoro(T0, Phase::Work, 2).due(&new, T0);
+    assert_eq!(long, running_pomodoro(T0 + new.long, Phase::LongBreak, 2), "round 2 of 2 is the last");
+}

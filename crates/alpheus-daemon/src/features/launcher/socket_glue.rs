@@ -198,6 +198,11 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
         Route::Battery => reply_guarded(conn, &crate::features::battery::battery_request(state, &request)),
         Route::NightLight => reply_guarded(conn, &crate::features::auto::night_request(state, &request)),
         Route::Portal => reply_guarded(conn, &crate::features::portal::portal_request(state, &request)),
+        // The control center's settings verbs: from the settings feature.
+        Route::Settings => {
+            let Request::Settings(verb) = &request else { return };
+            reply_guarded(conn, &crate::features::settings::app::request(state, verb));
+        }
         Route::Launcher => hand_to_launcher(state, q, request, conn),
     }
 }
@@ -311,6 +316,7 @@ enum Route {
     Wallpaper,
     Voice,
     Center,
+    Settings,
     Launcher,
 }
 
@@ -331,6 +337,7 @@ fn route(request: &Request) -> Route {
         Request::Battery | Request::BatteryAsk(_) => Route::Battery,
         Request::NightLight | Request::NightLightSet(_) => Route::NightLight,
         Request::PortalLogin => Route::Portal,
+        Request::Settings(_) => Route::Settings,
         Request::Capture(_) => Route::Capture,
         Request::Wallpaper(_) => Route::Wallpaper,
         Request::Read(_) | Request::Dictate(_) | Request::VoiceSettings | Request::VoiceSet(_) => Route::Voice,

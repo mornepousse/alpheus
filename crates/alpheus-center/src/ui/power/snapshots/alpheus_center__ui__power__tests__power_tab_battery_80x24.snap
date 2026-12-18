@@ -2,7 +2,7 @@
 source: crates/alpheus-center/src/ui/power/tests.rs
 expression: "power_with(limited(false), 80, 24)"
 ---
-  1 Home 2 Sound 3 Network 4 BT 5 Power 6 Displays 7 Theme 8 Diag 9 Voice       
+  1 Home 2 Sound 3 Net 4 BT 5 Power 6 Displays 7 Theme 8 Diag 9 Voice 0 Prefs   
                                                                                 
  Battery                                                                        
    Health 87 % (277 cycles)                                                     

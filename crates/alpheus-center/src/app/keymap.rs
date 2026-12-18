@@ -97,6 +97,9 @@ impl Chord {
         if self.mods.contains(KeyModifiers::ALT) {
             s.push_str("Alt+");
         }
+        if self.mods.contains(KeyModifiers::SHIFT) {
+            s.push_str("Shift+");
+        }
         s + &key
     }
 }
@@ -161,7 +164,7 @@ fn parse_code(key: &str) -> Result<KeyCode, String> {
 
 /// The keys an action has when config.toml says nothing, as text `Chord::parse` reads. The
 /// Dvorak keys are added only when `dvorak` is set. A tab key is its digit (`tab::digit`), none
-/// for a tab past the ninth.
+/// for a tab past the tenth.
 fn default_keys(a: Action, dvorak: bool) -> Vec<&'static str> {
     let mut v = match a {
         Action::Quit => vec!["q"],
@@ -188,6 +191,8 @@ fn default_keys(a: Action, dvorak: bool) -> Vec<&'static str> {
         Action::UnitReset => vec!["c"],
         Action::Refresh => vec!["f5"],
         Action::Mute => vec!["m"],
+        Action::MoveUp => vec!["shift+up"],
+        Action::MoveDown => vec!["shift+down"],
     };
     if dvorak {
         match a {

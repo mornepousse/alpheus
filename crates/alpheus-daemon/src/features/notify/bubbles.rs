@@ -1,5 +1,6 @@
 //! The notification bubbles' layout: each shown notification as a boxed set of rows, where it sits in
-//! the stack, and what a click on it does.
+//! the stack, and what a click on it does; and how the settings of the control center reach the center
+//! (`reconfigure`, `apps`).
 //!
 //! Never:
 //! - talk to Wayland or a bus, start a thread or run a command;
@@ -11,11 +12,14 @@
 
 use crate::actions::{Action, substitute};
 use crate::clock::{DAY_MINUTES, SHORT_MONTHS, civil_from_days};
+use crate::config::{NOTIFY_RULE_APP_MAX, NotificationsConfig};
 use crate::features::media::truncate_title;
-use crate::features::notify::{Center, Entry, Shown};
+use crate::features::notify::{Center, Entry, Rule, Shown, Timeouts};
 use crate::grid::{Grid, Style, text_width};
 use crate::list::{self, Boxed};
 use alpheus_common::launcher_ipc::CenterAsk;
+use alpheus_common::wire::settings::MAX_APPS;
+use std::time::Instant;
 
 /// Logical px between two bubbles, and between the bar and the first one.
 pub const GAP: u32 = 6;
@@ -221,6 +225,48 @@ pub fn click_action(center: &Center, id: u32, revision: u32, open_tab: &[String]
     } else {
         Action::Run(open_tab.iter().map(|a| substitute(a, &[("{tab}", tab)])).collect())
     })
+}
+
+/// What the control center's settings do to a running center: a change reaches the next bubble, the
+/// stack and the history at once, and what is on screen keeps the time it was given. These log
+/// nothing (a rule names an app).
+impl Center {
+    /// Takes `cfg`'s timeouts, count, history and rules as they stand now. The history is trimmed
+    /// at once (the newest stay) and the bubbles pushed out by a smaller count, or let in by a
+    /// larger one, are timed again from `now`.
+    pub fn reconfigure(&mut self, cfg: &NotificationsConfig, now: Instant) {
+        self.timeouts = Timeouts::of(cfg);
+        self.max_visible = usize::from(cfg.max_visible);
+        self.history = usize::from(cfg.history);
+        self.rules = cfg.rules.iter().map(Rule::of).collect();
+        self.trim();
+        self.arm(now);
+    }
+
+    /// The apps of the history, newest first, each once whatever its case, at most `MAX_APPS`: the
+    /// names the rules' picker offers, each in the form the rule matcher compares (the app name, or
+    /// the desktop entry of a sender that gave none), so a picked name matches the app's next
+    /// notification. A name a rule could not hold (too long, empty) is left out.
+    pub fn apps(&self) -> Vec<String> {
+        let mut seen: Vec<String> = Vec::new();
+        let mut out = Vec::new();
+        for s in self.slots.iter().filter(|s| s.kept) {
+            let name = if s.named { s.entry.app.trim() } else { s.entry.identity.trim() };
+            if name.is_empty() || name.len() > NOTIFY_RULE_APP_MAX {
+                continue;
+            }
+            let lower = name.to_lowercase();
+            if seen.contains(&lower) {
+                continue;
+            }
+            seen.push(lower);
+            out.push(name.to_string());
+            if out.len() == MAX_APPS {
+                break;
+            }
+        }
+        out
+    }
 }
 
 #[cfg(test)]

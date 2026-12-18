@@ -99,6 +99,11 @@ impl Dictation {
         Dictation { phase: Phase::Idle, max }
     }
 
+    /// The limit of the recordings that start from now on; the one in progress keeps its own.
+    pub fn set_max(&mut self, max: Duration) {
+        self.max = max;
+    }
+
     pub fn phase(&self) -> Phase {
         self.phase
     }

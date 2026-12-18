@@ -15,6 +15,7 @@
 
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::mode_file::read_mode;
+use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{BarStyle, Family, resolve_dir};
 use alpheus_common::theme::{Rgb, Roles};
 use ratatui::style::{Color, Modifier, Style};
@@ -129,13 +130,13 @@ impl Default for Theme {
 }
 
 impl Theme {
-    /// `dir`'s theme.toml through the shared resolver (so colors.toml alone means the wallpaper),
+    /// `dir`'s theme.toml, with the settings file's saved theme keys over it, through the shared resolver (so colors.toml alone means the wallpaper),
     /// the mode (in mode auto, the daemon's mode file under `runtime`; None or no file: dark), then
     /// the colour files. Warnings: one line each, for the status line; only errors, never the
     /// informational notes (a missing light file, a preset without a light variant), which the
     /// daemon logs once.
-    pub fn load(dir: &Path, runtime: Option<&Path>) -> (Theme, Vec<String>) {
-        let (settings, resolved) = resolve_dir(dir, || Some(read_mode(runtime)));
+    pub fn load(dir: &Path, runtime: Option<&Path>, saved: &ThemeSaved) -> (Theme, Vec<String>) {
+        let (settings, resolved) = resolve_dir(dir, saved, || Some(read_mode(runtime)));
         let theme = Theme { shape: Shape::of(settings.style), ..resolved.roles.into() };
         (theme, resolved.warnings)
     }
@@ -175,6 +176,11 @@ mod tests {
     use alpheus_common::temp_path::TempPath;
     use alpheus_common::theme::mode_file::mode_path;
     use alpheus_common::theme::presets::preset;
+
+    /// `Theme::load` with nothing saved.
+    fn load(dir: &Path, runtime: Option<&Path>) -> (Theme, Vec<String>) {
+        Theme::load(dir, runtime, &ThemeSaved::default())
+    }
 
     /// A fresh config directory holding `files`.
     fn dir(name: &str, files: &[(&str, &str)]) -> TempPath {
@@ -269,12 +275,12 @@ mod tests {
 
     #[test]
     fn load_reads_the_style() {
-        let (t, w) = Theme::load(&dir("style-pl", &[("theme.toml", "style = \"powerline\"\nmode = \"dark\"\n")]), None);
+        let (t, w) = load(&dir("style-pl", &[("theme.toml", "style = \"powerline\"\nmode = \"dark\"\n")]), None);
         assert_eq!(t.shape, Shape::Arrow);
         assert_eq!(w, Vec::<String>::new());
         let plain = Theme::from(preset("catppuccin").unwrap().dark);
         assert_eq!(Theme { shape: Shape::Flat, ..t }, plain, "the colours are the preset's");
-        let (none, _) = Theme::load(&dir("style-none", &[]), None);
+        let (none, _) = load(&dir("style-none", &[]), None);
         assert_eq!(none.shape, Shape::Flat);
         assert_eq!(none, plain);
     }
@@ -282,8 +288,8 @@ mod tests {
     #[test]
     fn no_file_is_catppuccin_dark() {
         let dark = Theme::from(preset("catppuccin").unwrap().dark);
-        assert_eq!(Theme::load(&dir("none", &[]), None), (dark, vec![]), "XDG_RUNTIME_DIR unset: dark");
-        let (t, w) = Theme::load(&dir("none-run", &[]), Some(&runtime("none", None)));
+        assert_eq!(load(&dir("none", &[]), None), (dark, vec![]), "XDG_RUNTIME_DIR unset: dark");
+        let (t, w) = load(&dir("none-run", &[]), Some(&runtime("none", None)));
         assert_eq!((t, w), (dark, vec![]), "no mode file (the daemon is not running): dark");
     }
 
@@ -291,22 +297,22 @@ mod tests {
     fn auto_follows_the_daemons_mode_file() {
         let light = Theme::from(preset("catppuccin").unwrap().light.unwrap());
         let dark = Theme::from(preset("catppuccin").unwrap().dark);
-        assert_eq!(Theme::load(&dir("auto-light", &[]), Some(&runtime("light", Some("light\n")))).0, light);
-        assert_eq!(Theme::load(&dir("auto-dark", &[]), Some(&runtime("dark", Some("dark\n")))).0, dark);
-        assert_eq!(Theme::load(&dir("auto-other", &[]), Some(&runtime("other", Some("bright")))).0, dark, "anything else: dark");
+        assert_eq!(load(&dir("auto-light", &[]), Some(&runtime("light", Some("light\n")))).0, light);
+        assert_eq!(load(&dir("auto-dark", &[]), Some(&runtime("dark", Some("dark\n")))).0, dark);
+        assert_eq!(load(&dir("auto-other", &[]), Some(&runtime("other", Some("bright")))).0, dark, "anything else: dark");
     }
 
     #[test]
     fn a_fixed_mode_ignores_the_mode_file() {
-        let (t, w) = Theme::load(&dir("fixed-dark", &[("theme.toml", "mode = \"dark\"\n")]), Some(&runtime("fixed-l", Some("light\n"))));
+        let (t, w) = load(&dir("fixed-dark", &[("theme.toml", "mode = \"dark\"\n")]), Some(&runtime("fixed-l", Some("light\n"))));
         assert_eq!((t, w), (Theme::from(preset("catppuccin").unwrap().dark), vec![]));
-        let (t, _) = Theme::load(&dir("fixed-light", &[("theme.toml", "mode = \"light\"\n")]), Some(&runtime("fixed-d", Some("dark\n"))));
+        let (t, _) = load(&dir("fixed-light", &[("theme.toml", "mode = \"light\"\n")]), Some(&runtime("fixed-d", Some("dark\n"))));
         assert_eq!(t, Theme::from(preset("catppuccin").unwrap().light.unwrap()));
     }
 
     #[test]
     fn a_preset_by_name() {
-        let (t, w) = Theme::load(&dir("tokyo", &[("theme.toml", "theme = \"tokyo-night\"\nmode = \"dark\"\n")]), None);
+        let (t, w) = load(&dir("tokyo", &[("theme.toml", "theme = \"tokyo-night\"\nmode = \"dark\"\n")]), None);
         assert_eq!((t, w), (Theme::from(preset("tokyo-night").unwrap().dark), vec![]));
     }
 
@@ -316,17 +322,17 @@ mod tests {
     fn a_seven_key_colors_toml_is_refused_and_the_default_theme_is_worn() {
         let default = Theme::from(preset("catppuccin").unwrap().dark);
         let d = dir("legacy", &[("theme.toml", "theme = \"wallpaper\"\nmode = \"dark\"\n"), ("colors.toml", LEGACY)]);
-        let (t, w) = Theme::load(&d, None);
+        let (t, w) = load(&d, None);
         assert!(w.len() == 1 && w[0].starts_with("invalid colors.toml: missing role"), "{w:?}");
         assert_eq!(t, default, "the file's colours are not worn");
-        let (t, w) = Theme::load(&dir("colors-alone", &[("colors.toml", LEGACY)]), None);
+        let (t, w) = load(&dir("colors-alone", &[("colors.toml", LEGACY)]), None);
         assert!(w.len() == 1 && w[0].contains("missing role"), "{w:?}");
         assert_eq!(t, default);
     }
 
     #[test]
     fn an_unknown_theme_warns_and_falls_back() {
-        let (t, w) = Theme::load(&dir("unknown", &[("theme.toml", "theme = \"nosuch\"\nmode = \"dark\"\n")]), None);
+        let (t, w) = load(&dir("unknown", &[("theme.toml", "theme = \"nosuch\"\nmode = \"dark\"\n")]), None);
         assert_eq!(t, Theme::from(preset("catppuccin").unwrap().dark));
         assert!(!w.is_empty(), "one line for the status bar");
     }
@@ -335,7 +341,7 @@ mod tests {
     fn an_unreadable_theme_toml_warns_and_falls_back() {
         let d = dir("unreadable", &[]);
         std::fs::create_dir_all(d.join("theme.toml")).unwrap(); // a directory: unreadable as text
-        let (t, w) = Theme::load(&d, None);
+        let (t, w) = load(&d, None);
         assert_eq!(t, Theme::default());
         assert_eq!(w.len(), 1, "{w:?}");
         assert!(w[0].starts_with("theme.toml unreadable:"), "{w:?}");
@@ -354,12 +360,12 @@ mod tests {
     fn informational_lines_stay_out_of_the_status_bar() {
         let light = runtime("info-light", Some("light\n"));
         let d = dir("info-wall", &[("theme.toml", "theme = \"wallpaper\"\n"), ("colors.toml", SIXTEEN)]);
-        let (_, w) = Theme::load(&d, Some(&light));
+        let (_, w) = load(&d, Some(&light));
         assert_eq!(w, Vec::<String>::new(), "no colors-light.toml: a note, not a fault");
         let d = dir("info-nord", &[("theme.toml", "theme = \"nord\"\n")]);
-        let (_, w) = Theme::load(&d, Some(&light));
+        let (_, w) = load(&d, Some(&light));
         assert_eq!(w, Vec::<String>::new(), "nord has no light variant: a note");
         let d = dir("info-bad", &[("theme.toml", "theme = \"nosuch\"\n")]);
-        assert_eq!(Theme::load(&d, Some(&light)).1.len(), 1, "a real fault still shows");
+        assert_eq!(load(&d, Some(&light)).1.len(), 1, "a real fault still shows");
     }
 }

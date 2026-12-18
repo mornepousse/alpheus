@@ -66,7 +66,12 @@ pub fn ask_of(o: &Options, tab_given: bool) -> CenterAsk {
         (None, Some(t)) => (Some(t.tab()), Some(CenterThen::Tool(t.slug().to_string()))),
         (None, None) => (tab_given.then_some(o.tab), None),
     };
-    CenterAsk { tab: tab.map(|t| t.slug().to_string()), then }
+    // The page rides on the tab's name (`settings/notifications`): the wire has no field for it.
+    let tab = tab.map(|t| match (t, o.page) {
+        (Tab::Settings, Some(p)) => format!("{}/{}", t.slug(), p.slug()),
+        _ => t.slug().to_string(),
+    });
+    CenterAsk { tab, then }
 }
 
 /// What to do with the daemon's answer.

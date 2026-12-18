@@ -91,11 +91,40 @@ fn font(config_dir: &std::path::Path) -> alpheus_common::config::font::FontConfi
 /// The theme, once: theme.toml, presets, wallpaper colours; in mode `auto` the mode the
 /// daemon publishes, like the TUI (no D-Bus here). Each warning is one line.
 fn theme(config_dir: &std::path::Path) -> alpheus_common::theme::Roles {
-    use alpheus_common::theme::mode_file::{read_mode, runtime_from};
-    let runtime = runtime_from(|k| std::env::var_os(k));
-    let (_, resolved) = alpheus_common::theme::settings::resolve_dir(config_dir, || Some(read_mode(runtime.as_deref())));
+    let runtime = alpheus_common::theme::mode_file::runtime_from(|k| std::env::var_os(k));
+    theme_in(config_dir, &paths::state_dir(), runtime.as_deref())
+}
+
+/// `theme` with the state directory (the settings file's saved theme keys, laid over theme.toml)
+/// and the runtime directory (the daemon's mode file) given.
+fn theme_in(config_dir: &std::path::Path, state_dir: &std::path::Path, runtime: Option<&std::path::Path>) -> alpheus_common::theme::Roles {
+    use alpheus_common::theme::mode_file::read_mode;
+    let saved = alpheus_common::theme::saved::ThemeSaved::read(state_dir);
+    let (_, resolved) = alpheus_common::theme::settings::resolve_dir(config_dir, &saved, || Some(read_mode(runtime)));
     for line in resolved.lines() {
         log::write(&line);
     }
     resolved.roles
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alpheus_common::temp_path::TempPath;
+
+    #[test]
+    fn the_lock_passes_the_saved_theme() {
+        let config = TempPath::dir("lock-theme-config");
+        let state = TempPath::dir("lock-theme-state");
+        let none = TempPath::dir("lock-theme-none");
+        std::fs::write(state.join("settings.toml"), "[theme]\nmode = \"light\"\n").unwrap();
+        std::fs::write(config.join("theme.toml"), "mode = \"dark\"\n").unwrap();
+        let saved = theme_in(&config, &state, None);
+        std::fs::write(config.join("theme.toml"), "mode = \"light\"\n").unwrap();
+        let light = theme_in(&config, &none, None);
+        std::fs::write(config.join("theme.toml"), "mode = \"dark\"\n").unwrap();
+        let dark = theme_in(&config, &none, None);
+        assert_ne!(light, dark);
+        assert_eq!(saved, light, "the saved mode wins over theme.toml's");
+    }
 }

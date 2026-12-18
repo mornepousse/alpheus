@@ -280,7 +280,7 @@ with one warning and the rest applies.
 - `theme = "wallpaper"` reads the colour files matugen writes, `colors.toml` for the dark mode and
   `colors-light.toml` for the light one.
 - An `opacity` out of range is clamped with one log line, under any style, even one that does not
-  use it (only `ghost` reads it); it is set in the file only, never from the Appearance tab.
+  use it (only `ghost` reads it); it can also be set from the Appearance tab (under `ghost`), which saves it apart (below).
 
 ```toml
 # ~/.config/alpheus/theme.toml
@@ -289,6 +289,25 @@ mode = "dark"
 style = "islands"      # one of the 23 names of "Bar styles" above
 module_colors = "pills"
 ```
+
+### Saved theme keys
+
+The control center keeps some theme keys in the daemon's settings file, not in `theme.toml`
+([settings.md](settings.md)): `opacity`, always, and `theme`, `mode`, `style` and `module_colors` when
+`theme.toml` cannot be written (a read-only link into the Nix store: the Appearance tab checks it with
+`access(2)` when it opens, and again when a write is refused). They are the `[theme]` table of
+`$XDG_STATE_HOME/alpheus/settings.toml`.
+
+- **Precedence**, key by key: the saved value, else `theme.toml`, else the default. A saved `mode`
+  with `theme.toml`'s `theme` and `style` is fine.
+- **One resolver** lays the saved values over `theme.toml` in every resolve, with the same words and
+  clamping as the file: the daemon, the control center, the cards and the lock screen agree. The daemon
+  re-resolves at once on a change (it is the file's only writer, so no watch is needed); a hand edit of
+  `theme.toml` re-resolves with the saved values laid over it.
+- **When `theme.toml` can be written**, Enter writes it as before and resets the keys it wrote that were
+  also saved, so a stale saved value never masks the file. Without a daemon and with a saved key, the file
+  is written and the status line says the saved value still applies until the bar runs.
+- **Reset**: `r` on a row tagged `saved` removes the saved value and the file's, or the default, applies.
 
 ## How it is built
 

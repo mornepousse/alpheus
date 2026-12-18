@@ -29,8 +29,9 @@ use crate::placement::Placement;
 use crate::startup::describe;
 use crate::wayland::App;
 use alpheus_common::paths;
+use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{
-    DARK_FILE, LIGHT_FILE, ModeSetting, ModuleColors, Resolved, Surface, THEME_FILE, ThemeSettings, effective_mode, load_settings,
+    DARK_FILE, LIGHT_FILE, ModeSetting, ModuleColors, Resolved, Surface, THEME_FILE, ThemeSettings, effective_mode, load_settings_over,
     resolve_detailed, resolve_dir,
 };
 use alpheus_common::theme::{Mode, Roles};
@@ -511,17 +512,20 @@ pub(crate) struct Reload {
 /// stay, so a floating bar never flips to flat and back; the colour files and the portal's word
 /// still apply (a new wallpaper, a dark/light switch). Startup does not go through here: an empty
 /// file there is the defaults.
-pub(crate) fn reload_settings(dir: &Path, previous: &ThemeSettings, portal: impl FnOnce() -> Option<Mode>) -> Reload {
+pub(crate) fn reload_settings(dir: &Path, saved: &ThemeSaved, previous: &ThemeSettings, portal: impl FnOnce() -> Option<Mode>) -> Reload {
     let blank = matches!(std::fs::read(dir.join(THEME_FILE)), Ok(text) if text.iter().all(u8::is_ascii_whitespace));
     if !blank {
-        let (settings, resolved) = resolve_dir(dir, portal);
+        let (settings, resolved) = resolve_dir(dir, saved, portal);
         return Reload { settings, resolved, kept: false };
     }
     // `portal` is asked only in mode auto, as `resolve_dir` does.
-    let portal = if previous.mode == ModeSetting::Auto { portal() } else { None };
-    let resolved = resolve_detailed(previous, effective_mode(previous.mode, portal), dir);
-    let kept = load_settings(dir).0 != *previous;
-    Reload { settings: previous.clone(), resolved, kept }
+    // The saved values still land on top of what is in effect: one saved a moment ago applies.
+    let mut settings = previous.clone();
+    saved.lay_over(&mut settings, &mut Vec::new());
+    let portal = if settings.mode == ModeSetting::Auto { portal() } else { None };
+    let resolved = resolve_detailed(&settings, effective_mode(settings.mode, portal), dir);
+    let kept = load_settings_over(dir, saved).0 != settings;
+    Reload { settings, resolved, kept }
 }
 
 impl App {
@@ -546,7 +550,7 @@ impl App {
     pub(crate) fn theme_changed(&mut self) {
         let dir = paths::config_dir();
         let portal = self.theme.portal_mode;
-        let Reload { settings, resolved, kept } = reload_settings(&dir, &self.theme.settings, || portal);
+        let Reload { settings, resolved, kept } = reload_settings(&dir, &self.settings.saved.theme, &self.theme.settings, || portal);
         if kept && !self.theme.blank_noted {
             self.theme.blank_noted = true;
             log("theme: theme.toml is empty, keeping the current settings until it is written");

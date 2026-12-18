@@ -32,7 +32,9 @@ use crate::theme::Theme;
 use crate::ui;
 use alpheus_common::center_control;
 pub use alpheus_common::paths::{config_dir, runtime_dir};
+use alpheus_common::settings::keys::Page;
 use alpheus_common::shutdown::{SIGNAL_RECEIVED, STOP_REQUESTED, install_signals, watch};
+use alpheus_common::theme::saved::ThemeSaved;
 use ratatui::DefaultTerminal;
 use ratatui::crossterm::event::{DisableMouseCapture, EnableMouseCapture};
 use ratatui::crossterm::execute;
@@ -110,6 +112,9 @@ pub fn should_exit(app: &App, done: &AtomicBool) -> bool {
 pub struct Options {
     /// Tab shown on startup (`--tab <name>`).
     pub tab: Tab,
+    /// The Settings page to open on (`--page <slug>`, or `--tab settings/<slug>`, which is how the
+    /// daemon passes it on); an unknown page is none, which opens the first.
+    pub page: Option<Page>,
     /// The Diag tab's preset to open on startup (`--preset <slug>`, only with `--tab diagnostics`).
     pub preset: Option<Preset>,
     /// The tool to run before the first draw (`--tool <mixer|network|bluetooth|connections>`).
@@ -123,13 +128,22 @@ pub struct Options {
 /// `--option=value` forms; a preset needs `--tab diagnostics`. The error is a message for the user: main shows it and exits with code 2.
 pub fn parse_options(args: &[String]) -> Result<Options, String> {
     let mut tab = Tab::Home;
+    let mut page = None;
+    let mut asked_page = false;
     let mut preset = None;
     let mut tool = None;
     let mut managed = None;
     let mut i = 0;
     while i < args.len() {
         if let Some(value) = option_value(args, &mut i, "--tab", "a tab name")? {
-            tab = Tab::from_slug(value).ok_or_else(|| unknown("tab", value, Tab::ALL.iter().map(|t| t.slug())))?;
+            // `settings/notifications`: the page rides on the tab's name.
+            let (name, on) = value.split_once('/').map_or((value, None), |(t, p)| (t, Some(p)));
+            tab = Tab::from_slug(name).ok_or_else(|| unknown("tab", value, Tab::ALL.iter().map(|t| t.slug())))?;
+            if let Some(on) = on {
+                (page, asked_page) = (super::settings::listed_page(on), true);
+            }
+        } else if let Some(value) = option_value(args, &mut i, "--page", "a page name")? {
+            (page, asked_page) = (super::settings::listed_page(value), true);
         } else if let Some(value) = option_value(args, &mut i, "--preset", "a preset name")? {
             preset = Some(Preset::from_slug(value).ok_or_else(|| unknown("preset", value, Preset::ALL.iter().map(|p| p.slug())))?);
         } else if let Some(value) = option_value(args, &mut i, "--tool", "a tool name")? {
@@ -145,13 +159,16 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
         }
         i += 1;
     }
+    if asked_page && tab != Tab::Settings {
+        return Err("--page needs --tab settings".to_string());
+    }
     if preset.is_some() && tab != Tab::Diagnostics {
         return Err("--preset needs --tab diagnostics".to_string());
     }
     if preset.is_some() && tool.is_some() {
         return Err("--tool cannot go with --preset".to_string());
     }
-    Ok(Options { tab, preset, tool, managed })
+    Ok(Options { tab, page, preset, tool, managed })
 }
 
 /// The value of option `name` when `args[*i]` is it, as `--name=value` or `--name value` (then `*i`
@@ -180,10 +197,15 @@ pub fn open_preset(app: &mut App, preset: Preset) {
 /// Builds the `App` from the files in `dir`: config.toml, the theme, the keys and displays.toml. A
 /// file that cannot be read or is invalid gives its default and a startup warning, never an error.
 pub fn build_app(dir: &Path, tab: Tab, now: Instant) -> App {
+    build_app_in(dir, &alpheus_common::paths::state_dir(), tab, now)
+}
+
+/// `build_app` with the state directory given: the settings file's saved theme keys come from it.
+pub fn build_app_in(dir: &Path, state: &Path, tab: Tab, now: Instant) -> App {
     let (config, w_config) = Config::load(&dir.join("config.toml"));
     // The mode the daemon publishes (read from `$XDG_RUNTIME_DIR/alpheus/mode`), read only in mode auto; no D-Bus here.
     let runtime = alpheus_common::theme::mode_file::runtime_from(|k| std::env::var_os(k));
-    let (theme, w_theme) = Theme::load(dir, runtime.as_deref());
+    let (theme, w_theme) = Theme::load(dir, runtime.as_deref(), &ThemeSaved::read(state));
     let (keymap, w_keys) = match Keymap::from_config(&config.keys) {
         Ok(k) => (k, None),
         Err(e) => (Keymap::default(), Some(format!("keys: {e}"))),
@@ -199,6 +221,7 @@ pub fn build_app(dir: &Path, tab: Tab, now: Instant) -> App {
     // read it, so saving is refused until the file has been fixed.
     app.displays.profiles_invalid = w_displays.is_some();
     app.appearance.dir = Some(dir.to_path_buf());
+    app.appearance.state = Some(state.to_path_buf());
     app.appearance.runtime = runtime;
     if app.tab == Tab::Appearance {
         app.appearance_open();
@@ -248,6 +271,9 @@ fn launcher(env: &worker::Env) -> ProcessLauncher {
 pub fn run(options: Options) -> io::Result<()> {
     install_signals()?;
     let mut app = build_app(&config_dir(), options.tab, Instant::now());
+    if let Some(page) = options.page {
+        app.open_settings_page(page);
+    }
     if let Some(preset) = options.preset {
         open_preset(&mut app, preset);
     }
@@ -364,7 +390,7 @@ mod tests {
     }
 
     fn opts(tab: Tab, preset: Option<Preset>) -> Options {
-        Options { tab, preset, tool: None, managed: None }
+        Options { tab, page: None, preset, tool: None, managed: None }
     }
 
     #[test]
@@ -416,6 +442,21 @@ mod tests {
         let e = parse_options(&args(&["--tab", "diagnostics", "--preset", "weather"])).unwrap_err();
         assert!(e.contains("weather") && e.contains("errors, usb"), "{e}");
         assert!(parse_options(&args(&["--tab", "diagnostics", "--preset"])).unwrap_err().contains("expects"));
+    }
+
+    #[test]
+    fn a_settings_page_is_read_from_the_flag_or_the_tab_word() {
+        let want = |page| Ok(Options { page, ..opts(Tab::Settings, None) });
+        assert_eq!(parse_options(&args(&["--tab", "settings"])), want(None));
+        assert_eq!(parse_options(&args(&["--tab", "settings", "--page", "notifications"])), want(Some(Page::Notifications)));
+        assert_eq!(parse_options(&args(&["--page=automations", "--tab=prefs"])), want(Some(Page::Automations)));
+        // The daemon passes the page on the tab's word.
+        assert_eq!(parse_options(&args(&["--tab", "settings/launcher"])), want(Some(Page::Launcher)));
+        // An unknown page, and Appearance (its own tab), open the first.
+        assert_eq!(parse_options(&args(&["--tab", "settings", "--page", "nonsense"])), want(None));
+        assert_eq!(parse_options(&args(&["--tab", "settings", "--page", "appearance"])), want(None));
+        assert!(parse_options(&args(&["--tab", "sound", "--page", "bar"])).unwrap_err().contains("--tab settings"));
+        assert!(parse_options(&args(&["--tab", "sound/bar"])).is_err());
     }
 
     #[test]

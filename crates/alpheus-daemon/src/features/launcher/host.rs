@@ -257,12 +257,17 @@ pub(crate) fn scan_refusal_is_an_error(kind: io::ErrorKind, running_for: Option<
     kind != io::ErrorKind::WouldBlock || running_for.is_some_and(|d| d >= SCAN_STUCK_AFTER)
 }
 
-/// launcher.toml from `config_dir`: absent → defaults silently, invalid → defaults + one `log` call;
-/// each bound a valid file went past (`LauncherConfig::notes`) is logged too, at each open.
-pub(crate) fn read_config(config_dir: &Path, log: &mut dyn FnMut(&str)) -> LauncherConfig {
-    let (config, warning) = LauncherConfig::load(&config_path(config_dir));
+/// launcher.toml from `config_dir` with the saved launcher values over it (`App.settings.saved.launcher`,
+/// held in memory: the only way a launcher read reaches them): absent → defaults silently, invalid →
+/// defaults + one `log` call; each saved value that no longer passes is named by its key, and each
+/// bound a valid file went past (`LauncherConfig::notes`) is logged too, at each open.
+pub(crate) fn read_config(config_dir: &Path, saved: &toml::Table, log: &mut dyn FnMut(&str)) -> LauncherConfig {
+    let (config, warning, stale) = LauncherConfig::load_over(&config_path(config_dir), saved);
     if let Some(w) = warning {
         log(&w);
+    }
+    for s in &stale {
+        log(&format!("settings: a saved setting was not applied: {}", s.key));
     }
     for note in &config.notes {
         log(note);
@@ -427,7 +432,7 @@ impl App {
                 if self.launcher_is_open() {
                     self.launcher_close(CloseReason::Replaced);
                 }
-                let config = read_config(&paths::config_dir(), &mut |m| log(m));
+                let config = read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
                 let model = Launcher::for_dmenu(config, prompt, lines, flags);
                 self.launcher_open(qh, model, Some(conn.into_pending()), requested_at);
                 self.launcher_watch_client();
@@ -517,7 +522,7 @@ impl App {
     /// `--calc`: the calculator alone. No scan, no history; the `$PATH` is read for the copy
     /// command's lookup only.
     fn launcher_open_calc(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
-        let config = read_config(&paths::config_dir(), &mut |m| log(m));
+        let config = read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
         let mut model = Launcher::for_calc(config);
         model.path_dirs = ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs;
         self.launcher_open(qh, model, None, requested_at);
@@ -525,14 +530,14 @@ impl App {
 
     /// `--clipboard`: the history alone. No scan, no `$PATH`; the rows are a snapshot of the history.
     pub(crate) fn launcher_open_clipboard(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
-        let config = read_config(&paths::config_dir(), &mut |m| log(m));
+        let config = read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
         let model = Launcher::for_clipboard(config, self.clipboard.as_ref().map(|c| c.rows()).unwrap_or_default());
         self.launcher_open(qh, model, None, requested_at);
     }
 
     /// `--windows`: the window switcher. No scan, no history, no `$PATH`.
     fn launcher_open_windows(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
-        let config = read_config(&paths::config_dir(), &mut |m| log(m));
+        let config = read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
         let model = Launcher::for_windows(config, self.launcher_toplevels());
         self.launcher_open(qh, model, None, requested_at);
     }
@@ -543,7 +548,7 @@ impl App {
     /// set on the model BEFORE `launcher_open`, which keeps it as is for the app launcher, and not
     /// read again inside it.
     pub(crate) fn launcher_open_apps(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
-        let config = read_config(&paths::config_dir(), &mut |m| log(m));
+        let config = read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
         let sources = config.sources.clone();
         let now = unix_now();
         let history = load_history(&config, now);
@@ -706,7 +711,7 @@ impl App {
             if app.launcher_is_open() {
                 app.launcher_close(CloseReason::Replaced);
             }
-            let config = read_config(&paths::config_dir(), &mut |m| log(m));
+            let config = read_config(&paths::config_dir(), &app.settings.saved.launcher, &mut |m| log(m));
             let flags = DmenuFlags { index: true, ..DmenuFlags::default() };
             let model = Launcher::for_dmenu(config, Some(crate::features::shield::PICKER_PROMPT.into()), lines, flags);
             app.launcher_open(&qh, model, Some(pending), Instant::now());

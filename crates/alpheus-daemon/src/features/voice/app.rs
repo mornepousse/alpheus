@@ -107,6 +107,12 @@ pub(super) struct Running {
 }
 
 impl VoiceApp {
+    /// `[voice] max_seconds` changed (the control center): the next recording stops at it.
+    pub(crate) fn set_max_seconds(&mut self, seconds: u32) {
+        self.config.max_seconds = seconds;
+        self.dictator.set_max(seconds);
+    }
+
     pub(crate) fn new(config: &VoiceConfig) -> VoiceApp {
         VoiceApp::in_dirs(config, alpheus_common::paths::runtime_dir().join("alpheus"), alpheus_common::paths::state_dir())
     }
@@ -402,7 +408,9 @@ fn child_guard(f: impl FnOnce() -> PostAction) -> PostAction {
 /// the loop (one that cannot be watched is given up), the note, the notice, the timer.
 fn step(app: &mut App, run: impl FnOnce(&mut VoiceApp, &dyn alpheus_common::exec::Executor, &dyn Fn() -> Vec<String>) -> Out) {
     let exec = app.exec.clone();
-    let copy = || crate::features::launcher::host::read_config(&alpheus_common::paths::config_dir(), &mut |_| {}).copy;
+    // The saved launcher keys, taken once: the closure outlives the borrow the steps below need.
+    let saved = app.settings.saved.launcher.clone();
+    let copy = || crate::features::launcher::host::read_config(&alpheus_common::paths::config_dir(), &saved, &mut |_| {}).copy;
     let mut out = run(&mut app.voice, exec.as_ref(), &copy);
     if let (Some(handle), Some(token)) = (app.loop_handle.as_ref(), out.unwatch.take()) {
         handle.remove(token);

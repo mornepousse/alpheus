@@ -1,0 +1,30 @@
+---
+source: crates/alpheus-center/src/ui/settings/tests.rs
+expression: "draw(a, *w, *h).0.join(\"\\n\")"
+---
+                                                                                       
+  ◆ alpheus          󰒓  Settings                                                       
+ control center      Everyday settings of the bar, the launcher and the notifications  
+                     ━━━━━━━━━━━━────────────────────────────────────────────────────  
+                                                                                       
+  󰋜 Home        1      Bar   Launcher   Notifications   Automations                    
+                                                                                       
+  󰕾 Sound       2    ▌ Results listed                ███░░░░░░░ 12  saved              
+                       Web search URL                https://s.example/?q={query}      
+  󰖩 Network     3      History size                  ░░░░░░░░░░ 0                      
+                       Search history                ░░░░░░░░░░ off                    
+  󰂯 Bluetooth   4      Recent files                  ░░░░░░░░░░ off                    
+                       Skin tone                     ‹ medium-dark ›  saved            
+  󰐥 Power       5      Wallpaper folder              ~/Pictures/Walls  saved           
+                       Remember the wallpaper        [ ] off                           
+  󰍹 Displays    6      [ Reset this page ]                                             
+                       [ Show as TOML ]                                                
+  󰏘 Appearance  7                                                                      
+                                                                                       
+  󰃤 Diagnostics 8                                                                      
+                                                                                       
+  󰔊 Voice       9                                                                      
+                                                                                       
+ ▌󰒓 Settings    0                                                                      
+  ● ready              launcher.toml says 8 · Reset: 8 from launcher.toml              
+                      -/+  Change    Enter  Edit    r  Reset    Ctrl+PgUp/PgDn  Page

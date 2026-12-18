@@ -24,6 +24,18 @@ fn show_switches_tab_and_opens_the_preset() {
 }
 
 #[test]
+fn a_settings_page_rides_on_the_tab_word() {
+    use alpheus_common::settings::keys::Page;
+    let mut a = ready_app();
+    apply(&mut a, &show("settings/notifications", None), Instant::now());
+    assert_eq!((a.tab, a.settings.page), (Tab::Settings, Page::Notifications));
+    apply(&mut a, &show("settings/nonsense", None), Instant::now());
+    assert_eq!(a.tab, Tab::Settings, "an unknown page leaves the page where it was");
+    apply(&mut a, &show("sound/notifications", None), Instant::now());
+    assert_eq!((a.tab, a.settings.page), (Tab::Sound, Page::Notifications), "only Settings has pages");
+}
+
+#[test]
 fn show_with_a_tool_queues_it_in_the_external_slot() {
     let mut a = ready_app();
     a.show(Tab::Home, Some(Then::Tool(External::Network)), Instant::now());

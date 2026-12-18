@@ -199,6 +199,8 @@ struct Slot {
     kept: bool,
     /// One of alpheus's own notices (battery, power-off warning, portal...), out of any bus peer's reach.
     own: bool,
+    /// The sender gave an app name (else only its desktop entry names it: `Center::apps`).
+    named: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -463,6 +465,7 @@ impl Center {
         let glyph = glyph_for(&identity, n.category.as_deref());
         let life = if bubble { timeout(n.urgency, n.expire_ms, &self.timeouts) } else { None };
         let kept = !n.transient && self.history > 0;
+        let named = !n.app_name.is_empty();
         let app = if n.app_name.is_empty() { app_label(&identity).to_string() } else { n.app_name };
         // A mute ends the bubble it replaces: the host is told, as for a demotion.
         if muted && had_bubble {
@@ -483,7 +486,7 @@ impl Center {
             read: false,
             resident: n.resident,
         };
-        self.slots.push_front(Slot { entry, tag: n.tag, arrived: now, life, expiry: None, shown: false, kept, own });
+        self.slots.push_front(Slot { entry, tag: n.tag, arrived: now, life, expiry: None, shown: false, kept, own, named });
         if critical && bubble {
             self.demote_criticals();
         }
@@ -773,6 +776,7 @@ pub mod dnd;
 pub mod panel;
 pub mod panel_app;
 mod text;
+pub use app::sharing_enabled;
 pub use text::{action, app_label, app_text, body_text, cap_bytes, glyph_for, hint_text, strip_markup, summary_text};
 
 #[cfg(test)]

@@ -25,7 +25,7 @@ expression: "rows.join(\"\\n\")"
                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ └─────────────────────────────┘ └───────────────────────────────┘  
   󰔊 Voice       9                                                                                                       
                                                                                                                         
-                       󰖩 Wi-Fi                  ON     󰂯 Bluetooth              ON     󰂛 Do not disturb          off    
+  󰒓 Settings    0      󰖩 Wi-Fi                  ON     󰂯 Bluetooth              ON     󰂛 Do not disturb          off    
                                                                                                                         
                          MON_WIFI_1                      CasqueBT                        Space to turn on               
                                                                                                                         

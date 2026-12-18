@@ -36,12 +36,13 @@ fn the_rail_needs_84_columns_and_26_rows() {
     assert_eq!(chrome(area(83, 26)), Chrome::Classic);
     assert_eq!(chrome(area(84, 25)), Chrome::Classic);
     assert_eq!(chrome(area(84, 26)), Chrome::Rail);
-    for (w, h) in [(83, 40), (120, 25)] {
+    // Ten tabs: 83 columns have the short titles without padding, 120 the full ones with it.
+    for (w, h, want) in [(83, 40, "1 Home 2 Sound"), (120, 25, "1 Home  2 Sound")] {
         let rows = draw(&a, w, h).0;
-        assert!(rows[0].contains("1 Home  2 Sound"), "{w}x{h}: {:?}", rows[0]);
+        assert!(rows[0].contains(want), "{w}x{h}: {:?}", rows[0]);
     }
     let rows = draw(&a, 84, 26).0;
-    assert!(!rows[0].contains("1 Home  2 Sound"), "{:?}", rows[0]);
+    assert!(!rows[0].contains("1 Home 2 Sound"), "{:?}", rows[0]);
     assert!(rows[1].contains("◆ alpheus"), "{:?}", rows[1]);
 }
 
@@ -135,6 +136,7 @@ fn tab_hues() {
         (Tab::Appearance, th.orange),
         (Tab::Diagnostics, th.yellow),
         (Tab::Voice, th.accent2),
+        (Tab::Settings, th.muted),
     ];
     assert_eq!(want.len(), Tab::ALL.len());
     for (t, c) in want {
@@ -331,7 +333,7 @@ fn rail_fits_every_title() {
     for (i, t) in Tab::ALL.iter().enumerate() {
         let entry: String = rows[usize::from(entry_row(i))].chars().take(usize::from(RAIL_W)).collect();
         let entry = entry.trim_end();
-        let number = (i + 1).to_string();
+        let number = crate::app::tab::digit(i).unwrap().to_string();
         assert!(entry.ends_with(&number), "{t:?} lost its number: {entry:?}");
         let name = entry.trim_end_matches(&number);
         assert!(name.ends_with(' ') && name.trim_end().ends_with(t.title()), "{t:?} touches its number: {entry:?}");

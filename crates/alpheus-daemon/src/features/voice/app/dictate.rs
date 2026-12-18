@@ -90,6 +90,11 @@ impl Dictator {
         Dictator { model: Dictation::new(max), running: None, generation: 0, text: None, cap: None, stop_by: None, touched: false }
     }
 
+    /// The limit of the next recording (`[voice] max_seconds` from the control center).
+    pub fn set_max(&mut self, seconds: u32) {
+        self.model.set_max(std::time::Duration::from_secs(u64::from(seconds)));
+    }
+
     /// What the pill says of it, if anything.
     pub fn view(&self) -> Option<super::super::dictation::DictView> {
         self.model.view()

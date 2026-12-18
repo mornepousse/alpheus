@@ -12,6 +12,7 @@
 
 use crate::app::PanelField;
 use crate::app::action::Tab;
+use alpheus_common::settings::keys::Page;
 use alpheus_common::theme::settings::{BarStyle, ModeSetting, ModuleColors};
 use ratatui::layout::Rect;
 
@@ -54,6 +55,8 @@ pub enum Target {
     AppearanceColors(ModuleColors),
     /// A chip of the Appearance tab's style row.
     AppearanceStyle(BarStyle),
+    /// A page of the Settings tab, in its rail or its chips.
+    SettingsPage(Page),
     /// The bug report's `[ Copy ]`.
     ReportCopy,
     /// Inside of an overlay: absorbs the click.

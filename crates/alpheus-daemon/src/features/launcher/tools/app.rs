@@ -516,7 +516,7 @@ impl App {
 
     /// `alpheus-launch --tools`: the Tools menu alone.
     pub(crate) fn launcher_open_tools(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
-        let config = crate::features::launcher::host::read_config(&paths::config_dir(), &mut |m| log(m));
+        let config = crate::features::launcher::host::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
         let now = crate::features::launcher::host::unix_now();
         let history = crate::features::launcher::host::load_history(&config, now);
         let (catalog, folder) = self.tools_catalog(&config, true);
@@ -536,7 +536,7 @@ impl App {
     /// drawn (a draw waits for the configure). No states read: the panel's root is never reached
     /// from here.
     pub(crate) fn launcher_open_binds(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
-        let config = crate::features::launcher::host::read_config(&paths::config_dir(), &mut |m| log(m));
+        let config = crate::features::launcher::host::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
         let now = crate::features::launcher::host::unix_now();
         let history = crate::features::launcher::host::load_history(&config, now);
         let (catalog, _folder) = self.tools_catalog(&config, true);

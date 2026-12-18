@@ -16,10 +16,12 @@
 //!
 //! See: docs/features/keyring-prompt.md.
 
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::mode_file::{read_mode, runtime_from};
+use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::resolve_dir;
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::overlay::{Scrim, ScrimFill, keyboard_with_repeat};
@@ -541,12 +543,20 @@ fn announce<D: Driver>(queue: &mut EventQueue<Shell<D>>, shell: &mut Shell<D>) -
 /// The card's fonts and colours, read from the user's configuration; `Unavailable` when no font loads.
 fn load_style() -> Result<(Fonts, Roles), Unavailable> {
     let config = alpheus_common::paths::config_dir();
-    let (_, resolved) = resolve_dir(&config, || Some(read_mode(runtime_from(|k| std::env::var_os(k)).as_deref())));
+    let runtime = runtime_from(|k| std::env::var_os(k));
+    let roles = roles_in(&config, &alpheus_common::paths::state_dir(), runtime.as_deref());
     let Ok((fonts, _)) = Fonts::load(&font_config(&config), ROW_HEIGHT) else {
         log("no font");
         return Err(Unavailable::MissingGlobal);
     };
-    Ok((fonts, resolved.roles))
+    Ok((fonts, roles))
+}
+
+/// The card's colours: theme.toml of `config` with the settings file's saved theme keys (from
+/// `state`) over it, the mode from the daemon's file under `runtime` in mode auto.
+fn roles_in(config: &Path, state: &Path, runtime: Option<&Path>) -> Roles {
+    let saved = ThemeSaved::read(state);
+    resolve_dir(config, &saved, || Some(read_mode(runtime))).1.roles
 }
 
 /// The compositor, layer shell and shared memory globals; `Unavailable` when one is missing.

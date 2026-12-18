@@ -418,20 +418,20 @@ fn the_theme_is_read_resolved_and_described() {
     let d = std::env::temp_dir().join(format!("alpheus-theme-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
-    let (s, r, w) = theme(&d, None);
+    let (s, r, w) = theme(&d, &ThemeSaved::default(), None);
     assert_eq!((r, w.len()), (Roles::default(), 0), "nothing written: catppuccin, dark (no portal)");
     assert_eq!(describe(&s, Scheme::Dark), "catppuccin, dark (auto)");
     std::fs::write(d.join("colors.toml"), "bg = 3").unwrap();
-    let (s, r, w) = theme(&d, None);
+    let (s, r, w) = theme(&d, &ThemeSaved::default(), None);
     assert_eq!(s.source, ThemeSource::Wallpaper, "colors.toml without theme.toml: the wallpaper, as before themes");
     assert_eq!(r, Roles::default(), "an invalid one: catppuccin");
     assert!(w.iter().any(|m| m.contains("colors.toml")), "{w:?}");
     std::fs::write(d.join("theme.toml"), "theme = \"gruvbox\"\nmode = \"auto\"\n").unwrap();
-    let (s, r, _) = theme(&d, Some(Scheme::Light));
+    let (s, r, _) = theme(&d, &ThemeSaved::default(), Some(Scheme::Light));
     assert_eq!(r, preset("gruvbox").unwrap().light.unwrap(), "auto follows the portal's word");
     assert_eq!(describe(&s, Scheme::Light), "gruvbox, light (auto)");
     std::fs::write(d.join("theme.toml"), "theme = \"wallpaper\"\nmode = \"dark\"\n").unwrap();
-    assert_eq!(describe(&theme(&d, Some(Scheme::Light)).0, Scheme::Dark), "wallpaper, dark");
+    assert_eq!(describe(&theme(&d, &ThemeSaved::default(), Some(Scheme::Light)).0, Scheme::Dark), "wallpaper, dark");
     let _ = std::fs::remove_dir_all(&d);
 }
 
@@ -647,4 +647,45 @@ fn auto_keys_add_their_sources() {
     let without = BarConfig::from_text("modules = [\"clock\"]").unwrap();
     assert_eq!(Plan::of(&without).want, wanted(&[ModuleId::Clock], &OsdConfig::default()));
     assert!(Plan::of(&without).want.dbus.is_empty());
+}
+
+/// A change that starts or stops a source ends the loop like a stop does: the daemon then starts
+/// again (`Ending::Restart`), and a failed loop never restarts itself, it exits 1 for the supervisor.
+#[test]
+fn the_loop_ends_on_a_restart_request() {
+    let mut settings = crate::features::settings::SettingsApp::default();
+    assert!(keeps_running(false, &settings));
+    assert!(!keeps_running(true, &settings), "a stop ends it");
+    settings.restart = true;
+    assert!(!keeps_running(false, &settings), "a restart request ends it");
+    assert_eq!(ending(false, true, false), Ending::Restart);
+    assert_eq!(ending(false, false, false), Ending::Exit(0));
+    assert_eq!(ending(true, true, false), Ending::Exit(1), "a failed loop is not restarted from inside");
+    assert_eq!(ending(false, true, true), Ending::Exit(0), "a stop or the end of the session wins over a pending restart");
+}
+
+/// The signal mask outlives `execv`: the new image would never see a SIGTERM if it were left
+/// blocked, and the bar could not be stopped.
+#[test]
+fn exec_self_unblocks_the_signals_first() {
+    let blocked = std::thread::spawn(|| {
+        shutdown::block_signals().unwrap();
+        let before = stop_signals_blocked();
+        stop::unblock_stop_signals();
+        (before, stop_signals_blocked())
+    })
+    .join()
+    .unwrap();
+    assert_eq!(blocked, (true, false));
+}
+
+/// Whether the calling thread blocks any of the daemon's stop signals.
+fn stop_signals_blocked() -> bool {
+    // SAFETY: an empty set and an out-parameter; SIG_BLOCK of an empty set changes nothing.
+    unsafe {
+        let (mut none, mut now): (libc::sigset_t, libc::sigset_t) = (std::mem::zeroed(), std::mem::zeroed());
+        libc::sigemptyset(&mut none);
+        libc::pthread_sigmask(libc::SIG_BLOCK, &none, &mut now);
+        shutdown::STOP_SIGNALS.iter().any(|s| libc::sigismember(&now, *s) == 1)
+    }
 }

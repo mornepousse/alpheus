@@ -189,6 +189,8 @@ itself.
 
 ## Configuration
 
+`modules`, `height`, `[font]`, `[clock]` and `[resources]` `show` and `disk_mounts` are also settable from the control center (Settings › Bar): the height and the font are applied in place on every output, the clock formats at the next tick, and a change of `modules` or `resources.show` that starts or stops a source restarts the daemon after a confirmation. A hand edit of `bar.toml` still needs a restart. See [settings.md](settings.md).
+
 `bar.toml` in alpheus's configuration directory, read once at start, so a change takes effect when
 `alpheus-demon` restarts. Every key is in [`docs/configuration.md`](../configuration.md), which
 lists every key and its default from `config.rs`: `modules` decides which modules exist and in which

@@ -21,7 +21,7 @@ pub struct TabSpec {
     /// The tab this row describes; equals the row's index in `TABS`.
     pub tab: Tab,
     /// Label in the tab bar, the status line, the palette (the rail's entries and header use it
-    /// too). The help does not list it: it shows one line, "Tabs 1 to 9", with the tab keys.
+    /// too). The help does not list it: it shows one line, "Tabs 1 to 10", with the tab keys.
     pub title: &'static str,
     /// Name on the command line (`alpheus --tab <slug>`).
     pub slug: &'static str,
@@ -39,7 +39,7 @@ pub struct TabSpec {
 
 /// One row per tab, in tab order. The order is the order of the tab bar and of the keys 1 to 9,
 /// so Displays comes before Theme and Diag, as in `Tab`.
-pub const TABS: [TabSpec; 9] = [
+pub const TABS: [TabSpec; 10] = [
     TabSpec {
         tab: Tab::Home,
         title: "Home",
@@ -119,7 +119,8 @@ pub const TABS: [TabSpec; 9] = [
         aliases: &["theme"],
         searchable: false,
         refresh: None,
-        domains: &[],
+        // The daemon's `settings` reply tags the rows (saved, theme.toml) and lists what Reset does.
+        domains: &[Domain::Settings],
         label_width: 20,
     },
     TabSpec {
@@ -142,13 +143,24 @@ pub const TABS: [TabSpec; 9] = [
         domains: &[Domain::Voice],
         label_width: 20,
     },
+    TabSpec {
+        tab: Tab::Settings,
+        title: "Settings",
+        slug: "settings",
+        aliases: &["prefs", "preferences"],
+        searchable: false,
+        // Read when shown and after each change, never on a period.
+        refresh: None,
+        domains: &[Domain::Settings],
+        label_width: 32,
+    },
 ];
 
-/// Key name bound to tab number `index + 1` by default: "1" to "9". A tenth
-/// tab and beyond get no default key (they stay reachable by Tab, the mouse
-/// and the palette).
+/// Key name bound to tab number `index + 1` by default: "1" to "9", then "0" for the tenth. An
+/// eleventh tab and beyond get no default key (they stay reachable by Tab, the mouse and the
+/// palette).
 pub fn digit(index: usize) -> Option<&'static str> {
-    const DIGITS: [&str; 9] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+    const DIGITS: [&str; 10] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
     DIGITS.get(index).copied()
 }
 
@@ -166,11 +178,12 @@ mod tests {
     }
 
     #[test]
-    fn digits_for_the_first_nine_tabs_only() {
+    fn digits_one_to_nine_then_zero() {
         for i in 0..TABS.len() {
-            assert_eq!(digit(i), Some(["1", "2", "3", "4", "5", "6", "7", "8", "9"][i]));
+            assert_eq!(digit(i), Some(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"][i]));
         }
-        assert_eq!(digit(9), None);
+        assert_eq!(digit(9), Some("0"));
+        assert_eq!(digit(10), None);
         assert_eq!(digit(usize::MAX), None);
     }
 

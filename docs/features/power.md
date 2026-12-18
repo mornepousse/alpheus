@@ -98,6 +98,8 @@ the bar's keyboard on Hyprland.
 
 ## Configuration
 
+`[battery] charge_limit` is also settable from the control center (Settings › Automations); the battery thread keeps the limit with a connection made at start, so a change restarts the daemon after a confirmation. See [settings.md](settings.md).
+
 The fixed rows run the commands of `[quick]` in `bar.toml`, the same ones the quick panel's
 session buttons run; `[power]` adds rows of your own and can hide the fixed ones. Both are read at
 start (a change needs a restart of the bar).

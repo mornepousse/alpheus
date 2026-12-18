@@ -39,6 +39,8 @@ text is being typed or copied it does nothing.
 
 ## Configuration
 
+`max_seconds` is also settable from the control center (Settings › Automations; it is dim while `[voice] stt` is not set), at the next recording. The Voice tab's own speed and voice stay in their file. See [settings.md](settings.md).
+
 Keys, defaults and bounds are in [../configuration.md](../configuration.md#voice). A reading engine
 is one of two kinds:
 

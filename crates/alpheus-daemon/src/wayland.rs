@@ -292,6 +292,8 @@ pub struct App {
     pub(crate) auto: crate::features::auto::AutoApp,
     /// Read aloud and dictation of `[voice]` (features/voice/app.rs).
     pub(crate) voice: crate::features::voice::VoiceApp,
+    /// The settings the control center saved, and where each value came from (features/settings/).
+    pub(crate) settings: crate::features::settings::SettingsApp,
     /// The captive-portal bubble and its click (features/portal/app.rs).
     pub(crate) portal: crate::features::portal::PortalApp,
     /// The failed-units notice (failed/mod.rs): only with `[failed] notify` and the failed and
@@ -424,7 +426,7 @@ impl Optionals {
             .contains(&ModuleId::Displays)
             .then(|| crate::features::displays::app::OutputsApp::bind(globals, qh, &bar.config.displays))
             .flatten();
-        let clipboard = Wants::of(&bar.config).any().then(|| clip::ClipboardApp::bind(globals, qh, &bar.config)).flatten();
+        let clipboard = Wants::of(&bar.config).any().then(|| clip::ClipboardApp::bind(globals, qh, Wants::of(&bar.config))).flatten();
         let timer = crate::features::timer::app::TimerApp::new(&bar.config);
         let failed_notice = crate::features::failed::notice_wanted(&bar.config).then(crate::features::failed::Notice::default);
         let hooks = crate::features::hooks::app::HooksApp::new(&bar.config.hooks);
@@ -434,6 +436,15 @@ impl Optionals {
             XdgShell::bind(globals, qh).map_err(|e| log(&format!("popups unavailable: {word}", word = crate::log::error_word(&e)))).ok();
         Optionals { viewporter, screencopy, displays, clipboard, timer, failed_notice, hooks, shield, xdg }
     }
+}
+
+/// Asked of the compositor actually on the other end of the connection (its own `hyprland_*`
+/// globals), never of the environment: an inherited HYPRLAND_INSTANCE_SIGNATURE would mistake sway
+/// for Hyprland.
+fn exclusive_during_grab(globals: &GlobalList) -> bool {
+    crate::popup::bar_exclusive_during_grab(
+        globals.contents().with_list(|l| crate::popup::is_hyprland(l.iter().map(|g| g.interface.as_str()))),
+    )
 }
 
 impl App {
@@ -466,6 +477,7 @@ impl App {
             battery: crate::features::battery::BatteryApp::new(&bar.config),
             auto: crate::features::auto::AutoApp::bound(&bar.config, globals, qh),
             voice: crate::features::voice::VoiceApp::new(&bar.config.voice),
+            settings: Default::default(),
             portal: crate::features::portal::PortalApp::new(&bar.config),
             bar,
             theme: crate::appearance::ThemeState::new(theme_settings),
@@ -526,12 +538,7 @@ impl App {
             camera: crate::features::privacy::camera_app::Camera::new(),
             menu: Default::default(),
             recently_closed_popup: None,
-            // Asked of the compositor actually on the other end of the connection (its own
-            // `hyprland_*` globals), never of the environment: an inherited
-            // HYPRLAND_INSTANCE_SIGNATURE would mistake sway for Hyprland.
-            exclusive_during_grab: crate::popup::bar_exclusive_during_grab(
-                globals.contents().with_list(|l| crate::popup::is_hyprland(l.iter().map(|g| g.interface.as_str()))),
-            ),
+            exclusive_during_grab: exclusive_during_grab(globals),
             hover_surface: None,
             windows_dirty: false,
             scan_started: None,
@@ -709,6 +716,7 @@ impl crate::startup::WindowsFeed for App {
     }
 }
 
+mod binder;
 mod buffers;
 mod clicks;
 mod globals;
@@ -720,6 +728,7 @@ mod restore;
 mod seat;
 mod small;
 mod surfaces;
+pub(crate) use binder::Binder;
 pub(crate) use buffers::*;
 use clicks::*;
 use restore::{pending_restores, should_restore_once};
