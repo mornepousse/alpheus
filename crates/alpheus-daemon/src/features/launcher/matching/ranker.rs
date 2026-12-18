@@ -109,9 +109,10 @@ impl Prepared {
         self.windows_stale = false;
     }
 
-    /// A window's frecency is its app's.
-    fn window_frecency(&self, i: usize) -> u32 {
-        self.window_apps[i].map_or(0, |a| self.app_frecency[a])
+    /// Whether a window's class links it to an installed app. The class is the client's own
+    /// word, so the link finds the window and never lends it the app's standing.
+    fn window_is_linked(&self, i: usize) -> bool {
+        self.window_apps[i].is_some()
     }
 }
 
@@ -264,7 +265,8 @@ pub(super) fn index(s: Source) -> usize {
     }
 }
 
-/// Case-insensitive order without allocating.
+/// Case-insensitive order without allocating (the tests' reference order).
+#[cfg(test)]
 pub(super) fn cmp_ci(a: &str, b: &str) -> Ordering {
     a.chars().flat_map(char::to_lowercase).cmp(b.chars().flat_map(char::to_lowercase))
 }
@@ -457,7 +459,7 @@ impl Ranker {
         }
         if matches!(q.mode, Mode::All | Mode::Windows) {
             for i in 0..q.windows.len() {
-                hits.push(Hit { source: Source::Window(i), score: 0, frecency: pr.window_frecency(i) });
+                hits.push(Hit { source: Source::Window(i), score: 0, frecency: 0 });
             }
         }
         match q.mode {
@@ -481,21 +483,32 @@ impl Ranker {
         hits
     }
 
+    /// The window rows that match: by title, by class, or through the app the class names.
+    fn window_hits(&mut self, q: &Query, pr: &Prepared, p: &Pattern, hits: &mut Vec<Hit>) {
+        for (i, w) in q.windows.iter().enumerate() {
+            let mut score = self.score(p, &w.title);
+            let class = self.score(p, &w.class);
+            if let Some(a) = pr.window_apps[i] {
+                // A class that names an app (the client's own choice) finds the window through
+                // the app's score, name included, and never above it: the class lifts the
+                // window no higher than the app's row (decisions.md, "A window's class never
+                // stands for its app"). Its own title may still score better.
+                let app = self.app_score(p, &q.apps[a], pr.programs[a].as_deref());
+                score = score.max(app.map_or(class, |s| class.map(|c| c.min(s)))).max(app);
+            } else {
+                score = score.max(class);
+            }
+            if let Some(score) = score {
+                hits.push(Hit { source: Source::Window(i), score, frecency: 0 });
+            }
+        }
+    }
+
     fn matching(&mut self, q: &Query, pr: &Prepared, p: &Pattern) -> Vec<Hit> {
         let mut hits = Vec::new();
         let wants_apps = matches!(q.mode, Mode::All | Mode::Apps);
         if matches!(q.mode, Mode::All | Mode::Windows) {
-            for (i, w) in q.windows.iter().enumerate() {
-                let mut score = self.score(p, &w.title).max(self.score(p, &w.class));
-                if let Some(a) = pr.window_apps[i] {
-                    // The app's own score (its name included): when the app
-                    // matches, the window ties with it and wins on kind.
-                    score = score.max(self.app_score(p, &q.apps[a], pr.programs[a].as_deref()));
-                }
-                if let Some(score) = score {
-                    hits.push(Hit { source: Source::Window(i), score, frecency: pr.window_frecency(i) });
-                }
-            }
+            self.window_hits(q, pr, p, &mut hits);
         }
         if wants_apps {
             for (i, e) in q.apps.iter().enumerate() {
@@ -578,10 +591,15 @@ impl Ranker {
 /// right-sized `Vec` (never keeps a catalog-sized allocation around).
 pub(super) fn finish(hits: Vec<Hit>, q: &Query, pr: &Prepared) -> Vec<Hit> {
     // A name typed whole ("ls") comes before the longer names it also matches ("lsblk",
-    // however often used) within its bucket; a window whose app is named so too (it takes
-    // its app's score).
+    // however often used) within its bucket.
     let typed = q.text.trim();
-    let exact: Vec<bool> = hits.iter().map(|h| is_exact(q, pr, h.source, typed)).collect();
+    let exact: Vec<bool> = hits.iter().map(|h| is_exact(q, h.source, typed)).collect();
+    // The kind order, doubled so a window linked to an app by its class falls just after the
+    // App row when everything else ties (a better score of its own title still ranks it first).
+    let rank_kind = |s: Source| match s {
+        Source::Window(i) if pr.window_is_linked(i) => kind(Source::App(0)) * 2 + 1,
+        _ => kind(s) * 2,
+    };
     let name_rank = |s: Source| -> u32 {
         match s {
             Source::App(i) => pr.app_name_rank[i],
@@ -608,7 +626,7 @@ pub(super) fn finish(hits: Vec<Hit>, q: &Query, pr: &Prepared) -> Vec<Hit> {
             .cmp(&(a.score / SCORE_BUCKET))
             .then_with(|| exact[ib].cmp(&exact[ia]))
             .then(b.frecency.cmp(&a.frecency))
-            .then(kind(a.source).cmp(&kind(b.source)))
+            .then(rank_kind(a.source).cmp(&rank_kind(b.source)))
             .then_with(|| name_rank(a.source).cmp(&name_rank(b.source)))
             .then(index(a.source).cmp(&index(b.source)))
     };
@@ -622,12 +640,11 @@ pub(super) fn finish(hits: Vec<Hit>, q: &Query, pr: &Prepared) -> Vec<Hit> {
 }
 
 /// Whether `s`'s own name is `typed`, case- and accent-folded the way nucleo's Smart
-/// normalization treats a needle without accents ("cafe" typed whole matches "Café"); a
-/// window takes its app's name too (the app's score and frecency, above, are shared the
-/// same way).
-pub(super) fn is_exact(q: &Query, pr: &Prepared, s: Source, typed: &str) -> bool {
+/// normalization treats a needle without accents ("cafe" typed whole matches "Café"). A
+/// window's name is its title: its class never stands for the app's name.
+pub(super) fn is_exact(q: &Query, s: Source, typed: &str) -> bool {
     match s {
-        Source::Window(i) => folded_eq(&q.windows[i].title, typed) || pr.window_apps[i].is_some_and(|a| folded_eq(&q.apps[a].name, typed)),
+        Source::Window(i) => folded_eq(&q.windows[i].title, typed),
         _ => folded_eq(name(q, s), typed),
     }
 }

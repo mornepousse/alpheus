@@ -19,7 +19,7 @@
 
 use super::bus::{Call, CallError, CallId, Incoming, Outbox, Property, SessionBus, refusal};
 use super::codec::{self, Reply, Signal};
-use super::host::{GestureOutcome, Host, Item, owner_rule};
+use super::host::{Changes, GestureOutcome, Host, Item, owner_rule};
 use super::menu_session::{MenuSession, MenuUpdate};
 use super::mpris::Mpris;
 use super::notifications::{self, Notifications};
@@ -415,6 +415,18 @@ impl Tray {
         out
     }
 
+    /// Tells the watcher what the batch registered or unregistered. The host's live entries are
+    /// listed only then: a batch that changed no registration builds no strings.
+    fn publish_watcher(&mut self, changes: &Changes) {
+        if changes.registered.is_empty() && changes.unregistered.is_empty() {
+            return;
+        }
+        let live: Vec<String> = self.host.items().iter().map(|i| i.watcher_entry()).collect();
+        for m in self.watcher.publish(changes, &live) {
+            self.bus.send_message(m);
+        }
+    }
+
     /// Routes `incoming` to its owners; sends what that makes, flushing nothing.
     fn dispatch(&mut self, incoming: Vec<Incoming>) -> TrayOutput {
         let mut out = TrayOutput::default();
@@ -449,9 +461,7 @@ impl Tray {
         }
         let changes = self.host.take_changes();
         out.redraw |= changes.redraw;
-        for m in self.watcher.publish(&changes) {
-            self.bus.send_message(m);
-        }
+        self.publish_watcher(&changes);
         // The media module's text: once per batch, only when what the bar shows changed; the bus
         // gone, the module goes with it.
         if let Some(m) = self.media.as_mut() {

@@ -106,6 +106,16 @@ impl Drop for PowerOffRun {
 const HELD_MEMO: Duration = Duration::from_secs(30);
 
 impl TimerApp {
+    /// Whether a click on `id` is on the shutdown warning. `own`: the id is still the shell's, read
+    /// before the click (it removes a peer's entry); a warning whose notice left forgets its id.
+    pub(crate) fn warning_clicked(&mut self, id: u32, own: bool) -> bool {
+        let hit = self.warn_id == Some(id);
+        if hit && !own {
+            self.warn_id = None;
+        }
+        hit && own
+    }
+
     pub(crate) fn new(config: &crate::config::BarConfig) -> TimerApp {
         TimerApp {
             enabled: config.modules.contains(&ModuleId::Timer),
@@ -712,19 +722,15 @@ impl App {
         });
     }
 
-    /// Closes the warning notice when it is shown: the shutdown was cancelled or went.
+    /// Closes the warning notice when it is shown (the shutdown was cancelled or went), unless a peer holds its id.
     fn shutdown_notice_close(&mut self) {
-        let Some(id) = self.timer.warn_id.take() else { return };
+        let Some(id) = self.timer.warn_id.take().filter(|&id| self.notifications().is_some_and(|n| n.center().is_own(id))) else { return };
         let now = Instant::now();
         self.notify_act(|s| s.act(|c| c.close(id, CloseReason::Dismissed, now)));
     }
 
-    /// A click on notification `id`: the warning's Cancel. Anything else is not ours.
-    pub(crate) fn shutdown_notice_clicked(&mut self, id: u32) {
-        if self.timer.warn_id != Some(id) {
-            return;
-        }
-        // The click already closed the notice: only the shutdown is left to cancel.
+    /// The warning's Cancel: its notice was clicked, so only the shutdown is left to cancel.
+    pub(crate) fn shutdown_notice_clicked(&mut self) {
         self.timer.warn_id = None;
         self.shutdown_do(ShutdownChoice::Cancel);
     }

@@ -26,9 +26,12 @@ pub const SCAN_DEBOUNCE: Duration = Duration::from_millis(300);
 pub const SCAN_MAX_WAIT: Duration = Duration::from_secs(1);
 /// Video nodes watched at most.
 pub const MAX_DEVICE_WATCHES: usize = 64;
-/// Processes, and open files per process, that one scan looks at, at most.
+/// Processes, open files per process, and open files over all processes, that one scan looks at, at
+/// most. The total keeps the scan, which runs on the loop, near the decisions.md budget whatever
+/// the processes of the user hold: a workstation's own is about 4,500 descriptors, about 1 us each.
 pub const MAX_PIDS: usize = 4096;
 pub const MAX_FDS: usize = 4096;
+pub const MAX_TOTAL_FDS: usize = 32768;
 
 /// Holders that are not an app's own use: PipeWire and its session manager hold the node for the
 /// clients PipeWire's own graph already names. See docs/decisions.md, "PipeWire's own hold on a
@@ -57,19 +60,21 @@ pub fn is_video(name: &[u8]) -> bool {
 
 /// `scan_bounded` with the production bounds.
 pub fn scan(proc_dir: &Path, dev_dir: &Path, uid: u32, self_pid: u32) -> Scan {
-    scan_bounded(proc_dir, dev_dir, uid, self_pid, MAX_PIDS, MAX_FDS)
+    scan_bounded(proc_dir, dev_dir, uid, self_pid, MAX_PIDS, MAX_FDS, MAX_TOTAL_FDS)
 }
 
 /// The holders of a `video*` node in `dev_dir`, among the processes of `uid` (never `self_pid`,
 /// PipeWire or WirePlumber). Every error (a process gone, a directory unreadable) skips its entry,
-/// and no error is logged. At most `max_pids` processes and `max_fds` descriptors each are looked
-/// at; `bounded` says a bound cut the scan short.
-pub fn scan_bounded(proc_dir: &Path, dev_dir: &Path, uid: u32, self_pid: u32, max_pids: usize, max_fds: usize) -> Scan {
+/// and no error is logged. At most `max_pids` processes, `max_fds` descriptors each and `max_total`
+/// descriptors in all are looked at; `bounded` says a bound cut the scan short. A holder found
+/// before the cut stays in `camera`.
+pub fn scan_bounded(proc_dir: &Path, dev_dir: &Path, uid: u32, self_pid: u32, max_pids: usize, max_fds: usize, max_total: usize) -> Scan {
     let mut out = Scan::default();
     let Ok(entries) = fs::read_dir(proc_dir) else {
         return out;
     };
     let mut seen = 0;
+    let mut budget = max_total;
     for entry in entries.flatten() {
         // Only the entries of `proc_dir` named by a number are processes.
         let file_name = entry.file_name();
@@ -94,8 +99,11 @@ pub fn scan_bounded(proc_dir: &Path, dev_dir: &Path, uid: u32, self_pid: u32, ma
             Ok(meta) if meta.uid() == uid => {}
             _ => continue,
         }
-        let (holds, cut) = holds_video(&dir.join("fd"), dev_dir, max_fds);
+        let (holds, cut) = holds_video(&dir.join("fd"), dev_dir, max_fds, &mut budget);
         out.bounded |= cut;
+        if cut && budget == 0 {
+            break;
+        }
         if !holds {
             continue;
         }
@@ -115,15 +123,16 @@ pub fn scan_bounded(proc_dir: &Path, dev_dir: &Path, uid: u32, self_pid: u32, ma
 }
 
 /// Whether one of the process's first `max_fds` descriptors links to a `video*` file directly in
-/// `dev_dir`, and whether the bound cut the listing.
-fn holds_video(fd_dir: &Path, dev_dir: &Path, max_fds: usize) -> (bool, bool) {
+/// `dev_dir`, and whether a bound cut the listing; each descriptor looked at is taken from `budget`.
+fn holds_video(fd_dir: &Path, dev_dir: &Path, max_fds: usize, budget: &mut usize) -> (bool, bool) {
     let Ok(fds) = fs::read_dir(fd_dir) else {
         return (false, false);
     };
     for (n, fd) in fds.flatten().enumerate() {
-        if n == max_fds {
+        if n == max_fds || *budget == 0 {
             return (false, true);
         }
+        *budget -= 1;
         let Ok(target) = fs::read_link(fd.path()) else {
             continue;
         };
@@ -442,8 +451,8 @@ mod tests {
         for pid in [60, 61, 62] {
             proc_with(&t, pid, Some("fakecam\n"), &t.join("dev/video0"));
         }
-        assert!(scan_bounded(&t.join("proc"), &t.join("dev"), euid(), SELF_PID, 2, 8).bounded);
-        assert!(!scan_bounded(&t.join("proc"), &t.join("dev"), euid(), SELF_PID, 3, 8).bounded);
+        assert!(scan_bounded(&t.join("proc"), &t.join("dev"), euid(), SELF_PID, 2, 8, 1000).bounded);
+        assert!(!scan_bounded(&t.join("proc"), &t.join("dev"), euid(), SELF_PID, 3, 8, 1000).bounded);
     }
 
     #[test]
@@ -455,8 +464,27 @@ mod tests {
         for n in 0..3 {
             symlink("socket:[1]", d.join(format!("fd/{n}"))).unwrap();
         }
-        assert!(scan_bounded(&t.join("proc"), &t.join("dev"), euid(), SELF_PID, 8, 2).bounded);
-        assert!(!scan_bounded(&t.join("proc"), &t.join("dev"), euid(), SELF_PID, 8, 3).bounded);
+        assert!(scan_bounded(&t.join("proc"), &t.join("dev"), euid(), SELF_PID, 8, 2, 1000).bounded);
+        assert!(!scan_bounded(&t.join("proc"), &t.join("dev"), euid(), SELF_PID, 8, 3, 1000).bounded);
+    }
+
+    /// Many processes each under the per-process bound still cost one readlink per descriptor: the
+    /// scan reads at most `max_total` of them, whatever the number of processes, and says it was cut.
+    #[test]
+    fn the_total_bound_cuts_many_processes_each_within_the_per_process_bound() {
+        let t = tree("total");
+        for pid in 100..110 {
+            let d = t.join(format!("proc/{pid}"));
+            fs::create_dir_all(d.join("fd")).unwrap();
+            fs::write(d.join("comm"), "fakecam\n").unwrap();
+            for n in 0..4 {
+                symlink("socket:[1]", d.join(format!("fd/{n}"))).unwrap();
+            }
+        }
+        let run = |total| scan_bounded(&t.join("proc"), &t.join("dev"), euid(), SELF_PID, 100, 100, total);
+        assert!(run(39).bounded);
+        assert!(!run(40).bounded);
+        assert!(run(1).bounded);
     }
 
     #[test]

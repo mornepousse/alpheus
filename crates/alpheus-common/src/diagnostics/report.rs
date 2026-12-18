@@ -74,25 +74,83 @@ pub struct ReportInputs {
     pub errors: Option<Vec<ReportError>>,
 }
 
+/// A subdivision flag's tag run (U+1F3F4 is already out): up to `FLAG_TAGS` letters, then the cancel tag.
+const FLAG_TAGS: usize = 6;
+
+/// `chars` without the code points that draw as nothing yet are copied with the report (it promises
+/// the copied text is the shown text): tag characters (U+E0000-E007F) stay only as a short
+/// subdivision flag after U+1F3F4, a variation selector only as a single U+FE0E or U+FE0F right
+/// after a base, a joiner only singly, and the other default-ignorable code points go. Emoji
+/// sequences that render (flags, ZWJ families, keycaps) are left whole. Only the report does this:
+/// `clean_line` serves the screens too, where these code points shape text and carry no copy.
+fn without_hidden(s: &str) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    let mut out = String::with_capacity(s.len());
+    let mut prev: Option<char> = None;
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        i += 1;
+        let tag = |c: char| ('\u{e0000}'..='\u{e007f}').contains(&c);
+        let keep = match c {
+            '\u{1f3f4}' => {
+                // Take the tag run whole: it stays only when it is a real flag.
+                let run = chars[i..].iter().take_while(|&&t| tag(t)).count();
+                let t = &chars[i..i + run];
+                let flag = t.len() >= 2
+                    && t.len() <= FLAG_TAGS + 1
+                    && t[t.len() - 1] == '\u{e007f}'
+                    && t[..t.len() - 1].iter().all(|&t| ('\u{e0020}'..='\u{e007e}').contains(&t));
+                out.push(c);
+                if flag {
+                    out.extend(t);
+                }
+                i += run;
+                prev = Some(if flag { '\u{e007f}' } else { c });
+                continue;
+            }
+            '\u{fe0e}' | '\u{fe0f}' => prev.is_some_and(|p| !hidden_mark(p)),
+            // A joiner follows a base or one kept selector (🏳️‍🌈), never another joiner.
+            '\u{200c}' | '\u{200d}' => prev.is_some_and(|p| !hidden_mark(p) || p == '\u{fe0f}'),
+            c if tag(c) => false,
+            c => !hidden_mark(c),
+        };
+        if keep {
+            out.push(c);
+            prev = Some(c);
+        }
+    }
+    out
+}
+
+/// Marks that draw as nothing and may not follow one another or start a run: selectors, joiners and
+/// the ignorable fillers.
+fn hidden_mark(c: char) -> bool {
+    matches!(
+        c,
+        '\u{034f}'
+            | '\u{115f}'
+            | '\u{1160}'
+            | '\u{180b}'..='\u{180f}'
+            | '\u{1bca0}'..='\u{1bca3}'
+            | '\u{1d173}'..='\u{1d17a}'
+            | '\u{2065}'
+            | '\u{fff0}'..='\u{fff8}'
+            | '\u{200c}'
+            | '\u{200d}'
+            | '\u{206a}'..='\u{206f}'
+            | '\u{3164}'
+            | '\u{fe00}'..='\u{fe0f}'
+            | '\u{ffa0}'
+            | '\u{e0080}'..='\u{e0fff}'
+    )
+}
+
 /// `s` cleaned, redacted, and only then cut to `max` characters: a name straddling the cut would
-/// otherwise survive in pieces. Tag characters (U+E0000-E007F) stay only inside a subdivision
-/// flag (after U+1F3F4): anywhere else they are invisible text.
+/// otherwise survive in pieces. Invisible text is dropped first (`without_hidden`).
 fn safe(r: &Redactions, s: &str, max: usize) -> String {
     let cleaned = clean_line(s, usize::MAX);
-    let mut flag = false;
-    let kept: String = cleaned
-        .chars()
-        .filter(|&c| {
-            let tag = ('\u{e0000}'..='\u{e007f}').contains(&c);
-            if c == '\u{1f3f4}' || (tag && flag) {
-                flag = true;
-                return true;
-            }
-            flag = false;
-            !tag
-        })
-        .collect();
-    clean_line(&r.apply(&kept), max)
+    clean_line(&r.apply(&without_hidden(&cleaned)), max)
 }
 
 /// Identical errors (same identifier and message, after redaction) folded into one with a count,
@@ -137,7 +195,7 @@ fn fixed_part(i: &ReportInputs, r: &Redactions) -> Vec<String> {
     ));
     lines.push(list(
         "Crashes (7 days)",
-        i.crashes.as_ref().map(|v| v.iter().map(|c| format!("{} {} {}", c.time, c.exe, c.signal)).collect()),
+        i.crashes.as_ref().map(|v| v.iter().map(|c| format!("{} {} {}", c.time, safe(r, &c.exe, 80), c.signal)).collect()),
     ));
     // The fields that were not cut above are redacted as whole lines.
     lines.iter().map(|l| r.apply(l)).collect()

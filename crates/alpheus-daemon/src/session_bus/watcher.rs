@@ -244,8 +244,9 @@ impl Watcher {
     }
 
     /// Applies the host's changes to RegisteredStatusNotifierItems; the signals to emit
-    /// (StatusNotifierItemRegistered / …Unregistered, only while serving).
-    pub fn publish(&mut self, changes: &Changes) -> Vec<Message> {
+    /// (StatusNotifierItemRegistered / …Unregistered, only while serving). `live`: the entries of the host's items now, so
+    /// an item added and removed within one batch is neither listed nor announced, whatever the order of the two lists.
+    pub fn publish(&mut self, changes: &Changes, live: &[String]) -> Vec<Message> {
         let mut signals = Vec::new();
         for gone in &changes.unregistered {
             if let Some(i) = self.entries.iter().position(|e| e == gone) {
@@ -253,12 +254,14 @@ impl Watcher {
                 signals.push(("StatusNotifierItemUnregistered", gone.clone()));
             }
         }
-        for new in &changes.registered {
+        for new in changes.registered.iter().filter(|e| live.contains(e)) {
             if !self.entries.contains(new) {
                 self.entries.push(new.clone());
                 signals.push(("StatusNotifierItemRegistered", new.clone()));
             }
         }
+        // Never more than the host holds (and so capped like it).
+        self.entries.retain(|e| live.contains(e));
         if !self.serving {
             return Vec::new();
         }
@@ -381,7 +384,10 @@ mod tests {
     fn get_all_answers_every_property_for_the_interface_or_an_empty_name() {
         let mut w = Watcher::new();
         w.set_serving(true);
-        w.publish(&Changes { redraw: false, registered: vec![":1.42/StatusNotifierItem".into()], unregistered: vec![] });
+        w.publish(
+            &Changes { redraw: false, registered: vec![":1.42/StatusNotifierItem".into()], unregistered: vec![] },
+            &[":1.42/StatusNotifierItem".into()],
+        );
         for iface in [WATCHER_INTERFACE, ""] {
             let r = w.handle(call(WATCHER_PATH, "org.freedesktop.DBus.Properties", "GetAll").append1(iface));
             assert_eq!(r.len(), 1);
@@ -513,7 +519,7 @@ mod tests {
         assert_eq!(error_name(r.into_iter().next().unwrap()), "org.freedesktop.DBus.Error.UnknownMethod");
         assert!(w.take_registrations().is_empty());
         let changes = Changes { redraw: true, registered: vec![":1.42/StatusNotifierItem".into()], unregistered: vec![] };
-        assert!(w.publish(&changes).is_empty(), "no signal while host-only");
+        assert!(w.publish(&changes, &[":1.42/StatusNotifierItem".into()]).is_empty(), "no signal while host-only");
         w.set_serving(true);
         let list = get(&mut w, "RegisteredStatusNotifierItems").read1::<Variant<Vec<String>>>().unwrap().0;
         assert_eq!(list, [":1.42/StatusNotifierItem"], "the list kept up to date meanwhile");
@@ -524,14 +530,27 @@ mod tests {
         let mut w = Watcher::new();
         w.set_serving(true);
         let entry = "org.kde.StatusNotifierItem-4242-1/StatusNotifierItem".to_string();
-        let added = w.publish(&Changes { redraw: false, registered: vec![entry.clone(), entry.clone()], unregistered: vec![] });
+        let added = w.publish(
+            &Changes { redraw: false, registered: vec![entry.clone(), entry.clone()], unregistered: vec![] },
+            std::slice::from_ref(&entry),
+        );
         assert_eq!(added.len(), 1, "a duplicate entry is one");
         assert_eq!(added[0].member().as_deref(), Some("StatusNotifierItemRegistered"));
         assert_eq!(added[0].read1::<&str>().unwrap(), entry);
-        let removed = w.publish(&Changes { redraw: true, registered: vec![], unregistered: vec![entry.clone(), "unknown".into()] });
+        let removed = w.publish(&Changes { redraw: true, registered: vec![], unregistered: vec![entry.clone(), "unknown".into()] }, &[]);
         assert_eq!(removed.len(), 1);
         assert_eq!(removed[0].member().as_deref(), Some("StatusNotifierItemUnregistered"));
         assert!(get(&mut w, "RegisteredStatusNotifierItems").read1::<Variant<Vec<String>>>().unwrap().0.is_empty());
         assert_eq!(w.host_registered().member().as_deref(), Some("StatusNotifierHostRegistered"));
+    }
+
+    #[test]
+    fn an_item_added_and_removed_in_one_batch_is_neither_listed_nor_announced() {
+        let mut w = Watcher::new();
+        w.set_serving(true);
+        let gone = ":1.9/StatusNotifierItem".to_string();
+        let both = Changes { redraw: false, registered: vec![gone.clone()], unregistered: vec![gone.clone()] };
+        assert!(w.publish(&both, &[]).is_empty(), "no Registered for an item that is already gone");
+        assert!(get(&mut w, "RegisteredStatusNotifierItems").read1::<Variant<Vec<String>>>().unwrap().0.is_empty());
     }
 }

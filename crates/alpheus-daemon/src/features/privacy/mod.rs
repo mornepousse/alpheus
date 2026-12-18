@@ -2,8 +2,8 @@
 //! the bar and the popup show of it.
 //!
 //! Never: read a clock, a file or a socket, start a thread or a process, run a command, or panic.
-//! See: docs/features/privacy.md, docs/decisions.md ("The microphone lights for a recording stream,
-//!   never a meter or a filter")
+//! See: docs/features/privacy.md, docs/decisions.md ("Every stream that records the microphone
+//!   lights it")
 
 use crate::grid::{Grid, Hue, Style, text_width};
 use crate::list::{self, Boxed};
@@ -196,12 +196,14 @@ pub fn capture(nodes: &HashMap<u32, GraphNode>, links: &HashMap<u32, GraphLink>)
         let live = link.active || to.running;
         match producer(from) {
             Some(Kind::Mic) => {
-                // Only a recording stream counts. Meters, visualisers, filters and passive streams
-                // do not. See docs/decisions.md, "The microphone lights for a recording stream,
-                // never a meter or a filter".
-                let recorder = to.class == "Stream/Input/Audio" && !(to.monitor || to.capture_sink || to.link_group || to.passive);
-                if live && recorder {
-                    out.mic.hold(to.app.as_deref());
+                // Every recording stream counts. The properties a client sets about itself
+                // (meter, sink monitor, link group, passive) exempt nothing, and its name comes
+                // from the same client: such a stream is shown unnamed, so the ignore list cannot
+                // match it. See docs/decisions.md, "Every stream that records the microphone
+                // lights it".
+                if live && to.class == "Stream/Input/Audio" {
+                    let declared = to.monitor || to.capture_sink || to.link_group || to.passive;
+                    out.mic.hold(if declared { None } else { to.app.as_deref() });
                 }
             }
             Some(Kind::Camera) => {

@@ -176,7 +176,7 @@ fn typing_filters_resets_the_selection_and_clears_the_message() {
     assert_eq!(l.key(Key::Char('f')), Outcome::Redraw);
     assert_eq!((l.query.as_str(), l.selected, l.message.as_deref()), ("f", 0, None));
     typed(&mut l, "iref");
-    assert_eq!(sources(&l), [Source::Window(1), Source::App(0)], "the Firefox window, then the app");
+    assert_eq!(sources(&l), [Source::App(0), Source::Window(1)], "the app, then the Firefox window");
     assert_eq!(l.key(Key::Backspace), Outcome::Redraw);
     assert_eq!(l.query, "fire");
 }
@@ -313,7 +313,7 @@ fn a_window_list_change_refreshes_what_each_window_belongs_to() {
     let mut w = windows();
     w[1].class = "org.gnome.Nautilus".into(); // same length, another app
     l.set_windows(w);
-    assert_eq!(sources(&l), [Source::Window(1), Source::App(1)], "the window now belongs to Files");
+    assert_eq!(sources(&l), [Source::App(1), Source::Window(1)], "the window now belongs to Files, below its row");
     let mut c = catalog();
     c.apps[1].name = "Fichiers".into();
     c.apps[1].exec = "nautilus".into();

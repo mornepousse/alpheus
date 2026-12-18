@@ -157,8 +157,9 @@ pub fn parse_vpn(out: &str) -> BResult<Vec<VpnProfile>> {
     let mut v = Vec::new();
     for line in out.lines().filter(|l| !l.trim().is_empty()) {
         let f = split_terse(line);
+        // A line of another shape (a newline inside a name splits one record in two) is skipped.
         if f.len() != 4 {
-            return Err(unparsable(TOOL, format!("{} fields instead of 4", f.len())));
+            continue;
         }
         if !matches!(f[2].as_str(), "vpn" | "wireguard") || !valid_uuid(&f[1]) {
             continue;
@@ -213,7 +214,7 @@ pub fn parse_active(out: &str) -> BResult<Vec<Connection>> {
     for line in out.lines().filter(|l| !l.trim().is_empty()) {
         let f = split_terse(line);
         if f.len() != 3 {
-            return Err(unparsable(TOOL, format!("{} fields instead of 3", f.len())));
+            continue;
         }
         if f[1] == "loopback" {
             continue;
@@ -257,7 +258,10 @@ mod tests {
 
     #[test]
     fn badly_formatted_line() {
-        assert!(parse_active("just:two\n").is_err());
+        assert!(parse_active("just:two\n").unwrap().is_empty(), "a malformed line is skipped, not the whole list");
+        let c = parse_active("a\nb:wifi\nok:802-11-wireless:wlan0\n").unwrap();
+        assert_eq!(c.len(), 1);
+        assert_eq!(c[0].name, "ok");
     }
 
     #[test]
@@ -301,7 +305,9 @@ mod tests {
         let v = parse_vpn(&many).unwrap();
         assert_eq!(v.len(), VPN_MAX);
         assert_eq!(v[15].name, "vpn-15");
-        assert!(parse_vpn("only:two\n").is_err());
+        assert!(parse_vpn("only:two\n").unwrap().is_empty());
+        let v = parse_vpn("x\n:y\n\nwork:11111111-2222-4333-8444-555555555555:vpn:no\n").unwrap();
+        assert_eq!(v.len(), 1, "the two halves of a name with a newline are skipped, the rest stays");
     }
 
     #[test]
@@ -344,6 +350,18 @@ mod tests {
         f.ok("nmcli -t -f UUID,TYPE connection show", PROFILES);
         f.ok(&format!("nmcli -g 802-11-wireless.ssid connection show uuid {UUID_HOME}"), "home-5g\n");
         f
+    }
+
+    /// An SSID with a newline splits its row in two lines: neither half, nor an SSID with another
+    /// control character, blanks the list.
+    #[test]
+    fn a_hostile_ssid_does_not_blank_the_wifi_list() {
+        let f = Arc::new(FakeExecutor::new());
+        f.ok(LIST_LINE, " :good:60:WPA2\n :x\ny:50:WPA2\n :tab\there:40:--\n :ok2:30:--\n");
+        f.ok("nmcli -t -f UUID,TYPE connection show", "");
+        let v = NmCli::new(f).wifi_list().unwrap();
+        let names: Vec<&[u8]> = v.iter().map(|w| w.ssid.as_slice()).collect();
+        assert_eq!(names, [b"good".as_slice(), b"ok2"]);
     }
 
     #[test]

@@ -424,7 +424,12 @@ fn card<W: Wire + 'static>(shell: &mut Shell<App<W>>) {
     driver.prepare(field);
     driver.wanted = true;
     if driver.may_show {
-        if shell.shown() { shell.redraw() } else { shell.show() }
+        if shell.shown() {
+            shell.rearm();
+            shell.redraw();
+        } else {
+            shell.show();
+        }
     } else if driver.waiting.is_none() {
         ask_for_turn(shell);
     }

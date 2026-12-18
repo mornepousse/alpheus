@@ -90,7 +90,7 @@ connect that to the bar, in `crates/alpheus-daemon/src/tray/`:
 The tray has two timers: its `DeadlineTimer` (`tray_timer`), armed only while calls are pending (each
 has a 2 s timeout), and the tooltip's, armed only while the pointer rests on an icon.
 
-Rules the tray keeps on what applications send: at most 64 items (16 per connection), 256 characters
+Rules the tray keeps on what applications send: at most 64 items (16 per process, and an item that never answered gives way to a new one when the tray is full), 256 characters
 for a title, tooltip, `Id`, `IconName` or menu label (control characters removed), 500 entries per
 menu and a depth of 8. Properties are read with one `Get` per property (the first eight sent together
 when an item appears), never `GetAll`, and a menu layout

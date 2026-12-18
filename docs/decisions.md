@@ -728,16 +728,6 @@ consumers that live on the tray's connection go with it.
 
 Date: 2026-10-05 · Source: tests `a_call_after_the_bus_closed_is_disconnected_with_no_timer` and `the_bus_going_away_is_closed_once` (`tests/tray_private_bus.rs`); headless `a_closed_session_bus_empties_the_tray_once`; `tray_output`
 
-### The microphone lights for a recording stream, never a meter or a filter
-
-The microphone indicator lights for a link from an audio source to a `Stream/Input/Audio` where the
-link is active or the stream runs. It is not lit for a stream that is a meter (`stream.monitor`, such as
-pavucontrol's), one that reads a sink's monitor (`stream.capture.sink`, the visualizers), a member of
-a `node.link-group` (filter chains, loopbacks and echo cancellation, which forward sound and do not
-record) or a passive stream.
-
-Date: 2026-10-16 · Source: tests `the_microphone_is_a_source_linked_to_a_recording_stream` and `meters_visualisers_filters_and_passive_streams_never_light_it`; headless `privacy_a_meter_never_lights_it`
-
 ### A muted app stream still lights the microphone
 
 The model has no per-stream mute: a stream that is linked and running holds the device, so the
@@ -841,7 +831,14 @@ user: 93 processes, 2,726 descriptors), where the median is 4.0 to 4.1 ms; beyon
 would have moved to a short-lived thread. A 500 by 20 tree, printed only, reads a median of
 14 to 15 ms and a maximum near 20 ms (`camera_scan_duration`).
 
-Date: 2026-10-20 · Source: guardrail `the_camera_tick_fires_before_scanning`; the measurement `camera_scan_duration` (`tests/memory.rs`)
+The scan also has a total budget of 32,768 descriptors over all processes (`MAX_TOTAL_FDS`; the
+workstation's own user holds about 4,500), beside the 4,096 processes and 4,096 descriptors per process:
+a same-user process can no longer make it read millions of links. Measured on 1,024 processes of 4,096
+descriptors each: 5.7 s before, 45 ms after. When the budget runs out the scan stops and is marked
+bounded (one log line, as for the other bounds); the holders already found stay lit, and only processes
+not yet read (higher pids) are missed.
+
+Date: 2026-10-20 · Source: guardrail `the_camera_tick_fires_before_scanning`; test `the_total_bound_cuts_many_processes_each_within_the_per_process_bound`; the measurement `camera_scan_duration` (`tests/memory.rs`)
 
 ### The camera watch is a second inotify instance
 
@@ -2917,3 +2914,45 @@ Date: 2026-12-16 · Source: `crates/alpheus-common/src/backends/voice.rs` (`voic
 The control center's Power tab lists Lock, Log out, Reboot and Power off, and no Suspend: the button, `PowerAction::Suspend` and the `systemctl suspend` fallback are gone, and the center's test of allowed `systemctl` lines no longer names it. alpheus never handles sleep: the bar's menu and the quick panel have no suspend entry, and a `[[power.entry]]` row that names one is refused. The Suspend button was the one exception, on one surface only. The same change gives the three surfaces one question rule: Reboot and Power off ask (`Reboot?`, `Power off?`), Lock and Log out run at once.
 
 Date: 2026-12-17 · Source: `no_suspend_anywhere_in_the_center` (`crates/alpheus-center/tests/guardrails.rs`), `only_reboot_and_power_off_ask` and `questions_use_the_action_words` (`crates/alpheus-common/src/backends/power.rs`), `logout_runs_at_once` (`crates/alpheus-center/src/app/tests.rs`)
+
+### A confirmation card's Enter waits 0.4 s after the card has the keyboard
+
+On a confirmation card (pinentry CONFIRM, the keyring prompt's confirm) Enter answers only as a fresh
+press at least 0.4 s after the card took the keyboard or was asked again, and never as a key repeat
+(`alpheus_card::shell::held_back`). The Enter of a command typed in another window, landing as the
+card appears, therefore cannot allow what the card asks; Escape (deny) works at once. It is the
+power menu's `CONFIRM_AFTER`, measured against the instant of the keyboard's `enter`: no timer, no
+redraw. Cards with a typed field are unchanged.
+
+Date: 2026-12-17 · Source: tests `a_confirm_card_ignores_enter_until_it_has_had_the_keyboard_for_a_moment` and `a_repeat_never_answers_a_confirm_card`
+
+### A bus peer never touches the shell's own notices
+
+Between bus peers, `replaces_id`, the synchronous tag and `CloseNotification` work as the spec says,
+with no ownership check (like mako and dunst): volume and brightness scripts start a new `notify-send`
+per key press and replace the last bubble with `-r` or a tag, and each call is a new sender. What a
+peer cannot reach is alpheus's own notices (battery, the power-off warning, the portal, ...): by id or
+by tag it gets a new entry under a fresh id, and a `CloseNotification` on them is ignored. The shutdown
+warning's click also checks, before the click is applied, that the id is the shell's own notice, so a
+peer's entry never cancels the power off, and a peer's repeat never merges into one of the shell's.
+
+Date: 2026-12-17 · Source: tests in `session_bus/notifications/tests.rs`, `a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off` (`features/timer/app/tests.rs`), `a_peers_repeat_never_merges_into_the_shells_own_notice` (`features/notify/tests.rs`)
+
+### A window's class never stands for its app
+
+A window's class is the app id its client chose: nothing proves it is the app of the same name. A window linked to an installed app through its class (or `StartupWMClass`, or the `Exec` binary) is still found by the app's name, but it takes none of the app's standing: no frecency, no typed-whole rank, a class score capped at the app's, and in a tie it comes after the App row, so Enter on the app's name launches the app. To reach the open window, go down one row or use the Windows mode. A window that matches the query by its own title ranks by that title, as before: if that scores better than the app's row, it ranks first. Its card shows the window's own class, never the app's name.
+
+Date: 2026-12-17 · Source: `a_window_linked_to_an_app_by_its_class_ranks_below_the_app`, `a_window_cannot_pass_the_app_it_claims_through_its_class_or_frecency`, `a_class_that_matches_better_than_the_app_does_not_lift_the_window_over_it` (`crates/alpheus-daemon/src/features/launcher/matching/tests.rs`), `the_window_card_shows_its_own_class_never_the_linked_apps_name` (`view/panel/launcher/tests.rs`)
+
+### Every stream that records the microphone lights it
+
+The microphone indicator lights for a link from an audio source to a `Stream/Input/Audio` where the
+link is active or the stream runs. A stream that declares `stream.monitor`, `stream.capture.sink`, a
+`node.link-group` or `node.passive` is no longer exempt: those properties are set by the client, so
+trusting them let a recorder switch the indicator off. Such a stream is shown without an app name,
+because its name is the client's too, and the ignore list (which matches names) cannot hide it. A
+peak meter, a filter chain or a loopback therefore lights the indicator: accepted. A stream that reads
+a playback sink's monitor links from a sink, not a source, and never counted. This replaces the
+2026-10-16 rule that exempted meters, visualizers, filters and passive streams.
+
+Date: 2026-12-17 · Source: tests `a_stream_that_declares_itself_a_meter_or_a_filter_still_lights_it_unnamed`, `a_declared_passive_stream_cannot_hide_behind_an_ignored_name`, `a_sink_monitor_is_no_microphone`; headless `privacy_a_meter_lights_it_unnamed`

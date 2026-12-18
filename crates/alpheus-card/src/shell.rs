@@ -16,6 +16,8 @@
 //!
 //! See: docs/features/keyring-prompt.md.
 
+use std::time::{Duration, Instant};
+
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::mode_file::{read_mode, runtime_from};
 use alpheus_common::theme::settings::resolve_dir;
@@ -145,6 +147,18 @@ pub fn action_of(kind: BodyKind, key: Key, field: &mut Field, users: usize) -> A
     }
 }
 
+/// How long a confirmation card must have had the keyboard before its Enter answers (the power
+/// menu's `CONFIRM_AFTER`, docs/decisions.md): the Enter of a command typed in another window,
+/// landing as the card takes the keyboard, must not allow what the card asks.
+pub const ARM_DELAY: Duration = Duration::from_millis(400);
+
+/// Whether `key` is held back: on a confirmation card Enter answers only as a fresh press (never a
+/// repeat, which may belong to a press begun inside the delay) at least `ARM_DELAY` after the card
+/// took the keyboard (`since`). Escape and the other cards are never held back.
+fn held_back(kind: BodyKind, key: &Key, repeat: bool, since: Option<Instant>, now: Instant) -> bool {
+    kind == BodyKind::Confirm && matches!(key, Key::Enter) && (repeat || since.is_none_or(|t| now.saturating_duration_since(t) < ARM_DELAY))
+}
+
 pub struct Shell<D: Driver> {
     pub driver: D,
     pub field: Field,
@@ -171,6 +185,8 @@ pub struct Shell<D: Driver> {
     configured: bool,
     /// The compositor has presented the card since it was mapped (a frame callback came back).
     presented: bool,
+    /// When the card took the keyboard (or was asked again while it had it); `ARM_DELAY` counts from here.
+    focused_at: Option<Instant>,
     /// The last draw failed (no shared buffer): `run` draws again before it waits, then after each
     /// event while it keeps failing; a card that never drew would never get its frame callback, and
     /// so never the keys.
@@ -207,11 +223,19 @@ impl<D: Driver> Shell<D> {
         card.commit();
         self.card = Some(card);
         self.presented = false;
+        self.focused_at = None;
+    }
+
+    /// A new question on a card that already has the keyboard: its Enter counts from now, so the
+    /// Enter that answered the last one cannot answer this one.
+    pub fn rearm(&mut self) {
+        self.focused_at = Some(Instant::now());
     }
 
     /// Unmaps the card and its scrims; the Wayland connection stays for the next `show`.
     pub fn hide(&mut self) {
         self.card = None;
+        self.focused_at = None;
         self.scrims.clear();
         self.buffers.clear();
         self.configured = false;
@@ -314,12 +338,12 @@ impl<D: Driver> Shell<D> {
     }
 
     /// Hands a key to `on_key`, then wipes the text it typed.
-    fn take_key(&mut self, mut event: KeyEvent) {
-        self.on_key(&event);
+    fn take_key(&mut self, mut event: KeyEvent, repeat: bool) {
+        self.on_key(&event, repeat);
         wipe_text(&mut event.utf8);
     }
 
-    fn on_key(&mut self, event: &KeyEvent) {
+    fn on_key(&mut self, event: &KeyEvent, repeat: bool) {
         let Some(key) = key_of(event.keysym, event.utf8.as_deref()) else { return };
         if self.exit.is_some() || !self.shown() || !self.presented {
             return;
@@ -331,6 +355,9 @@ impl<D: Driver> Shell<D> {
             let view = self.driver.view(&self.field);
             (kind_of(&view.body), view.users.len())
         };
+        if held_back(kind, &key, repeat, self.focused_at, Instant::now()) {
+            return;
+        }
         let action = action_of(kind, key, &mut self.field, users);
         let next = self.driver.action(action, &mut self.field);
         self.apply(next);
@@ -418,7 +445,7 @@ impl<D: Driver> SeatHandler for Shell<D> {
         if capability != Capability::Keyboard || self.keyboard.is_some() {
             return;
         }
-        let repeat = Box::new(|shell: &mut Shell<D>, _: &wl_keyboard::WlKeyboard, event: KeyEvent| shell.take_key(event));
+        let repeat = Box::new(|shell: &mut Shell<D>, _: &wl_keyboard::WlKeyboard, event: KeyEvent| shell.take_key(event, true));
         match keyboard_with_repeat(&mut self.seats, qh, &seat, self.handle.clone(), repeat) {
             Ok(k) => self.keyboard = Some(k),
             Err(_) => log("no keyboard"),
@@ -445,13 +472,14 @@ impl<D: Driver> KeyboardHandler for Shell<D> {
         _: &[u32],
         _: &[Keysym],
     ) {
+        self.focused_at = Some(Instant::now());
     }
     fn leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: &wl_surface::WlSurface, _: u32) {}
     fn press_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: KeyEvent) {
-        self.take_key(event);
+        self.take_key(event, false);
     }
     fn repeat_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: KeyEvent) {
-        self.take_key(event);
+        self.take_key(event, true);
     }
     fn release_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, _: KeyEvent) {}
     fn update_modifiers(
@@ -583,6 +611,7 @@ pub fn connect<D: Driver>(driver: D, namespace: &'static str) -> Result<(EventLo
         size: (0, 0),
         configured: false,
         presented: false,
+        focused_at: None,
         stale: false,
         drawn: None,
         exit: None,

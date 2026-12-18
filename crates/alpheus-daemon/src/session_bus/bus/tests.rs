@@ -411,3 +411,27 @@ const SYSTEM_MANAGER_FOR_TEST: &str = "org.freedesktop.systemd1.Manager";
 fn a_subscribe_to_a_well_known_name_is_a_bug() {
     message(&Call::SubscribeUnits { dest: "org.freedesktop.systemd1".into() });
 }
+
+/// A reply to serial 4, from `sender`.
+fn reply_to_4(sender: &str) -> Message {
+    let mut ask = Message::new_method_call(DBUS, DBUS_PATH, DBUS, "GetNameOwner").unwrap();
+    ask.set_serial(4);
+    let mut m = ask.method_return().append1(":1.99");
+    m.set_sender(Some(sender.into()));
+    m
+}
+
+#[test]
+fn a_reply_to_a_bus_driver_call_from_a_peer_is_ignored() {
+    let mut pending = BTreeMap::from([(4, (app(Method::GetNameOwner), Instant::now()))]);
+    assert!(answered(&mut pending, &reply_to_4(":1.66")).is_none());
+    assert!(pending.contains_key(&4), "the call stays pending for the real answer");
+    assert!(answered(&mut pending, &reply_to_4(DBUS)).is_some_and(|(serial, _)| serial == 4));
+    assert!(pending.is_empty());
+}
+
+#[test]
+fn a_reply_to_an_application_call_is_matched_by_serial() {
+    let mut pending = BTreeMap::from([(4, (app(Method::Activate), Instant::now()))]);
+    assert!(answered(&mut pending, &reply_to_4(":1.7")).is_some());
+}

@@ -359,8 +359,47 @@ fn an_array_naming_one_default_leaves_the_other() {
 #[test]
 fn stops_when_the_bar_stops_and_refuses_garbage() {
     assert!(follow(INITIAL.as_bytes(), Scope::Osd, &mut |_| false).is_ok());
-    let e = follow(&b"[{\"id\": \"x\"}]"[..], Scope::Osd, &mut |_| true).unwrap_err();
+    let e = follow(&b"[{\"id\": 1"[..], Scope::Osd, &mut |_| true).unwrap_err();
     assert_eq!(e.kind(), io::ErrorKind::InvalidData);
+    let e = follow(&b"not json"[..], Scope::Osd, &mut |_| true).unwrap_err();
+    assert_eq!(e.kind(), io::ErrorKind::InvalidData);
+}
+
+/// What a hostile client's object can put in a dump: a field of the wrong type, an id that is no
+/// number, a key that is no text, a value nested past serde_json's limit. None of it ends the
+/// stream: the next array is applied as if the object had not been there.
+fn hostile_objects() -> Vec<String> {
+    let deep = format!("{}1{}", "[".repeat(300), "]".repeat(300));
+    let deep_props =
+        |field: &str| format!(r#"[{{"id":500,"type":"PipeWire:Interface:Node","info":{{"params":{{"Props":[{{"{field}":{deep}}}]}}}}}}]"#);
+    vec![
+        deep_props("mute"),
+        deep_props("channelVolumes"),
+        format!(r#"[{{"id":500,"type":"PipeWire:Interface:Node","info":{{"params":{{"Props":[{{"channelVolumes":[1,{deep}]}}]}}}}}}]"#),
+        r#"[{"id":500,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Audio/Source"},"params":{"Props":[{"mute":1,"channelVolumes":"x"}]}}}]"#.into(),
+        r#"[{"id":500,"type":"PipeWire:Interface:Node","info":{"params":{"Props":[{"mute":"yes","channelVolumes":[1,"a"]}]}}}]"#.into(),
+        r#"[{"id":"x"}]"#.into(),
+        r#"[{"id":501,"type":"PipeWire:Interface:Metadata","metadata":[{"subject":0,"key":[1],"value":"v"}]}]"#.into(),
+        r#"[{"id":501,"type":"PipeWire:Interface:Metadata","metadata":[{"subject":0,"key":7,"value":{"name":"x"}}]}]"#.into(),
+        r#"[{"id":40,"type":"PipeWire:Interface:Metadata","props":{"metadata.name":"default"},"metadata":[{"subject":0,"key":[1],"value":"v"}]}]"#.into(),
+        r#"[{"id":40,"type":"PipeWire:Interface:Metadata","props":{"metadata.name":"default"},"metadata":[{"subject":0,"key":{"a":1},"value":null}]}]"#.into(),
+        format!(r#"[{{"id":501,"type":"PipeWire:Interface:Metadata","metadata":[{{"subject":0,"key":"k","value":{deep}}}]}}]"#),
+        format!(r#"[{{"id":501,"type":"PipeWire:Interface:Metadata","metadata":[{{"subject":0,"key":"k","value":{{"name":{deep}}}}}]}}]"#),
+    ]
+}
+
+#[test]
+fn a_hostile_object_does_not_end_the_stream() {
+    let after = DELTAS.lines().next().unwrap();
+    let (expected, _) = published(&format!("{INITIAL}{after}\n"));
+    for h in hostile_objects() {
+        let (seen, end) = published(&format!("{INITIAL}{h}\n{after}\n"));
+        assert_eq!(end, io::ErrorKind::UnexpectedEof, "{h:.80}");
+        assert_eq!(seen.last().map(|s| (s.sink, s.source)), expected.last().map(|s| (s.sink, s.source)), "{h:.80}");
+        let (seen, end) = published_with_privacy(&format!("{INITIAL}{h}\n{after}\n"), Scope::Osd);
+        assert_eq!(end, io::ErrorKind::UnexpectedEof, "privacy {h:.80}");
+        assert_eq!(seen.last().map(|s| (s.sink, s.source)), expected.last().map(|s| (s.sink, s.source)), "privacy {h:.80}");
+    }
 }
 
 const HDMI: &str = "600 Series Chipset Family HD Audio HDMI / DisplayPort 3 Output";
@@ -687,7 +726,7 @@ fn lenient_props_and_states() {
         l(303, 203),
     );
     let (seen, _) = published_with_privacy(&text, Scope::Bar);
-    assert_eq!(mic(seen.last().unwrap()), Some((vec!["42"], false)), "monitor and passive streams never light it; a numeric name reads");
+    assert_eq!(mic(seen.last().unwrap()), Some((vec!["42"], true)), "monitor and passive streams light it unnamed; a numeric name reads");
     let odd = format!(
         "{SOURCE}{}{}",
         r#"[{"id":204,"type":"PipeWire:Interface:Node","info":{"state":7,"props":{"media.class":"Stream/Input/Audio","application.name":"firefox"}}}]"#,

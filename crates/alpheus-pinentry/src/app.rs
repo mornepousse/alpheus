@@ -550,7 +550,12 @@ fn begin(shell: &mut Shell<Pinentry>, ask: CardAsk) {
         }
     }
     if shell.driver.may_show {
-        if shell.shown() { shell.redraw() } else { shell.show() }
+        if shell.shown() {
+            shell.rearm();
+            shell.redraw();
+        } else {
+            shell.show();
+        }
     } else if shell.driver.waiting.is_none() {
         ask_for_turn(shell);
     }

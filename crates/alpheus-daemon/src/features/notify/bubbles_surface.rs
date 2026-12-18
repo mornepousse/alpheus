@@ -156,6 +156,9 @@ impl App {
         let mut invoked = false;
         let mut tab = None;
         let open_tab = self.bar.config.actions.open_tab.clone();
+        // Read before the click: invoking a peer's `default` action removes its entry.
+        let own = self.notifications().is_some_and(|n| n.center().is_own(id));
+        let warning = self.timer.warning_clicked(id, own);
         self.notify_act(|n| {
             let what = bubbles::activation(bubbles::find(n.center(), id), revision);
             invoked = what.invokes();
@@ -168,7 +171,9 @@ impl App {
             });
         });
         // The scheduled shutdown's warning is answered by this click: its Cancel.
-        self.shutdown_notice_clicked(id);
+        if warning {
+            self.shutdown_notice_clicked();
+        }
         // The portal's login page opens only when the click ran the bubble's `default` action: a late
         // click on a replaced or closed notification does nothing.
         if invoked {

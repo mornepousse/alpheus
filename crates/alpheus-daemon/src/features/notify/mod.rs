@@ -197,6 +197,8 @@ struct Slot {
     shown: bool,
     /// In the history (not transient, and within the cap).
     kept: bool,
+    /// One of alpheus's own notices (battery, power-off warning, portal...), out of any bus peer's reach.
+    own: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -386,7 +388,31 @@ impl Center {
     /// Takes in one notification and returns its id: always answered, bubble or not (replacement, tags,
     /// merging, the bucket and the history: docs/decisions.md, docs/features/notifications.md).
     pub fn notify(&mut self, n: Incoming, now: Instant, at: u32) -> u32 {
-        self.take_in(n, now, at, true)
+        self.take_in(n, true, now, at, true)
+    }
+
+    /// `notify` for a call from the bus: it can replace (by id or tag) only what a peer sent, never one
+    /// of alpheus's own notices (docs/decisions.md, "A bus peer never touches the shell's own notices").
+    pub fn notify_from(&mut self, n: Incoming, now: Instant, at: u32) -> u32 {
+        self.take_in(n, false, now, at, true)
+    }
+
+    /// `CloseNotification` from the bus: closes `id` unless it is one of alpheus's own notices.
+    pub fn close_from(&mut self, id: u32, now: Instant) -> Vec<Effect> {
+        match self.position(id) {
+            Some(i) if !self.slots[i].own => self.close(id, CloseReason::Closed, now),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Whether `id` is an entry a bus peer sent (alpheus's own notices are not).
+    pub fn sent_by_peer(&self, id: u32) -> bool {
+        self.position(id).is_some_and(|i| !self.slots[i].own)
+    }
+
+    /// Whether `id` is one of alpheus's own notices.
+    pub fn is_own(&self, id: u32) -> bool {
+        self.position(id).is_some_and(|i| self.slots[i].own)
     }
 
     /// `notify` with the user's rules set aside: neither a drop, a mute nor an urgency rule touches
@@ -394,10 +420,10 @@ impl Center {
     /// do-not-disturb never hides a critical one (docs/decisions.md, "A scheduled shutdown always
     /// warns a minute before, even when its time has passed").
     pub fn notify_exempt(&mut self, n: Incoming, now: Instant, at: u32) -> u32 {
-        self.take_in(n, now, at, false)
+        self.take_in(n, true, now, at, false)
     }
 
-    fn take_in(&mut self, mut n: Incoming, now: Instant, at: u32, ruled: bool) -> u32 {
+    fn take_in(&mut self, mut n: Incoming, own: bool, now: Instant, at: u32, ruled: bool) -> u32 {
         // The rules come first: a drop is answered and forgotten, an urgency replaces the sender's,
         // a mute leaves the bubble out of everything below (the merge included).
         let (action, urgency) = match self.rule_for(&n).filter(|_| ruled) {
@@ -411,20 +437,10 @@ impl Center {
         if let Some(u) = urgency {
             n.urgency = u;
         }
-        let identity = match n.desktop_entry.as_deref() {
-            Some(d) if !d.is_empty() => d.to_string(),
-            _ => n.app_name.clone(),
-        };
+        let identity = identity_of(&n);
         let critical = n.urgency == Urgency::Critical;
-        let target = if n.replaces_id != 0 {
-            self.position(n.replaces_id)
-        } else {
-            match n.tag.as_deref() {
-                Some(tag) => self.slots.iter().position(|s| s.tag.as_deref() == Some(tag) && s.entry.identity == identity),
-                None => None,
-            }
-        };
-        if let Some(id) = self.merge_into_recent(&n, &identity, target, (muted, critical), now, at) {
+        let target = self.replace_target(&mut n, &identity, own);
+        if let Some(id) = self.merge_into_recent(&n, &identity, target, (muted, critical, own), now, at) {
             return id;
         }
         // A live bubble replaced stays live under do-not-disturb (updated in place, its expiry
@@ -467,7 +483,7 @@ impl Center {
             read: false,
             resident: n.resident,
         };
-        self.slots.push_front(Slot { entry, tag: n.tag, arrived: now, life, expiry: None, shown: false, kept });
+        self.slots.push_front(Slot { entry, tag: n.tag, arrived: now, life, expiry: None, shown: false, kept, own });
         if critical && bubble {
             self.demote_criticals();
         }
@@ -476,13 +492,26 @@ impl Center {
         id
     }
 
+    /// The slot `n` replaces: by `replaces_id`, else by synchronous tag, among the entries of its own side (the shell's or the bus's).
+    /// An id held by the other side is unknown to it: `replaces_id` is zeroed, a fresh id follows.
+    fn replace_target(&self, n: &mut Incoming, identity: &str, own: bool) -> Option<usize> {
+        if n.replaces_id != 0 && self.position(n.replaces_id).is_some_and(|i| self.slots[i].own != own) {
+            n.replaces_id = 0;
+        }
+        if n.replaces_id != 0 {
+            return self.position(n.replaces_id);
+        }
+        let tag = n.tag.as_deref()?;
+        self.slots.iter().position(|s| s.tag.as_deref() == Some(tag) && s.entry.identity == identity && s.own == own)
+    }
+
     /// Folds a repeat of a recent bubble into it: the id it got, or `None` when this one is its own.
     fn merge_into_recent(
         &mut self,
         n: &Incoming,
         identity: &str,
         target: Option<usize>,
-        (muted, critical): (bool, bool),
+        (muted, critical, own): (bool, bool, bool),
         now: Instant,
         at: u32,
     ) -> Option<u32> {
@@ -493,7 +522,8 @@ impl Center {
         if n.replaces_id == 0
             && target.is_none()
             && let Some(i) = self.slots.iter().position(|s| {
-                s.entry.identity == identity
+                s.own == own
+                    && s.entry.identity == identity
                     && s.entry.summary == n.summary
                     && s.entry.body == n.body
                     && s.entry.urgency == n.urgency
@@ -747,3 +777,11 @@ pub use text::{action, app_label, app_text, body_text, cap_bytes, glyph_for, hin
 
 #[cfg(test)]
 mod tests;
+
+/// `desktop-entry`, else the app name: the identity an entry is keyed by.
+fn identity_of(n: &Incoming) -> String {
+    match n.desktop_entry.as_deref() {
+        Some(d) if !d.is_empty() => d.to_string(),
+        _ => n.app_name.clone(),
+    }
+}
