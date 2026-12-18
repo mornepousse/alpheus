@@ -5,6 +5,7 @@
 
 use super::action::profile_label;
 use super::labels::{op_label, update_domain};
+use super::settings::SettingsOp;
 use super::worker::{Op, Request, Update};
 use super::{App, DiagItem, Item, TOAST_TTL, Toast, ToggleId, bluetooth, displays, network, toggle_label};
 use crate::backends::{BResult, BackendError, UnitAction};
@@ -39,6 +40,11 @@ impl App {
                 Update::Health(h) => self.diag.health = Some(h),
                 Update::Diag(read, result) => self.diag_update(read, result, now),
                 Update::Poke(answer) => self.diag.daemon = Some(answer),
+                // A theme key's change or reset belongs to the Appearance tab, whatever tab is shown.
+                Update::Done(op @ Op::Settings(SettingsOp::Set { key, .. } | SettingsOp::Reset(key)), r) if key.starts_with("theme.") => {
+                    self.op_answered(&op);
+                    self.appearance_done(r.map_err(|e| e.to_string()), now);
+                }
                 u @ (Update::Settings(_) | Update::SettingsAnswer(..) | Update::Done(Op::Settings(_), _)) => self.settings_update(u, now),
                 Update::Done(op @ (Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays), r) => {
                     self.op_answered(&op);

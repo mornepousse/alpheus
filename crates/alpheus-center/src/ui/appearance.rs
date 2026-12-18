@@ -34,7 +34,10 @@ pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Key
     } else {
         pairs.push((format!("{}/{}", km.label(Action::Up), km.label(Action::Down)), "Choose"));
     }
-    pairs.push((km.label(Action::Activate), "Apply"));
+    pairs.push((km.label(Action::Activate), if app.appearance.focus == Focus::Toml { "Show as TOML" } else { "Apply" }));
+    if app.appearance_focus_saved() {
+        pairs.push((km.label(Action::UnitRestart), "Reset"));
+    }
 }
 
 /// Width of the list column, and the gap before the preview.
@@ -66,7 +69,8 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap) {
     // A blank row sits between the list and the three chip rows when everything fits with it.
     // The style chips take as many lines as their three families need at this width.
     let (style_chips, style_lines, firsts) = style_layout(body.width.saturating_sub(CHIPS_X));
-    let chip_rows = 2 + usize::from(style_lines);
+    // Under `ghost` the opacity row, and with a theme key saved the `Show as TOML` line.
+    let chip_rows = 2 + usize::from(style_lines) + usize::from(app.appearance_shows_opacity()) + usize::from(app.appearance_saved());
     // The "Theme" caption goes when its row is the one that keeps the whole list on screen (the
     // rail's header already names the tab).
     let head = usize::from(usize::from(body.height) >= n + 1 + chip_rows || usize::from(body.height) < n + chip_rows);
@@ -81,6 +85,7 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap) {
     let mode_y = body.y + (head + shown + gap) as u16;
     theme_list(buf, body, app, hits, (head, offset, shown));
     chip_rows_at(buf, body, app, hits, mode_y, (&style_chips, firsts));
+    extra_rows(buf, body, app, mode_y + 2 + style_lines);
     preview(buf, body, app, mode_y);
 }
 
@@ -132,6 +137,7 @@ fn chip_rows_at(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, mode
         hits.push(Rect::new(x, mode_y, w, 1).intersection(body), Target::AppearanceMode(m));
         x = x.saturating_add(w + 1);
     }
+    tag(buf, body, mode_y, x, app, "theme.mode");
     let colors_y = mode_y + 1;
     put(buf, body, body.x, colors_y, "Module colours", Style::default().fg(th.muted).add_modifier(Modifier::BOLD));
     let mut x = body.x + CHIPS_X;
@@ -147,6 +153,7 @@ fn chip_rows_at(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, mode
         hits.push(Rect::new(x, colors_y, w, 1).intersection(body), Target::AppearanceColors(m));
         x = x.saturating_add(w + 1);
     }
+    tag(buf, body, colors_y, x, app, "theme.module_colors");
     let style_y = colors_y + 1;
     put(buf, body, body.x, style_y, "Style", Style::default().fg(th.muted).add_modifier(Modifier::BOLD));
     // Three lines of chips, one per family, each wrapping at the body's width.
@@ -158,6 +165,57 @@ fn chip_rows_at(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, mode
         let w = style_label(c.style).len() as u16 + 2;
         put(buf, body, x, y, &format!(" {} ", style_label(c.style)), chip_style(c.style == ap.style, ap.focus == Focus::Style, th));
         hits.push(Rect::new(x, y, w, 1).intersection(body), Target::AppearanceStyle(c.style));
+    }
+    let first_end = style_chips.iter().filter(|c| c.line == 0).map(|c| c.dx + style_label(c.style).len() as u16 + 2).max().unwrap_or(0);
+    tag(buf, body, style_y, body.x + CHIPS_X + first_end, app, "theme.style");
+}
+
+/// Where the value of `path` comes from (`saved`, `theme.toml`, `not applied`), after the chips of
+/// its row, when it fits.
+fn tag(buf: &mut Buffer, body: Rect, y: u16, from_x: u16, app: &App, path: &str) {
+    let Some(label) = app.appearance_view(path).and_then(|v| v.tag) else { return };
+    if from_x + 2 + label.len() as u16 <= body.right() {
+        put(buf, body, from_x + 1, y, label, Style::default().fg(app.theme.muted));
+    }
+}
+
+/// Under the style chips: the opacity row (`ghost` only) and the `Show as TOML` line, with what
+/// Reset does for the focused row after it.
+fn extra_rows(buf: &mut Buffer, body: Rect, app: &App, y: u16) {
+    let (th, ap) = (&app.theme, &app.appearance);
+    let mut y = y;
+    if app.appearance_shows_opacity() {
+        put(buf, body, body.x, y, "Opacity", Style::default().fg(th.muted).add_modifier(Modifier::BOLD));
+        let at = f64::from(ap.opacity);
+        let n = (((at - 0.3) / 0.7).clamp(0.0, 1.0) * 10.0).round() as usize;
+        let bar: String = (0..10).map(|k| if k < n { '█' } else { '░' }).collect();
+        let w = put(
+            buf,
+            body,
+            body.x + CHIPS_X,
+            y,
+            &bar,
+            if ap.focus == Focus::Opacity { th.filled() } else { Style::default().fg(th.accent) },
+        );
+        let x = body.x + CHIPS_X + w + 1;
+        let w = put(buf, body, x, y, &format!("{:.2}", ap.opacity), Style::default().fg(th.fg));
+        tag(buf, body, y, x + w, app, "theme.opacity");
+        y += 1;
+    }
+    if app.appearance_saved() {
+        let style = if ap.focus == Focus::Toml { th.filled() } else { Style::default().fg(th.accent) };
+        let w = put(buf, body, body.x, y, "[ Show as TOML ]", style);
+        let focused = crate::app::appearance::focused_path(ap.focus).and_then(|p| app.appearance_view(p));
+        if let Some(v) = focused.filter(|v| !v.hint.is_empty()) {
+            put(
+                buf,
+                body,
+                body.x + w + 2,
+                y,
+                &truncate(&v.hint, usize::from(body.right().saturating_sub(body.x + w + 2))),
+                Style::default().fg(th.muted),
+            );
+        }
     }
 }
 
@@ -176,7 +234,18 @@ fn preview(buf: &mut Buffer, body: Rect, app: &App, mode_y: u16) {
     }
     // What is drawn: a preset with no light variant shows its dark half.
     let mode = if ap.effective_mode() == Mode::Light && !entry.dark_only { "light" } else { "dark" };
-    put(buf, body, px, body.y, &format!("Preview — {}, {mode}", entry.label), Style::default().fg(th.muted).add_modifier(Modifier::BOLD));
+    let title = put(
+        buf,
+        body,
+        px,
+        body.y,
+        &format!("Preview — {}, {mode}", entry.label),
+        Style::default().fg(th.muted).add_modifier(Modifier::BOLD),
+    );
+    // Where the theme in effect comes from, when it is the one under the cursor.
+    if ap.applied == Some(ap.cursor) {
+        tag(buf, body, body.y, px + title + 2, app, "theme.theme");
+    }
     if ap.style == BarStyle::Flat {
         mini_bar(buf, body, Rect::new(px, body.y + 1, avail.min(PREVIEW_W), 3), roles, ap.module_colors);
     } else {

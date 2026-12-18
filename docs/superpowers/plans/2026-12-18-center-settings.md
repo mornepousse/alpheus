@@ -78,7 +78,7 @@ Technical calls, named so the reviewer checks them:
 - [ ] **Lot L** — the Launcher page (Tasks L1-L3). After F1b + F2; parallel. *Small.*
 - [ ] **Lot N** — the Notifications page and the OSD (Tasks N1-N4). After F1b + F2; parallel. *Medium.*
 - [ ] **Lot A** — the Automations page (Tasks A1-A4). After F1b + F2; parallel. *Medium.*
-- [ ] **Lot T** — the theme keys and Appearance (Tasks T1-T4). After F1b + F2; parallel. *Medium.*
+- [x] **Lot T** — the theme keys and Appearance (Tasks T1-T4). After F1b + F2; parallel. *Medium.*
 - [ ] **Lot Z** — docs, measurements, final review (Tasks Z1-Z4). After all; on `feat/center-settings`. *Medium.*
 
 Merge order of the page lots: **L, N, A, B, T** (B after N and A: the three use `restarts()`; the later rebase keeps every arm).

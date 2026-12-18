@@ -119,7 +119,8 @@ pub const TABS: [TabSpec; 10] = [
         aliases: &["theme"],
         searchable: false,
         refresh: None,
-        domains: &[],
+        // The daemon's `settings` reply tags the rows (saved, theme.toml) and lists what Reset does.
+        domains: &[Domain::Settings],
         label_width: 20,
     },
     TabSpec {
