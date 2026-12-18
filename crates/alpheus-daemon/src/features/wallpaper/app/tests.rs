@@ -281,3 +281,41 @@ fn no_backdrop_when_off() {
     assert!(!wants_backdrops(false));
     assert!(wants_backdrops(true));
 }
+
+#[test]
+fn a_dir_set_creates_the_backdrops_and_unset_drops_them() {
+    let (d, state) = folder("wp-dir", &["a.png"]);
+    let walls = d.join("walls");
+    // A folder: the feature is on and the outputs get their backdrops.
+    assert_eq!(dir_change(&config(&walls), &state, None), DirChange::Show(Start::Nothing));
+    // Unset: every backdrop goes, and what the feature held with them.
+    assert_eq!(dir_change(&WallpaperConfig { dir: String::new(), ..config(&walls) }, &state, None), DirChange::Drop);
+    let mut w = Wallpaper { on: true, color: 0x102030, last: Some("a.png".into()), ..Wallpaper::default() };
+    w.waiting = Some(Intent { name: "a.png".into(), purpose: Purpose::Set { run_then: false, remember: true } });
+    w.drop_all();
+    assert_eq!((w.on, w.backdrops.len(), w.last, w.waiting.is_none()), (false, 0, None, true));
+}
+
+#[test]
+fn remember_looks_up_the_name_in_the_new_folder() {
+    let d = TempDir::new("wp-new-folder");
+    let (one, two) = (d.join("one"), d.join("two"));
+    for (dir, name) in [(&one, "a.png"), (&two, "b.png")] {
+        std::fs::create_dir_all(dir).unwrap();
+        std::fs::write(dir.join(name), b"").unwrap();
+    }
+    let state = d.join("state");
+    save_wallpaper(&state, "b.png").unwrap();
+    assert_eq!(dir_change(&config(&one), &state, None), DirChange::Show(Start::Nothing), "not in the first folder: the colour");
+    let choice = Choice { name: "b.png".into(), run_then: false };
+    assert_eq!(dir_change(&config(&two), &state, None), DirChange::Show(Start::Apply(choice)), "in the new one: applied, then not run");
+}
+
+#[test]
+fn remember_off_deletes_nothing() {
+    let (d, state) = folder("wp-remember-off", &["a.png"]);
+    save_wallpaper(&state, "a.png").unwrap();
+    let w = WallpaperConfig { remember: false, ..config(&d.join("walls")) };
+    assert_eq!(dir_change(&w, &state, None), DirChange::Show(Start::Nothing), "nothing to apply once off");
+    assert_eq!(read_wallpaper(&state).as_deref(), Some("a.png"), "the remembered name stays for when it is on again");
+}

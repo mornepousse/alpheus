@@ -56,6 +56,18 @@ pub(crate) struct Wallpaper {
     painting: Box<str>,
 }
 
+impl Wallpaper {
+    /// The feature goes off: every backdrop (its surface with it) and what waited for one, the
+    /// running decode ended at its next wait. The remembered name stays on disk.
+    pub(crate) fn drop_all(&mut self) {
+        self.on = false;
+        self.backdrops.clear();
+        self.last = None;
+        self.waiting = None;
+        self.gate = None;
+    }
+}
+
 /// Whether outputs get a backdrop: only with the feature on, so that off costs nothing.
 pub(crate) fn wants_backdrops(on: bool) -> bool {
     on
@@ -111,6 +123,21 @@ pub(crate) fn next_choice(w: &WallpaperConfig, state_dir: &Path, home: Option<&P
     let current = last.map(str::to_owned).or_else(|| w.remember.then(|| read_wallpaper(state_dir)).flatten());
     let name = next_after(&listing.names, current.as_deref()).ok_or("no image in the folder")?;
     Ok(Choice { name: name.to_string(), run_then: true })
+}
+
+/// What a change of `[wallpaper] dir` asks of the backdrops.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum DirChange {
+    /// No folder any more: the backdrops go.
+    Drop,
+    /// A folder: the outputs get their backdrops, and what the start does with the remembered name,
+    /// looked up in this folder.
+    Show(Start),
+}
+
+/// What `w` (the configuration with the change in) asks of the backdrops.
+pub(crate) fn dir_change(w: &WallpaperConfig, state_dir: &Path, home: Option<&Path>) -> DirChange {
+    if w.enabled() { DirChange::Show(start_choice(w, state_dir, home)) } else { DirChange::Drop }
 }
 
 /// The home a `~/` folder resolves against: `$HOME` when absolute.
@@ -221,6 +248,42 @@ impl App {
 
     /// At start, once the loop exists: the remembered wallpaper applied again, `then` not run.
     pub(crate) fn wallpaper_at_start(&mut self, w: &WallpaperConfig, qh: &QueueHandle<App>) {
+        let start = start_choice(w, &paths::state_dir(), home().as_deref());
+        self.wallpaper_begin(w, qh, start);
+    }
+
+    /// `[wallpaper] dir` was set, changed or unset from the control center (`launcher.toml` with the
+    /// saved values over it, read as an open reads it): the backdrops are created, or freed, and
+    /// the remembered name is looked up in the new folder; none there shows the colour.
+    pub(crate) fn wallpaper_dir_changed(&mut self) {
+        self.wallpaper_guarded("dir changed", |app| app.dir_changed());
+    }
+
+    fn dir_changed(&mut self) {
+        let (config, ..) = LauncherConfig::load_over(&config_path(&paths::config_dir()), &self.settings.saved.launcher);
+        let w = config.wallpaper;
+        match dir_change(&w, &paths::state_dir(), home().as_deref()) {
+            DirChange::Drop => self.wallpaper.drop_all(),
+            DirChange::Show(start) => {
+                // What the old folder showed is not this one's: forgotten, the colour under it.
+                self.wallpaper.last = None;
+                self.wallpaper.waiting = None;
+                self.wallpaper.gate = None;
+                let qh = self.qh.clone();
+                let nothing = start == Start::Nothing;
+                self.wallpaper_begin(&w, &qh, start);
+                if nothing {
+                    for i in 0..self.wallpaper.backdrops.len() {
+                        if self.wallpaper.backdrops[i].logical.is_some() {
+                            self.wallpaper_paint_color(i);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fn wallpaper_begin(&mut self, w: &WallpaperConfig, qh: &QueueHandle<App>, start: Start) {
         self.wallpaper.on = w.enabled();
         self.wallpaper.color = parse_color(&w.color).unwrap_or(0);
         // Outputs already announced got no `new_output` after this: their backdrops now.
@@ -228,7 +291,7 @@ impl App {
         for output in known {
             self.wallpaper_output_added(qh, &output);
         }
-        match start_choice(w, &paths::state_dir(), home().as_deref()) {
+        match start {
             Start::Apply(choice) => self.wallpaper_apply(w, &choice.name, choice.run_then),
             Start::Unlisted => log("wallpaper: remembered name not listed"),
             Start::Nothing => {}
