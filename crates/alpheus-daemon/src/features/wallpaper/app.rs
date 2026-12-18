@@ -57,6 +57,22 @@ pub(crate) struct Wallpaper {
 }
 
 impl Wallpaper {
+    /// An output went: its backdrop with it.
+    fn output_gone(&mut self, output: &WlOutput) {
+        self.backdrops.retain(|b| b.output != *output);
+    }
+
+    /// Whether `surface` is a backdrop's (checked by identity, before the bar's own handling).
+    pub(crate) fn owns(&self, surface: &WlSurface) -> bool {
+        self.backdrops.iter().any(|b| b.layer.wl_surface() == surface)
+    }
+
+    /// The compositor closed a backdrop: dropped, never recreated until its output comes again.
+    fn closed(&mut self, surface: &WlSurface) {
+        self.backdrops.retain(|b| b.layer.wl_surface() != surface);
+        log("wallpaper: surface closed");
+    }
+
     /// The feature goes off: every backdrop (its surface with it) and what waited for one, the
     /// running decode ended at its next wait. The remembered name stays on disk.
     pub(crate) fn drop_all(&mut self) {
@@ -507,17 +523,7 @@ impl App {
     }
 
     pub(crate) fn wallpaper_output_gone(&mut self, output: &WlOutput) {
-        self.wallpaper_guarded("output gone", |app| app.output_gone(output));
-    }
-
-    /// An output went: its backdrop with it.
-    fn output_gone(&mut self, output: &WlOutput) {
-        self.wallpaper.backdrops.retain(|b| b.output != *output);
-    }
-
-    /// Whether `surface` is a backdrop's (checked by identity, before the bar's own handling).
-    pub(crate) fn wallpaper_owns(&self, surface: &WlSurface) -> bool {
-        self.wallpaper.backdrops.iter().any(|b| b.layer.wl_surface() == surface)
+        self.wallpaper_guarded("output gone", |app| app.wallpaper.output_gone(output));
     }
 
     pub(crate) fn wallpaper_configured(&mut self, surface: &WlSurface, size: (u32, u32)) {
@@ -558,13 +564,7 @@ impl App {
     }
 
     pub(crate) fn wallpaper_closed(&mut self, surface: &WlSurface) {
-        self.wallpaper_guarded("closed", |app| app.closed(surface));
-    }
-
-    /// The compositor closed a backdrop: dropped, never recreated until its output comes again.
-    fn closed(&mut self, surface: &WlSurface) {
-        self.wallpaper.backdrops.retain(|b| b.layer.wl_surface() != surface);
-        log("wallpaper: surface closed");
+        self.wallpaper_guarded("closed", |app| app.wallpaper.closed(surface));
     }
 
     fn wallpaper_paint_color(&mut self, i: usize) {
