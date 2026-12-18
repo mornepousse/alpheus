@@ -79,7 +79,7 @@ Technical calls, named so the reviewer checks them:
 - [x] **Lot N** — the Notifications page and the OSD (Tasks N1-N4). After F1b + F2; parallel. *Medium.*
 - [x] **Lot A** — the Automations page (Tasks A1-A4). After F1b + F2; parallel. *Medium.*
 - [x] **Lot T** — the theme keys and Appearance (Tasks T1-T4). After F1b + F2; parallel. *Medium.*
-- [ ] **Lot Z** — docs, measurements, final review (Tasks Z1-Z4). After all; on `feat/center-settings`. *Medium.*
+- [x] **Lot Z** — docs, measurements (Tasks Z1-Z3 done; Z4 final review is the orchestrator's). After all; on `feat/center-settings`. *Medium.*
 
 Merge order of the page lots: **L, N, A, B, T** (B after N and A: the three use `restarts()`; the later rebase keeps every arm).
 
@@ -527,7 +527,7 @@ On `feat/center-settings`, after every lot is merged.
 
 **Files:** `docs/configuration.md` ("Where the files are and when they are read": the settings file, precedence, Reset; each settable row: "also settable from the control center (Settings › <page>)"); `docs/features/settings.md` (new: what, use, the file, precedence, validation, classes, the restart, the theme keys, the rules its tests enforce, cost); `docs/features/control-center.md` (the Settings tab, pages, widgets, keys, `0`…`9`; Appearance's Opacity, saved tags, read-only fallback); `docs/features/themes.md` (the saved theme keys); `docs/features/notifications.md` (rules from the history); `docs/keys.md` (`0`, `r`, `Shift+↑`/`Shift+↓` for any ordered list **(D4)**, `Ctrl+PageUp`/`Ctrl+PageDown`); `docs/cli.md` (`--tab settings`, `--page`, the `settings` verbs); `docs/decisions.md` ("Saved settings live in the state directory and are written by the daemon only", "A bad saved value is dropped alone", "A change that starts or stops a source restarts the daemon", "Appearance writes theme.toml when it can, else the settings file"); `docs/features/README.md` (the new page); `README.md` if it lists the tabs.
 
-- [ ] **Step 1:** write; every key of `keys::KEYS` named in `configuration.md` with its page (a doc test in `guardrails_settings.rs`: `every_settable_key_is_documented_with_its_page`). Commit `docs(settings): the settings in the control center`.
+- [x] **Step 1:** write; every key of `keys::KEYS` named in `configuration.md` with its page (a doc test in `guardrails_settings.rs`: `every_settable_key_is_documented_with_its_page`). Commit `docs(settings): the settings in the control center`.
 
 ### Task Z2: Measurements
 
