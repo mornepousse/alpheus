@@ -16,7 +16,12 @@ fn fonts() -> Fonts {
 
 #[test]
 fn paint_fills_the_card_inks_the_text_and_rounds_the_corners() {
-    let (mut fonts, roles) = (fonts(), resolve_dir(std::path::Path::new("/nonexistent-alpheus-theme"), || None).1.roles);
+    let (mut fonts, roles) = (
+        fonts(),
+        resolve_dir(std::path::Path::new("/nonexistent-alpheus-theme"), &alpheus_common::theme::saved::ThemeSaved::default(), || None)
+            .1
+            .roles,
+    );
     let rows = vec![vec![Span { text: "Hello".into(), tone: Tone::Text }], vec![Span { text: String::new(), tone: Tone::Dim }]];
     let (w, h) = card_size(&mut fonts, rows.len(), None, 1);
     let mut px = vec![0u8; (w * h * 4) as usize];
@@ -41,7 +46,7 @@ const WHITE: Rgb = Rgb(255, 255, 255);
 const BLACK: Rgb = Rgb(0, 0, 0);
 
 fn roles() -> Roles {
-    resolve_dir(std::path::Path::new("/nonexistent-alpheus-theme"), || None).1.roles
+    resolve_dir(std::path::Path::new("/nonexistent-alpheus-theme"), &alpheus_common::theme::saved::ThemeSaved::default(), || None).1.roles
 }
 
 /// A card of two empty rows with `picture` under the first, painted at `scale`: the buffer and its size.

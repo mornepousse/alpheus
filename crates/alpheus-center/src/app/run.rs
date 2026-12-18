@@ -34,6 +34,7 @@ use alpheus_common::center_control;
 pub use alpheus_common::paths::{config_dir, runtime_dir};
 use alpheus_common::settings::keys::Page;
 use alpheus_common::shutdown::{SIGNAL_RECEIVED, STOP_REQUESTED, install_signals, watch};
+use alpheus_common::theme::saved::ThemeSaved;
 use ratatui::DefaultTerminal;
 use ratatui::crossterm::event::{DisableMouseCapture, EnableMouseCapture};
 use ratatui::crossterm::execute;
@@ -196,10 +197,15 @@ pub fn open_preset(app: &mut App, preset: Preset) {
 /// Builds the `App` from the files in `dir`: config.toml, the theme, the keys and displays.toml. A
 /// file that cannot be read or is invalid gives its default and a startup warning, never an error.
 pub fn build_app(dir: &Path, tab: Tab, now: Instant) -> App {
+    build_app_in(dir, &alpheus_common::paths::state_dir(), tab, now)
+}
+
+/// `build_app` with the state directory given: the settings file's saved theme keys come from it.
+pub fn build_app_in(dir: &Path, state: &Path, tab: Tab, now: Instant) -> App {
     let (config, w_config) = Config::load(&dir.join("config.toml"));
     // The mode the daemon publishes (read from `$XDG_RUNTIME_DIR/alpheus/mode`), read only in mode auto; no D-Bus here.
     let runtime = alpheus_common::theme::mode_file::runtime_from(|k| std::env::var_os(k));
-    let (theme, w_theme) = Theme::load(dir, runtime.as_deref());
+    let (theme, w_theme) = Theme::load(dir, runtime.as_deref(), &ThemeSaved::read(state));
     let (keymap, w_keys) = match Keymap::from_config(&config.keys) {
         Ok(k) => (k, None),
         Err(e) => (Keymap::default(), Some(format!("keys: {e}"))),
@@ -215,6 +221,7 @@ pub fn build_app(dir: &Path, tab: Tab, now: Instant) -> App {
     // read it, so saving is refused until the file has been fixed.
     app.displays.profiles_invalid = w_displays.is_some();
     app.appearance.dir = Some(dir.to_path_buf());
+    app.appearance.state = Some(state.to_path_buf());
     app.appearance.runtime = runtime;
     if app.tab == Tab::Appearance {
         app.appearance_open();

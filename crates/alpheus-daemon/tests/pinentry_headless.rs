@@ -45,7 +45,7 @@ impl Session {
 
     fn roles(&self) -> Roles {
         let config = self.sway.runtime.join("config/alpheus");
-        resolve_dir(&config, || Some(read_mode(Some(&self.sway.runtime)))).1.roles
+        resolve_dir(&config, &alpheus_common::theme::saved::ThemeSaved::default(), || Some(read_mode(Some(&self.sway.runtime)))).1.roles
     }
 
     fn card_shown(&self, shot: &Ppm) -> bool {

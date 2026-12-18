@@ -19,6 +19,7 @@ use super::{App, Item};
 use crate::theme::Theme;
 use crate::theme_file::{Entry, WALLPAPER, entries, write_settings};
 use alpheus_common::theme::mode_file::read_mode;
+use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{
     BarStyle, ModeSetting, ModuleColors, Overrides, ThemeSettings, ThemeSource, effective_mode, load_settings, resolve,
 };
@@ -118,6 +119,8 @@ impl Focus {
 pub struct AppearanceTab {
     /// The config directory (theme.toml, colors.toml); None: nothing can be written.
     pub dir: Option<PathBuf>,
+    /// The state directory, where the settings file keeps the saved theme keys.
+    pub state: Option<PathBuf>,
     /// $XDG_RUNTIME_DIR, where the daemon publishes its mode.
     pub runtime: Option<PathBuf>,
     /// Empty until the tab is first shown.
@@ -156,6 +159,7 @@ impl Default for AppearanceTab {
     fn default() -> Self {
         AppearanceTab {
             dir: None,
+            state: None,
             runtime: None,
             entries: Vec::new(),
             cursor: 0,
@@ -377,7 +381,8 @@ impl App {
         }
         self.appearance.commit(&dirty);
         if let Some(dir) = self.appearance.dir.clone() {
-            self.theme = Theme::load(&dir, self.appearance.runtime.as_deref()).0;
+            let saved = self.appearance.state.as_deref().map(ThemeSaved::read).unwrap_or_default();
+            self.theme = Theme::load(&dir, self.appearance.runtime.as_deref(), &saved).0;
         }
         self.status.error = None;
         let msg = dirty.message(entry, self.appearance.mode);

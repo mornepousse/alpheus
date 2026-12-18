@@ -58,6 +58,7 @@ use crate::state::{Bar, Msg};
 use crate::wayland::App;
 use alpheus_common::exec::{Executor, SystemExecutor};
 use alpheus_common::launcher_ipc;
+use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, ThemeSource, effective_mode, resolve_dir};
 // `Scheme`: calloop's `Mode` is already in scope.
 use alpheus_common::theme::{Mode as Scheme, Roles};
@@ -162,8 +163,8 @@ fn wallpaper_over_saved(directory: &Path, settings: &crate::features::settings::
 /// The theme: theme.toml, the mode in effect (`portal`: the portal's word in mode
 /// auto, None before it answers or without one) and the colour files, through the shared resolver.
 /// Startup and every reload (`App::theme_changed`) go through `resolve_dir`. Warnings: one line each.
-pub fn theme(directory: &Path, portal: Option<Scheme>) -> (ThemeSettings, Roles, Vec<String>) {
-    let (settings, resolved) = resolve_dir(directory, || portal);
+pub fn theme(directory: &Path, saved: &ThemeSaved, portal: Option<Scheme>) -> (ThemeSettings, Roles, Vec<String>) {
+    let (settings, resolved) = resolve_dir(directory, saved, || portal);
     let lines = resolved.lines();
     (settings, resolved.roles, lines)
 }
@@ -411,7 +412,7 @@ fn load_settings() -> Loaded {
     let (settings, config) = crate::features::settings::SettingsApp::at_start(config, &paths::state_dir());
     let wallpaper = wallpaper_over_saved(&config_dir, &settings, wallpaper);
     // No portal yet (the portal is followed once the loop runs): mode auto starts dark.
-    let (theme_settings, roles, theme_warnings) = theme(&config_dir, None);
+    let (theme_settings, roles, theme_warnings) = theme(&config_dir, &settings.saved.theme, None);
     for a in &theme_warnings {
         log(a);
     }

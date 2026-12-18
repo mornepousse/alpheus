@@ -13,6 +13,7 @@
 pub mod contrast;
 pub mod mode_file;
 pub mod presets;
+pub mod saved;
 pub mod settings;
 
 /// 24-bit colour.
