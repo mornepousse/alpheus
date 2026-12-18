@@ -24,6 +24,7 @@ use std::path::{Path, PathBuf};
 pub mod app;
 pub mod apply;
 pub mod class;
+pub mod clock_tick;
 pub mod file;
 mod launcher;
 pub mod overlay;
@@ -49,6 +50,16 @@ pub(super) fn not_saved(kind: std::io::ErrorKind) {
     crate::log::write(&format!("settings: not saved ({kind:?})"));
 }
 
+/// The bar's fonts were rebuilt with another family than the one asked for: the family is not named.
+pub(super) fn font_replaced() {
+    crate::log::write("settings: font replaced");
+}
+
+/// The bar's fonts could not be rebuilt: the old ones stay.
+pub(super) fn fonts_not_rebuilt() {
+    crate::log::write("settings: fonts not rebuilt");
+}
+
 /// What the daemon holds of the saved settings (the `App`'s one field for them).
 #[derive(Debug, Default)]
 pub struct SettingsApp {
@@ -65,6 +76,11 @@ pub struct SettingsApp {
     pub dir: PathBuf,
     /// Where launcher.toml is: a launcher key is checked against it, and listed with its value.
     pub config_dir: PathBuf,
+    /// The clock's source and the period it was armed for (a seconds format re-arms it).
+    pub clock: clock_tick::ClockTick,
+    /// The `[resources]` the reader on the loop has to follow: set by a change of `show` or
+    /// `disk_mounts`, taken by the reader's next tick (the same timer, never a second one).
+    pub reader: Option<crate::config::ResourcesConfig>,
 }
 
 impl SettingsApp {
@@ -114,7 +130,16 @@ impl SettingsApp {
             say(&format!("settings: {n} saved settings in use"));
         }
         (
-            SettingsApp { saved, base: Some(Box::new(config)), stale, restart: false, dir: PathBuf::new(), config_dir: PathBuf::new() },
+            SettingsApp {
+                saved,
+                base: Some(Box::new(config)),
+                stale,
+                restart: false,
+                dir: PathBuf::new(),
+                config_dir: PathBuf::new(),
+                clock: Default::default(),
+                reader: None,
+            },
             effective,
         )
     }

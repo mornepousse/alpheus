@@ -1012,3 +1012,30 @@ fn xe_idle_residency_is_read_from_the_tile_tree() {
     put(&t.0, file, "2500\n");
     assert_eq!(r.sample_at(t0 + Duration::from_secs(2)).gpu_busy, ESTIMATE_25);
 }
+
+#[test]
+fn a_reconfigured_reader_reads_the_new_items_and_mounts_again() {
+    fn local_only(p: &Path) -> Option<FsBlocks> {
+        match p.to_str() {
+            Some("/fictional/data") => Some(FsBlocks { blocks: 1000, free: 380, avail: 380 }),
+            _ => panic!("statvfs of a network mount"),
+        }
+    }
+    let t = workstation("reconfigure");
+    put(&t.0, "proc/self/mountinfo", MOUNTINFO);
+    let mut r = mounts_reader(&t.0, &["/fictional/data"], local_only);
+    let t0 = Instant::now();
+    assert_eq!(r.sample_at(t0).disks, [Some(62), None, None, None]);
+    // The same item, a share that is remote: its type is read again, so it is never statvfs-ed.
+    let config = ResourcesConfig {
+        show: vec![ResourceItem::Disk],
+        disk_mounts: ["/fictional/nfs", "/fictional/data"].map(PathBuf::from).to_vec(),
+        ..ResourcesConfig::default()
+    };
+    r.reconfigure(&config);
+    assert_eq!(r.sample_at(t0 + Duration::from_secs(1)).disks, [None, Some(62), None, None], "the disks are read at once, cold");
+    // An item added: the reader follows `show`, never a stale list.
+    r.reconfigure(&ResourcesConfig { show: vec![ResourceItem::Memory], ..config });
+    assert!(r.shows(ResourceItem::Memory) && !r.shows(ResourceItem::Disk));
+    assert_eq!(r.sample_at(t0 + Duration::from_secs(2)).disks, [None; 4], "an item left out keeps no state");
+}

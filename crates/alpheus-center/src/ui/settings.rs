@@ -200,6 +200,10 @@ fn entry(buf: &mut Buffer, area: Rect, (x, y): (u16, u16), path: &str, at: usize
     let th = &app.theme;
     let Some(k) = key(path) else { return };
     let Some(e) = app.settings.entry(path, at) else { return };
+    if e.divider {
+        put(buf, area, x, y, &format!("── {} ──", e.text), Style::default().fg(th.muted));
+        return;
+    }
     let mark = match k.widget {
         Widget::Words { .. } if e.on => "[■] ",
         Widget::Words { .. } => "[ ] ",

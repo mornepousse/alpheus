@@ -74,7 +74,12 @@ fn the_file_is_read_through_the_table_of_keys() {
 
 /// The one line of the verbs: a failed write's kind. Every `log::write(` of the feature is in this
 /// list, so a value, a path or a key's content cannot be added to a line without this test seeing it.
-const LOGS: &[&str] = &["log::write(&format!(\"settings: not saved ({kind:?})\"))"];
+const LOGS: &[&str] = &[
+    "log::write(&format!(\"settings: not saved ({kind:?})\"))",
+    // The bar's fonts rebuilt in place (apply/bar.rs): fixed words, the family is never named.
+    "log::write(\"settings: font replaced\")",
+    "log::write(\"settings: fonts not rebuilt\")",
+];
 
 #[test]
 fn no_log_line_in_settings_formats_a_value() {

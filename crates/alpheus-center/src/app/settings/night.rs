@@ -120,7 +120,7 @@ pub fn entries(raw: &str) -> Vec<Entry> {
                 Field::Longitude => ("Longitude", format!("{:.2}", n.longitude)),
                 Field::Temperature => ("Temperature", format!("{} K", n.temperature)),
             };
-            Entry { text: format!("{label:<13}{shown}"), on: true }
+            Entry { text: format!("{label:<13}{shown}"), on: true, divider: false }
         })
         .collect()
 }
