@@ -4,6 +4,7 @@
 
 use super::*;
 
+mod live_settings;
 mod notice_tabs;
 
 fn secs(n: u64) -> Duration {

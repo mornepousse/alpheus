@@ -142,3 +142,22 @@ fn launcher_config_is_loaded_only_through_the_overlay() {
     }
     assert!(over >= 5 && reads >= 6, "the readers were found: {over} {reads}");
 }
+
+/// The apps of the notification history are the user's: the function that lists them and the one
+/// that carries a change of the rules to the center log nothing, and the `apps` verb answers from
+/// memory without a line.
+#[test]
+fn apps_never_logged() {
+    let files = daemon_files();
+    for name in ["features/notify/bubbles.rs", "features/settings/apply/notify.rs"] {
+        let code = &files.iter().find(|(n, _)| n == name).unwrap_or_else(|| panic!("{name}")).1;
+        assert!(
+            !code.contains("log(") && !code.contains("log::write(") && !code.contains("println!") && !code.contains("dbg!"),
+            "{name} logs"
+        );
+    }
+    let verbs = &files.iter().find(|(n, _)| n == "features/settings/app.rs").expect("app.rs").1;
+    let at = verbs.find("fn apps_reply(").expect("the apps verb's own function");
+    let body = &verbs[at..verbs[at..].find("\n}\n").map_or(verbs.len(), |e| at + e)];
+    assert!(!body.contains("log"), "the apps verb logs: {body}");
+}

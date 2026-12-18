@@ -9,7 +9,7 @@
 //!
 //! See: docs/features/control-center.md (Settings).
 
-use super::{SettingsOp, lists, rows};
+use super::{SettingsOp, lists, rows, rules};
 use crate::app::action::Action;
 use crate::app::worker::Op;
 use crate::app::{App, Overlay};
@@ -87,6 +87,7 @@ fn submit(app: &mut App) {
     let value = match target {
         Target::Value => quote(&text),
         Target::Entry(i) => lists::replaced(raw, i, text),
+        Target::Add if key.path == rules::KEY => rules::appended(raw, &text),
         Target::Add => lists::appended(raw, text),
     };
     let op =

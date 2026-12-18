@@ -29,6 +29,9 @@ type Answer = (Reply, Vec<&'static Key>);
 /// Answers one settings verb, then carries each changed key to what is running. Guarded as the
 /// other verbs are: a panic reads the user's values, so it is caught and answered with a fixed word.
 pub(crate) fn request(app: &mut App, verb: &SettingsVerb) -> Reply {
+    if matches!(verb, SettingsVerb::Apps) {
+        return apps_reply(app.notifications().map(|n| n.center().apps()).unwrap_or_default());
+    }
     let answered = crate::features::launcher::host::guarded("settings verb", || answer(&mut app.settings, &mut app.bar.config, verb));
     let Some((reply, changed)) = answered else { return Reply::Error("settings failed".into()) };
     // A change that restarts the daemon is applied by the next start, from the file.
@@ -38,6 +41,12 @@ pub(crate) fn request(app: &mut App, verb: &SettingsVerb) -> Reply {
         }
     }
     reply
+}
+
+/// The apps of the notification history (newest first, each once) as the verb answers them; none
+/// without the notification server. Nothing is said of them in the log.
+pub(crate) fn apps_reply(apps: Vec<String>) -> Reply {
+    settings::encode_apps(&apps).map_or_else(|_| Reply::Error("settings body too large".into()), Reply::Settings)
 }
 
 fn fail(words: impl Into<String>) -> Answer {
@@ -50,7 +59,7 @@ pub(in crate::features::settings) fn answer(s: &mut SettingsApp, config: &mut Ba
             Ok(text) => (Reply::Settings(text), Vec::new()),
             Err(_) => fail("settings body too large"),
         },
-        // Until the notification history lists its apps (Lot N).
+        // Answered by `request`, which reaches the notification center.
         SettingsVerb::Apps => (Reply::Settings(String::new()), Vec::new()),
         SettingsVerb::Toml(page) => (Reply::Settings(page_toml(&s.saved, *page)), Vec::new()),
         SettingsVerb::Check { key, value } => match candidate(s, config, key, value) {

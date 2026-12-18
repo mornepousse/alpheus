@@ -10,7 +10,7 @@
 //! See: docs/features/control-center.md (Settings), docs/keys.md.
 
 use super::rows::list_of;
-use super::{SettingItem, edit};
+use super::{SettingItem, edit, picker, rules};
 use crate::app::{App, Item};
 use alpheus_common::settings::keys::{Key, Widget, key};
 use alpheus_common::wire::settings::list;
@@ -32,6 +32,7 @@ pub fn entries(key: &Key, raw: &str) -> Vec<Entry> {
             on.iter().map(|w| Entry { text: w.clone(), on: true }).chain(off.map(|w| Entry { text: (*w).to_string(), on: false })).collect()
         }
         Widget::Strings { .. } => list_of(raw).into_iter().map(|text| Entry { text, on: true }).collect(),
+        Widget::Rules => rules::texts(raw).into_iter().map(|text| Entry { text, on: true }).collect(),
         _ => Vec::new(),
     }
 }
@@ -96,6 +97,7 @@ pub(super) fn activate_entry(app: &mut App, path: &str, at: usize) {
             }
             app.settings_send(k, words_value(all, &on));
         }
+        Widget::Rules => rules::activate(app, at),
         _ => edit::open_entry(app, k, at, entry.text),
     }
 }
@@ -103,6 +105,9 @@ pub(super) fn activate_entry(app: &mut App, path: &str, at: usize) {
 /// Enter on `Add…`: the box opens empty, unless the list is full.
 pub(super) fn open_add(app: &mut App, path: &str) {
     let Some(k) = key(path) else { return };
+    if matches!(k.widget, Widget::Rules) {
+        return picker::open(app);
+    }
     let Widget::Strings { max_items, .. } = k.widget else { return };
     if list_of(app.settings.raw(path).unwrap_or("")).len() < max_items {
         edit::open_new(app, k);
@@ -116,6 +121,7 @@ pub(super) fn move_focused(app: &mut App, up: bool) {
     let Some(k) = key(path) else { return };
     let raw = app.settings.raw(path).unwrap_or("").to_string();
     let (value, to) = match k.widget {
+        Widget::Rules => return rules::move_rule(app, at, up),
         Widget::Words { all, ordered: true } => {
             let on = on_words(all, &raw);
             let Some((v, to)) = moved(&on, at, up) else { return };
@@ -134,6 +140,9 @@ pub(super) fn move_focused(app: &mut App, up: bool) {
 /// `Delete` or `x` on an entry of a free list; true when it was one.
 pub(super) fn delete_focused(app: &mut App) -> bool {
     let Some(Item::Setting(SettingItem::Entry(path, at))) = app.focused() else { return false };
+    if path == rules::KEY {
+        return rules::delete(app, at);
+    }
     let Some(k) = key(path).filter(|k| matches!(k.widget, Widget::Strings { .. })) else { return false };
     let mut items = list_of(app.settings.raw(path).unwrap_or(""));
     if at >= items.len() {

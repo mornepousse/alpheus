@@ -76,7 +76,7 @@ Technical calls, named so the reviewer checks them:
 - [x] **Lot F2** — center foundation: the tab shell, rows, text box and lists, Reset, Show as TOML, restart confirmation (Tasks 11-14). After F0; **parallel with F1 and F1b**; merges after F1b. *Large.*
 - [ ] **Lot B** — the Bar page (Tasks B1-B4). After F1b + F2; parallel with L, N, A, T. *Large.*
 - [x] **Lot L** — the Launcher page (Tasks L1-L3). After F1b + F2; parallel. *Small.*
-- [ ] **Lot N** — the Notifications page and the OSD (Tasks N1-N4). After F1b + F2; parallel. *Medium.*
+- [x] **Lot N** — the Notifications page and the OSD (Tasks N1-N4). After F1b + F2; parallel. *Medium.*
 - [ ] **Lot A** — the Automations page (Tasks A1-A4). After F1b + F2; parallel. *Medium.*
 - [ ] **Lot T** — the theme keys and Appearance (Tasks T1-T4). After F1b + F2; parallel. *Medium.*
 - [ ] **Lot Z** — docs, measurements, final review (Tasks Z1-Z4). After all; on `feat/center-settings`. *Medium.*

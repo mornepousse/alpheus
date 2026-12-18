@@ -26,6 +26,16 @@ fn restart_decision_table() {
         restart(OSD_VOLUME, "modules = [\"osd\"]\n[osd]\nkinds = [\"volume\", \"bluetooth\"]"),
         Some("to start the Bluetooth reader")
     );
+    // A kind whose source the modules already start applies in place (the pills read the kinds at each change).
+    assert_eq!(
+        restart(
+            "modules = [\"osd\", \"bluetooth\"]\n[osd]\nkinds = [\"volume\"]",
+            "modules = [\"osd\", \"bluetooth\"]\n[osd]\nkinds = [\"volume\", \"bluetooth\"]"
+        ),
+        None
+    );
+    // The keyboard layout's pill brings the keyboard reader.
+    assert_eq!(restart(OSD_VOLUME, "modules = [\"osd\"]\n[osd]\nkinds = [\"volume\", \"layout\"]"), Some("to start the keyboard reader"));
     // Brightness is read on request: no source.
     assert_eq!(restart(OSD_VOLUME, "modules = [\"osd\"]\n[osd]\nkinds = [\"volume\", \"brightness\"]"), None);
     // The OSD's kinds bring nothing without the module.

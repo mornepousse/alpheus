@@ -1,0 +1,30 @@
+---
+source: crates/alpheus-center/src/ui/settings/notifications_tests.rs
+expression: "draw(&a, 87, 26).0.join(\"\\n\")"
+---
+                                                                                       
+  ◆ alpheus          󰒓  Settings                                                       
+ control center      Everyday settings of the bar, the launcher and the notifications  
+                     ━━━━━━━━━━━━────────────────────────────────────────────────────  
+                                                                                       
+  󰋜 Home        1      Bar   Launcher   Notifications   Automations                    
+                                                                                       
+  󰕾 Sound       2      Bubble time                   ░░░░░░░░░░ 1                      
+                       Shortest                      ░░░░░░░░░░ 1                      
+  󰖩 Network     3    ┌ Rule for which app? ─────────────────────┐                      
+                     │ Fictional Chat                           │                      
+  󰂯 Bluetooth   4    │ Example Mail                             │4                     
+                     │ Other…                                   │                      
+  󰐥 Power       5    │                                          │                      
+                     │ Enter picks · Esc cancels                │aved                  
+  󰍹 Displays    6    └──────────────────────────────────────────┘                      
+                         Example Mail · critical                                       
+  󰏘 Appearance  7        Add a rule…                                                   
+                       Pills shown                   ▸ 2 shown  bar.toml               
+  󰃤 Diagnostics 8      Pill time                     ░░░░░░░░░░ 600                    
+                       [ Reset this page ]                                             
+  󰔊 Voice       9      [ Show as TOML ]                                                
+                                                                                       
+ ▌󰒓 Settings    0                                                                      
+  ● ready              ←/→ action · Enter urgency · x deletes · Shift+↑/↓ moves        
+                      -/+  Change    Enter  Edit    r  Reset    Ctrl+PgUp/PgDn  Page
