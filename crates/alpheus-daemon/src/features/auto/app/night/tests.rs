@@ -84,3 +84,42 @@ fn a_set_is_applied_at_once_by_the_plan() {
     p.set(lm(23 * 60), NightSet::Auto);
     assert_eq!(p.check(lm(23 * 60)), Some(4000), "auto at once too");
 }
+
+fn hours(from: u16, to: u16) -> NightLightConfig {
+    NightLightConfig { place: Place::Hours { from, to }, temperature: 4000 }
+}
+
+#[test]
+fn night_light_set_creates_the_machine_and_unset_drops_it_and_the_gamma_objects() {
+    let (a, b) = (hours(1260, 420), hours(1380, 360));
+    assert_eq!(night_move(None, None), NightMove::Keep);
+    assert_eq!(night_move(None, Some(&a)), NightMove::Bind, "set: the manager is bound, the machine made");
+    assert_eq!(night_move(Some(&a), Some(&a)), NightMove::Keep, "the same value is not a change");
+    assert_eq!(night_move(Some(&a), Some(&b)), NightMove::Replace, "a new schedule keeps the manager");
+    assert_eq!(night_move(Some(&a), None), NightMove::Drop, "unset: the controls and the manager go with the machine");
+}
+
+#[test]
+fn a_ramp_in_progress_restarts_from_the_current_temperature() {
+    let mut p = plan();
+    let mid = p.check(lm(20 * 60 + 45)).expect("a ramp step of 21:00 to 07:00");
+    assert!(mid < DAY_KELVIN && mid > 4000);
+    // A warmer night, the same minute: the plan goes on from the temperature on the screen (one
+    // step towards the new night), not from day.
+    p.replace(NightLightConfig { place: Place::Hours { from: 1260, to: 420 }, temperature: 3000 });
+    assert_eq!(p.applied, mid, "what is on the screen is kept as the starting point");
+    let next = p.check(lm(20 * 60 + 45)).expect("the same minute is looked at again");
+    assert!(next < mid && next > 3000, "a step down from the current temperature, mid-ramp");
+    // A schedule that gives the same temperature now writes nothing.
+    let mut q = plan();
+    q.check(lm(23 * 60));
+    q.replace(hours(1200, 480));
+    assert_eq!(q.check(lm(23 * 60)), None, "4000 K is in force and stays");
+    // The user's hold belonged to the old schedule.
+    let mut h = plan();
+    h.check(lm(23 * 60));
+    h.toggle(lm(23 * 60));
+    assert_eq!(h.check(lm(23 * 60)), Some(DAY_KELVIN), "held off");
+    h.replace(hours(1260, 420));
+    assert_eq!(h.check(lm(23 * 60)), Some(4000), "the new schedule starts with no hold");
+}

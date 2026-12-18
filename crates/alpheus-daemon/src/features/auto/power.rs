@@ -47,6 +47,15 @@ impl PowerSaver {
         PowerSaver { threshold, step, quantum: 0, armed: true, saved: None }
     }
 
+    /// The threshold the control center chose: what was done at the old one stays to be undone.
+    pub fn set_threshold(&mut self, threshold: u8) {
+        self.threshold = threshold;
+    }
+
+    pub fn threshold(&self) -> u8 {
+        self.threshold
+    }
+
     /// A battery reading (None: no battery) and whether any line power is online, with the profile
     /// state and the backlight level as read just now. A charge that is `Unknown` while the mains is
     /// online counts as mains; with the mains absent or unknown it does nothing.

@@ -198,6 +198,17 @@ impl Gamma {
         }
     }
 
+    /// The night light is switched off for good: every control and the manager are destroyed, which
+    /// gives the compositor's own ramp back and frees what the compositor holds for us.
+    pub(crate) fn release(mut self) {
+        for l in self.live.drain(..) {
+            if !l.data.dead.load(Ordering::Relaxed) {
+                l.control.destroy();
+            }
+        }
+        self.manager.destroy();
+    }
+
     fn destroy(&mut self, id: u32) {
         let Some(at) = self.live.iter().position(|l| l.id == id) else { return };
         let l = self.live.swap_remove(at);

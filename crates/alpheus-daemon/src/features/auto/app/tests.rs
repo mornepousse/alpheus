@@ -265,3 +265,35 @@ fn the_bubble_describes_only_what_started() {
         assert_eq!(bubbles.iter().map(|b| b.body.as_str()).collect::<Vec<_>>(), expected.into_iter().collect::<Vec<_>>(), "{ok:?}");
     }
 }
+
+fn auto_config(text: &str) -> BarConfig {
+    BarConfig::from_text(text).unwrap_or_else(|e| panic!("fixture: {e}"))
+}
+
+#[test]
+fn the_machines_follow_the_keys_in_place() {
+    let mut auto = AutoApp::new(&auto_config(r#"modules = ["battery", "volume", "media"]"#));
+    assert!(auto.idle());
+    auto.sync(&auto_config("modules = [\"battery\", \"volume\", \"media\"]\n[auto]\npower_saver = 20\nheadset_pause = true"));
+    assert!(!auto.idle() && auto.power.is_some() && auto.headset.is_some());
+    auto.sync(&auto_config("modules = [\"battery\", \"volume\", \"media\"]\n[auto]\nheadset_pause = true"));
+    assert!(auto.power.is_none() && auto.headset.is_some(), "the saver off drops its machine, the headset's stays");
+    auto.sync(&auto_config(r#"modules = ["battery", "volume", "media"]"#));
+    assert!(auto.idle(), "no key: no message is read");
+}
+
+#[test]
+fn a_new_threshold_keeps_what_the_saver_did() {
+    let config = auto_config("modules = [\"battery\"]\n[auto]\npower_saver = 20");
+    let mut auto = AutoApp::new(&config);
+    let state = ProfileState { active: Some(Profile::Balanced), offered: Profile::ALL.to_vec() };
+    let low = Some(Battery { percent: 15, charge: Charge::Discharging });
+    let acts = auto.power.as_mut().unwrap().battery(low, Some(false), &state, None);
+    assert!(acts.profile.is_some(), "the saver acted at 15 %");
+    auto.sync(&auto_config("modules = [\"battery\"]\n[auto]\npower_saver = 30"));
+    let charging = Some(Battery { percent: 16, charge: Charge::Charging });
+    let saver = ProfileState { active: Some(Profile::PowerSaver), offered: Profile::ALL.to_vec() };
+    let back = auto.power.as_mut().unwrap().battery(charging, Some(true), &saver, None);
+    assert_eq!(back.profile, Some(Profile::Balanced), "the charger puts back what was there before: the saver was kept");
+    assert_eq!(auto.power.as_ref().unwrap().threshold(), 30);
+}

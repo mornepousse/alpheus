@@ -7,9 +7,9 @@
 //! See: docs/features/control-center.md (Settings).
 
 use super::App;
-use smithay_client_toolkit::registry::RegistryState;
 use smithay_client_toolkit::reexports::client::globals::{BindError, GlobalList};
 use smithay_client_toolkit::reexports::client::{Dispatch, Proxy, QueueHandle};
+use smithay_client_toolkit::registry::RegistryState;
 use std::ops::RangeInclusive;
 
 /// What can bind one global of an interface (not one that has several instances, as `wl_output`).

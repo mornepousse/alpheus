@@ -229,3 +229,25 @@ fn the_listing_says_where_each_value_comes_from() {
     assert_eq!((body.shield, body.stt), (false, false));
     settings::encode(&body).unwrap();
 }
+
+#[test]
+fn night_light_refused_with_quick_night_light() {
+    let (mut s, mut c, dir) = start("night-quick", "[quick]\nnight_light = { toggle = [\"my-night\"] }\n");
+    let words =
+        BarConfig::from_text("[quick]\nnight_light = { toggle = [\"my-night\"] }\n[auto.night_light]\nfrom = \"22:00\"\nto = \"06:30\"\n")
+            .unwrap_err();
+    assert_eq!(
+        answer(&mut s, &mut c, &set("auto.night_light", r#"{ from = "22:00", to = "06:30" }"#)).0,
+        Reply::Error(words),
+        "the file's own words"
+    );
+    assert_eq!((file(&dir), c.auto.night_light), (None, None), "nothing saved, nothing in effect");
+}
+
+#[test]
+fn trusted_wifi_needs_a_configured_shield() {
+    let (mut s, mut c, dir) = start("trusted-no-shield", "");
+    let words = BarConfig::from_text("[auto.shield]\ntrusted_wifi = [\"home-5g\"]\n").unwrap_err();
+    assert_eq!(answer(&mut s, &mut c, &set("auto.shield.trusted_wifi", r#"["home-5g"]"#)).0, Reply::Error(words));
+    assert_eq!((file(&dir), c.auto.shield), (None, None));
+}

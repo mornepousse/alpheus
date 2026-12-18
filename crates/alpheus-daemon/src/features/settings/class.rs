@@ -39,14 +39,28 @@ fn needs(config: &BarConfig) -> Needs {
 }
 
 /// Why going from `before` to `after` needs the daemon to start again, in a phrase that follows
-/// "so alpheus restarts": None when no source starts or stops.
+/// "so alpheus restarts": None when no source starts or stops and no source's own input changed.
 pub fn restarts(before: &BarConfig, after: &BarConfig) -> Option<&'static str> {
     let (was, is) = (needs(before), needs(after));
-    SOURCES.iter().find_map(|(flag, start, stop)| match (was.contains(*flag), is.contains(*flag)) {
-        (false, true) => Some(*start),
-        (true, false) => Some(*stop),
-        _ => None,
-    })
+    SOURCES
+        .iter()
+        .find_map(|(flag, start, stop)| match (was.contains(*flag), is.contains(*flag)) {
+            (false, true) => Some(*start),
+            (true, false) => Some(*stop),
+            _ => None,
+        })
+        .or_else(|| kept_by_a_thread(before, after, is))
+}
+
+/// What a thread was started with and keeps for its whole life: the network thread's trusted
+/// SSIDs and the battery thread's charge limit. No channel carries a new value to them, so the
+/// daemon starts again and the start rule reads it (a source that stays running is told nothing).
+fn kept_by_a_thread(before: &BarConfig, after: &BarConfig, is: Needs) -> Option<&'static str> {
+    if before.auto.shield != after.auto.shield && is.contains(Needs::NETWORK) {
+        return Some("to read the trusted Wi-Fi networks again");
+    }
+    // A charge limit needs the `battery` module (a check of the file), so the reader is there.
+    (before.battery.charge_limit != after.battery.charge_limit).then_some("to ask UPower for the charge limit again")
 }
 
 #[cfg(test)]
