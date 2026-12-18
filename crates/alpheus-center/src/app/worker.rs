@@ -24,6 +24,7 @@
 //! docs/decisions.md ("The control center reads only the visible tab, and a failed domain waits").
 
 use crate::app::diagnostics::{HealthRead, health};
+use crate::app::settings::{self, SettingsAnswer, SettingsOp};
 use crate::backends::{
     AudioStatus, BResult, BackendError, Backends, BtDevice, BtStatus, CheckResult, DndState, JournalRead, NetStatus, NodeRef, PokeAnswer,
     PowerAction, Profiles, UnitAction, Volume, VpnProfile, WifiEnterOwned, WifiNetwork,
@@ -43,6 +44,7 @@ use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::radios::rfkill::Airplane;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::night::NightBody;
+use alpheus_common::wire::settings::SettingsBody;
 use alpheus_common::wire::shield::ShieldBody;
 use alpheus_common::wire::voice::VoiceBody;
 use std::ffi::OsString;
@@ -82,6 +84,8 @@ pub enum Domain {
     Wifi,
     /// The Voice tab's settings, asked of the daemon.
     Voice,
+    /// The Settings tab's rows (`settings`), read when shown and after a change.
+    Settings,
     /// The failed units of both managers.
     Failed,
     /// The session health checks that are cheap enough to repeat.
@@ -97,7 +101,7 @@ impl Domain {
     }
 
     /// Every domain.
-    pub const ALL: [Domain; 21] = [
+    pub const ALL: [Domain; 22] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
@@ -117,6 +121,7 @@ impl Domain {
         Domain::Vpn,
         Domain::Wifi,
         Domain::Voice,
+        Domain::Settings,
         Domain::Failed,
         Domain::Health,
     ];
@@ -193,6 +198,8 @@ pub enum Op {
     VoiceSet(VoiceSet),
     /// Asks the daemon to read the configured sample with the chosen settings.
     VoiceSample,
+    /// A change, a reset or a question about the Settings tab's rows, asked of the daemon.
+    Settings(SettingsOp),
     /// Asks the alpheus daemon to re-read its failed-units count; answered by `Update::Poke`.
     FailedRefresh,
     /// Puts the bug report on the clipboard: the text on the copy program's standard input.
@@ -271,6 +278,9 @@ pub enum Update {
     /// Read with the Wi-Fi list (one update more for `Domain::Wifi`).
     Portal(BResult<bool>),
     Voice(Result<VoiceBody, String>),
+    Settings(Result<SettingsBody, String>),
+    /// The answer of a settings question that has one (`SettingsOp::answers`).
+    SettingsAnswer(SettingsOp, Result<SettingsAnswer, String>),
     Failed(Scope, BResult<Vec<FailedUnit>>),
     Health(HealthRead),
     Diag(DiagRead, DiagResult),
@@ -311,6 +321,7 @@ impl Op {
             Op::NightSet(_) => &[Domain::NightAuto],
             Op::UnitUser(..) => &[Domain::Failed],
             Op::VoiceSet(_) => &[Domain::Voice],
+            Op::Settings(_) => &[Domain::Settings],
             Op::Power(_)
             | Op::PowerEntry(_)
             | Op::FailedRefresh
@@ -371,6 +382,7 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::Vpn => Update::Vpn(b.network.vpn_profiles()),
         Domain::Wifi => Update::Wifi(b.network.wifi_list()),
         Domain::Voice => Update::Voice(b.voice.read()),
+        Domain::Settings => Update::Settings(b.settings.list().map_err(|e| e.to_string())),
         Domain::Failed => Update::Failed(Scope::System, b.diagnostics.failed(Scope::System)),
         Domain::Health => Update::Health(health(b, var)),
     }
@@ -417,6 +429,10 @@ pub fn diag_fetch(b: &Backends, read: &DiagRead) -> DiagResult {
 pub fn respond(b: &Backends, op: Op) -> Update {
     match op {
         Op::FailedRefresh => Update::Poke(b.poke.failed_refresh()),
+        Op::Settings(op) if op.answers() => {
+            let r = settings::ask(&*b.settings, &op).map_err(|e| e.to_string());
+            Update::SettingsAnswer(op, r)
+        }
         op => {
             let r = perform(b, &op);
             Update::Done(op, r)
@@ -459,6 +475,7 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::Copy { argv, text } => b.diagnostics.copy(argv, text),
         Op::VoiceSet(to) => b.voice.set(to).map_err(BackendError::Daemon),
         Op::VoiceSample => b.voice.sample().map_err(BackendError::Daemon),
+        Op::Settings(op) => settings::ask(&*b.settings, op).map(drop),
         Op::FailedRefresh => match b.poke.failed_refresh() {
             PokeAnswer::Done => Ok(()),
             PokeAnswer::Unreachable(why) => Err(BackendError::Daemon(why)),

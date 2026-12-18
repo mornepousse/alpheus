@@ -1,0 +1,40 @@
+---
+source: crates/alpheus-center/src/ui/settings/tests.rs
+expression: "draw(a, *w, *h).0.join(\"\\n\")"
+---
+                                                                                                                        
+  ◆ alpheus          󰒓  Settings                                                                                        
+ control center      Everyday settings of the bar, the launcher and the notifications                                   
+                     ━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────  
+                                                                                                                        
+  󰋜 Home        1       Bar            ▌ Bubble time                   ░░░░░░░░░░ 1                                     
+                        Launcher         Shortest                      ░░░░░░░░░░ 1                                     
+  󰕾 Sound       2    ▌▸ Notifications    Longest                       ░░░░░░░░░░ 1                                     
+                        Automations      Bubbles at once               ░░░░░░░░░░ 1                                     
+  󰖩 Network     3                        Bubble width                  ░░░░░░░░░░ 24                                    
+                                         History size                  ░░░░░░░░░░ 0                                     
+  󰂯 Bluetooth   4                        Do not disturb while sharing  [ ] off                                          
+                                         Per-app rules                 none                                             
+  󰐥 Power       5                        Pill time                     ░░░░░░░░░░ 600                                   
+                                         Pills shown                   ▸ 2 shown                                        
+  󰍹 Displays    6                        [ Reset this page ]                                                            
+                                         [ Show as TOML ]  nothing saved on this page                                   
+  󰏘 Appearance  7                                                                                                       
+                                                                                                                        
+  󰃤 Diagnostics 8                                                                                                       
+                                                                                                                        
+  󰔊 Voice       9                                                                                                       
+                                                                                                                        
+ ▌󰒓 Settings    0                                                                                                       
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+  ● ready                                                                                                               
+                                                                                                                        
+                      -/+  Change    Enter  Edit    Ctrl+PgUp/PgDn  Page    q  Quit    F1  Help    Ctrl+P  Palette

@@ -2,10 +2,12 @@
 //! commands are launched; nothing talks to the compositor directly, and
 //! nothing touches turning displays off.
 
+use alpheus_center::app::settings::SettingsOp;
 use alpheus_center::app::worker::{Domain, Op, fetch, perform};
 use alpheus_center::backends::{Backends, NodeRef, PowerAction, WifiEnterOwned};
 use alpheus_center::displays::{Plan, Step};
 use alpheus_center::exec::fake::FakeExecutor;
+use alpheus_common::settings::keys::Page;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -130,6 +132,13 @@ fn every_launched_command_is_on_the_allowlist() {
         Op::WifiShare(vec![format!("/opt/alpheus/{}", alpheus_common::quick_argv::PROGRAM), "--uuid".into(), UUID.into()]),
         // The default configuration has no `[[power.entry]]` row: the refusal is the backend's.
         Op::PowerEntry(0),
+        // The settings go to the daemon's socket (none here): they launch no command, whatever the key.
+        Op::Settings(SettingsOp::Set { key: "height", value: "30".into() }),
+        Op::Settings(SettingsOp::Check { key: "modules", value: "[]".into() }),
+        Op::Settings(SettingsOp::Reset("height")),
+        Op::Settings(SettingsOp::ResetPage(Page::Bar)),
+        Op::Settings(SettingsOp::Toml(Page::Bar)),
+        Op::Settings(SettingsOp::Apps),
     ];
     for op in ops.into_iter().chain(PowerAction::ALL.map(Op::Power)) {
         let _ = perform(&b, &op);

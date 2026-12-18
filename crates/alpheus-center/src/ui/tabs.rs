@@ -25,6 +25,7 @@ use super::home::{self, LocalTime};
 use super::network;
 use super::power;
 use super::rail::tab_hue;
+use super::settings;
 use super::shape::{self, Ink};
 use super::sound;
 use super::voice;
@@ -59,6 +60,9 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, chrome
     }
     if app.tab == Tab::Voice {
         return voice::render(buf, body, app, hits, chrome);
+    }
+    if app.tab == Tab::Settings {
+        return settings::render(buf, body, app, hits, chrome);
     }
     // Home as a dashboard beside the rail when its body has room (the classic chrome keeps the rows).
     if app.tab == Tab::Home && chrome == Chrome::Rail && home::fits(body) {
@@ -129,7 +133,7 @@ fn rows(app: &App, map_rows: usize, rail: bool) -> Vec<Row> {
         }
         Tab::Sound => sound::rows(app, &items, &mut rows),
         Tab::Network => network::rows(app, rail, &mut rows),
-        Tab::Appearance | Tab::Diagnostics | Tab::Voice => {}
+        Tab::Appearance | Tab::Diagnostics | Tab::Voice | Tab::Settings => {}
         Tab::Displays => displays::rows(app, map_rows, &mut rows),
         Tab::Bluetooth => bluetooth::rows(app, &mut rows),
     }
@@ -181,7 +185,7 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
         Item::ShieldDevice(id) => network::shield::draw_device(buf, body, y, i, *id, focused, app, hits, rail),
         Item::BtDevice(mac) => bluetooth::draw_device(buf, body, y, i, mac, focused, app, hits, rail),
         Item::NightLight => displays::draw_night(buf, body, y, i, focused, app, hits, rail),
-        Item::Diag(_) | Item::Voice(_) => {} // drawn by `diagnostics` and `voice`, which have their own rows
+        Item::Diag(_) | Item::Voice(_) | Item::Setting(_) => {} // drawn by `diagnostics`, `voice` and `settings`, which have their own rows
         Item::Vpn(_) | Item::Wifi(_) | Item::WifiMore | Item::WifiShare | Item::WifiLogin => {
             network::draw_row(buf, body, y, i, item, app, (lx, vx), label_style, hits);
         }

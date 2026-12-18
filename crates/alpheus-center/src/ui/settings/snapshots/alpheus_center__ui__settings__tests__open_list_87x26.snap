@@ -1,0 +1,30 @@
+---
+source: crates/alpheus-center/src/ui/settings/tests.rs
+expression: "draw(a, *w, *h).0.join(\"\\n\")"
+---
+                                                                                       
+  ◆ alpheus          󰒓  Settings                                                       
+ control center      Everyday settings of the bar, the launcher and the notifications  
+                     ━━━━━━━━━━━━────────────────────────────────────────────────────  
+                                                                                       
+  󰋜 Home        1      Bar   Launcher   Notifications   Automations                    
+                                                                                       
+  󰕾 Sound       2      Modules                       ▾ 2 shown                         
+                     ▌   [■] launcher                                                  
+  󰖩 Network     3        [■] workspaces                                                
+                         [ ] window                                                    
+  󰂯 Bluetooth   4        [ ] keyboard                                                  
+                         [ ] media                                                     
+  󰐥 Power       5        [ ] privacy                                                   
+                         [ ] shield                                                    
+  󰍹 Displays    6        [ ] failed                                                    
+                         [ ] volume                                                    
+  󰏘 Appearance  7        [ ] network                                                   
+                         [ ] bluetooth                                                 
+  󰃤 Diagnostics 8        [ ] battery                                                   
+                         [ ] resources                                                 
+  󰔊 Voice       9        [ ] tray                                                      
+                         [ ] notifications                                             
+ ▌󰒓 Settings    0                                                                      
+  ● ready                                                                              
+                      -/+  Change    Enter  Edit    Ctrl+PgUp/PgDn  Page    q  Quit

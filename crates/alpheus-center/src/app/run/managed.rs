@@ -59,8 +59,15 @@ pub fn apply(app: &mut App, show: &Show, now: Instant) {
         Some(CenterThen::Tool(w)) => External::from_slug(w).map(Then::Tool),
         None => None,
     };
-    match (Tab::from_slug(&show.tab), then) {
-        (Some(tab), then) => app.show(tab, then, now),
+    // `settings/notifications`: the page rides on the tab's name.
+    let (name, page) = show.tab.split_once('/').map_or((show.tab.as_str(), None), |(t, p)| (t, super::super::settings::listed_page(p)));
+    match (Tab::from_slug(name), then) {
+        (Some(tab), then) => {
+            app.show(tab, then, now);
+            if let (Tab::Settings, Some(page)) = (tab, page) {
+                app.open_settings_page(page);
+            }
+        }
         (None, Some(then)) => app.show(app.tab, Some(then), now),
         (None, None) => {}
     }

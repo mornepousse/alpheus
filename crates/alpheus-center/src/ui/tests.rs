@@ -428,7 +428,7 @@ fn full_help_fits_in_80x26() {
     let all = rows.join("\n");
     assert!(all.contains("Help — Esc to close"), "{all}");
     assert!(all.contains("Mouse") && all.contains("click, drag, scroll"), "last row cut off:\n{all}");
-    assert!(all.contains("Tabs 1 to 9") && all.contains("1, 2, 3, 4, 5, 6, 7, 8, 9"), "{all}");
+    assert!(all.contains("Tabs 1 to 10") && all.contains("1, 2, 3, 4, 5, 6, 7, 8, 9, 0"), "{all}");
     assert!(!all.contains("Tab Sound"), "the nine tabs fit on one line");
 }
 
@@ -436,7 +436,7 @@ fn full_help_fits_in_80x26() {
 #[test]
 fn help_has_no_tab_line_when_every_tab_key_is_unbound() {
     let mut bindings = BTreeMap::new();
-    for n in 1..=9 {
+    for n in 1..=10 {
         bindings.insert(format!("tab_{n}"), Vec::new());
     }
     let mut a = ready_app();
