@@ -9,6 +9,7 @@
 //!
 //! See: docs/features/control-center.md (Settings).
 
+use super::night::{self, Field};
 use super::{SettingsOp, lists, rows};
 use crate::app::action::Action;
 use crate::app::worker::Op;
@@ -27,6 +28,8 @@ pub enum Target {
     Entry(usize),
     /// A new entry of a free list.
     Add,
+    /// One field of the night light's group.
+    Night(Field),
 }
 
 /// The text box.
@@ -68,6 +71,11 @@ pub(super) fn open_entry(app: &mut App, key: &'static Key, at: usize, text: Stri
     begin(app, key, text, Target::Entry(at));
 }
 
+/// Enter on a field of the night light's group: the box opens on its value.
+pub(super) fn open_night(app: &mut App, key: &'static Key, field: Field, text: String) {
+    begin(app, key, text, Target::Night(field));
+}
+
 /// `Add…` under a free list: an empty box.
 pub(super) fn open_new(app: &mut App, key: &'static Key) {
     begin(app, key, String::new(), Target::Add);
@@ -88,6 +96,15 @@ fn submit(app: &mut App) {
         Target::Value => quote(&text),
         Target::Entry(i) => lists::replaced(raw, i, text),
         Target::Add => lists::appended(raw, text),
+        Target::Night(field) => match night::edited(raw, field, &text) {
+            Ok(value) => value,
+            Err(words) => {
+                if let Overlay::SettingText(t) = &mut app.overlay {
+                    (t.error, t.waiting) = (Some(words), false);
+                }
+                return;
+            }
+        },
     };
     let op =
         if key.class == Class::MayRestart { SettingsOp::Check { key: key.path, value } } else { SettingsOp::Set { key: key.path, value } };

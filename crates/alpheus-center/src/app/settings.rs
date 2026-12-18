@@ -17,6 +17,7 @@
 
 mod edit;
 mod lists;
+mod night;
 mod pages;
 mod rows;
 
@@ -345,7 +346,7 @@ impl App {
                 self.settings.rebuild();
             }
             Widget::Text { .. } | Widget::Path => edit::open(self, key),
-            Widget::Words { .. } | Widget::Strings { .. } => {
+            Widget::Words { .. } | Widget::Strings { .. } | Widget::NightLight => {
                 self.settings.open = (self.settings.open != Some(path)).then_some(path);
             }
             _ => {}
@@ -356,6 +357,12 @@ impl App {
     /// page, the way the page rail does.
     pub(super) fn settings_adjust(&mut self, item: &SettingItem, dir: i32) {
         let dir = dir.signum() as i8;
+        if let SettingItem::Entry(path, at) = item {
+            // The arrows step a field of the night light's group; any other entry leaves them to the page.
+            if lists::adjust_entry(self, path, *at, dir) {
+                return;
+            }
+        }
         let Some(key) = self.focused_key().filter(|_| matches!(item, SettingItem::Row(_))) else {
             return self.go_settings_page(self.settings.page_by(isize::from(dir)));
         };

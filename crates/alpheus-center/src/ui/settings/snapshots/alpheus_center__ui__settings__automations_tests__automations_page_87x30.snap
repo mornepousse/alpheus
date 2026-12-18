@@ -1,0 +1,34 @@
+---
+source: crates/alpheus-center/src/ui/settings/automations_tests.rs
+expression: "draw(&a, 87, 30).0.join(\"\\n\")"
+---
+                                                                                       
+  ◆ alpheus          󰒓  Settings                                                       
+ control center      Everyday settings of the bar, the launcher and the notifications  
+                     ━━━━━━━━━━━━────────────────────────────────────────────────────  
+                                                                                       
+  󰋜 Home        1      Bar   Launcher   Notifications   Automations                    
+                                                                                       
+  󰕾 Sound       2      Night light                   ▾ 22:00 → 06:30 · 4000 K  saved   
+                         Mode         hours                                            
+  󰖩 Network     3    ▌   From         22:00                                            
+                         To           06:30                                            
+  󰂯 Bluetooth   4        Temperature  4000 K                                           
+                       Power saver at                ███░░░░░░░ 20  saved              
+  󰐥 Power       5      Pause on headset loss         [ ] off                           
+                       Trusted Wi-Fi                 ▸ none                            
+  󰍹 Displays    6      Charge limit                  ‹ unset ›                         
+                       Displays: apply profiles      [ ] off                           
+  󰏘 Appearance  7      Clipboard history             [ ] off                           
+                       Pomodoro work                 ░░░░░░░░░░ 1  no timer module in  
+  󰃤 Diagnostics 8      Pomodoro short break          ░░░░░░░░░░ 1  no timer module in  
+                       Pomodoro long break           ░░░░░░░░░░ 1  no timer module in  
+  󰔊 Voice       9      Pomodoro rounds               ░░░░░░░░░░ 1  no timer module in  
+                       Dictation limit               ░░░░░░░░░░ 5  [voice] stt is not  
+ ▌󰒓 Settings    0      [ Reset this page ]                                             
+                       [ Show as TOML ]                                                
+                                                                                       
+                                                                                       
+  ● ready                                                                              
+                       bar.toml says off · Reset: off from bar.toml                    
+                      -/+  Change    Enter  Edit    r  Reset    Ctrl+PgUp/PgDn  Page

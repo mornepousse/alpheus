@@ -77,7 +77,7 @@ pub fn display(key: &Key, raw: &str) -> String {
             1 => "1 rule".into(),
             n => format!("{n} rules"),
         },
-        Widget::NightLight => raw.to_string(),
+        Widget::NightLight => super::night::summary(raw),
     }
 }
 
@@ -195,7 +195,10 @@ pub fn step(key: &Key, shown: &str, dir: i8) -> Option<String> {
 /// The next word of a chooser, from the one shown; None at an end.
 pub fn chooser_next(key: &Key, shown: &str, dir: i8) -> Option<String> {
     let Widget::Chooser(words) = key.widget else { return None };
-    let at = words.iter().position(|w| *w == shown)?;
+    // A limit left alone (`unset`) is no word: either arrow picks one.
+    let Some(at) = words.iter().position(|w| *w == shown) else {
+        return (shown == "unset").then(|| (if dir > 0 { words.first() } else { words.last() }).map(|w| w.to_string())).flatten();
+    };
     let to = at.checked_add_signed(isize::from(dir))?;
     words.get(to).map(|w| w.to_string())
 }
