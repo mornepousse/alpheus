@@ -3,9 +3,13 @@
 //! a free list (fonts, mounts, Wi-Fi names) has a row per string, `Add…` under it, and `Delete`
 //! or `x` on an entry. `Shift+↑`/`Shift+↓` moves an entry of an ordered list.
 //!
+//! The modules' list has two parts: the modules that draw a cell, in the bar's order, then a dim
+//! line and the features that draw none (`FEATURES`), which have no place to move.
+//!
 //! Never:
 //! - send more than one change per move, or a move that changes nothing;
-//! - move a word that is off, or past the last one that is on (an off word has no place).
+//! - move a word that is off, or past the last one that is on (an off word has no place), or a
+//!   feature without a cell (it has no order).
 //!
 //! See: docs/features/control-center.md (Settings), docs/keys.md.
 
@@ -15,25 +19,50 @@ use crate::app::{App, Item};
 use alpheus_common::settings::keys::{Key, Widget, key};
 use alpheus_common::wire::settings::list;
 
+/// The modules of `bar.toml` that draw no cell: features of the daemon listed with the others.
+pub const FEATURES: [&str; 3] = ["osd", "quick", "displays"];
+
+/// The dim line between the cells and the features without one.
+const DIVIDER: &str = "features without a cell";
+
 /// One row of a list: its text, and for a fixed list whether the word is on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
     pub text: String,
     pub on: bool,
+    /// The dim line of the modules' list: not a word, nothing to toggle or move.
+    pub divider: bool,
+}
+
+impl Entry {
+    fn word(text: &str, on: bool) -> Entry {
+        Entry { text: text.to_string(), on, divider: false }
+    }
 }
 
 /// The entries of `key`'s list as `raw` holds them: a fixed list shows the words that are on first,
 /// in their order, then the others in the table's; a free list its strings. Other keys have none.
 pub fn entries(key: &Key, raw: &str) -> Vec<Entry> {
     match key.widget {
-        Widget::Words { all, .. } => {
+        Widget::Words { all, .. } if key.path == "modules" => {
             let on = on_words(all, raw);
-            let off = all.iter().filter(|w| !on.iter().any(|o| o == *w));
-            on.iter().map(|w| Entry { text: w.clone(), on: true }).chain(off.map(|w| Entry { text: (*w).to_string(), on: false })).collect()
+            let (features, cells): (Vec<&str>, Vec<&str>) = all.iter().partition(|w| FEATURES.contains(w));
+            let mut v = word_entries(&cells, &on);
+            v.push(Entry { text: DIVIDER.into(), on: false, divider: true });
+            v.extend(word_entries(&features, &on));
+            v
         }
-        Widget::Strings { .. } => list_of(raw).into_iter().map(|text| Entry { text, on: true }).collect(),
+        Widget::Words { all, .. } => word_entries(all, &on_words(all, raw)),
+        Widget::Strings { .. } => list_of(raw).into_iter().map(|text| Entry { text, on: true, divider: false }).collect(),
         _ => Vec::new(),
     }
+}
+
+/// The words of `all` that are on, in `on`'s order, then the others in the table's.
+fn word_entries(all: &[&str], on: &[String]) -> Vec<Entry> {
+    let on_here = on.iter().filter(|w| all.contains(&w.as_str()));
+    let off = all.iter().filter(|w| !on.iter().any(|o| o == *w));
+    on_here.map(|w| Entry::word(w, true)).chain(off.map(|w| Entry::word(w, false))).collect()
 }
 
 /// The words of `raw` that the table offers, each once.
@@ -84,7 +113,7 @@ pub fn appended(raw: &str, text: String) -> String {
 pub(super) fn activate_entry(app: &mut App, path: &str, at: usize) {
     let Some(k) = key(path) else { return };
     let raw = app.settings.raw(path).unwrap_or("").to_string();
-    let Some(entry) = entries(k, &raw).get(at).cloned() else { return };
+    let Some(entry) = entries(k, &raw).get(at).cloned().filter(|e| !e.divider) else { return };
     match k.widget {
         Widget::Words { all, .. } => {
             let mut on = on_words(all, &raw);
@@ -117,8 +146,11 @@ pub(super) fn move_focused(app: &mut App, up: bool) {
     let raw = app.settings.raw(path).unwrap_or("").to_string();
     let (value, to) = match k.widget {
         Widget::Words { all, ordered: true } => {
-            let on = on_words(all, &raw);
-            let Some((v, to)) = moved(&on, at, up) else { return };
+            // The features without a cell keep their words and never move.
+            let (features, cells): (Vec<String>, Vec<String>) =
+                on_words(all, &raw).into_iter().partition(|w| k.path == "modules" && FEATURES.contains(&w.as_str()));
+            let Some((mut v, to)) = moved(&cells, at, up) else { return };
+            v.extend(features);
             (words_value(all, &v), to)
         }
         Widget::Strings { ordered: true, .. } => {
