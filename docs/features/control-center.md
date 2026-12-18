@@ -2,10 +2,10 @@
 
 `alpheus` is the control center: a ratatui program that runs in a terminal (the daemon's managed
 window, or one you open yourself), with
-nine tabs (Home, Sound, Network,
-Bluetooth, Power, Displays, Appearance, Diagnostics, Voice). This page is written one tab at a time, in the order the
+ten tabs (Home, Sound, Network,
+Bluetooth, Power, Displays, Appearance, Diagnostics, Voice, Settings). This page is written one tab at a time, in the order the
 tabs are brought to the house standard (`docs/STYLE.md`); today it holds the Sound, Network,
-Bluetooth, Power, Home, Displays, Appearance, Diagnostics and Voice tabs, which is all of them.
+Bluetooth, Power, Home, Displays, Appearance, Diagnostics, Voice and Settings tabs, which is all of them.
 
 How the program is laid out, for every tab. The state lives in `crates/alpheus-center/src/app/` (one
 `App` that every key, mouse event and worker answer changes, with no terminal and no thread of its
@@ -119,15 +119,15 @@ are in `docs/measurements.md`.
 
 | Key | Action |
 |---|---|
-| `1`…`9`, `Tab` / `Shift+Tab` | switch tabs |
+| `1`…`9`, `0`, `Tab` / `Shift+Tab` | switch tabs (`0` is Settings) |
 | `Ctrl+P` | command palette (fuzzy search) |
 | `/`, `Ctrl+F` | search a list |
 | `F1`, `?` | help |
 | `Esc` | go back; `q` quits |
 
 `alpheus --tab <name>` opens directly on a tab (`home`, `sound`, `network`, `bluetooth`, `power`,
-`displays`, `appearance`, `diagnostics`, `voice`; `theme` is accepted for `appearance`, `diag` for
-`diagnostics`, `read` and `speech` for `voice`; see [../cli.md](../cli.md)). `alpheus --tab diagnostics --preset <slug>` opens the Diagnostics
+`displays`, `appearance`, `diagnostics`, `voice`, `settings`; `theme` is accepted for `appearance`, `diag` for
+`diagnostics`, `read` and `speech` for `voice`, `prefs` and `preferences` for `settings`; see [../cli.md](../cli.md)). `alpheus --tab diagnostics --preset <slug>` opens the Diagnostics
 tab on one journal preset, as Enter on its row would: the slugs are `errors`, `usb`, `suspend`, `oom`,
 `thermal`, `network`, `live` and `service` (`Preset::slug` in `alpheus-common/src/diagnostics/query.rs`;
 the Tools menu's Diagnostics entries use them). A preset without `--tab diagnostics`, or an unknown
@@ -276,6 +276,28 @@ which clips to the area it was given (the frames of the overlays and the dashboa
 `Block`s rendered inside their rectangle, and the rail's buttons recolour one cell after their own
 clip check), and every clickable region goes into the `HitMap` (`ui/hit.rs`).
 Below 30 by 8 only a message is drawn.
+
+## Settings
+
+The tenth tab (`0`, `--tab settings`, optionally `--page bar|launcher|notifications|automations`)
+changes the everyday settings of the bar, the launcher, the notifications and the automations from
+menus. The full page is [settings.md](settings.md); in short:
+
+- Four pages, in a rail on the left (body of 80 columns or more) or as chips on top; `←` `→` on a row
+  that does not use them, or `Ctrl+PageUp` / `Ctrl+PageDown`, change page. The command palette lists
+  every setting by its label and lands on its row.
+- Rows are switches, sliders, choosers, text boxes and lists that open under their row. `Enter` edits or
+  flips, `←` `→` / `-` `+` step, `Shift+↑` `Shift+↓` move an entry of an ordered list, `x` deletes one, `r` resets
+  a row that holds a saved value, `[ Reset this page ]` resets all of the page and `[ Show as TOML ]` prints
+  the page's saved lines in your file's words, with `[ Copy ]`.
+- A change is asked of the daemon, which checks it with the code that checks `bar.toml`, applies it at
+  once and keeps it in its settings file; the tab holds no validator. A change that starts or stops a
+  source is confirmed first and restarts the daemon (same pid). With no daemon the tab says so and
+  changes nothing.
+- Each row's tag says where its value comes from (`saved`, the file's name, `not applied`), a dim row
+  says `inactive` and the hint line gives the reason.
+- Costs nothing until shown: the rows are read from the daemon when the tab is shown, never on a timer.
+- Keyboard-only today: the app picker of the notification rules.
 
 ## Sound
 
@@ -1256,10 +1278,12 @@ it; a click on a chip applies that value at once (the mode, the module colours o
 ### Configuration
 
 The tab reads and writes `theme.toml` in the config directory (`theme`, `mode`, `module_colors`,
-`style`, written by the same safe `set_keys`; the file's other keys, such as `opacity`
-and the `[colors]` overrides, are not part of what the tab writes, and the overrides are applied in the
-preview), and
-reads `colors.toml` for the wallpaper theme. In mode `Auto` the preview follows the mode the daemon
+`style`, written by the same safe `set_keys`; the `[colors]` overrides are not part of what the tab
+writes, and the overrides are applied in the preview). When `theme.toml` cannot be written (a read-only
+link into the Nix store) Enter saves those four keys in the daemon's settings file instead, and the
+status line says `Saved in alpheus's settings: theme.toml is read-only`; a row tagged `saved` is reset
+with `r`. **Opacity**, a slider from 0.3 to 1.0 shown only under the `ghost` style, is always saved
+there, never in `theme.toml`. See [themes.md](themes.md#saved-theme-keys). The tab also reads `colors.toml` for the wallpaper theme. In mode `Auto` the preview follows the mode the daemon
 publishes in `$XDG_RUNTIME_DIR/alpheus/mode` (dark when the daemon is not running). The themes, their
 roles and the styles are described in [the `theme.toml` reference](../configuration.md#themetoml) ([roles](../configuration.md#roles), [`style`](../configuration.md#style)).
 

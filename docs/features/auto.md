@@ -120,6 +120,8 @@ is in use, and is answered from memory.
 
 ## Configuration
 
+The night light, the power saver threshold, the headset pause and the trusted Wi-Fi list are also settable from the control center (Settings › Automations). The night light's machine is created, replaced or dropped at once (the gamma manager bound or released; switching to a place seeds it at 0.00, 0.00 until edited); the others restart the daemon, after a confirmation, when they start or stop a source, and the trusted Wi-Fi list always does. See [settings.md](settings.md).
+
 See [`[auto]`](../configuration.md#auto). `power_saver` is an integer from 5 to 50; `shield` needs
 `[shield]` and its `trusted_wifi` may be empty; `headset_pause` is a boolean.
 

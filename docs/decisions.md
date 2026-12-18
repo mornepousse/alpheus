@@ -2956,3 +2956,33 @@ a playback sink's monitor links from a sink, not a source, and never counted. Th
 2026-10-16 rule that exempted meters, visualizers, filters and passive streams.
 
 Date: 2026-12-17 · Source: tests `a_stream_that_declares_itself_a_meter_or_a_filter_still_lights_it_unnamed`, `a_declared_passive_stream_cannot_hide_behind_an_ignored_name`, `a_sink_monitor_is_no_microphone`; headless `privacy_a_meter_lights_it_unnamed`
+
+### Saved settings live in the state directory and are written by the daemon only
+
+What the control center changes goes to `$XDG_STATE_HOME/alpheus/settings.toml`, laid over `bar.toml`, `launcher.toml` and `theme.toml`, never into them: those files are often read-only links into the Nix store, and writing them would fight the tool that owns them. Only the daemon reads and writes the file (through `state_file`, owner-only, 16 KiB cap, once at start), the control center asks it over the socket, and a key that is not in the table of settable keys is ignored, so a hand-edited file cannot reach a command or a hook. Reset removes the key and your file's value, or the default, shows again.
+
+Date: 2026-12-18 · Source: tests `an_unknown_key_is_ignored_and_named_never_its_value`, `a_link_is_not_ours`, `a_file_over_16_kib_is_refused_and_kept` (`features/settings/tests.rs`), `the_settings_file_is_written_only_through_state_file` and `launcher_config_is_loaded_only_through_the_overlay` (`tests/guardrails_settings.rs`)
+
+### A bad saved value is dropped alone
+
+At start the saved values are laid over `bar.toml` one key at a time, each kept only if the whole configuration still passes the checks. A key that fails stays in the file, reads `not applied` and is logged once by name; the others apply. A hand-edited `bar.toml` that no longer fits an old saved value, or an old file after an upgrade, must never send the whole configuration back to its defaults as an invalid `bar.toml` does.
+
+Date: 2026-12-18 · Source: tests `one_bad_saved_value_is_dropped_alone_and_kept_in_the_file`, `saved_over_file_over_default_per_key` (`features/settings/tests.rs`)
+
+### A change that starts or stops a source restarts the daemon
+
+Most changes apply in place. One that starts or stops a source or a thread that holds what it read at start (a module that needs the network, sound or battery reader, the on-screen display's pills, the power saver, the headset pause, the trusted Wi-Fi list, the charge limit) is asked first, then the daemon re-executes itself with the same pid, so a unit or a compositor's `exec` sees nothing end. The notification and clipboard histories are lost, an open launcher closes; the do-not-disturb state, the timer and the wallpaper come back from their files. The trusted Wi-Fi list and the charge limit restart even for a small edit because their threads keep what they read at start; making them live is possible later, at the cost of a channel to each thread.
+
+Date: 2026-12-18 · Source: tests `a_module_wired_at_start_restarts_the_bar`, `a_trusted_wifi_list_is_read_by_the_network_thread_so_a_change_restarts`, `the_charge_limit_is_kept_by_the_battery_thread_so_a_change_restarts` (`features/settings/class/tests.rs`); headless `a_restart_applies_the_saved_modules_once_with_the_same_pid`
+
+### Appearance writes theme.toml when it can, else the settings file
+
+The Appearance tab's theme, mode, style and module colours go to `theme.toml` as before when it can be written, and to the settings file's `[theme]` table when it cannot (a read-only store link); the opacity always goes to the settings file. One resolver lays the saved keys over `theme.toml` in every resolve so the daemon, the control center, the cards and the lock screen agree; precedence is saved, then the file, then the default. When the file is written, the keys it took are reset in the settings file so the choice just made is the one in effect.
+
+Date: 2026-12-18 · Source: tests `saved_theme_rows_are_tagged_saved_and_r_resets_them` (`app/appearance/tests.rs`), `the_theme_reader_opens_with_o_nofollow` (`tests/guardrails_settings.rs`); headless `a_saved_theme_key_is_in_effect_at_once_without_a_watch_event`
+
+### A setting's own row says why it is idle, and the palette lists every setting
+
+A row that cannot act now (its module is not in `modules`, no dictation engine, no `[shield]`) stays on its page, dim, tagged `inactive`, with the reason and what to add on the hint line: never hidden, so a person can find out why. The command palette lists every setting by its label and lands on its row (the Appearance keys on that tab).
+
+Date: 2026-12-18 · Source: tests `a_long_value_leaves_its_tag_whole` (`ui/settings/tests.rs`), `a_setting_chosen_in_the_palette_lands_on_its_row_on_its_page` (`app/settings/land/tests.rs`)

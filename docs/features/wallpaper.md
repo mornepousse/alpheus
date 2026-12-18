@@ -65,6 +65,8 @@ autostart; for any other session, its own autostart.
 
 ## Configuration
 
+`[wallpaper] dir` and `remember` are also settable from the control center (Settings › Launcher): a new folder creates or drops the backdrops at once and looks the remembered name up in it. An image still decoding at the change can land afterwards (the decode job has no cancel); the next pick replaces it. See [settings.md](settings.md).
+
 `[wallpaper]` in `launcher.toml`, off by default: see
 [../configuration.md](../configuration.md#wallpaper) (`dir`, `color`, `then`, `remember`).
 

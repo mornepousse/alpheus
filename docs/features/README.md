@@ -29,6 +29,7 @@ volume, the network, Bluetooth, the battery and the clock — are described on t
 - [The quick notepad](notes.md): up to nine pads of plain text, in tabs, on a key.
 - [Voice](voice.md): read the selection aloud and dictate at the cursor, with your own engines and a pill to control the reading, off unless `[voice]` is set.
 - [Clipboard history](clipboard.md): a text history through data-control, off unless enabled.
+- [Settings in the control center](settings.md): the everyday settings of the bar, launcher, notifications and automations from menus, saved apart from your files.
 - [The quick settings panel](quick-settings.md): volume, brightness, microphone, do-not-disturb, Wi-Fi, Bluetooth, VPN, Shield and session buttons without opening the control center.
 - [Notifications](notifications.md): alpheus's own notification server, with bubbles, a bell, a history panel and do-not-disturb.
 - [The on-screen display](osd.md): a pill that shows a volume, microphone or brightness level for a moment.

@@ -269,6 +269,8 @@ back to another menu with the same options.
 
 ## Configuration
 
+Some keys are also settable from the control center (Settings › Launcher: `rows`, `search`, `history`, `query_history`, `recent_files`, `skin_tone`, and the wallpaper's `dir` and `remember`). The saved values are laid over `launcher.toml` at each open, from memory, so the next open uses them; see [settings.md](settings.md).
+
 `launcher.toml` in alpheus's configuration directory, read at each open of the launcher, so a change
 needs no restart and nothing of it is kept while the box is closed. Absent: the defaults, with no
 message. Invalid: the defaults and one line in the daemon's log, never an abort.

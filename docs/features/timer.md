@@ -134,6 +134,8 @@ because some compositors fire a key bind twice. Binding keys is up to you: alphe
 
 ## Configuration
 
+`work`, `short_break`, `long_break` and `rounds` are also settable from the control center (Settings › Automations); a running Pomodoro keeps its lengths and the next start uses the new ones. See [settings.md](settings.md).
+
 In `bar.toml`, read at start (a change needs a restart of the bar). The module must be in
 `modules`; the default list already has it, just before `"clock"`. A `modules` list you wrote
 yourself needs `"timer"` added.

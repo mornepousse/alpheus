@@ -181,3 +181,14 @@ fn the_theme_reader_opens_with_o_nofollow() {
         assert!(!code.contains(call), "the saved theme is read by its one guarded open, not by {call}");
     }
 }
+
+/// Every settable key is in `docs/configuration.md`'s table of what the control center sets, with
+/// the page it is drawn on, and that page's own page documents the table's rules.
+#[test]
+fn every_settable_key_is_documented_with_its_page() {
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/configuration.md")).unwrap();
+    for k in alpheus_common::settings::keys::KEYS {
+        let want = format!("| `{}` | {} |", k.path, k.page.title());
+        assert!(text.contains(&want), "docs/configuration.md lacks the row {want}");
+    }
+}
