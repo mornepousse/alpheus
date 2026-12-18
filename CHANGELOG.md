@@ -35,6 +35,12 @@ Fixes from a Claude Security scan of 0.4.9 (1 medium and 12 low findings); each 
 - **Bug report.** Invisible characters that could hide text in the copied report are dropped; emoji
   sequences are kept whole.
 
+### Removed
+
+- **The site's demo desktop.** Its theme picker drew every preset almost in one colour (no module
+  icons, so no hues), which did not show what a theme looks like. The home page shows the real
+  bar and bar styles instead, and links to [docs/features/themes.md](docs/features/themes.md).
+
 ## [0.4.9] - 2026-12-17
 
 ### Changed
