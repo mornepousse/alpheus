@@ -56,3 +56,40 @@ pub(super) fn shut_down(mut core: Core, launcher_server: Option<Rc<Server>>) {
     FINISHED.store(true, Ordering::SeqCst);
     log("shutdown");
 }
+
+/// Unblocks the signals `block_signals` blocked: a mask survives `execv`, and the new image must
+/// be stoppable.
+pub(super) fn unblock_stop_signals() {
+    // SAFETY: sigset_t is a plain C struct, initialised by sigemptyset before use; the mask is
+    // read by pthread_sigmask during the call only.
+    unsafe {
+        let mut set: libc::sigset_t = std::mem::zeroed();
+        libc::sigemptyset(&mut set);
+        for s in shutdown::STOP_SIGNALS {
+            libc::sigaddset(&mut set, s);
+        }
+        libc::pthread_sigmask(libc::SIG_UNBLOCK, &set, std::ptr::null_mut());
+    }
+}
+
+/// The daemon starts again: the same program with the same arguments and environment, the same pid.
+/// Called by `main` after `run` returned, so the lock, the socket and the Wayland connection are
+/// closed, `shut_down` is done and no history survives. Comes back only when it failed: the exit
+/// code (1, so a supervisor starts the bar).
+pub fn exec_self() -> i32 {
+    use std::os::unix::ffi::OsStringExt;
+    log("settings: restarting");
+    unblock_stop_signals();
+    let args: Result<Vec<std::ffi::CString>, _> = std::env::args_os().map(|a| std::ffi::CString::new(a.into_vec())).collect();
+    let Ok(args) = args else {
+        log("settings: restart failed (InvalidInput)");
+        return 1;
+    };
+    let mut argv: Vec<*const libc::c_char> = args.iter().map(|a| a.as_ptr()).collect();
+    argv.push(std::ptr::null());
+    // SAFETY: a NUL-terminated path and a null-terminated argv of NUL-terminated strings, all alive
+    // for the call; on success it does not return.
+    unsafe { libc::execv(c"/proc/self/exe".as_ptr(), argv.as_ptr()) };
+    log(&format!("settings: restart failed ({:?})", io::Error::last_os_error().kind()));
+    1
+}

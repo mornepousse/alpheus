@@ -279,7 +279,15 @@ fn end_of_session(e: &(dyn std::error::Error + 'static)) -> bool {
     false
 }
 
-pub fn run() -> i32 {
+/// How `run` ended: the exit code, or the daemon starting itself again (`stop::exec_self`, from `main`,
+/// once everything `run` held is dropped).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ending {
+    Exit(i32),
+    Restart,
+}
+
+pub fn run() -> Ending {
     // First: a panic anywhere, any thread, logs its place, never its message (private text).
     crate::log::install_panic_hook();
     limit_malloc_arenas();
@@ -289,14 +297,14 @@ pub fn run() -> i32 {
         Ok(s) => s,
         Err(e) => {
             log(&format!("signals: {word}", word = crate::log::error_word(&e)));
-            return 1;
+            return Ending::Exit(1);
         }
     };
     let _lock = match lock::acquire(&paths::runtime_dir().join("alpheus-demon.lock")) {
         Ok(v) => v,
         Err(m) => {
             log(&m);
-            return 1;
+            return Ending::Exit(1);
         }
     };
     // The launcher's socket, right after the lock: the lock guarantees no
@@ -314,9 +322,9 @@ pub fn run() -> i32 {
     let wallpaper = std::mem::take(&mut loaded.wallpaper);
     // `run` (blocking) is refused: see nonblocking.rs.
     let exec: Arc<dyn Executor> = Arc::new(NonBlocking(SystemExecutor::new(Duration::from_secs(2))));
-    let Some((mut core, rx)) = build_app(loaded, &exec) else { return 1 };
+    let Some((mut core, rx)) = build_app(loaded, &exec) else { return Ending::Exit(1) };
     if !insert_core_sources(&core.handle, rx, &plan) {
-        return 1;
+        return Ending::Exit(1);
     }
     start_modules(&mut core.state, &core.handle, &plan);
     start_sources(&mut core.state, &core.tx, &plan, &exec);
@@ -331,11 +339,12 @@ pub fn run() -> i32 {
     // After the socket watch: a `started` hook may call `alpheus-launch`.
     core.state.hooks_started();
     if !start_guard(signals, core.tx.clone()) {
-        return 1;
+        return Ending::Exit(1);
     }
     let dispatch_failure = main_loop(&mut core.state, &mut core.event_loop, &core.qh);
+    let restart = core.state.settings.restart;
     shut_down(core, launcher_server);
-    exit_code(dispatch_failure)
+    ending(dispatch_failure, restart)
 }
 
 /// Caps glibc's malloc arenas before any thread starts (startup budget,
@@ -688,10 +697,21 @@ fn start_guard(signals: libc::sigset_t, tx: channel::Sender<Mail>) -> bool {
     true
 }
 
-/// Dispatches until a stop is asked or the loop fails; true when it failed.
+/// Whether the loop goes on: no stop was asked and no change asked the daemon to start again.
+fn keeps_running(stop: bool, settings: &crate::features::settings::SettingsApp) -> bool {
+    !stop && !settings.restart
+}
+
+/// How `run` ends: a failed loop is an exit code for the supervisor, a requested restart is the
+/// daemon starting itself again.
+fn ending(dispatch_failure: bool, restart: bool) -> Ending {
+    if restart && !dispatch_failure { Ending::Restart } else { Ending::Exit(exit_code(dispatch_failure)) }
+}
+
+/// Dispatches until a stop or a restart is asked, or the loop fails; true when it failed.
 fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &QueueHandle<App>) -> bool {
     let mut dispatch_failure = false;
-    while !state.stop {
+    while keeps_running(state.stop, &state.settings) {
         if let Err(e) = event_loop.dispatch(None, state) {
             if end_of_session(&e) {
                 log(&format!("end of session: {word}", word = crate::log::error_word(&e)));
@@ -722,6 +742,7 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
 mod feed;
 mod shield;
 mod stop;
+pub use stop::exec_self;
 use stop::{exit_code, shut_down, shutdown_grace};
 mod wanted;
 pub use feed::*;

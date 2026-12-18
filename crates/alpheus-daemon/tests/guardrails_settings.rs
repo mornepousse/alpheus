@@ -88,3 +88,23 @@ fn no_log_line_in_settings_formats_a_value() {
     }
     assert_eq!(seen, LOGS.len(), "the listed log calls were found");
 }
+
+/// The restart's two lines, in `startup/stop.rs`: a fixed word, and the kind of the error that kept
+/// the daemon from starting again, never the program's path or its arguments.
+const RESTART_LOGS: &[&str] = &[
+    "log(\"settings: restarting\")",
+    "log(\"settings: restart failed (InvalidInput)\")",
+    "log(&format!(\"settings: restart failed ({:?})\", io::Error::last_os_error().kind()))",
+];
+
+#[test]
+fn the_restart_says_fixed_words_and_an_error_kind() {
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/stop.rs")).unwrap();
+    let code = production_code_without_comments(&text);
+    let said: Vec<String> = call_texts(&code, &["log("]).into_iter().filter(|c| c.contains("settings:")).collect();
+    assert_eq!(said.len(), RESTART_LOGS.len(), "{said:?}");
+    for call in &said {
+        assert!(RESTART_LOGS.contains(&call.as_str()), "a restart log that is not listed: {call}");
+    }
+    assert!(code.contains("execv(c\"/proc/self/exe\""), "the daemon starts again from its own image");
+}

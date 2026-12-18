@@ -4829,7 +4829,7 @@ fn no_test_spawns_wl_copy_outside_the_harness_helper() {
 fn the_panic_hook_is_installed_before_anything_else() {
     let files = source_files();
     let startup = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup.rs").expect("startup.rs").1);
-    let run = function_body(&startup, "pub fn run() -> i32 {");
+    let run = function_body(&startup, "pub fn run() -> Ending {");
     // A comment line is blank in this view, so the first line with anything on it is the first call.
     let first_call = run.lines().map(str::trim).find(|l| !l.is_empty() && l != &"{");
     assert_eq!(first_call, Some("crate::log::install_panic_hook();"), "{run}");

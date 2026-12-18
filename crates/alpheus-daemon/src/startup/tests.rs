@@ -648,3 +648,43 @@ fn auto_keys_add_their_sources() {
     assert_eq!(Plan::of(&without).want, wanted(&[ModuleId::Clock], &OsdConfig::default()));
     assert!(Plan::of(&without).want.dbus.is_empty());
 }
+
+/// A change that starts or stops a source ends the loop like a stop does: the daemon then starts
+/// again (`Ending::Restart`), and a failed loop never restarts itself, it exits 1 for the supervisor.
+#[test]
+fn the_loop_ends_on_a_restart_request() {
+    let mut settings = crate::features::settings::SettingsApp::default();
+    assert!(keeps_running(false, &settings));
+    assert!(!keeps_running(true, &settings), "a stop ends it");
+    settings.restart = true;
+    assert!(!keeps_running(false, &settings), "a restart request ends it");
+    assert_eq!(ending(false, true), Ending::Restart);
+    assert_eq!(ending(false, false), Ending::Exit(0));
+    assert_eq!(ending(true, true), Ending::Exit(1), "a failed loop is not restarted from inside");
+}
+
+/// The signal mask outlives `execv`: the new image would never see a SIGTERM if it were left
+/// blocked, and the bar could not be stopped.
+#[test]
+fn exec_self_unblocks_the_signals_first() {
+    let blocked = std::thread::spawn(|| {
+        shutdown::block_signals().unwrap();
+        let before = stop_signals_blocked();
+        stop::unblock_stop_signals();
+        (before, stop_signals_blocked())
+    })
+    .join()
+    .unwrap();
+    assert_eq!(blocked, (true, false));
+}
+
+/// Whether the calling thread blocks any of the daemon's stop signals.
+fn stop_signals_blocked() -> bool {
+    // SAFETY: an empty set and an out-parameter; SIG_BLOCK of an empty set changes nothing.
+    unsafe {
+        let (mut none, mut now): (libc::sigset_t, libc::sigset_t) = (std::mem::zeroed(), std::mem::zeroed());
+        libc::sigemptyset(&mut none);
+        libc::pthread_sigmask(libc::SIG_BLOCK, &none, &mut now);
+        shutdown::STOP_SIGNALS.iter().any(|s| libc::sigismember(&now, *s) == 1)
+    }
+}
