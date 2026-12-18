@@ -206,7 +206,8 @@ pub const KEYS: &[Key] = {
         row("auto.power_saver", Automations, "Power saver at", slider_off(5.0, 50.0, 1.0, 0.0), S),
         row("auto.headset_pause", Automations, "Pause on headset loss", Switch, S),
         row("auto.shield.trusted_wifi", Automations, "Trusted Wi-Fi", Strings { max_items: 32, max_len: 32, ordered: false }, S),
-        row("battery.charge_limit", Automations, "Charge limit", Chooser(&["on", "off"]), L),
+        // The battery thread keeps the limit with a connection made at start: a change restarts.
+        row("battery.charge_limit", Automations, "Charge limit", Chooser(&["on", "off"]), S),
         row("displays.auto", Automations, "Displays: apply profiles", Switch, L),
         row("clipboard.enabled", Automations, "Clipboard history", Switch, L),
         row("timer.work", Automations, "Pomodoro work", slider(1.0, 180.0, 1.0), L),

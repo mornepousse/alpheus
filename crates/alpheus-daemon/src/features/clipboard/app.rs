@@ -1,20 +1,21 @@
 //! The clipboard history on `App` (docs/features/clipboard.md): the control, the history, the read
 //! deadline and the episode flags. Logs fixed words only: never a text, a length, a type or a count.
 
-use crate::config::BarConfig;
 use crate::features::clipboard::control::{self, Offer, Reading, is_current, read_once};
-use crate::features::clipboard::device::{DataDevice, Wants, deadline_for, drops_history_read, history_for, plan};
+use crate::features::clipboard::device::{
+    ClipMove, DataDevice, Wants, clipboard_move, deadline_for, drops_history_read, history_for, plan,
+};
 use crate::features::clipboard::history::History;
 use crate::features::clipboard::offer::{PasswordQuiet, Step, verdict};
 use crate::features::launcher::model::ClipEdit;
 use crate::log::write as log;
-use crate::wayland::App;
+use crate::wayland::{App, Binder};
 use alpheus_common::launcher_ipc::{Reply, Request};
 use smithay_client_toolkit::reexports::calloop::PostAction;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::backend::ObjectId;
-use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::wl_seat::WlSeat;
+use smithay_client_toolkit::registry::ProvidesRegistryState;
 use std::io::{ErrorKind, Read};
 use std::os::fd::OwnedFd;
 use std::time::Instant;
@@ -131,8 +132,7 @@ impl<T: Destroy> Drop for DestroyOnDrop<T> {
 impl ClipboardApp {
     /// The device bound only when asked for (the history, or voice's selections), else nothing is bound
     /// and nothing allocated; None too without a data-control protocol.
-    pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<App>, config: &BarConfig) -> Option<ClipboardApp> {
-        let wants = Wants::of(config);
+    pub(crate) fn bind(globals: &impl Binder, qh: &QueueHandle<App>, wants: Wants) -> Option<ClipboardApp> {
         Some(ClipboardApp {
             device: DataDevice::bind(globals, qh, wants)?,
             history: history_for(wants),
@@ -446,6 +446,37 @@ impl App {
                 *history = History::default();
             }
             c.device.shutdown();
+        }
+    }
+}
+
+/// `[clipboard] enabled` changed (the control center): the data-control manager is bound with an
+/// empty history, or the history wiped and dropped, or everything freed when voice does not ask
+/// either (`clipboard_move`).
+pub(crate) fn clipboard_changed(app: &mut App) {
+    let wants = Wants::of(&app.bar.config);
+    match clipboard_move(app.clipboard.as_ref().map(|c| c.history.is_some()), wants) {
+        ClipMove::Keep => {}
+        ClipMove::Bind => {
+            let qh = app.qh.clone();
+            app.clipboard = ClipboardApp::bind(&*app.registry(), &qh, wants);
+            app.clipboard_start_line();
+            app.clipboard_attach_at_start();
+        }
+        ClipMove::Drop => {
+            app.clipboard_shutdown();
+            if let Some(c) = app.clipboard.take() {
+                c.device.control.destroy_manager();
+            }
+            app.clipboard_timer_sync();
+        }
+        ClipMove::History => {
+            app.clipboard_stop_read();
+            if let Some(c) = app.clipboard.as_mut() {
+                // The entries wipe their text as they drop.
+                c.history = history_for(wants);
+            }
+            app.clipboard_timer_sync();
         }
     }
 }

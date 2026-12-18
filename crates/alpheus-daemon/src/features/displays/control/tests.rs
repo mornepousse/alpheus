@@ -1415,3 +1415,27 @@ fn a_profile_already_shown_announces_nothing() {
     assert!(sends(&a).is_empty());
     assert!(applied(&a).is_empty(), "{a:?}");
 }
+
+#[test]
+fn displays_auto_applies_at_the_next_hotplug() {
+    let t0 = Instant::now();
+    let src = Source::new(SIDE_BY_SIDE);
+    let profiles = || src.get();
+    let mut c = Controller::new(false);
+    c.on_event(Event::Done(vec![alpha(1920), bravo(0)]), t0);
+    assert!(c.tick(&profiles, t0 + DEBOUNCE).is_empty());
+    assert_eq!(src.reads.get(), 0, "off: the profiles are not even read");
+    // The control center turns it on: nothing is sent now, the next hotplug is judged with it.
+    c.set_auto(true);
+    assert_eq!(c.next_deadline(), None, "no timer is armed by the change");
+    c.on_event(Event::Done(vec![alpha(1920)]), t0 + ms(1000));
+    c.on_event(Event::Done(vec![alpha(1920), bravo(0)]), t0 + ms(1500));
+    let a = c.tick(&profiles, t0 + ms(1500) + DEBOUNCE);
+    assert_eq!(src.reads.get(), 1, "the profiles are read at the hotplug");
+    assert_eq!(sends(&a).len(), 1, "and the matching one is applied");
+    // And off again: the next hotplug reads nothing.
+    c.set_auto(false);
+    c.on_event(Event::Done(vec![alpha(1920)]), t0 + ms(9000));
+    c.tick(&profiles, t0 + ms(9000) + DEBOUNCE);
+    assert_eq!(src.reads.get(), 1);
+}

@@ -169,3 +169,12 @@ fn no_out_of_scope_key() {
         }
     }
 }
+
+#[test]
+fn the_keys_a_thread_keeps_for_its_life_are_asked_about_first() {
+    // The daemon restarts for a change of these (`settings::class`): the center must `check` first,
+    // and it only does for `MayRestart`.
+    for path in ["auto.shield.trusted_wifi", "battery.charge_limit", "auto.power_saver", "auto.headset_pause"] {
+        assert_eq!(key(path).unwrap().class, Class::MayRestart, "{path}");
+    }
+}

@@ -21,7 +21,7 @@ use alpheus_common::exec::Executor;
 use std::time::Instant;
 
 mod night;
-pub(crate) use night::{night_request, night_row_now, night_tick, night_toggle_now};
+pub(crate) use night::{auto_changed, night_request, night_row_now, night_tick, night_toggle_now};
 
 /// What the machines read besides the message, read by the glue so that a machine never touches a file.
 #[derive(Debug, Default)]
@@ -55,6 +55,26 @@ impl AutoApp {
         let shield = config.auto.shield.as_ref().map(|_| AutoShield::new());
         let headset = config.auto.headset_pause.then(HeadsetPause::new);
         AutoApp { power, shield, headset, profile: ProfileState::default(), reading: None, night: None }
+    }
+
+    /// The machines of `config`, made, dropped or told the new threshold: the control center changed
+    /// a key. A machine that stays keeps what it did (a saver at a new threshold still undoes its own
+    /// profile). Shield's machine follows the key too, but its trusted list is read by the network
+    /// thread, so a change of it restarts the daemon (`settings::class`) before it comes here.
+    pub(crate) fn sync(&mut self, config: &BarConfig) {
+        match (self.power.as_mut(), config.auto.power_saver) {
+            (Some(p), Some(threshold)) => p.set_threshold(threshold),
+            (None, Some(threshold)) => self.power = Some(PowerSaver::new(threshold, config.quick.step)),
+            (_, None) => self.power = None,
+        }
+        self.headset = match (self.headset.take(), config.auto.headset_pause) {
+            (kept, true) => Some(kept.unwrap_or_else(HeadsetPause::new)),
+            (_, false) => None,
+        };
+        self.shield = match (self.shield.take(), config.auto.shield.is_some()) {
+            (kept, true) => Some(kept.unwrap_or_else(AutoShield::new)),
+            (_, false) => None,
+        };
     }
 
     /// No key is set: no message needs reading.

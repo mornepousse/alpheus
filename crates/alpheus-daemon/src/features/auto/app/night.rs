@@ -25,6 +25,7 @@ use alpheus_common::wire::night::{NightBody, NightState, encode};
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput;
+use smithay_client_toolkit::registry::ProvidesRegistryState;
 
 /// The schedule, what was last applied and the last minute looked at.
 #[derive(Debug)]
@@ -65,6 +66,13 @@ impl NightPlan {
         Some(self.check(local_minute(epoch)))
     }
 
+    /// The control center changed the schedule: a new one, with no hold, and the temperature on the
+    /// screen kept as the one it goes on from (a ramp in progress is never put back to day).
+    fn replace(&mut self, cfg: NightLightConfig) {
+        self.light = NightLight::new(cfg);
+        self.checked = None;
+    }
+
     /// The row or the Tools entry was used: the opposite of what is in force, looked at again at once.
     fn toggle(&mut self, now: LocalMinute) {
         self.light.toggle(now);
@@ -82,6 +90,31 @@ impl NightPlan {
 pub(super) struct NightApp {
     plan: NightPlan,
     gamma: Gamma,
+    /// What the plan was made from, to tell a changed key from an unchanged one.
+    cfg: NightLightConfig,
+}
+
+/// What a new `[auto] night_light` does to the machine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum NightMove {
+    Keep,
+    /// The key was set: the gamma manager is bound and the machine made.
+    Bind,
+    /// Another schedule: the machine is replaced, the manager and the controls stay.
+    Replace,
+    /// The key was unset: every control and the manager are released, the machine dropped.
+    Drop,
+}
+
+/// From the schedule the machine has (None: no machine) to the one the key says.
+pub(crate) fn night_move(have: Option<&NightLightConfig>, want: Option<&NightLightConfig>) -> NightMove {
+    match (have, want) {
+        (None, None) => NightMove::Keep,
+        (None, Some(_)) => NightMove::Bind,
+        (Some(_), None) => NightMove::Drop,
+        (Some(a), Some(b)) if a == b => NightMove::Keep,
+        (Some(_), Some(_)) => NightMove::Replace,
+    }
 }
 
 /// Seconds since the epoch now.
@@ -101,8 +134,47 @@ impl AutoApp {
     pub(crate) fn bound(config: &BarConfig, globals: &GlobalList, qh: &QueueHandle<App>) -> AutoApp {
         let mut auto = AutoApp::new(config);
         let Some(cfg) = &config.auto.night_light else { return auto };
-        auto.night = Gamma::bind(globals, qh).map(|gamma| NightApp { plan: NightPlan::new(cfg.clone()), gamma });
+        auto.night = Gamma::bind(globals, qh).map(|gamma| NightApp { plan: NightPlan::new(cfg.clone()), gamma, cfg: cfg.clone() });
         auto
+    }
+
+    /// What `want` would do to the machine now.
+    pub(crate) fn night_move(&self, want: Option<&NightLightConfig>) -> NightMove {
+        night_move(self.night.as_ref().map(|n| &n.cfg), want)
+    }
+
+    /// `[auto] night_light` changed (the control center): the machine is made with the manager bound,
+    /// replaced (the manager and the controls stay), or dropped with every gamma object (`night_move`).
+    /// The outputs already there are handed to a new manager; the colour in force goes on at once.
+    pub(crate) fn night_sync(
+        &mut self,
+        want: Option<&NightLightConfig>,
+        gamma: Option<Gamma>,
+        outputs: &[WlOutput],
+        epoch: i64,
+        qh: &QueueHandle<App>,
+    ) {
+        match (self.night_move(want), want) {
+            (NightMove::Bind, Some(cfg)) => {
+                self.night = gamma.map(|mut gamma| {
+                    outputs.iter().for_each(|o| gamma.output_added(o, qh));
+                    NightApp { plan: NightPlan::new(cfg.clone()), gamma, cfg: cfg.clone() }
+                });
+            }
+            (NightMove::Replace, Some(cfg)) => {
+                if let Some(night) = self.night.as_mut() {
+                    night.plan.replace(cfg.clone());
+                    night.cfg = cfg.clone();
+                }
+            }
+            (NightMove::Drop, _) => {
+                if let Some(night) = self.night.take() {
+                    night.gamma.release();
+                }
+            }
+            _ => return,
+        }
+        self.night_check(epoch, qh);
     }
 
     /// Looks at the clock: the colour in force goes on the outputs when it changed. The clock's tick
@@ -157,6 +229,19 @@ impl AutoApp {
             night.gamma.output_removed(output);
         }
     }
+}
+
+/// A key of `[auto]` changed: the machines follow it (`AutoApp::sync`), the night light is made,
+/// replaced or dropped (the gamma manager bound through the app's own registry only when it is
+/// made), an open quick panel repainted (its night light row appears or goes).
+pub(crate) fn auto_changed(app: &mut App) {
+    app.auto.sync(&app.bar.config);
+    let qh = app.qh.clone();
+    let want = app.bar.config.auto.night_light.clone();
+    let gamma = (app.auto.night_move(want.as_ref()) == NightMove::Bind).then(|| Gamma::bind(&*app.registry(), &qh)).flatten();
+    let outputs: Vec<WlOutput> = app.outputs.outputs().collect();
+    app.auto.night_sync(want.as_ref(), gamma, &outputs, epoch_now(), &qh);
+    app.quick_refresh();
 }
 
 /// The clock's tick: a look with the clock as it is, then, when a new minute was looked at, an open

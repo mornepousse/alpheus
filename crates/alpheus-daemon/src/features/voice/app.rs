@@ -107,6 +107,12 @@ pub(super) struct Running {
 }
 
 impl VoiceApp {
+    /// `[voice] max_seconds` changed (the control center): the next recording stops at it.
+    pub(crate) fn set_max_seconds(&mut self, seconds: u32) {
+        self.config.max_seconds = seconds;
+        self.dictator.set_max(seconds);
+    }
+
     pub(crate) fn new(config: &VoiceConfig) -> VoiceApp {
         VoiceApp::in_dirs(config, alpheus_common::paths::runtime_dir().join("alpheus"), alpheus_common::paths::state_dir())
     }

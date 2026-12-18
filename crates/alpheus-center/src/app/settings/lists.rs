@@ -10,7 +10,7 @@
 //! See: docs/features/control-center.md (Settings), docs/keys.md.
 
 use super::rows::list_of;
-use super::{SettingItem, edit, picker, rules};
+use super::{SettingItem, edit, night, picker, rules};
 use crate::app::{App, Item};
 use alpheus_common::settings::keys::{Key, Widget, key};
 use alpheus_common::wire::settings::list;
@@ -33,6 +33,7 @@ pub fn entries(key: &Key, raw: &str) -> Vec<Entry> {
         }
         Widget::Strings { .. } => list_of(raw).into_iter().map(|text| Entry { text, on: true }).collect(),
         Widget::Rules => rules::texts(raw).into_iter().map(|text| Entry { text, on: true }).collect(),
+        Widget::NightLight => night::entries(raw),
         _ => Vec::new(),
     }
 }
@@ -98,8 +99,33 @@ pub(super) fn activate_entry(app: &mut App, path: &str, at: usize) {
             app.settings_send(k, words_value(all, &on));
         }
         Widget::Rules => rules::activate(app, at),
+        Widget::NightLight => night_entry(app, k, &raw, at),
         _ => edit::open_entry(app, k, at, entry.text),
     }
+}
+
+/// Enter on a field of the night light's group: the mode moves on, any other opens the text box.
+fn night_entry(app: &mut App, k: &'static Key, raw: &str, at: usize) {
+    match night::fields(raw).get(at) {
+        Some(night::Field::Mode) => {
+            if let Some(value) = night::next_mode(raw, 1) {
+                app.settings_send(k, value);
+            }
+        }
+        Some(&field) => edit::open_night(app, k, field, night::text_of(raw, field)),
+        None => {}
+    }
+}
+
+/// ←/→ on an entry: a field of the night light's group steps. False for the entries that do not
+/// use the arrows.
+pub(super) fn adjust_entry(app: &mut App, path: &str, at: usize, dir: i8) -> bool {
+    let Some(k) = key(path).filter(|k| matches!(k.widget, Widget::NightLight)) else { return false };
+    let raw = app.settings.raw(path).unwrap_or("").to_string();
+    if let Some(value) = night::adjust(&raw, at, dir) {
+        app.settings_send(k, value);
+    }
+    true
 }
 
 /// Enter on `Add…`: the box opens empty, unless the list is full.

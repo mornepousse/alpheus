@@ -426,7 +426,7 @@ impl Optionals {
             .contains(&ModuleId::Displays)
             .then(|| crate::features::displays::app::OutputsApp::bind(globals, qh, &bar.config.displays))
             .flatten();
-        let clipboard = Wants::of(&bar.config).any().then(|| clip::ClipboardApp::bind(globals, qh, &bar.config)).flatten();
+        let clipboard = Wants::of(&bar.config).any().then(|| clip::ClipboardApp::bind(globals, qh, Wants::of(&bar.config))).flatten();
         let timer = crate::features::timer::app::TimerApp::new(&bar.config);
         let failed_notice = crate::features::failed::notice_wanted(&bar.config).then(crate::features::failed::Notice::default);
         let hooks = crate::features::hooks::app::HooksApp::new(&bar.config.hooks);
@@ -716,6 +716,7 @@ impl crate::startup::WindowsFeed for App {
     }
 }
 
+mod binder;
 mod buffers;
 mod clicks;
 mod globals;
@@ -727,6 +728,7 @@ mod restore;
 mod seat;
 mod small;
 mod surfaces;
+pub(crate) use binder::Binder;
 pub(crate) use buffers::*;
 use clicks::*;
 use restore::{pending_restores, should_restore_once};

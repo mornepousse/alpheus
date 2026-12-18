@@ -187,7 +187,7 @@ fn value(buf: &mut Buffer, area: Rect, x: u16, y: u16, v: &RowView, style: Style
             w + 1 + put(buf, area, x + w + 1, y, &v.value, style)
         }
         Widget::Chooser(_) => put(buf, area, x, y, &format!("‹ {} ›", v.value), style),
-        Widget::Words { .. } | Widget::Strings { .. } | Widget::Rules => {
+        Widget::Words { .. } | Widget::Strings { .. } | Widget::Rules | Widget::NightLight => {
             let open = app.settings.open == Some(v.key.path);
             put(buf, area, x, y, &format!("{} {}", if open { "▾" } else { "▸" }, v.value), style)
         }
@@ -325,6 +325,8 @@ pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Key
     pairs.push(("Ctrl+PgUp/PgDn".into(), "Page"));
 }
 
+#[cfg(test)]
+mod automations_tests;
 #[cfg(test)]
 mod notifications_tests;
 #[cfg(test)]

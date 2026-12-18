@@ -10,8 +10,7 @@
 
 use super::night::{DAY_KELVIN, ramp_entry, whitepoint};
 use crate::log::write as log;
-use crate::wayland::App;
-use smithay_client_toolkit::reexports::client::globals::GlobalList;
+use crate::wayland::{App, Binder};
 use smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput;
 use smithay_client_toolkit::reexports::client::{Connection, Dispatch, Proxy, QueueHandle};
 use smithay_client_toolkit::reexports::protocols_wlr::gamma_control::v1::client::{
@@ -137,8 +136,8 @@ pub(crate) struct Gamma {
 
 impl Gamma {
     /// Binds the manager; None, and a fixed line, when the compositor has none.
-    pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<App>) -> Option<Gamma> {
-        let Ok(manager) = globals.bind::<ZwlrGammaControlManagerV1, _, _>(qh, 1..=1, ()) else {
+    pub(crate) fn bind(globals: &impl Binder, qh: &QueueHandle<App>) -> Option<Gamma> {
+        let Ok(manager) = globals.bind_one::<ZwlrGammaControlManagerV1, _>(qh, 1..=1, ()) else {
             log(LOG_ABSENT);
             return None;
         };
@@ -197,6 +196,17 @@ impl Gamma {
             }
             Step::Destroy(id) => self.destroy(id),
         }
+    }
+
+    /// The night light is switched off for good: every control and the manager are destroyed, which
+    /// gives the compositor's own ramp back and frees what the compositor holds for us.
+    pub(crate) fn release(mut self) {
+        for l in self.live.drain(..) {
+            if !l.data.dead.load(Ordering::Relaxed) {
+                l.control.destroy();
+            }
+        }
+        self.manager.destroy();
     }
 
     fn destroy(&mut self, id: u32) {

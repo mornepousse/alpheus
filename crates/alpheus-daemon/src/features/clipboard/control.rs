@@ -10,12 +10,11 @@ use crate::features::clipboard::offer::{
 };
 use crate::features::voice::Source;
 use crate::sys::set_nonblocking;
-use crate::wayland::App;
+use crate::wayland::{App, Binder};
 use alpheus_common::launcher_ipc::wipe;
 use smithay_client_toolkit::data_device_manager::ReadPipe;
 use smithay_client_toolkit::reexports::calloop::{PostAction, RegistrationToken};
 use smithay_client_toolkit::reexports::client::backend::ObjectId;
-use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::wl_seat::WlSeat;
 use smithay_client_toolkit::reexports::client::{Connection, Dispatch, Proxy, QueueHandle, event_created_child};
 use smithay_client_toolkit::reexports::protocols::ext::data_control::v1::client::{
@@ -288,17 +287,27 @@ pub(crate) fn wlr_version(voice: bool) -> u32 {
     if voice { 2 } else { 1 }
 }
 
-pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<App>, voice: bool) -> Option<(Control, &'static str)> {
-    let (manager, name) = if let Ok(m) = globals.bind::<ExtDataControlManagerV1, _, _>(qh, 1..=1, ()) {
+pub(crate) fn bind(globals: &impl Binder, qh: &QueueHandle<App>, voice: bool) -> Option<(Control, &'static str)> {
+    let (manager, name) = if let Ok(m) = globals.bind_one::<ExtDataControlManagerV1, _>(qh, 1..=1, ()) {
         (Manager::Ext(m), EXT_NAME)
     } else {
-        let m = globals.bind::<ZwlrDataControlManagerV1, _, _>(qh, 1..=wlr_version(voice), ()).ok()?;
+        let m = globals.bind_one::<ZwlrDataControlManagerV1, _>(qh, 1..=wlr_version(voice), ()).ok()?;
         (Manager::Wlr(m), "wlr-data-control-unstable-v1")
     };
     Some((Control { manager, device: None, reading: Slot::default(), voice_reading: Slot::default(), next_generation: 0, own: None }, name))
 }
 
 impl Control {
+    /// The manager goes (the history was switched off for good): after the device, when the protocol
+    /// version has a destructor for it (the wlr manager's comes with version 2).
+    pub(crate) fn destroy_manager(self) {
+        match &self.manager {
+            Manager::Ext(m) => m.destroy(),
+            Manager::Wlr(m) if m.version() >= 2 => m.destroy(),
+            Manager::Wlr(_) => {}
+        }
+    }
+
     /// The device of the bar's seat, made once.
     pub(crate) fn attach(&mut self, seat: &WlSeat, qh: &QueueHandle<App>) {
         if self.device.is_some() {
