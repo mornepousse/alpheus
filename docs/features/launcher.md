@@ -93,7 +93,8 @@ The **Files** tab lists the files and folders GTK applications recorded in
 `$XDG_DATA_HOME/recently-used.xbel` (`~/.local/share` by default), newest first (the later of their
 `modified` and `visited` times), at most `recent_files` (500 by default; `0` turns the files off
 entirely: no read, no tab, no prefix, no row). Typing ranks them on the file name, a folder on its
-name. `~` (`prefixes.files`) jumps into the tab, as `>` does into Commands.
+name. `~` (`prefixes.files`) jumps into the tab, as `>` does into Commands. Empty, the tab says
+`no recent files · GTK apps list them`: a terminal editor records nothing there.
 
 - **Read at each open, never indexed.** The file is read on the scan thread when the app launcher
   opens (Mod+Space), after the apps, and nowhere else: not for dmenu, a script, the calculator, the

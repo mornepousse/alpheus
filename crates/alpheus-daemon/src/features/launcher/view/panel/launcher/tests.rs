@@ -824,7 +824,7 @@ fn files_mode_says_scanning_then_no_recent_files() {
     l.set_catalog(catalog());
     assert_eq!(empty(&l), "scanning…", "the apps are there, the files are a delivery of their own");
     l.set_recent(vec![]);
-    assert_eq!(empty(&l), "no recent files", "the delivery holds none");
+    assert_eq!(empty(&l), "no recent files · GTK apps list them", "the delivery holds none");
     l.key(Key::Char('x'));
     assert_eq!(empty(&l), "no match");
 }

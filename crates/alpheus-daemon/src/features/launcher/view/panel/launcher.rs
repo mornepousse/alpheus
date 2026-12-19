@@ -238,7 +238,7 @@ fn empty(l: &Launcher) -> &'static str {
         Mode::Calc => "type an expression",
         Mode::Clipboard if l.query.trim().is_empty() => prefix::hint(Prefix::Clipboard),
         Mode::Processes if l.procs.is_empty() => "no process",
-        Mode::Files if l.recent.as_ref().is_some_and(Vec::is_empty) && l.query.trim().is_empty() => "no recent files",
+        Mode::Files if l.recent.as_ref().is_some_and(Vec::is_empty) && l.query.trim().is_empty() => "no recent files · GTK apps list them",
         Mode::Files if l.recent.is_none() => "scanning…",
         _ if l.is_switcher() => "no window open",
         _ if l.catalog.is_none() && !l.is_script() => "scanning…",
