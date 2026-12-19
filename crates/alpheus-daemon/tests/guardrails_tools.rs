@@ -140,8 +140,9 @@ fn every_builtin_argv_stays_on_the_allowlist() {
 /// The Tools menu's pure parts: no panicking path (a name, a command or a choice
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
-const TOOLS_PURE: [&str; 12] = [
+const TOOLS_PURE: [&str; 13] = [
     "features/launcher/tools/mod.rs",
+    "features/launcher/tools/app/binds_disk.rs",
     "features/launcher/tools/config.rs",
     "features/launcher/tools/catalog.rs",
     "features/launcher/tools/catalog/blocked.rs",

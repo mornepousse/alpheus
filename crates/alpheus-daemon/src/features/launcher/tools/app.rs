@@ -25,7 +25,7 @@ use crate::features::launcher::model::Launcher;
 use crate::features::launcher::run::{self, RunContext};
 use crate::features::launcher::scan::{ScanEnv, has_program};
 use crate::features::launcher::tools;
-use crate::features::launcher::tools::binds::{self, Dialect, Files};
+use crate::features::launcher::tools::binds;
 use crate::features::launcher::tools::catalog::{
     BUILTINS, Builtin, BuiltinAction, Catalog, Clip, Context, Program, drives_native_night, known_builtin_states, night_reply,
 };
@@ -38,16 +38,17 @@ use crate::features::wallpaper::{WallpaperConfig, resolve_dir};
 use crate::log::write as log;
 use crate::startup::Mail;
 use crate::wayland::App;
-use alpheus_common::compositor::Compositor;
 use alpheus_common::exec::ExecError;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request, TimerVerb};
 use alpheus_common::paths;
 use smithay_client_toolkit::reexports::client::QueueHandle;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
+
+mod binds_disk;
+pub(crate) use binds_disk::{RealFiles, binds_dialect, binds_refusal, load_binds};
 
 /// The three answers of `join.rs` (the clipboard, the shield, the diagnostics tab), and whether
 /// `nmap` is on the `$PATH`.
@@ -104,85 +105,6 @@ pub fn wallpaper_folder(w: &WallpaperConfig, home: Option<&Path>) -> Option<Path
         return None;
     }
     resolve_dir(&w.dir, home)
-}
-
-/// The dialect of `binds/` that reads the session's compositor: Mango and Sway; none for another
-/// (the Keybindings built-in then hides).
-pub(crate) fn binds_dialect(c: Option<&Compositor>) -> Option<Dialect> {
-    match c? {
-        Compositor::Mango { .. } => Some(Dialect::Mango),
-        Compositor::Sway { .. } => Some(Dialect::Sway),
-        Compositor::Hyprland { .. } | Compositor::Niri { .. } => None,
-    }
-}
-
-/// Why `--binds` is refused on this compositor: none for Mango and Sway, the documented text for
-/// any other (or none detected).
-pub(crate) fn binds_refusal(c: Option<&Compositor>) -> Option<&'static str> {
-    binds_dialect(c).is_none().then_some("no key bindings source for this compositor")
-}
-
-/// At most this many entries of a folder `list` gives (an include glob's): the walk reads
-/// `binds::MAX_FILES` of them at most anyway.
-const MAX_LISTED: usize = 256;
-
-/// The disk, for `binds::load`: the Keybindings level's one read, synchronous, when it opens. A
-/// path starting with `~` (Mango's `source=~/…`) is under `home`.
-pub(crate) struct RealFiles {
-    pub(crate) home: Option<PathBuf>,
-}
-
-impl RealFiles {
-    /// `path` with a leading `~` component replaced by the home folder (kept as is without one).
-    fn expand(&self, path: &Path) -> PathBuf {
-        match (path.strip_prefix("~"), &self.home) {
-            (Ok(rest), Some(home)) => home.join(rest),
-            _ => path.to_path_buf(),
-        }
-    }
-}
-
-impl Files for RealFiles {
-    /// At most `max` bytes of a regular file. Opened without blocking and checked once open, so a
-    /// FIFO, a device or a folder named in a config is refused, never waited on nor read forever.
-    fn read(&self, path: &Path, max: usize) -> Option<String> {
-        use std::os::unix::fs::OpenOptionsExt;
-        let file = std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK | libc::O_NOCTTY).open(self.expand(path)).ok()?;
-        if !file.metadata().ok()?.is_file() {
-            return None;
-        }
-        let mut bytes = Vec::new();
-        file.take(u64::try_from(max).unwrap_or(u64::MAX)).read_to_end(&mut bytes).ok()?;
-        Some(String::from_utf8_lossy(&bytes).into_owned())
-    }
-
-    /// The folder's entries, sorted (at most MAX_LISTED, the first by name): kept in a heap of
-    /// MAX_LISTED while the folder is walked, so a huge folder never grows a list.
-    fn list(&self, dir: &Path) -> Vec<PathBuf> {
-        let Ok(entries) = std::fs::read_dir(self.expand(dir)) else { return Vec::new() };
-        let mut first = std::collections::BinaryHeap::with_capacity(MAX_LISTED + 1);
-        for path in entries.filter_map(|e| e.ok().map(|e| e.path())) {
-            first.push(path);
-            if first.len() > MAX_LISTED {
-                // The greatest name goes: the heap keeps the first ones.
-                first.pop();
-            }
-        }
-        first.into_sorted_vec()
-    }
-}
-
-/// The session's compositor's key bindings: `[tools] binds_files`, else its own config, read
-/// through `files` (the one read of a Keybindings open). An unknown compositor reads nothing.
-pub(crate) fn load_binds(
-    compositor: Option<&Compositor>,
-    var: impl Fn(&str) -> Option<std::ffi::OsString>,
-    binds_files: &[String],
-    files: &dyn Files,
-) -> binds::Binds {
-    let Some(dialect) = binds_dialect(compositor) else { return binds::Binds::default() };
-    let roots = binds::roots(dialect, var, binds_files);
-    binds::load(dialect, &roots, files)
 }
 
 /// What the open finds of `argv`'s program (its first element): none, on `path_dirs`, or missing.

@@ -1785,6 +1785,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/launcher/tools/join.rs",
     "features/launcher/tools/panel.rs",
     "features/launcher/tools/binds/",
+    "features/launcher/tools/app/binds_disk.rs",
     "features/quick/more.rs",
     "features/notes/mod.rs",
     "features/privacy/app.rs",
