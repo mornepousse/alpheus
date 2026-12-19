@@ -180,18 +180,25 @@ fn waiting_feeds_have_no_tooltip() {
         ("window", window),
         ("failed", failed),
         ("notifications", notifications),
+        ("media", media),
+        ("privacy", privacy),
+        ("shield", shield),
+        ("timer", timer),
     ] {
         assert_eq!(f(&b), None, "{name} before its first reading");
     }
 }
 
 #[test]
-fn only_nine_modules_have_a_tooltip() {
+fn thirteen_modules_have_a_tooltip() {
     let with: Vec<ModuleId> = MODULES.iter().filter(|s| s.tooltip.is_some()).map(|s| s.id).collect();
     assert_eq!(
         with,
         [
             ModuleId::Window,
+            ModuleId::Media,
+            ModuleId::Privacy,
+            ModuleId::Shield,
             ModuleId::Failed,
             ModuleId::Volume,
             ModuleId::Network,
@@ -199,6 +206,7 @@ fn only_nine_modules_have_a_tooltip() {
             ModuleId::Battery,
             ModuleId::Resources,
             ModuleId::Notifications,
+            ModuleId::Timer,
             ModuleId::Clock,
         ]
     );
@@ -264,4 +272,37 @@ fn the_legend_follows_the_dispatch() {
             assert_eq!(legend.contains(word), acts(button), "{m:?} {word} in {legend:?}");
         }
     }
+}
+
+#[test]
+fn media_privacy_shield_and_the_timer_say_what_they_are_and_their_clicks() {
+    use crate::features::media::MediaView;
+    use crate::features::shield::ShieldView;
+    use crate::features::timer::{ChipLook, TimerChip};
+    let mut b = bar();
+    assert_eq!(module(&b, ModuleId::Media), None, "nothing plays: no module, no tooltip");
+    b.media = Some(MediaView { playing: true, title: "A Track".into() });
+    assert_eq!(module(&b, ModuleId::Media).as_deref(), Some("Playing · middle: play/pause · wheel: track"));
+    b.media = Some(MediaView { playing: false, title: "A Track".into() });
+    assert_eq!(module(&b, ModuleId::Media).as_deref(), Some("Paused · middle: play/pause · wheel: track"));
+
+    assert_eq!(module(&b, ModuleId::Privacy), None, "nothing captured: no tooltip");
+
+    assert_eq!(module(&b, ModuleId::Shield), None, "Shield off: no glyph, no tooltip");
+    b.shield = Some(ShieldView { state: Some(true), switching: false, failed_until: None, can_list: false, can_allow: false });
+    assert_eq!(module(&b, ModuleId::Shield).as_deref(), Some("Shield mode on · right: Network tab"));
+
+    b.timer = Some(TimerChip { glyph: '󰔛', text: None, look: ChipLook::Idle });
+    assert_eq!(module(&b, ModuleId::Timer).as_deref(), Some("Focus timer · middle: pause"));
+    b.timer = Some(TimerChip { glyph: '󰔛', text: Some("24:13".into()), look: ChipLook::Idle });
+    assert_eq!(module(&b, ModuleId::Timer).as_deref(), Some("Focus timer 24:13 · middle: pause"));
+}
+
+#[test]
+fn a_capture_reads_in_progress_and_names_no_app() {
+    let mut b = bar();
+    b.privacy.set_recording(true, std::time::Instant::now());
+    let text = module(&b, ModuleId::Privacy).expect("a capture shows");
+    assert!(text.starts_with("Capture in progress"), "{text}");
+    assert!(text.ends_with("middle: mute microphone"), "{text}");
 }

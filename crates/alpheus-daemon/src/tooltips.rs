@@ -156,6 +156,30 @@ pub(crate) fn notifications(bar: &Bar) -> Option<String> {
     Some(parts.join(JOIN))
 }
 
+/// Whether the active player plays, never what: the track is not spelled out.
+pub(crate) fn media(bar: &Bar) -> Option<String> {
+    bar.media.as_ref().map(|m| if m.playing { "Playing" } else { "Paused" }.to_string())
+}
+
+/// That something is captured, never by which app: the glyphs already say what.
+pub(crate) fn privacy(bar: &Bar) -> Option<String> {
+    (!bar.privacy.shown().is_empty()).then(|| "Capture in progress".to_string())
+}
+
+/// Shield mode, while its glyph is drawn.
+pub(crate) fn shield(bar: &Bar) -> Option<String> {
+    bar.shield.filter(|s| s.state == Some(true)).map(|_| "Shield mode on".to_string())
+}
+
+/// The focus timer, with what its chip reads when it reads something.
+pub(crate) fn timer(bar: &Bar) -> Option<String> {
+    let chip = bar.timer.as_ref()?;
+    Some(match &chip.text {
+        Some(t) => format!("Focus timer {t}"),
+        None => "Focus timer".to_string(),
+    })
+}
+
 /// The text a rest of the pointer on `m` shows: its own line, then what its secondary clicks do;
 /// nothing when the module has nothing to say of itself (a feed still waiting).
 pub(crate) fn module(bar: &Bar, m: ModuleId) -> Option<String> {

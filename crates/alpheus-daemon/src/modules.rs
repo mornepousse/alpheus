@@ -155,12 +155,14 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     ModuleSpec {
         hue: Some(Hue::Purple),
         segment: Some(|bar, _| segments::media(bar.media.as_ref(), bar.module_colors)),
+        tooltip: Some(tooltips::media),
         popup: Some(ModulePopup::Media),
         needs: Needs::MEDIA,
         ..row(ModuleId::Media, "media", GroupKind::Media)
     },
     ModuleSpec {
         segment: Some(|bar, _| segments::privacy(&bar.privacy)),
+        tooltip: Some(tooltips::privacy),
         popup: Some(ModulePopup::Privacy),
         needs: Needs::SOUND.or(Needs::CAMERA),
         ..row(ModuleId::Privacy, "privacy", GroupKind::Privacy)
@@ -171,6 +173,7 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
         tab: Some("network"),
         popup: Some(ModulePopup::Quick),
         popup_needs_quick: true,
+        tooltip: Some(tooltips::shield),
         ..row(ModuleId::Shield, "shield", GroupKind::Shield)
     },
     // `󰀦 N` in the error role, nothing at 0; a click opens the Diagnostics tab.
@@ -259,6 +262,7 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     ModuleSpec {
         hue: Some(Hue::Yellow),
         segment: Some(|bar, _| segments::timer(bar.timer.as_ref(), bar.module_colors)),
+        tooltip: Some(tooltips::timer),
         popup: Some(ModulePopup::Timer),
         ..row(ModuleId::Timer, "timer", GroupKind::Timer)
     },
