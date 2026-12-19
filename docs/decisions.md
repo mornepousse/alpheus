@@ -2983,7 +2983,7 @@ Date: 2026-12-18 · Source: tests `saved_theme_rows_are_tagged_saved_and_r_reset
 
 ### "Reload the bar" restarts the daemon in place when no command is set
 
-The Tools menu's "Reload the bar" is always there: with `[tools] reload` unset the daemon starts itself again, the same program with the same pid (the Settings restart), so a fixed `bar.toml` applies with no supervisor and no command of one's own; the bubble of an invalid `bar.toml` points at it. `reload = []` used to hide the row: a newcomer who fixed a typo had no way to apply it short of restarting a process they never started by hand. `[tools] hide = ["reload"]` hides it, as any row.
+The Tools menu's "Reload the bar" is always there: with `[tools] reload` unset the daemon starts itself again, the same program with the same pid (the Settings restart), so a fixed `bar.toml` applies with no supervisor and no command of one's own; the bubble of an invalid `bar.toml` points at it. `reload = []` used to hide the row: a newcomer who fixed a typo had no way to apply it short of restarting a process they never started by hand. `[tools] hide = ["reload"]` hides it, as any row. It asks for a second Enter: a restart drops the notification and clipboard histories, and once used the row sits in Recent under a reflex Enter.
 
 Date: 2026-12-20 · Source: tests `reload_with_no_command_restarts_the_daemon_in_place` (headless `tools.rs`), `builtin_argv_is_only_the_configured_command` (`tools/app/tests.rs`)
 

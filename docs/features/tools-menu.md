@@ -309,7 +309,7 @@ and `[prefixes] tools` (default `/`; `""` turns the prefix off).
 | `root` | `[]` | Built-in ids also listed at the root, first, in this order (the panel's Pinned) |
 | `panel` | `true` | `false` keeps the category list, with no letters |
 | `keys` | `{}` | A built-in id to its letter, `{ "quick.wifi" = "w" }`; an unknown id is logged and ignored |
-| `reload` | `[]` | The argv of "Reload the bar"; empty: the daemon starts itself again in place (same pid, as a Settings restart), reading `bar.toml` anew. `hide = ["reload"]` hides the row |
+| `reload` | `[]` | The argv of "Reload the bar"; empty: the daemon starts itself again in place (same pid, as a Settings restart), reading `bar.toml` anew. The row asks for a second Enter, as USB reset does: a restart drops the notification and clipboard histories. `hide = ["reload"]` hides the row |
 | `[tools.builtin] usb_reset` | `sh -c 'sudo modprobe -r xhci_pci && …'` | The argv of "Reset USB (xHCI)", run in `terminal_hold`; `[]` hides the entry |
 
 `[[tools.category]]` (at most 16) has `name`, `icon` (one character) and `order`. `[[tools.entry]]` (at

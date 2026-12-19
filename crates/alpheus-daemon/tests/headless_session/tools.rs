@@ -575,7 +575,7 @@ fn a_right_click_on_the_launcher_button_opens_the_tools_menu() {
     assert_eq!(d.exit(Duration::from_millis(100)), None, "the bar keeps running");
 }
 
-/// "Reload the bar" with no `[tools] reload`: the daemon starts itself again, the same pid, and
+/// "Reload the bar" with no `[tools] reload`, confirmed: the daemon starts itself again, the same pid, and
 /// serves its socket again (the newcomer's way to apply a fixed `bar.toml`).
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
@@ -584,7 +584,8 @@ fn reload_with_no_command_restarts_the_daemon_in_place() {
     let mut d = start_daemon_with(&sway, &DaemonOptions::default());
     ready(&d);
     let pid = d.pid();
-    tools_open_and_type(&sway, &d, 1, &["reload the bar", "-s", "300", "-k", "Return"]);
+    // Enter asks; a second one between 0.4 s and 3 s confirms.
+    tools_open_and_type(&sway, &d, 1, &["reload the bar", "-s", "300", "-k", "Return", "-s", "800", "-k", "Return"]);
     assert!(d.wait_for("tools: built-in reload", DELAY), "{:?}", d.log());
     assert!(d.wait_for("settings: restarting", DELAY), "{:?}", d.log());
     assert!(d.wait_for_count("launcher socket ready", 2, DELAY), "the new image serves the socket: {:?}", d.log());

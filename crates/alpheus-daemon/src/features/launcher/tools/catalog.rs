@@ -454,7 +454,8 @@ fn builtin_shape(action: BuiltinAction, c: &Context) -> Shape {
             ],
             ..plain
         },
-        BuiltinAction::UsbReset => Shape { confirm: true, ..plain },
+        // A restart drops the histories: a second Enter, as a Settings restart asks first.
+        BuiltinAction::UsbReset | BuiltinAction::Reload => Shape { confirm: true, ..plain },
         BuiltinAction::Shutdown => Shape { choices: Choices::Fixed(crate::features::timer::shutdown::labels(c.shutdown_left)), ..plain },
         // The folder is read when its level opens (`nav.rs`'s `Job::Folder`): never in the flat
         // search, never recorded, as a `choices_cmd`.

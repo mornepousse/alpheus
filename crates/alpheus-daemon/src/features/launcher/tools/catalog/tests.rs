@@ -1039,3 +1039,12 @@ fn schedule_power_off_label() {
 }
 
 mod dim;
+
+/// "Reload the bar" asks for a second Enter: it restarts the daemon (the notification and clipboard
+/// histories go), and once used it sits in Recent, under a reflex Enter.
+#[test]
+fn reload_asks_for_a_second_enter() {
+    let (cat, _) = build("", &Context::default());
+    let reload = cat.entries.iter().find(|e| e.name == "Reload the bar").unwrap();
+    assert!(reload.confirm && !reload.has_state && reload.letter.is_none());
+}
