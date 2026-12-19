@@ -10,8 +10,6 @@
 use crate::actions::Button;
 use crate::config::ModuleId;
 use crate::features::notify::{Incoming, Urgency};
-use crate::session_bus::notifications::minute_now;
-use std::time::Instant;
 
 /// What is still to be said, and what was.
 #[derive(Debug, Default)]
@@ -54,20 +52,6 @@ impl ConfigErrorsApp {
     }
 }
 
-/// A bar click's command run, its failure said in a bubble (`click_result`).
-pub(crate) fn run_click(app: &mut crate::wayland::App, module: ModuleId, button: Button, argv: &[String]) {
-    let result = crate::actions::run(app.exec.as_ref(), argv);
-    let serving = app.notifications().is_some_and(|n| n.held());
-    if let Some(n) = app.config_errors.click_result(module, button, result, serving) {
-        app.notify_act(move |s| {
-            s.act(|c| {
-                c.notify(n, Instant::now(), minute_now());
-                c.take_effects()
-            });
-        });
-    }
-}
-
 fn button_word(b: Button) -> &'static str {
     match b {
         Button::Left => "left",
@@ -96,5 +80,6 @@ fn bubble(summary: String, body: String) -> Incoming {
     }
 }
 
+pub mod app;
 #[cfg(test)]
 mod tests;

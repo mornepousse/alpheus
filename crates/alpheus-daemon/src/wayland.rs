@@ -619,7 +619,7 @@ impl App {
         let Some(action) = actions::bound(&self.bar, &anchor.output, &target, b) else { return false };
         match action {
             Bound::Nothing => {}
-            Bound::Run(argv) => crate::features::config_errors::run_click(self, actions::target_module(&target), b, &argv),
+            Bound::Run(argv) => self.config_errors_click(actions::target_module(&target), b, &argv),
             Bound::Center(ask) => self.run_action(Some(Action::Center(ask))),
             Bound::Popup(p) => (p.ops().toggle)(self, qh, anchor, &target),
             Bound::Launcher => {
@@ -678,7 +678,7 @@ impl App {
                 let s = &self.surfaces[i];
                 let Some(grid) = &s.last else { return };
                 match actions::clicked(&self.bar, &s.name, grid, x, e, advance, b) {
-                    Some((m, Action::Run(argv))) => crate::features::config_errors::run_click(self, m, b, &argv),
+                    Some((m, Action::Run(argv))) => self.config_errors_click(m, b, &argv),
                     other => self.run_action(other.map(|(_, a)| a)),
                 }
             }

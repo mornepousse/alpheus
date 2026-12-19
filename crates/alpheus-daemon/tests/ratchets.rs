@@ -17,7 +17,7 @@ use long_functions::{CEILING, LONG, SLACK, TABLES};
 /// Fields of `App` that are not a feature's object.
 const APP_FIELDS: usize = 53;
 /// Methods in the `impl App` blocks.
-const APP_METHODS: usize = 529;
+const APP_METHODS: usize = 530;
 /// `.rs` files at the root of the daemon's `src/`.
 const ROOT_FILES: usize = 36;
 
