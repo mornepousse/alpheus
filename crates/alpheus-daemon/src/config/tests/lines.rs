@@ -25,5 +25,14 @@ fn screen_text_cuts_the_expected_list_and_keeps_the_line() {
     assert_eq!(screen_text("bar.toml invalid: unknown field `modles`, expected one of `a`, `b`, line 4"), "unknown field `modles`, line 4");
     assert_eq!(screen_text("bar.toml invalid: unknown field `modles`, expected one of `a`, `b`"), "unknown field `modles`");
     assert_eq!(screen_text("bar.toml unreadable: permission denied"), "unreadable: permission denied");
+    // A short expectation is what helps fix the value: kept.
+    assert_eq!(
+        screen_text("bar.toml invalid: invalid type: string \"…\", expected a boolean, line 3"),
+        "invalid type: string \"…\", expected a boolean, line 3"
+    );
+    assert_eq!(
+        screen_text("bar.toml invalid: unknown field `bogus`, expected `open_tab` or `resources`, line 2"),
+        "unknown field `bogus`, expected `open_tab` or `resources`, line 2"
+    );
     assert_eq!(screen_text("launcher.toml invalid: rows: 0 out of range, line 2"), "rows: 0 out of range, line 2");
 }

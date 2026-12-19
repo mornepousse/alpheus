@@ -681,7 +681,8 @@ pub(crate) fn unquoted(message: &str) -> String {
 }
 
 /// A file's warning as the screen says it: without its `bar.toml invalid: ` (or `launcher.toml …`)
-/// prefix, and without the derive's `, expected …` list of every valid key, its `, line N` kept.
+/// prefix, and without the derive's `, expected one of …` list of every valid key or variant, its
+/// `, line N` kept; a short expectation (`expected a boolean`) stays, it says how to fix the value.
 pub(crate) fn screen_text(warning: &str) -> String {
     let mut text = warning;
     for file in ["bar.toml ", "launcher.toml "] {
@@ -689,7 +690,7 @@ pub(crate) fn screen_text(warning: &str) -> String {
             text = rest.strip_prefix("invalid: ").unwrap_or(rest);
         }
     }
-    let Some((head, tail)) = text.split_once(", expected") else { return text.to_string() };
+    let Some((head, tail)) = text.split_once(", expected one of") else { return text.to_string() };
     match tail.rsplit_once(", line ").filter(|(_, n)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())) {
         Some((_, n)) => format!("{head}, line {n}"),
         None => head.to_string(),
