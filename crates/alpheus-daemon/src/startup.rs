@@ -214,7 +214,7 @@ impl App {
         on_message(self, m, || LocalTime::now().0);
         if units {
             self.failed_notice.iter_mut().for_each(crate::features::failed::Notice::settle_system);
-            self.failed_notify();
+            self.failed_deliver(false);
         }
         if quick {
             self.quick_refresh();

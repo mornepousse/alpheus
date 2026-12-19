@@ -304,15 +304,11 @@ impl App {
         }
     }
 
-    /// The failed units' total changed (`Msg::Units` or the user manager's): the notice, when
-    /// `[failed] notify` is on and the total rose above the last one notified.
-    pub(crate) fn failed_notify(&mut self) {
-        self.failed_deliver(false);
-    }
-
-    /// Feeds the notice the bar's total (`again`: the server just started, so the last total seen
-    /// once more). Counts as given only while this daemon holds the name; before that it stays armed.
-    fn failed_deliver(&mut self, again: bool) {
+    /// Feeds the failed-units notice the bar's total (`again`: the server just started, so the last
+    /// total seen once more; else the total changed, `Msg::Units` or the user manager's): a notice
+    /// when `[failed] notify` is on and the total rose above the last one notified. Counts as given
+    /// only while this daemon holds the name; before that it stays armed.
+    pub(crate) fn failed_deliver(&mut self, again: bool) {
         let serving = self.notifications().is_some_and(|n| n.held());
         let Some(notice) = self.failed_notice.as_mut() else { return };
         let total = if again { notice.last() } else { crate::features::failed::total(&self.bar.failed) };
