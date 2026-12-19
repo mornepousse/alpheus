@@ -169,3 +169,8 @@ owner's call** whether alpheus greets at all.
 The list and the order of passes are approved as proposed. R5 is wanted: a Tools row that cannot run
 shows dim with its reason, which replaces the rule "each shown only when it can work". R8 (the welcome
 card) waits until after R1 to R4.
+
+Pass 7, decided after R5: no "what is off" page (R6). Diag's session health, the Settings pages
+(each row dim with what to add) and the dim Tools rows already answer it; what remained, the
+`[failed] notify` switch, is in Settings › Notifications. No welcome card (R8): the Tools menu's
+keybinding cheatsheet is the keys page, and the changelog says what is new; alpheus does not greet.
