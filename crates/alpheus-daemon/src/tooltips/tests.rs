@@ -209,3 +209,59 @@ fn only_nine_modules_have_a_tooltip() {
     b.network = Feed::Down;
     assert_eq!(ModuleId::Network.spec().tooltip.and_then(|f| f(&b)).as_deref(), Some("Network unavailable"));
 }
+
+fn ready_volume(b: &mut Bar, percent: u8) {
+    b.sound = Feed::Ready(SoundState { sink: Some(Volume { percent, muted: false }), ..SoundState::default() });
+}
+
+#[test]
+fn the_volume_tooltip_names_its_clicks() {
+    let mut b = bar();
+    ready_volume(&mut b, 40);
+    assert_eq!(module(&b, ModuleId::Volume).as_deref(), Some("Volume 40 % · right: Sound tab · middle: mute · wheel: volume"));
+}
+
+#[test]
+fn a_binding_changes_the_legend() {
+    use crate::config::{Binding, ButtonBindings, Verb};
+    let mut b = bar();
+    ready_volume(&mut b, 40);
+    let buttons = ButtonBindings {
+        middle: Some(Binding::Verb(Verb::None)),
+        right: Some(Binding::Command(vec!["foo".into()])),
+        wheel_up: Some(Binding::Verb(Verb::Launcher)),
+        ..ButtonBindings::default()
+    };
+    b.config.bindings.insert(ModuleId::Volume, buttons);
+    assert_eq!(
+        module(&b, ModuleId::Volume).as_deref(),
+        Some("Volume 40 % · right: your command · wheel up: launcher · wheel down: volume down")
+    );
+}
+
+#[test]
+fn no_base_text_no_tooltip() {
+    let b = bar();
+    assert_eq!(module(&b, ModuleId::Volume), None, "a feed still waiting shows no clicks alone");
+}
+
+#[test]
+fn the_legend_follows_the_dispatch() {
+    use crate::actions::{self, Button};
+    use crate::grid::Target;
+    let b = bar();
+    for spec in MODULES.iter().filter(|s| s.tooltip.is_some()) {
+        let m = spec.id;
+        let t = Target::Module(m);
+        let legend = clicks(&b, m).unwrap_or_default();
+        let acts = |button| {
+            actions::action(&b, "DP-1", &t, button).is_some()
+                || actions::toggles_dnd(&t, button)
+                || actions::timer_middle(&t, button)
+                || actions::media_control(&t, button).is_some()
+        };
+        for (button, word) in [(Button::Right, "right:"), (Button::Middle, "middle:"), (Button::WheelUp, "wheel")] {
+            assert_eq!(legend.contains(word), acts(button), "{m:?} {word} in {legend:?}");
+        }
+    }
+}

@@ -17,7 +17,7 @@
 //! See: docs/features/bar.md (what each module's tooltip says), docs/decisions.md.
 
 use crate::clock;
-use crate::config::ResourceItem;
+use crate::config::{Binding, ModuleId, ResourceItem, Verb};
 use crate::segments;
 use crate::state::{Bar, Feed};
 use crate::system::{BtState, Link, NetState, Reach, SoundState};
@@ -154,6 +154,97 @@ pub(crate) fn notifications(bar: &Bar) -> Option<String> {
         parts.push("do not disturb".to_string());
     }
     Some(parts.join(JOIN))
+}
+
+/// The text a rest of the pointer on `m` shows: its own line, then what its secondary clicks do;
+/// nothing when the module has nothing to say of itself (a feed still waiting).
+pub(crate) fn module(bar: &Bar, m: ModuleId) -> Option<String> {
+    let text = (m.spec().tooltip?)(bar)?;
+    Some(match clicks(bar, m) {
+        Some(c) => format!("{text}{JOIN}{c}"),
+        None => text,
+    })
+}
+
+/// What the right click, the middle click and the wheel do on `m`, in the dispatch's words
+/// (`actions.rs`), a `[bindings.<module>]` button read first; the left click, the module's own
+/// action, is not named. None when none of them does anything.
+pub(crate) fn clicks(bar: &Bar, m: ModuleId) -> Option<String> {
+    let buttons = bar.config.bindings.get(&m);
+    let pick = |bound: Option<&Binding>, default: Option<String>| match bound {
+        Some(b) => bound_word(m, b),
+        None => default,
+    };
+    let mut parts = Vec::new();
+    let right = pick(buttons.and_then(|b| b.right.as_ref()), right_word(m));
+    parts.extend(right.map(|w| format!("right: {w}")));
+    let middle = pick(buttons.and_then(|b| b.middle.as_ref()), middle_word(m).map(str::to_string));
+    parts.extend(middle.map(|w| format!("middle: {w}")));
+    let (up, down) = (buttons.and_then(|b| b.wheel_up.as_ref()), buttons.and_then(|b| b.wheel_down.as_ref()));
+    if up.is_none() && down.is_none() {
+        parts.extend(wheel_word(m, None).map(|w| format!("wheel: {w}")));
+    } else {
+        parts.extend(pick(up, wheel_word(m, Some(true)).map(str::to_string)).map(|w| format!("wheel up: {w}")));
+        parts.extend(pick(down, wheel_word(m, Some(false)).map(str::to_string)).map(|w| format!("wheel down: {w}")));
+    }
+    (!parts.is_empty()).then(|| parts.join(JOIN))
+}
+
+/// `Sound tab` for the tab `sound`.
+fn tab_word(m: ModuleId) -> Option<String> {
+    let tab = m.spec().tab?;
+    let mut chars = tab.chars();
+    let first = chars.next()?.to_uppercase();
+    Some(format!("{first}{} tab", chars.as_str()))
+}
+
+/// The right click's default, as `module_action` decides it.
+fn right_word(m: ModuleId) -> Option<String> {
+    match m {
+        ModuleId::Launcher => None,
+        ModuleId::Quick => Some("control center".to_string()),
+        ModuleId::Resources => Some("monitor".to_string()),
+        _ => tab_word(m),
+    }
+}
+
+/// The middle click's default: `module_action`, `toggles_dnd`, `timer_middle`, `media_control`.
+fn middle_word(m: ModuleId) -> Option<&'static str> {
+    match m {
+        ModuleId::Volume => Some("mute"),
+        ModuleId::Privacy => Some("mute microphone"),
+        ModuleId::Media => Some("play/pause"),
+        ModuleId::Timer => Some("pause"),
+        ModuleId::Notifications => Some("do not disturb"),
+        _ => None,
+    }
+}
+
+/// The wheel's default, both directions (`None`) or one (`Some(up)`).
+fn wheel_word(m: ModuleId, up: Option<bool>) -> Option<&'static str> {
+    match (m, up) {
+        (ModuleId::Volume, None) => Some("volume"),
+        (ModuleId::Volume, Some(true)) => Some("volume up"),
+        (ModuleId::Volume, Some(false)) => Some("volume down"),
+        (ModuleId::Media, None) => Some("track"),
+        (ModuleId::Media, Some(true)) => Some("next track"),
+        (ModuleId::Media, Some(false)) => Some("previous track"),
+        _ => None,
+    }
+}
+
+/// What a bound button does, in a word (`actions::bound`); `none` says nothing.
+fn bound_word(m: ModuleId, b: &Binding) -> Option<String> {
+    Some(match b {
+        Binding::Command(_) => "your command".to_string(),
+        Binding::Verb(Verb::None) => return None,
+        Binding::Verb(Verb::Mute) => "mute".to_string(),
+        Binding::Verb(Verb::OpenTab) => return tab_word(m),
+        Binding::Verb(Verb::Popup) => "popup".to_string(),
+        Binding::Verb(Verb::Quick) => "quick panel".to_string(),
+        Binding::Verb(Verb::Launcher) => "launcher".to_string(),
+        Binding::Verb(Verb::Dnd) => "do not disturb".to_string(),
+    })
 }
 
 #[cfg(test)]
