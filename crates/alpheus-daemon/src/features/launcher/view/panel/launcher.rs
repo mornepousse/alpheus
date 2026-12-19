@@ -4,7 +4,7 @@
 //!
 //! See: docs/features/launcher.md ("How it is built").
 
-use super::{files, hit_sheet, pane_lines, render_sheet};
+use super::{ITEM_SEPARATOR, files, hit_sheet, pane_lines, render_sheet};
 use crate::features::launcher::actions::row_actions;
 use crate::features::launcher::matching::{Mode, Source, command_path, exec_program};
 use crate::features::launcher::model::Launcher;
@@ -111,9 +111,10 @@ pub(in crate::features::launcher::view) fn sheet<'a>(l: &'a Launcher, page: usiz
     let selected = (!l.selection_lost()).then(|| l.selected.checked_sub(first)).flatten().filter(|i| *i < rows.len());
     let tabs = l.has_modes();
     let placeholder = match l.mode {
-        Mode::Clipboard => CLIPBOARD_PLACEHOLDER,
-        Mode::Processes => PROCESSES_PLACEHOLDER,
-        _ => "",
+        Mode::Clipboard => Cow::Borrowed(CLIPBOARD_PLACEHOLDER),
+        Mode::Processes => Cow::Borrowed(PROCESSES_PLACEHOLDER),
+        Mode::All if tabs => Cow::Owned(prefix_placeholder(l)),
+        _ => Cow::Borrowed(""),
     };
     let s = Sheet {
         look: Look::Classic,
@@ -136,6 +137,23 @@ pub(in crate::features::launcher::view) fn sheet<'a>(l: &'a Launcher, page: usiz
         (None, Some(list)) => files::action_sheet(l, list, s),
         (None, None) => s,
     }
+}
+
+/// The All mode's empty field: each prefix that works, as configured, then the calculator, so the
+/// prefixes are found without reading the docs (docs/features/launcher.md, "What the box says").
+fn prefix_placeholder(l: &Launcher) -> String {
+    let p = &l.config.prefixes;
+    let items = [
+        l.config.search_enabled().then(|| "? web".to_string()),
+        Some(": symbols".to_string()),
+        (!p.tools.is_empty()).then(|| format!("{} tools", p.tools.trim_end())),
+        (!p.files.is_empty() && l.config.files.recent_files > 0).then(|| format!("{} files", p.files.trim_end())),
+        Some("$ shell".to_string()),
+        l.clipboard.then(|| "\" clipboard".to_string()),
+        Some(format!("{} commands", p.commands.trim_end())),
+        Some("2+2 maths".to_string()),
+    ];
+    items.into_iter().flatten().collect::<Vec<_>>().join(ITEM_SEPARATOR)
 }
 
 /// The footer's keys: what Enter does with the selected row, then the keys around it.

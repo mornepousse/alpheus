@@ -822,3 +822,75 @@ fn files_mode_says_scanning_then_no_recent_files() {
     l.key(Key::Char('x'));
     assert_eq!(empty(&l), "no match");
 }
+
+/// Whether any drawn row of `l` holds `needle`.
+fn draws(l: &Launcher, b: &BoxLayout, needle: &str) -> bool {
+    tool_text(&draw_in(l, b)).iter().any(|r| r.contains(needle))
+}
+
+#[test]
+fn the_empty_all_field_lists_the_working_prefixes() {
+    let (mut l, b) = panel_launcher();
+    let all = "? web · : symbols · / tools · ~ files · $ shell · > commands · 2+2 maths";
+    assert!(draws(&l, &b, all), "{:#?}", tool_text(&draw_in(&l, &b)));
+    assert!(!draws(&l, &b, "clipboard"), "the clipboard history is off by default");
+    type_text(&mut l, "x");
+    assert!(!draws(&l, &b, "? web"), "the first key takes the placeholder away");
+}
+
+#[test]
+fn a_prefix_that_is_off_is_left_out() {
+    let mut config = LauncherConfig { search: String::new(), ..LauncherConfig::default() };
+    config.prefixes.tools = String::new();
+    config.files.recent_files = 0;
+    let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
+    l.set_catalog(catalog());
+    let (l, b) = in_panel(l);
+    assert!(draws(&l, &b, ": symbols · $ shell · > commands · 2+2 maths"), "{:#?}", tool_text(&draw_in(&l, &b)));
+    for gone in ["? web", "/ tools", "~ files"] {
+        assert!(!draws(&l, &b, gone), "{gone} is off");
+    }
+
+    let (mut l, b) = panel_launcher();
+    l.clipboard = true;
+    assert!(draws(&l, &b, "$ shell · \" clipboard · > commands"));
+
+    let mut config = LauncherConfig::default();
+    config.prefixes.files = "@".into();
+    config.prefixes.commands = "!".into();
+    let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
+    l.set_catalog(catalog());
+    let (l, b) = in_panel(l);
+    assert!(draws(&l, &b, "@ files"), "a configured prefix shows as configured");
+    assert!(draws(&l, &b, "! commands"));
+}
+
+#[test]
+fn only_the_all_mode_lists_prefixes() {
+    let (mut l, b) = panel_launcher();
+    l.key(Key::Tab);
+    assert!(!draws(&l, &b, "? web"), "another tab");
+    let (l, b) = in_panel(Launcher::for_calc(LauncherConfig::default()));
+    assert!(!draws(&l, &b, "? web"), "the calculator");
+    let (l, b) = in_panel(Launcher::for_windows(LauncherConfig::default(), windows()));
+    assert!(!draws(&l, &b, "? web"), "the switcher");
+    let (l, b) = in_panel(Launcher::for_dmenu(LauncherConfig::default(), None, vec!["a".into()], DmenuFlags::default()));
+    assert!(!draws(&l, &b, "? web"), "a script menu");
+    let flags = DmenuFlags { password: true, ..DmenuFlags::default() };
+    let (l, b) = in_panel(Launcher::for_dmenu(LauncherConfig::default(), None, vec![], flags));
+    assert!(!draws(&l, &b, "? web"), "a password prompt");
+}
+
+#[test]
+fn the_narrowest_box_cuts_the_prefixes_after_a_whole_item() {
+    let mut l = Launcher::for_apps(LauncherConfig::default(), windows(), History::empty(200), NOW);
+    l.set_catalog(catalog());
+    let b = launcher_layout(62, 49, l.has_modes());
+    fit(&mut l, &b);
+    let text = tool_text(&draw_in(&l, &b));
+    let row = text.iter().find(|r| r.contains("? web")).unwrap_or_else(|| panic!("{text:#?}"));
+    let shown = row[row.find("? web").unwrap()..].trim_end_matches(|c: char| !c.is_alphanumeric());
+    let items = ["web", "symbols", "tools", "files", "shell", "commands", "maths"];
+    assert!(items.iter().any(|i| shown.ends_with(i)), "cut mid-item: {shown:?}");
+    assert!(!shown.ends_with("maths"), "60 columns cannot hold every item: {shown:?}");
+}

@@ -242,9 +242,28 @@ pub(super) fn field(b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, y: usi
     wipe(&mut shown);
     x = g.write(x, stop, CURSOR, Style::ACCENT);
     if f.text.is_empty() {
-        g.write(x + 1, stop, f.placeholder, Style::MUTED);
+        g.write(x + 1, stop, cut_at_item(&f.placeholder, stop.saturating_sub(x + 1)), Style::MUTED);
     }
 }
+
+/// `text` cut after its last whole ` · `-separated item that fits `room` cells: a list of items
+/// never ends mid-item. A text with no separator is returned whole, left to the grid's clip.
+pub(in crate::features::launcher::view) fn cut_at_item(text: &str, room: u16) -> &str {
+    if text_width(text) <= room || !text.contains(ITEM_SEPARATOR) {
+        return text;
+    }
+    let mut kept = "";
+    for (end, _) in text.match_indices(ITEM_SEPARATOR).chain([(text.len(), "")]) {
+        if text_width(&text[..end]) > room {
+            break;
+        }
+        kept = &text[..end];
+    }
+    kept
+}
+
+/// What separates the items of a placeholder that lists several.
+pub(in crate::features::launcher::view) const ITEM_SEPARATOR: &str = " · ";
 
 /// The tabs a strip shows: each drawn tab's index, first column, width and name; whether tabs are
 /// cut off at the left and at the right.

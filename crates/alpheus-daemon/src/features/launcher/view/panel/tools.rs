@@ -151,7 +151,7 @@ pub(in crate::features::launcher::view) fn sheet<'a>(l: &'a Launcher) -> Option<
     let keys: &[&str] = if l.origin == Origin::Tools { &["Super", "X"] } else { &[] };
     Some(Sheet {
         look: Look::Panel,
-        field: Field { text: &l.query, placeholder: TOOLS_PLACEHOLDER, keys, crumb: None, masked: false },
+        field: Field { text: &l.query, placeholder: TOOLS_PLACEHOLDER.into(), keys, crumb: None, masked: false },
         tabs: tab_names(t, panel),
         open_tab: Some(panel.active),
         rows,

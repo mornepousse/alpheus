@@ -8,11 +8,11 @@ use crate::grid::{Style, Tint};
 use std::borrow::Cow;
 
 /// The search field's text.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Field<'a> {
     pub text: &'a str,
     /// Drawn dim after the cursor while `text` is empty.
-    pub placeholder: &'a str,
+    pub placeholder: Cow<'a, str>,
     /// Keys named in capsules at the field's right end, in reading order, when it is wide enough.
     pub keys: &'a [&'a str],
     /// Bold in the accent before the text (a level's breadcrumb, a menu's prompt), cut from the
