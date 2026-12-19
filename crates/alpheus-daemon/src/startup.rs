@@ -475,18 +475,7 @@ fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel:
     // instead of one thread per core kept around for the whole session.
     // SAFETY: no other thread exists yet (sources and the guard start after).
     unsafe { std::env::set_var("RAYON_NUM_THREADS", "1") };
-    let fonts = match Fonts::load(&config.font, config.height) {
-        Ok((p, warning)) => {
-            if let Some(a) = warning {
-                log(&a);
-            }
-            p
-        }
-        Err(m) => {
-            log(&m);
-            return None;
-        }
-    };
+    let fonts = load_fonts(&config)?;
     let conn = match Connection::connect_to_env() {
         Ok(c) => c,
         Err(e) => {
@@ -534,6 +523,13 @@ fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel:
     let (tx, rx) = channel::channel::<Mail>();
     state.mail = Some(tx.clone());
     Some((Core { handle, event_loop, qh, conn, tx, state }, rx))
+}
+
+/// The bar's fonts, a warning logged; None (logged) when none can be loaded.
+fn load_fonts(config: &BarConfig) -> Option<Fonts> {
+    let (fonts, warning) = Fonts::load(&config.font, config.height).inspect_err(|m| log(m)).ok()?;
+    warning.inspect(|a| log(a));
+    Some(fonts)
 }
 
 /// The clock's source: one wakeup per display change (a minute, or a second if the format shows
