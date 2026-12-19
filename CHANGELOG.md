@@ -16,6 +16,11 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   it differs from Enter (detached, in a terminal, copy the expression too). The install guide binds
   every surface to a key, for each compositor, instead of three
   ([launcher](docs/features/launcher.md), [install](docs/install.md#compositor-wiring)).
+- **The bar says what its clicks do.** A module's tooltip ends with what its right click, middle
+  click and wheel do (`right: Sound tab · middle: mute · wheel: volume`), following your
+  `[bindings]`; media, privacy, Shield and the timer now have a tooltip, so their middle click and
+  wheel are said too; the calendar's last row names its month keys ([bar](docs/features/bar.md),
+  [calendar](docs/features/calendar.md)).
 
 ## [0.4.10] - 2026-12-18
 

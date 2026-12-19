@@ -146,7 +146,11 @@ command does, a script of the user's own included, is the user's choice.
 
 **Tooltips.** Resting the pointer half a second on a module shows one line saying what its glyphs
 mean, on the tray's own hover timer and popup; the line goes when the pointer leaves. `tooltips =
-false` at the top of `bar.toml` turns every tooltip off, the tray's included.
+false` at the top of `bar.toml` turns every tooltip off, the tray's included. The line ends with
+what the module's right click, middle click and wheel do, in the words of the click table above
+and following your `[bindings]` (`right: your command`, `none` leaves the button out):
+`Volume 40 % · right: Sound tab · middle: mute · wheel: volume`. The left click, the module's own
+action, is not named.
 
 | Module | Its tooltip |
 |---|---|
@@ -159,9 +163,13 @@ false` at the top of `bar.toml` turns every tooltip off, the tray's included.
 | window | The focused window's whole title |
 | `failed` | `3 failed units (system 2, user 1)` |
 | notifications | The unread count, exact, and `do not disturb` |
+| media | `Playing` or `Paused`, never the track |
+| privacy | `Capture in progress` while a glyph shows, never which app |
+| Shield | `Shield mode on` |
+| timer | `Focus timer`, with the chip's text when it has one |
 
-A feed that is down reads `<Module> unavailable`. Launcher, workspaces, media, privacy, Shield,
-timer and power have none. A tooltip tells only what the bar already draws: never a network's
+A feed that is down reads `<Module> unavailable`. Launcher, workspaces and power have none: their
+only click is the left one. A tooltip tells only what the bar already draws: never a network's
 name (the bar never draws the SSID, so the tooltip does not either), a sink's or source's label, a
 peripheral's own name or a window's program. The window title and the Bluetooth name are drawn cut
 on the bar, so their tooltip shows them whole (cleaned of control characters, 256 characters at
