@@ -268,8 +268,12 @@ fn opens(action: BuiltinAction) -> bool {
 
 /// The detail card's actions for `entry`: what Enter does first (choose, type, flip, confirm,
 /// open or run), what follows it (a prompt after a choice, a question after any of them: a toggle
-/// that asks lists the flip, then the question), then its letter.
+/// that asks lists the flip, then the question), then its letter. A dim row: `Open` or nothing.
 pub fn actions(entry: &Entry) -> Vec<Action<'_>> {
+    // A dim row: Enter opens the place that turns it on, or only says why.
+    if let Some(why) = &entry.blocked {
+        return if why.tab().is_some() { vec![Action::Open] } else { Vec::new() };
+    }
     let choices = !matches!(entry.choices, Choices::None);
     let mut out = Vec::new();
     if choices {

@@ -4,7 +4,9 @@
 
 use super::frame_tests::{painted, painted_with};
 use super::sheet::{Field, Item, Look, Sheet, SheetRow, Tile, Trail};
-use super::tests::{PINNED, capsules, card, launcher, panel_box, panel_box_with, snapshot_with_shapes, tiles, typed};
+use super::tests::{
+    PINNED, capsules, card, every_builtin, launcher, panel_box, panel_box_under, panel_box_with, snapshot_with_shapes, tiles, typed,
+};
 use super::*;
 use crate::config::{DEFAULT_HEIGHT, FontConfig};
 use crate::features::launcher::tools::panel::ITEM_GAP;
@@ -730,4 +732,20 @@ fn a_placeholder_is_cut_after_its_last_whole_item() {
     assert_eq!(cut_at_item("a · bb · ccc", 5), "a");
     assert_eq!(cut_at_item("a · bb · ccc", 0), "");
     assert_eq!(cut_at_item("type to filter the processes", 10), "type to filter the processes", "one item is left to the clip");
+}
+
+/// A dim tool: its name muted, its reason as its second line, in place of its description.
+#[test]
+fn a_dim_tool_is_muted_and_says_why() {
+    use crate::features::launcher::tools::catalog::Context;
+    let (mut l, b) =
+        panel_box_under("", crate::features::launcher::history::History::empty(200), &Context { wallpaper: false, ..every_builtin() });
+    typed(&mut l, "wallpaper");
+    let drawn = render_checked(&l, &b);
+    let at = drawn.rows.iter().position(|r| r.text().contains(" Wallpaper ")).expect("the row");
+    let name = drawn.rows[at].text().find(" Wallpaper ").unwrap();
+    let styles = drawn.rows[at].styles();
+    let style_of_name = styles.chars().nth(drawn.rows[at].text()[..name + 1].chars().count()).unwrap();
+    assert_eq!(style_of_name, Style::MUTED.code(), "the name muted:\n{}\n{}", drawn.rows[at].text(), styles);
+    assert!(drawn.rows[at + 1].text().contains("set a folder · Settings"), "{}", snapshot(&drawn));
 }

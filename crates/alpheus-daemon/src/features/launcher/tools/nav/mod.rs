@@ -3,7 +3,7 @@
 //! query and the selection, the host runs the jobs.
 
 use super::binds::{self, Binds};
-use super::catalog::{BUILTINS, BuiltinAction, Catalog, Choices, EntryKind, Item};
+use super::catalog::{BUILTINS, Blocked, BuiltinAction, Catalog, Choices, EntryKind, Item};
 use super::config::ToolsConfig;
 use super::panel::{self, Panel, PanelRow, window};
 use crate::features::launcher::matching::ToolHitRow;
@@ -91,7 +91,8 @@ pub enum Trail {
     Chevron,
     /// The quick panel's switch, for a state that is known.
     Switch(bool),
-    /// A flat search's row: its category, dimmed after the entry (empty for a root entry).
+    /// A flat search's row: its category, dimmed after the entry (empty for a root entry); a dim
+    /// row's reason, in any list.
     Category(String),
 }
 
@@ -148,6 +149,8 @@ pub enum Step {
     /// The Keybindings built-in: the glue reads the bindings, then `open_binds` opens the level,
     /// `up` landing on the given row (from the root's flat search, the entry in its category).
     Binds(usize),
+    /// A dim row with no place to turn it on: its reason, for the help line.
+    Say(String),
 }
 
 pub struct ToolsState {
@@ -251,7 +254,9 @@ impl ToolsState {
                 EntryKind::User(_) => "",
             };
             let path_text = category.map(|c| format!("{c} {text}{}{words}", if words.is_empty() { "" } else { " " })).unwrap_or_default();
-            flat.push(ToolRow { id, icon: e.icon, text: text.clone(), trail: Trail::Category(category.unwrap_or_default().to_string()) });
+            // A dim row says its reason where a ready one names its category.
+            let trail = e.blocked.as_ref().map_or_else(|| category.unwrap_or_default().to_string(), |why| why.reason().into_owned());
+            flat.push(ToolRow { id, icon: e.icon, text: text.clone(), trail: Trail::Category(trail) });
             // `Catalog::flat` lists every entry first, in order: an entry's row is its index.
             hits.push(ToolHitRow { name: text, path_text, key, parent: f.choice.map(|k| (f.entry, k)), category: e.category });
         }
@@ -428,6 +433,7 @@ impl ToolsState {
     fn entry_row(&self, e: usize) -> Option<ToolRow> {
         let entry = self.catalog.entries.get(e)?;
         let trail = match (&entry.choices, self.states.get(e).copied().flatten()) {
+            _ if let Some(why) = &entry.blocked => Trail::Category(why.reason().into_owned()),
             (Choices::None, Some(on)) => Trail::Switch(on),
             (Choices::None, None) => Trail::None,
             _ => Trail::Chevron,

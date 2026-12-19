@@ -1147,3 +1147,5 @@ fn a_hidden_word_finds_its_row_and_is_never_drawn() {
     let plain = t.flat_hits.iter().find(|h| h.name == "Sound").unwrap();
     assert_eq!(plain.path_text, "Quick settings Sound", "a row without a word keeps its path text");
 }
+
+mod dim;

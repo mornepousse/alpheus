@@ -441,6 +441,10 @@ impl Launcher {
             Step::Ask => Outcome::Asked,
             Step::Wait => Outcome::Nothing,
             Step::Run(action) => Outcome::Activate(Activation::Tool(action)),
+            Step::Say(reason) => {
+                self.show_message(reason);
+                Outcome::Redraw
+            }
         }
     }
 

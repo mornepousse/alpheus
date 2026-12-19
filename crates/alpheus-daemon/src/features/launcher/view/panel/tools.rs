@@ -205,6 +205,9 @@ fn item<'a>(l: &'a Launcher, t: &'a ToolsState, e: usize, k: usize, search: bool
     };
     let (name, name_style, marks) = match asked {
         Some(q) => (Cow::Owned(q), Style::URGENT, &[][..]),
+        // A dim row's name is muted whole, the search's marks too: it says why under it, and runs
+        // nothing of its own.
+        None if entry.blocked.is_some() => (Cow::Borrowed(entry.name.as_str()), Style::MUTED, &[][..]),
         None => (Cow::Borrowed(entry.name.as_str()), Style::NORMAL, if search { l.tool_marks(k) } else { &[] }),
     };
     let description =

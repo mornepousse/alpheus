@@ -197,3 +197,12 @@ fn a_toggle_with_confirm_lists_both_actions() {
     let cat = catalog(text);
     assert_eq!(actions(&cat.entries[entry(&cat, "Guard")]), [Action::Toggle, Action::Confirm, Action::QuickKey('g')]);
 }
+
+#[test]
+fn a_dim_row_offers_its_place_or_nothing() {
+    use crate::features::launcher::tools::catalog::{Clip, Program};
+    let c = Context { captures: true, ocr: Program::Unset, clipboard: Clip::Off, wallpaper: false, ..context() };
+    let cat = Catalog::build(&LauncherConfig::default().tools, &c, &mut |_| {});
+    assert_eq!(actions(&cat.entries[entry(&cat, "Clipboard")]), [Action::Open], "Enter opens Settings");
+    assert_eq!(actions(&cat.entries[entry(&cat, "Text from area (OCR)")]), [], "Enter only says why");
+}

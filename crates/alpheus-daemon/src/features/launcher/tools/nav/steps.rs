@@ -112,6 +112,10 @@ impl ToolsState {
             }
             RowId::Entry(e) => {
                 let Some(entry) = self.catalog.entries.get(e) else { return Step::Drill(None) };
+                if let Some(why) = &entry.blocked {
+                    self.question = None;
+                    return blocked_step(why);
+                }
                 if matches!(entry.kind, EntryKind::Builtin(b) if BUILTINS.get(b).is_some_and(|b| b.action == BuiltinAction::Binds)) {
                     self.question = None;
                     return Step::Binds(self.through_category(e, selected));
@@ -281,5 +285,14 @@ impl ToolsState {
         self.goto_entry(entry);
         let at = self.position(self.level, RowId::Entry(entry));
         self.drill_choices(config, entry, at)
+    }
+}
+
+/// Enter on a dim row: the built-in row of the place that turns it on, run as that row; else its
+/// reason, said in the box, which stays open.
+fn blocked_step(why: &Blocked) -> Step {
+    match why.tab().and_then(|id| BUILTINS.iter().position(|b| b.id == id)) {
+        Some(index) => Step::Run(ToolAction::Builtin { index, choice: None, text: None }),
+        None => Step::Say(why.reason().into_owned()),
     }
 }
