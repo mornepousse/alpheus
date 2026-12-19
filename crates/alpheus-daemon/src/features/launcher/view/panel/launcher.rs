@@ -27,6 +27,11 @@ use std::borrow::Cow;
 const OPEN_HINTS: [Hint; 3] = [(&["⏎"], "Open"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const FOCUS_HINTS: [Hint; 3] = [(&["⏎"], "Focus"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const RUN_HINTS: [Hint; 3] = [(&["⏎"], "Run"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+// Where Ctrl+Enter differs from Enter, the footer says how (choose.rs, `secondary`).
+const DETACH_HINTS: [Hint; 4] = [(&["⏎"], "Run"), (&["Ctrl", "⏎"], "Detached"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const SHELL_HINTS: [Hint; 4] = [(&["⏎"], "Run"), (&["Ctrl", "⏎"], "In terminal"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const CALC_HINTS: [Hint; 4] = [(&["⏎"], "Copy"), (&["Ctrl", "⏎"], "Copy all"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const CALC_BARE_HINTS: [Hint; 3] = [(&["⏎"], "Copy"), (&["Ctrl", "⏎"], "Copy all"), (&["Esc"], "Close")];
 const OPEN_ACTIONS_HINTS: [Hint; 4] = [(&["⏎"], "Open"), (&["→"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const WEB_HINTS: [Hint; 3] = [(&["⏎"], "Search"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const COPY_HINTS: [Hint; 3] = [(&["⏎"], "Copy"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
@@ -181,8 +186,17 @@ fn hints(l: &Launcher) -> &'static [Hint] {
         (Mode::Script, None) if !l.query.is_empty() => &CHOOSE_HINTS,
         (_, Some(Source::Window(_))) if l.is_switcher() => &SWITCH_HINTS,
         (_, Some(Source::Window(_))) => &FOCUS_HINTS,
-        (_, Some(Source::Command(_) | Source::Shell)) => &RUN_HINTS,
-        (_, Some(Source::Calc | Source::Symbol(_))) if copies => {
+        (Mode::Commands, Some(Source::Command(_) | Source::Shell)) => &DETACH_HINTS,
+        (_, Some(Source::Shell)) => &SHELL_HINTS,
+        (_, Some(Source::Command(_))) => &RUN_HINTS,
+        (_, Some(Source::Calc)) if copies => {
+            if tabs {
+                &CALC_HINTS
+            } else {
+                &CALC_BARE_HINTS
+            }
+        }
+        (_, Some(Source::Symbol(_))) if copies => {
             if tabs {
                 &COPY_HINTS
             } else {

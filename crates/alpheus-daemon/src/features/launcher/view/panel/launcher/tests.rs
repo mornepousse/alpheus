@@ -593,16 +593,21 @@ fn the_footer_names_what_enter_does_for_each_source_and_fits_the_narrowest_box()
 
     let (mut c, _) = panel_launcher();
     type_text(&mut c, ">btop");
-    assert_eq!(footer(&c), "⏎ Run, Tab Mode, Esc Close");
+    assert_eq!(footer(&c), "⏎ Run, Ctrl+⏎ Detached, Tab Mode, Esc Close");
     all.push(footer(&c));
+
+    let (mut shell, _) = panel_launcher();
+    type_text(&mut shell, "$ ls");
+    assert_eq!(footer(&shell), "⏎ Run, Ctrl+⏎ In terminal, Tab Mode, Esc Close");
+    all.push(footer(&shell));
 
     let (mut calc, _) = panel_launcher();
     type_text(&mut calc, "2+2");
-    assert_eq!(footer(&calc), "⏎ Copy, Tab Mode, Esc Close");
+    assert_eq!(footer(&calc), "⏎ Copy, Ctrl+⏎ Copy all, Tab Mode, Esc Close");
     all.push(footer(&calc));
     let mut bare = Launcher::for_calc(LauncherConfig::default());
     type_text(&mut bare, "2+2");
-    assert_eq!(footer(&bare), "⏎ Copy, Esc Close", "a lone calculator has no modes to cycle");
+    assert_eq!(footer(&bare), "⏎ Copy, Ctrl+⏎ Copy all, Esc Close", "a lone calculator has no modes to cycle");
     let mut none = Launcher::for_calc(LauncherConfig { copy: vec![], ..LauncherConfig::default() });
     type_text(&mut none, "2+2");
     assert_eq!(footer(&none), "Esc Close", "no Copy with `copy = []`");

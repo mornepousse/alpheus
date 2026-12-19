@@ -6,6 +6,17 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Changed
+
+- **The launcher says what it can do.** In the All mode the empty field lists, dim, the prefixes
+  that work as configured (web search, symbols, Tools, files, shell, clipboard, commands) and the
+  calculator, cut after a whole item in a narrow box; the footer names what `Ctrl+Enter` does where
+  it differs from Enter (detached, in a terminal, copy the expression too). The install guide binds
+  every surface to a key, for each compositor, instead of three
+  ([launcher](docs/features/launcher.md), [install](docs/install.md#compositor-wiring)).
+
 ## [0.4.10] - 2026-12-18
 
 ### Added

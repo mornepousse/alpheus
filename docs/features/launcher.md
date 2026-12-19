@@ -220,6 +220,15 @@ unit with `KillMode=control-group` (the default) cleans them up.
 
 ## Using it
 
+**What the box says.** In the All mode, the empty field lists, dim, each prefix that works as
+configured, then the calculator: `? web · : symbols · / tools · ~ files · $ shell · " clipboard ·
+> commands · 2+2 maths` (`? web` only with `search` and `open` set, `/` and `~` only with their
+`[prefixes]` set, `~` only with `recent_files` above 0, `"` only while the clipboard history is
+available). A narrow box cuts the list after its last whole item; the first key typed takes it away.
+The footer names what Enter does with the selected row and, where `Ctrl+Enter` does something else,
+that too: `Detached` on a command in the Commands mode, `In terminal` on a `$` line, `Copy all`
+(the expression and its answer) on the calculator.
+
 **The keys.**
 
 | Key or click | What it does |
