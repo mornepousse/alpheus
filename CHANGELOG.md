@@ -16,6 +16,11 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   it differs from Enter (detached, in a terminal, copy the expression too). The install guide binds
   every surface to a key, for each compositor, instead of three
   ([launcher](docs/features/launcher.md), [install](docs/install.md#compositor-wiring)).
+- **The notepad and the notifications panel name their keys.** From two tabs the notepad's help
+  row names the tab keys (`ctrl+w close tab · alt+1-9 tab`); the notification history ends with
+  `⏎ run · del remove · esc close`; the install guide gives the one line that shows the Log out
+  button ([notes](docs/features/notes.md), [notifications](docs/features/notifications.md),
+  [install](docs/install.md#compositor-wiring)).
 - **A Tools row that cannot run says why.** OCR, Annotate and the recordings without their
   program, Read and Dictate without a voice engine, Wallpaper without a folder and Clipboard with
   the history off now show dim in the Tools menu with what they need (`needs tesseract`, `set up in
