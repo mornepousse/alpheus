@@ -919,3 +919,21 @@ fn a_bare_quote_says_the_clipboard_history_is_off() {
         assert!(text.contains(words), "{words}: {text}");
     }
 }
+
+/// A dim tool found in Mod+Space: its card says why and offers `Open` only when it has a place.
+#[test]
+fn a_dim_tools_card_offers_open_only_with_a_place() {
+    use crate::features::launcher::tools::catalog::{Catalog as Tools, Context, Program};
+    let c = Context { captures: true, ocr: Program::Missing("tesseract"), ..Context::default() };
+    for (query, open) in [("ocr", false), ("wallpaper", true)] {
+        let config = LauncherConfig::default();
+        let tools = Tools::build(&config.tools, &c, &mut |_| {});
+        let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
+        l.set_catalog(Catalog::default());
+        l.set_tools(tools);
+        let (mut l, b) = in_panel(l);
+        type_text(&mut l, query);
+        let card = card_text(&l, &b);
+        assert_eq!(card.iter().any(|r| r.contains("Open")), open, "{query}: {card:#?}");
+    }
+}

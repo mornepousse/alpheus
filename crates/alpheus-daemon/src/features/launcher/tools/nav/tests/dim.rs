@@ -52,3 +52,15 @@ fn a_dim_row_draws_its_reason_as_its_trail() {
     l.key(Key::Enter);
     assert_eq!(trail_of(&l, "Clipboard"), Trail::Category("off · Settings".into()), "in its category's level too");
 }
+
+#[test]
+fn in_mod_space_a_dim_row_without_a_place_says_why() {
+    let c = Context { captures: true, ocr: Program::Missing("tesseract"), ..context() };
+    let config = LauncherConfig::from_text("").unwrap();
+    let catalog = Catalog::build(&config.tools, &c, &mut |_| {});
+    let mut l = Launcher::for_apps(config, Vec::new(), History::empty(200), 1_800_000_000);
+    l.set_tools(catalog);
+    typed(&mut l, "ocr");
+    assert_eq!(l.key(Key::Enter), Outcome::Redraw, "nothing runs");
+    assert_eq!(l.message.as_deref(), Some("needs tesseract"));
+}

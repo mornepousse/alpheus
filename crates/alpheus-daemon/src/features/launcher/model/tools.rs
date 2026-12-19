@@ -417,6 +417,12 @@ impl Launcher {
     }
 
     /// Enter on `row` of the open level (or of the flat search): opens, asks, or hands the action out.
+    /// A dim row with no place to turn it on: the box stays open, and its help line says why.
+    fn say(&mut self, reason: String) -> Outcome {
+        self.show_message(reason);
+        Outcome::Redraw
+    }
+
     fn tools_activate(&mut self, row: RowId) -> Outcome {
         let now = self.at.unwrap_or_else(Instant::now);
         // The flat search's index means nothing in the level it drills into: restore the top.
@@ -441,10 +447,7 @@ impl Launcher {
             Step::Ask => Outcome::Asked,
             Step::Wait => Outcome::Nothing,
             Step::Run(action) => Outcome::Activate(Activation::Tool(action)),
-            Step::Say(reason) => {
-                self.show_message(reason);
-                Outcome::Redraw
-            }
+            Step::Say(reason) => self.say(reason),
         }
     }
 
@@ -487,6 +490,7 @@ impl Launcher {
             // Nothing to ask: the action itself, as `ToolsState::enter` would hand it out.
             let now = self.at.unwrap_or_else(Instant::now);
             return match t.enter(&self.config.tools, row, 0, now) {
+                Step::Say(reason) => self.say(reason),
                 Step::Run(action) => Outcome::Activate(Activation::Tool(action)),
                 // The Keybindings level opens in the Tools mode, at the entry's level.
                 Step::Binds(_) => {

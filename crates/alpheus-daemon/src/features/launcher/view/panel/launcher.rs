@@ -490,8 +490,13 @@ fn tool_card<'a>(l: &'a Launcher, c: &mut Card<'a>, i: usize) -> Option<()> {
     {
         c.lines.push(muted(Cow::Borrowed(cat)));
     }
-    // A binding is shown, never run: no key to tell.
-    if !matches!(row.id, RowId::Bind(_)) {
+    // A binding is shown, never run, and a dim tool with no place to turn it on only says why: no
+    // key to tell.
+    let placeless = match row.id {
+        RowId::Entry(e) => l.tools().and_then(|t| t.catalog.entries.get(e)?.blocked.as_ref()).is_some_and(|b| b.tab().is_none()),
+        _ => false,
+    };
+    if !matches!(row.id, RowId::Bind(_)) && !placeless {
         c.actions.push(act("Open", &["⏎"]));
     }
     Some(())
