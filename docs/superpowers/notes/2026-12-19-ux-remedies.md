@@ -163,3 +163,9 @@ owner's call** whether alpheus greets at all.
 6. **Notepad, notifications, quick settings (R3 and their own remedies)**.
 7. **What is off page (R6) and welcome card (R8)**, if still wanted.
 8. **Journeys** (step 5 of the spec) over the result.
+
+## The owner's choices (2026-12-19)
+
+The list and the order of passes are approved as proposed. R5 is wanted: a Tools row that cannot run
+shows dim with its reason, which replaces the rule "each shown only when it can work". R8 (the welcome
+card) waits until after R1 to R4.
