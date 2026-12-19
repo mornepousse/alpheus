@@ -282,7 +282,9 @@ Some keys are also settable from the control center (Settings › Launcher: `row
 
 `launcher.toml` in alpheus's configuration directory, read at each open of the launcher, so a change
 needs no restart and nothing of it is kept while the box is closed. Absent: the defaults, with no
-message. Invalid: the defaults and one line in the daemon's log, never an abort.
+message. Invalid: the defaults and one line in the daemon's log, never an abort; the open box also
+says it on its help line, in the error style, until the first key: `launcher.toml ignored: unknown
+field `rowz`, line 2` (the error and its line, a quoted value shown as `"…"`).
 
 Every key is in [`docs/configuration.md`](../configuration.md#launchertoml): the terminals
 (`terminal`, `terminal_hold`), `rows`, `history`, `focus`, `copy`, `type`, `skin_tone`, `search`, `open`, `recent_files` and `query_history` at the top

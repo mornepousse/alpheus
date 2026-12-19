@@ -7,18 +7,24 @@
 //! - repeat a click's bubble while the same click keeps failing: a start forgets it;
 //! - keep anything beyond the warning and the clicks already said: no timer, no watch.
 
+use crate::actions::Button;
+use crate::config::ModuleId;
 use crate::features::notify::{Incoming, Urgency};
+use crate::session_bus::notifications::minute_now;
+use std::time::Instant;
 
 /// What is still to be said, and what was.
 #[derive(Debug, Default)]
 pub struct ConfigErrorsApp {
     /// bar.toml's own warning, until it is said.
     bar_toml: Option<String>,
+    /// The clicks whose failure was said and has not started since.
+    said: Vec<(ModuleId, Button)>,
 }
 
 impl ConfigErrorsApp {
     pub fn new(bar_toml_warning: Option<String>) -> Self {
-        Self { bar_toml: bar_toml_warning }
+        Self { bar_toml: bar_toml_warning, said: Vec::new() }
     }
 
     /// The bar.toml notice, once: Some the first call after an error, None ever after. Called when
@@ -26,6 +32,49 @@ impl ConfigErrorsApp {
     pub fn take_bar_notice(&mut self) -> Option<Incoming> {
         let warning = self.bar_toml.take()?;
         Some(bubble("bar.toml ignored, defaults in use".into(), crate::config::screen_text(&warning)))
+    }
+}
+
+impl ConfigErrorsApp {
+    /// A bar click's start: a failure is said once per module and button while it keeps failing
+    /// (`serving`: only when the daemon's own server can show it, else it waits for the next
+    /// click); a start forgets it.
+    pub fn click_result(&mut self, module: ModuleId, button: Button, result: Result<(), &'static str>, serving: bool) -> Option<Incoming> {
+        let key = (module, button);
+        let Err(word) = result else {
+            self.said.retain(|k| *k != key);
+            return None;
+        };
+        if !serving || self.said.contains(&key) {
+            return None;
+        }
+        self.said.push(key);
+        let body = format!("{} · {} click: {word}", module.name(), button_word(button));
+        Some(bubble("Could not start the command of this click".into(), body))
+    }
+}
+
+/// A bar click's command run, its failure said in a bubble (`click_result`).
+pub(crate) fn run_click(app: &mut crate::wayland::App, module: ModuleId, button: Button, argv: &[String]) {
+    let result = crate::actions::run(app.exec.as_ref(), argv);
+    let serving = app.notifications().is_some_and(|n| n.held());
+    if let Some(n) = app.config_errors.click_result(module, button, result, serving) {
+        app.notify_act(move |s| {
+            s.act(|c| {
+                c.notify(n, Instant::now(), minute_now());
+                c.take_effects()
+            });
+        });
+    }
+}
+
+fn button_word(b: Button) -> &'static str {
+    match b {
+        Button::Left => "left",
+        Button::Right => "right",
+        Button::Middle => "middle",
+        Button::WheelUp => "wheel up",
+        Button::WheelDown => "wheel down",
     }
 }
 

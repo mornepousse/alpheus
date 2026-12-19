@@ -21,7 +21,9 @@ Everything is optional, under `$XDG_CONFIG_HOME/alpheus/` (`~/.config/alpheus/` 
 is unset). A missing file means the defaults, with no message. An invalid file falls back to
 default values with a warning, never a crash: `bar.toml`, `launcher.toml`, `config.toml` and
 `displays.toml` reject unknown keys, so a single typo (or an unknown module name) discards that
-whole file. `theme.toml` is lenient: an unknown key or a bad value is ignored with a warning and
+whole file. An invalid `bar.toml` is also said in a bubble when alpheus serves the notifications
+(`bar.toml ignored, defaults in use` and the first error with its line), and an invalid
+`launcher.toml` on the open launcher's help line. `theme.toml` is lenient: an unknown key or a bad value is ignored with a warning and
 the rest applies; unknown keys in `colors*.toml` are ignored.
 
 Where a warning appears: for `bar.toml`, `launcher.toml`, `theme.toml` and `displays.toml` it goes to

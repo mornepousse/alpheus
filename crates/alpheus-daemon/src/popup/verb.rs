@@ -101,7 +101,9 @@ pub(crate) fn popup_verb(app: &mut App, qh: &QueueHandle<App>, verb: PopupVerb) 
             app.last_press = press;
         }
         Click::Bound(Bound::Nothing) => {}
-        Click::Bound(Bound::Run(argv)) => actions::run(app.exec.as_ref(), &argv),
+        Click::Bound(Bound::Run(argv)) => {
+            crate::features::config_errors::run_click(app, actions::target_module(&target), Button::Left, &argv);
+        }
         Click::Bound(Bound::Center(ask)) => app.run_action(Some(Action::Center(ask))),
         Click::Bound(Bound::Launcher) => app.launcher_toggle(qh),
         Click::Bound(Bound::Dnd) => app.set_dnd(!app.dnd),

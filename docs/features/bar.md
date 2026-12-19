@@ -222,6 +222,20 @@ middle = ["foot", "-e", "calcurse"]
 A binding's errors (an empty list, a blank program, a sleep word, a verb whose popup, tab or module
 is missing) name the key, never the command, and make the file fall back to its defaults like any other.
 
+### When a file is wrong
+
+An invalid `bar.toml` is said once on screen, not only in the log: when alpheus's own notification
+server first holds the name, one bubble says `bar.toml ignored, defaults in use` with the first
+error and its line (`unknown field `modles`, line 4`), without the list of every valid key. A quoted
+value is shown as `"…"`, in the bubble and the log alike. Under another notification server (mako,
+dunst) only the log has it.
+
+A click whose command could not start (a `[bindings]` command, `actions.resources`, a workspace
+command, `wpctl` for the volume) is said in one bubble, `Could not start the command of this click`,
+with the module, the button and the reason (`resources · right click: not found`), never the
+command. It is said once per module and button: the same click failing again says nothing until it
+has started once.
+
 The colours and the bar's shape are in `theme.toml` ([Themes](themes.md)), and the launcher's own
 settings in `launcher.toml` ([the launcher](launcher.md)).
 

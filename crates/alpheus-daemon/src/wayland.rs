@@ -619,7 +619,7 @@ impl App {
         let Some(action) = actions::bound(&self.bar, &anchor.output, &target, b) else { return false };
         match action {
             Bound::Nothing => {}
-            Bound::Run(argv) => actions::run(self.exec.as_ref(), &argv),
+            Bound::Run(argv) => crate::features::config_errors::run_click(self, actions::target_module(&target), b, &argv),
             Bound::Center(ask) => self.run_action(Some(Action::Center(ask))),
             Bound::Popup(p) => (p.ops().toggle)(self, qh, anchor, &target),
             Bound::Launcher => {
@@ -677,8 +677,10 @@ impl App {
             ClickDecision::RunBarAction => {
                 let s = &self.surfaces[i];
                 let Some(grid) = &s.last else { return };
-                let action = actions::click(&self.bar, &s.name, grid, x, e, advance, b);
-                self.run_action(action);
+                match actions::clicked(&self.bar, &s.name, grid, x, e, advance, b) {
+                    Some((m, Action::Run(argv))) => crate::features::config_errors::run_click(self, m, b, &argv),
+                    other => self.run_action(other.map(|(_, a)| a)),
+                }
             }
         }
     }

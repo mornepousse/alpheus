@@ -168,8 +168,8 @@ fn wheel_goes_to_the_neighboring_workspace_without_wrapping() {
 #[test]
 fn run_through_the_injected_executor() {
     let fake = FakeExecutor::new();
-    run(&fake, &["wm-set".into(), "workspace".into(), "4".into(), "HDMI-A-1".into()]);
-    run(&fake, &[]);
+    let _ = run(&fake, &["wm-set".into(), "workspace".into(), "4".into(), "HDMI-A-1".into()]);
+    assert_eq!(run(&fake, &[]), Ok(()));
     assert_eq!(fake.calls(), ["wm-set workspace 4 HDMI-A-1"]);
 }
 
@@ -376,19 +376,19 @@ fn a_failed_start_logs_a_kind_word_and_no_command() {
     let argv = vec!["/home/someone/bin/open".to_string(), "--file".into(), "/home/someone/notes".into()];
     let fake = FakeExecutor::new();
     let mut lines = Vec::new();
-    run_logged(&fake, &argv, &mut |l| lines.push(l.to_string()));
+    assert_eq!(run_logged(&fake, &argv, &mut |l| lines.push(l.to_string())), Err("not found"), "the kind, for the bubble");
     assert_eq!(lines, ["action: could not start (not found)"]);
     let fake = FakeExecutor::new();
     fake.respond("/home/someone/bin/open --file /home/someone/notes", Err(ExecError::Io("/home/someone/notes: busy".into())));
     let mut lines = Vec::new();
-    run_logged(&fake, &argv, &mut |l| lines.push(l.to_string()));
+    let _ = run_logged(&fake, &argv, &mut |l| lines.push(l.to_string()));
     assert_eq!(lines, ["action: could not start (io)"]);
     let ok = FakeExecutor::new();
     ok.ok("/home/someone/bin/open --file /home/someone/notes", "");
     let mut lines = Vec::new();
-    run_logged(&ok, &argv, &mut |l| lines.push(l.to_string()));
+    assert_eq!(run_logged(&ok, &argv, &mut |l| lines.push(l.to_string())), Ok(()));
     assert!(lines.is_empty(), "a start that works logs nothing: {lines:?}");
-    run_logged(&fake, &[], &mut |l| lines.push(l.to_string()));
+    assert_eq!(run_logged(&fake, &[], &mut |l| lines.push(l.to_string())), Ok(()));
     assert!(lines.is_empty(), "an empty command is nothing to run");
 }
 
@@ -615,4 +615,14 @@ fn battery_left_click_without_quick_opens_the_power_tab() {
     let t = Target::Module(ModuleId::Battery);
     assert_eq!(ModulePopup::of(&t, Button::Left, false), None);
     assert_eq!(action(&without_quick(full()), "eDP-1", &t, Button::Left), center("power"));
+}
+
+/// The module a click lands on, for the bubble of a command that could not start: a workspace's is
+/// the workspaces module's, a module's (passive or not) its own, the tray's the tray.
+#[test]
+fn a_target_names_its_module() {
+    let ws = Target::Workspace { reference: "1".into(), output: "eDP-1".into() };
+    assert_eq!(target_module(&ws), ModuleId::Workspaces);
+    assert_eq!(target_module(&Target::Module(ModuleId::Resources)), ModuleId::Resources);
+    assert_eq!(target_module(&Target::Passive(ModuleId::Window)), ModuleId::Window);
 }

@@ -16,6 +16,13 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   it differs from Enter (detached, in a terminal, copy the expression too). The install guide binds
   every surface to a key, for each compositor, instead of three
   ([launcher](docs/features/launcher.md), [install](docs/install.md#compositor-wiring)).
+- **A wrong configuration is said on screen.** An invalid `bar.toml` no longer resets the bar in
+  silence: one bubble says it is ignored, with the first error and its line, when alpheus serves
+  the notifications. An invalid `launcher.toml` is said on the open launcher's help line. A bar
+  click whose command could not start (`btop` absent for the resources' right click) says so once,
+  with the module, the button and the reason, never the command. Errors of both files now name
+  their line and hide quoted values in the log too ([bar](docs/features/bar.md#when-a-file-is-wrong),
+  [launcher](docs/features/launcher.md#configuration)).
 - **The bar says what its clicks do.** A module's tooltip ends with what its right click, middle
   click and wheel do (`right: Sound tab · middle: mute · wheel: volume`), following your
   `[bindings]`; media, privacy, Shield and the timer now have a tooltip, so their middle click and

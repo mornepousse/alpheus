@@ -76,7 +76,7 @@ fn every_click_only_runs_the_workspace_command() {
         for z in g.zones() {
             for bt in [Button::Left, Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
                 if let Some(argv) = command(&b, output, &z.target, bt) {
-                    run(&fake, &argv);
+                    let _ = run(&fake, &argv);
                 }
             }
         }
@@ -131,7 +131,7 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
             for z in g.zones() {
                 for bt in [Button::Left, Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
                     if let Some(argv) = command(&b, output, &z.target, bt) {
-                        run(&fake, &argv);
+                        let _ = run(&fake, &argv);
                     }
                 }
             }
@@ -195,7 +195,7 @@ fn every_user_binding_runs_as_written() {
             for target in [Target::Module(m), Target::Passive(m)] {
                 for bt in [Button::Left, Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
                     let Some(Bound::Run(argv)) = bound(&b, "eDP-1", &target, bt) else { panic!("{m:?} {bt:?}: not run") };
-                    run(&fake, &argv);
+                    let _ = run(&fake, &argv);
                     expected.push(match tab(m) {
                         Some(t) => format!("recorder eDP-1 {t}"),
                         None => "recorder eDP-1".to_string(),
