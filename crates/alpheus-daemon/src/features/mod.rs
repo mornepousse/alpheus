@@ -6,6 +6,7 @@ pub mod calendar;
 pub mod captures;
 pub mod center;
 pub mod clipboard;
+pub mod config_errors;
 pub mod displays;
 pub mod failed;
 pub mod hooks;

@@ -176,6 +176,16 @@ impl App {
             self.battery_deliver(None);
             self.failed_deliver(true);
             self.portal_feed(&Msg::Notifications(view));
+            // An invalid bar.toml, said once: the name is never held at the start, so this is the
+            // first moment it can be, and a later reacquisition finds it said.
+            if let Some(n) = self.config_errors.take_bar_notice() {
+                self.notify_act(move |s| {
+                    s.act(|c| {
+                        c.notify(n, Instant::now(), minute_now());
+                        c.take_effects()
+                    });
+                });
+            }
         }
     }
 

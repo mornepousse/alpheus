@@ -296,6 +296,8 @@ pub struct App {
     pub(crate) settings: crate::features::settings::SettingsApp,
     /// The captive-portal bubble and its click (features/portal/app.rs).
     pub(crate) portal: crate::features::portal::PortalApp,
+    /// Configuration errors said in a bubble, once (features/config_errors/).
+    pub(crate) config_errors: crate::features::config_errors::ConfigErrorsApp,
     /// The failed-units notice (failed/mod.rs): only with `[failed] notify` and the failed and
     /// notifications modules.
     pub(crate) failed_notice: Option<crate::features::failed::Notice>,
@@ -486,6 +488,7 @@ impl App {
             voice: crate::features::voice::VoiceApp::new(&bar.config.voice),
             settings: Default::default(),
             portal: crate::features::portal::PortalApp::new(&bar.config),
+            config_errors: crate::features::config_errors::ConfigErrorsApp::default(),
             bar,
             theme: crate::appearance::ThemeState::new(theme_settings),
             roles,

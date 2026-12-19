@@ -364,7 +364,7 @@ fn the_start_logs_a_refused_bar_key_once() {
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     std::fs::write(d.join("bar.toml"), "[tray]\ntooltips = false\n").unwrap();
-    let (c, w, _) = settings(&d);
+    let (c, w, _, _) = settings(&d);
     assert_eq!(c, BarConfig::default(), "the whole file fell back to the defaults");
     assert_eq!(w.len(), 1, "{w:?}");
     assert!(w[0].starts_with("bar.toml invalid") && w[0].contains("tooltips") && !w[0].contains("false"), "{w:?}");
@@ -379,7 +379,7 @@ fn the_start_logs_an_invalid_launcher_toml_once() {
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     std::fs::write(d.join("launcher.toml"), "[wallpaper]\ndir = \"/srv/walls\"\nset = [\"paint-secret\"]\n").unwrap();
-    let (_, w, wallpaper) = settings(&d);
+    let (_, w, wallpaper, _) = settings(&d);
     assert!(!wallpaper.enabled(), "the whole file fell back to the defaults");
     assert_eq!(w.len(), 1, "{w:?}");
     assert!(w[0].starts_with("launcher.toml invalid") && w[0].contains("set") && !w[0].contains("secret"), "{w:?}");
@@ -392,10 +392,10 @@ fn settings_absent_or_invalid() {
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     let expected = BarConfig::default();
-    let (c, w, _) = settings(&d);
+    let (c, w, _, _) = settings(&d);
     assert_eq!((c, w.len()), (expected.clone(), 0));
     std::fs::write(d.join("bar.toml"), "modules = [\"weather\"]").unwrap();
-    let (c, w, _) = settings(&d);
+    let (c, w, _, _) = settings(&d);
     assert_eq!(c, expected, "defaults, More… left to the managed window");
     assert!(w.iter().any(|m| m.contains("bar.toml")), "{w:?}");
     // The launcher's terminal does not shape More…: unset stays None, given is kept.
@@ -567,7 +567,7 @@ fn settings_carries_the_shield_warning() {
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     std::fs::write(d.join("bar.toml"), "[shield]\nflag = \"/var/lib/test-shield/on\"\n").unwrap();
-    let (c, w, _) = settings(&d);
+    let (c, w, _, _) = settings(&d);
     assert!(!c.shield.configured());
     assert!(w.iter().any(|m| m.starts_with("shield:")), "{w:?}");
     let _ = std::fs::remove_dir_all(&d);
@@ -688,4 +688,20 @@ fn stop_signals_blocked() -> bool {
         libc::pthread_sigmask(libc::SIG_BLOCK, &none, &mut now);
         shutdown::STOP_SIGNALS.iter().any(|s| libc::sigismember(&now, *s) == 1)
     }
+}
+
+/// bar.toml's own warning comes apart from the others, for the bubble that says it
+/// (`config_errors`): an invalid bar.toml gives it, an absent one or an invalid launcher.toml not.
+#[test]
+fn settings_hands_bar_toml_s_own_warning() {
+    let d = std::env::temp_dir().join(format!("alpheus-settings-own-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    assert_eq!(settings(&d).3, None, "absent");
+    std::fs::write(d.join("launcher.toml"), "rowz = 3\n").unwrap();
+    assert_eq!(settings(&d).3, None, "launcher.toml is not bar.toml");
+    std::fs::write(d.join("bar.toml"), "\nmodles = []\n").unwrap();
+    let own = settings(&d).3.expect("invalid bar.toml");
+    assert!(own.starts_with("bar.toml invalid: unknown field `modles`") && own.ends_with(", line 2"), "{own}");
+    let _ = std::fs::remove_dir_all(&d);
 }

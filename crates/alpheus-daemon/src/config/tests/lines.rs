@@ -1,4 +1,4 @@
-//! A configuration error names its line.
+//! A configuration error names its line, and how the screen says it (`screen_text`).
 
 use super::super::*;
 
@@ -18,4 +18,12 @@ fn bar_value_error_names_its_line_without_the_value() {
 fn bar_parse_error_names_its_line() {
     let said = BarConfig::from_text("height = 30\nwidth = \n").unwrap_err();
     assert!(said.ends_with(", line 2"), "{said}");
+}
+
+#[test]
+fn screen_text_cuts_the_expected_list_and_keeps_the_line() {
+    assert_eq!(screen_text("bar.toml invalid: unknown field `modles`, expected one of `a`, `b`, line 4"), "unknown field `modles`, line 4");
+    assert_eq!(screen_text("bar.toml invalid: unknown field `modles`, expected one of `a`, `b`"), "unknown field `modles`");
+    assert_eq!(screen_text("bar.toml unreadable: permission denied"), "unreadable: permission denied");
+    assert_eq!(screen_text("launcher.toml invalid: rows: 0 out of range, line 2"), "rows: 0 out of range, line 2");
 }
