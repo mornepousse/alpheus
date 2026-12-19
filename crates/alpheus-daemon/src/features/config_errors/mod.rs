@@ -27,10 +27,10 @@ impl ConfigErrorsApp {
         Self { bar_toml: bar_toml_warning, said: Vec::new() }
     }
 
-    /// The bar.toml notice, once: Some the first call after an error, None ever after. Called when
-    /// the daemon's server first holds the name, so a notice for want of a server waits for it.
-    pub fn take_bar_notice(&mut self) -> Option<Incoming> {
-        let warning = self.bar_toml.take()?;
+    /// The bar.toml notice, once: Some the first call with `serving` (the daemon's own server holds
+    /// the name) after an error, None ever after; without a server it stays armed.
+    pub fn take_bar_notice(&mut self, serving: bool) -> Option<Incoming> {
+        let warning = self.bar_toml.take_if(|_| serving)?;
         Some(bubble("bar.toml ignored, defaults in use".into(), crate::config::screen_text(&warning)))
     }
 }

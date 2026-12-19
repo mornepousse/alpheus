@@ -178,7 +178,7 @@ impl App {
             self.portal_feed(&Msg::Notifications(view));
             // An invalid bar.toml, said once: the name is never held at the start, so this is the
             // first moment it can be, and a later reacquisition finds it said.
-            if let Some(n) = self.config_errors.take_bar_notice() {
+            if let Some(n) = self.config_errors.take_bar_notice(view.serving) {
                 self.notify_act(move |s| {
                     s.act(|c| {
                         c.notify(n, Instant::now(), minute_now());

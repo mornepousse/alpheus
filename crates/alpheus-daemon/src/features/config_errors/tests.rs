@@ -3,17 +3,27 @@ use super::*;
 #[test]
 fn given_once_when_served() {
     let mut c = ConfigErrorsApp::new(Some("bar.toml invalid: unknown field `modles`, expected one of `a`, line 4".into()));
-    let n = c.take_bar_notice().expect("first");
+    let n = c.take_bar_notice(true).expect("first");
     assert_eq!(
         (n.app_name.as_str(), n.summary.as_str(), n.body.as_str()),
         ("alpheus", "bar.toml ignored, defaults in use", "unknown field `modles`, line 4")
     );
-    assert!(c.take_bar_notice().is_none(), "said once");
+    assert!(c.take_bar_notice(true).is_none(), "said once");
+}
+
+/// Without the daemon's own server holding the name, the notice is not taken: it waits, and goes
+/// out the first time the server holds it.
+#[test]
+fn kept_while_not_served() {
+    let mut c = ConfigErrorsApp::new(Some("bar.toml invalid: duplicate key, line 2".into()));
+    assert!(c.take_bar_notice(false).is_none(), "no server: kept");
+    assert!(c.take_bar_notice(false).is_none());
+    assert_eq!(c.take_bar_notice(true).map(|n| n.body).as_deref(), Some("duplicate key, line 2"));
 }
 
 #[test]
 fn no_notice_without_an_error() {
-    assert!(ConfigErrorsApp::new(None).take_bar_notice().is_none());
+    assert!(ConfigErrorsApp::new(None).take_bar_notice(true).is_none());
 }
 
 #[test]
