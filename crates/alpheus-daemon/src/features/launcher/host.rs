@@ -259,12 +259,13 @@ pub(crate) fn scan_refusal_is_an_error(kind: io::ErrorKind, running_for: Option<
 
 /// launcher.toml from `config_dir` with the saved launcher values over it (`App.settings.saved.launcher`,
 /// held in memory: the only way a launcher read reaches them): absent → defaults silently, invalid →
-/// defaults + one `log` call; each saved value that no longer passes is named by its key, and each
+/// defaults + one `log` call and `ignored` for the help line; each saved value that no longer passes is named by its key, and each
 /// bound a valid file went past (`LauncherConfig::notes`) is logged too, at each open.
 pub(crate) fn read_config(config_dir: &Path, saved: &toml::Table, log: &mut dyn FnMut(&str)) -> LauncherConfig {
-    let (config, warning, stale) = LauncherConfig::load_over(&config_path(config_dir), saved);
+    let (mut config, warning, stale) = LauncherConfig::load_over(&config_path(config_dir), saved);
     if let Some(w) = warning {
         log(&w);
+        config.ignored = Some(format!("launcher.toml ignored: {}", crate::config::screen_text(&w)));
     }
     for s in &stale {
         log(&format!("settings: a saved setting was not applied: {}", s.key));

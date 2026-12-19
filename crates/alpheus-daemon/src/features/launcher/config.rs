@@ -71,6 +71,9 @@ pub struct LauncherConfig {
     pub wallpaper: WallpaperConfig,
     /// What this read cut past a bound (one line each, counts only): the caller logs them.
     pub notes: Vec<String>,
+    /// The file's error as the help line says it (`launcher.toml ignored: …`), set by `read_config`
+    /// when the file was invalid or unreadable and these are the defaults.
+    pub ignored: Option<String>,
 }
 
 impl Default for LauncherConfig {
@@ -94,6 +97,7 @@ impl Default for LauncherConfig {
             tools: ToolsConfig::default(),
             wallpaper: WallpaperConfig::default(),
             notes: Vec::new(),
+            ignored: None,
         }
     }
 }
@@ -232,6 +236,7 @@ impl LauncherConfig {
             tools,
             wallpaper: r.wallpaper,
             notes,
+            ignored: None,
         })
     }
 }

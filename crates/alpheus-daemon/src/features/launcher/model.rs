@@ -659,6 +659,14 @@ impl Launcher {
     pub fn show_message(&mut self, m: String) {
         self.message = Some(m);
     }
+
+    /// launcher.toml's error (`LauncherConfig::ignored`) on the help line, at the open, unless
+    /// another message is there.
+    pub fn say_ignored(&mut self) {
+        if self.message.is_none() {
+            self.message = self.config.ignored.clone();
+        }
+    }
 }
 
 /// `Launcher::prefixed`'s rule on loose fields.
