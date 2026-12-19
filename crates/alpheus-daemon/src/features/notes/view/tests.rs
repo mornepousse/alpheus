@@ -268,3 +268,16 @@ fn a_click_on_the_row_hits_a_tab_not_the_status() {
     let status = text_of(&render(&n, &b, &t).rows[0]).find("saved").unwrap() as u16;
     assert_eq!(tab_hit(&n, &b, &t, status), None);
 }
+
+/// From two tabs the help row names the tab keys instead of paste and tick; one tab again, the
+/// first help comes back.
+#[test]
+fn the_help_row_names_the_tab_keys_from_two_tabs() {
+    let (n, b) = notes("x");
+    assert_eq!(HELP_TABS, "esc close · ctrl+t new · ctrl+w close tab · alt+1-9 tab");
+    assert!(crate::grid::text_width(HELP_TABS) <= b.text_columns);
+    assert_eq!(text_of(&render(&n, &b, &two_tabs()).rows[17]).trim(), HELP_TABS);
+    let mut t = two_tabs();
+    t.remove(1);
+    assert_eq!(text_of(&render(&n, &b, &t).rows[17]).trim(), HELP, "back to one tab");
+}

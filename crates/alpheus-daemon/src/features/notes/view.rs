@@ -19,6 +19,8 @@ pub(super) const TITLE_ROW: u16 = 1;
 
 const HINT: &str = "Type here. Esc closes; the text is kept.";
 const HELP: &str = "esc close · ctrl+t tab · ctrl+v paste · ctrl+enter tick";
+/// From two tabs: the tab keys (Ctrl+Tab is in the docs; Alt+digit does the same).
+const HELP_TABS: &str = "esc close · ctrl+t new · ctrl+w close tab · alt+1-9 tab";
 const HELP_READ_ONLY: &str = "esc close · ctrl+c copy";
 
 /// Rows: ring, title, separator, `text_rows` text rows, separator, help, ring.
@@ -171,7 +173,13 @@ pub(super) fn render(n: &Notes, b: &NotesLayout, tabs: &Tabs) -> Boxed {
         });
     }
     // Help row: the last message in the warning colour, else the keys.
-    let help = if n.read_only.is_some() { HELP_READ_ONLY } else { HELP };
+    let help = if n.read_only.is_some() {
+        HELP_READ_ONLY
+    } else if tabs.several() {
+        HELP_TABS
+    } else {
+        HELP
+    };
     set(b.text_top + b.text_rows + 1, &|g| match n.message() {
         Some(m) => {
             g.write(TEXT_LEFT, end, &truncate(m, b.text_columns), Style::WARN);
