@@ -19,8 +19,10 @@ use std::time::Instant;
 
 /// Content width in cells: the media card's, since `media::popup::press` hit-tests its buttons at it.
 pub const WIDTH: u16 = media::popup::WIDTH;
-/// Rows outside the history and the card: a separator, "Do not disturb", "Clear all".
-const FOOTER: usize = 3;
+/// Rows outside the history and the card: a separator, "Do not disturb", "Clear all", the keys.
+const FOOTER: usize = 4;
+/// The last row, muted, never selected: what the panel's keys do.
+const KEYS: &str = "⏎ run · del remove · esc close";
 
 /// What can be selected, top to bottom.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,6 +57,7 @@ enum Line {
     Separator,
     Dnd,
     Clear,
+    Keys,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -131,7 +134,7 @@ fn layout(center: &Center, players: Option<&Players>, p: &Panel) -> Vec<Line> {
             v.push(Line::Entry(i, true));
         }
     }
-    v.extend([Line::Separator, Line::Dnd, Line::Clear]);
+    v.extend([Line::Separator, Line::Dnd, Line::Clear, Line::Keys]);
     v
 }
 
@@ -264,6 +267,7 @@ pub fn rows(center: &Center, players: Option<&Players>, p: &Panel, now: Instant,
             Line::Empty => plain(&mut g, "No notifications", "", Style::MUTED, false),
             Line::Dnd => plain(&mut g, "Do not disturb", if center.dnd() { "●" } else { "○" }, Style::NORMAL, selected == Some(Item::Dnd)),
             Line::Clear => plain(&mut g, "Clear all", "", Style::NORMAL, selected == Some(Item::Clear)),
+            Line::Keys => plain(&mut g, KEYS, "", Style::MUTED, false),
         }
         out.rows.push(g);
     }

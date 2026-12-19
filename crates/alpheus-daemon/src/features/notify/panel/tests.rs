@@ -81,7 +81,7 @@ fn the_card_then_the_history_newest_first_then_dnd_and_clear_all() {
     let p = Panel::new(&c, Some(&players), 40);
     assert_eq!(p.selected, 1, "the newest entry, after the card");
     let b = rows(&c, Some(&players), &p, t0, TODAY);
-    assert_eq!(b.cells(), (WIDTH + 2, 4 + 1 + 4 + 3), "card, separator, two entries of two lines, separator, two rows");
+    assert_eq!(b.cells(), (WIDTH + 2, 4 + 1 + 4 + 4), "card, separator, two entries of two lines, separator, three rows");
     assert_eq!(b.separators, vec![4, 9]);
     let t = texts(&b);
     assert_eq!(t[0], " Paper Lanterns", "the media popup's own rows");
@@ -94,6 +94,8 @@ fn the_card_then_the_history_newest_first_then_dnd_and_clear_all() {
     assert_eq!(t[8], "   Weekly report ready");
     assert_eq!(t[10], format!(" Do not disturb{}○", " ".repeat(15)));
     assert_eq!(t[11], " Clear all");
+    assert_eq!(t[12], " ⏎ run · del remove · esc close", "the keys, last");
+    assert!(b.rows[12].styles()[1..].trim_end_matches('.').chars().all(|c| c == 'm'), "muted");
     assert_eq!(b.rows[5].styles(), "S".repeat(32), "the selected entry's two lines on the band");
     assert_eq!(b.rows[6].styles(), "S".repeat(32));
     assert_eq!(&b.rows[7].styles()[1..2], "a", "an entry's glyph in the accent");
@@ -107,11 +109,12 @@ fn without_a_player_no_card_and_an_empty_history_says_so() {
     assert_eq!(items(&c, None)[p.selected], Item::Dnd, "nothing else to select");
     let b = rows(&c, None, &p, Instant::now(), TODAY);
     let dnd = format!(" Do not disturb{}○", " ".repeat(15));
-    assert_eq!(texts(&b), [" No notifications".to_string(), String::new(), dnd, " Clear all".to_string()]);
+    let keys = " ⏎ run · del remove · esc close".to_string();
+    assert_eq!(texts(&b), [" No notifications".to_string(), String::new(), dnd, " Clear all".to_string(), keys]);
     assert_eq!(b.separators, vec![1]);
     assert_eq!(&b.rows[0].styles()[1..17], "m".repeat(16), "muted");
     let none = Players::default();
-    assert_eq!(rows(&c, Some(&none), &Panel::new(&c, Some(&none), 40), Instant::now(), TODAY).cells().1, 4, "no player shown: no card");
+    assert_eq!(rows(&c, Some(&none), &Panel::new(&c, Some(&none), 40), Instant::now(), TODAY).cells().1, 5, "no player shown: no card");
 }
 
 #[test]
@@ -212,10 +215,10 @@ fn a_long_history_scrolls_with_the_selection() {
             c.notify(incoming(&format!("App {}", n % 5), &format!("Event {n}"), &[], Urgency::Critical), t0 + Duration::from_secs(n), 600);
     }
     assert_eq!(c.history().count(), 50);
-    // Room 13: the footer takes 3, so 5 entries of two lines show.
-    let mut p = Panel::new(&c, None, 13);
+    // Room 14: the footer takes 4, so 5 entries of two lines show.
+    let mut p = Panel::new(&c, None, 14);
     scroll_into_view(&mut p, &c, None);
-    assert_eq!(rows(&c, None, &p, t0, TODAY).cells().1, 13, "within the room");
+    assert_eq!(rows(&c, None, &p, t0, TODAY).cells().1, 14, "within the room");
     for _ in 0..7 {
         assert_eq!(key(&mut p, &c, None, Key::Down), PanelAction::Redraw);
     }
@@ -232,7 +235,7 @@ fn a_long_history_scrolls_with_the_selection() {
     assert_eq!(p.top, 0);
     let mut tiny = Panel::new(&c, None, 0);
     scroll_into_view(&mut tiny, &c, None);
-    assert_eq!(rows(&c, None, &tiny, t0, TODAY).cells().1, 2 + 3, "at least one entry, whatever the room");
+    assert_eq!(rows(&c, None, &tiny, t0, TODAY).cells().1, 2 + 4, "at least one entry, whatever the room");
 }
 
 /// The selection is the entry, not its row. A notification arriving above it moves
