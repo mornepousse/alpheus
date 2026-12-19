@@ -643,14 +643,16 @@ fn check_dirs(b: &Raw) -> Result<(), String> {
 /// A TOML error as logged: its message unquoted and the line it is on (from its span; no text of
 /// the file).
 pub(crate) fn with_line(text: &str, e: &toml::de::Error) -> String {
-    let message = unquoted(e.message());
     match e.span() {
-        Some(span) => {
-            let line = 1 + text.as_bytes().iter().take(span.start).filter(|b| **b == b'\n').count();
-            format!("{message}, line {line}")
-        }
-        None => message,
+        Some(span) => at_line(text, span.start, e.message()),
+        None => unquoted(e.message()),
     }
+}
+
+/// `message` unquoted, with the line of byte `offset` in `text`: `<message>, line <n>`.
+pub(crate) fn at_line(text: &str, offset: usize, message: &str) -> String {
+    let line = 1 + text.as_bytes().iter().take(offset).filter(|b| **b == b'\n').count();
+    format!("{}, line {line}", unquoted(message))
 }
 
 /// `message` with every double-quoted run (backslash escapes honoured) replaced by `"…"`: toml

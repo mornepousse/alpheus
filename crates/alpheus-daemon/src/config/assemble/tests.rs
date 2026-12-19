@@ -99,9 +99,11 @@ fn set_key_has_the_files_words() {
     ];
     for (path, values) in cases {
         for value in values {
-            let via_file = BarConfig::from_text(&one_key_file(path, &value));
+            // The file's refusal also names its line and hides the value (`config::at_line`); the
+            // words are the same.
+            let via_file = BarConfig::from_text(&one_key_file(path, &value)).map_err(|e| e.trim_end_matches(", line 1").to_string());
             let mut raw = Raw::from_config(&BarConfig::default());
-            let via_set = set_key(&mut raw, path, value.clone()).and_then(|()| finish(raw));
+            let via_set = set_key(&mut raw, path, value.clone()).and_then(|()| finish(raw)).map_err(|e| unquoted(&e));
             assert_eq!(via_set, via_file, "{path} = {value}");
         }
     }

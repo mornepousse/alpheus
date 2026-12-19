@@ -61,7 +61,9 @@ fn errors_name_the_key() {
         ("shield = { trusted_wifi = [] }", "auto.shield needs [shield]"),
     ];
     for (line, want) in cases {
-        assert_eq!(auto(&format!("[auto]\n{line}")).unwrap_err(), want, "{line}");
+        // A refusal the parser gives a place for also names its line (`config::at_line`).
+        let e = auto(&format!("[auto]\n{line}")).unwrap_err();
+        assert_eq!(e.strip_suffix(", line 2").unwrap_or(&e), want, "{line}");
     }
     let short = auto("[auto]\nnight_light = { from = \"23:30\", to = \"23:45\" }").unwrap().night_light.unwrap();
     assert_eq!(short.place, Place::Hours { from: 23 * 60 + 30, to: 23 * 60 + 45 }, "a short night is allowed");

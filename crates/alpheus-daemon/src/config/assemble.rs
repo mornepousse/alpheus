@@ -19,6 +19,14 @@ pub(super) fn read<'de, T: Deserialize<'de>>(value: impl IntoDeserializer<'de, t
     T::deserialize(value.into_deserializer()).map_err(|e| e.message().to_string())
 }
 
+/// One section of the file read as `T`, its error with the line it is on (the error's own span, else
+/// the section's) and its quoted values hidden (`with_line`).
+#[inline(never)]
+fn read_at<'de, T: Deserialize<'de>>(text: &str, value: toml::Spanned<toml::de::DeValue<'de>>) -> Result<T, String> {
+    let start = value.span().start;
+    T::deserialize(value.into_deserializer()).map_err(|e| at_line(text, e.span().map_or(start, |s| s.start), e.message()))
+}
+
 /// What `bar.toml` holds, read one section at a time (`Raw::from_table`): each section is its own
 /// `Deserialize` call (`read`), so the compiler keeps one visitor per section instead of folding them
 /// into a single one for the whole file. The words of an error are the derive's: same messages, and the
@@ -29,14 +37,15 @@ macro_rules! raw {
 
         impl Raw {
             pub(super) fn from_table(text: &str) -> Result<Raw, String> {
-                let table = DeTable::parse(text).map_err(|e| e.message().to_string())?.into_inner();
+                let table = DeTable::parse(text).map_err(|e| with_line(text, &e))?.into_inner();
                 let mut raw = Raw { $($key: $default,)* };
                 for (key, value) in table {
                     match &**key.get_ref() {
-                        $(stringify!($key) => raw.$key = read(value)?,)*
+                        $(stringify!($key) => raw.$key = read_at(text, value)?,)*
                         _ => {
                             const KEYS: &[&str] = &[$(stringify!($key)),*];
-                            return Err(<toml::de::Error as serde::de::Error>::unknown_field(key.get_ref(), KEYS).message().to_string());
+                            let e = <toml::de::Error as serde::de::Error>::unknown_field(key.get_ref(), KEYS);
+                            return Err(at_line(text, key.span().start, e.message()));
                         }
                     }
                 }
