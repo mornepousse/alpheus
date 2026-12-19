@@ -257,6 +257,11 @@ pub fn toggles_launcher(target: &Target, b: Button) -> bool {
     b == Button::Left && *target == Target::Module(ModuleId::Launcher)
 }
 
+/// Right click on the launcher button: the daemon opens its Tools menu itself, nothing is run.
+pub fn opens_tools(target: &Target, b: Button) -> bool {
+    b == Button::Right && *target == Target::Module(ModuleId::Launcher)
+}
+
 /// The bell's middle button: do-not-disturb flips inside the daemon,
 /// nothing is run. The left button is the panel's (`ModulePopup`).
 pub fn toggles_dnd(target: &Target, b: Button) -> bool {

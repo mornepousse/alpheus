@@ -645,16 +645,24 @@ impl App {
         }
         let e = self.surfaces[i].scale;
         let advance = self.fonts.advance(e);
-        let (toggles, media, dnd, timer) = {
+        let (toggles, tools, media, dnd, timer) = {
             let Some(grid) = &self.surfaces[i].last else { return };
             let target = grid.target_at(painter::column_under(x, e, advance));
             (
                 target.is_some_and(|t| actions::toggles_launcher(t, b)),
+                target.is_some_and(|t| actions::opens_tools(t, b)),
                 target.and_then(|t| actions::media_control(t, b)),
                 target.is_some_and(|t| actions::toggles_dnd(t, b)),
                 target.is_some_and(|t| actions::timer_middle(t, b)),
             )
         };
+        // The launcher button's right click: the Tools menu, unless this press closed it.
+        if tools {
+            if decide_click(true, launcher_was_open) == ClickDecision::ToggleLauncher {
+                self.launcher_open_tools(qh, Instant::now());
+            }
+            return;
+        }
         // The bell's middle button: do-not-disturb flips inside the daemon,
         // through the one path that persists it.
         if dnd {

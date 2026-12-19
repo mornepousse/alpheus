@@ -190,11 +190,12 @@ fn waiting_feeds_have_no_tooltip() {
 }
 
 #[test]
-fn thirteen_modules_have_a_tooltip() {
+fn fourteen_modules_have_a_tooltip() {
     let with: Vec<ModuleId> = MODULES.iter().filter(|s| s.tooltip.is_some()).map(|s| s.id).collect();
     assert_eq!(
         with,
         [
+            ModuleId::Launcher,
             ModuleId::Window,
             ModuleId::Media,
             ModuleId::Privacy,
@@ -254,6 +255,11 @@ fn no_base_text_no_tooltip() {
 }
 
 #[test]
+fn the_launcher_button_names_its_right_click() {
+    assert_eq!(module(&bar(), ModuleId::Launcher).as_deref(), Some("Launcher · right: Tools menu"));
+}
+
+#[test]
 fn the_legend_follows_the_dispatch() {
     use crate::actions::{self, Button};
     use crate::grid::Target;
@@ -265,6 +271,7 @@ fn the_legend_follows_the_dispatch() {
         let acts = |button| {
             actions::action(&b, "DP-1", &t, button).is_some()
                 || actions::toggles_dnd(&t, button)
+                || actions::opens_tools(&t, button)
                 || actions::timer_middle(&t, button)
                 || actions::media_control(&t, button).is_some()
         };

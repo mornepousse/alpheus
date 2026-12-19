@@ -7,7 +7,8 @@ and `join.rs`); the other files of the folder are summarized in "How it is built
 
 ## What it does
 
-`alpheus-launch --tools` (Super+X) opens the launcher on the command panel: a search field, a strip of
+`alpheus-launch --tools` (Super+X), or a right click on the bar's launcher button, opens the launcher
+on the command panel: a search field, a strip of
 tabs (All, then each category), the open tab's tools on two lines each (name, then what the tool
 does) beside a detail card for the selected one, and a footer of keys. Each tool may carry a letter
 that runs it in one key. The search looks at every tool of every category at once. Typing `/` as

@@ -134,7 +134,11 @@ const fn row(id: ModuleId, name: &'static str, group: GroupKind) -> ModuleSpec {
 pub(crate) const COUNT: usize = 21;
 
 pub(crate) static MODULES: [ModuleSpec; COUNT] = [
-    ModuleSpec { segment: Some(|_, _| Some(segments::launcher())), ..row(ModuleId::Launcher, "launcher", GroupKind::Launcher) },
+    ModuleSpec {
+        segment: Some(|_, _| Some(segments::launcher())),
+        tooltip: Some(tooltips::launcher),
+        ..row(ModuleId::Launcher, "launcher", GroupKind::Launcher)
+    },
     ModuleSpec {
         segment: Some(|bar, output| workspaces(&bar.compositor, output)),
         ..row(ModuleId::Workspaces, "workspaces", GroupKind::Workspaces)

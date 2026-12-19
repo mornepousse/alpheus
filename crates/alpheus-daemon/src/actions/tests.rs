@@ -347,6 +347,20 @@ fn only_a_left_click_on_the_launcher_button_toggles_the_launcher() {
     }
 }
 
+/// The right click on the launcher button opens the Tools menu, inside the daemon: the one mouse
+/// way to every action of the shell when nothing is bound.
+#[test]
+fn a_right_click_on_the_launcher_button_opens_the_tools_menu() {
+    let l = Target::Module(ModuleId::Launcher);
+    assert!(opens_tools(&l, Button::Right));
+    for other in [Button::Left, Button::Middle, Button::WheelUp, Button::WheelDown] {
+        assert!(!opens_tools(&l, other), "{other:?}");
+    }
+    for t in [Target::Module(ModuleId::Quick), Target::Module(ModuleId::Clock), workspace("1", "eDP-1")] {
+        assert!(!opens_tools(&t, Button::Right), "{t:?}");
+    }
+}
+
 #[test]
 fn middle_click_on_the_drawn_volume_mutes() {
     let b = without_quick(full());
@@ -497,7 +511,7 @@ fn a_passive_zone_takes_no_click_of_its_own() {
                 assert_eq!(command(&b, "DP-1", &t, bt), None, "{m:?} {bt:?}");
                 assert_eq!(ModulePopup::of(&t, bt, true), None, "{m:?} {bt:?}");
                 assert_eq!(ModulePopup::of(&t, bt, false), None, "{m:?} {bt:?}");
-                assert!(!toggles_launcher(&t, bt) && !toggles_dnd(&t, bt) && !timer_middle(&t, bt), "{m:?} {bt:?}");
+                assert!(!toggles_launcher(&t, bt) && !opens_tools(&t, bt) && !toggles_dnd(&t, bt) && !timer_middle(&t, bt), "{m:?} {bt:?}");
                 assert_eq!(media_control(&t, bt), None, "{m:?} {bt:?}");
                 assert_eq!(bound(&b, "DP-1", &t, bt), None, "no binding: nothing");
             }

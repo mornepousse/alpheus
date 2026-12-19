@@ -228,10 +228,15 @@ fn tab_word(m: ModuleId) -> Option<String> {
     Some(format!("{first}{} tab", chars.as_str()))
 }
 
+/// The launcher button: its name; the clicks follow (`clicks`).
+pub(crate) fn launcher(_: &Bar) -> Option<String> {
+    Some("Launcher".to_string())
+}
+
 /// The right click's default, as `module_action` decides it.
 fn right_word(m: ModuleId) -> Option<String> {
     match m {
-        ModuleId::Launcher => None,
+        ModuleId::Launcher => Some("Tools menu".to_string()),
         ModuleId::Quick => Some("control center".to_string()),
         ModuleId::Resources => Some("monitor".to_string()),
         _ => tab_word(m),

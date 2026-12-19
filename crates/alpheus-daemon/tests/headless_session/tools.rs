@@ -550,3 +550,27 @@ fn tools_at_rest_no_wakeups_after_a_cycle() {
     drop(held);
     assert_eq!(d.threads(), threads, "no thread left behind");
 }
+
+/// The launcher button's right click opens the Tools menu (no scan); its left click, the control,
+/// opens the apps launcher (a scan).
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn a_right_click_on_the_launcher_button_opens_the_tools_menu() {
+    let opts = DaemonOptions {
+        bar_toml: Some("modules = [\"launcher\", \"clock\"]\n"),
+        launcher_toml: Some("[tools]\nbuiltins = false\n[[tools.entry]]\nname = \"Plain\"\nrun = [\"x\"]\n"),
+        ..DaemonOptions::default()
+    };
+    let (sway, _hypr, mut d) = boot("tools-right-click", 1, &opts);
+    ready(&d);
+    thread::sleep(Duration::from_millis(300)); // configured and drawn
+    // The launcher button: the first module, cell 1 (as `TIMER_AT`).
+    sway.click(12, 10, "button3");
+    assert!(d.wait_for(SHOWN, DELAY), "{:?}", d.log());
+    assert_eq!(d.count(SCAN_STARTED), 0, "the Tools menu scans nothing: {:?}", d.log());
+    assert_eq!(launcher(&sway, &Request::Close), Reply::Done);
+    assert!(d.wait_for("launcher closed (", DELAY), "{:?}", d.log());
+    sway.click(12, 10, "button1");
+    assert!(d.wait_for(SCAN_STARTED, DELAY), "the left click opens the apps launcher: {:?}", d.log());
+    assert_eq!(d.exit(Duration::from_millis(100)), None, "the bar keeps running");
+}

@@ -306,7 +306,7 @@ mod tests {
         g.write(10, 15, "title", Style::NORMAL);
         g.zone(10, 15, Target::Passive(ModuleId::Window));
         g.write(20, 21, "L", Style::NORMAL);
-        g.zone(20, 21, Target::Module(ModuleId::Launcher));
+        g.zone(20, 21, Target::Module(ModuleId::Power));
         g
     }
 
@@ -345,7 +345,7 @@ mod tests {
 
     #[test]
     fn a_module_with_no_tooltip_arms_nothing() {
-        assert!(ModuleId::Launcher.spec().tooltip.is_none(), "the premise: the launcher has no tooltip");
+        assert!(ModuleId::Power.spec().tooltip.is_none(), "the premise: the power button has no tooltip");
         let g = module_grid();
         assert_eq!(over(true, &g, 20), None);
         let mut h = Hover::new();

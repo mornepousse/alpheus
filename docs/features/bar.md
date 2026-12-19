@@ -64,7 +64,8 @@ nothing: its source is never started. Its code is still linked in, a one-time co
 ### The modules described here
 
 - **The launcher button.** An icon, the first module of the default list. A left click opens or
-  closes the launcher inside the daemon, so nothing is run.
+  closes the launcher, a right click opens the Tools menu, both inside the daemon, so nothing is
+  run; its tooltip reads `Launcher · right: Tools menu`.
 - **Workspaces.** One dot per window in each workspace, an empty workspace dimmed, the active one on
   `accent_container`, an urgent one in `urgent`. Beyond four windows the dots are summarized with a
   `+`, and a workspace name longer than 12 cells is cut. A left click goes to that workspace, and the wheel

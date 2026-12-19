@@ -16,6 +16,9 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   it differs from Enter (detached, in a terminal, copy the expression too). The install guide binds
   every surface to a key, for each compositor, instead of three
   ([launcher](docs/features/launcher.md), [install](docs/install.md#compositor-wiring)).
+- **The Tools menu has a mouse entry.** A right click on the launcher button opens it, and the
+  button's tooltip says so; the empty Files tab says GTK apps fill it
+  ([bar](docs/features/bar.md), [launcher](docs/features/launcher.md)).
 - **The failed-units notice has a switch in Settings.** Settings › Notifications gains
   "Notify on failed units" (`[failed] notify`), dim with what to add while the `failed` or
   `notifications` module is off ([failed](docs/features/failed.md)).
