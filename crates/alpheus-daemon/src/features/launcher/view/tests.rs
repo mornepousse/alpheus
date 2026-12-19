@@ -400,7 +400,6 @@ pub(super) fn every_builtin() -> crate::features::launcher::tools::catalog::Cont
         wifi_qr: false,
         lock: true,
         session: true,
-        reload: true,
         shield: true,
         clipboard: crate::features::launcher::tools::catalog::Clip::Ready,
         diagnostics: true,

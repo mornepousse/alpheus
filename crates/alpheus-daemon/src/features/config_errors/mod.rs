@@ -20,6 +20,9 @@ pub struct ConfigErrorsApp {
     said: Vec<(ModuleId, Button)>,
 }
 
+/// The bar.toml notice's last line: how a fixed file is applied (the Tools menu's Reload).
+const FIXED: &str = "Fix it, then Reload the bar (Tools)";
+
 impl ConfigErrorsApp {
     pub fn new(bar_toml_warning: Option<String>) -> Self {
         Self { bar_toml: bar_toml_warning, said: Vec::new() }
@@ -29,7 +32,8 @@ impl ConfigErrorsApp {
     /// the name) after an error, None ever after; without a server it stays armed.
     pub fn take_bar_notice(&mut self, serving: bool) -> Option<Incoming> {
         let warning = self.bar_toml.take_if(|_| serving)?;
-        Some(bubble("bar.toml ignored, defaults in use".into(), crate::config::screen_text(&warning)))
+        let body = format!("{}\n{FIXED}", crate::config::screen_text(&warning));
+        Some(bubble("bar.toml ignored, defaults in use".into(), body))
     }
 }
 

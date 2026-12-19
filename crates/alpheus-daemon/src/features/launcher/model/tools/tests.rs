@@ -222,7 +222,6 @@ fn panel_context() -> crate::features::launcher::tools::catalog::Context<'static
         wifi_qr: false,
         lock: true,
         session: true,
-        reload: true,
         shield: true,
         clipboard: Clip::Ready,
         diagnostics: true,

@@ -17,7 +17,6 @@ fn all() -> Context<'static> {
         wifi_qr: true,
         lock: true,
         session: true,
-        reload: true,
         shield: true,
         clipboard: Clip::Ready,
         diagnostics: true,
@@ -297,12 +296,13 @@ fn shown_follows_the_context() {
             "notes",
             "emoji",
             "process.kill",
+            "reload",
             "diag.usb_events"
         ],
-        "the six tabs (not diagnostics), notes, emoji, the kill list and the USB events"
+        "the six tabs (not diagnostics), notes, emoji, the kill list, Reload and the USB events"
     );
     type Flip = (fn(&mut Context), &'static [&'static str]);
-    let flips: [Flip; 20] = [
+    let flips: [Flip; 19] = [
         (|c| c.quick = true, &["quick", "quick.sound", "quick.wifi", "quick.bluetooth", "quick.vpn"]),
         (|c| c.notifications = true, &["dnd", "notifications"]),
         (|c| c.tts = true, &["voice.read"]),
@@ -313,7 +313,6 @@ fn shown_follows_the_context() {
         (|c| c.wifi_qr = true, &["wifi.qr"]),
         (|c| c.lock = true, &["lock"]),
         (|c| c.session = true, &["power"]),
-        (|c| c.reload = true, &["reload"]),
         (|c| c.shield = true, &["quick.shield"]),
         (|c| c.clipboard = Clip::Ready, &["clipboard"]),
         (
@@ -370,7 +369,6 @@ fn flip_off(c: &mut Context, rows: &[&str]) {
         "wifi.qr" => c.wifi_qr = false,
         "lock" => c.lock = false,
         "power" => c.session = false,
-        "reload" => c.reload = false,
         "quick.shield" => c.shield = false,
         "clipboard" => c.clipboard = Clip::Off,
         "tab.diagnostics" => c.diagnostics = false,
@@ -545,9 +543,11 @@ fn an_empty_category_is_not_listed() {
         &all(),
     );
     assert_eq!(category_names(&cat, &cat.root_rows()), ["[Utilities]"], "only the category with an entry");
-    // A context that hides every Session row empties it.
-    let c = Context { lock: false, session: false, reload: false, ..all() };
+    // A context that hides every Session row empties it; Reload, always there, hides by `hide`.
+    let c = Context { lock: false, session: false, ..all() };
     let (cat, _) = build("", &c);
+    assert!(category_names(&cat, &cat.root_rows()).contains(&"[Session]".to_string()), "Reload is always there");
+    let (cat, _) = build("[tools]\nhide = [\"reload\"]\n", &c);
     assert!(!category_names(&cat, &cat.root_rows()).contains(&"[Session]".to_string()));
 }
 

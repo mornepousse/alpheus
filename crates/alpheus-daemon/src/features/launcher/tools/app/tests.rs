@@ -63,13 +63,13 @@ fn the_context_reads_the_configs() {
     let c = context(&bar, &launcher, true, join_answers(false, false, false));
     assert_eq!(c.quick, bar.modules.contains(&ModuleId::Quick));
     assert!(c.timer && c.lock && c.session, "the defaults: a lock command, a session");
-    assert!(!c.keep_awake && !c.night_light && !c.reload && !c.shield && c.clipboard == Clip::Off && !c.diagnostics);
+    assert!(!c.keep_awake && !c.night_light && !c.shield && c.clipboard == Clip::Off && !c.diagnostics);
     bar.quick.keep_awake.toggle = strings(&["ka"]);
     bar.quick.night_light.toggle = strings(&["nl"]);
     bar.quick.lock = Vec::new();
     launcher.tools.reload = strings(&["my-ctl", "reload-bar"]);
     let c = context(&bar, &launcher, false, join_answers(true, true, true));
-    assert!(c.keep_awake && c.night_light && c.reload && c.shield && c.clipboard == Clip::Ready && c.diagnostics);
+    assert!(c.keep_awake && c.night_light && c.shield && c.clipboard == Clip::Ready && c.diagnostics);
     assert!(!c.lock && c.session && !c.timer, "the lock alone is gone, reboot and power off stay");
     bar.quick.reboot = Vec::new();
     bar.quick.poweroff = Vec::new();
@@ -155,7 +155,7 @@ fn builtin_argv_is_only_the_configured_command() {
     }
     let empty_reload: Vec<String> = Vec::new();
     let c = commands_with(&quick, &empty_reload, &open_tab, &dirs);
-    assert!(builtin_argv(builtin_by_id("reload"), &c).is_err(), "no command, nothing to run");
+    assert_eq!(builtin_argv(builtin_by_id("reload"), &c), Ok(None), "no command: the daemon starts itself again");
 }
 
 #[test]

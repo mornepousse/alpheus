@@ -197,7 +197,7 @@ pub const BUILTINS: [Builtin; 51] = [
     b("tools.binds", "Keybindings", SYSTEM, "Show the compositor's key bindings", '\u{F030C}', BuiltinAction::Binds),
     b("lock", "Lock", SESSION, "Lock the screen", '\u{F033E}', BuiltinAction::Lock).with_key('l'),
     b("power", "Power menu", SESSION, "Lock, log out, reboot or power off", '\u{F0425}', BuiltinAction::Power).with_key('q'),
-    b("reload", "Reload the bar", SESSION, "Run the reload command you set", '\u{F0450}', BuiltinAction::Reload),
+    b("reload", "Reload the bar", SESSION, "Restart the bar, reading bar.toml again", '\u{F0450}', BuiltinAction::Reload),
     b("diag.scan", "Network scan", DIAGNOSTICS, "Scan hosts and ports with nmap", '\u{F0437}', BuiltinAction::Scan),
     b("diag.usb_events", "USB events", DIAGNOSTICS, "Watch USB devices come and go", '\u{F0553}', BuiltinAction::UsbEvents).with_key('u'),
     b("diag.usb_reset", "Reset USB (xHCI)", DIAGNOSTICS, "Restart the USB controller", '\u{F0709}', BuiltinAction::UsbReset).with_key('x'),
@@ -232,8 +232,6 @@ pub struct Context<'a> {
     pub lock: bool,
     /// Any of `[quick]` lock, logout, reboot, poweroff set.
     pub session: bool,
-    /// `[tools] reload` set.
-    pub reload: bool,
     /// The shield hook says so.
     pub shield: bool,
     /// The clipboard history: available, off, or on without a protocol.
@@ -332,13 +330,13 @@ pub fn shown(b: &Builtin, c: &Context) -> bool {
         BuiltinAction::WifiQr => c.wifi_qr,
         // Only the diagnostics tab is conditional, and it is the one with a hook.
         BuiltinAction::Tab => b.id != "tab.diagnostics" || c.diagnostics,
-        BuiltinAction::Notes | BuiltinAction::Emoji | BuiltinAction::UsbEvents | BuiltinAction::Kill => true,
+        // Reload: with no `[tools] reload` the daemon starts itself again (`run_builtin`).
+        BuiltinAction::Notes | BuiltinAction::Emoji | BuiltinAction::UsbEvents | BuiltinAction::Kill | BuiltinAction::Reload => true,
         BuiltinAction::Timer => c.timer,
         BuiltinAction::Shutdown => c.shutdown,
         BuiltinAction::Clipboard => c.clipboard == Clip::Ready,
         BuiltinAction::Lock => c.lock,
         BuiltinAction::Power => c.session,
-        BuiltinAction::Reload => c.reload,
         BuiltinAction::Scan => c.nmap,
         BuiltinAction::UsbReset => c.usb_reset,
         BuiltinAction::Preset(_) => c.diagnostics,

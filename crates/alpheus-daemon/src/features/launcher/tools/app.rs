@@ -73,7 +73,6 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         wifi_qr: false,
         lock: !bar.quick.lock.is_empty(),
         session: crate::features::power::any_rows(bar),
-        reload: !launcher.tools.reload.is_empty(),
         shield: join.shield,
         clipboard: join.clipboard,
         diagnostics: join.diagnostics,
@@ -195,6 +194,8 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
     let argv: Vec<String> = match b.action {
         BuiltinAction::Toggle(t) => t.config(c.quick).toggle.clone(),
         BuiltinAction::Lock => c.quick.lock.clone(),
+        // Unset: the daemon starts itself again, in place (`run_builtin`).
+        BuiltinAction::Reload if c.reload.is_empty() => return Ok(None),
         BuiltinAction::Reload => c.reload.to_vec(),
         // A tab with `open_tab` empty (and a preset, below, always: `open_tab` takes a tab and
         // nothing else) asks the managed window, by `run_builtin`; set: run as given.
@@ -609,6 +610,11 @@ impl App {
                 let reply = night_reply(crate::features::auto::night_row_now(&self.auto));
                 crate::features::auto::night_toggle_now(self);
                 reply
+            }
+            // No `[tools] reload`: the daemon starts itself again, same pid (settings.md, Restart).
+            BuiltinAction::Reload if argv.is_none() => {
+                self.settings.restart = true;
+                None
             }
             BuiltinAction::Toggle(_)
             | BuiltinAction::WifiQr

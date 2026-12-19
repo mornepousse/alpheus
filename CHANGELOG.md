@@ -16,6 +16,9 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   it differs from Enter (detached, in a terminal, copy the expression too). The install guide binds
   every surface to a key, for each compositor, instead of three
   ([launcher](docs/features/launcher.md), [install](docs/install.md#compositor-wiring)).
+- **"Reload the bar" works out of the box.** With no `[tools] reload` the row is shown and the daemon
+  starts itself again in place, same pid, reading `bar.toml` anew; the bubble of an invalid
+  `bar.toml` ends `Fix it, then Reload the bar (Tools)` ([tools menu](docs/features/tools-menu.md)).
 - **The Tools menu has a mouse entry.** A right click on the launcher button opens it, and the
   button's tooltip says so; the empty Files tab says GTK apps fill it
   ([bar](docs/features/bar.md), [launcher](docs/features/launcher.md)).

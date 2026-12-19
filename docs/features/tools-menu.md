@@ -25,7 +25,7 @@ gives the key back). Nothing is resident while it is closed: no thread, no timer
   name, see [wallpaper.md](wallpaper.md)), the captures (Screenshot, Area, Area (save), Annotate, Record screen, Record area, Stop recording, Colour
   picker, Text from area (OCR): a tool's row dim when its `[captures]` program is unset or not found, the
   Record rows only while nothing records, Stop only while a recording runs), Schedule power off, Kill a
-  process, Keybindings (on Mango and Sway), Lock, the Power menu, an optional "Reload the bar", and
+  process, Keybindings (on Mango and Sway), Lock, the Power menu, "Reload the bar" (always there), and
   the Diagnostics entries (network scan, USB events and reset, the journal presets). The table has 51 (the Theme row is Appearance and the shutdown row Schedule power off; the ids are unchanged).
 - **Rows that cannot run** stay, dim, and say why instead of their description: Annotate, Text from
   area (OCR), Record screen and Record area (`off · [captures] ocr` when the key is empty, `needs
@@ -35,7 +35,7 @@ gives the key back). Nothing is resident while it is closed: no thread, no timer
   finds it, here and in Mod+Space. Enter on one with a place runs that place's own row (the Voice
   or Settings tab); on the others the box stays open and the help line says the reason. A row that
   waits on a state (Record while a recording runs), the compositor (no screencopy), a module that
-  is off or your own command (Shield, Diagnostics, Lock, Power menu, Reload) still hides, and
+  is off or your own command (Shield, Diagnostics, Lock, Power menu) still hides, and
   `[tools] hide` hides any row.
 - **Your own entries**, declared in `launcher.toml`: a command with no shell, optionally in the terminal,
   with a confirmation, an on/off state, choices, or a text typed in the box.
@@ -309,7 +309,7 @@ and `[prefixes] tools` (default `/`; `""` turns the prefix off).
 | `root` | `[]` | Built-in ids also listed at the root, first, in this order (the panel's Pinned) |
 | `panel` | `true` | `false` keeps the category list, with no letters |
 | `keys` | `{}` | A built-in id to its letter, `{ "quick.wifi" = "w" }`; an unknown id is logged and ignored |
-| `reload` | `[]` | The argv of "Reload the bar"; empty hides the entry |
+| `reload` | `[]` | The argv of "Reload the bar"; empty: the daemon starts itself again in place (same pid, as a Settings restart), reading `bar.toml` anew. `hide = ["reload"]` hides the row |
 | `[tools.builtin] usb_reset` | `sh -c 'sudo modprobe -r xhci_pci && …'` | The argv of "Reset USB (xHCI)", run in `terminal_hold`; `[]` hides the entry |
 
 `[[tools.category]]` (at most 16) has `name`, `icon` (one character) and `order`. `[[tools.entry]]` (at
