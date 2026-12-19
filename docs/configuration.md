@@ -90,6 +90,7 @@ also reachable from the command palette. Details: [features/settings.md](feature
 | `notifications.history` | Notifications | in place |
 | `notifications.dnd_while_sharing` | Notifications | in place |
 | `notifications.rules` | Notifications | in place |
+| `failed.notify` | Notifications | in place |
 | `osd.timeout_ms` | Notifications | in place |
 | `osd.kinds` | Notifications | may restart |
 | `auto.night_light` | Automations | in place |

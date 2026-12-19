@@ -33,6 +33,15 @@ fn dnd_while_sharing_applies_at_the_next_capture() {
 }
 
 #[test]
+fn failed_notify_applies_at_the_next_rise() {
+    let both = BarConfig::from_text("modules = [\"failed\", \"notifications\"]").unwrap();
+    assert!(!crate::features::failed::notice_wanted(&both));
+    let on = with(&both, "failed.notify", "true").unwrap();
+    assert!(crate::features::failed::notice_wanted(&on), "the notice reads the configuration at each rise");
+    assert_eq!(way_in(keys::key("failed.notify").unwrap()), Way::Config);
+}
+
+#[test]
 fn every_key_of_the_page_has_its_way_in() {
     let center = ["timeout", "timeout_min", "timeout_max", "max_visible", "history", "rules"];
     for key in keys::on_page(Page::Notifications) {

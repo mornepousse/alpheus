@@ -20,11 +20,11 @@ expression: "draw(&page(), 87, 26).0.join(\"\\n\")"
   󰍹 Displays    6    ▌   Fictional Chat · mute                                         
                          Example Mail · critical                                       
   󰏘 Appearance  7        Add a rule…                                                   
-                       Pills shown                   ▸ 2 shown  bar.toml               
-  󰃤 Diagnostics 8      Pill time                     ░░░░░░░░░░ 600                    
-                       [ Reset this page ]                                             
-  󰔊 Voice       9      [ Show as TOML ]                                                
-                                                                                       
+                       Notify on failed units        [ ] off  inactive                 
+  󰃤 Diagnostics 8      Pills shown                   ▸ 2 shown  bar.toml               
+                       Pill time                     ░░░░░░░░░░ 600                    
+  󰔊 Voice       9      [ Reset this page ]                                             
+                       [ Show as TOML ]                                                
  ▌󰒓 Settings    0                                                                      
   ● ready              ←/→ action · Enter urgency · x deletes · Shift+↑/↓ moves        
                       -/+  Change    Enter  Edit    r  Reset    Ctrl+PgUp/PgDn  Page

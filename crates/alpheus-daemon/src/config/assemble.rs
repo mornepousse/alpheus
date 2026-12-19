@@ -348,6 +348,7 @@ bar_keys! { c, r, v;
         "notifications.width" => notifications.width,
         "notifications.history" => notifications.history,
         "notifications.dnd_while_sharing" => notifications.dnd_while_sharing,
+        "failed.notify" => failed.notify,
         "osd.timeout_ms" => osd.timeout_ms,
         "auto.headset_pause" => auto.headset_pause,
         "displays.auto" => displays.auto,

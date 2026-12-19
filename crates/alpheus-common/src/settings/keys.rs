@@ -200,6 +200,7 @@ pub const KEYS: &[Key] = {
         row("notifications.history", Notifications, "History size", slider(0.0, 200.0, 5.0), L),
         row("notifications.dnd_while_sharing", Notifications, "Do not disturb while sharing", Switch, L),
         row("notifications.rules", Notifications, "Per-app rules", Rules, L),
+        row("failed.notify", Notifications, "Notify on failed units", Switch, L),
         row("osd.timeout_ms", Notifications, "Pill time", slider(600.0, 5000.0, 100.0), L),
         row("osd.kinds", Notifications, "Pills shown", Words { all: OSD_KINDS, ordered: false }, S),
         row("auto.night_light", Automations, "Night light", NightLight, L),

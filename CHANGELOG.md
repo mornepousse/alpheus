@@ -16,6 +16,9 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   it differs from Enter (detached, in a terminal, copy the expression too). The install guide binds
   every surface to a key, for each compositor, instead of three
   ([launcher](docs/features/launcher.md), [install](docs/install.md#compositor-wiring)).
+- **The failed-units notice has a switch in Settings.** Settings › Notifications gains
+  "Notify on failed units" (`[failed] notify`), dim with what to add while the `failed` or
+  `notifications` module is off ([failed](docs/features/failed.md)).
 - **The notepad and the notifications panel name their keys.** From two tabs the notepad's help
   row names the tab keys (`ctrl+w close tab · alt+1-9 tab`); the notification history ends with
   `⏎ run · del remove · esc close`; the install guide gives the one line that shows the Log out
