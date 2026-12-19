@@ -659,7 +659,8 @@ impl App {
         // The launcher button's right click: the Tools menu, unless this press closed it.
         if tools {
             if decide_click(true, launcher_was_open) == ClickDecision::ToggleLauncher {
-                self.launcher_open_tools(qh, Instant::now());
+                let qh = qh.clone();
+                self.launcher_guarded("tools", move |app| app.launcher_open_tools(&qh, Instant::now()));
             }
             return;
         }
