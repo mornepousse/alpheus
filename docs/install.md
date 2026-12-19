@@ -213,14 +213,17 @@ focus and layout): check yours before keeping them.
 | the brightness keys | `brightnessctl`, then the OSD's pill (`--osd brightness`) |
 
 The quick panel and the ⏻ menu show a Log out button only once you give it a command, since none
-fits every compositor. Under systemd-logind this one ends the session on any of them:
+fits every compositor. Under systemd-logind this one ends your graphical session on any of them,
+whether the daemon runs from the compositor or as a systemd user unit (`auto`, not `self`: a unit is in
+no session):
 
 ```toml
 # bar.toml
 [quick]
-logout = ["loginctl", "terminate-session", "self"]
+logout = ["loginctl", "terminate-session", "auto"]
 ```
- Mango and Sway are the compositors alpheus is used and tested
+
+Mango and Sway are the compositors alpheus is used and tested
 on for real; Hyprland and niri are supported and tested against fakes and recorded event streams, not
 on a real session. These snippets are examples to adapt; the key names are
 yours. Window-rule syntax changes between compositor versions, so check your
