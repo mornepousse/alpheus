@@ -185,8 +185,7 @@ pub(crate) fn load_binds(
     binds::load(dialect, &roots, files)
 }
 
-/// Whether the program of `argv` (its first element) is on `path_dirs`; false for an empty argv.
-/// What the open finds of `argv`'s program: no program, on the `$PATH`, or missing.
+/// What the open finds of `argv`'s program (its first element): none, on `path_dirs`, or missing.
 fn program_state<'a>(argv: &'a [String], path_dirs: &[PathBuf]) -> Program<'a> {
     match argv.first() {
         None => Program::Unset,
@@ -195,11 +194,9 @@ fn program_state<'a>(argv: &'a [String], path_dirs: &[PathBuf]) -> Program<'a> {
     }
 }
 
+/// Whether the program of `argv` is on `path_dirs`; false for an empty argv.
 fn program_is_present(argv: &[String], path_dirs: &[PathBuf]) -> bool {
-    match argv.first() {
-        Some(program) => has_program(path_dirs, program),
-        None => false,
-    }
+    program_state(argv, path_dirs) == Program::Ready
 }
 
 /// The argv that opens the control center tab `slug` when `[actions] open_tab` is set: that
