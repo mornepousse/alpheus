@@ -390,7 +390,7 @@ pub(super) fn kill_box() -> Launcher {
 // --- the Super+X panel's root (today's rows until the panel's own) ---
 
 /// Every built-in shown but "Stop recording".
-pub(super) fn every_builtin() -> crate::features::launcher::tools::catalog::Context {
+pub(super) fn every_builtin() -> crate::features::launcher::tools::catalog::Context<'static> {
     crate::features::launcher::tools::catalog::Context {
         quick: true,
         notifications: true,
@@ -402,7 +402,7 @@ pub(super) fn every_builtin() -> crate::features::launcher::tools::catalog::Cont
         session: true,
         reload: true,
         shield: true,
-        clipboard: true,
+        clipboard: crate::features::launcher::tools::catalog::Clip::Ready,
         diagnostics: true,
         nmap: true,
         usb_reset: true,
@@ -410,9 +410,9 @@ pub(super) fn every_builtin() -> crate::features::launcher::tools::catalog::Cont
         shutdown_left: None,
         captures: true,
         recording: false,
-        annotate: true,
-        ocr: true,
-        record: true,
+        annotate: crate::features::launcher::tools::catalog::Program::Ready,
+        ocr: crate::features::launcher::tools::catalog::Program::Ready,
+        record: crate::features::launcher::tools::catalog::Program::Ready,
         wallpaper: false,
         binds: true,
         tts: false,

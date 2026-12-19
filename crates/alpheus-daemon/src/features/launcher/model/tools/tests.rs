@@ -212,7 +212,7 @@ fn backspace_out_of_a_prompt_forgets_it() {
 // The Super+X panel's root: letters and the search's start (the root still lists today's rows).
 
 /// Every built-in shown but "Stop recording".
-fn panel_context() -> crate::features::launcher::tools::catalog::Context {
+fn panel_context() -> crate::features::launcher::tools::catalog::Context<'static> {
     crate::features::launcher::tools::catalog::Context {
         quick: true,
         notifications: true,
@@ -224,7 +224,7 @@ fn panel_context() -> crate::features::launcher::tools::catalog::Context {
         session: true,
         reload: true,
         shield: true,
-        clipboard: true,
+        clipboard: crate::features::launcher::tools::catalog::Clip::Ready,
         diagnostics: true,
         nmap: true,
         usb_reset: true,
@@ -232,9 +232,9 @@ fn panel_context() -> crate::features::launcher::tools::catalog::Context {
         shutdown_left: None,
         captures: true,
         recording: false,
-        annotate: true,
-        ocr: true,
-        record: true,
+        annotate: crate::features::launcher::tools::catalog::Program::Ready,
+        ocr: crate::features::launcher::tools::catalog::Program::Ready,
+        record: crate::features::launcher::tools::catalog::Program::Ready,
         wallpaper: false,
         binds: true,
         tts: false,

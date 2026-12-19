@@ -45,7 +45,7 @@ category = "Zed"
 run = ["x", "nixify"]
 "#;
 
-fn context() -> Context {
+fn context() -> Context<'static> {
     Context { quick: true, notifications: true, timer: true, ..Context::default() }
 }
 

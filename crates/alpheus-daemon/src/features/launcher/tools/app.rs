@@ -27,7 +27,7 @@ use crate::features::launcher::scan::{ScanEnv, has_program};
 use crate::features::launcher::tools;
 use crate::features::launcher::tools::binds::{self, Dialect, Files};
 use crate::features::launcher::tools::catalog::{
-    BUILTINS, Builtin, BuiltinAction, Catalog, Context, drives_native_night, known_builtin_states, night_reply,
+    BUILTINS, Builtin, BuiltinAction, Catalog, Clip, Context, Program, drives_native_night, known_builtin_states, night_reply,
 };
 use crate::features::launcher::tools::diag::{self, Scan, Subnet};
 use crate::features::launcher::tools::nav::{Counts, Job, StateJob};
@@ -54,7 +54,7 @@ use std::time::Instant;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Join {
     pub shield: bool,
-    pub clipboard: bool,
+    pub clipboard: Clip,
     pub diagnostics: bool,
     pub nmap: bool,
     /// The native night light is there (`[auto] night_light`, and the compositor's gamma global bound).
@@ -62,7 +62,7 @@ pub struct Join {
 }
 
 /// What decides which built-ins show, from the configs and what the app knows.
-pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Join) -> Context {
+pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Join) -> Context<'static> {
     Context {
         quick: bar.modules.contains(&ModuleId::Quick),
         notifications: bar.modules.contains(&ModuleId::Notifications),
@@ -83,9 +83,9 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         // The captures' own answers are the daemon's, added by `tools_context`.
         captures: false,
         recording: false,
-        annotate: false,
-        ocr: false,
-        record: false,
+        annotate: Program::Unset,
+        ocr: Program::Unset,
+        record: Program::Unset,
         // Set by `tools_catalog` from `[wallpaper]` alone (no syscall), which sets it.
         wallpaper: false,
         // The session's compositor is the daemon's, added by `tools_context`.
@@ -186,6 +186,15 @@ pub(crate) fn load_binds(
 }
 
 /// Whether the program of `argv` (its first element) is on `path_dirs`; false for an empty argv.
+/// What the open finds of `argv`'s program: no program, on the `$PATH`, or missing.
+fn program_state<'a>(argv: &'a [String], path_dirs: &[PathBuf]) -> Program<'a> {
+    match argv.first() {
+        None => Program::Unset,
+        Some(program) if has_program(path_dirs, program) => Program::Ready,
+        Some(program) => Program::Missing(program),
+    }
+}
+
 fn program_is_present(argv: &[String], path_dirs: &[PathBuf]) -> bool {
     match argv.first() {
         Some(program) => has_program(path_dirs, program),
@@ -438,11 +447,11 @@ fn key_verb(app: &mut App, qh: &QueueHandle<App>, action: BuiltinAction) -> Opti
 
 impl App {
     /// The catalog's `Context` from this app's configs.
-    fn tools_context(&self, launcher: &LauncherConfig) -> Context {
+    fn tools_context(&self, launcher: &LauncherConfig) -> Context<'_> {
         let path_dirs = ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs;
         let join = Join {
             shield: tools::join::shield_available(self),
-            clipboard: tools::join::clipboard_available(self),
+            clipboard: tools::join::clipboard_state(self),
             diagnostics: tools::join::DIAGNOSTICS_TAB.is_some(),
             nmap: has_program(&path_dirs, "nmap"),
             night: self.auto.night_present(),
@@ -453,9 +462,9 @@ impl App {
             binds: binds_dialect(compositor.as_ref()).is_some(),
             captures: self.screencopy.is_some(),
             recording: self.capture.is_recording(),
-            annotate: program_is_present(&tools.annotate, &path_dirs),
-            ocr: program_is_present(&tools.ocr, &path_dirs),
-            record: program_is_present(&tools.record, &path_dirs),
+            annotate: program_state(&tools.annotate, &path_dirs),
+            ocr: program_state(&tools.ocr, &path_dirs),
+            record: program_state(&tools.record, &path_dirs),
             wifi_qr: crate::features::wifi::qr_program(std::env::current_exe(), Path::is_file).is_some(),
             ..context(&self.bar.config, launcher, self.timer.enabled, join)
         };

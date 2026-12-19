@@ -12,6 +12,7 @@
 //! docs/decisions.md ("The Tools menu reaches the clipboard, the shield and the diagnostics tab
 //! through one file").
 
+use crate::features::launcher::tools::catalog::Clip;
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::time::Instant;
@@ -20,6 +21,15 @@ use std::time::Instant;
 /// protocol bound.
 pub fn clipboard_available(app: &App) -> bool {
     app.clipboard_availability().is_ok()
+}
+
+/// The clipboard history as the Tools menu says it: available, off, or on without a protocol.
+pub fn clipboard_state(app: &App) -> Clip {
+    match app.clipboard_availability() {
+        Ok(()) => Clip::Ready,
+        Err(_) if app.bar.config.clipboard.enabled => Clip::NoProtocol,
+        Err(_) => Clip::Off,
+    }
 }
 
 /// Opens the clipboard history through the launcher's own opener (it replaces the Tools box).

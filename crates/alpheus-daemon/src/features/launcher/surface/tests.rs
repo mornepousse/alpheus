@@ -237,7 +237,7 @@ use crate::features::launcher::tools::catalog::{Catalog, Context};
 use crate::keys::Key;
 
 /// Every built-in a default launcher.toml shows with these answers.
-fn builtins() -> Context {
+fn builtins() -> Context<'static> {
     Context { quick: true, timer: true, lock: true, session: true, shutdown: true, captures: true, diagnostics: true, ..Context::default() }
 }
 

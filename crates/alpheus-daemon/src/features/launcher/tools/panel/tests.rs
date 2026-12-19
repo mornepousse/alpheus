@@ -34,7 +34,7 @@ run = ["x"]
 "#;
 
 /// Every built-in shown but "Stop recording" and the lock, which `recent_skips_…` relies on.
-fn context() -> Context {
+fn context() -> Context<'static> {
     Context {
         quick: true,
         notifications: true,
@@ -43,7 +43,7 @@ fn context() -> Context {
         night_light: true,
         lock: false,
         session: true,
-        clipboard: true,
+        clipboard: crate::features::launcher::tools::catalog::Clip::Ready,
         diagnostics: true,
         nmap: true,
         usb_reset: true,

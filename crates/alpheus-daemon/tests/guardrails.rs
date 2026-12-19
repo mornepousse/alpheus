@@ -1778,6 +1778,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/clipboard/",
     "features/launcher/tools/config.rs",
     "features/launcher/tools/catalog.rs",
+    "features/launcher/tools/catalog/blocked.rs",
     "features/launcher/tools/nav/",
     "features/launcher/tools/mod.rs",
     "features/launcher/tools/diag.rs",
@@ -3544,10 +3545,11 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
 /// The Tools menu's pure parts: no panicking path (a name, a command or a choice
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
-const TOOLS_PURE: [&str; 11] = [
+const TOOLS_PURE: [&str; 12] = [
     "features/launcher/tools/mod.rs",
     "features/launcher/tools/config.rs",
     "features/launcher/tools/catalog.rs",
+    "features/launcher/tools/catalog/blocked.rs",
     "features/launcher/tools/nav/mod.rs",
     "features/launcher/tools/nav/steps.rs",
     "features/launcher/tools/diag.rs",
@@ -4913,6 +4915,11 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ("features/launcher/socket.rs", "read: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/surface/open.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
+        (
+            "features/launcher/tools/catalog/blocked.rs",
+            "needs {program}",
+            "a dim Tools row's reason, drawn in the box (the user's own screen), never logged",
+        ),
         ("features/displays/app.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
         ("session_bus/codec.rs", "{what}: {e}", "a `CallError::BadReply` whose text only `CallError::word` reaches the log from"),
