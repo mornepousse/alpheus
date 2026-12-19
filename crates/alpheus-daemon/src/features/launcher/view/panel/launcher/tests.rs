@@ -10,6 +10,7 @@ use crate::features::launcher::matching::{Mode, Source};
 use crate::features::launcher::model::{Activation, Outcome};
 use crate::features::launcher::processes::ProcRow;
 use crate::features::launcher::scan::Catalog;
+use crate::features::launcher::tools::catalog::Clip;
 use crate::features::launcher::view::tests::{
     NOW, app, assert_no_raw_hostile_characters, clip_box, clip_row, draw_in, kill_box, snapshot_with_shapes, tool_text,
 };
@@ -857,7 +858,7 @@ fn a_prefix_that_is_off_is_left_out() {
     }
 
     let (mut l, b) = panel_launcher();
-    l.clipboard = true;
+    l.clipboard = Some(Clip::Ready);
     assert!(draws(&l, &b, "$ shell · \" clipboard · > commands"));
 
     let mut config = LauncherConfig::default();
@@ -898,4 +899,23 @@ fn the_narrowest_box_cuts_the_prefixes_after_a_whole_item() {
     let items = ["web", "symbols", "tools", "files", "shell", "commands", "maths"];
     assert!(items.iter().any(|i| shown.ends_with(i)), "cut mid-item: {shown:?}");
     assert!(!shown.ends_with("maths"), "60 columns cannot hold every item: {shown:?}");
+}
+
+/// `"` alone while the history is not available says so, instead of `no match`.
+#[test]
+fn a_bare_quote_says_the_clipboard_history_is_off() {
+    for (state, words) in [
+        (Some(Clip::Off), "the clipboard history is off · Settings"),
+        (Some(Clip::NoProtocol), "no clipboard protocol"),
+        (None, "no match"),
+    ] {
+        let mut l = Launcher::for_apps(LauncherConfig::default(), windows(), History::empty(200), NOW);
+        l.set_catalog(Catalog::default());
+        l.clipboard = state;
+        let b = launcher_layout(232, 49, true);
+        fit(&mut l, &b);
+        type_text(&mut l, "\"");
+        let text = tool_text(&draw_in(&l, &b)).join("\n");
+        assert!(text.contains(words), "{words}: {text}");
+    }
 }

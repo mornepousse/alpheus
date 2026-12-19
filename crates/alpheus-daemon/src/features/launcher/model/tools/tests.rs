@@ -224,7 +224,7 @@ fn panel_context() -> crate::features::launcher::tools::catalog::Context<'static
         session: true,
         reload: true,
         shield: true,
-        clipboard: crate::features::launcher::tools::catalog::Clip::Ready,
+        clipboard: Clip::Ready,
         diagnostics: true,
         nmap: true,
         usb_reset: true,

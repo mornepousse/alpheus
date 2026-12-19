@@ -3,6 +3,7 @@
 //! never logged (it is what the user typed), and nothing here can panic.
 
 use crate::actions::substitute;
+use crate::features::launcher::tools::catalog::Clip;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Prefix {
@@ -47,6 +48,16 @@ pub fn percent_encode(text: &str) -> String {
 /// `template` with each `{query}` replaced, in one pass, by the percent-encoded `text`.
 pub fn search_url(template: &str, text: &str) -> String {
     substitute(template, &[("{query}", &percent_encode(text))])
+}
+
+/// What the empty list says under a bare `"` when the history is not available (`state`, as the
+/// Mod+Space open found it): None when it is, or when no open said.
+pub fn off_hint(state: Option<Clip>) -> Option<&'static str> {
+    match state? {
+        Clip::Off => Some("the clipboard history is off · Settings"),
+        Clip::NoProtocol => Some("no clipboard protocol"),
+        Clip::Ready => None,
+    }
 }
 
 /// What the empty list says under a bare prefix.

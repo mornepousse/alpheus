@@ -69,7 +69,7 @@ impl Launcher {
         }
         // A prefix lists only its own rows: no catalog ranking, no calculator.
         // Field by field, not `prefixed()`: the ranker is borrowed mutably below.
-        if let Some((p, text)) = split_query(self.mode, &self.query, &self.config, self.clipboard) {
+        if let Some((p, text)) = split_query(self.mode, &self.query, &self.config, self.clipboard_claimed()) {
             self.results = match p {
                 Prefix::Clipboard => self.ranker.rank_clips(text, &self.clips),
                 Prefix::Search if !text.is_empty() => vec![Hit { source: Source::Search, score: u32::MAX, frecency: 0 }],

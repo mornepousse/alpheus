@@ -154,7 +154,7 @@ fn prefix_placeholder(l: &Launcher) -> String {
         (!p.tools.is_empty()).then(|| format!("{} tools", p.tools.trim_end())),
         (!p.files.is_empty() && l.config.files.recent_files > 0).then(|| format!("{} files", p.files.trim_end())),
         Some("$ shell".to_string()),
-        l.clipboard.then(|| "\" clipboard".to_string()),
+        l.clipboard_claimed().then(|| "\" clipboard".to_string()),
         Some(format!("{} commands", p.commands.trim_end())),
         Some("2+2 maths".to_string()),
     ];
@@ -228,6 +228,12 @@ fn empty(l: &Launcher) -> &'static str {
             } else {
                 "no match"
             }
+        }
+        Mode::All
+            if l.query.trim() == "\""
+                && let Some(off) = prefix::off_hint(l.clipboard) =>
+        {
+            off
         }
         Mode::Calc => "type an expression",
         Mode::Clipboard if l.query.trim().is_empty() => prefix::hint(Prefix::Clipboard),

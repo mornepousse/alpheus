@@ -14,6 +14,7 @@ use crate::features::launcher::socket::Conn;
 use crate::features::launcher::sources::Entries;
 use crate::features::launcher::surface::{CloseReason, history_path_for, reply_on_close};
 use crate::features::launcher::symbols;
+use crate::features::launcher::tools::join::clipboard_state;
 use crate::log::write as log;
 use crate::state::Feed;
 use crate::wayland::App;
@@ -566,11 +567,8 @@ impl App {
         // The Tools entries rank in the typed search and the `/` prefix jumps in (rebuilt at each open).
         model.set_tools(tools);
         model.set_tools_folder(folder);
-        // The `"` prefix only with the history on and bound.
-        if self.clipboard_availability().is_ok() {
-            model.clipboard = true;
-            model.set_clips(self.clipboard.as_ref().map(|c| c.rows()).unwrap_or_default());
-        }
+        // The `"` prefix only with the history on and bound; else a bare `"` says why.
+        model.claim_clipboard(clipboard_state(self), || self.clipboard.as_ref().map(|c| c.rows()).unwrap_or_default());
         self.launcher_open(qh, model, None, requested_at);
         let Some(open) = self.launcher.as_mut() else { return };
         let generation = open.generation;
