@@ -640,5 +640,43 @@ fn check_dirs(b: &Raw) -> Result<(), String> {
     Ok(())
 }
 
+/// A TOML error as logged: its message unquoted and the line it is on (from its span; no text of
+/// the file).
+pub(crate) fn with_line(text: &str, e: &toml::de::Error) -> String {
+    let message = unquoted(e.message());
+    match e.span() {
+        Some(span) => {
+            let line = 1 + text.as_bytes().iter().take(span.start).filter(|b| **b == b'\n').count();
+            format!("{message}, line {line}")
+        }
+        None => message,
+    }
+}
+
+/// `message` with every double-quoted run (backslash escapes honoured) replaced by `"…"`: toml
+/// quotes the offending value in a type error (`invalid type: string "…"`), and a `run` written as
+/// one string can hold a secret the log must not get. The error kind and the key names stay.
+pub(crate) fn unquoted(message: &str) -> String {
+    let mut out = String::with_capacity(message.len());
+    let mut chars = message.chars();
+    while let Some(c) = chars.next() {
+        if c != '"' {
+            out.push(c);
+            continue;
+        }
+        out.push_str("\"…\"");
+        while let Some(q) = chars.next() {
+            match q {
+                '\\' => {
+                    chars.next();
+                }
+                '"' => break,
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests;

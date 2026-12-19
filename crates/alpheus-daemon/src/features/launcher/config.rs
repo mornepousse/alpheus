@@ -12,6 +12,7 @@ mod symbols;
 mod tests;
 
 use super::tools::config::{self as tools_config, ToolsConfig};
+use crate::config::with_line;
 use crate::features::wallpaper::{self, WallpaperConfig};
 use alpheus_common::config::terminals::Terminals;
 use serde::Deserialize;
@@ -258,44 +259,6 @@ fn check_optional_argvs(copy: &[String], open: &[String], type_argv: &[String]) 
         return Err("open: empty program (expected: [\"program\", \"argument\", …], or [] to disable `?`)".into());
     }
     check_type(type_argv)
-}
-
-/// A TOML error as logged: its message unquoted and the line it is on (from its span; no text of
-/// the file).
-fn with_line(text: &str, e: &toml::de::Error) -> String {
-    let message = unquoted(e.message());
-    match e.span() {
-        Some(span) => {
-            let line = 1 + text.as_bytes().iter().take(span.start).filter(|b| **b == b'\n').count();
-            format!("{message}, line {line}")
-        }
-        None => message,
-    }
-}
-
-/// `message` with every double-quoted run (backslash escapes honoured) replaced by `"…"`: toml
-/// quotes the offending value in a type error (`invalid type: string "…"`), and a `run` written as
-/// one string can hold a secret the log must not get. The error kind and the key names stay.
-fn unquoted(message: &str) -> String {
-    let mut out = String::with_capacity(message.len());
-    let mut chars = message.chars();
-    while let Some(c) = chars.next() {
-        if c != '"' {
-            out.push(c);
-            continue;
-        }
-        out.push_str("\"…\"");
-        while let Some(q) = chars.next() {
-            match q {
-                '\\' => {
-                    chars.next();
-                }
-                '"' => break,
-                _ => {}
-            }
-        }
-    }
-    out
 }
 
 /// Whether `url` starts with RFC 3986's `<scheme>://` (a letter, then letters, digits, `+`, `-`, `.`).
