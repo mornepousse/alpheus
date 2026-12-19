@@ -229,8 +229,8 @@ picker opens over it → a click → the picker closes, its frame with it → th
   only: `the_picker_frame_is_kept_only_while_the_picker_is_open`; end to end on the test sway's known
   background: `colour_picker_copies_the_pixel_under_the_pointer` (headless).
 - Without screencopy the verbs exit 2 and the Tools rows are hidden: `no_screencopy_hides_the_captures`,
-  `the_tools_menu_hides_the_captures_without_screencopy`; a tool's row shows only when its program
-  is set and found, the Record rows only while nothing records and Stop only while a recording runs,
+  `the_tools_menu_hides_the_captures_without_screencopy`; a tool's row runs only when its program
+  is set and found, and shows dim with the reason otherwise (`each_dim_row_says_why`), the Record rows only while nothing records and Stop only while a recording runs,
   read from the daemon's own state: `the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording`,
   `a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it`; a tool set to `[]`
   refuses its verbs: `each_verb_is_planned_and_a_tool_set_to_nothing_refuses_its_verb`,

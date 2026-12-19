@@ -1,5 +1,5 @@
-//! The Tools menu's catalog: the built-in table, the `Context` of booleans that decides which rows
-//! show, and the merged categories and entries. Built at each open, dropped at close. Pure: no thread,
+//! The Tools menu's catalog: the built-in table, the `Context` that decides which rows show, ready or
+//! dim, and the merged categories and entries. Built at each open, dropped at close. Pure: no thread,
 //! no command, no log.
 
 use super::config::{BUILTIN_CATEGORIES, DEFAULT_ORDER, EntryConfig, ToolsConfig};

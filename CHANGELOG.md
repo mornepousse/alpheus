@@ -16,6 +16,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   it differs from Enter (detached, in a terminal, copy the expression too). The install guide binds
   every surface to a key, for each compositor, instead of three
   ([launcher](docs/features/launcher.md), [install](docs/install.md#compositor-wiring)).
+- **A Tools row that cannot run says why.** OCR, Annotate and the recordings without their
+  program, Read and Dictate without a voice engine, Wallpaper without a folder and Clipboard with
+  the history off now show dim in the Tools menu with what they need (`needs tesseract`, `set up in
+  Voice`, `off · Settings`) instead of vanishing; Enter opens the Voice or Settings tab, or says the
+  reason. The Control center category gains a Settings row, and `"` alone in Mod+Space says when
+  the clipboard history is off ([Tools menu](docs/features/tools-menu.md)).
 - **A wrong configuration is said on screen.** An invalid `bar.toml` no longer resets the bar in
   silence: one bubble says it is ignored, with the first error and its line, when alpheus serves
   the notifications. An invalid `launcher.toml` is said on the open launcher's help line. A bar
