@@ -24,10 +24,11 @@ Several modules have no tooltip at all. The calendar's month keys are unsaid.
    tab; `none` hides the part). The wheel reads as one part when both directions keep their default,
    else one part per direction.
 2. **Media, privacy, Shield and the timer get a tooltip**, so their clicks are said: `Playing` or
-   `Paused`, `Capture in progress`, `Shield mode on`, `Focus timer` (with the chip's text when it has
-   one), each followed by its clicks. The launcher, workspaces, window, tray and power keep theirs
+   `Paused`, `Capture in progress`, `Shield mode on`, `Focus timer` (with its state, never its time:
+   the tooltip is not refreshed while shown), each followed by its clicks. The launcher, workspaces, window, tray and power keep theirs
    (or none): their only click is the left one, or the tray's applications speak for themselves.
-3. **The calendar popup names its keys** in a dim last row: `← → month · esc close`.
+3. **The calendar popup names its keys** in a dim last row: `← → month` (`· esc close` does not fit
+   the popup's 20 cells, and Esc closes every popup alike).
 
 ## Approaches
 

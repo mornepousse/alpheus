@@ -166,10 +166,10 @@ action, is not named.
 | media | `Playing` or `Paused`, never the track |
 | privacy | `Capture in progress` while a glyph shows, never which app |
 | Shield | `Shield mode on` |
-| timer | `Focus timer`, with the chip's text when it has one |
+| timer | `Focus timer`, then `running`, `paused`, `done` or `power off soon`: never the time, which would freeze beside the chip |
 
-A feed that is down reads `<Module> unavailable`. Launcher, workspaces and power have none: their
-only click is the left one. A tooltip tells only what the bar already draws: never a network's
+A feed that is down reads `<Module> unavailable`. Launcher, workspaces and power have none (the
+workspaces' wheel switches workspace, which the moving dot shows). A tooltip tells only what the bar already draws: never a network's
 name (the bar never draws the SSID, so the tooltip does not either), a sink's or source's label, a
 peripheral's own name or a window's program. The window title and the Bluetooth name are drawn cut
 on the bar, so their tooltip shows them whole (cleaned of control characters, 256 characters at

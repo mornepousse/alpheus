@@ -294,8 +294,14 @@ fn media_privacy_shield_and_the_timer_say_what_they_are_and_their_clicks() {
 
     b.timer = Some(TimerChip { glyph: '󰔛', text: None, look: ChipLook::Idle });
     assert_eq!(module(&b, ModuleId::Timer).as_deref(), Some("Focus timer · middle: pause"));
-    b.timer = Some(TimerChip { glyph: '󰔛', text: Some("24:13".into()), look: ChipLook::Idle });
-    assert_eq!(module(&b, ModuleId::Timer).as_deref(), Some("Focus timer 24:13 · middle: pause"));
+    // The tooltip is taken once and never refreshed: a time in it would freeze beside the chip
+    // that counts, so it says the state only.
+    for (look, word) in
+        [(ChipLook::Running, "running"), (ChipLook::Paused, "paused"), (ChipLook::Done, "done"), (ChipLook::Warn, "power off soon")]
+    {
+        b.timer = Some(TimerChip { glyph: '󰔛', text: Some("24:13".into()), look });
+        assert_eq!(module(&b, ModuleId::Timer), Some(format!("Focus timer {word} · middle: pause")), "{look:?}");
+    }
 }
 
 #[test]

@@ -171,13 +171,19 @@ pub(crate) fn shield(bar: &Bar) -> Option<String> {
     bar.shield.filter(|s| s.state == Some(true)).map(|_| "Shield mode on".to_string())
 }
 
-/// The focus timer, with what its chip reads when it reads something.
+/// The focus timer and its state, never its time: the tooltip is taken once and not refreshed, so
+/// a time would freeze beside the chip that counts.
 pub(crate) fn timer(bar: &Bar) -> Option<String> {
+    use crate::features::timer::ChipLook;
     let chip = bar.timer.as_ref()?;
-    Some(match &chip.text {
-        Some(t) => format!("Focus timer {t}"),
-        None => "Focus timer".to_string(),
-    })
+    let state = match chip.look {
+        ChipLook::Idle => return Some("Focus timer".to_string()),
+        ChipLook::Running => "running",
+        ChipLook::Paused => "paused",
+        ChipLook::Done => "done",
+        ChipLook::Warn => "power off soon",
+    };
+    Some(format!("Focus timer {state}"))
 }
 
 /// The text a rest of the pointer on `m` shows: its own line, then what its secondary clicks do;
