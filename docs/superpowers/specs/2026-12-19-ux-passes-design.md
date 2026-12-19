@@ -104,7 +104,7 @@ themes, `[auto]`, hooks, Shield, displays).
   easy to miss: each launcher mode and prefix, each secondary key (`Ctrl+Enter`, `Ctrl+K`, ...),
   each control-center tab and settings menu, each Tools menu category. Roughly 80 to 120 rows.
 - **The newcomer's standard.** Shipped defaults only: alpheus's default configuration, the keys
-  `docs/compositors.md` recommends, the README. Nothing read beyond that. What the newcomer cannot
+  `docs/install.md` binds (`SUPER+space`, `SUPER+s`, `SUPER+a` today), the README. Nothing read beyond that. What the newcomer cannot
   reach under that standard is `missing` for them.
 - **Question 4 covers** a feature off in the configuration, a missing external tool (OCR, voice
   engine, `playerctl`, ...), a missing compositor protocol, and a backend that fails. Evidence is
