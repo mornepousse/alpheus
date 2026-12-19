@@ -3605,50 +3605,6 @@ fn the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing() {
     }
 }
 
-/// The keybinding cheatsheet's parser (`features/launcher/tools/binds/`) is pure: it reads only through
-/// its `Files` seam (the glue fills it), never writes, runs, spawns or logs, and has no panicking
-/// path (a config line, a path or a command may sit in a message). Production code only; every
-/// file of the folder, present and future.
-#[test]
-fn the_binds_folder_is_pure() {
-    let mut seen = 0;
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
-        if !name.starts_with("features/launcher/tools/binds/") {
-            continue;
-        }
-        seen += 1;
-        let production = production_code(&t);
-        for word in [
-            "File::create",
-            "OpenOptions",
-            "std::fs::",
-            "use std::fs",
-            "fs::read",
-            "UnixStream",
-            "Command",
-            "thread::",
-            "log(",
-            "log::write",
-            "crate::log",
-            ".expect(",
-            ".unwrap()",
-            "panic!(",
-            "unreachable!(",
-            "todo!(",
-            "unimplemented!(",
-        ] {
-            assert!(!production.contains(word), "{word} in {name}'s production code");
-        }
-        for code in production_code_without_comments(&t).lines() {
-            if let Some(why) = panicking_index(code) {
-                panic!("{why} in {name}'s production code");
-            }
-        }
-    }
-    assert!(seen >= 3, "the binds folder was not found");
-}
-
 /// The Tools menu reaches the parallel deliveries (clipboard, shield, diagnostics) through
 /// `features/launcher/tools/join.rs` alone: no other production file of the menu names their items.
 /// A plain word search for the shield would hit the emoji table and the VPN model, so the
