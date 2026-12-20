@@ -20,10 +20,10 @@ A personal project, used daily by its author, who keeps adding to it; expect rou
 that setup. It is used and tested on Mango and Sway; Hyprland and niri are supported and tested
 against fakes and recordings ([what each compositor gives the bar](docs/compositors.md)).
 Each release carries a `.deb`, an `.rpm` and a tarball for x86_64 Linux; it also builds with Nix
-or Cargo ([install](docs/install.md)). Some defaults still call commands alpheus does not ship,
-such as `wm-set` to switch a workspace; it is configurable (as are those of the
-bar and the launcher), and a missing command fails visibly and breaks
-nothing else ([the contract](docs/compositors.md#wm-set)).
+or Cargo ([install](docs/install.md)). A workspace click and the launcher's window focus run
+`alpheus-wm`, a script alpheus ships for Sway, Hyprland, niri and Mango; it is configurable
+(as are the other commands of the bar and the launcher), and a missing command fails visibly and
+breaks nothing else ([the contract](docs/compositors.md#alpheus-wm)).
 
 What it leaves to other tools: idle, sleep and screen power-off (hypridle, swayidle…) and file
 choosers. The lock screen is `alpheus-lock`. alpheus never touches sleep

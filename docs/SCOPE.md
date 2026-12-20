@@ -64,7 +64,7 @@ floor); the lightweight alternatives aren't polished enough.
   an idle manager and a helper script. Observed: DMS and Caelestia arm
   `dpms off` by default — exactly what alpheus will never do.
 - **Never write to the compositor directly**: everything goes through
-  a configurable command (the author's `wm-set`), which routes to Hyprland (Lua or hyprlang
+  a configurable command (`alpheus-wm`, a shipped script, since 2026-12-20; the author's own `wm-set` before), which routes to Hyprland (Lua or hyprlang
   config) and niri. In Lua config, `hyprctl dispatch`/`keyword` no longer
   have hyprlang syntax. *Amended 2026-10-30: the one
   exception is `zwlr_output_configuration_v1` in the daemon's
