@@ -66,8 +66,9 @@ floor); the lightweight alternatives aren't polished enough.
 - **Never write to the compositor directly**: everything goes through
   a configurable command. Since 2026-12-20 alpheus ships that command's default, `alpheus-wm`, a
   minimal and replaceable POSIX shell script whose only verbs are focusing a workspace and a
-  window (the author's own `wm-set` before); so the guardrail holds in letter (the daemon runs one
-  configured command, and no Rust code names a compositor client) while alpheus does now ship, and
+  window (the author's own `wm-set` before); so the guardrail holds in letter (the daemon runs
+  configured commands, `[workspaces] command` and the launcher's `focus`, and no Rust code names a
+  compositor client) while alpheus does now ship, and
   enable by default, the writer. Any command can replace it. It routes to Hyprland (Lua or hyprlang
   config), niri, Sway and Mango. In Lua config, `hyprctl dispatch`/`keyword` no longer
   have hyprlang syntax. *Amended 2026-10-30: the one
