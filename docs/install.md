@@ -190,7 +190,7 @@ HYPRLAND_INSTANCE_SIGNATURE ...` (or `dbus-update-activation-environment
 --systemd --all`) at startup. The daemon exits 1 on a failure of its event
 loop, which `Restart=on-failure` relaunches; a compositor ending the session
 exits 0. After editing `bar.toml`, run "Reload the bar" from the Tools menu (or restart the daemon):
-the daemon starts itself again in place, same pid, so neither systemd nor the compositor sees it
+with `[tools] reload` unset, the daemon starts itself again in place, same pid, so neither systemd nor the compositor sees it
 end (theme files reload live).
 
 ## Compositor wiring
