@@ -56,9 +56,9 @@ fn a_child_that_closes_its_pipes_but_runs_on_is_waited_for() {
 #[test]
 fn a_grandchild_holding_the_pipes_does_not_hold_run_back() {
     let t = Instant::now();
-    let out = exec().run("sh", &["-c", "sleep 3 & echo hi"]).unwrap();
+    let out = exec().run("sh", &["-c", "sleep 1 & echo hi"]).unwrap();
     assert_eq!(out.stdout, "hi\n");
-    assert!(t.elapsed() < Duration::from_secs(2), "{:?}", t.elapsed());
+    assert!(t.elapsed() < Duration::from_millis(500), "{:?}", t.elapsed());
 }
 
 /// A grandchild that writes without end to the pipes after the child's end is not read to the end
