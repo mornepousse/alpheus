@@ -561,6 +561,8 @@ fn osd_the_new_kinds_off_cost_no_wakeup() {
     // The default kinds hear the sound: its first dump is start-up work, and a slow runner reads it
     // after the loop looks quiet. Counted from there, it would pass for a layout's or a track's wake-up.
     assert!(d.wait_for("osd: sound baseline", DELAY), "{:?}", d.log());
+    // The loop's clock turns each minute whatever the modules: the 5 s window ends before it.
+    away_from_the_minute_until(50);
     let before = quiet_loop(&d);
     mango.push_monitors("mango-monitors-layout-fr-only.json");
     player.set_track("Tidal Reach", "Wavecrest", 180_000_000);
