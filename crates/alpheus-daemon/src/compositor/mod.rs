@@ -73,7 +73,7 @@ pub struct CompositorState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Toplevel {
     /// What the `focus` template's {window} becomes: "address:0x583d9c60da90"
-    /// (Hyprland), "id:12" (niri, Mango, Sway) — the selectors `wm-set focus-window` takes.
+    /// (Hyprland), "id:12" (niri, Mango, Sway) — the selectors `alpheus-wm focus-window` takes.
     pub selector: String,
     /// Hyprland class / niri, Mango and Sway app_id (Sway: the X11 class under Xwayland).
     pub class: String,
@@ -90,7 +90,7 @@ pub struct Toplevel {
 pub struct Workspace {
     /// Shown in the bar.
     pub name: String,
-    /// Passed to `wm-set workspace` to go there.
+    /// Passed to `alpheus-wm workspace` to go there.
     pub reference: String,
     /// Name of the output (eDP-1, HDMI-A-1…).
     pub output: String,

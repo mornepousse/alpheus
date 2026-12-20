@@ -271,7 +271,7 @@ impl Model {
                 let num = w.get("num").and_then(Value::as_i64).unwrap_or(-1);
                 Workspace {
                     name: clean(name),
-                    // `wm-set workspace` takes both under Sway; the raw name, so that it finds it.
+                    // `alpheus-wm workspace` takes both under Sway; the raw name, so that it finds it.
                     reference: if num >= 0 { num.to_string() } else { format!("name:{name}") },
                     output: clean(text(w, "output").unwrap_or("")),
                     windows: counts.get(name).copied().unwrap_or(0),

@@ -1,5 +1,5 @@
 //! The daemon's guardrails (CONTRIBUTING.md, "The rules"), checked
-//! mechanically: it only ever runs the workspace command (`wm-set
+//! mechanically: it only ever runs the workspace command (`alpheus-wm
 //! workspace …` by default), only ever reads the compositor (four fixed
 //! Hyprland requests, the niri stream), only opens the compositor's
 //! sockets in `src/sources/`, never spawns a process directly, and the
@@ -84,7 +84,7 @@ fn every_click_only_runs_the_workspace_command() {
     let calls = fake.calls();
     assert!(calls.len() >= 4, "{calls:?}");
     for c in &calls {
-        assert!(c.starts_with("wm-set workspace "), "command outside the list: {c}");
+        assert!(c.starts_with("alpheus-wm workspace "), "command outside the list: {c}");
         assert_eq!(c.split(' ').count(), 4, "{c}");
         assert!(!c.to_lowercase().contains("dpms"), "{c}");
     }
@@ -151,7 +151,7 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
         "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
     ];
     for c in &calls {
-        assert!(c.starts_with("wm-set workspace ") || fixed.contains(&c.as_str()), "command outside the allowlist: {c}");
+        assert!(c.starts_with("alpheus-wm workspace ") || fixed.contains(&c.as_str()), "command outside the allowlist: {c}");
         assert!(!c.to_lowercase().contains("dpms"), "{c}");
     }
     for expected in fixed {
@@ -1976,7 +1976,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
     let detached_commands = ["htop", "nvim"];
     // Enter on a command: held open in the terminal (`terminal_hold`, 2026-10-05).
     let terminal_hold_commands = ["foot --hold -e htop", "foot --hold -e nvim"];
-    let focus = ["wm-set focus-window address:0x583d9c60da90", "wm-set focus-window id:12"];
+    let focus = ["alpheus-wm focus-window address:0x583d9c60da90", "alpheus-wm focus-window id:12"];
     let scope = format!("{} ", SYSTEMD_RUN.join(" "));
     let mut seen = Vec::new();
     for spawner in [Spawner::SystemdScope, Spawner::Detached] {
@@ -2045,7 +2045,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                     let unwrapped = c.strip_prefix(&scope).unwrap_or(&c);
                     let shape = if focus.contains(&c.as_str()) {
                         "focus"
-                    } else if unwrapped.starts_with("wm-set") {
+                    } else if unwrapped.starts_with("alpheus-wm") {
                         panic!("the focus template wrapped or altered: {c}")
                     } else if apps.contains(&unwrapped) {
                         "program"

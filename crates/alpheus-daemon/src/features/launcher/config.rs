@@ -92,7 +92,7 @@ impl Default for LauncherConfig {
             history: 200,
             prefixes: Prefixes::default(),
             files: FilesConfig::default(),
-            focus: vec!["wm-set".into(), "focus-window".into(), "{window}".into()],
+            focus: vec!["alpheus-wm".into(), "focus-window".into(), "{window}".into()],
             sources: Vec::new(),
             tools: ToolsConfig::default(),
             wallpaper: WallpaperConfig::default(),

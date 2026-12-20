@@ -152,7 +152,8 @@ fn full_bar() -> alpheus_daemon::state::Bar {
 
 /// Every zone of a full bar with the DEFAULT `[actions] open_tab`, every button, with the quick panel
 /// and without it: the tab clicks ask the managed window for one of the control center's tabs (never a
-/// preset or a tool), and every command is on the allowlist, none of them `alpheus` in any form (a
+/// preset or a tool), and every command is on the allowlist, none of them `alpheus` in any form (bar the
+/// shipped `alpheus-wm` workspace command, whose arguments are checked too) (a
 /// `foot -e alpheus --tab …` would be a regression).
 #[test]
 fn a_default_bar_click_only_asks_the_window_for_a_tab() {
@@ -190,10 +191,13 @@ fn a_default_bar_click_only_asks_the_window_for_a_tab() {
                         }
                         Some(Action::Run(argv)) => {
                             let line = argv.join(" ");
-                            assert!(!line.contains("alpheus"), "{line}");
+                            // The shipped workspace command is the one program named alpheus-*; nothing else
+                            // on the line, and no other program, may mention alpheus.
+                            let rest = if argv[0] == "alpheus-wm" { &argv[1..] } else { &argv[..] };
+                            assert!(!rest.join(" ").contains("alpheus"), "{line}");
                             assert!(!line.to_lowercase().contains("dpms"), "{line}");
                             assert!(
-                                line.starts_with("wm-set workspace ") || allowed.contains(&line.as_str()),
+                                line.starts_with("alpheus-wm workspace ") || allowed.contains(&line.as_str()),
                                 "outside the allowlist: {line}"
                             );
                         }

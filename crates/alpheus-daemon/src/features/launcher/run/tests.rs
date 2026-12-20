@@ -102,9 +102,9 @@ fn argv_builders() {
         wrap(Spawner::SystemdScope, v(&["foot", "-e", "x"])),
         v(&["systemd-run", "--user", "--scope", "--quiet", "--collect", "--", "foot", "-e", "x"])
     );
-    let template = v(&["wm-set", "focus-window", "{window}"]);
-    assert_eq!(focus_argv(&template, "address:0x583d9c60da90"), v(&["wm-set", "focus-window", "address:0x583d9c60da90"]));
-    assert_eq!(focus_argv(&template, "id:12"), v(&["wm-set", "focus-window", "id:12"]));
+    let template = v(&["alpheus-wm", "focus-window", "{window}"]);
+    assert_eq!(focus_argv(&template, "address:0x583d9c60da90"), v(&["alpheus-wm", "focus-window", "address:0x583d9c60da90"]));
+    assert_eq!(focus_argv(&template, "id:12"), v(&["alpheus-wm", "focus-window", "id:12"]));
     assert_eq!(focus_argv(&v(&["my-focus", "--id={window}"]), "x{window}"), v(&["my-focus", "--id=x{window}"]), "single pass");
     assert_eq!(shell_argv("ls -la | wc -l", None), v(&["sh", "-c", "--", "ls -la | wc -l"]), "one argument, the shell parses it");
     assert_eq!(shell_argv("htop", Some(&v(&["foot", "-e"]))), v(&["foot", "-e", "sh", "-c", "--", "htop"]));
@@ -222,20 +222,20 @@ fn windows_are_focused_through_the_template_never_in_a_scope() {
     let bin = bin("windows-focus");
     let dirs = [bin.to_path_buf()];
     let f = FakeExecutor::new();
-    f.ok("wm-set focus-window address:0x583d9c60da90", "");
-    f.ok("wm-set focus-window id:12", "");
+    f.ok("alpheus-wm focus-window address:0x583d9c60da90", "");
+    f.ok("alpheus-wm focus-window id:12", "");
     let d = TempDir::new("run-focus");
     let h = d.join("launcher-history");
     let mut l = launcher();
     for i in [0, 1] {
         assert_eq!(perform(&mut l, Activation::Window(i), &ctx(&f, Spawner::SystemdScope, Some(&h), &dirs)), Ok(Done::Close));
     }
-    assert_eq!(f.calls(), ["wm-set focus-window address:0x583d9c60da90", "wm-set focus-window id:12"]);
+    assert_eq!(f.calls(), ["alpheus-wm focus-window address:0x583d9c60da90", "alpheus-wm focus-window id:12"]);
     assert!(!h.exists(), "windows are never recorded");
     let f = FakeExecutor::new();
     assert_eq!(
         perform(&mut l, Activation::Window(0), &ctx(&f, Spawner::Detached, None, &dirs)),
-        Err("wm-set: program not found".to_string())
+        Err("alpheus-wm: program not found".to_string())
     );
 }
 

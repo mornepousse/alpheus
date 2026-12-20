@@ -7,7 +7,7 @@
 //!   or the tab empty rather than failing;
 //! - run anything in a test: the fake executor answers (AGENTS.md).
 //!
-//! See: docs/features/control-center.md, docs/install.md (the tools), docs/compositors.md (the `wm-set` contract).
+//! See: docs/features/control-center.md, docs/install.md (the tools), docs/compositors.md (the workspace command's contract).
 
 use super::{BResult, BackendError, exec_error, unparsable};
 use crate::config::Check;

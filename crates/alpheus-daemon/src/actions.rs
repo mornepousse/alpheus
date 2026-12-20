@@ -1,6 +1,6 @@
 //! A click or a wheel turn turned into a command.
 //!
-//! Going to a workspace goes through the configured command (`[workspaces] command`, `wm-set
+//! Going to a workspace goes through the configured command (`[workspaces] command`, `alpheus-wm
 //! workspace …` by default), never a write to the compositor; the wheel works out the neighbouring
 //! workspace itself and sends an absolute reference, so a compositor that numbers workspaces its
 //! own way still lands on the right one. The system modules open a tab of the control center
@@ -23,7 +23,7 @@
 //! - run anything through a shell: every command is an argument list, run as written.
 //!
 //! See: docs/features/bar.md ("Using it": what each click does), docs/configuration.md
-//! (`[actions]`, `[workspaces]`), docs/compositors.md (`wm-set` and what it stands for).
+//! (`[actions]`, `[workspaces]`), docs/compositors.md (`alpheus-wm` and what it stands for).
 
 use crate::compositor::Workspace;
 use crate::config::{Binding, ModuleId, Verb};

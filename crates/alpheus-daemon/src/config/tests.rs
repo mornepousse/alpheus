@@ -17,7 +17,7 @@ fn absent_defaults_without_message() {
     let d = BarConfig::default();
     assert_eq!((d.modules.first(), d.modules.last()), (Some(&ModuleId::Launcher), Some(&ModuleId::Power)));
     assert_eq!((d.height, d.font.size, d.font.fallback.as_slice()), (22, 14.0, ["DejaVu Sans Mono".to_string()].as_slice()));
-    assert_eq!(d.workspaces.command, ["wm-set", "workspace", "{workspace}", "{output}"]);
+    assert_eq!(d.workspaces.command, ["alpheus-wm", "workspace", "{workspace}", "{output}"]);
 }
 
 #[test]
