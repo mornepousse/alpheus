@@ -33,6 +33,8 @@ commandes = "commandes"
 complet = "complet"
 # A deliberately partial query ("/alph") in the launcher's chip tests.
 alph = "alph"
+# A deliberately misspelt key ("modles") in the configuration error tests.
+modles = "modles"
 # French test data of the symbol picker and the voice splitter: accent-folded
 # names ("pouce leve", "non egal") and the French sentences the splitter cuts
 # ("se connecte", "espaces", "Le reste").
