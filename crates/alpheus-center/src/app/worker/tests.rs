@@ -404,13 +404,15 @@ fn the_paired_devices_are_read_and_connected_through_bluetoothctl() {
     assert_eq!(f.calls(), vec!["bluetoothctl devices Paired", "bluetoothctl connect 00:11:22:33:44:55"]);
 }
 
-/// What an open Home tab costs: the process spawns of one simulated minute (a tick per second, a
-/// fake executor answering nothing). Before the per-domain periods every domain was read each second
-/// (about 480 spawns a minute); the budget keeps the slow ones (the profiles' interpreter, `nmcli`,
-/// `bluetoothctl`) to a few a minute. The figure is in `docs/measurements.md`.
+/// What an open Home tab costs: the process spawns of one simulated minute (a tick per second; the
+/// fake answers both `nmcli` reads, as a real machine runs them). Before the per-domain periods every
+/// domain was read each second (360 spawns a minute); now each command runs as often as its domain's
+/// period says. The figures are in `docs/measurements.md`.
 #[test]
 fn an_open_home_tab_spawns_few_processes_a_minute() {
     let f = Arc::new(FakeExecutor::new());
+    f.ok("nmcli -t radio wifi", "enabled\n");
+    f.ok("nmcli -t -f NAME,TYPE,DEVICE connection show --active", "");
     let b = backends(&f);
     let mut a = crate::app::testing::app();
     let t0 = Instant::now();
@@ -427,9 +429,7 @@ fn an_open_home_tab_spawns_few_processes_a_minute() {
     }
     let calls = f.calls();
     let of = |prog: &str| calls.iter().filter(|c| c.starts_with(prog)).count();
-    eprintln!("{} spawns a minute: {calls:?}", calls.len());
-    assert!(of("powerprofilesctl") <= 6, "{calls:?}");
-    assert!(of("nmcli") <= 24, "{calls:?}");
-    assert!(of("bluetoothctl") <= 12, "{calls:?}");
-    assert!(calls.len() <= 200, "{} spawns", calls.len());
+    let counts = [of("wpctl"), of("brightnessctl"), of("nmcli"), of("bluetoothctl"), of("powerprofilesctl")];
+    assert_eq!(counts, [60, 30, 24, 12, 6], "wpctl, brightnessctl, nmcli, bluetoothctl, powerprofilesctl: {calls:?}");
+    assert_eq!(calls.len(), 132);
 }
