@@ -22,11 +22,12 @@ pub const SERVICE: &CStr = c"alpheus-lock";
 /// Where Linux-PAM reads service files: the system directory and the two vendor ones.
 pub const SERVICE_DIRS: [&str; 3] = ["/etc/pam.d", "/usr/lib/pam.d", "/usr/etc/pam.d"];
 
-/// Whether a file named after `SERVICE` exists in one of `dirs` (one stat each). Without it
-/// PAM falls back to its `other` service, which denies everything on Fedora and NixOS: the
-/// user would lock and never unlock.
+/// Whether a regular file named after `SERVICE` can be opened in one of `dirs`, as PAM's own
+/// fopen does. Without it PAM falls back to its `other` service, which denies everything on
+/// Fedora and NixOS: the user would lock and never unlock. A file this user cannot read counts
+/// as missing.
 pub fn service_installed(dirs: &[&std::path::Path]) -> bool {
-    dirs.iter().any(|d| d.join("alpheus-lock").is_file())
+    dirs.iter().any(|d| std::fs::File::open(d.join("alpheus-lock")).and_then(|f| f.metadata()).is_ok_and(|m| m.is_file()))
 }
 
 /// Before anything is locked: `None` when the service exists, else the exit code, after one
@@ -286,6 +287,22 @@ mod tests {
         }
         std::fs::create_dir(a.join("alpheus-lock")).unwrap();
         assert!(!service_installed(&dirs), "a directory is not a service file");
+    }
+
+    /// PAM opens the file (fopen): one the user cannot read is as good as missing, and `other`
+    /// would deny everything. Root reads anything, so the test only runs for an ordinary user.
+    #[test]
+    fn an_unreadable_service_file_is_not_installed() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = TempPath::dir("pam-unreadable");
+        let file = d.join("alpheus-lock");
+        std::fs::write(&file, "auth include login\n").unwrap();
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o000)).unwrap();
+        if std::fs::File::open(&file).is_ok() {
+            eprintln!("skipped: this user reads a mode 000 file (root)");
+            return;
+        }
+        assert!(!service_installed(&[d.as_path()]), "a file PAM cannot open is not a service");
     }
 
     #[test]
