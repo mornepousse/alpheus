@@ -10,10 +10,11 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Changed
 
-- **The control center reads each domain at its own pace.** Every domain refreshes at its own period
-  (volume 1 s, brightness and Do not disturb 2 s, Keep awake, network and Bluetooth 5 s, profiles,
-  keyboard backlight and night light 10 s), and five times slower while its terminal is unfocused. The
-  Home tab spawns 132 processes a minute instead of 360.
+- **The control center reads each domain at its own pace** (20). On the Home tab each domain refreshes
+  at its own period (volume 1 s, brightness and Do not disturb 2 s, Keep awake, network and
+  Bluetooth 5 s, profiles, keyboard backlight and night light 10 s); on every tab, reads run five
+  times slower while the terminal is unfocused. The Home tab spawns 132 processes a minute instead
+  of 360.
   See [`Tab::domain_period`](crates/alpheus-center/src/app/action.rs).
 
 ## [0.4.11] - 2026-12-20
