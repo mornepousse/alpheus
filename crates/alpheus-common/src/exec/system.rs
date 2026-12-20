@@ -188,7 +188,7 @@ pub(super) fn io_err(e: std::io::Error) -> ExecError {
 /// the calling thread. One `poll(2)` waits on the pipes and on the child's pidfd, so output bigger
 /// than a pipe's buffer cannot block the child and nothing wakes up at rest. Without a pidfd
 /// (kernel before 5.3) the wait on the pipes is cut every 5 ms to ask `exited`. Once the child has
-/// ended, what its pipes still hold is read and no more: a grandchild keeping them open is not
+/// ended, what its pipes hold at that moment is read (FIONREAD, once) and no more: a grandchild keeping them open is not
 /// waited for. The child is never reaped here (its PID stays ours, see `kill_running`).
 fn collect(
     pid: u32,
@@ -236,10 +236,17 @@ fn collect(
         }
     };
     if ended.is_ok() {
-        // The child has ended: what it wrote is in the pipes already.
+        // The child has ended: what it wrote is in the pipes already. Take what each pipe holds
+        // now, once, and no more: a grandchild still writing (`yes &`) would never let a read-until-empty
+        // end, and the deadline is past caring here. The grandchild itself is left alone (it was not
+        // asked for, and a command that daemonizes on purpose must survive its launcher); only the wait is cut.
         for i in 0..2 {
-            while fds[i].fd >= 0 && readable_now(fds[i].fd) {
-                pull(&mut fds[i], &mut bytes[i], &mut chunk);
+            let mut left = pending(fds[i].fd);
+            while left > 0 && fds[i].fd >= 0 {
+                let take = left.min(chunk.len());
+                let before = bytes[i].len();
+                pull(&mut fds[i], &mut bytes[i], &mut chunk[..take]);
+                left -= bytes[i].len() - before;
             }
         }
     }
@@ -258,9 +265,15 @@ fn pull(p: &mut libc::pollfd, into: &mut Vec<u8>, chunk: &mut [u8]) {
     }
 }
 
-/// Is there something to read from `fd` (or its end of file) right now?
-fn readable_now(fd: RawFd) -> bool {
-    matches!(readable(fd, 0), Ok(true))
+/// How many bytes `fd` (a pipe) holds right now; 0 for a closed slot or on an error.
+fn pending(fd: RawFd) -> usize {
+    if fd < 0 {
+        return 0;
+    }
+    let mut n: libc::c_int = 0;
+    // SAFETY: FIONREAD writes one c_int through the pointer; `fd` is a live pipe of a `ChildStd*`.
+    let r = unsafe { libc::ioctl(fd, libc::FIONREAD, &mut n) };
+    if r < 0 { 0 } else { usize::try_from(n).unwrap_or(0) }
 }
 
 /// Unblocks every signal in a child about to exec. The daemon and the TUI
