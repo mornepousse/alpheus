@@ -144,7 +144,7 @@ fn clipboard_box() -> Launcher {
 /// The All launcher with the history on and `rows3`, the query a bare `"`.
 fn clip_prefix_box() -> Launcher {
     let mut l = launcher();
-    l.clipboard = true;
+    l.clipboard = Some(Clip::Ready);
     l.set_clips(rows3());
     typed(&mut l, "\"");
     l
@@ -190,7 +190,7 @@ fn the_quote_is_plain_text_without_the_history() {
     let mut l = launcher();
     typed(&mut l, "\"");
     assert_eq!(l.prefixed(), None);
-    l.clipboard = true;
+    l.clipboard = Some(Clip::Ready);
     assert_eq!(l.prefixed().map(|p| p.0), Some(Prefix::Clipboard));
 }
 
@@ -199,7 +199,7 @@ fn a_configured_mode_prefix_wins_over_the_quote() {
     let mut config = LauncherConfig::default();
     config.prefixes.commands = "\"".into();
     let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
-    l.clipboard = true;
+    l.clipboard = Some(Clip::Ready);
     typed(&mut l, "\"");
     assert_eq!((l.mode, l.query.as_str()), (Mode::Commands, ""));
 }
@@ -391,7 +391,7 @@ fn clipboard_mode_has_no_modes_row_and_tab_does_nothing() {
 #[test]
 fn clipboard_mode_ignores_the_quote_prefix_and_reads_the_query_as_the_filter() {
     let mut l = clipboard_box();
-    l.clipboard = true;
+    l.clipboard = Some(Clip::Ready);
     typed(&mut l, "milk");
     assert_eq!(l.prefixed(), None);
     assert_eq!(sources(&l), [Source::Clip(1)]);

@@ -1,5 +1,5 @@
-//! The Tools menu's catalog: the built-in table, the `Context` of booleans that decides which rows
-//! show, and the merged categories and entries. Built at each open, dropped at close. Pure: no thread,
+//! The Tools menu's catalog: the built-in table, the `Context` that decides which rows show, ready or
+//! dim, and the merged categories and entries. Built at each open, dropped at close. Pure: no thread,
 //! no command, no log.
 
 use super::config::{BUILTIN_CATEGORIES, DEFAULT_ORDER, EntryConfig, ToolsConfig};
@@ -10,6 +10,9 @@ use crate::grid::Hue;
 use alpheus_common::diagnostics::query::Preset;
 use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, DictateVerb, PopupVerb, QuickVerb, ReadVerb, Reply, Request};
 use std::borrow::Cow;
+
+mod blocked;
+pub use blocked::{Blocked, Clip, Program};
 
 /// A category with no glyph of its own.
 pub const FOLDER: char = '\u{F024B}';
@@ -154,7 +157,7 @@ const DIAGNOSTICS: &str = "Diagnostics";
 
 /// The built-in table, in its order: one row per line, read as a table.
 #[rustfmt::skip]
-pub const BUILTINS: [Builtin; 50] = [
+pub const BUILTINS: [Builtin; 51] = [
     b("quick", "Quick settings", QUICK, "Open the quick settings panel", '\u{F062E}', BuiltinAction::Quick(QuickVerb::Top)),
     b("quick.sound", "Sound", QUICK, "Set the volume in quick settings", '\u{F057E}', BuiltinAction::Quick(QuickVerb::Sound)),
     b("quick.wifi", "Wi-Fi", QUICK, "Pick a Wi-Fi network in quick settings", '\u{F05A9}', BuiltinAction::Quick(QuickVerb::Wifi)).with_key('w'),
@@ -171,6 +174,7 @@ pub const BUILTINS: [Builtin; 50] = [
     b("tab.appearance", "Appearance", CONTROL, "Open the control center's Appearance tab", '\u{F03D8}', BuiltinAction::Tab).with_words("theme"),
     b("tab.diagnostics", "Diagnostics", CONTROL, "Open Diagnostics in the control center", '\u{F04D9}', BuiltinAction::Tab).with_words("diag"),
     b("tab.voice", "Voice", CONTROL, "Open the control center's Voice tab", '\u{F05CB}', BuiltinAction::Tab),
+    b("tab.settings", "Settings", CONTROL, "Open the control center's Settings tab", '\u{F0493}', BuiltinAction::Tab).with_words("prefs preferences"),
     b("notes", "Notes", UTILITIES, "Jot down a note", '\u{F039E}', BuiltinAction::Notes).with_key('n'),
     b("timer", "Timer", UTILITIES, "Set a focus timer", '\u{F051B}', BuiltinAction::Timer).with_key('t'),
     b("clipboard", "Clipboard", UTILITIES, "Pick from the clipboard history", '\u{F014C}', BuiltinAction::Clipboard).with_key('c'),
@@ -193,7 +197,7 @@ pub const BUILTINS: [Builtin; 50] = [
     b("tools.binds", "Keybindings", SYSTEM, "Show the compositor's key bindings", '\u{F030C}', BuiltinAction::Binds),
     b("lock", "Lock", SESSION, "Lock the screen", '\u{F033E}', BuiltinAction::Lock).with_key('l'),
     b("power", "Power menu", SESSION, "Lock, log out, reboot or power off", '\u{F0425}', BuiltinAction::Power).with_key('q'),
-    b("reload", "Reload the bar", SESSION, "Run the reload command you set", '\u{F0450}', BuiltinAction::Reload),
+    b("reload", "Reload the bar", SESSION, "Restart the bar, reading bar.toml again", '\u{F0450}', BuiltinAction::Reload),
     b("diag.scan", "Network scan", DIAGNOSTICS, "Scan hosts and ports with nmap", '\u{F0437}', BuiltinAction::Scan),
     b("diag.usb_events", "USB events", DIAGNOSTICS, "Watch USB devices come and go", '\u{F0553}', BuiltinAction::UsbEvents).with_key('u'),
     b("diag.usb_reset", "Reset USB (xHCI)", DIAGNOSTICS, "Restart the USB controller", '\u{F0709}', BuiltinAction::UsbReset).with_key('x'),
@@ -211,7 +215,7 @@ pub const BUILTINS: [Builtin; 50] = [
 /// rule is testable with no `App`. The glue fills it from `bar.toml`, `[tools] reload` and the
 /// three answers of `join.rs`.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub struct Context {
+pub struct Context<'a> {
     /// `quick` in `modules`.
     pub quick: bool,
     /// `notifications` in `modules`.
@@ -228,12 +232,10 @@ pub struct Context {
     pub lock: bool,
     /// Any of `[quick]` lock, logout, reboot, poweroff set.
     pub session: bool,
-    /// `[tools] reload` set.
-    pub reload: bool,
     /// The shield hook says so.
     pub shield: bool,
-    /// The clipboard history is available.
-    pub clipboard: bool,
+    /// The clipboard history: available, off, or on without a protocol.
+    pub clipboard: Clip,
     /// The diagnostics hook says so.
     pub diagnostics: bool,
     /// `nmap` is on the `$PATH`.
@@ -248,12 +250,12 @@ pub struct Context {
     pub captures: bool,
     /// A recording runs: "Stop recording" shows, and the two "Record" rows hide.
     pub recording: bool,
-    /// `[captures] annotate` is set and its program is on the `$PATH`.
-    pub annotate: bool,
-    /// `[captures] ocr` is set and its program is on the `$PATH`.
-    pub ocr: bool,
-    /// `[captures] record` is set and its program is on the `$PATH`.
-    pub record: bool,
+    /// `[captures] annotate`'s program: unset, found, or missing.
+    pub annotate: Program<'a>,
+    /// `[captures] ocr`'s program: unset, found, or missing.
+    pub ocr: Program<'a>,
+    /// `[captures] record`'s program: unset, found, or missing.
+    pub record: Program<'a>,
     /// `[wallpaper]` is set (its folder resolved; whether it is there is the reader thread's to find).
     pub wallpaper: bool,
     /// The session's compositor is one whose key bindings `binds/` reads (Mango, Sway).
@@ -264,22 +266,60 @@ pub struct Context {
     pub stt: bool,
 }
 
-/// Whether the row of capture `verb` shows, the compositor having screencopy: a row whose external
-/// tool is off or missing hides, the two "Record" rows hide while a recording runs (one at a time),
-/// and "Stop recording" shows only then.
-const fn capture_shown(verb: CaptureVerb, c: &Context) -> bool {
+/// How the row of capture `verb` shows, the compositor having screencopy: a row whose external tool
+/// is off or missing dims, the two "Record" rows hide while a recording runs (one at a time), and
+/// "Stop recording" shows only then.
+fn capture_availability(verb: CaptureVerb, c: &Context) -> Availability {
+    let tool = |p: Program, key: &'static str| match p {
+        Program::Ready => Availability::Shown,
+        Program::Unset => Availability::Dim(Blocked::Off(key)),
+        Program::Missing(program) => Availability::Dim(Blocked::missing(program)),
+    };
     match verb {
-        CaptureVerb::Full | CaptureVerb::Area | CaptureVerb::AreaSave | CaptureVerb::Pick => true,
-        CaptureVerb::Annotate => c.annotate,
-        CaptureVerb::Ocr => c.ocr,
-        CaptureVerb::Record | CaptureVerb::RecordArea => c.record && !c.recording,
-        CaptureVerb::Stop => c.recording,
+        CaptureVerb::Full | CaptureVerb::Area | CaptureVerb::AreaSave | CaptureVerb::Pick => Availability::Shown,
+        CaptureVerb::Annotate => tool(c.annotate, "annotate"),
+        CaptureVerb::Ocr => tool(c.ocr, "ocr"),
+        CaptureVerb::Record | CaptureVerb::RecordArea if c.recording => Availability::Hidden,
+        CaptureVerb::Record | CaptureVerb::RecordArea => tool(c.record, "record"),
+        CaptureVerb::Stop if c.recording => Availability::Shown,
         // The debug selector has no row.
-        CaptureVerb::Select => false,
+        CaptureVerb::Stop | CaptureVerb::Select => Availability::Hidden,
     }
 }
 
-/// Whether `b` shows under `c`.
+/// How a built-in row shows: ready, dim with its reason, or not at all.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Availability {
+    Shown,
+    Dim(Blocked),
+    Hidden,
+}
+
+/// Shown when `ok`, else dim for `why`.
+fn dim_unless(ok: bool, why: Blocked) -> Availability {
+    if ok { Availability::Shown } else { Availability::Dim(why) }
+}
+
+/// How `b` shows under `c`. Only the rows a setting or a program turns on dim (docs/decisions.md,
+/// "A Tools row that cannot run shows dim with its reason"); one that waits on a state, the
+/// compositor, a module or the user's own command hides.
+pub fn availability(b: &Builtin, c: &Context) -> Availability {
+    match b.action {
+        BuiltinAction::Capture(verb) if c.captures => capture_availability(verb, c),
+        BuiltinAction::Clipboard => match c.clipboard {
+            Clip::Ready => Availability::Shown,
+            Clip::Off => Availability::Dim(Blocked::ClipboardOff),
+            Clip::NoProtocol => Availability::Dim(Blocked::NoProtocol),
+        },
+        BuiltinAction::Wallpaper => dim_unless(c.wallpaper, Blocked::Folder),
+        BuiltinAction::Read(_) => dim_unless(c.tts, Blocked::Voice),
+        BuiltinAction::Dictate(_) => dim_unless(c.stt, Blocked::Voice),
+        _ if shown(b, c) => Availability::Shown,
+        _ => Availability::Hidden,
+    }
+}
+
+/// Whether `b` shows, ready, under `c`.
 pub fn shown(b: &Builtin, c: &Context) -> bool {
     match b.action {
         BuiltinAction::Quick(QuickVerb::Shield) => c.shield,
@@ -290,17 +330,17 @@ pub fn shown(b: &Builtin, c: &Context) -> bool {
         BuiltinAction::WifiQr => c.wifi_qr,
         // Only the diagnostics tab is conditional, and it is the one with a hook.
         BuiltinAction::Tab => b.id != "tab.diagnostics" || c.diagnostics,
-        BuiltinAction::Notes | BuiltinAction::Emoji | BuiltinAction::UsbEvents | BuiltinAction::Kill => true,
+        // Reload: with no `[tools] reload` the daemon starts itself again (`run_builtin`).
+        BuiltinAction::Notes | BuiltinAction::Emoji | BuiltinAction::UsbEvents | BuiltinAction::Kill | BuiltinAction::Reload => true,
         BuiltinAction::Timer => c.timer,
         BuiltinAction::Shutdown => c.shutdown,
-        BuiltinAction::Clipboard => c.clipboard,
+        BuiltinAction::Clipboard => c.clipboard == Clip::Ready,
         BuiltinAction::Lock => c.lock,
         BuiltinAction::Power => c.session,
-        BuiltinAction::Reload => c.reload,
         BuiltinAction::Scan => c.nmap,
         BuiltinAction::UsbReset => c.usb_reset,
         BuiltinAction::Preset(_) => c.diagnostics,
-        BuiltinAction::Capture(verb) => c.captures && capture_shown(verb, c),
+        BuiltinAction::Capture(verb) => c.captures && capture_availability(verb, c) == Availability::Shown,
         BuiltinAction::Wallpaper => c.wallpaper,
         BuiltinAction::Binds => c.binds,
         BuiltinAction::Popup(_) => false,
@@ -351,6 +391,8 @@ pub struct Entry {
     /// One line on what it does: a built-in's table text (borrowed, never copied), a user entry's
     /// `description`, or none.
     pub description: Option<Cow<'static, str>>,
+    /// Why a built-in shows dim (its description is then the reason); None for a row that runs.
+    pub blocked: Option<Blocked>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -401,7 +443,7 @@ impl Entry {
 /// The choices, confirmation and prompts a built-in entry carries beyond its row: only the
 /// diagnostics ones, the shutdown and the wallpaper have any.
 fn builtin_shape(action: BuiltinAction, c: &Context) -> Shape {
-    let plain = Shape { choices: Choices::None, confirm: false, ask: None, ask_overrides: Vec::new() };
+    let plain = Shape::plain();
     match action {
         BuiltinAction::Scan => Shape {
             choices: Choices::Fixed(Scan::ALL.iter().map(|s| s.label().to_string()).collect()),
@@ -412,7 +454,8 @@ fn builtin_shape(action: BuiltinAction, c: &Context) -> Shape {
             ],
             ..plain
         },
-        BuiltinAction::UsbReset => Shape { confirm: true, ..plain },
+        // A restart drops the histories: a second Enter, as a Settings restart asks first.
+        BuiltinAction::UsbReset | BuiltinAction::Reload => Shape { confirm: true, ..plain },
         BuiltinAction::Shutdown => Shape { choices: Choices::Fixed(crate::features::timer::shutdown::labels(c.shutdown_left)), ..plain },
         // The folder is read when its level opens (`nav.rs`'s `Job::Folder`): never in the flat
         // search, never recorded, as a `choices_cmd`.
@@ -429,13 +472,23 @@ struct Shape {
     ask_overrides: Vec<(String, Option<String>)>,
 }
 
+impl Shape {
+    /// Nothing beyond the row.
+    fn plain() -> Shape {
+        Shape { choices: Choices::None, confirm: false, ask: None, ask_overrides: Vec::new() }
+    }
+}
+
 fn icon_of(s: &Option<String>) -> Option<char> {
     s.as_deref().and_then(|s| s.chars().next())
 }
 
 /// The letter `e` wants: a user entry its `key`, a built-in its `[tools] keys` letter, else its
-/// default.
+/// default. A dim row wants none: a key that does nothing is a trap.
 fn wanted_letter(e: &Entry, t: &ToolsConfig) -> Option<char> {
+    if e.blocked.is_some() {
+        return None;
+    }
     match e.kind {
         EntryKind::Builtin(b) => BUILTINS.get(b).and_then(|b| t.keys.get(b.id).copied().or(b.key)),
         EntryKind::User(u) => t.entries.get(u).and_then(|u| u.key),
@@ -491,8 +544,17 @@ fn build_categories(t: &ToolsConfig) -> Vec<Category> {
 fn builtin_entries(t: &ToolsConfig, c: &Context, category_of: &dyn Fn(&str) -> Option<usize>) -> Vec<Entry> {
     let mut out = Vec::new();
     for (i, b) in BUILTINS.iter().enumerate() {
-        if shown(b, c) && !t.hide.iter().any(|h| h == b.id) {
-            let Shape { choices, confirm, ask, ask_overrides } = builtin_shape(b.action, c);
+        let blocked = match availability(b, c) {
+            Availability::Hidden => continue,
+            Availability::Shown => None,
+            Availability::Dim(why) => Some(why),
+        };
+        if !t.hide.iter().any(|h| h == b.id) {
+            // A dim row runs nothing of its own: no choices, no prompt, no question, no state.
+            let Shape { choices, confirm, ask, ask_overrides } = match blocked {
+                Some(_) => Shape::plain(),
+                None => builtin_shape(b.action, c),
+            };
             out.push(Entry {
                 kind: EntryKind::Builtin(i),
                 name: b.label.to_string(),
@@ -503,10 +565,11 @@ fn builtin_entries(t: &ToolsConfig, c: &Context, category_of: &dyn Fn(&str) -> O
                 confirm,
                 ask,
                 ask_overrides,
-                has_state: matches!(b.action, BuiltinAction::Dnd | BuiltinAction::Toggle(_)),
+                has_state: blocked.is_none() && matches!(b.action, BuiltinAction::Dnd | BuiltinAction::Toggle(_)),
                 key: format!("tool:builtin:{}", b.id),
                 letter: None,
-                description: Some(Cow::Borrowed(b.description)),
+                description: Some(blocked.as_ref().map_or(Cow::Borrowed(b.description), Blocked::reason)),
+                blocked,
             });
         }
     }
@@ -536,6 +599,7 @@ fn user_entry(i: usize, e: &EntryConfig, category_of: &dyn Fn(&str) -> Option<us
         key: format!("tool:user:{}/{}", e.category.as_deref().unwrap_or(""), e.name),
         letter: None,
         description: e.description.clone().map(Cow::Owned),
+        blocked: None,
     }
 }
 

@@ -296,6 +296,8 @@ pub struct App {
     pub(crate) settings: crate::features::settings::SettingsApp,
     /// The captive-portal bubble and its click (features/portal/app.rs).
     pub(crate) portal: crate::features::portal::PortalApp,
+    /// Configuration errors said in a bubble, once (features/config_errors/).
+    pub(crate) config_errors: crate::features::config_errors::ConfigErrorsApp,
     /// The failed-units notice (failed/mod.rs): only with `[failed] notify` and the failed and
     /// notifications modules.
     pub(crate) failed_notice: Option<crate::features::failed::Notice>,
@@ -447,6 +449,16 @@ fn exclusive_during_grab(globals: &GlobalList) -> bool {
     )
 }
 
+/// The globals the bar cannot draw without: the compositor, layer-shell, shared memory and its
+/// first pool; an error names the one that is missing.
+fn bind_core(globals: &GlobalList, qh: &QueueHandle<App>) -> Result<(CompositorState, LayerShell, Shm, SlotPool), String> {
+    let compositor = CompositorState::bind(globals, qh).map_err(|e| format!("wl_compositor: {}", crate::log::error_word(&e)))?;
+    let layers = LayerShell::bind(globals, qh).map_err(|e| format!("layer-shell unavailable: {}", crate::log::error_word(&e)))?;
+    let shm = Shm::bind(globals, qh).map_err(|e| format!("wl_shm: {}", crate::log::error_word(&e)))?;
+    let pool = SlotPool::new(64 * 1024, &shm).map_err(|e| format!("shared buffer: {}", crate::log::error_word(&e)))?;
+    Ok((compositor, layers, shm, pool))
+}
+
 impl App {
     pub fn new(
         globals: &GlobalList,
@@ -457,10 +469,7 @@ impl App {
         fonts: Fonts,
         exec: Arc<dyn Executor>,
     ) -> Result<App, String> {
-        let compositor = CompositorState::bind(globals, qh).map_err(|e| format!("wl_compositor: {}", crate::log::error_word(&e)))?;
-        let layers = LayerShell::bind(globals, qh).map_err(|e| format!("layer-shell unavailable: {}", crate::log::error_word(&e)))?;
-        let shm = Shm::bind(globals, qh).map_err(|e| format!("wl_shm: {}", crate::log::error_word(&e)))?;
-        let pool = SlotPool::new(64 * 1024, &shm).map_err(|e| format!("shared buffer: {}", crate::log::error_word(&e)))?;
+        let (compositor, layers, shm, pool) = bind_core(globals, qh)?;
         let Optionals { viewporter, screencopy, displays, clipboard, timer, failed_notice, hooks, shield, xdg } =
             Optionals::bind(globals, qh, &bar);
         Ok(App {
@@ -479,6 +488,7 @@ impl App {
             voice: crate::features::voice::VoiceApp::new(&bar.config.voice),
             settings: Default::default(),
             portal: crate::features::portal::PortalApp::new(&bar.config),
+            config_errors: crate::features::config_errors::ConfigErrorsApp::default(),
             bar,
             theme: crate::appearance::ThemeState::new(theme_settings),
             roles,
@@ -609,7 +619,7 @@ impl App {
         let Some(action) = actions::bound(&self.bar, &anchor.output, &target, b) else { return false };
         match action {
             Bound::Nothing => {}
-            Bound::Run(argv) => actions::run(self.exec.as_ref(), &argv),
+            Bound::Run(argv) => self.config_errors_click(actions::target_module(&target), b, &argv),
             Bound::Center(ask) => self.run_action(Some(Action::Center(ask))),
             Bound::Popup(p) => (p.ops().toggle)(self, qh, anchor, &target),
             Bound::Launcher => {
@@ -635,16 +645,25 @@ impl App {
         }
         let e = self.surfaces[i].scale;
         let advance = self.fonts.advance(e);
-        let (toggles, media, dnd, timer) = {
+        let (toggles, tools, media, dnd, timer) = {
             let Some(grid) = &self.surfaces[i].last else { return };
             let target = grid.target_at(painter::column_under(x, e, advance));
             (
                 target.is_some_and(|t| actions::toggles_launcher(t, b)),
+                target.is_some_and(|t| actions::opens_tools(t, b)),
                 target.and_then(|t| actions::media_control(t, b)),
                 target.is_some_and(|t| actions::toggles_dnd(t, b)),
                 target.is_some_and(|t| actions::timer_middle(t, b)),
             )
         };
+        // The launcher button's right click: the Tools menu, unless this press closed it.
+        if tools {
+            if decide_click(true, launcher_was_open) == ClickDecision::ToggleLauncher {
+                let qh = qh.clone();
+                self.launcher_guarded("tools", move |app| app.launcher_open_tools(&qh, Instant::now()));
+            }
+            return;
+        }
         // The bell's middle button: do-not-disturb flips inside the daemon,
         // through the one path that persists it.
         if dnd {
@@ -667,8 +686,10 @@ impl App {
             ClickDecision::RunBarAction => {
                 let s = &self.surfaces[i];
                 let Some(grid) = &s.last else { return };
-                let action = actions::click(&self.bar, &s.name, grid, x, e, advance, b);
-                self.run_action(action);
+                match actions::clicked(&self.bar, &s.name, grid, x, e, advance, b) {
+                    Some((m, Action::Run(argv))) => self.config_errors_click(m, b, &argv),
+                    other => self.run_action(other.map(|(_, a)| a)),
+                }
             }
         }
     }

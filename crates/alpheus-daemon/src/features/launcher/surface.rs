@@ -317,6 +317,7 @@ impl App {
         let advance = self.fonts.advance(scale);
         let (columns, rows) = output_cells(output_size.0, output_size.1, advance, row_height, scale);
         reset_script_path(&mut model);
+        model.say_ignored();
         let (layout, size) = open_geometry(&mut self.fonts, &mut model, (columns, rows), advance, row_height, scale);
         let bytes = (size.0 * scale as u32) as usize * (size.1 * scale as u32) as usize * 4;
         let outputs = self.outputs.outputs().count();

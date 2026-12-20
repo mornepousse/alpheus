@@ -293,7 +293,7 @@ fn tools_wifi_builtin_opens_the_quick_detail_and_the_repeat_stays_out() {
 }
 
 /// The Clipboard built-in opens the history (its Enter copies the newest back); with the history
-/// off the row is absent (typing `clip` and Enter runs nothing).
+/// off the row is dim, and its Enter runs the Settings tab's row instead, never the history.
 #[test]
 #[ignore = "headless sway, wtype and wl-clipboard (nix develop)"]
 fn tools_clipboard_builtin_opens_the_history() {
@@ -309,16 +309,15 @@ fn tools_clipboard_builtin_opens_the_history() {
     assert!(wtype(&sway, &["-s", "300", "-k", "Return"]).success());
     assert!(d.wait_for_count("launcher closed (activated)", 2, DELAY), "{:?}", d.log());
     assert_eq!(wl_paste(&sway).as_deref(), Some("alpha"), "the history row's Enter copied it back: {:?}", d.log());
-    // Off: no row, so nothing runs.
+    // Off: the dim row leads to Settings.
     let (sway, d) = clip_daemon("tools-clip-off", None);
     assert_eq!(launcher(&sway, &Request::Tools), Reply::Done);
     assert!(d.wait_for_count(SHOWN, 1, DELAY), "{:?}", d.log());
     // The whole word: "clip" is a subsequence of the Displays entry's description ("Open the
     // control center's Displays tab"), which now runs (the managed window) instead of staying put.
     assert!(wtype(&sway, &["-s", "300", "/clipboard", "-k", "Return"]).success());
-    thread::sleep(Duration::from_millis(500));
-    assert_eq!(d.count("tools: built-in"), 0, "{:?}", d.log());
-    assert_eq!(d.count("launcher closed (activated)"), 0, "{:?}", d.log());
+    assert!(d.wait_for("tools: built-in tab.settings", DELAY), "{:?}", d.log());
+    assert_eq!(d.count("tools: built-in clipboard"), 0, "{:?}", d.log());
 }
 
 /// The Emoji built-in reopens Mod+Space with `:` typed: an apps open (the scan runs), the emoji rows
@@ -550,4 +549,47 @@ fn tools_at_rest_no_wakeups_after_a_cycle() {
     assert_at_rest(&d, "with the box open after the question expired");
     drop(held);
     assert_eq!(d.threads(), threads, "no thread left behind");
+}
+
+/// The launcher button's right click opens the Tools menu (no scan); its left click, the control,
+/// opens the apps launcher (a scan).
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn a_right_click_on_the_launcher_button_opens_the_tools_menu() {
+    let opts = DaemonOptions {
+        bar_toml: Some("modules = [\"launcher\", \"clock\"]\n"),
+        launcher_toml: Some("[tools]\nbuiltins = false\n[[tools.entry]]\nname = \"Plain\"\nrun = [\"x\"]\n"),
+        ..DaemonOptions::default()
+    };
+    let (sway, _hypr, mut d) = boot("tools-right-click", 1, &opts);
+    ready(&d);
+    thread::sleep(Duration::from_millis(300)); // configured and drawn
+    // The launcher button: the first module, cell 1 (as `TIMER_AT`).
+    sway.click(12, 10, "button3");
+    assert!(d.wait_for(SHOWN, DELAY), "{:?}", d.log());
+    assert_eq!(d.count(SCAN_STARTED), 0, "the Tools menu scans nothing: {:?}", d.log());
+    assert_eq!(launcher(&sway, &Request::Close), Reply::Done);
+    assert!(d.wait_for("launcher closed (", DELAY), "{:?}", d.log());
+    sway.click(12, 10, "button1");
+    assert!(d.wait_for(SCAN_STARTED, DELAY), "the left click opens the apps launcher: {:?}", d.log());
+    assert_eq!(d.exit(Duration::from_millis(100)), None, "the bar keeps running");
+}
+
+/// "Reload the bar" with no `[tools] reload`, confirmed: the daemon starts itself again, the same pid, and
+/// serves its socket again (the newcomer's way to apply a fixed `bar.toml`).
+#[test]
+#[ignore = "headless sway and wtype (nix develop)"]
+fn reload_with_no_command_restarts_the_daemon_in_place() {
+    let (sway, _hypr) = compositor("tools-reload", 1);
+    let mut d = start_daemon_with(&sway, &DaemonOptions::default());
+    ready(&d);
+    let pid = d.pid();
+    // Enter asks; a second one between 0.4 s and 3 s confirms.
+    tools_open_and_type(&sway, &d, 1, &["reload the bar", "-s", "300", "-k", "Return", "-s", "800", "-k", "Return"]);
+    assert!(d.wait_for("tools: built-in reload", DELAY), "{:?}", d.log());
+    assert!(d.wait_for("settings: restarting", DELAY), "{:?}", d.log());
+    assert!(d.wait_for_count("launcher socket ready", 2, DELAY), "the new image serves the socket: {:?}", d.log());
+    assert_eq!(d.pid(), pid);
+    assert!(d.child.try_wait().unwrap().is_none(), "same process, still running");
+    assert_eq!(d.exit(Duration::from_millis(100)), None, "the bar keeps running");
 }

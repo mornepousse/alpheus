@@ -64,7 +64,8 @@ nothing: its source is never started. Its code is still linked in, a one-time co
 ### The modules described here
 
 - **The launcher button.** An icon, the first module of the default list. A left click opens or
-  closes the launcher inside the daemon, so nothing is run.
+  closes the launcher, a right click opens the Tools menu, both inside the daemon, so nothing is
+  run; its tooltip reads `Launcher · right: Tools menu`.
 - **Workspaces.** One dot per window in each workspace, an empty workspace dimmed, the active one on
   `accent_container`, an urgent one in `urgent`. Beyond four windows the dots are summarized with a
   `+`, and a workspace name longer than 12 cells is cut. A left click goes to that workspace, and the wheel
@@ -146,7 +147,11 @@ command does, a script of the user's own included, is the user's choice.
 
 **Tooltips.** Resting the pointer half a second on a module shows one line saying what its glyphs
 mean, on the tray's own hover timer and popup; the line goes when the pointer leaves. `tooltips =
-false` at the top of `bar.toml` turns every tooltip off, the tray's included.
+false` at the top of `bar.toml` turns every tooltip off, the tray's included. The line ends with
+what the module's right click, middle click and wheel do, in the words of the click table above
+and following your `[bindings]` (`right: your command`, `none` leaves the button out):
+`Volume 40 % · right: Sound tab · middle: mute · wheel: volume`. The left click, the module's own
+action, is not named.
 
 | Module | Its tooltip |
 |---|---|
@@ -159,9 +164,13 @@ false` at the top of `bar.toml` turns every tooltip off, the tray's included.
 | window | The focused window's whole title |
 | `failed` | `3 failed units (system 2, user 1)` |
 | notifications | The unread count, exact, and `do not disturb` |
+| media | `Playing` or `Paused`, never the track |
+| privacy | `Capture in progress` while a glyph shows, never which app |
+| Shield | `Shield mode on` |
+| timer | `Focus timer`, then `running`, `paused`, `done` or `power off soon`: never the time, which would freeze beside the chip |
 
-A feed that is down reads `<Module> unavailable`. Launcher, workspaces, media, privacy, Shield,
-timer and power have none. A tooltip tells only what the bar already draws: never a network's
+A feed that is down reads `<Module> unavailable`. Launcher, workspaces and power have none (the
+workspaces' wheel switches workspace, which the moving dot shows). A tooltip tells only what the bar already draws: never a network's
 name (the bar never draws the SSID, so the tooltip does not either), a sink's or source's label, a
 peripheral's own name or a window's program. The window title and the Bluetooth name are drawn cut
 on the bar, so their tooltip shows them whole (cleaned of control characters, 256 characters at
@@ -213,6 +222,21 @@ middle = ["foot", "-e", "calcurse"]
 
 A binding's errors (an empty list, a blank program, a sleep word, a verb whose popup, tab or module
 is missing) name the key, never the command, and make the file fall back to its defaults like any other.
+
+### When a file is wrong
+
+An invalid `bar.toml` is said once on screen, not only in the log: when alpheus's own notification
+server first holds the name, one bubble says `bar.toml ignored, defaults in use` with the first
+error and its line (`unknown field `modles`, line 4`), without the list of every valid key, then
+`Fix it, then Reload the bar (Tools)`. A quoted
+value is shown as `"…"`, in the bubble and the log alike. Under another notification server (mako,
+dunst) only the log has it.
+
+A click whose command could not start (a `[bindings]` command, `actions.resources`, a workspace
+command, `wpctl` for the volume) is said in one bubble, `Could not start the command of this click`,
+with the module, the button and the reason (`resources · right click: not found`), never the
+command. It is said once per module and button: the same click failing again says nothing until it
+has started once.
 
 The colours and the bar's shape are in `theme.toml` ([Themes](themes.md)), and the launcher's own
 settings in `launcher.toml` ([the launcher](launcher.md)).

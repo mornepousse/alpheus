@@ -497,3 +497,18 @@ fn a_typed_query_filters_then_steps() {
 pub(super) fn set_at(l: &mut Launcher, t: Instant, ms: u64) {
     l.set_now(t + Duration::from_millis(ms));
 }
+
+/// launcher.toml's error is said on the help line at the open, never over another message, and
+/// goes at the first key like any message.
+#[test]
+fn an_ignored_file_is_said_until_the_first_key() {
+    let mut l = launcher();
+    l.config.ignored = Some("launcher.toml ignored: unknown field `rowz`, line 2".into());
+    l.say_ignored();
+    assert_eq!(l.message.as_deref(), Some("launcher.toml ignored: unknown field `rowz`, line 2"));
+    l.key(Key::Char('f'));
+    assert_eq!(l.message, None, "cleared by the first key");
+    l.show_message("firefox: not found".into());
+    l.say_ignored();
+    assert_eq!(l.message.as_deref(), Some("firefox: not found"), "another message stays");
+}

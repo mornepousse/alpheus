@@ -303,12 +303,36 @@ fn launcher_toml_invalid_gives_defaults_and_one_log_line_per_open() {
     assert!(lines.is_empty(), "absent: defaults, no message");
     std::fs::write(dir.join("launcher.toml"), "rows = \"many\"\n").unwrap();
     for _ in 0..2 {
-        assert_eq!(read_config(&dir, &toml::Table::new(), &mut |m| lines.push(m.to_string())), LauncherConfig::default());
+        let mut config = read_config(&dir, &toml::Table::new(), &mut |m| lines.push(m.to_string()));
+        assert!(config.ignored.take().is_some(), "said on the help line too");
+        assert_eq!(config, LauncherConfig::default());
     }
     assert_eq!(lines.len(), 2, "one line per open, read again each time: {lines:?}");
     assert!(lines.iter().all(|l| l.contains("launcher.toml")), "{lines:?}");
     std::fs::write(dir.join("launcher.toml"), "rows = 5\n").unwrap();
     assert_eq!(read_config(&dir, &toml::Table::new(), &mut |_| {}).rows, 5, "changes apply at the next open");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// An invalid launcher.toml is also said on screen (`LauncherConfig::ignored`, the help line): the
+/// file, that it is ignored, and the error with its line, without the list of every valid key.
+#[test]
+fn read_config_says_an_ignored_file() {
+    let dir = std::env::temp_dir().join(format!("alpheus-host-ignored-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    assert_eq!(read_config(&dir, &toml::Table::new(), &mut |_| {}).ignored, None, "absent");
+    std::fs::write(dir.join("launcher.toml"), "rows = 5\n").unwrap();
+    assert_eq!(read_config(&dir, &toml::Table::new(), &mut |_| {}).ignored, None, "valid");
+    std::fs::write(dir.join("launcher.toml"), "\nrowz = 3\n").unwrap();
+    let said = read_config(&dir, &toml::Table::new(), &mut |_| {}).ignored.expect("invalid");
+    assert!(
+        said.starts_with("launcher.toml ignored: unknown field `rowz`") && said.ends_with(", line 2") && !said.contains("expected"),
+        "{said}"
+    );
+    // With values saved from the control center over the file, the file's error is still said.
+    let over = read_config(&dir, &saved("rows = 4"), &mut |_| {}).ignored;
+    assert_eq!(over.as_deref(), Some(said.as_str()));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

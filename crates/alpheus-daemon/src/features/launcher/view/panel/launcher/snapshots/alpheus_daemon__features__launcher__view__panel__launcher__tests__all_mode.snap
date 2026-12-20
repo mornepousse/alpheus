@@ -2,7 +2,7 @@
 source: crates/alpheus-daemon/src/features/launcher/view/panel/launcher/tests.rs
 expression: snapshot_with_shapes(&rows)
 ---
-  󰍉 ▏                                                                                                   
+  󰍉 ▏ ? web · : symbols · / tools · ~ files · $ shell · > commands · 2+2 maths                          
                                                                                                         
   All   Apps   Windows   Commands   Files                                                               
                                                                                                         
@@ -31,7 +31,7 @@ expression: snapshot_with_shapes(&rows)
                                                                                                         
   ⏎  Open    →  Actions    Tab  Mode    Esc  Close                                                      
 
-..m.a...................................................................................................
+..m.a.mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm..........................
 ........................................................................................................
 ..???...................................................................................................
 ........................................................................................................

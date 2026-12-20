@@ -4,7 +4,7 @@
 //!
 //! See: docs/features/launcher.md ("How it is built").
 
-use super::{files, hit_sheet, pane_lines, render_sheet};
+use super::{ITEM_SEPARATOR, files, hit_sheet, pane_lines, render_sheet};
 use crate::features::launcher::actions::row_actions;
 use crate::features::launcher::matching::{Mode, Source, command_path, exec_program};
 use crate::features::launcher::model::Launcher;
@@ -27,6 +27,11 @@ use std::borrow::Cow;
 const OPEN_HINTS: [Hint; 3] = [(&["⏎"], "Open"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const FOCUS_HINTS: [Hint; 3] = [(&["⏎"], "Focus"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const RUN_HINTS: [Hint; 3] = [(&["⏎"], "Run"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+// Where Ctrl+Enter differs from Enter, the footer says how (choose.rs, `secondary`).
+const DETACH_HINTS: [Hint; 4] = [(&["⏎"], "Run"), (&["Ctrl", "⏎"], "Detached"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const SHELL_HINTS: [Hint; 4] = [(&["⏎"], "Run"), (&["Ctrl", "⏎"], "In terminal"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const CALC_HINTS: [Hint; 4] = [(&["⏎"], "Copy"), (&["Ctrl", "⏎"], "Copy all"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const CALC_BARE_HINTS: [Hint; 3] = [(&["⏎"], "Copy"), (&["Ctrl", "⏎"], "Copy all"), (&["Esc"], "Close")];
 const OPEN_ACTIONS_HINTS: [Hint; 4] = [(&["⏎"], "Open"), (&["→"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const WEB_HINTS: [Hint; 3] = [(&["⏎"], "Search"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const COPY_HINTS: [Hint; 3] = [(&["⏎"], "Copy"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
@@ -111,9 +116,10 @@ pub(in crate::features::launcher::view) fn sheet<'a>(l: &'a Launcher, page: usiz
     let selected = (!l.selection_lost()).then(|| l.selected.checked_sub(first)).flatten().filter(|i| *i < rows.len());
     let tabs = l.has_modes();
     let placeholder = match l.mode {
-        Mode::Clipboard => CLIPBOARD_PLACEHOLDER,
-        Mode::Processes => PROCESSES_PLACEHOLDER,
-        _ => "",
+        Mode::Clipboard => Cow::Borrowed(CLIPBOARD_PLACEHOLDER),
+        Mode::Processes => Cow::Borrowed(PROCESSES_PLACEHOLDER),
+        Mode::All if tabs => Cow::Owned(prefix_placeholder(l)),
+        _ => Cow::Borrowed(""),
     };
     let s = Sheet {
         look: Look::Classic,
@@ -136,6 +142,23 @@ pub(in crate::features::launcher::view) fn sheet<'a>(l: &'a Launcher, page: usiz
         (None, Some(list)) => files::action_sheet(l, list, s),
         (None, None) => s,
     }
+}
+
+/// The All mode's empty field: each prefix that works, as configured, then the calculator, so the
+/// prefixes are found without reading the docs (docs/features/launcher.md, "What the box says").
+fn prefix_placeholder(l: &Launcher) -> String {
+    let p = &l.config.prefixes;
+    let items = [
+        l.config.search_enabled().then(|| "? web".to_string()),
+        Some(": symbols".to_string()),
+        (!p.tools.is_empty()).then(|| format!("{} tools", p.tools.trim_end())),
+        (!p.files.is_empty() && l.config.files.recent_files > 0).then(|| format!("{} files", p.files.trim_end())),
+        Some("$ shell".to_string()),
+        l.clipboard_claimed().then(|| "\" clipboard".to_string()),
+        Some(format!("{} commands", p.commands.trim_end())),
+        Some("2+2 maths".to_string()),
+    ];
+    items.into_iter().flatten().collect::<Vec<_>>().join(ITEM_SEPARATOR)
 }
 
 /// The footer's keys: what Enter does with the selected row, then the keys around it.
@@ -163,8 +186,17 @@ fn hints(l: &Launcher) -> &'static [Hint] {
         (Mode::Script, None) if !l.query.is_empty() => &CHOOSE_HINTS,
         (_, Some(Source::Window(_))) if l.is_switcher() => &SWITCH_HINTS,
         (_, Some(Source::Window(_))) => &FOCUS_HINTS,
-        (_, Some(Source::Command(_) | Source::Shell)) => &RUN_HINTS,
-        (_, Some(Source::Calc | Source::Symbol(_))) if copies => {
+        (Mode::Commands, Some(Source::Command(_) | Source::Shell)) => &DETACH_HINTS,
+        (_, Some(Source::Shell)) => &SHELL_HINTS,
+        (_, Some(Source::Command(_))) => &RUN_HINTS,
+        (_, Some(Source::Calc)) if copies => {
+            if tabs {
+                &CALC_HINTS
+            } else {
+                &CALC_BARE_HINTS
+            }
+        }
+        (_, Some(Source::Symbol(_))) if copies => {
             if tabs {
                 &COPY_HINTS
             } else {
@@ -197,10 +229,16 @@ fn empty(l: &Launcher) -> &'static str {
                 "no match"
             }
         }
+        Mode::All
+            if l.query.trim() == "\""
+                && let Some(off) = prefix::off_hint(l.clipboard) =>
+        {
+            off
+        }
         Mode::Calc => "type an expression",
         Mode::Clipboard if l.query.trim().is_empty() => prefix::hint(Prefix::Clipboard),
         Mode::Processes if l.procs.is_empty() => "no process",
-        Mode::Files if l.recent.as_ref().is_some_and(Vec::is_empty) && l.query.trim().is_empty() => "no recent files",
+        Mode::Files if l.recent.as_ref().is_some_and(Vec::is_empty) && l.query.trim().is_empty() => "no recent files · GTK apps list them",
         Mode::Files if l.recent.is_none() => "scanning…",
         _ if l.is_switcher() => "no window open",
         _ if l.catalog.is_none() && !l.is_script() => "scanning…",
@@ -452,8 +490,13 @@ fn tool_card<'a>(l: &'a Launcher, c: &mut Card<'a>, i: usize) -> Option<()> {
     {
         c.lines.push(muted(Cow::Borrowed(cat)));
     }
-    // A binding is shown, never run: no key to tell.
-    if !matches!(row.id, RowId::Bind(_)) {
+    // A binding is shown, never run, and a dim tool with no place to turn it on only says why: no
+    // key to tell.
+    let placeless = match row.id {
+        RowId::Entry(e) => l.tools().and_then(|t| t.catalog.entries.get(e)?.blocked.as_ref()).is_some_and(|b| b.tab().is_none()),
+        _ => false,
+    };
+    if !matches!(row.id, RowId::Bind(_)) && !placeless {
         c.actions.push(act("Open", &["⏎"]));
     }
     Some(())

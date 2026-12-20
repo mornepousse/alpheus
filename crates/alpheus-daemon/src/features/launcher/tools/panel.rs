@@ -211,7 +211,7 @@ fn entry_of(catalog: &Catalog, key: &str) -> Option<usize> {
 }
 
 /// The Recent section: the first `n` distinct entries `keys` (the launcher's history keys, newest
-/// first) name that still show and are not pinned. A key of no shown entry is skipped.
+/// first) name that still show, ready, and are not pinned. A key of no shown entry, or of a dim one, is skipped.
 pub fn recent_entries(catalog: &Catalog, keys: &[String], n: usize) -> Vec<usize> {
     let mut out: Vec<usize> = Vec::new();
     for key in keys {
@@ -221,6 +221,7 @@ pub fn recent_entries(catalog: &Catalog, keys: &[String], n: usize) -> Vec<usize
         if let Some(e) = entry_of(catalog, key)
             && !out.contains(&e)
             && !catalog.is_pinned(e)
+            && catalog.entries.get(e).is_some_and(|x| x.blocked.is_none())
         {
             out.push(e);
         }
@@ -267,8 +268,12 @@ fn opens(action: BuiltinAction) -> bool {
 
 /// The detail card's actions for `entry`: what Enter does first (choose, type, flip, confirm,
 /// open or run), what follows it (a prompt after a choice, a question after any of them: a toggle
-/// that asks lists the flip, then the question), then its letter.
+/// that asks lists the flip, then the question), then its letter. A dim row: `Open` or nothing.
 pub fn actions(entry: &Entry) -> Vec<Action<'_>> {
+    // A dim row: Enter opens the place that turns it on, or only says why.
+    if let Some(why) = &entry.blocked {
+        return if why.tab().is_some() { vec![Action::Open] } else { Vec::new() };
+    }
     let choices = !matches!(entry.choices, Choices::None);
     let mut out = Vec::new();
     if choices {

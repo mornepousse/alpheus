@@ -364,7 +364,7 @@ message naming the key. The lock, reboot and power off commands handle no sleep 
 step = 5
 keep_awake = { toggle = ["my-keep-awake"], state = "file:$XDG_RUNTIME_DIR/keep-awake" }
 night_light = { toggle = ["my-night-light"], state = "process:hyprsunset" }
-logout = ["loginctl", "terminate-session", "self"]
+logout = ["loginctl", "terminate-session", "auto"]
 dnd_until = "07:30"
 ```
 

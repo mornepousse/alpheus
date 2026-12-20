@@ -272,6 +272,7 @@ Each move updates its row.
 | [Control center](features/control-center.md) (its terminal window) | `features/center/` (`mod.rs` the pure press, `run.rs` the terminal's start and end, `app.rs` the glue) | yes |
 | [Displays](features/displays.md) | `features/displays/` (`wlr.rs` the one file that speaks the protocol, `model.rs` and `control.rs` the pure parts, `app.rs` the glue) | yes |
 | [Failed units](features/failed.md) | `features/failed/`, `sources/dbus/units.rs` | yes |
+| Configuration errors (said on screen once) | `features/config_errors/` (`mod.rs` the pure once-only rules, `app.rs` the glue to the notification server) | yes |
 | [Hooks](features/hooks.md) | `features/hooks/` | yes |
 | [Keyboard](features/keyboard.md) | `segments.rs`, `compositor/`, `sources/mango.rs`, `sources/sway.rs` | no |
 | [Launcher](features/launcher.md) | `features/launcher/` (`files.rs` and `files/` the recent files and Quick Look, `actions.rs` the action list, `queries.rs` the query history, `symbols.rs` and `symbols/` the `:` tables, pure) | yes |
@@ -414,6 +415,9 @@ Each has a page in [`features/`](features/README.md) unless noted.
   panics on a client's text and never logs it.
   **Architecture invariant:** `every_dnd_change_goes_through_dnd_apply`,
   `the_notification_server_has_no_panicking_path`, `the_notification_rules_log_nothing`.
+- **`features/config_errors/`**. Says a configuration error on screen once: `bar.toml` ignored at startup
+  (a bubble held until alpheus serves the notifications) and a bar click whose program cannot start (one
+  bubble per module and button). The text of the error reaches the screen only; the log keeps fixed words.
 - **`features/osd/`** ([the on-screen display](features/osd.md)). `Watch` decides when a sound change shows
   the [pill](GLOSSARY.md#pill); `surface.rs` is its Overlay surface, with an empty input region,
   dropped after 1.3 s. It reads sysfs and shows; it never writes.

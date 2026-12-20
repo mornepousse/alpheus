@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-daemon/src/calendar/mod.rs
+source: crates/alpheus-daemon/src/features/calendar/mod.rs
 expression: snapshot(&rows)
 ---
     October 2026    
@@ -16,3 +16,5 @@ mm.mm.mm.mm.mm.mm.mm
 ....................
 25 26 27 28 29 30 31
 ....................
+     ← → month      
+.....mmmmmmmmm......

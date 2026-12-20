@@ -21,7 +21,10 @@ Everything is optional, under `$XDG_CONFIG_HOME/alpheus/` (`~/.config/alpheus/` 
 is unset). A missing file means the defaults, with no message. An invalid file falls back to
 default values with a warning, never a crash: `bar.toml`, `launcher.toml`, `config.toml` and
 `displays.toml` reject unknown keys, so a single typo (or an unknown module name) discards that
-whole file. `theme.toml` is lenient: an unknown key or a bad value is ignored with a warning and
+whole file. An invalid `bar.toml` is also said in a bubble when alpheus serves the notifications
+(`bar.toml ignored, defaults in use`, the first error with its line, and `Fix it, then Reload the
+bar (Tools)`), and an invalid
+`launcher.toml` on the open launcher's help line. `theme.toml` is lenient: an unknown key or a bad value is ignored with a warning and
 the rest applies; unknown keys in `colors*.toml` are ignored.
 
 Where a warning appears: for `bar.toml`, `launcher.toml`, `theme.toml` and `displays.toml` it goes to
@@ -88,6 +91,7 @@ also reachable from the command palette. Details: [features/settings.md](feature
 | `notifications.history` | Notifications | in place |
 | `notifications.dnd_while_sharing` | Notifications | in place |
 | `notifications.rules` | Notifications | in place |
+| `failed.notify` | Notifications | in place |
 | `osd.timeout_ms` | Notifications | in place |
 | `osd.kinds` | Notifications | may restart |
 | `auto.night_light` | Automations | in place |
@@ -787,7 +791,7 @@ bound the first ones are kept, with one log line of counts.
 | `root` | list of ids | `[]` | | Built-in ids also listed at the root, first, in this order (`"keep_awake"`): the command panel's Pinned section. |
 | `panel` | bool | `true` | | `false`: Super+X opens on the category list instead of the command panel, with no letters. |
 | `keys` | table of id to letter | `{}` | each letter one lowercase ASCII letter, `a` to `z` | The letter that runs a built-in from the command panel, for example `{ "quick.wifi" = "w" }`; an unknown id is logged and ignored. |
-| `reload` | command | `[]` | non-blank program | The "Reload the bar" built-in's command, for example `["my-reload"]`; `[]` hides it. |
+| `reload` | command | `[]` | non-blank program | The "Reload the bar" built-in's command, for example `["my-reload"]`; `[]`: the daemon starts itself again in place, reading `bar.toml` anew (`[tools] hide = ["reload"]` hides the row). |
 | `binds_files` | list of paths (~/ allowed) | `[]` | at most 8, none blank, no control character, each absolute or starting with `~/` | The files the Keybindings level reads (each with the files it includes), a leading `~/` being your home folder; `[]`: the compositor's own config (Mango `$XDG_CONFIG_HOME/mango/config.conf`, else `~/.config/mango/config.conf`; Sway `$XDG_CONFIG_HOME/sway/config`, else `~/.config/sway/config`). Read only, when the level opens. |
 
 `[tools.builtin]`:
@@ -857,7 +861,7 @@ hide = []            # built-in ids never shown ("tab.power", "quick.shield", â€
 root = []            # built-in ids also listed at the root, first, in this order ("keep_awake")
 panel = true         # false: Super+X opens on the category list, with no letters
 keys = {}            # built-in id to the letter that runs it from the panel, e.g. { "quick.wifi" = "w" }; an unknown id is logged and ignored
-reload = []          # the "Reload the bar" built-in's argv, e.g. ["my-reload"]; [] hides it
+reload = []          # the "Reload the bar" built-in's argv, e.g. ["my-reload"]; []: the daemon restarts itself in place
 binds_files = []     # the files Keybindings reads (at most 8, absolute or "~/â€¦"); [] reads the compositor's own config
 
 [tools.builtin]

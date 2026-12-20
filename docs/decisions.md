@@ -2981,6 +2981,18 @@ The Appearance tab's theme, mode, style and module colours go to `theme.toml` as
 
 Date: 2026-12-18 · Source: tests `saved_theme_rows_are_tagged_saved_and_r_resets_them` (`app/appearance/tests.rs`), `the_theme_reader_opens_with_o_nofollow` (`tests/guardrails_settings.rs`); headless `a_saved_theme_key_is_in_effect_at_once_without_a_watch_event`
 
+### "Reload the bar" restarts the daemon in place when no command is set
+
+The Tools menu's "Reload the bar" is always there: with `[tools] reload` unset the daemon starts itself again, the same program with the same pid (the Settings restart), so a fixed `bar.toml` applies with no supervisor and no command of one's own; the bubble of an invalid `bar.toml` points at it. `reload = []` used to hide the row: a newcomer who fixed a typo had no way to apply it short of restarting a process they never started by hand. `[tools] hide = ["reload"]` hides it, as any row. It asks for a second Enter: a restart drops the notification and clipboard histories, and once used the row sits in Recent under a reflex Enter.
+
+Date: 2026-12-20 · Source: tests `reload_with_no_command_restarts_the_daemon_in_place` (headless `tools.rs`), `builtin_argv_is_only_the_configured_command` (`tools/app/tests.rs`)
+
+### A Tools row that cannot run shows dim with its reason
+
+A Tools row whose program is missing or whose setting is off (a capture tool, Read and Dictate, Wallpaper, Clipboard) stays in the menu, dim, with what it needs in place of its description, and Enter leads to the tab that turns it on or says the reason: hidden, a person could not tell what alpheus lacks from what their machine lacks. It replaces the rule "each shown only when it can work". A row that waits on a state, the compositor, a module or the person's own command still hides (a module off is said on its Settings page).
+
+Date: 2026-12-19 · Source: tests `each_dim_row_says_why` (`tools/catalog/tests/dim.rs`), `enter_on_a_dim_row_with_a_place_runs_that_tab` (`tools/nav/tests/dim.rs`)
+
 ### A setting's own row says why it is idle, and the palette lists every setting
 
 A row that cannot act now (its module is not in `modules`, no dictation engine, no `[shield]`) stays on its page, dim, tagged `inactive`, with the reason and what to add on the hint line: never hidden, so a person can find out why. The command palette lists every setting by its label and lands on its row (the Appearance keys on that tab).

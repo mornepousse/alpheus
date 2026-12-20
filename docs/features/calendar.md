@@ -21,8 +21,8 @@ while the calendar is closed: a `Calendar` is built at each open and dropped at 
 ## Using it
 
 - **Left click on the clock** opens the calendar; a second left click on the clock closes it.
-- **← and →** show the previous and the next month. The **mouse wheel** over the popup does the
-  same.
+- **← and →** show the previous and the next month, as the popup's dim last row says (`← → month`).
+  The **mouse wheel** over the popup does the same.
 - **Esc**, or a click outside the popup, closes it.
 
 The popup is opened with a grab (`Input::Grab`). [The bar page](bar.md) notes what that means for the bar's

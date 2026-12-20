@@ -6,6 +6,49 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Changed
+
+- **The launcher says what it can do.** In the All mode the empty field lists, dim, the prefixes
+  that work as configured (web search, symbols, Tools, files, shell, clipboard, commands) and the
+  calculator, cut after a whole item in a narrow box; the footer names what `Ctrl+Enter` does where
+  it differs from Enter (detached, in a terminal, copy the expression too). The install guide binds
+  every surface to a key, for each compositor, instead of three
+  ([launcher](docs/features/launcher.md), [install](docs/install.md#compositor-wiring)).
+- **"Reload the bar" works out of the box.** With no `[tools] reload` the row is shown and the daemon
+  starts itself again in place, same pid, reading `bar.toml` anew; the bubble of an invalid
+  `bar.toml` ends `Fix it, then Reload the bar (Tools)` ([tools menu](docs/features/tools-menu.md)).
+- **The Tools menu has a mouse entry.** A right click on the launcher button opens it, and the
+  button's tooltip says so; the empty Files tab says GTK apps fill it
+  ([bar](docs/features/bar.md), [launcher](docs/features/launcher.md)).
+- **The failed-units notice has a switch in Settings.** Settings › Notifications gains
+  "Notify on failed units" (`[failed] notify`), dim with what to add while the `failed` or
+  `notifications` module is off ([failed](docs/features/failed.md)).
+- **The notepad and the notifications panel name their keys.** From two tabs the notepad's help
+  row names the tab keys (`ctrl+w close tab · alt+1-9 tab`); the notification history ends with
+  `⏎ run · del remove · esc close`; the install guide gives the one line that shows the Log out
+  button ([notes](docs/features/notes.md), [notifications](docs/features/notifications.md),
+  [install](docs/install.md#compositor-wiring)).
+- **A Tools row that cannot run says why.** OCR, Annotate and the recordings without their
+  program, Read and Dictate without a voice engine, Wallpaper without a folder and Clipboard with
+  the history off now show dim in the Tools menu with what they need (`needs tesseract`, `set up in
+  Voice`, `off · Settings`) instead of vanishing; Enter opens the Voice or Settings tab, or says the
+  reason. The Control center category gains a Settings row, and `"` alone in Mod+Space says when
+  the clipboard history is off ([Tools menu](docs/features/tools-menu.md)).
+- **A wrong configuration is said on screen.** An invalid `bar.toml` no longer resets the bar in
+  silence: one bubble says it is ignored, with the first error and its line, when alpheus serves
+  the notifications. An invalid `launcher.toml` is said on the open launcher's help line. A bar
+  click whose command could not start (`btop` absent for the resources' right click) says so once,
+  with the module, the button and the reason, never the command. Errors of both files now name
+  their line and hide quoted values in the log too ([bar](docs/features/bar.md#when-a-file-is-wrong),
+  [launcher](docs/features/launcher.md#configuration)).
+- **The bar says what its clicks do.** A module's tooltip ends with what its right click, middle
+  click and wheel do (`right: Sound tab · middle: mute · wheel: volume`), following your
+  `[bindings]`; media, privacy, Shield and the timer now have a tooltip, so their middle click and
+  wheel are said too; the calendar's last row names its month keys ([bar](docs/features/bar.md),
+  [calendar](docs/features/calendar.md)).
+
 ## [0.4.10] - 2026-12-18
 
 ### Added

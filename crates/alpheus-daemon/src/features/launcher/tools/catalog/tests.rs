@@ -7,7 +7,7 @@ fn tools(text: &str) -> ToolsConfig {
 }
 
 /// Everything shown.
-fn all() -> Context {
+fn all() -> Context<'static> {
     Context {
         quick: true,
         notifications: true,
@@ -17,9 +17,8 @@ fn all() -> Context {
         wifi_qr: true,
         lock: true,
         session: true,
-        reload: true,
         shield: true,
-        clipboard: true,
+        clipboard: Clip::Ready,
         diagnostics: true,
         nmap: true,
         usb_reset: true,
@@ -27,9 +26,9 @@ fn all() -> Context {
         shutdown_left: None,
         captures: true,
         recording: true,
-        annotate: true,
-        ocr: true,
-        record: true,
+        annotate: Program::Ready,
+        ocr: Program::Ready,
+        record: Program::Ready,
         wallpaper: true,
         binds: true,
         tts: true,
@@ -121,6 +120,7 @@ fn the_table_is_the_specs() {
             "tab.appearance",
             "tab.diagnostics",
             "tab.voice",
+            "tab.settings",
             "notes",
             "timer",
             "clipboard",
@@ -181,6 +181,7 @@ fn the_table_is_the_specs() {
             "Appearance",
             "Diagnostics",
             "Voice",
+            "Settings",
             "Notes",
             "Timer",
             "Clipboard",
@@ -221,7 +222,7 @@ fn the_table_is_the_specs() {
     let [quick, control, utilities, captures, system, session, diagnostics] = BUILTIN_CATEGORIES;
     assert_eq!(captures, "Captures");
     let mut expected = vec![quick; 10];
-    expected.extend([control; 6]);
+    expected.extend([control; 7]);
     expected.extend([utilities; 8]);
     expected.extend([captures; 9]);
     expected.extend([system; 3]);
@@ -232,7 +233,7 @@ fn the_table_is_the_specs() {
     let orders: Vec<(&str, u16)> = BUILTIN_CATEGORIES.into_iter().zip(BUILTIN_ORDERS).collect();
     assert_eq!(orders, [(quick, 10), (control, 20), (utilities, 30), (captures, 40), (system, 80), (session, 90), (diagnostics, 70)]);
     let slugs: Vec<&str> = BUILTINS.iter().filter_map(|b| b.tab_slug()).collect();
-    assert_eq!(slugs, ["home", "power", "displays", "appearance", "diagnostics", "voice"]);
+    assert_eq!(slugs, ["home", "power", "displays", "appearance", "diagnostics", "voice", "settings"]);
     assert!(BUILTINS.iter().all(|b| b.glyph != ' ' && !b.glyph.is_ascii()), "every built-in has a Nerd Font glyph");
     // The verbs they replay.
     let action = |id: &str| BUILTINS.iter().find(|b| b.id == id).unwrap().action;
@@ -285,11 +286,23 @@ fn shown_follows_the_context() {
     let none = Context::default();
     assert_eq!(
         ids_shown(&none),
-        ["tab.home", "tab.power", "tab.displays", "tab.appearance", "tab.voice", "notes", "emoji", "process.kill", "diag.usb_events"],
-        "the five tabs (not diagnostics), notes, emoji, the kill list and the USB events"
+        [
+            "tab.home",
+            "tab.power",
+            "tab.displays",
+            "tab.appearance",
+            "tab.voice",
+            "tab.settings",
+            "notes",
+            "emoji",
+            "process.kill",
+            "reload",
+            "diag.usb_events"
+        ],
+        "the six tabs (not diagnostics), notes, emoji, the kill list, Reload and the USB events"
     );
     type Flip = (fn(&mut Context), &'static [&'static str]);
-    let flips: [Flip; 20] = [
+    let flips: [Flip; 19] = [
         (|c| c.quick = true, &["quick", "quick.sound", "quick.wifi", "quick.bluetooth", "quick.vpn"]),
         (|c| c.notifications = true, &["dnd", "notifications"]),
         (|c| c.tts = true, &["voice.read"]),
@@ -300,9 +313,8 @@ fn shown_follows_the_context() {
         (|c| c.wifi_qr = true, &["wifi.qr"]),
         (|c| c.lock = true, &["lock"]),
         (|c| c.session = true, &["power"]),
-        (|c| c.reload = true, &["reload"]),
         (|c| c.shield = true, &["quick.shield"]),
-        (|c| c.clipboard = true, &["clipboard"]),
+        (|c| c.clipboard = Clip::Ready, &["clipboard"]),
         (
             |c| c.diagnostics = true,
             &[
@@ -325,8 +337,8 @@ fn shown_follows_the_context() {
         (
             |c| {
                 c.captures = true;
-                c.annotate = true;
-                c.ocr = true;
+                c.annotate = Program::Ready;
+                c.ocr = Program::Ready;
                 c.recording = true;
             },
             &["capture.full", "capture.area", "capture.area_save", "capture.annotate", "capture.stop", "capture.pick", "capture.ocr"],
@@ -343,7 +355,7 @@ fn shown_follows_the_context() {
         flip_off(&mut off, rows);
         assert_eq!(before.len() - ids_shown(&off).len(), rows.len());
     }
-    assert_eq!(ids_shown(&all()).len(), 48, "the table's 50, less the two Record rows hidden while recording");
+    assert_eq!(ids_shown(&all()).len(), 49, "the table's 51, less the two Record rows hidden while recording");
 }
 
 /// `all()` with the flag behind `rows` turned off.
@@ -357,9 +369,8 @@ fn flip_off(c: &mut Context, rows: &[&str]) {
         "wifi.qr" => c.wifi_qr = false,
         "lock" => c.lock = false,
         "power" => c.session = false,
-        "reload" => c.reload = false,
         "quick.shield" => c.shield = false,
-        "clipboard" => c.clipboard = false,
+        "clipboard" => c.clipboard = Clip::Off,
         "tab.diagnostics" => c.diagnostics = false,
         "diag.scan" => c.nmap = false,
         "diag.usb_reset" => c.usb_reset = false,
@@ -410,11 +421,11 @@ fn the_tools_menu_has_one_entry_per_setting() {
 #[test]
 fn hide_and_builtins_false() {
     let (cat, notes) = build("", &all());
-    assert_eq!(builtin_ids(&cat).len(), 48);
+    assert_eq!(builtin_ids(&cat).len(), 49);
     assert!(notes.is_empty());
     let (cat, _) = build("[tools]\nhide = [\"tab.power\", \"notes\"]\n", &all());
     let ids = builtin_ids(&cat);
-    assert_eq!(ids.len(), 46);
+    assert_eq!(ids.len(), 47);
     assert!(!ids.contains(&"tab.power") && !ids.contains(&"notes"));
     let (cat, _) = build("[tools]\nbuiltins = false\nroot = [\"notes\"]\n[[tools.entry]]\nname = \"Mine\"\nrun = [\"x\"]\n", &all());
     assert!(builtin_ids(&cat).is_empty(), "no built-in, not even a root one");
@@ -532,9 +543,11 @@ fn an_empty_category_is_not_listed() {
         &all(),
     );
     assert_eq!(category_names(&cat, &cat.root_rows()), ["[Utilities]"], "only the category with an entry");
-    // A context that hides every Session row empties it.
-    let c = Context { lock: false, session: false, reload: false, ..all() };
+    // A context that hides every Session row empties it; Reload, always there, hides by `hide`.
+    let c = Context { lock: false, session: false, ..all() };
     let (cat, _) = build("", &c);
+    assert!(category_names(&cat, &cat.root_rows()).contains(&"[Session]".to_string()), "Reload is always there");
+    let (cat, _) = build("[tools]\nhide = [\"reload\"]\n", &c);
     assert!(!category_names(&cat, &cat.root_rows()).contains(&"[Session]".to_string()));
 }
 
@@ -737,10 +750,10 @@ fn the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording() {
     let base = Context { captures: true, ..Context::default() };
     let captures = |c: &Context| ids_shown(c).into_iter().filter(|i| i.starts_with("capture.")).collect::<Vec<_>>();
     assert_eq!(captures(&base), ["capture.full", "capture.area", "capture.area_save", "capture.pick"], "no tool: the native ones");
-    assert_eq!(captures(&Context { annotate: true, ..base })[3], "capture.annotate");
-    assert_eq!(captures(&Context { ocr: true, ..base })[4], "capture.ocr");
-    assert_eq!(captures(&Context { record: true, ..base })[3..5], ["capture.record", "capture.record_area"]);
-    let idle = Context { annotate: true, ocr: true, record: true, recording: false, ..base };
+    assert_eq!(captures(&Context { annotate: Program::Ready, ..base })[3], "capture.annotate");
+    assert_eq!(captures(&Context { ocr: Program::Ready, ..base })[4], "capture.ocr");
+    assert_eq!(captures(&Context { record: Program::Ready, ..base })[3..5], ["capture.record", "capture.record_area"]);
+    let idle = Context { annotate: Program::Ready, ocr: Program::Ready, record: Program::Ready, recording: false, ..base };
     assert_eq!(
         captures(&idle),
         [
@@ -761,7 +774,10 @@ fn the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording() {
         ["capture.full", "capture.area", "capture.area_save", "capture.annotate", "capture.stop", "capture.pick", "capture.ocr"],
         "while it records: Stop, and no second recording"
     );
-    assert!(captures(&Context { record: false, ..recording }).contains(&"capture.stop"), "a running recording can always be stopped");
+    assert!(
+        captures(&Context { record: Program::Unset, ..recording }).contains(&"capture.stop"),
+        "a running recording can always be stopped"
+    );
     assert!(captures(&Context { captures: false, ..recording }).is_empty(), "without screencopy nothing shows");
 }
 
@@ -905,12 +921,13 @@ fn lost_letters_counts_the_claimants_left_without_theirs() {
     assert_eq!(cat.lost_letters(&tools(text)), 2, "Mine and Also lost theirs; Free kept its own");
 }
 
-/// The Wallpaper entry shows only with `[wallpaper]` set and its folder there; it
+/// The Wallpaper entry runs only with `[wallpaper]` set (dim without, see `tests/dim.rs`); it
 /// sits in Utilities with no default letter, and its names are read at drill-in like a `choices_cmd`.
 #[test]
-fn the_wallpaper_entry_is_absent_without_a_dir() {
+fn the_wallpaper_entry_is_dim_without_a_dir() {
     let (cat, _) = build("", &Context::default());
-    assert!(!builtin_ids(&cat).contains(&"wallpaper.pick"), "off: no entry");
+    let off = cat.entries.iter().find(|e| e.key == "tool:builtin:wallpaper.pick").expect("the dim entry");
+    assert_eq!(off.blocked, Some(Blocked::Folder), "off: dim, never a level to open");
     let (cat, _) = build("", &Context { wallpaper: true, ..Context::default() });
     let e = cat.entries.iter().find(|e| e.key == "tool:builtin:wallpaper.pick").expect("the entry");
     assert_eq!(e.name, "Wallpaper");
@@ -1019,4 +1036,15 @@ fn schedule_power_off_label() {
     let b = builtin("shutdown");
     assert_eq!(b.label, "Schedule power off");
     assert_eq!(b.action, BuiltinAction::Shutdown, "the id and the action stay");
+}
+
+mod dim;
+
+/// "Reload the bar" asks for a second Enter: it restarts the daemon (the notification and clipboard
+/// histories go), and once used it sits in Recent, under a reflex Enter.
+#[test]
+fn reload_asks_for_a_second_enter() {
+    let (cat, _) = build("", &Context::default());
+    let reload = cat.entries.iter().find(|e| e.name == "Reload the bar").unwrap();
+    assert!(reload.confirm && !reload.has_state && reload.letter.is_none());
 }

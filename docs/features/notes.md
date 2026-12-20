@@ -18,7 +18,8 @@ owner only, written atomically.
   one exception is the text of a save that failed, kept for the next open (see the paragraph on a
   save that fails, below).
 - The title row says `Notes` (one tab) or the tab row (two tabs and more), then `saved` or `not saved`;
-  the help row reads `esc close · ctrl+t tab · ctrl+v paste · ctrl+enter tick`, or the last message
+  the help row reads `esc close · ctrl+t tab · ctrl+v paste · ctrl+enter tick` with one tab,
+  `esc close · ctrl+t new · ctrl+w close tab · alt+1-9 tab` from two tabs, or the last message
   (`esc close · ctrl+c copy` on a read-only tab).
 
 **A file the pad cannot safely take over opens read only** and is never overwritten: moves, the

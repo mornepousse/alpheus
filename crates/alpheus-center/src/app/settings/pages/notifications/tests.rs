@@ -19,6 +19,7 @@ fn osd_rows_follow_the_notification_rows() {
             "notifications.history",
             "notifications.dnd_while_sharing",
             "notifications.rules",
+            "failed.notify",
             "osd.kinds",
             "osd.timeout_ms"
         ],
@@ -59,5 +60,16 @@ fn a_row_whose_module_is_off_is_dim_with_the_reason() {
         rows.iter().find(|r| r.key.path == "notifications.dnd_while_sharing").unwrap().dim,
         Some("needs \"privacy\" in modules"),
         "sharing follows the privacy module"
+    );
+    assert_eq!(
+        rows.iter().find(|r| r.key.path == "failed.notify").unwrap().dim,
+        Some("needs \"failed\" in modules"),
+        "the failed-units notice follows its module"
+    );
+    set(&mut b, "modules", Origin::File, r#"["clock", "failed"]"#, None);
+    assert_eq!(
+        super::rows(&b).iter().find(|r| r.key.path == "failed.notify").unwrap().dim,
+        Some("needs \"notifications\" in modules"),
+        "and the notification server it posts to"
     );
 }

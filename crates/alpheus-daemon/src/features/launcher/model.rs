@@ -18,7 +18,7 @@ use crate::features::launcher::scan::Catalog;
 use crate::features::launcher::sources::Entries;
 use crate::features::launcher::symbols::{self, Row, Set};
 use crate::features::launcher::tools::binds::{self, Binds};
-use crate::features::launcher::tools::catalog::Catalog as ToolsCatalog;
+use crate::features::launcher::tools::catalog::{Catalog as ToolsCatalog, Clip};
 use crate::features::launcher::tools::nav::{Job, Level, RowId, Step, ToolAction, ToolRow, ToolsState};
 use crate::features::launcher::tools::panel;
 use crate::keys::Key;
@@ -258,8 +258,9 @@ pub struct Launcher {
     /// The clipboard history's rows, a snapshot at open: empty unless the history
     /// is on. Changed through `set_clips` and the keys only; wiped when the box drops.
     pub clips: Vec<ClipRow>,
-    /// The `"` prefix is claimed in All (the history is on and a protocol bound).
-    pub clipboard: bool,
+    /// The clipboard history as the Mod+Space open found it: `Ready` claims the `"` prefix in All,
+    /// `Off` and `NoProtocol` make a bare `"` say why (`prefix::off_hint`); None in any other box.
+    pub clipboard: Option<Clip>,
     /// The kill list's rows, in the order shown (`Mode::Processes` only; empty elsewhere).
     pub procs: Vec<ProcRow>,
     /// The kill list's question: the pid whose force kill was asked, until when it may be confirmed.
@@ -365,7 +366,7 @@ impl Launcher {
             results: Vec::new(),
             calc: None,
             clips: Vec::new(),
-            clipboard: false,
+            clipboard: None,
             procs: Vec::new(),
             proc_ask: None,
             proc_lost: false,
@@ -591,7 +592,7 @@ impl Launcher {
     /// The query's prefix (`?`, `:`, `$`) and its text: only in All (`--password` is a dmenu, so
     /// Script: the secret is never parsed). A configured mode prefix is taken before, by `take_prefix`.
     pub fn prefixed(&self) -> Option<(Prefix, &str)> {
-        split_query(self.mode, &self.query, &self.config, self.clipboard)
+        split_query(self.mode, &self.query, &self.config, self.clipboard_claimed())
     }
 
     fn query_changed(&mut self) -> Outcome {
@@ -658,6 +659,28 @@ impl Launcher {
 
     pub fn show_message(&mut self, m: String) {
         self.message = Some(m);
+    }
+
+    /// Whether the `"` prefix is claimed: the history is on and a protocol bound.
+    pub fn clipboard_claimed(&self) -> bool {
+        self.clipboard == Some(Clip::Ready)
+    }
+
+    /// The clipboard history at a Mod+Space open: its rows taken when it is available (`rows` is
+    /// called only then).
+    pub fn claim_clipboard(&mut self, state: Clip, rows: impl FnOnce() -> Vec<ClipRow>) {
+        self.clipboard = Some(state);
+        if state == Clip::Ready {
+            self.set_clips(rows());
+        }
+    }
+
+    /// launcher.toml's error (`LauncherConfig::ignored`) on the help line, at the open, unless
+    /// another message is there.
+    pub fn say_ignored(&mut self) {
+        if self.message.is_none() {
+            self.message = self.config.ignored.clone();
+        }
     }
 }
 

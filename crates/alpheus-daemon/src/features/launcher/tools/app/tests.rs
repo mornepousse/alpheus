@@ -5,10 +5,13 @@ use super::*;
 use crate::config::{BarConfig, ModuleId};
 use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::run::{self, RunContext, Spawner, launch};
+use crate::features::launcher::tools::binds::{Dialect, Files};
+use crate::features::launcher::tools::catalog::Clip;
 use crate::features::launcher::tools::catalog::{BUILTINS, Builtin, Catalog, Context, EntryKind};
 use crate::features::launcher::tools::diag::Subnet;
 use crate::features::launcher::tools::nav::{Counts, StateJob};
 use crate::features::launcher::tools::read::{JobEvent, run_job};
+use alpheus_common::compositor::Compositor;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, Captured};
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
@@ -49,6 +52,7 @@ impl Drop for Bin {
 }
 
 fn join_answers(shield: bool, clipboard: bool, diagnostics: bool) -> Join {
+    let clipboard = if clipboard { Clip::Ready } else { Clip::Off };
     Join { shield, clipboard, diagnostics, nmap: false, night: false }
 }
 
@@ -59,13 +63,13 @@ fn the_context_reads_the_configs() {
     let c = context(&bar, &launcher, true, join_answers(false, false, false));
     assert_eq!(c.quick, bar.modules.contains(&ModuleId::Quick));
     assert!(c.timer && c.lock && c.session, "the defaults: a lock command, a session");
-    assert!(!c.keep_awake && !c.night_light && !c.reload && !c.shield && !c.clipboard && !c.diagnostics);
+    assert!(!c.keep_awake && !c.night_light && !c.shield && c.clipboard == Clip::Off && !c.diagnostics);
     bar.quick.keep_awake.toggle = strings(&["ka"]);
     bar.quick.night_light.toggle = strings(&["nl"]);
     bar.quick.lock = Vec::new();
     launcher.tools.reload = strings(&["my-ctl", "reload-bar"]);
     let c = context(&bar, &launcher, false, join_answers(true, true, true));
-    assert!(c.keep_awake && c.night_light && c.reload && c.shield && c.clipboard && c.diagnostics);
+    assert!(c.keep_awake && c.night_light && c.shield && c.clipboard == Clip::Ready && c.diagnostics);
     assert!(!c.lock && c.session && !c.timer, "the lock alone is gone, reboot and power off stay");
     bar.quick.reboot = Vec::new();
     bar.quick.poweroff = Vec::new();
@@ -151,7 +155,7 @@ fn builtin_argv_is_only_the_configured_command() {
     }
     let empty_reload: Vec<String> = Vec::new();
     let c = commands_with(&quick, &empty_reload, &open_tab, &dirs);
-    assert!(builtin_argv(builtin_by_id("reload"), &c).is_err(), "no command, nothing to run");
+    assert_eq!(builtin_argv(builtin_by_id("reload"), &c), Ok(None), "no command: the daemon starts itself again");
 }
 
 #[test]
@@ -412,7 +416,7 @@ fn a_refused_verb_reply_is_a_refusal() {
     assert!(!is_refusal(&Reply::Done) && !is_refusal(&Reply::Cancelled));
 }
 
-/// The clipboard built-in shows only when the history is on AND a protocol is bound.
+/// The clipboard built-in runs only when the history is on AND a protocol is bound (dim otherwise).
 #[test]
 fn the_clipboard_builtin_needs_the_history_on_and_bound() {
     use crate::features::clipboard::app::availability;
@@ -425,7 +429,7 @@ fn the_clipboard_builtin_needs_the_history_on_and_bound() {
             join_answers(false, availability(enabled, bound).is_ok(), false),
         );
         let cat = Catalog::build(&LauncherConfig::default().tools, &ctx, &mut |_| {});
-        cat.entries.iter().any(|e| matches!(e.kind, EntryKind::Builtin(i) if BUILTINS[i].id == "clipboard"))
+        cat.entries.iter().any(|e| matches!(e.kind, EntryKind::Builtin(i) if BUILTINS[i].id == "clipboard") && e.blocked.is_none())
     };
     assert!(shows(true, true));
     assert!(!shows(true, false), "enabled with no protocol bound");

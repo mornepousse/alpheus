@@ -225,7 +225,7 @@ const RECALL_HINTS: [Hint; 3] = [(&["⏎"], "Use"), (&["Del"], "Forget"), (&["Es
 /// Ctrl+R's sheet of recent searches in the place of the results: the field holds what was typed to
 /// narrow them, under the crumb `Recent searches`; one line per kept search, the picked one banded.
 pub(in crate::features::launcher::view) fn recall_sheet<'a>(recall: &'a Recall, mut base: Sheet<'a>) -> Sheet<'a> {
-    base.field = Field { text: &recall.filter, placeholder: "", keys: &[], crumb: Some("Recent searches"), masked: false };
+    base.field = Field { text: &recall.filter, placeholder: "".into(), keys: &[], crumb: Some("Recent searches"), masked: false };
     base.rows = recall
         .shown()
         .into_iter()

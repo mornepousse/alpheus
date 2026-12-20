@@ -2,6 +2,8 @@ use super::*;
 use crate::features::battery::BatteryVisibility;
 use alpheus_common::temp_path::TempPath;
 
+mod lines;
+
 fn file(name: &str, content: &str) -> TempPath {
     let p = TempPath::dir(&format!("bar-{name}")).below("bar.toml");
     std::fs::write(&p, content).unwrap();

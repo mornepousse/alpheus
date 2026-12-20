@@ -192,6 +192,11 @@ pub(super) struct Tabs {
 }
 
 impl Tabs {
+    /// Whether there is more than one tab.
+    pub(super) fn several(&self) -> bool {
+        self.list.len() > 1
+    }
+
     /// Tab 1 alone, empty (tests: production lists tab 1 through `listed`).
     #[cfg(test)]
     pub(super) fn single() -> Tabs {

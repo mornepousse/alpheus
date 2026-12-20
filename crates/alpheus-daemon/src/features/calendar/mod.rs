@@ -226,12 +226,12 @@ impl Calendar {
         self.shown != before
     }
 
-    /// Content size in cells (no frame): 20 wide (+3 with week numbers), 2 + the shown month's
-    /// weeks rows (title, weekdays, 4 to 6 weeks).
+    /// Content size in cells (no frame): 20 wide (+3 with week numbers), 3 + the shown month's
+    /// weeks rows (title, weekdays, 4 to 6 weeks, the keys).
     pub fn size(&self) -> (u16, u16) {
         // Seven columns, the last one without its gap, and the week numbers' column when shown.
         let week_column = if self.week_numbers { WEEK_CELLS } else { 0 };
-        (7 * COLUMN - 1 + week_column, 2 + self.weeks() as u16)
+        (7 * COLUMN - 1 + week_column, 3 + self.weeks() as u16)
     }
 
     /// The week rows of the shown month: the cells before the 1st plus its days, rounded up to
@@ -249,6 +249,8 @@ impl Calendar {
     /// week of the row's Monday (see docs/decisions.md, "Calendar week numbers are ISO 8601"), on
     /// rows holding a day of the month.
     pub fn render(&self) -> Vec<Grid> {
+        /// The popup's keys, dim on its last row.
+        const KEYS: &str = "← → month";
         // `shown` and `first_day` are public: a caller (or a test) may set them to anything
         // representable, so `render` normalises its own copies rather than trusting them. An
         // out-of-range month would index MONTHS out of bounds, and an out-of-range first_day
@@ -258,7 +260,7 @@ impl Calendar {
         let (width, _) = self.size();
         let left = if self.week_numbers { WEEK_CELLS } else { 0 };
         let weeks = self.weeks();
-        let mut rows = Vec::with_capacity(2 + weeks);
+        let mut rows = Vec::with_capacity(3 + weeks);
         let mut title = Grid::empty(width);
         let text = format!("{} {}", MONTHS[usize::from(shown.month) - 1], shown.year);
         // Centred: half of the room left over goes on the left (`saturating_sub` stops at 0 for a
@@ -297,6 +299,10 @@ impl Calendar {
             }
             rows.push(g);
         }
+        // The month keys, said where they work: the popup is the only place they apply.
+        let mut keys = Grid::empty(width);
+        keys.write(width.saturating_sub(text_width(KEYS)) / 2, width, KEYS, Style::MUTED);
+        rows.push(keys);
         rows
     }
 }
@@ -323,7 +329,7 @@ mod tests {
     #[test]
     fn october_2026_with_monday_first_puts_the_1st_under_thursday() {
         let rows = Calendar::new(&TODAY, MONDAY, false).render();
-        assert_eq!(rows.len(), 7, "title, weekdays, five weeks: October 2026 needs no sixth");
+        assert_eq!(rows.len(), 8, "title, weekdays, five weeks (October 2026 needs no sixth), the keys");
         assert!(rows.iter().all(|g| g.width() == 20));
         assert_eq!(rows[0].text(), "    October 2026    ");
         assert_eq!(rows[1].text(), "Mo Tu We Th Fr Sa Su");
@@ -332,6 +338,17 @@ mod tests {
         assert_eq!(&rows[3].styles()[..3], "AA.", "today inverted, its two cells");
         assert_eq!(rows[6].text(), "26 27 28 29 30 31   ", "the last week");
         insta::assert_snapshot!("october_2026_monday_first", snapshot(&rows));
+    }
+
+    #[test]
+    fn the_calendar_names_its_keys_on_its_last_row() {
+        let c = Calendar::new(&TODAY, MONDAY, false);
+        let rows = c.render();
+        let last = rows.last().expect("rows");
+        assert_eq!(last.text().trim(), "← → month");
+        assert!(last.styles().trim_matches('.').chars().all(|s| s == 'm'), "dim: {}", last.styles());
+        let wide = Calendar::new(&TODAY, MONDAY, true).render();
+        assert_eq!(wide.last().expect("rows").text().trim(), "← → month", "with week numbers too");
     }
 
     #[test]
@@ -346,13 +363,13 @@ mod tests {
     #[test]
     fn week_numbers_show_the_iso_week_of_each_rows_monday() {
         let c = Calendar::new(&TODAY, MONDAY, true);
-        assert_eq!(c.size(), (23, 7));
+        assert_eq!(c.size(), (23, 8));
         let rows = c.render();
         assert_eq!(rows[1].text(), "   Mo Tu We Th Fr Sa Su");
         assert_eq!(rows[2].text(), "40           1  2  3  4");
         assert_eq!(&rows[2].styles()[..2], "mm", "muted");
         assert_eq!(rows[6].text(), "44 26 27 28 29 30 31   ");
-        assert_eq!(rows.len(), 7, "no row without a day of the month");
+        assert_eq!(rows.len(), 8, "no week row without a day of the month, then the keys");
         // Sunday first: the row of Sunday 4 October shows the week of Monday 5 (41).
         let rows = Calendar::new(&TODAY, SUNDAY, true).render();
         assert_eq!(rows[2].text(), "40              1  2  3");
@@ -390,7 +407,7 @@ mod tests {
         {
             let mut c = Calendar::new(&TODAY, first_day, true);
             c.scroll(months);
-            assert_eq!(c.size().1, 2 + weeks, "{months:+} months, first day {first_day}");
+            assert_eq!(c.size().1, 3 + weeks, "{months:+} months, first day {first_day}");
             assert_eq!(c.render().len(), usize::from(c.size().1), "render and size agree");
         }
         let mut feb = Calendar::new(&TODAY, MONDAY, false);
@@ -398,7 +415,7 @@ mod tests {
         let rows = feb.render();
         assert_eq!(rows[0].text(), "   February 2027    ");
         assert_eq!(rows[5].text(), "22 23 24 25 26 27 28", "the fourth and last week");
-        assert_eq!(rows.len(), 6);
+        assert_eq!(rows.len(), 7, "title, weekdays, four weeks, the keys");
         insta::assert_snapshot!("february_2027_four_weeks", snapshot(&rows));
     }
 
@@ -410,7 +427,7 @@ mod tests {
         let rows = c.render();
         assert_eq!(rows[0].text(), "      August 2026      ");
         assert_eq!(rows[2].text(), "31                 1  2", "1 August 2026: ISO week 31");
-        assert_eq!(rows.len(), 8, "title, weekdays, six weeks");
+        assert_eq!(rows.len(), 9, "title, weekdays, six weeks, the keys");
         assert_eq!(rows[7].text(), "36 31                  ", "Monday the 31st, alone on the sixth row");
         insta::assert_snapshot!("a_month_spanning_six_weeks", snapshot(&rows));
     }

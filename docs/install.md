@@ -189,14 +189,43 @@ compositor must run `systemctl --user import-environment WAYLAND_DISPLAY
 HYPRLAND_INSTANCE_SIGNATURE ...` (or `dbus-update-activation-environment
 --systemd --all`) at startup. The daemon exits 1 on a failure of its event
 loop, which `Restart=on-failure` relaunches; a compositor ending the session
-exits 0. After editing `bar.toml`, restart the daemon (theme files reload live).
+exits 0. After editing `bar.toml`, run "Reload the bar" from the Tools menu (or restart the daemon):
+with `[tools] reload` unset, the daemon starts itself again in place, same pid, so neither systemd nor the compositor sees it
+end (theme files reload live).
 
 ## Compositor wiring
 
-Autostart `alpheus-demon`, bind a key to `alpheus-launch --toggle`, optionally
-one to `alpheus-launch --quick` (the quick settings panel), and one to the control
-center (`alpheus`, or `alpheus-launch --center`: the daemon opens it in its own terminal window, app id
-`alpheus`, which you float with a rule). Mango and Sway are the compositors alpheus is used and tested
+Autostart `alpheus-demon` and bind its surfaces to keys: alpheus sets no bind itself, and a surface
+with no key is only reachable the long way (typing `/` in the launcher, the control center). The
+blocks below bind every surface; keep the ones you want and change the keys to taste. They may
+collide with your compositor's own binds (a stock Sway config uses Mod+Space, Mod+S and Mod+A for
+focus and layout): check yours before keeping them.
+
+| Key | Opens |
+| --- | --- |
+| Mod+Space | the launcher (`--toggle`) |
+| Mod+X | the Tools menu (`--tools`): every action of the shell, searchable |
+| Mod+S | the quick settings panel (`--quick`) |
+| Mod+A | the control center (`alpheus`, or `alpheus-launch --center`: the daemon opens it in its own terminal window, app id `alpheus`, which you float with a rule) |
+| Mod+N | the notepad (`--notes`) |
+| Mod+Shift+V | the clipboard history (`--clipboard`; turn it on first in the control center, Settings › Automations) |
+| Mod+Escape | the lock screen (`alpheus-lock`) |
+| Alt+Tab | the window switcher (`--windows`) |
+| Print, Shift+Print | a screenshot of the screen, of an area (`--capture full`, `--capture area`) |
+| the brightness keys | `brightnessctl`, then the OSD's pill (`--osd brightness`) |
+
+The quick panel and the ⏻ menu show a Log out button only once you give it a command, since none
+fits every compositor. Under systemd-logind this one ends your graphical session on any of them,
+whether the daemon runs from the compositor or as a systemd user unit (`auto`, not `self`: a unit is in
+no session):
+
+```toml
+# bar.toml
+[quick]
+logout = ["loginctl", "terminate-session", "auto"]
+```
+
+Mango and Sway are the compositors alpheus is used and tested
 on for real; Hyprland and niri are supported and tested against fakes and recorded event streams, not
 on a real session. These snippets are examples to adapt; the key names are
 yours. Window-rule syntax changes between compositor versions, so check your
@@ -215,8 +244,17 @@ only reads its socket):
 ```
 exec-once=alpheus-demon
 bind=SUPER,space,spawn,alpheus-launch --toggle
+bind=SUPER,x,spawn,alpheus-launch --tools
 bind=SUPER,s,spawn,alpheus-launch --quick
 bind=SUPER,a,spawn,alpheus
+bind=SUPER,n,spawn,alpheus-launch --notes
+bind=SUPER+SHIFT,v,spawn,alpheus-launch --clipboard
+bind=SUPER,Escape,spawn,alpheus-lock
+bind=ALT,Tab,spawn,alpheus-launch --windows
+bind=NONE,Print,spawn,alpheus-launch --capture full
+bind=SHIFT,Print,spawn,alpheus-launch --capture area
+bind=NONE,XF86MonBrightnessUp,spawn_shell,brightnessctl set 5%+ && alpheus-launch --osd brightness
+bind=NONE,XF86MonBrightnessDown,spawn_shell,brightnessctl set 5%- && alpheus-launch --osd brightness
 windowrule=isfloating:1,appid:alpheus
 ```
 
@@ -226,8 +264,17 @@ windowrule=isfloating:1,appid:alpheus
 exec alpheus-demon
 
 bindsym $mod+space exec alpheus-launch --toggle
+bindsym $mod+x exec alpheus-launch --tools
 bindsym $mod+s exec alpheus-launch --quick
 bindsym $mod+a exec alpheus
+bindsym $mod+n exec alpheus-launch --notes
+bindsym $mod+Shift+v exec alpheus-launch --clipboard
+bindsym $mod+Escape exec alpheus-lock
+bindsym Mod1+Tab exec alpheus-launch --windows
+bindsym Print exec alpheus-launch --capture full
+bindsym Shift+Print exec alpheus-launch --capture area
+bindsym XF86MonBrightnessUp exec 'brightnessctl set 5%+ && alpheus-launch --osd brightness'
+bindsym XF86MonBrightnessDown exec 'brightnessctl set 5%- && alpheus-launch --osd brightness'
 for_window [app_id="alpheus"] floating enable, resize set 1000 700
 ```
 
@@ -237,8 +284,17 @@ for_window [app_id="alpheus"] floating enable, resize set 1000 700
 exec-once = alpheus-demon
 
 bind = SUPER, space, exec, alpheus-launch --toggle
+bind = SUPER, X, exec, alpheus-launch --tools
 bind = SUPER, S, exec, alpheus-launch --quick
 bind = SUPER, A, exec, alpheus
+bind = SUPER, N, exec, alpheus-launch --notes
+bind = SUPER SHIFT, V, exec, alpheus-launch --clipboard
+bind = SUPER, Escape, exec, alpheus-lock
+bind = ALT, Tab, exec, alpheus-launch --windows
+bind = , Print, exec, alpheus-launch --capture full
+bind = SHIFT, Print, exec, alpheus-launch --capture area
+bind = , XF86MonBrightnessUp, exec, brightnessctl set 5%+ && alpheus-launch --osd brightness
+bind = , XF86MonBrightnessDown, exec, brightnessctl set 5%- && alpheus-launch --osd brightness
 windowrule = float on, size 1000 700, center on, match:class alpheus
 ```
 
@@ -253,8 +309,17 @@ spawn-at-startup "alpheus-demon"
 
 binds {
     Mod+Space { spawn "alpheus-launch" "--toggle"; }
+    Mod+X { spawn "alpheus-launch" "--tools"; }
     Mod+S { spawn "alpheus-launch" "--quick"; }
     Mod+A { spawn "alpheus"; }
+    Mod+N { spawn "alpheus-launch" "--notes"; }
+    Mod+Shift+V { spawn "alpheus-launch" "--clipboard"; }
+    Mod+Escape { spawn "alpheus-lock"; }
+    Alt+Tab { spawn "alpheus-launch" "--windows"; }
+    Print { spawn "alpheus-launch" "--capture" "full"; }
+    Shift+Print { spawn "alpheus-launch" "--capture" "area"; }
+    XF86MonBrightnessUp { spawn "sh" "-c" "brightnessctl set 5%+ && alpheus-launch --osd brightness"; }
+    XF86MonBrightnessDown { spawn "sh" "-c" "brightnessctl set 5%- && alpheus-launch --osd brightness"; }
 }
 
 window-rule {

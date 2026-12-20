@@ -133,16 +133,17 @@ pub enum Mail {
     Stop,
 }
 
-/// bar.toml, read at startup, and its warnings to log, with launcher.toml's `[wallpaper]` kept for the start.
-pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig) {
+/// bar.toml, read at startup, and its warnings to log, with launcher.toml's `[wallpaper]` kept for the
+/// start, and bar.toml's own warning again apart (said in a bubble, `features::config_errors`).
+pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig, Option<String>) {
     let (mut config, warning) = BarConfig::load(&directory.join("bar.toml"));
     let (launcher, launcher_warning, _) = crate::features::launcher::config::LauncherConfig::load_over(
         &crate::features::launcher::config::config_path(directory),
         &toml::Table::new(),
     );
-    let mut warnings: Vec<String> = warning.into_iter().chain(launcher_warning).collect();
+    let mut warnings: Vec<String> = warning.iter().cloned().chain(launcher_warning).collect();
     warnings.extend(resolve_shield(&mut config.shield, directory).into_iter().chain(std::mem::take(&mut config.notes)));
-    (config, warnings, launcher.wallpaper)
+    (config, warnings, launcher.wallpaper, warning)
 }
 
 /// The `[wallpaper]` the start uses: launcher.toml's, with the saved launcher values over it when
@@ -213,7 +214,7 @@ impl App {
         on_message(self, m, || LocalTime::now().0);
         if units {
             self.failed_notice.iter_mut().for_each(crate::features::failed::Notice::settle_system);
-            self.failed_notify();
+            self.failed_deliver(false);
         }
         if quick {
             self.quick_refresh();
@@ -408,12 +409,14 @@ struct Loaded {
     wallpaper: WallpaperConfig,
     /// The saved settings, already laid over `config`.
     settings: crate::features::settings::SettingsApp,
+    /// bar.toml's own warning, for its bubble.
+    bar_warning: Option<String>,
 }
 
 /// Reads bar.toml, the saved settings over it, and the theme (warnings logged, the theme line too).
 fn load_settings() -> Loaded {
     let config_dir = paths::config_dir();
-    let (config, warnings, wallpaper) = settings(&config_dir);
+    let (config, warnings, wallpaper, bar_warning) = settings(&config_dir);
     for a in &warnings {
         log(a);
     }
@@ -425,7 +428,7 @@ fn load_settings() -> Loaded {
         log(a);
     }
     log(&format!("theme: {}", describe(&theme_settings, effective_mode(theme_settings.mode, None))));
-    Loaded { config, theme_settings, roles, theme_warnings, wallpaper, settings }
+    Loaded { config, theme_settings, roles, theme_warnings, wallpaper, settings, bar_warning }
 }
 
 /// What the configuration asks for, derived once before the config moves into the bar.
@@ -470,23 +473,12 @@ struct Core {
 /// (the receiver is returned to be inserted by `insert_core_sources`). None: the reason is logged
 /// and `run` returns 1.
 fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel::Channel<Mail>)> {
-    let Loaded { config, theme_settings, roles, theme_warnings, wallpaper: _, settings } = loaded;
+    let Loaded { config, theme_settings, roles, theme_warnings, wallpaper: _, settings, bar_warning } = loaded;
     // cosmic-text parses fonts with rayon: one thread is enough for a bar,
     // instead of one thread per core kept around for the whole session.
     // SAFETY: no other thread exists yet (sources and the guard start after).
     unsafe { std::env::set_var("RAYON_NUM_THREADS", "1") };
-    let fonts = match Fonts::load(&config.font, config.height) {
-        Ok((p, warning)) => {
-            if let Some(a) = warning {
-                log(&a);
-            }
-            p
-        }
-        Err(m) => {
-            log(&m);
-            return None;
-        }
-    };
+    let fonts = load_fonts(&config)?;
     let conn = match Connection::connect_to_env() {
         Ok(c) => c,
         Err(e) => {
@@ -515,6 +507,7 @@ fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel:
         }
     };
     (state.theme.warnings, state.settings) = (theme_warnings, settings);
+    state.config_errors = crate::features::config_errors::ConfigErrorsApp::new(bar_warning);
     let event_loop: EventLoop<'static, App> = match EventLoop::try_new() {
         Ok(b) => b,
         Err(e) => {
@@ -534,6 +527,13 @@ fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel:
     let (tx, rx) = channel::channel::<Mail>();
     state.mail = Some(tx.clone());
     Some((Core { handle, event_loop, qh, conn, tx, state }, rx))
+}
+
+/// The bar's fonts, a warning logged; None (logged) when none can be loaded.
+fn load_fonts(config: &BarConfig) -> Option<Fonts> {
+    let (fonts, warning) = Fonts::load(&config.font, config.height).inspect_err(|m| log(m)).ok()?;
+    warning.inspect(|a| log(a));
+    Some(fonts)
 }
 
 /// The clock's source: one wakeup per display change (a minute, or a second if the format shows

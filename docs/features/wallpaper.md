@@ -87,8 +87,8 @@ autostart; for any other session, its own autostart.
 - `features/wallpaper/app.rs`: the glue on `App`: `wallpaper_apply`, the thread's `Mail`, the paint of each
   frame, the outputs coming and going, the outcome (`remember`, `then`). The hooks the compositor
   and the mail reach are guarded (`the_wallpaper_hooks_are_guarded`).
-- The Tools menu (`features/launcher/tools/`): `BuiltinAction::Wallpaper`, shown when `[wallpaper] dir` is
-  set (no syscall on the event loop, a missing folder is the reader's to find). Its choices are
+- The Tools menu (`features/launcher/tools/`): `BuiltinAction::Wallpaper`, ready when `[wallpaper] dir` is
+  set, dim (`set a folder · Settings`, Enter opens Settings) otherwise (no syscall on the event loop, a missing folder is the reader's to find). Its choices are
   `Choices::Command`: never in the flat search, never recorded. Enter on it hands the reader a
   `Job::Folder`, listed by `wallpaper::list` on the `alpheus-tools` thread. The chosen name is
   recorded as `tool:builtin:wallpaper.pick` alone and handed to `wallpaper_apply` once the box
@@ -119,7 +119,7 @@ autostart; for any other session, its own autostart.
   start, a pick drawn on two outputs of different sizes, the remembered image at start, a
   hot-plugged output, a resolution or scale change, a bad file, a FIFO swapped in, two sets in a
   row, `next` through a PNG then a JPEG, the retired keys.
-- The Tools menu: `the_wallpaper_entry_is_absent_without_a_dir`,
+- The Tools menu: `the_wallpaper_entry_is_dim_without_a_dir`,
   `the_folder_is_read_only_when_its_level_opens`, `a_folder_job_lists_names_like_a_choices_cmd`,
   `a_folder_cut_at_the_cap_says_so_in_a_fixed_note`, `a_wallpaper_name_is_never_in_the_flat_search`, `a_wallpaper_choice_is_recorded_without_its_name`.
 - CPU (release, `tests/cpu/tools.rs`): `wallpaper_set_4k_png` and `wallpaper_set_4k_jpeg` (the loop

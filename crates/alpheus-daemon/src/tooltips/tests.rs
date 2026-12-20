@@ -180,18 +180,26 @@ fn waiting_feeds_have_no_tooltip() {
         ("window", window),
         ("failed", failed),
         ("notifications", notifications),
+        ("media", media),
+        ("privacy", privacy),
+        ("shield", shield),
+        ("timer", timer),
     ] {
         assert_eq!(f(&b), None, "{name} before its first reading");
     }
 }
 
 #[test]
-fn only_nine_modules_have_a_tooltip() {
+fn fourteen_modules_have_a_tooltip() {
     let with: Vec<ModuleId> = MODULES.iter().filter(|s| s.tooltip.is_some()).map(|s| s.id).collect();
     assert_eq!(
         with,
         [
+            ModuleId::Launcher,
             ModuleId::Window,
+            ModuleId::Media,
+            ModuleId::Privacy,
+            ModuleId::Shield,
             ModuleId::Failed,
             ModuleId::Volume,
             ModuleId::Network,
@@ -199,6 +207,7 @@ fn only_nine_modules_have_a_tooltip() {
             ModuleId::Battery,
             ModuleId::Resources,
             ModuleId::Notifications,
+            ModuleId::Timer,
             ModuleId::Clock,
         ]
     );
@@ -208,4 +217,105 @@ fn only_nine_modules_have_a_tooltip() {
     assert_eq!(ModuleId::Volume.spec().tooltip.and_then(|f| f(&b)).as_deref(), Some("Volume unavailable"));
     b.network = Feed::Down;
     assert_eq!(ModuleId::Network.spec().tooltip.and_then(|f| f(&b)).as_deref(), Some("Network unavailable"));
+}
+
+fn ready_volume(b: &mut Bar, percent: u8) {
+    b.sound = Feed::Ready(SoundState { sink: Some(Volume { percent, muted: false }), ..SoundState::default() });
+}
+
+#[test]
+fn the_volume_tooltip_names_its_clicks() {
+    let mut b = bar();
+    ready_volume(&mut b, 40);
+    assert_eq!(module(&b, ModuleId::Volume).as_deref(), Some("Volume 40 % · right: Sound tab · middle: mute · wheel: volume"));
+}
+
+#[test]
+fn a_binding_changes_the_legend() {
+    use crate::config::{Binding, ButtonBindings, Verb};
+    let mut b = bar();
+    ready_volume(&mut b, 40);
+    let buttons = ButtonBindings {
+        middle: Some(Binding::Verb(Verb::None)),
+        right: Some(Binding::Command(vec!["foo".into()])),
+        wheel_up: Some(Binding::Verb(Verb::Launcher)),
+        ..ButtonBindings::default()
+    };
+    b.config.bindings.insert(ModuleId::Volume, buttons);
+    assert_eq!(
+        module(&b, ModuleId::Volume).as_deref(),
+        Some("Volume 40 % · right: your command · wheel up: launcher · wheel down: volume down")
+    );
+}
+
+#[test]
+fn no_base_text_no_tooltip() {
+    let b = bar();
+    assert_eq!(module(&b, ModuleId::Volume), None, "a feed still waiting shows no clicks alone");
+}
+
+#[test]
+fn the_launcher_button_names_its_right_click() {
+    assert_eq!(module(&bar(), ModuleId::Launcher).as_deref(), Some("Launcher · right: Tools menu"));
+}
+
+#[test]
+fn the_legend_follows_the_dispatch() {
+    use crate::actions::{self, Button};
+    use crate::grid::Target;
+    let b = bar();
+    for spec in MODULES.iter().filter(|s| s.tooltip.is_some()) {
+        let m = spec.id;
+        let t = Target::Module(m);
+        let legend = clicks(&b, m).unwrap_or_default();
+        let acts = |button| {
+            actions::action(&b, "DP-1", &t, button).is_some()
+                || actions::toggles_dnd(&t, button)
+                || actions::opens_tools(&t, button)
+                || actions::timer_middle(&t, button)
+                || actions::media_control(&t, button).is_some()
+        };
+        for (button, word) in [(Button::Right, "right:"), (Button::Middle, "middle:"), (Button::WheelUp, "wheel")] {
+            assert_eq!(legend.contains(word), acts(button), "{m:?} {word} in {legend:?}");
+        }
+    }
+}
+
+#[test]
+fn media_privacy_shield_and_the_timer_say_what_they_are_and_their_clicks() {
+    use crate::features::media::MediaView;
+    use crate::features::shield::ShieldView;
+    use crate::features::timer::{ChipLook, TimerChip};
+    let mut b = bar();
+    assert_eq!(module(&b, ModuleId::Media), None, "nothing plays: no module, no tooltip");
+    b.media = Some(MediaView { playing: true, title: "A Track".into() });
+    assert_eq!(module(&b, ModuleId::Media).as_deref(), Some("Playing · middle: play/pause · wheel: track"));
+    b.media = Some(MediaView { playing: false, title: "A Track".into() });
+    assert_eq!(module(&b, ModuleId::Media).as_deref(), Some("Paused · middle: play/pause · wheel: track"));
+
+    assert_eq!(module(&b, ModuleId::Privacy), None, "nothing captured: no tooltip");
+
+    assert_eq!(module(&b, ModuleId::Shield), None, "Shield off: no glyph, no tooltip");
+    b.shield = Some(ShieldView { state: Some(true), switching: false, failed_until: None, can_list: false, can_allow: false });
+    assert_eq!(module(&b, ModuleId::Shield).as_deref(), Some("Shield mode on · right: Network tab"));
+
+    b.timer = Some(TimerChip { glyph: '󰔛', text: None, look: ChipLook::Idle });
+    assert_eq!(module(&b, ModuleId::Timer).as_deref(), Some("Focus timer · middle: pause"));
+    // The tooltip is taken once and never refreshed: a time in it would freeze beside the chip
+    // that counts, so it says the state only.
+    for (look, word) in
+        [(ChipLook::Running, "running"), (ChipLook::Paused, "paused"), (ChipLook::Done, "done"), (ChipLook::Warn, "power off soon")]
+    {
+        b.timer = Some(TimerChip { glyph: '󰔛', text: Some("24:13".into()), look });
+        assert_eq!(module(&b, ModuleId::Timer), Some(format!("Focus timer {word} · middle: pause")), "{look:?}");
+    }
+}
+
+#[test]
+fn a_capture_reads_in_progress_and_names_no_app() {
+    let mut b = bar();
+    b.privacy.set_recording(true, std::time::Instant::now());
+    let text = module(&b, ModuleId::Privacy).expect("a capture shows");
+    assert!(text.starts_with("Capture in progress"), "{text}");
+    assert!(text.ends_with("middle: mute microphone"), "{text}");
 }

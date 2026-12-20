@@ -110,6 +110,7 @@ fn settings_are_read() {
         tools: ToolsConfig::default(),
         wallpaper: WallpaperConfig::default(),
         notes: vec![],
+        ignored: None,
     };
     assert_eq!(c, expected);
 }

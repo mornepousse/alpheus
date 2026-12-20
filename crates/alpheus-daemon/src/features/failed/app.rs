@@ -313,7 +313,7 @@ impl App {
         if self.bar.apply(Msg::UserUnits(count)) {
             self.dirty = true;
         }
-        self.failed_notify();
+        self.failed_deliver(false);
     }
 
     /// The user manager answered once (an unknown count included): the notice may go.

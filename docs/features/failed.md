@@ -35,7 +35,8 @@ tab.
   same request when the Diagnostics tab is shown and after each unit action. The daemon answers `Done`
   even when the module is off (nothing is read then). A daemon older than the verb refuses it as an
   unknown request.
-- **A notification**, if you turn `[failed] notify` on: one notice when the total rises, saying
+- **A notification**, if you turn `[failed] notify` on (also in the control center, Settings ›
+  Notifications, "Notify on failed units", applied at the next rise): one notice when the total rises, saying
   `N units failed` (or `1 unit failed`) with the body `Click to open Diagnostics`: a click on the notice
   (its `default` action) opens the Diagnostics tab, through `[actions] open_tab` or the managed
   window as the glyph's click does. It is sent once per rise; a total of 0 arms it again.
@@ -86,7 +87,7 @@ The counts come from two places, joined in one total.
 **The path of one change.** The D-Bus thread reads the system count and mails `Msg::Units`, then
 `Msg::UnitsRead`. `on_bar_message` (`startup.rs`) gives the message to the hooks, then calls
 `failed_units_read`, which reads the user count again; the answer comes back to `failed_user`, which
-tells the hooks, applies `Msg::UserUnits` to the bar and calls `failed_notify`.
+tells the hooks, applies `Msg::UserUnits` to the bar and calls `failed_deliver(false)`.
 
 The tests are next to the files: `features/failed/tests.rs` (the model), `features/failed/app/tests.rs` (the user
 manager's count against a fake outbox), `tests/failed_private_bus.rs` (a private bus) and the

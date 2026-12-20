@@ -1,0 +1,89 @@
+//! Configuration errors said on screen, once (docs/features/bar.md, "When a file is wrong"):
+//! an invalid `bar.toml` in one bubble when the daemon's own server first holds the name, and a bar
+//! click whose command could not start in one bubble per module and button.
+//!
+//! Never:
+//! - put a command, a program or an argument in a bubble: the click's reason is the error's kind word;
+//! - repeat a click's bubble while the same click keeps failing: a start forgets it;
+//! - keep anything beyond the warning and the clicks already said: no timer, no watch.
+
+use crate::actions::Button;
+use crate::config::ModuleId;
+use crate::features::notify::{Incoming, Urgency};
+
+/// What is still to be said, and what was.
+#[derive(Debug, Default)]
+pub struct ConfigErrorsApp {
+    /// bar.toml's own warning, until it is said.
+    bar_toml: Option<String>,
+    /// The clicks whose failure was said and has not started since.
+    said: Vec<(ModuleId, Button)>,
+}
+
+/// The bar.toml notice's last line: how a fixed file is applied (the Tools menu's Reload).
+const FIXED: &str = "Fix it, then Reload the bar (Tools)";
+
+impl ConfigErrorsApp {
+    pub fn new(bar_toml_warning: Option<String>) -> Self {
+        Self { bar_toml: bar_toml_warning, said: Vec::new() }
+    }
+
+    /// The bar.toml notice, once: Some the first call with `serving` (the daemon's own server holds
+    /// the name) after an error, None ever after; without a server it stays armed.
+    pub fn take_bar_notice(&mut self, serving: bool) -> Option<Incoming> {
+        let warning = self.bar_toml.take_if(|_| serving)?;
+        let body = format!("{}\n{FIXED}", crate::config::screen_text(&warning));
+        Some(bubble("bar.toml ignored, defaults in use".into(), body))
+    }
+}
+
+impl ConfigErrorsApp {
+    /// A bar click's start: a failure is said once per module and button while it keeps failing
+    /// (`serving`: only when the daemon's own server can show it, else it waits for the next
+    /// click); a start forgets it.
+    pub fn click_result(&mut self, module: ModuleId, button: Button, result: Result<(), &'static str>, serving: bool) -> Option<Incoming> {
+        let key = (module, button);
+        let Err(word) = result else {
+            self.said.retain(|k| *k != key);
+            return None;
+        };
+        if !serving || self.said.contains(&key) {
+            return None;
+        }
+        self.said.push(key);
+        let body = format!("{} · {} click: {word}", module.name(), button_word(button));
+        Some(bubble("Could not start the command of this click".into(), body))
+    }
+}
+
+fn button_word(b: Button) -> &'static str {
+    match b {
+        Button::Left => "left",
+        Button::Right => "right",
+        Button::Middle => "middle",
+        Button::WheelUp => "wheel up",
+        Button::WheelDown => "wheel down",
+    }
+}
+
+/// A bubble from alpheus: normal urgency, kept by the server's usual rules.
+fn bubble(summary: String, body: String) -> Incoming {
+    Incoming {
+        app_name: "alpheus".into(),
+        replaces_id: 0,
+        summary,
+        body,
+        actions: Vec::new(),
+        urgency: Urgency::Normal,
+        expire_ms: -1,
+        desktop_entry: None,
+        category: None,
+        transient: false,
+        resident: false,
+        tag: None,
+    }
+}
+
+pub mod app;
+#[cfg(test)]
+mod tests;

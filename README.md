@@ -204,8 +204,15 @@ daemon one verb. For example, in Sway (`config`):
 
 ```
 bindsym $mod+space exec alpheus-launch --toggle
+bindsym $mod+x exec alpheus-launch --tools
 bindsym $mod+s exec alpheus-launch --quick
 bindsym $mod+a exec alpheus
+bindsym $mod+n exec alpheus-launch --notes
+bindsym $mod+Shift+v exec alpheus-launch --clipboard
+bindsym $mod+Escape exec alpheus-lock
+bindsym Mod1+Tab exec alpheus-launch --windows
+bindsym Print exec alpheus-launch --capture full
+bindsym Shift+Print exec alpheus-launch --capture area
 for_window [app_id="alpheus"] floating enable, resize set 1000 700
 ```
 
@@ -213,7 +220,7 @@ for_window [app_id="alpheus"] floating enable, resize set 1000 700
 menu. Other verbs open the Tools menu, the window switcher, the calculator, the notepad or the clipboard
 history, set do-not-disturb, drive the timer, read the selection aloud (`--read selection`) or
 dictate (`--dictate`); `--dmenu` makes it a menu for your scripts. They are all
-in [`docs/cli.md`](docs/cli.md), and binds for Mango, Hyprland and niri in [`docs/install.md`](docs/install.md).
+in [`docs/cli.md`](docs/cli.md), and a bind for every surface, for Mango, Sway, Hyprland and niri, in [`docs/install.md`](docs/install.md#compositor-wiring).
 
 ## How this is built
 

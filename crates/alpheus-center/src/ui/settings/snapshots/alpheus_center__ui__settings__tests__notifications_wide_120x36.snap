@@ -15,11 +15,11 @@ expression: "draw(a, *w, *h).0.join(\"\\n\")"
                                          History size                  ░░░░░░░░░░ 0  inactive                           
   󰂯 Bluetooth   4                        Do not disturb while sharing  [ ] off  inactive                                
                                          Per-app rules                 ▸ none  inactive                                 
-  󰐥 Power       5                        Pills shown                   ▸ 2 shown  inactive                              
-                                         Pill time                     ░░░░░░░░░░ 600  inactive                         
-  󰍹 Displays    6                        [ Reset this page ]                                                            
-                                         [ Show as TOML ]  nothing saved on this page                                   
-  󰏘 Appearance  7                                                                                                       
+  󰐥 Power       5                        Notify on failed units        [ ] off  inactive                                
+                                         Pills shown                   ▸ 2 shown  inactive                              
+  󰍹 Displays    6                        Pill time                     ░░░░░░░░░░ 600  inactive                         
+                                         [ Reset this page ]                                                            
+  󰏘 Appearance  7                        [ Show as TOML ]  nothing saved on this page                                   
                                                                                                                         
   󰃤 Diagnostics 8                                                                                                       
                                                                                                                         

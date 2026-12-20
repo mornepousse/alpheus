@@ -7,7 +7,8 @@ and `join.rs`); the other files of the folder are summarized in "How it is built
 
 ## What it does
 
-`alpheus-launch --tools` (Super+X) opens the launcher on the command panel: a search field, a strip of
+`alpheus-launch --tools` (Super+X), or a right click on the bar's launcher button, opens the launcher
+on the command panel: a search field, a strip of
 tabs (All, then each category), the open tab's tools on two lines each (name, then what the tool
 does) beside a detail card for the selected one, and a footer of keys. Each tool may carry a letter
 that runs it in one key. The search looks at every tool of every category at once. Typing `/` as
@@ -15,16 +16,27 @@ the whole query in Mod+Space jumps into the Tools mode too (as a plain list, nev
 typing a path that starts with `/` does as well, from its first character (`[prefixes] tools = ""`
 gives the key back). Nothing is resident while it is closed: no thread, no timer, no catalog.
 
-- **Built-in entries**, each shown only when it can work: Sound, Wi-Fi, Wi-Fi QR code (in Quick settings, no default letter; shown when `alpheus-wifi-qr` sits beside the daemon; it shares the active Wi-Fi, see [the network's extras](network.md)), Bluetooth, VPN, Shield, Do not
-  disturb, Keep awake and Night light, the control center's tabs (Voice included), Notes, Timer, Clipboard, Emoji, Notifications (with the
+- **Built-in entries**, each shown when it can work, and a few shown dim with the reason they cannot
+  (see "Rows that cannot run" below): Sound, Wi-Fi, Wi-Fi QR code (in Quick settings, no default letter; shown when `alpheus-wifi-qr` sits beside the daemon; it shares the active Wi-Fi, see [the network's extras](network.md)), Bluetooth, VPN, Shield, Do not
+  disturb, Keep awake and Night light, the control center's tabs (Voice and Settings included), Notes, Timer, Clipboard, Emoji, Notifications (with the
   `notifications` module: `--popup notifications`), Read selection and Dictate (with `[voice] tts` and
-  `stt`: `--read selection`, `--dictate`; see [voice.md](voice.md)),
-  Wallpaper (only with `[wallpaper]` set: its level lists the folder's images by
+  `stt`: `--read selection`, `--dictate`; see [voice.md](voice.md); dim without),
+  Wallpaper (dim without `[wallpaper]` set: its level lists the folder's images by
   name, see [wallpaper.md](wallpaper.md)), the captures (Screenshot, Area, Area (save), Annotate, Record screen, Record area, Stop recording, Colour
-  picker, Text from area (OCR): a tool's row only when its `[captures]` program is set and found, the
+  picker, Text from area (OCR): a tool's row dim when its `[captures]` program is unset or not found, the
   Record rows only while nothing records, Stop only while a recording runs), Schedule power off, Kill a
-  process, Keybindings (on Mango and Sway), Lock, the Power menu, an optional "Reload the bar", and
-  the Diagnostics entries (network scan, USB events and reset, the journal presets). The table has 49 (the Theme row is Appearance and the shutdown row Schedule power off; the ids are unchanged).
+  process, Keybindings (on Mango and Sway), Lock, the Power menu, "Reload the bar" (always there), and
+  the Diagnostics entries (network scan, USB events and reset, the journal presets). The table has 51 (the Theme row is Appearance and the shutdown row Schedule power off; the ids are unchanged).
+- **Rows that cannot run** stay, dim, and say why instead of their description: Annotate, Text from
+  area (OCR), Record screen and Record area (`off · [captures] ocr` when the key is empty, `needs
+  tesseract` when its program is not on the `$PATH`), Read selection and Dictate (`set up in Voice`),
+  Wallpaper (`set a folder · Settings`) and Clipboard (`off · Settings`, or `no clipboard
+  protocol`). Such a row has no letter, no switch and no choices, and Recent skips it; the search
+  finds it, here and in Mod+Space. Enter on one with a place runs that place's own row (the Voice
+  or Settings tab); on the others the box stays open and the help line says the reason. A row that
+  waits on a state (Record while a recording runs), the compositor (no screencopy), a module that
+  is off or your own command (Shield, Diagnostics, Lock, Power menu) still hides, and
+  `[tools] hide` hides any row.
 - **Your own entries**, declared in `launcher.toml`: a command with no shell, optionally in the terminal,
   with a confirmation, an on/off state, choices, or a text typed in the box.
 - **A way in from a key:** `alpheus-launch --power` opens the ⏻ menu directly.
@@ -297,7 +309,7 @@ and `[prefixes] tools` (default `/`; `""` turns the prefix off).
 | `root` | `[]` | Built-in ids also listed at the root, first, in this order (the panel's Pinned) |
 | `panel` | `true` | `false` keeps the category list, with no letters |
 | `keys` | `{}` | A built-in id to its letter, `{ "quick.wifi" = "w" }`; an unknown id is logged and ignored |
-| `reload` | `[]` | The argv of "Reload the bar"; empty hides the entry |
+| `reload` | `[]` | The argv of "Reload the bar"; empty: the daemon starts itself again in place (same pid, as a Settings restart), reading `bar.toml` anew. The row asks for a second Enter, as USB reset does: a restart drops the notification and clipboard histories. `hide = ["reload"]` hides the row |
 | `[tools.builtin] usb_reset` | `sh -c 'sudo modprobe -r xhci_pci && …'` | The argv of "Reset USB (xHCI)", run in `terminal_hold`; `[]` hides the entry |
 
 `[[tools.category]]` (at most 16) has `name`, `icon` (one character) and `order`. `[[tools.entry]]` (at
@@ -341,8 +353,8 @@ twice in Mod+Space's search: drop the source once the menu is yours).
 
 In `crates/alpheus-daemon/src/features/launcher/tools/`:
 
-- `config.rs`, `catalog.rs`, `nav.rs`: pure. The configuration and its bounds; the table of the 50
-  built-ins (`BUILTINS`), the `Context` of booleans that decides which show, and the merged categories and
+- `config.rs`, `catalog.rs`, `nav.rs`: pure. The configuration and its bounds; the table of the 51
+  built-ins (`BUILTINS`), the `Context` that decides which show, ready or dim (`catalog/blocked.rs`: why), and the merged categories and
   entries; the levels (including the prompt level of an `ask` entry), rows and confirmation question.
 - `panel.rs`: pure. The command panel's model: its tabs (`Tab`), the rows of the open tab (All's
   Pinned, Recent and category sections, or one category's tools), `recent_entries` (the last 4
@@ -489,6 +501,11 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   pin what may be signalled; `closing_the_list_drops_its_timer`, that nothing stays.
 - `the_shutdown_is_wired_through_one_path`: see [the focus timer](timer.md#rules-it-keeps).
 - `the_tools_menu_hides_the_captures_without_screencopy`: no Captures row without the protocol.
+- A row that cannot run is dim with its reason (`each_dim_row_says_why`), runs nothing of its own
+  and has no letter (`a_dim_row_carries_nothing_to_run_and_no_letter`), and Recent skips it
+  (`recent_skips_a_dim_row`); Enter opens its place or says why
+  (`enter_on_a_dim_row_with_a_place_runs_that_tab`, `enter_on_a_dim_row_without_a_place_says_why_and_stays`);
+  its name is muted (`a_dim_tool_is_muted_and_says_why`).
 - `the_tools_glue_spawns_only_through_launch`: `app.rs` starts no process itself and calls the
   launcher's start function exactly once.
 - `every_builtin_argv_stays_on_the_allowlist`: a built-in's argv is the configured command,

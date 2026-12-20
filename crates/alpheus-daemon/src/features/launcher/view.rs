@@ -275,7 +275,7 @@ fn tools_chip(l: &Launcher, b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>
     let keys: &[&str] = if l.origin == Origin::Tools { &["Super", "X"] } else { &[] };
     let crumb = if panel { None } else { Some(l.tools().map_or_else(String::new, |t| t.breadcrumb())) };
     let placeholder = if panel { TOOLS_PLACEHOLDER } else { "" };
-    let field = sheet::Field { text: &l.query, placeholder, keys, crumb: crumb.as_deref(), masked: false };
+    let field = sheet::Field { text: &l.query, placeholder: placeholder.into(), keys, crumb: crumb.as_deref(), masked: false };
     panel::field(b, g, shapes, y, &field, look);
 }
 

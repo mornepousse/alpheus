@@ -29,7 +29,7 @@ fn quick_pss_idle_open_and_closed() {
     let (sway, _hypr, d) = start("quick-cost-b", 1, &bus, None, Some(&quick_bar(true, &backlight.0)), PwDump::Fifo);
     assert!(d.wait_for("launcher socket ready", DELAY), "{:?}", d.log());
     std::thread::sleep(TRAY_SETTLE);
-    let idle = d.pss_kb();
+    let (idle, idle_anon) = (d.pss_kb(), d.anonymous_kb());
     let toggle = || assert_eq!(launcher(&sway, &Request::Quick(QuickVerb::Sound)), Reply::Done);
     toggle();
     assert!(d.wait_for("quick shown", DELAY), "{:?}", d.log());
@@ -38,7 +38,7 @@ fn quick_pss_idle_open_and_closed() {
     toggle(); // past the daemon's 250 ms debounce of a verb right after the verb's open
     assert!(d.wait_for("popup closed", DELAY), "{:?}", d.log());
     std::thread::sleep(TRAY_SETTLE);
-    let closed = d.pss_kb();
+    let (closed, closed_anon) = (d.pss_kb(), d.anonymous_kb());
     for n in 2..=21 {
         toggle();
         assert!(d.wait_for_count("quick shown", n, DELAY), "{:?}", d.log());
@@ -51,7 +51,8 @@ fn quick_pss_idle_open_and_closed() {
     let (module_cost, panel_cost) = (idle.saturating_sub(base), open.saturating_sub(idle));
     eprintln!(
         "quick PSS (KB): {base} without the module, {idle} with it at rest (module cost {module_cost}), \
-         {open} open (panel cost {panel_cost}), {closed} closed, {cycled} after 20 more cycles"
+         {open} open (panel cost {panel_cost}), {closed} closed, {cycled} after 20 more cycles; \
+         anonymous {idle_anon} at rest, {closed_anon} closed"
     );
     assert!(open < STARTUP_MAX_KB, "{open} KB >= 15 MB — report it, never raise");
     assert!(module_cost <= 256, "the module at rest costs {module_cost} KB (a profile state and a tap: ≤ 256 KB)");
@@ -62,9 +63,11 @@ fn quick_pss_idle_open_and_closed() {
     // Closed, the first open leaves ≈ 340 KB (binary ≈ +320, font ≈ +64, stack ≈ +20; heap and pool
     // back at idle) — from a manual smaps run, 2026-10-11: the binary's code pages and the font
     // file's, touched for the first time and now resident (any first popup pays it), while the heap
-    // (216 → 212 KB) and the shm pool (220 → 160 KB) are back to idle's. So: a one-time warm-up
-    // bound, and a leak bound.
-    assert!(closed <= idle + 512, "closed {closed} KB vs {idle} KB: more than the first open's code and font pages");
+    // (216 → 212 KB) and the shm pool (220 → 160 KB) are back to idle's. How many code pages depends
+    // on how the linker lays the functions out (+256 KB, then +448 KB in a binary 20 KiB larger, the
+    // open path unchanged, 2026-12-20), so the closed bound reads anonymous memory, as the Wi-Fi and
+    // VPN details' do; total PSS is printed. Then a leak bound over 20 cycles.
+    assert!(closed_anon <= idle_anon + 128, "closed {closed_anon} KB vs {idle_anon} KB anonymous: the closed panel keeps heap or stacks");
     assert!(cycled <= closed + 128, "cycled {cycled} KB vs {closed} KB closed: 20 cycles must keep nothing");
 }
 

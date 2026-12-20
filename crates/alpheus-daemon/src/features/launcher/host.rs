@@ -14,6 +14,7 @@ use crate::features::launcher::socket::Conn;
 use crate::features::launcher::sources::Entries;
 use crate::features::launcher::surface::{CloseReason, history_path_for, reply_on_close};
 use crate::features::launcher::symbols;
+use crate::features::launcher::tools::join::clipboard_state;
 use crate::log::write as log;
 use crate::state::Feed;
 use crate::wayland::App;
@@ -259,12 +260,13 @@ pub(crate) fn scan_refusal_is_an_error(kind: io::ErrorKind, running_for: Option<
 
 /// launcher.toml from `config_dir` with the saved launcher values over it (`App.settings.saved.launcher`,
 /// held in memory: the only way a launcher read reaches them): absent → defaults silently, invalid →
-/// defaults + one `log` call; each saved value that no longer passes is named by its key, and each
+/// defaults + one `log` call and `ignored` for the help line; each saved value that no longer passes is named by its key, and each
 /// bound a valid file went past (`LauncherConfig::notes`) is logged too, at each open.
 pub(crate) fn read_config(config_dir: &Path, saved: &toml::Table, log: &mut dyn FnMut(&str)) -> LauncherConfig {
-    let (config, warning, stale) = LauncherConfig::load_over(&config_path(config_dir), saved);
+    let (mut config, warning, stale) = LauncherConfig::load_over(&config_path(config_dir), saved);
     if let Some(w) = warning {
         log(&w);
+        config.ignored = Some(format!("launcher.toml ignored: {}", crate::config::screen_text(&w)));
     }
     for s in &stale {
         log(&format!("settings: a saved setting was not applied: {}", s.key));
@@ -565,11 +567,8 @@ impl App {
         // The Tools entries rank in the typed search and the `/` prefix jumps in (rebuilt at each open).
         model.set_tools(tools);
         model.set_tools_folder(folder);
-        // The `"` prefix only with the history on and bound.
-        if self.clipboard_availability().is_ok() {
-            model.clipboard = true;
-            model.set_clips(self.clipboard.as_ref().map(|c| c.rows()).unwrap_or_default());
-        }
+        // The `"` prefix only with the history on and bound; else a bare `"` says why.
+        model.claim_clipboard(clipboard_state(self), || self.clipboard.as_ref().map(|c| c.rows()).unwrap_or_default());
         self.launcher_open(qh, model, None, requested_at);
         let Some(open) = self.launcher.as_mut() else { return };
         let generation = open.generation;

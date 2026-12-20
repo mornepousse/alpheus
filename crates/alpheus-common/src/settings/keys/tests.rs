@@ -67,6 +67,7 @@ fn each_page_has_its_keys_in_the_spec_order() {
             "notifications.history",
             "notifications.dnd_while_sharing",
             "notifications.rules",
+            "failed.notify",
             "osd.timeout_ms",
             "osd.kinds",
         ]

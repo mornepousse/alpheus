@@ -168,8 +168,8 @@ fn wheel_goes_to_the_neighboring_workspace_without_wrapping() {
 #[test]
 fn run_through_the_injected_executor() {
     let fake = FakeExecutor::new();
-    run(&fake, &["wm-set".into(), "workspace".into(), "4".into(), "HDMI-A-1".into()]);
-    run(&fake, &[]);
+    let _ = run(&fake, &["wm-set".into(), "workspace".into(), "4".into(), "HDMI-A-1".into()]);
+    assert_eq!(run(&fake, &[]), Ok(()));
     assert_eq!(fake.calls(), ["wm-set workspace 4 HDMI-A-1"]);
 }
 
@@ -347,6 +347,20 @@ fn only_a_left_click_on_the_launcher_button_toggles_the_launcher() {
     }
 }
 
+/// The right click on the launcher button opens the Tools menu, inside the daemon: the one mouse
+/// way to every action of the shell when nothing is bound.
+#[test]
+fn a_right_click_on_the_launcher_button_opens_the_tools_menu() {
+    let l = Target::Module(ModuleId::Launcher);
+    assert!(opens_tools(&l, Button::Right));
+    for other in [Button::Left, Button::Middle, Button::WheelUp, Button::WheelDown] {
+        assert!(!opens_tools(&l, other), "{other:?}");
+    }
+    for t in [Target::Module(ModuleId::Quick), Target::Module(ModuleId::Clock), workspace("1", "eDP-1")] {
+        assert!(!opens_tools(&t, Button::Right), "{t:?}");
+    }
+}
+
 #[test]
 fn middle_click_on_the_drawn_volume_mutes() {
     let b = without_quick(full());
@@ -376,19 +390,19 @@ fn a_failed_start_logs_a_kind_word_and_no_command() {
     let argv = vec!["/home/someone/bin/open".to_string(), "--file".into(), "/home/someone/notes".into()];
     let fake = FakeExecutor::new();
     let mut lines = Vec::new();
-    run_logged(&fake, &argv, &mut |l| lines.push(l.to_string()));
+    assert_eq!(run_logged(&fake, &argv, &mut |l| lines.push(l.to_string())), Err("not found"), "the kind, for the bubble");
     assert_eq!(lines, ["action: could not start (not found)"]);
     let fake = FakeExecutor::new();
     fake.respond("/home/someone/bin/open --file /home/someone/notes", Err(ExecError::Io("/home/someone/notes: busy".into())));
     let mut lines = Vec::new();
-    run_logged(&fake, &argv, &mut |l| lines.push(l.to_string()));
+    let _ = run_logged(&fake, &argv, &mut |l| lines.push(l.to_string()));
     assert_eq!(lines, ["action: could not start (io)"]);
     let ok = FakeExecutor::new();
     ok.ok("/home/someone/bin/open --file /home/someone/notes", "");
     let mut lines = Vec::new();
-    run_logged(&ok, &argv, &mut |l| lines.push(l.to_string()));
+    assert_eq!(run_logged(&ok, &argv, &mut |l| lines.push(l.to_string())), Ok(()));
     assert!(lines.is_empty(), "a start that works logs nothing: {lines:?}");
-    run_logged(&fake, &[], &mut |l| lines.push(l.to_string()));
+    assert_eq!(run_logged(&fake, &[], &mut |l| lines.push(l.to_string())), Ok(()));
     assert!(lines.is_empty(), "an empty command is nothing to run");
 }
 
@@ -497,7 +511,7 @@ fn a_passive_zone_takes_no_click_of_its_own() {
                 assert_eq!(command(&b, "DP-1", &t, bt), None, "{m:?} {bt:?}");
                 assert_eq!(ModulePopup::of(&t, bt, true), None, "{m:?} {bt:?}");
                 assert_eq!(ModulePopup::of(&t, bt, false), None, "{m:?} {bt:?}");
-                assert!(!toggles_launcher(&t, bt) && !toggles_dnd(&t, bt) && !timer_middle(&t, bt), "{m:?} {bt:?}");
+                assert!(!toggles_launcher(&t, bt) && !opens_tools(&t, bt) && !toggles_dnd(&t, bt) && !timer_middle(&t, bt), "{m:?} {bt:?}");
                 assert_eq!(media_control(&t, bt), None, "{m:?} {bt:?}");
                 assert_eq!(bound(&b, "DP-1", &t, bt), None, "no binding: nothing");
             }
@@ -615,4 +629,14 @@ fn battery_left_click_without_quick_opens_the_power_tab() {
     let t = Target::Module(ModuleId::Battery);
     assert_eq!(ModulePopup::of(&t, Button::Left, false), None);
     assert_eq!(action(&without_quick(full()), "eDP-1", &t, Button::Left), center("power"));
+}
+
+/// The module a click lands on, for the bubble of a command that could not start: a workspace's is
+/// the workspaces module's, a module's (passive or not) its own, the tray's the tray.
+#[test]
+fn a_target_names_its_module() {
+    let ws = Target::Workspace { reference: "1".into(), output: "eDP-1".into() };
+    assert_eq!(target_module(&ws), ModuleId::Workspaces);
+    assert_eq!(target_module(&Target::Module(ModuleId::Resources)), ModuleId::Resources);
+    assert_eq!(target_module(&Target::Passive(ModuleId::Window)), ModuleId::Window);
 }

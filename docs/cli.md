@@ -96,8 +96,8 @@ session with layer-shell (`WAYLAND_DISPLAY` set).
 - **Logs.** One line per event on standard error, prefixed `alpheus-demon:`
   (under systemd: `journalctl --user -u <your unit>`). Configuration
   warnings and the detected compositor are logged at start.
-- **Configuration** is read once at start for `bar.toml`; restart the daemon
-  to apply it. Theme files reload live and `launcher.toml` is read at each
+- **Configuration** is read once at start for `bar.toml`; "Reload the bar" in
+  the Tools menu (or a restart of the daemon) applies it. Theme files reload live and `launcher.toml` is read at each
   open (see the [configuration reference](configuration.md)).
 - **Exit code.** 0 after a clean stop, and also when the compositor ends
   the session (broken pipe or connection reset on the Wayland socket); 1

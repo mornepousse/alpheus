@@ -93,7 +93,8 @@ The **Files** tab lists the files and folders GTK applications recorded in
 `$XDG_DATA_HOME/recently-used.xbel` (`~/.local/share` by default), newest first (the later of their
 `modified` and `visited` times), at most `recent_files` (500 by default; `0` turns the files off
 entirely: no read, no tab, no prefix, no row). Typing ranks them on the file name, a folder on its
-name. `~` (`prefixes.files`) jumps into the tab, as `>` does into Commands.
+name. `~` (`prefixes.files`) jumps into the tab, as `>` does into Commands. Empty, the tab says
+`no recent files · GTK apps list them`: a terminal editor records nothing there.
 
 - **Read at each open, never indexed.** The file is read on the scan thread when the app launcher
   opens (Mod+Space), after the apps, and nowhere else: not for dmenu, a script, the calculator, the
@@ -220,6 +221,15 @@ unit with `KillMode=control-group` (the default) cleans them up.
 
 ## Using it
 
+**What the box says.** In the All mode, the empty field lists, dim, each prefix that works as
+configured, then the calculator: `? web · : symbols · / tools · ~ files · $ shell · " clipboard ·
+> commands · 2+2 maths` (`? web` only with `search` and `open` set, `/` and `~` only with their
+`[prefixes]` set, `~` only with `recent_files` above 0, `"` only while the clipboard history is
+available). A narrow box cuts the list after its last whole item; the first key typed takes it away.
+The footer names what Enter does with the selected row and, where `Ctrl+Enter` does something else,
+that too: `Detached` on a command in the Commands mode, `In terminal` on a `$` line, `Copy all`
+(the expression and its answer) on the calculator.
+
 **The keys.**
 
 | Key or click | What it does |
@@ -273,7 +283,9 @@ Some keys are also settable from the control center (Settings › Launcher: `row
 
 `launcher.toml` in alpheus's configuration directory, read at each open of the launcher, so a change
 needs no restart and nothing of it is kept while the box is closed. Absent: the defaults, with no
-message. Invalid: the defaults and one line in the daemon's log, never an abort.
+message. Invalid: the defaults and one line in the daemon's log, never an abort; the open box also
+says it on its help line, in the error style, until the first key: `launcher.toml ignored: unknown
+field `rowz`, line 2` (the error and its line, a quoted value shown as `"…"`).
 
 Every key is in [`docs/configuration.md`](../configuration.md#launchertoml): the terminals
 (`terminal`, `terminal_hold`), `rows`, `history`, `focus`, `copy`, `type`, `skin_tone`, `search`, `open`, `recent_files` and `query_history` at the top

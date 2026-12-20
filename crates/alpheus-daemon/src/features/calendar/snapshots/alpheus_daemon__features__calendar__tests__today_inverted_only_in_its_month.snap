@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-daemon/src/calendar/mod.rs
+source: crates/alpheus-daemon/src/features/calendar/mod.rs
 expression: "snapshot(&{\n    let mut next = Calendar::new(&TODAY, MONDAY, false); next.scroll(1);\n    next.render()\n})"
 ---
    November 2026    
@@ -18,3 +18,5 @@ mm.mm.mm.mm.mm.mm.mm
 ....................
 30                  
 ....................
+     ← → month      
+.....mmmmmmmmm......

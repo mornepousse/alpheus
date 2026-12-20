@@ -257,6 +257,11 @@ pub fn toggles_launcher(target: &Target, b: Button) -> bool {
     b == Button::Left && *target == Target::Module(ModuleId::Launcher)
 }
 
+/// Right click on the launcher button: the daemon opens its Tools menu itself, nothing is run.
+pub fn opens_tools(target: &Target, b: Button) -> bool {
+    b == Button::Right && *target == Target::Module(ModuleId::Launcher)
+}
+
 /// The bell's middle button: do-not-disturb flips inside the daemon,
 /// nothing is run. The left button is the panel's (`ModulePopup`).
 pub fn toggles_dnd(target: &Target, b: Button) -> bool {
@@ -280,26 +285,43 @@ pub fn media_control(target: &Target, b: Button) -> Option<Control> {
     }
 }
 
-/// Runs the command without waiting for it; a failure goes to the log.
-pub fn run(exec: &dyn Executor, argv: &[String]) {
-    run_logged(exec, argv, &mut log);
+/// Runs the command without waiting for it; a failure goes to the log, and its kind word back to
+/// the caller (a bar click's bubble, `features::config_errors`). An empty command is nothing to run.
+pub fn run(exec: &dyn Executor, argv: &[String]) -> Result<(), &'static str> {
+    run_logged(exec, argv, &mut log)
 }
 
 /// `run`, its log line handed to `log`. The line is a fixed word with the error's kind, never the
 /// command (its program or arguments may name the user) nor the error's own text.
-fn run_logged(exec: &dyn Executor, argv: &[String], log: &mut dyn FnMut(&str)) {
-    let Some((prog, args)) = argv.split_first() else { return };
+fn run_logged(exec: &dyn Executor, argv: &[String], log: &mut dyn FnMut(&str)) -> Result<(), &'static str> {
+    let Some((prog, args)) = argv.split_first() else { return Ok(()) };
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    if let Err(e) = exec.spawn(prog, &args) {
-        log(&format!("action: could not start ({})", crate::log::exec_word(&e)));
+    exec.spawn(prog, &args).map_err(|e| {
+        let word = crate::log::exec_word(&e);
+        log(&format!("action: could not start ({word})"));
+        word
+    })
+}
+
+/// The module a click on `target` belongs to: a workspace's is the workspaces module's.
+pub fn target_module(target: &Target) -> ModuleId {
+    match target {
+        Target::Workspace { .. } => ModuleId::Workspaces,
+        Target::Module(m) | Target::Passive(m) => *m,
+        Target::TrayItem(_) => ModuleId::Tray,
     }
 }
 
 /// Click at `x_logical` (logical px, like the Wayland pointer) on the bar of
 /// `output`, whose `grid` is the last one drawn.
 pub fn click(bar: &Bar, output: &str, grid: &Grid, x_logical: f64, scale: i32, advance: f32, b: Button) -> Option<Action> {
-    let col = column_under(x_logical, scale, advance);
-    action(bar, output, grid.target_at(col)?, b)
+    clicked(bar, output, grid, x_logical, scale, advance, b).map(|(_, a)| a)
+}
+
+/// `click`, with the module the click landed on.
+pub fn clicked(bar: &Bar, output: &str, grid: &Grid, x_logical: f64, scale: i32, advance: f32, b: Button) -> Option<(ModuleId, Action)> {
+    let target = grid.target_at(column_under(x_logical, scale, advance))?;
+    Some((target_module(target), action(bar, output, target, b)?))
 }
 
 /// Notch size of `Gesture::Scroll` (Qt's angle delta,

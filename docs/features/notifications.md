@@ -38,7 +38,8 @@ do-not-disturb, and a dim bell when alpheus does not hold the name (another serv
 session bus).
 
 **The panel.** A popup under the bell: the media card when a player is shown, the history newest first
-(two lines an entry, 50 entries by default), `Do not disturb ○/●` and `Clear all`. Opening it marks
+(two lines an entry, 50 entries by default), `Do not disturb ○/●`, `Clear all` and a muted last row
+that names the keys, `⏎ run · del remove · esc close`. Opening it marks
 everything read.
 
 **Do-not-disturb.** Only critical notifications get a bubble; everything else goes to the history. It can

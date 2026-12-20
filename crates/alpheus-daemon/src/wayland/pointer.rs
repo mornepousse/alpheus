@@ -265,7 +265,7 @@ impl App {
         let text = match &key {
             HoverKey::Tray(k) => app.tray.as_ref().and_then(|t| t.item(k)).and_then(|i| i.tooltip_text()).map(str::to_owned),
             // Taken now, never refreshed while shown.
-            HoverKey::Module(m) => m.spec().tooltip.and_then(|f| f(&app.bar)),
+            HoverKey::Module(m) => crate::tooltips::module(&app.bar, *m),
         };
         // Clean and capped before it is kept (the row draws it so, and the body holds no more);
         // nothing left to read shows nothing.

@@ -41,7 +41,7 @@ pub struct ToolsConfig {
     pub hide: Vec<String>,
     /// Built-in ids also listed at the root, first, in this order.
     pub root: Vec<String>,
-    /// The "Reload the bar" built-in's argv; empty hides it.
+    /// The "Reload the bar" built-in's argv; empty restarts the daemon in place.
     pub reload: Vec<String>,
     /// `false`: Super+X opens on the category list instead of the command panel.
     pub panel: bool,
@@ -241,7 +241,7 @@ fn check_ask(at: &str, e: &EntryConfig) -> Result<(), String> {
 pub fn validate(t: &ToolsConfig) -> Result<(), String> {
     if !t.reload.is_empty() {
         check_argv("tools.reload", "reload", &t.reload)
-            .map_err(|_| "tools.reload: empty program (expected: [\"program\", \"argument\", …], or [] to hide)".to_string())?;
+            .map_err(|_| "tools.reload: empty program (expected: [\"program\", \"argument\", …], or [] to restart)".to_string())?;
     }
     if !t.builtin.usb_reset.is_empty() {
         check_argv("tools.builtin", "usb_reset", &t.builtin.usb_reset)

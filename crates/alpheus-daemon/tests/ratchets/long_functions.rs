@@ -18,7 +18,6 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/features/launcher/desktop.rs", "parse", 70),
     ("crates/alpheus-daemon/src/features/launcher/desktop.rs", "exec_argv", 77),
     ("crates/alpheus-daemon/src/features/launcher/host.rs", "request_now", 90),
-    ("crates/alpheus-daemon/src/features/launcher/host.rs", "launcher_open_apps", 62),
     ("crates/alpheus-daemon/src/features/launcher/matching/ranker.rs", "matching", 73),
     ("crates/alpheus-daemon/src/features/launcher/model/rank.rs", "rank_results", 84),
     ("crates/alpheus-daemon/src/features/launcher/model/tools.rs", "apply_tools", 71),
@@ -48,9 +47,8 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/sources/dbus/mod.rs", "start", 76),
     ("crates/alpheus-daemon/src/sources/dbus/run.rs", "run_supervised", 79),
     ("crates/alpheus-daemon/src/sources/mod.rs", "supervise", 67),
-    ("crates/alpheus-daemon/src/startup.rs", "build_app", 66),
     ("crates/alpheus-daemon/src/features/tray/menu_app.rs", "menu_layout_changed", 67),
-    ("crates/alpheus-daemon/src/wayland.rs", "new", 97),
+    ("crates/alpheus-daemon/src/wayland.rs", "new", 95),
     ("crates/alpheus-daemon/src/wayland/layer.rs", "closed", 66),
 ];
 

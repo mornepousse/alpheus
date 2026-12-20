@@ -25,9 +25,9 @@ use crate::features::launcher::model::Launcher;
 use crate::features::launcher::run::{self, RunContext};
 use crate::features::launcher::scan::{ScanEnv, has_program};
 use crate::features::launcher::tools;
-use crate::features::launcher::tools::binds::{self, Dialect, Files};
+use crate::features::launcher::tools::binds;
 use crate::features::launcher::tools::catalog::{
-    BUILTINS, Builtin, BuiltinAction, Catalog, Context, drives_native_night, known_builtin_states, night_reply,
+    BUILTINS, Builtin, BuiltinAction, Catalog, Clip, Context, Program, drives_native_night, known_builtin_states, night_reply,
 };
 use crate::features::launcher::tools::diag::{self, Scan, Subnet};
 use crate::features::launcher::tools::nav::{Counts, Job, StateJob};
@@ -38,23 +38,24 @@ use crate::features::wallpaper::{WallpaperConfig, resolve_dir};
 use crate::log::write as log;
 use crate::startup::Mail;
 use crate::wayland::App;
-use alpheus_common::compositor::Compositor;
 use alpheus_common::exec::ExecError;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request, TimerVerb};
 use alpheus_common::paths;
 use smithay_client_toolkit::reexports::client::QueueHandle;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
+
+mod binds_disk;
+pub(crate) use binds_disk::{RealFiles, binds_dialect, binds_refusal, load_binds};
 
 /// The three answers of `join.rs` (the clipboard, the shield, the diagnostics tab), and whether
 /// `nmap` is on the `$PATH`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Join {
     pub shield: bool,
-    pub clipboard: bool,
+    pub clipboard: Clip,
     pub diagnostics: bool,
     pub nmap: bool,
     /// The native night light is there (`[auto] night_light`, and the compositor's gamma global bound).
@@ -62,7 +63,7 @@ pub struct Join {
 }
 
 /// What decides which built-ins show, from the configs and what the app knows.
-pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Join) -> Context {
+pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Join) -> Context<'static> {
     Context {
         quick: bar.modules.contains(&ModuleId::Quick),
         notifications: bar.modules.contains(&ModuleId::Notifications),
@@ -72,7 +73,6 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         wifi_qr: false,
         lock: !bar.quick.lock.is_empty(),
         session: crate::features::power::any_rows(bar),
-        reload: !launcher.tools.reload.is_empty(),
         shield: join.shield,
         clipboard: join.clipboard,
         diagnostics: join.diagnostics,
@@ -83,9 +83,9 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         // The captures' own answers are the daemon's, added by `tools_context`.
         captures: false,
         recording: false,
-        annotate: false,
-        ocr: false,
-        record: false,
+        annotate: Program::Unset,
+        ocr: Program::Unset,
+        record: Program::Unset,
         // Set by `tools_catalog` from `[wallpaper]` alone (no syscall), which sets it.
         wallpaper: false,
         // The session's compositor is the daemon's, added by `tools_context`.
@@ -106,91 +106,18 @@ pub fn wallpaper_folder(w: &WallpaperConfig, home: Option<&Path>) -> Option<Path
     resolve_dir(&w.dir, home)
 }
 
-/// The dialect of `binds/` that reads the session's compositor: Mango and Sway; none for another
-/// (the Keybindings built-in then hides).
-pub(crate) fn binds_dialect(c: Option<&Compositor>) -> Option<Dialect> {
-    match c? {
-        Compositor::Mango { .. } => Some(Dialect::Mango),
-        Compositor::Sway { .. } => Some(Dialect::Sway),
-        Compositor::Hyprland { .. } | Compositor::Niri { .. } => None,
-    }
-}
-
-/// Why `--binds` is refused on this compositor: none for Mango and Sway, the documented text for
-/// any other (or none detected).
-pub(crate) fn binds_refusal(c: Option<&Compositor>) -> Option<&'static str> {
-    binds_dialect(c).is_none().then_some("no key bindings source for this compositor")
-}
-
-/// At most this many entries of a folder `list` gives (an include glob's): the walk reads
-/// `binds::MAX_FILES` of them at most anyway.
-const MAX_LISTED: usize = 256;
-
-/// The disk, for `binds::load`: the Keybindings level's one read, synchronous, when it opens. A
-/// path starting with `~` (Mango's `source=~/…`) is under `home`.
-pub(crate) struct RealFiles {
-    pub(crate) home: Option<PathBuf>,
-}
-
-impl RealFiles {
-    /// `path` with a leading `~` component replaced by the home folder (kept as is without one).
-    fn expand(&self, path: &Path) -> PathBuf {
-        match (path.strip_prefix("~"), &self.home) {
-            (Ok(rest), Some(home)) => home.join(rest),
-            _ => path.to_path_buf(),
-        }
-    }
-}
-
-impl Files for RealFiles {
-    /// At most `max` bytes of a regular file. Opened without blocking and checked once open, so a
-    /// FIFO, a device or a folder named in a config is refused, never waited on nor read forever.
-    fn read(&self, path: &Path, max: usize) -> Option<String> {
-        use std::os::unix::fs::OpenOptionsExt;
-        let file = std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK | libc::O_NOCTTY).open(self.expand(path)).ok()?;
-        if !file.metadata().ok()?.is_file() {
-            return None;
-        }
-        let mut bytes = Vec::new();
-        file.take(u64::try_from(max).unwrap_or(u64::MAX)).read_to_end(&mut bytes).ok()?;
-        Some(String::from_utf8_lossy(&bytes).into_owned())
-    }
-
-    /// The folder's entries, sorted (at most MAX_LISTED, the first by name): kept in a heap of
-    /// MAX_LISTED while the folder is walked, so a huge folder never grows a list.
-    fn list(&self, dir: &Path) -> Vec<PathBuf> {
-        let Ok(entries) = std::fs::read_dir(self.expand(dir)) else { return Vec::new() };
-        let mut first = std::collections::BinaryHeap::with_capacity(MAX_LISTED + 1);
-        for path in entries.filter_map(|e| e.ok().map(|e| e.path())) {
-            first.push(path);
-            if first.len() > MAX_LISTED {
-                // The greatest name goes: the heap keeps the first ones.
-                first.pop();
-            }
-        }
-        first.into_sorted_vec()
-    }
-}
-
-/// The session's compositor's key bindings: `[tools] binds_files`, else its own config, read
-/// through `files` (the one read of a Keybindings open). An unknown compositor reads nothing.
-pub(crate) fn load_binds(
-    compositor: Option<&Compositor>,
-    var: impl Fn(&str) -> Option<std::ffi::OsString>,
-    binds_files: &[String],
-    files: &dyn Files,
-) -> binds::Binds {
-    let Some(dialect) = binds_dialect(compositor) else { return binds::Binds::default() };
-    let roots = binds::roots(dialect, var, binds_files);
-    binds::load(dialect, &roots, files)
-}
-
-/// Whether the program of `argv` (its first element) is on `path_dirs`; false for an empty argv.
-fn program_is_present(argv: &[String], path_dirs: &[PathBuf]) -> bool {
+/// What the open finds of `argv`'s program (its first element): none, on `path_dirs`, or missing.
+fn program_state<'a>(argv: &'a [String], path_dirs: &[PathBuf]) -> Program<'a> {
     match argv.first() {
-        Some(program) => has_program(path_dirs, program),
-        None => false,
+        None => Program::Unset,
+        Some(program) if has_program(path_dirs, program) => Program::Ready,
+        Some(program) => Program::Missing(program),
     }
+}
+
+/// Whether the program of `argv` is on `path_dirs`; false for an empty argv.
+fn program_is_present(argv: &[String], path_dirs: &[PathBuf]) -> bool {
+    program_state(argv, path_dirs) == Program::Ready
 }
 
 /// The argv that opens the control center tab `slug` when `[actions] open_tab` is set: that
@@ -267,6 +194,8 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
     let argv: Vec<String> = match b.action {
         BuiltinAction::Toggle(t) => t.config(c.quick).toggle.clone(),
         BuiltinAction::Lock => c.quick.lock.clone(),
+        // Unset: the daemon starts itself again, in place (`run_builtin`).
+        BuiltinAction::Reload if c.reload.is_empty() => return Ok(None),
         BuiltinAction::Reload => c.reload.to_vec(),
         // A tab with `open_tab` empty (and a preset, below, always: `open_tab` takes a tab and
         // nothing else) asks the managed window, by `run_builtin`; set: run as given.
@@ -438,11 +367,11 @@ fn key_verb(app: &mut App, qh: &QueueHandle<App>, action: BuiltinAction) -> Opti
 
 impl App {
     /// The catalog's `Context` from this app's configs.
-    fn tools_context(&self, launcher: &LauncherConfig) -> Context {
+    fn tools_context(&self, launcher: &LauncherConfig) -> Context<'_> {
         let path_dirs = ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs;
         let join = Join {
             shield: tools::join::shield_available(self),
-            clipboard: tools::join::clipboard_available(self),
+            clipboard: tools::join::clipboard_state(self),
             diagnostics: tools::join::DIAGNOSTICS_TAB.is_some(),
             nmap: has_program(&path_dirs, "nmap"),
             night: self.auto.night_present(),
@@ -453,9 +382,9 @@ impl App {
             binds: binds_dialect(compositor.as_ref()).is_some(),
             captures: self.screencopy.is_some(),
             recording: self.capture.is_recording(),
-            annotate: program_is_present(&tools.annotate, &path_dirs),
-            ocr: program_is_present(&tools.ocr, &path_dirs),
-            record: program_is_present(&tools.record, &path_dirs),
+            annotate: program_state(&tools.annotate, &path_dirs),
+            ocr: program_state(&tools.ocr, &path_dirs),
+            record: program_state(&tools.record, &path_dirs),
             wifi_qr: crate::features::wifi::qr_program(std::env::current_exe(), Path::is_file).is_some(),
             ..context(&self.bar.config, launcher, self.timer.enabled, join)
         };
@@ -681,6 +610,11 @@ impl App {
                 let reply = night_reply(crate::features::auto::night_row_now(&self.auto));
                 crate::features::auto::night_toggle_now(self);
                 reply
+            }
+            // No `[tools] reload`: the daemon starts itself again, same pid (settings.md, Restart).
+            BuiltinAction::Reload if argv.is_none() => {
+                self.settings.restart = true;
+                None
             }
             BuiltinAction::Toggle(_)
             | BuiltinAction::WifiQr
