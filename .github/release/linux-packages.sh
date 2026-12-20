@@ -3,19 +3,23 @@
 # rewrite SHA256SUMS over every file of OUT_DIR (tarball, .deb, .rpm).
 # Usage: linux-packages.sh VERSION BIN_DIR OUT_DIR
 #
-# The packages install the five programs in /usr/bin, the polkit agent's user unit
-# in /usr/lib/systemd/user (installed, never enabled: no maintainer script) and the
-# license and readme in /usr/share/doc/alpheus. They require only the libraries the
-# binaries link (glibc, libgcc_s, libdbus, libxkbcommon); the tools of
-# optional modules are Suggests, so nothing is installed that a bar without
-# those modules would not use. Run on Ubuntu with dpkg-deb and rpmbuild (package `rpm`).
+# The packages install the programs of .github/release/programs in /usr/bin, the
+# lock's PAM service in /etc/pam.d (a conffile: the Debian or the Red Hat flavour,
+# crates/alpheus-lock/pam), the polkit agent's user unit in /usr/lib/systemd/user
+# (installed, never enabled: no maintainer script), the keyring prompter's D-Bus
+# services as examples only (installed, they would take gcr's prompts from every
+# user) and the license and readme in /usr/share/doc/alpheus. They require only the
+# libraries the binaries link (glibc, libgcc_s, libdbus, libxkbcommon, libpam); the
+# tools of optional modules are Suggests, so nothing is installed that a bar
+# without those modules would not use. Run on Ubuntu with dpkg-deb and rpmbuild
+# (package `rpm`).
 set -euo pipefail
 version=${1:?usage: linux-packages.sh VERSION BIN_DIR OUT_DIR}
 bindir=${2:?usage: linux-packages.sh VERSION BIN_DIR OUT_DIR}
 out=${3:?usage: linux-packages.sh VERSION BIN_DIR OUT_DIR}
 epoch=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/null || echo 0)}
 export SOURCE_DATE_EPOCH=$epoch
-bins=(alpheus alpheus-demon alpheus-launch alpheus-polkit alpheus-polkit-prompt)
+mapfile -t bins < .github/release/programs
 summary="Light Wayland desktop shell: bar, launcher, notifications, control center"
 homepage=https://github.com/mornepousse/alpheus
 maintainer="Mae PUGIN <48982737+mornepousse@users.noreply.github.com>"
@@ -33,6 +37,11 @@ root=$stage/root
 for b in "${bins[@]}"; do install -Dm755 "$bindir/$b" "$root/usr/bin/$b"; done
 sed 's|@bindir@|/usr/bin|' crates/alpheus-polkit/alpheus-polkit.service > "$stage/alpheus-polkit.service"
 install -Dm644 "$stage/alpheus-polkit.service" "$root/usr/lib/systemd/user/alpheus-polkit.service"
+for svc in crates/alpheus-keyring-prompt/*.service.in; do
+  name=$(basename "$svc" .in)
+  sed 's|@bindir@|/usr/bin|' "$svc" > "$stage/$name"
+  install -Dm644 "$stage/$name" "$root/usr/share/doc/alpheus/examples/$name"
+done
 install -Dm644 README.md "$root/usr/share/doc/alpheus/README.md"
 install -Dm644 NOTICE "$root/usr/share/doc/alpheus/NOTICE"
 install -Dm644 LICENSE "$root/usr/share/doc/alpheus/copyright"
@@ -41,14 +50,17 @@ find "$root" -exec touch -h -d "@$epoch" {} +
 # .deb
 deb=$stage/deb
 cp -a "$root" "$deb"
+install -Dm644 crates/alpheus-lock/pam/alpheus-lock.debian "$deb/etc/pam.d/alpheus-lock"
+touch -h -d "@$epoch" "$deb/etc" "$deb/etc/pam.d" "$deb/etc/pam.d/alpheus-lock"
 mkdir -p "$deb/DEBIAN"
+echo /etc/pam.d/alpheus-lock > "$deb/DEBIAN/conffiles"
 cat > "$deb/DEBIAN/control" <<EOF
 Package: alpheus
 Version: $version
 Architecture: amd64
 Maintainer: $maintainer
-Installed-Size: $(du -sk --apparent-size "$root" | cut -f1)
-Depends: libc6 (>= $glibc), libgcc-s1, libdbus-1-3, libxkbcommon0
+Installed-Size: $(du -sk --apparent-size --exclude=DEBIAN "$deb" | cut -f1)
+Depends: libc6 (>= $glibc), libgcc-s1, libdbus-1-3, libxkbcommon0, libpam0g
 Suggests: foot, pipewire-bin, wireplumber, network-manager, bluez, power-profiles-daemon, brightnessctl
 Section: x11
 Priority: optional
@@ -58,11 +70,15 @@ Description: $summary
  a bar daemon with a launcher, notifications, an on-screen display and
  quick settings, and a terminal control center.
 EOF
-touch -d "@$epoch" "$deb/DEBIAN" "$deb/DEBIAN/control"
+touch -d "@$epoch" "$deb/DEBIAN" "$deb/DEBIAN/control" "$deb/DEBIAN/conffiles"
 dpkg-deb --root-owner-group -Zxz --build "$deb" "$out/alpheus_${version}_amd64.deb"
 
 # .rpm: Requires come from the binaries' sonames (rpmbuild's AutoReq).
 top=$stage/rpm
+rpmroot=$stage/rpmroot
+cp -a "$root" "$rpmroot"
+install -Dm644 crates/alpheus-lock/pam/alpheus-lock.redhat "$rpmroot/etc/pam.d/alpheus-lock"
+touch -h -d "@$epoch" "$rpmroot/etc" "$rpmroot/etc/pam.d" "$rpmroot/etc/pam.d/alpheus-lock"
 mkdir -p "$top/SPECS"
 cat > "$top/SPECS/alpheus.spec" <<EOF
 Name: alpheus
@@ -88,17 +104,15 @@ daemon with a launcher, notifications, an on-screen display and quick
 settings, and a terminal control center.
 
 %install
-cp -a $root/. %{buildroot}/
+cp -a $rpmroot/. %{buildroot}/
 
 %files
 %license /usr/share/doc/alpheus/copyright
 %doc /usr/share/doc/alpheus/README.md
 %doc /usr/share/doc/alpheus/NOTICE
-/usr/bin/alpheus
-/usr/bin/alpheus-demon
-/usr/bin/alpheus-launch
-/usr/bin/alpheus-polkit
-/usr/bin/alpheus-polkit-prompt
+%doc /usr/share/doc/alpheus/examples
+%config(noreplace) /etc/pam.d/alpheus-lock
+$(printf '/usr/bin/%s\n' "${bins[@]}")
 /usr/lib/systemd/user/alpheus-polkit.service
 EOF
 rpmbuild -bb --quiet \

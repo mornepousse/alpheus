@@ -40,16 +40,22 @@ uploaded by hand.
 - **build** (read-only): checks that the tag equals the workspace version, that `flake.nix`
   carries the same one and that the CHANGELOG heading is dated, extracts the
   CHANGELOG section of that version (`.github/release/notes.sh`; it fails when the section is
-  missing or empty, and points relative links at the files of the tag), builds the three binaries in release mode on `ubuntu-24.04`, packages them
-  (`.github/release/package.sh`: reproducible tarball, stripped binaries, `LICENSE`, `NOTICE`, `README.md`, `INSTALL`)
+  missing or empty, and points relative links at the files of the tag), builds the workspace in release mode on `ubuntu-24.04`, packages the programs listed in
+  `.github/release/programs`
+  (`.github/release/package.sh`: reproducible tarball, stripped binaries, the polkit unit, the keyring
+  prompter's D-Bus services, both flavours of the lock's PAM service, `LICENSE`, `NOTICE`, `README.md`, `INSTALL`)
   as `alpheus-X.Y.Z-x86_64-linux.tar.gz`, builds `alpheus_X.Y.Z_amd64.deb` and
   `alpheus-X.Y.Z-1.x86_64.rpm` from the same binaries (`.github/release/linux-packages.sh`:
   `dpkg-deb` and `rpmbuild`; the libraries the binaries link are required, the tools of optional
-  modules only suggested), writes `SHA256SUMS` over the three, and uploads them as a workflow
+  modules only suggested; the lock's PAM service in `/etc/pam.d` as a conffile, the Debian flavour in
+  the `.deb`, the Red Hat one in the `.rpm`; the keyring services as examples only, since installed
+  they would take gcr's prompts from every user), writes `SHA256SUMS` over the three, and uploads them as a workflow
   artifact.
 - **packages** (read-only): installs the `.deb` in clean Debian 13 and Ubuntu 24.04 containers and
   the `.rpm` in Fedora 42 with their own package manager, checks that every linked library
-  resolves and runs `alpheus-launch --help`. A package that does not install blocks the release.
+  resolves and runs `alpheus-launch --help`, then checks with `pamtester` that the lock's PAM service
+  accepts a test user's password and refuses a wrong one. A package that does not install, or a PAM
+  service that does not tell the two apart, blocks the release.
 - **publish** (`contents: write`, the only job with it): creates the GitHub release with the
   CHANGELOG section as its notes and attaches the tarball, the `.deb`, the `.rpm` and `SHA256SUMS`.
 

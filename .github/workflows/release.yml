@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
 
       # pkg-config, libdbus-1-dev, libxkbcommon-dev: linked by the daemon.
-      # libpam0g-dev: linked by alpheus-lock, built with the workspace (not packaged).
+      # libpam0g-dev: linked by alpheus-lock.
       # rpm: rpmbuild, for the .rpm (dpkg-deb is already there).
       - name: System packages
         run: |
@@ -107,10 +107,13 @@ jobs:
         include:
           - image: debian:13
             install: apt-get update && apt-get install -y ./files/alpheus_*_amd64.deb
+            tools: apt-get install -y pamtester passwd
           - image: ubuntu:24.04
             install: apt-get update && apt-get install -y ./files/alpheus_*_amd64.deb
+            tools: apt-get install -y pamtester passwd
           - image: fedora:42
             install: dnf install -y ./files/alpheus-*.x86_64.rpm
+            tools: dnf install -y pamtester shadow-utils util-linux
     container: ${{ matrix.image }}
     steps:
       - uses: actions/download-artifact@v8.0.2
@@ -123,10 +126,25 @@ jobs:
 
       - name: Run
         run: |
-          for b in alpheus alpheus-demon alpheus-launch alpheus-polkit alpheus-polkit-prompt; do
-            if ldd "/usr/bin/$b" | grep 'not found'; then exit 1; fi
+          # Every program the package ships, so a new one is checked without a new line here.
+          for b in /usr/bin/alpheus*; do
+            if ldd "$b" | grep 'not found'; then exit 1; fi
           done
           alpheus-launch --help > /dev/null
+
+      # The lock's PAM service accepts the user's password and refuses another one:
+      # a service that refuses everything keeps the session locked, one that accepts
+      # everything is no lock. pamtester runs the same two calls as alpheus-lock.
+      - name: Lock PAM service
+        run: |
+          ${{ matrix.tools }}
+          useradd -m locktest
+          echo 'locktest:right-Passw0rd' | chpasswd
+          echo 'right-Passw0rd' | pamtester alpheus-lock locktest authenticate acct_mgmt
+          if echo 'wrong-Passw0rd' | pamtester alpheus-lock locktest authenticate; then
+            echo 'the alpheus-lock PAM service accepted a wrong password' >&2
+            exit 1
+          fi
 
   # Only a pushed tag publishes (never a manual run); the only job with write access.
   publish:
