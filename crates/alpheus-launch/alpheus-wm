@@ -1,0 +1,122 @@
+#!/bin/sh
+# alpheus-wm: the default of bar.toml's `[workspaces] command` and launcher.toml's `focus`.
+#
+#   alpheus-wm workspace <ref> [<output>]   go to a workspace (a click or wheel on the bar)
+#   alpheus-wm focus-window <selector>      focus a window (the launcher's windows list)
+#
+# alpheus itself never writes to the compositor (docs/SCOPE.md, "Never write to the compositor
+# directly"): it runs a configurable command, and this script is the one it runs when the user
+# set none. It passes the daemon's opaque references back to the compositor's own client:
+# swaymsg, hyprctl, niri msg or mmsg. Replace it in the configuration with your own tool at will;
+# the contract is in docs/compositors.md ("External commands").
+#
+# The compositor is found as alpheus finds it (crates/alpheus-common/src/compositor.rs): the first
+# of SWAYSOCK, HYPRLAND_INSTANCE_SIGNATURE, MANGO_INSTANCE_SIGNATURE, NIRI_SOCKET set and non-empty.
+# Every reference is checked before it is used: digits, a plain name (no quote, backslash, comma or
+# line break) or a hexadecimal address, so nothing reaches a compositor's parser but a reference.
+#
+# Exit codes: 0 done; 1 the compositor refused or its client failed; 2 usage, an unknown
+# compositor or a reference of the wrong shape.
+set -u
+
+die() { printf 'alpheus-wm: %s\n' "$2" >&2; exit "$1"; }
+
+digits() { case "$1" in '' | *[!0-9]*) return 1 ;; esac; }
+
+# A name safe inside quotes and commas: not empty, no double quote, backslash, comma or newline.
+plain() {
+  case "$1" in '' | *'"'* | *'\'* | *,*) return 1 ;; esac
+  case "$1" in *'
+'*) return 1 ;; esac
+}
+
+compositor() {
+  if [ -n "${SWAYSOCK:-}" ]; then echo sway
+  elif [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then echo hyprland
+  elif [ -n "${MANGO_INSTANCE_SIGNATURE:-}" ]; then echo mango
+  elif [ -n "${NIRI_SOCKET:-}" ]; then echo niri
+  else echo none
+  fi
+}
+
+# Hyprland answers "ok"; the classic dispatcher form first, then the Lua one (a Lua configuration,
+# Hyprland 0.55 and later, refuses the classic form). Both arguments are already checked.
+hypr() {
+  out=$(hyprctl dispatch "$1" "$2" 2>&1) && [ "$out" = ok ] && return 0
+  out=$(hyprctl dispatch "$3" 2>&1) && [ "$out" = ok ] && return 0
+  die 1 'Hyprland refused the request'
+}
+
+# mmsg always exits 0: only its {"success":true} answer is a success.
+mango() {
+  out=$(mmsg dispatch "$@" 2>&1) || die 1 'mmsg failed'
+  [ "$out" = '{"success":true}' ] || die 1 'Mango refused the request'
+}
+
+run() { "$@" > /dev/null 2>&1 || die 1 "$1 failed"; }
+
+workspace() {
+  ref=$1 output=${2:-}
+  if [ -n "$output" ]; then plain "$output" || die 2 'output name of the wrong shape'; fi
+  case "$(compositor)" in
+    sway)
+      # Workspace numbers and names are unique across outputs: the output is not needed.
+      if digits "$ref"; then run swaymsg -q -- "workspace number $ref"
+      else
+        name=${ref#name:}
+        [ "$name" != "$ref" ] && plain "$name" || die 2 'workspace reference of the wrong shape'
+        run swaymsg -q -- "workspace \"$name\""
+      fi ;;
+    hyprland)
+      # An id, or name:<name> for a named workspace; each is bound to its monitor already.
+      if ! digits "$ref"; then
+        name=${ref#name:}
+        [ "$name" != "$ref" ] && plain "$name" || die 2 'workspace reference of the wrong shape'
+      fi
+      hypr workspace "$ref" "hl.dsp.focus({ workspace = \"$ref\" })" ;;
+    niri)
+      # The index on its own output: that output first.
+      digits "$ref" || die 2 'workspace reference of the wrong shape'
+      if [ -n "$output" ]; then run niri msg action focus-monitor "$output"; fi
+      run niri msg action focus-workspace "$ref" ;;
+    mango)
+      # The tag index on its own output: that output first.
+      tag=${ref#name:}
+      digits "$tag" || die 2 'workspace reference of the wrong shape'
+      if [ -n "$output" ]; then mango "focusmon,$output"; fi
+      mango "view,$tag,0" ;;
+    *) die 2 'no Sway, Hyprland, niri or Mango session: set [workspaces] command in bar.toml' ;;
+  esac
+}
+
+focus_window() {
+  selector=$1
+  case "$(compositor)" in
+    hyprland)
+      case "$selector" in
+        address:0x*) hex=${selector#address:0x} ;;
+        *) die 2 'window selector of the wrong shape' ;;
+      esac
+      case "$hex" in '' | *[!0-9a-fA-F]*) die 2 'window selector of the wrong shape' ;; esac
+      hypr focuswindow "$selector" "hl.dsp.focus({ window = \"$selector\" })" ;;
+    sway | niri | mango)
+      id=${selector#id:}
+      [ "$id" != "$selector" ] && digits "$id" || die 2 'window selector of the wrong shape'
+      case "$(compositor)" in
+        sway) run swaymsg -q -- "[con_id=$id] focus" ;;
+        niri) run niri msg action focus-window --id "$id" ;;
+        mango) mango focusid "client,$id" ;;
+      esac ;;
+    *) die 2 'no Sway, Hyprland, niri or Mango session: set focus in launcher.toml' ;;
+  esac
+}
+
+case "${1:-}" in
+  workspace)
+    { [ "$#" -eq 2 ] || [ "$#" -eq 3 ]; } || die 2 'usage: alpheus-wm workspace <ref> [<output>]'
+    workspace "$2" "${3:-}" ;;
+  focus-window)
+    [ "$#" -eq 2 ] || die 2 'usage: alpheus-wm focus-window <selector>'
+    focus_window "$2" ;;
+  *) die 2 'usage: alpheus-wm workspace <ref> [<output>] | alpheus-wm focus-window <selector>' ;;
+esac
