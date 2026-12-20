@@ -113,13 +113,13 @@ jobs:
         include:
           - image: debian:13
             install: apt-get update && apt-get install -y ./files/alpheus_*_amd64.deb
-            tools: apt-get install -y pamtester passwd
+X        pam_line: '^@include common-auth'
           - image: ubuntu:24.04
             install: apt-get update && apt-get install -y ./files/alpheus_*_amd64.deb
-            tools: apt-get install -y pamtester passwd
-          - image: fedora:42
+X      - image: fedora:42
             install: dnf install -y ./files/alpheus-*.x86_64.rpm
-            tools: dnf install -y pamtester shadow-utils util-linux
+            tools: dnf install -y pamtester shadow-utils util-linux authselect
+            pam_line: '^auth[[:space:]]+include[[:space:]]+login'
     container: ${{ matrix.image }}
     steps:
       - uses: actions/download-artifact@v8.0.2
@@ -144,6 +144,14 @@ jobs:
       - name: Lock PAM service
         run: |
           ${{ matrix.tools }}
+          # pamtester also passes through /etc/pam.d/other on Debian and Ubuntu, which
+          # includes the same common stacks: check the package installed its own service.
+          grep -Eq '${{ matrix.pam_line }}' /etc/pam.d/alpheus-lock
+          # Fedora's login stack includes system-auth, a generated file a bare container
+          # may lack; authselect's local profile writes it (no sssd needed).
+          if [ -x /usr/bin/authselect ] && [ ! -e /etc/pam.d/system-auth ]; then
+            authselect select local --force
+          fi
           useradd -m locktest
           echo 'locktest:right-Passw0rd' | chpasswd
           echo 'right-Passw0rd' | pamtester alpheus-lock locktest authenticate acct_mgmt
