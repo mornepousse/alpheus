@@ -228,8 +228,9 @@ fn collect(
             if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
                 continue;
             }
+            let e = std::io::Error::last_os_error().to_string();
             kill_group(pid);
-            break Err(ExecError::Io(std::io::Error::last_os_error().to_string()));
+            break Err(ExecError::Io(e));
         }
         for i in 0..2 {
             if fds[i].revents != 0 {
