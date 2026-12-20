@@ -6,6 +6,8 @@ use super::action::palette_entries;
 use super::testing::*;
 use super::*;
 use crate::backends::BackendError;
+use crate::ui::HitMap;
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKind};
 use std::collections::HashMap;
 
 fn later(ms: u64) -> Instant {
@@ -458,22 +460,45 @@ fn an_action_and_entering_a_tab_read_at_once() {
     assert!(refreshed(&a.take_requests()).contains(&Domain::Network));
 }
 
-/// Without the terminal's focus nothing is read; the return reads the tab at once.
+/// Unfocused, every period is five times longer (the window may still be in view, tiled beside the
+/// focused one: it slows down, it never freezes); the return reads nothing at once, and a key or a
+/// mouse event proves the focus when the terminal reports none.
 #[test]
-fn nothing_is_read_while_the_terminal_is_unfocused() {
+fn an_unfocused_terminal_reads_at_five_times_the_period() {
     let mut a = ready_app();
     let t0 = Instant::now();
     a.go_tab(Tab::Home, t0);
     a.take_requests();
-    a.on_focus(false, t0);
-    for s in 1..=30u64 {
+    a.on_focus(false);
+    let mut count = HashMap::<Domain, u32>::new();
+    for s in 1..=100u64 {
         a.on_tick(t0 + Duration::from_secs(s));
+        for d in refreshed(&a.take_requests()) {
+            *count.entry(d).or_default() += 1;
+        }
     }
-    assert!(a.take_requests().is_empty());
-    a.on_focus(true, t0 + Duration::from_secs(31));
-    assert!(refreshed(&a.take_requests()).contains(&Domain::Profiles));
-    a.on_focus(true, t0 + Duration::from_secs(32));
-    assert!(a.take_requests().is_empty(), "a focus event without a loss reads nothing");
+    let n = |d| count.get(&d).copied().unwrap_or(0);
+    assert_eq!(n(Domain::Volume), 20, "1 s becomes 5 s");
+    assert_eq!(n(Domain::Network), 4, "5 s becomes 25 s");
+    assert_eq!(n(Domain::Profiles), 2, "10 s becomes 50 s");
+    let t1 = t0 + Duration::from_secs(101);
+    a.on_focus(true);
+    assert!(a.take_requests().is_empty(), "the return reads nothing by itself");
+    a.on_tick(t1 + Duration::from_millis(100));
+    assert_eq!(refreshed(&a.take_requests()), vec![Domain::Volume], "the next tick reads what is due at the normal periods");
+}
+
+#[test]
+fn a_key_or_a_mouse_event_proves_the_focus() {
+    let mut a = ready_app();
+    let now = Instant::now();
+    a.on_focus(false);
+    a.on_key(KeyEvent::new(KeyCode::Char('x'), KeyModifiers::NONE), now);
+    assert!(a.focused);
+    a.on_focus(false);
+    let m = MouseEvent { kind: MouseEventKind::Moved, column: 0, row: 0, modifiers: KeyModifiers::NONE };
+    a.on_mouse(m, &HitMap::default(), now);
+    assert!(a.focused);
 }
 
 fn refreshed(r: &[Request]) -> Vec<Domain> {

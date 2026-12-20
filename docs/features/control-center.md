@@ -240,8 +240,11 @@ every 10 s (the profiles' `powerprofilesctl` is an interpreter start, `nmcli` ru
 these moves unless someone acts, which reads the tab at once); Sound and Displays 2 seconds, Bluetooth 3
 seconds, Network 5 seconds; Diagnostics 5 seconds (held back while its journal view is open, which reads for itself); Power and Appearance have
 no period and are never read on a tick. While the terminal reports that it lost the focus (crossterm's focus events, enabled with the mouse
-capture and disabled around an external tool) the tick reads nothing, and the return reads the shown tab at
-once; a terminal that never reports focus is read as before. A tab is also read when it is entered and after an action
+capture and disabled around an external tool) every period is five times longer (a tiled window may
+stay in view beside the focused one, so it slows down and never freezes; a failed domain keeps its 15 s);
+regaining the focus only sets the flag, and the next tick reads what is due (focus-follows-mouse passes
+cause no burst), and a key or a mouse event proves the focus when the terminal reports none. A terminal that
+never reports focus is read as before. A tab is also read when it is entered and after an action
 (except after a slider that succeeded, so a drag does not jump back; a failed slider is read again,
 which cancels the optimistic display). A domain whose read failed is not read on
 the normal tick: it is tried again at most every 15 seconds (`FAILED_RETRY`; without it a failed
@@ -629,6 +632,14 @@ at most every 15 seconds (a broken tool must not be relaunched every second: a c
   (`app/tests.rs`): the switch shows the new value at once and a stale read does not undo it.
 - `tick_refreshes_each_tab_at_its_own_period` (`app/tests.rs`): a read after the tab's period, none
   before, and the period restarts from the read.
+- `tick_refreshes_home_by_domain`, `home_reads_each_domain_at_its_own_period` and
+  `an_action_and_entering_a_tab_read_at_once` (`app/tests.rs`): only the volume is due at 1 s, the
+  reads of a simulated minute per domain, and an action or entering a tab reads the whole tab at once.
+- `an_unfocused_terminal_reads_at_five_times_the_period` and `a_key_or_a_mouse_event_proves_the_focus`
+  (`app/tests.rs`): out of focus the periods are five times longer, the return reads nothing by
+  itself, and a key or mouse event sets the focus back.
+- `an_open_home_tab_spawns_few_processes_a_minute` (`app/worker/tests.rs`): the exact process
+  spawns of a simulated minute of an open Home tab, per command.
 - `network_bluetooth_power_tabs` (`ui/tests.rs`): the heading, a connection and the button are on
   screen.
 - `headings_take_the_tab_hue` (`ui/tests.rs`): the heading is drawn in the tab's cyan.

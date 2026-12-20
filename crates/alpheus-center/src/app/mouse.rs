@@ -23,6 +23,7 @@ impl App {
     /// Handles one mouse event over the regions of the last drawn screen (`hits`). Only the left
     /// button acts, with the wheel; anything else is ignored.
     pub fn on_mouse(&mut self, e: MouseEvent, hits: &HitMap, now: Instant) {
+        self.focused = true; // as for a key
         let hit = hits.at(e.column, e.row);
         match e.kind {
             MouseEventKind::Down(MouseButton::Left) => self.click(hit, e.column, now),
