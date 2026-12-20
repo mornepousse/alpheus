@@ -270,9 +270,6 @@ pub struct App {
     pub settings: SettingsTab,
     /// Slider currently being dragged with the mouse, and its bar.
     pub(crate) dragging: Option<(SliderId, Rect)>,
-    /// When the shown tab was last asked for a whole refresh (`on_tick` compares it with the
-    /// tab's period).
-    last_refresh: Instant,
     /// Requests for the worker, emptied by `take_requests`.
     requests: Vec<Request>,
     /// An external tool to open, emptied by `take_external`.
@@ -325,7 +322,6 @@ impl App {
             voice: voice::VoiceTab::default(),
             settings: SettingsTab::default(),
             dragging: None,
-            last_refresh: now,
             requests: Vec::new(),
             external: None,
             system_unit: None,
@@ -417,8 +413,7 @@ impl App {
         if self.diagnostics_refresh_held() {
             return;
         }
-        let Some(period) = self.tab.refresh() else { return };
-        let due = now.duration_since(self.last_refresh) >= period;
+        let Some(tab_period) = self.tab.refresh() else { return };
         // A failed domain is not probed on the normal tick: a broken tool
         // (a wrapper script may report every failure the same way) must not be
         // relaunched at every tab period (1 to 5 s). It's re-read at most every 15 s, and on
@@ -429,20 +424,15 @@ impl App {
             if !d.on_period() {
                 continue;
             }
-            let read_now = if self.domain_failed(d) {
-                match self.last_read.get(&d) {
-                    Some(t) => now.duration_since(*t) >= FAILED_RETRY,
-                    None => true,
-                }
-            } else {
-                due
+            // Each domain has its own period (`Tab::domain_period`), counted from its last read.
+            let period = if self.domain_failed(d) { FAILED_RETRY } else { self.tab.domain_period(d).unwrap_or(tab_period) };
+            let read_now = match self.last_read.get(&d) {
+                Some(t) => now.duration_since(*t) >= period,
+                None => true,
             };
             if read_now {
                 ds.push(d);
             }
-        }
-        if due {
-            self.last_refresh = now;
         }
         self.push_refresh(ds, now);
     }
@@ -490,7 +480,6 @@ impl App {
     /// Asks for all of the shown tab's domains now (entering the tab, after an action).
     fn refresh_tab(&mut self, now: Instant) {
         self.push_refresh(self.tab.read_domains(&self.session), now);
-        self.last_refresh = now;
     }
 
     // ── Navigation ───────────────────────────────────────────────────

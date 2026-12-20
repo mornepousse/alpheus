@@ -41,7 +41,6 @@ impl App {
             self.toast(msg, true, now);
         }
         self.push_refresh(f.tab.read_domains(&self.session), now);
-        self.last_refresh = now;
     }
 }
 

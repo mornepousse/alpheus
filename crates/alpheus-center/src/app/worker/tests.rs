@@ -403,3 +403,33 @@ fn the_paired_devices_are_read_and_connected_through_bluetoothctl() {
     assert_eq!(op.domains(), &[Domain::Bluetooth, Domain::Paired]);
     assert_eq!(f.calls(), vec!["bluetoothctl devices Paired", "bluetoothctl connect 00:11:22:33:44:55"]);
 }
+
+/// What an open Home tab costs: the process spawns of one simulated minute (a tick per second, a
+/// fake executor answering nothing). Before the per-domain periods every domain was read each second
+/// (about 480 spawns a minute); the budget keeps the slow ones (the profiles' interpreter, `nmcli`,
+/// `bluetoothctl`) to a few a minute. The figure is in `docs/measurements.md`.
+#[test]
+fn an_open_home_tab_spawns_few_processes_a_minute() {
+    let f = Arc::new(FakeExecutor::new());
+    let b = backends(&f);
+    let mut a = crate::app::testing::app();
+    let t0 = Instant::now();
+    a.take_requests();
+    for s in 1..=60u64 {
+        a.on_tick(t0 + Duration::from_secs(s));
+        for r in a.take_requests() {
+            if let Request::Refresh(ds) = r {
+                for d in ds {
+                    fetch_with(&b, d, &|_| None);
+                }
+            }
+        }
+    }
+    let calls = f.calls();
+    let of = |prog: &str| calls.iter().filter(|c| c.starts_with(prog)).count();
+    eprintln!("{} spawns a minute: {calls:?}", calls.len());
+    assert!(of("powerprofilesctl") <= 6, "{calls:?}");
+    assert!(of("nmcli") <= 24, "{calls:?}");
+    assert!(of("bluetoothctl") <= 12, "{calls:?}");
+    assert!(calls.len() <= 200, "{} spawns", calls.len());
+}

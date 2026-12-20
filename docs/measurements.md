@@ -688,6 +688,28 @@ tries to open `/var/log/journal/*/system.journal` and reads nothing from it; no 
 state, tool or bus is touched. The test also asserts that every call the tabs made was one a
 fake answers, so a changed argv cannot measure error screens.
 
+### The control center's refresh, per domain (2026-12-20)
+
+What an open control center on Home costs in process spawns, counted through the fake executor
+(never a real tool): `an_open_home_tab_spawns_few_processes_a_minute` ticks once a second for a
+simulated minute and runs every read the tick asks for. Base `03c57549` (the same test copied onto it,
+its own target directory on pc-simu) against the tip:
+
+| per minute | base (Home read every second) | per-domain periods |
+|---|---|---|
+| `wpctl get-volume` | 60 | 60 |
+| `brightnessctl` | 60 | 30 |
+| `nmcli -t radio wifi` | 60 | 12 |
+| `bluetoothctl show` | 60 | 12 |
+| `powerprofilesctl list` (a Python start) | 60 | 6 |
+| total | 300 | 120 |
+
+The two heavy ones (`powerprofilesctl`, an interpreter start, and `nmcli`) fall by 10 and 5 times,
+the total by 60 percent. Not counted: the daemon-socket and file reads (do not disturb, keep awake,
+keyboard backlight, night light), which spawn nothing here. The Network tab goes from 2 s to 5 s and the
+Bluetooth tab from 2 s to 3 s; every one of these also reads at once after an action and on entering
+the tab. No real run: the figures are call counts, not CPU time.
+
 ### The control center's Shield section (2026-12-16)
 
 Release, back to back against the base of the delivery (5eaa3ca7, its own target directory), three

@@ -76,7 +76,7 @@ pub const TABS: [TabSpec; 10] = [
         slug: "network",
         aliases: &[],
         searchable: true,
-        refresh: Some(Duration::from_secs(2)),
+        refresh: Some(Duration::from_secs(5)),
         // The Shield read goes last: it may wait up to `STATUS_TIMEOUT` for the daemon's listing.
         domains: &[Domain::Network, Domain::Airplane, Domain::Vpn, Domain::Wifi, Domain::Shield],
         label_width: 20,
@@ -87,7 +87,7 @@ pub const TABS: [TabSpec; 10] = [
         slug: "bluetooth",
         aliases: &[],
         searchable: true,
-        refresh: Some(Duration::from_secs(2)),
+        refresh: Some(Duration::from_secs(3)),
         domains: &[Domain::Bluetooth, Domain::Paired],
         label_width: 20,
     },

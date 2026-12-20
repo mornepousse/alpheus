@@ -1772,11 +1772,14 @@ Date: 2026-11-15 · Source: tests `the_save_deadline_exists_only_while_open_and_
 
 ### The control center reads only the visible tab, and a failed domain waits
 
-Only the tab on screen is refreshed (Home every second; Sound, Network and Bluetooth every 2 s; Power
-never), a domain that failed is retried at most every 15 s (`FAILED_RETRY`), nothing runs in the
+Only the tab on screen is refreshed, each domain at its own period (Home: the volume every second,
+brightness and do not disturb 2 s, keep awake, network and Bluetooth 5 s, profiles, keyboard backlight
+and night light 10 s; Sound and Displays 2 s, Bluetooth 3 s, Network 5 s; Power never: the tools that
+cost a process or never change on their own are the slow ones, and an action or entering the tab reads
+at once, so nothing is shown stale after a gesture), a domain that failed is retried at most every 15 s (`FAILED_RETRY`), nothing runs in the
 background and nothing when the window is closed.
 
-Date: 2026-10-03 · Source: tests `tick_refreshes_home_every_second`, `tick_refreshes_sound_network_bluetooth_every_two_seconds`, `tick_reads_nothing_on_power`, `tick_does_not_reread_a_failed_domain` and `a_failed_domain_never_read_is_read_at_the_next_tick` (`app/tests.rs`)
+Date: 2026-10-03 · Source: tests `tick_refreshes_home_by_domain`, `home_reads_each_domain_at_its_own_period`, `tick_refreshes_each_tab_at_its_own_period`, `an_action_and_entering_a_tab_read_at_once`, `an_open_home_tab_spawns_few_processes_a_minute` (`app/worker/tests.rs`), `tick_reads_nothing_on_power`, `tick_does_not_reread_a_failed_domain` and `a_failed_domain_never_read_is_read_at_the_next_tick` (`app/tests.rs`)
 
 ### The control center reads Shield on entry, after an action and on refresh, never on the period
 
