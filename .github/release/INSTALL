@@ -1,7 +1,7 @@
 alpheus: install from the release tarball
 =========================================
 
-This tarball holds nine x86_64 Linux programs, built on Ubuntu 24.04:
+This tarball holds nine x86_64 Linux programs, built on Ubuntu 24.04, and one POSIX shell script:
 
   alpheus          the control center, a terminal program (the daemon runs it in its own terminal window)
   alpheus-demon    the resident daemon: bar, launcher, notifications, OSD
@@ -13,11 +13,14 @@ This tarball holds nine x86_64 Linux programs, built on Ubuntu 24.04:
                    gnome-keyring's password prompt (optional; see below)
   alpheus-pinentry gpg-agent's PIN prompt (optional: pinentry-program in gpg-agent.conf)
   alpheus-wifi-qr  the Wi-Fi QR card the quick panel opens
+  alpheus-wm       the script behind a workspace click and the launcher's window focus (Sway, Hyprland,
+                   niri, Mango); put it on your PATH beside the others
 
 Put them on your PATH, for example:
 
   install -Dm755 -t ~/.local/bin alpheus alpheus-demon alpheus-launch alpheus-lock \
-    alpheus-polkit alpheus-polkit-prompt alpheus-keyring-prompt alpheus-pinentry alpheus-wifi-qr
+    alpheus-polkit alpheus-polkit-prompt alpheus-keyring-prompt alpheus-pinentry alpheus-wifi-qr \
+    alpheus-wm
 
 Runtime libraries (dynamically linked):
 

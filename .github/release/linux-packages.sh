@@ -3,7 +3,7 @@
 # rewrite SHA256SUMS over every file of OUT_DIR (tarball, .deb, .rpm).
 # Usage: linux-packages.sh VERSION BIN_DIR OUT_DIR
 #
-# The packages install the programs of .github/release/programs in /usr/bin, the
+# The packages install the programs of .github/release/programs and the scripts of .github/release/scripts in /usr/bin, the
 # lock's PAM service in /etc/pam.d (a conffile: the Debian or the Red Hat flavour,
 # crates/alpheus-lock/pam), the polkit agent's user unit in /usr/lib/systemd/user
 # (installed, never enabled: no maintainer script), the keyring prompter's D-Bus
@@ -20,6 +20,7 @@ out=${3:?usage: linux-packages.sh VERSION BIN_DIR OUT_DIR}
 epoch=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/null || echo 0)}
 export SOURCE_DATE_EPOCH=$epoch
 mapfile -t bins < .github/release/programs
+mapfile -t scripts < .github/release/scripts
 summary="Light Wayland desktop shell: bar, launcher, notifications, control center"
 homepage=https://github.com/mornepousse/alpheus
 maintainer="Mae PUGIN <48982737+mornepousse@users.noreply.github.com>"
@@ -35,6 +36,7 @@ test -n "$glibc"
 # One tree for both formats.
 root=$stage/root
 for b in "${bins[@]}"; do install -Dm755 "$bindir/$b" "$root/usr/bin/$b"; done
+for s in "${scripts[@]}"; do install -Dm755 "$s" "$root/usr/bin/$(basename "$s")"; done
 sed 's|@bindir@|/usr/bin|' crates/alpheus-polkit/alpheus-polkit.service > "$stage/alpheus-polkit.service"
 install -Dm644 "$stage/alpheus-polkit.service" "$root/usr/lib/systemd/user/alpheus-polkit.service"
 for svc in crates/alpheus-keyring-prompt/*.service.in; do
@@ -113,6 +115,7 @@ cp -a $rpmroot/. %{buildroot}/
 %doc /usr/share/doc/alpheus/examples
 %config(noreplace) /etc/pam.d/alpheus-lock
 $(printf '/usr/bin/%s\n' "${bins[@]}")
+$(printf '/usr/bin/%s\n' "${scripts[@]##*/}")
 /usr/lib/systemd/user/alpheus-polkit.service
 EOF
 rpmbuild -bb --quiet \

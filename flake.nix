@@ -100,6 +100,10 @@
           pname = "alpheus-launch";
           tests = [ "alpheus-launch" "alpheus-common" ];
           description = "Bridge to alpheus's launcher: toggle, close, dmenu-style menus";
+          # The default workspace and focus command (a POSIX script; Nix patches its shebang).
+          postInstall = ''
+            install -Dm755 crates/alpheus-launch/alpheus-wm $out/bin/alpheus-wm
+          '';
         };
         alpheus-polkit = paquet pkgs {
           pname = "alpheus-polkit";

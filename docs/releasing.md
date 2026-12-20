@@ -44,9 +44,10 @@ uploaded by hand.
   carries the same one and that the CHANGELOG heading is dated, extracts the
   CHANGELOG section of that version (`.github/release/notes.sh`; it fails when the section is
   missing or empty, and points relative links at the files of the tag), builds the workspace in release mode on `ubuntu-24.04`, packages the programs listed in
-  `.github/release/programs`
+  `.github/release/programs` and the shell scripts listed in `.github/release/scripts` (`alpheus-wm`, the default
+  workspace and focus command, which `target/release` does not hold)
   (`.github/release/package.sh`: reproducible tarball, stripped binaries, the polkit unit, the keyring
-  prompter's D-Bus services, both flavours of the lock's PAM service, `LICENSE`, `NOTICE`, `README.md`, `INSTALL`)
+  prompter's D-Bus services, both flavours of the lock's PAM service, `LICENSE`, `NOTICE`, `README.md`, `INSTALL`; the scripts go beside the programs, in `/usr/bin` for the packages)
   as `alpheus-X.Y.Z-x86_64-linux.tar.gz`, builds `alpheus_X.Y.Z_amd64.deb` and
   `alpheus-X.Y.Z-1.x86_64.rpm` from the same binaries (`.github/release/linux-packages.sh`:
   `dpkg-deb` and `rpmbuild`; the libraries the binaries link are required, the tools of optional
