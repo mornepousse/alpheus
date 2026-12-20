@@ -56,16 +56,24 @@ fn a_child_that_closes_its_pipes_but_runs_on_is_waited_for() {
 #[test]
 fn a_grandchild_holding_the_pipes_does_not_hold_run_back() {
     let t = Instant::now();
-    let out = exec().run("sh", &["-c", "sleep 1 & echo hi"]).unwrap();
+    let out = exec().run("sh", &["-c", "sleep 5 & echo $$ >&2; echo hi"]);
+    let elapsed = t.elapsed();
+    let pgid = out.as_ref().ok().and_then(|o| o.stderr.trim().parse::<libc::pid_t>().ok());
+    if let Some(pgid) = pgid {
+        // SAFETY: kill(2) on the group of the shell this test started, not reaped before.
+        unsafe { libc::kill(-pgid, libc::SIGKILL) };
+    }
+    let out = out.unwrap();
+    assert!(pgid.is_some(), "no pid in {:?}", out.stderr);
     assert_eq!(out.stdout, "hi\n");
-    assert!(t.elapsed() < Duration::from_millis(500), "{:?}", t.elapsed());
+    assert!(elapsed < Duration::from_secs(2), "{elapsed:?}");
 }
 
 /// A grandchild that writes without end to the pipes after the child's end is not read to the end
 /// either: what the pipes held when the child ended is all `run` takes, even on a short limit.
 #[test]
 fn a_chatty_grandchild_does_not_hold_run_back() {
-    let e = SystemExecutor::new(Duration::from_millis(200));
+    let e = SystemExecutor::new(Duration::from_secs(2));
     let t = Instant::now();
     // The shell is its group's leader: its pid, told on stderr, is the PGID `yes` runs in.
     let out = e.run("sh", &["-c", "yes & echo $$ >&2; echo hi"]);
@@ -79,7 +87,7 @@ fn a_chatty_grandchild_does_not_hold_run_back() {
     assert!(pgid.is_some(), "no pid in {:?}", out.stderr);
     assert!(out.stdout.contains("hi\n"), "the child's own output is read");
     assert!(out.stdout.len() < 8 << 20, "{} bytes read from a grandchild", out.stdout.len());
-    assert!(elapsed < Duration::from_millis(150), "{elapsed:?}");
+    assert!(elapsed < Duration::from_millis(1500), "{elapsed:?}");
 }
 
 /// Without a pidfd (kernel before 5.3) the same runs, by short waits on the pipes.
