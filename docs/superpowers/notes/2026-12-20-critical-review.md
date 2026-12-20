@@ -68,3 +68,13 @@ reviewers' observations, to be checked before acting.
 Needs-based startup (an absent module costs no thread, child or timer), `poll(-1)` sources, lean
 dependencies (no tokio, no zbus), the isolated harness and the VM test, fixed-word logs, native
 polkit, keyring, pinentry and lock.
+
+## Follow-ups
+
+- The lock treats `PAM_NEW_AUTHTOK_REQD` as `AccountRefused` (`crates/alpheus-lock/src/pam.rs`,
+  about line 199) and calls `pam_acct_mgmt`, so an expired password, `/etc/nologin` (the Fedora
+  login stack's `pam_nologin`) or `pam_faillock` can keep a user locked out; swaylock does not call
+  `acct_mgmt`. To decide with the owner.
+- `docs/install.md` still says `wm-set` (line 152) and "no compositor client" (lines 155-157),
+  installs three programs from the tarball (line 45) and does not say to copy `alpheus-wm` after a
+  `cargo build` (line 104): to fix after the other session merges.
