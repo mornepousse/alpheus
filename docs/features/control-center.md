@@ -239,7 +239,9 @@ network and Bluetooth every 5 s, and the power profiles, the keyboard backlight 
 every 10 s (the profiles' `powerprofilesctl` is an interpreter start, `nmcli` runs twice, and none of
 these moves unless someone acts, which reads the tab at once); Sound and Displays 2 seconds, Bluetooth 3
 seconds, Network 5 seconds; Diagnostics 5 seconds (held back while its journal view is open, which reads for itself); Power and Appearance have
-no period and are never read on a tick. A tab is also read when it is entered and after an action
+no period and are never read on a tick. While the terminal reports that it lost the focus (crossterm's focus events, enabled with the mouse
+capture and disabled around an external tool) the tick reads nothing, and the return reads the shown tab at
+once; a terminal that never reports focus is read as before. A tab is also read when it is entered and after an action
 (except after a slider that succeeded, so a drag does not jump back; a failed slider is read again,
 which cancels the optimistic display). A domain whose read failed is not read on
 the normal tick: it is tried again at most every 15 seconds (`FAILED_RETRY`; without it a failed

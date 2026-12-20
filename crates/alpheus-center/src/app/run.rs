@@ -36,7 +36,7 @@ use alpheus_common::settings::keys::Page;
 use alpheus_common::shutdown::{SIGNAL_RECEIVED, STOP_REQUESTED, install_signals, watch};
 use alpheus_common::theme::saved::ThemeSaved;
 use ratatui::DefaultTerminal;
-use ratatui::crossterm::event::{DisableMouseCapture, EnableMouseCapture};
+use ratatui::crossterm::event::{DisableFocusChange, DisableMouseCapture, EnableFocusChange, EnableMouseCapture};
 use ratatui::crossterm::execute;
 use std::io;
 use std::path::Path;
@@ -243,7 +243,7 @@ struct Cleanup {
 
 impl Drop for Cleanup {
     fn drop(&mut self) {
-        let _ = execute!(io::stdout(), DisableMouseCapture);
+        let _ = execute!(io::stdout(), DisableFocusChange, DisableMouseCapture);
         ratatui::restore();
         self.exec.kill_running();
     }
@@ -287,7 +287,8 @@ pub fn run(options: Options) -> io::Result<()> {
         let _cleanup = Cleanup { exec };
         // A socket that cannot be bound leaves a window that works and is never asked anything.
         let control = options.managed.as_deref().and_then(|t| managed::Control::bind(&center_control::dir(), t).ok());
-        execute!(io::stdout(), EnableMouseCapture).and_then(|_| event_loop(&mut terminal, app, options.tool, control, &tx, &rx, &*displays))
+        execute!(io::stdout(), EnableMouseCapture, EnableFocusChange)
+            .and_then(|_| event_loop(&mut terminal, app, options.tool, control, &tx, &rx, &*displays))
     }; // Cleanup runs here
     LOOP_DONE.store(true, Ordering::SeqCst);
     r

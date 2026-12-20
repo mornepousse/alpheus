@@ -270,6 +270,9 @@ pub struct App {
     pub settings: SettingsTab,
     /// Slider currently being dragged with the mouse, and its bar.
     pub(crate) dragging: Option<(SliderId, Rect)>,
+    /// Whether the terminal has the focus. Without it the tick reads nothing (a terminal that
+    /// never reports focus leaves it true, so it costs nothing there).
+    focused: bool,
     /// Requests for the worker, emptied by `take_requests`.
     requests: Vec<Request>,
     /// An external tool to open, emptied by `take_external`.
@@ -322,6 +325,7 @@ impl App {
             voice: voice::VoiceTab::default(),
             settings: SettingsTab::default(),
             dragging: None,
+            focused: true,
             requests: Vec::new(),
             external: None,
             system_unit: None,
@@ -363,6 +367,7 @@ impl App {
     /// The external tool has returned: an error becomes a message, and the tab is read again
     /// because the tool may have changed anything.
     pub fn external_done(&mut self, e: External, r: Result<(), String>, now: Instant) {
+        self.focused = true; // the focus events were not read while the tool ran
         if let Err(msg) = r {
             let msg = format!("{}: {msg}", e.label());
             self.status.error = Some(msg.clone());
@@ -411,6 +416,9 @@ impl App {
         self.journal_tick(now);
         self.settings_tick(now);
         if self.diagnostics_refresh_held() {
+            return;
+        }
+        if !self.focused {
             return;
         }
         let Some(tab_period) = self.tab.refresh() else { return };
@@ -480,6 +488,15 @@ impl App {
     /// Asks for all of the shown tab's domains now (entering the tab, after an action).
     fn refresh_tab(&mut self, now: Instant) {
         self.push_refresh(self.tab.read_domains(&self.session), now);
+    }
+
+    /// The terminal gained or lost the focus (crossterm's focus events). While it is lost the tick
+    /// reads nothing; on the return the shown tab is read at once, so it never shows stale values.
+    pub fn on_focus(&mut self, focused: bool, now: Instant) {
+        if focused && !self.focused && !self.diagnostics_refresh_held() {
+            self.refresh_tab(now);
+        }
+        self.focused = focused;
     }
 
     // ── Navigation ───────────────────────────────────────────────────

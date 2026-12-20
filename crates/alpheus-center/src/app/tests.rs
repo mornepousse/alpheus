@@ -458,6 +458,24 @@ fn an_action_and_entering_a_tab_read_at_once() {
     assert!(refreshed(&a.take_requests()).contains(&Domain::Network));
 }
 
+/// Without the terminal's focus nothing is read; the return reads the tab at once.
+#[test]
+fn nothing_is_read_while_the_terminal_is_unfocused() {
+    let mut a = ready_app();
+    let t0 = Instant::now();
+    a.go_tab(Tab::Home, t0);
+    a.take_requests();
+    a.on_focus(false, t0);
+    for s in 1..=30u64 {
+        a.on_tick(t0 + Duration::from_secs(s));
+    }
+    assert!(a.take_requests().is_empty());
+    a.on_focus(true, t0 + Duration::from_secs(31));
+    assert!(refreshed(&a.take_requests()).contains(&Domain::Profiles));
+    a.on_focus(true, t0 + Duration::from_secs(32));
+    assert!(a.take_requests().is_empty(), "a focus event without a loss reads nothing");
+}
+
 fn refreshed(r: &[Request]) -> Vec<Domain> {
     r.iter()
         .flat_map(|q| match q {

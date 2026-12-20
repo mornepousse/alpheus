@@ -36,6 +36,7 @@ impl App {
     /// The command ended: an error becomes the status message and a toast, and its tab is read
     /// again, whatever the outcome (the command may have changed anything).
     pub fn foreground_done(&mut self, f: &Foreground, r: Result<(), String>, now: Instant) {
+        self.focused = true; // the focus events were not read while the tool ran
         if let Err(msg) = r {
             self.status.error = Some(msg.clone());
             self.toast(msg, true, now);

@@ -72,6 +72,8 @@ impl Front for TerminalFront<'_> {
             match event::read()? {
                 Event::Key(k) => app.on_key(k, now),
                 Event::Mouse(m) => app.on_mouse(m, &self.hits, now),
+                Event::FocusGained => app.on_focus(true, now),
+                Event::FocusLost => app.on_focus(false, now),
                 _ => {} // resize: redrawn on the next turn
             }
         }
