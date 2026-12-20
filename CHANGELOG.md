@@ -6,6 +6,12 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Changed
+
+- **A command run costs no polling and no thread.** `SystemExecutor::run` waits in the calling thread on one `poll(2)` over the child's pidfd and its two pipes, instead of two reader threads and a 5 ms sleep loop: a 300 ms command costs 3 wake-ups, not 63, and `true` returns in 1 ms, not 5.6 ms. A grandchild that keeps the pipes open after the child ended no longer holds `run` back ([measurements](docs/measurements.md#a-command-run-without-polling-2026-12-20)).
+
 ## [0.4.11] - 2026-12-20
 
 ### Changed
