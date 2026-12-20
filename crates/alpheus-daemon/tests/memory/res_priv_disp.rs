@@ -102,14 +102,17 @@ fn resources_history_full_keeps_nothing_more() {
     assert!(anon_late <= anon_early + 64, "a full ring grew Pss_Anon by {} KB", anon_late.saturating_sub(anon_early));
 }
 
-/// Once the popup closed, no timer, no wake-up. At
-/// interval = 60 no tick falls in the window, so any wake-up is the popup's.
+/// Once the popup closed, no timer, no wake-up. At interval = 60 no resources tick falls in the
+/// window, and the whole run starts near a minute's start so the loop's clock, which ticks on the
+/// wall clock's minute with or without the clock module, never ticks in it either: any wake-up is
+/// the popup's.
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_after_the_resources_popup() {
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("res-popup-rest");
     let toml = "modules = [\"resources\"]\n[resources]\ninterval = 60\n";
+    away_from_the_minute(Duration::from_secs(30));
     let (sway, _hypr, d) = start("res-popup-rest", 1, &bus, None, Some(toml), PwDump::Silent);
     let started = Instant::now();
     for n in 1..=3 {
@@ -120,6 +123,7 @@ fn at_rest_no_wakeups_after_the_resources_popup() {
     assert!(started.elapsed() < Duration::from_secs(20), "the cycles took {:?}: the harness was too slow", started.elapsed());
     std::thread::sleep(Duration::from_millis(300));
     const REST: Duration = Duration::from_secs(10);
+    assert!(fits_the_minute(REST), "the window would hold the clock's minute tick: the harness was too slow");
     let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);
     assert!(
