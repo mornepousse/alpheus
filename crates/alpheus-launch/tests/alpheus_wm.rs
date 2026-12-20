@@ -166,3 +166,54 @@ fn a_wrong_usage_is_exit_two() {
         assert_eq!(r.run(&[SWAY], args), (2, vec![]), "{args:?}");
     }
 }
+
+#[test]
+fn an_output_name_is_checked_only_where_it_is_used() {
+    let r = Rig::new();
+    // Sway and Hyprland ignore the output: a quote in it is no reason to refuse the click.
+    assert_eq!(r.run(&[SWAY], &["workspace", "2", "we\"ird"]), (0, vec!["swaymsg|-q|--|workspace number 2".into()]));
+    assert_eq!(r.run(&[HYPR], &["workspace", "2", "we\"ird"]).0, 0);
+    // niri and Mango pass it on: the same name is refused, nothing runs.
+    assert_eq!(r.run(&[NIRI], &["workspace", "2", "we\"ird"]), (2, vec![]));
+    assert_eq!(r.run(&[MANGO], &["workspace", "2", "we\"ird"]), (2, vec![]));
+}
+
+/// What the script must never send to a compositor, whatever the reference: it changes the
+/// workspace or the focus and nothing else. `dpms` and `power-*-monitors` switch screens off,
+/// `keyword` rewrites Hyprland's configuration, `exec` and `spawn` run a program, `reload`
+/// reloads the configuration, `quit`, `exit` and `kill` end the session or a client, `close`
+/// closes a window. (`exit` is the shell's own in `die`, the one line allowed to hold it.)
+const FORBIDDEN: [&str; 10] =
+    ["dpms", "keyword", "exec", "spawn", "reload", "quit", "kill", "close", "power-off-monitors", "power-on-monitors"];
+
+/// The forbidden words found in a script's code (comments are prose, not sent anywhere).
+fn forbidden_in(script: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    for line in script.lines().filter(|l| !l.trim_start().starts_with('#')) {
+        let line = line.split(" #").next().unwrap();
+        for word in line.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_')) {
+            let shell_exit = word == "exit" && line.starts_with("die()");
+            if (FORBIDDEN.contains(&word) || word == "exit") && !shell_exit {
+                found.push(word.to_string());
+            }
+        }
+    }
+    found
+}
+
+#[test]
+fn the_script_never_sends_a_command_beyond_workspace_and_focus() {
+    let script = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("alpheus-wm")).unwrap();
+    assert_eq!(forbidden_in(&script), Vec::<String>::new());
+}
+
+#[test]
+fn the_forbidden_word_scan_bites() {
+    let script = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("alpheus-wm")).unwrap();
+    for word in FORBIDDEN.iter().copied().chain(["exit"]) {
+        let mutated = format!("{script}\n  run swaymsg -q -- \"{word} now\"\n");
+        assert_eq!(forbidden_in(&mutated), vec![word.to_string()], "{word}");
+    }
+    // A comment may name them.
+    assert!(forbidden_in("# never dpms, keyword or exec\n").is_empty());
+}

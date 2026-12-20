@@ -14,6 +14,7 @@
 # of SWAYSOCK, HYPRLAND_INSTANCE_SIGNATURE, MANGO_INSTANCE_SIGNATURE, NIRI_SOCKET set and non-empty.
 # Every reference is checked before it is used: digits, a plain name (no quote, backslash, comma or
 # line break) or a hexadecimal address, so nothing reaches a compositor's parser but a reference.
+# The output name is checked only where it is used (niri and Mango); Sway and Hyprland ignore it.
 #
 # Exit codes: 0 done; 1 the compositor refused or its client failed; 2 usage, an unknown
 # compositor or a reference of the wrong shape.
@@ -57,7 +58,6 @@ run() { "$@" > /dev/null 2>&1 || die 1 "$1 failed"; }
 
 workspace() {
   ref=$1 output=${2:-}
-  if [ -n "$output" ]; then plain "$output" || die 2 'output name of the wrong shape'; fi
   case "$(compositor)" in
     sway)
       # Workspace numbers and names are unique across outputs: the output is not needed.
@@ -77,12 +77,14 @@ workspace() {
     niri)
       # The index on its own output: that output first.
       digits "$ref" || die 2 'workspace reference of the wrong shape'
+      if [ -n "$output" ]; then plain "$output" || die 2 'output name of the wrong shape'; fi
       if [ -n "$output" ]; then run niri msg action focus-monitor "$output"; fi
       run niri msg action focus-workspace "$ref" ;;
     mango)
       # The tag index on its own output: that output first.
       tag=${ref#name:}
       digits "$tag" || die 2 'workspace reference of the wrong shape'
+      if [ -n "$output" ]; then plain "$output" || die 2 'output name of the wrong shape'; fi
       if [ -n "$output" ]; then mango "focusmon,$output"; fi
       mango "view,$tag,0" ;;
     *) die 2 'no Sway, Hyprland, niri or Mango session: set [workspaces] command in bar.toml' ;;
