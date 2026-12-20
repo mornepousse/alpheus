@@ -6,6 +6,16 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Changed
+
+- **The control center reads each domain at its own pace.** Every domain refreshes at its own period
+  (volume 1 s, brightness and Do not disturb 2 s, Keep awake, network and Bluetooth 5 s, profiles,
+  keyboard backlight and night light 10 s), and five times slower while its terminal is unfocused. The
+  Home tab spawns 132 processes a minute instead of 360.
+  See [`Tab::domain_period`](crates/alpheus-center/src/app/action.rs).
+
 ## [0.4.11] - 2026-12-20
 
 ### Changed

@@ -273,8 +273,9 @@ pub struct App {
     pub settings: SettingsTab,
     /// Slider currently being dragged with the mouse, and its bar.
     pub(crate) dragging: Option<(SliderId, Rect)>,
-    /// Whether the terminal has the focus. Without it the tick reads nothing (a terminal that
-    /// never reports focus leaves it true, so it costs nothing there).
+    /// Whether the terminal has the focus. Without it every domain period is multiplied by
+    /// `UNFOCUSED_FACTOR`: reads slow down, they do not stop (a terminal that never reports focus
+    /// leaves it true, so it costs nothing there).
     focused: bool,
     /// Requests for the worker, emptied by `take_requests`.
     requests: Vec<Request>,
