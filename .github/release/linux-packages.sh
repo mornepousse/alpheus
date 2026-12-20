@@ -42,7 +42,7 @@ install -Dm644 "$stage/alpheus-polkit.service" "$root/usr/lib/systemd/user/alphe
 for svc in crates/alpheus-keyring-prompt/*.service.in; do
   name=$(basename "$svc" .in)
   sed 's|@bindir@|/usr/bin|' "$svc" > "$stage/$name"
-  install -Dm644 "$stage/$name" "$root/usr/share/doc/alpheus/examples/$name"
+  install -Dm644 "$stage/$name" "$root/usr/share/alpheus/examples/$name"
 done
 install -Dm644 README.md "$root/usr/share/doc/alpheus/README.md"
 install -Dm644 NOTICE "$root/usr/share/doc/alpheus/NOTICE"
@@ -112,7 +112,7 @@ cp -a $rpmroot/. %{buildroot}/
 %license /usr/share/doc/alpheus/copyright
 %doc /usr/share/doc/alpheus/README.md
 %doc /usr/share/doc/alpheus/NOTICE
-%doc /usr/share/doc/alpheus/examples
+/usr/share/alpheus/examples
 %config(noreplace) /etc/pam.d/alpheus-lock
 $(printf '/usr/bin/%s\n' "${bins[@]}")
 $(printf '/usr/bin/%s\n' "${scripts[@]##*/}")
