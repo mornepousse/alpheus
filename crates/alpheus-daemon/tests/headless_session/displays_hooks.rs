@@ -145,6 +145,8 @@ fn hotplug_applies_the_matching_profile_once() {
         }
     };
     quiet_since(&d);
+    // The loop's clock turns each minute whatever the modules: the 2 s window ends before it.
+    away_from_the_minute_until(56);
     let before = d.main_thread_wakeups();
     thread::sleep(Duration::from_secs(2));
     let wakeups = d.main_thread_wakeups() - before;
