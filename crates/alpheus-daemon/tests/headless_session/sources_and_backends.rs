@@ -491,3 +491,64 @@ fn keyboard_under_sway_shows_a_mode() {
     assert!(sway.wait_for_screen("HEADLESS-1", |s| on_the_bar(s, accent).is_none()), "the default mode is not shown: {:?}", d.log());
     assert!(d.log().iter().all(|l| !l.contains("compositor source down")), "{:?}", d.log());
 }
+
+/// Runs the REAL `alpheus-wm` against THIS test's sway: the environment is cleared, `SWAYSOCK` is
+/// the disposable sway's own socket (never the session's) and PATH is the dev shell's, which holds
+/// the real `swaymsg`. Returns the exit code.
+fn real_alpheus_wm(sway: &Sway, args: &[&str]) -> i32 {
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-launch/alpheus-wm");
+    Command::new("/bin/sh")
+        .arg(script)
+        .args(args)
+        .env_clear()
+        .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+        .env("SWAYSOCK", sway.ipc_path())
+        .status()
+        .unwrap()
+        .code()
+        .unwrap()
+}
+
+/// The focused workspace's number and the focused window's app id, read back from the sway.
+fn focused_workspace_and_window(sway: &Sway) -> (Option<u64>, Option<String>) {
+    fn focused_app(v: &serde_json::Value) -> Option<String> {
+        if v.get("focused").and_then(|f| f.as_bool()) == Some(true) {
+            return v.get("app_id").and_then(|a| a.as_str()).map(String::from);
+        }
+        ["nodes", "floating_nodes"].iter().flat_map(|k| v.get(*k).and_then(|n| n.as_array()).into_iter().flatten()).find_map(focused_app)
+    }
+    let workspaces: serde_json::Value = serde_json::from_slice(&sway.ipc_raw(1, b"")).unwrap();
+    let num = workspaces
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|w| w.get("focused").and_then(|f| f.as_bool()) == Some(true))
+        .and_then(|w| w.get("num").and_then(|n| n.as_u64()));
+    let tree: serde_json::Value = serde_json::from_slice(&sway.ipc_raw(4, b"")).unwrap();
+    (num, focused_app(&tree))
+}
+
+/// The shipped `alpheus-wm`, not a fake, drives a real sway: a workspace click lands on that
+/// workspace and `focus-window id:<con_id>` focuses that window. (Everything else of the script
+/// runs against fakes in `crates/alpheus-launch/tests/alpheus_wm.rs`.)
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn the_real_alpheus_wm_moves_a_real_sway() {
+    let sway = Sway::start("real-alpheus-wm", 1);
+    assert_eq!(focused_workspace_and_window(&sway).0, Some(1));
+    assert_eq!(real_alpheus_wm(&sway, &["workspace", "2", "HEADLESS-1"]), 0);
+    assert!(wait_until(|| focused_workspace_and_window(&sway).0 == Some(2)), "{:?}", focused_workspace_and_window(&sway));
+    assert_eq!(real_alpheus_wm(&sway, &["workspace", "name:music"]), 0);
+    assert_eq!(real_alpheus_wm(&sway, &["workspace", "1"]), 0);
+    assert!(wait_until(|| focused_workspace_and_window(&sway).0 == Some(1)));
+
+    let _a = TestWindow::open(&sway, "wm-a", "A");
+    let _b = TestWindow::open(&sway, "wm-b", "B");
+    assert!(wait_until(|| focused_workspace_and_window(&sway).1.as_deref() == Some("wm-b")), "{:?}", focused_workspace_and_window(&sway));
+    let id = con_id(&sway.ipc_raw(4, b""), "wm-a").expect("wm-a in this sway's tree");
+    assert_eq!(real_alpheus_wm(&sway, &["focus-window", &format!("id:{id}")]), 0);
+    assert!(wait_until(|| focused_workspace_and_window(&sway).1.as_deref() == Some("wm-a")), "{:?}", focused_workspace_and_window(&sway));
+    // A reference of the wrong shape reaches the sway as nothing: exit 2, focus unchanged.
+    assert_eq!(real_alpheus_wm(&sway, &["focus-window", "id:1;exit"]), 2);
+    assert_eq!(focused_workspace_and_window(&sway).1.as_deref(), Some("wm-a"));
+}
