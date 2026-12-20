@@ -10,7 +10,7 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Changed
 
-- **A command run costs no polling and no thread.** `SystemExecutor::run` waits in the calling thread on one `poll(2)` over the child's pidfd and its two pipes, instead of two reader threads and a 5 ms sleep loop: a 300 ms command costs 3 wake-ups, not 63, and `true` returns in 1 ms, not 5.6 ms. A grandchild that keeps the pipes open after the child ended no longer holds `run` back ([measurements](docs/measurements.md#a-command-run-without-polling-2026-12-20)).
+- **A command run costs no polling and no thread** (20). `SystemExecutor::run` waits in the calling thread on one `poll(2)` over the child's pidfd and its two pipes, instead of two reader threads and a 5 ms sleep loop: a 300 ms command costs 3 wake-ups, not 63, and `true` returns in 1 ms, not 5.6 ms. A grandchild that keeps the pipes open after the child ended no longer holds `run` back, and what it keeps writing is not read past the child's end ([measurements](docs/measurements.md#a-command-run-without-polling-2026-12-20)).
 
 ## [0.4.11] - 2026-12-20
 
