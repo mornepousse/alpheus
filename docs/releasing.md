@@ -16,14 +16,17 @@ uploaded by hand.
    `## [X.Y.Z] - YYYY-MM-DD` (the release day). Anything merged since goes under that section;
    later work starts a new `## [Unreleased]` heading above it.
 4. Commit (`chore(release): X.Y.Z`), merge to `main`, check that CI passes.
-5. Tag and push the tag (only the owner pushes):
+5. Run the Release workflow by hand (Actions, Release, Run workflow) on that commit and wait for
+   it to pass: the **packages** job, with its `pamtester` check, runs nowhere else, so the first
+   real run must not be the tag.
+6. Tag and push the tag (only the owner pushes):
 
    ```sh
    git tag -a vX.Y.Z -m "alpheus X.Y.Z"
    git push origin vX.Y.Z
    ```
 
-6. Update the site to the release, in a follow-up commit on `main`
+7. Update the site to the release, in a follow-up commit on `main`
    (`chore(site): docs of vX.Y.Z`): `VERSION` in `site/docs.js`, the footers of `site/*.html`
    and the `<noscript>` link of `site/docs.html` (`site/check.sh` refuses a mismatch); add to
    the manifest the pages that exist at the tag, and a Features card for a new feature page.
@@ -52,8 +55,8 @@ uploaded by hand.
   `alpheus-X.Y.Z-1.x86_64.rpm` from the same binaries (`.github/release/linux-packages.sh`:
   `dpkg-deb` and `rpmbuild`; the libraries the binaries link are required, the tools of optional
   modules only suggested; the lock's PAM service in `/etc/pam.d` as a conffile, the Debian flavour in
-  the `.deb`, the Red Hat one in the `.rpm`; the keyring services as examples only, since installed
-  they would take gcr's prompts from every user), writes `SHA256SUMS` over the three, and uploads them as a workflow
+  the `.deb`, the Red Hat one in the `.rpm`; the keyring services as examples only, in `/usr/share/alpheus/examples` (not `/usr/share/doc`, which
+  `tsflags=nodocs` skips), since installed they would take gcr's prompts from every user), writes `SHA256SUMS` over the three, and uploads them as a workflow
   artifact.
 - **packages** (read-only): installs the `.deb` in clean Debian 13 and Ubuntu 24.04 containers and
   the `.rpm` in Fedora 42 with their own package manager, checks that every linked library
