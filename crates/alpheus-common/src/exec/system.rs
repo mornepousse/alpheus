@@ -245,22 +245,26 @@ fn collect(
         }
     };
     if ended.is_ok() {
-        // The child has ended: what it wrote is in the pipes already. Take what each pipe holds
-        // now, once, and no more: a grandchild still writing (`yes &`) would never let a read-until-empty
-        // end, and the deadline is past caring here. The grandchild itself is left alone (it was not
-        // asked for, and a command that daemonizes on purpose must survive its launcher); only the wait is cut.
-        for i in 0..2 {
-            let mut left = pending(fds[i].fd);
-            while left > 0 && fds[i].fd >= 0 {
-                let take = left.min(chunk.len());
-                let before = bytes[i].len();
-                pull(&mut fds[i], &mut bytes[i], &mut chunk[..take]);
-                left -= bytes[i].len() - before;
-            }
-        }
+        drain_held(&mut fds, &mut bytes, &mut chunk);
     }
     let [o, e] = bytes;
     (ended, o, e)
+}
+
+/// The child has ended: what it wrote is in the pipes already. Takes what each pipe holds now, once,
+/// and no more: a grandchild still writing (`yes &`) would never let a read-until-empty end, and the
+/// deadline is past caring here. The grandchild itself is left alone (it was not asked for, and a
+/// command that daemonizes on purpose must survive its launcher); only the wait is cut.
+fn drain_held(fds: &mut [libc::pollfd; 3], bytes: &mut [Vec<u8>; 2], chunk: &mut [u8]) {
+    for i in 0..2 {
+        let mut left = pending(fds[i].fd);
+        while left > 0 && fds[i].fd >= 0 {
+            let take = left.min(chunk.len());
+            let before = bytes[i].len();
+            pull(&mut fds[i], &mut bytes[i], &mut chunk[..take]);
+            left -= bytes[i].len() - before;
+        }
+    }
 }
 
 /// One read of a pipe `poll` found ready; an end of file or an error takes it out of the poll set.
