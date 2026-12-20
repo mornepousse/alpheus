@@ -10,7 +10,7 @@
 //! `$HOME/.cache/thumbnails/large/`, and stubs of `gdbus` (exits 1: the Open folder falls back) and
 //! `xdg-open` (records its arguments) first on the daemon's PATH.
 
-use super::small_features::{BoxBounds, typed_box_pss_with};
+use super::small_features::{BoxBounds, OpenBound, typed_box_pss_with};
 use super::*;
 
 const ENTRIES: usize = 500;
@@ -107,7 +107,7 @@ fn launcher_files_pss_open_and_closed() {
         "~report",
         None,
         // The open bound, 3072 KB: owner's figure, 2026-12-16, measured ~2.5 MB locally.
-        &BoxBounds { warm_up: None, open: 3072, again: 256 },
+        &BoxBounds { warm_up: None, open: OpenBound::Total(3072), again: 256 },
         true,
     );
 }

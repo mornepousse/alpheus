@@ -66,13 +66,14 @@ fn small_features_cost_nothing_at_start() {
 /// One cycle of a launcher box with `typed` typed: open by `request`, the text typed, closed by a
 /// typed Escape; the n-th of each. The open reading is taken while the box is still up (one wtype
 /// process keeps its virtual keyboard from the typing through the Escape, as in
-/// `launcher_open_close_cycles_no_growth`).
-fn typed_cycle(sway: &Sway, d: &Daemon, n: usize, request: &Request, typed: &str) -> u64 {
+/// `launcher_open_close_cycles_no_growth`). Returns what was read open: whole PSS, the daemon's
+/// anonymous memory and its shm pools.
+fn typed_cycle(sway: &Sway, d: &Daemon, n: usize, request: &Request, typed: &str) -> Reading {
     assert_eq!(launcher(sway, request), Reply::Done);
     assert!(d.wait_for_count("launcher shown on", n, DELAY), "{:?}", d.log());
     let typing = wtype_spawn(sway, &["-s", "300", typed, "-s", "3000", "-k", "Escape"]);
     std::thread::sleep(Duration::from_millis(1500));
-    let open = d.pss_kb();
+    let open = Reading::of(d);
     assert_eq!(d.count("launcher closed ("), n - 1, "closed before the open reading: {:?}", d.log());
     assert!(typing.wait().unwrap().success());
     assert!(d.wait_for_count("launcher closed (escape)", n, DELAY), "{:?}", d.log());
@@ -80,13 +81,44 @@ fn typed_cycle(sway: &Sway, d: &Daemon, n: usize, request: &Request, typed: &str
     open
 }
 
+/// Whole PSS, `Pss_Anon` and the shm pools' PSS, KB, read together.
+#[derive(Clone, Copy)]
+struct Reading {
+    pss: u64,
+    anon: u64,
+    shm: u64,
+}
+
+impl Reading {
+    fn of(d: &Daemon) -> Reading {
+        let (pss, shm) = d.pss_and_shm_kb();
+        Reading { pss, anon: d.pss_anon_kb(), shm }
+    }
+}
+
+/// What the open box may cost over the warmed closed one, KB.
+pub(super) enum OpenBound {
+    /// Whole PSS.
+    Total(u64),
+    /// The daemon's anonymous memory, and the shm pools apart: the box's pixel buffers, which the
+    /// compositor maps too and which go with the box.
+    Split { anon: u64, shm: u64 },
+}
+
 /// One launcher box's own bounds, KB: the warm-up's over cold (`None`: printed only), open over
 /// closed, closed again over closed.
 pub(super) struct BoxBounds {
     pub(super) warm_up: Option<u64>,
-    pub(super) open: u64,
+    pub(super) open: OpenBound,
     pub(super) again: u64,
 }
+
+/// The four typed boxes' open bound (calculator, `:face`, `:fleche` with and without a Nerd Font):
+/// the box, sized like the Tools menu's since the command panel's box (106 × 30 cells at most), has
+/// pixel buffers of about 1.8 MB, while the daemon's own memory grows by +188…+528 KB (smaps,
+/// pc-simu, 2026-12-20). Owner's go, 2026-12-20, in place of a 1,536 KB bound on whole PSS set for
+/// the 60 × 15 box.
+const TYPED_OPEN: OpenBound = OpenBound::Split { anon: 768, shm: 2048 };
 
 /// A launcher box opened by `request` with `typed` typed, then closed (a typed Escape): the box's
 /// cost, and nothing kept once it is gone. The first open of any launcher box warms file-backed
@@ -112,20 +144,31 @@ pub(super) fn typed_box_pss_with(
     let (sway, _hypr, d) = start_launcher_with(name, &bus, bar_toml, &many_apps(), None, recent);
     std::thread::sleep(Duration::from_secs(3));
     let cold = d.pss_kb();
-    let first_open = typed_cycle(&sway, &d, 1, request, typed);
-    let closed = d.pss_kb();
+    let first_open = typed_cycle(&sway, &d, 1, request, typed).pss;
+    let warmed = Reading::of(&d);
+    let closed = warmed.pss;
     let open = typed_cycle(&sway, &d, 2, request, typed);
     let again = d.pss_kb();
+    let (anon_cost, shm_cost) = (open.anon.saturating_sub(warmed.anon), open.shm.saturating_sub(warmed.shm));
     eprintln!(
-        "{label} PSS (KB): cold {cold}, first open {first_open}, warmed closed {closed} (+{} the warm-up), open with {typed} {open} (+{}), closed again {again}",
+        "{label} PSS (KB): cold {cold}, first open {first_open}, warmed closed {closed} (+{} the warm-up), open with {typed} {} (+{}: anonymous +{anon_cost}, shm pools +{shm_cost}), closed again {again}",
         closed.saturating_sub(cold),
-        open.saturating_sub(closed)
+        open.pss,
+        open.pss.saturating_sub(closed)
     );
     if let Some(max) = bounds.warm_up {
         assert!(closed <= cold + max, "closed after the warm-up {closed} KB vs cold {cold} KB: more than {max} KB — report, never raise");
     }
-    let cost = open.saturating_sub(closed);
-    assert!(cost <= bounds.open, "open costs {cost} KB > {} KB — report, never raise", bounds.open);
+    match bounds.open {
+        OpenBound::Total(max) => {
+            let cost = open.pss.saturating_sub(closed);
+            assert!(cost <= max, "open costs {cost} KB > {max} KB — report, never raise");
+        }
+        OpenBound::Split { anon, shm } => {
+            assert!(anon_cost <= anon, "open costs {anon_cost} KB anonymous > {anon} KB — report, never raise");
+            assert!(shm_cost <= shm, "open costs {shm_cost} KB of shm pools > {shm} KB: more than the box's buffers");
+        }
+    }
     assert!(again <= closed + bounds.again, "closed again {again} KB vs {closed} KB before: more than {} KB kept", bounds.again);
 }
 
@@ -137,7 +180,7 @@ pub(super) fn typed_box_pss_with(
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn launcher_calc_pss_open_and_closed() {
-    typed_box_pss("calc-cost", "calculator", &Request::Calc, "6*7", None, &BoxBounds { warm_up: Some(768), open: 1536, again: 256 });
+    typed_box_pss("calc-cost", "calculator", &Request::Calc, "6*7", None, &BoxBounds { warm_up: Some(768), open: TYPED_OPEN, again: 256 });
 }
 
 /// A do-not-disturb with an end an hour away is one armed timer and nothing
@@ -439,7 +482,7 @@ fn at_rest_no_wakeups_after_notes() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn launcher_prefixes_pss_open_and_closed() {
-    typed_box_pss("prefix-cost", "prefixes", &Request::Toggle, ":face", None, &BoxBounds { warm_up: None, open: 1536, again: 256 });
+    typed_box_pss("prefix-cost", "prefixes", &Request::Toggle, ":face", None, &BoxBounds { warm_up: None, open: TYPED_OPEN, again: 256 });
 }
 
 /// Launcher 2: `:fleche` over the symbol tables with a bar.toml whose fonts hold no Nerd Font (the
@@ -455,7 +498,7 @@ fn launcher_symbols_pss_without_nerd() {
         &Request::Toggle,
         ":fleche",
         Some(no_nerd),
-        &BoxBounds { warm_up: None, open: 1536, again: 256 },
+        &BoxBounds { warm_up: None, open: TYPED_OPEN, again: 256 },
     );
 }
 
@@ -470,7 +513,7 @@ fn launcher_symbols_pss_with_nerd() {
         &Request::Toggle,
         ":fleche",
         None,
-        &BoxBounds { warm_up: None, open: 1536, again: 256 },
+        &BoxBounds { warm_up: None, open: TYPED_OPEN, again: 256 },
     );
 }
 
