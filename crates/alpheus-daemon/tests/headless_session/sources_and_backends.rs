@@ -528,6 +528,16 @@ fn focused_workspace_and_window(sway: &Sway) -> (Option<u64>, Option<String>) {
     (num, focused_app(&tree))
 }
 
+/// The name of the workspace sway has focused (a named one has no number to compare).
+fn focused_workspace_name(sway: &Sway) -> Option<String> {
+    let workspaces: serde_json::Value = serde_json::from_slice(&sway.ipc_raw(1, b"")).unwrap();
+    workspaces
+        .as_array()?
+        .iter()
+        .find(|w| w.get("focused").and_then(|f| f.as_bool()) == Some(true))
+        .and_then(|w| w.get("name").and_then(|n| n.as_str()).map(String::from))
+}
+
 /// The shipped `alpheus-wm`, not a fake, drives a real sway: a workspace click lands on that
 /// workspace and `focus-window id:<con_id>` focuses that window. (Everything else of the script
 /// runs against fakes in `crates/alpheus-launch/tests/alpheus_wm.rs`.)
@@ -539,6 +549,7 @@ fn the_real_alpheus_wm_moves_a_real_sway() {
     assert_eq!(real_alpheus_wm(&sway, &["workspace", "2", "HEADLESS-1"]), 0);
     assert!(wait_until(|| focused_workspace_and_window(&sway).0 == Some(2)), "{:?}", focused_workspace_and_window(&sway));
     assert_eq!(real_alpheus_wm(&sway, &["workspace", "name:music"]), 0);
+    assert!(wait_until(|| focused_workspace_name(&sway).as_deref() == Some("music")), "{:?}", focused_workspace_name(&sway));
     assert_eq!(real_alpheus_wm(&sway, &["workspace", "1"]), 0);
     assert!(wait_until(|| focused_workspace_and_window(&sway).0 == Some(1)));
 

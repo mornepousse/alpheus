@@ -42,7 +42,9 @@ uploaded by hand.
 
 - **ci** (read-only): the whole of `.github/workflows/ci.yml` on the tagged commit, called as a
   reusable workflow. Every other job needs it: a red CI builds, packages and publishes nothing.
-  main's own CI run is not relied on, since the next push to main can cancel it.
+  main's own CI run is not relied on, since the next push to main can cancel it. That includes the
+  headless suite, which has been flaky: when only that job is red, use "Re-run failed jobs" on the
+  release run before re-tagging anything.
 - **build** (read-only, after **ci**): checks that the tag equals the workspace version, that `flake.nix`
   carries the same one and that the CHANGELOG heading is dated, extracts the
   CHANGELOG section of that version (`.github/release/notes.sh`; it fails when the section is
@@ -62,7 +64,8 @@ uploaded by hand.
   the `.rpm` in Fedora 42 with their own package manager, checks that every linked library
   resolves and runs `alpheus-launch --help`, then checks with `pamtester` that the lock's PAM service
   accepts a test user's password and refuses a wrong one. A package that does not install, or a PAM
-  service that does not tell the two apart, blocks the release.
+  service that does not tell the two apart, blocks the release. The job's `pamtester` runs as root, so
+  it proves the PAM stack, not the unprivileged `unix_chkpwd` path the real lock takes.
 - **publish** (`contents: write`, the only job with it): creates the GitHub release with the
   CHANGELOG section as its notes and attaches the tarball, the `.deb`, the `.rpm` and `SHA256SUMS`.
 
