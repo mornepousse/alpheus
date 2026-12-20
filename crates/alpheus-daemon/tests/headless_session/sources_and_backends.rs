@@ -407,6 +407,8 @@ fn keyboard_under_mango_draws_a_layout_only_change() {
 #[ignore = "headless sway (nix develop)"]
 fn keyboard_off_under_mango_redraws_nothing_on_a_layout_change() {
     let (_sway, mango, d) = mango_keyboard_daemon("kb-mango-off", "modules = [\"workspaces\", \"window\"]\n");
+    // The loop's clock turns each minute whatever the modules: the 1.5 s window ends before it.
+    away_from_the_minute_until(54);
     let before = quiet_loop(&d);
     mango.push_monitors("mango-monitors-layout-fr-only.json");
     thread::sleep(Duration::from_millis(1500));
