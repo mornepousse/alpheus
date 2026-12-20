@@ -203,8 +203,8 @@ fn collect(
     pidfd: Option<&OwnedFd>,
     deadline: Instant,
 ) -> (Result<(), ExecError>, Vec<u8>, Vec<u8>) {
-    let none = |fd: RawFd| libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
-    let mut fds = [none(out.as_raw_fd()), none(err.as_raw_fd()), none(pidfd.map_or(-1, std::os::fd::AsRawFd::as_raw_fd))];
+    let watch = |fd: RawFd| libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
+    let mut fds = [watch(out.as_raw_fd()), watch(err.as_raw_fd()), watch(pidfd.map_or(-1, |f| f.as_raw_fd()))];
     let mut bytes = [Vec::new(), Vec::new()];
     let mut chunk = [0u8; 16 * 1024];
     let ended = loop {
