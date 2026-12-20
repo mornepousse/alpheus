@@ -113,10 +113,13 @@ jobs:
         include:
           - image: debian:13
             install: apt-get update && apt-get install -y ./files/alpheus_*_amd64.deb
-X        pam_line: '^@include common-auth'
+            tools: apt-get install -y pamtester passwd
+            pam_line: '^@include common-auth'
           - image: ubuntu:24.04
             install: apt-get update && apt-get install -y ./files/alpheus_*_amd64.deb
-X      - image: fedora:42
+            tools: apt-get install -y pamtester passwd
+            pam_line: '^@include common-auth'
+          - image: fedora:42
             install: dnf install -y ./files/alpheus-*.x86_64.rpm
             tools: dnf install -y pamtester shadow-utils util-linux authselect
             pam_line: '^auth[[:space:]]+include[[:space:]]+login'
