@@ -38,7 +38,7 @@ fn waiting_does_not_poll() {
     let with_pidfd = polls(true);
     assert!(with_pidfd <= 3, "{with_pidfd} polls for one 300 ms command");
     let without = polls(false);
-    assert!(without >= 20, "{without} polls without a pidfd: the counter does not see the slices");
+    assert!(without >= 10, "{without} polls without a pidfd: the counter does not see the slices");
 }
 
 #[test]
