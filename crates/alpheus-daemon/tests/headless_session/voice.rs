@@ -118,14 +118,15 @@ fn select(sway: &Sway, text: &str) -> common::WlCopyChild {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn read_selection_feeds_one_engine_line_by_line() {
-    let (sway, d) = voice_daemon("voice-fed", VOICE, |s| {
+    // Only the clock: no D-Bus source, so no reconnect backoff on the loop (its rounds land together
+    // at 1, 3, 7, 15, 31 s, and two 5 s windows compared would hold one more of them by chance).
+    let (sway, d) = voice_daemon("voice-fed", &format!("modules = [\"clock\"]\n{VOICE}"), |s| {
         fed_engine(s, ":", ANSWER);
         player(s, "0.3");
     });
     let _sel = select(&sway, TEXT);
-    // The session bus is absent here, so the sources' reconnect backoff still wakes the loop for a
-    // while: the rest after the reading is compared with the rest before it, never with zero.
     let idle = wakeups_over_5_s(&d);
+    assert_eq!(idle, 0, "the loop at rest before the reading: {:?}", d.log());
     let rest = fds(&d);
     assert_eq!(read(&sway, ReadVerb::Selection), Reply::Done);
     assert!(wait_until(|| said(&sway, 2).is_some()), "{:?}", d.log());
@@ -143,7 +144,7 @@ fn read_selection_feeds_one_engine_line_by_line() {
     assert!(!folder(&sway).exists(), "the reading's folder is removed");
     assert!(wait_until(|| fds(&d) == rest), "the sources are back to zero: {} vs {rest}", fds(&d));
     let after = wakeups_over_5_s(&d);
-    assert!(after <= idle, "the loop woke {after} times after the reading, {idle} before it: {:?}", d.log());
+    assert_eq!(after, 0, "the loop woke {after} times after the reading: {:?}", d.log());
 }
 
 /// The last answer and the engine's exit in one wake-up are no failure.
