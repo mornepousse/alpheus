@@ -37,7 +37,10 @@ uploaded by hand.
 
 `.github/workflows/release.yml` runs on a pushed `v*` tag.
 
-- **build** (read-only): checks that the tag equals the workspace version, that `flake.nix`
+- **ci** (read-only): the whole of `.github/workflows/ci.yml` on the tagged commit, called as a
+  reusable workflow. Every other job needs it: a red CI builds, packages and publishes nothing.
+  main's own CI run is not relied on, since the next push to main can cancel it.
+- **build** (read-only, after **ci**): checks that the tag equals the workspace version, that `flake.nix`
   carries the same one and that the CHANGELOG heading is dated, extracts the
   CHANGELOG section of that version (`.github/release/notes.sh`; it fails when the section is
   missing or empty, and points relative links at the files of the tag), builds the workspace in release mode on `ubuntu-24.04`, packages the programs listed in
@@ -59,7 +62,7 @@ uploaded by hand.
 - **publish** (`contents: write`, the only job with it): creates the GitHub release with the
   CHANGELOG section as its notes and attaches the tarball, the `.deb`, the `.rpm` and `SHA256SUMS`.
 
-A manual run (Actions, Release, Run workflow) does the **build** job only: it publishes nothing
+A manual run (Actions, Release, Run workflow) does the **ci**, **build** and **packages** jobs: it publishes nothing
 (**publish** needs a pushed tag), and the files are in the run's `release-files` artifact. Use it
 to rehearse before tagging; the tag, `flake.nix` and dated-heading checks are skipped there, so a
 `- unreleased` heading passes.
