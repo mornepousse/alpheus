@@ -7,13 +7,6 @@ fn exec() -> SystemExecutor {
     SystemExecutor::new(Duration::from_secs(5))
 }
 
-/// Voluntary context switches of the calling thread: each sleep or blocking wait counts one.
-fn voluntary_switches() -> u64 {
-    let status = std::fs::read_to_string("/proc/thread-self/status").expect("proc status");
-    let line = status.lines().find(|l| l.starts_with("voluntary_ctxt_switches:")).expect("counter");
-    line.split_whitespace().nth(1).and_then(|n| n.parse().ok()).expect("number")
-}
-
 #[test]
 fn output_bigger_than_the_pipes_does_not_deadlock() {
     let script = r#"head -c 2000000 /dev/zero | tr '\0' a; head -c 2000000 /dev/zero | tr '\0' b >&2; exit 2"#;
@@ -31,19 +24,21 @@ fn output_is_lossy_utf8() {
     assert_eq!(out.stderr, "\u{fffd}");
 }
 
-/// A wait is a wait, not a loop of sleeps: a 300 ms command costs the calling thread hardly more
-/// wake-ups than a command that ends at once (a 5 ms polling would add about 60). Spawning has its
-/// own, which depend on what else the process does, hence the comparison.
+/// A wait is a wait, not a loop of sleeps: with a pidfd a 300 ms command costs a handful of
+/// poll(2) calls; without one the 5 ms slices make dozens (which proves the counter sees them).
 #[test]
 fn waiting_does_not_poll() {
-    let wakeups = |prog: &str, args: &[&str]| {
-        let before = voluntary_switches();
-        assert!(exec().run(prog, args).unwrap().success());
-        voluntary_switches() - before
+    use super::system::POLLS;
+    let polls = |use_pidfd: bool| {
+        POLLS.with(|p| p.set(0));
+        let out = exec().run_inner("sleep", &["0.3"], Duration::from_secs(5), use_pidfd).unwrap();
+        assert!(out.success());
+        POLLS.with(std::cell::Cell::get)
     };
-    let at_once = (0..5).map(|_| wakeups("true", &[])).min().unwrap();
-    let waited = wakeups("sleep", &["0.3"]);
-    assert!(waited <= at_once + 10, "{waited} wake-ups for one 300 ms command, {at_once} for a command ending at once");
+    let with_pidfd = polls(true);
+    assert!(with_pidfd <= 3, "{with_pidfd} polls for one 300 ms command");
+    let without = polls(false);
+    assert!(without >= 20, "{without} polls without a pidfd: the counter does not see the slices");
 }
 
 #[test]

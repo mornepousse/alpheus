@@ -184,6 +184,12 @@ pub(super) fn io_err(e: std::io::Error) -> ExecError {
     if e.kind() == std::io::ErrorKind::NotFound { ExecError::NotFound } else { ExecError::Io(e.to_string()) }
 }
 
+#[cfg(test)]
+thread_local! {
+    /// How many times `collect` called poll(2) in this thread: a test counts the wake-ups of a wait.
+    pub(super) static POLLS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
 /// What `run` reads from a child: its two pipes, until the child ends or `deadline` passes, in
 /// the calling thread. One `poll(2)` waits on the pipes and on the child's pidfd, so output bigger
 /// than a pipe's buffer cannot block the child and nothing wakes up at rest. Without a pidfd
@@ -214,6 +220,8 @@ fn collect(
         }
         // Rounded up: a remainder under a millisecond must not spin.
         let ms = libc::c_int::try_from(wait.as_millis() + 1).unwrap_or(libc::c_int::MAX);
+        #[cfg(test)]
+        POLLS.with(|p| p.set(p.get() + 1));
         // SAFETY: three valid pollfds (a negative fd is ignored), alive for the call.
         let r = unsafe { libc::poll(fds.as_mut_ptr(), 3, ms) };
         if r < 0 {
