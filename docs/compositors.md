@@ -33,7 +33,7 @@ Displays row: the protocol code is shared, but only Sway's was run, headless).
 | Feature | Hyprland | niri | Sway | Mango | Other layer-shell |
 |---|---|---|---|---|---|
 | Workspaces in the bar | yes: socket events | yes: event stream | yes: i3 IPC (workspace and window events; the `input` and `mode` events too with the `keyboard` module) | yes: one workspace per (output, tag); empty inactive tags hidden | no: the bar shows "–" |
-| Switching workspace (click, wheel) | via `[workspaces] command` (the shipped `alpheus-wm workspace` by default; Hyprland and niri paths unverified on a real session) | same | same | same | n/a |
+| Switching workspace (click, wheel) | via `[workspaces] command` (the shipped `alpheus-wm workspace` by default; Hyprland, niri and Mango paths unverified on a real session) | same | same | same | n/a |
 | Window title | yes | yes | yes | yes (the active output's client) | no |
 | Keyboard layout and mode | no (retired) | no (retired) | yes: `GET_INPUTS` once per session (the first keyboard with a layout name), then the `input` and `mode` events, which carry the new layout or mode; no mode before the first `mode` event; read only with the `keyboard` module | yes: the monitors snapshot (`keyboardlayout`, `keymode`), the active monitor's; read only with the `keyboard` module | no |
 | Launcher's windows list and focus | yes: `address:0x…` selectors | yes: `id:N` | yes: `id:<con_id>` | yes: `id:<client id>` | no: the list is empty |
@@ -97,8 +97,14 @@ packages, the tarball and the Nix `alpheus-launch` package carry it), and the de
 configurable commands below. It picks the compositor like the daemon does (the first of
 `SWAYSOCK`, `HYPRLAND_INSTANCE_SIGNATURE`, `MANGO_INSTANCE_SIGNATURE`, `NIRI_SOCKET` set) and hands the
 reference to `swaymsg`, `hyprctl` (the classic dispatcher form, then the Lua one), `niri msg` or `mmsg`,
-after checking its shape. The Sway and Mango paths are run; the Hyprland and niri ones are written
-from those compositors' documentation and **unverified on a real session**: tell us if one fails.
+after checking its shape. Only the Sway path is run against a real compositor (a headless Sway).
+The Mango path (`focusmon`, `focusid client,N`) is exercised against fakes only; the Hyprland and
+niri ones are written from those compositors' documentation. Those three are **unverified on a
+real session**: tell us if one fails.
+
+`cargo install` and `cargo build` do not install the script: copy
+`crates/alpheus-launch/alpheus-wm` onto your `PATH`, or set `[workspaces] command` and the
+launcher's `focus` yourself. The packages, the tarball and the Nix package carry it.
 The table below is the contract of any replacement: point the commands at your own tool when you
 want something else.
 
