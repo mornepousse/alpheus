@@ -132,8 +132,18 @@ there: read the comparison as same-harness, not as a real session.
 alpheus-lock is a program like any other: whatever locks the session runs it. This repository
 edits no system configuration; what a system needs:
 
-- A PAM service named `alpheus-lock` (on NixOS, `security.pam.services.alpheus-lock = {};`), the
-  name the program asks PAM for. Without it, no password is accepted and the session stays locked.
+- A PAM service named `alpheus-lock`, the name the program asks PAM for. Without it PAM falls
+  back to its `other` service, which denies everything on Fedora and NixOS: the session would lock
+  and never unlock. So before it takes the session lock, `alpheus-lock` looks for a file of that
+  name in `/etc/pam.d`, `/usr/lib/pam.d` and `/usr/etc/pam.d` (one stat each); if none exists it
+  locks nothing, writes `the PAM service alpheus-lock is not installed, so the lock was refused`
+  to standard error and exits 1. Per distribution:
+  - Debian and Ubuntu: the `.deb` ships the file (`crates/alpheus-lock/pam/alpheus-lock.debian`).
+  - Fedora and RHEL: the rpm ships it (`alpheus-lock.redhat`).
+  - Arch: copy `crates/alpheus-lock/pam/alpheus-lock.redhat` to `/etc/pam.d/alpheus-lock`. Arch's
+    `login` stack includes `pam_faillock`, so three wrong passwords lock the account for its
+    configured time, as with swaylock.
+  - NixOS: `security.pam.services.alpheus-lock = {};` in the system configuration.
 - `alpheus-lock` on the `PATH` of whatever starts it (the package `alpheus-lock` of this
   repository's flake, `packages.<system>.alpheus-lock`).
 - An idle daemon's lock command (hypridle's `lock_cmd`, swayidle's `-w timeout N 'alpheus-lock'`)

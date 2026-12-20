@@ -19,6 +19,26 @@ use std::ffi::{CStr, CString, c_char, c_int, c_void};
 
 pub const SERVICE: &CStr = c"alpheus-lock";
 
+/// Where Linux-PAM reads service files: the system directory and the two vendor ones.
+pub const SERVICE_DIRS: [&str; 3] = ["/etc/pam.d", "/usr/lib/pam.d", "/usr/etc/pam.d"];
+
+/// Whether a file named after `SERVICE` exists in one of `dirs` (one stat each). Without it
+/// PAM falls back to its `other` service, which denies everything on Fedora and NixOS: the
+/// user would lock and never unlock.
+pub fn service_installed(dirs: &[&std::path::Path]) -> bool {
+    dirs.iter().any(|d| d.join("alpheus-lock").is_file())
+}
+
+/// Before anything is locked: `None` when the service exists, else the exit code, after one
+/// fixed line on standard error.
+pub fn preflight(dirs: &[&std::path::Path]) -> Option<i32> {
+    if service_installed(dirs) {
+        return None;
+    }
+    crate::log::write("the PAM service alpheus-lock is not installed, so the lock was refused (docs/features/lock.md, Wiring)");
+    Some(crate::session::EXIT_ERROR)
+}
+
 const PAM_SUCCESS: c_int = 0;
 const PAM_BUF_ERR: c_int = 5;
 const PAM_CONV_ERR: c_int = 19;
@@ -252,6 +272,30 @@ impl Authenticator for Pam {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alpheus_common::temp_path::TempPath;
+
+    #[test]
+    fn the_service_file_is_looked_for_in_each_directory() {
+        let (a, b, c) = (TempPath::dir("pam-a"), TempPath::dir("pam-b"), TempPath::dir("pam-c"));
+        let dirs = [a.as_path(), b.as_path(), c.as_path()];
+        assert!(!service_installed(&dirs), "no file, no service");
+        for (i, d) in dirs.iter().enumerate() {
+            std::fs::write(d.join("alpheus-lock"), "auth include login\n").unwrap();
+            assert!(service_installed(&dirs), "found in directory {i}");
+            std::fs::remove_file(d.join("alpheus-lock")).unwrap();
+        }
+        std::fs::create_dir(a.join("alpheus-lock")).unwrap();
+        assert!(!service_installed(&dirs), "a directory is not a service file");
+    }
+
+    #[test]
+    fn a_missing_service_refuses_before_anything_is_locked() {
+        let empty = TempPath::dir("pam-empty");
+        let full = TempPath::dir("pam-full");
+        std::fs::write(full.join("alpheus-lock"), "").unwrap();
+        assert_eq!(preflight(&[empty.as_path()]), Some(crate::session::EXIT_ERROR));
+        assert_eq!(preflight(&[empty.as_path(), full.as_path()]), None);
+    }
 
     /// Calls the conversation as PAM would, with fake messages; never libpam.
     fn converse(styles: &[c_int], password: &[u8]) -> (c_int, Vec<Option<Vec<u8>>>) {
