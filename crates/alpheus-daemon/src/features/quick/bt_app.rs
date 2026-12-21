@@ -113,11 +113,6 @@ pub(crate) fn sync_step(q: Option<&Quick>, row_shown: bool, connected: bool, in_
     }
 }
 
-/// The open quick panel, if any.
-fn panel(app: &App) -> Option<&Quick> {
-    app.popup.quick()
-}
-
 /// No acting connection: one line per open (`REFUSED`), or with no panel.
 fn refused(popup: &mut Popups, why: &str) {
     let first = popup.quick_mut().is_none_or(|q| q.note_failure(REFUSED));
@@ -199,7 +194,7 @@ impl App {
         if orders.is_empty() {
             return;
         }
-        let opens = opens_for(&orders, panel(self).is_some_and(adapter_seen));
+        let opens = opens_for(&orders, self.popup.quick().is_some_and(adapter_seen));
         if self.quick.bt_act.is_none() && opens && !self.quick.bt_open(&mut self.popup, self.loop_handle.as_ref()) {
             let now = Instant::now();
             for o in orders {
@@ -295,7 +290,7 @@ impl App {
     pub(crate) fn quick_bt_sync(&mut self) {
         let in_flight = self.quick.bt_act.as_ref().map_or(0, BtAct::in_flight);
         let (scope, step) = {
-            let q = panel(self);
+            let q = self.popup.quick();
             let row_shown = Bt::shows(quick::live(&self.bar, &self.dnd.model()).bluetooth);
             (bt_scope_for(q, row_shown), sync_step(q, row_shown, self.quick.bt_act.is_some(), in_flight))
         };
@@ -325,7 +320,7 @@ impl App {
         if !self.quick.bt_forget(self.loop_handle.as_ref()) {
             return QuickAction::Nothing;
         }
-        let call = panel(self).and_then(|q| q.bt.action.as_ref().map(|a| a.call.clone()));
+        let call = self.popup.quick().and_then(|q| q.bt.action.as_ref().map(|a| a.call.clone()));
         match call {
             Some(call) => self.bt_result(&call, Err(ActError::Gone), Instant::now()),
             None => QuickAction::Nothing,

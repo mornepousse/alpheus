@@ -247,10 +247,11 @@ fn the_rows_power_toggle_is_armed() {
     assert_eq!(q.bt.action.as_ref().map(|a| (a.step, a.deadline)), Some((Step::Power, Some(t + CALL_DEADLINE))));
 }
 
-/// With no connection, there is nothing to let go and nothing to close: no source and no
-/// `UnregisterAgent` out of nowhere.
+/// Nothing open, nothing let go: `bt_forget` and `bt_close` on a quick app with no connection do
+/// nothing (no source, no `UnregisterAgent` out of nowhere). A smoke check; the real guard is
+/// `guardrails_quick_bt.rs`.
 #[test]
-fn a_quiet_app_has_no_connection_to_forget_or_to_close() {
+fn nothing_open_nothing_let_go() {
     let mut quick = app::QuickApp::new();
     assert!(!quick.bt_forget(None), "nothing was open: nothing let go");
     quick.bt_close(None);
