@@ -19,8 +19,9 @@ says so: the code is tidied when real work touches it, not in a sweep
   - Rule 2: functions of 60 lines at most (`long_functions.rs`) and at most 4 blocks deep (`nesting.rs`).
   - Rule 3: one important type per file (`type_files.rs`); no function or file named for nothing
     (`names.rs`).
-  - Rule 4: bare `pub` fields, and bare `pub` items in a feature's files other than `mod.rs`
-    (`visibility.rs`).
+  - Rule 4: non-private struct fields, and bare `pub` items (methods included) in a feature's files
+    other than `mod.rs` (`visibility.rs`). A type whose fields must stay public is an exception with
+    its reason, in a table of its own.
   - Rule 5: at most 12 source files in a folder (`folder_width.rs`, beside the daemon root's
     `ROOT_FILES`).
   - Rule 8: inline tests of at most 80 lines a file (`inline_tests.rs`).
@@ -29,6 +30,9 @@ says so: the code is tidied when real work touches it, not in a sweep
   each figure only goes down.
 - Rule 5's ceilings (800 lines, 1 500 for tests) by `crates/alpheus-daemon/tests/size_ceiling.rs`,
   over every crate.
+- The guards read each file's top level and its functions; shapes they do not see (a type or an
+  item inside an inline non-test module, traits and unions for the type count, tuple-struct fields)
+  are named in each guard's header. A fake gated by `cfg(any(test, ..))` is test code to them.
 - What no count can see stays in review: that the one type's file is named after it, that data and
   its methods are not split over two files, that a name says what a thing does, rules 6 and 7 and
   the kept rules.
@@ -105,7 +109,9 @@ data in `types.rs` and its methods elsewhere. Why: you open the file named for t
 it whole, the data and what acts on it, without reading the logic that uses it (the building
 blocks apart from the mechanics). The ratchet counts the important types a file declares; it
 cannot tell if the one type is in the file named for it, so that stays a review rule. A name says
-what a thing is or does: no `helper`, `utils`, `misc` or `do_` (`names.rs`).
+what a thing is or does: no `helper`, `utils`, `misc` or `do_` in a function, file, folder, struct,
+enum or trait name (`names.rs`); a name that is a real domain term (polkit's
+`polkit-agent-helper-1`) is an exception with its reason.
 
 Before: `system.rs` holds the sound, Bluetooth, link and battery types of the daemon, one after
 the other. After: `timer/shutdown.rs` holds `Shutdown`, its steps and its choices, and nothing
@@ -114,8 +120,8 @@ else.
 ### 4. The least visibility that compiles
 
 Private first, then `pub(super)`, `pub(crate)`, `pub`. A field is private unless something outside
-the type reads it, and a feature's file other than `mod.rs` has no bare `pub` item
-(`visibility.rs`). Why: what is private can change without searching the workspace. In a feature, `mod.rs` re-exports what
+the type reads it (`pub(crate)` and `pub(super)` fields count as not private), and a feature's file
+other than `mod.rs` has no bare `pub` item, methods included (`visibility.rs`). Why: what is private can change without searching the workspace. In a feature, `mod.rs` re-exports what
 others need and the submodules stay private.
 
 Before, `timer/mod.rs` today: `pub fn minutes_text`, `pub fn clock_text` and `pub fn length_text`
