@@ -85,6 +85,14 @@ impl Bluetooth for BluetoothCtl {
             return Err(unparsable(TOOL, "not a device address"));
         }
         let out = self.exec.run_within(TOOL, &[if on { "connect" } else { "disconnect" }, mac], CONNECT_TIMEOUT);
+        // A device already connected is a connect that is done (the word comes on either stream).
+        if let Ok(o) = &out
+            && on
+            && !o.success()
+            && (connect_already_done(&o.stdout) || connect_already_done(&o.stderr))
+        {
+            return Ok(());
+        }
         super::checked(TOOL, out).map(|_| ())
     }
 }

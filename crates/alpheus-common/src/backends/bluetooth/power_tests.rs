@@ -34,3 +34,25 @@ fn a_failed_unblock_powers_nothing_on() {
     assert!(BluetoothCtl::new(f.clone()).set_power(true).is_err());
     assert_eq!(f.calls(), vec!["bluetoothctl show", "rfkill unblock bluetooth"]);
 }
+
+const MAC: &str = "00:11:22:33:44:55";
+
+#[test]
+fn a_connect_that_was_already_done_counts_as_done() {
+    // The word is on standard output or error, depending on the bluez version.
+    for (stdout, stderr) in [("Failed to connect: org.bluez.Error.AlreadyConnected\n", ""), ("", "org.bluez.Error.AlreadyConnected")] {
+        let f = Arc::new(FakeExecutor::new());
+        f.respond(&format!("bluetoothctl connect {MAC}"), Ok(Output { code: Some(1), stdout: stdout.into(), stderr: stderr.into() }));
+        assert_eq!(BluetoothCtl::new(f).set_connected(MAC, true), Ok(()), "{stdout}{stderr}");
+    }
+}
+
+#[test]
+fn any_other_failure_stays_a_failure_and_a_disconnect_gets_no_pass() {
+    let f = Arc::new(FakeExecutor::new());
+    f.respond(&format!("bluetoothctl connect {MAC}"), Ok(Output::fail(1, "Failed to connect: org.bluez.Error.Failed")));
+    f.respond(&format!("bluetoothctl disconnect {MAC}"), Ok(Output::fail(1, "org.bluez.Error.AlreadyConnected")));
+    let b = BluetoothCtl::new(f);
+    assert!(b.set_connected(MAC, true).is_err());
+    assert!(b.set_connected(MAC, false).is_err(), "only a connect is done by being connected");
+}
