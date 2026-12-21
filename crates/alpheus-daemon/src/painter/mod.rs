@@ -36,6 +36,7 @@ mod halo;
 mod halo_tests;
 #[cfg(test)]
 mod join_tests;
+mod look;
 mod powerline;
 mod roundcaps;
 mod shapes;
@@ -58,7 +59,9 @@ use crate::config::FontConfig;
 use crate::grid::{CONT, Grid, Group, Hue, Style, Tint};
 use crate::list::{Boxed, EIGHTHS, Edge, Graph, Shape, ShapeKind};
 use crate::placement::{band_inset, band_top, shadow_rows, shadowed};
-use alpheus_common::theme::settings::{BarStyle, Decoration, Shape as StyleShape};
+#[cfg(test)]
+use alpheus_common::theme::settings::Shape as StyleShape;
+use alpheus_common::theme::settings::{BarStyle, Decoration};
 use alpheus_common::theme::{Rgb, Roles};
 #[cfg(test)]
 use alpheus_paint::fonts::attrs;
@@ -74,6 +77,7 @@ use blocks::OnBlock;
 use cosmic_text::Color;
 #[cfg(test)]
 use cosmic_text::{Shaping, Weight, fontdb};
+use look::Look;
 #[cfg(test)]
 use std::path::{Path, PathBuf};
 
@@ -159,7 +163,7 @@ pub fn column_under(x_logical: f64, scale: i32, advance: f32) -> u16 {
 
 /// Which cell backgrounds `cell_backgrounds` keeps inside a block.
 #[derive(Debug, Clone, Copy)]
-enum Clip<'a> {
+pub(super) enum Clip<'a> {
     /// No block: every cell background over the band's whole height (flat, underline, floating
     /// without pills, the boxed surfaces).
     None,
@@ -369,51 +373,6 @@ pub(crate) fn band_rows(style: BarStyle, surface_height: u32, scale: i32) -> (u3
     }
 }
 
-/// What the bar's style asks of its background pass.
-struct Look {
-    /// Islands: transparent around the blocks.
-    outside: Option<blocks::Px>,
-    /// Powerline arrows or round caps.
-    arrows: bool,
-    /// The split shapes (two bands, wings, tab, notch), drawn like floating, then cut into their
-    /// bands by `split::edges`.
-    split: bool,
-    /// The floating look: the band drawn by `floating` and `surfaces`, its edges and shadow by
-    /// `floating::edges` (and the split shapes with it).
-    floating: bool,
-    underline: bool,
-}
-
-impl Look {
-    fn of(bg: &Background) -> Look {
-        let parts = bg.style.parts();
-        let split = matches!(parts.shape, StyleShape::TwoBands | StyleShape::Wings | StyleShape::Tab | StyleShape::Notch);
-        Look {
-            outside: (parts.shape == StyleShape::Islands).then_some(blocks::CLEAR),
-            arrows: matches!(parts.decoration, Decoration::Arrows | Decoration::RoundCaps),
-            split,
-            floating: parts.shape == StyleShape::Band || split,
-            underline: parts.decoration == Decoration::Underline,
-        }
-    }
-
-    /// The block styles keep a cell background inside its block; flat, underline and floating
-    /// without pills draw no block and clip nothing.
-    fn clip<'a>(&self, bg: &'a Background<'a>) -> Clip<'a> {
-        if self.outside.is_some() || self.arrows {
-            Clip::Blocks(bg)
-        } else if self.underline {
-            Clip::Underline
-        } else if self.floating && decorations::draws_blocks(bg) {
-            Clip::Blocks(bg)
-        } else if self.floating && blocks::pills(bg) {
-            Clip::Hued(bg.groups)
-        } else {
-            Clip::None
-        }
-    }
-}
-
 /// The bar's band background pass; the rows the cells' backgrounds may fill.
 fn band_background(
     px: &mut [u8],
@@ -424,15 +383,15 @@ fn band_background(
     look: &Look,
 ) -> (u32, u32) {
     let mut rows = (0, band);
-    match look.outside {
-        _ if look.underline => background::underline_blocks(px, width, band, roles),
+    match look.outside() {
+        _ if look.underline() => background::underline_blocks(px, width, band, roles),
         Some(outside) => {
             blocks::background(px, width, band, scale, advance, roles, bg, outside);
             rows = blocks::island_y(band, scale);
         }
         None if blocks::round_caps(bg) => roundcaps::background(px, width, band, advance, roles, bg, grid.split()),
-        None if look.arrows => powerline::background(px, width, band, advance, roles, bg, grid.split()),
-        None if look.floating => {
+        None if look.arrows() => powerline::background(px, width, band, advance, roles, bg, grid.split()),
+        None if look.floating() => {
             floating::background(px, width, band, scale, advance, roles, bg, grid.cells());
             rows = blocks::island_y(band, scale);
         }
@@ -486,22 +445,22 @@ impl BarPaint for Fonts {
         let (above, px) = px.split_at_mut(lead as usize * width as usize * 4);
         above.fill(0);
         let (width, height, band) = (width.saturating_sub(2 * inset), height.saturating_sub(top), bottom.saturating_sub(top));
-        let bands = if look.split { split::bands(parts.shape, bg.groups, grid.split(), grid.centred()) } else { [None; 3] };
+        let bands = if look.split() { split::bands(parts.shape, bg.groups, grid.split(), grid.centred()) } else { [None; 3] };
         // Rows the shape leaves under the band (a split shape with floating's placement): clear.
-        if !look.floating && band < height {
+        if !look.floating() && band < height {
             px[(band as usize) * (width as usize) * 4..(height as usize) * (width as usize) * 4].fill(0);
         }
         let rows = band_background(px, (width, band), (scale, advance), roles, (bg, grid), &look);
         let clip = look.clip(bg);
         self.cell_backgrounds(grid, roles, roles.bar_bg, px, width, band, 0, rows, clip);
-        if let Some(outside) = look.outside {
+        if let Some(outside) = look.outside() {
             blocks::round_islands(&mut self.masks, px, width, band, scale, advance, roles, bg, outside);
         }
-        if look.floating {
+        if look.floating() {
             let at = (width, height, band);
-            band_edges(&mut self.masks, (px, above), at, (scale, advance), roles, (bg, grid), (look.split, &bands));
+            band_edges(&mut self.masks, (px, above), at, (scale, advance), roles, (bg, grid), (look.split(), &bands));
         }
-        if look.underline {
+        if look.underline() {
             // Over the cell backgrounds, under the glyphs: a descender is never cut.
             background::underline_lines(px, width, band, roles, bg, background::active_runs(grid.cells()), edge, self.scale);
         }
