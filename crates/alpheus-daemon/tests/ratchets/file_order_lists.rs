@@ -118,5 +118,5 @@ pub const OUT_OF_ORDER: &[(&str, usize)] = &[
     ("crates/alpheus-lock/src/layout.rs", 1),
     ("crates/alpheus-lock/src/pam.rs", 8),
     ("crates/alpheus-paint/src/overlay/mod.rs", 2),
-    ("crates/alpheus-surface/src/grid.rs", 1),
+    ("crates/alpheus-surface/src/grid/mod.rs", 1),
 ];

@@ -7,7 +7,7 @@ where each lives.
 ### Block
 
 A run of adjacent modules that share a `GroupKind`, drawn as one unit by the block styles
-(`islands`, `powerline`, `floating`, ...); in the code a `Group` in `alpheus-surface`'s `grid.rs`, opened by
+(`islands`, `powerline`, `floating`, ...); in the code a `Group` in `alpheus-surface`'s `grid/mod.rs`, opened by
 `layout::opens_group` when the kind changes, and empty under the `flat` style. Several modules can
 form one block (sound, network, Bluetooth and battery are the `Status` kind); most others are a
 block of their own.
