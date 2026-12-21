@@ -758,7 +758,8 @@ pub mod more;
 mod rows;
 pub mod secret;
 pub mod shield;
-pub(crate) mod spawn;
+mod spawn;
+pub(crate) use spawn::spawn_logged;
 pub(crate) mod taken;
 pub mod vpn;
 

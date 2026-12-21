@@ -5,7 +5,7 @@
 
 use crate::actions::{self, Button};
 use crate::features::launcher::host::read_config;
-use crate::features::launcher::scan::ScanEnv;
+use crate::features::launcher::ScanEnv;
 use crate::features::launcher::surface::{
     CloseReason, FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, owns_surface, plan_configure, plan_redraw, pool_size,
 };

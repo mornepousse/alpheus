@@ -11,7 +11,7 @@ use super::surface::{Backdrop, Frame};
 use super::{MAX_FILES, WallpaperConfig, fill, is_image_name, is_plain_name, list, next_after, parse_color, resolve_dir};
 use crate::features::launcher::config::{LauncherConfig, config_path};
 use crate::features::launcher::run::{self, RunContext};
-use crate::features::launcher::scan::ScanEnv;
+use crate::features::launcher::ScanEnv;
 use crate::log::write as log;
 use crate::startup::Mail;
 use crate::state_file::{read_wallpaper, save_wallpaper};

@@ -6,7 +6,7 @@
 
 use crate::actions::Button;
 use crate::config::BarConfig;
-use crate::features::launcher::scan::ScanEnv;
+use crate::features::launcher::ScanEnv;
 use crate::features::launcher::surface::CloseReason;
 use crate::features::power::{Power, PowerAction, PowerEntry};
 use crate::features::quick::app::verb_debounced;

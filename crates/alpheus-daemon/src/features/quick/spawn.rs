@@ -6,7 +6,7 @@
 //! See: docs/features/quick-settings.md
 
 use super::Quick;
-use crate::features::launcher::scan::ScanEnv;
+use crate::features::launcher::ScanEnv;
 use crate::features::wifi::starts_attempt;
 use crate::log::write as log;
 use crate::popup::PopupBody;

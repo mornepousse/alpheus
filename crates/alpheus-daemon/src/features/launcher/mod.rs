@@ -28,6 +28,8 @@ pub mod symbols;
 pub mod tools;
 pub mod view;
 
+pub use scan::ScanEnv;
+
 /// Test helpers shared by the launcher's modules.
 #[cfg(test)]
 pub(crate) mod testing {
