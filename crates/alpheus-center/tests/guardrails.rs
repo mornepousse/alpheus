@@ -17,7 +17,7 @@ const ALLOWED: [&str; 11] = [
     "nmcli",
     "bluetoothctl",
     "powerprofilesctl",
-    "loginctl",
+    "alpheus-lock",
     "systemctl",
     "journalctl",
     "coredumpctl",
@@ -184,7 +184,7 @@ fn every_launched_command_is_on_the_allowlist() {
                 "{c}"
             ),
             "nmcli" => assert!(nmcli_line_is_allowed(c), "nmcli line off the list: {c}"),
-            "loginctl" => assert_eq!(c, "loginctl lock-session"),
+            "alpheus-lock" => assert_eq!(c, "alpheus-lock"),
             "brightnessctl" => assert!(
                 c == "brightnessctl -m --class=backlight info"
                     || (c.starts_with("brightnessctl --class=backlight set ") && c.ends_with('%'))

@@ -334,7 +334,7 @@ mod tests {
         assert!(!line.contains("someone"), "never the command: {line}");
         assert_eq!(fake.calls(), ["/home/someone/bin/leave --user someone"]);
         let fake = FakeExecutor::new();
-        fake.respond("loginctl lock-session", Err(ExecError::Io("busy".into())));
+        fake.respond("alpheus-lock", Err(ExecError::Io("busy".into())));
         assert_eq!(spawn_session(&fake, lock.command(&c), lock), Some("power: lock could not start (io)".into()));
         let fake = FakeExecutor::new();
         assert_eq!(spawn_session(&fake, logout.command(&c), logout), None, "empty: nothing to spawn");

@@ -72,7 +72,7 @@ fn space_on_lock_locks_at_once() {
     q.button = Session::Lock;
     assert_eq!(
         q.key(&w.live(), Key::Char(' '), false, Instant::now()),
-        QuickAction::RunAndClose { argv: argv(&["loginctl", "lock-session"]), what: "lock".into() }
+        QuickAction::RunAndClose { argv: argv(&["alpheus-lock"]), what: "lock".into() }
     );
 }
 

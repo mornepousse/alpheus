@@ -135,7 +135,7 @@ const NO_SUBNET: FixedSubnet = FixedSubnet(None);
 
 #[test]
 fn builtin_argv_is_only_the_configured_command() {
-    let bin = Bin::new("argv", &["loginctl", "ka", "my-ctl", "alpheus-toggle", "foot"]);
+    let bin = Bin::new("argv", &["alpheus-lock", "ka", "my-ctl", "alpheus-toggle", "foot"]);
     let dirs = [bin.0.clone()];
     let mut quick = QuickConfig::default();
     quick.keep_awake.toggle = strings(&["ka", "--flip"]);
@@ -143,7 +143,7 @@ fn builtin_argv_is_only_the_configured_command() {
     let reload = strings(&["my-ctl", "reload-bar"]);
     let open_tab = strings(&["alpheus-toggle", "{tab}"]);
     let c = commands_with(&quick, &reload, &open_tab, &dirs);
-    assert_eq!(builtin_argv(builtin_by_id("lock"), &c), Ok(Some(strings(&["loginctl", "lock-session"]))));
+    assert_eq!(builtin_argv(builtin_by_id("lock"), &c), Ok(Some(strings(&["alpheus-lock"]))));
     assert_eq!(builtin_argv(builtin_by_id("keep_awake"), &c), Ok(Some(strings(&["ka", "--flip"]))));
     assert_eq!(builtin_argv(builtin_by_id("reload"), &c), Ok(Some(strings(&["my-ctl", "reload-bar"]))));
     assert_eq!(builtin_argv(builtin_by_id("tab.displays"), &c), Ok(Some(strings(&["alpheus-toggle", "displays"]))));
@@ -251,7 +251,7 @@ fn the_states_the_daemon_knows_are_dnd_and_the_toggles_that_answer() {
 /// "Everything a built-in spawns runs in its own scope"), so a reload outlives the daemon's cgroup; detached only when there is no systemd.
 #[test]
 fn a_built_in_that_spawns_runs_in_its_own_scope() {
-    let bin = Bin::new("wrap", &["my-ctl", "loginctl", "alpheus-toggle"]);
+    let bin = Bin::new("wrap", &["my-ctl", "alpheus-lock", "alpheus-toggle"]);
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();
     let reload = strings(&["my-ctl", "reload-bar"]);

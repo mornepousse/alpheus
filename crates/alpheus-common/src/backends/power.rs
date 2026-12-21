@@ -58,11 +58,11 @@ pub struct KeepAwake {
 }
 
 impl Default for SessionCommands {
-    /// Neutral: the lock through logind, reboot and power off through systemd, no log out.
+    /// Neutral: the lock by `alpheus-lock`, reboot and power off through systemd, no log out.
     fn default() -> Self {
         let argv = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         SessionCommands {
-            lock: argv(&["loginctl", "lock-session"]),
+            lock: argv(&["alpheus-lock"]),
             logout: Vec::new(),
             reboot: argv(&["systemctl", "reboot"]),
             poweroff: argv(&["systemctl", "poweroff"]),
@@ -317,7 +317,7 @@ mod tests {
     #[test]
     fn the_defaults_are_neutral_and_log_out_is_absent() {
         let f = Arc::new(FakeExecutor::new());
-        for l in ["loginctl lock-session", "systemctl reboot", "systemctl poweroff"] {
+        for l in ["alpheus-lock", "systemctl reboot", "systemctl poweroff"] {
             f.ok(l, "");
         }
         let p = sp(&f, SessionCommands::default());
@@ -326,7 +326,7 @@ mod tests {
         for a in shown {
             p.perform(a).unwrap();
         }
-        assert_eq!(f.calls(), vec!["loginctl lock-session", "systemctl reboot", "systemctl poweroff"]);
+        assert_eq!(f.calls(), vec!["alpheus-lock", "systemctl reboot", "systemctl poweroff"]);
     }
 
     #[test]

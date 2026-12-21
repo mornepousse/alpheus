@@ -869,7 +869,7 @@ fn reboot_and_power_off_ask_first_and_the_question_expires() {
     let mut q = panel_opened_on(&w, Focus::Top);
     q.selected = Row::Session;
     let t = Instant::now();
-    let lock = QuickAction::RunAndClose { argv: argv(&["loginctl", "lock-session"]), what: "lock".into() };
+    let lock = QuickAction::RunAndClose { argv: argv(&["alpheus-lock"]), what: "lock".into() };
     assert_eq!(q.key(&l, Key::Enter, false, t), lock, "lock: at once");
     q.button = Session::Reboot;
     assert_eq!(q.key(&l, Key::Enter, false, t), QuickAction::Redraw, "the first activation asks");
