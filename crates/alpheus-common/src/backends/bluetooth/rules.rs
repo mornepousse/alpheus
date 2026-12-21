@@ -24,9 +24,10 @@ pub fn adapter_blocked(power_state: &str) -> bool {
     power_state == BLOCKED
 }
 
-/// Powering on a blocked adapter unblocks it first; anything else is a plain switch.
+/// A blocked adapter is unblocked first, then powered on (the panel's Space, whatever it was asked);
+/// anything else is a plain switch.
 pub fn power_plan(on: bool, blocked: bool) -> PowerPlan {
-    if on && blocked { PowerPlan::UnblockThenOn } else { PowerPlan::Set(on) }
+    if blocked { PowerPlan::UnblockThenOn } else { PowerPlan::Set(on) }
 }
 
 /// Whether a connect's failure only says the device is already connected: that counts as done.
@@ -80,7 +81,7 @@ mod tests {
         assert_eq!(power_plan(true, true), PowerPlan::UnblockThenOn);
         assert_eq!(power_plan(true, false), PowerPlan::Set(true));
         assert_eq!(power_plan(false, false), PowerPlan::Set(false));
-        assert_eq!(power_plan(false, true), PowerPlan::Set(false), "off is off, blocked or not");
+        assert_eq!(power_plan(false, true), PowerPlan::UnblockThenOn, "a blocked row is unblocked, powered or not");
     }
 
     #[test]
