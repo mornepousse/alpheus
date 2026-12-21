@@ -90,13 +90,13 @@ fn leak_in(statement: &str) -> Option<String> {
 }
 
 /// What the feature logs is two fixed words and the executor's error word, never a URL, an argument,
-/// an SSID or a profile's uuid. Every file of `features/portal/` is read, and the share program's
-/// entry in the Wi-Fi feature when it exists, so a new one is pinned the day it exists.
+/// an SSID or a profile's uuid. Every file of `features/portal/` is read, so a new one is pinned the day it exists
+/// (the Wi-Fi share card is the `alpheus-wifi-qr` program: the daemon has no file for it).
 #[test]
 fn portal_and_share_logs_carry_no_private_value() {
     let (mut files, mut seen) = (0, 0);
     for (name, text) in source_files() {
-        if !name.starts_with("features/portal/") && name != "features/wifi/share.rs" {
+        if !name.starts_with("features/portal/") {
             continue;
         }
         files += 1;
