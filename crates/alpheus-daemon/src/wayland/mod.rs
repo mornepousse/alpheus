@@ -299,17 +299,15 @@ pub struct App {
     pub(crate) quick: crate::features::quick::app::QuickApp,
     /// The failed-units count's word to the D-Bus thread; None without the `Units` domain.
     pub(crate) units_tap: Option<Arc<crate::sources::dbus::UnitsTap>>,
-    /// The power menu's timer: armed only while it is open and the reboot or
-    /// power-off question (3 s) is pending.
-    pub(crate) power_timer: DeadlineTimer,
+    /// The power menu's timer, armed only while it is open and the reboot or power-off question
+    /// (3 s) is pending, and when `alpheus-launch --power` opened it (features/power/power_app.rs).
+    pub(crate) power: crate::features::power::PowerApp,
     /// The Tools menu's question timer and reader schedule (features/tools/app/mod.rs); nothing armed or
     /// running while the menu is closed.
     pub(crate) tools: crate::features::tools::ToolsApp,
     /// The kill list's timer, first sample and signal seam (features/processes/app/mod.rs); nothing armed or
     /// held while the list is closed.
     pub(crate) processes: crate::features::processes::ProcessesApp,
-    /// When `alpheus-launch --power` opened the menu (its re-fired press is ignored); None for a click.
-    pub(crate) power_verb_opened: Option<Instant>,
     /// The focus timer's model, lengths and deadline (timer/app/mod.rs); the deadline is armed only
     /// while a timer runs.
     pub(crate) timer: crate::features::timer::app::TimerApp,
@@ -521,10 +519,9 @@ impl App {
             osd: crate::features::osd::surface::OsdSurface::new(),
             quick: crate::features::quick::app::QuickApp::new(),
             units_tap: None,
-            power_timer: DeadlineTimer::new(),
+            power: crate::features::power::PowerApp::new(),
             tools: crate::features::tools::ToolsApp::new(),
             processes: crate::features::processes::ProcessesApp::new(),
-            power_verb_opened: None,
             timer,
             privacy_timer: DeadlineTimer::new(),
             camera: crate::features::privacy::camera_app::Camera::new(),

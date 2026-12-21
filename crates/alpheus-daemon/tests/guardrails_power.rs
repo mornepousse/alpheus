@@ -38,7 +38,10 @@ fn power_countdown_closed_popup_disarms_the_timer() {
     };
     let (power_mod, power_app, wayland) = (src("features/power/mod.rs"), src("features/power/app.rs"), src("wayland/mod.rs"));
     let closed = function_body(&power_app, "pub(crate) fn power_closed(");
-    assert!(closed.contains("self.power_timer.sync_opt(self.loop_handle.as_ref(), None, App::power_tick)"), "{closed}");
+    assert!(closed.contains("self.power.closed(self.loop_handle.as_ref(), App::power_tick)"), "{closed}");
+    let power_object = src("features/power/power_app.rs");
+    let object = function_body(&power_object, "pub(crate) fn closed<D: 'static>(");
+    assert!(object.contains("self.timer.sync_opt(handle, None, fire)"), "the menu's end removes the timer: {object}");
     let tick = function_body(&power_app, "pub(crate) fn power_tick(");
     let (due, sync) = (tick.find(".due("), tick.rfind("app.power_timer_sync()"));
     assert!(matches!((due, sync), (Some(d), Some(s)) if d < s), "the timer re-synced after every tick: {tick}");

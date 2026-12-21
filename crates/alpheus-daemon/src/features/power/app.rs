@@ -137,7 +137,7 @@ impl App {
             return Reply::Error(refusal.into());
         }
         if self.power_shown() {
-            if verb_debounced(self.power_verb_opened, Instant::now()) {
+            if verb_debounced(self.power.verb_opened(), Instant::now()) {
                 log("power: toggle debounced");
             } else {
                 self.popup_close(PopupClose::Verb);
@@ -166,13 +166,8 @@ impl App {
         let (rows, entries) = (menu.render(), menu.describe());
         let (columns, height) = rows.cells();
         if self.popup_open(qh, anchor, PopupBody::Power(menu), columns, height, input) {
-            // Only a menu opened by the verb is debounced against a second verb: a click's menu
-            // has no verb press to repeat.
-            if input == Input::Keys {
-                self.power_verb_opened = Some(Instant::now());
-            } else {
-                self.power_verb_opened = None;
-            }
+            // Only a menu opened by the verb is debounced against a second verb.
+            self.power.opened(input == Input::Keys, Instant::now());
             self.popup_paint(rows);
             log(&format!("power menu shown ({entries})"));
         }
@@ -234,7 +229,7 @@ impl App {
             Some(PopupBody::Power(p)) => p.deadline(),
             _ => None,
         };
-        self.power_timer.sync_opt(self.loop_handle.as_ref(), at, App::power_tick);
+        self.power.sync_deadline(self.loop_handle.as_ref(), at, App::power_tick);
     }
 
     /// The timer fired (calloop, the event loop, calls this; the timer's source is already dropped):
@@ -242,7 +237,7 @@ impl App {
     /// again even when nothing changed, so a countdown never stalls on a tick that changed nothing;
     /// once the menu is gone (its row ran) the sync finds no deadline and arms nothing.
     pub(crate) fn power_tick(app: &mut App, now: Instant) {
-        app.power_timer.fired();
+        app.power.fired();
         let action = app.power_with(|p| p.due(now));
         app.power_action(action);
         // After a Redraw `power_refresh` has synced already; this second sync finds the same
@@ -253,8 +248,7 @@ impl App {
     /// The menu went, whatever closed it (`popup_close`): its timer goes too, and the verb's
     /// debounce is forgotten.
     pub(crate) fn power_closed(&mut self) {
-        self.power_verb_opened = None;
-        self.power_timer.sync_opt(self.loop_handle.as_ref(), None, App::power_tick);
+        self.power.closed(self.loop_handle.as_ref(), App::power_tick);
     }
 }
 

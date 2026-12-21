@@ -1145,12 +1145,11 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // session bus answers — an unused module costs nothing at runtime, but the call itself is
         // still in the source).
         ("startup/mod.rs", "Generic::new", 1),
-        // In wayland/mod.rs: the tooltip's (armed only while the pointer rests on a tray icon), the power
-        // menu's (only while its 3 s question is pending), the privacy off-delay (only while an
-        // indicator is pending off); the other features' timers are built in their own files, below.
-        ("wayland/mod.rs", "Timer::", 3),
-        // The media popup's tick, built in `MediaApp::new`: armed only while that popup is open and its player plays.
+        // In wayland/mod.rs: the tooltip's (armed only while the pointer rests on a tray icon) and the privacy off-delay (only while one is pending).
+        ("wayland/mod.rs", "Timer::", 2),
+        // The media popup's tick, the power menu's question and the tray's calls, in `MediaApp`, `PowerApp` and `TrayApp`: each armed only while pending.
         ("features/media/media_app.rs", "Timer::", 1),
+        ("features/power/power_app.rs", "Timer::", 1),
         ("features/tray/app/mod.rs", "Timer::", 1),
         // The camera scan's debounce (see "A burst of camera triggers is scanned at most one second after its first" in
         // `docs/decisions.md`), built in `Camera::new`: armed only for
@@ -1744,6 +1743,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "sources/sway/mod.rs",
     "session.rs",
     "features/power/mod.rs",
+    "features/power/power_app.rs",
     "features/privacy/mod.rs",
     "features/privacy/camera.rs",
     "features/privacy/camera_app.rs",
@@ -3182,7 +3182,7 @@ fn a_power_entry_naming_sleep_or_dpms_makes_bar_toml_invalid() {
 #[test]
 fn the_power_menu_has_no_panicking_path() {
     let files = source_files();
-    for name in listed("features/power", &[], ["features/power/mod.rs", "features/power/app.rs"]) {
+    for name in listed("features/power", &[], ["features/power/mod.rs", "features/power/app.rs", "features/power/power_app.rs"]) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3790,7 +3790,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     let row = popup_ops_row(&power_app);
     assert!(row.contains("closed: App::power_closed,"), "popup_close must let the power menu's timer go: {row}");
     let closed = function_body(&power_app, "pub(crate) fn power_closed(");
-    assert!(closed.contains("power_timer.sync_opt(") && closed.contains("None"), "{closed}");
+    assert!(closed.contains("self.power.closed(self.loop_handle.as_ref(), App::power_tick)"), "{closed}");
     let tick = function_body(&power_app, "pub(crate) fn power_tick(");
     let (fired, due) = (tick.find(".fired()"), tick.find(".due("));
     assert!(matches!((fired, due), (Some(f), Some(d)) if f < d), "the dropped source forgotten first: {tick}");
