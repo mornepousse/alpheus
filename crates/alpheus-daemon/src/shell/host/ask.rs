@@ -6,7 +6,6 @@ use super::*;
 /// answered `Opened` once what it excludes is closed).
 pub(crate) enum OpenAsk {
     Popup(PopupAsk),
-    #[cfg_attr(not(test), expect(dead_code, reason = "the launcher asks it with its migration (P2)"))]
     Overlay(OverlayKind),
 }
 

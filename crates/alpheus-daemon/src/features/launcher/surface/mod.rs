@@ -16,8 +16,9 @@ use crate::keys;
 use crate::list::Boxed;
 use crate::log::write as log;
 use crate::painter::{self, Fonts, Frame, GridPaint};
+use crate::shell::host::{OpenAsk, OverlayKind};
 use crate::shell::overlay::CloseReason;
-use crate::shell::popup::{PopupClose, box_size};
+use crate::shell::popup::box_size;
 use crate::shell::run::{RunContext, Spawner, spawner};
 use crate::shell::socket::Pending;
 use crate::state::Feed;
@@ -38,7 +39,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use open::{OpenTarget, activate, close_others, launcher_pool_failed, open_box, open_geometry, open_target, reset_script_path};
+use open::{OpenTarget, activate, launcher_pool_failed, open_box, open_geometry, open_target, reset_script_path};
 
 const NAMESPACE: &str = "alpheus-launcher";
 const SCRIM_NAMESPACE: &str = "alpheus-launcher-scrim";
@@ -393,7 +394,15 @@ impl App {
     /// choice) and the scrims; logs `"launcher shown on <output> (<w>×<h> px) in <µs> µs"` at the first
     /// commit (the box's physical size: the memory tests derive its frames from it).
     pub fn launcher_open(&mut self, qh: &QueueHandle<App>, mut model: Launcher, reply: Option<Pending>, requested_at: Instant) {
-        close_others(self);
+        // What it must not share the screen with (a previous launcher, the notepad, the captures,
+        // a popup) is the host's to close, before this one opens.
+        if !self.ask_open_now(OpenAsk::Overlay(OverlayKind::Launcher)) {
+            log("launcher: not opened");
+            if let Some(p) = reply {
+                p.reply(&Reply::Error("the launcher could not open".to_owned()));
+            }
+            return;
+        }
         // A failed Activate answered after the launcher opened must not open a menu over it.
         self.menu.last_icon = None;
         // A tooltip's hover tracking must not survive it:
@@ -450,7 +459,8 @@ impl App {
             last: None,
             client_watch: None,
         });
-        self.launcher_keyboard_acquire(qh);
+        // Its keyboard is the host's request of this pass; a dead key left half typed goes now.
+        self.popup.reset_compose();
     }
 
     fn launcher_scrims(&mut self, qh: &QueueHandle<App>) -> Vec<Scrim> {

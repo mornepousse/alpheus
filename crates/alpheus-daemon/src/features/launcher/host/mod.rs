@@ -470,14 +470,6 @@ impl App {
         });
     }
 
-    /// The open's keyboard: the kept one, or a new one when a dead key was left half typed (SCTK never
-    /// resets its compose state: the first `e` would come out `é`). Dropping it re-parses the
-    /// locale's Compose table, which only that rare open pays.
-    pub(super) fn launcher_keyboard_acquire(&mut self, qh: &QueueHandle<App>) {
-        self.popup.reset_compose();
-        self.keyboard_acquire(qh);
-    }
-
     /// `--calc`: the calculator alone. No scan, no history; the `$PATH` is read for the copy
     /// command's lookup only.
     fn launcher_open_calc(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {

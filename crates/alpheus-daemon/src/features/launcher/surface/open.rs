@@ -30,23 +30,6 @@ pub(super) struct OpenTarget {
     pub(super) output_size: (u32, u32),
 }
 
-/// What an open launcher must not share the screen with goes: a previous launcher, the notepad,
-/// the capture selector, the colour picker, a popup.
-pub(super) fn close_others(app: &mut App) {
-    if app.launcher.is_some() {
-        app.launcher_close(CloseReason::Replaced);
-    }
-    // Never open together with the quick notepad: it saves and goes.
-    if app.notes_is_open() {
-        app.notes_guarded("replaced", |app| app.notes_close(CloseReason::Replaced));
-    }
-    // Never open together with the capture selector or the colour picker: they cancel and go.
-    app.select_close(crate::features::captures::select_app::SelectClose::Replaced);
-    app.pick_close(crate::features::captures::pick_app::PickClose::Replaced);
-    // One of the two at a time: an open popup (menu, calendar, tooltip) goes.
-    app.popup_close(PopupClose::Launcher);
-}
-
 /// The output the launcher opens on and its sizing: the focused one found by name, else the
 /// first one (the compositor's choice is usually the focused one; unknown here).
 pub(super) fn open_target(app: &App) -> OpenTarget {
