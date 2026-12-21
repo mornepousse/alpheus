@@ -8,7 +8,7 @@ use crate::features::launcher::history;
 use crate::features::launcher::host::ScriptOwner;
 use crate::features::launcher::matching::Mode;
 use crate::features::launcher::model::{Activation, Launcher, Origin, Outcome};
-use crate::features::launcher::run::{self, Done, RunContext, Spawner};
+use crate::features::launcher::run::{self, Done};
 use crate::features::launcher::scan::ScanEnv;
 use crate::features::launcher::socket::Pending;
 use crate::features::launcher::tools::nav::ToolAction;
@@ -19,6 +19,7 @@ use crate::log::write as log;
 use crate::painter::{self, Fonts, Frame, GridPaint};
 use crate::popup::{PopupClose, box_size};
 use crate::shell::overlay::{CloseReason, owns_surface};
+use crate::shell::run::{RunContext, Spawner, spawner};
 use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_common::launcher_ipc::{Reply, wipe};
@@ -291,7 +292,7 @@ impl App {
             owner: ScriptOwner::Client,
             generation: self.launcher_generation,
             requested_at,
-            spawner: run::spawner(&paths::runtime_dir()),
+            spawner: spawner(&paths::runtime_dir()),
             history_path,
             box_layer,
             scrims,

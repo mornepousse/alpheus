@@ -5,13 +5,13 @@
 
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::host::TOGGLE_DEBOUNCE;
-use crate::features::launcher::run;
 use crate::features::notes::keys::NoteKey;
 use crate::features::notes::model::{Notes, NotesOutcome};
 use crate::features::notes::store::{self, Loaded};
 use crate::features::notes::switch;
 use crate::log::write as log;
 use crate::shell::overlay::CloseReason;
+use crate::shell::run;
 use crate::wayland::App;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{Reply, Request};

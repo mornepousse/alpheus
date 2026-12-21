@@ -8,7 +8,7 @@ fn the_uri_is_reencoded_and_holds_no_quote() {
 
 use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::files::rank::tests::file;
-use crate::features::launcher::run::{SYSTEMD_RUN, Spawner};
+use crate::shell::run::{SYSTEMD_RUN, Spawner};
 use alpheus_common::exec::fake::FakeExecutor;
 use smithay_client_toolkit::reexports::calloop::EventLoop;
 use std::cell::Cell;

@@ -6,6 +6,7 @@ use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::files::rank::tests::file;
 use crate::features::launcher::model::FileAction;
 use crate::features::launcher::testing::TempDir;
+use crate::shell::run::Spawner;
 use alpheus_common::exec::fake::FakeExecutor;
 
 const SCOPE: &str = "systemd-run --user --scope --quiet --collect --";

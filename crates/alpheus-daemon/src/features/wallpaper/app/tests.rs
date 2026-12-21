@@ -3,8 +3,8 @@
 //! leads to. No process runs: a `FakeExecutor` plays `then`.
 
 use super::*;
-use crate::features::launcher::run::{RunContext, Spawner};
 use crate::features::launcher::testing::TempDir;
+use crate::shell::run::{RunContext, Spawner};
 use crate::state_file::{read_wallpaper, save_wallpaper};
 use alpheus_common::exec::fake::FakeExecutor;
 use std::os::unix::fs::PermissionsExt;

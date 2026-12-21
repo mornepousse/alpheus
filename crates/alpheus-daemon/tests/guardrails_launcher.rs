@@ -5,8 +5,9 @@ use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_daemon::features::launcher::config::LauncherConfig;
 use alpheus_daemon::features::launcher::history::History;
 use alpheus_daemon::features::launcher::model::{Activation, Launcher, Outcome};
-use alpheus_daemon::features::launcher::run::{Done, RunContext, Spawner, perform, type_text};
+use alpheus_daemon::features::launcher::run::{Done, perform, type_text};
 use alpheus_daemon::keys::Key;
+use alpheus_daemon::shell::run::{RunContext, Spawner};
 use std::path::Path;
 
 #[path = "support/code.rs"]
@@ -241,7 +242,7 @@ fn the_launcher_files_log_fixed_words() {
 fn a_file_row_stays_on_its_allowlist() {
     use alpheus_daemon::features::launcher::files::{FileKind, RecentFile};
     use alpheus_daemon::features::launcher::model::FileAction;
-    use alpheus_daemon::features::launcher::run::SYSTEMD_RUN;
+    use alpheus_daemon::shell::run::SYSTEMD_RUN;
     use std::os::unix::fs::PermissionsExt;
     let bin = std::env::temp_dir().join(format!("alpheus-guardrails-files-{}-bin", std::process::id()));
     std::fs::create_dir_all(&bin).unwrap();
@@ -310,7 +311,7 @@ fn open_folder_stays_on_its_allowlist() {
     use alpheus_daemon::features::launcher::files::show::begin;
     use alpheus_daemon::features::launcher::files::{FileKind, RecentFile};
     use alpheus_daemon::features::launcher::model::FileAction;
-    use alpheus_daemon::features::launcher::run::SYSTEMD_RUN;
+    use alpheus_daemon::shell::run::SYSTEMD_RUN;
     use std::os::unix::fs::PermissionsExt;
     let bin = std::env::temp_dir().join(format!("alpheus-guardrails-folder-{}-bin", std::process::id()));
     std::fs::create_dir_all(&bin).unwrap();

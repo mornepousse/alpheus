@@ -29,7 +29,7 @@ use alpheus_daemon::features::launcher::desktop::{DesktopAction, DesktopEntry};
 use alpheus_daemon::features::launcher::history::History;
 use alpheus_daemon::features::launcher::matching::Mode;
 use alpheus_daemon::features::launcher::model::{Activation, Launcher, Outcome};
-use alpheus_daemon::features::launcher::run::{RunContext, SYSTEMD_RUN, Spawner, perform};
+use alpheus_daemon::features::launcher::run::perform;
 use alpheus_daemon::features::launcher::scan::Catalog;
 use alpheus_daemon::features::launcher::sources::{Entries, SourceEntry};
 use alpheus_daemon::features::notify::NotifyView;
@@ -42,6 +42,7 @@ use alpheus_daemon::session_bus::{
     APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, NOTIFICATIONS_NAME, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE, SYSTEMD_MANAGER,
     SYSTEMD_NAME, SYSTEMD_PATH, WATCHER_NAME,
 };
+use alpheus_daemon::shell::run::{RunContext, SYSTEMD_RUN, Spawner};
 use alpheus_daemon::sources::dbus::bt_act::{AGENT_PATH, ActMethod, CAPABILITY};
 use alpheus_daemon::sources::dbus::dbusrs_bus::{LOGIN1_RULE, MATCH_RULES, Method, WIFI_RULES};
 use alpheus_daemon::sources::{hypr::Request, mango, niri::REQUEST, sway};
@@ -4768,13 +4769,9 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
             "could not scan applications: {e}",
             "the launcher's message box (the user's own screen), not the log",
         ),
-        (
-            "features/launcher/run/mod.rs",
-            "{program}: program not found",
-            "the launcher's message box (a launch failure shows in the box), not the log",
-        ),
-        ("features/launcher/run/mod.rs", "{program}: timed out", "the same"),
-        ("features/launcher/run/mod.rs", "{program}: {m}", "the same"),
+        ("shell/run.rs", "{program}: program not found", "the launcher's message box (a launch failure shows in the box), not the log"),
+        ("shell/run.rs", "{program}: timed out", "the same"),
+        ("shell/run.rs", "{program}: {m}", "the same"),
         ("features/launcher/socket.rs", "read: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/surface/open.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),

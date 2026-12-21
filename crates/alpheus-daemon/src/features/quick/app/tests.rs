@@ -3,12 +3,12 @@
 
 use super::*;
 use crate::config::{BarConfig, QuickConfig};
-use crate::features::launcher::run;
 use crate::features::quick::spawn::{spawn_logged, spawn_logged_scoped};
 use crate::features::quick::taken::bt_scope_for;
 use crate::features::quick::{Row, shown};
 use crate::features::wifi::{Attempt, Pick, Wifi};
 use crate::keys::Key;
+use crate::shell::run;
 use crate::state::Bar;
 use crate::system::{BtView, Headset, Sink, SoundState, Volume, VpnState, WifiState};
 use alpheus_common::exec::ExecError;

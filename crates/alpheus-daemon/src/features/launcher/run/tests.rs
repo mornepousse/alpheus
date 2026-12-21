@@ -6,6 +6,7 @@ use crate::features::launcher::history::History;
 use crate::features::launcher::scan::Catalog;
 use crate::features::launcher::sources::{Entries, SourceEntry};
 use crate::features::launcher::testing::TempDir;
+use crate::shell::run::Spawner;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::launcher_ipc::DmenuFlags;
 use std::path::PathBuf;

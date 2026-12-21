@@ -5,7 +5,7 @@
 use super::Setup;
 use crate::actions::{self, Action};
 use crate::features::launcher::config::{LauncherConfig, config_path};
-use crate::features::launcher::run::spawner;
+use crate::shell::run::spawner;
 use crate::state::Feed;
 use crate::wayland::App;
 use alpheus_common::center_control;

@@ -2,7 +2,6 @@
 //! in their own systemd scope, `Exec` is expanded per the spec and never goes through a shell, and
 //! windows are focused through the `focus` template, the only write path to the compositor.
 
-use crate::actions::substitute;
 use crate::features::captures::tools::fill;
 use crate::features::launcher::desktop::{BadExec, DesktopEntry, ExecContext, exec_argv};
 use crate::features::launcher::files::RecentFile;
@@ -15,15 +14,11 @@ use crate::features::launcher::tools::catalog::{BUILTINS, BuiltinAction, Choices
 use crate::features::launcher::tools::config::{CHOICE_PLACEHOLDER, EntryConfig, TEXT_PLACEHOLDER};
 use crate::features::launcher::tools::nav::ToolAction;
 use crate::log::write as log;
+use crate::shell::run::{RunContext, failure, focus_argv, launch, spawn};
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::scope::has_program;
-use std::path::{Path, PathBuf};
-
-/// A session command (Lock, Log out, the ⏻ menu's rows) starts through `spawn_scoped`: in its own
-/// scope like a built-in, its program looked up first (docs/decisions.md, "Everything a built-in
-/// spawns runs in its own scope").
-pub use alpheus_common::scope::{SYSTEMD_RUN, Spawner, spawn_scoped, spawner, wrap};
+use std::path::Path;
 
 /// Main Exec or action `action`; Terminal=true → terminal + argv.
 pub fn app_argv(entry: &DesktopEntry, action: Option<usize>, terminal: &[String]) -> Result<Vec<String>, String> {
@@ -37,11 +32,6 @@ pub fn app_argv(entry: &DesktopEntry, action: Option<usize>, terminal: &[String]
         return Err(format!("{}: empty Exec", entry.name));
     }
     Ok(if entry.terminal { terminal.iter().cloned().chain(argv).collect() } else { argv })
-}
-
-/// The `focus` template with {window} replaced by the selector (single pass, like actions::substitute).
-pub fn focus_argv(template: &[String], selector: &str) -> Vec<String> {
-    template.iter().map(|a| substitute(a, &[("{window}", selector)])).collect()
 }
 
 /// ["sh", "-c", "--", text], prefixed by `terminal` when Some: typed text
@@ -79,18 +69,6 @@ pub fn user_argv(run: &[String], file: &RecentFile) -> Vec<String> {
     fill(run, &[("{path}", &file.path), ("{uri}", &uri), ("{name}", file.name()), ("{dir}", file.parent())])
 }
 
-pub struct RunContext<'a> {
-    pub exec: &'a dyn Executor,
-    pub spawner: Spawner,
-    /// None: history disabled or no state dir.
-    pub history_path: Option<&'a Path>,
-    /// The `$PATH` the scan used (`ScanEnv::path_dirs`), kept as the single copy on
-    /// `Launcher::path_dirs` and cloned out by the caller for this borrow (the
-    /// model, not `OpenLauncher`, is the single source of truth): a program is looked
-    /// up there before it is started.
-    pub path_dirs: &'a [PathBuf],
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Done {
     Close,
@@ -111,43 +89,6 @@ pub enum Done {
     },
     /// Open folder: the box closes, then the glue starts the `gdbus` call (`files::show::start`).
     ShowFolder(ShowItems),
-}
-
-fn spawn(exec: &dyn Executor, argv: &[String]) -> Result<(), ExecError> {
-    let Some((prog, args)) = argv.split_first() else { return Err(ExecError::Io("empty command".into())) };
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    exec.spawn(prog, &args)
-}
-
-pub(crate) fn failure(program: &str, e: ExecError) -> String {
-    match e {
-        ExecError::NotFound => format!("{program}: program not found"),
-        ExecError::Timeout => format!("{program}: timed out"),
-        ExecError::Io(m) => format!("{program}: {m}"),
-    }
-}
-
-/// A program for the user: in its systemd scope, or bare when systemd-run
-/// itself is missing. Looked up first (`argv[0]`, the terminal for
-/// Terminal=true): `systemd-run` starts detached, so a program it cannot
-/// find would fail after the launcher closed, silently (the box
-/// says so instead, and stays open).
-pub(crate) fn launch(ctx: &RunContext, argv: Vec<String>) -> Result<(), String> {
-    let program = argv.first().cloned().unwrap_or_default();
-    if !has_program(ctx.path_dirs, &program) {
-        return Err(failure(&program, ExecError::NotFound));
-    }
-    match spawn(ctx.exec, &wrap(ctx.spawner, argv.clone())) {
-        Ok(()) => Ok(()),
-        Err(ExecError::NotFound) if ctx.spawner == Spawner::SystemdScope => {
-            log("systemd-run not found: launching detached");
-            spawn(ctx.exec, &argv).map_err(|e| failure(&program, e))
-        }
-        // Any other failure wrapping in a scope: systemd-run itself is the
-        // program that failed to run, not the app it was asked to start.
-        Err(e) if ctx.spawner == Spawner::SystemdScope => Err(failure("systemd-run", e)),
-        Err(e) => Err(failure(&program, e)),
-    }
 }
 
 /// Ids only, never typed text; a save error is logged, not shown.

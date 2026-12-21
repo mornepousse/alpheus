@@ -14,8 +14,8 @@
 
 use crate::config::{ModuleId, OsdConfig};
 use crate::features::hooks::{Event, Fire, HookId, Hooks, Verdict};
-use crate::features::launcher::run::{SYSTEMD_RUN, Spawner, spawner};
 use crate::log::write as log;
+use crate::shell::run::{SYSTEMD_RUN, Spawner, spawner};
 use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_common::exec::{ExecError, Executor};
