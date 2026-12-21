@@ -322,10 +322,10 @@ The host uses slots and a bounded step loop, not a queue. Where something is que
 | Disagreement today | Fix |
 |---|---|
 | The target layout's `draw/` folder does not exist | Create it (bar drawing leaves the root) or drop it from the layout; decided in the last batch from what the code looks like then |
-| "One field per feature": 36 of 67 `App` fields are not feature objects; the launcher is three loose fields | `App` fields are Wayland handles, `host`, `notify`, `bus` and one object per feature; the launcher is one object (Batch L5) |
+| "One field per feature": 36 of 67 `App` fields are not feature objects; the launcher is three loose fields | `App` fields are Wayland handles, `host`, `notify`, `bus` and one object per feature; the launcher is one object (Batch L3) |
 | "A feature does not reach into its host": 39 two-way pairs against 16 listed | The leading rule and the glue-list ratchet (which, unlike `PAIRS`, sees `QueueHandle<App>` and `Dispatch` uses); `PAIRS` goes with the pairs |
 | `layout.rs` is a folder; the session bus has two owners | The doc names the folder; one `SessionBus` (Batch N) |
-| "`shell/` is never a feature's state", yet `shell/popup` holds the popup's state, the keyboard and the dispatch table | `shell/host/` holds the host's state **by design** and the doc says so; the dispatch table is the `match kind`; each panel's state is its feature's (L1, L6) |
+| "`shell/` is never a feature's state", yet `shell/popup` holds the popup's state, the keyboard and the dispatch table | `shell/host/` holds the host's state **by design** and the doc says so; the dispatch table is the `match kind`; each panel's state is its feature's (B1, L4) |
 
 ### Invariants (to be written in `ARCHITECTURE.md`; each with its test)
 
@@ -395,6 +395,6 @@ Technical choices made here, not the owner's: slots over a queue for the host, s
 - **Behaviour drift** accepted by the owner's rule 5; reported per batch, never silent.
 - **Open risks, to prove first in the pilot:**
   1. **Socket verbs need a synchronous open result.** `launcher_request` (`features/launcher/host/mod.rs:360`) replies to a waiting client from the open; if the answer must come from `refresh_host`, the reply moves with it. The pilot converts the launcher through the facade and records what the verbs need.
-  2. **Features that hold `Dispatch` impls** (displays' wlr, clipboard's data-control, auto's gamma, screencopy) cannot be leaves in the strict sense; they are the glue list. The pilot does not touch them; Batch L2 and L3 decide how little of each stays in glue.
+  2. **Features that hold `Dispatch` impls** (displays' wlr, clipboard's data-control, auto's gamma, screencopy) cannot be leaves in the strict sense; they are the glue list. The pilot does not touch them; Batches L1 and L2 decide how little of each stays in glue.
   3. **A panic inside `refresh_host`'s owner calls** must close the owner only; I8b tests it.
   4. **`create_popup` can still fail after the close** (the one failure Prepare cannot cover); the ask is answered `Refused`, the old popup is gone, as today.
