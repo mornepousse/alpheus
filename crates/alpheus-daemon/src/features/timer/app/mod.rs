@@ -14,10 +14,11 @@
 //! docs/decisions.md ("One deadline, armed only while a timer runs", "A change applies a due end
 //! first").
 
+mod timer_app;
+
 use super::steps::{
-    Dropped, LoadCtx, SERVER_GRACE, boot_time_secs, change_line, change_step, deferral_after, effects, end_line, hold_after, load,
-    poweroff_end, same_deadline, seen_at_close, shutdown_at, shutdown_refusal, shutdown_step, spawn_poweroff, spawn_sound, step, wait_for,
-    warning_waits,
+    Dropped, LoadCtx, boot_time_secs, change_line, change_step, deferral_after, effects, end_line, hold_after, load, poweroff_end,
+    seen_at_close, shutdown_refusal, shutdown_step, spawn_poweroff, spawn_sound, step, warning_waits,
 };
 use crate::actions::Button;
 use crate::config::ModuleId;
@@ -27,7 +28,7 @@ use crate::features::quick::app::verb_debounced;
 use crate::features::timer::lockscreen;
 use crate::features::timer::popup::{TimerAction, TimerPopup};
 use crate::features::timer::shutdown::{self, Shutdown, ShutdownChoice, ShutdownStep};
-use crate::features::timer::{Change, End, Lengths, Timer as Model, chip_with_shutdown, incoming, length_text, saved_pair};
+use crate::features::timer::{Change, End, Lengths, Timer as Model, chip_with_shutdown, incoming, length_text};
 use crate::grid::Target;
 use crate::keys::Key;
 use crate::log::write as log;
@@ -39,8 +40,7 @@ use crate::wayland::App;
 use alpheus_common::exec::Watched;
 use alpheus_common::launcher_ipc::{Reply, Request, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb};
 use alpheus_common::paths;
-use smithay_client_toolkit::reexports::calloop::generic::Generic;
-use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction, RegistrationToken};
+use smithay_client_toolkit::reexports::calloop::{PostAction, RegistrationToken};
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::time::{Duration, Instant};
 
@@ -161,6 +161,20 @@ pub(crate) fn unix_ms() -> u64 {
     u64::try_from(since_epoch.as_millis()).unwrap_or(u64::MAX)
 }
 
+/// The deadline fired. The event loop (calloop) has already dropped it, so `fired` is called
+/// first to say so; then the wall clock decides what happened. The two parameters are what
+/// the deadline's callback must take: the app, and the instant it fired.
+fn timer_tick(app: &mut App, _: Instant) {
+    app.timer.deadline.fired();
+    app.timer_check_clock();
+}
+
+/// The shutdown's deadline fired: `fired` first (the loop has dropped it), then the clock decides.
+fn shutdown_tick(app: &mut App, _: Instant) {
+    app.timer.shutdown_deadline.fired();
+    app.shutdown_check_clock();
+}
+
 impl App {
     /// Applies one change. This is the one path for every click, key and verb. Returns false when
     /// the change did nothing (or the module is off); the verbs then log `"nothing to <word>"`.
@@ -173,7 +187,7 @@ impl App {
         let (before, end, after) = change_step(self.timer.model, c, &self.timer.lengths, unix_ms());
         if let Some(end) = end {
             self.timer.model = before;
-            self.timer_save();
+            self.timer.save();
             log(end_line(end));
             self.timer_end(end);
         }
@@ -182,20 +196,20 @@ impl App {
             // updating.
             if end.is_some() {
                 self.timer_chip();
-                self.timer_sync();
+                self.timer.sync(self.loop_handle.as_ref(), self.timer_shown());
             }
             return false;
         }
         self.timer.model = after;
         // `Seen` only clears `done`, which is never saved, so there is nothing to write.
         if c != Change::Seen {
-            self.timer_save();
+            self.timer.save();
         }
         if let Some(line) = change_line(&before, &after, c, &self.timer.lengths) {
             log(&line);
         }
         self.timer_chip();
-        self.timer_sync();
+        self.timer.sync(self.loop_handle.as_ref(), self.timer_shown());
         true
     }
 
@@ -274,31 +288,19 @@ impl App {
     /// held key from a fresh press.
     fn timer_key(&mut self, k: Key) {
         let repeat = self.keyboard.repeat;
-        let action = self.timer_with(|p, t| p.key(t, k, repeat));
+        let action = self.timer.with_popup(&mut self.popup, |p, t| p.key(t, k, repeat));
         self.timer_action(action);
     }
 
     /// Hovering selects, a left press acts, the wheel over the Timer row changes its length.
     fn timer_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
         let action = match (kind, cell.map(|(_, row)| row)) {
-            (PopupPointer::Motion, Some(r)) => self.timer_with(|p, t| p.hover(t, r)),
-            (PopupPointer::Press(Button::Left), Some(r)) => self.timer_with(|p, t| p.press(t, r)),
-            (PopupPointer::Scroll(steps), Some(r)) => self.timer_with(|p, t| p.scroll(t, r, steps)),
+            (PopupPointer::Motion, Some(r)) => self.timer.with_popup(&mut self.popup, |p, t| p.hover(t, r)),
+            (PopupPointer::Press(Button::Left), Some(r)) => self.timer.with_popup(&mut self.popup, |p, t| p.press(t, r)),
+            (PopupPointer::Scroll(steps), Some(r)) => self.timer.with_popup(&mut self.popup, |p, t| p.scroll(t, r, steps)),
             _ => TimerAction::Nothing,
         };
         self.timer_action(action);
-    }
-
-    /// Runs `f` on the open popup and the timer, and returns its answer; Nothing when the timer
-    /// popup is not open. (`f` is any function or closure taking those two and used exactly once.)
-    fn timer_with(&mut self, f: impl FnOnce(&mut TimerPopup, &Model) -> TimerAction) -> TimerAction {
-        // Taking the two fields out of `self` at once lets the borrow checker see that the popup
-        // and the timer are different things, so one can change while the other is read.
-        let App { popup, timer, .. } = self;
-        match popup.as_mut().map(|p| &mut p.body) {
-            Some(PopupBody::Timer(p)) => f(p, &timer.model),
-            _ => TimerAction::Nothing,
-        }
     }
 
     /// Carries out what the popup asked for.
@@ -377,7 +379,7 @@ impl App {
             log(&format!("timer shown ({})", self.timer.model.word()));
             self.timer_do(Change::Seen);
             self.timer_refresh();
-            self.timer_sync();
+            self.timer.sync(self.loop_handle.as_ref(), self.timer_shown());
         }
     }
 
@@ -398,14 +400,6 @@ impl App {
         }
     }
 
-    /// The deadline fired. The event loop (calloop) has already dropped it, so `fired` is called
-    /// first to say so; then the wall clock decides what happened. The two parameters are what
-    /// the deadline's callback must take: the app, and the instant it fired.
-    fn timer_tick(app: &mut App, _: Instant) {
-        app.timer.deadline.fired();
-        app.timer_check_clock();
-    }
-
     /// Applies the end that passed, if one did, and keeps the chip and the deadline right. Called
     /// by the deadline and by the clock's minute tick (a suspended laptop's deadline is late). A
     /// deadline that fires early finds no end and only arms the next one. See docs/decisions.md,
@@ -422,14 +416,14 @@ impl App {
         let (next, end, save) = step(self.timer.model, &self.timer.lengths, unix_ms());
         self.timer.model = next;
         if save {
-            self.timer_save();
+            self.timer.save();
         }
         if let Some(end) = end {
             log(end_line(end));
             self.timer_end(end);
         }
         self.timer_chip();
-        self.timer_sync();
+        self.timer.sync(self.loop_handle.as_ref(), self.timer_shown());
     }
 
     /// Announces an end: the notice goes through alpheus's own notification server (only while
@@ -477,35 +471,7 @@ impl App {
         if let Some(c) = seen_at_close(&self.timer.model) {
             self.timer_do(c);
         }
-        self.timer_sync();
-    }
-
-    /// Sets the one deadline: at the next change of the chip (or the end) while a timer runs, and
-    /// none otherwise. A deadline already armed for that instant stays as it is.
-    fn timer_sync(&mut self) {
-        let now = unix_ms();
-        // The popup's one-second tick comes with the popup and goes with it (see `timer_closed`).
-        // The next change is a Unix time; it becomes an `Instant` (the event loop's own clock) by
-        // adding the wait to the current instant. `checked_add` gives None instead of overflowing.
-        let at = match self.timer.model.next_change(now, self.timer_shown()) {
-            Some(t) => Instant::now().checked_add(wait_for(t, now)),
-            None => None,
-        };
-        // Already armed for that instant: leave it, so the loop is not touched for nothing.
-        if let (Some(armed), Some(at)) = (self.timer.deadline.deadline(), at)
-            && same_deadline(armed, at)
-        {
-            return;
-        }
-        self.timer.deadline.sync_opt(self.loop_handle.as_ref(), at, App::timer_tick);
-    }
-
-    /// Writes the state file, or removes it when idle. A failure is logged by its kind only.
-    fn timer_save(&self) {
-        let text = saved_pair(&self.timer.model, self.timer.shutdown.as_ref());
-        if let Err(e) = state_file::save_timer(&paths::state_dir(), text.as_deref()) {
-            log(&format!("timer: state could not be saved ({:?})", e.kind()));
-        }
+        self.timer.sync(self.loop_handle.as_ref(), self.timer_shown());
     }
 
     /// Restores the state as it was left. Called at startup, once the event loop exists. A bad
@@ -522,14 +488,14 @@ impl App {
         self.timer.shutdown = loaded.shutdown;
         self.timer.warned = None;
         if let Some(why) = loaded.dropped {
-            self.timer_save();
+            self.timer.save();
             log(why.line());
         }
         if loaded.unreadable {
             log("timer: saved state unreadable, dropped");
-            self.timer_save();
+            self.timer.save();
         } else if loaded.ended {
-            self.timer_save();
+            self.timer.save();
             log("timer: ended while not running");
         }
         if !matches!(loaded.model, Model::Idle { .. }) {
@@ -541,7 +507,7 @@ impl App {
         // A shutdown whose end passed while the daemon was off warns first, now.
         self.shutdown_check_clock();
         self.timer_chip();
-        self.timer_sync();
+        self.timer.sync(self.loop_handle.as_ref(), self.timer_shown());
     }
 
     /// A middle click on the chip: pauses or resumes a timer, dismisses `done`, and does nothing
@@ -574,25 +540,14 @@ impl App {
         self.timer.deferred_since = None;
         self.timer.lock_held = false;
         self.shutdown_notice_close();
-        self.timer_save();
+        self.timer.save();
         match choice {
             ShutdownChoice::Cancel => log("timer: shutdown cancelled"),
             ShutdownChoice::After(ms) => log(&format!("timer: shutdown scheduled ({})", length_text(ms))),
         }
         self.timer_chip();
-        self.shutdown_sync();
+        self.timer.shutdown_sync(self.loop_handle.as_ref());
         true
-    }
-
-    /// The deadline fired: `fired` first (the loop has dropped it), then the clock decides.
-    fn shutdown_tick(app: &mut App, _: Instant) {
-        app.timer.shutdown_deadline.fired();
-        app.shutdown_check_clock();
-    }
-
-    /// The monotonic time since the warning was given; zero when none was (it then holds nothing).
-    fn warned_elapsed(&self) -> Duration {
-        self.timer.warned_mono.map_or(Duration::ZERO, |t| t.elapsed())
     }
 
     /// Takes the one step due, if any: the warning, or the power off. Called by the deadline, the
@@ -608,7 +563,7 @@ impl App {
         let memo = self.timer.lock_held && self.timer.lock_seen.is_some_and(|t| t.elapsed() < HELD_MEMO);
         let root = &self.bar.config.timer.proc_dir;
         let mut looked = None;
-        let (after, warned, due) = shutdown_step(s, self.timer.warned, self.warned_elapsed(), unix_ms(), || {
+        let (after, warned, due) = shutdown_step(s, self.timer.warned, self.timer.warned_elapsed(), unix_ms(), || {
             let locked = memo || lockscreen::session_locked(root);
             looked = Some(locked);
             locked
@@ -634,7 +589,7 @@ impl App {
             if warning_waits(module_on, serving, waited) {
                 self.timer.deferred_since.get_or_insert_with(Instant::now);
                 self.timer_chip();
-                self.shutdown_sync();
+                self.timer.shutdown_sync(self.loop_handle.as_ref());
                 return;
             }
         }
@@ -642,7 +597,7 @@ impl App {
         self.timer.warned = warned;
         shutdown_run_step(self, due);
         self.timer_chip();
-        self.shutdown_sync();
+        self.timer.shutdown_sync(self.loop_handle.as_ref());
     }
 
     /// Sends the warning through alpheus's own notification server, and keeps its id to close it or
@@ -662,33 +617,6 @@ impl App {
             });
         });
         self.timer.warn_id = (id != 0).then_some(id);
-    }
-
-    /// Puts the power off command's pidfd on the event loop: readable once it has ended, quiet until
-    /// then, so nothing wakes while it runs. A command nobody could hear is let go and logged.
-    fn shutdown_watch(&mut self, child: Box<dyn Watched>) {
-        // A command still running from an earlier power off goes first, its watch with it.
-        self.shutdown_unwatch();
-        let watch = match (self.loop_handle.clone(), child.exit_fd()) {
-            (Some(handle), Some(fd)) => handle
-                .insert_source(Generic::new(fd, Interest::READ, Mode::Level), |_, _, app: &mut App| Ok(app.shutdown_command_ready()))
-                .ok(),
-            _ => None,
-        };
-        if watch.is_none() {
-            log("timer: shutdown power off not watched");
-            child.release();
-            return;
-        }
-        self.timer.poweroff = Some(PowerOffRun { child: Some(child), watch });
-    }
-
-    /// Takes the power off command, running or not, off the loop; it runs on (`PowerOffRun`'s drop).
-    fn shutdown_unwatch(&mut self) {
-        let Some(mut run) = self.timer.poweroff.take() else { return };
-        if let (Some(handle), Some(token)) = (self.loop_handle.as_ref(), run.watch.take()) {
-            handle.remove(token);
-        }
     }
 
     /// The command's pidfd turned readable: it has ended. Its end is read (which reaps it) and the
@@ -734,21 +662,6 @@ impl App {
         self.timer.warn_id = None;
         self.shutdown_do(ShutdownChoice::Cancel);
     }
-
-    /// Sets the shutdown's one deadline: the next step or chip minute while a shutdown is scheduled,
-    /// none otherwise.
-    fn shutdown_sync(&mut self) {
-        // A warning waiting for the server wakes once more when the grace is spent.
-        let grace = self.timer.deferred_since.map(|t| t + SERVER_GRACE);
-        let lock_seen = self.timer.lock_seen.filter(|_| self.timer.lock_held);
-        let at = shutdown_at(self.timer.shutdown, self.timer.warned, self.warned_elapsed(), unix_ms(), Instant::now(), lock_seen, grace);
-        if let (Some(armed), Some(at)) = (self.timer.shutdown_deadline.deadline(), at)
-            && same_deadline(armed, at)
-        {
-            return;
-        }
-        self.timer.shutdown_deadline.sync_opt(self.loop_handle.as_ref(), at, App::shutdown_tick);
-    }
 }
 
 /// Nothing is left to run at the end of the shutdown: it is dropped, with its warning.
@@ -758,10 +671,10 @@ fn shutdown_drop_no_poweroff(app: &mut App) {
     app.timer.deferred_since = None;
     app.timer.lock_held = false;
     app.shutdown_notice_close();
-    app.timer_save();
+    app.timer.save();
     log(Dropped::NoPoweroff.line());
     app.timer_chip();
-    app.shutdown_sync();
+    app.timer.shutdown_sync(app.loop_handle.as_ref());
 }
 
 /// Runs the step that was due: the warning, or the power off.
@@ -770,19 +683,19 @@ fn shutdown_run_step(app: &mut App, due: Option<ShutdownStep>) {
         Some(ShutdownStep::Warn { .. }) => {
             app.timer.deferred_since = None;
             app.timer.warned_mono = Some(Instant::now());
-            app.timer_save();
+            app.timer.save();
             log("timer: shutdown warning");
             // A warning given again replaces the old notice.
             app.shutdown_notice_close();
             app.shutdown_warn();
         }
         Some(ShutdownStep::PowerOff) => {
-            app.timer_save();
+            app.timer.save();
             app.shutdown_notice_close();
             match spawn_poweroff(app.exec.as_ref(), &app.bar.config.quick.poweroff) {
                 Ok(child) => {
                     log("timer: shutdown power off");
-                    app.shutdown_watch(child);
+                    app.timer.shutdown_watch(app.loop_handle.as_ref(), child);
                 }
                 // The shutdown is gone and nothing powers off: the user is told.
                 Err(line) => {

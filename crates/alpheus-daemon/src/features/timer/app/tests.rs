@@ -5,7 +5,7 @@
 use super::*;
 use crate::features::timer::shutdown::{LOCK_SAMPLE_MS, WARN_MS};
 use crate::features::timer::steps::*;
-use crate::features::timer::{MAX_MS, MINUTE_MS, Phase, Run};
+use crate::features::timer::{MAX_MS, MINUTE_MS, Phase, Run, saved_pair};
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 
@@ -535,4 +535,32 @@ fn a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off() {
     assert_eq!(c.notify_from(peer, now, 0), id, "the peer got the free id");
     assert!(!t.warning_clicked(id, c.is_own(id)), "a peer's entry is never the warning");
     assert_eq!(t.warn_id, None, "the warning forgot its id");
+}
+
+#[test]
+fn the_warning_has_held_no_time_until_it_was_given() {
+    let mut t = TimerApp::new(&crate::config::BarConfig::default());
+    assert_eq!(t.warned_elapsed(), Duration::ZERO, "no warning, nothing held");
+    t.warned_mono = Instant::now().checked_sub(Duration::from_secs(5));
+    assert!(t.warned_elapsed() >= Duration::from_secs(5), "the monotonic time since the warning");
+}
+
+#[test]
+fn the_timer_row_is_asked_only_when_its_popup_is_the_one_open() {
+    let t = TimerApp::new(&crate::config::BarConfig::default());
+    let mut closed = None;
+    let action = t.with_popup(&mut closed, |_, _| panic!("no popup, no call"));
+    assert!(matches!(action, TimerAction::Nothing));
+}
+
+#[test]
+fn a_power_off_nobody_can_hear_is_released_and_not_kept() {
+    let fake = FakeExecutor::new();
+    fake.watch_ok("systemctl", None);
+    let child = spawn_poweroff(&fake, &["systemctl".to_string(), "poweroff".to_string()]).unwrap_or_else(|_| panic!("it starts"));
+    let mut t = TimerApp::new(&crate::config::BarConfig::default());
+    t.shutdown_watch(None, child);
+    assert!(t.poweroff.is_none(), "no loop, no watch, nothing kept");
+    let children = fake.children();
+    assert!(children[0].released() && !children[0].killed(), "let run on, never killed");
 }

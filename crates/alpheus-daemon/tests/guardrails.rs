@@ -1253,7 +1253,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The scheduled shutdown's power off command (`[quick] poweroff`), a watched child: its pidfd
         // is on the loop from the command's start to its end, so an error exit or a refusal is told
         // to the user instead of vanishing. Readable only when the command ends.
-        ("features/timer/app/mod.rs", "Generic::new", 1),
+        ("features/timer/app/timer_app.rs", "Generic::new", 1),
         // The wallpaper's decode thread, `alpheus-wallpaper`: short-lived (it decodes once, mails one
         // frame per buffer size and ends), one at a time, started by a set or a size change and never
         // resident. The owner's decision, 2026-12-03, replacing the setter's pidfd source.
@@ -1764,6 +1764,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/timer/mod.rs",
     "features/timer/popup/mod.rs",
     "features/timer/shutdown/mod.rs",
+    "features/timer/app/timer_app.rs",
     "features/timer/lockscreen/mod.rs",
     "features/notes/text/mod.rs",
     "features/notes/lines/mod.rs",
@@ -3242,15 +3243,14 @@ fn the_timer_is_wired_through_one_path() {
     assert!(!body.contains(".apply("), "timer_do applies no change but through change_step: {body}");
 }
 
-/// The scheduled shutdown's wiring (decision "A scheduled shutdown always warns a minute before,
-/// even when its time has passed"): the deadline's callback calls `fired()` before the check; the
-/// clock's minute tick (through `timer_check_clock`) and the load both check it, so a laptop that
-/// wakes late warns first; the power-off command is spawned in the `PowerOff` step alone, which only
-/// `shutdown_step` yields after a warning; and the state is written whenever it changes.
+/// The scheduled shutdown's wiring (decision "A scheduled shutdown always warns a minute before, even when its time has
+/// passed"): the deadline's callback calls `fired()` before the check; the clock's minute tick (through `timer_check_clock`)
+/// and the load both check it, so a laptop that wakes late warns first; the power-off command is spawned in the `PowerOff`
+/// step alone, which only `shutdown_step` yields after a warning; and the state is written whenever it changes.
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
     let read = |f: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("src/features/timer/{f}"))).unwrap();
-    let app = production_code_without_comments(&(read("app/mod.rs") + &read("steps.rs")));
+    let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/timer_app.rs") + &read("steps.rs")));
     let tick = function_body(&app, "fn shutdown_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("shutdown_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3268,7 +3268,7 @@ fn the_shutdown_is_wired_through_one_path() {
     let step = function_body(&app, "pub(crate) fn shutdown_step(");
     assert!(step.contains("warned_at(now)"), "a warning moves the end a minute away at least: {step}");
     let do_ = function_body(&app, "pub(crate) fn shutdown_do(");
-    assert!(do_.contains("self.timer_save()"), "a change is saved: {do_}");
+    assert!(do_.contains("self.timer.save()"), "a change is saved: {do_}");
     // The open popup follows (timer_chip redraws it) after a change and after a step.
     assert!(do_.contains("self.timer_chip()"), "the popup follows a change: {do_}");
     assert!(check.contains("self.timer_chip()"), "the popup follows a step: {check}");
@@ -3290,7 +3290,7 @@ fn the_shutdown_is_wired_through_one_path() {
     // The warning is set apart from the user's rules (a drop or a mute must never hide it), and a
     // sleep is told from a watched minute by the monotonic clock beside the wall one.
     assert!(app.contains("c.notify_exempt(shutdown::warning()"), "the warning ignores the rules");
-    assert!(check.contains("self.warned_elapsed()"), "the check weighs the wall clock against the monotonic one: {check}");
+    assert!(check.contains("self.timer.warned_elapsed()"), "the check weighs the wall clock against the monotonic one: {check}");
     assert!(check.contains("deferral_after("), "a wait for the server never outlives its warning: {check}");
     let verb = function_body(&app, "pub(crate) fn timer_verb(");
     assert!(verb.contains("shutdown_refusal("), "the verb is refused without a command: {verb}");
@@ -3305,7 +3305,7 @@ fn the_shutdown_is_wired_through_one_path() {
     // an error, both end at the failure notice, and the end is heard on the loop, never waited for.
     let arm = &check[check.find("Some(ShutdownStep::PowerOff) =>").unwrap_or(0)..];
     assert!(arm.contains("Err(line)") && arm.contains("app.shutdown_failed()"), "a command that cannot start is told: {arm}");
-    assert!(arm.contains("app.shutdown_watch("), "the command's end is heard: {arm}");
+    assert!(arm.contains("app.timer.shutdown_watch("), "the command's end is heard: {arm}");
     let ready = function_body(&app, "fn shutdown_command_ready(");
     assert!(ready.contains("poweroff_end(") && ready.contains("self.shutdown_failed()"), "an error exit is told: {ready}");
     let failed = function_body(&app, "fn shutdown_failed(");
@@ -3429,6 +3429,7 @@ fn the_timer_has_no_panicking_path() {
         [
             "features/timer/mod.rs",
             "features/timer/app/mod.rs",
+            "features/timer/app/timer_app.rs",
             "features/timer/steps.rs",
             "features/timer/popup/mod.rs",
             "features/timer/shutdown/mod.rs",
@@ -3815,9 +3816,8 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     assert!(key.contains("self.keyboard.repeat") && key.contains("p.key(k, repeat, now)"), "the repeat reaches the model: {key}");
 }
 
-/// Whatever closes the timer popup, the one-second cadence goes (`timer_sync`
-/// sees the popup gone) and an end the popup showed is seen. No fake Wayland popup can be closed
-/// every way in a unit test: the wiring is checked in the source.
+/// Whatever closes the timer popup, the one-second cadence goes (`TimerApp::sync` sees the popup
+/// gone) and an end the popup showed is seen: no fake popup can be closed every way, so the source is read.
 #[test]
 fn the_timer_popup_closing_drops_its_tick_and_sees_the_end() {
     let files = source_files();
@@ -3828,7 +3828,7 @@ fn the_timer_popup_closing_drops_its_tick_and_sees_the_end() {
     let row = popup_ops_row(&app);
     assert!(row.contains("closed: App::timer_closed,"), "popup_close must run the timer's closed hook: {row}");
     let closed = function_body(&app, "fn timer_closed(");
-    let (seen, sync) = (closed.find("seen_at_close("), closed.find("self.timer_sync()"));
+    let (seen, sync) = (closed.find("seen_at_close("), closed.find("self.timer.sync("));
     assert!(closed.contains("self.timer_do("), "an end the popup showed is seen: {closed}");
     assert!(matches!((seen, sync), (Some(a), Some(b)) if a < b), "seen first, then the deadline without the seconds: {closed}");
 }
