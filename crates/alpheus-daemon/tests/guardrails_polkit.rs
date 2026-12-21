@@ -146,8 +146,10 @@ fn the_polkit_password_stays_in_its_buffer() {
     for attr in attributes_above(secret, "pub struct Secret") {
         assert!(!attr.contains("Debug") && !attr.contains("Clone") && !attr.contains("Copy"), "Secret derives: {attr}");
     }
-    // Secret is secret.rs's only struct: no derive of those traits anywhere in the file.
-    assert_eq!(secret.matches("struct ").count(), 1);
+    // Secret and its private page are secret.rs's only structs: no derive of those traits anywhere
+    // in the file.
+    assert_eq!(secret.matches("struct ").count(), 2);
+    assert!(secret.contains("struct Page("), "the buffer's page is the other struct");
     for line in secret.lines().filter(|l| l.contains("derive(")) {
         assert!(!line.contains("Debug") && !line.contains("Clone") && !line.contains("Copy"), "{line}");
     }
