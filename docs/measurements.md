@@ -997,6 +997,24 @@ the leak bound reads, moves within 8 KB. The daemon only gained two routes answe
 rest are unchanged by construction; its own start and steady PSS were not re-measured. The headless
 `battery_verb_round_trip` checks the round trip on a real daemon.
 
+## A command run without polling (2026-12-20)
+
+`SystemExecutor::run` (the control center runs about 8 a second on its Home tab) used two drain threads
+and a 5 ms sleep loop on `waitid`; it now waits in the calling thread on one `poll(2)` over the pidfd and
+the two pipes (a 5 ms cut on the pipes alone where `pidfd_open` fails). Measured on pc-simu, release,
+3 runs back to back with `main` (a scratch test: 200 runs of `true`, then 10 runs of `sleep 0.3`,
+`getrusage(RUSAGE_SELF)`):
+
+| | `main` | after |
+|---|---|---|
+| 200 x `true`, wall | 1.12-1.13 s | 0.18-0.22 s |
+| 200 x `true`, CPU | 70-76 ms | 43-45 ms |
+| 200 x `true`, voluntary switches | 805-810 | 565-601 |
+| 10 x `sleep 0.3`, CPU | 7.5-13 ms | 3.0-3.3 ms |
+| 10 x `sleep 0.3`, voluntary switches | 614-630 | 30 |
+
+A test counts the calling thread's wake-ups for one 300 ms command (`waiting_does_not_poll`).
+
 ## CPU
 
 What a heavy gesture costs in processor time, and the longest burst of computation inside it. A

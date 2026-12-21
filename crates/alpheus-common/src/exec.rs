@@ -323,4 +323,6 @@ pub trait Watched: Send {
     fn release(self: Box<Self>);
 }
 #[cfg(test)]
+mod run_tests;
+#[cfg(test)]
 mod tests;
