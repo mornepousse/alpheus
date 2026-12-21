@@ -357,24 +357,47 @@ registry: it would be a second copy of what each owner knows.
   `notify.post`. `held()` is passed to leaves as `serving: bool`. A notice that wants its click
   back carries a `NoticeOwner`, and the click comes back as a `NoticeClick`.
 
-#### The feed order
+#### The feed orders
 
-A bar message reaches its feeders in the order of one commented constant, `FEED_ORDER`
-(`startup/route.rs`), each line saying why it is there. The order the spec gives, from the code
-of today: Quick, Osd, Hooks, Privacy, Battery, Auto, Portal, Compositor, Bar, Failed. One reason
-is known: hooks come before privacy, so a source going down is known before the indicators it
-clears are read. A new feature adds a row and a variant; it cannot land in the middle by accident.
-Until batch N the order is only a comment in `on_bar_message`; the constant, once it exists, is
-the contract, and its test compares against it, not against this page.
+Two fan-outs carry an order, and each order is one commented constant with a test (I8). Each
+position says why it is there, or says "order kept as found, reason not recorded".
+
+**`FEED_ORDER`, the `Mail::Bar` fan-out** (`startup/route.rs`, batch N3; today a comment in `on_bar_message`):
+
+| Position | Why |
+|---|---|
+| Quick | takes a sound message's sink list first |
+| Osd | reads every sound message (and a passive kind's) before the bar keeps it: its trigger rules compare it with the last one |
+| Hooks | a sound or compositor source going down must be known when the privacy indicators it clears reach `hooks_capture` |
+| Privacy | reads sound and compositor messages after the hooks |
+| Battery, Auto, Portal, Compositor | order kept as found, reason not recorded |
+| Bar | the bar's own handling, after the feeders |
+| Failed | settles the system count after the bar applied `Msg::Units` |
+
+The quick panel refreshes at the end if it took something.
+
+**`BUS_ORDER`, the session-bus fan-out** (batch N1; today `tray_output` and `link_output` repeat it, and they differ: `tray_output` handles a closed bus after the portal mode, `link_output` first):
+bus closed, portal mode, media view, notifications view, user units, then the bubble sync,
+then the popup and panel refreshes. Only two reasons are recorded: the bubble sync follows the
+notification view, and in the tray a menu close comes before a menu open (a close and an open can
+arrive in one batch, and an open handled first would let the old request's close end the new
+one). The others: order kept as found, reason not recorded.
+
+The constants, once they exist, are the contract; this page does not parse into a test.
 
 #### Invariants
 
 Each has a test that enforces it, or will. "(enforced)" means the test exists today; "(target,
 batch X)" means the rule is written and its test comes with that batch.
 
-1. **I1. A feature never names `App` and never touches another feature's state**, except in its
-   Wayland glue, in a listed file. `features_name_app_only_in_glue`, a text ratchet over a shrinking
-   list. (target, batch P writes the first list; each leaf batch shrinks it)
+1. **I1a. A feature never names `App`**, except in its Wayland glue (a `Dispatch` impl, a
+   `QueueHandle<App>` parameter), in a listed file. `features_name_app_only_in_glue`, a text
+   ratchet over a shrinking list. (target, batch P writes the first list in P3; each leaf batch
+   shrinks it)
+   **I1b. A feature never touches another feature's state**: no `app.<other>.` or `self.<other>.`
+   access to another feature's field, no `crate::features::<other>::` path beyond its front door.
+   `features_touch_no_foreign_state`, counted per feature, only down, target 0. (target, batch P
+   writes it in P3 with its first list)
 2. **I2. At most one overlay is shown; a grabbing popup is never shown with one; a tooltip is
    refused, and closes nothing, while the launcher or the notepad is open.**
    `host::at_most_one_overlay` and `host::a_tooltip_never_closes_an_overlay`, over every
@@ -393,8 +416,10 @@ batch X)" means the rule is written and its test comes with that batch.
 7. **I7. `surface_id` names the owner each `owns*` names, and a handler routes by one exhaustive
    `match SurfaceId`.** `surfaces::surface_id_agrees_with_owns`, `layer::every_surface_id_has_an_arm`.
    (target, batch B1)
-8. **I8. A bus message reaches the feeders in the order of `FEED_ORDER`.**
-   `route::feed_order_is_the_documented_order`; it does not parse this page. (target, batch N)
+8. **I8. A `Mail::Bar` message reaches the feeders in the order of `FEED_ORDER`, and a
+   session-bus message in the order of `BUS_ORDER`.** `route::feed_order_is_the_documented_order`
+   (target, batch N3) and `bus::bus_order_is_the_documented_order` (target, batch N1); neither
+   parses this page.
    **I8b. An owner's call from the refresh is guarded: a panic closes that feature, never the bar.**
    `host::a_panicking_owner_closes_itself_only`. (target, batch P)
 9. **I9. Only `NotifyService` posts a bubble, and a posted bubble is synced once per pass.**
@@ -412,7 +437,8 @@ Their figures only go down; a rise fails. `ratchets.rs` and `ratchets/` hold the
 
 | Ratchet | What it counts | Role |
 |---|---|---|
-| `features_name_app_only_in_glue` (target) | files under `features/` that name `App`, `crate::wayland` or another feature's object, outside the glue list | **leads**: it enforces I1; it sees `QueueHandle<App>` and `Dispatch` uses, which `PAIRS` cannot |
+| `features_name_app_only_in_glue` (target, P3) | files under `features/` that name `App`, `crate::wayland` or `QueueHandle<App>`, outside the glue list | **leads**: enforces I1a; it sees `QueueHandle<App>` and `Dispatch` uses, which `PAIRS` cannot |
+| `features_touch_no_foreign_state` (target, P3) | per feature, accesses to another feature's object through `App` (`app.<other>.`, `self.<other>.`) and `crate::features::<other>::` paths beyond its front door | **leads**: enforces I1b; only down, target 0 |
 | `ratchets/feature_paths.rs` | `pub mod` items at the top of features' `mod.rs`, and deep paths `crate::features::<f>::<m>` into another feature | leads: keeps submodules private |
 | `ratchets/feature_pairs.rs` (`PAIRS`) | pairs of features that use each other, by `crate::features::` path | transitional: sees 16 of the 39 pairs; goes when the pairs do |
 | `ratchets/app_methods.rs` (`APP_METHODS_BY_FILE`) | methods on `App`, file by file | **reported only**: a symptom, never a goal; a leaf batch lowers its rows |

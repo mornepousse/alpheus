@@ -23,7 +23,7 @@ For a feature `X`:
 - [ ] **T2.** (keep every call into the host under the existing `guarded` panic guard and the feature's fail path.) Move state and logic to the leaf `XApp` with explicit arguments (`now`, `&dyn Executor`, `serving: bool`, `&Bar`, only what it reads). Each handler returns `X::Out`. A call to another feature becomes a variant of `Out`; a read of another feature's state becomes an argument the root passes. A bubble is `Out::Notice(Box<Incoming>)`, a popup `Out::Popup(PopupAsk)`; no other shared type.
 - [ ] **T3.** The root maps `X::Out` in one `match` (arms at most five lines). `impl App` methods of `X` disappear, or stay as one-line routers while a caller is not yet migrated.
 - [ ] **T4.** One `check(events, expected_out)` helper in `X`'s tests; port the tests that need no `App` to it; keep a few `App`-level tests for the router.
-- [ ] **T5.** `X` leaves the glue list of `features_name_app_only_in_glue` except for its Dispatch/QueueHandle files; lower and delete its rows in `APP_METHODS_BY_FILE`; remove stale `PAIRS`.
+- [ ] **T5.** `X` leaves the glue list of `features_name_app_only_in_glue` except for its Dispatch/QueueHandle files, and its count in `features_touch_no_foreign_state` goes to 0; lower and delete its rows in `APP_METHODS_BY_FILE`; remove stale `PAIRS`.
 
 ---
 
@@ -57,6 +57,7 @@ Worktree `.worktrees/leaf-p`. The pilot proves the design's hardest parts on a n
 - [ ] **Gates at the end of the batch:** clippy, workspace tests, fmt, doc; the headless suite once (`nice -n 19`), `pgrep` after.
 - [ ] **Mutations, once, proving the new tests bite** (each temporary, restored): `Close` yielded before `Prepare`: red; `closed` before the drop: red; `flush` after the drop: red; a refused open still answers `Opened`: red; a superseded ask unanswered: red; a tooltip closing the launcher: red; the keyboard request omitted on a close: red; an owner panic not guarded: red.
 - [ ] **Docs, same batch:** `docs/ARCHITECTURE.md`: the host paragraph and invariants I2 to I6, I8b, I10, I11 each naming its test; I3 as written in the spec (with the launcher exception); fix disagreement 5. `docs/decisions.md`: "popups and overlays are asks answered in the same pass; the keyboard request, the repaint and the overlay exclusion are derived; Prepare runs before Close".
+- [ ] **The two leading ratchets, with their first lists** (this task writes them): `features_name_app_only_in_glue` (I1a: files under `features/` naming `App`, `crate::wayland` or `QueueHandle<App>`, outside the Wayland-glue list) and `features_touch_no_foreign_state` (I1b: per feature, any `app.<other>.` or `self.<other>.` access to another feature's field, and any `crate::features::<other>::` path beyond its front door; only down, target 0). Both lists are measured from the code at the end of the pilot and recorded in the report; the glue list is what the pilot's report says stays glue.
 - [ ] **Report** the figures: `APP_METHODS`, `APP_FREE_FNS`, `APP_FIELDS` before and after; keyboard call sites (16, now 0); `POPUPS` rows left (6); facades counted; the **open risks** (below) with what was found; behaviour changes.
 
 ### Milestone M1: measurement of the pilot (own agent, about 40k)
@@ -92,9 +93,9 @@ Worktree `.worktrees/leaf-b1`; one agent, about 200k. Starts after the owner's g
 
 Worktree `.worktrees/leaf-n`. Three tasks, three agents (or two), each under 250k; one review.
 
-- [ ] **N1 (about 180k): one `SessionBus`** (the pass's Lot 10, Tasks 29 to 31). Pin first (private-bus `#[ignore]` tests for the tray and link paths), then one owner, the tray a client, one `bus_output` with a commented `BUS_ORDER` constant. Disagreement 4.
+- [ ] **N1 (about 180k): one `SessionBus`** (the pass's Lot 10, Tasks 29 to 31). Pin first (private-bus `#[ignore]` tests for the tray and link paths), then one owner, the tray a client, one `bus_output` with a commented `BUS_ORDER` constant (each position's reason from the code's comments, or "order kept as found, reason not recorded"; the two copies' order difference reported), and `bus::bus_order_is_the_documented_order`. Disagreement 4.
 - [ ] **N2 (about 200k): `NotifyService`.** Tests first (`one_sync_per_pass`, `held`, `NoticeClick` routed to its owner, a late click does nothing). The 21 `notify_act` sites become `Out::Notice` or one `notify.post` line; the tail of `notify_act` is the derived `changed`. Mutations once: a notice synced twice: red; a click routed to the wrong owner: red.
-- [ ] **N3 (about 180k): the routing table and the feed leaves.** `FEED_ORDER` as a commented constant, `route::feed_order_is_the_documented_order` (no doc parsing). Leaves by the template: battery (the spec's before/after), auto, portal, privacy feed, hooks, osd feeds.
+- [ ] **N3 (about 180k): the routing table and the feed leaves.** `FEED_ORDER` as a commented constant with a reason per position or "order kept as found, reason not recorded" (the spec's table), `route::feed_order_is_the_documented_order` (no doc parsing). Leaves by the template: battery (the spec's before/after), auto, portal, privacy feed, hooks, osd feeds.
 - [ ] Gates at the end (clippy, tests, `--test '*_private_bus'`, headless once). Docs: I8, I9, the routing table by hand in `ARCHITECTURE.md`.
 
 ## Batch L1: module popups and the quiet features

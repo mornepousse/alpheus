@@ -100,7 +100,7 @@ fn map_battery(&mut self, out: battery::Out) {
 }
 ```
 
-Shield is the same shape (`shield_notice`, `tell_auto`, the quick panel edit): `shield::Out { Notice(..), Auto(Moved), QuickListed(..) }`, three arms. A test is one call:
+Shield is the second worked leaf (below): its calls into other features become the variants of `shield::Out`. A test is one call:
 
 ```rust
 #[test]
@@ -117,6 +117,27 @@ Rules for `Out`:
 - **Explicit arguments.** A handler takes what it reads: `now: Instant`, `exec: &dyn Executor`, `serving: bool`, `&Bar`. A needed fact is passed; if a handler needs more than four arguments, its inputs are grouped in a small named struct of the feature, never a root-wide context.
 - **Early return cannot lose an answer**: the return value is the answer.
 - **The root maps**: one `match` per leaf in the router, at most five lines per arm. Orchestration lives in the root, as in niri; it is explicit and greppable.
+
+#### The second worked leaf: shield
+
+Shield's glue (`features/shield/app/mod.rs`) reaches into four other features today. Each call becomes a variant of its `Out`; the root maps it.
+
+| Today (a call in `shield/app`) | Variant of `shield::Out` | The root's arm |
+|---|---|---|
+| `shield_notice(NoticeKind::..)` (on, off, switch failed, allowed, allow failed, nothing blocked) | `Notice(NoticeKind)` | build the bubble, `notify.post(..)` |
+| `tell_auto(app, edge)`: `auto.shield_moved(edge, state)`, then `auto_run(orders)` | `Auto(Moved { edge: Option<Edge>, state })` | call `auto.shield_moved`, map `auto::Out` |
+| `self.auto.shield_refused()` | `AutoRefused` | call `auto.shield_refused()` |
+| `shield_panel_listed(..)`: `popup.body_mut()` quick, `q.shield.set_listing`, `quick_refresh` | `QuickListed(Result<Vec<UsbDevice>, ()>)` | hand the list to the quick leaf as an argument; the repaint is derived |
+| `shield_panel_allow_done(id, failed)`: the same body edit | `QuickAllowDone { id, failed }` | the quick leaf takes it; it sets its own `read_wanted` |
+| `shield_publish()`: `bar.shield = Some(view)`, `dirty = true`, `quick_refresh()` | `View(ShieldView)` | set `bar.shield`; `dirty` and the panel repaint follow in the refresh pass |
+
+```rust
+// features/shield/app/mod.rs: several answers are possible in one event, so a small array, not a Vec
+pub(crate) struct Out { pub(crate) items: [Option<Item>; 3] }   // at most notice, auto and one of the rest
+pub(crate) enum Item { Notice(NoticeKind), Auto(Moved), AutoRefused, QuickListed(Result<Vec<UsbDevice>, ()>), QuickAllowDone { id: u32, failed: bool }, View(ShieldView) }
+```
+
+The quick panel's Shield state (`q.shield`, today in `features/quick/shield/`) is the quick leaf's: Shield never edits it, so it never reads `popup.body_mut()`. Whether the panel is open (`popup.quick().is_some()`, which decides if a list is kept) is a fact the root passes as an argument (`panel_open: bool`). The exact shape (a struct of `Option`s or an array) is the implementer's, as long as it is returned by value, with no `Vec`.
 
 ### 2. Derived state per loop pass
 
@@ -283,18 +304,45 @@ impl NotifyService {
 
 A notice that wants its click back carries `NoticeOwner` (a closed enum: `Timer`, `Shield`, `Failed`, ...); the click arrives as `NoticeClick { owner, id }` and the root maps it to the owner's `on_notice_click`. The seven features that needed the whole `App` to post a bubble now return `Out::Notice`; `notify_act`'s tail (`bubbles_sync`, `panel_refresh`) is the derived `changed` read in `refresh`.
 
-### 6. One routing table and one session-bus owner
+### 6. Two routing tables and one session-bus owner
 
-`on_bar_message` order is one commented constant in the code (and a prose table in `docs/ARCHITECTURE.md`, written by hand):
+There are two fan-outs, each with its order written as one commented constant and a test. The order is the contract; each position says why it is there, or says plainly that its reason was not recorded.
 
 ```rust
-// startup/route.rs: the order is the contract; each line says why it is there
+// startup/route.rs: the Mail::Bar fan-out (`on_bar_message`)
 pub(crate) const FEED_ORDER: [Feeder; 10] = [Quick, Osd, Hooks, Privacy, Battery, Auto, Portal, Compositor, Bar, Failed];
 ```
 
-The order has a reason for each step (hooks before privacy, so a source going down is known when the indicators it clears are read). A test feeds a fake `Msg` through recording feeders and asserts the order equals `FEED_ORDER`; it does not parse `ARCHITECTURE.md`. A new feature adds a row and a variant; it cannot be put in the middle by accident.
+| Position | Why, from the code's comments | 
+|---|---|
+| Quick | takes a sound message's sink list first (`quick_take`) |
+| Osd | reads every sound message and a passive kind's before the bar keeps it: its trigger rules compare it with the last one |
+| Hooks | first of the readers: a sound or compositor source going down must be known when the privacy indicators it clears reach `hooks_capture` |
+| Privacy | reads sound and compositor messages after the hooks |
+| Battery, Auto, Portal, Compositor | order kept as found, reason not recorded |
+| Bar | `on_message`, the bar's own handling, after the feeders so they see the previous value |
+| Failed | settles the system count after the bar applied `Msg::Units`; `failed_units_read` for `Msg::UnitsRead` runs before the bar (comment: the user manager's own link) |
 
-`SessionBus` is the one owner of the session connection: opened once, at the first client that needs it, never reconnected (the existing rule), with the media, notification, portal and failed clients inside. The tray stops owning it: it becomes a client. `tray_output` and `link_output` collapse into one `bus_output` with one fan-out. That is the pass's Lot 10, Tasks 29 to 31.
+The quick panel's refresh when `quick_take` took something is the tail of the pass, after `Failed`.
+
+```rust
+// startup/route.rs or sources/bus: the session-bus fan-out (today `tray_output` and `link_output`, two copies)
+pub(crate) const BUS_ORDER: [BusStep; N] = [ /* the order of `bus_output`, below */ ];
+```
+
+| Position (today's `link_output`; `tray_output` differs, see below) | Why |
+|---|---|
+| bus closed: drop the link, log which clients lost it | order kept as found, reason not recorded |
+| portal mode, media view, notifications view, user units | order kept as found, reason not recorded |
+| bubbles sync | after the notification view: the view says what to show (one sync per pass, I9) |
+| media popup refresh, panel refresh, link sync | order kept as found, reason not recorded |
+| tray only: icons redraw, then menu closed before menu opened | commented in `tray_output`: a close and an open can arrive in one batch; handling the open first would let the old request's close end the new one |
+
+`tray_output` handles `bus_closed` after the portal mode; `link_output` handles it first. N1 picks one order and records the difference in its report; the owner is asked only if it is visible.
+
+A test per constant feeds a fake message through recording feeders and asserts the order equals the constant; neither parses `ARCHITECTURE.md`. A new feature adds a row and a variant; it cannot be put in the middle by accident.
+
+`SessionBus` is the one owner of the session connection: opened once, at the first client that needs it, never reconnected (the existing rule), with the media, notification, portal and failed clients inside. The tray stops owning it: it becomes a client. `tray_output` and `link_output` collapse into one `bus_output` with one fan-out. That is the pass's Lot 10, Tasks 29 to 31 (batch N1).
 
 ### 7. Rules for any queued request
 
@@ -314,7 +362,7 @@ The host uses slots and a bounded step loop, not a queue. Where something is que
 
 ### 9. End state
 
-- **No full crate split.** A crate of all features cannot work: 11 `impl Dispatch<..> for App` sit in features (displays' wlr, clipboard's data-control, auto's gamma), and 37 files name `QueueHandle<App>`; the orphan rule keeps a `Dispatch` impl for `App` in the crate that owns `App`. The boundary is a **strong text ratchet** instead, `features_name_app_only_in_glue`: outside a listed set of Wayland-glue files (the `Dispatch` impls and the files whose signatures take `QueueHandle<App>`), no file under `features/` names `App`, `crate::wayland` or another feature's object. The list is today's measured set and only shrinks (a new entry is a failure, as in the pass's other ratchets).
+- **No full crate split.** A crate of all features cannot work: 11 `impl Dispatch<..> for App` sit in features (displays' wlr, clipboard's data-control, auto's gamma), and 37 files name `QueueHandle<App>`; the orphan rule keeps a `Dispatch` impl for `App` in the crate that owns `App`. The boundary is two **strong text ratchets** instead, written in the pilot's P3 with their first lists: `features_name_app_only_in_glue` (no `App`) and `features_touch_no_foreign_state` (no foreign state). The first is: outside a listed set of Wayland-glue files (the `Dispatch` impls and the files whose signatures take `QueueHandle<App>`), no file under `features/` names `App`, `crate::wayland` or another feature's object. The list is today's measured set and only shrinks (a new entry is a failure, as in the pass's other ratchets). The second, `features_touch_no_foreign_state`, counts per feature, in a feature's folder, any access to another feature's object through `App` (`app.<other>.`, `self.<other>.` where `<other>` is a feature field) and any `crate::features::<other>::` path beyond that feature's front door (its `mod.rs` re-exports). Counted per feature, only down, target 0; its first list is what P3 measures.
 - **Optionally**, at the end and only if a measured list says it pays, a crate for the **Wayland-free pure leaves** (models and `Out` types with no `App`, no SCTK): there the compiler enforces I1 for free, and the ratchet shrinks to the glue. Decided then, with the owner, not planned now.
 - **Architecture invariants written in `docs/ARCHITECTURE.md`**, each with an `**Architecture invariant:**` line naming its test (the repository's pattern in the existing 30).
 - **The five disagreements of `ARCHITECTURE.md` with the code fixed**, each by changing the code or the doc, whichever the end state makes true:
@@ -331,14 +379,15 @@ The host uses slots and a bounded step loop, not a queue. Where something is que
 
 | # | Invariant | Test (name to be written) |
 |---|---|---|
-| I1 | A feature's logic never names `App` and never touches another feature's state. The one exception is its Wayland glue (a `Dispatch` impl, a `QueueHandle<App>` parameter), in a listed file | `features_name_app_only_in_glue` (text, shrinking list) |
+| I1a | A feature's logic never names `App`. The one exception is its Wayland glue (a `Dispatch` impl, a `QueueHandle<App>` parameter), in a listed file | `features_name_app_only_in_glue` (text, shrinking list) |
+| I1b | A feature never touches another feature's state: no `app.<other>.` or `self.<other>.` access, no `crate::features::<other>::` path beyond its front door | `features_touch_no_foreign_state` (text, per feature, target 0) |
 | I2 | At most one overlay is shown; a popup that grabs is never shown with one; a tooltip is refused, not closing anything, while the launcher or the notepad is open | `host::at_most_one_overlay` and `host::a_tooltip_never_closes_an_overlay`, over the op sequences with the kinds as parameters |
 | I3 | The keyboard is never bound while nothing wants it and no key is down, except the launcher's kept keyboard (`decisions.md`, "The launcher keeps its keyboard after a close"); the host only derives the request, `Keyboard` keeps, defers and composes | `host::the_keyboard_request_follows_the_facts`; `keyboard::a_key_down_defers_the_release` and the launcher's memory test (exist) |
 | I4 | A close runs the owner's `flush` with the state, then drops, then the owner's `closed` | `host::close_is_flush_drop_closed` |
 | I5 | Every open ask is answered exactly once (`Opened` or `Refused` with its body); a refused prepare closes nothing | `host::every_ask_is_answered_once`, `host::a_refused_prepare_closes_nothing` |
 | I6 | Closing a gone target changes nothing | `host::closing_what_is_gone_is_a_no_op` |
 | I7 | `surface_id` names the owner each `owns*` names; a handler routes by one exhaustive `match SurfaceId` | `surfaces::surface_id_agrees_with_owns`, `layer::every_surface_id_has_an_arm` |
-| I8 | A bus message reaches the feeders in the order of `FEED_ORDER` | `route::feed_order_is_the_documented_order` (no doc parsing) |
+| I8 | A `Mail::Bar` message reaches the feeders in the order of `FEED_ORDER`, and a session-bus message in the order of `BUS_ORDER` | `route::feed_order_is_the_documented_order`, `bus::bus_order_is_the_documented_order` (no doc parsing) |
 | I8b | An owner's call from the refresh is guarded: a panic closes that feature, never the bar | `host::a_panicking_owner_closes_itself_only` |
 | I9 | Only `NotifyService` posts a bubble; a posted bubble is synced once per pass | `notify::one_sync_per_pass`, `guardrails_notify` |
 | I10 | A Wayland object dropped by the host is retired, never dropped inside a dispatch | `a_released_keyboard_is_retired_then_dropped_after_the_dispatch` (exists) |

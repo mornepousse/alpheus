@@ -101,7 +101,7 @@ state and raises a `dirty` flag (steps 7 and 8), so a burst of messages in one p
 > **Today and target.** The route below is today's: a comment defends its order and no test pins
 > it. In the target the order is one commented constant, `FEED_ORDER`, tested, and each feeder is
 > a leaf that returns its own `Out`, which the root maps in one `match`
-> ([`ARCHITECTURE.md`](ARCHITECTURE.md), "The feed order"; batch N of the plan).
+> ([`ARCHITECTURE.md`](ARCHITECTURE.md), "The feed orders"; batch N of the plan).
 
 `App::on_bar_message` (`startup/mod.rs`) is where one message is shown to everybody who cares, in a
 fixed order, *before* the bar keeps it, so that those who compare it with the previous value still

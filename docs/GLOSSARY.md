@@ -107,7 +107,7 @@ a fixed layer: the bar is `Top`; the launcher, the bubbles, the OSD pill and the
 ### Leaf
 
 A feature that owns its state, takes what it reads as explicit arguments, returns its own `Out`, and never
-names `App` or touches another feature's state (invariant I1). The root calls it and maps the answer.
+names `App` or touches another feature's state (invariants I1a and I1b). The root calls it and maps the answer.
 Target; no feature is fully one yet.
 
 ### Mail
