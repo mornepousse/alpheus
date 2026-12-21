@@ -73,7 +73,7 @@
           crate = "alpheus-daemon";
           # Two binaries: the daemon and the Wi-Fi QR card it starts from the Wi-Fi detail and the Tools menu.
           crates = [ "alpheus-daemon" "alpheus-wifi-qr" ];
-          tests = [ "alpheus-daemon" "alpheus-paint" "alpheus-wifi-qr" "alpheus-card" ];
+          tests = [ "alpheus-daemon" "alpheus-paint" "alpheus-surface" "alpheus-wifi-qr" "alpheus-card" ];
           description = "alpheus resident daemon: the bar, launcher, notifications and OSD (layer-shell; Hyprland, Sway, Mango and niri)";
           env.ALPHEUS_POLICES = fontDir pkgs;
           thirdParty = true;
@@ -87,7 +87,7 @@
         };
         alpheus-lock = paquet pkgs {
           pname = "alpheus-lock";
-          tests = [ "alpheus-lock" ];
+          tests = [ "alpheus-lock" "alpheus-surface" ];
           description = "alpheus's lock screen (ext-session-lock-v1, PAM in a forked child)";
           # The bar's painter comes from alpheus-daemon's library, compiled here with its fonts
           # directory (option_env!) and the system libraries that crate links (dbus, xkbcommon);
