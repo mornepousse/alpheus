@@ -39,6 +39,12 @@ impl<const N: usize> Secret<N> {
         self.buf.0.get(..self.len).unwrap_or(&[])
     }
 
+    /// The whole buffer, spare bytes included: a test reads it to prove a wipe zeroed it.
+    #[cfg(any(test, feature = "testing"))]
+    pub fn raw(&self) -> &[u8] {
+        &self.buf.0
+    }
+
     pub fn len(&self) -> usize {
         self.len
     }
