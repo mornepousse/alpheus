@@ -8,6 +8,15 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ## Unreleased
 
+### Security
+
+- **A dropped password buffer no longer unlocks another's** (21). The card's `Secret` was `mlock`ed
+  in a 520-byte box that shared its page with other data, and `munlock` works on whole pages: dropping
+  one buffer could unlock the field's other one (pinentry's new passphrase and its confirmation).
+  Each `Secret` now owns a page-aligned, page-sized allocation, as the lock's does. Cost: one 4 KiB
+  page per live `Secret` (a card holds one, or two while a confirmation is asked)
+  ([polkit](docs/features/polkit.md)).
+
 ### Changed
 
 - **`alpheus-wm` is the default workspace and focus command** (20). The shipped POSIX shell script
