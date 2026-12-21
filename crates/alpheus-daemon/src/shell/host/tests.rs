@@ -91,20 +91,8 @@ impl Fake {
     /// The compositor or the owner took `target` away, with no ask.
     fn gone(&mut self, target: Shown) {
         match target {
-            Shown::Popup => self.world.popup = None,
-            Shown::Overlay(OverlayKind::Launcher) => self.world.launcher = false,
-            Shown::Overlay(OverlayKind::Notes) => self.world.notes = false,
-            Shown::Overlay(OverlayKind::Select) => self.world.select = false,
-            Shown::Overlay(OverlayKind::Pick) => self.world.pick = false,
-        }
-    }
-
-    fn set_overlay(&mut self, kind: OverlayKind) {
-        match kind {
-            OverlayKind::Launcher => self.world.launcher = true,
-            OverlayKind::Notes => self.world.notes = true,
-            OverlayKind::Select => self.world.select = true,
-            OverlayKind::Pick => self.world.pick = true,
+            Shown::Popup => self.world.set_popup(None),
+            Shown::Overlay(kind) => self.world.set_overlay(kind, false),
         }
     }
 
@@ -164,12 +152,12 @@ impl Applier for Fake {
         }
         match self.host.current().map(OpenAsk::asked) {
             Some(Asked::Popup(kind)) => {
-                self.world.popup = Some((kind, kind.grabs()));
+                self.world.set_popup(Some((kind, kind.grabs())));
                 let _ = self.host.take_body();
                 self.log.push(Ev::Open(Asked::Popup(kind)));
             }
             Some(Asked::Overlay(kind)) => {
-                self.set_overlay(kind);
+                self.world.set_overlay(kind, true);
                 self.log.push(Ev::Open(Asked::Overlay(kind)));
             }
             None => self.bad.push("opened with no ask".into()),
@@ -281,7 +269,7 @@ fn check(f: &mut Fake) {
     let w = f.world;
     // I2: at most one overlay; nothing shares the screen with one.
     assert!(w.overlays().count() <= 1, "two overlays: {w:?}");
-    assert!(w.popup.is_none() || w.overlays().next().is_none(), "a popup with an overlay: {w:?}");
+    assert!(w.popup().is_none() || w.overlays().next().is_none(), "a popup with an overlay: {w:?}");
     // I3: the keyboard request follows the facts, but for the launcher's kept keyboard.
     match Wanted::of(&w) {
         Wanted::No => assert!(!f.requested || f.holder == Wanted::LauncherOnly, "released keyboard still requested: {w:?}"),
@@ -372,7 +360,7 @@ fn two_asks_in_one_pass_refuse_the_first_superseded_with_its_body() {
     f.refresh();
     assert_eq!(answered(&f), [(Asked::Popup(QUICK), Some(Refusal::Superseded)), (Asked::Popup(CALENDAR), None)]);
     assert!(matches!(&f.answers[0], Answer::Refused { body: Some(PopupBody::Tooltip(id)), .. } if id == "0"), "the first body comes back");
-    assert_eq!(f.world.popup, Some((CALENDAR, true)));
+    assert_eq!(f.world.popup(), Some((CALENDAR, true)));
     assert_eq!(f.log.iter().filter(|e| **e == Ev::Prepare).count(), 1, "only the second is prepared");
 }
 
@@ -384,7 +372,7 @@ fn a_refused_prepare_closes_nothing() {
     f.popup_ask(QUICK);
     f.fail_prepare = true;
     f.refresh();
-    assert!(f.world.launcher, "the launcher is still shown");
+    assert!(f.world.overlay(OverlayKind::Launcher), "the launcher is still shown");
     assert_eq!(&f.log[f.log.len() - 1..], [Ev::PrepareFailed]);
     assert_eq!(answered(&f)[1], (Asked::Popup(QUICK), Some(Refusal::Unavailable)));
     assert!(matches!(&f.answers[1], Answer::Refused { body: Some(_), .. }), "the body comes back");
@@ -398,7 +386,7 @@ fn a_failed_open_after_the_close_answers_refused() {
     f.popup_ask(CALENDAR);
     f.fail_open = true;
     f.refresh();
-    assert_eq!(f.world.popup, None, "the old popup is gone: the one residual");
+    assert_eq!(f.world.popup(), None, "the old popup is gone: the one residual");
     assert_eq!(answered(&f)[1], (Asked::Popup(CALENDAR), Some(Refusal::Failed)));
     assert!(matches!(&f.answers[1], Answer::Refused { body: Some(_), .. }), "the body comes back");
     assert!(!f.requested, "nothing grabs, the keyboard goes");
@@ -428,8 +416,8 @@ fn a_panicking_owner_closes_itself_only() {
     f.panic_close = true;
     f.overlay_ask(OverlayKind::Launcher);
     f.refresh();
-    assert_eq!(f.world.popup, None, "the popup's fail path dropped it");
-    assert!(f.world.launcher, "the ask went on and opened");
+    assert_eq!(f.world.popup(), None, "the popup's fail path dropped it");
+    assert!(f.world.overlay(OverlayKind::Launcher), "the ask went on and opened");
     assert_eq!(answered(&f)[1], (Asked::Overlay(OverlayKind::Launcher), None));
 }
 
@@ -442,7 +430,7 @@ fn a_tooltip_never_closes_an_overlay() {
         let before = f.log.len();
         f.popup_ask(PopupKind::Tooltip);
         f.refresh();
-        assert!(f.world.overlay(overlay) && f.world.popup.is_none());
+        assert!(f.world.overlay(overlay) && f.world.popup().is_none());
         assert_eq!(f.log.len(), before, "nothing ran, not even a prepare: {:?}", f.log);
         assert_eq!(answered(&f)[1], (Asked::Popup(PopupKind::Tooltip), Some(Refusal::Overlay)));
     }
@@ -457,7 +445,7 @@ fn a_grabbing_popup_closes_the_launcher_and_the_notepad() {
         f.popup_ask(PopupKind::Menu);
         f.refresh();
         assert!(!f.world.overlay(overlay));
-        assert_eq!(f.world.popup, Some((PopupKind::Menu, true)));
+        assert_eq!(f.world.popup(), Some((PopupKind::Menu, true)));
     }
 }
 
@@ -468,7 +456,7 @@ fn a_tooltip_replaces_a_popup() {
     f.refresh();
     f.popup_ask(PopupKind::Tooltip);
     f.refresh();
-    assert_eq!(f.world.popup, Some((PopupKind::Tooltip, false)));
+    assert_eq!(f.world.popup(), Some((PopupKind::Tooltip, false)));
     assert!(!f.requested, "a tooltip wants no keyboard");
 }
 
@@ -529,7 +517,7 @@ fn an_ask_that_cannot_settle_is_refused_at_the_bound() {
         fn paint(&mut self, _: Boxed) {}
     }
     let mut s = Stuck(Fake::new());
-    s.0.world.launcher = true;
+    s.0.world.set_overlay(OverlayKind::Launcher, true);
     s.0.popup_ask(QUICK);
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| refresh(&mut s)));
     // Debug builds assert; release builds refuse the ask.

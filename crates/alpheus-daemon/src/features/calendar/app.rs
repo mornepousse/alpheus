@@ -11,21 +11,9 @@ use crate::clock::LocalTime;
 use crate::features::calendar::{Calendar, locale_first_day};
 use crate::keys::Key;
 use crate::log::write as log;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer};
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::client::QueueHandle;
-
-/// The calendar's row of `popup::POPUPS`: what the shared popup code calls for it. `flush` and
-/// `closed` have nothing to do (`no_hook`): the calendar keeps no timer and no state.
-// `pub(crate)` means the item is visible inside the daemon, and nowhere outside it.
-pub(crate) const OPS: PopupOps = PopupOps {
-    kind: ModulePopup::Calendar,
-    toggle: |app, qh, anchor, _| app.calendar_toggle(qh, anchor),
-    key: App::calendar_key,
-    pointer: App::calendar_pointer,
-    flush: no_hook,
-    closed: no_hook,
-};
 
 impl App {
     /// Left press on the clock zone: toggles the calendar under it (a second click closes it).
@@ -47,7 +35,7 @@ impl App {
     }
 
     /// ← and → change the month, Escape closes. Any other key does nothing.
-    fn calendar_key(&mut self, k: Key) {
+    pub(crate) fn calendar_key(&mut self, k: Key) {
         match k {
             Key::Left => self.calendar_scroll(-1),
             Key::Right => self.calendar_scroll(1),
@@ -57,7 +45,7 @@ impl App {
     }
 
     /// The wheel changes month.
-    fn calendar_pointer(&mut self, _: Option<(u16, u16)>, kind: PopupPointer) {
+    pub(crate) fn calendar_pointer(&mut self, _: Option<(u16, u16)>, kind: PopupPointer) {
         if let PopupPointer::Scroll(steps) = kind {
             self.calendar_scroll(steps);
         }

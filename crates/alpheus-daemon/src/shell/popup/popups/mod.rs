@@ -31,12 +31,25 @@ pub(crate) struct Popups {
     /// The module popup last closed by `done`, and when (the calendar on Hyprland and niri; the media
     /// popup): a left press on that module within `RECENT_CLOSE_WINDOW` only closes.
     recently_closed: Option<(ModulePopup, Instant)>,
+    /// What the host's `Prepare` made for the popup it is about to open (`popup_prepare`).
+    prepared: Option<open::Prepared>,
+    /// The asks of the loop pass (`shell/host`): what is shown stays with its owners.
+    host: crate::shell::host::Host,
 }
 
 impl Popups {
     /// A host at rest: nothing open, the keyboard unbound.
     pub(crate) fn new(xdg: Option<XdgShell>, exclusive_during_grab: bool) -> Self {
-        Popups { open: None, keyboard: Keyboard::default(), xdg, exclusive_during_grab, press_time: 0, recently_closed: None }
+        Popups {
+            open: None,
+            keyboard: Keyboard::default(),
+            xdg,
+            exclusive_during_grab,
+            press_time: 0,
+            recently_closed: None,
+            prepared: None,
+            host: Default::default(),
+        }
     }
 
     /// A grabbing popup closed: its bar stops holding the keyboard, if `popup_open` made it `Exclusive`
@@ -52,6 +65,24 @@ impl Popups {
         let layer = &surfaces[i].layer;
         layer.set_keyboard_interactivity(KeyboardInteractivity::None);
         layer.commit();
+    }
+
+    /// The asks of the loop pass.
+    pub(crate) fn host(&self) -> &crate::shell::host::Host {
+        &self.host
+    }
+
+    pub(crate) fn host_mut(&mut self) -> &mut crate::shell::host::Host {
+        &mut self.host
+    }
+
+    /// Keeps what `Prepare` made until the popup is shown (`None`: it failed).
+    pub(super) fn set_prepared(&mut self, prepared: Option<open::Prepared>) {
+        self.prepared = prepared;
+    }
+
+    pub(super) fn take_prepared(&mut self) -> Option<open::Prepared> {
+        self.prepared.take()
     }
 
     /// Whether a popup is open, a tooltip included.

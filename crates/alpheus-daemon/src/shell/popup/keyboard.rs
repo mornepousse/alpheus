@@ -133,6 +133,19 @@ impl Keyboard {
         self.release_deferred = false;
     }
 
+    /// The host's request (`Step::Keyboard`): what `keyboard_acquire` and `keyboard_release` do at the
+    /// call sites it replaces. Wanted: a release deferred is cancelled, and whether a keyboard must
+    /// be bound now comes back. Not wanted: `release`'s decision (`Keep`, `Defer` or `Now`).
+    pub(crate) fn set_wanted(&mut self, wanted: bool) -> bool {
+        if wanted {
+            self.keep();
+            !self.is_bound()
+        } else {
+            self.release(false);
+            false
+        }
+    }
+
     /// release() once nothing `wanted` it and no key is down (`release_decision`): else at that key's
     /// release or the focus leaving. What the released keyboard reported is gone with it.
     pub(crate) fn release(&mut self, wanted: bool) {

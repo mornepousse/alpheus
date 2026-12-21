@@ -5,7 +5,7 @@
 //! `xdg_positioner` under the cells it hangs from, painted into a pool of its own. Everything
 //! lives in `OpenPopup` and is dropped whole on close, so nothing of a popup stays. What a popup
 //! shows (`PopupBody`) and how it answers a key or a press is each feature's (the tooltip, the
-//! menus, the calendar, the panels, the chips); the table `POPUPS` is how this file reaches them.
+//! menus, the calendar, the panels, the chips); `kinds.rs` is how this file reaches them.
 //! The host itself is one object, `Popups` (`popups/mod.rs`: the open popup, the keyboard, `xdg_wm_base`,
 //! its painting in `popups/paint.rs`); what needs the launcher, the menu's session or a module's
 //! hooks stays here as `App` methods (`popup_open`, `popup_close`, the key and the pointer).
@@ -255,18 +255,11 @@ impl ModulePopup {
         let spec = m.spec();
         spec.popup.filter(|_| quick || !spec.popup_needs_quick)
     }
-
-    /// This popup's row of `POPUPS`.
-    pub(crate) fn ops(self) -> &'static PopupOps {
-        let row = &POPUPS[self as usize];
-        debug_assert_eq!(row.kind, self, "POPUPS out of variant order");
-        row
-    }
 }
 
 /// What the generic popup code calls for one module popup; each row lives in its `*_app.rs`.
 pub(crate) struct PopupOps {
-    /// The popup this row is for: its index in `POPUPS`.
+    /// The popup this row is for.
     pub kind: ModulePopup,
     /// A press on its module (`click`, wayland/mod.rs): opens it under `anchor`, or closes it when it
     /// is open. The target is the zone pressed (the quick panel's section).
@@ -282,14 +275,12 @@ pub(crate) struct PopupOps {
     pub closed: fn(&mut App),
 }
 
-/// The module popups, one row per `ModulePopup` variant, in variant order (a test checks it). A new
-/// popup: its variant, its body in `PopupBody` and `module_popup`, an `OPS` row in its `*_app.rs`,
-/// listed here, and the module's `popup` in `modules/mod.rs`.
-static POPUPS: [PopupOps; 8] = [
-    crate::features::calendar::OPS,
+/// The module popups that are still rows; the calendar and the quick panel are arms of `kinds.rs`
+/// (a test checks that every variant is one or the other). A new popup: its variant, its body in
+/// `PopupBody` and `module_popup`, an arm in `kinds.rs`, and the module's `popup` in `modules/mod.rs`.
+static POPUPS: [PopupOps; 6] = [
     crate::features::media::OPS,
     crate::features::notify::PANEL_OPS,
-    crate::features::quick::OPS,
     crate::features::power::OPS,
     crate::features::privacy::OPS,
     crate::features::resources::OPS,
@@ -487,7 +478,7 @@ impl App {
             self.menu_end();
         }
         if let Some(p) = kind {
-            (p.ops().flush)(self);
+            self.module_flush(p);
         }
         let Some(open) = self.popup.take() else { return };
         let (grab, keyed, parent) = (open.grab, open.keyed, open.parent.clone());
@@ -500,7 +491,7 @@ impl App {
         drop(open);
         if let Some(p) = kind {
             // Whatever the reason (Escape, outside click, restyle, output gone, replaced).
-            (p.ops().closed)(self);
+            self.module_closed(p);
         }
         if grab {
             self.popup.release_bar(&self.surfaces, &parent, keyed);
@@ -520,7 +511,7 @@ impl App {
                 self.menu_action(action, self.popup.keyboard().time());
             }
             PopupBody::Tooltip(_) => {}
-            // The module popups: their own row (`POPUPS`).
+            // The module popups: their own arm (`kinds.rs`).
             PopupBody::Calendar(_)
             | PopupBody::Media(_)
             | PopupBody::Panel(_)
@@ -530,7 +521,7 @@ impl App {
             | PopupBody::Resources(_)
             | PopupBody::Timer(_) => {
                 if let Some(p) = body.module_popup() {
-                    (p.ops().key)(self, k);
+                    self.module_key(p, k);
                 }
             }
         }
@@ -574,7 +565,7 @@ impl App {
                     self.popup_close(PopupClose::HoverEnded);
                 }
             }
-            // The module popups: their own row (`POPUPS`).
+            // The module popups: their own arm (`kinds.rs`).
             PopupBody::Calendar(_)
             | PopupBody::Media(_)
             | PopupBody::Panel(_)
@@ -584,7 +575,7 @@ impl App {
             | PopupBody::Resources(_)
             | PopupBody::Timer(_) => {
                 if let Some(p) = body.module_popup() {
-                    (p.ops().pointer)(self, cell, kind);
+                    self.module_pointer(p, cell, kind);
                 }
             }
         }
@@ -625,8 +616,10 @@ impl WindowHandler for App {
     fn configure(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &Window, _: WindowConfigure, _: u32) {}
 }
 
+mod applier;
 mod held;
 mod keyboard;
+mod kinds;
 mod open;
 mod popups;
 #[cfg(test)]

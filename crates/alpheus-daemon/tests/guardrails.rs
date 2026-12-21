@@ -911,7 +911,7 @@ fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
     let close = function_body(&popup, "pub fn popup_close(");
     assert!(close.contains("self.popup.release_bar("), "popup_close must only reset what popup_open set: {close}");
     let opened = src("shell/popup/open.rs");
-    let opening = function_body(&opened, "pub fn popup_open(");
+    let opening = function_body(&opened, "fn popup_show(");
     let creating = function_body(&opened, "fn create_popup(");
     assert!(
         opening.contains("let exclusive = grab && (self.popup.exclusive_during_grab() || keyed);")
@@ -2836,12 +2836,12 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let close = function_body(&popup, "pub fn popup_close(");
     // A slider level still waiting for its window is sent before the panel's body goes:
     // the row's `flush` runs before the take, its `closed` once the body is dropped.
-    let (flush, take) = (close.find("(p.ops().flush)(self)"), close.find("self.popup.take()"));
+    let (flush, take) = (close.find("self.module_flush(p)"), close.find("self.popup.take()"));
     assert!(matches!((flush, take), (Some(f), Some(t)) if f < t), "popup_close flushes the sliders first: {close}");
-    let (dropped, closed) = (close.find("drop(open)"), close.find("(p.ops().closed)(self)"));
+    let (dropped, closed) = (close.find("drop(open)"), close.find("self.module_closed(p)"));
     assert!(matches!((dropped, closed), (Some(d), Some(c)) if d < c), "popup_close must let the quick panel go: {close}");
-    let row = popup_ops_row(&quick_app);
-    assert!(row.contains("flush: App::quick_flush,") && row.contains("closed: App::quick_closed,"), "the quick panel's row: {row}");
+    let arm = |f: &str, hook: &str| function_body(&src("shell/popup/kinds.rs"), f).contains(&format!("Quick => self.{hook}(),"));
+    assert!(arm("fn module_flush(", "quick_flush") && arm("fn module_closed(", "quick_closed"), "the quick panel's arms in kinds.rs");
     // The media popup's and the panel's card's Seeked rule and 1 s tick go when either closes.
     for name in ["features/media/app.rs", "features/notify/panel_app.rs"] {
         let text = src(name);
@@ -3730,7 +3730,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     };
     let (popup, power_app) = (src("shell/popup/mod.rs"), src("features/power/app.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
-    assert!(close.contains("(p.ops().closed)(self)"), "popup_close must let a module popup's hooks run: {close}");
+    assert!(close.contains("self.module_closed(p)"), "popup_close must let a module popup's hooks run: {close}");
     let row = popup_ops_row(&power_app);
     assert!(row.contains("closed: App::power_closed,"), "popup_close must let the power menu's timer go: {row}");
     let closed = function_body(&power_app, "pub(crate) fn power_closed(");

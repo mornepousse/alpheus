@@ -764,6 +764,8 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
         }
         after_dispatch(state);
         after_dispatch_windows(state);
+        // The asks of the pass (popups, overlays), the keyboard's request and the popup's paint.
+        crate::shell::host::refresh(state);
         // A launcher draw that found both buffers busy, done now if one was released.
         state.launcher_guarded("deferred draw", |app| {
             if app.launcher.as_ref().is_some_and(|o| o.redraw_due()) {

@@ -13,47 +13,31 @@
 //! - answer an ask twice, or drop it without an answer (a superseded one is refused with its body);
 //! - keep a fact: the owners hold what is shown;
 //! - run an owner's call unguarded (`apply::refresh`).
-//!
-//! See: docs/superpowers/specs/2026-12-21-features-as-leaves.md ("The popup and overlay host").
 
 use crate::list::Boxed;
 use crate::shell::overlay::CloseReason;
 use crate::shell::popup::{Anchor, Input, ModulePopup, PopupBody, PopupClose};
 
-pub(crate) mod apply;
+mod apply;
+mod ask;
+mod facts;
+mod kind;
+mod popup_ask;
 mod step;
 #[cfg(test)]
 mod tests;
+mod wanted;
 
 pub(crate) use apply::{Applier, refresh};
+pub(crate) use ask::OpenAsk;
+pub(crate) use facts::Facts;
+pub(crate) use kind::PopupKind;
+pub(crate) use popup_ask::PopupAsk;
 pub(crate) use step::Step;
+use wanted::Wanted;
 
 /// Steps one refresh may run: a seatbelt, worst case an ask and a close is seven.
 pub(crate) const MAX_STEPS: usize = 8;
-
-/// What a popup is, for the rules between kinds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum PopupKind {
-    Module(ModulePopup),
-    Menu,
-    Tooltip,
-}
-
-impl PopupKind {
-    /// The kind of a body.
-    pub(crate) fn of(body: &PopupBody) -> PopupKind {
-        match (body.module_popup(), body) {
-            (Some(m), _) => PopupKind::Module(m),
-            (None, PopupBody::Tooltip(_)) => PopupKind::Tooltip,
-            (None, _) => PopupKind::Menu,
-        }
-    }
-
-    /// Whether it takes a grab (and so the keyboard): everything but a tooltip.
-    pub(crate) fn grabs(self) -> bool {
-        self != PopupKind::Tooltip
-    }
-}
 
 /// The surfaces that take the screen alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -85,79 +69,6 @@ pub(crate) enum Why {
     Overlay(CloseReason),
 }
 
-/// What is shown right now, read from the owners at each step.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) struct Facts {
-    /// The open popup and whether it grabs.
-    pub popup: Option<(PopupKind, bool)>,
-    pub launcher: bool,
-    pub notes: bool,
-    pub select: bool,
-    pub pick: bool,
-}
-
-impl Facts {
-    pub(crate) fn shows(&self, what: Shown) -> bool {
-        match what {
-            Shown::Popup => self.popup.is_some(),
-            Shown::Overlay(o) => self.overlay(o),
-        }
-    }
-
-    pub(crate) fn overlay(&self, o: OverlayKind) -> bool {
-        match o {
-            OverlayKind::Launcher => self.launcher,
-            OverlayKind::Notes => self.notes,
-            OverlayKind::Select => self.select,
-            OverlayKind::Pick => self.pick,
-        }
-    }
-
-    /// The overlays shown, in a fixed order.
-    pub(crate) fn overlays(&self) -> impl Iterator<Item = OverlayKind> + '_ {
-        [OverlayKind::Launcher, OverlayKind::Notes, OverlayKind::Select, OverlayKind::Pick].into_iter().filter(|&o| self.overlay(o))
-    }
-
-    /// Whether something wants the keyboard: an overlay or a grabbing popup.
-    pub(crate) fn wants_keyboard(&self) -> bool {
-        self.overlays().next().is_some() || self.popup.is_some_and(|(_, grabs)| grabs)
-    }
-}
-
-/// An ask to open a popup: the owner built the body and its size, as it always did.
-pub(crate) struct PopupAsk {
-    pub(crate) kind: PopupKind,
-    pub(crate) anchor: Anchor,
-    /// Columns and rows of cells.
-    pub(crate) cells: (u16, u16),
-    pub(crate) input: Input,
-    /// Taken by the applier once the popup exists (`Host::take_body`); until then the ask can still
-    /// be refused with it.
-    body: Option<PopupBody>,
-}
-
-impl PopupAsk {
-    pub(crate) fn new(kind: PopupKind, anchor: Anchor, cells: (u16, u16), input: Input, body: PopupBody) -> Self {
-        PopupAsk { kind, anchor, cells, input, body: Some(body) }
-    }
-}
-
-/// What may be asked: a popup, with its body, or an overlay (which its owner then opens itself,
-/// answered `Opened` once what it excludes is closed).
-pub(crate) enum OpenAsk {
-    Popup(PopupAsk),
-    Overlay(OverlayKind),
-}
-
-impl OpenAsk {
-    pub(crate) fn asked(&self) -> Asked {
-        match self {
-            OpenAsk::Popup(p) => Asked::Popup(p.kind),
-            OpenAsk::Overlay(o) => Asked::Overlay(*o),
-        }
-    }
-}
-
 /// Why an ask was refused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Refusal {
@@ -174,6 +85,7 @@ pub(crate) enum Refusal {
 }
 
 /// The one answer to an ask.
+#[cfg_attr(not(test), expect(dead_code, reason = "the owners read their answers when they migrate (P2); the facades only count `Opened`"))]
 pub(crate) enum Answer {
     Opened(Asked),
     /// A popup's body comes back (an overlay has none): the owner drops it or reuses it.
@@ -182,28 +94,6 @@ pub(crate) enum Answer {
         why: Refusal,
         body: Option<PopupBody>,
     },
-}
-
-/// Who wants the keyboard, as the host last asked for it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) enum Wanted {
-    #[default]
-    No,
-    /// The launcher alone: its close keeps the keyboard (docs/decisions.md, "The launcher keeps its
-    /// keyboard after a close").
-    LauncherOnly,
-    Other,
-}
-
-impl Wanted {
-    pub(crate) fn of(facts: &Facts) -> Wanted {
-        let popup_grabs = facts.popup.is_some_and(|(_, grabs)| grabs);
-        match (facts.wants_keyboard(), facts.launcher && !facts.notes && !facts.select && !facts.pick && !popup_grabs) {
-            (false, _) => Wanted::No,
-            (true, true) => Wanted::LauncherOnly,
-            (true, false) => Wanted::Other,
-        }
-    }
 }
 
 /// The asks of a loop pass, one slot each: the last open ask wins, a repaint replaces a repaint.
@@ -227,11 +117,13 @@ impl Host {
     }
 
     /// Asks to close what is shown of `what`; nothing happens if it is gone by then.
+    #[cfg_attr(not(test), expect(dead_code, reason = "asked by the owners when they migrate (P2)"))]
     pub(crate) fn ask_close(&mut self, what: Shown, why: Why) {
         self.close = Some((what, why));
     }
 
     /// Asks to paint the open popup: the last rows of the pass are painted, once.
+    #[cfg_attr(not(test), expect(dead_code, reason = "asked by the owners when they migrate (P2)"))]
     pub(crate) fn repaint(&mut self, rows: Boxed) {
         self.rows = Some(rows);
     }
@@ -247,6 +139,7 @@ impl Host {
     }
 
     /// Whether `Prepare` succeeded for the ask being applied.
+    #[cfg_attr(not(test), expect(dead_code, reason = "read by the tests of the order of an open"))]
     pub(crate) fn prepared(&self) -> bool {
         self.prepared
     }
@@ -254,7 +147,7 @@ impl Host {
     /// The body of the popup ask being applied, for the popup that now exists.
     pub(crate) fn take_body(&mut self) -> Option<PopupBody> {
         match self.open.as_mut()? {
-            OpenAsk::Popup(p) => p.body.take(),
+            OpenAsk::Popup(p) => p.take_body(),
             OpenAsk::Overlay(_) => None,
         }
     }
@@ -264,7 +157,7 @@ impl Host {
         let Some(ask) = self.open.take() else { return };
         let asked = ask.asked();
         let body = match ask {
-            OpenAsk::Popup(p) => p.body,
+            OpenAsk::Popup(p) => p.into_body(),
             OpenAsk::Overlay(_) => None,
         };
         self.answers.push(Answer::Refused { asked, why, body });

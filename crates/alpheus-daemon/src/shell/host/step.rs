@@ -44,7 +44,7 @@ impl Host {
     fn open_step(&mut self, facts: &Facts) -> Option<Step> {
         let ask = self.open.as_ref()?;
         if let OpenAsk::Popup(p) = ask
-            && p.kind == PopupKind::Tooltip
+            && p.kind() == PopupKind::Tooltip
             && facts.overlays().next().is_some()
         {
             self.refuse(Refusal::Overlay); // gives way, closing nothing
@@ -75,7 +75,7 @@ impl Host {
     /// The last rows of the pass, if a popup is still there to paint them.
     fn paint_step(&mut self, facts: &Facts) -> Option<Step> {
         let rows = self.rows.take()?;
-        facts.popup.is_some().then_some(Step::Paint(rows))
+        facts.popup().is_some().then_some(Step::Paint(rows))
     }
 }
 
@@ -85,13 +85,13 @@ fn excluded(ask: &OpenAsk, facts: &Facts) -> Option<(Shown, Why)> {
         // A grabbing popup closes the overlays (the launcher and the notepad save), then the popup
         // it replaces; a tooltip only replaces a popup.
         OpenAsk::Popup(p) => {
-            let grabs = p.kind.grabs();
+            let grabs = p.kind().grabs();
             let overlay = facts.overlays().next().filter(|_| grabs).map(|o| (Shown::Overlay(o), Why::Overlay(overlay_close(o))));
-            overlay.or_else(|| facts.popup.map(|_| (Shown::Popup, Why::Popup(PopupClose::Replaced))))
+            overlay.or_else(|| facts.popup().map(|_| (Shown::Popup, Why::Popup(PopupClose::Replaced))))
         }
         // An overlay closes a popup and every overlay shown, itself included.
         OpenAsk::Overlay(_) => facts
-            .popup
+            .popup()
             .map(|_| (Shown::Popup, Why::Popup(PopupClose::Launcher)))
             .or_else(|| facts.overlays().next().map(|o| (Shown::Overlay(o), Why::Overlay(CloseReason::Replaced)))),
     }

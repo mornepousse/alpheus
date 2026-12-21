@@ -23,7 +23,7 @@ use crate::keys::Key;
 use crate::log::write as log;
 use crate::rfkill::{self, Airplane};
 use crate::shell::debounce::toggle_is_debounced;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, Popups, popup_room};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
 use crate::sources::dbus::wifi::WifiTap;
 use crate::state::Msg;
 use crate::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
@@ -173,18 +173,6 @@ pub(crate) fn verb_debounced(opened: Option<Instant>, now: Instant) -> bool {
     }
 }
 
-/// The quick panel's row of `popup::POPUPS`.
-pub(crate) const OPS: PopupOps = PopupOps {
-    kind: ModulePopup::Quick,
-    toggle: |app, qh, anchor, target| app.quick_toggle(qh, Some(anchor), Focus::of(target)),
-    key: App::quick_key,
-    pointer: App::quick_pointer,
-    // The slider levels still waiting for their window are sent before the body goes.
-    flush: App::quick_flush,
-    // Whatever the reason: the sound thread back to its own scope, the panel's timer gone.
-    closed: App::quick_closed,
-};
-
 impl App {
     /// Whether `quick` is in `modules`.
     pub(crate) fn quick_enabled(&self) -> bool {
@@ -213,14 +201,14 @@ impl App {
     }
 
     /// ↑ ↓ ← →, Space, Enter, Escape, Home, End; the repeat tells a held key.
-    fn quick_key(&mut self, k: Key) {
+    pub(crate) fn quick_key(&mut self, k: Key) {
         let (repeat, now) = (self.popup.keyboard().repeat(), Instant::now());
         let action = self.quick_with(|q, live| q.key(live, k, repeat, now));
         self.quick_action(action);
     }
 
     /// A press acts on its row; the wheel steps a slider or moves the window.
-    fn quick_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
+    pub(crate) fn quick_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
         let now = Instant::now();
         let action = match (kind, cell) {
             (PopupPointer::Press(b), Some(c)) => self.quick_with(|q, live| q.press(live, c, b, now)),

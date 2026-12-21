@@ -308,7 +308,6 @@ impl Calendar {
 }
 
 pub mod app;
-pub(crate) use app::OPS;
 
 #[cfg(test)]
 mod tests {

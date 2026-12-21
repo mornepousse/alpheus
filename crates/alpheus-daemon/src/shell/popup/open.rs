@@ -1,9 +1,11 @@
-//! Opening a popup: the refusals first, then the positioner, the launcher and notepad closes, and
-//! the `xdg_popup` itself.
+//! Opening a popup: `popup_prepare` makes everything that can fail with nothing torn down, then
+//! `popup_show` creates the `xdg_popup` once the host has closed what the ask excludes. `popup_open`
+//! is the facade the owners still call: it asks the host and refreshes at once.
 //!
 //! See: docs/features/bar.md.
 
 use super::*;
+use crate::shell::host::{Answer, OpenAsk, PopupAsk, PopupKind};
 
 /// The positioner of a popup placed at `p`.
 fn new_positioner(xdg: &XdgShell, p: &Placement) -> Option<XdgPositioner> {
@@ -14,24 +16,6 @@ fn new_positioner(xdg: &XdgShell, p: &Placement) -> Option<XdgPositioner> {
     positioner.set_gravity(Gravity::BottomRight);
     positioner.set_constraint_adjustment(ConstraintAdjustment::SlideX | ConstraintAdjustment::FlipY | ConstraintAdjustment::ResizeY);
     Some(positioner)
-}
-
-/// Opening a grabbing popup closes the launcher and the quick notepad (it saves); a tooltip never
-/// does, and gives way (false) when either is open.
-fn close_launcher_and_notes(app: &mut App, grab: bool) -> bool {
-    if app.launcher_is_open() {
-        if !grab {
-            return false; // a tooltip never closes the launcher
-        }
-        app.launcher_guarded("popup", |app| app.launcher_close(crate::shell::overlay::CloseReason::ClickOutside));
-    }
-    if app.notes_is_open() {
-        if !grab {
-            return false;
-        }
-        app.notes_guarded("popup", |app| app.notes_close(crate::shell::overlay::CloseReason::ClickOutside));
-    }
-    true
 }
 
 /// The shared-memory pool of a popup placed at `p`.
@@ -94,46 +78,68 @@ fn input_without_press(input: Input, pressed: bool) -> Input {
     if input == Input::Grab && !pressed { Input::Keys } else { input }
 }
 
+/// What `popup_prepare` made: every part of opening a popup that can fail, kept (in
+/// `Popups::prepared`) until the host has closed what the ask excludes and `popup_show` uses it.
+pub(super) struct Prepared {
+    /// The bar the popup hangs from, an index of `surfaces`.
+    bar: usize,
+    input: Input,
+    serial: Option<u32>,
+    scale: i32,
+    placement: Placement,
+    pool: SlotPool,
+    positioner: XdgPositioner,
+}
+
 impl App {
-    /// Closes any open popup (Replaced) and the launcher (which closes with ClickOutside first),
-    /// then opens `body` under `anchor`, `columns` × `rows` cells (the frame's margin
-    /// comes on top: `Fonts::frame`). `input`: `Grab` takes the keyboard and closes on an outside
-    /// click (uses `last_press`'s serial); `Keys` takes the keyboard without a grab (the quick verb);
-    /// `Tooltip` neither. false when the output's bar is not configured.
-    pub fn popup_open(&mut self, qh: &QueueHandle<App>, anchor: Anchor, body: PopupBody, columns: u16, rows: u16, input: Input) -> bool {
+    /// The facade of the owners that still open a popup in one call (`// facade:`): asks the host,
+    /// runs its refresh, and says whether the popup opened. `input`: `Grab` takes the keyboard and
+    /// closes on an outside click (uses `last_press`'s serial); `Keys` takes the keyboard without a
+    /// grab (the quick verb); `Tooltip` neither. The frame's margin comes on top of `columns` ×
+    /// `rows` cells (`Fonts::frame`). false when the host refused: no bar configured, no shell, no
+    /// buffer, a tooltip with the launcher open (the body is dropped), nothing already shown closed.
+    // facade:
+    pub fn popup_open(&mut self, _qh: &QueueHandle<App>, anchor: Anchor, body: PopupBody, columns: u16, rows: u16, input: Input) -> bool {
+        let kind = PopupKind::of(&body);
+        self.popup.host_mut().ask_open(OpenAsk::Popup(PopupAsk::new(kind, anchor, (columns, rows), input, body)));
+        crate::shell::host::refresh(self);
+        self.popup.host_mut().take_answers().iter().any(|a| matches!(a, Answer::Opened(_)))
+    }
+
+    /// Every refusal of opening a popup, before anything already shown is torn down: `SlotPool::new`
+    /// and `XdgPositioner::new` can fail too, and must refuse here, so a popup that cannot open
+    /// closes neither the launcher nor the popup already shown.
+    pub(super) fn popup_prepare(&mut self, anchor: &Anchor, (columns, rows): (u16, u16), input: Input) -> Option<Prepared> {
         let input = input_without_press(input, self.last_press.is_some());
-        let (grab, keyed) = (input != Input::Tooltip, input == Input::Keys);
-        // Every refusal first (moved above the launcher/popup closes below:
-        // `SlotPool::new` and `XdgPositioner::new` can fail too, and must refuse here, before
-        // anything already shown is torn down): a popup that cannot open closes neither the
-        // launcher nor the popup already shown.
-        if self.popup.xdg().is_none() {
-            return false;
-        }
-        let Some(i) = self.bar_surface(&anchor.output) else { return false };
+        self.popup.xdg()?;
+        let bar = self.bar_surface(&anchor.output)?;
         let serial = self.last_press.filter(|_| input == Input::Grab).map(|(serial, _, _)| serial);
-        let scale = self.surfaces[i].scale.max(1);
+        let scale = self.surfaces[bar].scale.max(1);
         let height = self.bar.config.height;
         let advance = self.fonts.advance(scale);
         let frame = self.fonts.frame(scale);
         let size = box_size(columns, rows, advance, height * scale as u32, scale, &frame);
-        let p = placement(&anchor, size, logical_advance(advance, scale), height).inside(crate::placement::band_offset(self.bar.style));
-        let Some(pool) = popup_pool(self, &p, scale) else { return false };
-        let Some(xdg) = self.popup.xdg() else { return false }; // checked above: never None here
-        let Some(positioner) = new_positioner(xdg, &p) else { return false };
-        if !close_launcher_and_notes(self, grab) {
-            return false;
-        }
-        if self.popup.is_open() {
-            self.popup_close(PopupClose::Replaced);
-        }
+        let placement =
+            placement(anchor, size, logical_advance(advance, scale), height).inside(crate::placement::band_offset(self.bar.style));
+        let pool = popup_pool(self, &placement, scale)?;
+        let positioner = new_positioner(self.popup.xdg()?, &placement)?;
+        Some(Prepared { bar, input, serial, scale, placement, pool, positioner })
+    }
+
+    /// Creates the popup of the ask being applied from what `popup_prepare` made, and installs it
+    /// with the ask's body. false when the compositor's request failed (after the close: the host
+    /// answers the ask refused).
+    pub(super) fn popup_show(&mut self, qh: &QueueHandle<App>, prepared: Prepared, anchor: Anchor, cells: (u16, u16)) -> bool {
+        let Prepared { bar: i, input, serial, scale, placement: p, pool, positioner } = prepared;
+        let (grab, keyed) = (input != Input::Tooltip, input == Input::Keys);
         // Closing the launcher or a popup never touches `surfaces`: `i` still points at the bar.
-        let layer = self.surfaces[i].layer.clone();
+        let Some(layer) = self.surfaces.get(i).map(|s| s.layer.clone()) else { return false };
         let parent = layer.wl_surface().clone();
         let exclusive = grab && (self.popup.exclusive_during_grab() || keyed);
         let Some(popup) = create_popup(self, qh, &layer, &positioner, exclusive, serial) else {
             return false;
         };
+        let Some(body) = self.popup.host_mut().take_body() else { return false };
         self.popup.install(OpenPopup {
             anchor,
             body,
@@ -145,7 +151,7 @@ impl App {
             pool,
             buffers: Vec::new(),
             size: (p.width as u32, p.height as u32),
-            cells: (columns, rows),
+            cells,
             scale,
             configured: false,
             rows: Boxed::default(),
@@ -153,9 +159,6 @@ impl App {
             token: 0,
             wheel: Wheel::default(),
         });
-        if grab {
-            self.keyboard_acquire(qh);
-        }
         true
     }
 }
