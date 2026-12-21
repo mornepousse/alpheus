@@ -15,6 +15,8 @@ mod long_functions;
 use long_functions::{CEILING, LONG, SLACK, TABLES};
 #[path = "ratchets/feature_paths.rs"]
 mod feature_paths;
+#[path = "ratchets/functions.rs"]
+mod functions;
 use feature_paths::{deep_paths, feature_of, pub_mods, top_mods};
 #[path = "ratchets/app_methods.rs"]
 mod app_methods_by_file;
@@ -127,10 +129,6 @@ fn only_app_s_own_methods_are_counted() {
     assert_eq!(app_methods(code), 3);
 }
 
-fn is_ident(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || b == b'_'
-}
-
 /// The production functions of a file, in order of appearance, with their length: the lines from
 /// the one holding `fn name` to the closing brace, both included. Braces are matched in the blanked
 /// text, so a comment or a literal never moves them. A function without a body and an `fn(...)`
@@ -139,55 +137,13 @@ fn is_ident(b: u8) -> bool {
 /// `features/launcher/model/rank.rs` is 61 source lines and needs no entry).
 fn function_lengths(text: &str) -> Vec<(String, usize)> {
     let view = blanked(&production_code(text));
-    let b = view.as_bytes();
-    let mut out = Vec::new();
-    let mut i = 0;
-    while i + 2 < b.len() {
-        let word = &b[i..i + 2] == b"fn" && (i == 0 || !is_ident(b[i - 1])) && b[i + 2].is_ascii_whitespace();
-        if !word {
-            i += 1;
-            continue;
-        }
-        let name_start = i + 2 + b[i + 2..].iter().take_while(|c| c.is_ascii_whitespace()).count();
-        let name_end = name_start + b[name_start..].iter().take_while(|c| is_ident(**c)).count();
-        i = name_end.max(i + 2);
-        if name_end == name_start {
-            continue;
-        }
-        let mut depth = 0usize;
-        let mut open = None;
-        for (k, c) in b.iter().enumerate().skip(name_end) {
-            match c {
-                b'(' | b'[' => depth += 1,
-                b')' | b']' => depth = depth.saturating_sub(1),
-                b';' if depth == 0 => break,
-                b'{' if depth == 0 => {
-                    open = Some(k);
-                    break;
-                }
-                _ => {}
-            }
-        }
-        let Some(open) = open else { continue };
-        let mut braces = 0usize;
-        let mut close = open;
-        for (k, c) in b.iter().enumerate().skip(open) {
-            match c {
-                b'{' => braces += 1,
-                b'}' => {
-                    braces -= 1;
-                    if braces == 0 {
-                        close = k;
-                        break;
-                    }
-                }
-                _ => {}
-            }
-        }
-        let lines = 1 + b[name_start - 1..close].iter().filter(|c| **c == b'\n').count();
-        out.push((view[name_start..name_end].to_string(), lines));
-    }
-    out
+    functions::spans(&view)
+        .into_iter()
+        .map(|f| {
+            let lines = 1 + view.as_bytes()[f.name_start - 1..f.close].iter().filter(|c| **c == b'\n').count();
+            (view[f.name_start..f.name_end].to_string(), lines)
+        })
+        .collect()
 }
 
 fn workspace() -> PathBuf {
