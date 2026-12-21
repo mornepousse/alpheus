@@ -238,7 +238,7 @@ mod tests {
     use super::*;
     use crate::exec::fake::FakeExecutor;
 
-    const ACTIVE: &str = include_str!("../../tests/fixtures/nmcli-active.txt");
+    const ACTIVE: &str = include_str!("../../../tests/fixtures/nmcli-active.txt");
 
     #[test]
     fn splits_with_escapes() {

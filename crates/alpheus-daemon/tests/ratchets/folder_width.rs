@@ -16,8 +16,8 @@ const DAEMON_ROOT: &str = "crates/alpheus-daemon/src";
 const WIDE: &[(&str, usize)] = &[
     ("crates/alpheus-center/src/app", 26),
     ("crates/alpheus-center/src/ui", 21),
-    ("crates/alpheus-common/src/backends", 19),
-    ("crates/alpheus-common/src", 19),
+    ("crates/alpheus-common/src/backends", 18),
+    ("crates/alpheus-common/src", 13),
     ("crates/alpheus-daemon/src/features/launcher", 22),
     ("crates/alpheus-daemon/src/features/notes", 13),
     ("crates/alpheus-daemon/src/features/quick", 15),

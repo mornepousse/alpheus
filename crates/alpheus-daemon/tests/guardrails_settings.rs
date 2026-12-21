@@ -173,7 +173,7 @@ fn apps_never_logged() {
 /// no other call in the file opens or reads a path.
 #[test]
 fn the_theme_reader_opens_with_o_nofollow() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/theme/saved.rs");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/theme/saved/mod.rs");
     let code = production_code_without_comments(&std::fs::read_to_string(path).unwrap());
     assert!(code.contains("O_NOFOLLOW"), "the saved theme is opened without following a link");
     assert!(code.contains("O_NONBLOCK"), "and without blocking on a FIFO");
