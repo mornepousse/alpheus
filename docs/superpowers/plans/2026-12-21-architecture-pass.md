@@ -297,7 +297,15 @@ After Lot 1, `grep -rhoE 'alpheus_daemon::[a-z_]+' crates/alpheus-lock/src | sor
 
 **Gate: `fix/quick-lock` merged into `main`, and `refactor/architecture-pass` rebased on it.** Lots 4 to 11 start from there.
 
-- [ ] **Lot 4: the shared libraries out of `launcher` and `notify`** (Tasks 10 to 13). Alone: it touches imports across most features. About 200k tokens.
+- [x] **Lot 4: the shared libraries out of `launcher` and `notify`** (Tasks 10 to 13). Alone: it touches imports across most features. About 200k tokens.
+
+  Done on `refactor/arch-lot4` (13 commits from 7400051d). Figures before to after: `DEEP_PATHS` 209 to 117, `FEATURE_PUB_MODS` 89 to 74, `PAIRS` 19 to 17 (launcher in 9 pairs to 7), `APP_METHODS` 530 unchanged, the folder-width list unchanged (the launcher root went from 4 files to 3: `mod.rs`, `prefix.rs`, `sources.rs`). What differs from the tasks as written:
+  - `shell/overlay.rs` holds `CloseReason`, `owns_surface` and `should_log_keyboard_error`; the sizing and redraw plan (`Redraw`, `plan_*`, `pool_size`, `Scrim`...) had already moved to `alpheus_paint::overlay` in Lot 2, so its callers import it from there. `box_frame`, `layout_size` and `hit_cell` are used by the launcher's own view only and stay.
+  - `shell/run.rs` takes the part of `run` that every feature shares (the scope re-exports, `RunContext`, `launch`, `failure`, `spawn`, `focus_argv`); `perform` and the argv builders stay in `launcher/run/` because they need the launcher's model, history and Tools catalog (a whole-file move would have made `shell` depend on the launcher). `has_program` was already in `alpheus-common`; the commit only removes the re-export and its detours.
+  - `shell/socket/mod.rs` and `shell/socket/glue/` (a folder, so its tests keep their name and place).
+  - Tools and processes: a front-door commit first (each side re-exports what the other uses, submodules private), then the move, so no figure rose. `tools/mod.rs` re-exports about 50 names. `features/processes/` is `mod.rs` plus `app/`.
+  - `launcher/mod.rs`: seven submodules private (actions, calc, prefix, symbols, queries, host, surface). The others stay `pub` because the integration tests (`guardrails*.rs`, `wiki.rs`, `launcher_one_drawing.rs`) read them: config, desktop, files, history, matching, model, run, scan, sources, view.
+  - Not met: "launcher in at most 3 pairs". Left: captures, clipboard, quick, settings, wallpaper (they read `LauncherConfig`, `read_config`, `TOGGLE_DEBOUNCE` and the launcher's close) and tools, processes (modes of the box, two-way by nature). Each needs code, not a path: a launcher config reader and the toggle debounce moved to `shell/`, and the Tools and process modes handed to the launcher through a trait or a registry. Lot 12.
 
 Before the moves, the implementer lists, for each item below, its callers outside the feature (`grep -rn`), so the commit message can say how many deep paths and pairs it removes; the ratchets give the figures.
 
