@@ -179,10 +179,8 @@ pub fn important_types(text: &str) -> Vec<String> {
         if let Some(name) = rest.strip_prefix("struct ").or_else(|| rest.strip_prefix("enum ")) {
             let name: String = name.chars().take_while(|c| is_ident(*c as u8)).collect();
             declared.push((name, lines_of_declaration(b, start)));
-        } else if let Some(rest) = rest.strip_prefix("impl") {
-            if let Some(name) = inherent_target(rest) {
-                impls.push(name);
-            }
+        } else if let Some(name) = rest.strip_prefix("impl").and_then(inherent_target) {
+            impls.push(name);
         }
     }
     declared.into_iter().filter(|(name, lines)| *lines >= LONG_TYPE || impls.contains(name)).map(|(name, _)| name).collect()

@@ -154,8 +154,7 @@ fn item_of(line: &str) -> Option<Item> {
     let is_fn = |w: &str| matches!(w, "fn" | "async" | "unsafe" | "extern");
     Some(match word(0) {
         "const" | "static" if word(1) != "fn" && !(word(1) == "unsafe" && word(2) == "fn") => Item::Const,
-        "const" => Item::Logic,
-        "impl" | "fn" => Item::Logic,
+        "const" | "impl" | "fn" => Item::Logic,
         w if is_fn(w) => Item::Logic,
         _ => Item::Other,
     })
