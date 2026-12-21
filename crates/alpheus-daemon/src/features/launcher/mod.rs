@@ -36,6 +36,7 @@ pub(crate) use queries::path_for as query_history_path;
 pub use scan::ScanEnv;
 pub use sources::{LIST_DEADLINE, MAX_SOURCE_BYTES, MAX_SOURCE_LINES, PATH_JOIN, capture_lines, capture_status};
 pub use surface::OpenLauncher;
+pub(crate) use surface::launcher_configured;
 
 /// Test helpers shared by the launcher's modules.
 #[cfg(test)]

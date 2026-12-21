@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::features::captures::{At, Lost};
+use crate::features::launcher::launcher_configured;
 
 impl CompositorHandler for App {
     fn scale_factor_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface, f: i32) {
@@ -62,13 +63,6 @@ impl CompositorHandler for App {
     }
     fn surface_enter(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
     fn surface_leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
-}
-
-/// A configure of a launcher surface: the box is drawn once it took its size.
-fn launcher_configured(app: &mut App, surface: &wl_surface::WlSurface, size: (u32, u32)) {
-    if app.launcher.as_mut().is_some_and(|o| o.configured(surface, size, &mut app.fonts, app.bar.config.height)) {
-        app.launcher_redraw();
-    }
 }
 
 impl LayerShellHandler for App {

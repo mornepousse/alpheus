@@ -16,7 +16,7 @@ use crate::keys;
 use crate::list::Boxed;
 use crate::log::write as log;
 use crate::painter::{self, Fonts, Frame, GridPaint};
-use crate::shell::overlay::{CloseReason, owns_surface};
+use crate::shell::overlay::CloseReason;
 use crate::shell::popup::{PopupClose, box_size};
 use crate::shell::run::{RunContext, Spawner, spawner};
 use crate::shell::socket::Pending;
@@ -230,7 +230,7 @@ pub struct OpenLauncher {
 }
 
 impl OpenLauncher {
-    /// Called by `host.rs`'s `launcher_watch_client` once the dmenu client's
+    /// Called by `host.rs`'s `watch_client` once the dmenu client's
     /// hang-up watch is registered on the loop; `client_watch`'s own `Drop`
     /// removes it when the launcher closes.
     pub(crate) fn set_client_watch(&mut self, handle: LoopHandle<'static, App>, token: RegistrationToken) {
@@ -252,14 +252,14 @@ impl OpenLauncher {
     /// wayland/layer.rs, decides which side handles the event before any launcher code, panicking
     /// or not, ever runs).
     pub(crate) fn owns_box(&self, surface: &wl_surface::WlSurface) -> bool {
-        owns_surface(true, self.box_layer.wl_surface() == surface, false)
+        self.box_layer.wl_surface() == surface
     }
 
     /// Whether `surface` is the box OR one of its scrims (both receive `configure` and `closed`):
     /// same reasoning as `owns_box`.
     pub(crate) fn owns_surface(&self, surface: &wl_surface::WlSurface) -> bool {
         let is_scrim = self.scrims.iter().any(|s| s.layer.wl_surface() == surface);
-        owns_surface(true, self.box_layer.wl_surface() == surface, is_scrim)
+        self.box_layer.wl_surface() == surface || is_scrim
     }
 
     /// After a scale change: the open layout recomputed at the new scale (same rule,
@@ -611,6 +611,7 @@ impl App {
 }
 
 mod draw;
+pub(crate) use draw::launcher_configured;
 mod open;
 mod outcome;
 #[cfg(test)]

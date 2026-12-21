@@ -70,6 +70,13 @@ impl OpenLauncher {
     }
 }
 
+/// A configure of a launcher surface: the box is drawn once it took its size.
+pub(crate) fn launcher_configured(app: &mut App, surface: &wl_surface::WlSurface, size: (u32, u32)) {
+    if app.launcher.as_mut().is_some_and(|o| o.configured(surface, size, &mut app.fonts, app.bar.config.height)) {
+        app.launcher_redraw();
+    }
+}
+
 impl App {
     /// Re-renders after a model change (key, click, catalog, windows). Never resizes: the box's size
     /// is decided at open (2026-10-05, the preview never makes it jump); only a scale change and an
