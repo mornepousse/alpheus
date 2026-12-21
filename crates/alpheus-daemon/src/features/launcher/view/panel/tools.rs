@@ -6,9 +6,9 @@
 use super::{BoxLayout, draw_label, geometry};
 use crate::features::launcher::matching::Source;
 use crate::features::launcher::model::Launcher;
-use crate::features::launcher::tools::catalog::{Choices, Entry, EntryKind, FOLDER};
-use crate::features::launcher::tools::nav::{Level, RowId, ToolsState};
-use crate::features::launcher::tools::panel::{Action, Label, Panel, PanelRow, Tab, actions};
+use crate::features::launcher::tools::{Action, Label, Panel, PanelRow, Tab, actions};
+use crate::features::launcher::tools::{Choices, Entry, EntryKind, FOLDER};
+use crate::features::launcher::tools::{Level, RowId, ToolsState};
 use crate::features::launcher::view::rows::category_hue;
 use crate::features::launcher::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
 use crate::features::launcher::view::{Hint, Origin, TOOLS_PLACEHOLDER};

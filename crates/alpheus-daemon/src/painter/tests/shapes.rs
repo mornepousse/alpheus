@@ -149,7 +149,7 @@ fn inked(s: &Painted, ((x0, x1), (y0, y1)): Rect, fill: Rgb) -> Vec<(u32, u32)> 
 fn a_tile_glyph_is_centred_in_its_shape() {
     let (mut p, r) = (fonts(), distinct());
     for scale in [1, 2] {
-        let (s, ((x0, x1), (y0, y1))) = tile(&mut p, crate::features::launcher::tools::catalog::FOLDER, scale);
+        let (s, ((x0, x1), (y0, y1))) = tile(&mut p, crate::features::launcher::tools::FOLDER, scale);
         // Inside the tile's chip, clear of its rounded corners: only the glyph differs from the fill.
         let inset = 4 * scale as u32;
         let ink = inked(&s, ((x0 + inset, x1 - inset), (y0 + inset, y1 - inset)), r.pill_bg);
@@ -201,7 +201,7 @@ fn a_tile_glyph_is_larger_than_the_text_and_stays_inside_its_tile() {
         let (ch, th) = (c.1.1 - c.1.0 + 1, t.1.1 - t.1.0 + 1);
         assert!(th * 10 >= ch * 14, "scale {scale}: the tile's glyph {th} px tall, the text's {ch}: at least 1.4 times");
         // A tile two cells wide has no room for a zoomed icon: it keeps the text's size.
-        for (glyph, cols) in [('☕', 3), (wifi, 3), (crate::features::launcher::tools::catalog::FOLDER, 3), (wifi, 2), ('☕', 2)] {
+        for (glyph, cols) in [('☕', 3), (wifi, 3), (crate::features::launcher::tools::FOLDER, 3), (wifi, 2), ('☕', 2)] {
             let mut b = blank(10, 4);
             b.shapes.push(Shape { glyph: Some((glyph, FALLBACK, Tint::Hue(Hue::Cyan))), ..shape(1, 2, cols, 2, ShapeKind::Tile) });
             let s = Painted::new(&mut p, &b, scale);

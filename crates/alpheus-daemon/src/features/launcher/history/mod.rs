@@ -3,7 +3,7 @@
 //! id is `app:<desktop id>`, `cmd:<name>`, `source:<name>:<line>`, `tool:...` or `sym:<symbol>`.
 
 use super::config::{HISTORY_MAX, LINE_MAX, NAME_MAX};
-use super::tools::config::{CHOICE_MAX, TOOL_NAME_MAX};
+use super::tools::{CHOICE_MAX, TOOL_NAME_MAX};
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{self, Read, Write};

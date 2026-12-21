@@ -638,7 +638,7 @@ fn the_dollar_text_never_reaches_history_or_log() {
 // -- The Tools menu's entries --
 
 fn tools_launcher(text: &str) -> Launcher {
-    use crate::features::launcher::tools::catalog::{Catalog as ToolsCatalog, Context};
+    use crate::features::launcher::tools::{Catalog as ToolsCatalog, Context};
     let config = LauncherConfig::from_text(text).unwrap();
     let catalog = ToolsCatalog::build(&config.tools, &Context { quick: true, ..Context::default() }, &mut |_| {});
     Launcher::for_tools(config, catalog, History::empty(200), NOW)

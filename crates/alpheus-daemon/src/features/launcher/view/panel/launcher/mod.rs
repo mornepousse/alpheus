@@ -11,7 +11,7 @@ use crate::features::launcher::model::Launcher;
 use crate::features::launcher::prefix::{self, Prefix, search_url};
 use crate::features::launcher::processes::Sig;
 use crate::features::launcher::symbols::{self, Row, Set};
-use crate::features::launcher::tools::nav::{RowId, Trail as ToolTrail};
+use crate::features::launcher::tools::{RowId, Trail as ToolTrail};
 use crate::features::launcher::view::rows::{calc_text, memory_text, more_lines, window_title};
 use crate::features::launcher::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
 use crate::features::launcher::view::{

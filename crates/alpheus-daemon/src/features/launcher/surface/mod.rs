@@ -10,7 +10,7 @@ use crate::features::launcher::matching::Mode;
 use crate::features::launcher::model::{Activation, Launcher, Origin, Outcome};
 use crate::features::launcher::run::{self, Done};
 use crate::features::launcher::scan::ScanEnv;
-use crate::features::launcher::tools::nav::ToolAction;
+use crate::features::launcher::tools::ToolAction;
 use crate::features::launcher::view::{self, BoxLayout, Click};
 use crate::keys;
 use crate::list::Boxed;

@@ -74,7 +74,7 @@ impl Launcher {
             return;
         }
         let Some(t) = self.tools.as_mut() else { return };
-        let recent = panel::recent_entries(&t.catalog, &self.history.tool_ids_newest_first(), panel::RECENT_MAX);
+        let recent = recent_entries(&t.catalog, &self.history.tool_ids_newest_first(), RECENT_MAX);
         t.open_panel(columns, rows, recent);
         // The root lists the panel's All tab from now on.
         self.ranker.forget();
@@ -389,7 +389,7 @@ impl Launcher {
                 .catalog
                 .entries
                 .get(e)
-                .is_some_and(|e| !matches!(e.choices, crate::features::launcher::tools::catalog::Choices::None) || e.ask.is_some()),
+                .is_some_and(|e| !matches!(e.choices, crate::features::launcher::tools::Choices::None) || e.ask.is_some()),
             _ => false,
         };
         if drills { self.tools_enter() } else { Outcome::Nothing }
@@ -463,7 +463,7 @@ impl Launcher {
     /// A Mod+Space hit on a tool: runs it as the Tools box would; one that
     /// drills or must ask switches the box to the Tools mode, at its level.
     pub(super) fn tool_from_all(&mut self, i: usize) -> Outcome {
-        use crate::features::launcher::tools::catalog::Choices;
+        use crate::features::launcher::tools::Choices;
         let Some(row) = self.tool_rows().get(i).map(|r| r.id) else { return Outcome::Nothing };
         let Some(t) = self.tools.as_mut() else { return Outcome::Nothing };
         let (entry, choice) = match row {

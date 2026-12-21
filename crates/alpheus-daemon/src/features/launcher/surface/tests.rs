@@ -200,7 +200,7 @@ fn open_path_dirs_uses_the_scan_s_path_for_the_app_launcher_only() {
 
 // --- the panel's box size (docs/features/tools-menu.md, "The command panel") ---
 
-use crate::features::launcher::tools::catalog::{Catalog, Context};
+use crate::features::launcher::tools::{Catalog, Context};
 use crate::keys::Key;
 
 /// Every built-in a default launcher.toml shows with these answers.

@@ -1,5 +1,5 @@
 use super::*;
-use crate::features::launcher::config::LauncherConfig;
+use crate::features::launcher::LauncherConfig;
 use alpheus_common::launcher_ipc::{CaptureVerb, DictateVerb, PopupVerb, ReadVerb, Request};
 
 fn tools(text: &str) -> ToolsConfig {
@@ -639,11 +639,11 @@ fn history_keys() {
         format!("tool:user:{long_category}/Nix/{long_choice}")
     );
     for e in &cat.entries {
-        assert!(e.key.len() <= crate::features::launcher::history::ID_MAX, "{}", e.key.len());
+        assert!(e.key.len() <= crate::features::launcher::ID_MAX, "{}", e.key.len());
     }
     let nix = cat.entries.iter().position(|e| e.name == "Nix").unwrap();
-    assert!(cat.choice_key(nix, &long_choice).len() <= crate::features::launcher::history::ID_MAX);
-    assert!(cat.entries.iter().any(|e| e.name == long_name && e.key.len() <= crate::features::launcher::history::ID_MAX));
+    assert!(cat.choice_key(nix, &long_choice).len() <= crate::features::launcher::ID_MAX);
+    assert!(cat.entries.iter().any(|e| e.name == long_name && e.key.len() <= crate::features::launcher::ID_MAX));
 }
 
 #[test]

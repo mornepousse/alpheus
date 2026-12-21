@@ -94,7 +94,7 @@ fn every_launcher_box_measures_its_frame_to_shapes() {
     let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     let mut apps = launcher();
     let config = LauncherConfig::from_text(TOOLS_CFG).unwrap();
-    apps.set_tools(crate::features::launcher::tools::catalog::Catalog::build(&config.tools, &every_builtin(), &mut |_| {}));
+    apps.set_tools(crate::features::launcher::tools::Catalog::build(&config.tools, &every_builtin(), &mut |_| {}));
     typed(&mut apps, "/");
     assert_eq!(apps.mode, Mode::Tools, "the `/` jump");
     for scale in [1, 2] {

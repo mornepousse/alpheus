@@ -1,5 +1,5 @@
 use super::*;
-use crate::features::launcher::config::LauncherConfig;
+use crate::features::launcher::LauncherConfig;
 use crate::features::launcher::tools::catalog::Context;
 use crate::features::launcher::tools::diag::TARGET_PROMPT;
 

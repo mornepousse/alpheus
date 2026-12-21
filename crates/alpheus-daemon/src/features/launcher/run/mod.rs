@@ -10,9 +10,9 @@ use crate::features::launcher::history::{History, app_key, command_key, source_k
 use crate::features::launcher::model::{Activation, FileAction, Launcher};
 use crate::features::launcher::queries::Queries;
 use crate::features::launcher::sources::run_argv;
-use crate::features::launcher::tools::catalog::{BUILTINS, BuiltinAction, Choices, EntryKind};
-use crate::features::launcher::tools::config::{CHOICE_PLACEHOLDER, EntryConfig, TEXT_PLACEHOLDER};
-use crate::features::launcher::tools::nav::ToolAction;
+use crate::features::launcher::tools::ToolAction;
+use crate::features::launcher::tools::{BUILTINS, BuiltinAction, Choices, EntryKind};
+use crate::features::launcher::tools::{CHOICE_PLACEHOLDER, EntryConfig, TEXT_PLACEHOLDER};
 use crate::log::write as log;
 use crate::shell::run::{RunContext, failure, focus_argv, launch, spawn};
 use alpheus_common::exec::{ExecError, Executor};

@@ -5058,7 +5058,7 @@ fn the_clipboard_shutdown_wipes_pins_too() {
 /// never through a shell alpheus builds; and each shape is reached.
 #[test]
 fn every_tool_run_is_a_configured_argv_with_the_choice_whole() {
-    use alpheus_daemon::features::launcher::tools::catalog::{Catalog as ToolsCatalog, Context};
+    use alpheus_daemon::features::launcher::tools::{Catalog as ToolsCatalog, Context};
     let text = r#"
 [[tools.category]]
 name = "Nix"

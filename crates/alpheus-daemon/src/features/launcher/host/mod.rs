@@ -13,7 +13,7 @@ use crate::features::launcher::scan::{Catalog, ScanEnv, SourcePlan};
 use crate::features::launcher::sources::Entries;
 use crate::features::launcher::surface::{history_path_for, reply_on_close};
 use crate::features::launcher::symbols;
-use crate::features::launcher::tools::join::clipboard_state;
+use crate::features::launcher::tools::clipboard_state;
 use crate::log::write as log;
 use crate::shell::guard::guarded;
 use crate::shell::overlay::CloseReason;
@@ -404,7 +404,7 @@ impl App {
         // No dialect reads this compositor: said before `decide`, so nothing else open is replaced.
         if request == Request::Binds
             && let Some(why) =
-                crate::features::launcher::tools::app::binds_refusal(alpheus_common::compositor::detect(|k| std::env::var_os(k)).as_ref())
+                crate::features::launcher::tools::binds_refusal(alpheus_common::compositor::detect(|k| std::env::var_os(k)).as_ref())
         {
             conn.reply(&Reply::Error(why.into()));
             return;

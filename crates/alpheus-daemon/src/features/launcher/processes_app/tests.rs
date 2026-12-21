@@ -2,9 +2,9 @@
 //! signalled (a recording fake, never `kill(2)`), what the box says, and when the timer is wanted.
 
 use super::*;
-use crate::features::launcher::config::LauncherConfig;
-use crate::features::launcher::matching::Mode;
-use crate::features::launcher::model::Outcome;
+use crate::features::launcher::LauncherConfig;
+use crate::features::launcher::Mode;
+use crate::features::launcher::Outcome;
 use crate::features::launcher::processes::ProcRow;
 use crate::features::launcher::testing::TempDir;
 use crate::keys::Key;

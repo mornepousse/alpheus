@@ -4,7 +4,7 @@
 //! See: docs/features/tools-menu.md ("The command panel").
 
 use super::Geometry;
-use crate::features::launcher::tools::panel::{HEAD_LIFT, pane_eighths, panel_page, window_of};
+use crate::features::launcher::tools::{HEAD_LIFT, pane_eighths, panel_page, window_of};
 use crate::features::launcher::view::sheet::{Look, Sheet, SheetRow};
 use crate::list::EIGHTHS;
 

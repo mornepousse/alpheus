@@ -26,7 +26,16 @@ pub mod symbols;
 pub mod tools;
 pub mod view;
 
+pub use config::LauncherConfig;
+pub use files::show::ShowRun;
+pub use history::History;
+#[cfg(test)]
+pub(crate) use history::ID_MAX;
+pub(crate) use host::{load_history, read_config, unix_now};
+pub use matching::{Hit, Mode, Ranker, Source, ToolHitRow};
+pub use model::{Activation, Launcher, Origin, Outcome};
 pub use scan::ScanEnv;
+pub use sources::{LIST_DEADLINE, MAX_SOURCE_BYTES, MAX_SOURCE_LINES, PATH_JOIN, capture_lines, capture_status};
 
 /// Test helpers shared by the launcher's modules.
 #[cfg(test)]

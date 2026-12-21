@@ -14,7 +14,7 @@
 //! processes are offered, and a reused pid is never signalled").
 
 use crate::deadline::DeadlineTimer;
-use crate::features::launcher::model::Launcher;
+use crate::features::launcher::Launcher;
 use crate::features::launcher::processes::{self, Excluded, MAX_PROCESSES, ProcSample, Sig, SignalError, Signaller};
 use crate::log::write as log;
 use crate::wayland::App;
@@ -181,7 +181,7 @@ pub fn excluded_in(root: &Path, own: i32, leader: i32, compositor: Option<i32>, 
 /// The next moment the kill list needs the loop: its second sample (`sample_due`) or the end of a
 /// force-kill question. None unless `model` is an open kill list, so a closed list holds no timer.
 pub fn wanted(model: Option<&Launcher>, sample_due: Option<Instant>) -> Option<Instant> {
-    let model = model.filter(|m| m.mode == crate::features::launcher::matching::Mode::Processes)?;
+    let model = model.filter(|m| m.mode == crate::features::launcher::Mode::Processes)?;
     match (sample_due, model.processes_deadline()) {
         (Some(a), Some(b)) => Some(a.min(b)),
         (a, b) => a.or(b),
@@ -242,7 +242,7 @@ impl App {
     pub(crate) fn launcher_open_processes(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         // The configuration's warnings are said by the opens that use more of it (the apps and the Tools menu).
         let config =
-            crate::features::launcher::host::read_config(&alpheus_common::paths::config_dir(), &self.settings.saved.launcher, &mut |_| {});
+            crate::features::launcher::read_config(&alpheus_common::paths::config_dir(), &self.settings.saved.launcher, &mut |_| {});
         // `proc_dir` narrows the list and does nothing else: start times and ancestors come from the real `/proc`.
         self.processes.root = config.proc_dir.clone();
         // SAFETY: getuid(2) takes nothing and cannot fail.
@@ -267,7 +267,7 @@ impl App {
     pub(crate) fn processes_timer_sync(&mut self) {
         let model = self.launcher.as_ref().map(|o| &o.model);
         let at = wanted(model, self.processes.sample_due);
-        if at.is_none() && model.is_none_or(|m| m.mode != crate::features::launcher::matching::Mode::Processes) {
+        if at.is_none() && model.is_none_or(|m| m.mode != crate::features::launcher::Mode::Processes) {
             self.processes.first = None;
             self.processes.sample_due = None;
         }
@@ -301,7 +301,7 @@ impl App {
         let uid = unsafe { libc::getuid() };
         let samples = processes::snapshot(&self.processes.root, uid, MAX_PROCESSES);
         let rows = processes::rows(Some(&first), &samples, &self.processes.excluded);
-        let Some(open) = self.launcher.as_mut().filter(|o| o.model.mode == crate::features::launcher::matching::Mode::Processes) else {
+        let Some(open) = self.launcher.as_mut().filter(|o| o.model.mode == crate::features::launcher::Mode::Processes) else {
             return false;
         };
         open.model.set_procs(rows);

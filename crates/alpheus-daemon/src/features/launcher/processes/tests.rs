@@ -4,8 +4,8 @@
 //! that records what it was asked.
 
 use super::*;
-use crate::features::launcher::matching::{Ranker, Source};
 use crate::features::launcher::testing::TempDir;
+use crate::features::launcher::{Ranker, Source};
 use std::cell::RefCell;
 use std::fs;
 

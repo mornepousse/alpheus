@@ -1,7 +1,7 @@
 use super::*;
-use crate::features::launcher::sources::{LIST_DEADLINE, MAX_SOURCE_LINES};
 use crate::features::launcher::testing::TempDir;
 use crate::features::launcher::tools::nav::Counts;
+use crate::features::launcher::{LIST_DEADLINE, MAX_SOURCE_LINES};
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{Captured, SystemExecutor};
 use std::path::{Path, PathBuf};
@@ -29,7 +29,7 @@ fn state_job(entry: usize, position: usize, argv: Vec<String>) -> StateJob {
 }
 
 fn status(argv: &[String]) -> Result<CaptureEnd, ExecError> {
-    sources::capture_status(argv, &real())
+    capture_status(argv, &real())
 }
 
 fn v(s: &[&str]) -> Vec<String> {
@@ -61,7 +61,7 @@ fn a_missing_state_program_is_unknown() {
     assert_eq!(state_of(r), (None, Some(Why::NotFound)));
     let fake = FakeExecutor::new();
     fake.capture_err("x", ExecError::Io("secret path /home/x".into()));
-    let (state, why) = state_of(sources::capture_status(&v(&["x"]), &fake));
+    let (state, why) = state_of(capture_status(&v(&["x"]), &fake));
     assert_eq!((state, why), (None, Some(Why::CouldNotStart)));
     assert!(!why.unwrap().to_string().contains("secret"));
 }
@@ -83,7 +83,7 @@ fn the_whys_read_as_the_plan_says() {
 }
 
 fn lines_of(argv: &[String]) -> (Vec<String>, bool, Option<Why>) {
-    choices_of(sources::capture_lines(argv, &real()))
+    choices_of(capture_lines(argv, &real()))
 }
 
 #[test]

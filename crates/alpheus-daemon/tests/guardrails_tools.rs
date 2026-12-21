@@ -41,10 +41,10 @@ impl Drop for RemoveOnDrop {
 #[test]
 fn every_builtin_argv_stays_on_the_allowlist() {
     use alpheus_daemon::config::QuickConfig;
-    use alpheus_daemon::features::launcher::tools::app::{Commands, builtin_argv};
-    use alpheus_daemon::features::launcher::tools::catalog::{BUILTINS, BuiltinAction};
-    use alpheus_daemon::features::launcher::tools::config::BuiltinCommands;
-    use alpheus_daemon::features::launcher::tools::diag::Subnet;
+    use alpheus_daemon::features::launcher::tools::BuiltinCommands;
+    use alpheus_daemon::features::launcher::tools::Subnet;
+    use alpheus_daemon::features::launcher::tools::{BUILTINS, BuiltinAction};
+    use alpheus_daemon::features::launcher::tools::{Commands, builtin_argv};
     struct Net;
     impl Subnet for Net {
         fn default_v4(&self) -> Option<String> {

@@ -3,7 +3,7 @@
 //! an entry by its position, never its name, command or output.
 
 use super::nav::{Counts, Job, StateJob};
-use crate::features::launcher::sources;
+use crate::features::launcher::{LIST_DEADLINE, MAX_SOURCE_BYTES, MAX_SOURCE_LINES, capture_lines, capture_status};
 use crate::log::write as log;
 use alpheus_common::exec::{CaptureEnd, ExecError, Executor};
 use std::fmt;
@@ -33,9 +33,9 @@ impl fmt::Display for Why {
             Why::NotFound => f.write_str("program not found"),
             Why::ExitCode(c) => write!(f, "exited with code {c}"),
             Why::Signal => f.write_str("killed by a signal"),
-            Why::TimedOut => write!(f, "timed out after {} s", sources::LIST_DEADLINE.as_secs()),
+            Why::TimedOut => write!(f, "timed out after {} s", LIST_DEADLINE.as_secs()),
             Why::Capped => {
-                write!(f, "output cap reached ({} lines or {} KiB)", sources::MAX_SOURCE_LINES, sources::MAX_SOURCE_BYTES / 1024)
+                write!(f, "output cap reached ({} lines or {} KiB)", MAX_SOURCE_LINES, MAX_SOURCE_BYTES / 1024)
             }
             Why::CouldNotStart => f.write_str("could not start"),
         }
@@ -114,7 +114,7 @@ pub fn run_job(
                     break;
                 }
                 first = false;
-                let (state, why) = state_of(sources::capture_status(&j.argv, exec));
+                let (state, why) = state_of(capture_status(&j.argv, exec));
                 if let Some(why) = why {
                     let i = j.position;
                     note(&format!("tools: entry {i}: state {why}"));
@@ -133,7 +133,7 @@ pub fn run_job(
             JobEvent::StatesDone { unread, counts }
         }
         Job::Choices { entry, position, argv, token } => {
-            let (lines, failed, why) = choices_of(sources::capture_lines(&argv, exec));
+            let (lines, failed, why) = choices_of(capture_lines(&argv, exec));
             if let Some(why) = why {
                 let (i, k) = (position, lines.len());
                 note(&format!("tools: entry {i}: choices {why}, {k} kept"));

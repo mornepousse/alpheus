@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::config::{BarConfig, ModuleId};
-use crate::features::launcher::config::LauncherConfig;
+use crate::features::launcher::LauncherConfig;
 use crate::features::launcher::tools::binds::{Dialect, Files};
 use crate::features::launcher::tools::catalog::Clip;
 use crate::features::launcher::tools::catalog::{BUILTINS, Builtin, Catalog, Context, EntryKind};

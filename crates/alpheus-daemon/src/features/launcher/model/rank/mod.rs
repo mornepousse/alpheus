@@ -197,7 +197,7 @@ impl Launcher {
             self.results = groups.hits;
             self.tool_chips = groups.chips;
         } else if let Some(b) = t.binds() {
-            self.results = binds::group_hits(&ranked, &self.tool_level, b);
+            self.results = group_hits(&ranked, &self.tool_level, b);
         } else {
             self.results = group_choices(ranked, tools);
         }

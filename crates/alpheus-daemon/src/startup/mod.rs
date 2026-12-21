@@ -38,7 +38,7 @@
 use crate::clock::{self, LocalTime};
 use crate::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
 use crate::features::launcher::sources::Entries;
-use crate::features::launcher::tools::nav::{Counts, StateJob};
+use crate::features::launcher::tools::{Counts, StateJob};
 use crate::features::launcher::{host::launcher_scan_mail, scan::Catalog};
 use crate::features::wallpaper::WallpaperConfig;
 use crate::lock;

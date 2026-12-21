@@ -20,8 +20,8 @@
 use crate::actions::substitute;
 use crate::config::{BarConfig, ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
-use crate::features::launcher::config::LauncherConfig;
-use crate::features::launcher::model::Launcher;
+use crate::features::launcher::Launcher;
+use crate::features::launcher::LauncherConfig;
 use crate::features::launcher::scan::ScanEnv;
 use crate::features::launcher::tools;
 use crate::features::launcher::tools::binds;
@@ -343,7 +343,7 @@ pub struct ToolsApp {
     pub(crate) timer: DeadlineTimer,
     pub(crate) scheduler: Scheduler,
     /// Open folder's `gdbus` call while it runs (`files::show`): the glue that outlives the box.
-    pub(crate) show: Option<crate::features::launcher::files::show::ShowRun>,
+    pub(crate) show: Option<crate::features::launcher::ShowRun>,
 }
 
 impl ToolsApp {
@@ -446,9 +446,9 @@ impl App {
 
     /// `alpheus-launch --tools`: the Tools menu alone.
     pub(crate) fn launcher_open_tools(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
-        let config = crate::features::launcher::host::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
-        let now = crate::features::launcher::host::unix_now();
-        let history = crate::features::launcher::host::load_history(&config, now);
+        let config = crate::features::launcher::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
+        let now = crate::features::launcher::unix_now();
+        let history = crate::features::launcher::load_history(&config, now);
         let (catalog, folder) = self.tools_catalog(&config, true);
         let mut model = Launcher::for_tools(config, catalog, history, now);
         model.set_tools_folder(folder);
@@ -466,9 +466,9 @@ impl App {
     /// drawn (a draw waits for the configure). No states read: the panel's root is never reached
     /// from here.
     pub(crate) fn launcher_open_binds(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
-        let config = crate::features::launcher::host::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
-        let now = crate::features::launcher::host::unix_now();
-        let history = crate::features::launcher::host::load_history(&config, now);
+        let config = crate::features::launcher::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
+        let now = crate::features::launcher::unix_now();
+        let history = crate::features::launcher::load_history(&config, now);
         let (catalog, _folder) = self.tools_catalog(&config, true);
         let model = Launcher::for_tools(config, catalog, history, now);
         self.launcher_open(qh, model, None, requested_at);
