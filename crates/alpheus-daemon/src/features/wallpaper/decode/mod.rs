@@ -129,19 +129,30 @@ fn taps(len: u32, source: u32, scale: f32, offset: f32) -> Vec<(usize, usize, u3
         .collect()
 }
 
+/// What `decode` hands each frame to: the size and a `fill` that writes the frame into the
+/// buffer it is given; false stops the decode.
+pub type Deliver<'a> = dyn FnMut(Size, &dyn Fn(&mut [u8])) -> bool + 'a;
+
 /// One XRGB8888 frame (little-endian B,G,R,X; `w * h * 4` bytes), cover-and-crop, centred,
 /// bilinear, alpha blended over `under` (0x00RRGGBB).
+#[cfg(test)]
 pub fn cover(image: &Image, size: Size, under: u32) -> Vec<u8> {
+    let mut out = vec![0; size.0 as usize * size.1 as usize * 4];
+    cover_into(image, size, under, &mut out);
+    out
+}
+
+/// `cover` written into `out` (`w * h * 4` bytes), which may be the shm pool itself: the frame
+/// is made once, where the compositor reads it. A shorter `out` is filled as far as it goes.
+fn cover_into(image: &Image, size: Size, under: u32, out: &mut [u8]) {
     let (dw, dh) = size;
     let base = [(under >> 16) & 255, (under >> 8) & 255, under & 255];
-    let mut out = Vec::with_capacity(dw as usize * dh as usize * 4);
+    let mut pixels = out.as_chunks_mut::<4>().0.iter_mut();
     let (sw, sh) = image.size;
     if sw == 0 || sh == 0 {
         let [r, g, b] = base;
-        for _ in 0..u64::from(dw) * u64::from(dh) {
-            out.extend([b as u8, g as u8, r as u8, 0]);
-        }
-        return out;
+        pixels.for_each(|p| *p = [b as u8, g as u8, r as u8, 0]);
+        return;
     }
     let scale = (dw as f32 / sw as f32).max(dh as f32 / sh as f32);
     let ox = (sw as f32 - dw as f32 / scale) / 2.0;
@@ -164,17 +175,18 @@ pub fn cover(image: &Image, size: Size, under: u32) -> Vec<u8> {
                 rgb
             };
             let [r, g, b] = rgb;
-            out.extend([b as u8, g as u8, r as u8, 0]);
+            let Some(p) = pixels.next() else { return };
+            *p = [b as u8, g as u8, r as u8, 0];
         }
     }
-    out
 }
 
 /// Opens `path` (regular file only, checked on the opened descriptor), decodes by content
 /// (PNG or JPEG signature, not by extension), then calls `deliver` once per size of `sizes`,
-/// in order, one frame at a time; `deliver` returning false stops at once (stale). The image
-/// is dropped before returning.
-pub fn decode(path: &Path, sizes: &[Size], under: u32, deliver: &mut dyn FnMut(Size, Vec<u8>) -> bool) -> Result<(), Refused> {
+/// in order, one frame at a time; `deliver` gets the size and a `fill` that writes the frame
+/// into the buffer it passes (the shm pool), and returns false to stop at once (stale). The
+/// image is dropped before returning.
+pub fn decode(path: &Path, sizes: &[Size], under: u32, deliver: &mut Deliver) -> Result<(), Refused> {
     // A FIFO or a device would block `open` for ever. `metadata` follows links and never blocks;
     // `libc::` stays out of this module, so no `O_NONBLOCK`: a swap between this check and the
     // open is the residual risk, closed by the opened file's own check below (a swapped-in FIFO
@@ -197,7 +209,7 @@ pub fn decode(path: &Path, sizes: &[Size], under: u32, deliver: &mut dyn FnMut(S
     };
     for &size in sizes {
         // One frame lives at a time: the previous one was handed over (and freed) by `deliver`.
-        if !deliver(size, cover(&image, size, under)) {
+        if !deliver(size, &|out| cover_into(&image, size, under, out)) {
             break;
         }
     }

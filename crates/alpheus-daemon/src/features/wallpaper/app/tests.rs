@@ -104,12 +104,12 @@ fn a_frame_for_a_size_no_output_has_is_skipped() {
 /// The thread's body with a mail that is a std channel.
 fn thread_run(
     gate: Receiver<()>,
-    body: impl FnOnce(&mut dyn FnMut(Size, Vec<u8>) -> bool) -> Result<(), Refused> + Send + 'static,
+    body: impl FnOnce(&mut Deliver) -> Result<(), Refused> + Send + 'static,
 ) -> (Receiver<WallpaperMail>, std::thread::JoinHandle<()>) {
     let (tx, rx) = std::sync::mpsc::channel();
     let handle = std::thread::spawn(move || {
         let send = |m| tx.send(m).is_ok();
-        run_thread(&send, 7, &gate, body);
+        run_thread(&send, &|_, _| None, 7, &gate, body);
     });
     (rx, handle)
 }
@@ -118,8 +118,8 @@ fn thread_run(
 fn the_thread_sends_one_frame_at_a_time_then_done() {
     let (go, gate) = sync_channel(1);
     let (rx, handle) = thread_run(gate, |deliver| {
-        assert!(deliver((2, 1), vec![1; 8]));
-        assert!(deliver((1, 1), vec![2; 4]));
+        assert!(deliver((2, 1), &|_| ()));
+        assert!(deliver((1, 1), &|_| ()));
         Ok(())
     });
     let Ok(WallpaperMail::Frame { generation: 7, size: (2, 1), .. }) = rx.recv() else { panic!("first frame") };
@@ -137,7 +137,7 @@ fn the_thread_sends_one_frame_at_a_time_then_done() {
 fn a_stale_set_ends_the_thread_at_its_next_wait() {
     let (go, gate) = sync_channel(1);
     let (rx, handle) = thread_run(gate, |deliver| {
-        assert!(!deliver((1, 1), vec![0; 4]), "the gate was dropped: stop");
+        assert!(!deliver((1, 1), &|_| ()), "the gate was dropped: stop");
         Ok(())
     });
     let Ok(WallpaperMail::Frame { .. }) = rx.recv() else { panic!("frame") };
@@ -318,4 +318,35 @@ fn remember_off_deletes_nothing() {
     let w = WallpaperConfig { remember: false, ..config(&d.join("walls")) };
     assert_eq!(dir_change(&w, &state, None), DirChange::Show(Start::Nothing), "nothing to apply once off");
     assert_eq!(read_wallpaper(&state).as_deref(), Some("a.png"), "the remembered name stays for when it is on again");
+}
+
+#[test]
+fn the_frame_is_made_and_drawn_on_the_decode_thread() {
+    use std::sync::{Arc, Mutex};
+    let (go, gate) = sync_channel(1);
+    let (tx, rx) = std::sync::mpsc::channel();
+    let made = Arc::new(Mutex::new(Vec::new()));
+    let seen = made.clone();
+    let handle = std::thread::spawn(move || {
+        let send = |m| tx.send(m).is_ok();
+        let make = |size, fill: &dyn Fn(&mut [u8])| {
+            let mut pixels = [0u8; 4];
+            fill(&mut pixels);
+            seen.lock().unwrap().push((size, pixels));
+            None
+        };
+        run_thread(&send, &make, 1, &gate, |deliver| {
+            deliver((1, 1), &|out| out.fill(9));
+            Ok(())
+        });
+    });
+    // The frame reached the mail already made: the loop has no pixels to copy or scale.
+    let Ok(WallpaperMail::Frame { size: (1, 1), frame: None, .. }) = rx.recv() else { panic!("frame") };
+    drop(go);
+    handle.join().unwrap();
+    let made = made.lock().unwrap();
+    assert_eq!(made.len(), 1);
+    // That `make` ran on the decode thread is guaranteed by the type: the loop only ever receives
+    // the `Frame` in the mail, it has no pixels to draw.
+    assert_eq!(made[0].1, [9; 4], "drawn through `fill` by the thread");
 }

@@ -5,7 +5,7 @@
 //! name, the folder or a size; start a process but `then`.
 //! See: docs/features/wallpaper.md ("How it is built")
 
-use super::decode::{Refused, Size, decode};
+use super::decode::{Deliver, Refused, Size, decode};
 use super::job::{Intent, Job, Purpose, View, after, refresh_wanted, repair, sizes_to_paint, stranded};
 use super::surface::{Backdrop, Frame};
 use super::{MAX_FILES, WallpaperConfig, fill, is_image_name, is_plain_name, list, next_after, parse_color, resolve_dir};
@@ -20,7 +20,8 @@ use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use smithay_client_toolkit::reexports::client::QueueHandle;
-use smithay_client_toolkit::reexports::client::protocol::{wl_output::WlOutput, wl_surface::WlSurface};
+use smithay_client_toolkit::reexports::client::protocol::{wl_output::WlOutput, wl_shm::WlShm, wl_surface::WlSurface};
+use smithay_client_toolkit::registry::SimpleGlobal;
 use smithay_client_toolkit::shell::WaylandSurface;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
@@ -28,8 +29,9 @@ use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 
 /// What reaches the loop from the decode thread.
 pub enum WallpaperMail {
-    /// One frame (XRGB8888) for a buffer size; the thread waits for the loop's go after it.
-    Frame { generation: u64, size: Size, pixels: Vec<u8> },
+    /// One frame (XRGB8888, drawn by the thread into its shm pool; `None` when the pool could not be
+    /// made) for a buffer size; the thread waits for the loop's go after it.
+    Frame { generation: u64, size: Size, frame: Option<Frame> },
     /// The thread's ending, sent whatever way it ends.
     Done { generation: u64, outcome: Result<(), Refused> },
 }
@@ -202,15 +204,22 @@ impl<S: Fn(WallpaperMail) -> bool> Drop for Ending<'_, S> {
     }
 }
 
-/// The thread's body: `body` (the decode) delivers each frame through the mail and waits for the
-/// loop's go on `gate` (a dropped sender ends it). A panic of `body` is `NotAnImage`.
-fn run_thread<S, B>(send: &S, generation: u64, gate: &Receiver<()>, body: B)
+/// A frame's pool made and drawn, on the thread that calls it.
+type MakeFrame<'a> = &'a dyn Fn(Size, &dyn Fn(&mut [u8])) -> Option<Frame>;
+
+/// The thread's body: `body` (the decode) delivers each frame, made by `make` here and sent through
+/// the mail, and waits for the loop's go on `gate` (a dropped sender ends it). A panic of `body` is
+/// `NotAnImage`.
+fn run_thread<S, B>(send: &S, make: MakeFrame, generation: u64, gate: &Receiver<()>, body: B)
 where
     S: Fn(WallpaperMail) -> bool,
-    B: FnOnce(&mut dyn FnMut(Size, Vec<u8>) -> bool) -> Result<(), Refused>,
+    B: FnOnce(&mut Deliver) -> Result<(), Refused>,
 {
     let mut ending = Ending { send, generation, outcome: Err(Refused::NotAnImage) };
-    let mut deliver = |size, pixels| send(WallpaperMail::Frame { generation, size, pixels }) && gate.recv().is_ok();
+    let mut deliver = |size, fill: &dyn Fn(&mut [u8])| {
+        let frame = make(size, fill);
+        send(WallpaperMail::Frame { generation, size, frame }) && gate.recv().is_ok()
+    };
     ending.outcome = catch_unwind(AssertUnwindSafe(|| body(&mut deliver))).unwrap_or(Err(Refused::NotAnImage));
 }
 
@@ -404,9 +413,12 @@ impl App {
         let path = self.wallpaper.dir.join(&*name);
         let color = self.wallpaper.color;
         let (gate_tx, gate_rx) = sync_channel(1);
+        // The thread makes the pools: it holds the bound `wl_shm` (a proxy, cloneable and `Send`).
+        let shm = SimpleGlobal::<WlShm, 1>::from_bound(self.shm.wl_shm().clone());
         let started = std::thread::Builder::new().name("alpheus-wallpaper".into()).spawn(move || {
             let send = |m| Sender::send(&tx, Mail::Wallpaper(m)).is_ok();
-            run_thread(&send, generation, &gate_rx, |deliver| decode(&path, &sizes, color, deliver));
+            let make = |size, fill: &dyn Fn(&mut [u8])| Frame::new(&shm, size, fill).ok();
+            run_thread(&send, &make, generation, &gate_rx, |deliver| decode(&path, &sizes, color, deliver));
         });
         if started.is_err() {
             log("wallpaper: could not start");
@@ -424,7 +436,7 @@ impl App {
     /// A mail of the decode thread, on the loop's thread.
     fn mail(&mut self, mail: WallpaperMail) {
         match mail {
-            WallpaperMail::Frame { generation, size, pixels } => {
+            WallpaperMail::Frame { generation, size, frame } => {
                 if !self.wallpaper.job.is_current(generation) {
                     // Superseded: the thread ends at its next wait.
                     self.wallpaper.gate = None;
@@ -433,11 +445,11 @@ impl App {
                 let sizes: Vec<Option<Size>> = self.wallpaper.backdrops.iter().map(Backdrop::buffer_size).collect();
                 let name = self.wallpaper.painting.clone();
                 let targets = backdrops_for(&sizes, size);
-                // One pool for the size, shared by its backdrops; a size no output has needs none.
+                // One pool for the size, shared by its backdrops; a size no output has shows nothing.
                 if !targets.is_empty() {
-                    match Frame::new(&self.shm, size, pixels) {
-                        Ok(frame) => targets.into_iter().for_each(|i| self.wallpaper.backdrops[i].show(&frame, &name)),
-                        Err(_) => log("wallpaper: frame not painted"),
+                    match &frame {
+                        Some(frame) => targets.into_iter().for_each(|i| self.wallpaper.backdrops[i].show(frame, &name)),
+                        None => log("wallpaper: frame not painted"),
                     }
                 }
                 // A frame for a size no output has any more is skipped, the thread goes on.

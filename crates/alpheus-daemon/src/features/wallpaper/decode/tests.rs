@@ -44,7 +44,9 @@ type Frames = Vec<(Size, Vec<u8>)>;
 /// Every frame `decode` hands over, with the verdict.
 fn frames(path: &Path, sizes: &[Size], under: u32) -> (Result<(), Refused>, Frames) {
     let mut got = Vec::new();
-    let r = decode(path, sizes, under, &mut |s, f| {
+    let r = decode(path, sizes, under, &mut |s, fill| {
+        let mut f = vec![0; s.0 as usize * s.1 as usize * 4];
+        fill(&mut f);
         got.push((s, f));
         true
     });
@@ -102,6 +104,23 @@ fn cover_crops_wide_tall_and_exact() {
     let exact = Image { size: (2, 2), format: Format::Rgb, data: vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] };
     let f = cover(&exact, (2, 2), 0);
     assert_eq!(f, vec![3, 2, 1, 0, 6, 5, 4, 0, 9, 8, 7, 0, 12, 11, 10, 0]);
+}
+
+#[test]
+fn cover_into_fills_the_given_buffer_in_place() {
+    let image = Image { size: (2, 2), format: Format::Rgb, data: vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] };
+    // A dirty buffer, as a pool's recycled page could be: every byte is written.
+    let mut out = vec![0xaa; 16];
+    cover_into(&image, (2, 2), 0, &mut out);
+    assert_eq!(out, cover(&image, (2, 2), 0));
+    let empty = Image { size: (0, 0), format: Format::Rgb, data: vec![] };
+    let mut out = vec![0xaa; 8];
+    cover_into(&empty, (2, 1), 0x00ff8040, &mut out);
+    assert_eq!(out, vec![0x40, 0x80, 0xff, 0, 0x40, 0x80, 0xff, 0]);
+    // A short buffer is filled as far as it goes, never past it.
+    let mut short = vec![0xaa; 6];
+    cover_into(&image, (2, 2), 0, &mut short);
+    assert_eq!(&short[..4], &[3, 2, 1, 0]);
 }
 
 #[test]
