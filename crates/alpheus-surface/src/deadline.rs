@@ -6,6 +6,8 @@
 //!   `at_rest_no_wakeups_*` test measures that nothing wakes;
 //! - fire twice for one deadline: the callback drops its own timer (`fired`).
 //!
+//! The two timer constructions of this file are the ones `guardrails_surface` counts: a third is a new timer.
+//!
 //! See: docs/ARCHITECTURE.md ("Threads"), docs/decisions.md ("One deadline, armed only while a
 //! timer runs"), docs/GLOSSARY.md (deadline timer).
 

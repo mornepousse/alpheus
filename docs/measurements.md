@@ -1387,3 +1387,27 @@ of it file pages by the anonymous column (the binary's layout moved with the cod
 above); `pss_under_budget_and_stable` 11,375–11,394 → 11,703–11,707 KB at start and 12,655–12,700 →
 12,967–12,987 KB after about 8,270 events (this test's build links the `testing` feature; not split by
 `smaps_rollup`), under its 15 MB budget.
+
+The daemon's +0.3 MB of total PSS, split (same method, `pss_under_budget_and_stable` at start, the
+test daemon's own `/proc/<pid>/smaps` and `smaps_rollup` read by the test, two rounds each, base then
+tip; a temporary read, not kept):
+
+| `smaps_rollup` at start | Base (round 1 / 2) | Tip (round 1 / 2) |
+|---|---|---|
+| Pss | 11,379 / 11,367 KB | 11,701 / 11,734 KB |
+| Pss_Anon | 1,228 / 1,216 KB | 1,228 / 1,220 KB |
+| Pss_File | 9,159 / 9,159 KB | 9,481 / 9,522 KB |
+| Pss_Shmem | 992 / 992 KB | 992 / 992 KB |
+
+Per mapping, the whole rise is one: the daemon's own executable segment (`r-xp`), 7,668 KB of
+address space on both sides, resident 6,324 KB on the base and 6,644 KB on the tip (+320 KB, 80
+pages, in both rounds); its `r--p`, `rw-p`, the heap, the anonymous maps and the font and shared
+libraries move by 0 to 48 KB (heap and libc noise). So it is file pages, not heap. `size -A` of the
+two test binaries (release, `testing` feature) shows the same sections within a few hundred bytes:
+`.text` 7,851,322 to 7,850,730 B (−592), `.rodata` 1,343,352 to 1,343,480 (+128), `.eh_frame` 508,612
+to 509,252 (+640), total 10,540,524 to 10,540,880 (+356); the file is 10,548,152 B on the base and
+10,552,248 B on the tip (one page more of padding). The plain release binaries are both 10,552,248 B
+with different content. The text did not grow: the same bytes are laid out differently, and the
+kernel maps file pages around a fault in blocks, so a different order of functions makes a different
+number of pages resident at the same point of the run. That is an inference (the layout, not a
+mapping's size, changes); the anonymous column, which a leak would move, did not.
