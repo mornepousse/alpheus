@@ -24,6 +24,7 @@ pub mod exec;
 pub mod harden;
 pub mod launcher_ipc;
 pub mod local_time;
+pub mod path_dirs;
 pub mod paths;
 pub mod polkit_request;
 pub mod power_menu;

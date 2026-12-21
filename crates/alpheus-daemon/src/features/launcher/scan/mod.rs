@@ -9,6 +9,7 @@ use super::files::recent::{self, RecentPlan};
 use super::sources::{self, Entries};
 use crate::log::write as log;
 use alpheus_common::exec::Executor;
+use alpheus_common::path_dirs::path_dirs;
 use alpheus_common::scope::{has_program, is_executable_file};
 use std::collections::HashSet;
 use std::ffi::OsString;
@@ -69,7 +70,7 @@ impl ScanEnv {
             .unwrap_or_default();
         ScanEnv {
             app_dirs: unique(data_home.into_iter().chain(data_dirs).map(|d| d.join("applications"))),
-            path_dirs: unique(split("PATH")),
+            path_dirs: path_dirs(&var),
             locale: Locale::from_env(|k| var(k).and_then(|v| v.into_string().ok())),
             desktops,
             recent: None,

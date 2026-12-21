@@ -14,7 +14,6 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("clipboard", "voice"),
     ("failed", "notify"),
     ("launcher", "processes"),
-    ("launcher", "quick"),
     ("launcher", "settings"),
     ("launcher", "tools"),
     ("launcher", "wallpaper"),

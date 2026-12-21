@@ -6,7 +6,6 @@
 //! See: docs/features/quick-settings.md
 
 use super::Quick;
-use crate::features::launcher::ScanEnv;
 use crate::features::wifi::starts_attempt;
 use crate::log::write as log;
 use crate::popup::PopupBody;
@@ -36,7 +35,7 @@ pub(crate) fn start(app: &mut App, how: How, argv: &[String], what: &str) {
     let line = match how {
         How::Bare => spawn_logged(exec.as_ref(), q, argv, what),
         How::Scoped => {
-            let path_dirs = ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs;
+            let path_dirs = alpheus_common::path_dirs::path_dirs(|k| std::env::var_os(k));
             spawn_logged_scoped(exec.as_ref(), &paths::runtime_dir(), &path_dirs, q, argv, what)
         }
     };
