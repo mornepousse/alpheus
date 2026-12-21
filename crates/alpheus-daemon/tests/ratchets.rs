@@ -18,6 +18,8 @@ mod feature_paths;
 use feature_paths::{deep_paths, feature_of, pub_mods};
 #[path = "ratchets/app_methods.rs"]
 mod app_methods_by_file;
+#[path = "ratchets/feature_pairs.rs"]
+mod feature_pairs;
 use app_methods_by_file::{APP_METHODS_BY_FILE, app_methods_by_file as per_file, daemon_sources, differences};
 
 /// Fields of `App` that are not a feature's object.
@@ -352,4 +354,15 @@ fn features_get_no_new_deep_path_into_another() {
         DEEP_PATHS,
         "use what the feature re-exports from its mod.rs, or move the shared part down",
     );
+}
+
+#[test]
+fn two_features_never_come_to_depend_on_each_other() {
+    let files: Vec<(String, String)> =
+        production_files().into_iter().filter(|(rel, _)| rel.starts_with("crates/alpheus-daemon/src/features/")).collect();
+    let is_feature = |name: &str| daemon().join("src/features").join(name).is_dir();
+    let found = feature_pairs::pairs(&feature_pairs::edges(&files, &is_feature));
+    let said = feature_pairs::differences(&found, feature_pairs::PAIRS);
+    assert!(said.is_empty(), "\n{}", said.join("\n"));
+    assert!(feature_pairs::PAIRS.windows(2).all(|w| w[0] < w[1]) && feature_pairs::PAIRS.iter().all(|(a, b)| a < b), "PAIRS is sorted");
 }
