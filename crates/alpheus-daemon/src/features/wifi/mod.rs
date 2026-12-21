@@ -266,6 +266,7 @@ impl Wifi {
         };
         match enter_kind(&EnterView::new(n.connected, n.saved.is_some(), &n.ssid, security)) {
             EnterKind::Connected => Kind::Connected(self.device().and_then(|d| d.active_uuid.clone())),
+            // The view said `saved` only for a `Some`: the `else` cannot happen.
             EnterKind::Saved => n.saved.clone().map_or(Kind::Unsupported, Kind::Saved),
             EnterKind::Open => Kind::Open,
             EnterKind::Secured => Kind::Secured,
