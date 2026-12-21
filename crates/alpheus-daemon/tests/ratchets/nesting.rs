@@ -149,6 +149,12 @@ fn depth_is_the_indentation_below_the_body() {
 }
 
 #[test]
+fn a_closing_brace_sits_at_its_openers_depth() {
+    let text = "fn e() {\n    if a {\n        if b {\n            if c {\n                if d {\n                }\n            }\n        }\n    }\n}\n";
+    assert_eq!(depths(text), [("e".to_string(), 3)]);
+}
+
+#[test]
 fn a_brace_in_a_string_a_comment_or_a_test_item_adds_no_depth() {
     let text = "fn a() {\n    let s = \"{{{{{\";\n    // {{{{{\n    if x {\n        y();\n    }\n}\n#[cfg(test)]\nmod tests {\n    fn t() { if a { if b { if c { if d { if e {\n e(); } } } } } }\n}\n";
     assert_eq!(depths(text), [("a".to_string(), 1)]);
