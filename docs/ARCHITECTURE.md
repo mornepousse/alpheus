@@ -221,7 +221,9 @@ them, never in a sweep.
 - Features still name `App` in their `app.rs`, and the methods that must stay on `App` live there
   (`battery_deliver` is one). That is the old rule at work; the target removes it, feature by feature.
 
-#### Visibility, which holds today and in the target
+#### Who may call whom
+
+Visibility holds today and in the target.
 
 - A feature's submodules are private; `mod.rs` re-exports what others need. The compiler then
   keeps one feature out of another's insides. Where an integration test needs an item, it is
@@ -246,6 +248,24 @@ returns what it wants done. It does not call a sibling, post a bubble, open a po
 keyboard or arm a timer by itself. The root (`wayland/`, `startup/`, `shell/`) is wiring: it calls
 the leaf, maps the answer in one `match`, and runs one refresh pass. `APP_METHODS` is a symptom,
 not a goal: it is reported and only goes down.
+
+#### The target layout
+
+```
+src/
+  features/   one leaf per feature, with its Out and its tests
+  shell/      the host (shell/host/), the guard, the socket, the runner
+  wayland/    App, the Wayland handlers, surface_id: wiring
+  startup/    assembling the daemon, the loop, the refresh pass, the routing table
+  draw/       drawing the bar and the boxes (or dropped from the layout; decided in batch L4)
+  sources/    the machinery the threads and D-Bus share
+```
+
+#### `App` only hands out
+
+`App` holds Wayland handles, `host`, `notify`, `bus` and one object per feature, typed with its
+full `crate::features::` path. Nothing else is added: no method, no free function over `App`.
+Today it holds far more (see "As it is today"); the ratchets keep it from growing.
 
 #### The leaf and its `Out`
 
