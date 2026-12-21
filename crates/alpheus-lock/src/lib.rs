@@ -127,4 +127,19 @@ mod tests {
         std::fs::write(config.join("bar.toml"), "[bar]\nbogus_key = 1\n\n[font]\nsize = 18\n").unwrap();
         assert_eq!(font(&config).size, 18.0);
     }
+
+    /// A font the bar would refuse never reaches the painter: a zero size makes cosmic-text assert
+    /// once the session is locked, and a huge one allocates without end.
+    #[test]
+    fn a_font_the_bar_would_refuse_is_the_default() {
+        let default = alpheus_common::config::font::FontConfig::default();
+        for bad in ["size = 0", "size = inf", "size = nan", "size = 1e9", "size = 5.9", "size = 48.1", "family = \"  \""] {
+            let config = TempPath::dir("lock-font-bad");
+            std::fs::write(config.join("bar.toml"), format!("[font]\n{bad}\n")).unwrap();
+            assert_eq!(font(&config), default, "{bad}");
+        }
+        let config = TempPath::dir("lock-font-edge");
+        std::fs::write(config.join("bar.toml"), "[font]\nsize = 48\n").unwrap();
+        assert_eq!(font(&config).size, 48.0, "the bar's own bounds are kept");
+    }
 }

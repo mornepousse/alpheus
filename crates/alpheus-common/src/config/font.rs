@@ -29,7 +29,21 @@ impl Default for FontConfig {
     }
 }
 
-/// `dir/bar.toml`'s `[font]` table; the default on a missing, unreadable or invalid file. Other
+impl FontConfig {
+    /// What the bar accepts of its font: a size from 6 to 48 px (NaN and infinity are out) and a
+    /// family that is not blank. The one check, the daemon's and the programs that only draw.
+    pub fn check(&self) -> Result<(), String> {
+        if !(6.0..=48.0).contains(&self.size) {
+            return Err(format!("font.size {} out of range 6 to 48 px", self.size));
+        }
+        if self.family.trim().is_empty() {
+            return Err("font.family empty".into());
+        }
+        Ok(())
+    }
+}
+
+/// `dir/bar.toml`'s `[font]` table; the default on a missing, unreadable or invalid file, or one the bar would refuse (`check`). Other
 /// tables and keys are ignored: the programs that only draw (the cards, the lock) ask no more of
 /// the file.
 pub fn font_config(dir: &Path) -> FontConfig {
@@ -39,5 +53,5 @@ pub fn font_config(dir: &Path) -> FontConfig {
         font: FontConfig,
     }
     let Ok(text) = std::fs::read_to_string(dir.join("bar.toml")) else { return FontConfig::default() };
-    toml::from_str::<Bar>(&text).map(|b| b.font).unwrap_or_default()
+    toml::from_str::<Bar>(&text).map(|b| b.font).ok().filter(|f| f.check().is_ok()).unwrap_or_default()
 }
