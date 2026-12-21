@@ -24,7 +24,9 @@ says so: the code is tidied when real work touches it, not in a sweep
     its reason, in a table of its own.
   - Rule 5: at most 12 source files in a folder (`folder_width.rs`, beside the daemon root's
     `ROOT_FILES`).
-  - Rule 8: inline tests of at most 80 lines a file (`inline_tests.rs`).
+  - Rule 8: inline tests of at most 80 lines a file (`inline_tests.rs`); no file beside a folder
+    that holds its tests (`test_layout.rs`), no `#[path]` on a module (`module_paths.rs`), a
+    `#[test]` only in the places rule 8 names (`test_places.rs`).
 - The shape of the daemon (`App`'s fields and methods, public submodules, deep paths and two-way
   dependencies between features) by `crates/alpheus-daemon/tests/ratchets.rs` and `ratchets/`;
   each figure only goes down.
@@ -210,12 +212,32 @@ forms).
 ### 8. Tests in a file of their own
 
 An inline `#[cfg(test)] mod tests { … }` holds at most **80 lines** in a production file (summed
-over its inline test modules). Past that, the tests move to `<module>/tests.rs` or a `tests/`
-folder of the module, declared with `#[cfg(test)] mod tests;` (the layout of
-[`ARCHITECTURE.md`](ARCHITECTURE.md), "Inside a feature"). Why: whoever reads the code, a person or
-a model, should not pay for 400 lines of tests to read 100 of code; the tests are opened when
-they are the point. The inline module, when it stays, is the last item of the file.
+over its inline test modules). Past that, they move out, in one of three shapes (the layout of
+[`ARCHITECTURE.md`](ARCHITECTURE.md), "Inside a feature"):
 
+- a `tests.rs` inside a **folder module**, beside its `mod.rs`, tests that folder; a subject of its
+  own is `<subject>_tests.rs` in that folder, declared from its `mod.rs`; a big suite is a
+  `tests/` folder inside it;
+- a **file module** (`x.rs`) whose tests outgrow the foot of the file becomes a folder
+  (`x/mod.rs`, `x/tests.rs`), or its tests are `x_tests.rs` beside it, declared from the parent's
+  `mod.rs` (they then reach what `x` shares with its parent, `pub(super)`, not what it keeps private);
+- never a file `x.rs` **and** a folder `x/` holding its tests (`quick/app.rs` and
+  `quick/app/tests.rs`), and no `#[path]` on a module, test or not.
+
+A `#[test]` sits only in those places: a module named `tests` at the foot of a file, a `tests.rs`,
+a `*_tests.rs`, a file under a `tests/` folder.
+
+**Decision (2026-12-21): `mod.rs` everywhere.** A module with children is a folder with a
+`mod.rs` (as rustc and zed lay out theirs), never `x.rs` beside `x/`; the lint
+`clippy::self_named_module_files` is set to `deny` once the files have moved (Lot 1b of the
+architecture plan). One style; and the tests beside a `mod.rs` are unambiguous: `tests.rs` there
+tests that folder. Until the move, `test_layout.rs` lists the pairs it will bring to 0.
+
+Why: whoever reads the code, a person or a model, should not pay for 400 lines of tests to read
+100 of code; the tests are opened when they are the point. A folder named like a file suggests
+code, so a reader who opens `app/` looking for the app's parts finds tests there and loses the
+thread. The inline module, when it stays, is the last item of the file. `ratchets/inline_tests.rs`
+counts the first, `ratchets/test_layout.rs` the second and third.
 ## The rules that stay
 
 **Plain forms over clever ones, when both compile to the same thing.** Early returns, `match` and

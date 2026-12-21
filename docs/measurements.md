@@ -1087,6 +1087,48 @@ The three tests that exceed the 5 ms burst budget on pc-simu fail on both commit
 `super_x_panel_reopen_cpu` (crosses 5 ms intermittently on both: 4 of 8 runs on base, 2 of 8 now).
 `alpheus-wm` runs only on a workspace click: no cost at rest, not measured.
 
+## Where the CPU goes (profile, 2026-12-21)
+
+Where the processor time of each gesture is spent, from a profile of `main` 18f4929b on pc-simu, release build, 3 runs per gesture.
+
+Method: `perf record -F 20000 -g --user-callchains`, on a build with frame pointers and symbols (`CARGO_PROFILE_RELEASE_STRIP=false CARGO_PROFILE_RELEASE_DEBUG=line-tables-only RUSTFLAGS="-C force-frame-pointers=yes"`), event `cycles:u`. With `perf_event_paranoid=2` kernel time is invisible: it is about 20 to 25 % on the gestures that spawn processes, so their totals are low by that much.
+
+At rest the daemon costs nothing: 0 wake-ups in 10 s, the minute clock about 0.3 ms per minute. Every gesture is 0.2 to 17 ms except the wallpaper decodes, which run on their own thread.
+
+| Gesture | Total ms (median) | Burst ms |
+|---|---|---|
+| Wallpaper, 4K PNG | 70.9 | 62.7 own thread; 5.4 loop thread |
+| Wallpaper, 4K JPEG | 45.4 | 30.4 own thread; 5.7 loop thread |
+| Super+X open | 16.9 | 5.1 |
+| Super+X reopen | 15.2 | 4.7 |
+| TUI Tab walk | 12.0 | |
+| Emoji typing | 8.9 | 3.1 |
+| 20 notifications | 7.1 | 0.9 |
+| dmenu typing, 2000 lines | 6.5 | 2.6 |
+| Daemon start, 3 outputs | 4.9 | 4.3 |
+| Volume key held | 3.8 | |
+| Wi-Fi detail, 40 APs | 3.8 | 1.5 |
+| dmenu open | 3.4 | 1.9 |
+| TUI open | 2.3 | 1.8 |
+| Quick panel open | 2.2 | 1.3 |
+| `alpheus-launch --dmenu` client | 0.8 | |
+| Output plug / unplug | 0.5 / 0.3 | |
+| Theme change | 0.3 | |
+
+Outside alpheus, for reference: `swaybg` takes 86.0 ms for the same PNG and 54.9 ms for the JPEG.
+
+Hot spots, per gesture:
+
+- Super+X open: process spawns 20 %, glyph painting 14 %, config and theme re-read about 1.6 ms, ranking 0.4 ms.
+- Super+X reopen: spawns 2.4 ms, ranking 1.2 ms, rows 1.1 ms, `malloc` 12.6 %.
+- First launcher open: `App::keyboard_acquire` 3.0 to 3.4 ms, SCTK compiling the xkb keymap on the first keyboard grab. This, not cold glyph caches, is the larger part of the 5 to 7 ms first-open burst (the `KNOWN_SPIKES` comment says otherwise).
+- Emoji typing: `symbol_hits` 1.5 ms (a walk and a parse per keystroke), the `PATH` rescan 0.9 ms of `statx`.
+- Notifications: glyph 34 %, blend 15 %, painting 44 % in all, Wayland 28 %.
+- TUI: exec 44 % (`run_within` 4.9 ms), drawing 15 %, ratatui not visible.
+- Wallpaper PNG: decode 41 ms (unfilter, Paeth), `cover` 11.3 ms.
+
+Across all of them almost no hot code is `impl App` bookkeeping: it is painting (`Fonts::glyph`, `shaped_at`, blend, `paint_boxed`: 25 to 45 % of any panel), process spawning (`NonBlocking<SystemExecutor>`, which forks instead of `posix_spawn`), the keymap compile, ranking, and config and theme re-reads.
+
 ## CPU
 
 What a heavy gesture costs in processor time, and the longest burst of computation inside it. A

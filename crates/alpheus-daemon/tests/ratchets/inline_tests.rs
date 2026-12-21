@@ -1,5 +1,6 @@
 //! The inline `#[cfg(test)] mod name { … }` of a production file holds at most 80 lines; past
-//! that the tests live in `name/tests.rs` or a `tests/` folder. A file over the ceiling today is
+//! that the tests live in `x/tests.rs`, `x/<subject>_tests.rs` or a `tests/` folder of a folder module,
+//! or in `x_tests.rs` beside a file module (see `test_layout.rs`). A file over the ceiling today is
 //! listed with the lines of its inline test modules and only shrinks. A module gated by
 //! `cfg(any(test, ..))` counts as a test module. Not seen: a test module nested in another. See docs/STYLE.md, rule 8.
 
@@ -65,7 +66,14 @@ fn measured() -> Found {
 
 #[test]
 fn a_file_s_inline_tests_hold_at_most_the_ceiling() {
-    let (over, _) = compare(&measured(), OVER, &[], CEILING, SLACK, "move the tests to `<module>/tests.rs`");
+    let (over, _) = compare(
+        &measured(),
+        OVER,
+        &[],
+        CEILING,
+        SLACK,
+        "a folder module keeps them in `x/tests.rs` or `x/<subject>_tests.rs`, a file module in `x_tests.rs` beside it (never `x/tests.rs` next to `x.rs`)",
+    );
     assert!(over.is_empty(), "\n{}", over.join("\n"));
 }
 

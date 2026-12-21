@@ -69,7 +69,7 @@ The owner can stop after any lot: each leaves the tree green and its figures low
 - A moved file takes the short header of `docs/STYLE.md` in the commit after its move.
 - **Tests first.** A new pure function or type has its tests written and seen failing (compile error counts) before it exists. Every new or moved guard is seen failing under the mutation its task names, then restored.
 - `App`'s rules (ARCHITECTURE.md, "`App` only hands out"): a method moved onto an object is handed at most two other objects, by `&` or `&mut` in its signature; what needs the link, the tray or the bubbles stays on `App`, in the feature's `app.rs`.
-- **Readability (Lot 0's guards, STYLE.md rules 1 to 5 and 8).** Every lot, for each file it touches: no new entry in any list of `ratchets/` (`inline_tests`, `nesting`, `file_order`, `type_files`, `folder_width`, `names`, `visibility`, `long_functions`); it lowers the entries it can in those files, and its tasks include the moves that do so: the oversized inline tests to `<module>/tests.rs`, each deep or long function cut into named steps, constants to the top, each important type to its own file. A move is its own commit; a cut is another. A moved file carries its entries under the new path at the same figure, and a move never widens its target folder past 12 files. A figure is lowered in the commit that lowers the count. Final targets: long functions 41 to 0, nesting offenders 52 to 0, inline tests over 80 lines 85 files to 0, order breaks 117 files to 0, crowded files 141 to 0, wide folders 9 to 0, empty names 5 to 0, bare `pub` feature items 1 300 to 0, non-private fields 2 329 to 0 (wire types excepted with a reason). The lots carry what lies in their files; Lot 12 takes the residue, one folder per commit group.
+- **Readability (Lot 0's guards, STYLE.md rules 1 to 5 and 8).** Every lot, for each file it touches: no new entry in any list of `ratchets/` (`inline_tests`, `nesting`, `file_order`, `type_files`, `folder_width`, `names`, `visibility`, `long_functions`); it lowers the entries it can in those files, and its tasks include the moves that do so: the oversized inline tests to `x/tests.rs` or `x/<subject>_tests.rs` of a folder module, or `x_tests.rs` beside a file module (never a folder `x/` beside `x.rs`, STYLE rule 8), each deep or long function cut into named steps, constants to the top, each important type to its own file. A move is its own commit; a cut is another. A moved file carries its entries under the new path at the same figure, and a move never widens its target folder past 12 files. A figure is lowered in the commit that lowers the count. Final targets: long functions 41 to 0, nesting offenders 52 to 0, inline tests over 80 lines 85 files to 0, order breaks 117 files to 0, crowded files 141 to 0, wide folders 9 to 0, test files beside a file module's folder 236 files (260 test files) to 0 (Lot 1b), `#[path]` on a module 2 to 0, `#[test]` out of place 6 files to 0, empty names 5 to 0, bare `pub` feature items 1 300 to 0, non-private fields 2 329 to 0 (wire types excepted with a reason). The lots carry what lies in their files; Lot 12 takes the residue, one folder per commit group.
 - Each task ends with `nix develop -c cargo fmt --all --check`, `nix develop -c cargo clippy --workspace --all-targets -- -D warnings` and `nix develop -c cargo test -q --workspace`, green, then its commits. A lot that touches a surface or the loop also runs `nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --include-ignored`; one that touches the session bus runs the `*_private_bus` suites. Afterwards `pgrep` finds nothing of the run.
 - **Measure each part** with `docs/measurements.md`, "Method": release builds, back to back against the lot's base, each in its own target directory, three runs, deltas on anonymous memory. The measurement tasks are given to an agent of their own, on the build machine, under `flock -o /tmp/alpheus-memory.lock`, after checking read-only for leftovers and who holds the lock.
 - Commits end with the session's attribution trailers (AGENTS.md, "Commits"). After each round, check that every commit of the round carries them.
@@ -83,6 +83,7 @@ The owner can stop after any lot: each leaves the tree green and its figures low
 4. **The session bus with the tray on, off, and failed** (Lot 10): the same clients on the same connection as before, the same log lines, no second connection, no reconnection.
 5. **A lot that adds to a readability list** (Lot 0's guards) instead of fixing what it touches: no new entry, and the entries of the files it touched lowered as the Global Constraints say.
 6. **A ratchet that counts with a regex a reformat can fool** (Lot 3): each helper has unit tests that cover a brace-grouped `use`, a path in a comment, a `#[cfg(test)]` module.
+7. **A performance task without its back-to-back figure** (Lot P): each task is measured against its base in the `cpu` suite (and `memory` where state becomes resident); a gain not measured is not claimed, and a burst past the SPIKE budget is not hidden by raising it.
 
 ## File Structure
 
@@ -117,7 +118,7 @@ crates/alpheus-daemon/tests/
 
 ---
 
-- [x] **Lot 0: readability guardrails** (Tasks 0a to 0j). Worktree `.worktrees/archi-lot0`, branch `refactor/arch-lot0`. First: every later lot is held to these guards.
+- [x] **Lot 0 (merged as 5bbb598e): readability guardrails** (Tasks 0a to 0j). Worktree `.worktrees/archi-lot0`, branch `refactor/arch-lot0`. First: every later lot is held to these guards.
 
 The owner's rule (settled): code must be readable and cheap to read, for a person and for a model: tests in a file of their own, functions short, blocks not deeply nested, one important type per file, constants on top, folders not flat, visibility narrow. Each guard is a plain file-reading test under `crates/alpheus-daemon/tests/ratchets/` (no dependency), over **every crate's** `src`; each lists today's offenders with their figure; an entry only goes down and leaves when fixed; a new offender fails with its advice. STYLE.md has the rule and its reason; ARCHITECTURE.md "What is checked" names the guards. Nothing is moved in this lot.
 
@@ -125,7 +126,10 @@ The owner's rule (settled): code must be readable and cheap to read, for a perso
 |---|---|---|---|---|
 | Functions over 60 lines (`long_functions.rs`, existing; walk now proven to cover every crate) | STYLE 2 | 41 | 0 (an exception is a `TABLES` row with its reason) | the lot that touches the function; the rest by Lot 12 |
 | Nesting over 4 blocks (`nesting.rs`) | STYLE 2 | 52 functions (42 at depth 5, 9 at 6, 1 at 8) | 0 | same |
-| Inline test modules over 80 lines (`inline_tests.rs`) | STYLE 8 | 85 files, 21 over 300 lines (fakes gated by `cfg(any(test, ..))` count as tests) | 0 | same: the tests of a file a lot touches move to `<module>/tests.rs` in their own commit |
+| Inline test modules over 80 lines (`inline_tests.rs`) | STYLE 8 | 85 files, 21 over 300 lines (fakes gated by `cfg(any(test, ..))` count as tests) | 0 | same: the tests of a file a lot touches move to the shape STYLE rule 8 gives (`x/tests.rs`, `x/<subject>_tests.rs`, `x_tests.rs`) in their own commit |
+| Tests beside a folder of the file's name (`test_layout.rs`) | STYLE 8 | 236 files with a sibling folder of tests (260 test files), 1 `#[path]` to a test file (`popup/verb.rs`) | 0 | Lot 1b (`mod.rs` everywhere; the lint then forbids the shape); no other lot adds one |
+| `#[path]` on a module (`module_paths.rs`) | STYLE 8 | 2 (`popup/verb.rs`, `sources/dbus/mod.rs`) | 0 | the lot that touches each; Lot 12 |
+| `#[test]` out of its places (`test_places.rs`) | STYLE 8 | 6 files | 0 | same |
 | Order: constants first, inline tests last (`file_order.rs`) | STYLE 1 | 117 files, 309 breaks | 0 | same, folded into the commit that opens the file for its header (STYLE 6) |
 | One important type per file (`type_files.rs`) | STYLE 3 | 141 files, 252 types beyond the first | 0 | the lots that split a file; Lot 12 for the rest |
 | At most 12 source files per folder (`folder_width.rs`) | STYLE 5 | 9 folders (26 in `alpheus-center/src/app`, 22 in `launcher`) | 0 | Lot 4 (`launcher` into `shell/` and features), Lots 6 to 8 for `features/quick`, `notes`; Lot 12 for the rest |
@@ -212,6 +216,8 @@ After Lot 1, `grep -rhoE 'alpheus_daemon::[a-z_]+' crates/alpheus-lock/src | sor
 
 ---
 
+- [ ] **Lot 1b: `mod.rs` everywhere and the lint** (after Lot 1, before Lot 2). Moves only, one commit per crate: each `x.rs` beside a folder `x/` (172 pairs) becomes `x/mod.rs`, the ratchet keys of `ratchets/*_lists.rs`, `long_functions.rs` and `size_ceiling.rs` follow the moves at the same figures, then `clippy::self_named_module_files = "deny"` in `[workspace.lints.clippy]`. Nothing else changes and nothing is measured but the ratchets (the lists `test_layout.rs` and `module_paths.rs` go to 0).
+
 - [ ] **Lot 2: the lock off the daemon crate** (Tasks 4 to 6). Same worktree, after Lot 1. Question Q1 decides the crate's existence; if the owner says no, Lot 2 is skipped.
 
 ### Task 4: The surface crate and its leaves
@@ -249,7 +255,7 @@ After Lot 1, `grep -rhoE 'alpheus_daemon::[a-z_]+' crates/alpheus-lock/src | sor
 
 ---
 
-- [ ] **Lot 3: the ratchets that see the feature graph** (Tasks 7 to 9). Worktree `.worktrees/arch-ratchets`, from `main`; parallel with Lots 1 and 2 (it touches only `tests/ratchets*` and docs). Small: about 100k tokens.
+- [x] **Lot 3 (merged as df87a0a2): the ratchets that see the feature graph** (Tasks 7 to 9). Worktree `.worktrees/arch-ratchets`, from `main`; parallel with Lots 1 and 2 (it touches only `tests/ratchets*` and docs). Small: about 100k tokens.
 
 ### Task 7: `impl App` method counts, per file
 
@@ -358,6 +364,20 @@ Before the moves, the implementer lists, for each item below, its callers outsid
 
 ---
 
+- [ ] **Lot P: performance, measured** (Tasks P1 to P7). About 100k tokens. P1 to P6 after Lot 4 and before Lot 8, so the launcher's host code is touched once; P7 after Lot 2. Each task is measured back to back against its base commit built in its own target directory (`docs/measurements.md`), in the `cpu` suite, and in the `memory` suite where state becomes resident. Each one's commit message states the gain measured, not the expected one.
+
+| Task | Change | Expected gain | Proof |
+|---|---|---|---|
+| P1 | xkb keymap on the first open: keep or reuse the keyboard or its compiled keymap (`App::keyboard_acquire`) | about 3 ms of the 5 to 7 ms first-open burst | `tools::super_x_panel_open_cpu` and `launcher::launcher_dmenu_2000_lines_cpu` bursts; idle PSS checked in the memory suite; then correct the `KNOWN_SPIKES` comment, which blames cold glyph caches |
+| P2 | Launcher config and theme parsed once, invalidated by the existing watch or mtime (`LauncherConfig::from_text`, `check_prefixes`, `theme::settings::read_capped`) | about 1.2 ms per Super+X open | `super_x_panel_open` and `super_x_panel_reopen` totals |
+| P3 | Tools rows: no re-rank on an unchanged query | about 1.2 ms on reopen | `tools::super_x_panel_reopen_cpu` |
+| P4 | Spawns without fork (`posix_spawn` or `vfork` style, if the process-group and `pre_exec` needs allow) and no probe re-spawn on reopen when the last answer is fresh | about 2.4 ms user plus kernel | reopen total; no wake-up regression at rest |
+| P5 | Emoji symbols indexed once, not parsed per keystroke (`symbol_hits`) | about 2.7 ms of 16.7 | `launcher::launcher_emoji_typing_cpu`; memory suite for the resident index |
+| P6 | Wallpaper `cover` off the loop thread, or decode to the output's size | loop-thread burst 5.4 to 6.1 ms, over the 5 ms SPIKE; `tools::wallpaper_set_4k_png` and `_jpeg` fail on pc-simu today | those two bursts back under the spike |
+| P7 | (after Lot 2) glyph and blend in `alpheus-paint`, the common denominator of every panel | measured first, then decided | notification, Super+X and quick-panel totals; its own task, its own commit |
+
+---
+
 - [ ] **Lots 6, 7, 8: `impl App`, feature by feature.** Three worktrees from the end of Lot 5, in parallel; each touches its own feature folders and its own rows of `APP_METHODS_BY_FILE`. About 200k tokens each.
 
 The method, the same in each lot:
@@ -442,16 +462,32 @@ Today the tray (`session_bus/router.rs`, `Tray`) and the bar's link (`src/link.r
 
 Then the whole-branch review, in its own session; the owner merges. After the merge, the owner's `.claude/agents/` learn the new ratchets.
 
+## Owner's decisions (2026-12-21)
+
+- **Scope: Lots 0 to 12 to the end**, not a stop after Lot 5: he wants the whole structure done.
+- **Order of Lots 6 to 10 kept; one performance lot added (Lot P).** The CPU profiling of `main` 18f4929b on pc-simu (`docs/measurements.md`, "Where the CPU goes") gives no reason to reorder: the daemon costs nothing at rest (0 wake-ups in 10 s), every gesture is 0.2 to 17 ms except the wallpaper decodes (45 to 71 ms, on their own thread), and almost no hot code is `impl App` bookkeeping. The cost is in painting (`Fonts::glyph`, `shaped_at`, blend, `paint_boxed`: 25 to 45 % of any panel), process spawning, SCTK's xkb keymap compile on the first keyboard grab, launcher and tools ranking, and config and theme re-reads. Lot P takes those, measured.
+- **Q1 yes, `alpheus-surface`**: the lock should not compile the bar to draw a clock.
+- **Q2 keep both transports** (tools in the center, D-Bus in the daemon) and share the rules (Lot 9): the center must work without the daemon.
+- **Q3 no session-bus reconnection in this pass**: it is a behaviour change, not a move.
+- **Q4 the card's `Secret` fix first**: done, merged and pushed in `main` (11e0ac8c); it was a security fix, not a move.
+- **Readability rules (Lot 0's guards)**: data apart from logic, constants on top, tests at the foot only if few, functions at most 60 lines with rare named exceptions, good names, small files in subfolders, tight visibility; why: code that is cheap to read is cheap to maintain and to feed a model.
+- **Test placement (his Burin project)**: a foot-of-file `mod tests` of at most 80 lines; a folder's `tests.rs`; `<subject>_tests.rs`; a `tests/` folder inside a module folder; never `x.rs` plus `x/` holding its tests. Why: a folder named like a file suggests code.
+- **`mod.rs` everywhere, `clippy::self_named_module_files = "deny"` (Lot 1b)**: why: rustc's and zed's practice, one style, and `tests.rs` beside a `mod.rs` is unambiguous.
+- **`#[path]` forbidden on modules**: a module is the file its name says.
+- **The daemon's integration tests to be grouped into few binaries, measured** (a later lot): fewer link steps; the gain is to measure, not assume.
+
 ## Lots, agents and parallel work
 
 | Lot | Tasks | Starts | Parallel with | Tokens (implementer) |
 |---|---|---|---|---|
-| 0 Readability guardrails | 0a–0j | first | none | ~200k |
+| 0 Readability guardrails (done) | 0a–0j | first | none | ~200k |
 | 1 Secret, harden, leaves | 1–3 | after 0 | 3 | ~200k |
+| 1b `mod.rs` everywhere, the lint | moves | after 1 | none | ~100k |
 | 2 The lock off the daemon | 4–6 | after 1 (Q1) | 3 | ~200k |
 | 3 Graph ratchets | 7–9 | after 0 | 1, 2 | ~100k |
 | 4 Shared libraries out | 10–13 | gate (quick-lock merged), after 3 | none | ~200k |
 | 5 App's fields | 14–16 | after 4 | none | ~150k |
+| P Performance, measured (P7 after 2) | P1–P7 | after 4, before 8 | 5, 6, 7, 9 | ~100k |
 | 6 impl App: timer, notes, osd, clipboard, displays | 17–19 | after 5 | 7, 9 | ~200k |
 | 7 impl App: captures, wallpaper, shield, privacy, media, power | 20–22 | after 5 | 6, 9 | ~200k |
 | 8 The popup, launcher, notify, quick | 23–25 | after 5 | 6, 7 | ~250k |
