@@ -82,7 +82,7 @@ and the latest value is kept in a `Bar` field (`pub timer: Option<TimerChip>`). 
   variant where the module should appear by default and do not reorder the others: moving a
   variant changes the default bar order for every user who has no `modules` of their own, and
   shifts the indices of `MODULES`.
-- **The block.** `src/grid.rs`, `enum GroupKind`: a module forms a [block](GLOSSARY.md#block) with
+- **The block.** `crates/alpheus-surface/src/grid.rs`, `enum GroupKind`: a module forms a [block](GLOSSARY.md#block) with
   the neighbours that share its kind. Add a variant (`GroupKind::Timer`, "a block of its own") or
   reuse an existing kind (sound, network, Bluetooth and battery share `Status`).
 - **The row.** `src/modules/mod.rs`, the `MODULES` table: one `ModuleSpec` per variant, in the
@@ -297,7 +297,7 @@ anything.
 | model, `pub mod` | `src/features/timer/mod.rs`, `src/lib.rs` | `src/features/timer/tests.rs` |
 | `Msg` and state | `src/state.rs` | `a_timer_message_redraws_only_on_change` |
 | `ModuleId` variant | `src/config.rs` | `the_timer_module_sits_just_before_the_clock` |
-| `GroupKind` | `src/grid.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
+| `GroupKind` | `crates/alpheus-surface/src/grid.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
 | row in `MODULES`, `Needs`, `tab` | `src/modules/mod.rs` | `one_row_per_module_in_variant_order`, `names_are_the_bar_toml_spelling` |
 | `REMOVAL` | `src/layout.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
 | segment | `src/segments/mod.rs` (`timer`) | `src/segments/tests.rs` |

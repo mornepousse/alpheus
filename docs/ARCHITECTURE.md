@@ -330,7 +330,7 @@ Each move updates its row.
   `ModuleId` (the bar's modules in their default order); the sections' structs and checks live in
   `config/` (one file each). `modules/mod.rs` has one row per module (`MODULES`) and the `Needs`
   flags: the sources a module asks for, so that an absent module costs nothing.
-- **`layout.rs`, `segments/mod.rs`, `grid.rs`.** From state to a screen: each module produces a
+- **`layout.rs`, `segments/mod.rs`, `grid.rs`** (the grid is `alpheus-surface`'s, the bar names its zones' `Target`). From state to a screen: each module produces a
   [segment](GLOSSARY.md#segment), `layout` places them left to right in `bar.toml` order and writes
   a `Grid` of cells and click zones, with one `Group` per [block](GLOSSARY.md#block) under the
   block styles. The grid is the tested object; the painter only copies it.

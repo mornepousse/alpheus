@@ -180,6 +180,8 @@ name = "alpheus-surface"
 version = "0.4.11"
 dependencies = [
  "smithay-client-toolkit",
+ "unicode-normalization",
+ "unicode-width",
  "xkeysym",
 ]
 

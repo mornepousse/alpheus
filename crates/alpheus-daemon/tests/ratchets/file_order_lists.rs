@@ -93,7 +93,6 @@ pub const OUT_OF_ORDER: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/voice/dictation/mod.rs", 1),
     ("crates/alpheus-daemon/src/features/voice/files/mod.rs", 1),
     ("crates/alpheus-daemon/src/features/wallpaper/decode/mod.rs", 1),
-    ("crates/alpheus-daemon/src/grid.rs", 1),
     ("crates/alpheus-daemon/src/layout/mod.rs", 2),
     ("crates/alpheus-daemon/src/modules/mod.rs", 2),
     ("crates/alpheus-daemon/src/painter/mod.rs", 1),
@@ -120,4 +119,5 @@ pub const OUT_OF_ORDER: &[(&str, usize)] = &[
     ("crates/alpheus-lock/src/layout.rs", 1),
     ("crates/alpheus-lock/src/pam.rs", 8),
     ("crates/alpheus-paint/src/overlay/mod.rs", 2),
+    ("crates/alpheus-surface/src/grid.rs", 1),
 ];

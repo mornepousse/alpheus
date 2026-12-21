@@ -13,5 +13,6 @@
 //! See: docs/ARCHITECTURE.md ("Crates").
 
 pub mod deadline;
+pub mod grid;
 pub mod keys;
 pub mod retired;
