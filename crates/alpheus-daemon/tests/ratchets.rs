@@ -13,6 +13,9 @@ use files::files_under;
 #[path = "ratchets/long_functions.rs"]
 mod long_functions;
 use long_functions::{CEILING, LONG, SLACK, TABLES};
+#[path = "ratchets/feature_paths.rs"]
+mod feature_paths;
+use feature_paths::{deep_paths, feature_of, pub_mods};
 #[path = "ratchets/app_methods.rs"]
 mod app_methods_by_file;
 use app_methods_by_file::{APP_METHODS_BY_FILE, app_methods_by_file as per_file, daemon_sources, differences};
@@ -21,6 +24,10 @@ use app_methods_by_file::{APP_METHODS_BY_FILE, app_methods_by_file as per_file, 
 const APP_FIELDS: usize = 53;
 /// Methods in the `impl App` blocks.
 const APP_METHODS: usize = 530;
+/// `pub mod` and `pub(crate) mod` items at the top level of the features' `mod.rs` files.
+const FEATURE_PUB_MODS: usize = 90;
+/// Paths `crate::features::<f>::<m>` into a submodule `<m>` of another feature, in production code.
+const DEEP_PATHS: usize = 206;
 /// `.rs` files at the root of the daemon's `src/`.
 const ROOT_FILES: usize = 36;
 
@@ -210,10 +217,9 @@ fn declared_test_modules(rel: &str, text: &str) -> Vec<String> {
     found
 }
 
-/// Every production function of the workspace: (workspace path, name, lines), in file order. A test
-/// file is one named `tests.rs`, one under a `tests/` folder, or one a `#[cfg(test)] mod name;`
-/// declares.
-fn production_functions() -> Vec<(String, String, usize)> {
+/// Every production file of the workspace (workspace path, text), in path order. A test file is
+/// one named `tests.rs`, one under a `tests/` folder, or one a `#[cfg(test)] mod name;` declares.
+fn production_files() -> Vec<(String, String)> {
     let root = workspace();
     let mut files = Vec::new();
     for krate in std::fs::read_dir(root.join("crates")).unwrap().flatten() {
@@ -233,11 +239,15 @@ fn production_functions() -> Vec<(String, String, usize)> {
             || rel.contains("/tests/")
             || declared.iter().any(|d| no_ext == d || no_ext == format!("{d}/mod") || rel.starts_with(&format!("{d}/")))
     };
+    files.retain(|(rel, _)| !is_test(rel));
+    files
+}
+
+/// Every production function of the workspace: (workspace path, name, lines), in file order.
+fn production_functions() -> Vec<(String, String, usize)> {
     let mut out = Vec::new();
-    for (rel, text) in &files {
-        if !is_test(rel) {
-            out.extend(function_lengths(text).into_iter().map(|(name, n)| (rel.clone(), name, n)));
-        }
+    for (rel, text) in &production_files() {
+        out.extend(function_lengths(text).into_iter().map(|(name, n)| (rel.clone(), name, n)));
     }
     out
 }
@@ -311,4 +321,35 @@ fn a_function_is_measured_from_its_name_to_its_closing_brace() {
 fn a_test_item_is_not_measured_and_a_nested_function_counts_twice() {
     let text = "#[cfg(test)]\nmod tests {\n    fn t() {}\n}\nfn outer() {\n    fn inner() {\n    }\n}\n";
     assert_eq!(function_lengths(text), [("outer".to_string(), 4), ("inner".to_string(), 2)]);
+}
+
+/// Whether `<m>` is a submodule of the feature `<f>`: a file `features/<f>/<m>.rs` or a folder.
+fn is_submodule(feature: &str, name: &str) -> bool {
+    let dir = daemon().join("src/features").join(feature);
+    dir.join(format!("{name}.rs")).is_file() || dir.join(name).is_dir()
+}
+
+#[test]
+fn features_get_no_new_public_submodule() {
+    let mut found = 0;
+    for entry in std::fs::read_dir(daemon().join("src/features")).unwrap().flatten() {
+        let Ok(text) = std::fs::read_to_string(entry.path().join("mod.rs")) else { continue };
+        found += pub_mods(&text);
+    }
+    check("the features' public submodules", found, FEATURE_PUB_MODS, "keep it private and re-export what other features use");
+}
+
+#[test]
+fn features_get_no_new_deep_path_into_another() {
+    let found: usize = production_files()
+        .iter()
+        .filter(|(rel, _)| rel.starts_with("crates/alpheus-daemon/src/"))
+        .map(|(rel, text)| deep_paths(text, feature_of(rel), &is_submodule).len())
+        .sum();
+    check(
+        "deep paths into another feature",
+        found,
+        DEEP_PATHS,
+        "use what the feature re-exports from its mod.rs, or move the shared part down",
+    );
 }
