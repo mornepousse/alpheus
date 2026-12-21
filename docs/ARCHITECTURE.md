@@ -247,7 +247,7 @@ The feature's own `tests.rs` holds only what crosses its files.
   path. `App` gets no other new field. What the bar shows stays in `state::Bar`; the feature's
   object holds the rest.
 - A method is on the object it is about, and is handed at most two other objects. Its signature
-  shows what it reads (`&`) and what it changes (`&mut`). A method that needs more stays on `App`, and first frees another, as the ratchet's figure only goes down. The figure is kept file by file (`ratchets/app_methods.rs`), so a rise in one file cannot hide behind a fall in another.
+  shows what it reads (`&`) and what it changes (`&mut`). A method that needs more stays on `App`, and first frees another, as the ratchet's figure only goes down. The figure is kept file by file (`ratchets/app_methods.rs`), so a rise in one file cannot hide behind a fall in another. A method turned into a free function over `App` (`fn f(app: &mut App, ..)`) is still `App`'s: a second ratchet (`ratchets/app_free_fns.rs`, `APP_FREE_FNS_BY_FILE`, file by file) counts those, and `APP_METHODS` plus it is the measure of what still lives on `App`; move the code onto the feature's object, do not just change its spelling.
   What needs the link, the tray or the bubbles is of that kind: `battery_deliver` hands an alert to
   the notification server, so it stays on `App`, in the feature's `app.rs`, as an `impl App` beside
   the object (`BatteryApp`). The object holds the state and the pure part (`BatteryApp::alert`);
@@ -611,7 +611,7 @@ plus transient command reapers).
 Unit tests sit beside the code. Guardrail tests read the *source files*
 (`crates/alpheus-daemon/tests/guardrails.rs`, `crates/alpheus-center/tests/guardrails.rs`,
 `crates/alpheus-common/tests/boundaries.rs`). The ratchets of `crates/alpheus-daemon/tests/ratchets.rs`
-count what is not tidied yet (`App`'s fields and methods, the files at the daemon's root, the
+count what is not tidied yet (`App`'s fields, methods and free functions over it, the files at the daemon's root, the
 functions over 60 lines, the readability counts of [`STYLE.md`](STYLE.md)) and fail when a figure
 moves or a new offender appears; each only goes down. An inline test module over 80 lines moves out in one of
 the shapes of "Inside a feature". Integration tests use a private `dbus-daemon` (never
