@@ -33,7 +33,7 @@ pub const OUT_OF_ORDER: &[(&str, usize)] = &[
     ("crates/alpheus-common/src/toggle_state.rs", 1),
     ("crates/alpheus-daemon/src/actions.rs", 6),
     ("crates/alpheus-daemon/src/background.rs", 2),
-    ("crates/alpheus-daemon/src/clock.rs", 7),
+    ("crates/alpheus-common/src/local_time/clock/mod.rs", 2),
     ("crates/alpheus-daemon/src/compositor/hypr.rs", 1),
     ("crates/alpheus-daemon/src/config.rs", 2),
     ("crates/alpheus-daemon/src/config/bindings.rs", 3),

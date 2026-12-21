@@ -166,7 +166,7 @@ fn push_escaped(out: &mut Secret, text: &str) -> bool {
 }
 
 /// `WIFI:S:<ssid>;[T:<type>;][P:<secret>;][H:true;];` in a new `Secret` (it carries the password).
-pub fn payload(p: &Profile, secret: Option<&Secret>) -> Result<Box<Secret>, Refusal> {
+pub fn payload(p: &Profile, secret: Option<&Secret>) -> Result<Secret, Refusal> {
     let password = match (p.kind, secret) {
         (KeyMgmt::None, _) => None,
         (_, Some(s)) if !s.is_empty() => Some(std::str::from_utf8(s.bytes()).map_err(|_| Refusal::NoSecret)?),

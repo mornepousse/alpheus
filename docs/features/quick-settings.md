@@ -125,7 +125,7 @@ input: never an argument, never a log line, never `Debug`. The field then closes
 wiped. Esc closes the field and keeps the detail; moving away, a press anywhere but on the field or
 leaving the detail closes it too. A field whose network leaves the list stays 10 s. The password is
 the one place a secret is typed; the per-key string SCTK builds for each typed key, and the
-`Key::Char` that carries each character to the panel, are not wiped (`secret.rs` says what is and is
+`Key::Char` that carries each character to the panel, are not wiped (docs/decisions.md, "One password buffer", says what is and is
 not covered).
 
 **An attempt.** One at a time: while one is under way only `More…` acts. It ends `●` when
@@ -385,7 +385,7 @@ pure model, pure details, and the wiring that touches the outside world.
 - `app.rs`: the wiring (`QuickApp` on the `App`, and the `quick_*` methods): opening, the reads,
   spawning commands, the timer, and the Wi-Fi attempt that outlives the panel.
 - `state.rs`: a configured toggle's state (`file:` or `process:`), one bounded read.
-- `secret.rs`: the Wi-Fi password's buffer.
+- `features/wifi/mod.rs` names the password's buffer (`Secret`): `alpheus_common::secret`, one page, locked.
 - `features/battery/panel.rs`: the Battery row's text and its detail, the button's rule (`button`).
 - `dnd.rs` and `shield.rs`: the do-not-disturb detail and the Shield detail, each its own struct
   with its own state, rows and keys (the Shield detail also its tags).
@@ -448,7 +448,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   every row and every press of every cell, is one of the exact shapes; the configured commands run as
   given.
 - `the_quick_panel_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the production code
-  of the panel's files (`mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `draw.rs`, `state.rs`, `app.rs`, `secret.rs`, `bt.rs`,
+  of the panel's files (`mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `draw.rs`, `state.rs`, `app.rs`, `bt.rs`,
   `vpn.rs`, `dnd.rs`, `shield.rs`, `session.rs`, `bt_app.rs`, `features/wifi/` and `features/battery/panel.rs`).
 - `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`: the password is written to `nmcli`'s
   standard input, followed by a newline, and then the field closes; `features/quick/mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`,

@@ -5,9 +5,28 @@
 //! - let an escape sequence or a bidirectional override through: a unit's description and a journal
 //!   message are hostile input, and the terminal would obey them;
 //! - remove ZWNJ (U+200C) or ZWJ (U+200D): they shape ordinary text (the one list of invisible
-//!   characters lives here, and the daemon's `text.rs` uses it).
+//!   characters lives here, and the daemon's `text.rs` uses it, and `clean`, the bar's one-line version, is below).
 //!
 //! See: docs/features/control-center.md, docs/features/tray.md (the same rule for the bar).
+
+/// The longest text kept from outside, in characters.
+pub const MAX_TEXT: usize = 256;
+
+/// Text from an application, drawable on one line: `\n`, `\r`, `\t` → a space, every other control
+/// character and the invisible formatting characters `invisible` names (U+200B, U+200E, U+200F,
+/// U+061C, U+202A–U+202E, U+2066–U+2069, and the soft hyphen, U+2060–U+2064, BOM) removed (U+2028 and
+/// U+2029 become a space; the tag characters stay, a subdivision flag is made of them), at most MAX_TEXT characters. ZWNJ (U+200C) and
+/// ZWJ (U+200D) are kept on purpose: they shape ordinary text (see `invisible`).
+pub fn clean(s: &str) -> String {
+    s.chars()
+        .filter_map(|c| match c {
+            '\n' | '\r' | '\t' | '\u{2028}' | '\u{2029}' => Some(' '),
+            c if c.is_control() || invisible(c) => None,
+            c => Some(c),
+        })
+        .take(MAX_TEXT)
+        .collect()
+}
 
 /// Zero-width and bidirectional formatting characters: drawn as nothing, they could hide or
 /// reorder what a cell shows (soft hyphen, word joiners, the byte-order mark). U+200C and U+200D
@@ -114,5 +133,12 @@ mod tests {
         assert!(cut.ends_with('…'));
         assert_eq!(clean_line("abc", 3), "abc", "exactly the limit is kept");
         assert_eq!(clean_line("abcd", 3), "ab…");
+    }
+
+    #[test]
+    fn separators_are_spaces_and_a_subdivision_flag_survives() {
+        assert_eq!(clean("a\u{2028}b\u{2029}c"), "a b c");
+        let flag = "\u{1f3f4}\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}\u{e007f}";
+        assert_eq!(clean(flag), flag, "the tag characters of England's flag are kept");
     }
 }

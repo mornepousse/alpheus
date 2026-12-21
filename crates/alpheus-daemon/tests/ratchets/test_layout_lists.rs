@@ -5,7 +5,6 @@ pub const MISPLACED: &[(&str, usize)] = &[
     ("crates/alpheus-card/src/card.rs", 1),
     ("crates/alpheus-card/src/draw.rs", 1),
     ("crates/alpheus-card/src/field.rs", 1),
-    ("crates/alpheus-card/src/harden.rs", 1),
     ("crates/alpheus-card/src/log.rs", 1),
     ("crates/alpheus-card/src/picture.rs", 1),
     ("crates/alpheus-card/src/shell.rs", 1),

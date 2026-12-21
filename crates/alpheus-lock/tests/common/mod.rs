@@ -266,7 +266,7 @@ pub fn wait_until(ok: impl Fn() -> bool, timeout: Duration) -> bool {
 
 /// Waits until the clock is away from a minute's turn (the locker's one timer at rest).
 pub fn away_from_the_minute() {
-    while !(2..=50).contains(&alpheus_daemon::clock::LocalTime::now().0.second) {
+    while !(2..=50).contains(&alpheus_common::local_time::clock::LocalTime::now().0.second) {
         thread::sleep(Duration::from_millis(200));
     }
 }

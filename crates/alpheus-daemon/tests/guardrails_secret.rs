@@ -48,7 +48,6 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
         "features/wifi/attempt.rs",
         "features/wifi/rows.rs",
         "features/wifi/follow.rs",
-        "features/quick/secret.rs",
         "features/quick/app.rs",
         "features/quick/spawn.rs",
         "features/quick/draw.rs",
@@ -75,8 +74,57 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
             }
         }
     }
-    let secret = production_code_without_comments(raw("features/quick/secret.rs"));
-    assert_eq!(secret.matches("unsafe").count(), 1, "one unsafe block: the volatile write");
+    // The buffer is the common one: pinned in `guardrails_polkit.rs` too; here, what the Wi-Fi password needs of it.
+    let common = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/secret/mod.rs")).unwrap();
+    let secret = production_code_without_comments(&common);
+    assert_eq!(secret.matches("unsafe").count(), 3, "three unsafe blocks: the volatile write, mlock and munlock");
     assert!(secret.contains("write_volatile") && secret.contains("compiler_fence"));
-    assert!(!secret.contains("derive(Debug") && !secret.contains("derive(Clone"), "its own Debug (no byte) and Clone");
+    assert!(!secret.contains("derive(Debug") && !secret.contains("derive(Clone"), "no Debug and no Clone");
+    // The panel's field prints a fixed word for the password and copies it only through `push`.
+    let attempt = production_code_without_comments(raw("features/wifi/attempt.rs"));
+    let (from, next) = (attempt.find("pub struct Field").expect("Field"), attempt.find("pub struct Attempt").expect("Attempt"));
+    let field = &attempt[from..attempt[..next].rfind("#[derive").expect("Attempt's derive")];
+    assert!(field.contains(".field(\"secret\", &\"…\")") && !field.contains("derive("), "{field}");
+    let copy = function_body(field, "fn clone(");
+    assert!(copy.contains("secret.push(c)") && !copy.contains(".bytes().to_vec()"), "{copy}");
+}
+
+/// Where a process may keep itself dumpable: the hardening itself, the lock's two files that pass
+/// it on and the lock's test binary. Anywhere else, `KeepDumpable` would let a program's memory
+/// (a password) be read by the user's other processes.
+const KEEP_DUMPABLE_HOMES: &[&str] =
+    &["alpheus-common/src/harden/", "alpheus-lock/src/lib.rs", "alpheus-lock/src/harden.rs", "alpheus-lock/src/bin/alpheus-lock-fake.rs"];
+
+/// The production files of every crate that name `KeepDumpable`, outside its homes.
+fn keep_dumpable_outside_its_homes(crates: &Path) -> Vec<String> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(crates).unwrap().flatten() {
+        let src = entry.path().join("src");
+        if !src.is_dir() {
+            continue;
+        }
+        for (path, text) in files_under(&src) {
+            let rel = format!("{}/src/{}", entry.file_name().to_string_lossy(), path.strip_prefix(&src).unwrap().to_string_lossy());
+            let tests_file = path.file_name().is_some_and(|n| n == "tests.rs") || rel.contains("/tests/");
+            let home = KEEP_DUMPABLE_HOMES.iter().any(|h| rel.starts_with(h));
+            if !home && !tests_file && production_code_without_comments(&text).contains("KeepDumpable") {
+                found.push(rel);
+            }
+        }
+    }
+    found
+}
+
+#[test]
+fn keep_dumpable_stays_in_its_homes() {
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    assert_eq!(keep_dumpable_outside_its_homes(&crates), Vec::<String>::new(), "a process that stays dumpable outside its homes");
+    // The guard bites: a crate that names it in production code is found.
+    let dir = std::env::temp_dir().join(format!("alpheus-keepdump-{}", std::process::id()));
+    let src = dir.join("alpheus-x/src");
+    std::fs::create_dir_all(&src).unwrap();
+    std::fs::write(src.join("main.rs"), "fn main() { let h = Hardening::KeepDumpable; }\n").unwrap();
+    std::fs::write(src.join("tests.rs"), "fn t() { Hardening::KeepDumpable }\n").unwrap();
+    assert_eq!(keep_dumpable_outside_its_homes(&dir), ["alpheus-x/src/main.rs"]);
+    std::fs::remove_dir_all(dir).unwrap();
 }

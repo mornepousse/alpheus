@@ -6,28 +6,13 @@
 //!
 //! See: docs/features/polkit.md.
 
-use std::path::Path;
-
-use alpheus_common::config::font::FontConfig;
+pub use alpheus_common::config::font::font_config;
 use alpheus_common::theme::{Rgb, Roles};
-use serde::Deserialize;
 
 use crate::card::Tone;
 
 /// Logical px of one row: the bar's default height, so the card's text is the launcher's.
 pub const ROW_HEIGHT: u32 = 22;
-
-/// `dir/bar.toml`'s `[font]` table; the default on a missing, unreadable or invalid file. Other
-/// tables and keys are ignored.
-pub fn font_config(dir: &Path) -> FontConfig {
-    #[derive(Deserialize, Default)]
-    struct Bar {
-        #[serde(default)]
-        font: FontConfig,
-    }
-    let Ok(text) = std::fs::read_to_string(dir.join("bar.toml")) else { return FontConfig::default() };
-    toml::from_str::<Bar>(&text).map(|b| b.font).unwrap_or_default()
-}
 
 /// The ink of a tone and whether it is bold.
 pub fn tone_style(tone: Tone, roles: &Roles) -> (Rgb, bool) {

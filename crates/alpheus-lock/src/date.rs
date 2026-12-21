@@ -1,7 +1,7 @@
 //! The date line under the clock: "{weekday} {day} {month}", in the locale's words when
 //! LC_TIME names a simple UTF-8 locale, else English. Read once at start.
 
-use alpheus_daemon::clock::LocalTime;
+use alpheus_common::local_time::clock::LocalTime;
 use std::ffi::CStr;
 
 /// `_NL_LOCALE_NAME(LC_TIME)` (glibc; the same value as calendar.rs's private constant).

@@ -2,7 +2,7 @@
 //! message goes. The session feeds it keys (`keys::Key`, already layout-resolved by xkbcommon) and
 //! the authentication child's answers, and paints what `show` says. It shows dots, never text.
 
-use crate::secret::Secret;
+use crate::secret::{Secret, new_secret};
 use alpheus_daemon::keys::Key;
 use std::time::{Duration, Instant};
 
@@ -73,7 +73,7 @@ pub struct Field {
 
 impl Field {
     pub fn new() -> Field {
-        Field { secret: Secret::new(), status: Status::Idle, overflowed: false, detail: String::new() }
+        Field { secret: new_secret(), status: Status::Idle, overflowed: false, detail: String::new() }
     }
 
     pub fn is_locked(&self) -> bool {

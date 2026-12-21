@@ -31,6 +31,19 @@ fn polkit_files() -> Vec<(String, String)> {
     [("alpheus-polkit", 11), ("alpheus-polkit-prompt", 13), ("alpheus-card", 16)]
         .into_iter()
         .flat_map(|(k, floor)| crate_code(k, floor).into_iter().map(move |(f, t)| (format!("{k}/{f}"), t)))
+        .chain(common_files())
+        .collect()
+}
+
+/// The files of `alpheus-common` these guards read: the password buffer and the hardening every card shares.
+fn common_files() -> Vec<(String, String)> {
+    ["secret/mod.rs", "secret/page.rs", "harden/mod.rs"]
+        .into_iter()
+        .map(|n| {
+            let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n);
+            let text = std::fs::read_to_string(path).unwrap_or_else(|_| panic!("alpheus-common {n}"));
+            (format!("alpheus-common/{n}"), production_code_without_comments(&text))
+        })
         .collect()
 }
 
@@ -142,15 +155,17 @@ fn attributes_above<'a>(code: &'a str, item: &str) -> Vec<&'a str> {
 #[test]
 fn the_polkit_password_stays_in_its_buffer() {
     let files = polkit_files();
-    let secret = file(&files, "alpheus-card/secret.rs");
+    let secret = file(&files, "alpheus-common/secret/mod.rs");
     for attr in attributes_above(secret, "pub struct Secret") {
         assert!(!attr.contains("Debug") && !attr.contains("Clone") && !attr.contains("Copy"), "Secret derives: {attr}");
     }
-    // Secret and its private page are secret.rs's only structs: no derive of those traits anywhere
+    // Secret and its private page are the secret's only structs: no derive of those traits anywhere
     // in the file.
-    assert_eq!(secret.matches("struct ").count(), 2);
-    assert!(secret.contains("struct Page("), "the buffer's page is the other struct");
-    for line in secret.lines().filter(|l| l.contains("derive(")) {
+    let page = file(&files, "alpheus-common/secret/page.rs");
+    assert_eq!(secret.matches("struct ").count(), 1);
+    assert_eq!(page.matches("struct ").count(), 1);
+    assert!(page.contains("struct Page {"), "the buffer's page is the other struct");
+    for line in secret.lines().chain(page.lines()).filter(|l| l.contains("derive(")) {
         assert!(!line.contains("Debug") && !line.contains("Clone") && !line.contains("Copy"), "{line}");
     }
     for (name, code) in &files {
@@ -169,6 +184,17 @@ fn the_polkit_password_stays_in_its_buffer() {
         assert_eq!(block.matches('(').count() - block.matches("cast(").count() - block.matches("as_ptr(").count(), 1, "{block}");
     }
     assert!(seen.iter().all(|s| *s), "write_volatile, mlock and munlock must all be there: {seen:?}");
+    // The page's own unsafe: the page size, the allocation, its two slices and its release, each a
+    // block of its own, and no unsafe item.
+    assert!(!page.contains("unsafe fn") && !page.contains("unsafe impl"), "an unsafe item in the page");
+    let calls = ["libc::sysconf(", "alloc_zeroed(", "std::slice::from_raw_parts(", "std::slice::from_raw_parts_mut(", "dealloc("];
+    assert_eq!(page.matches("unsafe").count(), calls.len(), "the page's unsafe blocks");
+    for call in calls {
+        assert!(
+            page.match_indices("unsafe").any(|(at, _)| body(&page[at..], "unsafe").trim_start_matches('{').trim_start().starts_with(call)),
+            "{call}"
+        );
+    }
     // The secret is never turned into a string or formatted: not a line that names it and does so.
     for (name, code) in &files {
         let code = if name == "alpheus-card/field.rs" {
@@ -280,8 +306,11 @@ fn the_polkit_prompt_hardens_itself_before_reading() {
     let harden = at("alpheus_card::harden::harden();");
     assert!(at("alpheus_polkit_prompt::log::install_panic_hook();") < harden, "{main}");
     assert!(harden < at("read_request("), "{main}");
+    // The card's `harden` is the common `apply(Full)`, which sets both limits.
     let limits = body(file(&files, "alpheus-card/harden.rs"), "pub fn harden(");
-    assert!(limits.contains("libc::PR_SET_DUMPABLE, 0") && limits.contains("libc::RLIMIT_CORE"), "{limits}");
+    assert!(limits.contains("apply(Hardening::Full)"), "{limits}");
+    let apply = body(file(&files, "alpheus-common/harden/mod.rs"), "pub fn apply(");
+    assert!(apply.contains("libc::PR_SET_DUMPABLE, zero") && apply.contains("libc::RLIMIT_CORE"), "{apply}");
 }
 
 /// `set_var` is sound only while no other thread runs: the card library never calls it (a driver

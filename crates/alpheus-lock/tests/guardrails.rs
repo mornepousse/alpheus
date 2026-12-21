@@ -159,9 +159,15 @@ fn the_secret_scanners_bite() {
 fn the_secret_types_cannot_be_printed() {
     let files = sources();
     let file = |n: &str| files.iter().find(|(p, _)| p == n).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{n}"));
+    // The buffer itself is the common one: its file is scanned as well as the lock's.
+    let common =
+        |n: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/secret").join(n)).unwrap();
+    let (mod_rs, page_rs) = (common("mod.rs"), common("page.rs"));
     let secret = file("secret.rs");
-    assert!(!code("secret.rs", &secret).contains("Debug"), "secret.rs mentions Debug");
-    assert!(!code("secret.rs", &secret).contains("Clone"), "a Secret is never copied");
+    for (name, text) in [("secret.rs", &secret), ("alpheus-common secret/mod.rs", &mod_rs), ("alpheus-common secret/page.rs", &page_rs)] {
+        assert!(!code(name, text).contains("Debug"), "{name} mentions Debug");
+        assert!(!code(name, text).contains("Clone"), "a Secret is never copied: {name}");
+    }
     let field = file("field.rs");
     let prelude = prelude(code("field.rs", &field), "pub struct Field ").expect("pub struct Field");
     assert!(!prelude.contains("derive") && !prelude.contains("Debug"), "Field's attributes: {prelude}");

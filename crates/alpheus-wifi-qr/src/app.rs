@@ -76,7 +76,7 @@ impl Qr {
                 Some(picture) => {
                     qr.picture = Some(picture);
                     qr.pairs.push(("Network", profile.ssid.clone()));
-                    match secret.as_deref().and_then(|s| std::str::from_utf8(s.bytes()).ok()) {
+                    match secret.as_ref().and_then(|s| std::str::from_utf8(s.bytes()).ok()) {
                         Some(password) => qr.pairs.push(("Password", password.to_string())),
                         None => qr.message = OPEN,
                     }

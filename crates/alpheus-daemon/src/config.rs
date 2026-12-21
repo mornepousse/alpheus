@@ -487,12 +487,7 @@ fn check_bar_basics(b: &Raw) -> Result<(), String> {
     if !(12..=64).contains(&b.height) {
         return Err(format!("height {} out of range 12 to 64 px", b.height));
     }
-    if !(6.0..=48.0).contains(&b.font.size) {
-        return Err(format!("font.size {} out of range 6 to 48 px", b.font.size));
-    }
-    if b.font.family.trim().is_empty() {
-        return Err("font.family empty".into());
-    }
+    b.font.check()?;
     if b.clock.format.trim().is_empty() {
         return Err("clock.format empty".into());
     }

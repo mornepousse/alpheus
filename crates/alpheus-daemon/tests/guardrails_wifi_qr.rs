@@ -30,6 +30,19 @@ fn qr_files() -> Vec<(String, String)> {
     [("alpheus-wifi-qr", 6), ("alpheus-card", 18)]
         .into_iter()
         .flat_map(|(k, floor)| crate_code(k, floor).into_iter().map(move |(f, t)| (format!("{k}/{f}"), t)))
+        .chain(common_files())
+        .collect()
+}
+
+/// The files of `alpheus-common` these guards read: the password buffer and the hardening every card shares.
+fn common_files() -> Vec<(String, String)> {
+    ["secret/mod.rs", "secret/page.rs", "harden/mod.rs"]
+        .into_iter()
+        .map(|n| {
+            let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n);
+            let text = std::fs::read_to_string(path).unwrap_or_else(|_| panic!("alpheus-common {n}"));
+            (format!("alpheus-common/{n}"), production_code_without_comments(&text))
+        })
         .collect()
 }
 
@@ -134,8 +147,11 @@ fn harden_comes_first_in_main() {
     }
     assert!(at("set_var(\"RAYON_NUM_THREADS\", \"1\")") < at("app::run("));
     assert!(!main.contains("capture("), "main reads nothing itself: {main}");
+    // The card's `harden` is the common `apply(Full)`, which sets both limits.
     let harden_fn = body(file(&files, "alpheus-card/harden.rs"), "pub fn harden(");
-    assert!(harden_fn.contains("libc::PR_SET_DUMPABLE, 0") && harden_fn.contains("libc::RLIMIT_CORE"), "{harden_fn}");
+    assert!(harden_fn.contains("apply(Hardening::Full)"), "{harden_fn}");
+    let apply = body(file(&files, "alpheus-common/harden/mod.rs"), "pub fn apply(");
+    assert!(apply.contains("libc::PR_SET_DUMPABLE, zero") && apply.contains("libc::RLIMIT_CORE"), "{apply}");
 }
 
 /// The text of the attributes in front of the item that begins with `decl`.
@@ -156,7 +172,7 @@ fn nothing_that_holds_the_secret_derives_debug() {
         ("alpheus-wifi-qr/nm.rs", "pub enum Read"),
         ("alpheus-card/picture.rs", "pub struct Picture"),
         ("alpheus-wifi-qr/app.rs", "pub struct Qr"),
-        ("alpheus-card/secret.rs", "pub struct Secret"),
+        ("alpheus-common/secret/mod.rs", "pub struct Secret"),
     ] {
         let attrs = attributes_of(file(&files, name), decl);
         assert!(!attrs.contains("Debug"), "{name}: {decl} derives Debug: {attrs}");

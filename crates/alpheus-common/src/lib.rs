@@ -21,6 +21,7 @@ pub mod displays;
 pub mod dnd_choices;
 pub mod dnd_file;
 pub mod exec;
+pub mod harden;
 pub mod launcher_ipc;
 pub mod local_time;
 pub mod paths;
@@ -30,6 +31,7 @@ pub mod quick_argv;
 pub mod radios;
 pub mod retired;
 pub mod scope;
+pub mod secret;
 pub mod settings;
 pub mod shutdown;
 #[cfg(any(test, feature = "testing"))]

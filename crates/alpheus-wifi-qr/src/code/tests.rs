@@ -5,7 +5,7 @@ use super::*;
 const PAYLOAD: &str = "WIFI:S:Maison-Test;T:WPA;P:fake-pass-1234;;";
 const FIXTURE: &str = include_str!("../../tests/fixtures/qr-medium.txt");
 
-fn secret(text: &str) -> Box<Secret> {
+fn secret(text: &str) -> Secret {
     let mut s = Secret::new();
     assert!(text.chars().all(|c| s.push(c)));
     s

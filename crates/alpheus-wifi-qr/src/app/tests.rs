@@ -12,7 +12,7 @@ use crate::payload::{KeyMgmt, Profile};
 
 const UUID: &str = "bbbb1111-2222-4333-8444-555555555555";
 
-fn secret(text: &str) -> Box<Secret> {
+fn secret(text: &str) -> Secret {
     let mut s = Secret::new();
     assert!(text.chars().all(|c| s.push(c)));
     s
@@ -21,7 +21,7 @@ fn secret(text: &str) -> Box<Secret> {
 fn code(kind: KeyMgmt, password: Option<&str>) -> Qr {
     let profile = Profile { ssid: "Maison-Test".into(), hidden: false, kind, wep_key: 0 };
     let secret = password.map(secret);
-    let payload = crate::payload::payload(&profile, secret.as_deref()).expect("a payload");
+    let payload = crate::payload::payload(&profile, secret.as_ref()).expect("a payload");
     Qr::new(Read::Code { profile, payload, secret })
 }
 
