@@ -19,11 +19,15 @@ const DELAY: Duration = Duration::from_secs(10);
 /// Gestures whose burst is over `SPIKE` today, with the burst measured: asserted against that
 /// figure plus 20 % instead, so a known defect cannot grow while the hunt removes it.
 const KNOWN_SPIKES: &[(&str, Duration)] = &[
-    // The first open of a session draws the whole panel with cold glyph and shape caches: burst
-    // 15.1 ms on the X230t (2026-12-03), 6.2-6.8 ms on pc-simu (2026-12-02); the reopen sits at
-    // the line on pc-simu (4.5-5.4 ms) and is under a frame on the X230t. Owner's decision, 2026-12-03: kept, once per session and nothing visible; no
-    // invisible fix lowers it without resident RAM or start work (audit 2026-12-01-cpu-spikes,
-    // "the first open on the X230t").
+    // The first open of a session grabs the keyboard for the first time: SCTK compiles the compositor's
+    // xkb keymap and parses the locale's Compose table inside that bind (`App::keyboard_acquire`, 3.0 to
+    // 3.4 ms of the burst on pc-simu, profile 2026-12-21), not cold glyph caches. Burst 15.1 ms on the
+    // X230t (2026-12-03), 6.2-6.8 ms on pc-simu (2026-12-02); the reopen keeps the keyboard bound
+    // (docs/decisions.md, "The launcher keeps its keyboard after a close") and sits at the line on
+    // pc-simu (4.5-5.4 ms), under a frame on the X230t. Owner's decision, 2026-12-03: kept, once per
+    // session and nothing visible; SCTK compiles inside its own event handler, so no invisible fix
+    // lowers it without a keyboard bound at start (resident RAM and start work; audit
+    // 2026-12-01-cpu-spikes, "the first open on the X230t").
     ("Super+X panel open", Duration::from_micros(6_800)),
 ];
 
