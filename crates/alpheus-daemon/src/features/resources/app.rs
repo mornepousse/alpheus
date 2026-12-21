@@ -112,7 +112,7 @@ impl App {
         }
     }
 
-    /// The open popup repainted with the bar's current figures (`popup_draw` commits nothing when
+    /// The open popup repainted with the bar's current figures (`Popups::draw` commits nothing when
     /// its rows did not change).
     fn resources_refresh(&mut self) {
         let rows = match self.popup.body() {

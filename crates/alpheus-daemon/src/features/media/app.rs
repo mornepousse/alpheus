@@ -130,7 +130,7 @@ impl App {
     }
 
     /// After anything that may change what the popup shows (a host's output, a tick, a key): the
-    /// rows rebuilt and painted (`popup_draw` commits nothing when they did not change), the tick
+    /// rows rebuilt and painted (`Popups::draw` commits nothing when they did not change), the tick
     /// re-synced. The bar's view is not rebuilt here (once a tick, per output): the outputs carry
     /// it (`take_view_change`), and the pin takes it itself.
     ///

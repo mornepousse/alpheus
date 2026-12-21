@@ -2,7 +2,7 @@
 //!
 //! Never:
 //! - drop a released keyboard where calloop is borrowing its sources: every release goes through
-//!   `keyboard_retire`, and the loop drains this list right after each `dispatch` returns
+//!   `Keyboard::retire`, and the loop drains this list right after each `dispatch` returns
 //!   (`a_released_keyboard_is_retired_then_dropped_after_the_dispatch`);
 //! - hold one for ever: the list drops whatever no one else references.
 //!

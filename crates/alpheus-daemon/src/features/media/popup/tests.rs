@@ -419,7 +419,7 @@ fn a_refresh_keeps_the_armed_tick() {
     assert_eq!(next_deadline(None, Some(now + Duration::from_millis(300)), now), None, "no tick due: removed");
 }
 
-/// A tick whose rows did not change commits nothing (`popup_draw` compares with `last`): two
+/// A tick whose rows did not change commits nothing (`Popups::draw` compares with `last`): two
 /// instants in the same second of the track render the very same rows.
 #[test]
 fn two_instants_in_the_same_second_render_the_same_rows() {

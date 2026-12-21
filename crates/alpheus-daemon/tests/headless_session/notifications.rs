@@ -711,7 +711,7 @@ fn popup_verb_opens_the_notifications_panel() {
 /// The keyboard crash (see `a_keyboard_released_after_its_repeat_delay_keeps_the_bar_alive`),
 /// through the panel, whose Down then a click outside is its likeliest trigger: (a) the panel
 /// closed by an outside click past Down's repeat delay, wtype still alive; (b) reopened, Down,
-/// wtype gone (`keyboard_lost`), then the outside click.
+/// wtype gone (`Keyboard::lost`), then the outside click.
 #[test]
 #[ignore = "headless sway, dbus-daemon and wtype (nix develop)"]
 fn the_panel_closed_after_a_repeat_delay_keeps_the_bar_alive() {
