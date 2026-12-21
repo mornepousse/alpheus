@@ -183,7 +183,7 @@ fn a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands() {
         tick.find("shield_readable()").expect("a read in shield_tick") < tick.find("model.expired(").expect("expired"),
         "shield_tick reads the flag before it judges the deadline, watched or not"
     );
-    assert!(!tick.contains("shield_watched"), "the deadline's read does not depend on the watch");
+    assert!(!tick.contains("flag_is_watched"), "the deadline's read does not depend on the watch");
     let startup =
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup/stop.rs").expect("startup/stop.rs").1);
     assert!(function_body(&startup, "fn shut_down(").contains("exec.stop_running()"), "shut_down must stop the running commands");

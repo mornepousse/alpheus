@@ -43,7 +43,7 @@ pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/features/quick/bt_app.rs", 11),
     ("src/features/quick/more.rs", 1),
     ("src/features/resources/app.rs", 8),
-    ("src/features/shield/app/mod.rs", 23),
+    ("src/features/shield/app/mod.rs", 21),
     ("src/features/timer/app/mod.rs", 23),
     ("src/features/tools/app/mod.rs", 23),
     ("src/features/tray/bridge/mod.rs", 9),

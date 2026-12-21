@@ -60,3 +60,12 @@ fn a_worker_starts_only_when_the_loops_mail_channel_exists() {
     let (tx, _rx) = smithay_client_toolkit::reexports::calloop::channel::channel::<Mail>();
     assert!(start_worker(Some(tx), exec, Job::List, 0, vec!["usbguard".into()]));
 }
+
+#[test]
+fn the_panels_close_forgets_the_listing() {
+    let c = ShieldConfig { flag: "/var/lib/test-shield/on".into(), on: vec!["x".into()], off: vec!["x".into()], ..Default::default() };
+    let mut shield = ShieldApp::new(&c).unwrap();
+    shield.listing = Some(Err(Reason::TimedOut));
+    shield.forget_listing();
+    assert!(shield.listing.is_none());
+}

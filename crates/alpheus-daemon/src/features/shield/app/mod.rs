@@ -98,6 +98,11 @@ impl ShieldApp {
 
     /// Begins the switch to `target` (the other state than the one known): the target, its
     /// generation and the command to run; Err says why not.
+    /// The panel closed: no listing is kept.
+    pub(crate) fn forget_listing(&mut self) {
+        self.listing = None;
+    }
+
     pub(crate) fn begin_switch(&mut self, target: bool) -> Result<(bool, u64, Vec<String>), &'static str> {
         match self.model.state() {
             None => return Err(ERR_UNKNOWN),
@@ -128,7 +133,10 @@ pub(crate) fn incoming(kind: &NoticeKind, config: &ShieldConfig) -> crate::featu
     }
 }
 
-/// Whether the flag's directory is watched, given the theme watch (None when it could not start).
+/// Whether the flag's directory is watched, given the theme watch (None when it could not start):
+/// derived from the live watch, so a rearm that failed or a descriptor shared with the theme's (the
+/// target dropped) makes the degraded re-reads happen. Without a watch the flag is re-read after
+/// each command alpheus runs, at each panel open and at a switch's deadline, never on a timer.
 fn flag_is_watched(watches: Option<&crate::watch::Watches>) -> bool {
     match watches {
         Some(watches) => watches.shield_armed(),
@@ -174,14 +182,6 @@ fn tell_auto(app: &mut App, edge: Option<Edge>) {
 }
 
 impl App {
-    /// The flag's directory is watched, now: derived from the live watch, so a rearm that failed or a
-    /// descriptor shared with the theme's (the target dropped) makes the degraded re-reads happen.
-    /// Without a watch the flag is re-read after each command alpheus runs, at each panel open and at
-    /// a switch's deadline, never on a timer.
-    pub(crate) fn shield_watched(&self) -> bool {
-        flag_is_watched(self.theme.watch.as_ref())
-    }
-
     /// Reads the flag once and seeds the model (no notice, no hook), once the watch is armed.
     pub(crate) fn shield_start(&mut self) {
         let Some(sh) = self.shield.as_mut() else { return };
@@ -274,7 +274,7 @@ impl App {
     /// A worker's report (the loop's mail): its slot freed, the live attempt's result handled, and in
     /// the degraded mode (no watch) the flag read again after a command.
     pub(crate) fn shield_mail(&mut self, m: ShieldMail) {
-        let watched = self.shield_watched();
+        let watched = flag_is_watched(self.theme.watch.as_ref());
         if self.shield.is_none() {
             return;
         }
@@ -391,7 +391,7 @@ impl App {
             return;
         }
         // Degraded (no watch): the flag is read again now, so the verb acts on the truth.
-        if !self.shield_watched() {
+        if !flag_is_watched(self.theme.watch.as_ref()) {
             self.shield_readable();
         }
         let Some(sh) = self.shield.as_ref() else { return };
@@ -504,7 +504,7 @@ impl App {
         if self.shield.is_none() {
             return;
         }
-        if self.shield_watched() {
+        if flag_is_watched(self.theme.watch.as_ref()) {
             self.shield_publish();
         } else {
             self.shield_readable();
@@ -519,13 +519,6 @@ impl App {
         };
         if wanted {
             self.shield_list(ListFor::Detail);
-        }
-    }
-
-    /// The panel closed: no listing is kept.
-    pub(crate) fn shield_panel_closed(&mut self) {
-        if let Some(sh) = self.shield.as_mut() {
-            sh.listing = None;
         }
     }
 
@@ -577,7 +570,7 @@ pub(crate) fn shield_devices_verb(app: &mut App, request: &Request, conn: Conn) 
         return reply_guarded(conn, &Reply::Error(ERR_NOT_CONFIGURED.into()));
     }
     // Degraded (no watch): the flag is read again now, so the verb acts on the truth.
-    if !app.shield_watched() {
+    if !flag_is_watched(app.theme.watch.as_ref()) {
         app.shield_readable();
     }
     let Some(sh) = app.shield.as_ref() else { return };

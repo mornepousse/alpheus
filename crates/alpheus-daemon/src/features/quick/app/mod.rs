@@ -572,7 +572,9 @@ impl App {
         }
         self.bt_close();
         // Nothing of the blocked devices outlives the panel.
-        self.shield_panel_closed();
+        if let Some(shield) = self.shield.as_mut() {
+            shield.forget_listing();
+        }
         // Nothing of the VPNs outlives the panel either (no follower: its attempt goes with it).
         if let Some(tap) = &self.quick.vpn_tap {
             tap.set(VpnScope::Closed);
