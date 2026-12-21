@@ -9,6 +9,7 @@
 pub mod app;
 pub mod deliver;
 pub mod encode;
+mod lost;
 pub mod paths;
 pub mod pick;
 pub mod pick_app;
@@ -19,6 +20,7 @@ pub mod select_app;
 pub mod tools;
 
 use alpheus_common::theme::Rgb;
+pub(crate) use lost::{At, Lost};
 pub(crate) use pick_app::PickClose;
 pub(crate) use select_app::SelectClose;
 

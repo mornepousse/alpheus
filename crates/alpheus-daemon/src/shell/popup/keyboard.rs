@@ -5,6 +5,7 @@
 //! See: docs/decisions.md ("The launcher keeps its keyboard after a close").
 
 use super::*;
+use crate::features::captures::{At, Lost};
 
 impl App {
     /// Whether the keyboard is needed: the launcher, the quick notepad, or a grabbing popup.
@@ -214,11 +215,11 @@ impl KeyboardHandler for App {
         if self.notes.owns_box(surface) {
             self.notes_guarded("focus", |app| app.notes_close(crate::shell::overlay::CloseReason::FocusLost));
         }
-        if self.select.owns(surface) {
-            self.select_guarded("focus", |app| app.select_close(crate::features::captures::SelectClose::FocusLost));
+        if let Some(why) = self.select.closes_on(Lost::FocusLeft, At::Surface(surface)) {
+            self.select_guarded("focus", |app| app.select_close(why));
         }
-        if self.pick.owns(surface) {
-            self.pick_guarded("focus", |app| app.pick_close(crate::features::captures::PickClose::FocusLost));
+        if let Some(why) = self.pick.closes_on(Lost::FocusLeft, At::Surface(surface)) {
+            self.pick_guarded("focus", |app| app.pick_close(why));
         }
         self.keyboard_release_deferred();
     }

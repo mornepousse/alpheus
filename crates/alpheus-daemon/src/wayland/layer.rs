@@ -4,6 +4,7 @@
 //! See: docs/ARCHITECTURE.md ("The core").
 
 use super::*;
+use crate::features::captures::{At, Lost};
 
 impl CompositorHandler for App {
     fn scale_factor_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface, f: i32) {
@@ -72,12 +73,13 @@ impl LayerShellHandler for App {
             self.notes_guarded("closed", |app| app.notes_layer_closed(layer.wl_surface()));
             return; // the pad's surface: the bar's restore logic is not involved
         }
-        if self.select.owns(layer.wl_surface()) {
-            self.select_guarded("closed", |app| app.select_close(crate::features::captures::SelectClose::OutputGone));
+        let at = At::Surface(layer.wl_surface());
+        if let Some(why) = self.select.closes_on(Lost::LayerClosed, at) {
+            self.select_guarded("closed", |app| app.select_close(why));
             return; // the selector's surface: the bar's restore logic is not involved
         }
-        if self.pick.owns(layer.wl_surface()) {
-            self.pick_guarded("closed", |app| app.pick_close(crate::features::captures::PickClose::OutputGone));
+        if let Some(why) = self.pick.closes_on(Lost::LayerClosed, at) {
+            self.pick_guarded("closed", |app| app.pick_close(why));
             return; // the picker's surface: the bar's restore logic is not involved
         }
         if self.wallpaper.owns(layer.wl_surface()) {
