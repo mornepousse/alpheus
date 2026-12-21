@@ -25,6 +25,8 @@ mod functions;
 mod inline_tests;
 #[path = "ratchets/listed.rs"]
 mod listed;
+#[path = "ratchets/names.rs"]
+mod names;
 #[path = "ratchets/nesting.rs"]
 mod nesting;
 use feature_paths::{deep_paths, feature_of, pub_mods, top_mods};
