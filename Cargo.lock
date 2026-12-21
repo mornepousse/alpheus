@@ -51,9 +51,7 @@ dependencies = [
  "alpheus-common",
  "alpheus-paint",
  "libc",
- "serde",
  "smithay-client-toolkit",
- "toml",
  "unicode-width",
 ]
 
