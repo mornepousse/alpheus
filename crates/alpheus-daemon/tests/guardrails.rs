@@ -3243,10 +3243,11 @@ fn the_timer_is_wired_through_one_path() {
     assert!(!body.contains(".apply("), "timer_do applies no change but through change_step: {body}");
 }
 
-/// The scheduled shutdown's wiring (decision "A scheduled shutdown always warns a minute before, even when its time has
-/// passed"): the deadline's callback calls `fired()` before the check; the clock's minute tick (through `timer_check_clock`)
-/// and the load both check it, so a laptop that wakes late warns first; the power-off command is spawned in the `PowerOff`
-/// step alone, which only `shutdown_step` yields after a warning; and the state is written whenever it changes.
+/// The scheduled shutdown's wiring (decision "A scheduled shutdown always warns a minute before,
+/// even when its time has passed"): the deadline's callback calls `fired()` before the check; the
+/// clock's minute tick (through `timer_check_clock`) and the load both check it, so a laptop that
+/// wakes late warns first; the power-off command is spawned in the `PowerOff` step alone, which only
+/// `shutdown_step` yields after a warning; and the state is written whenever it changes.
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
     let read = |f: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("src/features/timer/{f}"))).unwrap();
@@ -3816,8 +3817,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     assert!(key.contains("self.keyboard.repeat") && key.contains("p.key(k, repeat, now)"), "the repeat reaches the model: {key}");
 }
 
-/// Whatever closes the timer popup, the one-second cadence goes (`TimerApp::sync` sees the popup
-/// gone) and an end the popup showed is seen: no fake popup can be closed every way, so the source is read.
+/// Whatever closes the timer popup, `TimerApp::sync` drops the one-second tick and an end it showed is seen (read in the source).
 #[test]
 fn the_timer_popup_closing_drops_its_tick_and_sees_the_end() {
     let files = source_files();

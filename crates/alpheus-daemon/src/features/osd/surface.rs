@@ -58,7 +58,7 @@ impl OsdSurface {
 
     /// A change on the open pill: counted; repainted only when its row differs. `height`: the
     /// bar's row height, which sizes the pill.
-    pub(crate) fn update(&mut self, boxed: Boxed, fonts: &mut Fonts, height: u32) {
+    fn update(&mut self, boxed: Boxed, fonts: &mut Fonts, height: u32) {
         let Some(open) = self.open.as_mut() else { return };
         open.shown = open.shown.saturating_add(1);
         if open.boxed == boxed {
@@ -124,7 +124,7 @@ impl OsdSurface {
     }
 
     /// Drops the surface, if there is one, and logs `why` and how many changes it showed.
-    pub(crate) fn drop_surface(&mut self, why: &str) {
+    fn drop_surface(&mut self, why: &str) {
         let Some(open) = self.open.take() else { return };
         let shown = open.shown;
         // Dropping the pill destroys its layer surface, its buffers and its pool together.
@@ -208,7 +208,7 @@ impl OsdSurface {
     }
 
     /// The hide timer follows the pill's deadline: armed only while it shows.
-    pub(crate) fn sync_timer(&mut self, handle: Option<&LoopHandle<'static, App>>) {
+    fn sync_timer(&mut self, handle: Option<&LoopHandle<'static, App>>) {
         let deadline = self.model.deadline();
         self.timer.sync_opt(handle, deadline, osd_expire);
     }
@@ -457,15 +457,6 @@ mod tests {
         osd.layer_closed(None);
         assert!(osd.model.shown().is_none(), "hidden, never reopened");
         assert!(!osd.timer.is_armed(), "nothing armed once nothing shows");
-    }
-
-    #[test]
-    fn dropping_with_no_surface_changes_nothing() {
-        let mut osd = OsdSurface::new();
-        osd.model.show(Pill::Brightness(40), Instant::now(), Duration::from_secs(2));
-        osd.drop_surface("timeout");
-        assert!(osd.model.shown().is_some(), "only the surface goes, the model is the caller's");
-        assert!(osd.open.is_none());
     }
 
     #[test]

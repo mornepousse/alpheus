@@ -116,7 +116,7 @@ mean, and either drops it or starts one bounded read on the loop. `clipboard_rea
 buffer, `clipboard_read_done` hands the text to `History::push` and syncs the deadline. A read that is
 still pending when another selection arrives is dropped first.
 
-**The path of a re-copy.** Enter on a row asks `clipboard_copy`, which takes the entry's text and
+**The path of a re-copy.** Enter on a row asks `ClipboardApp::copy`, which takes the entry's text and
 makes the daemon the clipboard's owner through `own_selection`, offering the text types and then the
 marker, so the compositor's announcement of that very copy is skipped instead of being stored again.
 

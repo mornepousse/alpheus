@@ -144,7 +144,7 @@ thread, wait for the sound, log a command). The pieces:
 - `App::timer_do(Change)`: the one place a change is made. It applies an end already due, then the
   change, saves the file (`TimerApp::save`), logs one fixed line, sends the chip (`timer_chip`, which
   does `self.bar.apply(Msg::Timer(chip))` and raises the `dirty` flag) and re-arms the deadline
-  (`timer_sync`).
+  (`TimerApp::sync`).
 - `timer_tick` (the deadline's callback), `timer_end` (notification and sound), and two calls from
   `src/startup/mod.rs`: `timer_load` (read the state file at start, from `start_modules`) and `timer_check_clock` (called by
   the clock's minute tick, because a monotonic timer stops during a suspend).
@@ -160,7 +160,7 @@ values (`step`, `change_step`, `effects`) precisely so that they can be tested a
 **One deadline, armed only while there is something to wait for.** That is the rule that keeps the
 daemon at zero [wake-ups](GLOSSARY.md#wake-up) at rest: see [`decisions.md`](decisions.md), "One
 deadline, armed only while a timer runs". Any timer you add is a `DeadlineTimer` that is armed from
-one function (`timer_sync`) and released when its reason ends.
+one function (`TimerApp::sync`) and released when its reason ends.
 
 ## 7. The popup, if it has one
 

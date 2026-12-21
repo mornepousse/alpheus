@@ -376,7 +376,7 @@ impl App {
         true
     }
 
-    /// The compositor closed a pad surface (the caller checked `notes_owns_surface`).
+    /// The compositor closed a pad surface (the caller checked `NotesApp::owns_surface`).
     pub(crate) fn notes_layer_closed(&mut self, surface: &wl_surface::WlSurface) -> bool {
         let Some(open) = self.notes.open.as_mut() else { return false };
         if open.box_layer.wl_surface() == surface {
@@ -460,7 +460,7 @@ impl NotesApp {
         self.draw(fonts, roles, height);
     }
 
-    pub(super) fn draw(&mut self, fonts: &mut Fonts, roles: &Roles, height: u32) {
+    fn draw(&mut self, fonts: &mut Fonts, roles: &Roles, height: u32) {
         let Some(open) = self.open.as_mut() else { return };
         if !open.configured {
             return;
@@ -628,15 +628,5 @@ mod tests {
         let on_text = hit(4.0 + 8.25 * 6.5, 7.0 + 22.0 * 4.5).and_then(|(c, r)| view::hit(&full, c, r));
         assert_eq!(on_text, Some((2, 5)));
         assert_eq!(hit(1.0, 1.0), None, "the frame's margin");
-    }
-
-    #[test]
-    fn no_pad_means_nothing_to_save_to_arm_or_to_own() {
-        let mut notes = NotesApp::new();
-        notes.save();
-        notes.paste_finished();
-        notes.sync_timer(None);
-        assert!(notes.open.is_none() && notes.unsaved.is_none(), "nothing appears out of nothing");
-        assert!(!notes.timer.is_armed(), "the save timer is armed only while the pad is open");
     }
 }

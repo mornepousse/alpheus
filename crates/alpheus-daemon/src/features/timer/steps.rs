@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 /// The most a deadline looks ahead, in milliseconds: the longest timer is a day, and a running
 /// end read back from the file is at most 25 hours ahead. A longer wait is cut to this.
 const WAIT_MAX_MS: u64 = 25 * 3_600_000;
-/// Two deadlines this close are the same one: `timer_sync` leaves an armed deadline alone rather
+/// Two deadlines this close are the same one: `TimerApp::sync` leaves an armed deadline alone rather
 /// than re-arm it for a few milliseconds' difference, so the clock tick does not re-arm a timer
 /// already set.
 const SAME_DEADLINE: Duration = Duration::from_millis(5);

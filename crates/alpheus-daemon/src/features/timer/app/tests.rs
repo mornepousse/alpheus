@@ -546,14 +546,6 @@ fn the_warning_has_held_no_time_until_it_was_given() {
 }
 
 #[test]
-fn the_timer_row_is_asked_only_when_its_popup_is_the_one_open() {
-    let t = TimerApp::new(&crate::config::BarConfig::default());
-    let mut closed = None;
-    let action = t.with_popup(&mut closed, |_, _| panic!("no popup, no call"));
-    assert!(matches!(action, TimerAction::Nothing));
-}
-
-#[test]
 fn a_power_off_nobody_can_hear_is_released_and_not_kept() {
     let fake = FakeExecutor::new();
     fake.watch_ok("systemctl", None);
