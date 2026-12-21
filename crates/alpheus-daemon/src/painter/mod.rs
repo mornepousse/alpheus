@@ -233,9 +233,9 @@ pub(crate) fn plot(
     }
 }
 
-/// The grid painting a `Fonts` does: the bar's cells and the boxed surfaces' rows. A trait here
-/// (`Fonts` lives in `alpheus-paint`, which knows no grid), so call sites only gain a `use`.
-pub trait GridPaint {
+/// The bar's painting a `Fonts` does, in its style: the one painting that needs the bar's
+/// `Background` and `placement`, so the one the lock never calls.
+pub trait BarPaint {
     /// A bar in its style:
     /// - the style's background pass;
     /// - the cell backgrounds (under the block styles, clipped to their block: its x span, and
@@ -249,7 +249,11 @@ pub trait GridPaint {
     /// for byte.
     #[allow(clippy::too_many_arguments)]
     fn paint_bar(&mut self, grid: &Grid, roles: &Roles, bg: &Background, px: &mut [u8], width: u32, height: u32, scale: i32);
+}
 
+/// The grid painting a `Fonts` does: the bar's cells and the boxed surfaces' rows. A trait here
+/// (`Fonts` lives in `alpheus-paint`, which knows no grid), so call sites only gain a `use`.
+pub trait GridPaint {
     /// A bar: `grid` on `roles.bar_bg` — `flat`'s reference, which `paint_bar` reproduces byte for byte.
     fn paint(&mut self, grid: &Grid, roles: &Roles, px: &mut [u8], width: u32, height: u32, scale: i32);
 
@@ -457,7 +461,7 @@ fn band_edges(
     decorations::edges(masks, px, width, band, scale, advance, roles, bg, grid.cells());
 }
 
-impl GridPaint for Fonts {
+impl BarPaint for Fonts {
     fn paint_bar(&mut self, grid: &Grid, roles: &Roles, bg: &Background, px: &mut [u8], width: u32, height: u32, scale: i32) {
         if px.len() < (width as usize) * (height as usize) * 4 {
             return; // inconsistent buffer: do nothing rather than panic
@@ -512,7 +516,9 @@ impl GridPaint for Fonts {
             halo::place(&mut self.masks, px, full_w, full_h, width, band, inset, scale, roles);
         }
     }
+}
 
+impl GridPaint for Fonts {
     fn paint(&mut self, grid: &Grid, roles: &Roles, px: &mut [u8], width: u32, height: u32, scale: i32) {
         if px.len() < (width as usize) * (height as usize) * 4 {
             return; // inconsistent buffer: do nothing rather than panic

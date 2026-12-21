@@ -35,7 +35,7 @@ use crate::features::clipboard::app as clip;
 use crate::features::clipboard::device::Wants;
 use crate::features::launcher::surface::{CloseReason, OpenLauncher};
 use crate::grid::{Grid, Target};
-use crate::painter::{self, Background, BarGeometry, Fonts, GridPaint, Rect};
+use crate::painter::{self, Background, BarGeometry, BarPaint, Fonts, Rect};
 use crate::placement::{Placement, band_inset};
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, OpenPopup, PopupBody, PopupClose, PopupPointer};
 use crate::session_bus::ItemKey;
