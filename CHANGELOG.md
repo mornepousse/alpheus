@@ -10,6 +10,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Changed
 
+- **`alpheus-lock` is the default lock command** (21), in place of `loginctl lock-session`, which
+  only emits logind's Lock signal and locks nothing unless an idle daemon listens. It is the
+  default of `[quick] lock`, so of the Lock button, the ⏻ menu and the launcher's `lock` entry, and
+  of the control center's Power tab. A `[quick] lock` in your config keeps priority. Without the
+  PAM service `alpheus-lock` refuses and fails open: the Lock button then does nothing visible
+  ([lock](docs/features/lock.md)).
 - **`alpheus-wm` is the default workspace and focus command** (20). The shipped POSIX shell script
   replaces the owner's private `wm-set` as the default `[workspaces] command` and launcher `focus`:
   it switches a workspace and focuses a window through `swaymsg` (Sway), `mmsg` (Mango), `hyprctl`

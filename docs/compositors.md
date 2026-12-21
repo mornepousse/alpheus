@@ -184,7 +184,7 @@ The daemon focuses the window through the `focus` command of `launcher.toml` (`a
 | `foot -e btop` | the bar, right click on the resources module, and the popup's `Monitor…` row | yes: `[actions] resources` | any terminal command |
 | `foot` / `foot --hold` | the launcher, for terminal apps (`terminal`, `terminal_hold`) | yes: `launcher.toml` | a terminal that accepts a command after its arguments |
 | `systemd-run --user --scope --quiet --collect -- <command>` | the launcher, to start apps | no (falls back to a detached spawn when `systemd-run` is not installed) | systemd with a user manager |
-| `loginctl lock-session`, `systemctl reboot`, `systemctl poweroff` | the quick panel and the ⏻ menu | yes: `[quick] lock`, `reboot`, `poweroff` (empty hides the entry); `logout` is empty by default | any command; reboot and power off ask for confirmation first |
+| `alpheus-lock`, `systemctl reboot`, `systemctl poweroff` | the quick panel and the ⏻ menu | yes: `[quick] lock`, `reboot`, `poweroff` (empty hides the entry); `logout` is empty by default | any command; reboot and power off ask for confirmation first |
 | `[quick]` `lock`, `logout`, `reboot`, `poweroff` | the TUI's Power tab, the same commands as the bar's | yes: `bar.toml`; empty hides the button | any command; started detached, like the bar's |
 | `systemctl suspend` | the TUI's Power tab | no | systemd |
 | `[quick]` `keep_awake` (`toggle`, `state`) | the TUI's "Keep awake" | yes: `[quick] keep_awake` in `bar.toml` | the same toggle command and state as the quick panel's |

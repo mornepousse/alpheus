@@ -164,6 +164,10 @@ edits no system configuration; what a system needs:
   `inhibit_sleep = 3`.
 - Every trigger runs the same command: the lock key bind, the Tools menu's lock entry,
   `XF86ScreenSaver`, and a start-up lock after an autologin. The bar's power menu runs its
-  `lock` command, `loginctl lock-session` by default, which reaches the idle daemon the same way.
+  `lock` command, `alpheus-lock` by default: it is the default of the Lock button and the ⏻ menu's
+  Lock row. (`loginctl lock-session` only emits logind's Lock signal and locks nothing unless an idle
+  daemon listens, so it is no longer the default.) A `[quick] lock` of your own keeps priority. When
+  the PAM service is missing, the refusal above fails open: the button then does nothing visible and
+  the line goes to standard error, which nothing reads there.
 
 A VM test drives the lock screen in a real host configuration: [tests/vm/README.md](../../tests/vm/README.md).

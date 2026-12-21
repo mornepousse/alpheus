@@ -116,7 +116,7 @@
 
 <h2 id="per-use">Started per use</h2>
 <p>The control center is a terminal program. Run from a terminal, it draws there; from a key bind without a terminal, it asks the daemon for its managed terminal window. It runs the system's tools through a worker thread and exits when closed.</p>
-<p>The lock screen, <code>alpheus-lock</code>, locks through <code>ext-session-lock-v1</code>, which the compositor enforces, and checks the password with PAM in forked children. Whatever locks the session runs it: an idle tool's lock command, a key bind; the ⏻ menu's Lock runs <code>loginctl lock-session</code>, which reaches the idle tool the same way.</p>
+<p>The lock screen, <code>alpheus-lock</code>, locks through <code>ext-session-lock-v1</code>, which the compositor enforces, and checks the password with PAM in forked children. Whatever locks the session runs it: an idle tool's lock command, a key bind; the ⏻ menu's Lock runs <code>alpheus-lock</code> by default.</p>
 <p>The password cards are three small programs drawing the same card: <code>alpheus-polkit-prompt</code>, started by the polkit agent per request; <code>alpheus-keyring-prompt</code>, started by the session bus for gnome-keyring, which exits 5 seconds after its last prompt; and <code>alpheus-pinentry</code>, started by gpg-agent.</p>
 
 <h2 id="off">What an option costs when off</h2>
