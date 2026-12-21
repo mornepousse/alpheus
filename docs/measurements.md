@@ -1489,3 +1489,37 @@ with different content. The text did not grow: the same bytes are laid out diffe
 kernel maps file pages around a fault in blocks, so a different order of functions makes a different
 number of pages resident at the same point of the run. That is an inference (the layout, not a
 mapping's size, changes); the anonymous column, which a leak would move, did not.
+
+## Painting: fills, corners, frame and glyphs of a panel (Lot P, P8, 2026-12-21)
+
+Question: do the opaque and translucent fills and the rounded corners of `paint_boxed` (`fill`, `rect`,
+`round_block`, `draw_frame`) cost enough, next to the glyph `blend`, for a row-wise fill or a corner cache to
+pay? Method: a throwaway `#[ignore]` test over the real painters (`Fonts::paint_boxed`, `alpheus-daemon`'s
+painter fixtures, release), pc-simu-vpn, 400 timed paints after 20 warm-ups. Each panel is painted whole, then
+without text, without shapes, and without both; the frame and the base `fill` are also timed alone. Sizes are
+the panels' own (3-row bubble 40 columns; Super+X 60 x 14 with a ringed field, a band, six tiles and a card;
+quick panel 40 x 14 with a band, four switches, a card and a chip), at scale 1 and 2. The test is not kept.
+
+| Panel (scale) | Pixels | Whole paint | Base fill | Frame and corners | Shapes | Glyphs |
+|---|---|---|---|---|---|---|
+| Bubble (1) | 345 x 80 | 26.2 us | 1.5 | 1.6 | 0 | 22.8 |
+| Bubble (2) | 689 x 163 | 75.8 us | 6.3 | 5.6 | 0 | 62.9 |
+| Super+X (1) | 513 x 322 | 173.6 us | 9.2 | 2.4 | 12.9 | 141.9 |
+| Super+X (2) | 1025 x 647 | 502.9 us | 36.2 | 7.9 | 48.5 | 396.9 |
+| Quick (1) | 345 x 322 | 125.6 us | 6.1 | 2.8 | 6.4 | 106.0 |
+| Quick (2) | 689 x 647 | 354.2 us | 24.4 | 7.6 | 23.3 | 293.5 |
+
+Glyphs (shaping, cache, `blend`) are 80 to 90 % of a panel's paint; the opaque base fill 5 to 7 %; the frame
+and its anti-aliased corners 1.5 to 4 %; the shapes (their fills and corner masks, which are cached per radius
+and scale already) 0 to 10 %. No fill is translucent in these panels: the surface is painted opaque, the
+corners are mixed onto the pixel under them, and the only per-pixel alpha blend is the glyph's.
+
+Share of a gesture: one paint is 0.03 to 0.5 ms against 7.1 ms (20 notifications, four bubbles painted), 16.9
+ms (Super+X open) and 2.2 ms (quick panel open). Removing the base fill, the frame and the shapes altogether
+(an upper bound no row-wise `fill` or corner cache can reach) saves 14 us of the notifications' 7.1 ms (0.2 %),
+27 to 95 us of Super+X's 16.9 ms (0.2 to 0.6 %) and 16 to 58 us of the quick panel's 2.2 ms (1 to 3 %), against
+a line of 10 % of the gesture.
+
+Verdict: not kept, no code. The rule (at least 10 % of the gesture, same pixels, no resident cost) is out of
+reach by one to two orders of magnitude; the cost is the glyphs, which P7 already measured (a warm glyph about
+185 ns, a blend about 1 ns per pixel) and stopped.

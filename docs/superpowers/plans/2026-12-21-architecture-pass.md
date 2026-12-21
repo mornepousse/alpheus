@@ -406,6 +406,7 @@ Lot P, launcher side (measured on pc-simu-vpn, "Launcher: config parsed once, ro
 - [x] **P2** measured, not kept: open -0.4 ms, reopen -0.5 ms, near the run spread, not worth a resident cache and a stamp rule. No theme file is read at an open; the profile's `read_capped` is the states reader's `/proc` walk, on its own thread.
 - [x] **P3** measured, not kept: reopen -0.1 ms, under the 0.3 ms line (the profile's ranking is not the 16 state deliveries').
 - [x] **P5** measured, not kept: emoji typing +0.2 ms; the floor is the substring scan (0.29 ms), not the parse.
+- [x] **P8** measured, no code: in a panel's paint the glyphs are 80 to 90 %, the base fill 5 to 7 %, the frame and corners 1.5 to 4 %, the shapes 0 to 10 % (no fill is translucent); removing all but the glyphs would save 0.2 to 3 % of a gesture, under the 10 % line ("Painting: fills, corners, frame and glyphs of a panel" in `docs/measurements.md`).
 
 ---
 
