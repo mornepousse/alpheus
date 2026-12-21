@@ -255,5 +255,6 @@ fn a_pool_over_the_protocol_size_is_refused_before_it_is_made() {
     // `wl_shm.create_pool` takes an i32: a larger length would wrap into a protocol error.
     assert!(pool_len((23_171, 23_171)).is_err(), "2 GiB and over");
     assert!(pool_len((u32::MAX, u32::MAX)).is_err());
+    assert!(pool_len((65_536, 65_537)).is_err(), "a length that wraps to a small positive i32");
     assert!(pool_len((0, 0)).is_err(), "an empty pool cannot be mapped");
 }
