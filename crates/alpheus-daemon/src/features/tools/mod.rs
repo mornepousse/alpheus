@@ -1,4 +1,4 @@
-//! The Tools menu: built-in and user entries behind `alpheus-launch --tools`. Pure parts here; the glue is `app.rs`, in this folder.
+//! The Tools menu: built-in and user entries behind `alpheus-launch --tools`. Pure parts here; the glue is `app/mod.rs`, in this folder.
 //!
 //! See: docs/features/tools-menu.md.
 
@@ -12,15 +12,22 @@ mod nav;
 mod panel;
 mod read;
 
-pub(crate) use app::binds_refusal;
-pub use app::{Commands, ToolsApp, builtin_argv};
-pub use binds::{Bind, Binds, group_hits};
-pub use catalog::{BUILTINS, BuiltinAction, Catalog, Choices, Clip, Context, Entry, EntryKind, FOLDER, Program};
-pub use config::{BuiltinCommands, CHOICE_MAX, CHOICE_PLACEHOLDER, EntryConfig, TEXT_PLACEHOLDER, TOOL_NAME_MAX, ToolsConfig};
+pub use app::{Commands, builtin_argv};
+pub(crate) use app::{ToolsApp, binds_refusal};
+#[cfg(test)]
+pub(crate) use binds::Bind;
+pub(crate) use binds::{Binds, group_hits};
+#[cfg(test)]
+pub(crate) use catalog::Program;
+pub use catalog::{BUILTINS, BuiltinAction, Catalog, Context};
+pub(crate) use catalog::{Choices, Clip, Entry, EntryKind, FOLDER};
+pub use config::BuiltinCommands;
+pub(crate) use config::{CHOICE_MAX, CHOICE_PLACEHOLDER, EntryConfig, TEXT_PLACEHOLDER, TOOL_NAME_MAX, ToolsConfig};
 pub use diag::Subnet;
-pub use join::clipboard_state;
-pub use nav::{Counts, Job, Level, RowId, StateJob, Step, ToolAction, ToolRow, ToolsState, Trail};
-pub use panel::{
-    Action, HEAD_LIFT, ITEM_GAP, Label, Panel, PanelRow, RECENT_MAX, Tab, actions, pane_eighths, panel_page, recent_entries, window,
-    window_of,
+pub(crate) use join::clipboard_state;
+pub(crate) use nav::{Counts, Job, Level, RowId, StateJob, Step, ToolAction, ToolRow, ToolsState, Trail};
+#[cfg(test)]
+pub(crate) use panel::ITEM_GAP;
+pub(crate) use panel::{
+    Action, HEAD_LIFT, Label, Panel, PanelRow, RECENT_MAX, Tab, actions, pane_eighths, panel_page, recent_entries, window, window_of,
 };

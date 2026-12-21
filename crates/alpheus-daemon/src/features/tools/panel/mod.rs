@@ -140,13 +140,6 @@ pub struct Slot {
     pub tool: usize,
 }
 
-impl Slot {
-    /// Whether this is an item drawn whole in a pane of `capacity` eighths from `start`.
-    pub fn drawn(&self, start: usize, capacity: usize) -> bool {
-        self.item && self.at >= start && self.at + self.height <= start + capacity
-    }
-}
-
 /// The list's rows, then the first eighth shown: tool `top` (with its label right above it), moved
 /// down only as far as tool `selected` needs to show whole. Shared by the view and the letters, so
 /// a letter reaches exactly the tools drawn. `capacity` is in eighths of a row, `gap` the eighths

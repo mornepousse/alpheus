@@ -346,7 +346,7 @@ pub const BARE_PUB: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/tools/diag/mod.rs", 15),
     ("crates/alpheus-daemon/src/features/tools/join.rs", 5),
     ("crates/alpheus-daemon/src/features/tools/nav/steps.rs", 17),
-    ("crates/alpheus-daemon/src/features/tools/panel/mod.rs", 20),
+    ("crates/alpheus-daemon/src/features/tools/panel/mod.rs", 19),
     ("crates/alpheus-daemon/src/features/tools/read/mod.rs", 7),
     ("crates/alpheus-daemon/src/features/launcher/view/mod.rs", 21),
     ("crates/alpheus-daemon/src/features/launcher/view/panel/mod.rs", 3),
