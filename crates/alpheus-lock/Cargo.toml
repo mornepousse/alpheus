@@ -19,6 +19,7 @@ alpheus-common.workspace = true
 # what the locker calls.
 alpheus-daemon = { path = "../alpheus-daemon" }
 alpheus-paint.workspace = true
+alpheus-surface.workspace = true
 libc.workspace = true
 smithay-client-toolkit.workspace = true
 

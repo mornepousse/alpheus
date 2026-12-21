@@ -131,6 +131,7 @@ dependencies = [
  "alpheus-common",
  "alpheus-daemon",
  "alpheus-paint",
+ "alpheus-surface",
  "libc",
  "smithay-client-toolkit",
 ]
