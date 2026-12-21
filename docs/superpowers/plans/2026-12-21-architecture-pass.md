@@ -386,6 +386,11 @@ Before the moves, the implementer lists, for each item below, its callers outsid
 | P6 | Wallpaper `cover` off the loop thread, or decode to the output's size | loop-thread burst 5.4 to 6.1 ms, over the 5 ms SPIKE; `tools::wallpaper_set_4k_png` and `_jpeg` fail on pc-simu today | those two bursts back under the spike |
 | P7 | (after Lot 2) glyph and blend in `alpheus-paint`, the common denominator of every panel | measured first, then decided | notification, Super+X and quick-panel totals; its own task, its own commit |
 
+P1 and P4 are closed without code (2026-12-21):
+
+- **P1 closed, no code.** SCTK 0.21 compiles the xkb keymap and the Compose table inside its own event handler, with no hook to inject a compiled keymap; the 2026-12-03 decision (no keyboard bound at start, none kept after notes, capture or popup closes) stands. Only the `KNOWN_SPIKES` comment was corrected (24436b45).
+- **P4 closed, no code.** The Tools probes go through `capture`, whose `pre_exec` sets `PR_SET_PDEATHSIG` and so must fork: converting the other spawns gains 0 ms on the measured gesture. The owner chose exact states over about 2.4 ms: the Tools states are always re-read on open, no freshness cache (docs/decisions.md).
+
 ---
 
 - [ ] **Lots 6, 7, 8: `impl App`, feature by feature.** Three worktrees from the end of Lot 5, in parallel; each touches its own feature folders and its own rows of `APP_METHODS_BY_FILE`. About 200k tokens each.

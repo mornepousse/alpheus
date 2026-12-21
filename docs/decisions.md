@@ -1067,6 +1067,12 @@ Date: 2026-11-21 · Source: tests `one_job_at_a_time`, `states_arrive_one_by_one
 
 Status: awaiting confirmation at the trial
 
+### The Tools menu reads every state again at each open
+
+The Tools menu's `state` commands run at every open, never answered from the last read: a toggle changed from a key binding or another program is shown as it is. A freshness window would have saved about 2.4 ms of the reopen (16 probes) and shown a stale state for as long as the window. The owner chose exact states over that gain on 2026-12-21.
+
+Date: 2026-12-21 · Source: cpu `tools::super_x_panel_reopen_cpu` (asserts the states are read again on the second open)
+
 ### The notification server queues behind another server and never replaces it
 
 alpheus asks for the name `org.freedesktop.Notifications` with flags 0: it waits in the queue while
