@@ -269,8 +269,8 @@ pub struct App {
     pub(crate) hover: Hover,
     pub(crate) hover_timer: DeadlineTimer,
     /// The media popup's redraw tick: armed only while that popup is open and its player
-    /// plays, up to the track's end; never at rest.
-    pub(crate) media_timer: DeadlineTimer,
+    /// plays, up to the track's end; never at rest (features/media/media_app.rs).
+    pub(crate) media: crate::features::media::MediaApp,
     /// The notification bubbles' surface, expiry timer and close memory (notify/bubbles_surface.rs).
     pub(crate) bubbles: crate::features::notify::bubbles_surface::BubbleSurface,
     /// The battery's alerts and the charge limit's tap (features/battery/app/mod.rs).
@@ -513,7 +513,7 @@ impl App {
             keyboard: Default::default(),
             hover: Hover::new(),
             hover_timer: DeadlineTimer::new(),
-            media_timer: DeadlineTimer::new(),
+            media: crate::features::media::MediaApp::new(),
             bubbles: crate::features::notify::bubbles_surface::BubbleSurface::new(),
             failed_notice,
             hooks,

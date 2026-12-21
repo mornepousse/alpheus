@@ -297,10 +297,14 @@ fn the_mango_and_sway_backends_have_no_panicking_path() {
 }
 
 /// The media model parses what a player publishes over D-Bus (titles, positions, lengths): no
-/// path in `features/media/mod.rs`, `features/media/popup/mod.rs` or `features/media/app.rs` may panic. Production code only.
+/// path in the media files (`mod.rs`, `media_app.rs`, `popup/mod.rs`, `app.rs`) may panic. Production code only.
 #[test]
 fn the_media_files_have_no_panicking_path() {
-    for file in listed("features/media", &[], ["features/media/mod.rs", "features/media/popup/mod.rs", "features/media/app.rs"]) {
+    for file in listed(
+        "features/media",
+        &[],
+        ["features/media/mod.rs", "features/media/media_app.rs", "features/media/popup/mod.rs", "features/media/app.rs"],
+    ) {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
         let prod = production_code(&text);
         for never in [".unwrap()", ".expect(", "panic!(", "unreachable!(", "[0]", "[1]", "[..n]"] {
@@ -320,10 +324,6 @@ fn the_notification_rules_log_nothing() {
             (
                 "features/notify/app.rs",
                 "the server's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
-            ),
-            (
-                "features/dnd/app/mod.rs",
-                "the do-not-disturb wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
             ),
             (
                 "features/notify/bubbles_surface.rs",
@@ -1145,12 +1145,12 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // session bus answers — an unused module costs nothing at runtime, but the call itself is
         // still in the source).
         ("startup/mod.rs", "Generic::new", 1),
-        // In wayland/mod.rs: the tooltip's (armed only while the pointer rests on a tray icon), the media
-        // popup's tick (only while it is open and its player plays), the power menu's (only while its 3 s
-        // question is pending), the privacy off-delay (only while an indicator is pending off); the
-        // other features' timers are built in their own files, listed below.
-        ("wayland/mod.rs", "Timer::", 4),
-        // The tray's DeadlineTimer, built in `TrayApp::new`: armed only while its calls are pending.
+        // In wayland/mod.rs: the tooltip's (armed only while the pointer rests on a tray icon), the power
+        // menu's (only while its 3 s question is pending), the privacy off-delay (only while an
+        // indicator is pending off); the other features' timers are built in their own files, below.
+        ("wayland/mod.rs", "Timer::", 3),
+        // The media popup's tick, built in `MediaApp::new`: armed only while that popup is open and its player plays.
+        ("features/media/media_app.rs", "Timer::", 1),
         ("features/tray/app/mod.rs", "Timer::", 1),
         // The camera scan's debounce (see "A burst of camera triggers is scanned at most one second after its first" in
         // `docs/decisions.md`), built in `Camera::new`: armed only for

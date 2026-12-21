@@ -636,8 +636,10 @@ fn hex_digit_at(bytes: &[u8], at: usize) -> Option<u32> {
 }
 
 pub mod app;
+mod media_app;
 pub mod popup;
 
+pub(crate) use media_app::MediaApp;
 pub use popup::{MediaAction, MediaPopup};
 
 #[cfg(test)]

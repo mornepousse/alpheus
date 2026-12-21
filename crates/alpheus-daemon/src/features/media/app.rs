@@ -180,13 +180,12 @@ impl App {
         {
             due = media::popup::player_tick(open, player, now);
         }
-        let at = media::popup::next_deadline(due, self.media_timer.deadline(), now);
-        self.media_timer.sync_opt(self.loop_handle.as_ref(), at, App::media_tick);
+        self.media.sync_tick(self.loop_handle.as_ref(), due, now, App::media_tick);
     }
 
     /// The tick fired (calloop callback; its source is dropped).
     pub(crate) fn media_tick(app: &mut App, _: Instant) {
-        app.media_timer.fired();
+        app.media.fired();
         app.media_popup_refresh();
         app.panel_refresh();
     }
