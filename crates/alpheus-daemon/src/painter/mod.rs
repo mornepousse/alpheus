@@ -56,7 +56,7 @@ use crate::background;
 pub use crate::background::{Background, BarGeometry, Rect, opaque_rects};
 #[cfg(test)]
 use crate::config::FontConfig;
-use crate::grid::{CONT, Grid, Group, Hue, Style, Tint};
+use crate::grid::{CONT, Cell, Grid, Group, Hue, Style, Tint};
 use crate::list::{Boxed, EIGHTHS, Edge, Graph, Shape, ShapeKind};
 use crate::placement::{band_inset, band_top, shadow_rows, shadowed};
 #[cfg(test)]
@@ -159,6 +159,17 @@ pub fn column_under(x_logical: f64, scale: i32, advance: f32) -> u16 {
         return 0;
     }
     ((x_logical * f64::from(scale.max(1))) / f64::from(advance)).floor().min(f64::from(u16::MAX)) as u16
+}
+
+/// What `fill_cells` paints for one cell's background.
+#[derive(Debug, Clone, Copy)]
+enum Fill {
+    /// Nothing: the surface shows.
+    None,
+    /// `ink` over the cell's columns and the band's whole height.
+    Whole(Rgb),
+    /// `ink` over the cell's columns cut to the physical x span `x` and the rows `y` (a block's).
+    Within { ink: Rgb, x: (u32, u32), y: (u32, u32) },
 }
 
 /// Which cell backgrounds `cell_backgrounds` keeps inside a block.
@@ -310,6 +321,21 @@ trait Pieces {
         rows: (u32, u32),
         clip: Clip,
     );
+
+    /// The backgrounds of `grid`'s cells that differ from the surface's (`base`), each over the
+    /// band's whole height: a bar's flat look and every boxed surface.
+    #[allow(clippy::too_many_arguments)]
+    fn flat_backgrounds(&self, grid: &Grid, roles: &Roles, base: Rgb, px: &mut [u8], width: u32, height: u32, x0: u32) {
+        self.fill_cells(grid, px, width, height, x0, |_, c| match c.style.bg {
+            Tint::Bg => Fill::None,
+            bg => Fill::Whole(color(roles, base, bg)),
+        });
+    }
+
+    /// Fills the backgrounds `fill` picks, cell by cell: `Fill::Whole` over the band's whole
+    /// height, `Fill::Within` cut to its own x span and rows. The one loop under every policy.
+    #[allow(clippy::too_many_arguments)]
+    fn fill_cells(&self, grid: &Grid, px: &mut [u8], width: u32, height: u32, x0: u32, fill: impl FnMut(usize, &Cell) -> Fill);
 
     /// `grid`'s glyphs. A glyph inside one of the `on` blocks (pills) takes the block's ink (its
     /// muted ink for a muted cell) unless its cell is in a state (`blocks::in_state`). Under
@@ -514,7 +540,7 @@ impl GridPaint for Fonts {
         for (i, row) in b.rows.iter().enumerate().chain(overlay) {
             let start = row_y(frame.top, i, row.nudge(), row_height) as usize * width as usize * 4;
             let Some(slice) = px.get_mut(start..start + band) else { continue };
-            self.cell_backgrounds(row, roles, base, slice, width, row_height, frame.side, (0, row_height), Clip::None);
+            self.flat_backgrounds(row, roles, base, slice, width, row_height, frame.side);
             self.boxed_glyphs(b, i, row, roles, base, slice, width, row_height, frame.side);
         }
         // A selection band reaching the frame's top or bottom edge is as far from it as from the
@@ -563,7 +589,7 @@ impl GridPaint for Fonts {
 
 impl Pieces for Fonts {
     fn paint_cells(&mut self, grid: &Grid, roles: &Roles, base: Rgb, px: &mut [u8], width: u32, height: u32, x0: u32, on: &[OnBlock]) {
-        self.cell_backgrounds(grid, roles, base, px, width, height, x0, (0, height), Clip::None);
+        self.flat_backgrounds(grid, roles, base, px, width, height, x0);
         self.glyphs(grid, roles, base, px, width, height, x0, on, false);
     }
 
@@ -580,11 +606,10 @@ impl Pieces for Fonts {
         clip: Clip,
     ) {
         let advance = self.advance;
-        let edge = |col: usize| x0 + ((col as f32) * advance).round() as u32;
-        for (col, c) in grid.cells().iter().enumerate() {
+        self.fill_cells(grid, px, width, height, x0, |col, c| {
             let style = if matches!(clip, Clip::Underline) { underlined(c.style) } else { c.style };
             if style.bg == Tint::Bg {
-                continue;
+                return Fill::None;
             }
             let holds = |g: &&Group| usize::from(g.start) <= col && col < usize::from(g.end);
             let mut ink = color(roles, base, style.bg);
@@ -602,18 +627,28 @@ impl Pieces for Fonts {
                         }
                         Some(g)
                     }
-                    None => continue,
+                    None => return Fill::None,
                 },
                 Clip::Hued(groups) => groups.iter().filter(|g| g.hue.is_some()).find(holds),
             };
-            let (mut x, mut y) = ((edge(col), edge(col + 1)), (0, height));
-            if let Some(g) = block {
-                let (b0, b1) = blocks::block_x(g, advance);
+            match block {
                 // A guard only: a cell's edges and its block's come from the same rounding
                 // (`cell_edge`), so the cell already lies inside the block's span.
-                x = (x.0.max(x0 + b0), x.1.min(x0 + b1));
-                y = rows;
+                Some(g) => Fill::Within { ink, x: blocks::block_x(g, advance), y: rows },
+                None => Fill::Whole(ink),
             }
+        });
+    }
+
+    fn fill_cells(&self, grid: &Grid, px: &mut [u8], width: u32, height: u32, x0: u32, mut fill: impl FnMut(usize, &Cell) -> Fill) {
+        let advance = self.advance;
+        let edge = |col: usize| x0 + ((col as f32) * advance).round() as u32;
+        for (col, c) in grid.cells().iter().enumerate() {
+            let (ink, x, y) = match fill(col, c) {
+                Fill::None => continue,
+                Fill::Whole(ink) => (ink, (edge(col), edge(col + 1)), (0, height)),
+                Fill::Within { ink, x, y } => (ink, (edge(col).max(x0 + x.0), edge(col + 1).min(x0 + x.1)), y),
+            };
             rect(px, width, height, x, y, ink);
         }
     }
