@@ -1,0 +1,447 @@
+# Architecture Pass Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. In this repository, batches: one `alpheus-implementer` per lot, one `alpheus-reviewer` per lot (AGENTS.md, "Token economy"). Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Finish what the folder-per-feature move started: features that call each other through their front doors, an `App` that only hands out, one copy of each security-sensitive piece, and programs (the lock) that do not compile the bar to draw a clock.
+
+**Architecture:** Measure first, then ratchets that see the feature graph, then lots ordered by value over risk. Every lot leaves a figure lower than it found it, and the figure is a test. Nothing the user sees changes; the places where a change would be visible are questions for the owner (end of this page).
+
+**Tech Stack:** Rust; source-reading tests in the manner of `crates/alpheus-daemon/tests/ratchets.rs`. One new workspace crate (Lot 2, question Q1). No new external dependency, thread, timer or poll.
+
+**Inputs:** `docs/ARCHITECTURE.md` (layout, "Who may call whom", "`App` only hands out", the table of moves), `docs/STYLE.md`, `docs/superpowers/plans/2026-12-11-clean-architecture.md` (its "Lot 4 notes"), `docs/superpowers/notes/2026-12-20-critical-review.md` ("Block 4: architecture").
+
+**Branch:** `refactor/architecture-pass`, worktree `.worktrees/architecture-pass`; lots marked parallel get their own worktree `.worktrees/arch-<lot>` and branch, merged into `refactor/architecture-pass` by the orchestrating session.
+
+**Path shorthand:** `src/` is `crates/alpheus-daemon/src/`, `tests/` is `crates/alpheus-daemon/tests/`.
+
+## The diagnosis, measured
+
+Measured on `main` 18f4929b, 2026-12-21. Each figure is the command's output; a ratchet written in Lot 3 recounts with a real parser, and its count decides where it differs.
+
+| What | Command | Figure |
+|---|---|---|
+| Methods of `impl App` | `const APP_METHODS` in `tests/ratchets.rs`, and the awk count of `fn` at four spaces inside `impl App {` blocks over `src/` | **530** (both agree) |
+| Where they are | same count, by folder | captures 71, launcher 67 (tools 23, host 17, surface 20), core files 61 (`popup.rs` 15, `wayland.rs` 10), notify 44, quick 38, timer 32, notes 32, wallpaper 25, shield 23, clipboard 22, osd 21, the rest under 15 |
+| Methods that read at most three fields of `App` and call no other `App` method (movable at once) | a Python pass over the same blocks, fields from `pub struct App` | **133** of 530 (391 call another `App` method, 6 read more than three fields) |
+| Calls from one feature's `impl App` to another's `App` method | same pass | **287**; the popup alone takes 82 (`popup_close` 26, `popup_paint` 18, `popup_body` 17, `popup_body_mut` 12, `popup_open` 9) |
+| Non-feature fields of `App` | `const APP_FIELDS` | **53** |
+| `DeadlineTimer` fields on `App` | `awk` over `pub struct App` in `src/wayland.rs`, `grep -c DeadlineTimer` | **5**: `tray_timer`, `hover_timer`, `media_timer`, `power_timer`, `privacy_timer` (the link's own timer sits in `LinkState`) |
+| `dnd` mirrored | `grep -n "pub(crate) dnd" src/wayland.rs` | `dnd: bool` mirrors `dnd_timed.model.on`; written in two places (`notify/app.rs:208`, `:269`), read in 9 |
+| The lock on the daemon | `crates/alpheus-lock/Cargo.toml` | `alpheus-daemon = { path = "../alpheus-daemon" }`; 11 lock files name `alpheus_daemon`, for 10 modules: `text`, `clock`, `deadline`, `keys`, `retired`, `grid`, `list`, `painter::GridPaint`, `state_file::dir_is_ours`, `config::BarConfig` (read only for `[font]`) |
+| What that costs | `flake.nix`, the `alpheus-lock` package | its build needs `pkgs.dbus` and the daemon's fonts env only because it compiles the daemon; the installed binary links no libdbus (`ldd`: libpam, libxkbcommon) |
+| Copies of `Secret` | `grep -rn "struct Secret" crates/*/src` | **3**, not 2: `alpheus-card/src/secret.rs` (510 B, `Box<Secret>`), `alpheus-lock/src/secret.rs` (1 KiB, on a page of its own), `src/features/quick/secret.rs` (256 B, the Wi-Fi password, not `mlock`ed, `Clone`) |
+| Copies of `harden` | `grep -rn "fn harden" crates/*/src` | **2**: card (`harden()`, logs one word) and lock (`harden(&Hardening) -> Vec<String>`, `apply` returning errnos) |
+| Deep paths into another feature's submodule | `grep -oE 'crate::features::[a-z_]+::[a-z_]+'` over production files, kept when the second name is a file or folder of that feature and the caller is outside it | **85** from feature to feature, **172** counting the core's files (a lower bound: brace-grouped `use` trees are missed) |
+| Who is reached that way | same, by target | launcher 39 (`host` 13, `surface` 8, `scan` 4, `run` 4, `config` 3, `socket`/`socket_glue` 4), notify 12 (`dnd` 7), quick 9, clipboard 6, captures 5 |
+| `pub mod` in a feature's `mod.rs` | `cat src/features/*/mod.rs \| grep -cE '^pub(\(crate\))? mod '` | **91**; launcher 23 of 23 submodules public, captures 11 of 12. The rule "a feature's submodules are private" holds in 8 features of 27 |
+| Features that depend on each other both ways | the directed edges `features/X -> crate::features::Y` (76 of them), pairs present both ways | **19** pairs; launcher is in 9 (captures, clipboard, power, quick, settings, shield, timer, voice, wallpaper), quick in 7 |
+| Session bus | `src/link.rs`, `src/session_bus/router.rs` | two owners of a connection (`Tray` and `SessionLink`), each holding the same four clients (`appearance`, `media`, `notifications`, `failed`); four sites `match host(wanted, self.buses())` with an `OnTray` and an `OnLink` arm (`appearance.rs:211`, `link.rs:403`, `features/failed/app.rs:280`, `features/notify/app.rs:120`). No reconnection, by decision ("A closed session bus is never reconnected", `docs/decisions.md`) |
+| Bluetooth | `grep -rln '"bluetoothctl"'`, `ls src/sources/dbus/bt*` | the center: `alpheus-common/src/backends/bluetooth.rs` (271 lines, `bluetoothctl`); the daemon: `sources/dbus/bluez.rs`, `bt.rs`, `bt_act.rs`, `features/quick/bt_app.rs` (1 893 lines, BlueZ over D-Bus). Two transports by decision ("The control center asks the daemon only for what lives in the daemon", 2026-12-16) |
+| `nmcli` connect | `grep -rn '"wifi", "connect"' crates/*/src` | **one** argv builder (`alpheus_common::quick_argv::wifi_enter_argv`), used by both sides. What is doubled is the decision "what Enter does on a network": `WifiNetwork::enter` (`alpheus-common/src/backends/network/wifi.rs:81`) and the panel's `kind`/`enter` (`src/features/wifi/mod.rs:620`) |
+| Long functions, big files | `tests/ratchets/long_functions.rs`, `wc -l` | 41 functions over 60 lines (`wayland.rs::new` 95); 15 production files between 769 and 800 lines, pressed against the 800 ceiling |
+| The previous plan's leftovers | `grep` | still there: `Alert` and `BatteryApp::alert` are `pub(crate)` (`features/battery/alert.rs:15`, `app.rs:49`) where only the folder uses them; `features/battery/charge/tests.rs` has no `//!` line |
+
+What the diagnosis missed, in order of weight:
+
+1. **The privacy rule of a feature is not enforced.** 91 public submodules; nothing counts them. The 172 deep paths and the 19 two-way pairs follow from it. This is the root of "launcher and notify act as libraries": nothing stops it.
+2. **The popup is the hub of `App`.** 82 of the 287 cross-feature calls go to five `popup_*` methods. A feature cannot leave `App` while its popup is drawn through `App`.
+3. **The card's `Secret` can unlock another buffer.** It is `mlock`ed in a 518-byte box that shares its page; `munlock` on drop unlocks the whole page. The card's field holds two (`first` and the confirmation, `alpheus-card/src/field.rs:132`), so dropping one can unlock the other. The lock's copy fixed exactly this (`Page`, `align(4096)`). A security fix, not a move: question Q4.
+
+## Order, and why
+
+1. **The lock and the card (Lots 1, 2).** Small, measurable (a dependency line, a build input, a binary), outside the daemon, no conflict with `fix/quick-lock`'s Rust files, and it removes security code written three times. It can start today.
+2. **The ratchets that see the graph (Lot 3).** Three counters (public submodules, deep paths, two-way pairs) and one table (`impl App` methods per file). They cost little, touch only `tests/`, and turn every later lot into a figure that goes down. They run beside Lots 1 and 2.
+3. **The shared libraries out of `launcher` and `notify` (Lot 4).** Moved before `impl App` shrinks, against the brief's order, because: it is moves only (lowest risk); it cuts most of the two-way pairs at once (launcher is in 9 of 19); and the methods shrunk in Lots 6 to 8 then land on code at its final path, instead of moving twice. It needs `fix/quick-lock` merged (it moves `launcher/run.rs`, which that branch changes).
+4. **`App`'s own fields (Lot 5):** `dnd` becomes one feature with one object; the five timers go to the objects they serve. Fields are cheaper than methods and several method moves need the object to exist first.
+5. **`impl App`, feature by feature (Lots 6, 7, 8).** First the 133 methods that need no other `App` method; then the popup as an object, which unlocks the rest. Three lots on disjoint folders, in parallel.
+6. **The doubled rules (Lot 9).** The transports stay (decision of 2026-12-16; question Q2); the rules each side repeats move to `alpheus-common`, with one parity test.
+7. **The session bus, one owner (Lot 10).** Last: it is the riskiest (the tray, the notification server and the media all ride it) and benefits from every earlier lot. Reconnection is not in it unless the owner says so (question Q3).
+8. **The cost and the guides (Lot 11).**
+
+The owner can stop after any lot: each leaves the tree green and its figures lower. The value is front-loaded: after Lot 5 the lock is free, the graph is watched, the libraries have a neutral home and `App`'s fields are its own.
+
+## Global Constraints
+
+- No change of behaviour, `bar.toml` key, log line, text, drawing or `.snap` file. No new external dependency, thread, timer, poll or wake-up. Lot 2's new crate is workspace code moved, not a dependency.
+- **A move is its own commit**: only `git mv` (or cut and paste), paths, imports, visibility, and the guardrail, doc and comment paths that follow. A change of code is another commit, before or after. A test keeps its name; an assertion is never edited in a move.
+- **Ratchets only go down.** A figure is lowered in the commit that lowers the count; never raised. A guardrail is never loosened: a moved file is named in every list that named it (`DBUS_FILES`, `NO_THREAD_NOR_COMMAND`, the no-panic lists, `long_functions.rs`, `size_ceiling.rs`), and a scan by prefix that a file leaves names it instead. A guard never skips a file it cannot find.
+- After each move, `grep -rn '<old path>' crates docs *.md` (leaving out `docs/superpowers/` and `docs/history/`) finds nothing.
+- A moved file takes the short header of `docs/STYLE.md` in the commit after its move.
+- **Tests first.** A new pure function or type has its tests written and seen failing (compile error counts) before it exists. Every new or moved guard is seen failing under the mutation its task names, then restored.
+- `App`'s rules (ARCHITECTURE.md, "`App` only hands out"): a method moved onto an object is handed at most two other objects, by `&` or `&mut` in its signature; what needs the link, the tray or the bubbles stays on `App`, in the feature's `app.rs`.
+- Each task ends with `nix develop -c cargo fmt --all --check`, `nix develop -c cargo clippy --workspace --all-targets -- -D warnings` and `nix develop -c cargo test -q --workspace`, green, then its commits. A lot that touches a surface or the loop also runs `nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --include-ignored`; one that touches the session bus runs the `*_private_bus` suites. Afterwards `pgrep` finds nothing of the run.
+- **Measure each part** with `docs/measurements.md`, "Method": release builds, back to back against the lot's base, each in its own target directory, three runs, deltas on anonymous memory. The measurement tasks are given to an agent of their own, on the build machine, under `flock -o /tmp/alpheus-memory.lock`, after checking read-only for leftovers and who holds the lock.
+- Commits end with the session's attribution trailers (AGENTS.md, "Commits"). After each round, check that every commit of the round carries them.
+- `fix/quick-lock` (not merged into `main` on 2026-12-21) changes `src/features/quick/app.rs`, `src/features/power/app.rs`, `src/features/launcher/run.rs`, `src/config.rs`, `alpheus-common/src/backends/power.rs` and adds `alpheus-common/src/scope.rs`. **No lot from 4 on starts before it is merged**; Lots 1 to 3 do not touch those files (Lot 1 adds a `mod` line to `alpheus-common/src/lib.rs`: a one-line rebase).
+
+## Review Focus
+
+1. **A `Secret` that can be copied, printed or unlocked by another's drop** (Lot 1). The lock's guardrails (`the_secret_types_cannot_be_printed`) must scan the new file, not an empty path.
+2. **A guard that loses its file** when a module leaves the daemon (Lot 2) or `launcher/` (Lot 4): `DBUS_FILES`, the no-panic lists and the long-function list name the new path.
+3. **A method moved onto an object that now takes `&mut App` in disguise** (a closure over `App`, a `&mut Vec<Surface>` plus three others): the signature must show at most two other objects (Lots 6 to 8).
+4. **The session bus with the tray on, off, and failed** (Lot 10): the same clients on the same connection as before, the same log lines, no second connection, no reconnection.
+5. **A ratchet that counts with a regex a reformat can fool** (Lot 3): each helper has unit tests that cover a brace-grouped `use`, a path in a comment, a `#[cfg(test)]` module.
+
+## File Structure
+
+```
+crates/alpheus-common/src/
+  secret.rs            one Secret<const N>, page-aligned, from the lock's design (Lot 1)
+  harden.rs            one apply(Hardening) -> errnos (Lot 1)
+  text.rs              gains `clean` (the daemon's text::clean)
+  local_time.rs        gains the daemon's clock (LocalTime, format)
+  config/font.rs       gains `font_config(dir)` (the card's reader of bar.toml's [font])
+  paths.rs             gains `dir_is_ours`
+crates/alpheus-surface/   (Lot 2, Q1) what a layer-shell surface of alpheus draws and reads
+  src/grid.rs          the cell grid, generic over its zones' target
+  src/boxed.rs         Boxed and `padded` (from the daemon's list.rs)
+  src/paint.rs         GridPaint: paint, boxed_frame, paint_boxed, and painter/shapes.rs
+  src/keys.rs, src/deadline.rs, src/retired.rs
+crates/alpheus-daemon/src/
+  shell/mod.rs         (Lot 4) the target layout's shell/: what every feature shares
+  shell/guard.rs       guarded (from launcher/host.rs)
+  shell/overlay.rs     an overlay surface's sizing and redraw plan (from launcher/surface.rs)
+  shell/socket/        the daemon's socket and its glue (from launcher/socket.rs, socket_glue.rs)
+  shell/run.rs         activation to argv in a scope (from launcher/run.rs)
+  features/tools/      the Tools menu (from launcher/tools/)
+  features/processes/  the process list (from launcher/processes*.rs)
+  features/dnd/        do-not-disturb (Lot 5; from notify/dnd.rs and DndTimed)
+  shell/popup/         (Lot 8) the popup host as an object (from popup.rs and popup/)
+  session_bus/conn.rs  (Lot 10) the one session connection and its clients
+crates/alpheus-daemon/tests/
+  ratchets.rs          gains the graph ratchets and the per-file table (Lot 3)
+  ratchets/app_methods.rs, ratchets/feature_pairs.rs
+```
+
+---
+
+- [ ] **Lot 1: one `Secret`, one `harden`, the lock's small leaves** (Tasks 1 to 3). Worktree `.worktrees/arch-lock`. Parallel with Lot 3.
+
+### Task 1: One `Secret`
+
+**Files:**
+- Create: `crates/alpheus-common/src/secret.rs`, `crates/alpheus-common/src/secret/tests.rs`
+- Modify: `crates/alpheus-common/src/lib.rs`, `crates/alpheus-card/src/secret.rs` (becomes a re-export and `CAPACITY`), `crates/alpheus-card/src/field.rs`, `crates/alpheus-lock/src/secret.rs` (same), `crates/alpheus-lock/src/field.rs`, `src/features/quick/secret.rs` (goes), `src/features/quick/mod.rs`, `src/features/wifi/mod.rs`, `crates/alpheus-lock/tests/guardrails.rs`, the card's and the daemon's guardrails that name `secret.rs`, `docs/decisions.md` (the two `Secret` entries point to the one file)
+
+**Interfaces:**
+- Produces, from the lock's design (the strictest of the three):
+
+```rust
+/// N bytes on a page of their own (N <= 4096, checked at compile time), mlocked best effort.
+pub struct Secret<const N: usize> { buf: Box<Page<N>>, len: usize, locked: bool }
+impl<const N: usize> Secret<N> {
+    pub fn new() -> Self;
+    pub fn is_locked(&self) -> bool;          // the caller logs a refusal once, with its own word
+    pub fn bytes(&self) -> &[u8];
+    pub fn len(&self) -> usize;
+    pub fn is_empty(&self) -> bool;
+    pub fn chars(&self) -> usize;
+    pub fn push(&mut self, c: char) -> bool;  // whole or not at all
+    pub fn pop(&mut self) -> bool;
+    pub fn wipe(&mut self);
+    pub fn read_from(&mut self, r: &mut impl std::io::Read, len: usize) -> std::io::Result<()>;
+}
+impl<const N: usize> Drop for Secret<N>;     // wipe, then munlock its own page
+pub fn wipe_bytes(bytes: &mut [u8]);
+```
+
+- No `Clone`, no `Debug`, no `PartialEq` on `Secret`. The Wi-Fi panel's `Field` (which derives them for its tests) gets a hand-written `Debug` (a fixed word) and `PartialEq` on its other fields; its `Clone` copies through `push` under `#[cfg(test)]`, or the tests stop cloning the panel. The implementer picks the smaller; say which.
+- The card keeps `CAPACITY = 510` (the polkit helper's `fgets`; a polkit-prompt test asserts it) as `pub type Secret = alpheus_common::secret::Secret<510>`; the lock `Secret<1024>`; the Wi-Fi field `Secret<256>`. `Box<Secret>` in the card becomes `Secret` (the box is inside).
+
+- [ ] **Step 1: Write the tests** in `secret/tests.rs`: the lock's tests of `secret.rs` and the card's, unchanged in name, made generic; plus
+
+```rust
+#[test]
+fn two_secrets_never_share_a_page() {
+    let (a, b) = (Secret::<510>::new(), Secret::<510>::new());
+    let page = |s: &Secret<510>| s.bytes().as_ptr() as usize / 4096;
+    assert_ne!(page(&a), page(&b), "dropping one would munlock the other");
+}
+```
+
+  Run `nix develop -c cargo test -q -p alpheus-common secret` — fails to compile.
+- [ ] **Step 2: Write `secret.rs`** from the lock's file (its `Page`, its `read_from`, its volatile wipe, its `// SAFETY:` lines). Run — PASS. Mutation: `#[repr(C, align(4096))]` removed — the new test fails. **Commit** `feat(common): one password buffer, on a page of its own`
+- [ ] **Step 3: The lock uses it.** `alpheus-lock/src/secret.rs` keeps only `CAPACITY`, the once-only log of an unlocked buffer and the re-export; its guardrails scan `alpheus-common/src/secret.rs` for `Debug` and `Clone` as well as its own file. Mutation: `#[derive(Clone)]` on the common `Secret` — `the_secret_types_cannot_be_printed` fails. **Commit** `refactor(lock): its password buffer is the common one`
+- [ ] **Step 4: The card uses it** (`field.rs`'s `first` and confirmation are two `Secret`s on two pages). Run the card's, the pinentry's and the polkit prompt's tests. **Commit** `fix(card): a dropped password buffer no longer unlocks another's page` (Q4: if the owner wants the fix first, this step goes ahead of the plan on its own branch, and Step 2's commit with it)
+- [ ] **Step 5: The Wi-Fi field uses it;** `src/features/quick/secret.rs` goes, `wifi` stops reaching into `quick::secret` (one deep path less). Run `guardrails_quick`. **Commit** `refactor(wifi): the password field uses the common buffer`
+
+### Task 2: One `harden`
+
+**Files:**
+- Create: `crates/alpheus-common/src/harden.rs` (with its tests, moved from `alpheus-card/src/harden/tests.rs` and the lock's)
+- Modify: `crates/alpheus-card/src/harden.rs`, `crates/alpheus-lock/src/harden.rs`, `crates/alpheus-lock/tests/guardrails.rs` (`harden.rs` in its allowed list stays allowed, and the common file joins it)
+
+**Interfaces:**
+- Produces `pub enum Hardening { Full, KeepDumpable }` and `pub fn apply(h: Hardening) -> (Option<i32>, Option<i32>)` (the lock's: no allocation, safe in a forked child). The card's `harden()` is `apply(Full)` and logs its one word on any failure; the lock's `harden(&Hardening) -> Vec<String>` keeps its lines. Log lines unchanged.
+
+- [ ] **Step 1:** Move the lock's `apply` and its forked-child test to common (a move). **Commit** `refactor(common): the process hardening moves down from the lock`
+- [ ] **Step 2:** The card's `harden()` calls `apply`. The card's `harden_makes_the_process_undumpable_without_core` still passes; mutation: `apply` skips `PR_SET_DUMPABLE` — both crates' tests fail. **Commit** `refactor(card): its hardening is the common one`
+
+### Task 3: The lock's small leaves move down
+
+**Files:**
+- Modify: `crates/alpheus-common/src/text.rs` (+ `clean`), `crates/alpheus-common/src/local_time.rs` (+ the daemon's `clock.rs` content, or `clock.rs` moves beside it: the implementer chooses after reading both), `crates/alpheus-common/src/paths.rs` (+ `dir_is_ours`), `crates/alpheus-common/src/config/font.rs` (+ `font_config`, from `alpheus-card/src/style.rs`); `src/text.rs`, `src/clock.rs`, `src/state_file.rs` (re-export or callers repointed), `crates/alpheus-card/src/style.rs`, `crates/alpheus-lock/src/{lib.rs,wire.rs,pam.rs,date.rs,session.rs,instance.rs}`
+
+- [ ] **Step 1:** Each item moves in its own commit, with its tests: `refactor(common): text::clean moves down from the daemon`, `refactor(common): the local clock moves down from the daemon`, `refactor(common): dir_is_ours moves down from the daemon`. The daemon keeps its call sites through a `pub use` where more than five files name the item; otherwise they are repointed.
+- [ ] **Step 2:** The lock reads `[font]` through `alpheus_common::config::font::font_config`, as the card does, instead of loading the whole `BarConfig`. Test first, in the lock: a `bar.toml` with an unknown `[bar]` key and a `[font]` table yields that font and no warning about `[bar]`. Today the lock logs `BarConfig::load`'s warning: if that warning ever named a non-font key, the line disappears. **This is a change of a log line**: check `grep -rn "BarConfig::load" crates/alpheus-lock` and the lock's acceptance tests; if a test pins the warning, stop and ask the owner. **Commit** `refactor(lock): it reads bar.toml's font as the card does`
+
+After Lot 1, `grep -rhoE 'alpheus_daemon::[a-z_]+' crates/alpheus-lock/src | sort -u` lists only `keys`, `deadline`, `retired`, `grid`, `list`, `painter`.
+
+---
+
+- [ ] **Lot 2: the lock off the daemon crate** (Tasks 4 to 6). Same worktree, after Lot 1. Question Q1 decides the crate's existence; if the owner says no, Lot 2 is skipped.
+
+### Task 4: The surface crate and its leaves
+
+**Files:**
+- Create: `crates/alpheus-surface/Cargo.toml` (deps: `alpheus-common`, `alpheus-paint`, `smithay-client-toolkit`, `unicode-width`, `libc` as needed: each already in the workspace), `src/lib.rs` (the `//!` header: what it holds, what it never does: no D-Bus, no thread, no command, no `bar.toml`)
+- Move: `src/keys.rs`, `src/deadline.rs`, `src/retired.rs` to `crates/alpheus-surface/src/`
+- Modify: root `Cargo.toml` (member, workspace dep), `crates/alpheus-daemon/Cargo.toml`, `src/lib.rs` (`pub use alpheus_surface::{keys, deadline, retired}` so the daemon's 40-odd call sites stay), `tests/ratchets.rs` (`ROOT_FILES` falls by 3), the guardrails that name those files (the guardrail that counts every `DeadlineTimer::new` follows the file), `flake.nix` (the daemon's and the lock's `tests` lists gain `alpheus-surface`), `AGENTS.md` and `docs/ARCHITECTURE.md` ("Crates")
+
+- [ ] **Step 1:** The crate, empty but for its header and a guardrail test in the manner of alpheus-paint's (`the_surface_crate_carries_no_dbus_thread_or_command`). Mutation: `std::thread::spawn` in `lib.rs` — red. **Commit** `build: alpheus-surface, the pieces a surface of alpheus shares`
+- [ ] **Step 2:** The three files move (one commit), the daemon re-exports. **Commit** `refactor(surface): keys, deadline timer and retired objects move out of the daemon`
+- [ ] **Step 3:** `ROOT_FILES` lowered; the lock imports them from `alpheus_surface`. **Commit** `refactor(lock): keys and timers from alpheus-surface`
+
+### Task 5: The grid and its painting
+
+**Files:**
+- Move: `src/grid.rs` (but `Target`), `src/list.rs`'s `Boxed` and `padded`, `GridPaint`'s `paint`, `boxed_frame`, `paint_boxed` with `Pieces` and `src/painter/shapes.rs`, to `crates/alpheus-surface/src/`
+- Modify: `src/painter.rs` (keeps `paint_bar` as a trait of its own, `BarPaint`, which needs `background` and `placement`), `src/lib.rs`, the lock's `screen.rs`, `tests/ratchets/long_functions.rs` (`paint_boxed`, `paint_shapes` paths), `tests/size_ceiling.rs` (`painter/shape_tests.rs`, 902, moves with its file)
+
+**Interfaces:**
+- `Grid` carries zones whose target is the bar's (`Target::Module(ModuleId)`, `Target::TrayItem(ItemKey)`): the surface crate knows neither. Technical choice, the implementer's after a look: `Grid<T>` with `pub type Grid = alpheus_surface::Grid<Target>` in the daemon, or the zones split into a daemon-side `Zones` beside a target-free `Grid`. Constraint: no `.snap` changes, the painting tests byte for byte, and the stripped daemon's size within ±1 % (monomorphisation).
+- `alpheus-paint`'s header says "this crate knows neither a grid nor a widget": it stays true; the grid lives one crate up.
+
+- [ ] **Step 1:** The code change first, in the daemon: split `paint_bar` from `GridPaint` (one commit, `refactor(painter): the bar's painting is its own trait`), and make `Grid` free of `Target` by the chosen means (one commit). Run the painter's snapshot tests — unchanged.
+- [ ] **Step 2:** The move (one commit): `refactor(surface): the grid and its painting move out of the daemon`.
+- [ ] **Step 3:** The lock draws through `alpheus_surface`. **Commit** `refactor(lock): the grid from alpheus-surface`
+
+### Task 6: The lock cut loose, and what it costs
+
+**Files:**
+- Modify: `crates/alpheus-lock/Cargo.toml` (the `alpheus-daemon` line goes; `alpheus-surface` comes), `crates/alpheus-lock/tests/guardrails.rs`, `flake.nix` (`alpheus-lock`: `pkgs.dbus` leaves `buildInputs`; the comment about "the bar's painter comes from alpheus-daemon's library" goes), `docs/measurements.md`, `docs/features/lock.md`
+
+- [ ] **Step 1: Guard first:** `the_lock_depends_on_no_daemon` reads the lock's `Cargo.toml` and fails on `alpheus-daemon` or `alpheus_daemon` in it or in `src/`. Red today; then remove the line. Mutation: the line restored — red. **Commit** `build(lock): it no longer compiles the bar`
+- [ ] **Step 2: Measure** (agent of its own, 45 minutes at most). Base: the commit before Task 1; tip: the end of Lot 2. `alpheus-lock`'s `tests/memory.rs` three times each; the stripped size of `alpheus-lock`, of `alpheus-demon` and of the four card programs; `nix build .#alpheus-lock` then `nix-store -q --references result` (dbus gone from the build closure); `cargo build -p alpheus-lock --release` cold time on both. A rise of anonymous memory past the base's spread stops the lot. **Commit** `docs(measurements): the lock without the daemon crate`
+
+---
+
+- [ ] **Lot 3: the ratchets that see the feature graph** (Tasks 7 to 9). Worktree `.worktrees/arch-ratchets`, from `main`; parallel with Lots 1 and 2 (it touches only `tests/ratchets*` and docs). Small: about 100k tokens.
+
+### Task 7: `impl App` method counts, per file
+
+**Files:**
+- Create: `tests/ratchets/app_methods.rs`
+- Modify: `tests/ratchets.rs`
+
+**Interfaces:**
+- `APP_METHODS_BY_FILE: &[(&str, usize)]`, sorted by path: each file holding an `impl App` block, with its count (the 50 files of today). `app_gets_no_new_method` becomes: the sum equals `APP_METHODS`; each file's count equals its row; a file not listed counts 0. Messages: higher, "put it on the feature's object (ARCHITECTURE.md, `App` only hands out)"; lower, "lower the row of <file> to N"; a moved file, "rename the row".
+- Why a table: three parallel lots (6, 7, 8) each lower their own rows; one shared constant would conflict at every merge, and a lot could hide a rise in one file behind a fall in another.
+
+- [ ] **Step 1:** Unit test for the per-file helper (`app_methods_by_file(files) -> Vec<(String, usize)>`), red, then the helper and the table from the failure's output. Mutations: a method added to `features/timer/app.rs` (red, though the total could be kept by removing one elsewhere: remove one from `features/osd/surface.rs` in the same mutation); a row lowered by one. **Commit** `test(ratchets): App's methods are counted file by file`
+
+### Task 8: Public submodules and deep paths
+
+**Files:**
+- Modify: `tests/ratchets.rs`, `tests/support/code.rs` (a `use`-tree expander if none exists)
+
+**Interfaces:**
+- `FEATURE_PUB_MODS: usize = 91`: `pub mod` and `pub(crate) mod` items at the top level of `src/features/*/mod.rs`. `#[cfg(test)]` items and `pub(crate) mod testing` do not count.
+- `DEEP_PATHS: usize`: in production code of `src/` (test files as `long_functions.rs` defines them, excluded), each path `crate::features::<f>::<m>` where `<m>` is a submodule of `<f>` (a file `features/<f>/<m>.rs` or folder) and the file is outside `features/<f>/`; `use` trees are expanded (`crate::features::launcher::{host::x, scan::Catalog}` counts 2), comments and strings are blanked. The figure is the test's own count (about 172 by grep, a lower bound).
+- Both equal their constant, as `APP_FIELDS` does.
+
+- [ ] **Step 1:** Helper tests (a brace group, a path in a comment, a `#[cfg(test)] mod`, a path into the caller's own feature), red; helpers; the two tests. Mutations: `pub mod x;` added to `features/osd/mod.rs` with an empty `x.rs`; a `use crate::features::launcher::history::X;` added to `features/notes/app.rs`. **Commit** `test(ratchets): no new public submodule nor deep path into another feature`
+
+### Task 9: Two-way dependencies between features
+
+**Files:**
+- Create: `tests/ratchets/feature_pairs.rs`
+
+**Interfaces:**
+- `PAIRS: &[(&str, &str)]`, each pair sorted, the 19 of today (auto–quick, battery–quick, captures–launcher, captures–voice, clipboard–launcher, clipboard–voice, failed–notify, launcher–power, launcher–quick, launcher–settings, launcher–shield, launcher–timer, launcher–voice, launcher–wallpaper, notify–shield, osd–quick, power–quick, quick–shield, quick–wifi). An edge is any `crate::features::<g>` named in production code of `features/<f>/` (`f != g`). A pair not listed fails ("a feature that uses another must not be used by it: move the shared part to `shell/` or `alpheus-common`"); a listed pair gone fails stale ("remove it").
+
+- [ ] **Step 1:** Tests, red; the list; mutations: `use crate::features::notes::NotesApp;` in `features/calendar/app.rs` together with the reverse; one pair removed from the list. **Commit** `test(ratchets): two features never come to depend on each other`
+- [ ] **Step 2:** `docs/ARCHITECTURE.md` ("Who may call whom", "When code is tidied") names the three new ratchets; `docs/STYLE.md`, "What is checked". **Commit** `docs: the ratchets on the feature graph`
+
+---
+
+**Gate: `fix/quick-lock` merged into `main`, and `refactor/architecture-pass` rebased on it.** Lots 4 to 11 start from there.
+
+- [ ] **Lot 4: the shared libraries out of `launcher` and `notify`** (Tasks 10 to 13). Alone: it touches imports across most features. About 200k tokens.
+
+Before the moves, the implementer lists, for each item below, its callers outside the feature (`grep -rn`), so the commit message can say how many deep paths and pairs it removes; the ratchets give the figures.
+
+### Task 10: `shell/`, with the guard and the overlay plan
+
+**Files:**
+- Create: `src/shell/mod.rs` (the `//!` header of the target layout's `shell/`: what every feature shares, never a feature's state)
+- Move: `guarded` from `src/features/launcher/host.rs` to `src/shell/guard.rs`; from `src/features/launcher/surface.rs` the items others use (`box_frame`, `layout_size`, `hit_cell`, `plan_configure`, `plan_redraw`, `Redraw`, `pool_size`, `FALLBACK_OUTPUT_SIZE`, `should_log_keyboard_error`) to `src/shell/overlay.rs`. `CloseReason`, `history_path_for` and `reply_on_close` stay in the launcher unless a non-launcher caller needs them: then the caller goes through `launcher`'s `mod.rs`.
+- Modify: callers in `features/{voice,notes,wallpaper,settings,displays,captures,osd,notify}/`, `popup/`, the guardrails that read `host.rs` or `surface.rs` for these functions, `docs/ARCHITECTURE.md` (the layout: `shell/` exists)
+
+- [ ] **Step 1:** One commit per file moved: `refactor(shell): guarded moves out of the launcher`, `refactor(shell): an overlay's sizing and redraw plan move out of the launcher`. Ratchets: `DEEP_PATHS` and the pairs fall (voice–launcher, settings–launcher, wallpaper–launcher at least, if nothing else ties them): lower the figures in the same commit.
+
+### Task 11: The socket and the runner
+
+**Files:**
+- Move: `src/features/launcher/socket.rs`, `socket_glue.rs` to `src/shell/socket/` (`mod.rs`, `glue.rs`); `src/features/launcher/run.rs` to `src/shell/run.rs` (after `fix/quick-lock`, whose scope spawner is already in `alpheus-common/src/scope.rs`); `scan::has_program` to `alpheus-common` (it is a `$PATH` lookup)
+- Modify: `src/startup.rs`, `src/wayland.rs`, the callers (`center`, `shield`, `wallpaper`, `power`, `hooks`, `displays`), `tests/` that name `alpheus_daemon::features::launcher::run::` (6) and `::socket::` (1), the guardrails that list these files (the socket's no-panic and no-blocking guards, `NO_THREAD_NOR_COMMAND`), `tests/ratchets/long_functions.rs` (`request_now` stays in `host.rs`)
+
+- [ ] **Step 1:** One commit per move. A test keeps its name; the integration tests' imports follow. **Commits** `refactor(shell): the daemon's socket moves out of the launcher`, `refactor(shell): the runner moves out of the launcher`, `refactor(common): has_program moves down`.
+
+### Task 12: The Tools menu and the process list become features
+
+**Files:**
+- Move: `src/features/launcher/tools/` to `src/features/tools/`; `src/features/launcher/processes.rs`, `processes/`, `processes_app.rs` to `src/features/processes/` (`mod.rs`, `app.rs`)
+- Modify: `src/wayland.rs` (the fields' type paths), `docs/ARCHITECTURE.md` (the table: "Tools menu", `features/tools/`), `docs/features/tools-menu.md`, the guardrails and ratchet rows that name the paths (`APP_METHODS_BY_FILE`: `features/launcher/tools/app.rs` 23, `processes_app.rs` 6 are renamed, not changed)
+
+- [ ] **Step 1:** Two moves, two commits: `refactor(tools): the Tools menu is a feature of its own`, `refactor(processes): the process list is a feature of its own`. Then `launcher/mod.rs`'s submodules that no one outside uses become private (one commit, `refactor(launcher): its insides are private`): `FEATURE_PUB_MODS` falls.
+
+### Task 13: `notify`'s shared pieces
+
+**Files:**
+- Move: `src/features/notify/dnd.rs` — to `src/features/dnd/mod.rs` (Lot 5 builds its object there); `tray::bridge`'s three uses from `notify` go through `tray`'s `mod.rs`; `media::popup`'s two through `media`'s; `notify::bubbles` used by `voice` through `notify`'s `mod.rs`.
+
+- [ ] **Step 1:** One move commit (`refactor(dnd): do-not-disturb is a feature of its own`), one commit for the re-exports (`refactor(notify): others reach it through its front door`). `quick -> notify::dnd` (7 deep paths) becomes `quick -> dnd`.
+- [ ] **Step 2:** Run the ratchets; lower `DEEP_PATHS`, `FEATURE_PUB_MODS` and the pairs list to what they say. Target for the lot: `DEEP_PATHS` down by at least 60, launcher in at most 3 pairs. If a pair remains that needs code (not a path) to break, list it in the lot's notes, not in a fix.
+
+---
+
+- [ ] **Lot 5: `App`'s own fields** (Tasks 14 to 16). After Lot 4. About 150k tokens.
+
+### Task 14: `dnd`, one object
+
+**Files:**
+- Create: `src/features/dnd/app.rs`, `src/features/dnd/app/tests.rs`
+- Modify: `src/wayland.rs`, `src/features/notify/app.rs` (`set_dnd`, `dnd_apply`, `dnd_load` and `DndTimed` move or delegate), `src/features/quick/app.rs`, `src/features/quick/keys.rs`, `src/features/notify/panel_app.rs`, `src/features/timer/app.rs`, `src/features/tools/app.rs`, `src/popup/verb.rs`, `tests/ratchets.rs`
+
+**Interfaces:**
+- `pub(crate) struct DndApp { model: Dnd, timer: DeadlineTimer, sharing_seen: bool }` with `on(&self) -> bool` and the pure transitions; `App.dnd: bool` and `App.dnd_timed` give way to `pub(crate) dnd: crate::features::dnd::DndApp`. Every `self.dnd` read becomes `self.dnd.on()`. What hands a change to the notification server or the tray stays an `impl App` in `features/dnd/app.rs`.
+
+- [ ] **Step 1:** Tests first: the mirror's agreement needs no test once there is no second bool (any existing test of it keeps its name and now reads `on()`); test the object's transitions (timed end, a capture's turn-on, load). Red, then the object. Mutation: `on()` returning the model's state before a timed end — red.
+- [ ] **Step 2:** Run `headless_session -- --include-ignored dnd` (the do-not-disturb scenarios) — PASS. `APP_FIELDS` falls by 1 (the bool; `dnd_timed` was already a feature-typed field). **Commit** `refactor(dnd): one object holds do-not-disturb, App no longer mirrors it`
+
+### Task 15: The five timers go home
+
+**Files:**
+- Modify: `src/wayland.rs`, `src/features/tray/` (`tray_timer`, `tray_frame_pending`, `tray_deferred_queued`, `tray_ready_queued` with `tray` into `TrayApp`), `src/features/media/app.rs` (`media_timer` into a `MediaApp`), `src/features/power/app.rs` (`power_timer`, `power_verb_opened` into a `PowerApp`), `src/features/privacy/` (`privacy_timer` into the camera's object or a `PrivacyApp`), `src/wayland/pointer.rs` and the hover (`hover`, `hover_timer`, `hover_surface` into one `Hover` object of the core), the guardrail that counts every `DeadlineTimer` (each still counted, at its new place), `tests/ratchets.rs`
+
+- [ ] **Step 1:** One commit per object, each with a unit test of what the object now owns (its timer armed only while something is pending, disarmed at rest). Mutation per object: the timer armed at construction — the object's test and `nothing_resident_while_the_launcher_is_closed` (or the feature's wake-up test) fail. **Commits** `refactor(tray): its connection state is one object`, `refactor(media): ...`, `refactor(power): ...`, `refactor(privacy): ...`, `refactor(hover): ...`.
+- [ ] **Step 2:** `APP_FIELDS` from 53 to at most 43. Run the headless suite, and `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test cpu -- --include-ignored --test-threads=1` (a timer that moved must not wake more).
+
+### Task 16: The previous plan's leftovers, and the cost so far
+
+- [ ] **Step 1:** `Alert` and `BatteryApp::alert` become `pub(super)`; `features/battery/charge/tests.rs` gains its `//!` line. **Commit** `refactor(battery): what only the folder uses is pub(super)`
+- [ ] **Step 2: Measure** (agent of its own): the daemon's `startup_pss_per_source`, `startup_tray::pss_under_budget_and_stable`, `quick::quick_pss_idle_open_and_closed` (full paths from `-- --list`), `launch_memory`, base = the gate's commit, three pairings alternated. **Commit** `docs(measurements): the libraries and fields moved cost nothing` (or what was found)
+
+---
+
+- [ ] **Lots 6, 7, 8: `impl App`, feature by feature.** Three worktrees from the end of Lot 5, in parallel; each touches its own feature folders and its own rows of `APP_METHODS_BY_FILE`. About 200k tokens each.
+
+The method, the same in each lot:
+
+1. List the lot's methods with what each reads: the `self.<field>` it names and the `self.<method>()` it calls (the pass that produced the 133 above; the implementer re-runs it and pastes the list in the lot's notes).
+2. A method that reads the feature's object and at most two other objects, and calls no other `App` method, becomes a method of the object, its signature showing what it reads and changes. Its `App` caller passes the objects.
+3. A method that calls only methods moved in 2 follows them.
+4. What remains (needs the link, the tray, the bubbles, the popup, or more than two objects) stays on `App`, in the feature's `app.rs`. Lot 8 then takes the popup.
+5. Each feature is one commit (`refactor(<feature>): its behaviour moves onto its object`), with its tests: a method whose body was tested through `App` gets a test on the object (the old test stays, with its name). Mutation per commit: one moved method's main branch inverted — red.
+6. Lower the rows. The lot's target is in its heading; a feature that cannot reach it says why in the notes.
+
+- [ ] **Lot 6: timer, notes, osd, clipboard, displays** (Tasks 17 to 19). Today 32 + 32 + 21 + 22 + 9 = 116 methods, 38 movable at once. Target: at most 80.
+  - Task 17: `timer` (`timer_save`, `warned_elapsed`, the shutdown's pure steps onto `TimerApp`).
+  - Task 18: `notes` and `osd` (`OsdSurface` already holds the timer; its 8 movable methods go on it).
+  - Task 19: `clipboard` and `displays`.
+- [ ] **Lot 7: captures, wallpaper, shield, privacy, media, power** (Tasks 20 to 22). Today 71 + 25 + 23 + 10 + 12 + 12 = 153, 31 movable. Target: at most 120. `power` and `quick` were changed by `fix/quick-lock`: read its diff first.
+  - Task 20: `captures` (`select_app.rs` and `pick_app.rs`: 38 methods, most a surface's own; the surface becomes the object they live on).
+  - Task 21: `wallpaper` and `shield`.
+  - Task 22: `privacy`, `media`, `power`.
+- [ ] **Lot 8: the popup as an object, then launcher, notify, quick** (Tasks 23 to 25). Today popup 15 + 7 (`popup/keyboard.rs`) + 1, launcher 44 (after Lot 4's moves), notify 44, quick 38. Target: `APP_METHODS` at most 400 after the three lots.
+  - Task 23: **The popup host.** `src/popup.rs` and `src/popup/` move to `src/shell/popup/` (a move commit), then `OpenPopup` and `Keyboard` become one `Popups` object in one field, with `open`, `close`, `body`, `body_mut`, `paint`, `room` as its methods, handed the surfaces, fonts and theme they need (at most two other objects; `paint` may need a small `PaintCtx` borrowing the three: a type, not a new field). The 82 cross-feature calls become calls on `self.popup`. If `paint` cannot fit the two-object rule without a context type the reviewer would reject, stop and write the design in the lot's notes for the owner instead of forcing it.
+  - Task 24: `launcher` (host and surface; `launcher_guarded` now wraps `shell::guard`).
+  - Task 25: `notify` and `quick` (`bt_app.rs`'s 11 methods onto the Bluetooth part of `QuickApp`, before Lot 9 touches its rules).
+
+---
+
+- [ ] **Lot 9: the doubled rules** (Tasks 26 to 28). Parallel with Lots 6 and 7 (it touches `features/wifi/`, `alpheus-common/src/backends/`, `alpheus-center/src/app/network/`, `sources/dbus/bt*.rs`), not with Lot 8 (`quick`). About 150k tokens. The transports do not change (Q2).
+
+### Task 26: An inventory, as a test
+
+**Files:**
+- Create: `crates/alpheus-common/src/backends/parity.rs` (tests only, `#[cfg(test)]`), or a section of the existing backend tests
+
+- [ ] **Step 1:** For Wi-Fi and Bluetooth, list each rule the two sides apply, with where each side implements it: Wi-Fi's "what Enter does" (connected, then saved, then a refused SSID, then by security); Bluetooth's decisions in `docs/decisions.md` (a paired device is trusted; a connect already done counts as done; a removal is confirmed by a read; Space on a blocked radio unblocks then powers on; the order of the paired list). The list goes in the lot's notes. A rule implemented on one side only is not a duplicate: note it, do not add it to the other side (that would change behaviour; it goes to the owner).
+
+### Task 27: Wi-Fi's Enter, decided once
+
+**Files:**
+- Modify: `crates/alpheus-common/src/backends/network/wifi.rs` (the decision becomes a pure function over a neutral view: active, saved profile, SSID bytes, security), `src/features/wifi/mod.rs` (`kind` calls it), `crates/alpheus-center/src/app/network/wifi.rs`
+
+- [ ] **Step 1:** Tests first, in common: the table of cases each side tests today, merged, run against the new function. Red, function, green; then the daemon's `kind` maps its D-Bus `Network` onto the view and calls it (one commit), the center's `WifiNetwork::enter` likewise (one commit). Mutation: saved before connected — the daemon's `guardrails_quick` and the center's tests both fail. **Commits** `refactor(common): what Enter does on a network is decided once`, `refactor(wifi): the panel uses the shared decision`, `refactor(center): the Network tab uses the shared decision`.
+
+### Task 28: Bluetooth's shared rules
+
+- [ ] **Step 1:** For each rule Task 26 found on both sides, the same: one pure function in `alpheus-common/src/backends/bluetooth.rs` (or a `bluetooth/rules.rs` beside it), tests first, then each side calls it, one commit per side. The D-Bus calls (`bt_act.rs`) and the `bluetoothctl` lines stay where they are. Run the `*_private_bus` suites (BlueZ fakes). **Commits** `refactor(common): <rule> is decided once`, one per rule.
+- [ ] **Step 2:** The center's memory test and `launch_memory` (common changed): figures in the lot's notes.
+
+---
+
+- [ ] **Lot 10: the session bus, one owner** (Tasks 29 to 31). Last, alone. About 250k tokens; if the implementer passes 200k before Task 31, it stops and hands over.
+
+Today the tray (`session_bus/router.rs`, `Tray`) and the bar's link (`src/link.rs`, `SessionLink`) each own a connection and each carry the same four optional clients; four call sites choose between them through `link::host`. Behaviour to keep, exactly: with the tray module on, everything rides the tray's connection and a failed or closed tray bus means no bus for anyone; with it off, one link opened by the first client that needs it; never a second connection; never a reconnection; the same log lines.
+
+### Task 29: Pin the behaviour
+
+- [ ] **Step 1:** Before any change, the `*_private_bus` suites and the headless suite pass and their list is written in the lot's notes. Add what is missing, in `tests/tray_private_bus.rs` or a sibling: with the tray on, media and notifications on the tray's unique name; with the tray off, the same on one link; the tray's bus closed, then a client asked for: no new connection (count the private daemon's connections). Each test seen failing under a mutation of `link::host` (`OnTray` and `OnLink` swapped).
+
+### Task 30: One connection, the tray a client of it
+
+**Files:**
+- Create: `src/session_bus/conn.rs` (`SessionConn`: the `SessionBus`, the four clients, the routing of their messages, its `DeadlineTimer`)
+- Modify: `src/session_bus/router.rs` (`Tray` keeps `watcher`, `host`, `menu`, its own calls; it is handed `&mut SessionConn`), `src/link.rs` (goes, or shrinks to the opening rule), `src/appearance.rs`, `src/features/failed/app.rs`, `src/features/notify/app.rs`, `src/features/media/app.rs`, `src/wayland.rs` (`link` and the tray's connection state become one field), the guardrails that name `link.rs` or count `method_call`, `docs/decisions.md` ("A closed session bus is never reconnected": its sources follow)
+
+- [ ] **Step 1:** Code change in small commits, each green: the clients' routing moves into `SessionConn` and the link uses it; then the tray uses it; then `Host` shrinks to `Wanted`/`Open`/`Gone` and the four `match` sites become one call each (`self.session.start_media(&cfg)` and the like). Every commit runs the private-bus suites. Ratchets: `APP_FIELDS` falls (the link's state and the tray's join), `link.rs` leaves the root (`ROOT_FILES` falls).
+- [ ] **Step 2:** Run the headless suite and the `cpu` suite (no new wake-up at rest; the settle rounds unchanged).
+
+### Task 31: The cost of Lots 6 to 10
+
+- [ ] **Step 1: Measure** (agent of its own), as Task 16, adding `startup_tray::*` and the tray's private-bus memory figures. **Commit** `docs(measurements): the session bus with one owner`
+
+---
+
+- [ ] **Lot 11: the guides** (Task 32). One short lot, after the last merge into `refactor/architecture-pass`.
+
+### Task 32: The guides follow
+
+**Files:**
+- Modify: `docs/ARCHITECTURE.md` (the layout with `shell/`, the table of moves, the ratchets), `docs/STYLE.md`, `docs/tour.md` (read against the code end to end), `docs/adding-a-module.md`, `AGENTS.md` and `CONTRIBUTING.md` ("The code": `alpheus-surface`; the ratchets an agent must know), `CHANGELOG.md` (nothing user-visible: one line under "Internal")
+
+- [ ] **Step 1:** Write the lessons into the rules: where a piece several features share goes (`shell/` in the daemon, `alpheus-common` when another program needs it, `alpheus-surface` when it draws); that a feature's submodules are private and the ratchet says so; how the popup is reached.
+- [ ] **Step 2:** Run the three checks and `nice -n 19 nix flake check`. **Commit** `docs: the layout, as the architecture pass left it`
+
+Then the whole-branch review, in its own session; the owner merges. After the merge, the owner's `.claude/agents/` learn the new ratchets.
+
+## Lots, agents and parallel work
+
+| Lot | Tasks | Starts | Parallel with | Tokens (implementer) |
+|---|---|---|---|---|
+| 1 Secret, harden, leaves | 1–3 | now | 3 | ~200k |
+| 2 The lock off the daemon | 4–6 | after 1 (Q1) | 3 | ~200k |
+| 3 Graph ratchets | 7–9 | now | 1, 2 | ~100k |
+| 4 Shared libraries out | 10–13 | gate (quick-lock merged), after 3 | none | ~200k |
+| 5 App's fields | 14–16 | after 4 | none | ~150k |
+| 6 impl App: timer, notes, osd, clipboard, displays | 17–19 | after 5 | 7, 9 | ~200k |
+| 7 impl App: captures, wallpaper, shield, privacy, media, power | 20–22 | after 5 | 6, 9 | ~200k |
+| 8 The popup, launcher, notify, quick | 23–25 | after 5 | 6, 7 | ~250k |
+| 9 The doubled rules | 26–28 | after 5 | 6, 7 | ~150k |
+| 10 The session bus | 29–31 | after 6–9 | none | ~250k |
+| 11 The guides | 32 | last | none | ~60k |
+
+One `alpheus-reviewer` per lot, then one whole-branch review. Measurement tasks (6, 16, 31) go to a separate agent each. Rough total: 2.0M implementer tokens, 0.6M review, 0.2M measurement. The owner may stop after Lot 5 (about 0.9M) with the lock free, the graph watched and `App`'s fields its own.
+
+Parallel lots merge into `refactor/architecture-pass` one at a time; the second rebases, and the only expected conflicts are adjacent rows of `APP_METHODS_BY_FILE` and the three ratchet constants (take the lower of each and rerun the ratchets).
+
+## Questions for the owner
+
+- **Q1. A fourteenth crate, `alpheus-surface`?** The lock needs the grid, its painting, the keys and the deadline timer; today it compiles the whole daemon (and its build needs libdbus) for them. *Recommendation: yes.* `alpheus-paint` cannot take them without breaking its own rules (no grid, no timer); the other way, the lock redrawn with `alpheus-card`'s pieces, would change how the lock looks. If no: Lot 2 is skipped and the lock keeps the daemon dependency; Lots 1 and 3 still stand.
+- **Q2. Bluetooth and Wi-Fi keep two transports?** The center reads tools (`bluetoothctl`, `nmcli`), the daemon reads D-Bus, by the decision of 2026-12-16. Routing the center through the daemon's socket would remove one backend but make the center's Bluetooth and Wi-Fi rows depend on the daemon running. *Recommendation: keep both transports; share the rules (Lot 9).*
+- **Q3. Reconnect the session bus?** It is never reconnected, by decision (2026-10-05): a retry loop would wake the bar at rest. A middle way exists with no timer: try once more at the next gesture that needs the bus (opening the tray's menu, a media key, the bell). *Recommendation: not in this pass.* Lot 10 makes it a small change later, in one place; decide once a closed session bus has been seen in real use.
+- **Q4. The card's `Secret` fix first?** The card's password buffer can be unlocked from RAM when the other buffer on its page is dropped (pinentry's new passphrase and its confirmation). *Recommendation: yes, first,* on its own branch `fix/card-secret-page` (Task 1, Steps 1, 2 and 4), released as a patch; the rest of Lot 1 follows on the plan's branch.
