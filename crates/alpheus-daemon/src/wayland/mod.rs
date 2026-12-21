@@ -681,7 +681,7 @@ impl crate::startup::WindowsFeed for App {
         &mut self.windows_dirty
     }
     fn feed_windows_now(&mut self) {
-        self.launcher_windows_changed();
+        crate::features::launcher::launcher_windows_changed(self);
     }
 }
 

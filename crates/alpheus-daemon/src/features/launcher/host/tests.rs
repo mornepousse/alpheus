@@ -497,7 +497,9 @@ fn an_apps_open_offers_nerd_glyphs_by_the_bars_font() {
     assert!(!open(&plain).nerd);
 }
 
-use super::scan_mail::adopt_files;
+use super::scan_mail::{adopt_catalog, adopt_entries, adopt_files};
+use crate::features::launcher::scan::Catalog;
+use crate::features::launcher::sources::Entries;
 
 fn recent_file(name: &str) -> crate::features::launcher::files::RecentFile {
     use crate::features::launcher::files::{FileKind, RecentFile};
@@ -528,6 +530,45 @@ fn a_stale_files_delivery_is_dropped_once_the_open_has_its_own() {
     let mut script = script_model();
     assert!(!adopt_files(&mut script, 3, 3, vec![recent_file("a")]), "a script menu takes none");
     assert!(script.recent.is_none());
+}
+
+/// A catalog is given to the open app launcher it is for, once: a later one of a previous open is stale,
+/// and a script menu takes none.
+#[test]
+fn a_catalog_is_adopted_by_the_open_it_is_for_and_only_once() {
+    let mut m = apps_model();
+    assert!(m.catalog.is_none());
+    assert!(adopt_catalog(&mut m, 3, 2, Catalog::default()), "none yet: adopts the scan in flight");
+    assert!(m.catalog.is_some());
+    assert!(!adopt_catalog(&mut m, 3, 2, Catalog::default()), "already fed: a previous open's is stale");
+    assert!(adopt_catalog(&mut m, 3, 3, Catalog::default()), "its own generation");
+    let mut script = script_model();
+    assert!(!adopt_catalog(&mut script, 3, 3, Catalog::default()), "a script menu takes none");
+    assert!(script.catalog.is_none());
+}
+
+/// The source entries follow the same rule, on an app launcher only.
+#[test]
+fn the_source_entries_are_adopted_under_the_catalogs_rule() {
+    let entries = || Entries { sources: Vec::new(), items: Vec::new() };
+    let mut m = apps_model();
+    assert!(adopt_entries(&mut m, 3, 2, entries()), "none yet: adopts the run in flight");
+    assert!(m.entries.is_some());
+    assert!(!adopt_entries(&mut m, 3, 2, entries()), "already fed: stale");
+    let mut script = script_model();
+    assert!(!adopt_entries(&mut script, 3, 3, entries()), "a script menu has no use for entries");
+    assert!(script.entries.is_none());
+}
+
+/// The windows reach the model only when they changed.
+#[test]
+fn the_windows_reach_the_model_only_when_they_changed() {
+    let mut m = apps_model();
+    assert!(adopt_windows(&mut m, vec![toplevel("id:1")]), "new windows");
+    assert_eq!(m.windows, [toplevel("id:1")]);
+    assert!(!adopt_windows(&mut m, vec![toplevel("id:1")]), "the same list fed again");
+    assert!(adopt_windows(&mut m, vec![toplevel("id:2")]), "a real change");
+    assert_eq!(m.windows, [toplevel("id:2")]);
 }
 
 /// A scan that failed for good leaves no `None` behind: the files are as empty as the catalog.

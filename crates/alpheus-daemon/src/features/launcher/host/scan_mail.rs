@@ -1,10 +1,12 @@
 //! The open launcher's scan, as mail: how the deliveries start and where each one lands.
 
-use super::{entries_are_current, takes_scan_deliveries};
+use super::{catalog_is_current, entries_are_current, takes_scan_deliveries};
 use crate::features::launcher::files::RecentFile;
 use crate::features::launcher::files::preview::{Job, Loaded, PreviewEnv, Started, adopt, spawn_loader};
 use crate::features::launcher::model::Launcher;
-use crate::features::launcher::scan::{self, ScanEnv, SourcePlan};
+use crate::features::launcher::scan::{self, Catalog, ScanEnv, SourcePlan};
+use crate::features::launcher::sources::Entries;
+use crate::log::write as log;
 use crate::startup::Mail;
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::calloop::channel;
@@ -31,12 +33,65 @@ pub(super) fn start_scan(env: ScanEnv, plan: Option<SourcePlan>, tx: channel::Se
 /// One delivery of the open launcher's scan (`Mail::Catalog`, `Mail::Files`, `Mail::Entries`).
 pub fn launcher_scan_mail(app: &mut App, mail: Mail) {
     match mail {
-        Mail::Catalog { generation, catalog } => app.launcher_catalog(generation, catalog),
-        Mail::Entries { generation, entries } => app.launcher_entries(generation, entries),
+        Mail::Catalog { generation, catalog } => launcher_catalog(app, generation, catalog),
+        Mail::Entries { generation, entries } => launcher_entries(app, generation, entries),
         Mail::Files(generation, files) => launcher_files(app, generation, files),
         Mail::Preview(loaded) => launcher_preview_mail(app, loaded),
         _ => {}
     }
+}
+
+/// An open's catalog: adopted by the open app launcher it is for (`adopt_catalog`), else dropped and
+/// its pages given back. At most one scan runs at a time (`scan::spawn_scan`): whatever arrives,
+/// the one it was in flight for is now done.
+fn launcher_catalog(app: &mut App, generation: u64, catalog: Catalog) {
+    app.scan_started = None;
+    app.launcher_guarded("catalog", move |app| {
+        if app.launcher.as_mut().is_some_and(|open| adopt_catalog(&mut open.model, open.generation, generation, catalog)) {
+            app.launcher_redraw();
+        } else {
+            crate::memory::release_memory();
+        }
+    });
+}
+
+/// An open's source entries, its second delivery: adopted under `entries_are_current`, else
+/// dropped. One log line when adopted: how many, how long after the request, never a line.
+fn launcher_entries(app: &mut App, generation: u64, entries: Entries) {
+    app.launcher_guarded("entries", move |app| {
+        let Some(open) = app.launcher.as_mut() else {
+            crate::memory::release_memory();
+            return;
+        };
+        let (count, waited) = (entries.items.len(), open.requested_at.elapsed().as_millis());
+        if adopt_entries(&mut open.model, open.generation, generation, entries) {
+            log(&format!("launcher sources: {count} entries, {waited} ms after the request"));
+            app.launcher_redraw();
+        } else {
+            crate::memory::release_memory();
+        }
+    });
+}
+
+/// Gives `catalog` (a delivery of `generation`) to `model`, the open of `open_generation`, when
+/// `catalog_is_current` says it is for it and the open takes scan deliveries; says whether it did.
+pub(super) fn adopt_catalog(model: &mut Launcher, open_generation: u64, generation: u64, catalog: Catalog) -> bool {
+    let open = Some((open_generation, model.catalog.is_some()));
+    if !takes_scan_deliveries(model) || !catalog_is_current(open, generation) {
+        return false;
+    }
+    model.set_catalog(catalog);
+    true
+}
+
+/// Gives `entries` to `model` under `entries_are_current`'s rule; says whether it did.
+pub(super) fn adopt_entries(model: &mut Launcher, open_generation: u64, generation: u64, entries: Entries) -> bool {
+    let open = Some((open_generation, model.entries.is_some()));
+    if !entries_are_current(open, takes_scan_deliveries(model), generation) {
+        return false;
+    }
+    model.set_entries(entries);
+    true
 }
 
 /// An open's recent files, its delivery after the apps: adopted under `entries_are_current`'s

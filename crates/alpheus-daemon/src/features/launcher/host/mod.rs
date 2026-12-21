@@ -10,7 +10,6 @@ use crate::features::launcher::history::History;
 use crate::features::launcher::model::{Launcher, Origin, Outcome};
 use crate::features::launcher::queries;
 use crate::features::launcher::scan::{Catalog, ScanEnv, SourcePlan};
-use crate::features::launcher::sources::Entries;
 use crate::features::launcher::surface::{history_path_for, reply_on_close};
 use crate::features::launcher::symbols;
 use crate::features::tools::clipboard_state;
@@ -357,13 +356,6 @@ impl App {
         crate::memory::release_memory();
     }
 
-    fn launcher_toplevels(&self) -> Vec<Toplevel> {
-        match &self.bar.compositor {
-            Feed::Ready(c) => c.toplevels.clone(),
-            _ => Vec::new(),
-        }
-    }
-
     /// From the socket: Toggle/Close answered Done; a second Dmenu while a script is open → Busy.
     pub fn launcher_request(&mut self, qh: &QueueHandle<App>, request: Request, conn: Conn) {
         let qh = qh.clone();
@@ -404,7 +396,7 @@ impl App {
                 let config = read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
                 let model = Launcher::for_dmenu(config, prompt, lines, flags);
                 self.launcher_open(qh, model, Some(conn.into_pending()), requested_at);
-                self.launcher_watch_client();
+                watch_client(self);
             }
             (action, reply) => {
                 // Answered first: alpheus-launch returns at once, whatever the
@@ -505,7 +497,7 @@ impl App {
     /// `--windows`: the window switcher. No scan, no history, no `$PATH`.
     fn launcher_open_windows(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         let config = read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
-        let model = Launcher::for_windows(config, self.launcher_toplevels());
+        let model = Launcher::for_windows(config, toplevels(&self.bar.compositor));
         self.launcher_open(qh, model, None, requested_at);
     }
 
@@ -522,7 +514,7 @@ impl App {
         let env = ScanEnv::from_env(|k| std::env::var_os(k))
             .with_recent(RecentPlan::from_env(|k| std::env::var_os(k), config.files.recent_files));
         let (tools, folder) = self.tools_catalog(&config, false);
-        let mut model = apps_open_model(config, self.launcher_toplevels(), (history, now), &self.bar.config.font);
+        let mut model = apps_open_model(config, toplevels(&self.bar.compositor), (history, now), &self.bar.config.font);
         model.path_dirs = env.path_dirs.clone();
         model.queries_path = queries::path_for(model.config.files.query_history, &paths::state_dir());
         // No plan to read (no home): nothing will come, so the list is empty rather than scanning.
@@ -574,87 +566,6 @@ impl App {
         }
     }
 
-    pub fn launcher_catalog(&mut self, generation: u64, catalog: Catalog) {
-        // At most one scan runs at a time (`scan::spawn_scan`): whatever
-        // arrives here, the one it was in flight for is now done.
-        self.scan_started = None;
-        self.launcher_guarded("catalog", move |app| {
-            let open = app.launcher.as_ref().map(|o| (o.generation, o.model.catalog.is_some()));
-            let takes = app.launcher.as_ref().is_some_and(|o| takes_scan_deliveries(&o.model));
-            if !takes || !catalog_is_current(open, generation) {
-                // Closed, or reopened and already fed its own: a stale scan
-                // — give its pages back, nothing to hold onto it for.
-                drop(catalog);
-                crate::memory::release_memory();
-                return;
-            }
-            if let Some(open) = app.launcher.as_mut() {
-                open.model.set_catalog(catalog);
-            }
-            app.launcher_redraw();
-        });
-    }
-
-    /// An open's source entries, its second delivery: adopted under
-    /// `entries_are_current`, else dropped. One log line — how many, how long after the request —
-    /// never a line.
-    pub fn launcher_entries(&mut self, generation: u64, entries: Entries) {
-        self.launcher_guarded("entries", move |app| {
-            let open = app.launcher.as_ref().map(|o| (o.generation, o.model.entries.is_some()));
-            let takes = app.launcher.as_ref().is_some_and(|o| takes_scan_deliveries(&o.model));
-            if !entries_are_current(open, takes, generation) {
-                drop(entries);
-                crate::memory::release_memory();
-                return;
-            }
-            let Some(open) = app.launcher.as_mut() else { return };
-            log(&format!(
-                "launcher sources: {} entries, {} ms after the request",
-                entries.items.len(),
-                open.requested_at.elapsed().as_millis()
-            ));
-            open.model.set_entries(entries);
-            app.launcher_redraw();
-        });
-    }
-
-    /// Pushes the compositor's current windows to an open launcher — called
-    /// at most once per `dispatch()` pass (`startup::WindowsFeed`),
-    /// never once per `Msg::Compositor`: `Launcher::set_windows` is not
-    /// cheap, and a burst (e.g. niri) can carry several in one pass.
-    pub fn launcher_windows_changed(&mut self) {
-        if !feeds_windows(self.launcher.as_ref().map(|o| &o.model)) {
-            return;
-        }
-        self.launcher_guarded("windows", |app| {
-            let windows = app.launcher_toplevels();
-            let Some(open) = app.launcher.as_mut() else { return };
-            if !windows_changed(&open.model.windows, &windows) {
-                return; // unchanged since the last feed
-            }
-            open.model.set_windows(windows);
-            app.launcher_redraw();
-        });
-    }
-
-    /// Called by the client watch `launcher_watch_client` inserts below, when a dmenu client's fd is
-    /// readable or hung up.
-    pub fn launcher_client_check(&mut self) {
-        self.launcher_guarded("client", |app| {
-            let gone = app.launcher.as_ref().and_then(|o| o.reply.as_ref()).is_some_and(|p| p.hung_up());
-            if gone {
-                log("launcher: the dmenu client hung up");
-                if let Some(open) = app.launcher.as_mut() {
-                    open.reply = None; // nobody to answer
-                }
-                app.launcher_close(CloseReason::Close);
-            }
-        });
-    }
-
-    /// Watches the open script menu's client: edge-triggered (a client that
-    /// half-closed after sending stays readable forever: level-triggered
-    /// would spin the loop). Removed when the launcher is dropped.
     /// The Shield picker: a script menu the daemon owns, opened for `pending` (the
     /// `--shield allow` client). Another script menu open answers it Busy, as a second `--dmenu`
     /// would; an app launcher or the switcher is replaced.
@@ -682,29 +593,74 @@ impl App {
             if let Some(open) = app.launcher.as_mut() {
                 open.owner = ScriptOwner::Shield(ids);
             }
-            app.launcher_watch_client();
+            watch_client(app);
         });
     }
+}
 
-    fn launcher_watch_client(&mut self) {
-        let Some(handle) = self.loop_handle.clone() else { return };
-        let Some(open) = self.launcher.as_mut() else { return };
-        let Some(pending) = open.reply.as_ref() else { return };
-        let fd = match pending.fd().try_clone_to_owned() {
-            Ok(fd) => fd,
-            Err(e) => {
-                log(&format!("launcher: client watch: {word}", word = crate::log::error_word(&e)));
-                return;
-            }
-        };
-        let source = Generic::new(fd, Interest::READ, Mode::Edge);
-        match handle.insert_source(source, |_, _, app: &mut App| {
-            app.launcher_client_check();
-            Ok(PostAction::Continue)
-        }) {
-            Ok(token) => open.set_client_watch(handle, token),
-            Err(e) => log(&format!("launcher: client watch: {}", crate::log::error_word(&e.error))),
+/// The compositor's windows as the launcher lists them: none until the feed is ready.
+fn toplevels(compositor: &Feed<crate::compositor::CompositorState>) -> Vec<Toplevel> {
+    match compositor {
+        Feed::Ready(c) => c.toplevels.clone(),
+        _ => Vec::new(),
+    }
+}
+
+/// Gives `windows` to `model` when they differ from the ones it has (`windows_changed`: setting them
+/// re-ranks); says whether it did.
+fn adopt_windows(model: &mut Launcher, windows: Vec<Toplevel>) -> bool {
+    if !windows_changed(&model.windows, &windows) {
+        return false; // unchanged since the last feed
+    }
+    model.set_windows(windows);
+    true
+}
+
+/// Pushes the compositor's current windows to an open launcher: called at most once per
+/// `dispatch()` pass (`startup::WindowsFeed`), never once per `Msg::Compositor`:
+/// `Launcher::set_windows` is not cheap, and a burst (e.g. niri) can carry several in one pass.
+pub(crate) fn launcher_windows_changed(app: &mut App) {
+    if !feeds_windows(app.launcher.as_ref().map(|o| &o.model)) {
+        return;
+    }
+    app.launcher_guarded("windows", |app| {
+        let windows = toplevels(&app.bar.compositor);
+        if app.launcher.as_mut().is_some_and(|open| adopt_windows(&mut open.model, windows)) {
+            app.launcher_redraw();
         }
+    });
+}
+
+/// The client watch's callback, when a dmenu client's fd is readable or hung up: a client that is
+/// gone closes the box, nobody left to answer.
+fn client_check(app: &mut App) {
+    app.launcher_guarded("client", |app| {
+        if app.launcher.as_mut().is_some_and(|open| open.client_hung_up()) {
+            app.launcher_close(CloseReason::Close);
+        }
+    });
+}
+
+/// Watches the open script menu's client: edge-triggered (a client that half-closed after sending
+/// stays readable forever: level-triggered would spin the loop). Removed when the launcher is dropped.
+fn watch_client(app: &mut App) {
+    let Some(handle) = app.loop_handle.clone() else { return };
+    let Some(open) = app.launcher.as_mut() else { return };
+    let Some(pending) = open.reply.as_ref() else { return };
+    let fd = match pending.fd().try_clone_to_owned() {
+        Ok(fd) => fd,
+        Err(e) => {
+            log(&format!("launcher: client watch: {word}", word = crate::log::error_word(&e)));
+            return;
+        }
+    };
+    let source = Generic::new(fd, Interest::READ, Mode::Edge);
+    match handle.insert_source(source, |_, _, app: &mut App| {
+        client_check(app);
+        Ok(PostAction::Continue)
+    }) {
+        Ok(token) => open.set_client_watch(handle, token),
+        Err(e) => log(&format!("launcher: client watch: {}", crate::log::error_word(&e.error))),
     }
 }
 

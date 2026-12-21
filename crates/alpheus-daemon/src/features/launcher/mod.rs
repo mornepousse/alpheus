@@ -28,7 +28,7 @@ pub use files::show::ShowRun;
 pub use history::History;
 #[cfg(test)]
 pub(crate) use history::ID_MAX;
-pub(crate) use host::{launcher_scan_mail, load_history, read_config};
+pub(crate) use host::{launcher_scan_mail, launcher_windows_changed, load_history, read_config};
 pub use matching::{Hit, Mode, Ranker, Source, ToolHitRow};
 pub use model::{Activation, Launcher, Origin, Outcome};
 #[cfg(test)]

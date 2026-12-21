@@ -237,6 +237,17 @@ impl OpenLauncher {
         self.client_watch = Some((handle, token));
     }
 
+    /// A dmenu client that hung up has nobody left to answer: its reply is forgotten and the
+    /// launcher should close. True: it did.
+    pub(crate) fn client_hung_up(&mut self) -> bool {
+        if !self.reply.as_ref().is_some_and(|p| p.hung_up()) {
+            return false;
+        }
+        log("launcher: the dmenu client hung up");
+        self.reply = None;
+        true
+    }
+
     /// Whether `surface` is the box: checked outside any guard (`scale_factor_changed`,
     /// wayland/layer.rs, decides which side handles the event before any launcher code, panicking
     /// or not, ever runs).
