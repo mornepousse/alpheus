@@ -174,7 +174,8 @@ new one.
 ```
 src/
   features/   one folder per feature: battery, bluetooth, wifi, timer, launcher...
-  shell/      App, the Wayland windows, the start, the loop
+  shell/      what every feature shares and none owns: the guard, an overlay's close reason, the socket,
+              the runner (App, the Wayland windows, the start and the loop follow)
   draw/       drawing the bar and the boxes
   sources/    the machinery the threads and D-Bus share
 ```
@@ -301,7 +302,7 @@ Each move updates its row.
 | [Launcher](features/launcher.md) | `features/launcher/` (`files/mod.rs` and `files/` the recent files and Quick Look, `actions/mod.rs` the action list, `queries/mod.rs` the query history, `symbols/mod.rs` and `symbols/` the `:` tables, pure) | yes |
 | [Media](features/media.md) | `features/media/`, `session_bus/mpris/mod.rs` | yes |
 | [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store/mod.rs`, `marks.rs`, `tabs.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs`, `switch/mod.rs` the glue) | yes |
-| [Notifications](features/notifications.md) | `features/notify/`, `session_bus/`, `features/quick/dnd.rs` | yes |
+| [Notifications](features/notifications.md) | `features/notify/`, `features/dnd/` (the do-not-disturb model), `session_bus/`, `features/quick/dnd.rs` | yes |
 | [On-screen display](features/osd.md) | `features/osd/` | yes |
 | [Portal](features/network.md) (the captive portal's bubble) | `features/portal/` (`mod.rs` the pure machine, `config.rs` `[network]`, `app.rs` the wiring) | yes |
 | [Power menu and profiles](features/power.md) | `features/power/`, `sources/dbus/power.rs` | yes |
@@ -414,12 +415,12 @@ Each has a page in [`features/`](features/README.md) unless noted.
 - **`features/launcher/`** ([launcher](features/launcher.md), keys in [`configuration.md`](configuration.md), verbs in [`cli.md`](cli.md)).
   The application launcher: a centred Overlay box created at open and freed at close. `host.rs`
   decides the socket's requests; `surface.rs` is the Wayland side; `shell/socket/` (and its `glue/`)
-  the socket; `scan/mod.rs` the catalog built on a short-lived thread at each open; `tools/` (the
-  [Tools menu](features/tools-menu.md)) is a mode of the box, `tools/join.rs` is the one file
-  that names the clipboard, Shield and diagnostics for it, and `tools/diag/mod.rs` builds the
+  the socket; `scan/mod.rs` the catalog built on a short-lived thread at each open; `features/tools/` (the
+  [Tools menu](features/tools-menu.md), a feature of its own) is a mode of the box, `join.rs` there is the one file
+  that names the clipboard, Shield and diagnostics for it, and `diag/mod.rs` builds the
   diagnostics tools' argv (the scans, the USB events). The kill list (`alpheus-launch --kill`) is
-  another mode: `processes/mod.rs` is pure (the `/proc` snapshot, the rows, the exclusions, the one
-  `send`, through a `Signaller` seam) and `processes/app/mod.rs` the wiring, with one `DeadlineTimer`
+  another mode, `features/processes/`: `mod.rs` is pure (the `/proc` snapshot, the rows, the exclusions, the one
+  `send`, through a `Signaller` seam) and `app/mod.rs` the wiring, with one `DeadlineTimer`
   armed only while the list is open and its second sample or a force-kill question is pending.
   The recent files are another: `files/xbel/mod.rs` (a hand scanner of GTK's `recently-used.xbel`) and
   `files/mounts/mod.rs` are pure, `files/recent/mod.rs` reads and `stat`s the entries on the scan thread

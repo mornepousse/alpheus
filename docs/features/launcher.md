@@ -351,7 +351,7 @@ freed at close.
   panel's sheet: `view/panel/launcher/mod.rs` turns the model into a `Sheet` (the tabs, the two-line
   rows, the card, the footer's keys) and `view/panel/mod.rs` draws it; `view/rows.rs` keeps the rows of
   the Tools mode's list below its panel's root.
-- `run.rs`: the only place the launcher builds a command line. Apps start in their own systemd scope
+- `run/mod.rs` (and `shell/run.rs` for the scope, `RunContext` and `launch` every feature shares): the only place the launcher builds a command line. Apps start in their own systemd scope
   when a user manager exists, fully detached otherwise, and `Exec` is expanded per the Desktop Entry
   specification.
 - `shell/socket/mod.rs` and `shell/socket/glue/mod.rs`: the daemon's side of the launcher socket, owner-only (mode 0600
