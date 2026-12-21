@@ -258,7 +258,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/pipewire/sound.rs", 8),
     ("crates/alpheus-daemon/src/pipewire/tap.rs", 4),
     ("crates/alpheus-daemon/src/placement.rs", 4),
-    ("crates/alpheus-daemon/src/shell/popup/mod.rs", 27),
+    ("crates/alpheus-daemon/src/shell/popup/mod.rs", 18),
     ("crates/alpheus-daemon/src/session_bus/codec/menu.rs", 12),
     ("crates/alpheus-daemon/src/session_bus/host/mod.rs", 14),
     ("crates/alpheus-daemon/src/session_bus/icons.rs", 3),

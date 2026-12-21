@@ -1,7 +1,7 @@
 //! The seat callbacks: the pointer and keyboard follow the bar's own seat, and only that one.
 //!
 //! Never: touch the launcher's model from here; the keyboard goes through `keyboard_acquire` and
-//! `keyboard_lost`.
+//! `Popups::lose_keyboard`.
 //! See: docs/ARCHITECTURE.md ("The core").
 
 use super::*;
@@ -47,7 +47,7 @@ impl SeatHandler for App {
         // Same multi-seat check as `new_capability`: another seat losing its
         // keyboard must not forget about ours.
         if c == Capability::Keyboard && tracks_seat(&self.seat, &seat) {
-            self.popup.keyboard_mut().lost();
+            self.popup.lose_keyboard();
         }
     }
 
@@ -60,7 +60,7 @@ impl SeatHandler for App {
             // keyboard bound through it (the launcher's, a grabbing popup's,
             // while open) goes with it — `remove_capability` alone never
             // fires for this case.
-            self.popup.keyboard_mut().lost();
+            self.popup.lose_keyboard();
         }
     }
 }

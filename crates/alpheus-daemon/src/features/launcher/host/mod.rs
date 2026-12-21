@@ -482,9 +482,7 @@ impl App {
     /// resets its compose state: the first `e` would come out `é`). Dropping it re-parses the
     /// locale's Compose table, which only that rare open pays.
     pub(super) fn launcher_keyboard_acquire(&mut self, qh: &QueueHandle<App>) {
-        if self.popup.keyboard_mut().composing.take() {
-            self.popup.keyboard_mut().lost();
-        }
+        self.popup.reset_compose();
         self.keyboard_acquire(qh);
     }
 

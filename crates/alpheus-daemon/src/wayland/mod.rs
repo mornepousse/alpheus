@@ -262,7 +262,7 @@ pub struct App {
     /// The loop's mailbox (startup/mod.rs sets it): a scan posts its catalog there.
     pub(crate) mail: Option<channel::Sender<Mail>>,
     /// The popup host: the open popup, the shared keyboard, xdg_wm_base and the press race's memory
-    /// (shell/popup/popups.rs).
+    /// (shell/popup/popups/mod.rs).
     pub(crate) popup: crate::shell::popup::Popups,
     /// The tray icon or module the pointer rests on (tooltips), its timer (armed only while it rests
     /// on one) and the bar surface it was seen on (wayland/hover_app/mod.rs).
@@ -700,6 +700,7 @@ mod small;
 mod surfaces;
 pub(crate) use binder::Binder;
 pub(crate) use buffers::*;
+pub(crate) use clicks::closed_by_done;
 use clicks::*;
 use restore::{pending_restores, should_restore_once};
 #[cfg(test)]

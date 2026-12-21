@@ -69,7 +69,7 @@ pub(super) fn closed_recently(
 /// The module popups' version of the race above. `record` holds the popup a compositor `done` closed,
 /// and when. A press that would toggle that same popup within `RECENT_CLOSE_WINDOW` only closes
 /// (returns true: do not reopen). Any press, this one included, consumes the record.
-pub(super) fn closed_by_done(record: &mut Option<(ModulePopup, Instant)>, pressed: Option<ModulePopup>, now: Instant) -> bool {
+pub(crate) fn closed_by_done(record: &mut Option<(ModulePopup, Instant)>, pressed: Option<ModulePopup>, now: Instant) -> bool {
     match (record.take(), pressed) {
         (Some((closed, at)), Some(p)) => closed == p && now.duration_since(at) < RECENT_CLOSE_WINDOW,
         _ => false,

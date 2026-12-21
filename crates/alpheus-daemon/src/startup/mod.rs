@@ -770,7 +770,7 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
         state.select_guarded("deferred draw", |app| app.select.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
         state.pick_guarded("deferred draw", |app| app.pick_after_dispatch());
         // Outside the dispatch: a released keyboard's last reference (`retired`).
-        state.popup.keyboard_mut().retired.drain();
+        state.popup.drain_retired();
         // After the whole batch (so any `output_destroyed` paired with a
         // `closed` of this same batch has already run): places the bar
         // back on outputs `closed` marked for restoration and that are

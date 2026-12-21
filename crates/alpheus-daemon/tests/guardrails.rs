@@ -691,7 +691,7 @@ fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
 /// there must close the launcher, never take the bar down with it.
 ///
 /// The keyboard moved out of `OpenLauncher` into `App`, shared with a grabbing popup: `new_capability`/`remove_capability`/
-/// `remove_seat` (wayland/seat.rs) now call the shared `keyboard_acquire`/`keyboard_lost` (popup/keyboard.rs), which only touch
+/// `remove_seat` (wayland/seat.rs) now call the shared `keyboard_acquire`/`Keyboard::lost` (popup/keyboard.rs), which only touch
 /// Wayland/seat state, not the launcher's model — nothing there to guard anymore. The guard moved with the actual launcher
 /// calls: `popup/keyboard.rs`'s `key_event` (every keypress, including `update_modifiers`'s own `self.keyboard.mods` write,
 /// touches no launcher state and needs none either) dispatches to the launcher only for its `KeyTo::Launcher` branch, guarded
@@ -702,11 +702,11 @@ fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
 #[test]
 fn seat_and_keyboard_handlers_guard_their_launcher_calls() {
     let files = source_files();
-    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland/seat.rs").expect("wayland/seat.rs").1;
-    let wayland_prod = production_code_without_comments(wayland);
-    for (func, call) in [("fn new_capability(", "keyboard_acquire"), ("fn remove_capability(", ".lost("), ("fn remove_seat(", ".lost(")] {
-        let body = function_body(&wayland_prod, func);
-        assert!(body.contains(call), "{func} must still call {call}: {body}");
+    let wayland_prod = production_code_without_comments(&files.iter().find(|f| relative_path(&f.0) == "wayland/seat.rs").unwrap().1);
+    for (func, call) in
+        [("fn new_capability(", "keyboard_acquire"), ("fn remove_capability(", ".lose_keyboard"), ("fn remove_seat(", ".lose_keyboard")]
+    {
+        assert!(function_body(&wayland_prod, func).contains(call), "{func} must still call {call}");
     }
     let popup = &files.iter().find(|(p, _)| relative_path(p) == "shell/popup/keyboard.rs").expect("popup/keyboard.rs").1;
     let popup_prod = production_code_without_comments(popup);
@@ -724,7 +724,7 @@ fn seat_and_keyboard_handlers_guard_their_launcher_calls() {
 /// `press_key`/`repeat_key` (the `KeyboardHandler` trait methods)
 /// and the repeat closure bound by `keyboard_acquire` must all route through `key_event` — the
 /// one place that guards the launcher branch — never call the launcher directly themselves; and
-/// `keyboard_acquire`/`keyboard_lost`, which only touch Wayland/seat state, must call no launcher
+/// `keyboard_acquire`/`Keyboard::lost`, which only touch Wayland/seat state, must call no launcher
 /// method at all. No fake Wayland keyboard exists to call these in a unit test, so this checks the
 /// one thing that would actually regress it: a direct call appearing where `key_event` should be,
 /// or a launcher call appearing in a function that must have none.
@@ -826,7 +826,7 @@ fn launcher_fail_takes_the_launcher_then_releases_the_keyboard_then_returns_earl
 
 /// The crash of 2026-10-06 and 2026-10-09: a released `wl_keyboard`'s last reference, dropped inside
 /// calloop's dispatch, made SCTK's repeat data re-enter the loop. Every release goes through
-/// `keyboard_retire`, which holds the keyboard in `keyboard.retired`, and the loop drains that
+/// `Keyboard::retire`, which holds the keyboard in `keyboard.retired`, and the loop drains that
 /// list right after each `dispatch` returns. The ordering needs a compositor's `delete_id`, so the
 /// wiring is checked in the source (`alpheus-surface`'s `retired.rs` tests the hazard and the drain on a real loop).
 #[test]
@@ -844,7 +844,7 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
     assert!(retire.contains("self.retired.hold(k)"), "retire must hold it: {retire}");
     let run = function_body(&startup, "fn main_loop(");
     let dispatch = run.find("event_loop.dispatch(").expect("the loop dispatches");
-    let drain = run.find("state.popup.keyboard_mut().retired.drain()").expect("the loop must drain the retired keyboards");
+    let drain = run.find("state.popup.drain_retired()").expect("the loop must drain the retired keyboards");
     assert!(dispatch < drain, "drained after the dispatch returns, never inside it: {run}");
 }
 
@@ -3812,7 +3812,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     // flag to the model, never a constant.
     assert!(row.contains("key: App::power_key,"), "{row}");
     let key = function_body(&power_app, "fn power_key(");
-    assert!(key.contains("self.popup.keyboard().repeat") && key.contains("p.key(k, repeat, now)"), "the repeat reaches the model: {key}");
+    assert!(key.contains("self.popup.keyboard().repeat()") && key.contains("p.key(k, repeat, now)"), "the repeat reaches the model: {key}");
 }
 
 /// Whatever closes the timer popup, `TimerApp::sync` drops the one-second tick and an end it showed is seen (read in the source).

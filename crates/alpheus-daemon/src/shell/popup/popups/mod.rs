@@ -34,14 +34,9 @@ pub(crate) struct Popups {
 }
 
 impl Popups {
+    /// A host at rest: nothing open, the keyboard unbound.
     pub(crate) fn new(xdg: Option<XdgShell>, exclusive_during_grab: bool) -> Self {
         Popups { open: None, keyboard: Keyboard::default(), xdg, exclusive_during_grab, press_time: 0, recently_closed: None }
-    }
-
-    /// Cells a popup may take under `surface`'s bar: its columns, and the output's rows below the bar
-    /// (720 px of output when it reports no size).
-    pub(crate) fn room(surface: &Surface, outputs: &OutputState, bar_height: u32) -> (u16, u16) {
-        (surface.last.as_ref().map_or(0, Grid::width), rows_below(surface.output_height(outputs), bar_height))
     }
 
     /// A grabbing popup closed: its bar stops holding the keyboard, if `popup_open` made it `Exclusive`
@@ -124,12 +119,35 @@ impl Popups {
         self.exclusive_during_grab
     }
 
+    /// The shared keyboard, for reads (`mods`, `repeat`, `time`, `is_bound`).
     pub(crate) fn keyboard(&self) -> &Keyboard {
         &self.keyboard
     }
 
-    pub(crate) fn keyboard_mut(&mut self) -> &mut Keyboard {
+    /// The shared keyboard, for the keyboard's own handlers (shell/popup/keyboard.rs): the rest of
+    /// the daemon goes through the narrow methods below.
+    pub(super) fn keyboard_mut(&mut self) -> &mut Keyboard {
         &mut self.keyboard
+    }
+
+    /// The seat lost its keyboard (or the seat itself): it goes now (`Keyboard::lost`).
+    pub(crate) fn lose_keyboard(&mut self) {
+        self.keyboard.lost();
+    }
+
+    /// A surface going away no longer holds the keyboard's focus; true when it did.
+    pub(crate) fn forget_focus(&mut self, surface: &wl_surface::WlSurface) -> bool {
+        self.keyboard.forget_focus(surface)
+    }
+
+    /// Drops the keyboards retired during the last `dispatch` (the loop calls it right after it).
+    pub(crate) fn drain_retired(&mut self) {
+        self.keyboard.drain_retired();
+    }
+
+    /// Drops a keyboard left with a half-typed dead key (`Keyboard::reset_compose`).
+    pub(crate) fn reset_compose(&mut self) {
+        self.keyboard.reset_compose();
     }
 
     /// The last press's time on the open popup's surface.
@@ -137,6 +155,7 @@ impl Popups {
         self.press_time
     }
 
+    /// Records the time of a press on the open popup's surface.
     pub(crate) fn set_press_time(&mut self, time: u32) {
         self.press_time = time;
     }
@@ -146,14 +165,22 @@ impl Popups {
         self.recently_closed = Some((popup, at));
     }
 
-    pub(crate) fn recently_closed_mut(&mut self) -> &mut Option<(ModulePopup, Instant)> {
-        &mut self.recently_closed
+    /// Whether a press on `pressed` only closes: the compositor's `done` just closed that same module
+    /// popup (`closed_by_done`). Any press consumes the record.
+    pub(crate) fn only_closes(&mut self, pressed: Option<ModulePopup>, now: Instant) -> bool {
+        crate::wayland::closed_by_done(&mut self.recently_closed, pressed, now)
     }
 
     /// The open popup's own wheel accumulator, never the bar's.
     pub(crate) fn wheel_mut(&mut self) -> Option<&mut Wheel> {
         self.open.as_mut().map(|p| &mut p.wheel)
     }
+}
+
+/// Cells a popup may take under `surface`'s bar: its columns, and the output's rows below the bar
+/// (720 px of output when it reports no size).
+pub(crate) fn popup_room(surface: &Surface, outputs: &OutputState, bar_height: u32) -> (u16, u16) {
+    (surface.last.as_ref().map_or(0, Grid::width), rows_below(surface.output_height(outputs), bar_height))
 }
 
 /// The rows of `output_height` px under a bar of `bar_height` px (a row is one bar height).
@@ -170,10 +197,19 @@ mod tests {
         let mut popups = Popups::new(None, true);
         assert!(!popups.is_open() && !popups.grabbing());
         assert!(popups.body().is_none() && popups.body_mut().is_none() && popups.wheel_mut().is_none());
-        assert!(popups.parent().is_none());
-        assert!(popups.keyboard().device.is_none() && popups.recently_closed_mut().is_none());
-        assert_eq!(popups.press_time(), 0);
-        assert!(popups.shown_by_verb().is_none() && popups.xdg().is_none() && popups.exclusive_during_grab());
+        assert!(popups.parent().is_none() && popups.shown_by_verb().is_none());
+        assert!(!popups.keyboard().is_bound());
+        assert!(!popups.only_closes(Some(ModulePopup::Calendar), Instant::now()), "no record: a press opens");
+    }
+
+    #[test]
+    fn a_press_right_after_a_done_only_closes_that_popup_and_consumes_the_record() {
+        let (mut popups, t0) = (Popups::new(None, false), Instant::now());
+        popups.note_closed_by_done(ModulePopup::Calendar, t0);
+        assert!(!popups.only_closes(Some(ModulePopup::Media), t0), "another module's press opens");
+        popups.note_closed_by_done(ModulePopup::Calendar, t0);
+        assert!(popups.only_closes(Some(ModulePopup::Calendar), t0), "the same module's press only closes");
+        assert!(!popups.only_closes(Some(ModulePopup::Calendar), t0), "the record is consumed");
     }
 
     #[test]

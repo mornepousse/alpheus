@@ -24,7 +24,7 @@ use crate::keys::Key;
 use crate::log::write as log;
 use crate::rfkill::{self, Airplane};
 use crate::shell::debounce::toggle_is_debounced;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, Popups};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, popup_room};
 use crate::sources::dbus::wifi::WifiTap;
 use crate::state::Msg;
 use crate::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
@@ -185,7 +185,7 @@ impl App {
 
     /// ↑ ↓ ← →, Space, Enter, Escape, Home, End; the repeat tells a held key.
     fn quick_key(&mut self, k: Key) {
-        let (repeat, now) = (self.popup.keyboard().repeat, Instant::now());
+        let (repeat, now) = (self.popup.keyboard().repeat(), Instant::now());
         let action = self.quick_with(|q, live| q.key(live, k, repeat, now));
         self.quick_action(action);
     }
@@ -226,7 +226,7 @@ impl App {
         // `let ... else` takes the value out of the `Some`, or runs the block, which must leave the
         // function: no bar of that name, so no panel.
         let Some(i) = self.surfaces.iter().position(|s| s.name == anchor.output) else { return };
-        let room = Popups::room(&self.surfaces[i], &self.outputs, self.bar.config.height).1.saturating_sub(1);
+        let room = popup_room(&self.surfaces[i], &self.outputs, self.bar.config.height).1.saturating_sub(1);
         // From here the sound thread publishes the list (Scope::Panel): every way out below, and
         // every close, goes back through `quick_closed`.
         let (sinks, headset) = quick_open_sound(self);
@@ -388,7 +388,7 @@ impl App {
     }
 
     /// After anything that may change what the panel shows (a key, a press, a sound or profile
-    /// message, a do-not-disturb change, a re-read): fitted, rebuilt and painted (`popup_draw`
+    /// message, a do-not-disturb change, a re-read): fitted, rebuilt and painted (`Popups::draw`
     /// commits nothing when the rows did not change), the timer re-synced. Nothing left to show:
     /// the panel closes.
     pub(crate) fn quick_refresh(&mut self) {

@@ -139,7 +139,7 @@ fn bar_press(app: &mut App, qh: &QueueHandle<App>, i: usize, ev: &PointerEvent, 
     // compositor `done` arriving ahead of the press does), else a quick reopen
     // on the same icon would be swallowed.
     app.menu.recently_closed = None;
-    let popup_only_closes = closed_by_done(app.popup.recently_closed_mut(), pressed_popup, Instant::now());
+    let popup_only_closes = app.popup.only_closes(pressed_popup, Instant::now());
     if only_closes || popup_only_closes {
         return; // the menu's own icon: closed, never reopened (docs/decisions.md)
     }

@@ -287,7 +287,7 @@ impl App {
     /// A key for the open popup: ↑ ↓ Tab Shift+Tab, ← →, Enter, Space, Escape. `repeat` tells a
     /// held key from a fresh press.
     fn timer_key(&mut self, k: Key) {
-        let repeat = self.popup.keyboard().repeat;
+        let repeat = self.popup.keyboard().repeat();
         let action = self.timer.with_popup(self.popup.body_mut(), |p, t| p.key(t, k, repeat));
         self.timer_action(action);
     }

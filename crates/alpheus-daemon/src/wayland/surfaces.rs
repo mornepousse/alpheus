@@ -56,8 +56,7 @@ impl App {
         // The focus going with this bar (a popup closed by Escape, the key still down, a release
         // deferred on it): the key-up and leave that would end the wait may never come. Not by
         // `is_alive`: `closed` holds the layer surface (and so its wl_surface) until it returns.
-        if self.popup.keyboard_mut().focus.as_ref() == Some(&surface) {
-            self.popup.keyboard_mut().focus = None;
+        if self.popup.forget_focus(&surface) {
             self.keyboard_release_deferred();
         }
         s.output

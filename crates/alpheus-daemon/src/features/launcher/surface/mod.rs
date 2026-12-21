@@ -360,7 +360,9 @@ impl App {
         self.tools_timer_sync();
         self.processes_timer_sync();
         self.tools_reads_stop();
-        self.popup.keyboard().device.iter().for_each(|_| log("keyboard kept")); // not released: the next open reuses its Compose table
+        if self.popup.keyboard().is_bound() {
+            log("keyboard kept");
+        } // not released: the next open reuses its Compose table
         log(&format!("launcher closed ({})", reason.text()));
         // The catalog, the matcher's matrices, the box's pool: give the
         // freed pages back (50 open/close cycles stay within 1 MB).
@@ -474,10 +476,10 @@ impl App {
     /// without a keyboard yet is retried when the capability appears.
     pub(crate) fn launcher_key(&mut self, event: KeyEvent) {
         let Some(open) = self.launcher.as_mut() else { return };
-        let Some(key) = keys::translate(event.keysym, event.utf8.as_deref(), self.popup.keyboard().mods, event.raw_code) else { return };
+        let Some(key) = keys::translate(event.keysym, event.utf8.as_deref(), self.popup.keyboard().mods(), event.raw_code) else { return };
         // The Clear question's clock: read once, by this key only (the model resets it).
         open.model.set_now(Instant::now());
-        let outcome = open.model.key_repeat(key, self.popup.keyboard().repeat);
+        let outcome = open.model.key_repeat(key, self.popup.keyboard().repeat());
         self.launcher_outcome(outcome);
     }
 

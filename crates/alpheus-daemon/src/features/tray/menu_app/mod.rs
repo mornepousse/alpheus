@@ -12,7 +12,7 @@ use crate::session_bus::codec::Layout;
 use crate::session_bus::hover::HoverKey;
 use crate::session_bus::menu::{Menu, MenuAction};
 use crate::session_bus::router::Tray;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, Popups};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, popup_room};
 use crate::wayland::{App, position_by};
 use smithay_client_toolkit::shell::WaylandSurface;
 use std::time::Instant;
@@ -132,7 +132,7 @@ impl App {
             self.menu_end();
             return;
         };
-        let (max_columns, max_rows) = Popups::room(&self.surfaces[i], &self.outputs, self.bar.config.height);
+        let (max_columns, max_rows) = popup_room(&self.surfaces[i], &self.outputs, self.bar.config.height);
         let Some(layout) = layout_of(self.tray.conn()) else { return };
         let mut m = Menu::new();
         // Selects the first entry before the popup ever shows. See docs/decisions.md, "A tray menu
@@ -160,7 +160,7 @@ impl App {
         // output's name can change (`update_output`) or be shared by two bars while the menu is open.
         let Some(parent) = self.popup.parent() else { return };
         let Some(i) = position_by(&self.surfaces, |s| s.layer.wl_surface(), parent) else { return };
-        let (max_columns, max_rows) = Popups::room(&self.surfaces[i], &self.outputs, self.bar.config.height);
+        let (max_columns, max_rows) = popup_room(&self.surfaces[i], &self.outputs, self.bar.config.height);
         let App { tray, popup, .. } = self;
         let (Some(layout), Some(m)) = (layout_of(tray.conn()), menu_of(popup.body_mut())) else {
             return;

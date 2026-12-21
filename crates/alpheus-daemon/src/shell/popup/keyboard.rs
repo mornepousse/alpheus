@@ -18,7 +18,7 @@ impl App {
         if self.keyboard_wanted() {
             self.popup.keyboard_mut().keep();
         }
-        if self.popup.keyboard().device.is_some() || !self.keyboard_wanted() {
+        if self.popup.keyboard().is_bound() || !self.keyboard_wanted() {
             return;
         }
         let (Some(handle), Some(seat)) = (self.loop_handle.clone(), self.seat.clone()) else { return };
@@ -75,7 +75,7 @@ impl App {
                 self.notes_guarded("key", move |app| app.notes_key(event));
             }
             KeyTo::Popup => {
-                if let Some(k) = popup_key_of(&event, self.popup.keyboard_mut().mods, self.power_shown()) {
+                if let Some(k) = popup_key_of(&event, self.popup.keyboard().mods(), self.power_shown()) {
                     self.popup_key(k);
                 }
             }
@@ -85,6 +85,48 @@ impl App {
 }
 
 impl Keyboard {
+    /// The modifiers the compositor last reported on the bound keyboard.
+    pub(crate) fn mods(&self) -> Mods {
+        self.mods
+    }
+
+    /// Whether the key being handled is SCTK's repeat, not a press.
+    pub(crate) fn repeat(&self) -> bool {
+        self.repeat
+    }
+
+    /// The last key's time (dbusmenu Event's timestamp).
+    pub(crate) fn time(&self) -> u32 {
+        self.time
+    }
+
+    /// Whether a keyboard is bound right now.
+    pub(crate) fn is_bound(&self) -> bool {
+        self.device.is_some()
+    }
+
+    /// The surface `surface` going away: the focus it held is forgotten, never waited on.
+    pub(crate) fn forget_focus(&mut self, surface: &wl_surface::WlSurface) -> bool {
+        let held = self.focus.as_ref() == Some(surface);
+        if held {
+            self.focus = None;
+        }
+        held
+    }
+
+    /// Drops the keyboards retired since the last `dispatch` (never inside one).
+    pub(crate) fn drain_retired(&mut self) {
+        self.retired.drain();
+    }
+
+    /// A dead key was left half typed: the keyboard goes (SCTK never resets its compose state), and
+    /// the next acquire binds a new one. Nothing happens when no key is half typed.
+    pub(crate) fn reset_compose(&mut self) {
+        if self.composing.take() {
+            self.lost();
+        }
+    }
+
     /// Wanted again before a deferred release happened: kept.
     pub(crate) fn keep(&mut self) {
         self.release_deferred = false;

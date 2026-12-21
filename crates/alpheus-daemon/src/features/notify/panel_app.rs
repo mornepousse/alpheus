@@ -22,7 +22,7 @@ use crate::features::tray::{mpris_of, notifications_of};
 use crate::keys::Key;
 use crate::log::write as log;
 use crate::session_bus::mpris::Mpris;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, Popups, no_hook};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook, popup_room};
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::time::Instant;
@@ -48,7 +48,7 @@ impl App {
             return;
         }
         let Some(i) = self.surfaces.iter().position(|s| s.name == anchor.output) else { return };
-        let room = Popups::room(&self.surfaces[i], &self.outputs, self.bar.config.height).1.saturating_sub(1);
+        let room = popup_room(&self.surfaces[i], &self.outputs, self.bar.config.height).1.saturating_sub(1);
         let now = Instant::now();
         let built = {
             let App { tray, link, .. } = &*self;
@@ -131,7 +131,7 @@ impl App {
 
     /// After anything that may change what the panel shows (a host's output, a tick, a key, a
     /// notification action): whatever arrived is marked read while it shows, the window
-    /// follows the selection, the rows are rebuilt and painted (`popup_draw` commits nothing when they
+    /// follows the selection, the rows are rebuilt and painted (`Popups::draw` commits nothing when they
     /// did not change), and the card's tick re-synced. The consumer gone (its bus closed): the panel
     /// closes.
     pub(crate) fn panel_refresh(&mut self) {

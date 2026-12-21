@@ -111,7 +111,7 @@ impl App {
     /// ↑ ↓ Tab Shift+Tab, Enter, Space, Escape; the keyboard's `repeat` flag tells the model a key
     /// is held, which it follows only to move.
     fn power_key(&mut self, k: Key) {
-        let (repeat, now) = (self.popup.keyboard().repeat, Instant::now());
+        let (repeat, now) = (self.popup.keyboard().repeat(), Instant::now());
         let action = self.power_with(|p| p.key(k, repeat, now));
         self.power_action(action);
     }
@@ -211,7 +211,7 @@ impl App {
         }
     }
 
-    /// The open menu repainted (`popup_draw` commits nothing when its rows did not change), its
+    /// The open menu repainted (`Popups::draw` commits nothing when its rows did not change), its
     /// timer re-synced.
     fn power_refresh(&mut self) {
         let rows = match self.popup.body() {

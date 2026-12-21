@@ -423,22 +423,22 @@ pub(crate) fn popup_key_of(event: &KeyEvent, mods: Mods, power: bool) -> Option<
 #[derive(Default)]
 pub(crate) struct Keyboard {
     /// The keyboard, bound only while the launcher or a grabbing popup needs it.
-    pub(crate) device: Option<wl_keyboard::WlKeyboard>,
-    pub(crate) mods: Mods,
+    device: Option<wl_keyboard::WlKeyboard>,
+    mods: Mods,
     /// Keys down on `device` (`KeysDown`): it is never released while one is down on a
     /// live focus (`release_decision`).
-    pub(crate) keys_down: KeysDown,
-    pub(crate) composing: keys::Composing,
+    keys_down: KeysDown,
+    composing: keys::Composing,
     /// The surface `device` entered, until its leave: alive or not decides whether a release waits.
-    pub(crate) focus: Option<wl_surface::WlSurface>,
+    focus: Option<wl_surface::WlSurface>,
     /// `keyboard_release` was asked while a key was down: done at its release or a leave.
-    pub(crate) release_deferred: bool,
+    release_deferred: bool,
     /// Released keyboards still held elsewhere (`retired`): dropped after a `dispatch`, never in one.
-    pub(crate) retired: crate::retired::Retired<wl_keyboard::WlKeyboard>,
+    retired: crate::retired::Retired<wl_keyboard::WlKeyboard>,
     /// The key being handled is SCTK's repeat, not a press (the panel repeats the arrows only).
-    pub(crate) repeat: bool,
+    repeat: bool,
     /// The last key's time (dbusmenu Event's timestamp).
-    pub(crate) time: u32,
+    time: u32,
 }
 
 /// "2026-10": the shown month, for the log.
@@ -517,7 +517,7 @@ impl App {
         match body {
             PopupBody::Menu(_) => {
                 let action = self.menu_with(|m, layout| m.key(k, layout));
-                self.menu_action(action, self.popup.keyboard().time);
+                self.menu_action(action, self.popup.keyboard().time());
             }
             PopupBody::Tooltip(_) => {}
             // The module popups: their own row (`POPUPS`).
@@ -632,5 +632,5 @@ mod popups;
 #[cfg(test)]
 mod tests;
 mod verb;
-pub(crate) use popups::{PaintCtx, Popups};
+pub(crate) use popups::{PaintCtx, Popups, popup_room};
 pub(crate) use verb::popup_verb;
