@@ -145,14 +145,14 @@ impl App {
             Step::Continue => return PostAction::Continue,
             Step::Failed(kind) => {
                 log(&format!("notes: paste failed ({kind:?})"));
-                self.paste_finished();
+                self.notes.paste_finished();
                 self.notes_say("paste failed");
                 return PostAction::Remove;
             }
             Step::Stop => {}
         }
         // The end, or the cap: the source goes (it is removed by the return), the text goes in.
-        self.paste_finished();
+        self.notes.paste_finished();
         let (text, over) = std::mem::take(buffer).finish();
         let out = self.notes.open.as_mut().map(|open| {
             let out = open.model.paste(&text);
@@ -162,19 +162,12 @@ impl App {
             open.stamp_dirty();
             out
         });
-        self.notes_timer_sync();
+        self.notes.sync_timer(self.loop_handle.as_ref());
         if let Some(out) = out {
             self.notes_outcome(out);
         }
         self.notes_redraw();
         PostAction::Remove
-    }
-
-    /// The pending read ended by itself: forget its token (the loop removes the source on return).
-    fn paste_finished(&mut self) {
-        if let Some(open) = self.notes.open.as_mut() {
-            open.paste = None;
-        }
     }
 
     fn notes_say(&mut self, message: &str) {

@@ -26,7 +26,7 @@ fn a_notes_click_starts_the_save_clock() {
     let click = body.find("open.model.click(").expect("a left press clicks the model");
     let after = &body[click..];
     let stamp = after.find("stamp_dirty()").expect("a click stamps the save clock");
-    let sync = after.find("notes_timer_sync()").expect("a click syncs the save timer");
+    let sync = after.find("notes.sync_timer(").expect("a click syncs the save timer");
     assert!(stamp < sync, "the clock is stamped before the timer is synced");
     // A press on the title row is a tab's click, asked before the text's.
     let tab = body.find("view::tab_hit(").expect("a left press on the title row asks the tab row");
@@ -169,7 +169,7 @@ fn the_notes_timer_and_pipe_live_only_while_open() {
     let prod = production_code_without_comments(app);
     let close = function_body(&prod, "pub(crate) fn notes_close(");
     let take = close.find("self.notes.open.take()").expect("notes_close takes the pad out");
-    for later in ["notes_timer_sync()", "keyboard_release()"] {
+    for later in ["notes.sync_timer(", "keyboard_release()"] {
         let at = close.find(later).unwrap_or_else(|| panic!("notes_close calls {later}: {close}"));
         assert!(take < at, "notes_close must take the pad before {later}: {close}");
     }

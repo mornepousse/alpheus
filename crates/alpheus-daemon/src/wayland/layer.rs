@@ -13,8 +13,8 @@ impl CompositorHandler for App {
             self.launcher_guarded("scale", |app| app.launcher_scale(surface, f));
             return;
         }
-        if self.notes_owns_box(surface) {
-            self.notes_guarded("scale", |app| app.notes_scale(surface, f));
+        if self.notes.owns_box(surface) {
+            self.notes_guarded("scale", |app| app.notes.rescale(surface, f, &mut app.fonts, &app.roles, app.bar.config.height));
             return;
         }
         if self.select_owns_surface(surface) {
@@ -67,7 +67,7 @@ impl LayerShellHandler for App {
             self.launcher_guarded("closed", |app| app.launcher_layer_closed(layer.wl_surface()));
             return; // a launcher surface: the bar's restore logic is not involved
         }
-        if self.notes_owns_surface(layer.wl_surface()) {
+        if self.notes.owns_surface(layer.wl_surface()) {
             self.notes_guarded("closed", |app| app.notes_layer_closed(layer.wl_surface()));
             return; // the pad's surface: the bar's restore logic is not involved
         }
@@ -127,8 +127,10 @@ impl LayerShellHandler for App {
             self.launcher_guarded("configure", |app| app.launcher_configured(layer.wl_surface(), c.new_size));
             return;
         }
-        if self.notes_owns_surface(layer.wl_surface()) {
-            self.notes_guarded("configure", |app| app.notes_configured(layer.wl_surface(), c.new_size));
+        if self.notes.owns_surface(layer.wl_surface()) {
+            self.notes_guarded("configure", |app| {
+                app.notes.configured(layer.wl_surface(), c.new_size, &mut app.fonts, &app.roles, app.bar.config.height)
+            });
             return;
         }
         if self.select_owns_surface(layer.wl_surface()) {

@@ -6,7 +6,7 @@
 use crate::actions::{self, Button};
 use crate::features::launcher::ScanEnv;
 use crate::features::launcher::read_config;
-use crate::features::notes::app::{Fingerprint, repeat_ignored};
+use crate::features::notes::app::{Fingerprint, NotesApp, repeat_ignored};
 use crate::features::notes::keys;
 use crate::features::notes::model::{Notes, NotesOutcome};
 use crate::features::notes::switch::{self, Opened};
@@ -14,12 +14,13 @@ use crate::features::notes::tabs::{self, TabMove};
 use crate::features::notes::view::{self, NotesLayout};
 use crate::list::Boxed;
 use crate::log::write as log;
-use crate::painter::{self, Frame, FrameInk, GridPaint};
+use crate::painter::{self, Fonts, Frame, FrameInk, GridPaint};
 use crate::popup::{PopupClose, box_size, cell_under_fitted};
 use crate::shell::overlay::{CloseReason, owns_surface};
 use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_common::paths;
+use alpheus_common::theme::Roles;
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, plan_configure, plan_redraw, pool_size};
 use smithay_client_toolkit::data_device_manager::data_device::DataDevice;
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
@@ -138,7 +139,7 @@ pub(super) struct OpenNotes {
     shown_logged: bool,
     /// Rows last committed: an unchanged frame is not repainted.
     last: Option<Boxed>,
-    /// A draw found both buffers held: drawn again after the release (`notes_after_dispatch`).
+    /// A draw found both buffers held: drawn again after the release (`NotesApp::after_dispatch`).
     waiting: bool,
 }
 
@@ -293,91 +294,7 @@ impl App {
 
     /// Re-renders after a model change. Never resizes.
     pub(super) fn notes_redraw(&mut self) {
-        self.notes_draw();
-    }
-
-    /// After a scale change: the layout recomputed, the box resized if its logical size moved.
-    fn notes_resize(&mut self) {
-        let height = self.bar.config.height;
-        let App { notes, fonts, .. } = self;
-        let Some(open) = notes.open.as_mut() else { return };
-        let e = open.scale.max(1);
-        let frame = fonts.frame(e);
-        let (layout, wanted) = notes_resized_layout(open.imposed_size, open.output_size, fonts.advance(e), height * e as u32, e, &frame);
-        open.layout = layout;
-        open.fit_model();
-        match plan_redraw(open.size, wanted, open.configured) {
-            Redraw::Wait => {}
-            Redraw::Resize(w, h) => {
-                open.size = (w, h);
-                open.box_layer.set_size(w, h);
-                open.box_layer.commit();
-                open.last = None;
-            }
-            Redraw::Draw => self.notes_draw(),
-        }
-    }
-
-    /// Once per pass of the loop: a draw that waited for a buffer is done once one is free.
-    pub(crate) fn notes_after_dispatch(&mut self) {
-        if self.notes.open.as_ref().is_some_and(|o| o.waiting && any_buffer_free(&o.buffers)) {
-            self.notes_draw();
-        }
-    }
-
-    /// The box redrawn even if its rows did not change (a new theme).
-    pub(crate) fn notes_repaint(&mut self) {
-        if let Some(open) = self.notes.open.as_mut() {
-            open.fit_model();
-            open.last = None;
-        }
-        self.notes_draw();
-    }
-
-    fn notes_draw(&mut self) {
-        let height = self.bar.config.height;
-        let App { notes, fonts, roles, .. } = self;
-        let Some(open) = notes.open.as_mut() else { return };
-        if !open.configured {
-            return;
-        }
-        let e = open.scale.max(1);
-        let row_height = height * e as u32;
-        let rows = view::render(&open.model, &open.layout, &open.tabs);
-        if open.last.as_ref() == Some(&rows) {
-            open.waiting = false;
-            return;
-        }
-        let (w, h) = (open.size.0 * e as u32, open.size.1 * e as u32);
-        let OpenNotes { buffers, pool, box_layer, waiting, .. } = open;
-        let used = match pick_buffer_or_wait(buffers, pool, w, h) {
-            Pick::Buffer(i) => i,
-            Pick::Wait => {
-                *waiting = true;
-                return;
-            }
-            Pick::Failed => return,
-        };
-        *waiting = false;
-        let Some((buffer, _, _)) = buffers.get(used) else { return };
-        let Some(px) = buffer.canvas(pool) else {
-            log(&format!("notes buffer {w}×{h}: unexpectedly busy"));
-            return;
-        };
-        fonts.paint_boxed(&rows, roles, px, w, h, row_height, e, FrameInk::Border);
-        let surface = box_layer.wl_surface();
-        surface.set_buffer_scale(e);
-        surface.damage_buffer(0, 0, w as i32, h as i32);
-        if buffer.attach_to(surface).is_err() {
-            return;
-        }
-        box_layer.commit();
-        open.last = Some(rows);
-        if !open.shown_logged {
-            open.shown_logged = true;
-            let place = open.output_name.as_deref().unwrap_or("the compositor's choice of output");
-            log(&format!("notes shown on {place} ({w}×{h} px) in {} µs", open.requested_at.elapsed().as_micros()));
-        }
+        self.notes.draw(&mut self.fonts, &self.roles, self.bar.config.height);
     }
 
     /// A key: translated with the App's modifiers, applied, the save's clock started at the first
@@ -397,7 +314,7 @@ impl App {
         }
         let outcome = open.model.key(key);
         open.stamp_dirty();
-        self.notes_timer_sync();
+        self.notes.sync_timer(self.loop_handle.as_ref());
         self.notes_outcome(outcome);
     }
 
@@ -441,7 +358,7 @@ impl App {
                 if let Some(open) = self.notes.open.as_mut() {
                     open.stamp_dirty();
                 }
-                self.notes_timer_sync();
+                self.notes.sync_timer(self.loop_handle.as_ref());
                 self.notes_outcome(outcome);
             }
             PointerEventKind::Axis { vertical, .. } if on_box => {
@@ -455,48 +372,6 @@ impl App {
                 }
             }
             _ => {}
-        }
-        true
-    }
-
-    /// Whether `surface` is the open pad's box: checked outside any guard.
-    pub(crate) fn notes_owns_box(&self, surface: &wl_surface::WlSurface) -> bool {
-        let is_box = self.notes.open.as_ref().is_some_and(|o| o.box_layer.wl_surface() == surface);
-        owns_surface(self.notes.open.is_some(), is_box, false)
-    }
-
-    /// Whether `surface` is the open pad's box or one of its scrims: checked outside any guard.
-    pub(crate) fn notes_owns_surface(&self, surface: &wl_surface::WlSurface) -> bool {
-        let Some(open) = self.notes.open.as_ref() else { return false };
-        let is_box = open.box_layer.wl_surface() == surface;
-        let is_scrim = open.scrims.iter().any(|s| s.layer.wl_surface() == surface);
-        owns_surface(true, is_box, is_scrim)
-    }
-
-    /// A configure for a pad surface (the caller checked `notes_owns_surface`).
-    pub(crate) fn notes_configured(&mut self, surface: &wl_surface::WlSurface, size: (u32, u32)) -> bool {
-        let height = self.bar.config.height;
-        let App { notes, fonts, .. } = self;
-        let Some(open) = notes.open.as_mut() else { return false };
-        if open.box_layer.wl_surface() == surface {
-            if let Some(imposed) = plan_configure(open.size, size) {
-                // The compositor chose another size: obeyed, the layout refitted inside.
-                let e = open.scale.max(1);
-                let frame = fonts.frame(e);
-                open.layout = notes_layout_within(imposed, fonts.advance(e), height * e as u32, e, &frame);
-                open.fit_model();
-                open.size = imposed;
-                open.imposed_size = Some(imposed);
-            }
-            open.configured = true;
-            open.last = None;
-            self.notes_draw();
-            return true;
-        }
-        let OpenNotes { scrims, pool, .. } = open;
-        let Some(s) = scrims.iter_mut().find(|s| s.layer.wl_surface() == surface) else { return false };
-        if let Err(e) = s.show(pool, size) {
-            log(&format!("scrim buffer: {word}", word = crate::log::error_word(&e)));
         }
         true
     }
@@ -521,20 +396,6 @@ impl App {
         } else {
             open.scrims.retain(|s| s.output != *output);
         }
-    }
-
-    /// Scale change of the box (the caller checked `notes_owns_box`).
-    pub(crate) fn notes_scale(&mut self, surface: &wl_surface::WlSurface, factor: i32) -> bool {
-        let Some(open) = self.notes.open.as_mut() else { return false };
-        if open.box_layer.wl_surface() != surface {
-            return false;
-        }
-        if open.scale != factor {
-            open.scale = factor;
-            open.last = None;
-            self.notes_resize();
-        }
-        true
     }
 }
 
@@ -566,6 +427,149 @@ fn notes_target_output(app: &App) -> (Option<wl_output::WlOutput>, Option<String
     let scale = info.as_ref().map_or(1, |i| i.scale_factor).max(1);
     let output_size = info.as_ref().and_then(|i| i.logical_size).map_or(FALLBACK_OUTPUT_SIZE, |(w, h)| (w.max(1) as u32, h.max(1) as u32));
     (named, output_name, scale, output_size)
+}
+
+impl NotesApp {
+    /// Whether `surface` is the open pad's box: checked outside any guard.
+    pub(crate) fn owns_box(&self, surface: &wl_surface::WlSurface) -> bool {
+        let is_box = self.open.as_ref().is_some_and(|o| o.box_layer.wl_surface() == surface);
+        owns_surface(self.open.is_some(), is_box, false)
+    }
+
+    /// Whether `surface` is the open pad's box or one of its scrims: checked outside any guard.
+    pub(crate) fn owns_surface(&self, surface: &wl_surface::WlSurface) -> bool {
+        let Some(open) = self.open.as_ref() else { return false };
+        let is_box = open.box_layer.wl_surface() == surface;
+        let is_scrim = open.scrims.iter().any(|s| s.layer.wl_surface() == surface);
+        owns_surface(true, is_box, is_scrim)
+    }
+
+    /// Once per pass of the loop: a draw that waited for a buffer is done once one is free.
+    pub(crate) fn after_dispatch(&mut self, fonts: &mut Fonts, roles: &Roles, height: u32) {
+        if self.open.as_ref().is_some_and(|o| o.waiting && any_buffer_free(&o.buffers)) {
+            self.draw(fonts, roles, height);
+        }
+    }
+
+    /// The box redrawn even if its rows did not change (a new theme).
+    pub(crate) fn repaint(&mut self, fonts: &mut Fonts, roles: &Roles, height: u32) {
+        if let Some(open) = self.open.as_mut() {
+            open.fit_model();
+            open.last = None;
+        }
+        self.draw(fonts, roles, height);
+    }
+
+    pub(super) fn draw(&mut self, fonts: &mut Fonts, roles: &Roles, height: u32) {
+        let Some(open) = self.open.as_mut() else { return };
+        if !open.configured {
+            return;
+        }
+        let e = open.scale.max(1);
+        let row_height = height * e as u32;
+        let rows = view::render(&open.model, &open.layout, &open.tabs);
+        if open.last.as_ref() == Some(&rows) {
+            open.waiting = false;
+            return;
+        }
+        let (w, h) = (open.size.0 * e as u32, open.size.1 * e as u32);
+        let OpenNotes { buffers, pool, box_layer, waiting, .. } = open;
+        let used = match pick_buffer_or_wait(buffers, pool, w, h) {
+            Pick::Buffer(i) => i,
+            Pick::Wait => {
+                *waiting = true;
+                return;
+            }
+            Pick::Failed => return,
+        };
+        *waiting = false;
+        let Some((buffer, _, _)) = buffers.get(used) else { return };
+        let Some(px) = buffer.canvas(pool) else {
+            log(&format!("notes buffer {w}×{h}: unexpectedly busy"));
+            return;
+        };
+        fonts.paint_boxed(&rows, roles, px, w, h, row_height, e, FrameInk::Border);
+        let surface = box_layer.wl_surface();
+        surface.set_buffer_scale(e);
+        surface.damage_buffer(0, 0, w as i32, h as i32);
+        if buffer.attach_to(surface).is_err() {
+            return;
+        }
+        box_layer.commit();
+        open.last = Some(rows);
+        if !open.shown_logged {
+            open.shown_logged = true;
+            let place = open.output_name.as_deref().unwrap_or("the compositor's choice of output");
+            log(&format!("notes shown on {place} ({w}×{h} px) in {} µs", open.requested_at.elapsed().as_micros()));
+        }
+    }
+
+    /// After a scale change: the layout recomputed, the box resized if its logical size moved.
+    fn resize(&mut self, fonts: &mut Fonts, roles: &Roles, height: u32) {
+        let Some(open) = self.open.as_mut() else { return };
+        let e = open.scale.max(1);
+        let frame = fonts.frame(e);
+        let (layout, wanted) = notes_resized_layout(open.imposed_size, open.output_size, fonts.advance(e), height * e as u32, e, &frame);
+        open.layout = layout;
+        open.fit_model();
+        match plan_redraw(open.size, wanted, open.configured) {
+            Redraw::Wait => {}
+            Redraw::Resize(w, h) => {
+                open.size = (w, h);
+                open.box_layer.set_size(w, h);
+                open.box_layer.commit();
+                open.last = None;
+            }
+            Redraw::Draw => self.draw(fonts, roles, height),
+        }
+    }
+
+    /// A configure for a pad surface (the caller checked `owns_surface`).
+    pub(crate) fn configured(
+        &mut self,
+        surface: &wl_surface::WlSurface,
+        size: (u32, u32),
+        fonts: &mut Fonts,
+        roles: &Roles,
+        height: u32,
+    ) -> bool {
+        let Some(open) = self.open.as_mut() else { return false };
+        if open.box_layer.wl_surface() == surface {
+            if let Some(imposed) = plan_configure(open.size, size) {
+                // The compositor chose another size: obeyed, the layout refitted inside.
+                let e = open.scale.max(1);
+                let frame = fonts.frame(e);
+                open.layout = notes_layout_within(imposed, fonts.advance(e), height * e as u32, e, &frame);
+                open.fit_model();
+                open.size = imposed;
+                open.imposed_size = Some(imposed);
+            }
+            open.configured = true;
+            open.last = None;
+            self.draw(fonts, roles, height);
+            return true;
+        }
+        let OpenNotes { scrims, pool, .. } = open;
+        let Some(s) = scrims.iter_mut().find(|s| s.layer.wl_surface() == surface) else { return false };
+        if let Err(e) = s.show(pool, size) {
+            log(&format!("scrim buffer: {word}", word = crate::log::error_word(&e)));
+        }
+        true
+    }
+
+    /// Scale change of the box (the caller checked `owns_box`).
+    pub(crate) fn rescale(&mut self, surface: &wl_surface::WlSurface, factor: i32, fonts: &mut Fonts, roles: &Roles, height: u32) -> bool {
+        let Some(open) = self.open.as_mut() else { return false };
+        if open.box_layer.wl_surface() != surface {
+            return false;
+        }
+        if open.scale != factor {
+            open.scale = factor;
+            open.last = None;
+            self.resize(fonts, roles, height);
+        }
+        true
+    }
 }
 
 #[cfg(test)]
@@ -624,5 +628,15 @@ mod tests {
         let on_text = hit(4.0 + 8.25 * 6.5, 7.0 + 22.0 * 4.5).and_then(|(c, r)| view::hit(&full, c, r));
         assert_eq!(on_text, Some((2, 5)));
         assert_eq!(hit(1.0, 1.0), None, "the frame's margin");
+    }
+
+    #[test]
+    fn no_pad_means_nothing_to_save_to_arm_or_to_own() {
+        let mut notes = NotesApp::new();
+        notes.save();
+        notes.paste_finished();
+        notes.sync_timer(None);
+        assert!(notes.open.is_none() && notes.unsaved.is_none(), "nothing appears out of nothing");
+        assert!(!notes.timer.is_armed(), "the save timer is armed only while the pad is open");
     }
 }

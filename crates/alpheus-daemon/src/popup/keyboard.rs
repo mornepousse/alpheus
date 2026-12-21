@@ -155,7 +155,7 @@ impl KeyboardHandler for App {
         if self.launcher_owns_box(surface) {
             self.launcher_guarded("focus", |app| app.launcher_close(crate::shell::overlay::CloseReason::FocusLost));
         }
-        if self.notes_owns_box(surface) {
+        if self.notes.owns_box(surface) {
             self.notes_guarded("focus", |app| app.notes_close(crate::shell::overlay::CloseReason::FocusLost));
         }
         if self.select_owns_surface(surface) {

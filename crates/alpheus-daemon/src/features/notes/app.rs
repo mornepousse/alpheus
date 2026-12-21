@@ -17,6 +17,7 @@ use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::scope::has_program;
+use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -63,6 +64,39 @@ pub(super) const KEPT_DROPPED: &str = "earlier unsaved text not written: the fil
 impl NotesApp {
     pub(crate) fn new() -> NotesApp {
         NotesApp { open: None, timer: DeadlineTimer::default(), unsaved: None }
+    }
+
+    /// Writes the pad if it is edited and may be written; a failure is one log line and `not
+    /// saved`, tried again after the next edit or at the close.
+    pub(super) fn save(&mut self) {
+        let Some(open) = self.open.as_mut() else { return };
+        if !wants_save(&open.model) {
+            return;
+        }
+        // Stamped again by the next edit, either way: a failure must not re-arm at once.
+        open.dirty_since = None;
+        let file = open.tabs.current_file();
+        let result = store::save(&paths::state_dir(), file, open.model.pad.text());
+        if let Err(e) = &result {
+            log(&format!("notes: not saved ({:?})", e.kind()));
+        }
+        after_save(&mut open.model, &result);
+        if result.is_ok() {
+            open.seen = Fingerprint::of(&paths::state_dir(), file);
+        }
+    }
+
+    /// The save timer: armed `SAVE_AFTER` after the first unsaved edit, only while the pad is open.
+    pub(super) fn sync_timer(&mut self, handle: Option<&LoopHandle<'static, App>>) {
+        let deadline = store::save_deadline(self.open.is_some(), self.open.as_ref().and_then(|o| o.dirty_since));
+        self.timer.sync_opt(handle, deadline, notes_save_fire);
+    }
+
+    /// The pending read ended by itself: forget its token (the loop removes the source on return).
+    pub(super) fn paste_finished(&mut self) {
+        if let Some(open) = self.open.as_mut() {
+            open.paste = None;
+        }
     }
 }
 
@@ -187,6 +221,18 @@ fn guarded_with<R>(what: &str, f: impl FnOnce() -> R, log: &mut dyn FnMut(&str))
     }
 }
 
+/// The save timer fired (calloop callback; its source is dropped): the pad saved, the timer
+/// followed, the title row's word redrawn.
+fn notes_save_fire(app: &mut App, _now: Instant) {
+    app.notes.timer.fired();
+    app.notes_guarded("save", |app| {
+        app.notes.save();
+        app.notes.sync_timer(app.loop_handle.as_ref());
+        // The title row's word: `saved` or `not saved`.
+        app.notes_redraw();
+    });
+}
+
 impl App {
     /// `alpheus-launch --notes` (`shell/socket/glue/mod.rs`, `watch_connection`): toggles the pad.
     /// Done; a request that is not the pad's is answered Done too (`route` never sends one).
@@ -241,7 +287,7 @@ impl App {
             );
             self.notes.unsaved = kept.flatten();
         }
-        self.notes_timer_sync();
+        self.notes.sync_timer(self.loop_handle.as_ref());
         self.keyboard_release();
         if !was_open {
             return;
@@ -257,20 +303,21 @@ impl App {
         }
         // Before anything is dropped: every close saves; what it could not write waits for the next
         // open.
-        self.notes_save();
+        self.notes.save();
         let open = self.notes.open.take();
         if let Some(o) = open.as_ref() {
             switch::remember(&o.tabs, o.tab_read, &paths::state_dir());
         }
         self.notes.unsaved = open.as_ref().and_then(|o| kept_after_close(&o.model, o.seen, o.tabs.current_number()));
         drop(open);
-        self.notes_timer_sync();
+        self.notes.sync_timer(self.loop_handle.as_ref());
         self.keyboard_release();
         log(&format!("notes closed ({})", reason.text()));
         // The pad's text, its pool and buffers: give the freed pages back.
         crate::memory::release_memory();
     }
 
+    /// Whether the pad is open. Stays here: the capture overlays and the launcher ask it too.
     pub(crate) fn notes_is_open(&self) -> bool {
         self.notes.open.is_some()
     }
@@ -286,7 +333,7 @@ impl App {
                 let result = copy_call(&open.copy, &open.path_dirs, exec.as_ref(), &text);
                 let out = open.model.after_copy(cut, result);
                 open.stamp_dirty();
-                self.notes_timer_sync();
+                self.notes.sync_timer(self.loop_handle.as_ref());
                 self.notes_outcome(out);
             }
             NotesOutcome::Paste => self.notes_paste(),
@@ -294,47 +341,11 @@ impl App {
                 if let Some(open) = self.notes.open.as_mut() {
                     open.tab_move(m, &paths::state_dir());
                 }
-                self.notes_timer_sync();
+                self.notes.sync_timer(self.loop_handle.as_ref());
                 self.notes_redraw();
             }
             NotesOutcome::Nothing => {}
         }
-    }
-
-    /// Writes the pad if it is edited and may be written; a failure is one log line and `not
-    /// saved`, tried again after the next edit or at the close.
-    pub(super) fn notes_save(&mut self) {
-        let Some(open) = self.notes.open.as_mut() else { return };
-        if !wants_save(&open.model) {
-            return;
-        }
-        // Stamped again by the next edit, either way: a failure must not re-arm at once.
-        open.dirty_since = None;
-        let file = open.tabs.current_file();
-        let result = store::save(&paths::state_dir(), file, open.model.pad.text());
-        if let Err(e) = &result {
-            log(&format!("notes: not saved ({:?})", e.kind()));
-        }
-        after_save(&mut open.model, &result);
-        if result.is_ok() {
-            open.seen = Fingerprint::of(&paths::state_dir(), file);
-        }
-    }
-
-    /// The save timer: armed `SAVE_AFTER` after the first unsaved edit, only while the pad is open.
-    pub(super) fn notes_timer_sync(&mut self) {
-        let deadline = store::save_deadline(self.notes.open.is_some(), self.notes.open.as_ref().and_then(|o| o.dirty_since));
-        self.notes.timer.sync_opt(self.loop_handle.as_ref(), deadline, App::notes_save_fire);
-    }
-
-    fn notes_save_fire(app: &mut App, _now: Instant) {
-        app.notes.timer.fired();
-        app.notes_guarded("save", |app| {
-            app.notes_save();
-            app.notes_timer_sync();
-            // The title row's word: `saved` or `not saved`.
-            app.notes_redraw();
-        });
     }
 }
 
