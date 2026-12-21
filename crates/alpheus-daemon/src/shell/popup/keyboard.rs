@@ -183,7 +183,11 @@ impl Keyboard {
     /// gives no way to stop it (`retired`'s module doc).
     pub(crate) fn lost(&mut self) {
         if let Some(k) = self.device.take() {
+            // The host closes at the end of the pass, so a keyboard the seat removes in the same pass
+            // (a virtual keyboard going) is lost before the close: this is the release the log tells of.
+            let earlier = self.retired.len();
             self.retire(k);
+            log(&format!("keyboard released ({earlier} retired)"));
         }
         (self.keys_down, self.focus, self.release_deferred) = (KeysDown::default(), None, false);
         self.mods = Mods::default();
