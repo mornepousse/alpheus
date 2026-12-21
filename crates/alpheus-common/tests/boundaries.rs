@@ -89,6 +89,17 @@ fn the_paint_crate_carries_neither_ratatui_nor_dbus() {
     }
 }
 
+/// What a surface of alpheus shares (the grid, its painting, keys, timers) is drawn by the bar and
+/// by the lock: no toolkit, no bus, so the lock never compiles the bar to use it.
+#[test]
+fn the_surface_crate_carries_neither_ratatui_nor_dbus() {
+    let f = closure(&graph(), "alpheus-surface");
+    assert!(f.contains("alpheus-paint") && f.contains("unicode-width"), "{f:?}");
+    for forbidden in ["ratatui", "crossterm", "dbus", "dbus-crossroads", "zbus", "nucleo-matcher", "alpheus-daemon"] {
+        assert!(!f.contains(forbidden), "alpheus-surface pulls in {forbidden}");
+    }
+}
+
 /// The workspace's crates, from the root `Cargo.toml`'s `[workspace] members` (the last component of
 /// each path, which is the package's name): a new crate is covered by the boundary tests below
 /// until it is listed as an exception, with its reason.
@@ -99,18 +110,14 @@ fn members() -> Vec<String> {
     list.iter().map(|m| m.as_str().expect("a member path").rsplit('/').next().unwrap().to_string()).collect()
 }
 
-const LOCK_VIA_DAEMON: &str =
-    "the locker links alpheus-daemon as a library (painter, keys, timers), so its tree holds the daemon's; LTO drops what it does not call";
-
 /// The crates that may carry `dbus` besides the daemon, each with the reason it does.
 const EXCEPTIONS: &[(&str, &str)] = &[
-    ("alpheus-lock", LOCK_VIA_DAEMON),
     ("alpheus-polkit", "the polkit agent owns one bus connection (it registers with polkit and answers its calls)"),
     ("alpheus-keyring-prompt", "gcr's prompter is started by D-Bus and serves its session-bus interface"),
 ];
 
 /// The crates that may carry `nucleo-matcher` besides the daemon.
-const NUCLEO_EXCEPTIONS: &[(&str, &str)] = &[("alpheus-lock", LOCK_VIA_DAEMON)];
+const NUCLEO_EXCEPTIONS: &[(&str, &str)] = &[];
 
 /// Every workspace crate but the daemon, which holds `dep`, is free of it unless `exceptions` names it
 /// (and then it really carries it: an exception that went stale is a failure too).
