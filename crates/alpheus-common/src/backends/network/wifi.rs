@@ -9,6 +9,7 @@
 //! See: docs/features/control-center.md (Network).
 
 use super::super::{BResult, unparsable};
+use super::wifi_enter::{EnterKind, EnterView, enter_kind};
 use super::{TOOL, split_terse, valid_uuid};
 use crate::quick_argv::{WifiEnter, wifi_enter_argv};
 
@@ -79,24 +80,17 @@ pub enum Enter {
 
 impl WifiNetwork {
     pub fn enter(&self) -> Enter {
-        if self.active {
-            return match &self.saved {
-                Some(uuid) => Enter::Run(WifiEnterOwned::Disconnect { uuid: uuid.clone() }),
-                None => Enter::Nothing,
-            };
-        }
-        if let Some(uuid) = &self.saved {
-            return Enter::Run(WifiEnterOwned::Saved { uuid: uuid.clone() });
-        }
         // The lossy conversion of the executor leaves U+FFFD where nmcli's own conversion changed bytes.
-        let Ok(ssid) = std::str::from_utf8(&self.ssid) else { return Enter::Unsupported };
-        if ssid.contains(char::REPLACEMENT_CHARACTER) || crate::quick_argv::refused(&self.ssid) {
-            return Enter::Unsupported;
-        }
-        match self.security {
-            WifiSecurity::Open => Enter::Run(WifiEnterOwned::Open { ssid: ssid.to_string() }),
-            WifiSecurity::Psk => Enter::Ask(ssid.to_string()),
-            WifiSecurity::Other => Enter::Unsupported,
+        let ssid = std::str::from_utf8(&self.ssid).ok();
+        let lossy = ssid.is_none_or(|s| s.contains(char::REPLACEMENT_CHARACTER));
+        let view = EnterView::new(self.active, self.saved.is_some(), &self.ssid, self.security).lossy(lossy);
+        match (enter_kind(&view), &self.saved, ssid) {
+            (EnterKind::Connected, Some(uuid), _) => Enter::Run(WifiEnterOwned::Disconnect { uuid: uuid.clone() }),
+            (EnterKind::Connected, None, _) => Enter::Nothing,
+            (EnterKind::Saved, Some(uuid), _) => Enter::Run(WifiEnterOwned::Saved { uuid: uuid.clone() }),
+            (EnterKind::Open, _, Some(ssid)) => Enter::Run(WifiEnterOwned::Open { ssid: ssid.to_string() }),
+            (EnterKind::Secured, _, Some(ssid)) => Enter::Ask(ssid.to_string()),
+            _ => Enter::Unsupported,
         }
     }
 }
