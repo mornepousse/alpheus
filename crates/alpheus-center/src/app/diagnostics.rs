@@ -584,6 +584,7 @@ impl App {
 
     /// The window's command ended.
     pub fn system_unit_done(&mut self, job: &(UnitAction, String), r: Result<(), String>, now: Instant) {
+        self.focused = true; // the focus events were not read while the tool ran
         let unit = clean_line(&job.1, 80);
         let (text, error) = match r {
             Ok(()) => (

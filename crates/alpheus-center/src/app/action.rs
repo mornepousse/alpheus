@@ -97,6 +97,26 @@ impl Tab {
         self.spec().refresh
     }
 
+    /// A period of its own for one domain of the tab, when it is not the tab's. Only Home has
+    /// them: it shows nine domains at once, and the ones that cost a process (the interpreter of
+    /// `powerprofilesctl`, two `nmcli`, `bluetoothctl`) or that only change when someone acts
+    /// (the action reads them at once) are read much less often than the volume, which keys and
+    /// other programs move all the time. Each number is the staleness the owner may see for a
+    /// change made outside the center.
+    pub fn domain_period(self, d: Domain) -> Option<Duration> {
+        if self != Tab::Home {
+            return None;
+        }
+        let secs = match d {
+            Domain::Brightness | Domain::Dnd => 2,
+            Domain::KeepAwake | Domain::Network | Domain::Bluetooth => 5,
+            Domain::Profiles | Domain::KbdBacklight | Domain::NightQuick => 10,
+            // The volume keeps the tab's 1 s (a `wpctl` run, moved by keys and media); the rest has no period of its own.
+            _ => return None,
+        };
+        Some(Duration::from_secs(secs))
+    }
+
     /// Domains the tab shows.
     pub fn domains(self) -> &'static [Domain] {
         self.spec().domains

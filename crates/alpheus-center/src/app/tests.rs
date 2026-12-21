@@ -6,6 +6,9 @@ use super::action::palette_entries;
 use super::testing::*;
 use super::*;
 use crate::backends::BackendError;
+use crate::ui::HitMap;
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKind};
+use std::collections::HashMap;
 
 fn later(ms: u64) -> Instant {
     Instant::now() + Duration::from_millis(ms)
@@ -373,11 +376,13 @@ fn failed_action() {
 }
 
 #[test]
-fn tick_refreshes_home_every_second() {
+fn tick_refreshes_home_by_domain() {
     let mut a = ready_app();
     a.on_tick(later(1100));
-    assert_eq!(a.take_requests(), vec![Request::Refresh(Tab::Home.read_domains(&a.session))]);
-    a.on_tick(later(1500));
+    assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Volume])], "only the volume is due at 1 s");
+    a.on_tick(later(10_100));
+    assert_eq!(a.take_requests(), vec![Request::Refresh(Tab::Home.read_domains(&a.session))], "all due at 10 s");
+    a.on_tick(later(10_500));
     assert!(a.take_requests().is_empty());
 }
 
@@ -385,7 +390,7 @@ fn tick_refreshes_home_every_second() {
 fn tick_does_not_reread_a_failed_domain() {
     let mut a = ready_app();
     a.data.dnd = Loadable::Failed("dnd-tool failed (code 1)".into());
-    a.on_tick(later(1100));
+    a.on_tick(later(10_100));
     let r = a.take_requests();
     assert_eq!(r.len(), 1);
     let Request::Refresh(ds) = &r[0] else { panic!("{r:?}") };
@@ -394,24 +399,106 @@ fn tick_does_not_reread_a_failed_domain() {
 }
 
 #[test]
-fn tick_refreshes_sound_network_bluetooth_every_two_seconds() {
-    for (tab, d) in [
-        (Tab::Sound, vec![Domain::Audio]),
-        (Tab::Network, vec![Domain::Network, Domain::Airplane, Domain::Vpn]),
-        (Tab::Bluetooth, vec![Domain::Bluetooth, Domain::Paired]),
-        (Tab::Displays, vec![Domain::Displays, Domain::NightAuto]),
+fn tick_refreshes_each_tab_at_its_own_period() {
+    for (tab, secs, d) in [
+        (Tab::Sound, 2, vec![Domain::Audio]),
+        (Tab::Network, 5, vec![Domain::Network, Domain::Airplane, Domain::Vpn]),
+        (Tab::Bluetooth, 3, vec![Domain::Bluetooth, Domain::Paired]),
+        (Tab::Displays, 2, vec![Domain::Displays, Domain::NightAuto]),
     ] {
         let mut a = ready_app();
         let t0 = Instant::now();
         a.go_tab(tab, t0);
         a.take_requests();
-        a.on_tick(t0 + Duration::from_millis(1100));
-        assert!(a.take_requests().is_empty(), "{tab:?}: not read at 1 s");
-        a.on_tick(t0 + Duration::from_millis(2100));
-        assert_eq!(a.take_requests(), vec![Request::Refresh(d)], "{tab:?}: read at 2 s");
-        a.on_tick(t0 + Duration::from_millis(3000));
+        let at = |ms| t0 + Duration::from_millis(ms);
+        a.on_tick(at(secs * 1000 - 900));
+        assert!(a.take_requests().is_empty(), "{tab:?}: not read before {secs} s");
+        a.on_tick(at(secs * 1000 + 100));
+        assert_eq!(a.take_requests(), vec![Request::Refresh(d)], "{tab:?}: read at {secs} s");
+        a.on_tick(at(secs * 1000 + 1000));
         assert!(a.take_requests().is_empty(), "{tab:?}: the period restarted from the read");
     }
+}
+
+/// Home's domains each keep their own period: over a simulated minute of one tick per second, the
+/// ones that cost a process (profiles' interpreter, `nmcli`, `bluetoothctl`) are read a few times,
+/// not sixty. The figures are the center's idle cost, pinned in `docs/measurements.md`.
+#[test]
+fn home_reads_each_domain_at_its_own_period() {
+    let mut a = ready_app();
+    let t0 = Instant::now();
+    a.go_tab(Tab::Home, t0);
+    a.take_requests();
+    let mut count = HashMap::<Domain, u32>::new();
+    for s in 1..=60u64 {
+        a.on_tick(t0 + Duration::from_millis(s * 1000 + 50));
+        for d in refreshed(&a.take_requests()) {
+            *count.entry(d).or_default() += 1;
+        }
+    }
+    let n = |d| count.get(&d).copied().unwrap_or(0);
+    assert_eq!(n(Domain::Volume), 60);
+    assert_eq!(n(Domain::Brightness), 30);
+    assert_eq!(n(Domain::Dnd), 30);
+    assert_eq!(n(Domain::Network), 12);
+    assert_eq!(n(Domain::Bluetooth), 12);
+    assert_eq!(n(Domain::KeepAwake), 12);
+    assert_eq!(n(Domain::Profiles), 6);
+    assert_eq!(n(Domain::KbdBacklight), 6);
+}
+
+/// An action reads its tab at once, not when the domain's period comes round; entering a tab too.
+#[test]
+fn an_action_and_entering_a_tab_read_at_once() {
+    let mut a = ready_app();
+    let t0 = Instant::now();
+    a.go_tab(Tab::Home, t0);
+    a.take_requests();
+    a.on_update(Update::Done(Op::SetDnd(true), Ok(())), t0 + Duration::from_millis(100));
+    assert!(refreshed(&a.take_requests()).contains(&Domain::Profiles), "the whole tab, 0.1 s after the last read");
+    a.go_tab(Tab::Network, t0 + Duration::from_millis(200));
+    assert!(refreshed(&a.take_requests()).contains(&Domain::Network));
+}
+
+/// Unfocused, every period is five times longer (the window may still be in view, tiled beside the
+/// focused one: it slows down, it never freezes); the return reads nothing at once, and a key or a
+/// mouse event proves the focus when the terminal reports none.
+#[test]
+fn an_unfocused_terminal_reads_at_five_times_the_period() {
+    let mut a = ready_app();
+    let t0 = Instant::now();
+    a.go_tab(Tab::Home, t0);
+    a.take_requests();
+    a.on_focus(false);
+    let mut count = HashMap::<Domain, u32>::new();
+    for s in 1..=100u64 {
+        a.on_tick(t0 + Duration::from_secs(s));
+        for d in refreshed(&a.take_requests()) {
+            *count.entry(d).or_default() += 1;
+        }
+    }
+    let n = |d| count.get(&d).copied().unwrap_or(0);
+    assert_eq!(n(Domain::Volume), 20, "1 s becomes 5 s");
+    assert_eq!(n(Domain::Network), 4, "5 s becomes 25 s");
+    assert_eq!(n(Domain::Profiles), 2, "10 s becomes 50 s");
+    let t1 = t0 + Duration::from_secs(101);
+    a.on_focus(true);
+    assert!(a.take_requests().is_empty(), "the return reads nothing by itself");
+    a.on_tick(t1 + Duration::from_millis(100));
+    assert_eq!(refreshed(&a.take_requests()), vec![Domain::Volume], "the next tick reads what is due at the normal periods");
+}
+
+#[test]
+fn a_key_or_a_mouse_event_proves_the_focus() {
+    let mut a = ready_app();
+    let now = Instant::now();
+    a.on_focus(false);
+    a.on_key(KeyEvent::new(KeyCode::Char('x'), KeyModifiers::NONE), now);
+    assert!(a.focused);
+    a.on_focus(false);
+    let m = MouseEvent { kind: MouseEventKind::Moved, column: 0, row: 0, modifiers: KeyModifiers::NONE };
+    a.on_mouse(m, &HitMap::default(), now);
+    assert!(a.focused);
 }
 
 fn refreshed(r: &[Request]) -> Vec<Domain> {
@@ -609,7 +696,7 @@ fn an_unconfigured_keep_awake_is_never_read() {
     let first = reads(&mut a);
     assert_eq!(first.len(), 7, "the first load: {first:?}");
     assert!(!first.contains(&Domain::KeepAwake));
-    a.on_tick(later(1100));
+    a.on_tick(later(10_100));
     let tick = reads(&mut a);
     assert_eq!(tick.len(), 7, "a later tick: {tick:?}");
     assert!(!tick.contains(&Domain::KeepAwake));

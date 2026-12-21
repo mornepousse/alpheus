@@ -27,6 +27,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   5.6 ms. A grandchild that keeps the pipes open after the child ended no longer holds `run` back,
   and what it keeps writing is not read past the child's end
   ([measurements](docs/measurements.md#a-command-run-without-polling-2026-12-20)).
+- **The control center reads each domain at its own pace** (20). On the Home tab each domain refreshes
+  at its own period (volume 1 s, brightness and Do not disturb 2 s, Keep awake, network and
+  Bluetooth 5 s, profiles, keyboard backlight and night light 10 s); on every tab, reads run five
+  times slower while the terminal is unfocused. The Home tab spawns 132 processes a minute instead
+  of 360.
+  See [`Tab::domain_period`](crates/alpheus-center/src/app/action.rs).
 
 ### Fixed
 

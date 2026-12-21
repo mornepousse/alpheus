@@ -82,6 +82,9 @@ pub const TOAST_TTL: Duration = Duration::from_secs(3);
 /// (1 to 5 s, `TabSpec::refresh`) instead of every 15 s.
 pub const FAILED_RETRY: Duration = Duration::from_secs(15);
 
+/// How many times longer every period is while the terminal is out of focus (`App::on_tick`).
+const UNFOCUSED_FACTOR: u32 = 5;
+
 /// A value the worker may not have read yet: `Loading` before the first answer, `Ready` once read,
 /// `Failed` with the message the tab shows when the read failed.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -270,9 +273,10 @@ pub struct App {
     pub settings: SettingsTab,
     /// Slider currently being dragged with the mouse, and its bar.
     pub(crate) dragging: Option<(SliderId, Rect)>,
-    /// When the shown tab was last asked for a whole refresh (`on_tick` compares it with the
-    /// tab's period).
-    last_refresh: Instant,
+    /// Whether the terminal has the focus. Without it every domain period is multiplied by
+    /// `UNFOCUSED_FACTOR`: reads slow down, they do not stop (a terminal that never reports focus
+    /// leaves it true, so it costs nothing there).
+    focused: bool,
     /// Requests for the worker, emptied by `take_requests`.
     requests: Vec<Request>,
     /// An external tool to open, emptied by `take_external`.
@@ -325,7 +329,7 @@ impl App {
             voice: voice::VoiceTab::default(),
             settings: SettingsTab::default(),
             dragging: None,
-            last_refresh: now,
+            focused: true,
             requests: Vec::new(),
             external: None,
             system_unit: None,
@@ -367,6 +371,7 @@ impl App {
     /// The external tool has returned: an error becomes a message, and the tab is read again
     /// because the tool may have changed anything.
     pub fn external_done(&mut self, e: External, r: Result<(), String>, now: Instant) {
+        self.focused = true; // the focus events were not read while the tool ran
         if let Err(msg) = r {
             let msg = format!("{}: {msg}", e.label());
             self.status.error = Some(msg.clone());
@@ -417,8 +422,10 @@ impl App {
         if self.diagnostics_refresh_held() {
             return;
         }
-        let Some(period) = self.tab.refresh() else { return };
-        let due = now.duration_since(self.last_refresh) >= period;
+        // Out of focus every period is five times longer: the window may still be in view, tiled
+        // beside the focused one, so it slows down and never freezes. A failed domain keeps its 15 s.
+        let slow = if self.focused { 1 } else { UNFOCUSED_FACTOR };
+        let Some(tab_period) = self.tab.refresh() else { return };
         // A failed domain is not probed on the normal tick: a broken tool
         // (a wrapper script may report every failure the same way) must not be
         // relaunched at every tab period (1 to 5 s). It's re-read at most every 15 s, and on
@@ -429,20 +436,15 @@ impl App {
             if !d.on_period() {
                 continue;
             }
-            let read_now = if self.domain_failed(d) {
-                match self.last_read.get(&d) {
-                    Some(t) => now.duration_since(*t) >= FAILED_RETRY,
-                    None => true,
-                }
-            } else {
-                due
+            // Each domain has its own period (`Tab::domain_period`), counted from its last read.
+            let period = if self.domain_failed(d) { FAILED_RETRY } else { self.tab.domain_period(d).unwrap_or(tab_period) * slow };
+            let read_now = match self.last_read.get(&d) {
+                Some(t) => now.duration_since(*t) >= period,
+                None => true,
             };
             if read_now {
                 ds.push(d);
             }
-        }
-        if due {
-            self.last_refresh = now;
         }
         self.push_refresh(ds, now);
     }
@@ -490,7 +492,12 @@ impl App {
     /// Asks for all of the shown tab's domains now (entering the tab, after an action).
     fn refresh_tab(&mut self, now: Instant) {
         self.push_refresh(self.tab.read_domains(&self.session), now);
-        self.last_refresh = now;
+    }
+
+    /// The terminal gained or lost the focus (crossterm's focus events). It only sets the flag: the
+    /// next tick reads what is due, so focus-follows-mouse passes never cause a burst of reads.
+    pub fn on_focus(&mut self, focused: bool) {
+        self.focused = focused;
     }
 
     // ── Navigation ───────────────────────────────────────────────────

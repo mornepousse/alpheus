@@ -36,6 +36,7 @@ fn plain(e: &KeyEvent) -> bool {
 impl App {
     /// Handles one key. A release is ignored (only presses and repeats act).
     pub fn on_key(&mut self, e: KeyEvent, now: Instant) {
+        self.focused = true; // a key proves the focus when the terminal reports none
         if e.kind == KeyEventKind::Release {
             return;
         }

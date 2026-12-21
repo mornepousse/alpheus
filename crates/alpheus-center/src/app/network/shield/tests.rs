@@ -112,11 +112,11 @@ fn a_tick_never_reads_shield_but_entry_and_f5_do() {
         let t0 = Instant::now();
         a.go_tab(Tab::Network, t0);
         assert!(shield_in(a.take_requests()), "entry reads it");
-        for secs in [3, 6, 20, 40] {
+        for secs in [6, 12, 20, 40] {
             a.on_tick(t0 + Duration::from_secs(secs));
             let r = a.take_requests();
             assert!(!shield_in(r.clone()), "failed={failed}: a tick at {secs} s");
-            if secs == 3 {
+            if secs == 6 {
                 assert!(
                     r.iter().any(|q| matches!(q, Request::Refresh(ds) if ds.contains(&Domain::Network))),
                     "the tab itself still refreshes"

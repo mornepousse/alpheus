@@ -233,9 +233,18 @@ brightness, do not disturb, keep awake, the power profiles, the network, Bluetoo
 nodes, the displays, the failed units, and the session health. Each tab names the domains it
 shows (`app/tab.rs`), and only the shown tab is read: nothing runs in the background, and nothing
 when the window is closed (decisions: "The control center reads only the visible tab, and a failed domain waits"). `App::on_tick` asks for the shown tab's domains
-once its period has passed: Home 1 second; Sound, Network, Bluetooth and Displays 2 seconds; Diagnostics 5
-seconds (held back while its journal view is open, which reads for itself); Power and Appearance have
-no period and are never read on a tick. A tab is also read when it is entered and after an action
+once its period has passed, domain by domain (`Tab::domain_period`, counted from the domain's own last
+read): Home reads the volume every second, brightness and do not disturb every 2 s, keep awake, the
+network and Bluetooth every 5 s, and the power profiles, the keyboard backlight and the night light
+every 10 s (the profiles' `powerprofilesctl` is an interpreter start, `nmcli` runs twice, and none of
+these moves unless someone acts, which reads the tab at once); Sound and Displays 2 seconds, Bluetooth 3
+seconds, Network 5 seconds; Diagnostics 5 seconds (held back while its journal view is open, which reads for itself); Power and Appearance have
+no period and are never read on a tick. While the terminal reports that it lost the focus (crossterm's focus events, enabled with the mouse
+capture and disabled around an external tool) every period is five times longer (a tiled window may
+stay in view beside the focused one, so it slows down and never freezes; a failed domain keeps its 15 s);
+regaining the focus only sets the flag, and the next tick reads what is due (focus-follows-mouse passes
+cause no burst), and a key or a mouse event proves the focus when the terminal reports none. A terminal that
+never reports focus is read as before. A tab is also read when it is entered and after an action
 (except after a slider that succeeded, so a drag does not jump back; a failed slider is read again,
 which cancels the optimistic display). A domain whose read failed is not read on
 the normal tick: it is tried again at most every 15 seconds (`FAILED_RETRY`; without it a failed
@@ -621,8 +630,16 @@ at most every 15 seconds (a broken tool must not be relaunched every second: a c
   on the period.
 - `optimistic_toggle`, `stale_read_ignored_during_a_toggle`, `two_toggles_wait_for_both_responses`
   (`app/tests.rs`): the switch shows the new value at once and a stale read does not undo it.
-- `tick_refreshes_sound_network_bluetooth_every_two_seconds` (`app/tests.rs`): a read after 2
-  seconds, none before, and the period restarts from the read.
+- `tick_refreshes_each_tab_at_its_own_period` (`app/tests.rs`): a read after the tab's period, none
+  before, and the period restarts from the read.
+- `tick_refreshes_home_by_domain`, `home_reads_each_domain_at_its_own_period` and
+  `an_action_and_entering_a_tab_read_at_once` (`app/tests.rs`): only the volume is due at 1 s, the
+  reads of a simulated minute per domain, and an action or entering a tab reads the whole tab at once.
+- `an_unfocused_terminal_reads_at_five_times_the_period` and `a_key_or_a_mouse_event_proves_the_focus`
+  (`app/tests.rs`): out of focus the periods are five times longer, the return reads nothing by
+  itself, and a key or mouse event sets the focus back.
+- `an_open_home_tab_spawns_few_processes_a_minute` (`app/worker/tests.rs`): the exact process
+  spawns of a simulated minute of an open Home tab, per command.
 - `network_bluetooth_power_tabs` (`ui/tests.rs`): the heading, a connection and the button are on
   screen.
 - `headings_take_the_tab_hue` (`ui/tests.rs`): the heading is drawn in the tab's cyan.
@@ -769,8 +786,8 @@ and `Op::SetBluetooth(false)`; the worker runs `bluetoothctl power off`
   are drawn.
 - `optimistic_toggle`, `stale_read_ignored_during_a_toggle`, `two_toggles_wait_for_both_responses`
   (`app/tests.rs`): the switch rule, tested on the Wi-Fi switch, the same code.
-- `tick_refreshes_sound_network_bluetooth_every_two_seconds` (`app/tests.rs`): a read after 2
-  seconds, none before.
+- `tick_refreshes_each_tab_at_its_own_period` (`app/tests.rs`): a read after the tab's period, none
+  before.
 - `the_bluetooth_tab_at_80_by_24_matches_its_snapshot` (`ui/bluetooth/tests.rs`, its snapshot in
   `ui/bluetooth/snapshots/`): the whole 80 by 24 screen.
 - `powered_off_does_not_list_devices` and `exact_commands` (`alpheus-common`,
@@ -1042,8 +1059,8 @@ Two files and the tab's row in `app/tab.rs`.
   The rows used without the rail or below 64 by 20 are the shared arm `Tab::Home | Tab::Power` of `ui/tabs.rs`, which
   stays there because Power draws its rows with the same code (see the Power section); the items are
   drawn by the shared item drawing in the same file.
-- `app/tab.rs`: the tab's row says it is not searchable, that it is read every second while it is
-  shown (the Volume, Brightness, Dnd, KeepAwake, KbdBacklight, NightQuick, Profiles, Network and Bluetooth
+- `app/tab.rs`: the tab's row says it is not searchable, that it is read while it is shown (each domain
+  at its own period, `Tab::domain_period`; the Volume, Brightness, Dnd, KeepAwake, KbdBacklight, NightQuick, Profiles, Network and Bluetooth
   domains; the keyboard's and the night light's only when `[quick]` allows them) and that its
   label column is 20 cells wide.
 
