@@ -143,5 +143,5 @@ pub const CROWDED: &[(&str, usize)] = &[
     ("crates/alpheus-paint/src/masks.rs", 1),
     ("crates/alpheus-pinentry/src/app/mod.rs", 1),
     ("crates/alpheus-polkit/src/agent/mod.rs", 1),
-    ("crates/alpheus-surface/src/keys.rs", 1),
+    ("crates/alpheus-surface/src/keys/mod.rs", 1),
 ];

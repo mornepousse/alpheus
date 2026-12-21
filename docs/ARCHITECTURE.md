@@ -343,8 +343,8 @@ Each move updates its row.
 - **`wayland/mod.rs`, `wayland/`, `popup.rs`, `list.rs`, `keys.rs`, `retired.rs`.** `App` and its
   Wayland handlers (one `Top` layer surface per output, the pointer, the keyboard); `popup.rs` has
   `OpenPopup` and the [popup body](GLOSSARY.md#popup-body) `PopupBody`; `list.rs` the rows the
-  launcher, the menus and the calendar share; `keys.rs` (in `alpheus-surface`, re-exported) the
-  keys the surfaces understand; `retired.rs` (same) the Wayland objects that must not be dropped
+  launcher, the menus and the calendar share; `keys/mod.rs` (in `alpheus-surface`, re-exported) the
+  keys the surfaces understand; `retired/mod.rs` (same) the Wayland objects that must not be dropped
   inside the loop's dispatch.
   **Architecture invariant:** a released keyboard is retired, then dropped after the dispatch
   (`a_released_keyboard_is_retired_then_dropped_after_the_dispatch`).
