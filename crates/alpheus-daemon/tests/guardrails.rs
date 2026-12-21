@@ -2769,7 +2769,7 @@ fn the_bluetooth_connection_goes_with_the_panel() {
     };
     let (quick_app, bt_app) = (src("features/quick/app/mod.rs"), src("features/quick/bt_app.rs"));
     let closed = function_body(&quick_app, "pub(crate) fn quick_closed(");
-    assert!(closed.contains("BtScope::Closed") && closed.contains("self.bt_close()"), "{closed}");
+    assert!(closed.contains("BtScope::Closed") && closed.contains("self.quick.bt_close("), "{closed}");
     let flush = function_body(&quick_app, "pub(crate) fn quick_flush(");
     let (leaving, run) = (flush.find("bt_leaving()"), flush.find("self.bt_run("));
     assert!(matches!((leaving, run), (Some(l), Some(r)) if l < r), "the leaving orders sent before the body goes: {flush}");
@@ -2786,15 +2786,15 @@ fn the_bluetooth_connection_goes_with_the_panel() {
     let tick = function_body(&quick_app, "pub(crate) fn quick_tick(");
     assert!(tick.contains("bt_logs") && tick.contains("bt_orders") && tick.contains("bt_run("), "{tick}");
     let close = function_body(&bt_app, "pub(crate) fn bt_close(");
-    assert!(close.contains(".remove(") && close.contains(".close()"), "{close}");
+    assert!(close.contains("self.bt_unwatch(") && close.contains(".close()"), "{close}");
     let drop = function_body(&bt_app, "fn bt_let_go(");
     assert!(function_body(&bt_app, "pub(crate) fn bt_drop(").contains("self.bt_let_go()"), "bt_drop is bt_let_go's action taken");
-    assert!(drop.contains(".remove(") && !drop.contains(".close()"), "no UnregisterAgent to a gone owner: {drop}");
+    assert!(drop.contains("self.quick.bt_forget(") && !drop.contains(".close()"), "no UnregisterAgent to a gone owner: {drop}");
     // A call in flight ends without `failed` (its answer can no longer come).
     assert!(drop.contains("ActError::Gone"), "the panel's action ends silently: {drop}");
     // A connection lost under us is reopened by the syncs once per open, not forever.
     let readable = function_body(&bt_app, "pub(crate) fn bt_readable(");
-    assert!(readable.contains("self.bt_note_lost()") && readable.contains("self.bt_let_go()"), "{readable}");
+    assert!(readable.contains("lost(&mut self.popup)") && readable.contains("self.bt_let_go()"), "{readable}");
     // A `Gone` on a live connection (a stale owner) lets it go, counted as a loss.
     let stale = readable.find("stale_owner(").expect("bt_readable reads a stale owner");
     assert!(readable[stale..].find("self.bt_let_go()").is_some(), "{readable}");

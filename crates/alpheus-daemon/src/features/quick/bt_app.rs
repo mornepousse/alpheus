@@ -6,15 +6,16 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("The Bluetooth acting connection opens with
 //!   one blocking connect and asks for BlueZ's owner itself")
 
+use crate::features::quick::app::QuickApp;
 use crate::features::quick::bt::{Bt, BtOrder};
 use crate::features::quick::taken::bt_scope_for;
 use crate::features::quick::{self, Quick, QuickAction};
 use crate::log::write as log;
-use crate::shell::popup::PopupBody;
+use crate::shell::popup::Popups;
 use crate::sources::dbus::bt_act::{ActCall, ActError, AgentReply, AgentRequest, BtAct, BtEvent};
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
-use smithay_client_toolkit::reexports::calloop::{Interest, Mode as Trigger, PostAction};
+use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode as Trigger, PostAction};
 use std::time::Instant;
 
 /// The error a call is answered with when no acting connection could be opened: the action shows
@@ -114,27 +115,41 @@ pub(crate) fn sync_step(q: Option<&Quick>, row_shown: bool, connected: bool, in_
 
 /// The open quick panel, if any.
 fn panel(app: &App) -> Option<&Quick> {
-    match app.popup.body() {
-        Some(PopupBody::Quick(q)) => Some(q),
-        _ => None,
+    app.popup.quick()
+}
+
+/// No acting connection: one line per open (`REFUSED`), or with no panel.
+fn refused(popup: &mut Popups, why: &str) {
+    let first = popup.quick_mut().is_none_or(|q| q.note_failure(REFUSED));
+    if first {
+        log(&format!("quick: no bluetooth connection ({why})"));
     }
 }
 
-impl App {
+/// The connection went under us: counted on the open panel (`note_lost`).
+fn lost(popup: &mut Popups) {
+    if let Some(q) = popup.quick_mut() {
+        note_lost(q);
+    }
+}
+
+/// The acting connection's own steps: it opens against the popup (a refusal is counted on the open
+/// panel) and the loop (its fd's source), and closes against the loop alone.
+impl QuickApp {
     /// Opens the acting connection and its fd source; on any failure one log line, and false.
-    fn bt_open(&mut self) -> bool {
+    pub(crate) fn bt_open(&mut self, popup: &mut Popups, handle: Option<&LoopHandle<'static, App>>) -> bool {
         let opened = BtAct::system().and_then(|mut act| act.watch_fd().map(|fd| (act, fd)));
         let (act, fd) = match opened {
             Ok(o) => o,
             Err(e) => {
-                self.bt_refused(&format!("{:?}", e.kind()));
+                refused(popup, &format!("{:?}", e.kind()));
                 return false;
             }
         };
         // Level-triggered: `read` drains libdbus to its last message, so it never wakes the loop at
         // rest. `inserted` is None without an event loop handle, and Some of the insertion's result
         // otherwise.
-        let inserted = self.loop_handle.as_ref().map(|h| {
+        let inserted = handle.map(|h| {
             h.insert_source(Generic::new(fd, Interest::READ, Trigger::Level), |_, _, app: &mut App| {
                 app.bt_readable();
                 Ok(PostAction::Continue)
@@ -142,28 +157,41 @@ impl App {
         });
         match inserted {
             Some(Ok(token)) => {
-                self.quick.bt_act = Some(act);
-                self.quick.bt_source = Some(token);
+                self.bt_act = Some(act);
+                self.bt_source = Some(token);
                 true
             }
             _ => {
-                self.bt_refused("event loop refused the source");
+                refused(popup, "event loop refused the source");
                 false
             }
         }
     }
 
-    /// No acting connection: one line per open (`REFUSED`), or with no panel.
-    fn bt_refused(&mut self, why: &str) {
-        let first = match self.popup.body_mut() {
-            Some(PopupBody::Quick(q)) => q.note_failure(REFUSED),
-            _ => true,
-        };
-        if first {
-            log(&format!("quick: no bluetooth connection ({why})"));
+    /// The connection closed in order: its source removed, then the held agent calls rejected, the
+    /// agent unregistered, what is queued written (`BtAct::close`).
+    pub(crate) fn bt_close(&mut self, handle: Option<&LoopHandle<'static, App>>) {
+        self.bt_unwatch(handle);
+        if let Some(act) = self.bt_act.take() {
+            act.close();
         }
     }
 
+    /// The connection let go without a word, its source removed; false when there was none.
+    pub(crate) fn bt_forget(&mut self, handle: Option<&LoopHandle<'static, App>>) -> bool {
+        self.bt_unwatch(handle);
+        self.bt_act.take().is_some()
+    }
+
+    /// The fd's source off the loop.
+    fn bt_unwatch(&mut self, handle: Option<&LoopHandle<'static, App>>) {
+        if let (Some(token), Some(handle)) = (self.bt_source.take(), handle) {
+            handle.remove(token);
+        }
+    }
+}
+
+impl App {
     /// The panel's orders on the acting connection, opened for a call when BlueZ has an adapter;
     /// written, then what libdbus read meanwhile delivered. With no connection to be had, each call
     /// is answered NO_SERVER (its action shows `failed`); the other orders are dropped.
@@ -171,7 +199,8 @@ impl App {
         if orders.is_empty() {
             return;
         }
-        if self.quick.bt_act.is_none() && opens_for(&orders, panel(self).is_some_and(adapter_seen)) && !self.bt_open() {
+        let opens = opens_for(&orders, panel(self).is_some_and(adapter_seen));
+        if self.quick.bt_act.is_none() && opens && !self.quick.bt_open(&mut self.popup, self.loop_handle.as_ref()) {
             let now = Instant::now();
             for o in orders {
                 if let BtOrder::Call(call) = o {
@@ -212,13 +241,6 @@ impl App {
         action
     }
 
-    /// The connection went under us: counted (`note_lost`, the syncs' bounded reopening).
-    fn bt_note_lost(&mut self) {
-        if let Some(PopupBody::Quick(q)) = self.popup.body_mut() {
-            note_lost(q);
-        }
-    }
-
     /// The connection's fd is readable (or a flush read for it): every event of a batch handled in
     /// order, the actions they produce taken only after the batch (an action may run orders, which
     /// read again; nested, newer events would be handled before older ones), until a read brings
@@ -241,7 +263,7 @@ impl App {
                         let stale = !closing && stale_owner(&result);
                         later.push(self.bt_result(&call, result, now));
                         if stale {
-                            self.bt_note_lost();
+                            lost(&mut self.popup);
                             later.push(self.bt_let_go());
                         }
                     }
@@ -256,7 +278,7 @@ impl App {
                     },
                     BtEvent::Closed => {
                         log("quick: bluetooth connection lost");
-                        self.bt_note_lost();
+                        lost(&mut self.popup);
                         later.push(self.bt_let_go());
                     }
                 }
@@ -283,21 +305,10 @@ impl App {
         match step {
             SyncStep::Keep => {}
             SyncStep::Open => {
-                self.bt_open();
+                self.quick.bt_open(&mut self.popup, self.loop_handle.as_ref());
             }
-            SyncStep::Close => self.bt_close(),
+            SyncStep::Close => self.quick.bt_close(self.loop_handle.as_ref()),
             SyncStep::Drop => self.bt_drop(),
-        }
-    }
-
-    /// The connection closed in order: its source removed, then the held agent calls rejected, the
-    /// agent unregistered, what is queued written (`BtAct::close`).
-    pub(crate) fn bt_close(&mut self) {
-        if let (Some(token), Some(handle)) = (self.quick.bt_source.take(), self.loop_handle.as_ref()) {
-            handle.remove(token);
-        }
-        if let Some(act) = self.quick.bt_act.take() {
-            act.close();
         }
     }
 
@@ -311,10 +322,7 @@ impl App {
 
     /// `bt_drop` but for its action, the caller's to take (`bt_readable` takes it after its batch).
     fn bt_let_go(&mut self) -> QuickAction {
-        if let (Some(token), Some(handle)) = (self.quick.bt_source.take(), self.loop_handle.as_ref()) {
-            handle.remove(token);
-        }
-        if self.quick.bt_act.take().is_none() {
+        if !self.quick.bt_forget(self.loop_handle.as_ref()) {
             return QuickAction::Nothing;
         }
         let call = panel(self).and_then(|q| q.bt.action.as_ref().map(|a| a.call.clone()));

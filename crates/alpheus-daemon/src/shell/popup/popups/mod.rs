@@ -74,6 +74,22 @@ impl Popups {
         self.open.as_mut().map(|p| &mut p.body)
     }
 
+    /// The open popup's quick panel, if that is what it holds.
+    pub(crate) fn quick(&self) -> Option<&Quick> {
+        match self.body() {
+            Some(PopupBody::Quick(q)) => Some(q),
+            _ => None,
+        }
+    }
+
+    /// The open popup's quick panel, mutably.
+    pub(crate) fn quick_mut(&mut self) -> Option<&mut Quick> {
+        match self.body_mut() {
+            Some(PopupBody::Quick(q)) => Some(q),
+            _ => None,
+        }
+    }
+
     /// Whether `surface` is the open popup's own.
     pub(crate) fn owns(&self, surface: &wl_surface::WlSurface) -> bool {
         self.open.as_ref().is_some_and(|p| p.wl_surface() == surface)
@@ -197,6 +213,7 @@ mod tests {
         let mut popups = Popups::new(None, true);
         assert!(!popups.is_open() && !popups.grabbing());
         assert!(popups.body().is_none() && popups.body_mut().is_none() && popups.wheel_mut().is_none());
+        assert!(popups.quick().is_none() && popups.quick_mut().is_none());
         assert!(popups.parent().is_none() && popups.shown_by_verb().is_none());
         assert!(!popups.keyboard().is_bound());
         assert!(!popups.only_closes(Some(ModulePopup::Calendar), Instant::now()), "no record: a press opens");

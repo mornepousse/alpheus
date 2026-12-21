@@ -246,3 +246,13 @@ fn the_rows_power_toggle_is_armed() {
     q.key(&w.live(), Key::Char(' '), false, t);
     assert_eq!(q.bt.action.as_ref().map(|a| (a.step, a.deadline)), Some((Step::Power, Some(t + CALL_DEADLINE))));
 }
+
+/// With no connection, there is nothing to let go and nothing to close: no source and no
+/// `UnregisterAgent` out of nowhere.
+#[test]
+fn a_quiet_app_has_no_connection_to_forget_or_to_close() {
+    let mut quick = app::QuickApp::new();
+    assert!(!quick.bt_forget(None), "nothing was open: nothing let go");
+    quick.bt_close(None);
+    assert!(!quick.bt_forget(None), "closing a quiet app opened nothing");
+}

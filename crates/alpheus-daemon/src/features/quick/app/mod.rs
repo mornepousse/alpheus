@@ -570,7 +570,7 @@ impl App {
         if let Some(tap) = &self.quick.bt_tap {
             tap.set(BtScope::Closed);
         }
-        self.bt_close();
+        self.quick.bt_close(self.loop_handle.as_ref());
         // Nothing of the blocked devices outlives the panel.
         if let Some(shield) = self.shield.as_mut() {
             shield.forget_listing();
