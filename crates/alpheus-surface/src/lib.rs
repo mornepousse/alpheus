@@ -12,6 +12,7 @@
 //!
 //! See: docs/ARCHITECTURE.md ("Crates").
 
+pub mod boxed;
 pub mod deadline;
 pub mod grid;
 pub mod keys;

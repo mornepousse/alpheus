@@ -179,6 +179,9 @@ dependencies = [
 name = "alpheus-surface"
 version = "0.4.11"
 dependencies = [
+ "alpheus-common",
+ "alpheus-paint",
+ "cosmic-text",
  "smithay-client-toolkit",
  "unicode-normalization",
  "unicode-width",

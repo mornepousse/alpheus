@@ -16,172 +16,15 @@
 //! See: docs/ARCHITECTURE.md ("The core"), docs/features/launcher.md, docs/features/tray.md
 //! (the menus), docs/features/quick-settings.md (the rows and their details).
 
-use crate::grid::{Grid, Style, Tint, text_width, truncate};
+use crate::grid::{Grid, Style, Target, text_width, truncate};
 
 /// Most cells a right-aligned kind takes (the launcher's KIND_MAX).
 pub const RIGHT_MAX: u16 = 20;
 
-/// A boxed surface's content: rows of cells, with the lines the painter draws in pixels between them
-/// (`Painter::paint_boxed`). The frame itself (a 1 px stroke at the surface edge, rounded corners) and
-/// the margin around the cells belong to the painter, not to the grid: a box-drawing glyph sits
-/// in the middle of its cell, half a row from the edge at the top and bottom and half a column at
-/// the sides, so a frame made of them never has even margins.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Boxed {
-    /// Every row as wide as the others (`columns()`).
-    pub rows: Vec<Grid>,
-    /// Rows drawn as a 1 px horizontal line across the box (their cells stay blank).
-    pub separators: Vec<usize>,
-    /// A column drawn as a 1 px vertical line through the box (the launcher's preview divider).
-    pub divider: Option<u16>,
-    /// Graphs drawn in pixels over rectangles of cells (their cells stay blank).
-    pub graphs: Vec<Graph>,
-    /// Rounded shapes drawn in pixels under rectangles of cells, in order (a later one over an
-    /// earlier one): the cells' text goes over them.
-    pub shapes: Vec<Shape>,
-    /// What the box's outermost content is, which the frame's margins are measured to.
-    pub edge: Edge,
-    /// Rows painted after the main ones, each at its slot (`rows` coordinates) and with its own
-    /// nudge; their blank cells paint nothing. Empty on every surface but the Super+X panel.
-    pub overlay: Vec<(usize, Grid)>,
-}
+/// A boxed surface's content with the bar's zone targets.
+pub type Boxed = alpheus_surface::boxed::Boxed<Target>;
 
-/// What a box's outermost content is (`Fonts::boxed_frame`): letters, whose ink the frame's
-/// visible margin is measured to, or shapes (the Super+X panel's chips, bands and card), whose
-/// edges it is measured to instead, so the margin stays the same on every side.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Edge {
-    #[default]
-    Text,
-    Shapes,
-}
-
-/// A rounded shape under a rectangle of cells of a `Boxed` (in its own coordinates, after `boxed`
-/// drops the ring: set it after calling `boxed`, as a `Graph`), drawn in pixels by the painter
-/// before the cells. A cell on it whose background is `Tint::Bg` keeps the shape's fill.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub struct Shape {
-    pub row: usize,
-    pub col: u16,
-    pub width: u16,
-    pub rows: u16,
-    pub kind: ShapeKind,
-    /// A glyph the painter draws over the shape's fill, in its tint, centred in the shape's pixel
-    /// rectangle on both axes (a tool's tile: the cell grid cannot place a glyph between two rows,
-    /// nor cut a wide one into a narrower span): the first character, or the second when no loaded
-    /// face draws the first.
-    pub glyph: Option<(char, char, Tint)>,
-    /// Eighths of a row (`EIGHTHS`) its top and bottom edges move down (negative: up); `(0, 0)`
-    /// on every surface but the Super+X panel.
-    pub nudge: (i16, i16),
-}
-
-/// One row is this many eighths: the unit of a nudge.
-pub use alpheus_paint::overlay::EIGHTHS;
-
-/// As derived (every field must be listed below), except that a zero nudge is left out: the snapshots of every surface that never
-/// nudges keep their text.
-impl std::fmt::Debug for Shape {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let mut d = f.debug_struct("Shape");
-        d.field("row", &self.row).field("col", &self.col).field("width", &self.width).field("rows", &self.rows);
-        d.field("kind", &self.kind).field("glyph", &self.glyph);
-        if self.nudge != (0, 0) {
-            d.field("nudge", &self.nudge);
-        }
-        d.finish()
-    }
-}
-
-/// What a `Shape` is, which sets its fill and its corners (`Fonts::paint_boxed`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ShapeKind {
-    /// A card on the surface: `raised`.
-    Card,
-    /// A capsule in its tint, a little shorter than its rows (a key, the search field).
-    Chip(Tint),
-    /// A chip with the tile's ring (the panel's search field and tabs): `fg_dim` over what lies
-    /// under it, one logical px wide, then the fill in its tint.
-    Ringed(Tint),
-    /// A capsule 2 logical px more inset at the top and 1 at the bottom than a chip (a key inside a
-    /// `Ringed` field), so the field's ring passes it unbroken.
-    Key(Tint),
-    /// The selection's band: `Tint::Selection`.
-    Band,
-    /// A switch, on or off: a track two cells wide from `col` (`width` is not read) and its knob.
-    Switch(bool),
-    /// A tool's tile: a chip in `fg_dim` over what it lies on (the list, the selected row's band,
-    /// the detail card), so it shows on each; its glyph drawn larger than the text's.
-    Tile,
-}
-
-/// A graph over a rectangle of cells of a `Boxed` (in its own coordinates, after `boxed` drops
-/// the ring: set it after calling `boxed`), drawn in pixels by the painter.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Graph {
-    pub row: usize,
-    pub col: u16,
-    pub width: u16,
-    pub rows: u16,
-    pub series: Vec<Series>,
-}
-
-/// Points in permille (0..=1000), `points.len()` columns, oldest first: the last one at the right
-/// edge, the width split evenly over the columns.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Series {
-    pub points: Vec<Option<u16>>,
-    pub ink: Tint,
-    pub fill: bool,
-}
-
-impl Boxed {
-    /// The size in cells, frame margin excluded.
-    pub fn cells(&self) -> (u16, u16) {
-        (self.rows.first().map_or(0, Grid::width), self.rows.len().min(usize::from(u16::MAX)) as u16)
-    }
-}
-
-/// `rows` as the layouts build them: inside a ring of one blank cell all around (the row above and
-/// below, the column left and right), which is where a frame of box-drawing glyphs would otherwise sit. The ring is
-/// dropped; `separators` (row indexes) and `divider` (a column) are given in the ring's
-/// coordinates and shift with it. Everything column- and row-based in the callers (hit-testing,
-/// scrolling) keeps its numbers: it is the same offset of one cell, in a single place.
-pub fn boxed(rows: &[Grid], separators: &[usize], divider: Option<u16>) -> Boxed {
-    let inner = rows.len().saturating_sub(2);
-    let rows = rows.iter().skip(1).take(inner).map(Grid::without_edges).collect();
-    Boxed {
-        rows,
-        separators: separators.iter().filter_map(|r| r.checked_sub(1)).filter(|r| *r < inner).collect(),
-        divider: divider.and_then(|c| c.checked_sub(1)),
-        graphs: Vec::new(),
-        shapes: Vec::new(),
-        edge: Edge::Text,
-        overlay: Vec::new(),
-    }
-}
-
-/// Content rows alone (the calendar, a tooltip): each as wide as the widest plus a blank cell on each
-/// side (the pad every menu row carries, so the text keeps the same distance from the frame), a
-/// narrower row padded with blanks, styles kept.
-pub fn padded(content: &[Grid]) -> Boxed {
-    let inner = content.iter().map(Grid::width).max().unwrap_or(0);
-    let columns = inner.saturating_add(2);
-    let rows = content
-        .iter()
-        .map(|c| {
-            let mut g = Grid::empty(columns);
-            for (i, cell) in c.cells().iter().enumerate() {
-                // Cell by cell, styles kept; a wide character's continuation comes with it.
-                if cell.ch != crate::grid::CONT {
-                    g.write(1 + i as u16, columns - 1, &cell.ch.to_string(), cell.style);
-                }
-            }
-            g
-        })
-        .collect();
-    Boxed { rows, separators: Vec::new(), divider: None, graphs: Vec::new(), shapes: Vec::new(), edge: Edge::Text, overlay: Vec::new() }
-}
+pub use alpheus_surface::boxed::{EIGHTHS, Edge, Graph, Series, Shape, ShapeKind, boxed, padded};
 
 /// One list row's content.
 pub struct Row<'a> {
@@ -378,44 +221,6 @@ mod tests {
         );
         assert_eq!(g.text(), format!("  {}…  ", "x".repeat(25)), "no right text: the text runs to one cell from the end");
         assert_eq!(g.styles(), format!("..{}..", "m".repeat(26)));
-    }
-
-    fn row_of(text: &str, columns: u16) -> Grid {
-        let mut g = Grid::empty(columns);
-        g.write(0, columns, text, Style::NORMAL);
-        g
-    }
-
-    #[test]
-    fn padded_pads_each_side_makes_rows_as_wide_as_the_widest_and_keeps_styles() {
-        let mut a = Grid::empty(3);
-        a.write(0, 3, "abc", Style::ACTIVE);
-        let b = Grid::empty(2);
-        let boxed = padded(&[a, b]);
-        let text: Vec<String> = boxed.rows.iter().map(Grid::text).collect();
-        assert_eq!(text, [" abc ", "     "]);
-        assert_eq!(boxed.rows[0].styles(), ".AAA.", "styles kept, the pad cells plain");
-        assert_eq!(boxed.cells(), (5, 2));
-        assert!(boxed.separators.is_empty() && boxed.divider.is_none());
-        assert_eq!(padded(&[]).cells(), (0, 0), "no rows, no cells");
-        let mut wide = Grid::empty(4);
-        wide.write(0, 4, "日本", Style::NORMAL);
-        assert_eq!(padded(&[wide]).rows[0].text(), " 日本 ", "a wide character comes whole");
-    }
-
-    #[test]
-    fn boxed_drops_the_ring_and_shifts_what_is_given_in_its_coordinates() {
-        // Ring row, three content rows (the middle one a separator), ring row; ring column each side.
-        let rows = ["      ", " ab c ", "      ", " de   ", "      "].map(|t| row_of(t, 6));
-        let b = boxed(&rows, &[2, 0, 4], Some(3));
-        assert_eq!(b.cells(), (4, 3), "the ring is gone: 2 columns and 2 rows less");
-        assert_eq!(b.rows[0].text(), "ab c");
-        assert_eq!(b.rows[2].text(), "de  ");
-        assert_eq!(b.separators, [1], "row 2 of the ring is row 1 inside; the ring rows themselves are no separator");
-        assert_eq!(b.divider, Some(2), "column 3 of the ring is column 2 inside");
-        assert_eq!(boxed(&rows, &[], Some(0)).divider, None, "a divider on the ring has nothing to draw");
-        assert_eq!(boxed(&[], &[], None).cells(), (0, 0), "nothing at all: nothing panics");
-        assert_eq!(boxed(&rows[..1], &[], None).cells(), (0, 0));
     }
 
     /// The menu's toggles (checks and radios in accent2) and the launcher's icons each keep
