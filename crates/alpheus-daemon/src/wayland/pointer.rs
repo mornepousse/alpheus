@@ -185,7 +185,7 @@ impl App {
         if matches!(c, HoverChange::Arm(_)) {
             // This surface's own identity, known here precisely: `hover_fire`, run later by its timer, must find the SAME bar back
             // by this, never by re-deriving it from a name that could have changed meanwhile.
-            self.hover_surface = Some(self.surfaces[i].layer.wl_surface().clone());
+            self.hover.set_surface(self.surfaces[i].layer.wl_surface().clone());
         }
         self.hover_apply(c);
     }
@@ -193,18 +193,11 @@ impl App {
     /// Arm: the timer at that instant (a tooltip shown for another icon goes); Cancel: no timer, no tooltip.
     pub(crate) fn hover_apply(&mut self, c: HoverChange) {
         let tooltip_shown = matches!(self.popup_body(), Some(PopupBody::Tooltip(_)));
-        let deadline = match c {
-            HoverChange::Nothing => return,
-            HoverChange::Arm(at) => Some(at),
-            HoverChange::Cancel => {
-                self.hover_surface = None;
-                None
-            }
-        };
+        let Some(deadline) = self.hover.follow(c) else { return };
         if tooltip_shown {
             self.popup_close(PopupClose::HoverEnded);
         }
-        self.hover_timer.sync_opt(self.loop_handle.as_ref(), deadline, App::hover_fire);
+        self.hover.sync(self.loop_handle.as_ref(), deadline, App::hover_fire);
     }
 
     /// The tooltip's item left the tray: its tooltip goes. A module's tooltip never goes with the tray.
@@ -225,14 +218,14 @@ impl App {
 
     /// True when the icon or module `Hover` is tracking (armed, or already shown as a tooltip) lost its
     /// zone, or moved to different columns, in the grid `self.bar` would now paint for the
-    /// surface it was armed on — found by `hover_surface`'s
+    /// surface it was armed on — found by the hover object's surface
     /// IDENTITY, never `anchor.output`'s name (it can change meanwhile). An unrelated icon changing elsewhere never moves THIS one's
     /// zone, so this stays
     /// false then — the whole point of only cancelling here, not on every redraw. Nothing
     /// tracked: never "moved".
     pub(crate) fn hover_target_moved(&self) -> bool {
         let Some((key, anchor)) = self.hover.target() else { return false };
-        let Some(surface) = self.hover_surface.as_ref() else { return false };
+        let Some(surface) = self.hover.surface() else { return false };
         let Some(i) = self.index(surface) else { return true }; // the bar surface itself is gone
         let Some(columns) = self.surfaces[i].last.as_ref().map(Grid::width) else { return true };
         let grid = self.bar.grid(&self.surfaces[i].name, columns);
@@ -244,7 +237,7 @@ impl App {
     /// Read from the grid just painted; nothing at all while no module is hovered.
     pub(super) fn hover_module_moved(&mut self) {
         let Some((key @ HoverRef::Module(_), anchor)) = self.hover.target() else { return };
-        let Some(surface) = self.hover_surface.as_ref() else { return };
+        let Some(surface) = self.hover.surface() else { return };
         let moved = match self.index(surface).and_then(|i| self.surfaces[i].last.as_ref()) {
             Some(grid) => hover::zone_moved(grid, key, anchor),
             None => true,
@@ -257,7 +250,7 @@ impl App {
 
     /// The hover timer fired: the tooltip, unless another popup or the launcher is open.
     pub(crate) fn hover_fire(app: &mut App, now: Instant) {
-        app.hover_timer.fired();
+        app.hover.fired();
         let Some((key, anchor)) = app.hover.fire(now) else { return };
         if app.popup.is_some() || app.launcher_is_open() || app.notes_is_open() {
             return;
@@ -270,10 +263,10 @@ impl App {
         // Clean and capped before it is kept (the row draws it so, and the body holds no more);
         // nothing left to read shows nothing.
         let Some(text) = hover::shown_text(text) else { return };
-        // By `hover_surface`'s IDENTITY, never by
+        // By the hover object's surface IDENTITY, never by
         // re-deriving the bar from `anchor.output`: up to ½ s has passed since `hover_moved` armed
         // this, time enough for `update_output` to rename it, or for the name to be briefly shared.
-        let Some(surface) = app.hover_surface.clone() else { return };
+        let Some(surface) = app.hover.surface().cloned() else { return };
         let Some(i) = position_by(&app.surfaces, |s| s.layer.wl_surface(), &surface) else { return };
         let Some(columns) = app.surfaces[i].last.as_ref().map(Grid::width) else { return };
         // Refreshed to this surface's CURRENT name: `popup_open` (through `bar_surface`) still

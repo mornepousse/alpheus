@@ -789,14 +789,14 @@ fn hover_fire_finds_its_bar_by_surface_identity_never_by_name() {
     let prod = production_code_without_comments(wayland);
     let hover_fire = function_body(&prod, "pub(crate) fn hover_fire(");
     assert!(!hover_fire.contains(".name =="), "hover_fire must not look up its bar by name: {hover_fire}");
-    assert!(hover_fire.contains("hover_surface"), "hover_fire must use the surface identity carried from hover_moved: {hover_fire}");
+    assert!(hover_fire.contains("hover.surface()"), "hover_fire must use the surface identity carried from hover_moved: {hover_fire}");
     // Module tooltips take the same path: both keys are matched first, then the one surface
     // lookup by identity serves them both; no branch reads the anchor's output name to find a bar.
     assert!(!hover_fire.contains("anchor.output"), "hover_fire must never find a bar from anchor.output: {hover_fire}");
-    let surface_at = hover_fire.find("app.hover_surface").expect("hover_fire reads hover_surface");
+    let surface_at = hover_fire.find("app.hover.surface()").expect("hover_fire reads the surface identity");
     for branch in ["HoverKey::Tray(", "HoverKey::Module("] {
         let at = hover_fire.find(branch).unwrap_or_else(|| panic!("hover_fire must handle {branch}: {hover_fire}"));
-        assert!(at < surface_at, "{branch} must reach the shared hover_surface lookup: {hover_fire}");
+        assert!(at < surface_at, "{branch} must reach the shared surface lookup: {hover_fire}");
     }
     assert_eq!(hover_fire.matches("position_by(").count(), 1, "one surface lookup, shared by both keys: {hover_fire}");
 }
@@ -1145,13 +1145,12 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // session bus answers — an unused module costs nothing at runtime, but the call itself is
         // still in the source).
         ("startup/mod.rs", "Generic::new", 1),
-        // In wayland/mod.rs: the tooltip's, armed only while the pointer rests on a tray icon.
-        ("wayland/mod.rs", "Timer::", 1),
-        // The media popup's tick, the power menu's question, the tray's calls and the privacy off-delay, in `MediaApp`, `PowerApp`, `TrayApp` and `PrivacyApp`: each armed only while pending.
+        // The media popup's tick, the power menu's question, the tray's calls, the privacy off-delay and the tooltip's, in `MediaApp`, `PowerApp`, `TrayApp`, `PrivacyApp` and `HoverApp`: each armed only while pending.
         ("features/media/media_app.rs", "Timer::", 1),
         ("features/power/power_app.rs", "Timer::", 1),
         ("features/privacy/privacy_app.rs", "Timer::", 1),
         ("features/tray/app/mod.rs", "Timer::", 1),
+        ("wayland/hover_app/mod.rs", "Timer::", 1),
         // The camera scan's debounce (see "A burst of camera triggers is scanned at most one second after its first" in
         // `docs/decisions.md`), built in `Camera::new`: armed only for 300 ms after a device open, close, creation or removal.
         ("features/privacy/camera_app.rs", "Timer::", 1),

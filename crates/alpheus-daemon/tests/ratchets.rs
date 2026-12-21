@@ -47,7 +47,7 @@ mod feature_pairs;
 use app_methods_by_file::{APP_METHODS_BY_FILE, app_methods_by_file as per_file, daemon_sources, differences};
 
 /// Fields of `App` that are not a feature's object.
-const APP_FIELDS: usize = 43;
+const APP_FIELDS: usize = 41;
 /// Methods in the `impl App` blocks.
 const APP_METHODS: usize = 530;
 /// `pub mod` and `pub(crate) mod` items at the top level of the features' `mod.rs` files.

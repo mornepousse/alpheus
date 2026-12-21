@@ -30,7 +30,6 @@
 
 use crate::actions::{self, Action, Bound, Button, Wheel};
 use crate::config::ModuleId;
-use crate::deadline::DeadlineTimer;
 use crate::features::clipboard::app as clip;
 use crate::features::clipboard::device::Wants;
 use crate::features::launcher::OpenLauncher;
@@ -39,7 +38,7 @@ use crate::painter::{self, Background, BarGeometry, BarPaint, Fonts, Rect};
 use crate::placement::{Placement, band_inset};
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, OpenPopup, PopupBody, PopupClose, PopupPointer};
 use crate::session_bus::ItemKey;
-use crate::session_bus::hover::{self, Hover, HoverChange, HoverKey, HoverRef};
+use crate::session_bus::hover::{self, HoverChange, HoverKey, HoverRef};
 use crate::shell::overlay::CloseReason;
 use crate::startup::Mail;
 use crate::state::Bar;
@@ -265,9 +264,9 @@ pub struct App {
     pub(crate) popup: Option<OpenPopup>,
     /// The bound keyboard and what follows its keys (popup.rs).
     pub(crate) keyboard: crate::popup::Keyboard,
-    /// The tray icon the pointer rests on (tooltips), and its timer: armed only while it rests on one.
-    pub(crate) hover: Hover,
-    pub(crate) hover_timer: DeadlineTimer,
+    /// The tray icon or module the pointer rests on (tooltips), its timer (armed only while it rests
+    /// on one) and the bar surface it was seen on (wayland/hover_app/mod.rs).
+    pub(crate) hover: hover_app::HoverApp,
     /// The media popup's redraw tick: armed only while that popup is open and its player
     /// plays, up to the track's end; never at rest (features/media/media_app.rs).
     pub(crate) media: crate::features::media::MediaApp,
@@ -324,11 +323,6 @@ pub struct App {
     /// Whether the bar's layer surface goes `Exclusive` while a grabbing popup is open
     /// (`popup::bar_exclusive_during_grab`): decided once at startup from the compositor.
     pub(crate) exclusive_during_grab: bool,
-    /// The bar surface `hover.over`'s icon was last seen on, set by `hover_moved` (which knows the
-    /// exact surface `i`); `hover_fire` locates it by this IDENTITY, never by re-deriving the bar
-    /// from `Anchor::output` — a name that `update_output` can change, or that two bars could
-    /// briefly share, in the ≤ ½ s between arming and firing. Cleared whenever `Hover` itself cancels (`hover_apply`'s `Cancel` arm).
-    hover_surface: Option<wl_surface::WlSurface>,
     /// Raised by a `Msg::Compositor` message, consumed once per
     /// `dispatch()` pass (`startup::WindowsFeed`): an open launcher's windows
     /// are fed at most once per pass, never once per message — a burst
@@ -509,8 +503,7 @@ impl App {
             xdg,
             popup: None,
             keyboard: Default::default(),
-            hover: Hover::new(),
-            hover_timer: DeadlineTimer::new(),
+            hover: hover_app::HoverApp::new(),
             media: crate::features::media::MediaApp::new(),
             bubbles: crate::features::notify::bubbles_surface::BubbleSurface::new(),
             failed_notice,
@@ -528,7 +521,6 @@ impl App {
             menu: Default::default(),
             recently_closed_popup: None,
             exclusive_during_grab: exclusive_during_grab(globals),
-            hover_surface: None,
             windows_dirty: false,
             scan_started: None,
             opaque_scratch: Vec::new(),
@@ -720,6 +712,7 @@ mod binder;
 mod buffers;
 mod clicks;
 mod globals;
+mod hover_app;
 mod layer;
 mod outputs;
 mod placing;
