@@ -5,7 +5,7 @@
 //! See: docs/features/captures.md
 
 use super::OpenPick;
-use smithay_client_toolkit::reexports::client::protocol::wl_surface;
+use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::shell::WaylandSurface;
 
 /// The open picker, if any.
@@ -22,6 +22,11 @@ impl PickSurface {
     /// Whether `surface` is the open picker's: checked outside any guard.
     pub(crate) fn owns(&self, surface: &wl_surface::WlSurface) -> bool {
         self.open.as_ref().is_some_and(|o| o.layer.wl_surface() == surface)
+    }
+
+    /// Whether the open picker covers `output`: the one its frame was taken of.
+    pub(crate) fn covers(&self, output: &wl_output::WlOutput) -> bool {
+        self.open.as_ref().is_some_and(|o| o.output.as_ref() == Some(output))
     }
 
     pub(super) fn get(&self) -> Option<&OpenPick> {

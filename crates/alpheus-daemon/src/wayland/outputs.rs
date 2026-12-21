@@ -43,8 +43,16 @@ impl OutputHandler for App {
         self.auto.output_removed(&output);
         self.launcher_guarded("output", |app| app.launcher_output_gone(&output));
         self.notes_guarded("output", |app| app.notes_output_gone(&output));
-        self.select_guarded("output", |app| app.select_output_gone(&output));
-        self.pick_guarded("output", |app| app.pick_output_gone(&output));
+        self.select_guarded("output", |app| {
+            if app.select.covers(&output) {
+                app.select_close(crate::features::captures::SelectClose::OutputGone);
+            }
+        });
+        self.pick_guarded("output", |app| {
+            if app.pick.covers(&output) {
+                app.pick_close(crate::features::captures::PickClose::OutputGone);
+            }
+        });
         self.wallpaper_output_gone(&output);
         self.bubbles_output_gone(&output);
         self.osd.output_gone(&output, self.loop_handle.as_ref());

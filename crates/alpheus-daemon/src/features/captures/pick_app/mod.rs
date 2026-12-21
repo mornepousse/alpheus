@@ -376,23 +376,6 @@ impl App {
         self.pick_draw();
     }
 
-    /// The compositor closed the picker's surface: a failure, nothing picked.
-    pub(crate) fn pick_layer_closed(&mut self) {
-        self.pick_close(PickClose::OutputGone);
-    }
-
-    /// An output went away: the picker's → close.
-    pub(crate) fn pick_output_gone(&mut self, output: &wl_output::WlOutput) {
-        if self.pick.get().is_some_and(|o| o.output.as_ref() == Some(output)) {
-            self.pick_close(PickClose::OutputGone);
-        }
-    }
-
-    /// The keyboard focus left the picker's surface: it is closed, nothing picked.
-    pub(crate) fn pick_focus_lost(&mut self) {
-        self.pick_close(PickClose::FocusLost);
-    }
-
     /// Scale change of the surface (the caller checked `PickSurface::owns`).
     pub(crate) fn pick_scale(&mut self, factor: i32) {
         let Some(open) = self.pick.get_mut() else { return };

@@ -72,11 +72,11 @@ impl LayerShellHandler for App {
             return; // the pad's surface: the bar's restore logic is not involved
         }
         if self.select.owns(layer.wl_surface()) {
-            self.select_guarded("closed", |app| app.select_layer_closed());
+            self.select_guarded("closed", |app| app.select_close(crate::features::captures::SelectClose::OutputGone));
             return; // the selector's surface: the bar's restore logic is not involved
         }
         if self.pick.owns(layer.wl_surface()) {
-            self.pick_guarded("closed", |app| app.pick_layer_closed());
+            self.pick_guarded("closed", |app| app.pick_close(crate::features::captures::PickClose::OutputGone));
             return; // the picker's surface: the bar's restore logic is not involved
         }
         if self.wallpaper.owns(layer.wl_surface()) {

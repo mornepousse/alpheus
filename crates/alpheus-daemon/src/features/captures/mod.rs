@@ -19,6 +19,8 @@ pub mod select_app;
 pub mod tools;
 
 use alpheus_common::theme::Rgb;
+pub(crate) use pick_app::PickClose;
+pub(crate) use select_app::SelectClose;
 
 /// A rectangle of whole pixels, `x` and `y` of its top-left corner. A logical area (origin at the
 /// output's top left, never negative, never empty) when it comes from the selector, a buffer area

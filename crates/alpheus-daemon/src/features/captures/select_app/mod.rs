@@ -323,23 +323,6 @@ impl App {
         }
         true
     }
-
-    /// The compositor closed the selector's surface: nothing is selected.
-    pub(crate) fn select_layer_closed(&mut self) {
-        self.select_close(SelectClose::OutputGone);
-    }
-
-    /// An output went away: the selector's → close.
-    pub(crate) fn select_output_gone(&mut self, output: &wl_output::WlOutput) {
-        if self.select.covers(output) {
-            self.select_close(SelectClose::OutputGone);
-        }
-    }
-
-    /// The keyboard focus left the selector's surface: it is closed, nothing selected.
-    pub(crate) fn select_focus_lost(&mut self) {
-        self.select_close(SelectClose::FocusLost);
-    }
 }
 
 #[cfg(test)]

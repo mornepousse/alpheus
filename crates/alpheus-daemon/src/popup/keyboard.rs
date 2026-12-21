@@ -159,10 +159,10 @@ impl KeyboardHandler for App {
             self.notes_guarded("focus", |app| app.notes_close(crate::shell::overlay::CloseReason::FocusLost));
         }
         if self.select.owns(surface) {
-            self.select_guarded("focus", |app| app.select_focus_lost());
+            self.select_guarded("focus", |app| app.select_close(crate::features::captures::SelectClose::FocusLost));
         }
         if self.pick.owns(surface) {
-            self.pick_guarded("focus", |app| app.pick_focus_lost());
+            self.pick_guarded("focus", |app| app.pick_close(crate::features::captures::PickClose::FocusLost));
         }
         self.keyboard_release_deferred();
     }
