@@ -1,7 +1,7 @@
 //! The quick panel's Battery row and its detail: UPower's charge limit as one line, and the button behind it.
 //!
 //! Never: write or create a file, run a command, start a thread, arm a timer, read a clock or a file, or
-//! panic; what a key or a click asks for goes back as a `QuickAction`, and `quick/app.rs` acts.
+//! panic; what a key or a click asks for goes back as a `QuickAction`, and `quick/app/mod.rs` acts.
 //! See: docs/features/quick-settings.md, docs/decisions.md ("The charge limit goes through UPower, and
 //! alpheus reasserts it at start")
 

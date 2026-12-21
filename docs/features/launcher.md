@@ -309,28 +309,28 @@ freed at close.
   entry ids (`app:<desktop id>`, `cmd:<name>`, `source:<name>:<line>`, `tool:builtin:<id>`,
   `tool:user:<category>/<name>`) and numbers only, never typed text, in
   `$XDG_STATE_HOME/alpheus/launcher-history`.
-- `desktop.rs`: the parts of the XDG Desktop Entry specification the launcher uses (the
+- `desktop/mod.rs`: the parts of the XDG Desktop Entry specification the launcher uses (the
   `[Desktop Entry]` group and its actions, the value escapes, the localized keys, `Hidden` and
   `NoDisplay`).
-- `scan.rs`: the catalog, rebuilt at each open on a short-lived thread: the `.desktop` files of the
+- `scan/mod.rs`: the catalog, rebuilt at each open on a short-lived thread: the `.desktop` files of the
   XDG data directories (no cache, since a NixOS rebuild changes every path) and the executables on
   `$PATH`, bounded everywhere (files, depth, counts). Nothing of it outlives the delivery.
 - `sources.rs`: the command sources, read on that same thread through `Executor::capture`.
-- `matching.rs`: the matching and the ranking. `nucleo-matcher` (fzf scoring, smart case, Unicode
+- `matching/mod.rs`: the matching and the ranking. `nucleo-matcher` (fzf scoring, smart case, Unicode
   folding), then frecency from the history; the `Ranker` (in `matching/ranker.rs`) owns the
   matcher's scratch memory, built when the launcher opens.
-- `calc.rs`: the calculator — a hand-written lexer, a recursive-descent parser with a depth counter,
+- `calc/mod.rs`: the calculator — a hand-written lexer, a recursive-descent parser with a depth counter,
   and evaluation over exact `i128` values that fall back to `f64`. No state, no I/O.
 - `prefix.rs`: the prefixes of the All mode.
-- `files.rs` and `files/`: the recent files. `xbel.rs` is a hand scanner of `recently-used.xbel` (no XML
-  dependency; bytes in, entries out, malformed input yields fewer entries), `mounts.rs` reads
-  `/proc/self/mountinfo` to know which entries are on a network or FUSE mount, `recent.rs` reads and
+- `files.rs` and `files/`: the recent files. `xbel/mod.rs` is a hand scanner of `recently-used.xbel` (no XML
+  dependency; bytes in, entries out, malformed input yields fewer entries), `mounts/mod.rs` reads
+  `/proc/self/mountinfo` to know which entries are on a network or FUSE mount, `recent/mod.rs` reads and
   `stat`s them on the scan thread (delivered as its own mail, `Mail::Files`, after the catalog, so the app
   list never waits on it), `rank.rs` mixes up to three into All, `show.rs` builds Open folder's `gdbus`
-  call and its watched pidfd, and `preview.rs` with `md5.rs` is Quick Look (a hand-written RFC 1321 MD5
+  call and its watched pidfd, and `preview.rs` with `md5/mod.rs` is Quick Look (a hand-written RFC 1321 MD5
   names the thumbnail; the `png` crate the wallpaper uses decodes it).
 - `actions.rs`: the list of a file or symbol row, one function the card and the keys both read.
-- `queries.rs`: the opt-in query history (`keeps`, load, record, atomic save), on the model of `history.rs`.
+- `queries/mod.rs`: the opt-in query history (`keeps`, load, record, atomic save), on the model of `history.rs`.
 - `symbols.rs` and `symbols/`: the `:` search. `symbols/tables/` holds five generated `.txt` tables,
   each one `&'static str` of `symbol\tname\tkeywords\tfolded\tflags` lines pulled in by
   `include_str!` from an `.rs` wrapper that carries the header: `emoji` and `emoji_fr` (1,906 lines
@@ -344,7 +344,7 @@ freed at close.
 - `model.rs`: the state and every key rule — the query, the mode and the prefixes that jump to one,
   the selection, the visible window of results, and what Enter and Ctrl+Enter activate. The Wayland
   side feeds it keys and clicks and applies the `Outcome`. Its methods sit in `model/`: `keys.rs`
-  (the key rules), `rank.rs` (the results of a query), `choose.rs` (Enter, clicks, the clipboard
+  (the key rules), `rank.rs` (the results of a query), `choose/mod.rs` (Enter, clicks, the clipboard
   rows), `tools.rs` (the Tools mode and the binds level) and `processes.rs` (the kill list); each
   has its tests beside it.
 - `view.rs`: the box's size and its drawing entry points. Every mode is drawn as the command
@@ -354,7 +354,7 @@ freed at close.
 - `run.rs`: the only place the launcher builds a command line. Apps start in their own systemd scope
   when a user manager exists, fully detached otherwise, and `Exec` is expanded per the Desktop Entry
   specification.
-- `socket.rs` and `socket_glue.rs`: the daemon's side of the launcher socket, owner-only (mode 0600
+- `socket.rs` and `socket_glue/mod.rs`: the daemon's side of the launcher socket, owner-only (mode 0600
   and the peer's uid checked), read without ever blocking, every request bounded, with the listener
   and each connection on the event loop and a deadline per request. The socket's path is only ever
   built by `launcher_ipc::socket_path`, so it cannot drift between the daemon and `alpheus-launch`.
@@ -366,7 +366,7 @@ freed at close.
   keyboard focus, one transparent 1×1 scrim per output scaled by `wp_viewporter` to catch a click
   outside, the `App`'s keyboard (shared with the popups), and buffers from a pool of its own.
 
-**The path of one open.** A verb arrives on the socket; `socket_glue.rs` hands the request to
+**The path of one open.** A verb arrives on the socket; `socket_glue/mod.rs` hands the request to
 `host.rs`, which decides what it means and asks `surface.rs` for the box, while the scan thread
 builds the catalog (the apps, then the sources) and delivers it by generation, so a late answer for
 an earlier open is dropped. Keys reach `model.rs`, whose `Outcome` the Wayland side applies; an
@@ -375,14 +375,14 @@ the catalog, and keeps the keyboard bound (see "The keyboard after a close" belo
 
 ### Notes the source files' headers used to carry
 
-- **`.desktop` parser** (`desktop.rs`): hand-written (about 400 lines) rather than the `freedesktop-desktop-entry` crate, one dependency fewer for the part of the format the launcher reads. It keeps value escapes (`\s \n \t \r \\`, `\;` in lists), localized keys (`lang_COUNTRY@MODIFIER` lookup order), `Hidden`, `NoDisplay`, `OnlyShowIn`/`NotShowIn`, `TryExec`. Lenient where real files are sloppy (unknown escapes kept, booleans `true`/`1`, desktop names compared case-insensitively), strict where a mistake would launch the wrong thing (`Exec` quoting, unknown field codes).
+- **`.desktop` parser** (`desktop/mod.rs`): hand-written (about 400 lines) rather than the `freedesktop-desktop-entry` crate, one dependency fewer for the part of the format the launcher reads. It keeps value escapes (`\s \n \t \r \\`, `\;` in lists), localized keys (`lang_COUNTRY@MODIFIER` lookup order), `Hidden`, `NoDisplay`, `OnlyShowIn`/`NotShowIn`, `TryExec`. Lenient where real files are sloppy (unknown escapes kept, booleans `true`/`1`, desktop names compared case-insensitively), strict where a mistake would launch the wrong thing (`Exec` quoting, unknown field codes).
 - **Running things** (`run.rs`): apps start in their own systemd scope when a user manager exists, fully detached otherwise; `Exec` is expanded per the spec and passed as argv, never through a shell; the shell is only for what the user types in the Commands mode; windows are focused through the `focus` template (the shipped `alpheus-wm focus-window` by default), the only write path to the compositor.
 - **The tables** (`symbols.rs`, `symbols/tables/`): generated once by `#[ignore]`d tests, each of which reads the files named by `ALPHEUS_<NAME>` and refuses any whose sha256 differs from `ALPHEUS_<NAME>_SHA256`; the URLs, versions and hashes are in each wrapper's header. In this order: `regenerate_the_emoji_tables` (`EMOJI_TEST`, `EMOJI_DATA`, `CLDR_EN`, `CLDR_FR`, `CLDR_DERIVED_EN`, `CLDR_DERIVED_FR`), `regenerate_the_unicode_tables` (`UNICODE_DATA` and the four CLDR files; it needs the emoji table to drop the overlap) and `regenerate_the_nerd_table` (`NERD_GLYPHNAMES`, after the other two). Unicode 16.0 and CLDR 47.0 are Unicode License v3, Nerd Fonts v3.5.1's glyph names MIT (only each id and its code point are stored); the notices are in `NOTICE`. Run one with `cargo test -p alpheus-daemon regenerate_the_nerd_table -- --ignored`.
 - **The socket** (`socket.rs`): replies are written blocking but bounded (`REPLY_TIMEOUT` for the whole reply). A client gone before its reply makes `write` fail with EPIPE, which the Rust runtime does not turn into a signal: a logged error, never a dead daemon. Every reply path shuts the connection down right after sending, because `alpheus-launch` reads until EOF and a `--dmenu` client waits with no timeout of its own; a unit test proves it with a duplicated descriptor.
 - **The history file** (`history.rs`): `$XDG_STATE_HOME/alpheus/launcher-history`, one line per entry `<last>\t<count>\t<id>` with ids like `app:<desktop id>`, `cmd:<name>`, `source:<name>:<line>`; bounded, written atomically, ids and numbers only.
-- **The scan** (`scan.rs`): `.desktop` files from the XDG data dirs with no cache (a NixOS rebuild changes every path) and the executables on `$PATH`, bounded in files, depth and counts.
+- **The scan** (`scan/mod.rs`): `.desktop` files from the XDG data dirs with no cache (a NixOS rebuild changes every path) and the executables on `$PATH`, bounded in files, depth and counts.
 - **The surface** (`surface.rs`): one centred `Overlay` layer surface with exclusive keyboard focus, one transparent 1x1 scrim per output scaled by `wp_viewporter` to catch a click outside, a keyboard shared with the popups, buffers from a pool of its own.
-- **The calculator** (`calc.rs`): `%` is the truncated remainder, as in Rust and C: it takes the sign of the left operand (`-7 % 3` is `-1`).
+- **The calculator** (`calc/mod.rs`): `%` is the truncated remainder, as in Rust and C: it takes the sign of the left operand (`-7 % 3` is `-1`).
 
 ## Rules it keeps
 

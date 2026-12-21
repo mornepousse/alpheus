@@ -21,7 +21,7 @@ fans out.
 The daemon has one event loop, and nothing on it may block. D-Bus calls can, so the system bus has
 its own thread, named `D-Bus`, started only when a configured module [needs](GLOSSARY.md#needs) one
 of its [domains](GLOSSARY.md#domain). `battery` in `modules` sets `Needs::BATTERY` (the `battery`
-row of `MODULES` in `modules.rs`); with no such module, `sources::dbus::start` returns before
+row of `MODULES` in `modules/mod.rs`); with no such module, `sources::dbus::start` returns before
 creating a thread or a connection. UPower is read on this thread, not on the loop, because a D-Bus
 call can block. The connection reads and calls by unique name, so a read never starts a service.
 The one exception: at a session's start, if UPower has no owner, one `StartServiceByName` is sent
@@ -82,23 +82,23 @@ closure `sources::dbus::start` was given by the loop.
 
 ## 5. The whole state, as eight messages, through the channel
 
-That closure is built in `startup.rs`, in `start_sources` (the call to `sources::dbus::start`). It
+That closure is built in `startup/mod.rs`, in `start_sources` (the call to `sources::dbus::start`). It
 calls `sources::dbus::messages` (`sources/dbus/session.rs`), which always expands a `SystemState`
 into all eight `Msg` values (network, Bluetooth, battery, power profile, Wi-Fi, Bluetooth detail,
 VPN, failed units), `Msg::Battery(s.battery)` among them, and sends each as `Mail::Bar(msg)` on the
-calloop channel (`Mail` is defined in `startup.rs`). Each receiver keeps only what differs from its
+calloop channel (`Mail` is defined in `startup/mod.rs`). Each receiver keeps only what differs from its
 last value (`set_if_changed`), so the seven others change nothing here. Sending on that channel is
 what wakes the event loop; this is the only wake-up the whole chain costs.
 
 ## 6. The loop receives the mail
 
-`insert_core_sources` (`startup.rs`) registered the channel as a loop source. Its callback matches
+`insert_core_sources` (`startup/mod.rs`) registered the channel as a loop source. Its callback matches
 `Mail::Bar(m)` and calls `App::on_bar_message(m)`. The callback does not draw; it only updates the
 state and raises a `dirty` flag (steps 7 and 8), so a burst of messages in one pass redraws once.
 
 ## 7. `on_bar_message`: who sees the message, in what order
 
-`App::on_bar_message` (`startup.rs`) is where one message is shown to everybody who cares, in a
+`App::on_bar_message` (`startup/mod.rs`) is where one message is shown to everybody who cares, in a
 fixed order, *before* the bar keeps it, so that those who compare it with the previous value still
 see the previous one:
 
@@ -146,9 +146,9 @@ it will be drawn. When `apply` returns true, `on_message` sets `*target.dirty_mu
 ## 8. Back to the end of the pass
 
 The loop callback returns. If other messages arrived in the same pass they are handled the same
-way, each only updating state. `main_loop` (`startup.rs`) then reaches the code after
+way, each only updating state. `main_loop` (`startup/mod.rs`) then reaches the code after
 `event_loop.dispatch`: `after_dispatch` (`startup/feed.rs`) takes the `dirty` flag and, if it was set,
-calls `DeferredRedraw::redraw_now`, which for `App` (`wayland.rs`) is `redraw_all`: `draw(i)` for
+calls `DeferredRedraw::redraw_now`, which for `App` (`wayland/mod.rs`) is `redraw_all`: `draw(i)` for
 each bar surface (one per output).
 
 ## 9. From state to a grid
@@ -156,7 +156,7 @@ each bar surface (one per output).
 `App::draw` (`wayland/surfaces.rs`) asks the pure side for what to show: `Bar::grid` (`layout.rs`).
 
 1. For each module in `config.modules`, `segment` calls the module's row of `MODULES`
-   (`modules.rs`). The battery's row has `segment: Some(|bar, _| battery::chip(&bar.battery,
+   (`modules/mod.rs`). The battery's row has `segment: Some(|bar, _| battery::chip(&bar.battery,
    &bar.config.battery, bar.module_colors))`.
 2. `battery::chip` (`features/battery/chip/mod.rs`) builds a [segment](GLOSSARY.md#segment): the icon chosen by
    `battery_icon` (a glyph per ten percent, a charging variant), the `53%` text, each piece with a
@@ -179,7 +179,7 @@ Back in `App::draw`:
    one drawn (a state change that draws the same cells, such as a peripheral's reading the bar does
    not show), it stops. Here the text changed from `54%` to `53%`, so it goes on.
 2. `pick_buffer` finds a free buffer of the surface's shared-memory pool (or makes one).
-3. `Fonts::paint_bar` (`painter.rs`) draws the grid into it: the per-style background pass, then
+3. `Fonts::paint_bar` (`painter/mod.rs`) draws the grid into it: the per-style background pass, then
    each cell's glyph with cosmic-text. The painter reads the theme's 16 roles and nothing else.
 4. `painter::opaque_rects` and `send_opaque` tell the compositor which part is opaque.
 5. `surface.set_buffer_scale`, `damage_buffer`, `attach_to` (the buffer onto the surface) and
@@ -197,14 +197,14 @@ woke, and `0` is the number of wake-ups until the next event.
 | decode | `dbusrs_bus::signal`, `signal.rs`: `Signal::domain`, `relevant` | names only, an allowlist |
 | read | `session.rs`: `read`, `features/battery/bus.rs`: `read_limitable` | `GetNameOwner`, `GetAll` on unique names |
 | dedupe | `session.rs`: `publish_if_changed` | nothing published if equal |
-| to the loop | `session.rs`: `messages`; `startup.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
-| dispatch | `startup.rs`: `insert_core_sources`, `App::on_bar_message` | hooks, alerts, then the bar |
+| to the loop | `session.rs`: `messages`; `startup/mod.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
+| dispatch | `startup/mod.rs`: `insert_core_sources`, `App::on_bar_message` | hooks, alerts, then the bar |
 | hooks | `features/hooks/app/mod.rs`: `hooks_msg`; `features/hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
 | alerts | `features/battery/app/mod.rs`: `battery_feed`; `features/battery/alert.rs`: `BatteryAlerts::feed` | one per threshold |
 | state | `startup/feed.rs`: `on_message`, `dispatch_msg`; `state.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
-| redraw | `startup/feed.rs`: `after_dispatch`; `wayland.rs`: `redraw_all`; `wayland/surfaces.rs`: `draw` | once per loop pass |
-| segment, grid | `modules.rs` row; `features/battery/chip/mod.rs`: `chip`; `layout.rs`: `Bar::grid` | cells and zones |
-| paint, commit | `painter.rs`: `Fonts::paint_bar`; `wayland/surfaces.rs`: `draw` | pixels, `attach_to`, `commit` |
+| redraw | `startup/feed.rs`: `after_dispatch`; `wayland/mod.rs`: `redraw_all`; `wayland/surfaces.rs`: `draw` | once per loop pass |
+| segment, grid | `modules/mod.rs` row; `features/battery/chip/mod.rs`: `chip`; `layout.rs`: `Bar::grid` | cells and zones |
+| paint, commit | `painter/mod.rs`: `Fonts::paint_bar`; `wayland/surfaces.rs`: `draw` | pixels, `attach_to`, `commit` |
 
 ## Where this is tested
 
@@ -214,7 +214,7 @@ woke, and `0` is the number of wake-ups until the next event.
 - The read: the tests at the end of `features/battery/bus.rs`; the chip:
   `features/battery/chip/tests.rs`; the alerts: the tests at the end of
   `features/battery/alert.rs` and `features/battery/app/tests.rs`.
-- The bar's state and its single redraw: the tests of `state.rs` and `startup.rs`
+- The bar's state and its single redraw: the tests of `state.rs` and `startup/mod.rs`
   (`on_message` with a counting `DeferredRedraw`, no Wayland).
 - The alerts' place in `on_bar_message`: the guardrail `on_bar_message_feeds_the_battery_alerts`
   (`tests/guardrails.rs`); a real run with a private bus is

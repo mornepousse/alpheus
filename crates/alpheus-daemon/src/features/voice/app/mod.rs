@@ -249,7 +249,7 @@ impl VoiceApp {
     }
 }
 
-/// `alpheus-launch --read` and `--dictate` (`launcher/socket_glue.rs`): the answer, and for the
+/// `alpheus-launch --read` and `--dictate` (`launcher/socket_glue/mod.rs`): the answer, and for the
 /// read key the selection's read. Without a data-control protocol it says so once, in fixed words.
 ///
 /// Guarded as the other verbs are: a panic reads the user's text right here, so it is caught and

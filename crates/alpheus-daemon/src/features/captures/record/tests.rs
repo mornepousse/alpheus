@@ -1,4 +1,4 @@
-//! Tests of the recording (`record.rs`): the recorder's argv, the stop that reaches it alone, what
+//! Tests of the recording (`record/mod.rs`): the recorder's argv, the stop that reaches it alone, what
 //! its end means, and the daemon's shutdown. The executor is a `FakeExecutor`: no recorder runs; the
 //! test plays it by writing its file and ending its fake child.
 

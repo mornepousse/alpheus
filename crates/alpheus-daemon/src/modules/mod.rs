@@ -6,7 +6,7 @@
 //! press toggles, whether that popup needs the quick panel, and the sources the module asks for
 //! (`Needs`, read by `startup::wanted`). Adding a module: a `ModuleId` variant (`config.rs`), one
 //! row here, its place in `layout::REMOVAL` if a narrow bar may drop it, a segment in
-//! `segments.rs`, a row of `popup::POPUPS` if it has a popup, and a `Needs` flag if it brings a
+//! `segments/mod.rs`, a row of `popup::POPUPS` if it has a popup, and a `Needs` flag if it brings a
 //! source. The clicks stay `match`es in `actions.rs`, because their arms hold logic, not data.
 //!
 //! Never:
@@ -104,7 +104,7 @@ pub(crate) struct ModuleSpec {
     pub popup_needs_quick: bool,
     /// The sources the module asks for.
     pub needs: Needs,
-    /// The one-line text shown after a rest of the pointer on the module (`tooltips.rs`); None for
+    /// The one-line text shown after a rest of the pointer on the module (`tooltips/mod.rs`); None for
     /// the modules with no tooltip, whose cells then arm no hover.
     pub tooltip: Option<fn(&Bar) -> Option<String>>,
 }
@@ -260,9 +260,9 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
         needs: Needs::SOUND.or(Needs::NETWORK).or(Needs::BLUETOOTH).or(Needs::POWER_PROFILE),
         ..row(ModuleId::Quick, "quick", GroupKind::Status)
     },
-    // The screens are read and changed through the output protocol (features/displays/app.rs), never drawn.
+    // The screens are read and changed through the output protocol (features/displays/app/mod.rs), never drawn.
     row(ModuleId::Displays, "displays", GroupKind::Status),
-    // The focus timer's chip (see timer/mod.rs); its popup is timer/popup.rs.
+    // The focus timer's chip (see timer/mod.rs); its popup is timer/popup/mod.rs.
     ModuleSpec {
         hue: Some(Hue::Yellow),
         segment: Some(|bar, _| segments::timer(bar.timer.as_ref(), bar.module_colors)),

@@ -81,7 +81,7 @@ a fixed layer: the bar is `Top`; the launcher, the bubbles, the OSD pill and the
 
 ### Mail
 
-The `Mail` enum in `startup.rs`: what the other threads send the event loop through one channel (a
+The `Mail` enum in `startup/mod.rs`: what the other threads send the event loop through one channel (a
 bar message, a finished launcher scan, a Shield result, ...). Each message is handled on the loop's
 thread.
 
@@ -105,7 +105,7 @@ modules.
 
 ### Needs
 
-The `Needs` bit flags in `modules.rs`: the sources a module asks for. `startup::wanted` reads them
+The `Needs` bit flags in `modules/mod.rs`: the sources a module asks for. `startup::wanted` reads them
 from the `modules` list, so a module that is not listed starts nothing.
 
 ### Night light

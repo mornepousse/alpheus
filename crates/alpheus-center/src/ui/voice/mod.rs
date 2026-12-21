@@ -1,7 +1,7 @@
 //! The Voice tab: what the reading is set to and the rows that change it.
 //!
 //! The tab draws its own rows (like Appearance and Diag) because its rows mix facts, a speed bar,
-//! a chooser and buttons; `app/voice.rs` lists the focusable ones, in the order drawn here. A
+//! a chooser and buttons; `app/voice/mod.rs` lists the focusable ones, in the order drawn here. A
 //! voice is shown by its name only: the engine's argument never reaches this side.
 //!
 //! Never:

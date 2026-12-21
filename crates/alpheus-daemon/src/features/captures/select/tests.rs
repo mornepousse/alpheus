@@ -1,4 +1,4 @@
-//! Tests of the area selector's model (`select.rs`): the gestures, the clamping and the label's
+//! Tests of the area selector's model (`select/mod.rs`): the gestures, the clamping and the label's
 //! place. No Wayland and no clock: each test feeds the inputs it wants.
 
 use super::*;

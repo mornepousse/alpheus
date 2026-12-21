@@ -4,7 +4,7 @@
 //! Never:
 //! - read a device's address or object path into anything the bar shows, and never name one in a
 //!   log line (`the_bluetooth_logs_name_no_device`);
-//! - act: the panel's connect, pair and power go through the acting connection (`bt_act.rs`), and
+//! - act: the panel's connect, pair and power go through the acting connection (`bt_act/mod.rs`), and
 //!   this reader never changes a property.
 //!
 //! See: docs/features/bar.md (the Bluetooth module), docs/features/quick-settings.md

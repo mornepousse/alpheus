@@ -1,7 +1,7 @@
 //! The routing of the small layer surfaces (the bubbles, then the OSD pill) out of the bar's
 //! handlers: one call each, true when one of them took the event.
 //!
-//! A move out of `wayland.rs`, the order of the ownership checks kept exactly: the ceiling of
+//! A move out of `wayland/mod.rs`, the order of the ownership checks kept exactly: the ceiling of
 //! that file only goes down.
 //!
 //! See: docs/decisions.md.

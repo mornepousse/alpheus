@@ -113,11 +113,11 @@ Two files in `crates/alpheus-daemon/src/features/resources/`, and the figures th
   `resources_toggle` opens it, `resources_key` and `resources_pointer` hand input to the model,
   `resources_action` closes the popup or runs `Monitor…` through the daemon's executor
   (`spawn_monitor`), and `resources_tick` is what the bar's resources timer's callback (in
-  `startup.rs`) calls with each reading: it applies the reading to the bar, then repaints the
+  `startup/mod.rs`) calls with each reading: it applies the reading to the bar, then repaints the
   popup when it is the open one.
 - `system::Resources` holds the latest `Sample` and a `History`, a ring of the last 60 samples
   (about 3.3 KB, inline, written in place with no allocation). This folder does not read the system:
-  `sources/resources.rs` does that, and the bar's own text comes from the same samples.
+  `sources/resources/mod.rs` does that, and the bar's own text comes from the same samples.
 - The graphs are drawn by the painter (`painter::plot`): each sample is a column whose edges are
   whole pixels, so the columns tile the graph exactly at every scale, with no anti-aliasing.
 
@@ -129,12 +129,12 @@ can name the user; `resources: monitor could not start (<kind word>)` on a faile
 the popup. The right click is not that path: `actions::run` logs `action: could not start (<kind
 word>)` (see "Using it").
 
-**The path of a tick.** The timer's callback in `startup.rs` calls `resources_tick` with the new
+**The path of a tick.** The timer's callback in `startup/mod.rs` calls `resources_tick` with the new
 reading. The popup owns no timer: opening it adds no wake-up.
 
 ## Rules it keeps
 
-- `the_tray_spawns_no_thread`: `features/resources/mod.rs` and `sources/resources.rs` start no thread,
+- `the_tray_spawns_no_thread`: `features/resources/mod.rs` and `sources/resources/mod.rs` start no thread,
   process or command.
 - `the_resources_reader_never_logs_a_mount_an_interface_or_a_card`: no log line of the reader names
   a disk path, a mount, an interface or a GPU card.

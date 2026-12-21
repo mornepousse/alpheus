@@ -40,7 +40,7 @@ use std::time::Instant;
 /// source threads, the connection it acts on and the attempt it still follows.
 ///
 /// `pub(crate)` means visible inside the daemon only; the fields below are written that way for the
-/// other files of the daemon that reach them (`bt_app.rs`, `shield/app.rs`).
+/// other files of the daemon that reach them (`bt_app.rs`, `shield/app/mod.rs`).
 pub(crate) struct QuickApp {
     /// The quick panel's timer: armed only while the panel is open and a re-read
     /// (150 ms, 300 ms), the reboot question (3 s) or a Wi-Fi deadline is pending, or a Bluetooth
@@ -269,7 +269,7 @@ impl App {
     }
 
     /// `alpheus-launch --quick [sound]`, answered before the launcher's guard
-    /// (`features/launcher/socket_glue.rs`, `watch_connection`): toggles the panel on the focused output, the keyboard without a grab;
+    /// (`features/launcher/socket_glue/mod.rs`, `watch_connection`): toggles the panel on the focused output, the keyboard without a grab;
     /// a verb within TOGGLE_DEBOUNCE of the verb's own open is ignored. Done, also
     /// without the module (nothing opens).
     pub(crate) fn quick_verb(&mut self, request: &Request) -> Reply {
@@ -345,7 +345,7 @@ impl App {
                 self.set_dnd(on);
                 log(&format!("quick: do not disturb {}", if on { "on" } else { "off" }));
             }
-            // Shield mode (shield/app.rs): a switch repaints through its publish (the row says `…`); an
+            // Shield mode (shield/app/mod.rs): a switch repaints through its publish (the row says `…`); an
             // allow or a refusal changes only the panel's own state, repainted here: one paint either way.
             QuickAction::Shield(ask) => {
                 let before = self.bar.shield;

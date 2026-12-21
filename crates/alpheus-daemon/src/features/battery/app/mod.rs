@@ -86,7 +86,7 @@ impl App {
     }
 }
 
-/// `battery` and `battery full|keep` (`features/launcher/socket_glue.rs`): the last reading from memory,
+/// `battery` and `battery full|keep` (`features/launcher/socket_glue/mod.rs`): the last reading from memory,
 /// and the button's ask under the panel's own conditions.
 pub(crate) fn battery_request(app: &mut App, request: &Request) -> Reply {
     let power = match &app.bar.battery {

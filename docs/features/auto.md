@@ -127,8 +127,8 @@ See [`[auto]`](../configuration.md#auto). `power_saver` is an integer from 5 to 
 
 ## How it is built
 
-`crates/alpheus-daemon/src/features/auto/`: `config.rs` (the table), `power.rs`, `shield.rs` and `headset.rs` (the
-pure machines), `night.rs` (the schedule), `gamma.rs` (the only file that speaks the gamma protocol), `app.rs` (the glue: `AutoApp`, and `App::auto_feed` and `App::auto_run`). The machine never reads a
+`crates/alpheus-daemon/src/features/auto/`: `config.rs` (the table), `power.rs`, `shield.rs` and `headset/mod.rs` (the
+pure machines), `night.rs` (the schedule), `gamma/mod.rs` (the only file that speaks the gamma protocol), `app.rs` (the glue: `AutoApp`, and `App::auto_feed` and `App::auto_run`). The machine never reads a
 clock or a file: the glue judges a battery reading together with the profile of the same publish (the battery message is
 kept until the profile message that follows it), and reads the backlight only when that can matter:
 at the edge, or while a dimmed screen waits for the mains.

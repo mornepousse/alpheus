@@ -9,7 +9,7 @@
 //! Never:
 //! - run a tool: a change is queued for the worker by `send_op`; the worker is the only thing
 //!   that runs `wpctl`;
-//! - draw anything: `ui/sound.rs` draws the tab from the same items, in the same order.
+//! - draw anything: `ui/sound/mod.rs` draws the tab from the same items, in the same order.
 //!
 //! See: docs/features/control-center.md.
 
@@ -21,7 +21,7 @@ use crate::backends::{AudioNode, NodeRef};
 /// The focusable items of the Sound tab, in the order they are drawn: one slider per output that
 /// passes the search, one per input that passes it, then the "Per-app mixer" button.
 ///
-/// The button is always the last item: `ui/sound.rs` draws `items.len() - 1` after the two lists.
+/// The button is always the last item: `ui/sound/mod.rs` draws `items.len() - 1` after the two lists.
 pub(super) fn items(app: &App) -> Vec<Item> {
     let (sinks, sources) = app.visible_nodes();
     let mut v: Vec<Item> = sinks.iter().chain(sources.iter()).map(|n| Item::Slider(SliderId::Node(n.id))).collect();

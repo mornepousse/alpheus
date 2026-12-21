@@ -1,6 +1,6 @@
 //! The Bar page's rows: the table's keys of the page, as `generic` makes them. Its lists are the
 //! modules (the cells in the bar's order, then a dim line and the features that draw none), the
-//! resources shown, the fallback fonts and the disks measured (four at most); `lists.rs` draws them.
+//! resources shown, the fallback fonts and the disks measured (four at most); `lists/mod.rs` draws them.
 //!
 //! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 

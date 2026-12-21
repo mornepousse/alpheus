@@ -133,11 +133,11 @@ fn the_frame_deadline_is_armed_only_while_a_frame_is_awaited() {
 
 /// alpheus signals only the external program it started itself: the recorder's stop and the
 /// shutdown go through `Watched::interrupt` (the program's own process group, by the pid alpheus is
-/// still the parent of), in `record.rs` only. No capture or wallpaper file sends a signal of its own,
+/// still the parent of), in `record/mod.rs` only. No capture or wallpaper file sends a signal of its own,
 /// names a process by a pattern or reads another process; only the tools, the recorder and the control center's managed terminal, started free in
 /// `center/run.rs` (`center_signals_only_the_terminal_it_started`), start one: the owner's go, 2026-11-27 and 2026-12-01.
 /// The voice feature joins by the spec the owner approved on 2026-12-15: dictation's recorder, interrupted once
-/// (`features/voice/app/dictate.rs`), and its children started watched there and in `read.rs`.
+/// (`features/voice/app/dictate/mod.rs`), and its children started watched there and in `read.rs`.
 #[test]
 fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
     for (p, t) in source_files() {
@@ -158,7 +158,7 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
             );
         }
         if code.contains("spawn_watched(") {
-            // `features/launcher/files/show.rs`: Open folder's `gdbus`, pinned to that one call by
+            // `features/launcher/files/show/mod.rs`: Open folder's `gdbus`, pinned to that one call by
             // `open_folder_watches_only_gdbus` (guardrails_launcher.rs); the owner's go, 2026-12-16.
             assert!(
                 [

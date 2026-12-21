@@ -1,4 +1,4 @@
-//! The displays' wiring on the daemon's state: the output manager bound by `wlr.rs`, its events turned
+//! The displays' wiring on the daemon's state: the output manager bound by `wlr/mod.rs`, its events turned
 //! into the controller's, the controller's actions run, and the replies to the socket's displays verbs.
 //!
 //! Never: send a configuration the controller did not ask for, or write to the compositor in any other
@@ -334,7 +334,7 @@ impl App {
         }
     }
 
-    /// A displays verb from the launcher socket (`features/launcher/socket_glue.rs`).
+    /// A displays verb from the launcher socket (`features/launcher/socket_glue/mod.rs`).
     pub(crate) fn displays_verb(&mut self, request: &Request, conn: Conn) {
         let module_on = self.bar.config.modules.contains(&ModuleId::Displays);
         let (qh, handle) = (self.qh.clone(), self.loop_handle.clone());

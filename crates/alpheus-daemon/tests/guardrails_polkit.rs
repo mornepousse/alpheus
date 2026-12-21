@@ -253,7 +253,7 @@ fn the_polkit_agent_kills_only_its_prompt() {
     for (name, code) in files.iter().filter(|(f, _)| f.starts_with("alpheus-polkit-prompt/") || f.starts_with("alpheus-card/")) {
         assert!(!code.contains("kill"), "{name} signals something");
     }
-    // The resident has two signal sites, both in prompt.rs and both on the pid a `Prompt` started:
+    // The resident has two signal sites, both in prompt/mod.rs and both on the pid a `Prompt` started:
     // `stop` (SIGTERM, on `self.pid`) and `end` (SIGKILL), which only `start`'s error path (the pid
     // it just spawned) and `Drop` (`self.pid`) call.
     for (name, code) in files.iter().filter(|(f, _)| f.starts_with("alpheus-polkit/") && f != "alpheus-polkit/prompt/mod.rs") {

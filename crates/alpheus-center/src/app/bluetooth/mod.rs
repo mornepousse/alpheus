@@ -15,7 +15,7 @@
 //! Never:
 //! - run a tool: `bluetoothctl` (the lists, `connect`, `disconnect`) is run by the worker, and the pairing tool (`bluetui` by default)
 //!   by `external_tools.rs`;
-//! - draw anything: `ui/bluetooth.rs` draws the tab from the same items, in the same order.
+//! - draw anything: `ui/bluetooth/mod.rs` draws the tab from the same items, in the same order.
 //!
 //! See: docs/features/control-center.md.
 
@@ -41,7 +41,7 @@ pub fn devices(app: &App) -> Vec<(&BtDevice, bool)> {
 /// The focusable items of the Bluetooth tab, in the order they are drawn: the Bluetooth switch,
 /// one row per paired device, then the "Pair a device" button (always the last item).
 ///
-/// `ui/bluetooth.rs` draws the switch first and the button last, and finds the devices by their
+/// `ui/bluetooth/mod.rs` draws the switch first and the button last, and finds the devices by their
 /// position between them.
 pub(super) fn items(app: &App) -> Vec<Item> {
     let mut v = vec![Item::Toggle(ToggleId::Bluetooth)];

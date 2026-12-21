@@ -5,7 +5,7 @@
 //! tracked live. Nothing else is asked of the compositor. A screen is repainted only when its grid
 //! changes; the pointer's presses and the wheel become a click on a module's zone, which
 //! `actions` turns into a command or a popup. The tray's own session-bus callbacks live in
-//! `tray/bridge.rs`, and the popups in `popup.rs`.
+//! `tray/bridge/mod.rs`, and the popups in `popup.rs`.
 //!
 //! Never:
 //! - write to the compositor: the only writes in the daemon are the workspace command, an output
@@ -212,13 +212,13 @@ pub struct App {
     pub(crate) viewporter: Option<WpViewporter>,
     /// wlr-screencopy, if the compositor has it (captures/screencopy.rs); None hides the captures.
     pub(crate) screencopy: Option<crate::features::captures::screencopy::Screencopy>,
-    /// The screens through the output management protocol (features/displays/app.rs); None without `displays` in
+    /// The screens through the output management protocol (features/displays/app/mod.rs); None without `displays` in
     /// `modules` or without the manager.
     pub(crate) displays: Option<crate::features::displays::app::OutputsApp>,
     /// The clipboard history; None with `[clipboard] enabled` off (nothing bound) or
     /// without a data-control protocol.
     pub(crate) clipboard: Option<crate::features::clipboard::app::ClipboardApp>,
-    /// The event loop's handle (startup.rs sets it): keyboard repeat, socket
+    /// The event loop's handle (startup/mod.rs sets it): keyboard repeat, socket
     /// connections, the dmenu client watch, the tray's deadline timer.
     pub loop_handle: Option<LoopHandle<'static, App>>,
     /// For the tray's frame requests, made outside any Wayland callback, and the bubbles' surface.
@@ -270,7 +270,7 @@ pub struct App {
     pub(crate) wallpaper: crate::features::wallpaper::app::Wallpaper,
     /// The managed control-center window; `None` inside while closed.
     pub(crate) center: crate::features::center::Center,
-    /// The loop's mailbox (startup.rs sets it): a scan posts its catalog there.
+    /// The loop's mailbox (startup/mod.rs sets it): a scan posts its catalog there.
     pub(crate) mail: Option<channel::Sender<Mail>>,
     /// xdg_wm_base, for the popups; None: no popups (logged once at startup).
     pub(crate) xdg: Option<XdgShell>,
@@ -286,44 +286,44 @@ pub struct App {
     pub(crate) media_timer: DeadlineTimer,
     /// The notification bubbles' surface, expiry timer and close memory (notify/bubbles_surface.rs).
     pub(crate) bubbles: crate::features::notify::bubbles_surface::BubbleSurface,
-    /// The battery's alerts and the charge limit's tap (features/battery/app.rs).
+    /// The battery's alerts and the charge limit's tap (features/battery/app/mod.rs).
     pub(crate) battery: crate::features::battery::BatteryApp,
-    /// The automatic behaviours of `[auto]` (features/auto/app.rs).
+    /// The automatic behaviours of `[auto]` (features/auto/app/mod.rs).
     pub(crate) auto: crate::features::auto::AutoApp,
-    /// Read aloud and dictation of `[voice]` (features/voice/app.rs).
+    /// Read aloud and dictation of `[voice]` (features/voice/app/mod.rs).
     pub(crate) voice: crate::features::voice::VoiceApp,
     /// The settings the control center saved, and where each value came from (features/settings/).
     pub(crate) settings: crate::features::settings::SettingsApp,
-    /// The captive-portal bubble and its click (features/portal/app.rs).
+    /// The captive-portal bubble and its click (features/portal/app/mod.rs).
     pub(crate) portal: crate::features::portal::PortalApp,
     /// Configuration errors said in a bubble, once (features/config_errors/).
     pub(crate) config_errors: crate::features::config_errors::ConfigErrorsApp,
     /// The failed-units notice (failed/mod.rs): only with `[failed] notify` and the failed and
     /// notifications modules.
     pub(crate) failed_notice: Option<crate::features::failed::Notice>,
-    /// The event hooks (hooks/app.rs): None when `[hooks]` sets none.
+    /// The event hooks (hooks/app/mod.rs): None when `[hooks]` sets none.
     pub(crate) hooks: Option<crate::features::hooks::app::HooksApp>,
-    /// Shield mode (shield/app.rs): None unless `[shield]` is configured.
+    /// Shield mode (shield/app/mod.rs): None unless `[shield]` is configured.
     pub(crate) shield: Option<crate::features::shield::app::ShieldApp>,
     /// The OSD's trigger memory, surface and hide timer (osd/surface.rs).
     pub(crate) osd: crate::features::osd::surface::OsdSurface,
     /// The quick panel's timer, taps, acting Bluetooth connection and followed Wi-Fi attempt
-    /// (`quick/app.rs`).
+    /// (`quick/app/mod.rs`).
     pub(crate) quick: crate::features::quick::app::QuickApp,
     /// The failed-units count's word to the D-Bus thread; None without the `Units` domain.
     pub(crate) units_tap: Option<Arc<crate::sources::dbus::UnitsTap>>,
     /// The power menu's timer: armed only while it is open and the reboot or
     /// power-off question (3 s) is pending.
     pub(crate) power_timer: DeadlineTimer,
-    /// The Tools menu's question timer and reader schedule (features/launcher/tools/app.rs); nothing armed or
+    /// The Tools menu's question timer and reader schedule (features/launcher/tools/app/mod.rs); nothing armed or
     /// running while the menu is closed.
     pub(crate) tools: crate::features::launcher::tools::app::ToolsApp,
-    /// The kill list's timer, first sample and signal seam (features/launcher/processes_app.rs); nothing armed or
+    /// The kill list's timer, first sample and signal seam (features/launcher/processes_app/mod.rs); nothing armed or
     /// held while the list is closed.
     pub(crate) processes: crate::features::launcher::processes_app::ProcessesApp,
     /// When `alpheus-launch --power` opened the menu (its re-fired press is ignored); None for a click.
     pub(crate) power_verb_opened: Option<Instant>,
-    /// The focus timer's model, lengths and deadline (timer/app.rs); the deadline is armed only
+    /// The focus timer's model, lengths and deadline (timer/app/mod.rs); the deadline is armed only
     /// while a timer runs.
     pub(crate) timer: crate::features::timer::app::TimerApp,
     /// The privacy indicators' off-delay: the bar's, armed only while an
@@ -331,7 +331,7 @@ pub struct App {
     pub(crate) privacy_timer: DeadlineTimer,
     /// The camera devices' watch and scan state (privacy/camera_app.rs).
     pub(crate) camera: crate::features::privacy::camera_app::Camera,
-    /// The tray menus' and tooltip's state (tray/menu_app.rs).
+    /// The tray menus' and tooltip's state (tray/menu_app/mod.rs).
     pub(crate) menu: crate::features::tray::menu_app::TrayMenu,
     /// The module popup last closed by `done`, and when (the calendar on Hyprland and niri; the media
     /// popup): a left press on that module within `RECENT_CLOSE_WINDOW` only closes.

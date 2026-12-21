@@ -10,7 +10,7 @@
 //! - run a tool: the worker runs `journalctl`;
 //! - keep a child running: there is no resident `journalctl`, so nothing outlives the view;
 //! - ask for a read while another is out: a slow read delays the next one, it never stacks;
-//! - draw anything: `ui/journal.rs` draws the view from this state.
+//! - draw anything: `ui/journal/mod.rs` draws the view from this state.
 //!
 //! See: docs/features/control-center.md.
 

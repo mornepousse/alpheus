@@ -185,7 +185,7 @@ model and its lock lookup.
   power off first), `warned_at` (a warning moves the end to a minute away at least), `warning_holds`
   (a warning slept through no longer counts), the Tools choices, the chip text, the warning's
   notification and the state line. Like `mod.rs` it reads no clock and starts nothing.
-- `lockscreen.rs`: whether the session is locked, as whether a screen locker of the user's own
+- `lockscreen/mod.rs`: whether the session is locked, as whether a screen locker of the user's own
   runs. It reads `/proc` (the `comm` of each process, then the owner of a match) and nothing else.
 - The tests sit next to each file (`tests.rs`, `app/tests.rs`, `popup/tests.rs`, `shutdown/tests.rs`,
   `lockscreen/tests.rs`).
@@ -232,7 +232,7 @@ read by the same rules, with its end at most 25 hours ahead; a file without it s
 
 **The path of a click, from the bar to `timer_do`.**
 
-1. The bar's click handler (`App::click` in `wayland.rs`) finds which module was clicked. A left
+1. The bar's click handler (`App::click` in `wayland/mod.rs`) finds which module was clicked. A left
    click on the timer's zone calls the popup table's `toggle` for it, which is `OPS` in
    `features/timer/app/mod.rs`, so `timer_toggle` opens the popup. A middle click goes to
    `App::timer_middle_click` instead.

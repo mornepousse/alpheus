@@ -1,4 +1,4 @@
-//! The reading, wired: carries out the queue's `Act`s (`reader.rs`) with watched children. One engine
+//! The reading, wired: carries out the queue's `Act`s (`reader/mod.rs`) with watched children. One engine
 //! per reading when `[voice] tts` holds `{dir}` (a fed program: a sentence a line in, a WAV path a
 //! line out), or one run per sentence with `{out}`; one player at a time. Every child is a watched
 //! handle with its pidfd on the loop (`app.rs`), and a fed engine's answers on the loop only while

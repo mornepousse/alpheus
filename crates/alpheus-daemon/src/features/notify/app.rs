@@ -7,7 +7,7 @@
 //!   `every_dnd_change_goes_through_dnd_apply`);
 //! - arm its timer except while a timed do-not-disturb is on (`dnd_timer_sync`);
 //! - treat an alert or a notice as given while the server does not hold the name: `failed_deliver`
-//!   and the battery's `battery_deliver` (`features/battery/app.rs`) pass `serving`, and what is held
+//!   and the battery's `battery_deliver` (`features/battery/app/mod.rs`) pass `serving`, and what is held
 //!   back is offered again when the server starts serving;
 //! - panic (a guardrail, `the_notification_server_has_no_panicking_path`, covers this file).
 //!
@@ -347,7 +347,7 @@ impl App {
     }
 
     /// `alpheus-launch --dnd …` / `--clear-notifications`, answered before the launcher's guard
-    /// (`features/launcher/socket_glue.rs`, `watch_connection`). Done, even with no session bus (the file is still written); an error when the
+    /// (`features/launcher/socket_glue/mod.rs`, `watch_connection`). Done, even with no session bus (the file is still written); an error when the
     /// module is not in `modules`.
     pub(crate) fn notifications_verb(&mut self, request: &Request) -> Reply {
         if !self.bar.config.modules.contains(&ModuleId::Notifications) {

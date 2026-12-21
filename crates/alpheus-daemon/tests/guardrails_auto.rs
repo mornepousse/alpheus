@@ -164,7 +164,7 @@ fn smart_audio_gives_its_machine_back_and_controls_one_named_player() {
     assert!(code.contains("f(mpris.players())"), "`read_players` lends the consumer's players");
 }
 
-/// Every gamma-control token is named in `features/auto/gamma.rs` only (see "Night light writes gamma,
+/// Every gamma-control token is named in `features/auto/gamma/mod.rs` only (see "Night light writes gamma,
 /// from one file" in `docs/decisions.md`).
 #[test]
 fn gamma_only_in_gamma_rs() {

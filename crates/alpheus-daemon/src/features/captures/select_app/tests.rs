@@ -1,4 +1,4 @@
-//! Tests of the selector's pixels and inputs (`select_app.rs`): the dim, the punched selection and
+//! Tests of the selector's pixels and inputs (`select_app/mod.rs`): the dim, the punched selection and
 //! its border, the card laid over the frame, and how keys and pointer events become model input.
 //! No Wayland: the buffers are plain byte vectors.
 

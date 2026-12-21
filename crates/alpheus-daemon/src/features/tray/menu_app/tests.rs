@@ -1,4 +1,4 @@
-//! Tests of the tray menu's two small decisions (`menu_app.rs`): when a submenu fetch is still worth
+//! Tests of the tray menu's two small decisions (`menu_app/mod.rs`): when a submenu fetch is still worth
 //! grafting, and when a menu is already asked for. The rest of the menu is on `App` and is covered
 //! by the headless tests.
 

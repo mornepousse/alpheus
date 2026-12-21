@@ -5,7 +5,7 @@
 //! are Wi-Fi, Bluetooth, do not disturb and, when bar.toml configures it, keep awake, filled with
 //! their hue when on. Each domain keeps its hue (sound blue, brightness yellow, energy green, Wi-Fi
 //! cyan, Bluetooth purple, do-not-disturb red, keep-awake orange). The six or seven items and their
-//! order are `App::items()`'s (`app/home.rs`), so keys, the palette and the mouse work as on the
+//! order are `App::items()`'s (`app/home/mod.rs`), so keys, the palette and the mouse work as on the
 //! rows.
 //!
 //! The dashboard is laid out for an 87 by 26 window (the size it is tested at) first (a 67 by 20

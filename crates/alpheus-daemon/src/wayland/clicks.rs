@@ -1,7 +1,7 @@
 //! The pure decisions of a press on the bar: the launcher button, a tray menu closed by the button
 //! that opened it, and the compositor's `done` racing the press that follows.
 //!
-//! A move out of `wayland.rs`, kept verbatim (items now `pub(super)`): the ceiling of that file
+//! A move out of `wayland/mod.rs`, kept verbatim (items now `pub(super)`): the ceiling of that file
 //! only goes down.
 //!
 //! See: docs/decisions.md.

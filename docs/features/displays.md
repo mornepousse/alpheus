@@ -72,7 +72,7 @@ and the verbs answer `displays are off in bar.toml`.
 
 Four files in `crates/alpheus-daemon/src/outputs/`:
 
-- `wlr.rs`: the only file that speaks the output protocol. It binds the manager, keeps the model of the
+- `wlr/mod.rs`: the only file that speaks the output protocol. It binds the manager, keeps the model of the
   screens, builds and sends one configuration (`Wlr::send`) and forwards the compositor's answers
   (`succeeded`, `failed`, `cancelled`) as events.
 - `model.rs`: the model of a screen (`Head`, `HeadMode`) and the pure helpers on it: the targets of a

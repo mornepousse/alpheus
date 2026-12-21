@@ -356,7 +356,7 @@ impl App {
     }
 
     /// `alpheus-launch --failed-refresh` (and the diagnostics tab's refresh), answered before the
-    /// launcher's guard (`features/launcher/socket_glue.rs`): Done, also with the module off (nothing is
+    /// launcher's guard (`features/launcher/socket_glue/mod.rs`): Done, also with the module off (nothing is
     /// there to read: no tap, no user client).
     pub(crate) fn failed_verb(&mut self, request: &Request) -> IpcReply {
         if matches!(request, Request::FailedRefresh) {

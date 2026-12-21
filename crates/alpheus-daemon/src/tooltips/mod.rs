@@ -4,7 +4,7 @@
 //! Pure: each function reads the `Bar` and returns the text, None when there is nothing to say (a
 //! feed still waiting, a module the bar does not draw at that moment). A feed that is down reads
 //! `<Module> unavailable`. Parts are joined by ` · `, percentages read `N %`, from the same figures
-//! the bar draws. `modules.rs`'s `tooltip` column points here; the hover path builds the text when
+//! the bar draws. `modules/mod.rs`'s `tooltip` column points here; the hover path builds the text when
 //! the tooltip shows and never refreshes it.
 //!
 //! Never:

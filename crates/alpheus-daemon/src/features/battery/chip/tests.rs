@@ -1,4 +1,4 @@
-//! Tests of the battery's chip and tooltip (`chip.rs`): icons, tints, what each setting shows.
+//! Tests of the battery's chip and tooltip (`chip/mod.rs`): icons, tints, what each setting shows.
 
 use super::*;
 use crate::config::BarConfig;

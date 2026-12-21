@@ -1,4 +1,4 @@
-//! Tests of USBGuard's line format (`usb.rs`): a device line, the quote-aware reading of a hostile
+//! Tests of USBGuard's line format (`usb/mod.rs`): a device line, the quote-aware reading of a hostile
 //! name, the checks on ids, the cap on devices and the picker's row. Fictional devices only.
 
 use super::*;

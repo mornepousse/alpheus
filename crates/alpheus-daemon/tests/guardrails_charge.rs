@@ -64,7 +64,7 @@ fn the_charge_limit_connection_sends_only_enable_charge_threshold() {
     }
 }
 
-/// `EnableChargeThreshold` is a word of `charge/act.rs` alone, among the daemon's production files.
+/// `EnableChargeThreshold` is a word of `charge/act/mod.rs` alone, among the daemon's production files.
 #[test]
 fn enable_charge_threshold_is_sent_from_charge_act_alone() {
     let mut found = 0;

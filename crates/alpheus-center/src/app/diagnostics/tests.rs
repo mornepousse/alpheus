@@ -1,4 +1,4 @@
-//! Tests of the Diag tab's overview logic (`app/diagnostics.rs`): what it reads and when, the health
+//! Tests of the Diag tab's overview logic (`app/diagnostics/mod.rs`): what it reads and when, the health
 //! rows, the unit actions and their confirmation, and how a click or a key opens a view. The worker
 //! never runs: its answers are the `Update`s the tests hand to the `App`.
 

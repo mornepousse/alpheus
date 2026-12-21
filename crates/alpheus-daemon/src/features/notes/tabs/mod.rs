@@ -1,5 +1,5 @@
 //! The pad's tab list: up to nine notes, each a file beside `notes.txt`. Names, numbers, the order
-//! of a close's renumbering and the moves between tabs, all pure; the disk is `store.rs`'s.
+//! of a close's renumbering and the moves between tabs, all pure; the disk is `store/mod.rs`'s.
 //!
 //! Never: panic, log, or touch the disk.
 //! See: docs/features/notes.md

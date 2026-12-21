@@ -200,7 +200,7 @@ fn the_scans_bite() {
 }
 
 /// A fed engine is written, closed and started by the reader's glue alone, and its argv is a filled
-/// template: `.send(`, `.close_input(` and `spawn_fed(` appear in `features/voice/app/read.rs` only.
+/// template: `.send(`, `.close_input(` and `spawn_fed(` appear in `features/voice/app/read/mod.rs` only.
 #[test]
 fn only_the_reader_feeds() {
     let mut starts = 0;

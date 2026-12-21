@@ -2,7 +2,7 @@
 //! the entries, newest at the bottom, or the unit picker over them.
 //!
 //! `diagnostics::render` calls `render` while the journal view is open, and `hints` gives the keys of the
-//! shortcut bar (the keycaps row in the rail). The state it draws is `app/journal.rs`'s.
+//! shortcut bar (the keycaps row in the rail). The state it draws is `app/journal/mod.rs`'s.
 //!
 //! Never:
 //! - change the state, run a tool or read a clock: the entries are the `App`'s, and the local time is

@@ -9,7 +9,7 @@
 //! `wayland/outputs.rs` route to, one per Wayland event.
 //!
 //! Never:
-//! - draw a word of what is read or dictated (`pill.rs`'s rows are states, counts and fixed notes);
+//! - draw a word of what is read or dictated (`pill/mod.rs`'s rows are states, counts and fixed notes);
 //! - take the keyboard;
 //! - log more than one line when the surface appears and one when it goes.
 //!

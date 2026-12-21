@@ -409,7 +409,7 @@ fn the_launcher_guard_never_logs_a_panic_payload() {
     }
 }
 
-/// The query history is typed text: its file is written by `queries.rs` alone (through `state_file`),
+/// The query history is typed text: its file is written by `queries/mod.rs` alone (through `state_file`),
 /// no other file spells its name or writes the disk for it, and the file's path is only built by
 /// `queries::path_for`, which is `None` with the key at 0.
 #[test]

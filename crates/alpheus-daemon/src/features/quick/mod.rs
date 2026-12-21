@@ -277,7 +277,7 @@ pub struct Quick {
     pub vpn: Vpn,
     /// The do-not-disturb detail (`dnd.rs`).
     pub dnd: DndDetail,
-    /// The battery detail (`features/battery/panel.rs`).
+    /// The battery detail (`features/battery/panel/mod.rs`).
     pub battery: BatteryDetail,
     /// The Shield detail (`shield.rs`).
     pub shield: ShieldPanel,

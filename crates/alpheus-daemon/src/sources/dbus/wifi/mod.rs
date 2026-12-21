@@ -288,7 +288,7 @@ impl WifiReader {
             // attempt begins as the ones never to delete, so a partial one (not listed yet, a failed
             // listing, a profile that could not be read, more than MAX_SAVED) is None, and then
             // nothing is ever deleted. The reader must keep its lists when the panel hands an
-            // attempt to its follower (`WifiFollow` in `quick/app.rs`): a reset would read a profile skipped
+            // attempt to its follower (`WifiFollow` in `quick/app/mod.rs`): a reset would read a profile skipped
             // before as new.
             let whole = !self.saved_stale && self.saved_whole;
             (Some(self.listed()), whole.then(|| self.saved.values().flatten().cloned().collect()))

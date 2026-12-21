@@ -113,7 +113,7 @@ fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
 }
 
 /// Quick notes: the notes file is written only through `state_file` (atomic, private, never a
-/// followed link), and only `store.rs` calls its writers.
+/// followed link), and only `store/mod.rs` calls its writers.
 #[test]
 fn notes_files_are_written_only_through_state_file() {
     let mut seen = 0;

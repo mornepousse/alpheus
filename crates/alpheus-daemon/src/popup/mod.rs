@@ -223,7 +223,7 @@ pub enum PopupBody {
 
 /// A bar module whose left click toggles a popup of its own: the clock's calendar, the media
 /// popup, the notifications panel, the quick settings panel, the ⏻ power menu, the privacy
-/// popup. It is the anchor's and the press race's single source of truth (wayland.rs
+/// popup. It is the anchor's and the press race's single source of truth (wayland/mod.rs
 /// `module_popup_at`, `closed_by_done`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModulePopup {
@@ -265,7 +265,7 @@ impl ModulePopup {
 pub(crate) struct PopupOps {
     /// The popup this row is for: its index in `POPUPS`.
     pub kind: ModulePopup,
-    /// A press on its module (`click`, wayland.rs): opens it under `anchor`, or closes it when it
+    /// A press on its module (`click`, wayland/mod.rs): opens it under `anchor`, or closes it when it
     /// is open. The target is the zone pressed (the quick panel's section).
     pub toggle: fn(&mut App, &QueueHandle<App>, Anchor, &Target),
     /// A key while it is open.
@@ -281,7 +281,7 @@ pub(crate) struct PopupOps {
 
 /// The module popups, one row per `ModulePopup` variant, in variant order (a test checks it). A new
 /// popup: its variant, its body in `PopupBody` and `module_popup`, an `OPS` row in its `*_app.rs`,
-/// listed here, and the module's `popup` in `modules.rs`.
+/// listed here, and the module's `popup` in `modules/mod.rs`.
 static POPUPS: [PopupOps; 8] = [
     crate::features::calendar::app::OPS,
     crate::features::media::app::OPS,
@@ -538,7 +538,7 @@ impl App {
         // The compositor may deliver `xdg_popup.
         // done` (routed here as Dismissed) before the press that follows it reaches the bar — a
         // record of what just closed, by whom it was opened, and when, lets that next press still
-        // count as only-closing (`closed_recently`, wayland.rs) even though this popup is already
+        // count as only-closing (`closed_recently`, wayland/mod.rs) even though this popup is already
         // gone by the time it arrives.
         if menu
             && why == PopupClose::Dismissed
@@ -547,7 +547,7 @@ impl App {
             self.menu.recently_closed = Some((key, button, Instant::now()));
         }
         // The same race for a module's popup (the calendar; the media popup): a left press on
-        // its module right after a compositor `done` only closes (wayland.rs `closed_by_done`).
+        // its module right after a compositor `done` only closes (wayland/mod.rs `closed_by_done`).
         if why == PopupClose::Dismissed
             && let Some(p) = kind
         {
@@ -562,7 +562,7 @@ impl App {
         let Some(open) = self.popup.take() else { return };
         let (grab, keyed, parent) = (open.grab, open.keyed, open.parent.clone());
         // Whatever the reason: a closed tooltip is never left pairing `menu.tooltip_owner` with a popup
-        // that no longer exists — `tooltip_item_gone` (wayland.rs)
+        // that no longer exists — `tooltip_item_gone` (wayland/mod.rs)
         // relies on the two always being set and cleared together.
         if matches!(open.body, PopupBody::Tooltip(_)) {
             self.menu.tooltip_owner = None;

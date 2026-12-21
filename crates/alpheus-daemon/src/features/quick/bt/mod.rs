@@ -478,7 +478,7 @@ impl Bt {
         let mut v = Vec::new();
         match request {
             Cancel | Release => {
-                // BlueZ's own (`bt_act.rs` already answered it): the code goes, the deadline runs again.
+                // BlueZ's own (`bt_act/mod.rs` already answered it): the code goes, the deadline runs again.
                 let shown = self.code.take().is_some();
                 if let Some(a) = self.action.as_mut().filter(|a| shown || a.deadline.is_none()) {
                     a.deadline = Some(now + CALL_DEADLINE);

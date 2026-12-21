@@ -296,7 +296,7 @@ fn the_mango_and_sway_backends_have_no_panicking_path() {
 }
 
 /// The media model parses what a player publishes over D-Bus (titles, positions, lengths): no
-/// path in `features/media/mod.rs`, `features/media/popup.rs` or `features/media/app.rs` may panic. Production code only.
+/// path in `features/media/mod.rs`, `features/media/popup/mod.rs` or `features/media/app.rs` may panic. Production code only.
 #[test]
 fn the_media_files_have_no_panicking_path() {
     for file in listed("features/media", &[], ["features/media/mod.rs", "features/media/popup/mod.rs", "features/media/app.rs"]) {
@@ -423,12 +423,12 @@ fn the_keywords_key_passes_but_the_keyword_command_does_not() {
 }
 
 /// The daemon only reads from the compositor, plus two writes: the workspace command, and output
-/// configurations (`zwlr_output_configuration_v1`), built and applied in `features/displays/wlr.rs` only
-/// and sent only by `features/displays/app.rs` (the controller's one-in-flight, last-screen and cap rules);
+/// configurations (`zwlr_output_configuration_v1`), built and applied in `features/displays/wlr/mod.rs` only
+/// and sent only by `features/displays/app/mod.rs` (the controller's one-in-flight, last-screen and cap rules);
 /// never output power management, never dpms (see "alpheus never handles sleep or the screens' power" in `docs/decisions.md`). A third write is the
 /// clipboard's own selection, set in `features/clipboard/control.rs` only (see "One file names the clipboard protocol, and only it sets the
 /// selection" in `docs/decisions.md`): the
-/// daemon's re-copy of a history entry, never a primary selection. A fourth is the night light's gamma ramp, in `features/auto/gamma.rs` only (`gamma_only_in_gamma_rs`).
+/// daemon's re-copy of a history entry, never a primary selection. A fourth is the night light's gamma ramp, in `features/auto/gamma/mod.rs` only (`gamma_only_in_gamma_rs`).
 #[test]
 fn the_daemon_only_reads_from_the_compositor() {
     for (p, t) in all_source_files() {
@@ -589,7 +589,7 @@ fn no_acting_systemd1_method_in_the_daemon() {
         ] {
             assert!(!prod.contains(word), "{word} in {name}: the daemon only counts failed units");
         }
-        // `Subscribe` is built in `dbusrs_bus.rs` and driven from `units.rs`, nowhere else (the
+        // `Subscribe` is built in `dbusrs_bus/mod.rs` and driven from `units.rs`, nowhere else (the
         // test-only fake answers it).
         let allowed = ["dbusrs_bus/mod.rs", "units.rs", "mod.rs", "fake.rs"].map(|f| format!("sources/dbus/{f}"));
         if !allowed.contains(&name) {
@@ -752,7 +752,7 @@ fn keyboard_entry_points_go_through_key_event_and_bind_no_launcher_call() {
 /// briefly shared by two bars — or the wrong bar (or none) gets reset, left stuck holding the user's
 /// keyboard. No fake Wayland surface exists to build two same-named bars in a unit test (the
 /// identity-vs-name LOGIC itself is unit-tested generically, `position_by_goes_by_the_projected_
-/// identity_never_a_shared_name` in `wayland.rs`), so this checks the one thing that would
+/// identity_never_a_shared_name` in `wayland/mod.rs`), so this checks the one thing that would
 /// actually regress production code: a `.name ==` comparison reappearing in the parent lookup.
 #[test]
 fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
@@ -938,7 +938,7 @@ fn an_output_removal_and_a_launcher_open_also_cancel_a_stale_hover() {
     assert!(launcher_open.contains("hover.cancel()"), "launcher_open must also cancel a stale hover: {launcher_open}");
 }
 
-/// `tooltip_item_gone` (wayland.rs) relies on a Tooltip popup
+/// `tooltip_item_gone` (wayland/mod.rs) relies on a Tooltip popup
 /// always being paired with `menu.tooltip_owner` (a tray item or a module) — set together in `hover_fire`, so it must be cleared
 /// together too, in `popup_close`, whatever the closing reason (hover ended, a press, a replaced
 /// popup…), or a later redraw's check would read a stale key left behind by an earlier tooltip.
@@ -1142,7 +1142,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // session bus answers — an unused module costs nothing at runtime, but the call itself is
         // still in the source).
         ("startup/mod.rs", "Generic::new", 1),
-        // In wayland.rs: the tray's DeadlineTimer, armed only while calls are pending; the tooltip's,
+        // In wayland/mod.rs: the tray's DeadlineTimer, armed only while calls are pending; the tooltip's,
         // armed only while the pointer rests on a tray icon; the media popup's tick, armed only while
         // that popup is open and its player plays; the power menu's, armed only
         // while it is open and its reboot or power-off question (3 s) is pending; the privacy
@@ -1319,7 +1319,7 @@ fn d_bus_is_confined_to_sources_and_read_only() {
         if uses_crate(&t, "dbus") {
             assert!(DBUS_FILES.contains(&name.as_str()), "the dbus crate used in {name}");
         }
-        // bt_act.rs, Bluetooth's acting connection, has its own guardrail, below.
+        // bt_act/mod.rs, Bluetooth's acting connection, has its own guardrail, below.
         // features/quick/draw.rs spells "Reboot" as a session button label, not as a method.
         if (name.starts_with("sources/dbus/") || name.starts_with("features/"))
             && name != "sources/dbus/bt_act/mod.rs"
@@ -1418,7 +1418,7 @@ fn d_bus_is_confined_to_sources_and_read_only() {
 }
 
 /// The files that may name the `dbus` crate: the system bus's, the acting connections of Bluetooth
-/// (`bt_act.rs`) and the charge limit (`features/battery/charge/act.rs`), and the tray's four (connection, codec, watcher, router).
+/// (`bt_act/mod.rs`) and the charge limit (`features/battery/charge/act/mod.rs`), and the tray's four (connection, codec, watcher, router).
 const DBUS_FILES: [&str; 7] = [
     "sources/dbus/dbusrs_bus/mod.rs",
     "sources/dbus/bt_act/mod.rs",
@@ -1639,7 +1639,7 @@ fn the_portal_is_read_through_exactly_two_members() {
 /// The user manager is asked for one property and told `Subscribe`, nothing
 /// else of systemd's. `Subscribe` is the only call on the Manager interface the session bus's
 /// allowlist holds; the count is a `Get` of one property, never `GetAll` (its `Environment` may
-/// hold secrets); `failed/app.rs` names no dbus type, builds no call, and logs fixed words (no
+/// hold secrets); `failed/app/mod.rs` names no dbus type, builds no call, and logs fixed words (no
 /// owner, no unit name).
 #[test]
 fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
@@ -2322,7 +2322,7 @@ fn the_daemon_paints_with_roles_never_the_legacy_palette() {
 }
 
 /// The config directory and the video devices are only watched,
-/// never written by the daemon; inotify lives in inotify.rs (the wrapper), watch.rs (the theme) and
+/// never written by the daemon; inotify lives in inotify.rs (the wrapper), watch/mod.rs (the theme) and
 /// privacy/camera.rs (the cameras) alone.
 #[test]
 fn the_theme_and_camera_watches_only_read() {
@@ -2818,7 +2818,7 @@ fn the_bluetooth_connection_goes_with_the_panel() {
     assert!(matches!((flushed, read), (Some(f), Some(r)) if f < r), "read after the flush: {run}");
 }
 
-/// Only quick/bt_app.rs drives the acting connection; quick/app.rs only declares its field.
+/// Only quick/bt_app.rs drives the acting connection; quick/app/mod.rs only declares its field.
 #[test]
 fn only_bt_app_and_bt_act_name_btact() {
     let mut naming = Vec::new();
@@ -3211,7 +3211,7 @@ fn the_timer_is_wired_through_one_path() {
     let notifications = function_body(modules, "if want.notifications");
     assert!(modules.contains("state.timer_load("), "the timer is loaded at start");
     assert!(!notifications.contains("timer_load"), "not only with the notifications module: {notifications}");
-    // Every file under src/: the model is assigned in features/timer/app.rs's three owners and nowhere else
+    // Every file under src/: the model is assigned in features/timer/app/mod.rs's three owners and nowhere else
     // (`self.timer.model =`, `app.timer.model =`, `state.timer.model =` alike).
     for (path, text) in source_files() {
         let name = relative_path(&path);
@@ -3490,14 +3490,14 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
     assert!(!glue.contains("Command::new") && !glue.contains("thread::"), "no process, no thread");
 }
 
-/// The module tooltips (`tooltips.rs`, and the battery's in `features/battery/chip.rs`) tell what the bar
+/// The module tooltips (`tooltips/mod.rs`, and the battery's in `features/battery/chip/mod.rs`) tell what the bar
 /// already draws, nothing more
 /// (docs/decisions.md, "A tooltip spells out only what the bar draws"): no field holding a network's name, a sink or source label, the sink list, the window
 /// list, a notification's sender, app name or summary, a device label or a window's app id is read
 /// there. Like every pure file, they log nothing and have no panicking path. A peripheral's `name`
 /// cannot be told from the other `name`s by a word search: the unit test
 /// `the_battery_tooltip_names_kinds_never_devices` (`features/battery/chip/tests.rs`) guards `Peripheral.name`.
-/// `chip.rs` indexes its eleven glyphs by a clamped percentage, so the index check reads only its
+/// `chip/mod.rs` indexes its eleven glyphs by a clamped percentage, so the index check reads only its
 /// `tooltip` and `kind`.
 #[test]
 fn tooltips_name_no_private_field() {
@@ -3733,7 +3733,7 @@ fn the_clipboard_guardrail_helpers_bite() {
     assert_eq!(clipboard_print_macro("fn pprintln!() {}"), None, "a longer identifier is not the macro");
 }
 
-/// The hint types that mark a password-manager copy are named in `clipboard/offer.rs`'s `SENSITIVE`
+/// The hint types that mark a password-manager copy are named in `clipboard/offer/mod.rs`'s `SENSITIVE`
 /// and nowhere else: no code path can request such an offer's data.
 #[test]
 fn the_clipboard_sensitive_hint_type_is_never_received() {
@@ -3926,7 +3926,7 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
 
 /// A tick applies the reading before it repaints, and repaints only
 /// while the popup is the open one (`App` cannot be built without Wayland: a source guardrail, as
-/// for the privacy feed). The timer in `startup.rs` goes through it.
+/// for the privacy feed). The timer in `startup/mod.rs` goes through it.
 #[test]
 fn a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading() {
     let files = source_files();
@@ -4106,7 +4106,7 @@ fn spawn_with_env_only_runs_hooks() {
         }
     }
     seen.sort();
-    // nonblocking.rs declares and delegates it (twice); features/hooks/app.rs calls it once.
+    // nonblocking.rs declares and delegates it (twice); features/hooks/app/mod.rs calls it once.
     assert_eq!(seen.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["features/hooks/app/mod.rs", "nonblocking.rs"]);
     assert_eq!(seen[0].1, 1, "features/hooks/app.rs starts a hook in one place");
 }
@@ -5320,7 +5320,7 @@ fn a_picker_buffer_is_recorded_before_its_attach() {
 }
 
 /// The wallpaper draws the image itself: nothing in `wallpaper/` starts a process but `then` (once,
-/// `run::launch`, in `wallpaper/app.rs`), signals, finds a process by name or reads another's
+/// `run::launch`, in `wallpaper/app/mod.rs`), signals, finds a process by name or reads another's
 /// `/proc`. The owner's decision (2026-12-03) replaced the setter's pin with this stricter one.
 #[test]
 fn the_wallpaper_spawns_nothing_but_then() {

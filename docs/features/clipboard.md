@@ -95,7 +95,7 @@ pure parts, then the Wayland side (`mod.rs` only declares them).
 - `history.rs`: the history itself, pure. `Entry`, `push` (what it added or moved), the pins and
   `ClipRow`, the one-line preview a launcher row shows. `Debug` prints ids and flags only, and every
   text is zeroed before it is freed.
-- `offer.rs`: what to do with an offer, pure. `TEXT_TYPES` (the read preference), `SENSITIVE` (the
+- `offer/mod.rs`: what to do with an offer, pure. `TEXT_TYPES` (the read preference), `SENSITIVE` (the
   password-manager hints), `MARKER` (the daemon's own source), the verdict (`Read` or a `Skip`), the
   1 s read deadline, the 5 s password quiet window and the bounded read buffer.
 - `control.rs`: the only file that names a data-control protocol, both versions behind one macro: the
@@ -134,7 +134,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   count (`clipboard_logs_only_fixed_words`).
 - `nothing_under_clipboard_prints`: no print or debug macro anywhere in the folder, so a clipboard
   text reaches no stream but the log's own words.
-- `the_clipboard_sensitive_hint_type_is_never_received`: the hint types are named in `offer.rs`'s
+- `the_clipboard_sensitive_hint_type_is_never_received`: the hint types are named in `offer/mod.rs`'s
   `SENSITIVE` and nowhere else, so no code path can ask such an offer for its data.
 - `the_clipboard_selection_is_set_only_by_the_own_source`: the daemon sets a selection in one place
   only, for a re-copy; never `None` (it would clear your clipboard) and never the primary selection.

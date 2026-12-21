@@ -35,7 +35,7 @@ pub const TIMER_FILE: &str = "timer";
 pub const WALLPAPER_FILE: &str = "wallpaper";
 
 /// What the control center's Voice page chose: `speed=150` and `voice=<name>` lines
-/// (`features/voice/settings.rs` parses and prints them).
+/// (`features/voice/settings/mod.rs` parses and prints them).
 pub const VOICE_FILE: &str = "voice";
 
 /// Bytes of the voice file read: two short lines.

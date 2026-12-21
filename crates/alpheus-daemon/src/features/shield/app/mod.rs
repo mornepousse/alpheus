@@ -376,7 +376,7 @@ impl App {
         }
     }
 
-    /// A verb from the launcher socket (`features/launcher/socket_glue.rs`). Answered at once, or the
+    /// A verb from the launcher socket (`features/launcher/socket_glue/mod.rs`). Answered at once, or the
     /// connection kept while the blocked devices are read (`status`, `allow`).
     pub(crate) fn shield_verb(&mut self, request: &Request, conn: Conn) {
         if matches!(request, Request::ShieldDevices | Request::ShieldAllowId(_)) {
@@ -478,7 +478,7 @@ impl App {
         }
     }
 
-    /// What the quick panel's Shield row asks (`quick_action` in `quick/app.rs`); a refusal is one fixed line.
+    /// What the quick panel's Shield row asks (`quick_action` in `quick/app/mod.rs`); a refusal is one fixed line.
     pub(crate) fn shield_ask(&mut self, ask: ShieldAsk) {
         let refused = match ask {
             ShieldAsk::Toggle => match toggle_target(self.bar.shield) {

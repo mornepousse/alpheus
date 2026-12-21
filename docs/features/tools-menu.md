@@ -353,19 +353,19 @@ twice in Mod+Space's search: drop the source once the menu is yours).
 
 In `crates/alpheus-daemon/src/features/launcher/tools/`:
 
-- `config.rs`, `catalog.rs`, `nav.rs`: pure. The configuration and its bounds; the table of the 51
+- `config.rs`, `catalog/mod.rs`, `nav/mod.rs`: pure. The configuration and its bounds; the table of the 51
   built-ins (`BUILTINS`), the `Context` that decides which show, ready or dim (`catalog/blocked.rs`: why), and the merged categories and
   entries; the levels (including the prompt level of an `ask` entry), rows and confirmation question.
 - `panel.rs`: pure. The command panel's model: its tabs (`Tab`), the rows of the open tab (All's
   Pinned, Recent and category sections, or one category's tools), `recent_entries` (the last 4
   distinct tools of the history that still show) and `actions`, the detail card's actions derived from
-  what a tool is. `nav.rs`'s `ToolsState` holds the panel, its box size (fixed for the open), the
-  picked chips and the tab moves; `catalog.rs` holds the descriptions, the default letters and
+  what a tool is. `nav/mod.rs`'s `ToolsState` holds the panel, its box size (fixed for the open), the
+  picked chips and the tab moves; `catalog/mod.rs` holds the descriptions, the default letters and
   `claim_letters`.
 - `binds/`: pure. The Keybindings level's parser (`mod.rs`: `roots`, `load` and its bounds behind the
   `Files` seam, `rows` and `group_hits` for the level's list, `notes` for its log lines; `mango.rs`;
   `sway.rs`;
-  `describe.rs`: combos and the functions in words). `nav.rs` holds the level (`Level::Binds`) and
+  `describe.rs`: combos and the functions in words). `nav/mod.rs` holds the level (`Level::Binds`) and
   the bindings while it is open; `app.rs` is the one file that reads the disk for it (`RealFiles`),
   at once and once per open, on `Outcome::OpenBinds`.
 - `read.rs`: the reader. One short-lived thread named `alpheus-tools` per read of states or of a
@@ -379,7 +379,7 @@ In `crates/alpheus-daemon/src/features/launcher/tools/`:
 - `join.rs`: the only file of the folder that calls the clipboard's, the shield's and the diagnostics
   tab's own functions and types; `app.rs` still has a `Join` struct carrying their three answers and
   reads `join::DIAGNOSTICS_TAB`.
-- `diag.rs`: pure. The ten scans (`Scan`), the argv of each (`scan_argv`), the check of a typed port
+- `diag/mod.rs`: pure. The ten scans (`Scan`), the argv of each (`scan_argv`), the check of a typed port
   list, the USB events script, and the `Subnet` seam whose real form (`ProcSubnet`) reads
   `/proc/net/route` once, when the sweep is chosen.
 
@@ -473,7 +473,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
 
 ### Notes the source files' headers used to carry
 
-- **Kill list** (`processes.rs`, `processes_app.rs`): `snapshot` reads a `/proc`-shaped folder and keeps only one user's processes, at most `MAX_PROCESSES`; `rows` sorts by memory, or by CPU once a second snapshot (300 ms later) gave a figure; `send` is the only way a signal leaves, through a `Signaller` so a test records it. One `DeadlineTimer` follows the next of two moments (the second sample, the end of a force-kill question) and exists only while the list is open and one is pending. The real signal is `kill(2)` plus a start-time read.
+- **Kill list** (`processes.rs`, `processes_app/mod.rs`): `snapshot` reads a `/proc`-shaped folder and keeps only one user's processes, at most `MAX_PROCESSES`; `rows` sorts by memory, or by CPU once a second snapshot (300 ms later) gave a figure; `send` is the only way a signal leaves, through a `Signaller` so a test records it. One `DeadlineTimer` follows the next of two moments (the second sample, the end of a force-kill question) and exists only while the list is open and one is pending. The real signal is `kill(2)` plus a start-time read.
 - **Built-ins** (`tools/app/mod.rs`): the catalog is built from the configuration and the app's state at open; states and choices are read on the reader's short-lived thread, one at a time, and adopted into the open launcher; Enter first reaches `tools_prepare`, which checks the program while the box is open (a missing one is said in the box), then the box closes and `run_builtin` replays the daemon's verb or `tools_spawn` hands the argv to the launcher's own start function, in its own scope. One `DeadlineTimer`, armed only while a confirmation question is pending.
 - **Diagnostics** (`tools/diag/mod.rs`): `Scan` is the ten nmap scans, in order; `scan_argv` builds the exact argv from a typed target and ports; `Subnet` is the seam to the network, its real form (`ProcSubnet`) reads `/proc/net/route` once, when the sweep is chosen, and takes the connected route of the default route's interface, so nothing parses the output of `ip`.
 - **Hook points** (`tools/join.rs`): the clipboard, the shield and the diagnostics tab are features of their own, built in parallel with the menu; this file gives, for each, a function that says whether its row shows and one that opens it (the diagnostics tab is a constant).
@@ -482,7 +482,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
 
 ## Rules it keeps
 
-- `the_tools_pure_parts_have_no_panicking_path_and_log_nothing`: `config.rs`, `catalog.rs` and `nav.rs`
+- `the_tools_pure_parts_have_no_panicking_path_and_log_nothing`: `config.rs`, `catalog/mod.rs` and `nav/mod.rs`
   never panic and log nothing.
 - `the_tools_logs_are_fixed_words`: a log line of the menu is a fixed word, a built-in's id, an entry's
   position or counts, never a name, a command, a choice or a line.
@@ -492,7 +492,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   a typed text is one argv element, neither the history nor a `{:?}` of the action shows it, and it
   never becomes another mode's query. The log lines are held to fixed words by
   `the_tools_logs_are_fixed_words`.
-- `the_kill_list_has_no_panicking_path_and_logs_fixed_words`: `processes.rs`, `processes_app.rs` and
+- `the_kill_list_has_no_panicking_path_and_logs_fixed_words`: `processes.rs`, `processes_app/mod.rs` and
   `sources/peer/mod.rs` never panic (a panic's message would carry a process's name); the pure files and
   the peer lookup log nothing, the glue fixed words only. `pid_1_alpheus_and_the_session_leader_are_never_offered`,
   `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`,

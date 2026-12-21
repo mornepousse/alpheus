@@ -1,5 +1,5 @@
 //! The tooltip's delay (hover ½ s on a tray icon: tooltip with ToolTip title, else Title, else
-//! Id; on a module with a tooltip: its text from `tooltips.rs`; the timer runs only while
+//! Id; on a module with a tooltip: its text from `tooltips/mod.rs`; the timer runs only while
 //! hovering), pure: which icon or module the pointer rests on and since when. The wiring arms one
 //! `DeadlineTimer` on `Arm`, removes it on `Cancel`; with the pointer anywhere else, nothing is
 //! armed.
@@ -117,7 +117,7 @@ impl Hover {
     }
 
     /// The icon or module currently tracked (armed, or already shown as a tooltip) and its last
-    /// known anchor; None at rest. Lets the wiring (`hover_target_moved`, wayland.rs) tell an
+    /// known anchor; None at rest. Lets the wiring (`hover_target_moved`, wayland/mod.rs) tell an
     /// unrelated zone changing from the tracked one actually moving or disappearing under a
     /// redrawn grid: only the latter should ever cancel.
     pub fn target(&self) -> Option<(HoverRef<'_>, &Anchor)> {
@@ -185,7 +185,7 @@ pub fn shown_text(text: Option<String>) -> Option<String> {
 
 /// The tooltip's one row: the text made drawable (`text::clean`: controls and bidirectional
 /// formatting gone, at most `MAX_TEXT` characters — a window title or a device name comes whole
-/// and uncapped from `tooltips.rs`), truncated with "…" to `max_columns` − 2 (the room
+/// and uncapped from `tooltips/mod.rs`), truncated with "…" to `max_columns` − 2 (the room
 /// `tooltip_columns` leaves less the pad cell `list::padded` adds on each side). The frame around
 /// it is the painter's, as for every boxed surface.
 pub fn tooltip_row(text: &str, max_columns: u16) -> Grid {

@@ -1,4 +1,4 @@
-//! Tests of the worker (`worker.rs`): what each domain reads, what each action runs, how a burst
+//! Tests of the worker (`worker/mod.rs`): what each domain reads, what each action runs, how a burst
 //! is merged, and that the spawned thread answers every request. Fake backends, no real tool.
 
 use super::*;

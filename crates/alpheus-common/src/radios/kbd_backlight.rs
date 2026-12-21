@@ -15,7 +15,7 @@
 //!
 //! See: docs/features/quick-settings.md (the keyboard backlight row), docs/features/control-center.md,
 //! docs/configuration.md (`[quick] kbd_backlight`, `kbd_backlight_dir`). Callers: the daemon's quick
-//! panel (`quick/app.rs`) and the control center.
+//! panel (`quick/app/mod.rs`) and the control center.
 
 use super::{MAX_ENTRIES, parse_level, plain};
 use crate::theme::settings::read_capped;

@@ -18,7 +18,7 @@ fn source_files() -> Vec<(PathBuf, String)> {
     f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
 }
 
-/// Path of `p` relative to `src/` (e.g. `features/launcher/tools/app.rs`).
+/// Path of `p` relative to `src/` (e.g. `features/launcher/tools/app/mod.rs`).
 fn relative_path(p: &Path) -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     p.strip_prefix(&root).expect("path outside src/").to_string_lossy().into_owned()

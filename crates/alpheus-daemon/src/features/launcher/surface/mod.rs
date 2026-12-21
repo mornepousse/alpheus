@@ -231,7 +231,7 @@ pub(crate) fn open_path_dirs(script: bool, var: impl Fn(&str) -> Option<OsString
 /// Whether a failed keyboard bind is worth a log line: `UnsupportedCapability`
 /// just means the seat has no keyboard yet — `launcher_bind_keyboard` is
 /// retried once the capability appears (`SeatHandler`'s capability-added
-/// event, wayland.rs) — expected and routine, not worth a line every time it
+/// event, wayland/mod.rs) — expected and routine, not worth a line every time it
 /// happens. Anything else (a dead seat, a protocol error) is.
 pub(crate) fn should_log_keyboard_error(e: &KeyboardError) -> bool {
     !matches!(e, KeyboardError::Seat(SeatError::UnsupportedCapability(_)))
@@ -486,10 +486,10 @@ impl App {
             Outcome::Nothing => {}
             Outcome::Redraw | Outcome::BackToAll | Outcome::Asked => self.launcher_redraw(),
             // The kill list's key: the signal goes if the pid is still the listed process, and the
-            // box stays open to say what happened (features/launcher/processes_app.rs).
+            // box stays open to say what happened (features/launcher/processes_app/mod.rs).
             Outcome::Signal { pid, start, sig } => self.processes_signal(pid, start, sig),
             // The `/` jump into the Tools mode: the daemon's own states are read now (never at a
-            // plain Mod+Space open), the reader starts the entries' (features/launcher/tools/app.rs).
+            // plain Mod+Space open), the reader starts the entries' (features/launcher/tools/app/mod.rs).
             Outcome::EnterTools(job) => {
                 self.tools_adopt_builtin_states();
                 if let Some(job) = job {
@@ -497,7 +497,7 @@ impl App {
                 }
                 self.launcher_redraw();
             }
-            // The Keybindings level: its files are read now (features/launcher/tools/app.rs).
+            // The Keybindings level: its files are read now (features/launcher/tools/app/mod.rs).
             Outcome::OpenBinds => self.tools_open_binds(false),
             // A choices level: the reader starts or queues the job.
             Outcome::ReadChoices(job) => {
@@ -583,7 +583,7 @@ impl App {
     }
 
     /// Whether `surface` is the open launcher's box: checked outside any
-    /// guard (`owns_surface`), so `scale_factor_changed` (wayland.rs) can
+    /// guard (`owns_surface`), so `scale_factor_changed` (wayland/mod.rs) can
     /// decide which side handles the event before any launcher code,
     /// panicking or not, ever runs.
     pub(crate) fn launcher_owns_box(&self, surface: &wl_surface::WlSurface) -> bool {
@@ -602,7 +602,7 @@ impl App {
     }
 
     /// A configure for a launcher surface. The caller (`configure`,
-    /// wayland.rs) checks `launcher_owns_surface` first and only calls
+    /// wayland/mod.rs) checks `launcher_owns_surface` first and only calls
     /// this once it is already known to be ours; the bool return (false:
     /// not ours) is a cheap internal cross-check, not what routing relies on.
     pub(crate) fn launcher_configured(&mut self, surface: &wl_surface::WlSurface, size: (u32, u32)) -> bool {
@@ -636,7 +636,7 @@ impl App {
     }
 
     /// The compositor closed a launcher surface. Same note as
-    /// `launcher_configured`: the caller (`closed`, wayland.rs) checks
+    /// `launcher_configured`: the caller (`closed`, wayland/mod.rs) checks
     /// `launcher_owns_surface` first.
     pub(crate) fn launcher_layer_closed(&mut self, surface: &wl_surface::WlSurface) -> bool {
         let Some(open) = self.launcher.as_mut() else { return false };
@@ -661,7 +661,7 @@ impl App {
 
     /// Scale change of the box: repaint (and resize) at the new scale. Same
     /// note as `launcher_configured`: the caller (`scale_factor_changed`,
-    /// wayland.rs) checks `launcher_owns_box` first.
+    /// wayland/mod.rs) checks `launcher_owns_box` first.
     pub(crate) fn launcher_scale(&mut self, surface: &wl_surface::WlSurface, factor: i32) -> bool {
         let Some(open) = self.launcher.as_mut() else { return false };
         if open.box_layer.wl_surface() != surface {

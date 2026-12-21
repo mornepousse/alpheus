@@ -148,9 +148,9 @@ Files in `crates/alpheus-daemon/src/features/notify/`, and the parts of other fi
   whole with the last, so nothing of it stays resident.
 - `panel.rs` and `panel_app.rs`: the panel's pure rows, selection and keys, and its wiring.
 - Elsewhere: `session_bus/notifications/mod.rs` (the server's D-Bus side), `session_bus/codec/mod.rs` (decoding
-  the calls and calling the cleaners), `state_file.rs` (the do-not-disturb file), `segments.rs` (the
+  the calls and calling the cleaners), `state_file.rs` (the do-not-disturb file), `segments/mod.rs` (the
   bell), `features/quick/dnd.rs` (the duration detail), `features/tray/bridge/mod.rs` (`notify_do`, the one way the daemon
-  reaches the server), `startup.rs` (the clock tick that re-checks a timed end).
+  reaches the server), `startup/mod.rs` (the clock tick that re-checks a timed end).
 
 **Where the server lives.** It uses the tray's connection or the bar's link (opened for it if nothing
 else has), so it adds no connection of its own, and no thread.

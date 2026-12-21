@@ -210,7 +210,7 @@ it follows the profile when WirePlumber switches it on its own. The device and i
 
 **How it talks to BlueZ.** What the panel shows is read on the D-Bus thread's read-only connection,
 only while the panel is open: a tap with a scope (Closed, Row or Detail) and its own socket pair, and
-a reader that adds no match rule. What the panel changes goes through `bt_act.rs` in
+a reader that adds no match rule. What the panel changes goes through `bt_act/mod.rs` in
 `sources/dbus/`, a second connection to the system bus on the event loop, opened only while the detail
 is open or a call is in flight and closed with its agent unregistered first. Its calls are a pinned
 list (the power and trust properties, discovery, removal, connect, disconnect, pair, cancel, and the

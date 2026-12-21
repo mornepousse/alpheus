@@ -113,7 +113,7 @@ impl App {
     }
 }
 
-/// `portal login` (`features/launcher/socket_glue.rs`).
+/// `portal login` (`features/launcher/socket_glue/mod.rs`).
 pub(crate) fn portal_request(app: &mut App, _request: &Request) -> Reply {
     app.portal.request(&*app.exec)
 }

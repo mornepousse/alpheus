@@ -19,7 +19,7 @@ pub struct FontConfig {
     /// added or removed family costs at most its regular and bold faces (`useful_faces`),
     /// `[]` disables fallback entirely. A character that still has no
     /// glyph anywhere (checked family then every fallback) is masked
-    /// rather than drawn as a `.notdef` box (`painter.rs`).
+    /// rather than drawn as a `.notdef` box (`painter/mod.rs`).
     pub fallback: Vec<String>,
 }
 

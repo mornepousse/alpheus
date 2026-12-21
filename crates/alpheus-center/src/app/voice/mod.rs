@@ -7,7 +7,7 @@
 //!
 //! Never:
 //! - run a tool or an engine: the worker asks the daemon;
-//! - draw anything: `ui/voice.rs` does;
+//! - draw anything: `ui/voice/mod.rs` does;
 //! - log or keep a voice's argument (only names).
 //!
 //! See: docs/features/control-center.md (Voice), docs/features/voice.md.

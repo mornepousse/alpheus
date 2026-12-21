@@ -2,7 +2,7 @@
 //! `theme.toml`'s `theme`, `mode`, `module_colors` and `style` lines, edited in place (everything
 //! else byte for byte).
 //!
-//! The tab's code name is Appearance (`app/appearance.rs`, `ui/appearance.rs`). The text editing
+//! The tab's code name is Appearance (`app/appearance/mod.rs`, `ui/appearance/mod.rs`). The text editing
 //! (`set_one`, `set_keys`) is pure and takes and returns strings; `write_settings` is the one
 //! function that touches the disk.
 //!

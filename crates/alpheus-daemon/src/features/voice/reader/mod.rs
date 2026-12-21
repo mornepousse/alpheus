@@ -1,5 +1,5 @@
 //! The reading queue, the model: one sentence in the engine and one player alive, a lookahead
-//! held when ready. Pure: the glue (`app/read.rs`) starts the children and carries out each `Act`.
+//! held when ready. Pure: the glue (`app/read/mod.rs`) starts the children and carries out each `Act`.
 //!
 //! Two kinds of engine: a run per sentence (`Feed::PerSentence`), or one engine per reading fed a
 //! sentence a line at a time (`Feed::Lines`). The rules are the same; `Synth(n)` is a run in the

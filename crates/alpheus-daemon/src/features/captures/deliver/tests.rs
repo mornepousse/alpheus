@@ -1,4 +1,4 @@
-//! Tests of what the worker does with a capture (`deliver.rs`): render it, copy it or save it, and
+//! Tests of what the worker does with a capture (`deliver/mod.rs`): render it, copy it or save it, and
 //! say how it ended. The executor is always a `FakeExecutor`; the files are in a temporary folder.
 
 use super::*;

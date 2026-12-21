@@ -142,7 +142,7 @@ On a compositor that fades layer surfaces, see
   loop's mail (`Mail::Capture`), a child's end through its pidfd.
 - `features/captures/screencopy.rs`: the only file that speaks `zwlr_screencopy_manager_v1`. One frame in
   its own short-lived shm pool, dropped at the answer; a `PendingFrame` can be cancelled.
-- `features/captures/select/mod.rs` and `select_app.rs`: the selector's model and its Overlay layer surface.
+- `features/captures/select/mod.rs` and `select_app/mod.rs`: the selector's model and its Overlay layer surface.
 - `features/captures/deliver/mod.rs`: the worker's job on the short-lived `alpheus-capture` thread: cut the area,
   encode the PNG (`encode.rs`, the `png` crate), copy or save it. The copy writes the PNG to a
   private file (`$XDG_RUNTIME_DIR/alpheus/capture.png`, owner only) and runs the copy command with
@@ -158,7 +158,7 @@ On a compositor that fades layer surfaces, see
   the file, `end_at_shutdown` interrupts it and waits at most 2 s, then lets a recorder still running
   go (`Watched::release`) rather than kill it: a kill would leave the file unplayable. `LIVE` tells
   the signal guard a recording runs, so the forced exit comes 2 s later.
-- `features/captures/pick/mod.rs` and `pick_app.rs`: the picker's model (the `Shot` that reads the frozen frame
+- `features/captures/pick/mod.rs` and `pick_app/mod.rs`: the picker's model (the `Shot` that reads the frozen frame
   through the output's scale and rotation, the lens, the value's text, the gestures) and its Overlay
   layer surface. The surface owns the frame: it goes with the surface at close. The lens, its
   frame and the swatch are plain rectangles (`fill_rect`); only the `#RRGGBB` card goes through the

@@ -1,4 +1,4 @@
-//! `[shield]` once the config directory is known (moved out of `startup.rs`, unchanged).
+//! `[shield]` once the config directory is known (moved out of `startup/mod.rs`, unchanged).
 
 use std::path::{Path, PathBuf};
 

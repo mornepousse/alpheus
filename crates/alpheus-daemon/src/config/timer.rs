@@ -128,7 +128,7 @@ pub struct TimerConfig {
     /// Run as given at each end, never through a shell; empty: no sound.
     pub sound: Vec<String>,
     pub idle: TimerIdle,
-    /// Where the scheduled shutdown lists processes to tell a locked session (`timer/lockscreen.rs`);
+    /// Where the scheduled shutdown lists processes to tell a locked session (`timer/lockscreen/mod.rs`);
     /// only a test changes it.
     pub proc_dir: PathBuf,
 }

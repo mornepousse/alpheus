@@ -293,7 +293,7 @@ fn spawn_with(job: Job, run: fn(&RecentFile, &PreviewEnv) -> PreviewContent, del
     let spawned = std::thread::Builder::new().name(LOADER_THREAD.into()).spawn(move || {
         // A panic is `Nothing` (no payload is read: it can quote a path).
         let content = catch_unwind(AssertUnwindSafe(|| run(&job.file, &job.env))).unwrap_or(PreviewContent::Nothing);
-        // Cleared before `deliver`, for SCAN_RUNNING's reason (scan.rs): the next request may race it.
+        // Cleared before `deliver`, for SCAN_RUNNING's reason (scan/mod.rs): the next request may race it.
         drop(running);
         deliver(Loaded { generation: job.generation, path: job.file.path, content });
     });

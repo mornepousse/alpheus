@@ -143,7 +143,7 @@ every theme resolve, so the daemon, the control center, the cards and the lock s
   bodies; `theme/saved/mod.rs` the capped, `O_NOFOLLOW` reader of the `[theme]` table.
 - `alpheus-daemon/src/features/settings/`: `file.rs` (parse, print, read, write), `mod.rs` (the held
   values and where each came from), `overlay` (laid over `bar.toml` at start), `apply/` (one function
-  per page that carries a change to the feature owning it), `class.rs` (does this change start or
+  per page that carries a change to the feature owning it), `class/mod.rs` (does this change start or
   stop a source), `app.rs` (the verbs).
 - `alpheus-center/src/app/settings/` and `ui/settings/mod.rs`: the pages' rows from the table, the
   widgets, the boxes and questions; the center holds no validator of its own, it asks the daemon.

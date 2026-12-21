@@ -112,7 +112,7 @@ Files in `crates/alpheus-daemon/src/features/shield/`, and the parts of other fi
   slot), `Job`, `RunOutcome`, `ShieldMail`, `Finish` and `Reason` (what a job is and how it ends),
   `notice`, `status_text`, `plan_verb` (what each verb asks for) and `read_flag`. The tests are in
   `tests.rs`.
-- `usb.rs`: USBGuard's `list-devices` text. `parse_blocked` reads the lines `<id>: block id <vid:pid>
+- `usb/mod.rs`: USBGuard's `list-devices` text. `parse_blocked` reads the lines `<id>: block id <vid:pid>
   …` with a quote-aware tokenizer, so the name is the value of the `name` keyword and never text found
   inside another attribute's quoted value; the name is cleaned, cut to 64 characters, `?` when empty;
   at most 64 devices are kept. `allow_argv` puts the id into the one element equal to `{id}`.
@@ -124,7 +124,7 @@ Files in `crates/alpheus-daemon/src/features/shield/`, and the parts of other fi
   waits for the read, and the ids and names of the last listing answered, at most 32) and the methods
   of `App` that carry out what the model answers; `shield_devices_verb` answers the control center's two
   verbs. `mod.rs` holds their pure rules: `plan_devices`, `devices_body`, `allow_known`, `plan_allow_id`.
-- Elsewhere: `watch.rs` arms the flag's directory in the theme watch's inotify instance;
+- Elsewhere: `watch/mod.rs` arms the flag's directory in the theme watch's inotify instance;
   `features/quick/shield/mod.rs` is the row and the detail; `startup::resolve_shield` turns a partial table, or a flag whose directory or its
   parent equals the configuration directory or its parent, into a warning and no Shield; `features/notify/app.rs`'s
   `shield_notice` hands a notice to the server only while it serves; `features/hooks/app/mod.rs`'s `hooks_shield`
@@ -165,7 +165,7 @@ The guardrails that read Shield's sources are in `crates/alpheus-daemon/tests/gu
 - `the_shield_files_have_no_panicking_path`: the model, the parser, the runner and the panel's detail
   never panic, because a USB name is hostile text.
 - `the_shield_watch_is_the_theme_watchs_instance`: the Shield's files create no inotify instance;
-  `watch.rs` has one and carries both targets.
+  `watch/mod.rs` has one and carries both targets.
 - `only_the_runners_capture_and_never_through_a_shell`: only `features/launcher/sources.rs` and `features/shield/run/mod.rs`
   call `capture`, only `features/shield/run/mod.rs` calls `run_silent` (the executor's `NonBlocking` delegate apart), and
   neither builds a shell command.

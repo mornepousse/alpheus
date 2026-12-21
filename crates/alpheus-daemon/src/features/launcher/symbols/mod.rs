@@ -1,5 +1,5 @@
 //! The symbol tables behind the `:` prefix: read-only `&'static str`s of generated lines (see
-//! `tables.rs` and `line.rs`; the data's notice is in NOTICE). A row of the list is the byte offset
+//! `tables/mod.rs` and `line.rs`; the data's notice is in NOTICE). A row of the list is the byte offset
 //! of its line. Pure: no thread, no command, nothing can panic.
 
 mod fold;

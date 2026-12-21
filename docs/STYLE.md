@@ -86,7 +86,7 @@ depth. Why: past four levels the reader holds the whole stack of conditions in m
 a line runs. The cure is the same as for length: extract a named step (`nesting.rs` says so when
 it fails).
 
-Before: `paint_bar` in `painter.rs` is 95 lines of passes one after the other, and sits in the
+Before: `paint_bar` in `painter/mod.rs` is 95 lines of passes one after the other, and sits in the
 ratchet's list. After: `App::timer_do` (`timer/app/mod.rs`) is the one path of every change, and each
 step has a name.
 
@@ -136,7 +136,7 @@ pub fn minutes_text(minutes: u64) -> String { /* ... */ }
 fn minutes_text(minutes: u64) -> String { /* ... */ }
 ```
 
-In `timer/app/mod.rs`, `timer_check_clock` is `pub(crate)` because `startup.rs` calls it, and
+In `timer/app/mod.rs`, `timer_check_clock` is `pub(crate)` because `startup/mod.rs` calls it, and
 `timer_sync`, which only the timer's own code calls, is private.
 
 ### 5. File size

@@ -206,7 +206,7 @@ impl App {
         self.auto_feed(&m);
         self.portal_feed(&m);
         note_compositor_message(self, &m);
-        // The system count was read: the user manager's again (its own link, `failed/app.rs`).
+        // The system count was read: the user manager's again (its own link, `failed/app/mod.rs`).
         if matches!(m, Msg::UnitsRead) {
             self.failed_units_read();
         }
@@ -565,7 +565,7 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
         channel::Event::Msg(m @ (Mail::Catalog { .. } | Mail::Files(..) | Mail::Entries { .. } | Mail::Preview(..))) => {
             launcher_scan_mail(state, m);
         }
-        // The Tools menu's reader (features/launcher/tools/app.rs): one entry's state, the end of a states read, a choices read.
+        // The Tools menu's reader (features/launcher/tools/app/mod.rs): one entry's state, the end of a states read, a choices read.
         channel::Event::Msg(Mail::ToolState { generation, entry, state: read }) => state.tools_state(generation, entry, read),
         channel::Event::Msg(Mail::ToolStatesDone { generation, unread, counts }) => state.tools_states_done(generation, unread, counts),
         channel::Event::Msg(Mail::ToolChoices { generation, token, entry, lines, failed }) => {

@@ -30,7 +30,7 @@ pub fn dispatch_msg(bar: &mut Bar, m: Msg, now: impl Fn() -> LocalTime) -> bool 
 /// each one calls `on_message`, which updates the bar and raises the
 /// `dirty` flag WITHOUT ever drawing; `after_dispatch`, called once after
 /// `dispatch()` returns, draws if needed and lowers the flag. `App`
-/// (wayland.rs) implements it for real; the tests implement it on a plain
+/// (wayland/mod.rs) implements it for real; the tests implement it on a plain
 /// counter, with no Wayland connection.
 pub trait DeferredRedraw {
     fn bar_mut(&mut self) -> &mut Bar;

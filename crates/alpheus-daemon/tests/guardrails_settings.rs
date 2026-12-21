@@ -76,7 +76,7 @@ fn the_file_is_read_through_the_table_of_keys() {
 /// list, so a value, a path or a key's content cannot be added to a line without this test seeing it.
 const LOGS: &[&str] = &[
     "log::write(&format!(\"settings: not saved ({kind:?})\"))",
-    // The bar's fonts rebuilt in place (apply/bar.rs): fixed words, the family is never named.
+    // The bar's fonts rebuilt in place (apply/bar/mod.rs): fixed words, the family is never named.
     "log::write(\"settings: font replaced\")",
     "log::write(\"settings: fonts not rebuilt\")",
     "log::write(\"settings: clock period kept\")",

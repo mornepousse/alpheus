@@ -190,14 +190,14 @@ then the Wayland side (`mod.rs` declares them and re-exports `NotesApp`):
 - `tabs.rs`: the tab list, pure and without I/O: the nine file names as statics (no `format!` builds a
   notes path), the names of the tabs, next and previous with wrap, the new tab's number, the close's
   target and the renumbering plan, the row's fitting and its hit test by column.
-- `store.rs`: the files. A tab is read when the pad opens or is switched to, written after the pause in
+- `store/mod.rs`: the files. A tab is read when the pad opens or is switched to, written after the pause in
   typing, and only through `state_file` (atomic, private, never a followed link); the listing, the
   setting aside and the renumbering are here too. Pure and silent: it never logs, because the note is
   private.
 - `paste.rs`: Ctrl+V, through the data device the pad creates when it opens. The pipe is a source of
   the event loop only while a paste is pending, bounded by `CAP`, so a clipboard owner that streams
   for ever is cut at the first byte past it. The pad never owns a selection and accepts no drop.
-- `switch.rs`: the glue of the tabs: opening on the remembered tab, the save-then-load of a switch, a
+- `switch/mod.rs`: the glue of the tabs: opening on the remembered tab, the save-then-load of a switch, a
   new or reopened tab, the close (saved, set aside, renumbered) and the state file at the pad's close.
 - `app.rs`: the pad as one feature of the `App`: the toggle decided purely (`decide`), the guard that
   saves what was typed and closes the pad on an error of its own, the outcomes of its keys, the
@@ -212,7 +212,7 @@ the paste pipe is on the loop only while a paste is pending.
 
 **The path of a key.** The keyboard handler gives the key to `notes_guarded`, which runs it inside the
 pad's guard; `keys.rs` turns it into a `NoteKey`, the model applies it to the buffer, and the view is
-repainted. An edit arms the autosave timer; its callback writes the file through `store.rs` and sets
+repainted. An edit arms the autosave timer; its callback writes the file through `store/mod.rs` and sets
 `saved` or `not saved` on the title row.
 
 **The path of a paste.** Ctrl+V asks the data device for the offer's text (`text/plain;charset=utf-8`,
@@ -254,7 +254,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   panic on its own either, and no log line of `app.rs`, `surface.rs` or `paste.rs` names the pad's
   text, its selection or its buffer.
 - `notes_files_are_written_only_through_state_file`: the note reaches the disk only through
-  `state_file`, and only `store.rs` calls its writers.
+  `state_file`, and only `store/mod.rs` calls its writers.
 - Tabs. `the_notes_file_names_come_from_tabs_only`: no `format!` builds a notes path outside `tabs.rs`;
   `the_notes_hold_at_most_nine_tabs`; `nothing_of_the_tabs_is_resident_while_closed`: `NotesApp` keeps
   `open`, `timer` and `unsaved` and nothing else, so the tab list dies with the pad;

@@ -1,5 +1,5 @@
 //! Dictation, the model: what a key press, a cap, a cancel and each child's end ask for. Pure: the
-//! wiring (`app/dictate.rs`) starts the children and carries out each `DAct`.
+//! wiring (`app/dictate/mod.rs`) starts the children and carries out each `DAct`.
 //!
 //! One thing at a time: record, transcribe, then type or copy. The text goes by standard input
 //! only, never an argv, a log or a note.

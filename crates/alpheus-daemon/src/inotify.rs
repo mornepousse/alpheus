@@ -1,6 +1,6 @@
 //! The one inotify wrapper: a watch instance, its descriptor, and the records read from it.
 //!
-//! Two features watch files, and each owns one instance of this: the theme's watch (`watch.rs`,
+//! Two features watch files, and each owns one instance of this: the theme's watch (`watch/mod.rs`,
 //! which carries the Shield's flag too) and the camera's (`privacy/camera.rs`). The descriptor is
 //! non-blocking and close-on-exec, it sits on the event loop, and `drain` reads it until the queue
 //! is empty, so the loop is not woken again for records already read. A truncated tail is dropped
@@ -8,7 +8,7 @@
 //!
 //! Never:
 //! - write to the file system: this only watches (`the_theme_and_camera_watches_only_read` checks
-//!   this file, `watch.rs` and `privacy/camera.rs`, and that no other file of the daemon names
+//!   this file, `watch/mod.rs` and `privacy/camera.rs`, and that no other file of the daemon names
 //!   inotify);
 //! - panic on a malformed record: every field is read through a checked slice.
 //!

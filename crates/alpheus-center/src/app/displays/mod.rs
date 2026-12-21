@@ -15,7 +15,7 @@
 //! - plan on outputs that may be stale: while a configuration is in flight, or a read has not come
 //!   after an answer (`awaiting_read`), a change is refused with a message;
 //! - overwrite a `displays.toml` that could not be read (`profiles_invalid`);
-//! - draw anything: `ui/displays.rs` draws the tab from this state.
+//! - draw anything: `ui/displays/mod.rs` draws the tab from this state.
 //!
 //! See: docs/features/displays.md,
 //! docs/decisions.md ("The displays are changed by the daemon, and its trial lives there"),

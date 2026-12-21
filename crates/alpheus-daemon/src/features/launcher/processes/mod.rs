@@ -227,7 +227,7 @@ pub enum SignalError {
     Other,
 }
 
-/// How a signal is sent and a start time read: the real one in `processes_app.rs`, a recorder in tests.
+/// How a signal is sent and a start time read: the real one in `processes_app/mod.rs`, a recorder in tests.
 pub trait Signaller {
     fn signal(&self, pid: i32, sig: Sig) -> Result<(), SignalError>;
     /// The process's start time (`stat` field 22) now; None when it is gone.

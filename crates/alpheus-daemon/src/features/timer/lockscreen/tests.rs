@@ -1,4 +1,4 @@
-//! Tests of the locker lookup (`lockscreen.rs`): a synthetic `/proc` tree in a temporary folder.
+//! Tests of the locker lookup (`lockscreen/mod.rs`): a synthetic `/proc` tree in a temporary folder.
 //! Nothing here reads the real `/proc`.
 
 use super::*;

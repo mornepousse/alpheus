@@ -1,4 +1,4 @@
-//! Tests of the rail layout (`rail.rs`): when it is drawn, where its entries and header sit, the
+//! Tests of the rail layout (`rail/mod.rs`): when it is drawn, where its entries and header sit, the
 //! summaries, the fault widths and the keycaps, at several sizes and shapes.
 
 use super::*;

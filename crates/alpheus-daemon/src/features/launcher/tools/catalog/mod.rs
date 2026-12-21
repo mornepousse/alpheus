@@ -48,7 +48,7 @@ pub enum BuiltinAction {
     Lock,
     Power,
     Reload,
-    /// The network scans (`diag.rs`): a fixed choice, then the typed target.
+    /// The network scans (`diag/mod.rs`): a fixed choice, then the typed target.
     Scan,
     /// `udevadm monitor` and the kernel journal, in the held terminal.
     UsbEvents,
@@ -457,7 +457,7 @@ fn builtin_shape(action: BuiltinAction, c: &Context) -> Shape {
         // A restart drops the histories: a second Enter, as a Settings restart asks first.
         BuiltinAction::UsbReset | BuiltinAction::Reload => Shape { confirm: true, ..plain },
         BuiltinAction::Shutdown => Shape { choices: Choices::Fixed(crate::features::timer::shutdown::labels(c.shutdown_left)), ..plain },
-        // The folder is read when its level opens (`nav.rs`'s `Job::Folder`): never in the flat
+        // The folder is read when its level opens (`nav/mod.rs`'s `Job::Folder`): never in the flat
         // search, never recorded, as a `choices_cmd`.
         BuiltinAction::Wallpaper => Shape { choices: Choices::Command, ..plain },
         _ => plain,

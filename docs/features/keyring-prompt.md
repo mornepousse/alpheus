@@ -84,7 +84,7 @@ Three crates over a fourth; no program links another.
 - **The secret transport** is gcr's `sx-aes-1`: Diffie-Hellman over the 1536-bit IKE MODP group,
   HKDF-SHA256 to 16 bytes, AES-128-CBC with PKCS#7, base64 fields in a key file. Three crates do
   what must not be written by hand (`crypto-bigint`, `sha2`, `aes`); the rest is written in
-  `exchange.rs` and checked against vectors. The crates are in the keyring prompt only
+  `exchange/mod.rs` and checked against vectors. The crates are in the keyring prompt only
   ([decisions.md](../decisions.md#the-keyring-prompts-crypto-crypto-bigint-sha2-and-aes-the-rest-by-hand)).
 - **One card across alpheus.** Each program takes an exclusive `flock` on
   `$XDG_RUNTIME_DIR/alpheus-card.lock` while its card is mapped and a second one waits unmapped

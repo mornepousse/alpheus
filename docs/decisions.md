@@ -1967,7 +1967,7 @@ and elsewhere only where a block that large is allocated. The memory suite is th
 other figure rose with it: `startup_pss_per_source` reads the same on both sides, 3 runs each. A
 user's `GLIBC_TUNABLES=glibc.malloc.mmap_threshold=…` is overridden by this call.
 
-Date: 2026-11-24 · Source: `limit_malloc_arenas` (`startup.rs`), test `at_rest_no_wakeups_after_a_screen_capture` (`tests/memory.rs`)
+Date: 2026-11-24 · Source: `limit_malloc_arenas` (`startup/mod.rs`), test `at_rest_no_wakeups_after_a_screen_capture` (`tests/memory.rs`)
 
 ### Only the user's own processes are offered, and a reused pid is never signalled
 
@@ -2532,7 +2532,7 @@ Date: 2026-12-05 · Source: tests `no_key_reaches_the_card_under_a_lock` (`tests
 gcr's prompter hands the password over in its `sx-aes-1` secret exchange: Diffie-Hellman over the
 1536-bit IKE MODP group, HKDF-SHA256 to a 16-byte key, AES-128-CBC with PKCS#7 and a random IV,
 base64 fields in a GKeyFile group. `alpheus-keyring-prompt` speaks it byte for byte as gcr and oo7 do
-(`exchange.rs` cites the sources), and three crates do the parts that must not be written by hand:
+(`exchange/mod.rs` cites the sources), and three crates do the parts that must not be written by hand:
 
 - `crypto-bigint` 0.7, default features off: the constant-time Montgomery `pow` on a 1536-bit
   integer, the modexp a hand-written bignum would get wrong or leak through timing.
@@ -2540,7 +2540,7 @@ base64 fields in a GKeyFile group. `alpheus-keyring-prompt` speaks it byte for b
 - `aes` 0.8 with `zeroize`: the block cipher, constant time on CPUs without AES-NI (fixsliced), its
   round keys zeroed on drop. 0.8 shares `crypto-common` and `generic-array` with `sha2` 0.10.
 
-What is a few lines over them is written in `exchange.rs` and checked against vectors: CBC and
+What is a few lines over them is written in `exchange/mod.rs` and checked against vectors: CBC and
 PKCS#7, HMAC-SHA256 and HKDF (one block of output; RFC 5869 case 3), base64 (RFC 4648), and the
 key-file reading. `hkdf`, `hmac`, `cbc`, `base64` and `getrandom` would each be a crate for less
 than their own tests; the random bytes come from the kernel's `getrandom` through `libc`, which the

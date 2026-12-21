@@ -210,7 +210,7 @@ impl App {
         // None` below), so a failed open keeps it (M-2).
         let Opened { model, seen, tabs, tab_read } = switch::open_tabs(&paths::state_dir(), self.notes.unsaved.as_ref());
         // Scrims BEFORE the box, on the box's own Overlay layer: created last, the box stacks above
-        // them (the launcher's rule, features/launcher/surface.rs).
+        // them (the launcher's rule, features/launcher/surface/mod.rs).
         let scrims = self.notes_scrims(qh);
         let data_device = self.new_data_device(qh);
         let surface = self.compositor.create_surface(qh);

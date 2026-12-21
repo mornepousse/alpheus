@@ -16,7 +16,7 @@ the timer, which still sits in the old layout; its files are named in the new on
 |---|---|
 | `features/timer/mod.rs` | `mod.rs` |
 | `features/timer/popup/mod.rs` | `panel.rs` |
-| `segments.rs` (`timer`) | `chip.rs` |
+| `segments/mod.rs` (`timer`) | `chip.rs` |
 | `config/timer.rs` | `config.rs` |
 | `features/timer/app/mod.rs` | `app.rs` |
 | `features/timer/tests.rs` | `tests.rs` |
@@ -77,7 +77,7 @@ and the latest value is kept in a `Bar` field (`pub timer: Option<TimerChip>`). 
 
 ## 3. Name it: `ModuleId`, `GroupKind`, its row, its place
 
-- **The variant.** `src/config.rs`, `enum ModuleId`: add `Timer` with a one-line doc. The variants
+- **The variant.** `src/config/mod.rs`, `enum ModuleId`: add `Timer` with a one-line doc. The variants
   are in the default bar's order, left to right; the timer sits just before `Clock`. Add a new
   variant where the module should appear by default and do not reorder the others: moving a
   variant changes the default bar order for every user who has no `modules` of their own, and
@@ -306,7 +306,7 @@ anything.
 | clock tick, start | `src/startup/mod.rs` (`timer_check_clock`, `timer_load`) | `the_timer_is_wired_through_one_path` |
 | middle click | `src/actions/mod.rs` (`timer_middle`) | `src/actions/tests.rs` |
 | popup | `src/features/timer/popup/mod.rs`, `src/popup/mod.rs` | `one_popup_row_per_variant_in_variant_order` |
-| verb | `launcher_ipc.rs`, `launcher_ipc/verbs.rs`, `alpheus-launch/src/lib.rs`, `socket_glue.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `a_daemon_without_timer_is_too_old` |
+| verb | `launcher_ipc/mod.rs`, `launcher_ipc/verbs.rs`, `alpheus-launch/src/lib.rs`, `socket_glue/mod.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `a_daemon_without_timer_is_too_old` |
 | guardrails | `tests/guardrails.rs` | the ones named in step 9 |
 | ratchets | `tests/ratchets.rs` (a new feature adds its one `App` field, typed with its full `crate::features::` path; its methods go on its object) | `app_gets_no_new_field`, `app_gets_no_new_method`, `no_function_is_longer_than_its_ceiling` |
 | headless | `tests/headless_session/timer.rs` | `timer::timer_a_click_opens_the_popup_and_enter_starts_a_countdown` |
