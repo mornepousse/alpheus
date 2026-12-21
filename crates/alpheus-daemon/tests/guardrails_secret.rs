@@ -48,7 +48,6 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
         "features/wifi/attempt.rs",
         "features/wifi/rows.rs",
         "features/wifi/follow.rs",
-        "features/quick/secret.rs",
         "features/quick/app.rs",
         "features/quick/spawn.rs",
         "features/quick/draw.rs",
@@ -75,8 +74,17 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
             }
         }
     }
-    let secret = production_code_without_comments(raw("features/quick/secret.rs"));
-    assert_eq!(secret.matches("unsafe").count(), 1, "one unsafe block: the volatile write");
+    // The buffer is the common one: pinned in `guardrails_polkit.rs` too; here, what the Wi-Fi password needs of it.
+    let common = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/secret/mod.rs")).unwrap();
+    let secret = production_code_without_comments(&common);
+    assert_eq!(secret.matches("unsafe").count(), 3, "three unsafe blocks: the volatile write, mlock and munlock");
     assert!(secret.contains("write_volatile") && secret.contains("compiler_fence"));
-    assert!(!secret.contains("derive(Debug") && !secret.contains("derive(Clone"), "its own Debug (no byte) and Clone");
+    assert!(!secret.contains("derive(Debug") && !secret.contains("derive(Clone"), "no Debug and no Clone");
+    // The panel's field prints a fixed word for the password and copies it only through `push`.
+    let attempt = production_code_without_comments(raw("features/wifi/attempt.rs"));
+    let (from, next) = (attempt.find("pub struct Field").expect("Field"), attempt.find("pub struct Attempt").expect("Attempt"));
+    let field = &attempt[from..attempt[..next].rfind("#[derive").expect("Attempt's derive")];
+    assert!(field.contains(".field(\"secret\", &\"…\")") && !field.contains("derive("), "{field}");
+    let copy = function_body(field, "fn clone(");
+    assert!(copy.contains("secret.push(c)") && !copy.contains(".bytes().to_vec()"), "{copy}");
 }

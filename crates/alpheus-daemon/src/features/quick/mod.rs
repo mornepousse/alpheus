@@ -756,7 +756,6 @@ mod follow;
 mod keys;
 pub mod more;
 mod rows;
-pub mod secret;
 pub mod shield;
 mod spawn;
 pub(crate) use spawn::spawn_logged;

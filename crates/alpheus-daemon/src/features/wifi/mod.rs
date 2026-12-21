@@ -19,7 +19,6 @@ use crate::actions::Button;
 use crate::config::QuickConfig;
 use crate::features::portal::PortalAsk;
 pub use crate::features::quick::FAILED_SHOWN;
-use crate::features::quick::secret::Secret;
 use crate::features::quick::{FAILED_TAG, LOCK, Line, QuickAction, RUNNING_TAG, argv, moved, nav, note_row, run, text_row};
 use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
@@ -38,6 +37,12 @@ mod follow;
 mod rows;
 
 pub use alpheus_common::quick_argv::{PROGRAM, qr_path, qr_program, share_argv};
+
+/// Bytes a Wi-Fi password may take.
+pub const CAPACITY: usize = 256;
+
+/// The password's buffer: the common one, on a page of its own.
+pub type Secret = alpheus_common::secret::Secret<CAPACITY>;
 pub use attempt::{Attempt, Field, Kind, Outcome, Pick};
 use rows::{SAVED_TAG, network_row, password_row};
 pub use rows::{SHARE_TAG, qr_argv, tag_columns};
@@ -575,7 +580,7 @@ impl Wifi {
                 }
             }
             Key::CtrlU => {
-                f.secret.clear();
+                f.secret.wipe();
                 f.overflow = false;
                 QuickAction::Redraw
             }

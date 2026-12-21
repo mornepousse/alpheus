@@ -6,7 +6,6 @@
 use super::rows::BARS;
 use super::*;
 use crate::features::portal::PortalAsk;
-use crate::features::quick::secret::CAPACITY;
 use crate::system::{SavedWifi, WifiDevice};
 use std::path::Path;
 use std::time::Duration;
@@ -1128,4 +1127,18 @@ fn a_tag_that_is_not_share_is_not_a_share_button() {
     assert_eq!(w.key(&c, Key::Char('s'), t), QuickAction::Nothing, "s while a failed is drawn");
     let down = run(&["nmcli", "connection", "down", "uuid", HOME], "wifi disconnect");
     assert_eq!(w.press(&c, Line::Network(0), 28, Button::Left, t), down, "a click on the failed disconnects");
+}
+
+#[test]
+fn debug_never_shows_a_byte_and_a_test_copy_holds_the_same_bytes() {
+    let mut secret = Secret::new();
+    for c in "fake-pass".chars() {
+        secret.push(c);
+    }
+    let field = Field { ap: ap("Bureau-Test", 70, Security::Open), secret, overflow: false, missing: None };
+    let shown = format!("{field:?}");
+    assert!(!shown.contains("fake-pass") && shown.contains("secret: \"…\""), "a fixed word, no byte: {shown}");
+    let copy = field.clone();
+    assert_eq!(copy.secret.bytes(), b"fake-pass");
+    assert_eq!(copy, field);
 }

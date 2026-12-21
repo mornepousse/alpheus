@@ -368,7 +368,6 @@ pub const BARE_PUB: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/quick/keys.rs", 8),
     ("crates/alpheus-daemon/src/features/quick/more.rs", 7),
     ("crates/alpheus-daemon/src/features/quick/rows.rs", 10),
-    ("crates/alpheus-daemon/src/features/quick/secret.rs", 10),
     ("crates/alpheus-daemon/src/features/quick/shield.rs", 21),
     ("crates/alpheus-daemon/src/features/quick/types.rs", 10),
     ("crates/alpheus-daemon/src/features/quick/vpn.rs", 32),

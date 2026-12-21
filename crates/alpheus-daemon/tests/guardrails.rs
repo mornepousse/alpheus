@@ -1731,7 +1731,6 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/wifi/mod.rs",
     "features/wifi/attempt.rs",
     "features/wifi/rows.rs",
-    "features/quick/secret.rs",
     "features/quick/bt.rs",
     "features/quick/vpn.rs",
     "features/quick/dnd.rs",
@@ -2657,18 +2656,10 @@ fn the_resources_popup_has_no_panicking_path() {
 #[test]
 fn the_quick_model_and_its_state_reader_only_read() {
     let w = "the wiring half: it runs the panel's commands, the model is what only reads";
-    let s =
-        "its one `unsafe` is the password buffer's volatile wipe, pinned to one by the_wifi_password_goes_to_stdin_only_and_is_wiped_after";
     assert_listed(
         QUICK_MODEL_FILES,
         "features/quick",
-        &[
-            ("features/quick/app.rs", w),
-            ("features/quick/taken.rs", w),
-            ("features/quick/bt_app.rs", w),
-            ("features/quick/spawn.rs", w),
-            ("features/quick/secret.rs", s),
-        ],
+        &[("features/quick/app.rs", w), ("features/quick/taken.rs", w), ("features/quick/bt_app.rs", w), ("features/quick/spawn.rs", w)],
     );
     let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads";
     assert_listed(QUICK_MODEL_FILES, "features/wifi", &[("features/wifi/follow.rs", follow)]);
@@ -2742,7 +2733,6 @@ fn the_quick_panel_has_no_panicking_path() {
             "features/wifi/attempt.rs",
             "features/wifi/rows.rs",
             "features/wifi/follow.rs",
-            "features/quick/secret.rs",
             "features/quick/bt.rs",
             "features/quick/vpn.rs",
             "features/quick/dnd.rs",

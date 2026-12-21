@@ -1339,14 +1339,14 @@ Date: 2026-10-11 · Source: tests `closing_the_panel_keeps_the_detail_read_while
 
 The password is typed into a fixed buffer of 256 bytes on the heap, so moving the panel never copies
 it. The buffer is wiped with volatile writes when the field closes, after the password is handed to
-`nmcli`, and on drop; it is not locked in memory (the launcher's `--password` is not either). The
+`nmcli`, and on drop; it was not locked in memory then (the launcher's `--password` is not; the panel's buffer is, since "One password buffer"). The
 password is written to `nmcli`'s standard input straight from the buffer, in parts, never joined into a
 copy and never an argument. A character that would not fit is refused whole, and the field then refuses
 to connect rather than send a password cut short. What is not wiped: the per-key heap string that SCTK
 (the Wayland toolkit) creates for each typed key, and the `Key::Char` on the stack that carries
 each character to the panel.
 
-Date: 2026-10-11 · Source: tests `characters_go_in_whole_and_come_out_whole`, `clear_zeroes_the_whole_buffer` and `a_character_that_does_not_fit_is_refused_whole` (`features/quick/secret.rs`); `the_password_is_handed_on_stdin_and_the_field_closes`; `Secret`
+Date: 2026-10-11 · Source: tests `characters_are_counted_not_bytes`, `wipe_zeroes_every_byte` and `the_buffer_never_grows_past_its_capacity` (`alpheus-common/src/secret/tests.rs`); `the_password_is_handed_on_stdin_and_the_field_closes`; `Secret`
 
 Status: awaiting confirmation at the trial: that `nmcli --ask` reads the password from a pipe is unverified until then
 
@@ -3010,3 +3010,9 @@ Date: 2026-12-19 · Source: tests `each_dim_row_says_why` (`tools/catalog/tests/
 A row that cannot act now (its module is not in `modules`, no dictation engine, no `[shield]`) stays on its page, dim, tagged `inactive`, with the reason and what to add on the hint line: never hidden, so a person can find out why. The command palette lists every setting by its label and lands on its row (the Appearance keys on that tab).
 
 Date: 2026-12-18 · Source: tests `a_long_value_leaves_its_tag_whole` (`ui/settings/tests.rs`), `a_setting_chosen_in_the_palette_lands_on_its_row_on_its_page` (`app/settings/land/tests.rs`)
+
+### One password buffer
+
+The card (polkit, keyring, pinentry, Wi-Fi QR), the lock and the quick panel's Wi-Fi field each held their own copy of the same buffer, with three strengths: only the lock's and the card's sat on a page of their own, only the lock read a wire into it, only the panel's was not locked. `alpheus_common::secret::Secret<N>` is the strictest of them, generic over its capacity (at most one page, checked at compile time): `N` bytes on a page of their own behind a `Box` (a moved `Secret` moves a pointer, a dropped one never unlocks another's page), `mlock`ed best effort, wiped with volatile writes after each use and on drop, no `Clone`, no `Debug`, no `PartialEq`. Each program names its size: the card 510 (polkit's helper `fgets`), the lock 1 024 (its wire), the panel 256. The Wi-Fi panel's password is now locked in memory as the others are, a refusal changing nothing and logging nothing there; the lock still says once per process, in its own word, when it is refused. The panel's `Field` prints a fixed word for the password, ignores it in equality, and copies it only through `push`, into a page of its own.
+
+Date: 2026-12-21 · Source: tests `two_secrets_never_share_a_page`, `dropping_a_secret_leaves_the_other_locked`, `a_refused_mlock_never_stops_the_buffer` (`alpheus-common/src/secret/tests.rs`), `the_secret_types_cannot_be_printed` (`alpheus-lock/tests/guardrails.rs`), `the_polkit_password_stays_in_its_buffer`, `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`
