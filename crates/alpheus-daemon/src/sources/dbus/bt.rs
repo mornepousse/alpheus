@@ -25,6 +25,7 @@ use super::{BLUEZ, Bus, under};
 use crate::log::write as log;
 use crate::pipewire::drawable;
 use crate::system::{BtAdapter, BtEntry, BtKind, BtScope, BtView};
+use alpheus_common::backends::bluetooth::adapter_blocked;
 use std::collections::BTreeMap;
 use std::io;
 
@@ -303,7 +304,11 @@ impl BtReader {
 
 /// An `Adapter1`'s properties: powered, and held off by rfkill (`PowerState` `off-blocked`).
 fn adapter_of(path: &str, p: &Props) -> BtAdapter {
-    BtAdapter { path: path.to_string(), powered: p.bool("Powered") == Some(true), blocked: p.str("PowerState") == Some("off-blocked") }
+    BtAdapter {
+        path: path.to_string(),
+        powered: p.bool("Powered") == Some(true),
+        blocked: p.str("PowerState").is_some_and(adapter_blocked),
+    }
 }
 
 #[cfg(test)]

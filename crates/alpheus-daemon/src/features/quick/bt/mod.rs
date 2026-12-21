@@ -17,7 +17,7 @@ use crate::session::{self, Activation};
 use crate::sources::dbus::bt_act::{ActCall, ActError, AgentId, AgentReply, AgentRequest};
 use crate::system::{BtAdapter, BtEntry, BtKind, BtScope, BtState, BtView};
 use crate::text;
-use alpheus_common::backends::bluetooth::paired_key;
+use alpheus_common::backends::bluetooth::{PowerPlan, connect_after_pairing, connect_already_done, paired_key, power_plan};
 use std::time::{Duration, Instant};
 
 /// The most devices the detail lists, paired and nearby together.
@@ -45,9 +45,6 @@ const FORGET_TAG: &str = "Forget? ⏎";
 /// How long each call of an action may wait for its answer: an action with several calls
 /// (a pairing is a pair, a trust, a connect) gives each one its own.
 pub const CALL_DEADLINE: Duration = Duration::from_secs(30);
-/// BlueZ's answer to a `Connect` on a device already connected. It counts as a success (a Bluetooth LE device is
-/// often connected by the pairing itself).
-const ALREADY_CONNECTED: &str = "org.bluez.Error.AlreadyConnected";
 /// BlueZ's answer for an object that went (a device removed meanwhile): the action ends silently.
 const UNKNOWN_OBJECT: &str = "org.freedesktop.DBus.Error.UnknownObject";
 
@@ -404,10 +401,11 @@ impl Bt {
             };
         };
         let step = a.step;
-        // An answer is a success, or `AlreadyConnected` to a connect (see `ALREADY_CONNECTED`).
+        // An answer is a success, or `AlreadyConnected` to a connect (`connect_already_done`: a Bluetooth LE
+        // device is often connected by the pairing itself).
         let success = match &result {
             Ok(()) => true,
-            Err(ActError::Remote(why)) => why == ALREADY_CONNECTED && matches!(step, Step::Connect | Step::ConnectAfterPair),
+            Err(ActError::Remote(why)) => connect_already_done(why) && matches!(step, Step::Connect | Step::ConnectAfterPair),
             Err(ActError::Gone) => false,
         };
         if !success {
@@ -428,7 +426,9 @@ impl Bt {
                 v = self.end_code();
                 Some((Step::Trust, ActCall::Trusted { device: d }))
             }
-            (Step::Trust, Some(d)) if !self.connected(&d) => Some((Step::ConnectAfterPair, ActCall::Connect { device: d })),
+            (Step::Trust, Some(d)) if connect_after_pairing(self.connected(&d)) => {
+                Some((Step::ConnectAfterPair, ActCall::Connect { device: d }))
+            }
             _ => None,
         };
         match next {
@@ -625,11 +625,13 @@ impl Bt {
         if self.action.is_some() {
             return QuickAction::Nothing;
         }
-        if a.blocked {
-            self.power_after_unblock = true;
-            return run(&["rfkill", "unblock", "bluetooth"], "bluetooth unblock");
+        match power_plan(!a.powered, a.blocked) {
+            PowerPlan::UnblockThenOn => {
+                self.power_after_unblock = true;
+                run(&["rfkill", "unblock", "bluetooth"], "bluetooth unblock")
+            }
+            PowerPlan::Set(on) => QuickAction::Bluetooth(vec![self.start(None, Step::Power, powered(&a, on), None)]),
         }
-        QuickAction::Bluetooth(vec![self.start(None, Step::Power, powered(&a, !a.powered), None)])
     }
 
     /// Before each use: a selected device no longer listed gives the selection to the header (it
