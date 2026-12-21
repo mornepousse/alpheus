@@ -199,12 +199,20 @@ A file too big becomes a folder of the same name. A subject none of these names 
 named for it (`alert.rs`).
 
 The tests of a file are a child module of it: inline, `#[cfg(test)] mod tests { … }` at the end of
-the file while they are short (80 lines at most, `alert.rs`, `bus.rs`), or in the folder of that file once they are
-not: `chip.rs` has `chip/tests.rs`, declared in `chip.rs` as `#[cfg(test)] mod tests;`. A child
-module sees its parent's private items, so a test reaches what the file keeps private and nothing
-is made `pub` for it. A second group of tests of the
-same file is a second file in that folder (`charge/session_tests.rs`). The feature's own `tests.rs`
-holds only what crosses its files.
+the file while they are short (80 lines at most, `alert.rs`, `bus.rs`). Past that:
+
+- in a **folder module**, `tests.rs` beside its `mod.rs` tests that folder, declared from `mod.rs`
+  with `#[cfg(test)] mod tests;`; a subject of its own is `<subject>_tests.rs` in that folder
+  (`charge/session_tests.rs`), and a big suite is a `tests/` folder inside it. A child module sees
+  its parent's private items, so a test reaches what the module keeps private and nothing is made
+  `pub` for it.
+- a **file module** becomes a folder (`chip/mod.rs`, `chip/tests.rs`), or its tests are
+  `chip_tests.rs` beside it, declared from the parent's `mod.rs`.
+- **never** a file `chip.rs` with a folder `chip/` holding its tests: a folder named like a file
+  suggests code, not tests. `ratchets/test_layout.rs` lists the files that still do and fails a new
+  one. No `#[path]` to a test file either.
+
+The feature's own `tests.rs` holds only what crosses its files.
 
 #### Who may call whom
 
@@ -602,7 +610,7 @@ Unit tests sit beside the code. Guardrail tests read the *source files*
 count what is not tidied yet (`App`'s fields and methods, the files at the daemon's root, the
 functions over 60 lines, the readability counts of [`STYLE.md`](STYLE.md)) and fail when a figure
 moves or a new offender appears; each only goes down. An inline test module over 80 lines belongs in
-`<module>/tests.rs` (Inside a feature). Integration tests use a private `dbus-daemon` (never
+the shapes of "Inside a feature". Integration tests use a private `dbus-daemon` (never
 the session or system bus), fake Hyprland and Mango sockets, a headless sway and fake `pw-dump` and
 MPRIS peers; those that need sway are `#[ignore]`d. The [budget tests](GLOSSARY.md#budget-test)
 (`crates/alpheus-daemon/tests/memory.rs` and `memory/`) measure [PSS](GLOSSARY.md#pss) and wake-ups of the real
