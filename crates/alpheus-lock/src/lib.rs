@@ -23,12 +23,7 @@ pub mod wire;
 use alpheus_common::paths;
 use instance::Instance;
 
-/// What `harden` applies. The production binary always passes `Full`; only the test
-/// binary `alpheus-lock-fake` may keep the process dumpable, so the memory tests can read its PSS.
-pub enum Hardening {
-    Full,
-    KeepDumpable,
-}
+pub use alpheus_common::harden::Hardening;
 
 /// The whole locker; returns the process's exit code. `make` builds the
 /// authenticator inside each authentication child (`pam::Pam` in the locker, `fake::Fake` in the

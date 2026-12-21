@@ -21,6 +21,7 @@ pub mod displays;
 pub mod dnd_choices;
 pub mod dnd_file;
 pub mod exec;
+pub mod harden;
 pub mod launcher_ipc;
 pub mod local_time;
 pub mod paths;
