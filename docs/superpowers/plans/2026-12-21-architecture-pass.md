@@ -83,6 +83,7 @@ The owner can stop after any lot: each leaves the tree green and its figures low
 4. **The session bus with the tray on, off, and failed** (Lot 10): the same clients on the same connection as before, the same log lines, no second connection, no reconnection.
 5. **A lot that adds to a readability list** (Lot 0's guards) instead of fixing what it touches: no new entry, and the entries of the files it touched lowered as the Global Constraints say.
 6. **A ratchet that counts with a regex a reformat can fool** (Lot 3): each helper has unit tests that cover a brace-grouped `use`, a path in a comment, a `#[cfg(test)]` module.
+7. **A performance task without its back-to-back figure** (Lot P): each task is measured against its base in the `cpu` suite (and `memory` where state becomes resident); a gain not measured is not claimed, and a burst past the SPIKE budget is not hidden by raising it.
 
 ## File Structure
 
@@ -363,6 +364,20 @@ Before the moves, the implementer lists, for each item below, its callers outsid
 
 ---
 
+- [ ] **Lot P: performance, measured** (Tasks P1 to P7). About 100k tokens. P1 to P6 after Lot 4 and before Lot 8, so the launcher's host code is touched once; P7 after Lot 2. Each task is measured back to back against its base commit built in its own target directory (`docs/measurements.md`), in the `cpu` suite, and in the `memory` suite where state becomes resident. Each one's commit message states the gain measured, not the expected one.
+
+| Task | Change | Expected gain | Proof |
+|---|---|---|---|
+| P1 | xkb keymap on the first open: keep or reuse the keyboard or its compiled keymap (`App::keyboard_acquire`) | about 3 ms of the 5 to 7 ms first-open burst | `tools::super_x_panel_open_cpu` and `launcher::launcher_dmenu_2000_lines_cpu` bursts; idle PSS checked in the memory suite; then correct the `KNOWN_SPIKES` comment, which blames cold glyph caches |
+| P2 | Launcher config and theme parsed once, invalidated by the existing watch or mtime (`LauncherConfig::from_text`, `check_prefixes`, `theme::settings::read_capped`) | about 1.2 ms per Super+X open | `super_x_panel_open` and `super_x_panel_reopen` totals |
+| P3 | Tools rows: no re-rank on an unchanged query | about 1.2 ms on reopen | `tools::super_x_panel_reopen_cpu` |
+| P4 | Spawns without fork (`posix_spawn` or `vfork` style, if the process-group and `pre_exec` needs allow) and no probe re-spawn on reopen when the last answer is fresh | about 2.4 ms user plus kernel | reopen total; no wake-up regression at rest |
+| P5 | Emoji symbols indexed once, not parsed per keystroke (`symbol_hits`) | about 2.7 ms of 16.7 | `launcher::launcher_emoji_typing_cpu`; memory suite for the resident index |
+| P6 | Wallpaper `cover` off the loop thread, or decode to the output's size | loop-thread burst 5.4 to 6.1 ms, over the 5 ms SPIKE; `tools::wallpaper_set_4k_png` and `_jpeg` fail on pc-simu today | those two bursts back under the spike |
+| P7 | (after Lot 2) glyph and blend in `alpheus-paint`, the common denominator of every panel | measured first, then decided | notification, Super+X and quick-panel totals; its own task, its own commit |
+
+---
+
 - [ ] **Lots 6, 7, 8: `impl App`, feature by feature.** Three worktrees from the end of Lot 5, in parallel; each touches its own feature folders and its own rows of `APP_METHODS_BY_FILE`. About 200k tokens each.
 
 The method, the same in each lot:
@@ -450,7 +465,7 @@ Then the whole-branch review, in its own session; the owner merges. After the me
 ## Owner's decisions (2026-12-21)
 
 - **Scope: Lots 0 to 12 to the end**, not a stop after Lot 5: he wants the whole structure done.
-- **Lots 6 to 11 ordered by the CPU profiling results** (a profiling agent is running): the cost to the machine decides the order.
+- **Order of Lots 6 to 10 kept; one performance lot added (Lot P).** The CPU profiling of `main` 18f4929b on pc-simu (`docs/measurements.md`, "Where the CPU goes") gives no reason to reorder: the daemon costs nothing at rest (0 wake-ups in 10 s), every gesture is 0.2 to 17 ms except the wallpaper decodes (45 to 71 ms, on their own thread), and almost no hot code is `impl App` bookkeeping. The cost is in painting (`Fonts::glyph`, `shaped_at`, blend, `paint_boxed`: 25 to 45 % of any panel), process spawning, SCTK's xkb keymap compile on the first keyboard grab, launcher and tools ranking, and config and theme re-reads. Lot P takes those, measured.
 - **Q1 yes, `alpheus-surface`**: the lock should not compile the bar to draw a clock.
 - **Q2 keep both transports** (tools in the center, D-Bus in the daemon) and share the rules (Lot 9): the center must work without the daemon.
 - **Q3 no session-bus reconnection in this pass**: it is a behaviour change, not a move.
@@ -472,6 +487,7 @@ Then the whole-branch review, in its own session; the owner merges. After the me
 | 3 Graph ratchets | 7–9 | after 0 | 1, 2 | ~100k |
 | 4 Shared libraries out | 10–13 | gate (quick-lock merged), after 3 | none | ~200k |
 | 5 App's fields | 14–16 | after 4 | none | ~150k |
+| P Performance, measured (P7 after 2) | P1–P7 | after 4, before 8 | 5, 6, 7, 9 | ~100k |
 | 6 impl App: timer, notes, osd, clipboard, displays | 17–19 | after 5 | 7, 9 | ~200k |
 | 7 impl App: captures, wallpaper, shield, privacy, media, power | 20–22 | after 5 | 6, 9 | ~200k |
 | 8 The popup, launcher, notify, quick | 23–25 | after 5 | 6, 7 | ~250k |
