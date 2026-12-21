@@ -64,6 +64,11 @@ impl Bluetooth for BluetoothCtl {
     }
 
     fn set_power(&self, on: bool) -> BResult<()> {
+        // Powering on is asked of BlueZ's own word first: a blocked adapter is unblocked by rfkill.
+        let blocked = on && adapter_blocked(power_state(&run_ok(&*self.exec, TOOL, &["show"])?));
+        if power_plan(on, blocked) == PowerPlan::UnblockThenOn {
+            run_ok(&*self.exec, "rfkill", &["unblock", "bluetooth"])?;
+        }
         run_ok(&*self.exec, TOOL, &["power", if on { "on" } else { "off" }]).map(|_| ())
     }
 
@@ -88,6 +93,11 @@ impl Bluetooth for BluetoothCtl {
 pub fn is_mac(s: &str) -> bool {
     let pairs: Vec<&str> = s.split(':').collect();
     pairs.len() == 6 && pairs.iter().all(|p| p.len() == 2 && p.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+/// The `PowerState` word of `bluetoothctl show` (empty when the field is missing).
+fn power_state(out: &str) -> &str {
+    out.lines().find_map(|l| l.trim().strip_prefix("PowerState:")).map_or("", str::trim)
 }
 
 /// `Powered: yes|no` field of the default controller.
@@ -116,6 +126,9 @@ pub fn parse_devices(out: &str) -> Vec<BtDevice> {
         .map(|(mac, name)| BtDevice { mac: mac.to_string(), name: name.trim().to_string() })
         .collect()
 }
+
+#[cfg(test)]
+mod power_tests;
 
 #[cfg(test)]
 mod tests {
