@@ -16,6 +16,7 @@ use crate::shell::run::{self, RunContext};
 use crate::startup::Mail;
 use crate::state_file::{read_wallpaper, save_wallpaper};
 use crate::wayland::App;
+use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
@@ -23,6 +24,7 @@ use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output::WlOutput, wl_shm::WlShm, wl_surface::WlSurface};
 use smithay_client_toolkit::registry::SimpleGlobal;
 use smithay_client_toolkit::shell::WaylandSurface;
+use smithay_client_toolkit::shm::Shm;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
@@ -73,6 +75,126 @@ impl Wallpaper {
     fn closed(&mut self, surface: &WlSurface) {
         self.backdrops.retain(|b| b.layer.wl_surface() != surface);
         log("wallpaper: surface closed");
+    }
+
+    /// What each backdrop shows and its buffer size, for the job's scheduling.
+    fn views(&self) -> Vec<View<'_>> {
+        let view = |b| {
+            let Backdrop { shown, .. }: &Backdrop = b;
+            View { size: b.buffer_size(), shown: shown.as_ref().map(|(size, name)| (*size, &**name)) }
+        };
+        self.backdrops.iter().map(view).collect()
+    }
+
+    /// Backdrop `i` painted with the colour.
+    fn paint_color(&mut self, i: usize, shm: &Shm) {
+        let color = self.color;
+        if self.backdrops[i].paint_color(shm, color).is_err() {
+            log("wallpaper: colour not painted");
+        }
+    }
+
+    /// A backdrop's configure: the logical size kept (0 means the client's choice, which a surface
+    /// anchored on every edge never gets) and the colour painted again unless a frame of that size
+    /// is on screen. True when the sizes lacking a frame are to be asked again.
+    fn configured(&mut self, surface: &WlSurface, size: (u32, u32), shm: &Shm) -> bool {
+        let Some(i) = self.backdrops.iter().position(|b| b.layer.wl_surface() == surface) else { return false };
+        let b = &mut self.backdrops[i];
+        if size.0 == 0 || size.1 == 0 || (b.logical == Some(size) && b.shown.is_some()) {
+            return false;
+        }
+        b.logical = Some(size);
+        self.paint_color(i, shm);
+        true
+    }
+
+    /// A backdrop's scale changed: the buffer size with it, so the colour again (a frame of the old
+    /// size is gone; the next set for that size paints it). True when the sizes are to be asked again.
+    fn scale_changed(&mut self, surface: &WlSurface, scale: i32, shm: &Shm) -> bool {
+        let Some(i) = self.backdrops.iter().position(|b| b.layer.wl_surface() == surface) else { return false };
+        let b = &mut self.backdrops[i];
+        if b.scale == scale.max(1) {
+            return false;
+        }
+        b.scale = scale.max(1);
+        let known = b.logical.is_some();
+        if known {
+            self.paint_color(i, shm);
+        }
+        known
+    }
+
+    /// A frame of the decode thread of `generation`, for a buffer size: shown on the backdrops of
+    /// that size, and the thread let go on.
+    fn frame(&mut self, generation: u64, size: Size, frame: Option<&Frame>) {
+        if !self.job.is_current(generation) {
+            // Superseded: the thread ends at its next wait.
+            self.gate = None;
+            return;
+        }
+        let sizes: Vec<Option<Size>> = self.backdrops.iter().map(Backdrop::buffer_size).collect();
+        let name = self.painting.clone();
+        let targets = backdrops_for(&sizes, size);
+        // One pool for the size, shared by its backdrops; a size no output has shows nothing.
+        if !targets.is_empty() {
+            match frame {
+                Some(frame) => targets.into_iter().for_each(|i| self.backdrops[i].show(frame, &name)),
+                None => log("wallpaper: frame not painted"),
+            }
+        }
+        // A frame for a size no output has any more is skipped, the thread goes on.
+        if self.gate.as_ref().is_some_and(|g| g.try_send(()).is_err()) {
+            self.gate = None;
+        }
+    }
+
+    /// The thread of `generation` ended: what a current set leads to, and the next to start.
+    fn finish(&mut self, generation: u64, outcome: Result<(), Refused>, shm: &Shm, exec: &dyn Executor) -> Option<(u64, Intent)> {
+        self.gate = None;
+        let (done, next) = self.job.ended(generation);
+        let Some(intent) = done else { return next };
+        match outcome {
+            Ok(()) => {
+                if let Purpose::Set { .. } = intent.purpose {
+                    self.last = Some(intent.name.clone());
+                    log("wallpaper: applied");
+                }
+                let (save, run_then) = after(intent.purpose, true);
+                self.succeeded(exec, &intent.name, save, run_then);
+            }
+            Err(Refused::Unreadable) => log("wallpaper: refused, unreadable"),
+            Err(Refused::NotAFile) => log("wallpaper: refused, not a file"),
+            Err(Refused::TooLarge) => log("wallpaper: refused, too large"),
+            Err(Refused::NotAnImage) => log("wallpaper: refused, not an image"),
+            Err(Refused::Unsupported) => log("wallpaper: refused, unsupported"),
+        }
+        for i in stranded(intent.purpose, outcome.is_ok(), self.last.as_deref(), &self.views()) {
+            self.paint_color(i, shm);
+        }
+        if let Some(intent) = repair(intent.purpose, outcome.is_ok(), self.last.as_deref()) {
+            // Idle: it starts now. Busy (`next` started): it queues behind it.
+            let again = self.job.ask(intent);
+            return next.or(again);
+        }
+        next
+    }
+
+    /// A set worked: the name saved when remembered, `then` started when there is one.
+    fn succeeded(&self, exec: &dyn Executor, name: &str, save: bool, run_then: bool) {
+        if !save && !run_then {
+            return;
+        }
+        let then = if run_then { self.then.clone() } else { Vec::new() };
+        let path_dirs = if then.is_empty() { Vec::new() } else { ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs };
+        let ctx = RunContext { exec, spawner: run::spawner(&paths::runtime_dir()), history_path: None, path_dirs: &path_dirs };
+        let file = self.dir.join(name);
+        let outcome = apply_outcome(&ctx, &paths::state_dir(), name, &file, &then, save);
+        if outcome.saved == Some(false) {
+            log("wallpaper: not saved");
+        }
+        if outcome.then == Some(false) {
+            log("wallpaper: then could not start");
+        }
     }
 
     /// The feature goes off: every backdrop (its surface with it) and what waited for one, the
@@ -256,7 +378,7 @@ impl App {
         if recolored {
             for i in 0..self.wallpaper.backdrops.len() {
                 if self.wallpaper.backdrops[i].logical.is_some() {
-                    self.wallpaper_paint_color(i);
+                    self.wallpaper.paint_color(i, &self.shm);
                 }
             }
         }
@@ -300,7 +422,7 @@ impl App {
                 if nothing {
                     for i in 0..self.wallpaper.backdrops.len() {
                         if self.wallpaper.backdrops[i].logical.is_some() {
-                            self.wallpaper_paint_color(i);
+                            self.wallpaper.paint_color(i, &self.shm);
                         }
                     }
                 }
@@ -355,7 +477,7 @@ impl App {
             Some(intent) => intent,
             None => {
                 let last = self.wallpaper.last.clone();
-                if !refresh_wanted(last.as_deref(), &self.wallpaper_views(), self.wallpaper.job.busy()) {
+                if !refresh_wanted(last.as_deref(), &self.wallpaper.views(), self.wallpaper.job.busy()) {
                     return;
                 }
                 // Without a name yet the refresh reads it when it starts, behind the set running.
@@ -364,14 +486,6 @@ impl App {
         };
         let started = self.wallpaper.job.ask(intent);
         self.wallpaper_run(started);
-    }
-
-    fn wallpaper_views(&self) -> Vec<View<'_>> {
-        let view = |b| {
-            let Backdrop { shown, .. }: &Backdrop = b;
-            View { size: b.buffer_size(), shown: shown.as_ref().map(|(size, name)| (*size, &**name)) }
-        };
-        self.wallpaper.backdrops.iter().map(view).collect()
     }
 
     /// Starts what the scheduler handed back, and what each start that ends at once hands back.
@@ -397,7 +511,7 @@ impl App {
                 None => return self.wallpaper.job.ended(generation).1,
             },
         };
-        let sizes = sizes_to_paint(intent.purpose, &self.wallpaper_views(), &name);
+        let sizes = sizes_to_paint(intent.purpose, &self.wallpaper.views(), &name);
         if sizes.is_empty() {
             if self.wallpaper.backdrops.iter().all(|b| b.logical.is_none()) {
                 // The outputs went meanwhile: a set waits for the next configure.
@@ -407,7 +521,7 @@ impl App {
                 return self.wallpaper.job.ended(generation).1;
             }
             // Every output already shows it: nothing to paint, the set still ends well.
-            return self.wallpaper_finish(generation, Ok(()));
+            return self.wallpaper.finish(generation, Ok(()), &self.shm, self.exec.as_ref());
         }
         let Some(tx) = self.mail.clone() else { return self.wallpaper.job.ended(generation).1 };
         let path = self.wallpaper.dir.join(&*name);
@@ -429,94 +543,15 @@ impl App {
         None
     }
 
-    pub(crate) fn wallpaper_mail(&mut self, mail: WallpaperMail) {
-        self.wallpaper_guarded("mail", |app| app.mail(mail));
-    }
-
     /// A mail of the decode thread, on the loop's thread.
-    fn mail(&mut self, mail: WallpaperMail) {
-        match mail {
-            WallpaperMail::Frame { generation, size, frame } => {
-                if !self.wallpaper.job.is_current(generation) {
-                    // Superseded: the thread ends at its next wait.
-                    self.wallpaper.gate = None;
-                    return;
-                }
-                let sizes: Vec<Option<Size>> = self.wallpaper.backdrops.iter().map(Backdrop::buffer_size).collect();
-                let name = self.wallpaper.painting.clone();
-                let targets = backdrops_for(&sizes, size);
-                // One pool for the size, shared by its backdrops; a size no output has shows nothing.
-                if !targets.is_empty() {
-                    match &frame {
-                        Some(frame) => targets.into_iter().for_each(|i| self.wallpaper.backdrops[i].show(frame, &name)),
-                        None => log("wallpaper: frame not painted"),
-                    }
-                }
-                // A frame for a size no output has any more is skipped, the thread goes on.
-                if self.wallpaper.gate.as_ref().is_some_and(|g| g.try_send(()).is_err()) {
-                    self.wallpaper.gate = None;
-                }
-            }
+    pub(crate) fn wallpaper_mail(&mut self, mail: WallpaperMail) {
+        self.wallpaper_guarded("mail", |app| match mail {
+            WallpaperMail::Frame { generation, size, frame } => app.wallpaper.frame(generation, size, frame.as_ref()),
             WallpaperMail::Done { generation, outcome } => {
-                let next = self.wallpaper_finish(generation, outcome);
-                self.wallpaper_run(next);
+                let next = app.wallpaper.finish(generation, outcome, &app.shm, app.exec.as_ref());
+                app.wallpaper_run(next);
             }
-        }
-    }
-
-    /// The thread of `generation` ended: what a current set leads to, and the next to start.
-    fn wallpaper_finish(&mut self, generation: u64, outcome: Result<(), Refused>) -> Option<(u64, Intent)> {
-        self.wallpaper.gate = None;
-        let (done, next) = self.wallpaper.job.ended(generation);
-        let Some(intent) = done else { return next };
-        match outcome {
-            Ok(()) => {
-                if let Purpose::Set { .. } = intent.purpose {
-                    self.wallpaper.last = Some(intent.name.clone());
-                    log("wallpaper: applied");
-                }
-                let (save, run_then) = after(intent.purpose, true);
-                self.wallpaper_succeeded(&intent.name, save, run_then);
-            }
-            Err(Refused::Unreadable) => log("wallpaper: refused, unreadable"),
-            Err(Refused::NotAFile) => log("wallpaper: refused, not a file"),
-            Err(Refused::TooLarge) => log("wallpaper: refused, too large"),
-            Err(Refused::NotAnImage) => log("wallpaper: refused, not an image"),
-            Err(Refused::Unsupported) => log("wallpaper: refused, unsupported"),
-        }
-        let stranded = stranded(intent.purpose, outcome.is_ok(), self.wallpaper.last.as_deref(), &self.wallpaper_views());
-        for i in stranded {
-            self.wallpaper_paint_color(i);
-        }
-        if let Some(intent) = repair(intent.purpose, outcome.is_ok(), self.wallpaper.last.as_deref()) {
-            // Idle: it starts now. Busy (`next` started): it queues behind it.
-            let again = self.wallpaper.job.ask(intent);
-            return next.or(again);
-        }
-        next
-    }
-
-    /// A set worked: the name saved when remembered, `then` started when there is one.
-    fn wallpaper_succeeded(&mut self, name: &str, save: bool, run_then: bool) {
-        if !save && !run_then {
-            return;
-        }
-        let then = if run_then { self.wallpaper.then.clone() } else { Vec::new() };
-        let path_dirs = if then.is_empty() { Vec::new() } else { ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs };
-        let ctx = RunContext {
-            exec: self.exec.as_ref(),
-            spawner: run::spawner(&paths::runtime_dir()),
-            history_path: None,
-            path_dirs: &path_dirs,
-        };
-        let file = self.wallpaper.dir.join(name);
-        let outcome = apply_outcome(&ctx, &paths::state_dir(), name, &file, &then, save);
-        if outcome.saved == Some(false) {
-            log("wallpaper: not saved");
-        }
-        if outcome.then == Some(false) {
-            log("wallpaper: then could not start");
-        }
+        });
     }
 }
 
@@ -539,51 +574,23 @@ impl App {
     }
 
     pub(crate) fn wallpaper_configured(&mut self, surface: &WlSurface, size: (u32, u32)) {
-        self.wallpaper_guarded("configure", |app| app.configured(surface, size));
-    }
-
-    /// A backdrop's configure: the logical size kept (0 means the client's choice, which a surface
-    /// anchored on every edge never gets) and the colour painted again unless a frame of that size
-    /// is on screen.
-    fn configured(&mut self, surface: &WlSurface, size: (u32, u32)) {
-        let Some(i) = self.wallpaper.backdrops.iter().position(|b| b.layer.wl_surface() == surface) else { return };
-        let b = &mut self.wallpaper.backdrops[i];
-        if size.0 == 0 || size.1 == 0 || (b.logical == Some(size) && b.shown.is_some()) {
-            return;
-        }
-        b.logical = Some(size);
-        self.wallpaper_paint_color(i);
-        self.wallpaper_refresh();
+        self.wallpaper_guarded("configure", |app| {
+            if app.wallpaper.configured(surface, size, &app.shm) {
+                app.wallpaper_refresh();
+            }
+        });
     }
 
     pub(crate) fn wallpaper_scale(&mut self, surface: &WlSurface, scale: i32) {
-        self.wallpaper_guarded("scale", |app| app.scale_changed(surface, scale));
-    }
-
-    /// A backdrop's scale changed: the buffer size with it, so the colour again (a frame of the old
-    /// size is gone; the next set for that size paints it).
-    fn scale_changed(&mut self, surface: &WlSurface, scale: i32) {
-        let Some(i) = self.wallpaper.backdrops.iter().position(|b| b.layer.wl_surface() == surface) else { return };
-        let b = &mut self.wallpaper.backdrops[i];
-        if b.scale == scale.max(1) {
-            return;
-        }
-        b.scale = scale.max(1);
-        if b.logical.is_some() {
-            self.wallpaper_paint_color(i);
-            self.wallpaper_refresh();
-        }
+        self.wallpaper_guarded("scale", |app| {
+            if app.wallpaper.scale_changed(surface, scale, &app.shm) {
+                app.wallpaper_refresh();
+            }
+        });
     }
 
     pub(crate) fn wallpaper_closed(&mut self, surface: &WlSurface) {
         self.wallpaper_guarded("closed", |app| app.wallpaper.closed(surface));
-    }
-
-    fn wallpaper_paint_color(&mut self, i: usize) {
-        let color = self.wallpaper.color;
-        if self.wallpaper.backdrops[i].paint_color(&self.shm, color).is_err() {
-            log("wallpaper: colour not painted");
-        }
     }
 }
 

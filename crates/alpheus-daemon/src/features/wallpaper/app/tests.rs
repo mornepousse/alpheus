@@ -350,3 +350,18 @@ fn the_frame_is_made_and_drawn_on_the_decode_thread() {
     // the `Frame` in the mail, it has no pixels to draw.
     assert_eq!(made[0].1, [9; 4], "drawn through `fill` by the thread");
 }
+
+#[test]
+fn a_frame_of_a_superseded_thread_lets_it_go_and_shows_nothing() {
+    let (gate, waiting) = sync_channel(1);
+    let mut wallpaper = Wallpaper { gate: Some(gate), ..Wallpaper::default() };
+    // No thread runs: whatever generation arrives is not the current one.
+    wallpaper.frame(3, (10, 10), None);
+    assert!(wallpaper.gate.is_none(), "the gate is dropped: the thread ends at its next wait");
+    assert!(waiting.recv().is_err(), "nothing was granted, the thread is released");
+}
+
+#[test]
+fn an_empty_wallpaper_views_nothing() {
+    assert!(Wallpaper::default().views().is_empty());
+}
