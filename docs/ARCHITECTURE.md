@@ -219,6 +219,14 @@ holds only what crosses its files.
   panel reads `Live` and returns a `QuickAction`), but it changes nothing of the host's.
   The one exception is the feature's `app.rs`, and only it: it names `App`, holds the feature's
   object and the `impl App` methods that must stay on `App` (see "`App` only hands out").
+- Two ratchets keep that from loosening (`ratchets.rs`, `ratchets/feature_paths.rs`): the number of
+  `pub mod` items at the top of the features' `mod.rs` files, and the number of paths
+  `crate::features::<f>::<m>` that enter a submodule of another feature (`use` trees expanded,
+  comments, strings and test code left out). A path stops being deep when the feature re-exports
+  the item from its `mod.rs`.
+- A feature that uses another must not be used by it. The pairs that still do so are listed in
+  `ratchets/feature_pairs.rs`; a new pair fails, and a listed one that stopped is removed. The
+  shared part goes to `shell/` or `alpheus-common`.
 - `sources/` keeps the threads, the bus connections and their supervision. What is read and what
   it means belong to the feature.
 
@@ -228,7 +236,7 @@ holds only what crosses its files.
   path. `App` gets no other new field. What the bar shows stays in `state::Bar`; the feature's
   object holds the rest.
 - A method is on the object it is about, and is handed at most two other objects. Its signature
-  shows what it reads (`&`) and what it changes (`&mut`). A method that needs more stays on `App`, and first frees another, as the ratchet's figure only goes down.
+  shows what it reads (`&`) and what it changes (`&mut`). A method that needs more stays on `App`, and first frees another, as the ratchet's figure only goes down. The figure is kept file by file (`ratchets/app_methods.rs`), so a rise in one file cannot hide behind a fall in another.
   What needs the link, the tray or the bubbles is of that kind: `battery_deliver` hands an alert to
   the notification server, so it stays on `App`, in the feature's `app.rs`, as an `impl App` beside
   the object (`BatteryApp`). The object holds the state and the pure part (`BatteryApp::alert`);
@@ -253,7 +261,9 @@ holds only what crosses its files.
 
 Moving and changing are never in the same commit. A move changes no behaviour. The guardrails a moved file keeps are in
 [`CONTRIBUTING.md`](../CONTRIBUTING.md) ("A move keeps the guardrails"), its header in [`STYLE.md`](STYLE.md). The ratchets in
-`crates/alpheus-daemon/tests/ratchets.rs` keep the rest from getting worse; their figures only go
+`crates/alpheus-daemon/tests/ratchets.rs` and its `ratchets/` folder keep the rest from getting worse
+(`App`'s fields and methods, file by file; the daemon's root files; public submodules and deep paths
+between features; the pairs of features that use each other; long functions); their figures only go
 down.
 
 #### Where each feature stands

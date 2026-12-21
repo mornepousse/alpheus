@@ -14,6 +14,9 @@ says so: the code is tidied when real work touches it, not in a sweep
 
 - Rule 2 (functions of 60 lines at most) by `crates/alpheus-daemon/tests/ratchets.rs`: a function
   over 60 lines is listed with its length, and its entry only goes down.
+- The shape of the daemon (`App`'s fields and methods, public submodules, deep paths and two-way
+  dependencies between features) by `crates/alpheus-daemon/tests/ratchets.rs` and `ratchets/`;
+  each figure only goes down.
 - Rule 5's ceilings (800 lines, 1 500 for tests) by `crates/alpheus-daemon/tests/size_ceiling.rs`.
 - Rules 1, 3, 4, 6 and 7 and the kept rules, in review.
 
