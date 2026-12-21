@@ -303,54 +303,6 @@ fn the_path_scan_looks_at_a_bounded_number_of_entries_per_dir() {
     assert_eq!(scan_commands_capped(&[bin], MAX_COMMANDS, MAX_ENTRIES_PER_PATH_DIR).len(), 10);
 }
 
-/// A root-owned 0700 file the caller cannot run is not constructible in these tests (we do
-/// not run as a second, unprivileged user against a root-owned file); this covers the
-/// ordinary case of a file the caller owns, gated by whether it has an owner-exec bit at all.
-#[test]
-fn is_executable_file_respects_the_owner_exec_bit() {
-    let r = temp("access-owner");
-    let file = r.join("script");
-    fs::write(&file, "#!/bin/sh\n").unwrap();
-    fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
-    assert!(!is_executable_file(&file), "0600: no exec bit at all");
-    fs::set_permissions(&file, fs::Permissions::from_mode(0o700)).unwrap();
-    assert!(is_executable_file(&file), "0700: the owner can execute");
-}
-
-/// Unlike `0o600` vs `0o700` above, this tells `access(2)` apart from a bare mode-bits
-/// check: as the file's owner, POSIX `access()` consults only the owner's permission bits,
-/// so a file executable for "other" but not for its owner must still read as not executable
-/// — the same category of mistake as the root-owned case the fix targets, reproduced
-/// without needing a second uid.
-#[test]
-fn is_executable_file_checks_the_callers_own_category_not_any_bit() {
-    let r = temp("access-category");
-    let file = r.join("other-only");
-    fs::write(&file, "#!/bin/sh\n").unwrap();
-    fs::set_permissions(&file, fs::Permissions::from_mode(0o001)).unwrap();
-    if !running_as_root() {
-        assert!(!is_executable_file(&file), "executable for \"other\" only, but we are its owner");
-    }
-}
-
-#[test]
-fn has_program_both_forms() {
-    let root = temp("has");
-    let bin = root.join("bin");
-    fs::create_dir_all(&bin).unwrap();
-    executable(&bin.join("present"));
-    fs::write(bin.join("plain"), "").unwrap();
-    let dirs = [bin.clone()];
-    assert!(has_program(&dirs, "present"));
-    assert!(!has_program(&dirs, "plain"), "not executable");
-    assert!(!has_program(&dirs, "absent"));
-    assert!(has_program(&dirs, bin.join("present").to_str().unwrap()));
-    assert!(!has_program(&dirs, bin.join("plain").to_str().unwrap()));
-    assert!(!has_program(&dirs, bin.to_str().unwrap()), "a directory");
-    assert!(!has_program(&[bin.parent().unwrap().to_path_buf()], "bin/present"), "a relative path is not searched");
-    assert!(!has_program(&dirs, ""));
-}
-
 /// The apps scan alone: no plan, no second delivery.
 fn apps_only(env: ScanEnv, run_scan: fn(&ScanEnv) -> Catalog, deliver: impl FnOnce(Catalog) + Send + 'static) -> io::Result<()> {
     spawn_with(env, run_scan, None, read_plan, deliver, |_| {}, |_| {})

@@ -9,11 +9,12 @@ use super::files::recent::{self, RecentPlan};
 use super::sources::{self, Entries};
 use crate::log::write as log;
 use alpheus_common::exec::Executor;
+pub use alpheus_common::scope::has_program;
+use alpheus_common::scope::is_executable_file;
 use std::collections::HashSet;
 use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::{self, Read};
-use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
@@ -195,19 +196,6 @@ fn scan_apps_capped(env: &ScanEnv, max_apps: usize, entries_per_dir: usize) -> V
     apps
 }
 
-/// A regular file the caller can actually execute, checked with `access(2)` rather than the
-/// mode bits: a mode bit set for some other category (or a root-owned file whose only exec bit
-/// belongs to its owner) does not mean this process can run it.
-fn is_executable_file(p: &Path) -> bool {
-    if !fs::metadata(p).is_ok_and(|m| m.is_file()) {
-        return false;
-    }
-    let Ok(c) = std::ffi::CString::new(p.as_os_str().as_bytes()) else { return false };
-    // SAFETY: `c` is a valid NUL-terminated string for the lifetime of this call; access(2)
-    // only reads it and does not retain the pointer.
-    unsafe { libc::access(c.as_ptr(), libc::X_OK) == 0 }
-}
-
 /// Dot files are skipped (NixOS wrappers' `.foo-wrapped`), as are names that are not UTF-8.
 pub fn scan_commands(path_dirs: &[PathBuf]) -> Vec<String> {
     scan_commands_capped(path_dirs, MAX_COMMANDS, MAX_ENTRIES_PER_PATH_DIR)
@@ -235,14 +223,6 @@ fn scan_commands_capped(path_dirs: &[PathBuf], max: usize, entries_per_dir: usiz
     let mut commands: Vec<String> = seen.into_iter().collect();
     commands.sort();
     commands
-}
-
-/// Absolute path: an executable regular file; bare name: executable in one of `path_dirs`.
-pub fn has_program(path_dirs: &[PathBuf], program: &str) -> bool {
-    if program.starts_with('/') {
-        return is_executable_file(Path::new(program));
-    }
-    !program.is_empty() && !program.contains('/') && path_dirs.iter().any(|d| is_executable_file(&d.join(program)))
 }
 
 /// What one open reads after its apps: its configured sources, and the
