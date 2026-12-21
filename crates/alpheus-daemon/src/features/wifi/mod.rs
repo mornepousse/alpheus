@@ -26,6 +26,8 @@ use crate::list;
 use crate::session;
 use crate::system::{AccessPoint, SavedWifi, Security, WifiDevice, WifiScope, WifiState};
 use crate::text;
+use alpheus_common::backends::WifiSecurity;
+use alpheus_common::backends::network::{EnterKind, EnterView, enter_kind};
 use alpheus_common::quick_argv::{WifiEnter, wifi_enter_argv};
 use std::cmp::Reverse;
 use std::ops::RangeInclusive;
@@ -257,19 +259,17 @@ impl Wifi {
     /// What Enter does on `n`: by its state first (connected, saved), then by whether nmcli can take
     /// its SSID, then by its security.
     pub fn kind(&self, n: &Network) -> Kind {
-        if n.connected {
-            return Kind::Connected(self.device().and_then(|d| d.active_uuid.clone()));
-        }
-        if let Some(uuid) = &n.saved {
-            return Kind::Saved(uuid.clone());
-        }
-        if refused(&n.ssid) {
-            return Kind::Unsupported;
-        }
-        match n.security {
-            Security::Open => Kind::Open,
-            Security::Psk => Kind::Secured,
-            Security::Enterprise | Security::Other => Kind::Unsupported,
+        let security = match n.security {
+            Security::Open => WifiSecurity::Open,
+            Security::Psk => WifiSecurity::Psk,
+            Security::Enterprise | Security::Other => WifiSecurity::Other,
+        };
+        match enter_kind(&EnterView::new(n.connected, n.saved.is_some(), &n.ssid, security)) {
+            EnterKind::Connected => Kind::Connected(self.device().and_then(|d| d.active_uuid.clone())),
+            EnterKind::Saved => n.saved.clone().map_or(Kind::Unsupported, Kind::Saved),
+            EnterKind::Open => Kind::Open,
+            EnterKind::Secured => Kind::Secured,
+            EnterKind::Unsupported => Kind::Unsupported,
         }
     }
 
