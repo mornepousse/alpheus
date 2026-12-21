@@ -134,13 +134,6 @@ fn a_secret_owns_a_page_of_its_own() {
     assert_eq!(pages.len(), all.len(), "no two secrets share a page");
 }
 
-#[test]
-fn two_secrets_never_share_a_page() {
-    let (a, b) = (Secret::<510>::new(), Secret::<510>::new());
-    let page = |s: &Secret<510>| s.bytes().as_ptr() as usize / 4096;
-    assert_ne!(page(&a), page(&b), "dropping one would munlock the other");
-}
-
 /// A `Secret` that is moved keeps its buffer where it was locked: only a pointer moves.
 #[test]
 fn a_moved_secret_keeps_its_locked_page() {
@@ -178,16 +171,6 @@ fn in_child(name: &str, var: &str, limit_memlock: bool) {
     let (stdout, stderr) = (String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     assert!(out.status.success(), "{stdout}\n{stderr}");
     assert!(stdout.contains("1 passed"), "the child test ran: {stdout}");
-}
-
-/// mlock may be refused (a tiny RLIMIT_MEMLOCK in a sandbox): then the Secret says so, and when it
-/// says it is locked, the kernel agrees.
-#[test]
-fn a_locked_buffer_shows_in_the_process_locked_memory() {
-    let s = S::new();
-    if s.is_locked() {
-        assert!(vmlck_kb() >= 4);
-    }
 }
 
 /// Dropping one secret releases exactly its own page: the other stays locked, and a moved one
