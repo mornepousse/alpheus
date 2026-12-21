@@ -119,7 +119,7 @@ One Cargo workspace; the table names all fourteen:
 | `alpheus-polkit-prompt`, `alpheus-keyring-prompt`, `alpheus-pinentry` | the three card programs, each started per request over `alpheus-card`: the polkit card, gcr's prompter on the session bus (with the `sx-aes-1` crypto), gpg-agent's PIN card (Assuan on stdin and stdout) | each other; the crypto crates are in the keyring prompt only |
 | `alpheus-wifi-qr` | the [Wi-Fi QR card](features/network.md) (binary `alpheus-wifi-qr`): the connected network's profile and password read through `nmcli`, encoded with `qrcodegen`, drawn over `alpheus-card`; started per use | D-Bus, the daemon, ratatui; `qrcodegen` is in its tree alone |
 | `alpheus-polkit` | the [polkit agent](features/polkit.md)'s resident: dbus-rs on the system bus, one `poll`, no Wayland, no font, no thread; it starts `alpheus-polkit-prompt` per request | Wayland, fonts |
-| `alpheus-lock` | the [lock screen](features/lock.md) (binary `alpheus-lock`): `ext-session-lock-v1`, PAM in forked authentication children, drawing through `alpheus-paint`, and the bar's grid, keys and timers taken from `alpheus-daemon` as a library (dbus-rs comes in through it; the lock makes no D-Bus call) | ratatui |
+| `alpheus-lock` | the [lock screen](features/lock.md) (binary `alpheus-lock`): `ext-session-lock-v1`, PAM in forked authentication children, drawing through `alpheus-paint` and `alpheus-surface` (the grid, keys and timers it shares with the bar; the lock does not depend on `alpheus-daemon`, `the_lock_depends_on_no_daemon`) | ratatui, D-Bus, the daemon |
 
 `crates/alpheus-common/tests/boundaries.rs` enforces these boundaries from `Cargo.lock`. The control
 center re-exports the shared modules (`alpheus::backends`, `config`, `diagnostics`, `displays`,

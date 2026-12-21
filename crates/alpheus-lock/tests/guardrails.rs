@@ -489,3 +489,15 @@ fn no_log_line_carries_a_path_or_a_secret() {
         assert!(leaks.is_empty(), "{name}: {leaks:?}");
     }
 }
+
+/// The lock compiles no part of the bar: neither its manifest nor its sources name the daemon
+/// crate (the grid, the keys and the timers it shares come from `alpheus-surface`).
+#[test]
+fn the_lock_depends_on_no_daemon() {
+    let manifest = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml")).unwrap();
+    assert!(!manifest.contains("alpheus-daemon"), "Cargo.toml names alpheus-daemon");
+    assert!(manifest.contains("alpheus-surface"), "Cargo.toml no longer names alpheus-surface: the guard reads the wrong file");
+    for (name, text) in sources() {
+        assert!(!text.contains("alpheus_daemon") && !text.contains("alpheus-daemon"), "{name} names the daemon crate");
+    }
+}

@@ -89,12 +89,12 @@
           pname = "alpheus-lock";
           tests = [ "alpheus-lock" "alpheus-surface" ];
           description = "alpheus's lock screen (ext-session-lock-v1, PAM in a forked child)";
-          # The bar's painter comes from alpheus-daemon's library, compiled here with its fonts
-          # directory (option_env!) and the system libraries that crate links (dbus, xkbcommon);
-          # libpam for the authentication child. LTO keeps only what the locker calls.
+          # The painting comes from alpheus-surface and alpheus-paint, compiled here with the fonts
+          # directory (option_env!) and libxkbcommon (SCTK's keyboard); libpam for the
+          # authentication child. The bar's crate, and so libdbus, is not part of this build.
           env.ALPHEUS_POLICES = fontDir pkgs;
           nativeBuildInputs = [ pkgs.pkg-config ];
-          buildInputs = [ pkgs.dbus pkgs.libxkbcommon pkgs.pam ];
+          buildInputs = [ pkgs.libxkbcommon pkgs.pam ];
         };
         alpheus-launch = paquet pkgs {
           pname = "alpheus-launch";

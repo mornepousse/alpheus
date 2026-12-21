@@ -129,7 +129,6 @@ name = "alpheus-lock"
 version = "0.4.11"
 dependencies = [
  "alpheus-common",
- "alpheus-daemon",
  "alpheus-paint",
  "alpheus-surface",
  "libc",

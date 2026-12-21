@@ -67,8 +67,9 @@ A font that cannot be loaded leaves the colour alone and says so in the log. A m
   to the output with a `wp_viewport`. The time, date and field are on a small subsurface per output,
   centred, with an empty input region so the keyboard stays on the lock surface. Its buffers are
   the content box's size (438x295 at scale 1, 876x588 at scale 2), never the output's, at most two
-  from one pool. Text is drawn by `alpheus-paint` (cosmic-text), as in the bar. The integer scale
-  follows the output.
+  from one pool. Text is drawn by `alpheus-paint` (cosmic-text) through `alpheus-surface`'s grid and painting,
+  the same code as the bar's; the lock does not depend on the daemon crate and does not compile
+  it (nor libdbus). The integer scale follows the output.
 - **The minute.** One `CLOCK_REALTIME` timer armed for the next minute boundary repaints the clock,
   so a resume or a clock jump shows the right time. Key repeat and the 2 s message run only while
   typing or right after an attempt. Idle, the loop does not wake.
@@ -88,7 +89,8 @@ drawing, `auth.rs`, `pam.rs`, `wire.rs`, `secret.rs` the authentication, `harden
     `a_child_speaking_garbage_is_dropped`, `stdio_is_filled_before_the_lock_file`;
   - `the_short_deadline_is_a_test_build_only`, `the_fake_stays_out_of_alpheus_lock`,
     `no_unit_test_touches_wayland`;
-  - `the_content_takes_no_pointer`, `no_buffer_is_sized_from_the_output`.
+  - `the_content_takes_no_pointer`, `no_buffer_is_sized_from_the_output`,
+    `the_lock_depends_on_no_daemon`.
 - `crates/alpheus-lock/src/pam.rs` tests: the service file is looked for in each directory, a
   directory or a file the user cannot open does not count (`an_unreadable_service_file_is_not_installed`,
   skipped as root), and a missing service refuses before anything is locked. In `guardrails.rs`,
