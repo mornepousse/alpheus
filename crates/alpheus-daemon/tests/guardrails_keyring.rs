@@ -31,6 +31,19 @@ fn keyring_files() -> Vec<(String, String)> {
     [("alpheus-pinentry", 9), ("alpheus-card", 18), ("alpheus-keyring-prompt", 13)]
         .into_iter()
         .flat_map(|(k, floor)| crate_code(k, floor).into_iter().map(move |(f, t)| (format!("{k}/{f}"), t)))
+        .chain(common_files())
+        .collect()
+}
+
+/// The files of `alpheus-common` these guards read: the password buffer and the hardening every card shares.
+fn common_files() -> Vec<(String, String)> {
+    ["secret/mod.rs", "secret/page.rs", "harden/mod.rs"]
+        .into_iter()
+        .map(|n| {
+            let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n);
+            let text = std::fs::read_to_string(path).unwrap_or_else(|_| panic!("alpheus-common {n}"));
+            (format!("alpheus-common/{n}"), production_code_without_comments(&text))
+        })
         .collect()
 }
 
@@ -181,8 +194,11 @@ fn the_pinentry_hardens_itself_before_reading() {
     let hook = body(file(&files, "alpheus-pinentry/log.rs"), "pub fn install_panic_hook(");
     assert!(hook.contains("alpheus_card::log::install_panic_hook();") && !hook.contains("set_hook("), "{hook}");
     // harden sets both limits.
+    // The card's `harden` is the common `apply(Full)`, which sets both limits.
     let harden = body(file(&files, "alpheus-card/harden.rs"), "pub fn harden(");
-    assert!(harden.contains("libc::PR_SET_DUMPABLE, 0") && harden.contains("libc::RLIMIT_CORE"), "{harden}");
+    assert!(harden.contains("apply(Hardening::Full)"), "{harden}");
+    let apply = body(file(&files, "alpheus-common/harden/mod.rs"), "pub fn apply(");
+    assert!(apply.contains("libc::PR_SET_DUMPABLE, zero") && apply.contains("libc::RLIMIT_CORE"), "{apply}");
 }
 
 /// The keyring prompt, like the pinentry: the silent panic hook, then the hardening, then
