@@ -13,6 +13,9 @@ use files::files_under;
 #[path = "ratchets/long_functions.rs"]
 mod long_functions;
 use long_functions::{CEILING, LONG, SLACK, TABLES};
+#[path = "ratchets/app_methods.rs"]
+mod app_methods_by_file;
+use app_methods_by_file::{APP_METHODS_BY_FILE, app_methods_by_file as per_file, daemon_sources, differences};
 
 /// Fields of `App` that are not a feature's object.
 const APP_FIELDS: usize = 53;
@@ -86,8 +89,14 @@ fn app_gets_no_new_field() {
 
 #[test]
 fn app_gets_no_new_method() {
-    let methods: usize = files_under(&daemon().join("src")).iter().map(|(_, t)| app_methods(&production_code_without_comments(t))).sum();
+    let found = per_file(&daemon_sources(&daemon()));
+    let methods: usize = found.iter().map(|(_, n)| n).sum();
     check("App's methods", methods, APP_METHODS, "put it on the object it is about, or free one first");
+    let said = differences(&found, APP_METHODS_BY_FILE);
+    assert!(said.is_empty(), "\n{}", said.join("\n"));
+    let rows: usize = APP_METHODS_BY_FILE.iter().map(|(_, n)| n).sum();
+    assert_eq!(rows, APP_METHODS, "the rows of APP_METHODS_BY_FILE add up to {rows}, not APP_METHODS");
+    assert!(APP_METHODS_BY_FILE.windows(2).all(|w| w[0].0 < w[1].0), "APP_METHODS_BY_FILE is sorted by path");
 }
 
 #[test]
