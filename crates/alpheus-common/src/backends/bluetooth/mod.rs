@@ -11,6 +11,10 @@ use super::{BResult, run_ok, unparsable};
 use crate::exec::Executor;
 use std::sync::Arc;
 
+mod rules;
+
+pub use rules::paired_key;
+
 const TOOL: &str = "bluetoothctl";
 
 /// How long a connection may take: the bound of `connect` and `disconnect` only (every other
