@@ -6,9 +6,6 @@
 use crate::actions::{self, Button};
 use crate::features::launcher::ScanEnv;
 use crate::features::launcher::host::read_config;
-use crate::features::launcher::surface::{
-    CloseReason, FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, owns_surface, plan_configure, plan_redraw, pool_size,
-};
 use crate::features::notes::app::{Fingerprint, repeat_ignored};
 use crate::features::notes::keys;
 use crate::features::notes::model::{Notes, NotesOutcome};
@@ -19,9 +16,11 @@ use crate::list::Boxed;
 use crate::log::write as log;
 use crate::painter::{self, Frame, FrameInk, GridPaint};
 use crate::popup::{PopupClose, box_size, cell_under_fitted};
+use crate::shell::overlay::{CloseReason, owns_surface};
 use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_common::paths;
+use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, plan_configure, plan_redraw, pool_size};
 use smithay_client_toolkit::data_device_manager::data_device::DataDevice;
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};

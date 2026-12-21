@@ -33,7 +33,7 @@ use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
 use crate::features::clipboard::app as clip;
 use crate::features::clipboard::device::Wants;
-use crate::features::launcher::surface::{CloseReason, OpenLauncher};
+use crate::features::launcher::surface::OpenLauncher;
 use crate::grid::{Grid, Target};
 use crate::painter::{self, Background, BarGeometry, BarPaint, Fonts, Rect};
 use crate::placement::{Placement, band_inset};
@@ -41,6 +41,7 @@ use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, OpenPopup, PopupBo
 use crate::session_bus::ItemKey;
 use crate::session_bus::hover::{self, Hover, HoverChange, HoverKey, HoverRef};
 use crate::session_bus::router::Tray;
+use crate::shell::overlay::CloseReason;
 use crate::startup::Mail;
 use crate::state::Bar;
 use alpheus_common::exec::Executor;

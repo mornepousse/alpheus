@@ -77,7 +77,6 @@ pub const CROWDED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/launcher/model/mod.rs", 3),
     ("crates/alpheus-daemon/src/features/launcher/processes_app/mod.rs", 1),
     ("crates/alpheus-daemon/src/features/launcher/socket.rs", 2),
-    ("crates/alpheus-daemon/src/features/launcher/surface/mod.rs", 1),
     ("crates/alpheus-daemon/src/features/launcher/tools/app/mod.rs", 2),
     ("crates/alpheus-daemon/src/features/launcher/tools/binds/mod.rs", 1),
     ("crates/alpheus-daemon/src/features/launcher/tools/catalog/mod.rs", 5),

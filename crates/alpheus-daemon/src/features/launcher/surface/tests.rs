@@ -160,28 +160,6 @@ fn a_scale_change_keeps_a_compositor_imposed_size_untouched() {
 }
 
 #[test]
-fn keyboard_errors_are_logged_except_an_unsupported_capability() {
-    assert!(
-        !should_log_keyboard_error(&KeyboardError::Seat(SeatError::UnsupportedCapability(
-            smithay_client_toolkit::seat::Capability::Keyboard
-        ))),
-        "no keyboard yet: launcher_bind_keyboard retries once the capability appears, nothing to log every time"
-    );
-    assert!(should_log_keyboard_error(&KeyboardError::InvalidKeymap));
-    assert!(should_log_keyboard_error(&KeyboardError::Seat(SeatError::DeadObject)));
-}
-
-#[test]
-fn close_reasons_have_log_texts() {
-    use CloseReason::*;
-    let all = [Escape, Toggle, Close, FocusLost, ClickOutside, Activated, OutputGone, Replaced, Error];
-    assert_eq!(
-        all.map(CloseReason::text),
-        ["escape", "toggle", "close", "focus lost", "click outside", "activated", "output gone", "replaced", "error"]
-    );
-}
-
-#[test]
 fn closing_reasons_reply_cancelled_to_a_waiting_client() {
     use CloseReason::*;
     for reason in [Escape, Toggle, Close, FocusLost, ClickOutside, Activated, OutputGone, Replaced] {
@@ -218,17 +196,6 @@ fn open_path_dirs_uses_the_scan_s_path_for_the_app_launcher_only() {
     let var = |k: &str| (k == "PATH").then(|| OsString::from("/a:/b"));
     assert_eq!(open_path_dirs(false, var), [PathBuf::from("/a"), PathBuf::from("/b")], "the app launcher: $PATH, split and kept in order");
     assert_eq!(open_path_dirs(true, var), Vec::<PathBuf>::new(), "a script menu runs nothing: no $PATH needed");
-}
-
-/// Ownership of a surface event is
-/// decided from `open`/`is_box`/`is_scrim` alone — computed outside any
-/// guard — never from whether launcher code then panics.
-#[test]
-fn owns_surface_requires_an_open_launcher_and_a_matching_identity() {
-    assert!(!owns_surface(false, true, true), "closed: never ours, whatever the identity checks say");
-    assert!(owns_surface(true, true, false), "the box");
-    assert!(owns_surface(true, false, true), "a scrim");
-    assert!(!owns_surface(true, false, false), "open, but neither surface matches: the bar's own");
 }
 
 // --- the panel's box size (docs/features/tools-menu.md, "The command panel") ---

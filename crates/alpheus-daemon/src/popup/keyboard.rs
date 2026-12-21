@@ -38,7 +38,7 @@ impl App {
             // UnsupportedCapability just means the seat has no keyboard yet
             // (retried once the capability appears, new_capability): routine,
             // not worth a line every time.
-            Err(e) if crate::features::launcher::surface::should_log_keyboard_error(&e) => {
+            Err(e) if crate::shell::overlay::should_log_keyboard_error(&e) => {
                 log(&format!("keyboard: {word}", word = crate::log::error_word(&e)));
             }
             Err(_) => {}
@@ -153,10 +153,10 @@ impl KeyboardHandler for App {
         self.keyboard.keys_down.clear();
         self.keyboard.focus = None;
         if self.launcher_owns_box(surface) {
-            self.launcher_guarded("focus", |app| app.launcher_close(crate::features::launcher::surface::CloseReason::FocusLost));
+            self.launcher_guarded("focus", |app| app.launcher_close(crate::shell::overlay::CloseReason::FocusLost));
         }
         if self.notes_owns_box(surface) {
-            self.notes_guarded("focus", |app| app.notes_close(crate::features::launcher::surface::CloseReason::FocusLost));
+            self.notes_guarded("focus", |app| app.notes_close(crate::shell::overlay::CloseReason::FocusLost));
         }
         if self.select_owns_surface(surface) {
             self.select_guarded("focus", |app| app.select_focus_lost());

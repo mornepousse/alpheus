@@ -16,7 +16,6 @@
 
 use crate::actions::{self, Button};
 use crate::deadline::DeadlineTimer;
-use crate::features::launcher::surface::{Redraw, plan_configure, plan_redraw};
 use crate::features::notify::CloseReason;
 use crate::features::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
 use crate::features::tray::bridge::notifications_of;
@@ -26,6 +25,7 @@ use crate::popup::box_size;
 use crate::session_bus::notifications::Notifications;
 use crate::state::Feed;
 use crate::wayland::{App, pick_buffer};
+use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};
 use smithay_client_toolkit::compositor::Region;
 use smithay_client_toolkit::reexports::client::Connection;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};

@@ -8,16 +8,17 @@
 use super::select::{SelInput, SelKey, SelState, Selection, label_origin};
 use super::{Rect, SelectorAnswer};
 use crate::actions::{self, Button};
-use crate::features::launcher::surface::{CloseReason, FALLBACK_OUTPUT_SIZE, pool_size};
 use crate::grid::{Grid, Style, text_width};
 use crate::keys::Mods;
 use crate::list;
 use crate::log::write as log;
 use crate::painter::{FrameInk, GridPaint};
 use crate::popup::{PopupClose, box_size};
+use crate::shell::overlay::CloseReason;
 use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_common::theme::Rgb;
+use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, pool_size};
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
 use smithay_client_toolkit::seat::keyboard::{KeyEvent, Keysym};

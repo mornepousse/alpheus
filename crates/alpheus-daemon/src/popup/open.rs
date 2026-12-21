@@ -23,13 +23,13 @@ fn close_launcher_and_notes(app: &mut App, grab: bool) -> bool {
         if !grab {
             return false; // a tooltip never closes the launcher
         }
-        app.launcher_guarded("popup", |app| app.launcher_close(crate::features::launcher::surface::CloseReason::ClickOutside));
+        app.launcher_guarded("popup", |app| app.launcher_close(crate::shell::overlay::CloseReason::ClickOutside));
     }
     if app.notes_is_open() {
         if !grab {
             return false;
         }
-        app.notes_guarded("popup", |app| app.notes_close(crate::features::launcher::surface::CloseReason::ClickOutside));
+        app.notes_guarded("popup", |app| app.notes_close(crate::shell::overlay::CloseReason::ClickOutside));
     }
     true
 }

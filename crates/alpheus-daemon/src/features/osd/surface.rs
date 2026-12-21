@@ -15,7 +15,6 @@
 use crate::backlight;
 use crate::config::{ModuleId, OsdKind};
 use crate::deadline::DeadlineTimer;
-use crate::features::launcher::surface::{Redraw, plan_configure, plan_redraw};
 use crate::features::notify::bubbles;
 use crate::features::osd::{self, Heard, Osd, Pill};
 use crate::list::Boxed;
@@ -26,6 +25,7 @@ use crate::state::Msg;
 use crate::system::SoundState;
 use crate::wayland::{App, pick_buffer};
 use alpheus_common::launcher_ipc::{OsdVerb, Reply, Request};
+use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};
 use smithay_client_toolkit::compositor::Region;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::shell::WaylandSurface;

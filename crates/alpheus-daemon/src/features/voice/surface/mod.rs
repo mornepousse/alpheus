@@ -17,7 +17,6 @@
 
 use super::pill::{self, Button, PillView};
 use crate::actions;
-use crate::features::launcher::surface::{Redraw, plan_configure, plan_redraw};
 use crate::features::notify::bubbles;
 use crate::grid::{Grid, Style};
 use crate::list::{self, Boxed};
@@ -25,6 +24,7 @@ use crate::log::write as log;
 use crate::painter::{FrameInk, GridPaint};
 use crate::popup::{box_size, cell_under_fitted};
 use crate::wayland::{App, pick_buffer};
+use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};
 use smithay_client_toolkit::reexports::client::Connection;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEvent, PointerEventKind};

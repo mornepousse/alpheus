@@ -4,3 +4,4 @@
 //! See: docs/ARCHITECTURE.md ("Who may call whom").
 
 pub mod guard;
+pub mod overlay;

@@ -18,18 +18,17 @@ use crate::list::Boxed;
 use crate::log::write as log;
 use crate::painter::{self, Fonts, Frame, GridPaint};
 use crate::popup::{PopupClose, box_size};
+use crate::shell::overlay::{CloseReason, owns_surface};
 use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::paths;
 use alpheus_paint::overlay::cell_and_eighth_under_fitted;
-pub use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, output_cells};
-pub(crate) use alpheus_paint::overlay::{Redraw, Scrim, adds_scrim, plan_configure, plan_redraw, pool_size};
+use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, plan_configure, plan_redraw, pool_size};
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
-use smithay_client_toolkit::seat::SeatError;
-use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardError};
+use smithay_client_toolkit::seat::keyboard::KeyEvent;
 use smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEvent, PointerEventKind};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{KeyboardInteractivity, Layer, LayerSurface};
@@ -42,36 +41,6 @@ use open::{OpenTarget, activate, close_others, launcher_pool_failed, open_box, o
 
 const NAMESPACE: &str = "alpheus-launcher";
 const SCRIM_NAMESPACE: &str = "alpheus-launcher-scrim";
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CloseReason {
-    Escape,
-    Toggle,
-    Close,
-    FocusLost,
-    ClickOutside,
-    Activated,
-    OutputGone,
-    Replaced,
-    Error,
-}
-
-impl CloseReason {
-    /// For the log: `"launcher closed (<text>)"`.
-    pub fn text(self) -> &'static str {
-        match self {
-            CloseReason::Escape => "escape",
-            CloseReason::Toggle => "toggle",
-            CloseReason::Close => "close",
-            CloseReason::FocusLost => "focus lost",
-            CloseReason::ClickOutside => "click outside",
-            CloseReason::Activated => "activated",
-            CloseReason::OutputGone => "output gone",
-            CloseReason::Replaced => "replaced",
-            CloseReason::Error => "error",
-        }
-    }
-}
-
 /// The pixel frame `model`'s box is sized, hit and painted with (`view::edge`).
 pub(crate) fn box_frame(fonts: &mut Fonts, scale: i32, model: &Launcher) -> Frame {
     fonts.boxed_frame(scale, view::edge(model))
@@ -124,16 +93,6 @@ pub(crate) fn open_panel_for_open(output_columns: u16, output_rows: u16, model: 
     }
     let (columns, rows) = view::panel_room(output_columns, output_rows);
     model.open_panel(columns, rows);
-}
-
-/// Whether a surface event belongs to the launcher: pure past the two
-/// identity checks (`is_box`, `is_scrim`), which are plain `WlSurface`
-/// equality and never panic — computed by the caller BEFORE any guard runs,
-/// so a panic inside launcher code can never make a bar surface's own
-/// configure/scale/closed event look like "handled here, skip the bar"
-/// (deciding from the guarded call's own result, `.unwrap_or(true)`, would do exactly that).
-pub(crate) fn owns_surface(open: bool, is_box: bool, is_scrim: bool) -> bool {
-    open && (is_box || is_scrim)
 }
 
 /// The open layout refitted inside a size the compositor imposed (logical px): its cells are the
@@ -226,15 +185,6 @@ pub(crate) fn reply_on_close(reply: Option<Pending>, reason: CloseReason) {
 /// is read for it.
 pub(crate) fn open_path_dirs(script: bool, var: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
     if script { Vec::new() } else { ScanEnv::from_env(var).path_dirs }
-}
-
-/// Whether a failed keyboard bind is worth a log line: `UnsupportedCapability`
-/// just means the seat has no keyboard yet — `launcher_bind_keyboard` is
-/// retried once the capability appears (`SeatHandler`'s capability-added
-/// event, wayland/mod.rs) — expected and routine, not worth a line every time it
-/// happens. Anything else (a dead seat, a protocol error) is.
-pub(crate) fn should_log_keyboard_error(e: &KeyboardError) -> bool {
-    !matches!(e, KeyboardError::Seat(SeatError::UnsupportedCapability(_)))
 }
 
 /// Everything one open launcher holds; dropped whole on close.
