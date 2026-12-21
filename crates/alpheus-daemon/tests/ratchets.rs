@@ -46,6 +46,10 @@ mod app_free_fns;
 mod app_methods_by_file;
 #[path = "ratchets/feature_pairs.rs"]
 mod feature_pairs;
+#[path = "ratchets/features_name_app.rs"]
+mod features_name_app;
+#[path = "ratchets/features_touch.rs"]
+mod features_touch;
 use app_methods_by_file::{APP_METHODS_BY_FILE, app_methods_by_file as per_file, daemon_sources, differences};
 
 /// Fields of `App` that are not a feature's object.
