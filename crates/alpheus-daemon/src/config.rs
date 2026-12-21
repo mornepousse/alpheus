@@ -19,7 +19,7 @@
 //! calendar = true                                           # a left click on the clock opens the month
 //! week_numbers = false                                      # ISO week numbers in the calendar
 //! [workspaces]
-//! command = ["wm-set", "workspace", "{workspace}", "{output}"]
+//! command = ["alpheus-wm", "workspace", "{workspace}", "{output}"]
 //! [actions]                                                 # clicks on the system modules
 //! # open_tab = ["my-opener", "{tab}"]                       # absent or []: the managed window; {tab}: home, sound, network, bluetooth, diagnostics
 //! resources = ["foot", "-e", "btop"]                        # right click on the resources, and the popup's Monitor…
@@ -349,15 +349,15 @@ fn tray_icons(raw: BTreeMap<String, String>) -> Result<BTreeMap<String, String>,
 #[serde(default, deny_unknown_fields)]
 pub struct WorkspacesConfig {
     /// Command run to go to a workspace (click, wheel); `{workspace}` and `{output}` are replaced
-    /// in it. Default: `wm-set`, a script of the maintainer's own session (docs/compositors.md,
-    /// "External commands"). This command is the one write to the compositor the daemon makes:
+    /// in it. Default: `alpheus-wm`, the script shipped beside alpheus-launch that hands the reference
+    /// to the running compositor's own client (docs/compositors.md, "External commands"). This command is the one write to the compositor the daemon makes:
     /// everything else it does with the compositor is a read (CONTRIBUTING.md, "The rules").
     pub command: Vec<String>,
 }
 
 impl Default for WorkspacesConfig {
     fn default() -> Self {
-        WorkspacesConfig { command: ["wm-set", "workspace", "{workspace}", "{output}"].map(String::from).to_vec() }
+        WorkspacesConfig { command: ["alpheus-wm", "workspace", "{workspace}", "{output}"].map(String::from).to_vec() }
     }
 }
 

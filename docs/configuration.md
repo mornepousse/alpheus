@@ -126,7 +126,7 @@ Conventions in the tables below:
   in the file.
 - A bound is enforced by the code: a value outside it makes the file invalid (the whole file falls
   back to its defaults) unless the row says otherwise.
-- Some defaults name commands alpheus does not ship (`wm-set`).
+- Some defaults name commands alpheus does not ship (the tools of the session, `foot`, `wpctl`…); the workspace and focus commands are `alpheus-wm`, which it does.
   [compositors.md](compositors.md#external-commands) says what each should do, so that you can
   set your own. For example, `open_tab` can be
   `["foot", "--app-id", "alpheus-tui", "-e", "alpheus", "--tab", "{tab}"]`; for
@@ -179,7 +179,7 @@ See [the calendar](features/calendar.md).
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `command` | command | `["wm-set", "workspace", "{workspace}", "{output}"]` | non-empty, non-blank program | Run to go to a workspace (a click or the wheel); `{workspace}` and `{output}` are replaced. `wm-set` is an external script, see [compositors.md](compositors.md#external-commands). |
+| `command` | command | `["alpheus-wm", "workspace", "{workspace}", "{output}"]` | non-empty, non-blank program | Run to go to a workspace (a click or the wheel); `{workspace}` and `{output}` are replaced. `alpheus-wm` is a script alpheus ships (Sway and Mango run, Hyprland and niri unverified), see [compositors.md](compositors.md#external-commands). |
 
 ### `[actions]`
 
@@ -559,7 +559,7 @@ calendar = true     # a left click on the clock opens the month
 week_numbers = false  # ISO week numbers in the calendar
 
 [workspaces]
-command = ["wm-set", "workspace", "{workspace}", "{output}"]
+command = ["alpheus-wm", "workspace", "{workspace}", "{output}"]
 
 [actions]
 # open_tab = ["alpheus-toggle", "{tab}"] # a click on volume, network, Bluetooth, battery or failed; absent or []: the managed window; {tab} becomes sound, network, bluetooth, home or diagnostics
@@ -714,7 +714,7 @@ setting both of the first two.
 | `rows` | integer | `10` | 3 to 30 | The most results listed. It no longer sizes the box: every launcher mode opens in the command panel's box (about 106 cells wide, at most 90 % × 80 % of the output; a menu with one mode a line shorter), and `rows` caps how many results it lists. |
 | `history` | integer | `200` | 0 to 1000 | Entries kept; 0: no history file (never read, never written). |
 | `proc_dir` | absolute path | `"/proc"` | absolute | A testing seam for the kill list (`alpheus-launch --kill`): it decides only which pids are listed (a folder of links to `/proc/<pid>` narrows the list). Start times, ancestors and signals always use the real `/proc`. Leave it alone: the headless tests point it at a folder of their own so that they can never list a real process. |
-| `focus` | command | `["wm-set", "focus-window", "{window}"]` | non-empty, non-blank program that does not contain `{window}`; some element must contain `{window}` | Run to focus a window; `{window}` is `address:0x…` on Hyprland, `id:N` elsewhere. `wm-set` is an external script, see [compositors.md](compositors.md#external-commands). |
+| `focus` | command | `["alpheus-wm", "focus-window", "{window}"]` | non-empty, non-blank program that does not contain `{window}`; some element must contain `{window}` | Run to focus a window; `{window}` is `address:0x…` on Hyprland, `id:N` elsewhere. `alpheus-wm` is a script alpheus ships (Sway and Mango run, Hyprland and niri unverified), see [compositors.md](compositors.md#external-commands). |
 | `copy` | command | `["wl-copy"]` | non-blank program when set | The calculator's Enter, the emoji copy, the notepad's Ctrl+C/X, and a file's Copy path and Copy name: the text on its standard input, never its argv; `[]` hides the action. |
 | `search` | string (URL) | `"https://duckduckgo.com/?q={query}"` | `""`, or `<scheme>://…` holding `{query}` | The `?` prefix's URL; `{query}` is percent-encoded; `""` turns `?` off. |
 | `open` | command | `["xdg-open"]` | non-blank program when set | Opens that URL (appended as the last argument), and a recent file or folder (its path, the last argument); `[]` turns `?` off and hides a file's Open and the folder fallback of Open folder. |
@@ -838,7 +838,7 @@ history = 200                                    # entries kept (0 to 1000; 0: n
 recent_files = 500                               # recent files kept (0 to 2000; 0: files off entirely)
 query_history = 0                                # searches kept for Ctrl+R (0 to 200; 0: off, the file is never read nor written)
 proc_dir = "/proc"                               # testing seam: only narrows which pids the kill list shows; leave it
-focus = ["wm-set", "focus-window", "{window}"]   # run to focus a window; {window} is required (address:0x… on Hyprland, id:N elsewhere)
+focus = ["alpheus-wm", "focus-window", "{window}"]   # run to focus a window; {window} is required (address:0x… on Hyprland, id:N elsewhere)
 copy = ["wl-copy"]                               # the calculator's Enter, the emoji copy, the notepad's Ctrl+C/X: the text on its standard input; [] hides the action
 search = "https://duckduckgo.com/?q={query}"    # the ? prefix's URL; {query} is required, percent-encoded; "" turns ? off
 open = ["xdg-open"]                              # opens that URL (appended as the last argument); [] turns ? off

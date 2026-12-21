@@ -6,18 +6,19 @@ and focusing a window you chose in the launcher. It runs a command for each.
 
 ## Which commands
 
-By default both are `wm-set`, a script that alpheus does not ship: write one for your compositor, or
-point the keys at your own tools, as below. What each call must do, and what the two opaque
+By default both are `alpheus-wm`, a script alpheus ships beside its programs (Sway and Mango are run; the
+Hyprland and niri paths are unverified on a real session). To use something else, point the keys at your
+own tools, as below. What each call must do, and what the two opaque
 values look like on each compositor, is in the table of
 [External commands](https://github.com/mornepousse/alpheus/blob/main/docs/compositors.md#external-commands).
-Without a working command the bar still shows the workspaces and the launcher still lists the
+Without a working command (a missing `alpheus-wm`, a compositor it does not know) the bar still shows the workspaces and the launcher still lists the
 windows, but clicking them does nothing.
 
 ## Switching workspaces
 
 ```toml
 # ~/.config/alpheus/bar.toml
-# Switch workspaces on Sway directly, without a wm-set script.
+# Switch workspaces on Sway directly, without the alpheus-wm script.
 [workspaces]
 command = ["sh", "-c", 'case "$1" in name:*) swaymsg workspace "${1#name:}";; *) swaymsg workspace number "$1";; esac', "workspace", "{workspace}"]
 ```

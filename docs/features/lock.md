@@ -30,7 +30,8 @@ The pointer is ignored; a click does not move the focus away from the field.
 
 If another `alpheus-lock` already holds the lock it exits 0 at once. If the compositor refuses the
 lock (it does not implement the protocol, or another locker holds it) it exits 2, writes one line
-and never draws anything that looks locked. If the authentication child dies, a spare takes over;
+and never draws anything that looks locked. If the PAM service `alpheus-lock` is not
+installed it locks nothing, writes one line and exits 1 ([Wiring](#wiring)). If the authentication child dies, a spare takes over;
 with none left the screen says `Authentication unavailable` and stays locked, and the way out is
 the compositor's fallback (a second TTY, killing and restarting the compositor).
 
@@ -88,6 +89,11 @@ drawing, `auth.rs`, `pam.rs`, `wire.rs`, `secret.rs` the authentication, `harden
   - `the_short_deadline_is_a_test_build_only`, `the_fake_stays_out_of_alpheus_lock`,
     `no_unit_test_touches_wayland`;
   - `the_content_takes_no_pointer`, `no_buffer_is_sized_from_the_output`.
+- `crates/alpheus-lock/src/pam.rs` tests: the service file is looked for in each directory, a
+  directory or a file the user cannot open does not count (`an_unreadable_service_file_is_not_installed`,
+  skipped as root), and a missing service refuses before anything is locked. In `guardrails.rs`,
+  `the_binary_checks_the_pam_service_before_locking`: in `main.rs`, comments stripped, the
+  `preflight` result must decide the exit (`if let Some(code) = …` then `exit(code)`) before `run`.
 - `crates/alpheus-lock/tests/headless_lock.rs`: against a disposable sway, a second locker exits 0, a
   refused lock exits 2, killing the locker leaves sway locked, every output (resized, hot-plugged,
   tiny) is covered in the theme colour, the clock shows on every output and the field on one and
@@ -132,8 +138,23 @@ there: read the comparison as same-harness, not as a real session.
 alpheus-lock is a program like any other: whatever locks the session runs it. This repository
 edits no system configuration; what a system needs:
 
-- A PAM service named `alpheus-lock` (on NixOS, `security.pam.services.alpheus-lock = {};`), the
-  name the program asks PAM for. Without it, no password is accepted and the session stays locked.
+- A PAM service named `alpheus-lock`, the name the program asks PAM for. Without it PAM falls
+  back to its `other` service, which denies everything on Fedora and NixOS: the session would lock
+  and never unlock. So before it takes the session lock, `alpheus-lock` looks for a file of that
+  name in `/etc/pam.d`, `/usr/lib/pam.d` and `/usr/etc/pam.d` (one stat each); if none exists it
+  locks nothing, writes `the PAM service alpheus-lock is not installed, so the lock was refused`
+  to standard error and exits 1. The check opens the file as PAM does, so one the user cannot
+  read counts as missing. The refusal fails open: the session stays unlocked (under `swayidle
+  before-sleep alpheus-lock` the machine suspends unlocked) and the line goes to standard error,
+  that is the idle daemon's log. A system with only a `pam.conf`, or a custom vendor directory,
+  needs the file in `/etc/pam.d`. An empty file, or one that includes a missing stack, still
+  denies every password and no file check can catch it. Per distribution:
+  - Debian and Ubuntu: the `.deb` ships the file (`crates/alpheus-lock/pam/alpheus-lock.debian`).
+  - Fedora and RHEL: the rpm ships it (`alpheus-lock.redhat`).
+  - Arch: copy `crates/alpheus-lock/pam/alpheus-lock.redhat` to `/etc/pam.d/alpheus-lock`. Arch's
+    `login` stack includes `pam_faillock`, so three wrong passwords lock the account for its
+    configured time, as with swaylock.
+  - NixOS: `security.pam.services.alpheus-lock = {};` in the system configuration.
 - `alpheus-lock` on the `PATH` of whatever starts it (the package `alpheus-lock` of this
   repository's flake, `packages.<system>.alpheus-lock`).
 - An idle daemon's lock command (hypridle's `lock_cmd`, swayidle's `-w timeout N 'alpheus-lock'`)

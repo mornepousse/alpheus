@@ -6,6 +6,30 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Changed
+
+- **`alpheus-wm` is the default workspace and focus command** (20). The shipped POSIX shell script
+  replaces the owner's private `wm-set` as the default `[workspaces] command` and launcher `focus`:
+  it switches a workspace and focuses a window through `swaymsg` (Sway), `mmsg` (Mango), `hyprctl`
+  (Hyprland) or `niri msg` (niri), picked from the session's environment. Only the Sway path is run
+  against a real compositor; the Mango path is exercised against fakes, and the Hyprland and niri
+  paths are unverified on a real session. A `command` or `focus` in your config keeps priority
+  ([compositors](docs/compositors.md#alpheus-wm)).
+- **The packages carry all nine programs and the lock's PAM service** (20), not only the daemon and
+  the control center ([releasing](docs/releasing.md)).
+- **A release is built only after the full CI passes on the tagged commit** (20) (the reusable CI
+  job, headless suite included) ([releasing](docs/releasing.md)).
+
+### Fixed
+
+- **The lock refuses to lock without its PAM service** (21). With no `alpheus-lock` file in
+  `/etc/pam.d`, `/usr/lib/pam.d` or `/usr/etc/pam.d`, PAM answers with its `other` service, which
+  denies every password on Fedora and NixOS: the session locked and never unlocked. `alpheus-lock`
+  now checks before it locks, says so on standard error and exits 1; the lock page gives the setup
+  of each distribution ([lock](docs/features/lock.md)).
+
 ## [0.4.11] - 2026-12-20
 
 ### Changed

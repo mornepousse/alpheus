@@ -33,7 +33,7 @@ Displays row: the protocol code is shared, but only Sway's was run, headless).
 | Feature | Hyprland | niri | Sway | Mango | Other layer-shell |
 |---|---|---|---|---|---|
 | Workspaces in the bar | yes: socket events | yes: event stream | yes: i3 IPC (workspace and window events; the `input` and `mode` events too with the `keyboard` module) | yes: one workspace per (output, tag); empty inactive tags hidden | no: the bar shows "–" |
-| Switching workspace (click, wheel) | via `[workspaces] command` (`wm-set workspace` by default) | same | same | same | n/a |
+| Switching workspace (click, wheel) | via `[workspaces] command` (the shipped `alpheus-wm workspace` by default; Hyprland, niri and Mango paths unverified on a real session) | same | same | same | n/a |
 | Window title | yes | yes | yes | yes (the active output's client) | no |
 | Keyboard layout and mode | no (retired) | no (retired) | yes: `GET_INPUTS` once per session (the first keyboard with a layout name), then the `input` and `mode` events, which carry the new layout or mode; no mode before the first `mode` event; read only with the `keyboard` module | yes: the monitors snapshot (`keyboardlayout`, `keymode`), the active monitor's; read only with the `keyboard` module | no |
 | Launcher's windows list and focus | yes: `address:0x…` selectors | yes: `id:N` | yes: `id:<con_id>` | yes: `id:<client id>` | no: the list is empty |
@@ -88,21 +88,33 @@ starts detached like the daemon does; the daemon starts its commands detached
 `list` sources (1 s). A missing program is reported in the UI ("<tool> not found" in the tab, or
 a log line) and nothing else breaks.
 
-### `wm-set`
+### `alpheus-wm`
 
 A single script is the one place where compositor-specific writes live (the
-screens' layout aside: the daemon sets it through the output protocol, below). The
-repository does not ship it (the author's lives in a private configuration), so
-here is the contract. Write one for your compositor, or point the configurable
-commands at your own tools.
+screens' layout aside: the daemon sets it through the output protocol, below).
+alpheus ships it: `alpheus-wm`, a POSIX shell script installed beside the programs (the
+packages, the tarball and the Nix `alpheus-launch` package carry it), and the default of both
+configurable commands below. It picks the compositor like the daemon does (the first of
+`SWAYSOCK`, `HYPRLAND_INSTANCE_SIGNATURE`, `MANGO_INSTANCE_SIGNATURE`, `NIRI_SOCKET` set) and hands the
+reference to `swaymsg`, `hyprctl` (the classic dispatcher form, then the Lua one), `niri msg` or `mmsg`,
+after checking its shape. Only the Sway path is run against a real compositor (a headless Sway).
+The Mango path (`focusmon`, `focusid client,N`) is exercised against fakes only; the Hyprland and
+niri ones are written from those compositors' documentation. Those three are **unverified on a
+real session**: tell us if one fails.
+
+`cargo install` and `cargo build` do not install the script: copy
+`crates/alpheus-launch/alpheus-wm` onto your `PATH`, or set `[workspaces] command` and the
+launcher's `focus` yourself. The packages, the tarball and the Nix package carry it.
+The table below is the contract of any replacement: point the commands at your own tool when you
+want something else.
 
 | Call | Who runs it | Configurable | What it must do |
 |---|---|---|---|
-| `wm-set workspace <ref> <output>` | the bar, on a click or wheel on a workspace | yes: `[workspaces] command` in `bar.toml`, with `{workspace}` and `{output}` | switch `<output>` to the workspace `<ref>` |
-| `wm-set focus-window <selector>` | the launcher, when a window is chosen | yes: `focus` in `launcher.toml`, with `{window}` (required) | focus that window |
+| `alpheus-wm workspace <ref> <output>` | the bar, on a click or wheel on a workspace | yes: `[workspaces] command` in `bar.toml`, with `{workspace}` and `{output}` | switch `<output>` to the workspace `<ref>` |
+| `alpheus-wm focus-window <selector>` | the launcher, when a window is chosen | yes: `focus` in `launcher.toml`, with `{window}` (required) | focus that window |
 
 `<ref>` and `<selector>` are opaque strings that the daemon takes from the
-compositor you run, so your script only has to hand them back to it:
+compositor you run, so a replacement only has to hand them back to it:
 
 | Compositor | workspace `<ref>` | window `<selector>` |
 |---|---|---|
@@ -115,7 +127,7 @@ compositor you run, so your script only has to hand them back to it:
 
 ### The Displays tab needs no command
 
-The tab and the screen profiles do not call `wm-set`: the daemon binds
+The tab and the screen profiles do not call `alpheus-wm`: the daemon binds
 `zwlr_output_manager_v1` (versions 1 to 4) and the TUI asks it over the
 launcher's socket (`outputs`, `outputs-try`, `outputs-keep`, `outputs-revert`).
 The daemon holds the 15 s trial, so a TUI that dies cannot leave a bad layout,
@@ -161,8 +173,8 @@ focuses a window it did not start. `footclient` does accept `--app-id`, which is
 - Mango: `windowrule=isfloating:1,width:900,height:600,appid:alpheus` (unverified: the rule syntax changes
   between Mango releases, check the one you run).
 
-The daemon focuses the window through the `focus` command of `launcher.toml` (`wm-set focus-window
-{window}` by default), so a compositor `wm-set` supports needs nothing more.
+The daemon focuses the window through the `focus` command of `launcher.toml` (`alpheus-wm focus-window
+{window}` by default), so a compositor `alpheus-wm` supports needs nothing more.
 
 ### Other commands
 

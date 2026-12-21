@@ -75,12 +75,12 @@ fn click_chain_coordinate_cell_zone_command() {
     let b = bar();
     let g = b.grid("HDMI-A-1", 100); // launcher button in cell 1, "4" in cells 11 to 19 (x = 100 is cell 12)
     // 8 px advance at scale 1, 16 px at scale 2: same cell.
-    assert_eq!(click(&b, "HDMI-A-1", &g, 100.0, 1, 8.0, Button::Left), act(&["wm-set", "workspace", "4", "HDMI-A-1"]));
-    assert_eq!(click(&b, "HDMI-A-1", &g, 100.0, 2, 16.0, Button::Left), act(&["wm-set", "workspace", "4", "HDMI-A-1"]));
+    assert_eq!(click(&b, "HDMI-A-1", &g, 100.0, 1, 8.0, Button::Left), act(&["alpheus-wm", "workspace", "4", "HDMI-A-1"]));
+    assert_eq!(click(&b, "HDMI-A-1", &g, 100.0, 2, 16.0, Button::Left), act(&["alpheus-wm", "workspace", "4", "HDMI-A-1"]));
     assert_eq!(click(&b, "HDMI-A-1", &g, 4.0, 1, 8.0, Button::Left), None, "margin");
     assert_eq!(click(&b, "HDMI-A-1", &g, 12.0, 1, 8.0, Button::Left), None, "launcher button: no command");
     assert_eq!(click(&b, "HDMI-A-1", &g, 400.0, 1, 8.0, Button::Left), None, "title");
-    assert_eq!(click(&b, "HDMI-A-1", &g, 100.0, 1, 8.0, Button::WheelDown), act(&["wm-set", "workspace", "4", "HDMI-A-1"]));
+    assert_eq!(click(&b, "HDMI-A-1", &g, 100.0, 1, 8.0, Button::WheelDown), act(&["alpheus-wm", "workspace", "4", "HDMI-A-1"]));
 }
 
 fn bar() -> Bar {
@@ -110,10 +110,10 @@ fn argv(v: &[&str]) -> Option<Vec<String>> {
 #[test]
 fn left_click_goes_to_the_workspace() {
     let b = bar();
-    assert_eq!(command(&b, "HDMI-A-1", &workspace("4", "HDMI-A-1"), Button::Left), argv(&["wm-set", "workspace", "4", "HDMI-A-1"]));
+    assert_eq!(command(&b, "HDMI-A-1", &workspace("4", "HDMI-A-1"), Button::Left), argv(&["alpheus-wm", "workspace", "4", "HDMI-A-1"]));
     assert_eq!(
         command(&b, "DVI-I-1", &workspace("name:web", "DVI-I-1"), Button::Left),
-        argv(&["wm-set", "workspace", "name:web", "DVI-I-1"])
+        argv(&["alpheus-wm", "workspace", "name:web", "DVI-I-1"])
     );
     assert_eq!(command(&b, "HDMI-A-1", &workspace("4", "HDMI-A-1"), Button::Right), None);
     assert_eq!(command(&b, "HDMI-A-1", &workspace("4", "HDMI-A-1"), Button::Middle), None);
@@ -127,7 +127,7 @@ fn workspace_name_with_special_characters_stays_one_argument() {
     // argument (neither cut nor interpreted).
     let b = bar();
     let c = workspace("my workspace; $(rm -rf ~)", "HDMI-A-1");
-    assert_eq!(command(&b, "HDMI-A-1", &c, Button::Left), argv(&["wm-set", "workspace", "my workspace; $(rm -rf ~)", "HDMI-A-1"]));
+    assert_eq!(command(&b, "HDMI-A-1", &c, Button::Left), argv(&["alpheus-wm", "workspace", "my workspace; $(rm -rf ~)", "HDMI-A-1"]));
 }
 
 #[test]
@@ -139,7 +139,7 @@ fn reference_literally_containing_a_placeholder_not_resubstituted() {
     // result (the second would run back over what the first inserted).
     let b = bar();
     let c = workspace("name:{output}", "HDMI-A-1");
-    assert_eq!(command(&b, "HDMI-A-1", &c, Button::Left), argv(&["wm-set", "workspace", "name:{output}", "HDMI-A-1"]));
+    assert_eq!(command(&b, "HDMI-A-1", &c, Button::Left), argv(&["alpheus-wm", "workspace", "name:{output}", "HDMI-A-1"]));
 }
 
 #[test]
@@ -154,12 +154,12 @@ fn wheel_goes_to_the_neighboring_workspace_without_wrapping() {
     let b = bar();
     // HDMI-A-1: 2 (visible), 4, 5.
     let c = workspace("2", "HDMI-A-1");
-    assert_eq!(command(&b, "HDMI-A-1", &c, Button::WheelDown), argv(&["wm-set", "workspace", "4", "HDMI-A-1"]));
+    assert_eq!(command(&b, "HDMI-A-1", &c, Button::WheelDown), argv(&["alpheus-wm", "workspace", "4", "HDMI-A-1"]));
     assert_eq!(command(&b, "HDMI-A-1", &c, Button::WheelUp), None, "first workspace: we don't wrap");
     // DVI-I-1: 3 (visible), web.
     assert_eq!(
         command(&b, "DVI-I-1", &workspace("3", "DVI-I-1"), Button::WheelDown),
-        argv(&["wm-set", "workspace", "name:web", "DVI-I-1"])
+        argv(&["alpheus-wm", "workspace", "name:web", "DVI-I-1"])
     );
     let waiting = Bar::new(BarConfig::default());
     assert_eq!(command(&waiting, "HDMI-A-1", &c, Button::WheelDown), None);
@@ -168,9 +168,9 @@ fn wheel_goes_to_the_neighboring_workspace_without_wrapping() {
 #[test]
 fn run_through_the_injected_executor() {
     let fake = FakeExecutor::new();
-    let _ = run(&fake, &["wm-set".into(), "workspace".into(), "4".into(), "HDMI-A-1".into()]);
+    let _ = run(&fake, &["alpheus-wm".into(), "workspace".into(), "4".into(), "HDMI-A-1".into()]);
     assert_eq!(run(&fake, &[]), Ok(()));
-    assert_eq!(fake.calls(), ["wm-set workspace 4 HDMI-A-1"]);
+    assert_eq!(fake.calls(), ["alpheus-wm workspace 4 HDMI-A-1"]);
 }
 
 #[test]

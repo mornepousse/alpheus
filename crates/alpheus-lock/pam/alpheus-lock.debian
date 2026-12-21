@@ -1,0 +1,4 @@
+# PAM service of alpheus-lock on Debian and Ubuntu: the password as at login.
+# alpheus-lock calls pam_authenticate then pam_acct_mgmt (docs/features/lock.md).
+@include common-auth
+@include common-account

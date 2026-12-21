@@ -150,7 +150,7 @@ impl Rig {
     fn new(name: &str, spawner: Spawner) -> Rig {
         let exec = FakeExecutor::new();
         exec.watch_ok(if spawner == Spawner::SystemdScope { "systemd-run" } else { "foot" }, None);
-        exec.ok("wm-set focus-window id:7", "");
+        exec.ok("alpheus-wm focus-window id:7", "");
         Rig { exec, dir: TempPath::dir(name), center: Center::new(), spawner, now: std::time::Instant::now() }
     }
 
@@ -163,7 +163,7 @@ impl Rig {
     /// A press at once after the last one.
     fn press_now(&mut self, ask: &CenterAsk, compositor: Option<&CompositorState>) -> Reply {
         let terminal = ["foot", "-e"].map(String::from);
-        let focus = ["wm-set", "focus-window", "{window}"].map(String::from);
+        let focus = ["alpheus-wm", "focus-window", "{window}"].map(String::from);
         let colors = Some(TermColors { background: Rgb(1, 2, 3), foreground: Rgb(4, 5, 6), selection: Rgb(7, 8, 9) });
         let setup =
             Setup { exec: &self.exec, dir: &self.dir, spawner: self.spawner, terminal: &terminal, focus: &focus, colors, now: self.now };
@@ -234,7 +234,7 @@ fn an_unfocused_window_is_focused_through_the_template() {
     let mut rig = Rig::new("center-focus", Spawner::Detached);
     rig.press(&ask(None), None);
     rig.press(&ask(None), Some(&ours_focused(false)));
-    assert_eq!(rig.exec.calls().last().unwrap(), "wm-set focus-window id:7");
+    assert_eq!(rig.exec.calls().last().unwrap(), "alpheus-wm focus-window id:7");
     assert_eq!(rig.exec.children()[0].terminates(), 0);
 }
 
@@ -245,7 +245,7 @@ fn a_door_focuses_then_writes_show() {
     let server = Server::bind(&rig.dir, &rig.token()).unwrap();
     let door = CenterAsk { tab: Some("network".into()), then: Some(CenterThen::Tool("network".into())) };
     assert_eq!(rig.press(&door, Some(&ours_focused(false))), Reply::Done);
-    assert_eq!(rig.exec.calls().last().unwrap(), "wm-set focus-window id:7");
+    assert_eq!(rig.exec.calls().last().unwrap(), "alpheus-wm focus-window id:7");
     let mut got = Vec::new();
     server.serve(&mut got);
     assert_eq!(got, [Show { tab: "network".into(), then: Some(CenterThen::Tool("network".into())) }]);
@@ -277,7 +277,7 @@ fn a_child_that_ends_at_once_is_forgotten_by_the_glue() {
     assert_eq!(rig.exec.children().len(), 2);
     let first = &rig.exec.children()[0];
     assert_eq!((first.terminates(), first.killed()), (0, false));
-    assert!(!rig.exec.calls().iter().any(|l| l.starts_with("wm-set")), "nothing is focused");
+    assert!(!rig.exec.calls().iter().any(|l| l.starts_with("alpheus-wm")), "nothing is focused");
 }
 
 /// A window not found (a terminal with no app id, no window list) leaves the old terminal running.
@@ -357,7 +357,7 @@ fn the_press_compares_windows_with_our_child_pid() {
     // A foreign window of the same app id is focused; ours (pid 100) is behind it.
     let c = state(vec![top_pid("id:7", false, 100), top_pid("id:9", true, 999)]);
     rig.press(&ask(None), Some(&c));
-    assert_eq!(rig.exec.calls().last().unwrap(), "wm-set focus-window id:7");
+    assert_eq!(rig.exec.calls().last().unwrap(), "alpheus-wm focus-window id:7");
     assert_eq!(rig.exec.children()[0].terminates(), 0, "the foreign window is not ours to close");
     assert_eq!(rig.exec.children().len(), 1);
 }
@@ -383,7 +383,7 @@ fn a_doors_tab_right_after_a_start_is_sent_and_nothing_opens() {
     let door = CenterAsk { tab: Some("network".into()), then: None };
     assert_eq!(rig.press_now(&door, Some(&state(vec![]))), Reply::Done);
     assert_eq!(rig.exec.children().len(), 1, "no second terminal");
-    assert!(!rig.exec.calls().iter().any(|l| l.starts_with("wm-set")), "nothing is focused");
+    assert!(!rig.exec.calls().iter().any(|l| l.starts_with("alpheus-wm")), "nothing is focused");
     let mut got = Vec::new();
     server.serve(&mut got);
     assert_eq!(got, [Show { tab: "network".into(), then: None }]);

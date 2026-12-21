@@ -12,7 +12,7 @@
 //! - open a socket anywhere else (`compositor_sockets_opened_only_in_sources`);
 //! - poll: every backend blocks on its socket, so a quiet session costs no wake-up.
 //!
-//! See: docs/compositors.md (what each compositor gives and what `wm-set` stands for),
+//! See: docs/compositors.md (what each compositor gives and what `alpheus-wm` stands for),
 //! docs/features/bar.md ("What the bar reads, and what it writes"), docs/ARCHITECTURE.md
 //! ("Sources: what feeds the loop").
 

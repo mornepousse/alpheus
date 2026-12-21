@@ -82,7 +82,7 @@ fn absent_gives_the_spec_defaults_without_message() {
     assert_eq!(c.terminal_hold, ["foot", "--hold", "-e"]);
     assert_eq!((c.rows, c.history), (10, 200));
     assert_eq!((c.prefixes.commands.as_str(), c.prefixes.windows.as_str()), (">", "w "));
-    assert_eq!(c.focus, ["wm-set", "focus-window", "{window}"]);
+    assert_eq!(c.focus, ["alpheus-wm", "focus-window", "{window}"]);
     assert!(c.sources.is_empty(), "no source by default");
 }
 
@@ -132,7 +132,7 @@ fn each_rule_refuses_with_its_reason() {
         ("terminal_hold = []", "terminal_hold empty"),
         ("terminal_hold = [\" \", \"-e\"]", "terminal_hold empty"),
         ("focus = []", "focus empty"),
-        ("focus = [\"wm-set\", \"focus-window\"]", "{window}"),
+        ("focus = [\"alpheus-wm\", \"focus-window\"]", "{window}"),
         ("focus = [\"{window}\"]", "focus[0]"),
         ("rows = 2", "rows 2 out of range"),
         ("rows = 31", "rows 31 out of range"),

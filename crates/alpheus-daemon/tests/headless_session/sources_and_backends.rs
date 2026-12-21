@@ -189,23 +189,23 @@ fn sway_fixtures_match_a_live_headless_sway() {
 const BACKEND_BAR: &str = "modules = [\"workspaces\", \"window\", \"clock\"]\n";
 
 /// On the isolated headless sway, read as the compositor ($SWAYSOCK of
-/// THIS sway), the bar shows the focused window's title, a click on workspace 1 runs `wm-set
-/// workspace 1 HEADLESS-1` (a fake wm-set), and the title goes with the window.
+/// THIS sway), the bar shows the focused window's title, a click on workspace 1 runs `alpheus-wm
+/// workspace 1 HEADLESS-1` (a fake alpheus-wm), and the title goes with the window.
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn under_sway_the_bar_shows_the_workspaces_and_the_title() {
     let sway = Sway::start("sway-bar", 1);
     let window = TestWindow::open(&sway, "alpheus-test", "Fixture window");
-    fake_recorder(&sway, "wm-set");
+    fake_recorder(&sway, "alpheus-wm");
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(BACKEND_BAR), backend: Backend::Sway, ..DaemonOptions::default() });
     assert!(d.wait_for("compositor: Sway ($SWAYSOCK)", DELAY), "{:?}", d.log());
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     assert!(sway.wait_for_screen("HEADLESS-1", |s| ink(s, 48, 400) > 30), "the window's title is drawn");
     sway.click(12, 10, "button1"); // column 1: workspace 1's cell
     assert!(
-        wait_until(|| recorded(&sway, "wm-set").iter().any(|l| l == "wm-set workspace 1 HEADLESS-1")),
+        wait_until(|| recorded(&sway, "alpheus-wm").iter().any(|l| l == "alpheus-wm workspace 1 HEADLESS-1")),
         "{:?} {:?}",
-        recorded(&sway, "wm-set"),
+        recorded(&sway, "alpheus-wm"),
         d.log()
     );
     sway.command("[app_id=alpheus-test] kill");
@@ -214,28 +214,28 @@ fn under_sway_the_bar_shows_the_workspaces_and_the_title() {
     assert!(d.log().iter().all(|l| !l.contains("compositor source down")), "{:?}", d.log());
 }
 
-/// Under Sway the launcher lists the window; Enter on it runs `wm-set focus-window
-/// id:<its con_id>` (a fake wm-set).
+/// Under Sway the launcher lists the window; Enter on it runs `alpheus-wm focus-window
+/// id:<its con_id>` (a fake alpheus-wm).
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn under_sway_the_launcher_lists_and_focuses_a_window() {
     let sway = Sway::start("sway-launcher", 1);
     let _window = TestWindow::open(&sway, "alpheus-test", "Fixture window");
     let id = con_id(&sway.ipc_raw(4, b""), "alpheus-test").expect("the window in this sway's tree");
-    fake_recorder(&sway, "wm-set");
+    fake_recorder(&sway, "alpheus-wm");
     let d = start_daemon_with(&sway, &DaemonOptions { backend: Backend::Sway, ..DaemonOptions::default() });
     ready(&d);
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     assert_eq!(launcher(&sway, &Request::Toggle), Reply::Done);
     assert!(d.wait_for(SHOWN, DELAY), "{:?}", d.log());
     assert!(wtype(&sway, &["-s", "300", "Fixture", "-k", "Return"]).success());
-    let expected = format!("wm-set focus-window id:{id}");
-    assert!(wait_until(|| recorded(&sway, "wm-set").contains(&expected)), "{:?} {:?}", recorded(&sway, "wm-set"), d.log());
+    let expected = format!("alpheus-wm focus-window id:{id}");
+    assert!(wait_until(|| recorded(&sway, "alpheus-wm").contains(&expected)), "{:?} {:?}", recorded(&sway, "alpheus-wm"), d.log());
 }
 
 /// Launcher 2, `--windows`: the switcher opens on the previous window (Enter focuses it), a second
 /// `--windows` while it is open steps to the next one, and none of it scans. Three windows opened
-/// in order a, b, c: Sway's order is b, a, c (the fake `wm-set` focuses nothing, so it stays). A
+/// in order a, b, c: Sway's order is b, a, c (the fake `alpheus-wm` focuses nothing, so it stays). A
 /// `--windows` right after the open is the press-bind refire and is ignored; past
 /// the debounce two quick ones step twice.
 #[test]
@@ -248,7 +248,7 @@ fn windows_focuses_the_previous_window_then_steps() {
     let tree = sway.ipc_raw(4, b"");
     let id = |app: &str| con_id(&tree, app).unwrap_or_else(|| panic!("{app} in this sway's tree"));
     let (b, c) = (id("alpheus-b"), id("alpheus-c"));
-    fake_recorder(&sway, "wm-set");
+    fake_recorder(&sway, "alpheus-wm");
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(BACKEND_BAR), backend: Backend::Sway, ..DaemonOptions::default() });
     ready(&d);
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
@@ -257,8 +257,8 @@ fn windows_focuses_the_previous_window_then_steps() {
     assert_eq!(launcher(&sway, &Request::Windows), Reply::Done);
     assert!(d.wait_for(SHOWN, DELAY), "{:?}", d.log());
     assert!(wtype(&sway, &["-s", "300", "-k", "Return"]).success());
-    let first = format!("wm-set focus-window id:{b}");
-    assert!(wait_until(|| recorded(&sway, "wm-set").contains(&first)), "{:?} {:?}", recorded(&sway, "wm-set"), d.log());
+    let first = format!("alpheus-wm focus-window id:{b}");
+    assert!(wait_until(|| recorded(&sway, "alpheus-wm").contains(&first)), "{:?} {:?}", recorded(&sway, "alpheus-wm"), d.log());
     assert!(d.wait_for("launcher closed (activated)", DELAY), "{:?}", d.log());
     // Again: a `--windows` at once (ignored: b stays), then past the debounce two in a row step
     // from b to a to c. Without the debounce: b, a, c, b.
@@ -269,8 +269,8 @@ fn windows_focuses_the_previous_window_then_steps() {
     assert_eq!(launcher(&sway, &Request::Windows), Reply::Done);
     assert_eq!(launcher(&sway, &Request::Windows), Reply::Done);
     assert!(wtype(&sway, &["-s", "300", "-k", "Return"]).success());
-    let second = format!("wm-set focus-window id:{c}");
-    assert!(wait_until(|| recorded(&sway, "wm-set").contains(&second)), "{:?} {:?}", recorded(&sway, "wm-set"), d.log());
+    let second = format!("alpheus-wm focus-window id:{c}");
+    assert!(wait_until(|| recorded(&sway, "alpheus-wm").contains(&second)), "{:?} {:?}", recorded(&sway, "alpheus-wm"), d.log());
     assert!(d.wait_for_count("launcher closed (activated)", 2, DELAY), "{:?}", d.log());
     assert_eq!(d.count(SCAN_STARTED), 0, "the switcher scans nothing: {:?}", d.log());
     // The control: an apps open logs that line, so the zero above can go red.
@@ -318,14 +318,14 @@ fn back_to_back_steps_end_on_the_last_selection_drawn() {
 }
 
 /// Under Mango (a fake socket serving the real captures, outputs renamed after headless
-/// sway's), the two watch lines, the active output's title, a click on tag 1 runs `wm-set
+/// sway's), the two watch lines, the active output's title, a click on tag 1 runs `alpheus-wm
 /// workspace 1 HEADLESS-1`.
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn under_mango_the_bar_reads_the_fake_mangos_tags() {
     let sway = Sway::start("mango-bar", 1);
     let mango = FakeMango::start(&sway.runtime);
-    fake_recorder(&sway, "wm-set");
+    fake_recorder(&sway, "alpheus-wm");
     let d = start_daemon_with(
         &sway,
         &DaemonOptions { bar_toml: Some(BACKEND_BAR), backend: Backend::Mango(&mango.socket), ..DaemonOptions::default() },
@@ -336,9 +336,9 @@ fn under_mango_the_bar_reads_the_fake_mangos_tags() {
     assert!(sway.wait_for_screen("HEADLESS-1", |s| ink(s, 48, 400) > 30), "Terminal 2, the active output's client");
     sway.click(12, 10, "button1");
     assert!(
-        wait_until(|| recorded(&sway, "wm-set").iter().any(|l| l == "wm-set workspace 1 HEADLESS-1")),
+        wait_until(|| recorded(&sway, "alpheus-wm").iter().any(|l| l == "alpheus-wm workspace 1 HEADLESS-1")),
         "{:?} {:?}",
-        recorded(&sway, "wm-set"),
+        recorded(&sway, "alpheus-wm"),
         d.log()
     );
     assert!(d.log().iter().all(|l| !l.contains("compositor source down")), "{:?}", d.log());
@@ -490,4 +490,76 @@ fn keyboard_under_sway_shows_a_mode() {
     sway.command("mode default");
     assert!(sway.wait_for_screen("HEADLESS-1", |s| on_the_bar(s, accent).is_none()), "the default mode is not shown: {:?}", d.log());
     assert!(d.log().iter().all(|l| !l.contains("compositor source down")), "{:?}", d.log());
+}
+
+/// Runs the REAL `alpheus-wm` against THIS test's sway: the environment is cleared, `SWAYSOCK` is
+/// the disposable sway's own socket (never the session's) and PATH is the dev shell's, which holds
+/// the real `swaymsg`. Returns the exit code.
+fn real_alpheus_wm(sway: &Sway, args: &[&str]) -> i32 {
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-launch/alpheus-wm");
+    Command::new("/bin/sh")
+        .arg(script)
+        .args(args)
+        .env_clear()
+        .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+        .env("SWAYSOCK", sway.ipc_path())
+        .status()
+        .unwrap()
+        .code()
+        .unwrap()
+}
+
+/// The focused workspace's number and the focused window's app id, read back from the sway.
+fn focused_workspace_and_window(sway: &Sway) -> (Option<u64>, Option<String>) {
+    fn focused_app(v: &serde_json::Value) -> Option<String> {
+        if v.get("focused").and_then(|f| f.as_bool()) == Some(true) {
+            return v.get("app_id").and_then(|a| a.as_str()).map(String::from);
+        }
+        ["nodes", "floating_nodes"].iter().flat_map(|k| v.get(*k).and_then(|n| n.as_array()).into_iter().flatten()).find_map(focused_app)
+    }
+    let workspaces: serde_json::Value = serde_json::from_slice(&sway.ipc_raw(1, b"")).unwrap();
+    let num = workspaces
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|w| w.get("focused").and_then(|f| f.as_bool()) == Some(true))
+        .and_then(|w| w.get("num").and_then(|n| n.as_u64()));
+    let tree: serde_json::Value = serde_json::from_slice(&sway.ipc_raw(4, b"")).unwrap();
+    (num, focused_app(&tree))
+}
+
+/// The name of the workspace sway has focused (a named one has no number to compare).
+fn focused_workspace_name(sway: &Sway) -> Option<String> {
+    let workspaces: serde_json::Value = serde_json::from_slice(&sway.ipc_raw(1, b"")).unwrap();
+    workspaces
+        .as_array()?
+        .iter()
+        .find(|w| w.get("focused").and_then(|f| f.as_bool()) == Some(true))
+        .and_then(|w| w.get("name").and_then(|n| n.as_str()).map(String::from))
+}
+
+/// The shipped `alpheus-wm`, not a fake, drives a real sway: a workspace click lands on that
+/// workspace and `focus-window id:<con_id>` focuses that window. (Everything else of the script
+/// runs against fakes in `crates/alpheus-launch/tests/alpheus_wm.rs`.)
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn the_real_alpheus_wm_moves_a_real_sway() {
+    let sway = Sway::start("real-alpheus-wm", 1);
+    assert_eq!(focused_workspace_and_window(&sway).0, Some(1));
+    assert_eq!(real_alpheus_wm(&sway, &["workspace", "2", "HEADLESS-1"]), 0);
+    assert!(wait_until(|| focused_workspace_and_window(&sway).0 == Some(2)), "{:?}", focused_workspace_and_window(&sway));
+    assert_eq!(real_alpheus_wm(&sway, &["workspace", "name:music"]), 0);
+    assert!(wait_until(|| focused_workspace_name(&sway).as_deref() == Some("music")), "{:?}", focused_workspace_name(&sway));
+    assert_eq!(real_alpheus_wm(&sway, &["workspace", "1"]), 0);
+    assert!(wait_until(|| focused_workspace_and_window(&sway).0 == Some(1)));
+
+    let _a = TestWindow::open(&sway, "wm-a", "A");
+    let _b = TestWindow::open(&sway, "wm-b", "B");
+    assert!(wait_until(|| focused_workspace_and_window(&sway).1.as_deref() == Some("wm-b")), "{:?}", focused_workspace_and_window(&sway));
+    let id = con_id(&sway.ipc_raw(4, b""), "wm-a").expect("wm-a in this sway's tree");
+    assert_eq!(real_alpheus_wm(&sway, &["focus-window", &format!("id:{id}")]), 0);
+    assert!(wait_until(|| focused_workspace_and_window(&sway).1.as_deref() == Some("wm-a")), "{:?}", focused_workspace_and_window(&sway));
+    // A reference of the wrong shape reaches the sway as nothing: exit 2, focus unchanged.
+    assert_eq!(real_alpheus_wm(&sway, &["focus-window", "id:1;exit"]), 2);
+    assert_eq!(focused_workspace_and_window(&sway).1.as_deref(), Some("wm-a"));
 }

@@ -1,22 +1,32 @@
 alpheus: install from the release tarball
 =========================================
 
-This tarball holds five x86_64 Linux programs, built on Ubuntu 24.04:
+This tarball holds nine x86_64 Linux programs, built on Ubuntu 24.04, and one POSIX shell script:
 
   alpheus          the control center, a terminal program (the daemon runs it in its own terminal window)
   alpheus-demon    the resident daemon: bar, launcher, notifications, OSD
   alpheus-launch   the client that talks to the daemon (bind it to keys)
+  alpheus-lock     the lock screen (needs a PAM service; see below)
   alpheus-polkit, alpheus-polkit-prompt
                    the polkit authentication agent and its prompt (optional; see below)
+  alpheus-keyring-prompt
+                   gnome-keyring's password prompt (optional; see below)
+  alpheus-pinentry gpg-agent's PIN prompt (optional: pinentry-program in gpg-agent.conf)
+  alpheus-wifi-qr  the Wi-Fi QR card the quick panel opens
+  alpheus-wm       the script behind a workspace click and the launcher's window focus (Sway, Hyprland,
+                   niri, Mango); put it on your PATH beside the others
 
 Put them on your PATH, for example:
 
-  install -Dm755 -t ~/.local/bin alpheus alpheus-demon alpheus-launch alpheus-polkit alpheus-polkit-prompt
+  install -Dm755 -t ~/.local/bin alpheus alpheus-demon alpheus-launch alpheus-lock \
+    alpheus-polkit alpheus-polkit-prompt alpheus-keyring-prompt alpheus-pinentry alpheus-wifi-qr \
+    alpheus-wm
 
 Runtime libraries (dynamically linked):
 
   libdbus-1        Debian/Ubuntu: libdbus-1-3     Fedora: dbus-libs     Arch: dbus
   libxkbcommon     Debian/Ubuntu: libxkbcommon0   Fedora: libxkbcommon  Arch: libxkbcommon
+  libpam           Debian/Ubuntu: libpam0g        Fedora: pam           Arch: pam
 
 A Nerd Font: the bar's icons are Nerd Font glyphs. The default face is
 "JetBrainsMono Nerd Font Mono" (https://www.nerdfonts.com/); set another one in
@@ -30,6 +40,17 @@ with ExecStart=/usr/bin/alpheus-polkit (change it to where you put the binary; t
 prompt must sit beside it). Install it with
 `install -Dm644 alpheus-polkit.service ~/.config/systemd/user/`, disable any other
 agent, then `systemctl --user enable --now alpheus-polkit.service`.
+
+The lock screen asks PAM for a service named alpheus-lock. Without it no
+password is accepted and the session stays locked, so install it before the
+first lock: pam/alpheus-lock.debian on Debian and Ubuntu, pam/alpheus-lock.redhat
+on Fedora and Arch, as root:
+
+  install -Dm644 pam/alpheus-lock.debian /etc/pam.d/alpheus-lock
+
+The keyring prompt replaces gcr's for gnome-keyring: copy the two
+org.gnome.keyring.*Prompter.service files (Exec=/usr/bin/alpheus-keyring-prompt;
+change it to where you put the binary) to ~/.local/share/dbus-1/services/.
 
 Start alpheus-demon from your compositor's autostart. Key binds, the other
 runtime tools each module uses and the configuration files are documented in

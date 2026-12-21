@@ -399,11 +399,9 @@ fn coreutils_dir() -> PathBuf {
     let dir = fs::canonicalize(&cat).unwrap().parent().unwrap().to_path_buf();
     // The whole point of this directory is to carry nothing the launcher
     // could activate on the session: assert it, don't just assume it.
-    assert!(!dir.join("systemd-run").exists(), "coreutils dir {} also has systemd-run", dir.display());
-    assert!(!dir.join("wm-set").exists(), "coreutils dir {} also has wm-set", dir.display());
-    // Nor the session's own commands the power menu runs: a fake one missing
-    // fails to start, never reaches the real one.
-    for real in ["systemctl", "loginctl"] {
+    // Nor the session's own commands (the power menu's, the compositor tools): a fake one
+    // missing fails to start, never reaches the real one.
+    for real in ["systemd-run", "wm-set", "alpheus-wm", "systemctl", "loginctl"] {
         assert!(!dir.join(real).exists(), "coreutils dir {} also has {real}", dir.display());
     }
     // Nor Shield mode's privileged commands: the tests' `fake-shield` stands in for

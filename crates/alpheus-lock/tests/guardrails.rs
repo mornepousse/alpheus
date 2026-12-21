@@ -194,6 +194,20 @@ fn no_test_calls_pam() {
     }
 }
 
+/// The production binary checks the PAM service before `run` locks anything, and the check's
+/// result decides the exit: without the file, PAM's `other` service denies every password.
+#[test]
+fn the_binary_checks_the_pam_service_before_locking() {
+    let main = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/main.rs")).unwrap();
+    let main: String = main.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
+    let check = main
+        .find("if let Some(code) = alpheus_lock::pam::preflight(")
+        .expect("main.rs lets the check's result decide (`if let Some(code) = …preflight(`)");
+    let exit = main[check..].find("exit(code)").map(|i| check + i).expect("the refusal exits with its code");
+    let run = main.find("alpheus_lock::run(").expect("main.rs runs the lock");
+    assert!(check < exit && exit < run, "the PAM check refuses before the lock runs");
+}
+
 /// The lock file must never land on a stdio slot (a child keeps 0–2): `run` opens /dev/null on
 /// any closed slot before it claims the lock file.
 #[test]
