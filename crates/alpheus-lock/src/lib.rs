@@ -34,7 +34,7 @@ pub fn run<A: auth::Authenticator, F: Fn() -> Option<A>>(hardening: Hardening, m
         log::write("stdio: /dev/null could not be opened");
     }
     // Before anything else.
-    for line in harden::harden(&hardening) {
+    for line in harden::harden(hardening) {
         log::write(&format!("hardening: {line}"));
     }
     if std::env::args_os().len() > 1 {

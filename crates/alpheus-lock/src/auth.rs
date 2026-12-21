@@ -158,7 +158,7 @@ fn child_main<A: Authenticator, F: Fn() -> Option<A>>(socket: libc::c_int, paren
     if unsafe { libc::getppid() } != parent {
         return 0; // the parent died before the line above
     }
-    for line in harden::harden(hardening) {
+    for line in harden::harden(*hardening) {
         log::write(&format!("authentication child: hardening: {line}"));
     }
     // SAFETY: SOCKET_FD is the socket `only_the_socket` placed there, owned by nothing else here.

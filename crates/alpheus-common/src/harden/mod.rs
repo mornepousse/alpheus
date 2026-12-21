@@ -9,7 +9,7 @@ use std::io;
 
 /// What `apply` does. The production programs always pass `Full`; only the lock's test binary may
 /// keep the process dumpable, so the memory tests can read its PSS.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 pub enum Hardening {
     Full,
     KeepDumpable,

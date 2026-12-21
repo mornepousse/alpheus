@@ -6,8 +6,8 @@ use std::io;
 
 /// `apply`, with one line per protection that failed (logged by the caller; never fatal: a lock
 /// that cannot harden still locks).
-pub fn harden(h: &Hardening) -> Vec<String> {
-    let (core, dump) = apply(*h);
+pub fn harden(h: Hardening) -> Vec<String> {
+    let (core, dump) = apply(h);
     let mut lines = Vec::new();
     if let Some(e) = core {
         lines.push(format!("core size limit: {}", io::Error::from_raw_os_error(e)));
