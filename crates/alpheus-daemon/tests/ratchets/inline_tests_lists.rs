@@ -84,7 +84,6 @@ pub const OVER: &[(&str, usize)] = &[
     ("crates/alpheus-lock/src/layout.rs", 88),
     ("crates/alpheus-lock/src/pam.rs", 147),
     ("crates/alpheus-lock/src/screen.rs", 208),
-    ("crates/alpheus-lock/src/secret.rs", 193),
     ("crates/alpheus-lock/src/wire.rs", 84),
     ("crates/alpheus-paint/src/fonts.rs", 95),
     ("crates/alpheus-paint/src/pixels.rs", 123),

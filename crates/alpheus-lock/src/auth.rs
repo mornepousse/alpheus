@@ -14,7 +14,7 @@
 use crate::Hardening;
 use crate::harden;
 use crate::log;
-use crate::secret::Secret;
+use crate::secret::new_secret;
 use crate::wire::{self, Verdict};
 use std::collections::VecDeque;
 use std::io::{self, Read, Write};
@@ -41,7 +41,7 @@ pub trait Authenticator {
 /// the buffer wiped, one reply out. Returns at the parent's end (EOF) or on a malformed attempt:
 /// the parent then reads EOF and says "unavailable".
 pub fn serve<S: Read + Write, A: Authenticator>(stream: &mut S, auth: &mut A) {
-    let mut secret = Secret::new();
+    let mut secret = new_secret();
     loop {
         let mut h = [0u8; 2];
         if stream.read_exact(&mut h).is_err() {
