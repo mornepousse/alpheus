@@ -17,7 +17,7 @@ use crate::wayland::App;
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
-use alpheus_common::scope as run;
+use alpheus_common::scope;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -62,7 +62,7 @@ pub(crate) fn power_open_refusal(config: &BarConfig, has_anchor: bool) -> Option
 /// never holds the command itself, whose program or arguments may name the user (a path in a home
 /// directory), nor a user row's name. None when `argv` is empty, since there is nothing to run.
 ///
-/// The command starts in its own scope under systemd (`run::spawn_scoped`): a locker lives as long as
+/// The command starts in its own scope under systemd (`scope::spawn_scoped`): a locker lives as long as
 /// the lock, and a restart of the daemon must not take it down.
 pub(crate) fn spawn_session(
     exec: &dyn Executor,
@@ -73,7 +73,7 @@ pub(crate) fn spawn_session(
 ) -> Option<String> {
     // On an empty list the `?` ends the function at once with None.
     argv.first()?;
-    Some(match run::spawn_scoped(exec, runtime_dir, path_dirs, argv) {
+    Some(match scope::spawn_scoped(exec, runtime_dir, path_dirs, argv) {
         Ok(()) => format!("power: {}", entry.word()),
         Err(e) => format!("power: {} could not start ({})", entry.word(), crate::log::exec_word(&e)),
     })
@@ -379,7 +379,7 @@ mod tests {
         let (bin, dirs) = bin("power-scope", &["alpheus-lock"]);
         let rt = bin.join("rt");
         std::fs::create_dir_all(rt.join("systemd")).unwrap();
-        let scoped = format!("{} alpheus-lock", run::SYSTEMD_RUN.join(" "));
+        let scoped = format!("{} alpheus-lock", scope::SYSTEMD_RUN.join(" "));
         let fake = FakeExecutor::new();
         assert_eq!(spawn_session(&fake, &rt, &dirs, lock.command(&c), lock), Some("power: lock could not start (not found)".into()));
         assert_eq!(fake.calls(), ["alpheus-lock"], "bare: no private socket (and the unscripted call is not found)");
