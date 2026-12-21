@@ -118,8 +118,8 @@ mod tests {
     use super::*;
     use crate::exec::fake::FakeExecutor;
 
-    const SHOW: &str = include_str!("../../tests/fixtures/bluetoothctl-show.txt");
-    const DEVICES: &str = include_str!("../../tests/fixtures/bluetoothctl-devices.txt");
+    const SHOW: &str = include_str!("../../../tests/fixtures/bluetoothctl-show.txt");
+    const DEVICES: &str = include_str!("../../../tests/fixtures/bluetoothctl-devices.txt");
 
     #[test]
     fn real_show() {

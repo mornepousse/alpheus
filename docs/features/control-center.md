@@ -791,7 +791,7 @@ and `Op::SetBluetooth(false)`; the worker runs `bluetoothctl power off`
 - `the_bluetooth_tab_at_80_by_24_matches_its_snapshot` (`ui/bluetooth/tests.rs`, its snapshot in
   `ui/bluetooth/snapshots/`): the whole 80 by 24 screen.
 - `powered_off_does_not_list_devices` and `exact_commands` (`alpheus-common`,
-  `backends/bluetooth.rs`): an adapter that is off lists no device, and the exact `bluetoothctl`
+  `backends/bluetooth/mod.rs`): an adapter that is off lists no device, and the exact `bluetoothctl`
   lines.
 - `every_launched_command_is_on_the_allowlist` (`tests/guardrails.rs`): every command the backends
   run is on the allowed list, `bluetoothctl` included.

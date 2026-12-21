@@ -62,7 +62,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-center/src/ui/shape.rs", 4),
     ("crates/alpheus-common/src/backends/airplane.rs", 2),
     ("crates/alpheus-common/src/backends/battery.rs", 2),
-    ("crates/alpheus-common/src/backends/bluetooth.rs", 4),
+    ("crates/alpheus-common/src/backends/bluetooth/mod.rs", 4),
     ("crates/alpheus-common/src/backends/diagnostics.rs", 5),
     ("crates/alpheus-common/src/backends/energy.rs", 2),
     ("crates/alpheus-common/src/backends/mod.rs", 18),
