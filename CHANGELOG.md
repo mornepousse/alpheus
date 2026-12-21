@@ -13,8 +13,10 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 - **A dropped password buffer no longer unlocks another's** (21). The card's `Secret` was `mlock`ed
   in a 520-byte box that shared its page with other data, and `munlock` works on whole pages: dropping
   one buffer could unlock the field's other one (pinentry's new passphrase and its confirmation).
-  Each `Secret` now owns a page-aligned, page-sized allocation, as the lock's does. Cost: one 4 KiB
-  page per live `Secret` (a card holds one, or two while a confirmation is asked)
+  Each `Secret` now owns a page-aligned, page-sized allocation behind a `Box`, as the lock's does, so
+  moving one out of its box moves only a pointer. Cost: one 4 KiB
+  page per live `Secret` (one to three per card: the Wi-Fi QR code holds two, pinentry two for a
+  confirmation and a third briefly for the `D` line)
   ([polkit](docs/features/polkit.md)).
 
 ### Changed

@@ -281,6 +281,14 @@ mod tests {
         assert!(!first_refusal(&flag));
     }
 
+    /// The layout assumes 4 KiB pages (`align(4096)`): a larger page would span several buffers.
+    #[test]
+    fn the_layout_assumes_4_kib_pages() {
+        // SAFETY: sysconf(3) has no preconditions.
+        let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
+        assert_eq!(page, 4096, "Secret's layout assumes 4 KiB pages; this system has {page}");
+    }
+
     /// Each Secret owns a whole page: its munlock never unlocks another's bytes.
     #[test]
     fn a_secret_owns_its_page() {
