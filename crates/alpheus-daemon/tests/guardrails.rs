@@ -1145,15 +1145,15 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // session bus answers — an unused module costs nothing at runtime, but the call itself is
         // still in the source).
         ("startup/mod.rs", "Generic::new", 1),
-        // In wayland/mod.rs: the tooltip's (armed only while the pointer rests on a tray icon) and the privacy off-delay (only while one is pending).
-        ("wayland/mod.rs", "Timer::", 2),
-        // The media popup's tick, the power menu's question and the tray's calls, in `MediaApp`, `PowerApp` and `TrayApp`: each armed only while pending.
+        // In wayland/mod.rs: the tooltip's, armed only while the pointer rests on a tray icon.
+        ("wayland/mod.rs", "Timer::", 1),
+        // The media popup's tick, the power menu's question, the tray's calls and the privacy off-delay, in `MediaApp`, `PowerApp`, `TrayApp` and `PrivacyApp`: each armed only while pending.
         ("features/media/media_app.rs", "Timer::", 1),
         ("features/power/power_app.rs", "Timer::", 1),
+        ("features/privacy/privacy_app.rs", "Timer::", 1),
         ("features/tray/app/mod.rs", "Timer::", 1),
         // The camera scan's debounce (see "A burst of camera triggers is scanned at most one second after its first" in
-        // `docs/decisions.md`), built in `Camera::new`: armed only for
-        // 300 ms after a device open, close, creation or removal.
+        // `docs/decisions.md`), built in `Camera::new`: armed only for 300 ms after a device open, close, creation or removal.
         ("features/privacy/camera_app.rs", "Timer::", 1),
         // The quick panel's timer, built in `QuickApp::new`: armed only while it is open and a
         // re-read (150 ms, 300 ms), the reboot question (3 s) or a Wi-Fi deadline is pending, or a
@@ -1747,6 +1747,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/privacy/mod.rs",
     "features/privacy/camera.rs",
     "features/privacy/camera_app.rs",
+    "features/privacy/privacy_app.rs",
     "sources/dbus/bt.rs",
     "sources/dbus/bt_act/mod.rs",
     "features/quick/bt_app.rs",
@@ -2397,8 +2398,7 @@ fn every_dnd_change_goes_through_dnd_apply() {
         assert!(!outside && !prod.contains("state.dnd ="), "the model changed outside the dnd feature: {name}");
     }
     let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/dnd/app/mod.rs")).unwrap();
-    let mut owner = String::new();
-    let (mut sets, mut calls) = (0, 0);
+    let (mut owner, mut sets, mut calls) = (String::new(), 0, 0);
     for line in production_code_without_comments(&text).lines() {
         if let Some(i) = line.find("fn ") {
             owner = line[i + 3..].split(['(', '<']).next().unwrap_or_default().to_string();
@@ -3900,8 +3900,8 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
     assert!(changed.contains("self.privacy_timer_sync()"), "the timer follows every change: {changed}");
     assert!(changed.contains("self.dirty = true"), "the bar's redraw flag, drawn after the pass: {changed}");
     let sync = function_body(&app, "pub(crate) fn privacy_timer_sync(");
-    assert!(sync.contains("self.bar.privacy.deadline()") && sync.contains("privacy_timer.sync_opt("), "{sync}");
-    assert!(!function_body(&popup, "pub fn popup_close(").contains("privacy_timer"), "the popup never owns it");
+    assert!(sync.contains("self.bar.privacy.deadline()") && sync.contains("self.privacy.sync_off("), "{sync}");
+    assert!(!function_body(&popup, "pub fn popup_close(").contains("self.privacy.sync_off"), "the popup never owns it");
     let row = popup_ops_row(&app);
     assert!(row.contains("flush: no_hook,") && row.contains("closed: no_hook,"), "closing the popup never touches it: {row}");
     // Each message: a change follows `privacy_changed`; anything else still re-syncs the timer, since

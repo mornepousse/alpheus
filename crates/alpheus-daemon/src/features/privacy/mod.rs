@@ -522,6 +522,8 @@ fn row_width(line: &(Option<(char, Style)>, String)) -> u16 {
 pub mod app;
 pub mod camera;
 pub mod camera_app;
+mod privacy_app;
+pub(crate) use privacy_app::PrivacyApp;
 
 #[cfg(test)]
 mod tests;

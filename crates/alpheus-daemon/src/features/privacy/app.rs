@@ -41,7 +41,7 @@ pub(crate) const OPS: PopupOps = PopupOps {
     // docs/decisions.md, "The privacy popup lists apps and selects nothing").
     pointer: |_, _, _| {},
     flush: no_hook,
-    // The off-delay's timer is the bar's (`privacy_timer`), never the popup's.
+    // The off-delay's timer is the bar's (`PrivacyApp`), never the popup's.
     closed: no_hook,
 };
 
@@ -108,13 +108,13 @@ impl App {
     /// The timer follows the earliest pending off, and there is none without one.
     pub(crate) fn privacy_timer_sync(&mut self) {
         let at = self.bar.privacy.deadline();
-        self.privacy_timer.sync_opt(self.loop_handle.as_ref(), at, App::privacy_tick);
+        self.privacy.sync_off(self.loop_handle.as_ref(), at, App::privacy_tick);
     }
 
     /// The timer fired (calloop callback; the loop dropped its source): what is due goes off. The
     /// dropped source is forgotten first, so that the sync afterwards arms a new one.
     pub(crate) fn privacy_tick(app: &mut App, now: Instant) {
-        app.privacy_timer.fired();
+        app.privacy.fired();
         if app.bar.privacy.due(now) {
             app.privacy_changed();
         } else {

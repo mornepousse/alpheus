@@ -44,7 +44,7 @@ pub(crate) enum AfterScan {
     /// What is shown changed: the bar, the popup and the off-delay's timer follow.
     Changed,
     /// Nothing shown changed, but a pending off may have appeared, and that arms the off-delay's
-    /// timer (the indicators' own, `privacy_timer`): so only that timer is synced.
+    /// timer (the indicators' own, `PrivacyApp`'s): so only that timer is synced.
     SyncOffDelay,
 }
 

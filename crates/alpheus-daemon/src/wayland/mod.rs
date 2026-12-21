@@ -311,9 +311,9 @@ pub struct App {
     /// The focus timer's model, lengths and deadline (timer/app/mod.rs); the deadline is armed only
     /// while a timer runs.
     pub(crate) timer: crate::features::timer::app::TimerApp,
-    /// The privacy indicators' off-delay: the bar's, armed only while an
-    /// indicator is pending off, popup open or not.
-    pub(crate) privacy_timer: DeadlineTimer,
+    /// The privacy indicators' off-delay: the bar's, armed only while an indicator is pending off,
+    /// popup open or not (features/privacy/privacy_app.rs).
+    pub(crate) privacy: crate::features::privacy::PrivacyApp,
     /// The camera devices' watch and scan state (privacy/camera_app.rs).
     pub(crate) camera: crate::features::privacy::camera_app::Camera,
     /// The tray menus' and tooltip's state (tray/menu_app/mod.rs).
@@ -523,7 +523,7 @@ impl App {
             tools: crate::features::tools::ToolsApp::new(),
             processes: crate::features::processes::ProcessesApp::new(),
             timer,
-            privacy_timer: DeadlineTimer::new(),
+            privacy: crate::features::privacy::PrivacyApp::new(),
             camera: crate::features::privacy::camera_app::Camera::new(),
             menu: Default::default(),
             recently_closed_popup: None,
