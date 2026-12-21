@@ -1,7 +1,6 @@
-//! The listed offenders of `test_layout.rs`: a file with a sibling folder of tests, or a `#[path]`
-//! to a test file (workspace path, test files). Data only; the counting is in the sibling file.
+//! The listed offenders of `test_layout.rs`: a file with a sibling folder of tests (workspace path, test files). Data only; the counting is in the sibling file.
 
-/// Files with a sibling folder of tests, or a `#[path]` to one (workspace path, test files).
+/// Files with a sibling folder of tests (workspace path, test files).
 pub const MISPLACED: &[(&str, usize)] = &[
     ("crates/alpheus-card/src/card.rs", 1),
     ("crates/alpheus-card/src/draw.rs", 1),
@@ -239,5 +238,4 @@ pub const MISPLACED: &[(&str, usize)] = &[
     ("crates/alpheus-wifi-qr/src/nm.rs", 1),
     ("crates/alpheus-wifi-qr/src/payload.rs", 1),
     ("crates/alpheus/src/mode.rs", 1),
-    ("crates/alpheus-daemon/src/popup/verb.rs#path", 1),
 ];

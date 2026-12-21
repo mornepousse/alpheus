@@ -25,12 +25,16 @@ mod functions;
 mod inline_tests;
 #[path = "ratchets/listed.rs"]
 mod listed;
+#[path = "ratchets/module_paths.rs"]
+mod module_paths;
 #[path = "ratchets/names.rs"]
 mod names;
 #[path = "ratchets/nesting.rs"]
 mod nesting;
 #[path = "ratchets/test_layout.rs"]
 mod test_layout;
+#[path = "ratchets/test_places.rs"]
+mod test_places;
 #[path = "ratchets/type_files.rs"]
 mod type_files;
 #[path = "ratchets/visibility.rs"]

@@ -3,14 +3,14 @@
 //! `mod.rs`) or a `x/tests/` folder. Never a file `x.rs` beside a folder `x/` that holds its
 //! tests (`quick/app.rs` and `quick/app/tests.rs`): a folder named like a file suggests code. Such
 //! a module becomes a folder (`x/mod.rs`, `x/tests.rs`), or its tests are `x_tests.rs` in the
-//! parent folder. A `#[path = "..tests.rs"]` on a file module says the same thing less plainly and
-//! is listed too. Each offender is listed with its number of test files (a `tests/` folder counts
-//! once; a `#[path]` is 1) and only shrinks. See docs/STYLE.md, rule 8.
+//! parent folder. Each offender is listed with its number of test files (a `tests/` folder counts
+//! once) and only shrinks until the move to `mod.rs` folders (the lint
+//! `clippy::self_named_module_files`) makes the shape impossible. See docs/STYLE.md, rule 8.
 
 #[path = "test_layout_lists.rs"]
 mod lists;
+use super::all_source_files;
 use super::listed::{Found, compare};
-use super::{all_source_files, blanked};
 use lists::MISPLACED;
 
 /// A file has no such folder of tests (none allowed).
@@ -52,23 +52,10 @@ pub fn sibling_folders(paths: &[&str]) -> Found {
     found
 }
 
-/// A file that names a test file in a `#[path = ".."]` attribute: one entry per such file.
-pub fn path_to_tests(text: &str) -> usize {
-    let view = blanked(text);
-    view.match_indices("#[path").filter(|(at, _)| text[*at..].lines().next().is_some_and(|l| l.contains("tests.rs\"]"))).count()
-}
-
 fn measured() -> Found {
     let files = all_source_files();
     let paths: Vec<&str> = files.iter().map(|(rel, _)| rel.as_str()).collect();
-    let mut found = sibling_folders(&paths);
-    for (rel, text) in files {
-        let n = path_to_tests(text);
-        if n > 0 && !is_test_name(rel.rsplit('/').next().unwrap_or("")) {
-            found.push((format!("{rel}#path"), n));
-        }
-    }
-    found
+    sibling_folders(&paths)
 }
 
 #[test]
@@ -113,10 +100,4 @@ fn a_folder_module_and_a_subject_file_of_the_parent_are_the_allowed_shapes() {
         "a/d/tests/one.rs",
     ];
     assert!(sibling_folders(&paths).is_empty());
-}
-
-#[test]
-fn a_path_attribute_to_a_test_file_is_counted() {
-    assert_eq!(path_to_tests("#[cfg(test)]\n#[path = \"verb_tests.rs\"]\nmod tests;\n"), 1);
-    assert_eq!(path_to_tests("// #[path = \"x_tests.rs\"]\n#[path = \"shared.rs\"]\nmod m;\n"), 0);
 }
