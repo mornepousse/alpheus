@@ -15,7 +15,7 @@
 use crate::backlight;
 use crate::config::{ModuleId, OsdKind};
 use crate::deadline::DeadlineTimer;
-use crate::features::notify::bubbles;
+use crate::features::notify::{bubble_holds, bubble_moves, bubble_start_scale};
 use crate::features::osd::{self, Heard, Osd, Pill};
 use crate::list::Boxed;
 use crate::log::write as log;
@@ -187,7 +187,7 @@ impl App {
             None => (false, None),
         };
         let (_, focused) = self.bubbles_target();
-        if self.osd.open.is_some() && bubbles::moves(changed, focused.as_deref(), on.as_deref()) {
+        if self.osd.open.is_some() && bubble_moves(changed, focused.as_deref(), on.as_deref()) {
             self.osd_drop("focus moved");
         }
         if self.osd.open.is_some() {
@@ -223,7 +223,7 @@ impl App {
             }
         };
         let (output, output_name) = self.bubbles_target();
-        let scale = bubbles::start_scale(output.as_ref().and_then(|o| self.outputs.info(o)).map(|i| i.scale_factor));
+        let scale = bubble_start_scale(output.as_ref().and_then(|o| self.outputs.info(o)).map(|i| i.scale_factor));
         let size = self.osd_size(&boxed, scale);
         // Two buffers' worth of 4-byte pixels at the buffer's scale, and never under 4096 bytes.
         let k = scale as usize;
@@ -379,7 +379,7 @@ impl App {
     /// An output went away: the pill on it is hidden and dropped (it is transient: never moved).
     pub(crate) fn osd_output_gone(&mut self, output: &wl_output::WlOutput) {
         let on_that_output = match self.osd.open.as_ref() {
-            Some(open) => bubbles::holds(open.output.as_ref(), output),
+            Some(open) => bubble_holds(open.output.as_ref(), output),
             None => false,
         };
         if !on_that_output {

@@ -19,7 +19,7 @@ use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
 use crate::features::dnd::Dnd;
 use crate::features::notify::{Center, NotifyView};
-use crate::features::tray::bridge::notifications_of;
+use crate::features::tray::notifications_of;
 use crate::link::{Host, LinkOutput, LinkUser, host};
 use crate::log::write as log;
 use crate::session_bus::notifications::{Notifications, minute_now};

@@ -770,12 +770,13 @@ impl Center {
 }
 
 pub mod app;
-pub mod bubbles;
+mod bubbles;
 pub mod bubbles_surface;
 pub mod panel;
 pub mod panel_app;
 mod text;
 pub use app::sharing_enabled;
+pub use bubbles::{BATTERY_TAG, FAILED_TAG, holds as bubble_holds, moves as bubble_moves, start_scale as bubble_start_scale};
 pub use text::{action, app_label, app_text, body_text, cap_bytes, glyph_for, hint_text, strip_markup, summary_text};
 
 #[cfg(test)]

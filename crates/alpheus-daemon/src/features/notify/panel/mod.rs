@@ -8,8 +8,8 @@
 //! See: docs/features/notifications.md.
 
 use crate::actions::Button;
-use crate::features::media::popup::{MediaAction, MediaPopup};
 use crate::features::media::{self, Players};
+use crate::features::media::{MediaAction, MediaPopup};
 use crate::features::notify::bubbles::{DEFAULT_ACTION, clock};
 use crate::features::notify::{Center, Entry};
 use crate::grid::{Grid, Style};

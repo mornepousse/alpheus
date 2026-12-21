@@ -5,7 +5,7 @@
 //!   failed-units notice waits for both managers")
 
 use crate::config::{BarConfig, ModuleId};
-use crate::features::notify::bubbles::FAILED_TAG;
+use crate::features::notify::FAILED_TAG;
 use crate::features::notify::{Incoming, Urgency, action};
 use crate::state::Failed;
 

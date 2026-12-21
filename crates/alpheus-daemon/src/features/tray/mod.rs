@@ -4,5 +4,7 @@
 //! Never: start a thread, a process or a command; talk to D-Bus directly (every call goes through `Tray`).
 //! See: docs/features/tray.md, docs/decisions.md ("A closed session bus is never reconnected")
 
-pub mod bridge;
+mod bridge;
 pub mod menu_app;
+
+pub(crate) use bridge::{mpris_of, notifications_of};

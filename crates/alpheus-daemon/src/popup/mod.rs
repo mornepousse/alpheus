@@ -38,7 +38,7 @@
 
 use crate::actions::{Button, Wheel};
 use crate::features::calendar::Calendar;
-use crate::features::media::popup::MediaPopup;
+use crate::features::media::MediaPopup;
 use crate::features::notify::panel::Panel;
 use crate::features::power::Power;
 use crate::features::quick::Quick;

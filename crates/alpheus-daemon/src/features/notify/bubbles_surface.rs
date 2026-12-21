@@ -18,7 +18,7 @@ use crate::actions::{self, Button};
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::CloseReason;
 use crate::features::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
-use crate::features::tray::bridge::notifications_of;
+use crate::features::tray::notifications_of;
 use crate::log::write as log;
 use crate::painter::{FrameInk, GridPaint};
 use crate::popup::box_size;

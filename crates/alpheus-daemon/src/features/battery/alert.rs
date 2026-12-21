@@ -7,7 +7,7 @@
 
 use crate::config::ModuleId;
 use crate::features::battery::{Battery, Charge};
-use crate::features::notify::bubbles::BATTERY_TAG;
+use crate::features::notify::BATTERY_TAG;
 use crate::features::notify::{Incoming, Urgency, action};
 
 /// One alert: the threshold crossed, the percentage seen, and whether it is the lowest threshold.

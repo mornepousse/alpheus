@@ -17,7 +17,7 @@
 
 use super::pill::{self, Button, PillView};
 use crate::actions;
-use crate::features::notify::bubbles;
+use crate::features::notify::{bubble_holds, bubble_start_scale};
 use crate::grid::{Grid, Style};
 use crate::list::{self, Boxed};
 use crate::log::write as log;
@@ -102,7 +102,7 @@ fn size_at(app: &mut App, boxed: &Boxed, scale: i32) -> (u32, u32) {
 
 fn create(app: &mut App, layout: Layout) {
     let (output, _) = app.bubbles_target();
-    let scale = bubbles::start_scale(output.as_ref().and_then(|o| app.outputs.info(o)).map(|i| i.scale_factor));
+    let scale = bubble_start_scale(output.as_ref().and_then(|o| app.outputs.info(o)).map(|i| i.scale_factor));
     let size = size_at(app, &layout.boxed, scale);
     let k = scale as usize;
     let bytes = (size.0 as usize * k) * (size.1 as usize * k) * 4;
@@ -228,7 +228,7 @@ pub(crate) fn scale(app: &mut App, factor: i32) {
 
 /// An output went away: the pill on it is dropped (it is transient: never moved).
 pub(crate) fn output_gone(app: &mut App, output: &wl_output::WlOutput) {
-    if app.voice.pill.as_ref().is_some_and(|open| bubbles::holds(open.output.as_ref(), output)) {
+    if app.voice.pill.as_ref().is_some_and(|open| bubble_holds(open.output.as_ref(), output)) {
         drop_pill(app);
     }
 }

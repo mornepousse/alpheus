@@ -14,11 +14,11 @@
 //!
 //! See: docs/features/notifications.md.
 
+use crate::features::media::MediaAction;
 use crate::features::media::Players;
-use crate::features::media::popup::MediaAction;
 use crate::features::notify::Center;
 use crate::features::notify::panel::{self, Panel, PanelAction};
-use crate::features::tray::bridge::{mpris_of, notifications_of};
+use crate::features::tray::{mpris_of, notifications_of};
 use crate::keys::Key;
 use crate::log::write as log;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};

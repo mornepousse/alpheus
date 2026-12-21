@@ -638,5 +638,7 @@ fn hex_digit_at(bytes: &[u8], at: usize) -> Option<u32> {
 pub mod app;
 pub mod popup;
 
+pub use popup::{MediaAction, MediaPopup};
+
 #[cfg(test)]
 mod tests;
