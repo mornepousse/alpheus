@@ -25,7 +25,8 @@ says so: the code is tidied when real work touches it, not in a sweep
   - Rule 5: at most 12 source files in a folder (`folder_width.rs`, beside the daemon root's
     `ROOT_FILES`).
   - Rule 8: inline tests of at most 80 lines a file (`inline_tests.rs`); no file beside a folder
-    that holds its tests, no `#[path]` to a test file (`test_layout.rs`).
+    that holds its tests (`test_layout.rs`), no `#[path]` on a module (`module_paths.rs`), a
+    `#[test]` only in the places rule 8 names (`test_places.rs`).
 - The shape of the daemon (`App`'s fields and methods, public submodules, deep paths and two-way
   dependencies between features) by `crates/alpheus-daemon/tests/ratchets.rs` and `ratchets/`;
   each figure only goes down.
@@ -221,7 +222,16 @@ over its inline test modules). Past that, they move out, in one of three shapes 
   (`x/mod.rs`, `x/tests.rs`), or its tests are `x_tests.rs` beside it, declared from the parent's
   `mod.rs` (they then reach what `x` shares with its parent, `pub(super)`, not what it keeps private);
 - never a file `x.rs` **and** a folder `x/` holding its tests (`quick/app.rs` and
-  `quick/app/tests.rs`), and no `#[path]` to a test file.
+  `quick/app/tests.rs`), and no `#[path]` on a module, test or not.
+
+A `#[test]` sits only in those places: a module named `tests` at the foot of a file, a `tests.rs`,
+a `*_tests.rs`, a file under a `tests/` folder.
+
+**Decision (2026-12-21): `mod.rs` everywhere.** A module with children is a folder with a
+`mod.rs` (as rustc and zed lay out theirs), never `x.rs` beside `x/`; the lint
+`clippy::self_named_module_files` is set to `deny` once the files have moved (Lot 1b of the
+architecture plan). One style; and the tests beside a `mod.rs` are unambiguous: `tests.rs` there
+tests that folder. Until the move, `test_layout.rs` lists the pairs it will bring to 0.
 
 Why: whoever reads the code, a person or a model, should not pay for 400 lines of tests to read
 100 of code; the tests are opened when they are the point. A folder named like a file suggests

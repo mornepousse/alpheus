@@ -210,7 +210,9 @@ the file while they are short (80 lines at most, `alert.rs`, `bus.rs`). Past tha
   `chip_tests.rs` beside it, declared from the parent's `mod.rs`.
 - **never** a file `chip.rs` with a folder `chip/` holding its tests: a folder named like a file
   suggests code, not tests. `ratchets/test_layout.rs` lists the files that still do and fails a new
-  one. No `#[path]` to a test file either.
+  one; the move to `mod.rs` everywhere (`clippy::self_named_module_files`, STYLE rule 8) brings
+  its list to 0. No `#[path]` on a module (`module_paths.rs`), and a `#[test]` only in the places
+  above (`test_places.rs`).
 
 The feature's own `tests.rs` holds only what crosses its files.
 
