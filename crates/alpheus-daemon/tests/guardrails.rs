@@ -2594,7 +2594,7 @@ fn the_osd_logs_are_fixed_words() {
         let arg = &surface[i + "self.osd_sync(".len()..];
         assert!(arg.starts_with("&what)"), "osd_sync takes describe's words only: {}", &arg[..arg.find(')').unwrap_or(0)]);
     }
-    for (i, _) in surface.match_indices("self.osd_drop(").chain(surface.match_indices("app.osd_drop(")) {
+    for (i, _) in surface.match_indices(".drop_surface(") {
         let arg = &surface[i..];
         let arg = &arg[arg.find('(').unwrap_or(0) + 1..];
         assert!(arg.starts_with('"'), "a drop's reason is a literal: {}", &arg[..arg.find(')').unwrap_or(0)]);

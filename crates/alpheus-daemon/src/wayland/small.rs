@@ -18,7 +18,7 @@ pub(super) fn scale(app: &mut App, surface: &wl_surface::WlSurface, f: i32) -> b
         crate::features::voice::surface::scale(app, f);
         return true;
     }
-    app.bubbles_scale(surface, f) || app.osd_scale(surface, f)
+    app.bubbles_scale(surface, f) || app.osd.rescale(surface, f, &mut app.fonts, app.bar.config.height)
 }
 
 /// The compositor closed a small surface.
@@ -27,8 +27,8 @@ pub(super) fn closed(app: &mut App, layer: &LayerSurface) -> bool {
         app.bubbles_layer_closed();
         return true;
     }
-    if app.osd_owns(layer.wl_surface()) {
-        app.osd_layer_closed();
+    if app.osd.owns(layer.wl_surface()) {
+        app.osd.layer_closed(app.loop_handle.as_ref());
         return true;
     }
     if surface_owned(app, layer.wl_surface()) {
@@ -44,8 +44,8 @@ pub(super) fn configured(app: &mut App, layer: &LayerSurface, size: (u32, u32)) 
         app.bubbles_configured(size);
         return true;
     }
-    if app.osd_owns(layer.wl_surface()) {
-        app.osd_configured(size);
+    if app.osd.owns(layer.wl_surface()) {
+        app.osd.configured(size, &mut app.fonts, &app.roles, app.bar.config.height);
         return true;
     }
     if surface_owned(app, layer.wl_surface()) {
@@ -60,7 +60,7 @@ pub(super) fn pointer(app: &mut App, conn: &Connection, ev: &PointerEvent) -> bo
     if app.bubbles_pointer(conn, ev) {
         return true;
     }
-    if app.osd_owns(&ev.surface) {
+    if app.osd.owns(&ev.surface) {
         // Its input region is empty: an event here is a bug, never the bar's.
         log("osd: a pointer event reached the pill");
         return true;

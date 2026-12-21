@@ -126,8 +126,8 @@ Two files in `crates/alpheus-daemon/src/features/osd/`, and the backlight's read
   view in `notify_view` and the media view in `media_view` (neither passes `on_bar_message`), and
   returns at once for a kind not listed;
   `osd_verb` answers the brightness verb; all end in `osd_show`, which replaces the pill, moves the deadline and calls
-  `osd_sync`, the one place that creates or updates the surface (`osd_create`, `osd_update`) or
-  drops it (`osd_drop`). `osd_draw` paints the row after each dispatch pass and commits nothing when
+  `osd_sync`, the one place that creates or updates the surface (`osd_create`, `OsdSurface::update`) or
+  drops it (`OsdSurface::drop_surface`). `OsdSurface::draw` paints the row after each dispatch pass and commits nothing when
   the row did not change; `osd_expire` is the timer's callback.
 - `backlight.rs` (top level, shared with the quick panel) reads `<backlight_dir>/<device>/brightness`
   and `max_brightness` with `read_capped`: nothing is written, watched or kept.
@@ -147,7 +147,7 @@ memory is handed back with `release_memory`).
 which answers `Heard::Show(Pill::Volume(..))` when the level moved outside any grace. `osd_show`
 stores the pill with its deadline, `osd_sync` builds the row (`osd::rows`) and creates the surface on
 the focused output (or repaints the open one), and the timer is armed for the deadline. After the
-dispatch pass `flush_osd` calls `osd_draw`. When the timer fires, `osd_expire` hides the pill and drops
+dispatch pass `flush_osd` calls `OsdSurface::draw`. When the timer fires, `osd_expire` hides the pill and drops
 the surface.
 
 **The path of the brightness verb.** `alpheus-launch --osd brightness` sends `Request::Osd` on the

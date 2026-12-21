@@ -13,20 +13,22 @@
 //! when its surface appears and once when it goes").
 
 use crate::backlight;
-use crate::config::{ModuleId, OsdKind};
+use crate::config::{BarConfig, ModuleId, OsdKind};
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::{bubble_holds, bubble_moves, bubble_start_scale};
 use crate::features::osd::{self, Heard, Osd, Pill};
 use crate::list::Boxed;
 use crate::log::write as log;
-use crate::painter::{FrameInk, GridPaint};
+use crate::painter::{Fonts, FrameInk, GridPaint};
 use crate::popup::box_size;
 use crate::state::Msg;
 use crate::system::SoundState;
 use crate::wayland::{App, pick_buffer};
 use alpheus_common::launcher_ipc::{OsdVerb, Reply, Request};
+use alpheus_common::theme::Roles;
 use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};
 use smithay_client_toolkit::compositor::Region;
+use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerSurface};
@@ -53,6 +55,196 @@ impl OsdSurface {
     pub(crate) fn new() -> OsdSurface {
         OsdSurface { model: Osd::default(), open: None, timer: DeadlineTimer::new() }
     }
+
+    /// A change on the open pill: counted; repainted only when its row differs. `height`: the
+    /// bar's row height, which sizes the pill.
+    pub(crate) fn update(&mut self, boxed: Boxed, fonts: &mut Fonts, height: u32) {
+        let Some(open) = self.open.as_mut() else { return };
+        open.shown = open.shown.saturating_add(1);
+        if open.boxed == boxed {
+            return;
+        }
+        let scale = open.scale;
+        open.boxed = boxed.clone();
+        let size = pill_size(fonts, height, &boxed, scale);
+        self.resize(size);
+    }
+
+    /// A new size is asked (its configure draws), the same one is drawn after the dispatch pass
+    /// (`flush_osd`: a burst of changes paints once), nothing before the first configure.
+    fn resize(&mut self, wanted: (u32, u32)) {
+        let Some(open) = self.open.as_mut() else { return };
+        match plan_redraw(open.size, wanted, open.configured) {
+            Redraw::Resize(w, h) => {
+                open.size = (w, h);
+                open.layer.set_size(w, h);
+                open.layer.commit();
+                open.last = None;
+            }
+            // `open.boxed` differs from `open.last`: `draw` paints it once the pass is over.
+            Redraw::Draw => {}
+            Redraw::Wait => open.layer.commit(),
+        }
+    }
+
+    /// Paints the row as a boxed surface (the popups' pixel frame, on `popup_bg`). An unchanged row
+    /// commits nothing, so it is cheap to call after every dispatch pass (`flush_osd`), and a
+    /// no-op at rest (no pill). `height`: the bar's row height.
+    pub(crate) fn draw(&mut self, fonts: &mut Fonts, roles: &Roles, height: u32) {
+        let Some(open) = self.open.as_mut() else { return };
+        // Nothing is drawn before the compositor's first configure, nor for the row already shown.
+        if !open.configured || open.last.as_ref() == Some(&open.boxed) {
+            return;
+        }
+        let e = open.scale.max(1);
+        let ue = e as u32;
+        // The buffer's size in pixels: the logical size times the scale.
+        let (w, h) = (open.size.0 * ue, open.size.1 * ue);
+        // The same trick for the parts of the open pill: the buffers, the pool and the layer are
+        // used together below while `boxed` is only read.
+        let OpenOsd { buffers, pool, layer, boxed, .. } = open;
+        // `pick_buffer` gives the index of the buffer to paint into, allocating from the pool when
+        // it has to; None when the allocation fails (it logs that).
+        let Some(used) = pick_buffer(buffers, pool, w, h) else { return };
+        let Some(px) = buffers[used].0.canvas(pool) else {
+            log(&format!("osd buffer {w}×{h}: unexpectedly busy"));
+            return;
+        };
+        // All transparent first: the frame and the text are drawn over nothing.
+        px.fill(0);
+        fonts.paint_boxed(boxed, roles, px, w, h, height * ue, e, FrameInk::Border);
+        let surface = layer.wl_surface();
+        surface.set_buffer_scale(e);
+        surface.damage_buffer(0, 0, w as i32, h as i32);
+        if buffers[used].0.attach_to(surface).is_err() {
+            return;
+        }
+        layer.commit();
+        open.last = Some(open.boxed.clone());
+    }
+
+    /// Drops the surface, if there is one, and logs `why` and how many changes it showed.
+    pub(crate) fn drop_surface(&mut self, why: &str) {
+        let Some(open) = self.open.take() else { return };
+        let shown = open.shown;
+        // Dropping the pill destroys its layer surface, its buffers and its pool together.
+        drop(open);
+        log(&format!("osd surface dropped ({why}, {shown} shown)"));
+        // The pool and its buffers: give the pages back.
+        crate::memory::release_memory();
+    }
+
+    /// Whether `surface` is the pill's (checked by identity, before the bar's own handling).
+    pub(crate) fn owns(&self, surface: &wl_surface::WlSurface) -> bool {
+        match self.open.as_ref() {
+            Some(open) => open.layer.wl_surface() == surface,
+            None => false,
+        }
+    }
+
+    /// The pill's configure (the caller checked `owns`): an imposed size is obeyed, then drawn.
+    pub(crate) fn configured(&mut self, size: (u32, u32), fonts: &mut Fonts, roles: &Roles, height: u32) {
+        let Some(open) = self.open.as_mut() else { return };
+        // `plan_configure` gives the size the configure imposes when it is not the one asked (a 0
+        // dimension means the client's choice).
+        if let Some(imposed) = plan_configure(open.size, size) {
+            open.size = imposed;
+        }
+        open.configured = true;
+        open.last = None;
+        self.draw(fonts, roles, height);
+    }
+
+    /// The compositor closed the pill (its output going, or its own reasons): hidden, never
+    /// reopened; the next change shows a new one.
+    pub(crate) fn layer_closed(&mut self, handle: Option<&LoopHandle<'static, App>>) {
+        self.model.hide();
+        self.drop_surface("closed by the compositor");
+        self.sync_timer(handle);
+    }
+
+    /// An output went away: the pill on it is hidden and dropped (it is transient: never moved).
+    pub(crate) fn output_gone(&mut self, output: &wl_output::WlOutput, handle: Option<&LoopHandle<'static, App>>) {
+        let on_that_output = match self.open.as_ref() {
+            Some(open) => bubble_holds(open.output.as_ref(), output),
+            None => false,
+        };
+        if !on_that_output {
+            return;
+        }
+        self.model.hide();
+        self.drop_surface("output gone");
+        self.sync_timer(handle);
+    }
+
+    /// A scale change of the pill's surface: sized and drawn again at the new scale; false: not ours.
+    pub(crate) fn rescale(&mut self, surface: &wl_surface::WlSurface, factor: i32, fonts: &mut Fonts, height: u32) -> bool {
+        if !self.owns(surface) {
+            return false;
+        }
+        // `true` below says the surface is the pill's even when there is nothing to do.
+        let Some(open) = self.open.as_ref() else { return true };
+        let (boxed, scale) = (open.boxed.clone(), open.scale);
+        // The same factor leaves the surface as it is. Without this the output would be the same
+        // (same size, same row), at the cost of one more resize and frame.
+        if scale == factor {
+            return true;
+        }
+        let size = pill_size(fonts, height, &boxed, factor);
+        if let Some(open) = self.open.as_mut() {
+            open.scale = factor;
+            open.last = None;
+        }
+        self.resize(size);
+        true
+    }
+
+    /// A restyle or a theme change: the shown pill painted again with the current roles.
+    pub(crate) fn repaint(&mut self, fonts: &mut Fonts, roles: &Roles, height: u32) {
+        if let Some(open) = self.open.as_mut() {
+            open.last = None;
+        }
+        self.draw(fonts, roles, height);
+    }
+
+    /// The hide timer follows the pill's deadline: armed only while it shows.
+    pub(crate) fn sync_timer(&mut self, handle: Option<&LoopHandle<'static, App>>) {
+        let deadline = self.model.deadline();
+        self.timer.sync_opt(handle, deadline, osd_expire);
+    }
+}
+
+/// Whether `osd` is in the bar's `modules`.
+fn osd_enabled(config: &BarConfig) -> bool {
+    config.modules.contains(&ModuleId::Osd)
+}
+
+/// Whether the module is on and `[osd] kinds` lists `kind`.
+fn osd_shows(config: &BarConfig, kind: OsdKind) -> bool {
+    osd_enabled(config) && config.osd.kinds.contains(&kind)
+}
+
+/// The pill's logical size at `scale`: its cells plus the frame's room (`popup::box_size`).
+/// `height`: the bar's row height.
+fn pill_size(fonts: &mut Fonts, height: u32, boxed: &Boxed, scale: i32) -> (u32, u32) {
+    // A scale below 1 is read as 1. `e as u32` is safe after that: `e` is positive.
+    let e = scale.max(1);
+    let (columns, rows) = boxed.cells();
+    let row_height = height * e as u32;
+    let advance = fonts.advance(e);
+    let frame = fonts.frame(e);
+    let (w, h) = box_size(columns, rows, advance, row_height, e, &frame);
+    (w.max(1), h.max(1))
+}
+
+/// The timer fired (calloop callback; its source is dropped). Expired at the real time, never
+/// before the deadline it was armed for; a later change moved the deadline: re-armed.
+fn osd_expire(app: &mut App, deadline: Instant) {
+    app.osd.timer.fired();
+    if app.osd.model.expire(Instant::now().max(deadline)) {
+        app.osd.drop_surface("timeout");
+    }
+    app.osd.sync_timer(app.loop_handle.as_ref());
 }
 
 /// Everything the shown pill holds; dropped whole when it hides.
@@ -76,21 +268,11 @@ pub struct OpenOsd {
 }
 
 impl App {
-    /// Whether `osd` is in the bar's `modules`.
-    fn osd_enabled(&self) -> bool {
-        self.bar.config.modules.contains(&ModuleId::Osd)
-    }
-
-    /// Whether the module is on and `[osd] kinds` lists `kind`.
-    fn osd_shows(&self, kind: OsdKind) -> bool {
-        self.osd_enabled() && self.bar.config.osd.kinds.contains(&kind)
-    }
-
     /// Every sound message, before the bar applies it (`App::on_bar_message`): the trigger
     /// rules (`osd::Watch`), then the pill when they say so and its kind is listed. Nothing without
     /// the module, nor without a `volume` or `mic` kind.
     pub(crate) fn osd_sound(&mut self, s: Option<&SoundState>) {
-        if !self.osd_shows(OsdKind::Volume) && !self.osd_shows(OsdKind::Mic) {
+        if !osd_shows(&self.bar.config, OsdKind::Volume) && !osd_shows(&self.bar.config, OsdKind::Mic) {
             return;
         }
         let now = Instant::now();
@@ -98,7 +280,7 @@ impl App {
             Heard::Baseline => log("osd: sound baseline"),
             Heard::Show(pill) => {
                 let kind = if matches!(pill, Pill::Mic(_)) { OsdKind::Mic } else { OsdKind::Volume };
-                if self.osd_shows(kind) {
+                if osd_shows(&self.bar.config, kind) {
                     self.osd_show(pill, now);
                 }
             }
@@ -118,7 +300,7 @@ impl App {
             Msg::Media(_) => OsdKind::Track,
             _ => return,
         };
-        if !self.osd_shows(kind) {
+        if !osd_shows(&self.bar.config, kind) {
             return;
         }
         let now = Instant::now();
@@ -153,11 +335,11 @@ impl App {
         if !matches!(request, Request::Osd(OsdVerb::Brightness)) {
             return Reply::Done;
         }
-        if !self.osd_enabled() {
+        if !osd_enabled(&self.bar.config) {
             log("osd: brightness asked, but the osd module is not in modules");
             return Reply::Done;
         }
-        if !self.osd_shows(OsdKind::Brightness) {
+        if !osd_shows(&self.bar.config, OsdKind::Brightness) {
             log("osd: brightness asked, but brightness is not in osd.kinds");
             return Reply::Done;
         }
@@ -175,8 +357,8 @@ impl App {
         let boxed = match self.osd.model.shown() {
             Some(pill) => osd::rows(pill, self.bar.config.osd.width),
             None => {
-                self.osd_drop("hidden");
-                self.osd_timer_sync();
+                self.osd.drop_surface("hidden");
+                self.osd.sync_timer(self.loop_handle.as_ref());
                 return;
             }
         };
@@ -188,26 +370,14 @@ impl App {
         };
         let (_, focused) = self.bubbles_target();
         if self.osd.open.is_some() && bubble_moves(changed, focused.as_deref(), on.as_deref()) {
-            self.osd_drop("focus moved");
+            self.osd.drop_surface("focus moved");
         }
         if self.osd.open.is_some() {
-            self.osd_update(boxed);
+            self.osd.update(boxed, &mut self.fonts, self.bar.config.height);
         } else {
             self.osd_create(boxed, what);
         }
-        self.osd_timer_sync();
-    }
-
-    /// The pill's logical size at `scale`: its cells plus the frame's room (`popup::box_size`).
-    fn osd_size(&mut self, boxed: &Boxed, scale: i32) -> (u32, u32) {
-        // A scale below 1 is read as 1. `e as u32` is safe after that: `e` is positive.
-        let e = scale.max(1);
-        let (columns, rows) = boxed.cells();
-        let row_height = self.bar.config.height * e as u32;
-        let advance = self.fonts.advance(e);
-        let frame = self.fonts.frame(e);
-        let (w, h) = box_size(columns, rows, advance, row_height, e, &frame);
-        (w.max(1), h.max(1))
+        self.osd.sync_timer(self.loop_handle.as_ref());
     }
 
     /// Makes the surface for `boxed` and logs `what` it shows; nothing is made when the input region
@@ -224,7 +394,7 @@ impl App {
         };
         let (output, output_name) = self.bubbles_target();
         let scale = bubble_start_scale(output.as_ref().and_then(|o| self.outputs.info(o)).map(|i| i.scale_factor));
-        let size = self.osd_size(&boxed, scale);
+        let size = pill_size(&mut self.fonts, self.bar.config.height, &boxed, scale);
         // Two buffers' worth of 4-byte pixels at the buffer's scale, and never under 4096 bytes.
         let k = scale as usize;
         let bytes = (size.0 as usize * k) * (size.1 as usize * k) * 4;
@@ -265,180 +435,46 @@ impl App {
             shown: 1,
         });
     }
-
-    /// A change on the open pill: counted; repainted only when its row differs.
-    fn osd_update(&mut self, boxed: Boxed) {
-        let Some(open) = self.osd.open.as_mut() else { return };
-        open.shown = open.shown.saturating_add(1);
-        if open.boxed == boxed {
-            return;
-        }
-        let scale = open.scale;
-        open.boxed = boxed.clone();
-        let size = self.osd_size(&boxed, scale);
-        self.osd_resize(size);
-    }
-
-    /// A new size is asked (its configure draws), the same one is drawn after the dispatch pass
-    /// (`flush_osd`: a burst of changes paints once), nothing before the first configure.
-    fn osd_resize(&mut self, wanted: (u32, u32)) {
-        let Some(open) = self.osd.open.as_mut() else { return };
-        match plan_redraw(open.size, wanted, open.configured) {
-            Redraw::Resize(w, h) => {
-                open.size = (w, h);
-                open.layer.set_size(w, h);
-                open.layer.commit();
-                open.last = None;
-            }
-            // `open.boxed` differs from `open.last`: `osd_draw` paints it once the pass is over.
-            Redraw::Draw => {}
-            Redraw::Wait => open.layer.commit(),
-        }
-    }
-
-    /// Paints the row as a boxed surface (the popups' pixel frame, on `popup_bg`). An unchanged row
-    /// commits nothing, so it is cheap to call after every dispatch pass (`flush_osd`), and a
-    /// no-op at rest (no pill).
-    pub(crate) fn osd_draw(&mut self) {
-        let height = self.bar.config.height;
-        // Taking the fields out of `self` at once lets the borrow checker see that the OSD's state
-        // (changed) and the fonts and roles (only read) are different things.
-        let App { osd, fonts, roles, .. } = self;
-        let Some(open) = osd.open.as_mut() else { return };
-        // Nothing is drawn before the compositor's first configure, nor for the row already shown.
-        if !open.configured || open.last.as_ref() == Some(&open.boxed) {
-            return;
-        }
-        let e = open.scale.max(1);
-        let ue = e as u32;
-        // The buffer's size in pixels: the logical size times the scale.
-        let (w, h) = (open.size.0 * ue, open.size.1 * ue);
-        // The same trick for the parts of the open pill: the buffers, the pool and the layer are
-        // used together below while `boxed` is only read.
-        let OpenOsd { buffers, pool, layer, boxed, .. } = open;
-        // `pick_buffer` gives the index of the buffer to paint into, allocating from the pool when
-        // it has to; None when the allocation fails (it logs that).
-        let Some(used) = pick_buffer(buffers, pool, w, h) else { return };
-        let Some(px) = buffers[used].0.canvas(pool) else {
-            log(&format!("osd buffer {w}×{h}: unexpectedly busy"));
-            return;
-        };
-        // All transparent first: the frame and the text are drawn over nothing.
-        px.fill(0);
-        fonts.paint_boxed(boxed, roles, px, w, h, height * ue, e, FrameInk::Border);
-        let surface = layer.wl_surface();
-        surface.set_buffer_scale(e);
-        surface.damage_buffer(0, 0, w as i32, h as i32);
-        if buffers[used].0.attach_to(surface).is_err() {
-            return;
-        }
-        layer.commit();
-        open.last = Some(open.boxed.clone());
-    }
-
-    /// Drops the surface, if there is one, and logs `why` and how many changes it showed.
-    fn osd_drop(&mut self, why: &str) {
-        let Some(open) = self.osd.open.take() else { return };
-        let shown = open.shown;
-        // Dropping the pill destroys its layer surface, its buffers and its pool together.
-        drop(open);
-        log(&format!("osd surface dropped ({why}, {shown} shown)"));
-        // The pool and its buffers: give the pages back.
-        crate::memory::release_memory();
-    }
-
-    /// Whether `surface` is the pill's (checked by identity, before the bar's own handling).
-    pub(crate) fn osd_owns(&self, surface: &wl_surface::WlSurface) -> bool {
-        match self.osd.open.as_ref() {
-            Some(open) => open.layer.wl_surface() == surface,
-            None => false,
-        }
-    }
-
-    /// The pill's configure (the caller checked `osd_owns`): an imposed size is obeyed, then drawn.
-    pub(crate) fn osd_configured(&mut self, size: (u32, u32)) {
-        let Some(open) = self.osd.open.as_mut() else { return };
-        // `plan_configure` gives the size the configure imposes when it is not the one asked (a 0
-        // dimension means the client's choice).
-        if let Some(imposed) = plan_configure(open.size, size) {
-            open.size = imposed;
-        }
-        open.configured = true;
-        open.last = None;
-        self.osd_draw();
-    }
-
-    /// The compositor closed the pill (its output going, or its own reasons): hidden, never
-    /// reopened; the next change shows a new one.
-    pub(crate) fn osd_layer_closed(&mut self) {
-        self.osd.model.hide();
-        self.osd_drop("closed by the compositor");
-        self.osd_timer_sync();
-    }
-
-    /// An output went away: the pill on it is hidden and dropped (it is transient: never moved).
-    pub(crate) fn osd_output_gone(&mut self, output: &wl_output::WlOutput) {
-        let on_that_output = match self.osd.open.as_ref() {
-            Some(open) => bubble_holds(open.output.as_ref(), output),
-            None => false,
-        };
-        if !on_that_output {
-            return;
-        }
-        self.osd.model.hide();
-        self.osd_drop("output gone");
-        self.osd_timer_sync();
-    }
-
-    /// A scale change of the pill's surface: sized and drawn again at the new scale; false: not ours.
-    pub(crate) fn osd_scale(&mut self, surface: &wl_surface::WlSurface, factor: i32) -> bool {
-        if !self.osd_owns(surface) {
-            return false;
-        }
-        // `true` below says the surface is the pill's even when there is nothing to do.
-        let Some(open) = self.osd.open.as_ref() else { return true };
-        let (boxed, scale) = (open.boxed.clone(), open.scale);
-        // The same factor leaves the surface as it is. Without this the output would be the same
-        // (same size, same row), at the cost of one more resize and frame.
-        if scale == factor {
-            return true;
-        }
-        let size = self.osd_size(&boxed, factor);
-        if let Some(open) = self.osd.open.as_mut() {
-            open.scale = factor;
-            open.last = None;
-        }
-        self.osd_resize(size);
-        true
-    }
-
-    /// A restyle or a theme change: the shown pill painted again with the current roles.
-    pub(crate) fn osd_repaint(&mut self) {
-        if let Some(open) = self.osd.open.as_mut() {
-            open.last = None;
-        }
-        self.osd_draw();
-    }
-
-    /// The hide timer follows the pill's deadline: armed only while it shows.
-    pub(crate) fn osd_timer_sync(&mut self) {
-        let deadline = self.osd.model.deadline();
-        self.osd.timer.sync_opt(self.loop_handle.as_ref(), deadline, App::osd_expire);
-    }
-
-    /// The timer fired (calloop callback; its source is dropped). Expired at the real time, never
-    /// before the deadline it was armed for; a later change moved the deadline: re-armed.
-    pub(crate) fn osd_expire(app: &mut App, deadline: Instant) {
-        app.osd.timer.fired();
-        if app.osd.model.expire(Instant::now().max(deadline)) {
-            app.osd_drop("timeout");
-        }
-        app.osd_timer_sync();
-    }
 }
 
 /// The height, in logical px, of the OSD's one-row pill at `scale`: the voice pill sits above its place.
 pub(crate) fn pill_height(app: &mut App, scale: i32) -> u32 {
     let one_row = osd::rows(&Pill::Brightness(0), app.bar.config.osd.width);
-    app.osd_size(&one_row, scale).1
+    pill_size(&mut app.fonts, app.bar.config.height, &one_row, scale).1
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::features::osd::Pill;
+    use std::time::Duration;
+
+    #[test]
+    fn a_closed_layer_hides_the_pill_and_arms_nothing() {
+        let mut osd = OsdSurface::new();
+        osd.model.show(Pill::Brightness(40), Instant::now(), Duration::from_secs(2));
+        assert!(osd.model.shown().is_some());
+        osd.layer_closed(None);
+        assert!(osd.model.shown().is_none(), "hidden, never reopened");
+        assert!(!osd.timer.is_armed(), "nothing armed once nothing shows");
+    }
+
+    #[test]
+    fn dropping_with_no_surface_changes_nothing() {
+        let mut osd = OsdSurface::new();
+        osd.model.show(Pill::Brightness(40), Instant::now(), Duration::from_secs(2));
+        osd.drop_surface("timeout");
+        assert!(osd.model.shown().is_some(), "only the surface goes, the model is the caller's");
+        assert!(osd.open.is_none());
+    }
+
+    #[test]
+    fn the_module_and_its_kinds_decide_whether_a_pill_shows() {
+        let mut config = BarConfig::default();
+        config.modules.retain(|m| *m != ModuleId::Osd);
+        assert!(!osd_shows(&config, OsdKind::Volume), "without the module nothing shows");
+        config.modules.push(ModuleId::Osd);
+        config.osd.kinds = vec![OsdKind::Mic];
+        assert!(osd_shows(&config, OsdKind::Mic) && !osd_shows(&config, OsdKind::Volume), "only the listed kinds");
+    }
 }

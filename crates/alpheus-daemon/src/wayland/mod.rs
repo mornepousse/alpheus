@@ -695,7 +695,7 @@ impl crate::startup::DeferredRedraw for App {
         self.redraw_all();
     }
     fn flush_osd(&mut self) {
-        self.osd_draw();
+        self.osd.draw(&mut self.fonts, &self.roles, self.bar.config.height);
     }
 }
 

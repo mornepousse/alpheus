@@ -94,7 +94,7 @@ step has a name.
 let (before, end, after) = change_step(self.timer.model, c, &self.timer.lengths, unix_ms());
 if let Some(end) = end {
     self.timer.model = before;
-    self.timer_save();
+    self.timer.save();
     log(end_line(end));
     self.timer_end(end);
 }

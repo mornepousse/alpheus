@@ -142,7 +142,7 @@ thread, wait for the sound, log a command). The pieces:
   It is a field of `App` (`pub(crate) timer: crate::timer::app::TimerApp` in `src/wayland/mod.rs`),
   built there with `TimerApp::new(&bar.config)`.
 - `App::timer_do(Change)`: the one place a change is made. It applies an end already due, then the
-  change, saves the file (`timer_save`), logs one fixed line, sends the chip (`timer_chip`, which
+  change, saves the file (`TimerApp::save`), logs one fixed line, sends the chip (`timer_chip`, which
   does `self.bar.apply(Msg::Timer(chip))` and raises the `dirty` flag) and re-arms the deadline
   (`timer_sync`).
 - `timer_tick` (the deadline's callback), `timer_end` (notification and sound), and two calls from
