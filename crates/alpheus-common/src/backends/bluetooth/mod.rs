@@ -70,7 +70,7 @@ impl Bluetooth for BluetoothCtl {
     fn paired(&self) -> BResult<Vec<BtDevice>> {
         let mut list: Vec<BtDevice> = parse_devices(&run_ok(&*self.exec, TOOL, &["devices", "Paired"])?);
         list.retain(|d| is_mac(&d.mac));
-        list.sort_by_cached_key(|d| d.name.to_lowercase());
+        list.sort_by_cached_key(|d| paired_key(false, &d.name));
         list.truncate(MAX_PAIRED);
         Ok(list)
     }
