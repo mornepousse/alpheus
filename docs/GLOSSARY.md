@@ -4,6 +4,12 @@ The words alpheus's code and documents use, in alphabetical order. Where a word 
 file, its name is given so that you can search for it; [`ARCHITECTURE.md`](ARCHITECTURE.md) says
 where each lives.
 
+### Ask
+
+What a leaf wants of the host: open a popup or an overlay, close one, repaint (`OpenAsk`, `PopupAsk`). It is
+a request, not an action: the host applies it in the refresh pass that ends the same loop pass and
+answers by event (`opened`, or `refused` with the body back). Target; the pilot builds it.
+
 ### Block
 
 A run of adjacent modules that share a `GroupKind`, drawn as one unit by the block styles
@@ -39,6 +45,12 @@ The small block a module draws in the bar for a state, a glyph and sometimes a t
 `DeadlineTimer` in `alpheus-surface`'s `deadline.rs`: one calloop timer set to the earliest deadline while there is one
 and absent otherwise, so a feature that waits for a time costs no wake-up at rest.
 
+### Derived state
+
+What the refresh pass computes from facts once per loop pass, so that no feature commands it: the
+keyboard request, the popup repaint, the bubble sync, at most one overlay. Target; today a feature
+still calls `keyboard_acquire` or `popup_paint`.
+
 ### Detail
 
 A second page of the quick settings panel opened from one row (Wi-Fi, Bluetooth, VPN,
@@ -57,6 +69,11 @@ The `Executor` trait in `alpheus-common/src/exec/mod.rs`, the only way alpheus s
 program: `SystemExecutor` (`exec/system.rs`) in production, `FakeExecutor` in tests, and `NonBlocking` in the daemon,
 which refuses the call that would block the event loop.
 
+### Facade
+
+A synchronous wrapper (`popup_open_now`) that lets a caller not yet converted to a leaf ask the host and
+get the result at once. Marked `// facade:` and counted; it goes when its feature converts.
+
 ### Feed
 
 `Feed<T>` in `state.rs`: what the bar knows of one source, `Waiting` (nothing received yet, drawn as
@@ -65,7 +82,9 @@ nothing), `Down` (the source is gone, drawn as a dimmed dash) or `Ready(T)`.
 ### Glue
 
 The half of a feature that talks to the outside (clock, files, processes, Wayland, the bus), in
-`app.rs`; the other half, the pure model in `mod.rs`, is handed everything it needs.
+`app.rs`; the other half, the pure model in `mod.rs`, is handed everything it needs. In the target
+the only glue that may name `App` is Wayland glue (a `Dispatch` impl, a `QueueHandle<App>`
+parameter), in a file the ratchet lists.
 
 ### Guardrail
 
@@ -73,11 +92,23 @@ A test that reads the source files and fails on a forbidden pattern (a write to 
 D-Bus method that acts, a thread in a file that must have none); they are in
 `crates/*/tests/guardrails.rs` and `crates/alpheus-common/tests/boundaries.rs`.
 
+### Host
+
+`shell/host/`: the Wayland-free state machine that decides which popups and overlays are shown, with a thin
+applier. It reads the facts, holds only the asks of the pass, and runs the steps Prepare, Close,
+Open, Keyboard, Paint. Target; the pilot builds it.
+
 ### Layer surface
 
 A Wayland surface of the layer-shell protocol (`zwlr_layer_surface_v1`) that a compositor draws at
 a fixed layer: the bar is `Top`; the launcher, the bubbles, the OSD pill and the notes pad are
 `Overlay`.
+
+### Leaf
+
+A feature that owns its state, takes what it reads as explicit arguments, returns its own `Out`, and never
+names `App` or touches another feature's state (invariant I1). The root calls it and maps the answer.
+Target; no feature is fully one yet.
 
 ### Mail
 
@@ -114,6 +145,12 @@ The warm tint of the screen at night, applied by the daemon through the composit
 (`zwlr_gamma_control_v1`, `features/auto/gamma/mod.rs`), either from the quick panel's row or from
 `[auto] night_light` ([automatic behaviours](features/auto.md#night-light)).
 
+### Out
+
+A leaf's small typed outcome (`battery::Out`, `shield::Out`; `LinkOutput` is the existing example),
+returned by value and mapped by the root in one `match`. It may embed the three shared types: `PopupAsk`,
+`Incoming` and `HookEvent`.
+
 ### Pill
 
 The small bar of the on-screen display that shows a volume, microphone or brightness level for a
@@ -122,10 +159,16 @@ block with its hue.
 
 ### Popup body
 
-The `PopupBody` enum in `shell/popup/mod.rs`: what an open popup shows (a tray menu, the calendar, a tooltip,
+Today the `PopupBody` enum in `shell/popup/mod.rs` (in the target each panel's state goes back to its
+feature, and the host keeps the surface and the kind): what an open popup shows (a tray menu, the calendar, a tooltip,
 the media popup, the notifications panel, the quick panel, the power menu, the privacy list, the
 resources popup, the timer). A popup is an `xdg_popup` hung from the bar's layer surface, one at a
 time, dropped whole on close.
+
+### Prepare
+
+The host's first step of an open: every part that can fail (the xdg shell, the bar surface, the shared
+memory pool, the positioner) is done while the old surface is still shown. A refusal closes nothing.
 
 ### Prove-it-bites
 

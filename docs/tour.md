@@ -98,6 +98,11 @@ state and raises a `dirty` flag (steps 7 and 8), so a burst of messages in one p
 
 ## 7. `on_bar_message`: who sees the message, in what order
 
+> **Today and target.** The route below is today's: a comment defends its order and no test pins
+> it. In the target the order is one commented constant, `FEED_ORDER`, tested, and each feeder is
+> a leaf that returns its own `Out`, which the root maps in one `match`
+> ([`ARCHITECTURE.md`](ARCHITECTURE.md), "The feed order"; batch N of the plan).
+
 `App::on_bar_message` (`startup/mod.rs`) is where one message is shown to everybody who cares, in a
 fixed order, *before* the bar keeps it, so that those who compare it with the previous value still
 see the previous one:
@@ -130,7 +135,10 @@ bucket) and, if so, starts the configured command through `hook_spawn`. With no 
 (`features/battery/alert.rs`): one alert per `[battery] warn` threshold crossed while discharging,
 re-armed by any charge. When it returns an `Alert`, `alert_notification` (`alert.rs`) makes the
 notification and `notify_act` hands it to the notification server;
-the log line is `battery: alert at N %`. It counts an alert as given only while the daemon holds
+the log line is `battery: alert at N %`. (Today `battery_deliver` is an `impl App` method that reads
+the server and syncs bubbles itself. In the target `BatteryApp::on_reading` returns
+`Out::Notice(Box<Incoming>)`, the root posts it to the notification service, and the bubbles are
+synced once in the refresh pass. The code has not caught up.) It counts an alert as given only while the daemon holds
 the notification name (`serving`), per [`decisions.md`](decisions.md) ("A battery alert is given
 only while the server serves"). `BatteryApp` (`App`'s `battery` field) holds the alerts only when `alerts_wanted` (`alert.rs`) is true:
 `battery` and `notifications` both in `modules` and a non-empty `warn`.
