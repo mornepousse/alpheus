@@ -19,7 +19,7 @@ pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/features/center/app.rs", 3),
     ("src/features/clipboard/app.rs", 22),
     ("src/features/config_errors/app.rs", 1),
-    ("src/features/displays/app/mod.rs", 9),
+    ("src/features/displays/app/mod.rs", 8),
     ("src/features/dnd/app/mod.rs", 8),
     ("src/features/failed/app/mod.rs", 8),
     ("src/features/hooks/app/mod.rs", 8),

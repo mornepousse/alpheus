@@ -302,35 +302,11 @@ impl App {
         self.displays_applied();
     }
 
-    /// The controller's deadline passed (the timer's source is dropped).
-    fn displays_tick(app: &mut App, now: Instant) {
-        let Some(d) = app.displays.as_mut() else { return };
-        d.timer.fired();
-        let path = d.profiles_path.clone();
-        let read = Cell::new(None);
-        let actions = d.controller.tick(
-            &|| {
-                let (profiles, invalid) = read_profiles(&path);
-                read.set(Some(invalid));
-                profiles
-            },
-            now,
-        );
-        if let Some(invalid) = read.get()
-            && d.invalid.note(invalid)
-        {
-            log(LOG_INVALID_FILE);
-        }
-        d.run(actions, &app.qh, now);
-        app.displays_sync();
-        app.displays_applied();
-    }
-
     /// The timer on the controller's next deadline; none at rest.
     pub(crate) fn displays_sync(&mut self) {
         if let Some(d) = self.displays.as_mut() {
             let next = d.controller.next_deadline();
-            d.timer.sync_opt(self.loop_handle.as_ref(), next, App::displays_tick);
+            d.timer.sync_opt(self.loop_handle.as_ref(), next, displays_tick);
         }
     }
 
@@ -371,7 +347,7 @@ impl App {
         if let Some(mut d) = self.displays.take() {
             d.client.answer(Reply::Error(ERROR_NO_MANAGER.into()));
             d.wlr.abandon(None);
-            d.timer.sync_opt(self.loop_handle.as_ref(), None, App::displays_tick);
+            d.timer.sync_opt(self.loop_handle.as_ref(), None, displays_tick);
         }
     }
 }
@@ -415,6 +391,30 @@ fn read_regular(path: &Path) -> std::io::Result<String> {
     let mut text = String::new();
     file.take(MAX_FILE).read_to_string(&mut text)?;
     Ok(text)
+}
+
+/// The controller's deadline passed (the timer's source is dropped).
+fn displays_tick(app: &mut App, now: Instant) {
+    let Some(d) = app.displays.as_mut() else { return };
+    d.timer.fired();
+    let path = d.profiles_path.clone();
+    let read = Cell::new(None);
+    let actions = d.controller.tick(
+        &|| {
+            let (profiles, invalid) = read_profiles(&path);
+            read.set(Some(invalid));
+            profiles
+        },
+        now,
+    );
+    if let Some(invalid) = read.get()
+        && d.invalid.note(invalid)
+    {
+        log(LOG_INVALID_FILE);
+    }
+    d.run(actions, &app.qh, now);
+    app.displays_sync();
+    app.displays_applied();
 }
 
 /// The fingerprint of the invalid displays.toml last logged: one line per change of the file.
