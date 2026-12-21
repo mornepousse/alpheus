@@ -1,0 +1,29 @@
+//! The popup and overlay host and its owners (`shell/host`, the applier): the rules the owners keep
+//! around it, read in the source. Separate from `guardrails.rs`, which sits at its ceiling.
+//!
+//! See: docs/ARCHITECTURE.md ("The core").
+
+use std::path::Path;
+
+#[path = "support/code.rs"]
+mod code;
+use code::{function_body, production_code_without_comments};
+
+fn src(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(name);
+    production_code_without_comments(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())))
+}
+
+/// An overlay's fallible part (its shared-memory pool) is made before anything is closed: a launcher
+/// or a notepad that cannot open closes nothing.
+#[test]
+fn an_overlay_makes_its_pool_before_it_closes_anything() {
+    let code = src("features/launcher/surface/mod.rs");
+    let launcher = function_body(&code, "pub fn launcher_open(");
+    let (pool, ask) = (launcher.find("SlotPool::new("), launcher.find("self.ask_open_now("));
+    assert!(matches!((pool, ask), (Some(p), Some(a)) if p < a), "the launcher's pool before its ask: {launcher}");
+    let code = src("features/notes/surface.rs");
+    let notes = function_body(&code, "fn notes_open(");
+    let (pool, clear) = (notes.find("SlotPool::new("), notes.find("notes_clear_the_way("));
+    assert!(matches!((pool, clear), (Some(p), Some(c)) if p < c), "the notepad's pool before it clears the way: {notes}");
+}

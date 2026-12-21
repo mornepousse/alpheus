@@ -187,7 +187,6 @@ impl App {
     /// compositor's choice) and the scrims; reads the notes file; logs
     /// `"notes shown on <output> (<w>×<h> px) in <µs> µs"` at the first commit.
     pub(super) fn notes_open(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
-        notes_clear_the_way(self);
         let (named, output_name, scale, output_size) = notes_target_output(self);
         let row_height = self.bar.config.height * scale as u32;
         let advance = self.fonts.advance(scale);
@@ -203,6 +202,8 @@ impl App {
                 return;
             }
         };
+        // After the one fallible part: a notepad that cannot open closes nothing.
+        notes_clear_the_way(self);
         let copy = read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m)).copy;
         let path_dirs = ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs;
         // The text a failed close kept opens its own tab while that file is as the pad last saw it

@@ -394,15 +394,6 @@ impl App {
     /// choice) and the scrims; logs `"launcher shown on <output> (<w>×<h> px) in <µs> µs"` at the first
     /// commit (the box's physical size: the memory tests derive its frames from it).
     pub fn launcher_open(&mut self, qh: &QueueHandle<App>, mut model: Launcher, reply: Option<Pending>, requested_at: Instant) {
-        // The host closes what it must not share the screen with, before this one opens.
-        if !self.ask_open_now(OpenAsk::Overlay(OverlayKind::Launcher)) {
-            return launcher_refused(reply);
-        }
-        // A failed Activate answered after the launcher opened must not open a menu over it.
-        self.menu.last_icon = None;
-        // A tooltip's hover tracking must not survive it (a later motion would look like "same icon").
-        let c = self.hover.cancel();
-        self.hover_apply(c);
         let OpenTarget { named, output_name, scale, output_size } = open_target(self);
         let row_height = self.bar.config.height * scale as u32;
         let advance = self.fonts.advance(scale);
@@ -418,6 +409,16 @@ impl App {
                 return;
             }
         };
+        // Prepared: the one fallible part is made, so a refusal below closes nothing. The host then
+        // closes what it must not share the screen with, before this one opens.
+        if !self.ask_open_now(OpenAsk::Overlay(OverlayKind::Launcher)) {
+            return launcher_refused(reply);
+        }
+        // A failed Activate answered after the launcher opened must not open a menu over it.
+        self.menu.last_icon = None;
+        // A tooltip's hover tracking must not survive it (a later motion would look like "same icon").
+        let c = self.hover.cancel();
+        self.hover_apply(c);
         let (scrims, box_layer) = open_box(self, qh, size, named.as_ref());
         self.launcher_generation += 1;
         let history_path = history_path_for(&model.config, &paths::state_dir());
