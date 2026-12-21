@@ -230,10 +230,10 @@ pub(crate) mod fake {
     use std::sync::{Arc, Mutex};
     use std::time::{Duration, Instant};
 
-    pub const WORKSPACES: &[u8] = include_bytes!("../../tests/fixtures/sway-workspaces.json");
-    pub const TREE: &[u8] = include_bytes!("../../tests/fixtures/sway-tree.json");
-    pub const REFUSED: &[u8] = include_bytes!("../../tests/fixtures/sway-subscribe-refused.json");
-    pub const INPUTS: &[u8] = include_bytes!("../../tests/fixtures/sway-inputs.json");
+    pub const WORKSPACES: &[u8] = include_bytes!("../../../tests/fixtures/sway-workspaces.json");
+    pub const TREE: &[u8] = include_bytes!("../../../tests/fixtures/sway-tree.json");
+    pub const REFUSED: &[u8] = include_bytes!("../../../tests/fixtures/sway-subscribe-refused.json");
+    pub const INPUTS: &[u8] = include_bytes!("../../../tests/fixtures/sway-inputs.json");
 
     /// A whole message as sway frames it.
     pub fn reply(kind: u32, payload: &[u8]) -> Vec<u8> {

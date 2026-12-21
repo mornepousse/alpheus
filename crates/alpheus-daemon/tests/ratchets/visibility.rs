@@ -83,11 +83,13 @@ fn measured(count: impl Fn(&str, &str) -> usize) -> Found {
 
 /// Folder modules inside a feature that were `mod.rs` files before every folder module became one:
 /// they keep the face's freedom, the files that moved to `x/mod.rs` do not (their lists hold them).
-const SUB_FACES: &[&str] = &["crates/alpheus-daemon/src/features/launcher/tools/binds/mod.rs", "crates/alpheus-daemon/src/features/launcher/tools/nav/mod.rs"];
+const SUB_FACES: &[&str] =
+    &["crates/alpheus-daemon/src/features/launcher/tools/binds/mod.rs", "crates/alpheus-daemon/src/features/launcher/tools/nav/mod.rs"];
 
 /// A feature's own `mod.rs` (`features/<name>/mod.rs`) or one of `SUB_FACES`.
 fn is_feature_face(rel: &str) -> bool {
-    SUB_FACES.contains(&rel) || rel.strip_prefix(FEATURES).and_then(|rest| rest.strip_suffix("/mod.rs")).is_some_and(|name| !name.contains('/'))
+    SUB_FACES.contains(&rel)
+        || rel.strip_prefix(FEATURES).and_then(|rest| rest.strip_suffix("/mod.rs")).is_some_and(|name| !name.contains('/'))
 }
 
 fn feature_pub(rel: &str, text: &str) -> usize {

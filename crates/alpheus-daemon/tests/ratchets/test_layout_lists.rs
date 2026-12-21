@@ -1,34 +1,4 @@
 //! The listed offenders of `test_layout.rs`: a file with a sibling folder of tests (workspace path, test files). Data only; the counting is in the sibling file.
 
 /// Files with a sibling folder of tests (workspace path, test files).
-pub const MISPLACED: &[(&str, usize)] = &[
-    ("crates/alpheus-daemon/src/actions.rs", 1),
-    ("crates/alpheus-daemon/src/appearance.rs", 1),
-    ("crates/alpheus-daemon/src/compositor/niri.rs", 1),
-    ("crates/alpheus-daemon/src/config.rs", 2),
-    ("crates/alpheus-daemon/src/config/assemble.rs", 1),
-    ("crates/alpheus-daemon/src/config/bindings.rs", 1),
-    ("crates/alpheus-daemon/src/layout.rs", 2),
-    ("crates/alpheus-daemon/src/modules.rs", 1),
-    ("crates/alpheus-daemon/src/painter.rs", 9),
-    ("crates/alpheus-daemon/src/popup.rs", 2),
-    ("crates/alpheus-daemon/src/segments.rs", 1),
-    ("crates/alpheus-daemon/src/session_bus/bus.rs", 1),
-    ("crates/alpheus-daemon/src/session_bus/codec.rs", 1),
-    ("crates/alpheus-daemon/src/session_bus/host.rs", 1),
-    ("crates/alpheus-daemon/src/session_bus/menu.rs", 1),
-    ("crates/alpheus-daemon/src/session_bus/menu_session.rs", 1),
-    ("crates/alpheus-daemon/src/session_bus/mpris.rs", 1),
-    ("crates/alpheus-daemon/src/session_bus/notifications.rs", 1),
-    ("crates/alpheus-daemon/src/sources/dbus/bt_act.rs", 1),
-    ("crates/alpheus-daemon/src/sources/dbus/dbusrs_bus.rs", 1),
-    ("crates/alpheus-daemon/src/sources/dbus/uplink.rs", 1),
-    ("crates/alpheus-daemon/src/sources/dbus/vpn.rs", 1),
-    ("crates/alpheus-daemon/src/sources/dbus/wifi.rs", 1),
-    ("crates/alpheus-daemon/src/sources/peer.rs", 1),
-    ("crates/alpheus-daemon/src/sources/sway.rs", 1),
-    ("crates/alpheus-daemon/src/startup.rs", 1),
-    ("crates/alpheus-daemon/src/tooltips.rs", 1),
-    ("crates/alpheus-daemon/src/watch.rs", 1),
-    ("crates/alpheus-daemon/src/wayland.rs", 1),
-];
+pub const MISPLACED: &[(&str, usize)] = &[];

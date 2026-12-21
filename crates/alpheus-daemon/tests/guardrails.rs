@@ -273,7 +273,7 @@ fn sway_writes_only_its_messages() {
     assert_eq!(sway::Message::ALL.map(sway::Message::payload), payloads, "the three reads, GET_INPUTS among them, carry nothing");
     assert_eq!(sway::SUBSCRIPTION, "[\"workspace\",\"window\"]");
     assert_eq!(sway::SUBSCRIPTION_KEYBOARD, "[\"workspace\",\"window\",\"input\",\"mode\"]");
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/sources/sway.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/sources/sway/mod.rs")).unwrap();
     let prod = production_code(&text);
     assert_eq!(prod.matches("write_all(").count(), 1, "one write in the Sway source");
     assert!(prod.contains("s.write_all(&frame(m))"), "and it writes a Message's frame");
@@ -286,7 +286,7 @@ fn sway_writes_only_its_messages() {
 /// (see "The Mango and Sway backends read bounded data" in `docs/decisions.md`). Production code only.
 #[test]
 fn the_mango_and_sway_backends_have_no_panicking_path() {
-    for file in ["compositor/mango.rs", "compositor/sway.rs", "sources/mango.rs", "sources/sway.rs"] {
+    for file in ["compositor/mango.rs", "compositor/sway.rs", "sources/mango.rs", "sources/sway/mod.rs"] {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
         let prod = production_code(&text);
         for never in [".unwrap()", ".expect(", "panic!(", "unreachable!(", "[0]", "[1]", "[i]", "[..n]"] {
@@ -356,7 +356,7 @@ fn all_source_files() -> Vec<(PathBuf, String)> {
 
 /// The production files: `all_source_files()` without the `tests.rs` files (the moved-out `#[cfg(test)] mod tests;` bodies).
 fn source_files() -> Vec<(PathBuf, String)> {
-    all_source_files().into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
+    all_source_files().into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
 }
 
 /// Files that left the daemon for `alpheus-common/src`, labelled `alpheus-common/<name>`; an unreadable one fails.
@@ -392,8 +392,8 @@ fn connection_allowed_anywhere_in_sources_not_just_hypr_and_niri() {
     assert!(compositor_connection_allowed("sources/niri.rs"));
     assert!(compositor_connection_allowed("sources/mod.rs"), "not only the two named files");
     assert!(compositor_connection_allowed("sources/future/submodule.rs"), "even nested deeper");
-    assert!(!compositor_connection_allowed("wayland.rs"));
-    assert!(!compositor_connection_allowed("painter.rs"));
+    assert!(!compositor_connection_allowed("wayland/mod.rs"));
+    assert!(!compositor_connection_allowed("painter/mod.rs"));
 }
 
 /// Words that must appear nowhere in the daemon's sources (compared
@@ -459,7 +459,7 @@ fn the_daemon_only_reads_from_the_compositor() {
 /// roundtrip at startup) would leave its debounce unarmed until the next hotplug.
 #[test]
 fn the_displays_timer_is_synced_once_the_loop_exists() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/mod.rs")).unwrap();
     let prod = production_code(&text);
     let set = "state.loop_handle = Some(handle.clone());";
     let at = prod.find(set).unwrap_or_else(|| panic!("{set} not found in startup.rs"));
@@ -591,7 +591,7 @@ fn no_acting_systemd1_method_in_the_daemon() {
         }
         // `Subscribe` is built in `dbusrs_bus.rs` and driven from `units.rs`, nowhere else (the
         // test-only fake answers it).
-        let allowed = ["dbusrs_bus.rs", "units.rs", "mod.rs", "fake.rs"].map(|f| format!("sources/dbus/{f}"));
+        let allowed = ["dbusrs_bus/mod.rs", "units.rs", "mod.rs", "fake.rs"].map(|f| format!("sources/dbus/{f}"));
         if !allowed.contains(&name) {
             assert!(!prod.contains("subscribe_units("), "{name} subscribes to systemd");
         }
@@ -757,7 +757,7 @@ fn keyboard_entry_points_go_through_key_event_and_bind_no_launcher_call() {
 #[test]
 fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
     let files = source_files();
-    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup.rs").expect("popup.rs").1;
+    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup/mod.rs").expect("popup/mod.rs").1;
     let prod = production_code_without_comments(popup);
     let popup_close = function_body(&prod, "pub fn popup_close(");
     assert!(!popup_close.contains(".name =="), "popup_close must not look up its parent by name: {popup_close}");
@@ -808,7 +808,7 @@ fn hover_fire_finds_its_bar_by_surface_identity_never_by_name() {
 #[test]
 fn launcher_fail_takes_the_launcher_then_releases_the_keyboard_then_returns_early() {
     let files = source_files();
-    let host = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/host/mod.rs").expect("features/launcher/host/mod.rs").1;
+    let host = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/host/mod.rs").expect("host/mod.rs").1;
     let prod = production_code_without_comments(host);
     let body = function_body(&prod, "fn launcher_fail(");
     let take_at = body.find("self.launcher.take()").expect("launcher_fail must take the launcher");
@@ -832,7 +832,7 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, startup) = (src("popup/keyboard.rs"), src("startup.rs"));
+    let (popup, startup) = (src("popup/keyboard.rs"), src("startup/mod.rs"));
     for f in ["pub(crate) fn keyboard_release(", "pub(crate) fn keyboard_lost("] {
         let body = function_body(&popup, f);
         assert!(body.contains("self.keyboard_retire(k)"), "{f} must retire the keyboard, never drop it: {body}");
@@ -898,7 +898,7 @@ fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (menu_app, popup, surface) = (src("features/tray/menu_app/mod.rs"), src("popup.rs"), src("features/launcher/surface/mod.rs"));
+    let (menu_app, popup, surface) = (src("features/tray/menu_app/mod.rs"), src("popup/mod.rs"), src("features/launcher/surface/mod.rs"));
     let repaint = function_body(&menu_app, "fn menu_repaint(");
     assert!(!repaint.contains(".name =="), "menu_repaint must not find its bar by name: {repaint}");
     assert!(repaint.contains("position_by"), "menu_repaint must find its bar by the popup's parent surface: {repaint}");
@@ -928,11 +928,11 @@ fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
 #[test]
 fn an_output_removal_and_a_launcher_open_also_cancel_a_stale_hover() {
     let files = source_files();
-    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup.rs").expect("popup.rs").1;
+    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup/mod.rs").expect("popup/mod.rs").1;
     let popup_prod = production_code_without_comments(popup);
     let popup_output_gone = function_body(&popup_prod, "pub(crate) fn popup_output_gone(");
     assert!(popup_output_gone.contains("hover.cancel()"), "popup_output_gone must also cancel a stale hover: {popup_output_gone}");
-    let surface = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/surface/mod.rs").expect("features/launcher/surface/mod.rs").1;
+    let surface = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/surface/mod.rs").expect("surface/mod.rs").1;
     let surface_prod = production_code_without_comments(surface);
     let launcher_open = function_body(&surface_prod, "pub fn launcher_open(");
     assert!(launcher_open.contains("hover.cancel()"), "launcher_open must also cancel a stale hover: {launcher_open}");
@@ -947,7 +947,7 @@ fn an_output_removal_and_a_launcher_open_also_cancel_a_stale_hover() {
 #[test]
 fn popup_close_resets_tooltip_owner_for_a_closed_tooltip() {
     let files = source_files();
-    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup.rs").expect("popup.rs").1;
+    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup/mod.rs").expect("popup/mod.rs").1;
     let prod = production_code_without_comments(popup);
     let popup_close = function_body(&prod, "pub fn popup_close(");
     assert!(popup_close.contains("tooltip_owner = None"), "popup_close must reset tooltip_owner on a closed tooltip: {popup_close}");
@@ -987,7 +987,7 @@ fn only_the_runners_capture_and_never_through_a_shell() {
     }
     // The Shield runner: a configured argv through `capture`, on its own worker
     // thread (`thread::Builder` is its one way to start it), never a shell and never a detached spawn.
-    let shield = shield.expect("features/shield/run/mod.rs");
+    let shield = shield.expect("run/mod.rs");
     assert!(shield.contains(".capture("), "the Shield runner reads through the executor");
     for never in ["spawn_with_", ".run(", "exec.spawn(", "executor.spawn(", "\"sh\"", "\"-c\"", "shell_argv", "Command::new"] {
         assert!(!shield.contains(never), "{never} in shield/run.rs");
@@ -1128,27 +1128,27 @@ fn nothing_resident_while_the_launcher_is_closed() {
     const TOKENS: [&str; 6] = ["Timer::", "thread::Builder", "thread::spawn", "Generic::new", "get_keyboard", "keyboard_with_repeat"];
     const ALLOWED: &[(&str, &str, usize)] = &[
         // The bar's clock and resources timers.
-        ("startup.rs", "Timer::", 2),
+        ("startup/mod.rs", "Timer::", 2),
         // The launcher's request deadline, armed per connection and removed once it is read; the
         // listener's resume, armed only after an accept() error.
         ("features/launcher/socket_glue/mod.rs", "Timer::", 2),
         // DeadlineTimer::default() and Timer::from_deadline: the tray's call timeout, armed only while a call is pending.
         ("deadline.rs", "Timer::", 2),
         // The bar's signal guard.
-        ("startup.rs", "thread::Builder", 1),
+        ("startup/mod.rs", "thread::Builder", 1),
         // The launcher's listening socket (its fd: the one thing at rest) and one watch per connection being read.
         ("features/launcher/socket_glue/mod.rs", "Generic::new", 2),
         // The tray's session-bus fd (only inserted when "tray" is in modules and a
         // session bus answers — an unused module costs nothing at runtime, but the call itself is
         // still in the source).
-        ("startup.rs", "Generic::new", 1),
+        ("startup/mod.rs", "Generic::new", 1),
         // In wayland.rs: the tray's DeadlineTimer, armed only while calls are pending; the tooltip's,
         // armed only while the pointer rests on a tray icon; the media popup's tick, armed only while
         // that popup is open and its player plays; the power menu's, armed only
         // while it is open and its reboot or power-off question (3 s) is pending; the privacy
         // indicators' off-delay, armed only while an indicator is pending off.
         // The other features' timers are built in their own files, listed below.
-        ("wayland.rs", "Timer::", 5),
+        ("wayland/mod.rs", "Timer::", 5),
         // The camera scan's debounce (see "A burst of camera triggers is scanned at most one second after its first" in
         // `docs/decisions.md`), built in `Camera::new`: armed only for
         // 300 ms after a device open, close, creation or removal.
@@ -1198,7 +1198,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("features/launcher/files/show/mod.rs", "Generic::new", 1),
         // The theme's inotify fd: readable only when theme.toml or a colour file
         // changes; `drain` reads it to EAGAIN, so it never wakes the loop at rest.
-        ("watch.rs", "Generic::new", 1),
+        ("watch/mod.rs", "Generic::new", 1),
         // The camera watch's inotify fd (see "The camera watch is a second inotify instance" in `docs/decisions.md`): readable only on an open, close,
         // creation or removal of a video device; `drain` reads it to EAGAIN.
         ("features/privacy/camera_app.rs", "Generic::new", 1),
@@ -1299,7 +1299,7 @@ fn the_painting_crate_starts_no_thread_timer_watch_or_command() {
     let files = files_under(&src);
     assert!(files.len() >= 6, "alpheus-paint's files were not found");
     let mut binds = 0;
-    for (p, t) in files.iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")) {
+    for (p, t) in files.iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))) {
         let prod = production_code(t);
         for never in ["thread::", "Timer::", "Generic::new", "Executor", "actions::run", ".stream(", "Command::new", "spawn("] {
             assert!(!prod.contains(never), "{never} in {}", p.display());
@@ -1322,7 +1322,7 @@ fn d_bus_is_confined_to_sources_and_read_only() {
         // bt_act.rs, Bluetooth's acting connection, has its own guardrail, below.
         // features/quick/draw.rs spells "Reboot" as a session button label, not as a method.
         if (name.starts_with("sources/dbus/") || name.starts_with("features/"))
-            && name != "sources/dbus/bt_act.rs"
+            && name != "sources/dbus/bt_act/mod.rs"
             && name != "features/quick/draw.rs"
         {
             let prod = production_code(&t);
@@ -1365,7 +1365,7 @@ fn d_bus_is_confined_to_sources_and_read_only() {
             "Subscribe"
         ]
     );
-    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "sources/dbus/dbusrs_bus.rs").expect("dbusrs_bus.rs").1;
+    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "sources/dbus/dbusrs_bus/mod.rs").expect("dbusrs_bus/mod.rs").1;
     // The counts are of calls, so they are read from the code alone; the forbidden names below keep
     // the comments, as every word list does.
     let code = production_code_without_comments(&file);
@@ -1420,11 +1420,11 @@ fn d_bus_is_confined_to_sources_and_read_only() {
 /// The files that may name the `dbus` crate: the system bus's, the acting connections of Bluetooth
 /// (`bt_act.rs`) and the charge limit (`features/battery/charge/act.rs`), and the tray's four (connection, codec, watcher, router).
 const DBUS_FILES: [&str; 7] = [
-    "sources/dbus/dbusrs_bus.rs",
-    "sources/dbus/bt_act.rs",
+    "sources/dbus/dbusrs_bus/mod.rs",
+    "sources/dbus/bt_act/mod.rs",
     "features/battery/charge/act/mod.rs",
-    "session_bus/bus.rs",
-    "session_bus/codec.rs",
+    "session_bus/bus/mod.rs",
+    "session_bus/codec/mod.rs",
     "session_bus/watcher.rs",
     "session_bus/router.rs",
 ];
@@ -1452,7 +1452,7 @@ fn the_bluetooth_connection_acts_only_through_act_method() {
             "UnregisterAgent"
         ]
     );
-    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "sources/dbus/bt_act.rs").expect("bt_act.rs").1;
+    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "sources/dbus/bt_act/mod.rs").expect("bt_act/mod.rs").1;
     // The counts are of calls, so they are read from the code alone; the forbidden names below keep
     // the comments, as every word list does.
     let code = production_code_without_comments(&file);
@@ -1503,7 +1503,7 @@ fn the_bluetooth_connection_acts_only_through_act_method() {
 #[test]
 fn the_bluetooth_connection_serves_only_the_agent() {
     assert_eq!((AGENT_PATH, CAPABILITY), ("/org/alpheus/bluetooth/agent", "KeyboardDisplay"));
-    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "sources/dbus/bt_act.rs").expect("bt_act.rs").1;
+    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "sources/dbus/bt_act/mod.rs").expect("bt_act/mod.rs").1;
     let prod = production_code_without_comments(&file);
     assert_eq!(prod.matches("method_return(").count(), 1);
     assert_eq!(prod.matches(".error(").count(), 1);
@@ -1566,7 +1566,7 @@ fn tray_d_bus_is_confined_and_allowlisted() {
         }
     }
     assert!(tray_files >= 2, "the tray's sources were not found");
-    assert_eq!(built, ["session_bus/bus.rs"], "every tray call is built by bus::message, from a Call");
+    assert_eq!(built, ["session_bus/bus/mod.rs"], "every tray call is built by bus::message, from a Call");
     let names: Vec<&str> = TrayMethod::ALL.iter().map(|m| m.name()).collect();
     assert_eq!(
         names,
@@ -1622,7 +1622,7 @@ fn the_portal_is_read_through_exactly_two_members() {
     assert!(!m.get_auto_start(), "never starts the portal");
     assert!(SETTING_RULE.starts_with("type='signal',"), "{SETTING_RULE}");
     assert!(SETTING_RULE.contains("member='SettingChanged'") && SETTING_RULE.contains("arg1='color-scheme'"), "{SETTING_RULE}");
-    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "appearance.rs").expect("appearance.rs").1;
+    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "appearance/mod.rs").expect("appearance/mod.rs").1;
     let prod = production_code(&file);
     assert!(!uses_crate(&prod, "dbus"), "appearance.rs goes through the tray's typed calls and codec");
     assert!(!prod.contains("method_call("), "every call is built by bus::message");
@@ -1656,7 +1656,7 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
     assert_eq!(sub.destination().as_deref(), Some(":1.9"), "to its unique name, never the well-known one");
     assert!(!sub.get_auto_start());
     assert_eq!(SYSTEMD_NAME, "org.freedesktop.systemd1");
-    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "features/failed/app/mod.rs").expect("features/failed/app/mod.rs").1;
+    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "features/failed/app/mod.rs").expect("app/mod.rs").1;
     let prod = production_code(&file);
     assert!(!uses_crate(&prod, "dbus"), "failed/app.rs goes through the tray's typed calls and codec");
     assert!(!prod.contains("method_call(") && !prod.contains("get_all") && !prod.contains("GetAll"), "one Get, built by bus::message");
@@ -1695,15 +1695,15 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notify/bubbles_surface.rs",
     "features/notify/panel/mod.rs",
     "features/media/popup/mod.rs",
-    "popup.rs",
+    "popup/mod.rs",
     "popup/keyboard.rs",
     "popup/open.rs",
     "features/calendar/mod.rs",
     "deadline.rs",
     "list.rs",
     "keys.rs",
-    "watch.rs",
-    "appearance.rs",
+    "watch/mod.rs",
+    "appearance/mod.rs",
     "state_file.rs",
     "features/notify/app.rs",
     "link.rs",
@@ -1740,14 +1740,14 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "compositor/mango.rs",
     "sources/mango.rs",
     "compositor/sway.rs",
-    "sources/sway.rs",
+    "sources/sway/mod.rs",
     "session.rs",
     "features/power/mod.rs",
     "features/privacy/mod.rs",
     "features/privacy/camera.rs",
     "features/privacy/camera_app.rs",
     "sources/dbus/bt.rs",
-    "sources/dbus/bt_act.rs",
+    "sources/dbus/bt_act/mod.rs",
     "features/quick/bt_app.rs",
     "features/displays/",
     "features/launcher/calc/mod.rs",
@@ -2331,8 +2331,8 @@ fn the_theme_and_camera_watches_only_read() {
         let name = relative_path(&p);
         let prod = production_code(&t);
         // privacy/camera.rs holds the second inotify instance, on /dev's video nodes.
-        if name == "watch.rs" || name == "features/privacy/camera.rs" || name == "inotify.rs" {
-            found |= name == "watch.rs";
+        if name == "watch/mod.rs" || name == "features/privacy/camera.rs" || name == "inotify.rs" {
+            found |= name == "watch/mod.rs";
             for never in
                 ["fs::write", "create_dir", "OpenOptions", "remove_file", "remove_dir", "fs::rename", "set_permissions", "File::create"]
             {
@@ -2353,7 +2353,7 @@ fn the_theme_and_camera_watches_only_read() {
 /// sees no bus and gives up for good).
 #[test]
 fn the_startup_theme_is_resolved_again_after_the_watch_and_the_portal() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/mod.rs")).unwrap();
     let prod = production_code_without_comments(&text);
     let at = |needle: &str| prod.find(needle).unwrap_or_else(|| panic!("{needle} not found in startup.rs"));
     let last = at("state.theme_changed();");
@@ -2379,7 +2379,7 @@ fn the_dnd_tick_fires_before_checking() {
 
 #[test]
 fn the_clock_rechecks_a_timed_dnd() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/mod.rs")).unwrap();
     let start = text.find("Msg::Clock(h)").expect("the clock closure");
     let end = start + text[start..].find("TimeoutAction::ToDuration").expect("the clock closure's end");
     assert!(text[start..end].contains("dnd_check_clock()"), "the clock tick must call dnd_check_clock()");
@@ -2431,7 +2431,7 @@ fn the_notification_server_has_no_panicking_path() {
         [
             "features/notify/mod.rs",
             "features/notify/text.rs",
-            "session_bus/notifications.rs",
+            "session_bus/notifications/mod.rs",
             "features/notify/app.rs",
             "features/notify/dnd.rs",
             "features/notify/bubbles.rs",
@@ -2441,7 +2441,7 @@ fn the_notification_server_has_no_panicking_path() {
             "features/battery/alert.rs",
             "features/battery/app/mod.rs",
             "state_file.rs",
-            "session_bus/codec.rs",
+            "session_bus/codec/mod.rs",
             "session_bus/codec/menu.rs",
             "session_bus/codec/signal.rs",
         ],
@@ -2450,7 +2450,7 @@ fn the_notification_server_has_no_panicking_path() {
         assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");
     }
     assert!(!common_sources(&["dnd_file.rs"]).iter().any(|(_, t)| panics(&production_code(t))), "a panic in dnd_file.rs");
-    let bus = text("session_bus/bus.rs");
+    let bus = text("session_bus/bus/mod.rs");
     let start = bus.find("pub fn notify_reply").expect("the notification builders in bus.rs");
     let end = bus.find("pub fn session_address").expect("the builders end before session_address");
     assert!(!panics(&bus[start..end]), "a panicking call in bus.rs's notification builders");
@@ -2659,7 +2659,12 @@ fn the_quick_model_and_its_state_reader_only_read() {
     assert_listed(
         QUICK_MODEL_FILES,
         "features/quick",
-        &[("features/quick/app/mod.rs", w), ("features/quick/taken.rs", w), ("features/quick/bt_app.rs", w), ("features/quick/spawn.rs", w)],
+        &[
+            ("features/quick/app/mod.rs", w),
+            ("features/quick/taken.rs", w),
+            ("features/quick/bt_app.rs", w),
+            ("features/quick/spawn.rs", w),
+        ],
     );
     let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads";
     assert_listed(QUICK_MODEL_FILES, "features/wifi", &[("features/wifi/follow.rs", follow)]);
@@ -2827,7 +2832,7 @@ fn only_bt_app_and_bt_act_name_btact() {
         }
     }
     naming.sort();
-    assert_eq!(naming, ["features/quick/app/mod.rs", "features/quick/bt_app.rs", "sources/dbus/bt_act.rs"]);
+    assert_eq!(naming, ["features/quick/app/mod.rs", "features/quick/bt_app.rs", "sources/dbus/bt_act/mod.rs"]);
 }
 
 /// A log line never names a device (BlueZ paths embed the address), and
@@ -2838,7 +2843,7 @@ fn only_bt_app_and_bt_act_name_btact() {
 fn the_bluetooth_logs_name_no_device() {
     let files = source_files();
     let mut lines = 0;
-    for name in ["features/quick/bt/mod.rs", "features/quick/bt_app.rs", "sources/dbus/bt_act.rs", "sources/dbus/bt.rs"] {
+    for name in ["features/quick/bt/mod.rs", "features/quick/bt_app.rs", "sources/dbus/bt_act/mod.rs", "sources/dbus/bt.rs"] {
         let prod =
             production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
         for line in prod.lines().filter(|l| l.contains("log(") || l.contains("\"quick: ")) {
@@ -2863,7 +2868,7 @@ fn the_bluetooth_logs_name_no_device() {
 #[test]
 fn the_panel_readers_have_no_panicking_path() {
     let files = source_files();
-    for name in ["sources/dbus/wifi.rs", "sources/dbus/vpn.rs"] {
+    for name in ["sources/dbus/wifi/mod.rs", "sources/dbus/vpn/mod.rs"] {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -2882,7 +2887,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, quick_app, notify_app) = (src("popup.rs"), src("features/quick/app/mod.rs"), src("features/notify/app.rs"));
+    let (popup, quick_app, notify_app) = (src("popup/mod.rs"), src("features/quick/app/mod.rs"), src("features/notify/app.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     // A slider level still waiting for its window is sent before the panel's body goes:
     // the row's `flush` runs before the take, its `closed` once the body is dropped.
@@ -3198,7 +3203,7 @@ fn the_timer_is_wired_through_one_path() {
     let tick = function_body(&app, "fn timer_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("timer_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
-    let startup = src("startup.rs");
+    let startup = src("startup/mod.rs");
     let at = startup.find("Msg::Clock(h)").expect("the clock closure");
     let end = at + startup[at..].find("TimeoutAction::ToDuration").expect("the clock closure's end");
     assert!(startup[at..end].contains("timer_check_clock()"), "the clock tick must re-check the timer");
@@ -3244,8 +3249,8 @@ fn the_timer_is_wired_through_one_path() {
 /// `shutdown_step` yields after a warning; and the state is written whenever it changes.
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
-    let read = |f: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("src/features/timer/{f}.rs"))).unwrap();
-    let app = production_code_without_comments(&(read("app") + &read("steps")));
+    let read = |f: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("src/features/timer/{f}"))).unwrap();
+    let app = production_code_without_comments(&(read("app/mod.rs") + &read("steps.rs")));
     let tick = function_body(&app, "fn shutdown_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("shutdown_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3446,13 +3451,13 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
     let files = source_files();
     let production_of =
         |name: &str| production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
-    for name in ["features/launcher/processes/mod.rs", "features/launcher/processes_app/mod.rs", "sources/peer.rs"] {
+    for name in ["features/launcher/processes/mod.rs", "features/launcher/processes_app/mod.rs", "sources/peer/mod.rs"] {
         let production = production_of(name);
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
-    for name in ["features/launcher/processes/mod.rs", "sources/peer.rs"] {
+    for name in ["features/launcher/processes/mod.rs", "sources/peer/mod.rs"] {
         let production = production_of(name);
         for p in ["log(", "log::write", "crate::log", "println!", "dbg!"] {
             assert!(!production.contains(p), "{p} in {name}'s production code: it logs nothing");
@@ -3498,7 +3503,7 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
 fn tooltips_name_no_private_field() {
     let files = source_files();
     let read = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    for name in ["tooltips.rs", "features/battery/chip/mod.rs"] {
+    for name in ["tooltips/mod.rs", "features/battery/chip/mod.rs"] {
         let production = production_code(read(name));
         let words = "ssid sink_name source_name sinks toplevels identity bus_name class app_name summary sender label";
         for word in words.split(' ') {
@@ -3508,8 +3513,11 @@ fn tooltips_name_no_private_field() {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
         let code = production_code_without_comments(read(name));
-        let code =
-            if name == "tooltips.rs" { code } else { function_body(&code, "fn tooltip(").to_string() + function_body(&code, "fn kind(") };
+        let code = if name == "tooltips/mod.rs" {
+            code
+        } else {
+            function_body(&code, "fn tooltip(").to_string() + function_body(&code, "fn kind(")
+        };
         for line in code.lines() {
             if let Some(why) = panicking_index(line) {
                 panic!("{why} in {name}'s production code");
@@ -3757,7 +3765,7 @@ fn the_clipboard_sensitive_hint_type_is_never_received() {
 #[test]
 fn the_bluetooth_d_bus_files_have_no_panicking_path() {
     let files = source_files();
-    for name in ["sources/dbus/bt.rs", "sources/dbus/bt_act.rs"] {
+    for name in ["sources/dbus/bt.rs", "sources/dbus/bt_act/mod.rs"] {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3776,7 +3784,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, power_app) = (src("popup.rs"), src("features/power/app.rs"));
+    let (popup, power_app) = (src("popup/mod.rs"), src("features/power/app.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     assert!(close.contains("(p.ops().closed)(self)"), "popup_close must let a module popup's hooks run: {close}");
     let row = popup_ops_row(&power_app);
@@ -3884,7 +3892,7 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (app, popup) = (src("features/privacy/app.rs"), src("popup.rs"));
+    let (app, popup) = (src("features/privacy/app.rs"), src("popup/mod.rs"));
     let tick = function_body(&app, "pub(crate) fn privacy_tick(");
     let (fired, due) = (tick.find(".fired()"), tick.find(".due("));
     assert!(matches!((fired, due), (Some(f), Some(d)) if f < d), "the dropped source forgotten first: {tick}");
@@ -3911,7 +3919,7 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
         "privacy_at, privacy_changed, else privacy_timer_sync: {feed}"
     );
     // The mail callback feeds it before the bar keeps the message (as the OSD reads sound first).
-    let startup = src("startup.rs");
+    let startup = src("startup/mod.rs");
     let (fed, kept) = (startup.find("self.privacy_feed(&m)"), startup.find("on_message(self, m,"));
     assert!(matches!((fed, kept), (Some(f), Some(k)) if f < k), "privacy_feed, then on_message");
 }
@@ -3934,7 +3942,7 @@ fn a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading() {
     );
     let refresh = function_body(&app, "fn resources_refresh(");
     assert!(refresh.contains("popup_paint("), "{refresh}");
-    let startup = src("startup.rs");
+    let startup = src("startup/mod.rs");
     assert!(startup.contains("state.resources_tick(reader.sample())"), "the timer goes through resources_tick");
     assert!(!startup.contains("Msg::Resources(reader.sample())"), "no bypass of the repaint");
 }
@@ -4028,7 +4036,9 @@ fn the_camera_logs_name_no_process() {
 #[test]
 fn the_resources_reader_never_logs_a_mount_an_interface_or_a_card() {
     let files = source_files();
-    let reader = |(p, _): &&(PathBuf, String)| relative_path(p).starts_with("sources/resources/") && !p.ends_with("tests.rs");
+    let reader = |(p, _): &&(PathBuf, String)| {
+        relative_path(p).starts_with("sources/resources/") && !p.ends_with("tests.rs") && !p.ends_with("tests/mod.rs")
+    };
     let code: String = files.iter().filter(reader).map(|(_, s)| production_code_without_comments(s)).collect();
     let mut logs = 0;
     for line in code.lines().filter(|l| l.contains("log(")) {
@@ -4047,8 +4057,7 @@ fn the_resources_reader_never_logs_a_mount_an_interface_or_a_card() {
 #[test]
 fn the_bluetooth_row_reuses_the_modules_glyphs() {
     let files = source_files();
-    let quick_bt =
-        production_code(&files.iter().find(|(p, _)| relative_path(p) == "features/quick/bt/mod.rs").expect("features/quick/bt/mod.rs").1);
+    let quick_bt = production_code(&files.iter().find(|(p, _)| relative_path(p) == "features/quick/bt/mod.rs").expect("bt/mod.rs").1);
     for copy in ["\\u{f00af}", "\\u{f00b1}", "\u{f00af}", "\u{f00b1}"] {
         assert!(!quick_bt.contains(copy), "a copy of a module glyph in quick/bt.rs: {copy}");
     }
@@ -4062,11 +4071,11 @@ fn on_bar_message_feeds_the_battery_alerts() {
     let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
     // The order is read from the code alone; the no-panic scan below reads both views, as every word
     // list does.
-    let startup = production_code_without_comments(raw("startup.rs"));
+    let startup = production_code_without_comments(raw("startup/mod.rs"));
     let body = function_body(&startup, "pub(crate) fn on_bar_message(");
     let (fed, kept) = (body.find("self.battery_feed(&m)"), body.find("on_message("));
     assert!(matches!((fed, kept), (Some(f), Some(k)) if f < k), "battery_feed, then on_message: {body}");
-    for text in ["alert.rs", "app.rs"].map(|f| production_code(raw(&format!("features/battery/{f}")))) {
+    for text in ["alert.rs", "app/mod.rs"].map(|f| production_code(raw(&format!("features/battery/{f}")))) {
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!text.contains(p), "{p} in the battery alerts");
         }
@@ -4107,7 +4116,7 @@ fn spawn_with_env_only_runs_hooks() {
 #[test]
 fn hooks_read_a_message_before_the_privacy_feed() {
     let files = source_files();
-    let t = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup.rs").expect("startup.rs").1);
+    let t = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup/mod.rs").expect("startup/mod.rs").1);
     let body = function_body(&t, "pub(crate) fn on_bar_message(");
     let hooks = body.find("self.hooks_msg(&m)").expect("hooks_msg");
     let privacy = body.find("self.privacy_feed(&m)").expect("privacy_feed");
@@ -4161,7 +4170,7 @@ fn log_statements_span_lines_and_ignore_a_semicolon_in_a_string() {
 #[test]
 fn hook_logs_carry_fixed_words_only() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/hooks/app/mod.rs").expect("features/hooks/app/mod.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/hooks/app/mod.rs").expect("app/mod.rs").1;
     let production = production_code_without_comments(t);
     let statements = log_statements(&production);
     assert!(statements.len() >= 5, "the hook log statements were not found: {}", statements.len());
@@ -4181,7 +4190,7 @@ fn hook_logs_carry_fixed_words_only() {
 #[test]
 fn hooks_start_after_the_launcher_socket_watch() {
     let files = source_files();
-    let t = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup.rs").expect("startup.rs").1);
+    let t = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup/mod.rs").expect("startup/mod.rs").1);
     let body = function_body(&t, "pub fn run(");
     let watch = body.find("watch_launcher_socket(").expect("the socket watch in run");
     let started = body.find("hooks_started(").expect("hooks_started in run");
@@ -4197,11 +4206,11 @@ fn the_hooks_are_fed_where_state_changes() {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
     for (file, signature, call) in [
-        ("startup.rs", "fn on_bar_message(", "hooks_msg("),
+        ("startup/mod.rs", "fn on_bar_message(", "hooks_msg("),
         ("features/notify/app.rs", "fn dnd_apply(", "hooks_dnd("),
-        ("appearance.rs", "fn publish_mode(", "hooks_mode("),
+        ("appearance/mod.rs", "fn publish_mode(", "hooks_mode("),
         ("features/privacy/app.rs", "fn privacy_changed(", "hooks_capture("),
-        ("startup.rs", "pub fn run(", "hooks_started("),
+        ("startup/mod.rs", "pub fn run(", "hooks_started("),
         ("features/shield/app/mod.rs", "fn shield_readable(", "hooks_shield("),
     ] {
         let t = text(file);
@@ -4223,7 +4232,7 @@ fn the_hooks_are_fed_where_state_changes() {
 #[test]
 fn the_selector_model_is_pure_and_cannot_panic() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/captures/select/mod.rs").expect("features/captures/select/mod.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/captures/select/mod.rs").expect("select/mod.rs").1;
     let production = production_code(t);
     for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log", "Instant", "SystemTime"] {
         assert!(!production.contains(p), "{p} in features/captures/select.rs's production code");
@@ -4687,7 +4696,8 @@ fn no_test_spawns_wl_copy_outside_the_harness_helper() {
 #[test]
 fn the_panic_hook_is_installed_before_anything_else() {
     let files = source_files();
-    let startup = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup.rs").expect("startup.rs").1);
+    let startup =
+        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup/mod.rs").expect("startup/mod.rs").1);
     let run = function_body(&startup, "pub fn run() -> Ending {");
     // A comment line is blank in this view, so the first line with anything on it is the first call.
     let first_call = run.lines().map(str::trim).find(|l| !l.is_empty() && l != &"{");
@@ -4755,8 +4765,8 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
             "mango refused: {}",
             "the compositor's own reply, turned into an io::Error of the source thread: logged as `error_word`",
         ),
-        ("compositor/niri.rs", "unreadable {name}: {e}", "the same"),
-        ("compositor/niri.rs", "unreadable niri line: {e}", "the same"),
+        ("compositor/niri/mod.rs", "unreadable {name}: {e}", "the same"),
+        ("compositor/niri/mod.rs", "unreadable niri line: {e}", "the same"),
         (
             "features/launcher/host/mod.rs",
             "could not scan applications: {e}",
@@ -4779,14 +4789,14 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ),
         ("features/displays/app/mod.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
-        ("session_bus/codec.rs", "{what}: {e}", "a `CallError::BadReply` whose text only `CallError::word` reaches the log from"),
-        ("session_bus/bus.rs", "tray call {method:?} to {destination} {path}: {e}", "a panic message: the hook never prints one"),
+        ("session_bus/codec/mod.rs", "{what}: {e}", "a `CallError::BadReply` whose text only `CallError::word` reaches the log from"),
+        ("session_bus/bus/mod.rs", "tray call {method:?} to {destination} {path}: {e}", "a panic message: the hook never prints one"),
         (
-            "watch.rs",
+            "watch/mod.rs",
             "theme: {e}; theme files read at startup only",
             "a String already made of fixed words (`Inotify::new`, a kind's word)",
         ),
-        ("watch.rs", "shield: flag not watched ({e})", "the same: the closed list of `the_shield_logs_name_nothing` names this literal"),
+        ("watch/mod.rs", "shield: flag not watched ({e})", "the same: that test's closed list names this literal"),
         ("sources/sound.rs", "pw-dump: {e:?}", "an io::Error of the sound thread: logged as `error_word`"),
     ];
     let mut checked = 0;
@@ -4873,7 +4883,7 @@ fn the_vpn_logs_name_no_profile() {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
     let mut statements = 0;
-    for name in ["features/quick/vpn/mod.rs", "sources/dbus/vpn.rs", "features/quick/app/mod.rs"] {
+    for name in ["features/quick/vpn/mod.rs", "sources/dbus/vpn/mod.rs", "features/quick/app/mod.rs"] {
         let prod = src(name);
         let own = name != "features/quick/app/mod.rs";
         for statement in vpn_log_statements(&prod) {
@@ -4913,7 +4923,7 @@ fn vpn_log_statements(text: &str) -> Vec<&str> {
 fn the_vpn_tap_follows_the_panel() {
     let files = source_files();
     let quick_app = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/app/mod.rs").expect("features/quick/app/mod.rs").1,
+        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/app/mod.rs").expect("app/mod.rs").1,
     );
     let closed = function_body(&quick_app, "pub(crate) fn quick_closed(");
     assert!(closed.contains("VpnScope::Closed"), "{closed}");
@@ -4948,7 +4958,7 @@ fn data_control_only_in_control_rs() {
 #[test]
 fn the_manager_is_bound_only_when_enabled() {
     let src = |name: &str| production_code_without_comments(&captures_file(name));
-    let (wayland, device) = (src("wayland.rs"), src("features/clipboard/device/mod.rs"));
+    let (wayland, device) = (src("wayland/mod.rs"), src("features/clipboard/device/mod.rs"));
     let at = wayland.find("let clipboard =").expect("the clipboard binding in App::new");
     let stmt = &wayland[at..at + wayland[at..].find(';').expect("end of the statement")];
     let (gate, bind) = (stmt.find("Wants::of(&bar.config).any()"), stmt.find("ClipboardApp::bind("));
@@ -5189,7 +5199,7 @@ fn the_tools_timer_is_disarmed_by_close_and_by_a_panic() {
 #[test]
 fn the_tools_glue_spawns_only_through_launch() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/tools/app/mod.rs").expect("features/launcher/tools/app/mod.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/tools/app/mod.rs").expect("app/mod.rs").1;
     let code = production_code(t);
     for forbidden in [".spawn(", ".run(", ".capture(", "Command::new", "\"sh\"", "-c\""] {
         assert!(!code.contains(forbidden), "{forbidden} in features/launcher/tools/app.rs");
@@ -5238,7 +5248,7 @@ fn the_tools_reads_belong_to_the_tools_mode_and_stop_with_the_box() {
 fn the_quick_panels_timer_follows_the_view_from_the_open() {
     let files = source_files();
     let quick_app = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/app/mod.rs").expect("features/quick/app/mod.rs").1,
+        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/app/mod.rs").expect("app/mod.rs").1,
     );
     for f in ["pub(crate) fn quick_toggle(", "pub(crate) fn quick_refresh("] {
         assert!(function_body(&quick_app, f).contains("self.quick_timer_sync()"), "{f} must sync the panel's timer");
@@ -5402,7 +5412,7 @@ fn the_wallpaper_logs_fixed_words_only() {
 /// before the app is dropped, and the signal guard leaves that time while a recording runs.
 #[test]
 fn the_shutdown_ends_the_recording_before_anything_goes() {
-    let startup = production_code_without_comments(&(captures_file("startup.rs") + &captures_file("startup/stop.rs")));
+    let startup = production_code_without_comments(&(captures_file("startup/mod.rs") + &captures_file("startup/stop.rs")));
     let shut = function_body(&startup, "fn shut_down(");
     let captures = shut.find("core.state.capture_shutdown();").expect("the shutdown ends the captures' children");
     for later in ["stop_running()", "drop(core.state)"] {

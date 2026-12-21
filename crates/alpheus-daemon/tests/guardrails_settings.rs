@@ -17,7 +17,7 @@ fn settings_files() -> Vec<(String, String)> {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let found: Vec<_> = files_under(&src.join("features/settings"))
         .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
         .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), production_code_without_comments(&t)))
         .collect();
     assert!(found.len() >= 8, "the settings files were found: {}", found.len());
@@ -120,7 +120,7 @@ fn daemon_files() -> Vec<(String, String)> {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     files_under(&src)
         .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
         .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), production_code_without_comments(&t)))
         .collect()
 }

@@ -14,7 +14,7 @@ use files::{files_under, listed};
 fn source_files() -> Vec<(PathBuf, String)> {
     let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
     assert!(f.len() > 10);
-    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
+    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
 }
 
 /// Path of `p` relative to `src/`.
@@ -24,8 +24,13 @@ fn relative_path(p: &Path) -> String {
 }
 
 /// The files of Shield mode whose guardrails read them all.
-const SHIELD_FILES: [&str; 5] =
-    ["features/shield/app/mod.rs", "features/shield/mod.rs", "features/shield/run/mod.rs", "features/shield/usb/mod.rs", "features/quick/shield/mod.rs"];
+const SHIELD_FILES: [&str; 5] = [
+    "features/shield/app/mod.rs",
+    "features/shield/mod.rs",
+    "features/shield/run/mod.rs",
+    "features/shield/usb/mod.rs",
+    "features/quick/shield/mod.rs",
+];
 
 /// A log line is one of the closed list's fixed words. No device name, id, `vid:pid`,
 /// command, argument or path: what is left of each whole `log(` call once its literals are removed
@@ -76,7 +81,7 @@ fn the_shield_logs_name_nothing() {
         "features/launcher/surface/mod.rs",
         "features/launcher/surface/open.rs",
         "features/hooks/app/mod.rs",
-        "watch.rs",
+        "watch/mod.rs",
     ] {
         calls.extend(
             log_calls(&src(name)).into_iter().filter(|c| c.to_lowercase().contains("shield")).map(|c| (name.to_string(), c.to_string())),
@@ -85,11 +90,12 @@ fn the_shield_logs_name_nothing() {
     // The watch's one line built apart (`shield_unwatched_line`): its `format!` is read the same
     // way, from its body in the code view, so a comment can neither end it early nor pass for a log
     // call.
-    let watch = src("watch.rs");
-    calls.push(("watch.rs".into(), function_body(&watch, "fn shield_unwatched_line(").to_string()));
+    let watch = src("watch/mod.rs");
+    calls.push(("watch/mod.rs".into(), function_body(&watch, "fn shield_unwatched_line(").to_string()));
     // The theme watch's own line for the flag's rearm.
-    calls
-        .extend(log_calls(&watch).into_iter().filter(|c| c.contains("mask not restored")).map(|c| ("watch.rs".to_string(), c.to_string())));
+    calls.extend(
+        log_calls(&watch).into_iter().filter(|c| c.contains("mask not restored")).map(|c| ("watch/mod.rs".to_string(), c.to_string())),
+    );
     calls.sort();
     calls.dedup();
     assert!(calls.len() >= 10, "the Shield's log calls were found: {}", calls.len());
@@ -124,7 +130,7 @@ fn the_shield_watch_is_the_theme_watchs_instance() {
             assert!(!t.contains(never), "{never} in {name}");
         }
     }
-    let watch = production_code(&files.iter().find(|(p, _)| relative_path(p) == "watch.rs").expect("watch.rs").1);
+    let watch = production_code(&files.iter().find(|(p, _)| relative_path(p) == "watch/mod.rs").expect("watch/mod.rs").1);
     assert_eq!(watch.matches("Inotify::new()").count(), 1, "one inotify instance, the theme watch's, carries both targets");
 }
 

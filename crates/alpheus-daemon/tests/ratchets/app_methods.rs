@@ -7,7 +7,7 @@ use super::app_methods;
 /// The files with `impl App` methods (daemon-relative path, methods), sorted by path. A row only
 /// goes down; a file not listed has none.
 pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
-    ("src/appearance.rs", 3),
+    ("src/appearance/mod.rs", 3),
     ("src/bar_pointer.rs", 1),
     ("src/features/auto/app/mod.rs", 2),
     ("src/features/battery/app/mod.rs", 2),
@@ -49,12 +49,12 @@ pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/features/tray/menu_app/mod.rs", 5),
     ("src/features/wallpaper/app/mod.rs", 25),
     ("src/link.rs", 7),
-    ("src/popup.rs", 15),
     ("src/popup/keyboard.rs", 7),
+    ("src/popup/mod.rs", 15),
     ("src/popup/open.rs", 1),
-    ("src/startup.rs", 1),
-    ("src/watch.rs", 3),
-    ("src/wayland.rs", 10),
+    ("src/startup/mod.rs", 1),
+    ("src/watch/mod.rs", 3),
+    ("src/wayland/mod.rs", 10),
     ("src/wayland/placing.rs", 3),
     ("src/wayland/pointer.rs", 6),
     ("src/wayland/surfaces.rs", 4),

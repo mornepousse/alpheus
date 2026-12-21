@@ -24,7 +24,7 @@ fn body<'a>(code: &'a str, signature: &str) -> &'a str {
 
 #[test]
 fn the_launcher_box_has_one_drawing() {
-    let view = code(&std::fs::read_to_string(view_dir().with_extension("rs")).unwrap());
+    let view = code(&std::fs::read_to_string(view_dir().join("mod.rs")).unwrap());
     for gone in ["fn input_row(", "fn modes_row(", "fn help_text(", "fn clips_help(", "fn processes_help(", "fn layout(", "fn mode_spans("]
     {
         assert!(!view.contains(gone), "{gone} is the list view's: it is deleted");
@@ -33,7 +33,7 @@ fn the_launcher_box_has_one_drawing() {
     assert!(render.contains("panel::launcher_render(l, b, glyphs)"), "{render}");
     // The list view's rows are the Tools mode's alone: `drawn` is every mode but Tools, its branch
     // returns the panel's sheet, so a list path for another mode would have to sit before it.
-    let panel = code(&std::fs::read_to_string(view_dir().join("panel/launcher.rs")).unwrap());
+    let panel = code(&std::fs::read_to_string(view_dir().join("panel/launcher/mod.rs")).unwrap());
     assert!(
         body(&panel, "pub(in crate::features::launcher::view) fn drawn(").contains("l.mode != Mode::Tools"),
         "`drawn` is every mode but Tools"
@@ -49,5 +49,5 @@ fn the_launcher_box_has_one_drawing() {
     assert!(body(&view, "pub fn edge(").contains("Edge::Shapes"), "every launcher box is drawn in shapes");
     assert!(!body(&view, "pub fn edge(").contains("Edge::Text"), "no box measures its frame to letters");
     assert!(!view.contains("pub panel: bool") && !view.contains("b.panel"), "no second kind of box to tell the drawings apart");
-    assert!(!view_dir().join("preview.rs").exists(), "the card's text has one source, `panel/launcher.rs`");
+    assert!(!view_dir().join("preview.rs").exists(), "the card's text has one source, `panel/launcher/mod.rs`");
 }

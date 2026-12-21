@@ -15,7 +15,7 @@ use files::{assert_listed, files_under, listed};
 fn source_files() -> Vec<(PathBuf, String)> {
     let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
     assert!(f.len() > 10);
-    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
+    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
 }
 
 /// Path of `p` relative to `src/` (e.g. `features/launcher/tools/app.rs`).
@@ -163,7 +163,11 @@ fn the_tools_pure_parts_have_no_panicking_path_and_log_nothing() {
     assert_listed(
         &TOOLS_PURE,
         "features/launcher/tools",
-        &[("features/launcher/tools/read/mod.rs", logs), ("features/launcher/tools/app/mod.rs", logs), ("features/launcher/tools/join.rs", join)],
+        &[
+            ("features/launcher/tools/read/mod.rs", logs),
+            ("features/launcher/tools/app/mod.rs", logs),
+            ("features/launcher/tools/join.rs", join),
+        ],
     );
     let files = source_files();
     for name in TOOLS_PURE.iter().copied() {

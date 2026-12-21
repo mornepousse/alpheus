@@ -16,7 +16,7 @@ fn source_files() -> Vec<(String, String)> {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     files_under(&src)
         .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
         .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), t))
         .collect()
 }
@@ -136,7 +136,7 @@ fn a_leaking_line_would_be_seen() {
 fn the_portal_is_fed_from_three_places_and_spawns_only_on_a_click() {
     let files = source_files();
     let code = |name: &str| production_code_without_comments(&files.iter().find(|(n, _)| n == name).unwrap_or_else(|| panic!("{name}")).1);
-    let startup = code("startup.rs");
+    let startup = code("startup/mod.rs");
     let (auto, portal) = (startup.find("self.auto_feed(&m)"), startup.find("self.portal_feed(&m)"));
     assert!(matches!((auto, portal), (Some(a), Some(p)) if a < p), "on_bar_message feeds the portal after auto");
     let view = code("features/notify/app.rs");

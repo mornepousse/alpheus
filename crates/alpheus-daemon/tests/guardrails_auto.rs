@@ -16,7 +16,7 @@ fn source_files() -> Vec<(String, String)> {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     files_under(&src)
         .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
         .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), t))
         .collect()
 }
@@ -72,7 +72,7 @@ fn unscanned_log(code: &str) -> Option<String> {
 fn auto_logs_carry_no_private_value() {
     let (mut files, mut seen) = (0, 0);
     for (name, text) in source_files() {
-        if !name.starts_with("features/auto/") && name != "sources/dbus/uplink.rs" {
+        if !name.starts_with("features/auto/") && name != "sources/dbus/uplink/mod.rs" {
             continue;
         }
         files += 1;

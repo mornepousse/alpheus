@@ -31,7 +31,7 @@ fn center_code() -> Vec<(String, String)> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/center");
     files_under(&dir)
         .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
         .map(|(p, t)| {
             let prod = production_code(&t);
             let code: Vec<&str> = prod.lines().filter(|l| !l.trim_start().starts_with("//")).collect();

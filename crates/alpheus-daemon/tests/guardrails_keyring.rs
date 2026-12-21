@@ -20,7 +20,7 @@ fn crate_code(krate: &str, floor: usize) -> Vec<(String, String)> {
     assert!(files.len() >= floor, "{krate}: {} files", files.len());
     files
         .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
         .map(|(p, t)| (p.strip_prefix(&dir).unwrap().display().to_string(), production_code_without_comments(&t)))
         .collect()
 }
@@ -110,7 +110,7 @@ fn is_fixed_word(arg: &str) -> bool {
 fn logs_are_fixed_words() {
     let files = keyring_files();
     let (mut pinentry, mut card, mut keyring) = (0, 0, 0);
-    for (name, code) in files.iter().filter(|(f, _)| !f.ends_with("/log.rs")) {
+    for (name, code) in files.iter().filter(|(f, _)| !f.ends_with("/log.rs") && !f.ends_with("/log/mod.rs")) {
         for arg in calls(code, "log") {
             assert!(is_fixed_word(arg), "{name}: a log line that is not a fixed word: log({arg})");
             if name.starts_with("alpheus-pinentry/") {
@@ -130,7 +130,7 @@ fn logs_are_fixed_words() {
     assert!(pinentry >= 7, "{pinentry} pinentry log calls found: the scan lost its sight");
     assert!(card >= 13, "{card} card log calls found: the scan lost its sight");
     assert!(keyring >= 11, "{keyring} keyring prompt log calls found: the scan lost its sight");
-    for k in ["alpheus-pinentry/log.rs", "alpheus-card/log.rs", "alpheus-keyring-prompt/log.rs"] {
+    for k in ["alpheus-pinentry/log.rs", "alpheus-card/log/mod.rs", "alpheus-keyring-prompt/log.rs"] {
         assert!(file(&files, k).contains("pub fn log(word: &'static str)"), "{k}");
     }
 }
@@ -149,8 +149,8 @@ const STRING_FORMS: [&str; 8] = ["String", "format!", "to_string(", "to_owned(",
 #[test]
 fn pin_never_in_a_string() {
     let files = keyring_files();
-    let app = file(&files, "alpheus-pinentry/app.rs");
-    let assuan = file(&files, "alpheus-pinentry/assuan.rs");
+    let app = file(&files, "alpheus-pinentry/app/mod.rs");
+    let assuan = file(&files, "alpheus-pinentry/assuan/mod.rs");
     // The D line is built in a Secret by the escape, and written from it as bytes.
     let data_line = body(app, "pub fn data_line(");
     assert!(data_line.contains("Secret::new()") && data_line.contains("escape_into(answer, &mut line)"), "{data_line}");
@@ -228,9 +228,9 @@ fn secret_lines(code: &str) -> Vec<&str> {
 #[test]
 fn no_secret_in_a_string() {
     let files = crate_code("alpheus-keyring-prompt", 13);
-    let app = file(&files, "app.rs");
-    let exchange = file(&files, "exchange.rs");
-    let prompter = file(&files, "prompter.rs");
+    let app = file(&files, "app/mod.rs");
+    let exchange = file(&files, "exchange/mod.rs");
+    let prompter = file(&files, "prompter/mod.rs");
     // The field lends its bytes in one place.
     assert_eq!(app.matches("field.secret()").count(), 1, "{app}");
     assert!(app.contains("self.answer(In::Answered(answer), Some(field.secret()))"), "{app}");
@@ -258,7 +258,7 @@ fn no_secret_in_a_string() {
     assert!(args.contains("b64(&padded.0[..n])") && !args.contains("secret"), "{args}");
     // Plain text is read as UTF-8 only where the client side decrypts into a `Secret`.
     for (name, code) in &files {
-        assert_eq!(code.contains("from_utf8"), name == "exchange.rs", "{name}");
+        assert_eq!(code.contains("from_utf8"), name == "exchange/mod.rs", "{name}");
     }
     assert!(body(exchange, "pub fn open(").contains("out.push(c)"));
 }

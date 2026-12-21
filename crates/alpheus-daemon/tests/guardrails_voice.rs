@@ -18,7 +18,7 @@ fn voice_files() -> Vec<(String, String)> {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let found: Vec<_> = files_under(&src.join("features/voice"))
         .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
         .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), production_code_without_comments(&t)))
         .collect();
     assert!(found.len() >= 10, "the voice files were found: {}", found.len());
@@ -94,7 +94,7 @@ fn only_the_reader_pauses() {
 #[test]
 fn the_pill_draws_no_text_of_the_reading() {
     for (name, code) in voice_files() {
-        if name.contains("pill") || name.ends_with("surface.rs") {
+        if name.contains("pill") || name.ends_with("surface.rs") || name.ends_with("surface/mod.rs") {
             for word in ["sentence", "Sentence", "reading_text", "current_text"] {
                 assert!(!code.contains(word), "{word} in {name}");
             }
@@ -268,7 +268,7 @@ fn the_voice_state_is_written_only_through_state_file() {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     for (path, text) in files_under(&src) {
         let name = path.strip_prefix(&src).unwrap().display().to_string();
-        if name != "state_file.rs" && !name.ends_with("tests.rs") {
+        if name != "state_file.rs" && !name.ends_with("tests.rs") && !name.ends_with("tests/mod.rs") {
             assert!(!production_code_without_comments(&text).contains("VOICE_FILE"), "VOICE_FILE in {name}");
         }
     }

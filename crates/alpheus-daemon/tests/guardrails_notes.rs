@@ -44,7 +44,7 @@ fn all_source_files() -> Vec<(PathBuf, String)> {
 /// The production files: `all_source_files()` without the `tests.rs` files
 /// (the moved-out `#[cfg(test)] mod tests;` bodies).
 fn source_files() -> Vec<(PathBuf, String)> {
-    all_source_files().into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
+    all_source_files().into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
 }
 
 /// Path of `p` relative to `src/` (e.g. `sources/hypr.rs`, or
@@ -59,9 +59,10 @@ fn relative_path(p: &Path) -> String {
 
 /// Quick notes: the pad's pure files run on each key and must never panic, slice a string by range
 /// (a boundary panic's message embeds the text) nor log (the note is private). Production code only.
-macro_rules! notes_files { ($($f:literal)*) => { [$(concat!("features/notes/", $f, ".rs")),*] } }
+macro_rules! notes_files { ($($f:literal)*) => { [$(concat!("features/notes/", $f)),*] } }
 
-const NOTES_PURE: [&str; 9] = notes_files!("text" "lines" "keys" "model" "view" "store" "mod" "marks" "tabs");
+const NOTES_PURE: [&str; 9] =
+    notes_files!("text/mod.rs" "lines/mod.rs" "keys.rs" "model/mod.rs" "view/mod.rs" "store/mod.rs" "mod.rs" "marks.rs" "tabs/mod.rs");
 
 /// 1 when `text.rs`'s only `replace_range` is the one in `fn splice`, after both ends are checked
 /// with `is_char_boundary`; else 0 (so the count check fails). The body is read from the code alone,
@@ -296,7 +297,7 @@ fn nothing_of_the_tabs_is_resident_while_closed() {
     assert_eq!(fields("struct Kept"), ["text", "seen", "number"]);
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        let allowed = ["tabs.rs", "switch.rs", "surface.rs", "view.rs"].map(|f| format!("features/notes/{f}"));
+        let allowed = ["tabs/mod.rs", "switch/mod.rs", "surface.rs", "view/mod.rs"].map(|f| format!("features/notes/{f}"));
         if name.starts_with("features/notes/") && !allowed.contains(&name) {
             let code = production_code_without_comments(&t);
             // The type, not `NotesOutcome::Tabs` (the tab key's outcome).

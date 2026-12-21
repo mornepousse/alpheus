@@ -18,7 +18,7 @@ fn source_files() -> Vec<(String, String)> {
     assert!(files.len() > 10);
     files
         .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
         .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), t))
         .collect()
 }
