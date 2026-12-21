@@ -82,3 +82,5 @@ cast_lossless = "warn"
 undocumented_unsafe_blocks = "warn"
 dbg_macro = "warn"
 todo = "warn"
+# A module with children is a folder with a mod.rs, never x.rs beside x/ (docs/STYLE.md, rule 8).
+self_named_module_files = "deny"
