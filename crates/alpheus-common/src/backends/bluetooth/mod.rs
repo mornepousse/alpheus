@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 mod rules;
 
-pub use rules::paired_key;
+pub use rules::{PowerPlan, adapter_blocked, connect_after_pairing, connect_already_done, name_key, paired_key, power_plan};
 
 const TOOL: &str = "bluetoothctl";
 
@@ -70,7 +70,7 @@ impl Bluetooth for BluetoothCtl {
     fn paired(&self) -> BResult<Vec<BtDevice>> {
         let mut list: Vec<BtDevice> = parse_devices(&run_ok(&*self.exec, TOOL, &["devices", "Paired"])?);
         list.retain(|d| is_mac(&d.mac));
-        list.sort_by_cached_key(|d| paired_key(false, &d.name));
+        list.sort_by_cached_key(|d| name_key(&d.name));
         list.truncate(MAX_PAIRED);
         Ok(list)
     }
