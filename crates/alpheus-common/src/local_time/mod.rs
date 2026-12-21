@@ -12,9 +12,9 @@
 pub mod clock;
 
 // The `libc` crate only declares `tzset` for Windows; on Unix it is a standard C function
-// (time.h), already linked through the system's C library (as in the daemon's `clock.rs`).
+// (time.h), already linked through the system's C library. `clock` uses this declaration too.
 unsafe extern "C" {
-    fn tzset();
+    pub(super) fn tzset();
 }
 
 /// The wall clock in whole seconds since the Unix epoch; 0 if the clock reads before it.
@@ -33,7 +33,7 @@ pub fn next_local(hour: u32, minute: u32, now: i64) -> Option<i64> {
     if hour > 23 || minute > 59 {
         return None;
     }
-    // Like `clock.rs`: re-read TZ, so a zone change during a long-lived process is seen.
+    // Like `clock::LocalTime::from_epoch`: re-read TZ, so a zone change during a long-lived process is seen.
     // SAFETY: `tzset` takes no argument and only refreshes libc's own zone state.
     unsafe { tzset() };
     // SAFETY: tm is a plain C struct, valid when zero-filled; localtime_r writes into it and keeps

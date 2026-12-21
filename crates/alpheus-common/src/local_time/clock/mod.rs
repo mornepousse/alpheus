@@ -1,32 +1,20 @@
-//! The local time and the strftime-style formatting the bar uses, with no dependency.
+//! The local time and the strftime-style formatting the bar and the lock use, with no dependency.
 //!
-//! `LocalTime::now` reads the system's timezone through `localtime_r` (and declares `tzset`
-//! itself, the `libc` crate of this repository declaring it for Windows only), and `format` takes
-//! the directives `%a %A %e %d %b %B %m %Y %H %M %S %%`, where `%e` is the day without a leading
-//! zero or space. The clock module draws it, the calendar reads the same month from it, and the
-//! clock's minute tick is what re-checks a wall-clock deadline (the timer's end, a timed
-//! do-not-disturb) after a suspend, which a monotonic timer would be late for.
+//! `LocalTime::now` reads the system's timezone through `localtime_r`, and `format` takes the
+//! directives `%a %A %e %d %b %B %m %Y %H %M %S %%`, where `%e` is the day without a leading zero
+//! or space. The minute tick is the daemon's (`startup.rs` arms it); `next_tick` only says when.
 //!
 //! Never:
 //! - add a dependency for it: the names are a table here, which is also why they are English and
 //!   not the locale's (docs/decisions.md, "The calendar is written in English, like the clock");
 //! - panic on what the clock says: a time before 1970 or an unreadable zone falls back rather than
-//!   fails;
-//! - keep a timer: the tick belongs to the clock module (`startup.rs`), which arms one deadline per
-//!   minute and nothing at rest.
+//!   fails.
 //!
-//! See: docs/features/calendar.md (the first day of the week, from the locale), docs/decisions.md
-//! ("The clock's minute tick re-checks the timer", "A timed do-not-disturb ends on the wall
-//! clock"), docs/configuration.md (`[clock] format`, `date`).
+//! See: docs/features/calendar.md, docs/configuration.md (`[clock] format`, `date`).
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-// The `libc` crate of this repo only declares `tzset` for Windows: on Unix,
-// it is nonetheless a standard C function (time.h), already linked through
-// the system's C library. We declare it ourselves.
-unsafe extern "C" {
-    fn tzset();
-}
+use super::tzset;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LocalTime {
