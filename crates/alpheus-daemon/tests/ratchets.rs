@@ -145,6 +145,25 @@ fn only_app_s_own_methods_are_counted() {
     assert_eq!(app_methods(code), 3);
 }
 
+/// A text where `#[cfg(any(test, ...))]` reads as `#[cfg(test)]`: a fake gated by `test` or a
+/// `testing` feature is test code to the ratchets, as it is to the reader.
+fn test_gated(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find("#[cfg(any(test") {
+        out.push_str(&rest[..at]);
+        let end = rest[at..].find(']').map_or(rest.len(), |i| at + i + 1);
+        out.push_str("#[cfg(test)]");
+        rest = &rest[end..];
+    }
+    out + rest
+}
+
+/// The blanked production code of a file: test items gone, comments and literals spaces.
+fn production_view(text: &str) -> String {
+    blanked(&production_code(&test_gated(text)))
+}
+
 /// The production functions of a file, in order of appearance, with their length: the lines from
 /// the one holding `fn name` to the closing brace, both included. Braces are matched in the blanked
 /// text, so a comment or a literal never moves them. A function without a body and an `fn(...)`
@@ -152,7 +171,7 @@ fn only_app_s_own_methods_are_counted() {
 /// `#[cfg(test)]` item inside a function is not part of its length (`rank_tools` in
 /// `features/launcher/model/rank.rs` is 61 source lines and needs no entry).
 fn function_lengths(text: &str) -> Vec<(String, usize)> {
-    let view = blanked(&production_code(text));
+    let view = production_view(text);
     functions::spans(&view)
         .into_iter()
         .map(|f| {
@@ -166,6 +185,27 @@ fn workspace() -> PathBuf {
     daemon().join("../..")
 }
 
+/// The file a `#[path = "x.rs"]` attribute names, from the attribute's own text.
+fn path_attribute(attribute: &str) -> Option<&str> {
+    let rest = attribute.strip_prefix("#[path")?.trim_start().strip_prefix('=')?.trim_start().strip_prefix('"')?;
+    rest.split_once('"').map(|(p, _)| p)
+}
+
+/// A `/`-joined path with its `.` and `..` segments resolved.
+fn normalised(path: &str) -> String {
+    let mut out: Vec<&str> = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "." => {}
+            ".." => {
+                out.pop();
+            }
+            p => out.push(p),
+        }
+    }
+    out.join("/")
+}
+
 /// The files and folders (workspace-relative, `/`-joined) that a `#[cfg(test)] mod name;` of this
 /// file declares: `name.rs`, `name/mod.rs` and everything under `name/`.
 fn declared_test_modules(rel: &str, text: &str) -> Vec<String> {
@@ -176,8 +216,11 @@ fn declared_test_modules(rel: &str, text: &str) -> Vec<String> {
     let mut found = Vec::new();
     for (at, _) in view.match_indices("#[cfg(test)]") {
         let mut rest = view[at + "#[cfg(test)]".len()..].trim_start();
+        let mut path = None;
         while rest.starts_with("#[") {
             let Some(end) = rest.find(']') else { break };
+            let at = view.len() - rest.len();
+            path = path.or_else(|| path_attribute(&text[at..at + end]));
             rest = rest[end + 1..].trim_start();
         }
         let rest = rest
@@ -185,7 +228,9 @@ fn declared_test_modules(rel: &str, text: &str) -> Vec<String> {
             .map_or(rest, |r| r.strip_prefix(|c| c == '(').map_or(r, |p| p.split_once(')').map_or(p, |(_, t)| t)))
             .trim_start();
         if let Some(name) = rest.strip_prefix("mod ").and_then(|r| r.split_once(';')).map(|(n, _)| n.trim()) {
-            found.push(format!("{base}/{name}"));
+            let at_path =
+                path.map(|p| normalised(&format!("{}/{}", Path::new(rel).parent().unwrap().to_string_lossy(), p.trim_end_matches(".rs"))));
+            found.push(at_path.unwrap_or_else(|| format!("{base}/{name}")));
         }
     }
     found
@@ -303,6 +348,16 @@ fn the_production_walk_sees_every_crate() {
         let prefix = format!("crates/{krate}/src/");
         assert!(all_production_files().iter().any(|(rel, _)| rel.starts_with(&prefix)), "no production file under {prefix}");
     }
+}
+
+#[test]
+fn a_test_module_with_a_path_attribute_is_read_where_the_attribute_points() {
+    let text = "fn f() {}\n#[cfg(test)]\n#[path = \"verb_tests.rs\"]\nmod tests;\n#[cfg(test)]\nmod plain;\n";
+    assert_eq!(
+        declared_test_modules("crates/c/src/popup/verb.rs", text),
+        ["crates/c/src/popup/verb_tests", "crates/c/src/popup/verb/plain"]
+    );
+    assert_eq!(normalised("a/b/../c/./d"), "a/c/d");
 }
 
 #[test]

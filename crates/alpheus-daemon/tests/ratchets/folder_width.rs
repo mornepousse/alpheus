@@ -46,13 +46,13 @@ fn measured() -> Found {
 
 #[test]
 fn no_folder_comes_to_hold_more_files_than_the_ceiling() {
-    let (over, _) = compare(&measured(), WIDE, CEILING, SLACK, "group the files by subject into a subfolder");
+    let (over, _) = compare(&measured(), WIDE, &[], CEILING, SLACK, "group the files by subject into a subfolder");
     assert!(over.is_empty(), "\n{}", over.join("\n"));
 }
 
 #[test]
 fn the_wide_folder_list_holds_no_stale_entry() {
-    let (_, stale) = compare(&measured(), WIDE, CEILING, SLACK, "");
+    let (_, stale) = compare(&measured(), WIDE, &[], CEILING, SLACK, "");
     assert!(stale.is_empty(), "\n{}", stale.join("\n"));
 }
 

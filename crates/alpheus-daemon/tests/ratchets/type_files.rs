@@ -3,11 +3,12 @@
 //! may share the module's `types.rs`. A file with several is listed with the number of important
 //! types beyond the first and only shrinks. Whether the one type's file is named after it, and
 //! whether a long free function sits beside it, stay review rules: a name is not reliably
-//! countable. See docs/STYLE.md, rule 3.
+//! countable. Not seen: a type inside an inline module or a function, a trait or a union. See
+//! docs/STYLE.md, rule 3.
 
 use super::functions::{close_of, is_ident};
 use super::listed::{Found, compare};
-use super::{all_production_files, blanked, production_code};
+use super::{all_production_files, production_view};
 
 #[path = "type_files_lists.rs"]
 mod lists;
@@ -22,7 +23,7 @@ const SLACK: usize = 0;
 
 /// The important types of a file's production code, by name.
 pub fn important_types(text: &str) -> Vec<String> {
-    let view = blanked(&production_code(text));
+    let view = production_view(text);
     let b = view.as_bytes();
     let depth = depth_per_line(&view);
     let mut declared = Vec::new();
@@ -31,7 +32,7 @@ pub fn important_types(text: &str) -> Vec<String> {
     for (n, line) in view.split_inclusive('\n').enumerate() {
         let start = offset;
         offset += line.len();
-        if depth[n] != 0 || line.starts_with(char::is_whitespace) {
+        if depth[n] != 0 {
             continue;
         }
         let rest = without_visibility(line.trim_end());
@@ -96,13 +97,13 @@ fn measured() -> Found {
 
 #[test]
 fn a_file_declares_one_important_type() {
-    let (over, _) = compare(&measured(), CROWDED, CEILING, SLACK, "give each important type a file named after it");
+    let (over, _) = compare(&measured(), CROWDED, &[], CEILING, SLACK, "give each important type a file named after it");
     assert!(over.is_empty(), "\n{}", over.join("\n"));
 }
 
 #[test]
 fn the_crowded_file_list_holds_no_stale_entry() {
-    let (_, stale) = compare(&measured(), CROWDED, CEILING, SLACK, "");
+    let (_, stale) = compare(&measured(), CROWDED, &[], CEILING, SLACK, "");
     assert!(stale.is_empty(), "\n{}", stale.join("\n"));
 }
 
@@ -110,6 +111,18 @@ fn the_crowded_file_list_holds_no_stale_entry() {
 fn a_type_with_an_inherent_impl_or_a_long_body_is_important() {
     let text = "pub struct A;\nimpl A {\n    fn f(&self) {}\n}\nstruct B;\nimpl Default for B {\n}\nenum C {\n    X,\n}\npub(crate) struct D<T> {\n    t: T,\n}\nimpl<T> D<T> {\n}\n";
     assert_eq!(important_types(text), ["A", "D"]);
+}
+
+#[test]
+fn an_unindented_type_inside_a_module_is_not_at_the_top_level() {
+    assert!(important_types("mod inner {\nstruct X;\nimpl X {}\n}\n").is_empty());
+}
+
+#[test]
+fn sixteen_lines_make_a_type_important_and_fifteen_do_not() {
+    let body = |n: usize| (0..n).map(|i| format!("    f{i}: u8,\n")).collect::<String>();
+    assert_eq!(important_types(&format!("struct S {{\n{}}}\n", body(14))), ["S"]);
+    assert!(important_types(&format!("struct S {{\n{}}}\n", body(13))).is_empty());
 }
 
 #[test]

@@ -1,9 +1,12 @@
 //! Items more visible than they need to be. A struct field is private unless something outside
-//! the type reads it: the ratchet counts the bare `pub` fields of each file's structs. In the
-//! daemon's feature folders, outside a feature's `mod.rs` (its public face), a bare `pub` item
-//! (fn, struct, enum, const, static, type, trait) is `pub(super)` or `pub(crate)` at most: the
-//! ratchet counts them. Each file is listed with its count and only shrinks. A `pub(crate)`
-//! field or item is not counted: it is already narrowed. See docs/STYLE.md, rule 4.
+//! the type reads it: the ratchet counts every non-private field of each file's brace structs
+//! (`pub`, `pub(crate)`, `pub(super)`, `pub(in ..)`). In the daemon's feature folders, outside a
+//! feature's `mod.rs` (its public face), a bare `pub` item, methods included (fn, struct, enum,
+//! const, static, type, trait), is `pub(super)` or `pub(crate)` at most: the ratchet counts them,
+//! and a `pub(crate)` item is its target, not counted. Not seen: tuple-struct fields, enum
+//! variants' fields, `pub use` and `pub mod`, unions. Each file is listed with its count and only
+//! shrinks; a type whose fields must stay public is an exception with its reason. See
+//! docs/STYLE.md, rule 4.
 
 use super::functions::{close_of, is_ident};
 use super::listed::{Found, compare};
@@ -11,7 +14,7 @@ use super::{all_production_files, blanked, production_code_without_comments};
 
 #[path = "visibility_lists.rs"]
 mod lists;
-use lists::{BARE_PUB, PUB_FIELDS};
+use lists::{BARE_PUB, PUB_FIELDS, WIRE_FIELDS};
 
 /// A file has no such field or item (none allowed).
 const CEILING: usize = 0;
@@ -20,7 +23,7 @@ const SLACK: usize = 0;
 /// Where the feature rule applies.
 const FEATURES: &str = "crates/alpheus-daemon/src/features/";
 
-/// The bare `pub` fields of the brace structs in a text.
+/// The non-private fields of the brace structs in a text.
 pub fn pub_fields(text: &str) -> usize {
     let view = blanked(&production_code_without_comments(text));
     let b = view.as_bytes();
@@ -36,15 +39,22 @@ pub fn pub_fields(text: &str) -> usize {
     total
 }
 
-/// The `pub name:` at the first level of a struct body.
+/// The `pub name:`, `pub(crate) name:` ... at the first level of a struct body.
 fn fields_in(body: &[u8]) -> usize {
     let (mut depth, mut count) = (0usize, 0);
     for (i, c) in body.iter().enumerate() {
         match c {
             b'{' | b'(' | b'[' | b'<' => depth += 1,
             b'}' | b')' | b']' | b'>' => depth = depth.saturating_sub(1),
-            b'p' if depth == 0 && body[i..].starts_with(b"pub ") && (i == 0 || !is_ident(body[i - 1])) => {
-                let name = &body[i + 4..];
+            b'p' if depth == 0
+                && (body[i..].starts_with(b"pub ") || body[i..].starts_with(b"pub("))
+                && (i == 0 || !is_ident(body[i - 1])) =>
+            {
+                let mut name = &body[i + 3..];
+                if name.starts_with(b"(") {
+                    name = name.iter().position(|c| *c == b')').map_or(&[][..], |p| &name[p + 1..]);
+                }
+                let name = &name[name.iter().take_while(|c| c.is_ascii_whitespace()).count()..];
                 let len = name.iter().take_while(|n| is_ident(**n)).count();
                 count += usize::from(len > 0 && name[len..].starts_with(b":") && !name[len..].starts_with(b"::"));
             }
@@ -77,33 +87,39 @@ fn feature_pub(rel: &str, text: &str) -> usize {
 
 #[test]
 fn no_struct_gets_a_new_public_field() {
-    let (over, _) =
-        compare(&measured(|_, t| pub_fields(t)), PUB_FIELDS, CEILING, SLACK, "make the field private and give the type a method");
+    let (over, _) = compare(
+        &measured(|_, t| pub_fields(t)),
+        PUB_FIELDS,
+        WIRE_FIELDS,
+        CEILING,
+        SLACK,
+        "make the field private and give the type a method",
+    );
     assert!(over.is_empty(), "\n{}", over.join("\n"));
 }
 
 #[test]
 fn the_public_field_list_holds_no_stale_entry() {
-    let (_, stale) = compare(&measured(|_, t| pub_fields(t)), PUB_FIELDS, CEILING, SLACK, "");
+    let (_, stale) = compare(&measured(|_, t| pub_fields(t)), PUB_FIELDS, WIRE_FIELDS, CEILING, SLACK, "");
     assert!(stale.is_empty(), "\n{}", stale.join("\n"));
 }
 
 #[test]
 fn a_feature_file_gets_no_new_bare_pub_item() {
-    let (over, _) = compare(&measured(feature_pub), BARE_PUB, CEILING, SLACK, "narrow it to `pub(super)` or `pub(crate)`");
+    let (over, _) = compare(&measured(feature_pub), BARE_PUB, &[], CEILING, SLACK, "narrow it to `pub(super)` or `pub(crate)`");
     assert!(over.is_empty(), "\n{}", over.join("\n"));
 }
 
 #[test]
 fn the_bare_pub_list_holds_no_stale_entry() {
-    let (_, stale) = compare(&measured(feature_pub), BARE_PUB, CEILING, SLACK, "");
+    let (_, stale) = compare(&measured(feature_pub), BARE_PUB, &[], CEILING, SLACK, "");
     assert!(stale.is_empty(), "\n{}", stale.join("\n"));
 }
 
 #[test]
-fn only_a_bare_pub_field_of_a_brace_struct_counts() {
-    let text = "pub struct A {\n    pub a: u8,\n    pub(crate) b: u8,\n    c: Vec<std::collections::HashMap<u8, u8>>,\n    pub d: Option<u8>,\n}\npub struct T(pub u8);\n// struct C { pub x: u8 }\nenum E { V { pub_like: u8 } }\n";
-    assert_eq!(pub_fields(text), 2);
+fn every_non_private_field_of_a_brace_struct_counts() {
+    let text = "pub struct A {\n    pub a: u8,\n    pub(crate) b: u8,\n    c: Vec<std::collections::HashMap<u8, u8>>,\n    pub(in crate::x) e: u8,\n    pub d: Option<u8>,\n}\npub struct T(pub u8);\n// struct C { pub x: u8 }\nenum E { V { pub_like: u8 } }\n";
+    assert_eq!(pub_fields(text), 4);
 }
 
 #[test]

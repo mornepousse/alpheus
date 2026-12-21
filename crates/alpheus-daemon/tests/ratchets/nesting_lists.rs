@@ -1,7 +1,7 @@
 //! The listed offenders of `nesting.rs`: workspace path (or `path::name`) and the figure it only lowers
 //! from. Data only; the counting is in the sibling file.
 
-/// Production functions deeper than the ceiling (`workspace path::name`, depth).
+/// Production functions deeper than the ceiling (`workspace path::name`, `path::name#2` for the second function of that name in a file; depth).
 pub const DEEP: &[(&str, usize)] = &[
     ("crates/alpheus-center/src/app/input.rs::key_save", 5),
     ("crates/alpheus-center/src/app/input.rs::key_palette", 5),
@@ -19,7 +19,7 @@ pub const DEEP: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/captures/deliver.rs::save", 5),
     ("crates/alpheus-daemon/src/features/clipboard/control.rs::voice_advance", 5),
     ("crates/alpheus-daemon/src/features/displays/control.rs::evaluate", 6),
-    ("crates/alpheus-daemon/src/features/displays/wlr.rs::event", 5),
+    ("crates/alpheus-daemon/src/features/displays/wlr.rs::event#3", 5),
     ("crates/alpheus-daemon/src/features/launcher/desktop.rs::groups", 5),
     ("crates/alpheus-daemon/src/features/launcher/desktop.rs::list", 5),
     ("crates/alpheus-daemon/src/features/launcher/desktop.rs::exec_argv", 5),

@@ -1,9 +1,10 @@
 //! The inline `#[cfg(test)] mod name { … }` of a production file holds at most 80 lines; past
 //! that the tests live in `name/tests.rs` or a `tests/` folder. A file over the ceiling today is
-//! listed with the lines of its inline test modules and only shrinks. See docs/STYLE.md, rule 8.
+//! listed with the lines of its inline test modules and only shrinks. A module gated by
+//! `cfg(any(test, ..))` counts as a test module. Not seen: a test module nested in another. See docs/STYLE.md, rule 8.
 
 use super::listed::{Found, compare};
-use super::{all_production_files, blanked};
+use super::{all_production_files, blanked, test_gated};
 
 #[path = "inline_tests_lists.rs"]
 mod lists;
@@ -11,8 +12,8 @@ use lists::OVER;
 
 /// A file's inline test modules hold at most this many lines in all.
 const CEILING: usize = 80;
-/// How far a listed figure may sit above the real one before the entry must be lowered.
-const SLACK: usize = 10;
+/// A listed figure is exact (line counts do not drift).
+const SLACK: usize = 0;
 
 /// The inline test modules of a blanked text: the byte range from the `#[cfg(test)]` marker to
 /// the closing brace of each. A `#[cfg(test)] mod name;` (a file of its own) and a `#[cfg(test)]`
@@ -34,7 +35,7 @@ pub fn inline_modules(view: &str) -> Vec<(usize, usize)> {
 
 /// The lines of the inline test modules of a file, the `mod` line to its closing brace, summed.
 pub fn inline_test_lines(text: &str) -> usize {
-    let view = blanked(text);
+    let view = blanked(&test_gated(text));
     let b = view.as_bytes();
     inline_modules(&view)
         .into_iter()
@@ -64,13 +65,13 @@ fn measured() -> Found {
 
 #[test]
 fn a_file_s_inline_tests_hold_at_most_the_ceiling() {
-    let (over, _) = compare(&measured(), OVER, CEILING, SLACK, "move the tests to `<module>/tests.rs`");
+    let (over, _) = compare(&measured(), OVER, &[], CEILING, SLACK, "move the tests to `<module>/tests.rs`");
     assert!(over.is_empty(), "\n{}", over.join("\n"));
 }
 
 #[test]
 fn the_inline_test_list_holds_no_stale_entry() {
-    let (_, stale) = compare(&measured(), OVER, CEILING, SLACK, "");
+    let (_, stale) = compare(&measured(), OVER, &[], CEILING, SLACK, "");
     assert!(stale.is_empty(), "\n{}", stale.join("\n"));
 }
 

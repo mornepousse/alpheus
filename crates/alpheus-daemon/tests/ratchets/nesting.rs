@@ -10,7 +10,7 @@
 
 use super::functions::spans;
 use super::listed::{Found, compare};
-use super::{all_production_files, blanked, production_code};
+use super::{all_production_files, production_view};
 
 #[path = "nesting_lists.rs"]
 mod lists;
@@ -23,7 +23,7 @@ const SLACK: usize = 0;
 
 /// The deepest line of every function of a file, in order of appearance: (name, depth).
 pub fn depths(text: &str) -> Vec<(String, usize)> {
-    let view = blanked(&production_code(text));
+    let view = production_view(text);
     let b = view.as_bytes();
     let before = depth_before(b);
     spans(&view)
@@ -61,32 +61,34 @@ fn depth_before(b: &[u8]) -> Vec<usize> {
         .collect()
 }
 
-fn measured() -> Found {
-    let mut found: Found = Vec::new();
-    for (rel, text) in all_production_files() {
-        for (name, n) in depths(&text) {
-            let key = format!("{rel}::{name}");
-            match found.iter_mut().find(|(k, _)| *k == key) {
-                Some(entry) => entry.1 = entry.1.max(n),
-                None if n > CEILING => found.push((key, n)),
-                None => {}
-            }
+/// A file's functions over the ceiling, keyed `path::name`, and `path::name#2`, `#3` for a later
+/// function of the same name.
+fn keyed(rel: &str, functions: Vec<(String, usize)>) -> Found {
+    let mut seen = std::collections::HashMap::new();
+    let mut found = Vec::new();
+    for (name, n) in functions {
+        let count = seen.entry(name.clone()).and_modify(|c| *c += 1).or_insert(1);
+        if n > CEILING {
+            found.push((if *count == 1 { format!("{rel}::{name}") } else { format!("{rel}::{name}#{count}") }, n));
         }
     }
-    found.retain(|(_, n)| *n > CEILING);
     found
+}
+
+fn measured() -> Found {
+    all_production_files().iter().flat_map(|(rel, text)| keyed(rel, depths(text))).collect()
 }
 
 #[test]
 fn no_function_nests_deeper_than_the_ceiling() {
     let advice = "extract a named step: the inner block becomes a function with a name that says what it does";
-    let (over, _) = compare(&measured(), DEEP, CEILING, SLACK, advice);
+    let (over, _) = compare(&measured(), DEEP, &[], CEILING, SLACK, advice);
     assert!(over.is_empty(), "\n{}", over.join("\n"));
 }
 
 #[test]
 fn the_nesting_list_holds_no_stale_entry() {
-    let (_, stale) = compare(&measured(), DEEP, CEILING, SLACK, "");
+    let (_, stale) = compare(&measured(), DEEP, &[], CEILING, SLACK, "");
     assert!(stale.is_empty(), "\n{}", stale.join("\n"));
 }
 
@@ -106,6 +108,14 @@ fn a_closing_brace_sits_at_its_openers_depth() {
 fn a_brace_in_a_string_a_comment_or_a_test_item_adds_no_depth() {
     let text = "fn a() {\n    let s = \"{{{{{\";\n    // {{{{{\n    if x {\n        y();\n    }\n}\n#[cfg(test)]\nmod tests {\n    fn t() { if a { if b { if c { if d { if e {\n e(); } } } } } }\n}\n";
     assert_eq!(depths(text), [("a".to_string(), 1)]);
+}
+
+#[test]
+fn two_functions_of_one_name_are_two_measures() {
+    let text = "fn a() {\n}\nfn a() {\n    if x {\n        y();\n    }\n}\n";
+    assert_eq!(depths(text), [("a".to_string(), 0), ("a".to_string(), 1)]);
+    let deep = vec![("a".to_string(), 5), ("b".to_string(), 5), ("a".to_string(), 6)];
+    assert_eq!(keyed("f.rs", deep), [("f.rs::a".to_string(), 5), ("f.rs::b".to_string(), 5), ("f.rs::a#2".to_string(), 6)]);
 }
 
 #[test]
