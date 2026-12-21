@@ -9,6 +9,7 @@ pub fn is_ident(b: u8) -> bool {
 pub struct Span {
     pub name_start: usize,
     pub name_end: usize,
+    pub open: usize,
     pub close: usize,
 }
 
@@ -31,7 +32,7 @@ pub fn spans(view: &str) -> Vec<Span> {
             continue;
         }
         let Some(open) = body_open(b, name_end) else { continue };
-        out.push(Span { name_start, name_end, close: close_of(b, open) });
+        out.push(Span { name_start, name_end, open, close: close_of(b, open) });
     }
     out
 }
