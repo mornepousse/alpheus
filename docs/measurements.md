@@ -1140,6 +1140,44 @@ Hot spots, per gesture:
 
 Across all of them almost no hot code is `impl App` bookkeeping: it is painting (`Fonts::glyph`, `shaped_at`, blend, `paint_boxed`: 25 to 45 % of any panel), process spawning (`NonBlocking<SystemExecutor>`, which forks instead of `posix_spawn`), the keymap compile, ranking, and config and theme re-reads.
 
+## Launcher: config parsed once, rows and symbols (Lot P, 2026-12-21)
+
+Three of the profile's launcher hot spots, none kept, each measured back to back against its base on pc-simu-vpn,
+release, the `cpu` suite, three runs per commit alternated (base `be2d6127`, then each task), medians of the
+total CPU in ms. A change under about 0.3 ms is inside the noise of these runs (a repeat of one commit moves
+by that much) and is not kept.
+
+| Gesture | base | P2 config | P3 rows | P5 symbols |
+|---|---|---|---|---|
+| Super+X open | 17.1 | 16.7 | 16.8 | 16.9 |
+| Super+X reopen | 15.9 | 15.4 | 15.3 | 15.1 |
+| `:smile` emoji typing | 8.6 | 8.8 | 8.6 | 8.8 |
+| dmenu open, 2000 lines | 3.3 | 3.5 | 3.5 | 3.4 |
+| dmenu typing, 2000 lines | 6.3 | 6.5 | 6.7 | 6.3 |
+
+Each column is that task on top of the previous ones.
+
+- **P2, not kept: `launcher.toml` parsed once per edit.** `read_config` answers from one cached entry keyed by the
+  file's stamp (modified time, length, inode, or its absence) and the saved values; a file touched in the last
+  two seconds is never kept, so an edit in the same clock tick is not missed. Gain: open -0.4 ms, reopen -0.5 ms, near the spread of the runs (dmenu moved +0.2 ms the other way), for a
+  resident cache and a stamp rule to maintain: not kept, the code is not in the tree.
+  The profile's 1.6 ms "config and theme re-read" was not all this: no theme file is read at an open (the watch
+  fires on a change only), and the `read_capped` in that profile is the states reader's walk of `/proc/*/comm`
+  (`toggle_state::scan`), on its own thread, a state that must be read fresh. Memory, two runs each in the
+  `memory` suite: `tools_pss_open_and_closed`, closed 11,687-11,707 KB on base against 11,791-11,803 KB, closed
+  again 11,767-11,775 against 11,855-11,901; `launcher_prefixes_pss_open_and_closed`, closed again 12,533-12,583
+  against 12,543-12,659 (cold start differs by as much between two runs of one commit). The cached configuration
+  is resident between opens, at most 0.1 MB.
+- **P3, not kept: a Tools state delivery no longer ranks the rows again.** The 16 states of a `--tools` open
+  each re-ranked the level; the rows are now rebuilt and the results kept. Reopen -0.1 ms: under the line. The
+  profile's 1.2 ms of ranking on reopen is therefore not the state deliveries.
+- **P5, not kept: the emoji and Unicode rows parsed once per open.** A lazy index in the launcher's ranker (about
+  3,400 rows, an estimated few hundred KB while the `:` prefix is in use, not measured since it was not kept,
+  dropped with the launcher) took the parse out of a
+  keystroke. Emoji typing +0.2 ms, no gain. A release micro-benchmark of the ranking on the development machine
+  (not pc-simu): `s` 1.5 ms, `sm` 0.4 ms, then
+  0.33 ms each, with the substring scan of the lines alone at 0.29 ms: the floor is that scan, not the parse.
+
 ## CPU
 
 What a heavy gesture costs in processor time, and the longest burst of computation inside it. A

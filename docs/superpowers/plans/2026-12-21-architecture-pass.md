@@ -391,6 +391,12 @@ P1 and P4 are closed without code (2026-12-21):
 - **P1 closed, no code.** SCTK 0.21 compiles the xkb keymap and the Compose table inside its own event handler, with no hook to inject a compiled keymap; the 2026-12-03 decision (no keyboard bound at start, none kept after notes, capture or popup closes) stands. Only the `KNOWN_SPIKES` comment was corrected (24436b45).
 - **P4 closed, no code.** The Tools probes go through `capture`, whose `pre_exec` sets `PR_SET_PDEATHSIG` and so must fork: converting the other spawns gains 0 ms on the measured gesture. The owner chose exact states over about 2.4 ms: the Tools states are always re-read on open, no freshness cache (docs/decisions.md).
 
+Lot P, launcher side (measured on pc-simu-vpn, "Launcher: config parsed once, rows and symbols" in `docs/measurements.md`):
+
+- [x] **P2** measured, not kept: open -0.4 ms, reopen -0.5 ms, near the run spread, not worth a resident cache and a stamp rule. No theme file is read at an open; the profile's `read_capped` is the states reader's `/proc` walk, on its own thread.
+- [x] **P3** measured, not kept: reopen -0.1 ms, under the 0.3 ms line (the profile's ranking is not the 16 state deliveries').
+- [x] **P5** measured, not kept: emoji typing +0.2 ms; the floor is the substring scan (0.29 ms), not the parse.
+
 ---
 
 - [ ] **Lots 6, 7, 8: `impl App`, feature by feature.** Three worktrees from the end of Lot 5, in parallel; each touches its own feature folders and its own rows of `APP_METHODS_BY_FILE`. About 200k tokens each.
