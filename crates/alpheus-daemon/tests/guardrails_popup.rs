@@ -23,3 +23,15 @@ fn a_closing_popup_finds_its_bar_by_identity_and_only_resets_what_it_set() {
     assert!(!body.contains(".name =="), "release_bar must not find its bar by name: {body}");
     assert!(body.contains("self.exclusive_during_grab || keyed"), "only what popup_open set: {body}");
 }
+
+/// A close is the owner's flush, the drop of the surface, then the owner's `closed` (I4): `closed` never sees a
+/// popup still shown, `flush` never a popup already taken.
+#[test]
+fn a_popup_close_is_flush_then_drop_then_closed() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/shell/popup/mod.rs");
+    let code = production_code_without_comments(&std::fs::read_to_string(&path).unwrap());
+    let body = function_body(&code, "fn popup_close(");
+    let at = |needle: &str| body.find(needle).unwrap_or_else(|| panic!("popup_close lost `{needle}`: {body}"));
+    let order = [at("self.module_flush(p)"), at("self.popup.take()"), at("drop(open)"), at("self.module_closed(p)")];
+    assert!(order.windows(2).all(|w| w[0] < w[1]), "flush, take, drop, closed must come in that order: {order:?}");
+}
