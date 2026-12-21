@@ -21,6 +21,10 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Changed
 
+- **The control center's Bluetooth tab follows the quick panel** (21). It now unblocks a blocked radio
+  (`rfkill unblock bluetooth`, then power on) and treats an already-connected device as connected,
+  like the quick panel; the rules are decided once in `alpheus-common`
+  ([control center](docs/features/control-center.md)).
 - **`alpheus-lock` is the default lock command** (21), in place of `loginctl lock-session`, which
   only emits logind's Lock signal and locks nothing unless an idle daemon listens. It is the
   default of `[quick] lock`, so of the Lock button, the ⏻ menu and the launcher's `lock` entry, and

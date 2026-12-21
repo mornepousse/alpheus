@@ -1472,6 +1472,8 @@ other action runs. The reason is that GNOME does the same.
 
 Date: 2026-10-22 · Source: test `space_powers_the_adapter_or_unblocks_a_blocked_radio_first`; `Bt::toggle` and `Bt::set_view`, and the flag that powers the radio once it is unblocked
 
+Date: 2026-12-21 · The control center follows the panel: with `bluetoothctl show` saying `PowerState: off-blocked`, the Bluetooth switch runs `rfkill unblock bluetooth` through its executor, then `bluetoothctl power on`; the decision is `backends::bluetooth::power_plan`, shared with the panel. Tests `powering_on_a_blocked_adapter_unblocks_it_first`, `a_failed_unblock_powers_nothing_on`.
+
 ### Nearby Bluetooth devices are inserted once, by signal strength
 
 A device found while the detail is open is inserted by its signal strength at that moment and never
@@ -1492,6 +1494,8 @@ by the pairing itself, so BlueZ's `AlreadyConnected` answer to a connect counts 
 the next Enter connects it.
 
 Date: 2026-10-20 · Source: tests `a_pairing_is_a_pair_then_a_trust_then_a_connect` and `a_pairing_that_already_connected_the_device_skips_the_connect`; `Bt::answered`, `ALREADY_CONNECTED`
+
+Date: 2026-12-21 · The control center follows the panel for the connect: a `bluetoothctl connect` that fails with `org.bluez.Error.AlreadyConnected` is a success (`connect_already_done`, shared); a disconnect gets no such pass. Test `a_connect_that_was_already_done_counts_as_done`. The center pairs nothing itself (`bluetui` does, in its window), so the trust half of this rule is the tool's.
 
 ### Forgetting a Bluetooth device asks first, as the power menu does
 

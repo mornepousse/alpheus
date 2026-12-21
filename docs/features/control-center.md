@@ -724,6 +724,9 @@ control center's executor), and while one runs the device's row reads `connectin
 `disconnecting…` in place of `connected`; a second Enter on any device waits for it. A failed command says `Bluetooth: <error>`; a
 successful one says `Connected: <name>` or `Disconnected: <name>`, and the tab reads again.
 
+Like the quick panel, turning the adapter on while rfkill holds it off (`PowerState: off-blocked`) runs
+`rfkill unblock bluetooth` first, and a connect to a device that is already connected counts as done.
+
 The switch behaves as the Wi-Fi switch of the Network tab: it changes at once, a stale read does
 not undo it, with the state unknown it does nothing and a message says `Bluetooth: unknown state`,
 and a failed command says `Bluetooth: <error>` and reads the tab again. The palette (Ctrl+P, on
