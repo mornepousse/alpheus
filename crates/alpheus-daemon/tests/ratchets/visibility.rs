@@ -3,7 +3,8 @@
 //! (`pub`, `pub(crate)`, `pub(super)`, `pub(in ..)`). In the daemon's feature folders, outside a
 //! feature's `mod.rs` (its public face), a bare `pub` item, methods included (fn, struct, enum,
 //! const, static, type, trait), is `pub(super)` or `pub(crate)` at most: the ratchet counts them,
-//! and a `pub(crate)` item is its target, not counted. Not seen: tuple-struct fields, enum
+//! and a `pub(crate)` item is its target, not counted; a feature's own `mod.rs` keeps its freedom but
+//! its bare `pub` items are counted in their own list. Not seen: tuple-struct fields, enum
 //! variants' fields, `pub use` and `pub mod`, unions. Each file is listed with its count and only
 //! shrinks; a type whose fields must stay public is an exception with its reason. See
 //! docs/STYLE.md, rule 4.
@@ -14,7 +15,7 @@ use super::{all_production_files, blanked, production_code_without_comments};
 
 #[path = "visibility_lists.rs"]
 mod lists;
-use lists::{BARE_PUB, PUB_FIELDS, WIRE_FIELDS};
+use lists::{BARE_PUB, FACE_PUB, PUB_FIELDS, WIRE_FIELDS};
 
 /// A file has no such field or item (none allowed).
 const CEILING: usize = 0;
@@ -98,6 +99,12 @@ fn feature_pub(rel: &str, text: &str) -> usize {
     if rel.starts_with(FEATURES) && !is_feature_face(rel) { bare_pub(text) } else { 0 }
 }
 
+/// A front door's own bare `pub` items (not its `pub use`): they are its API, so they are not
+/// held to `pub(crate)`, but a front door that grows is a feature that leaks, so the count only goes down.
+fn face_pub(rel: &str, text: &str) -> usize {
+    if rel.starts_with(FEATURES) && is_feature_face(rel) { bare_pub(text) } else { 0 }
+}
+
 #[test]
 fn no_struct_gets_a_new_public_field() {
     let (over, _) = compare(
@@ -126,6 +133,19 @@ fn a_feature_file_gets_no_new_bare_pub_item() {
 #[test]
 fn the_bare_pub_list_holds_no_stale_entry() {
     let (_, stale) = compare(&measured(feature_pub), BARE_PUB, &[], CEILING, SLACK, "");
+    assert!(stale.is_empty(), "\n{}", stale.join("\n"));
+}
+
+#[test]
+fn a_front_door_gets_no_new_bare_pub_item() {
+    let (over, _) =
+        compare(&measured(face_pub), FACE_PUB, &[], CEILING, SLACK, "re-export it from a submodule, or narrow it to `pub(crate)`");
+    assert!(over.is_empty(), "\n{}", over.join("\n"));
+}
+
+#[test]
+fn the_front_door_list_holds_no_stale_entry() {
+    let (_, stale) = compare(&measured(face_pub), FACE_PUB, &[], CEILING, SLACK, "");
     assert!(stale.is_empty(), "\n{}", stale.join("\n"));
 }
 

@@ -1,6 +1,35 @@
 //! The listed offenders of `visibility.rs`: workspace path (or `path::name`) and the figure it only lowers
 //! from. Data only; the counting is in the sibling file.
 
+/// The features' own `mod.rs` files (their front doors) with bare `pub` items of their own (workspace path, count).
+pub const FACE_PUB: &[(&str, usize)] = &[
+    ("crates/alpheus-daemon/src/features/battery/mod.rs", 6),
+    ("crates/alpheus-daemon/src/features/calendar/mod.rs", 15),
+    ("crates/alpheus-daemon/src/features/captures/mod.rs", 36),
+    ("crates/alpheus-daemon/src/features/center/mod.rs", 4),
+    ("crates/alpheus-daemon/src/features/config_errors/mod.rs", 4),
+    ("crates/alpheus-daemon/src/features/dnd/mod.rs", 7),
+    ("crates/alpheus-daemon/src/features/failed/mod.rs", 8),
+    ("crates/alpheus-daemon/src/features/hooks/mod.rs", 29),
+    ("crates/alpheus-daemon/src/features/media/mod.rs", 38),
+    ("crates/alpheus-daemon/src/features/notify/mod.rs", 54),
+    ("crates/alpheus-daemon/src/features/osd/mod.rs", 33),
+    ("crates/alpheus-daemon/src/features/portal/mod.rs", 13),
+    ("crates/alpheus-daemon/src/features/power/mod.rs", 21),
+    ("crates/alpheus-daemon/src/features/privacy/mod.rs", 31),
+    ("crates/alpheus-daemon/src/features/processes/mod.rs", 15),
+    ("crates/alpheus-daemon/src/features/quick/mod.rs", 33),
+    ("crates/alpheus-daemon/src/features/resources/mod.rs", 14),
+    ("crates/alpheus-daemon/src/features/settings/mod.rs", 6),
+    ("crates/alpheus-daemon/src/features/shield/mod.rs", 49),
+    ("crates/alpheus-daemon/src/features/timer/mod.rs", 37),
+    ("crates/alpheus-daemon/src/features/tools/binds/mod.rs", 18),
+    ("crates/alpheus-daemon/src/features/tools/nav/mod.rs", 41),
+    ("crates/alpheus-daemon/src/features/voice/mod.rs", 14),
+    ("crates/alpheus-daemon/src/features/wallpaper/mod.rs", 14),
+    ("crates/alpheus-daemon/src/features/wifi/mod.rs", 47),
+];
+
 /// Files with bare `pub` struct fields (workspace path, count).
 pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-card/src/card/mod.rs", 11),
