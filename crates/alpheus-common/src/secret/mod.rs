@@ -2,7 +2,8 @@
 //! writes after each use and on drop. It cannot be printed or copied; `bytes()` reads it.
 //!
 //! Never: a copy, a printout or a comparison of the bytes, a password in a growable type, or more
-//! `unsafe` than the volatile write and `mlock`/`munlock`, each with its `// SAFETY:`.
+//! `unsafe` than the volatile write, `mlock`/`munlock` and the page's allocation (`page.rs`), each
+//! with its `// SAFETY:`.
 //! See: docs/decisions.md ("One password buffer"), docs/features/polkit.md
 
 mod page;
@@ -13,7 +14,7 @@ use std::sync::atomic::{Ordering, compiler_fence};
 
 /// N bytes a password may take, typed or read whole, a character whole or not at all.
 pub struct Secret<const N: usize> {
-    buf: Box<Page<N>>,
+    buf: Page,
     len: usize,
     locked: bool,
 }
@@ -22,10 +23,11 @@ impl<const N: usize> Secret<N> {
     /// A fresh, empty buffer, locked in RAM when the kernel allows it. A refusal (RLIMIT_MEMLOCK)
     /// never stops anything: the buffer works unlocked, and `is_locked` says so.
     pub fn new() -> Self {
-        const { assert!(N <= page::SIZE, "a Secret takes one page at most") };
-        let buf = Box::new(Page([0u8; N]));
-        // SAFETY: mlock(2) over the N bytes `buf` owns, allocated until `Drop` unlocks them.
-        let locked = unsafe { libc::mlock(buf.0.as_ptr().cast(), N) } == 0;
+        const { assert!(N <= 4096, "a Secret takes one page at most") };
+        let buf = Page::new(N);
+        let (at, len) = buf.span();
+        // SAFETY: mlock(2) over the pages `buf` owns, allocated until `Drop` unlocks them.
+        let locked = unsafe { libc::mlock(at.cast(), len) } == 0;
         Secret { buf, len: 0, locked }
     }
 
@@ -36,13 +38,13 @@ impl<const N: usize> Secret<N> {
 
     /// The typed bytes, never the unused part of the buffer.
     pub fn bytes(&self) -> &[u8] {
-        self.buf.0.get(..self.len).unwrap_or(&[])
+        self.buf.bytes().get(..self.len).unwrap_or(&[])
     }
 
     /// The whole buffer, spare bytes included: a test reads it to prove a wipe zeroed it.
     #[cfg(any(test, feature = "testing"))]
     pub fn raw(&self) -> &[u8] {
-        &self.buf.0
+        self.buf.bytes()
     }
 
     pub fn len(&self) -> usize {
@@ -64,7 +66,7 @@ impl<const N: usize> Secret<N> {
         let mut tmp = [0u8; 4];
         let n = c.encode_utf8(&mut tmp).len();
         let end = self.len + n;
-        let fits = match (self.buf.0.get_mut(self.len..end), tmp.get(..n)) {
+        let fits = match (self.buf.bytes_mut().get_mut(self.len..end), tmp.get(..n)) {
             (Some(dst), Some(src)) => {
                 dst.copy_from_slice(src);
                 self.len = end;
@@ -83,10 +85,10 @@ impl<const N: usize> Secret<N> {
         }
         // Step back over continuation bytes (`10xxxxxx`) to the first byte of the last character.
         let mut start = self.len - 1;
-        while start > 0 && self.buf.0.get(start).is_some_and(|b| b & 0xC0 == 0x80) {
+        while start > 0 && self.buf.bytes().get(start).is_some_and(|b| b & 0xC0 == 0x80) {
             start -= 1;
         }
-        if let Some(tail) = self.buf.0.get_mut(start..self.len) {
+        if let Some(tail) = self.buf.bytes_mut().get_mut(start..self.len) {
             wipe_bytes(tail);
         }
         self.len = start;
@@ -95,7 +97,7 @@ impl<const N: usize> Secret<N> {
 
     /// Zeroes the whole buffer, not only the typed part.
     pub fn wipe(&mut self) {
-        wipe_bytes(&mut self.buf.0[..]);
+        wipe_bytes(self.buf.bytes_mut());
         self.len = 0;
     }
 
@@ -103,7 +105,7 @@ impl<const N: usize> Secret<N> {
     /// buffer is refused before reading; a short read leaves the buffer wiped.
     pub fn read_from(&mut self, r: &mut impl Read, len: usize) -> io::Result<()> {
         self.wipe();
-        let Some(dst) = self.buf.0.get_mut(..len) else {
+        let Some(dst) = self.buf.bytes_mut().get_mut(..len) else {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "a password longer than the buffer"));
         };
         if let Err(e) = r.read_exact(dst) {
@@ -118,8 +120,9 @@ impl<const N: usize> Secret<N> {
     fn scrub(&mut self) {
         self.wipe();
         if self.locked {
+            let (at, len) = self.buf.span();
             // SAFETY: the range `new` locked, still owned by `buf` (freed after this).
-            unsafe { libc::munlock(self.buf.0.as_ptr().cast(), N) };
+            unsafe { libc::munlock(at.cast(), len) };
             self.locked = false;
         }
     }

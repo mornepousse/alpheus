@@ -6,8 +6,8 @@ use std::io::Read;
 
 type S = Secret<64>;
 
-fn raw<const N: usize>(s: &Secret<N>) -> &[u8; N] {
-    &s.buf.0
+fn raw<const N: usize>(s: &Secret<N>) -> &[u8] {
+    s.raw()
 }
 
 fn typed(text: &str) -> S {
@@ -80,7 +80,7 @@ fn wipe_zeroes_every_byte() {
     assert!(s.is_empty());
     assert!(raw(&s).iter().all(|b| *b == 0));
     s.push('x');
-    s.buf.0[63] = 0xAA;
+    s.buf.bytes_mut()[63] = 0xAA;
     s.wipe();
     assert!(raw(&s).iter().all(|b| *b == 0), "the tail too: a wipe never trusts the length");
 }
@@ -110,39 +110,38 @@ fn read_from_takes_exactly_the_length_and_refuses_more_than_capacity() {
     assert_eq!(s.len(), 64, "exactly the capacity is accepted");
 }
 
-/// The layout assumes 4 KiB pages (`align(4096)`, the kB counts below): on a kernel with larger
-/// pages `munlock` would span more than one buffer.
-#[test]
-fn the_layout_assumes_4_kib_pages() {
+/// The system's page size, which is what `mlock` works in (4 KiB on x86, 16 KiB on Asahi).
+fn page_size() -> usize {
     // SAFETY: sysconf(3) has no preconditions.
-    let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
-    assert_eq!(page, 4096, "Secret's layout assumes 4 KiB pages; this system has {page}");
+    usize::try_from(unsafe { libc::sysconf(libc::_SC_PAGESIZE) }).unwrap()
 }
 
-/// Each Secret owns a whole page, whatever its capacity: its munlock never unlocks another's bytes.
+/// Each Secret owns whole pages of the running kernel, whatever its capacity and the page size:
+/// its munlock never unlocks another's bytes.
 #[test]
 fn a_secret_owns_a_page_of_its_own() {
-    assert_eq!(size_of::<Page<510>>(), 4096);
-    assert_eq!(align_of::<Page<510>>(), 4096);
-    assert_eq!(size_of::<Page<1024>>(), 4096);
-    assert_eq!(size_of::<Page<4096>>(), 4096);
+    let page = page_size();
     let all: Vec<_> = (0..8).map(|_| S::new()).collect();
-    let mut pages: Vec<_> = all.iter().map(|s| s.buf.0.as_ptr() as usize).collect();
-    assert!(pages.iter().all(|a| a % 4096 == 0), "buffers are page-aligned");
+    let mut pages: Vec<_> = all.iter().map(|s| s.raw().as_ptr() as usize).collect();
+    assert!(pages.iter().all(|a| a % page == 0), "buffers are aligned to the runtime page ({page})");
+    assert!(all.iter().all(|s| s.buf.span().1 % page == 0 && s.buf.span().1 >= page), "and span whole pages");
     pages.sort_unstable();
     pages.dedup();
     assert_eq!(pages.len(), all.len(), "no two secrets share a page");
+    let (small, big) = (Secret::<1>::new(), Secret::<4096>::new());
+    assert!(small.raw().as_ptr() as usize % page == 0 && big.raw().as_ptr() as usize % page == 0);
+    assert!(big.buf.span().1 >= 4096);
 }
 
 /// A `Secret` that is moved keeps its buffer where it was locked: only a pointer moves.
 #[test]
 fn a_moved_secret_keeps_its_locked_page() {
     let first = S::new();
-    let at = first.buf.0.as_ptr();
+    let at = first.raw().as_ptr();
     let moved = first;
-    assert_eq!(moved.buf.0.as_ptr(), at);
+    assert_eq!(moved.raw().as_ptr(), at);
     let held = Some(moved);
-    assert_eq!(held.as_ref().map(|s| s.buf.0.as_ptr()), Some(at));
+    assert_eq!(held.as_ref().map(|s| s.raw().as_ptr()), Some(at));
 }
 
 /// Locked bytes of the process, in kB; process-wide, so the tests that count run in a child.
@@ -187,11 +186,12 @@ fn dropping_a_secret_leaves_the_other_locked() {
         return; // mlock refused (RLIMIT_MEMLOCK): nothing to observe
     }
     let both = vmlck_kb();
-    assert_eq!(both, base + 8, "two pages locked, one each");
+    let kb = u64::try_from(page_size() / 1024).unwrap();
+    assert_eq!(both, base + 2 * kb, "two pages locked, one each");
     drop(a);
-    assert_eq!(vmlck_kb(), both - 4, "one page released, the other still locked");
+    assert_eq!(vmlck_kb(), both - kb, "one page released, the other still locked");
     let moved = Some(b);
-    assert_eq!(vmlck_kb(), both - 4, "moving unlocks nothing");
+    assert_eq!(vmlck_kb(), both - kb, "moving unlocks nothing");
     drop(moved);
     assert_eq!(vmlck_kb(), base);
 }

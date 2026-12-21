@@ -164,7 +164,7 @@ fn the_polkit_password_stays_in_its_buffer() {
     let page = file(&files, "alpheus-common/secret/page.rs");
     assert_eq!(secret.matches("struct ").count(), 1);
     assert_eq!(page.matches("struct ").count(), 1);
-    assert!(page.contains("struct Page<"), "the buffer's page is the other struct");
+    assert!(page.contains("struct Page {"), "the buffer's page is the other struct");
     for line in secret.lines().chain(page.lines()).filter(|l| l.contains("derive(")) {
         assert!(!line.contains("Debug") && !line.contains("Clone") && !line.contains("Copy"), "{line}");
     }
@@ -184,6 +184,17 @@ fn the_polkit_password_stays_in_its_buffer() {
         assert_eq!(block.matches('(').count() - block.matches("cast(").count() - block.matches("as_ptr(").count(), 1, "{block}");
     }
     assert!(seen.iter().all(|s| *s), "write_volatile, mlock and munlock must all be there: {seen:?}");
+    // The page's own unsafe: the page size, the allocation, its two slices and its release, each a
+    // block of its own, and no unsafe item.
+    assert!(!page.contains("unsafe fn") && !page.contains("unsafe impl"), "an unsafe item in the page");
+    let calls = ["libc::sysconf(", "alloc_zeroed(", "std::slice::from_raw_parts(", "std::slice::from_raw_parts_mut(", "dealloc("];
+    assert_eq!(page.matches("unsafe").count(), calls.len(), "the page's unsafe blocks");
+    for call in calls {
+        assert!(
+            page.match_indices("unsafe").any(|(at, _)| body(&page[at..], "unsafe").trim_start_matches('{').trim_start().starts_with(call)),
+            "{call}"
+        );
+    }
     // The secret is never turned into a string or formatted: not a line that names it and does so.
     for (name, code) in &files {
         let code = if name == "alpheus-card/field.rs" {
