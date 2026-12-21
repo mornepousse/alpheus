@@ -96,7 +96,7 @@ Five files in `crates/alpheus-daemon/src/features/privacy/`, and the graph in
   reads one inotify record, `CameraWatch` is the inotify instance on `dev_dir` and on each `video*`
   node (at most 64).
 - `camera_app.rs`: the camera's wiring. `start` puts the inotify fd on the event loop and scans once;
-  `camera_readable` drains it and moves the debounce; `camera_tick` runs the scan after it.
+  `Camera::readable` drains it and moves the debounce; `camera_tick` runs the scan after it.
 - `pipewire/graph.rs` keeps the graph, only when the model is built for privacy: nodes' class, state
   and name fields, and links, at most 1,024 nodes and 4,096 links. The compositor sources
   (`compositor/`) add what their cast events say.
@@ -115,7 +115,7 @@ for 0.5 s; `privacy_tick` then calls `due`, which clears the indicator and redra
 repainted by each change and closed when nothing is left.
 
 **The path of one camera opened directly.** An app opens `/dev/video0`. The inotify record reaches
-`camera_readable`, which drains the fd and moves the debounce; 300 ms later `camera_tick` runs
+`Camera::readable`, which drains the fd and moves the debounce; 300 ms later `camera_tick` runs
 `camera_scan`, which reads `<proc_dir>/<pid>/fd` for the daemon's own user, names the holder by its
 `comm` and gives it to `Privacy::set_devices`.
 

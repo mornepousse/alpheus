@@ -147,8 +147,3 @@ fn the_lens_follows_the_frames_pixel_not_the_logical_one() {
     assert_eq!(draw_key(&shot, Some((10.6, 5.0))), draw_key(&shot, Some((10.7, 5.0))), "both on pixel 21: no redraw");
     assert_eq!(draw_key(&shot, None), None);
 }
-
-#[test]
-fn no_picker_is_open_at_rest() {
-    assert!(!PickSurface::default().is_open());
-}

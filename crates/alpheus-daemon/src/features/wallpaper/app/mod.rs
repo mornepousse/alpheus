@@ -79,11 +79,7 @@ impl Wallpaper {
 
     /// What each backdrop shows and its buffer size, for the job's scheduling.
     fn views(&self) -> Vec<View<'_>> {
-        let view = |b| {
-            let Backdrop { shown, .. }: &Backdrop = b;
-            View { size: b.buffer_size(), shown: shown.as_ref().map(|(size, name)| (*size, &**name)) }
-        };
-        self.backdrops.iter().map(view).collect()
+        self.backdrops.iter().map(|b| view_of(b.buffer_size(), &b.shown)).collect()
     }
 
     /// Backdrop `i` painted with the colour.
@@ -206,6 +202,11 @@ impl Wallpaper {
         self.waiting = None;
         self.gate = None;
     }
+}
+
+/// What a backdrop shows, for the job's scheduling: its buffer size and the frame on screen.
+fn view_of(size: Option<Size>, shown: &Option<(Size, Box<str>)>) -> View<'_> {
+    View { size, shown: shown.as_ref().map(|(size, name)| (*size, &**name)) }
 }
 
 /// Whether outputs get a backdrop: only with the feature on, so that off costs nothing.

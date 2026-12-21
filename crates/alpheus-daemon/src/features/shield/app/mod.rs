@@ -96,13 +96,13 @@ impl ShieldApp {
         Path::new(&self.config.flag)
     }
 
-    /// Begins the switch to `target` (the other state than the one known): the target, its
-    /// generation and the command to run; Err says why not.
     /// The panel closed: no listing is kept.
     pub(crate) fn forget_listing(&mut self) {
         self.listing = None;
     }
 
+    /// Begins the switch to `target` (the other state than the one known): the target, its
+    /// generation and the command to run; Err says why not.
     pub(crate) fn begin_switch(&mut self, target: bool) -> Result<(bool, u64, Vec<String>), &'static str> {
         match self.model.state() {
             None => return Err(ERR_UNKNOWN),

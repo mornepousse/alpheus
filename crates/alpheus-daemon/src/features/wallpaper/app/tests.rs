@@ -362,6 +362,10 @@ fn a_frame_of_a_superseded_thread_lets_it_go_and_shows_nothing() {
 }
 
 #[test]
-fn an_empty_wallpaper_views_nothing() {
-    assert!(Wallpaper::default().views().is_empty());
+fn a_view_reports_the_shown_size_and_name() {
+    let shown = Some(((3840, 2160), Box::<str>::from("a.png")));
+    let view = view_of(Some((3840, 2160)), &shown);
+    assert_eq!(view.size, Some((3840, 2160)));
+    assert_eq!(view.shown, Some(((3840, 2160), "a.png")));
+    assert_eq!(view_of(None, &None).shown, None, "the colour: no frame");
 }
