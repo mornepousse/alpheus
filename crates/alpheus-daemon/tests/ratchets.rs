@@ -29,6 +29,8 @@ mod listed;
 mod names;
 #[path = "ratchets/nesting.rs"]
 mod nesting;
+#[path = "ratchets/type_files.rs"]
+mod type_files;
 #[path = "ratchets/visibility.rs"]
 mod visibility;
 use feature_paths::{deep_paths, feature_of, pub_mods, top_mods};
