@@ -166,6 +166,7 @@ impl Backends {
     /// socket in `runtime_dir` = $XDG_RUNTIME_DIR; the session actions run `session`, bar.toml's
     /// `[quick]` commands; `env` expands their `$VAR`s).
     pub fn system(exec: Arc<dyn Executor>, runtime_dir: PathBuf, session: SessionCommands, env: Env) -> Self {
+        let path_dirs = env("PATH").map(|p| std::env::split_paths(&p).filter(|d| d.is_absolute()).collect()).unwrap_or_default();
         Backends {
             sound: Arc::new(WpctlSound::new(exec.clone())),
             brightness: Arc::new(BrightnessCtl::new(exec.clone())),
@@ -178,7 +179,7 @@ impl Backends {
             ),
             notifications: Arc::new(DaemonDnd::new(crate::paths::state_dir(), crate::launcher_ipc::socket_path(&runtime_dir))),
             kbd: Arc::new(SysKbd::new(exec.clone(), session.kbd_backlight_dir.clone(), session.kbd_backlight)),
-            power: Arc::new(SessionPower::new(exec.clone(), session)),
+            power: Arc::new(SessionPower::new(exec.clone(), session, runtime_dir.clone(), path_dirs)),
             displays: Arc::new(DaemonDisplays::new(crate::launcher_ipc::socket_path(&runtime_dir))),
             battery: Arc::new(DaemonBattery::new(crate::launcher_ipc::socket_path(&runtime_dir))),
             night_light: Arc::new(DaemonNightLight::new(crate::launcher_ipc::socket_path(&runtime_dir))),
@@ -247,7 +248,13 @@ mod tests {
     fn system_wires_each_domain_to_its_tool() {
         let f = Arc::new(FakeExecutor::new());
         let dir = crate::temp_path::TempPath::new("backends-system");
-        let b = Backends::system(f.clone(), dir.to_path_buf(), SessionCommands::default(), Arc::new(|_| None));
+        // The session command's program is looked up on $PATH before it starts.
+        let bin = crate::temp_path::TempPath::dir("backends-system-bin");
+        std::fs::write(bin.join("systemctl"), "#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(bin.join("systemctl"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        let path = bin.as_os_str().to_owned();
+        let env: Env = Arc::new(move |k| (k == "PATH").then(|| path.clone()));
+        let b = Backends::system(f.clone(), dir.to_path_buf(), SessionCommands::default(), env);
         let _ = b.sound.volume();
         let _ = b.brightness.get();
         let _ = b.network.status();

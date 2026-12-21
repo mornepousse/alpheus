@@ -1,0 +1,82 @@
+//! Where the quick panel's Wi-Fi password goes: standard input only, never an argument, never a
+//! `Debug` format. Separate from `guardrails.rs`, which sits at its ceiling; the scanners are the
+//! same (`support/code.rs`).
+
+use std::path::{Path, PathBuf};
+
+#[path = "support/code.rs"]
+mod code;
+use code::{function_body, production_code, production_code_without_comments};
+#[path = "support/files.rs"]
+mod files;
+use files::{assert_listed, files_under};
+
+/// The production files of `src/` (the moved-out `tests.rs` bodies left out), as `guardrails.rs` reads them.
+fn source_files() -> Vec<(PathBuf, String)> {
+    let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
+    assert!(f.len() > 10);
+    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
+}
+
+/// Path of `p` relative to `src/`.
+fn relative_path(p: &Path) -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    p.strip_prefix(&root).expect("path outside src/").to_string_lossy().into_owned()
+}
+
+/// The password goes to nmcli's standard input with a newline, never as an
+/// argument, and its field closes (the buffer wiped) right after; nothing of the panel formats a key
+/// or the secret with Debug; the buffer's only unsafe is its volatile wipe.
+#[test]
+fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
+    let files = source_files();
+    let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
+    // The order of the calls is read from the code alone; the leak forms below are a word list, so
+    // they keep the comments and the form appears in neither.
+    let quick_spawn = production_code_without_comments(raw("features/quick/spawn.rs"));
+    let body = function_body(&quick_spawn, "fn quick_spawn_secret(");
+    let (input, sent) = (body.find("spawn_with_input("), body.find("password_sent()"));
+    assert!(matches!((input, sent), (Some(i), Some(s)) if i < s), "handed on stdin, then the field closed: {body}");
+    assert!(body.contains("b\"\\n\""), "followed by a newline: {body}");
+    assert!(!body.contains(".spawn("), "never an argument: {body}");
+    let names = [
+        "features/quick/mod.rs",
+        "features/quick/rows.rs",
+        "features/quick/keys.rs",
+        "features/quick/follow.rs",
+        "features/wifi/mod.rs",
+        "features/wifi/attempt.rs",
+        "features/wifi/rows.rs",
+        "features/wifi/follow.rs",
+        "features/quick/secret.rs",
+        "features/quick/app.rs",
+        "features/quick/spawn.rs",
+        "features/quick/draw.rs",
+        "popup.rs",
+        "popup/keyboard.rs",
+        "popup/open.rs",
+    ];
+    assert_listed(&names, "features/wifi", &[]);
+    for name in names {
+        let prod = production_code(raw(name));
+        for leak in
+            ["{k:?}", "{key:?}", "secret:?", "password:?", "{field:?}", "{k:#?}", "{key:#?}", "secret:#?", "password:#?", "{field:#?}"]
+        {
+            assert!(!prod.contains(leak), "{leak} in {name}");
+        }
+        // Positional forms: a `{:?}` (or `{:#?}`) whose arguments, on the rest of its line, name a key,
+        // the secret, the password or the field.
+        for form in ["{:?}", "{:#?}"] {
+            for (at, _) in prod.match_indices(form) {
+                let rest = prod[at..].lines().next().unwrap_or("");
+                for word in ["key", "k)", "k,", "secret", "password", "field"] {
+                    assert!(!rest.contains(word), "{word} formatted with Debug in {name}: {rest}");
+                }
+            }
+        }
+    }
+    let secret = production_code_without_comments(raw("features/quick/secret.rs"));
+    assert_eq!(secret.matches("unsafe").count(), 1, "one unsafe block: the volatile write");
+    assert!(secret.contains("write_volatile") && secret.contains("compiler_fence"));
+    assert!(!secret.contains("derive(Debug") && !secret.contains("derive(Clone"), "its own Debug (no byte) and Clone");
+}

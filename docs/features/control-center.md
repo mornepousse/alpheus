@@ -890,10 +890,10 @@ What each button runs (`SessionPower::perform`, through the injectable command e
 
 | Button | Command |
 | --- | --- |
-| Lock | `[quick] lock` (default `loginctl lock-session`), started detached |
-| Log out | `[quick] logout` (default empty: no button), started detached |
-| Reboot | `[quick] reboot` (default `systemctl reboot`), started detached |
-| Power off | `[quick] poweroff` (default `systemctl poweroff`), started detached |
+| Lock | `[quick] lock` (default `alpheus-lock`), started detached, in its own scope under systemd |
+| Log out | `[quick] logout` (default empty: no button), started detached, in its own scope under systemd |
+| Reboot | `[quick] reboot` (default `systemctl reboot`), started detached, in its own scope under systemd |
+| Power off | `[quick] poweroff` (default `systemctl poweroff`), started detached, in its own scope under systemd |
 
 ### How it is built
 

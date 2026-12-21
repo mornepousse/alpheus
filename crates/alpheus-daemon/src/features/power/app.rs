@@ -6,6 +6,8 @@
 
 use crate::actions::Button;
 use crate::config::BarConfig;
+use crate::features::launcher::run;
+use crate::features::launcher::scan::ScanEnv;
 use crate::features::launcher::surface::CloseReason;
 use crate::features::power::{Power, PowerAction, PowerEntry};
 use crate::features::quick::app::verb_debounced;
@@ -15,7 +17,9 @@ use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupCl
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
+use alpheus_common::paths;
 use smithay_client_toolkit::reexports::client::QueueHandle;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 /// The power menu's row of `popup::POPUPS`: what the shared popup code calls for it.
@@ -57,12 +61,19 @@ pub(crate) fn power_open_refusal(config: &BarConfig, has_anchor: bool) -> Option
 /// `"power: <word> could not start (<kind word>)"`, the word "power off" for a fixed row and "entry 2" for a user row. The line
 /// never holds the command itself, whose program or arguments may name the user (a path in a home
 /// directory), nor a user row's name. None when `argv` is empty, since there is nothing to run.
-pub(crate) fn spawn_session(exec: &dyn Executor, argv: &[String], entry: PowerEntry) -> Option<String> {
-    // `split_first` gives the program and the arguments; on an empty list the `?` ends the
-    // function at once with None.
-    let (program, args) = argv.split_first()?;
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    Some(match exec.spawn(program, &args) {
+///
+/// The command starts in its own scope under systemd (`run::spawn_scoped`): a locker lives as long as
+/// the lock, and a restart of the daemon must not take it down.
+pub(crate) fn spawn_session(
+    exec: &dyn Executor,
+    runtime_dir: &Path,
+    path_dirs: &[PathBuf],
+    argv: &[String],
+    entry: PowerEntry,
+) -> Option<String> {
+    // On an empty list the `?` ends the function at once with None.
+    argv.first()?;
+    Some(match run::spawn_scoped(exec, runtime_dir, path_dirs, argv) {
         Ok(()) => format!("power: {}", entry.word()),
         Err(e) => format!("power: {} could not start ({})", entry.word(), crate::log::exec_word(&e)),
     })
@@ -198,7 +209,9 @@ impl App {
     /// The row's own command (`[quick]`'s for a fixed row, its `run` for a user row), and nothing
     /// else.
     fn power_spawn(&mut self, entry: PowerEntry) {
-        if let Some(line) = spawn_session(self.exec.as_ref(), entry.command(&self.bar.config), entry) {
+        let path_dirs = ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs;
+        let argv = entry.command(&self.bar.config);
+        if let Some(line) = spawn_session(self.exec.as_ref(), &paths::runtime_dir(), &path_dirs, argv, entry) {
             log(&line);
         }
     }
@@ -256,6 +269,19 @@ mod tests {
     use crate::session::Session;
     use alpheus_common::exec::ExecError;
     use alpheus_common::exec::fake::FakeExecutor;
+
+    /// A directory holding the executable `programs`, and one without systemd's socket.
+    fn bin(name: &str, programs: &[&str]) -> (alpheus_common::temp_path::TempPath, Vec<PathBuf>) {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = alpheus_common::temp_path::TempPath::new(name);
+        std::fs::create_dir_all(&*dir).unwrap();
+        for p in programs {
+            std::fs::write(dir.join(p), "#!/bin/sh\n").unwrap();
+            std::fs::set_permissions(dir.join(p), std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let dirs = vec![dir.to_path_buf()];
+        (dir, dirs)
+    }
 
     const REFUSED: &str = "no power menu row is set ([quick] lock, logout, reboot, poweroff, or [[power.entry]])";
 
@@ -323,22 +349,50 @@ mod tests {
         let c = BarConfig::default();
         let (poweroff, lock, logout) =
             (PowerEntry::Session(Session::Poweroff), PowerEntry::Session(Session::Lock), PowerEntry::Session(Session::Logout));
+        let (_bin, dirs) = bin("power-spawn", &["systemctl", "alpheus-lock"]);
+        let none = Path::new("/nonexistent");
         let fake = FakeExecutor::new();
         fake.ok("systemctl poweroff", "");
-        assert_eq!(spawn_session(&fake, poweroff.command(&c), poweroff), Some("power: power off".into()));
+        assert_eq!(spawn_session(&fake, none, &dirs, poweroff.command(&c), poweroff), Some("power: power off".into()));
         assert_eq!(fake.calls(), ["systemctl poweroff"]);
         let fake = FakeExecutor::new();
         let mine = vec!["/home/someone/bin/leave".to_string(), "--user".into(), "someone".into()];
-        let line = spawn_session(&fake, &mine, logout).unwrap_or_default();
+        let line = spawn_session(&fake, none, &dirs, &mine, logout).unwrap_or_default();
         assert_eq!(line, "power: log out could not start (not found)");
         assert!(!line.contains("someone"), "never the command: {line}");
-        assert_eq!(fake.calls(), ["/home/someone/bin/leave --user someone"]);
+        assert!(fake.calls().is_empty(), "looked up first: a missing program is never handed to systemd-run");
         let fake = FakeExecutor::new();
-        fake.respond("loginctl lock-session", Err(ExecError::Io("busy".into())));
-        assert_eq!(spawn_session(&fake, lock.command(&c), lock), Some("power: lock could not start (io)".into()));
+        fake.respond("alpheus-lock", Err(ExecError::Io("busy".into())));
+        assert_eq!(spawn_session(&fake, none, &dirs, lock.command(&c), lock), Some("power: lock could not start (io)".into()));
         let fake = FakeExecutor::new();
-        assert_eq!(spawn_session(&fake, logout.command(&c), logout), None, "empty: nothing to spawn");
+        assert_eq!(spawn_session(&fake, none, &dirs, logout.command(&c), logout), None, "empty: nothing to spawn");
         assert!(fake.calls().is_empty());
+    }
+
+    /// Under systemd's user manager a session command runs in its own scope: the locker lives as
+    /// long as the lock and must survive the daemon's control group being killed. Without it,
+    /// bare; and a missing `systemd-run` falls back to the bare command.
+    #[test]
+    fn a_session_command_runs_in_its_own_scope_when_systemd_is_there() {
+        let c = BarConfig::default();
+        let lock = PowerEntry::Session(Session::Lock);
+        let (bin, dirs) = bin("power-scope", &["alpheus-lock"]);
+        let rt = bin.join("rt");
+        std::fs::create_dir_all(rt.join("systemd")).unwrap();
+        let scoped = format!("{} alpheus-lock", run::SYSTEMD_RUN.join(" "));
+        let fake = FakeExecutor::new();
+        assert_eq!(spawn_session(&fake, &rt, &dirs, lock.command(&c), lock), Some("power: lock could not start (not found)".into()));
+        assert_eq!(fake.calls(), ["alpheus-lock"], "bare: no private socket (and the unscripted call is not found)");
+        std::fs::write(rt.join("systemd/private"), "").unwrap();
+        let fake = FakeExecutor::new();
+        fake.ok(&scoped, "");
+        assert_eq!(spawn_session(&fake, &rt, &dirs, lock.command(&c), lock), Some("power: lock".into()));
+        assert_eq!(fake.calls(), std::slice::from_ref(&scoped));
+        let fake = FakeExecutor::new();
+        fake.respond(&scoped, Err(ExecError::NotFound));
+        fake.ok("alpheus-lock", "");
+        assert_eq!(spawn_session(&fake, &rt, &dirs, lock.command(&c), lock), Some("power: lock".into()));
+        assert_eq!(fake.calls(), [scoped, "alpheus-lock".to_string()], "systemd-run missing: bare");
     }
 
     /// A user row runs its own `run` through the executor, exactly that argv and nothing else; the
@@ -347,19 +401,21 @@ mod tests {
     fn session_user_row_runs_only_its_argv_through_the_fake_executor() {
         let mut c = BarConfig::default();
         c.power.entry = vec![user("someone-first", &["fake-first"]), user("someone-quit", &["fake-quit", "--user", "someone"])];
+        let (_bin, dirs) = bin("power-row", &["fake-first", "fake-quit"]);
+        let none = Path::new("/nonexistent");
         let entry = PowerEntry::User(1);
         let fake = FakeExecutor::new();
         fake.ok("fake-quit --user someone", "");
-        let line = spawn_session(&fake, entry.command(&c), entry).unwrap_or_default();
+        let line = spawn_session(&fake, none, &dirs, entry.command(&c), entry).unwrap_or_default();
         assert_eq!(line, "power: entry 2");
         assert_eq!(fake.calls(), ["fake-quit --user someone"], "exactly its argv, once");
         let fake = FakeExecutor::new();
-        let line = spawn_session(&fake, entry.command(&c), entry).unwrap_or_default();
+        let line = spawn_session(&fake, none, &[], entry.command(&c), entry).unwrap_or_default();
         assert_eq!(line, "power: entry 2 could not start (not found)");
         assert!(!line.contains("someone") && !line.contains("fake"), "never the name or the command: {line}");
         let fake = FakeExecutor::new();
         let past = PowerEntry::User(2);
-        assert_eq!(spawn_session(&fake, past.command(&c), past), None, "past the rows: nothing runs");
+        assert_eq!(spawn_session(&fake, none, &dirs, past.command(&c), past), None, "past the rows: nothing runs");
         assert!(fake.calls().is_empty());
     }
 

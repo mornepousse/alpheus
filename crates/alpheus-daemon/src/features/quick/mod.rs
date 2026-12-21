@@ -758,6 +758,7 @@ pub mod more;
 mod rows;
 pub mod secret;
 pub mod shield;
+pub(crate) mod spawn;
 pub(crate) mod taken;
 pub mod vpn;
 

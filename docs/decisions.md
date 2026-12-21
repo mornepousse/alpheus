@@ -1042,7 +1042,16 @@ A command spawned for a built-in (a tab, a toggle, Lock, Reload the bar) runs in
 is that `[tools] reload` (for example `shell-ctl reload-bar`) must survive the daemon's own control
 group being killed.
 
-Date: 2026-11-21 · Source: tests `a_built_in_that_spawns_runs_in_its_own_scope`, `the_glues_spawn_follows_the_runtime_dirs_systemd` and `builtin_argv_is_only_the_configured_command`; guardrail `the_tools_glue_spawns_only_through_launch`
+The session commands follow the same rule: the quick panel's session rows, the ⏻ menu's rows and the
+control center's Power tab start in their own scope (a locker lives as long as the lock and must
+outlive a restart of the daemon), through one spawner shared by the daemon and the control center
+(`alpheus_common::scope::spawn_scoped`: program look-up first, bare when `systemd-run` is missing).
+A scope that systemd's manager then refuses (the socket exists but is stale, or the manager does not
+answer) is not seen: `systemd-run` starts detached, the spawn returned Ok and nothing locks. This is
+accepted, as for the launcher: the socket check makes it rare, and a synchronous wait would cost
+every start.
+
+Date: 2026-11-21 · Source: tests `a_built_in_that_spawns_runs_in_its_own_scope`, `the_glues_spawn_follows_the_runtime_dirs_systemd` and `builtin_argv_is_only_the_configured_command`; guardrail `the_tools_glue_spawns_only_through_launch`. Session commands: tests `a_missing_program_is_not_found_even_in_a_scope`, `a_program_starts_in_its_scope_or_bare_when_systemd_run_is_missing` (`alpheus-common/src/scope.rs`), `a_session_command_runs_in_its_own_scope_under_systemd` and `a_program_that_is_not_installed_is_reported_and_nothing_is_started` (`backends/power.rs`); guardrails `the_quick_panels_run_and_close_spawns_in_its_own_scope` and `the_session_commands_in_a_scope_are_still_on_the_allowlist`
 
 Status: awaiting confirmation at the trial
 

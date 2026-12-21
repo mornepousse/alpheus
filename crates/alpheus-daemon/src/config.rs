@@ -78,7 +78,7 @@
 //! step = 5                                                  # % per ←/→ or wheel notch on a slider, 1 to 25
 //! keep_awake = { toggle = [], state = "" }                  # toggle: argv, run as given; [] hides the row
 //! night_light = { toggle = [], state = "" }                 # state: "" (unknown), "file:<path>" (on while it exists), "process:<name>" (on while it runs)
-//! lock = ["loginctl", "lock-session"]                       # session buttons and the ⏻ menu's entries, run as given; [] hides one
+//! lock = ["alpheus-lock"]                                   # session buttons and the ⏻ menu's entries, run as given; [] hides one
 //! logout = []
 //! reboot = ["systemctl", "reboot"]                          # reboot and poweroff ask once more first
 //! poweroff = ["systemctl", "poweroff"]

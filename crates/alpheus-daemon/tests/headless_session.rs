@@ -346,11 +346,11 @@ fn script(sway: &Sway, args: &[&str], stdin: &str) -> thread::JoinHandle<(i32, S
 /// The power button: the bar's only module, so cell 1 (≈ 8 to 16 px).
 const POWER_AT: (u32, u32) = (12, 10);
 
-/// The power menu's bar (catppuccin dark): the button alone, fake `loginctl` and `systemctl`
+/// The power menu's bar (catppuccin dark): the button alone, fake `alpheus-lock` and `systemctl`
 /// recording their calls first on the daemon's PATH (the rest of it is coreutils only, checked to
 /// hold neither: never the real ones), the default `[quick]` (lock, reboot, power off).
 fn power_daemon(name: &str) -> (Sway, FakeHyprland, Daemon) {
-    power_daemon_with(name, "modules = [\"power\"]\n", &["loginctl", "systemctl"])
+    power_daemon_with(name, "modules = [\"power\"]\n", &["alpheus-lock", "systemctl"])
 }
 
 /// `power_daemon` with its own `bar.toml` and a fake recorder for each of `programs`.
@@ -394,14 +394,14 @@ fn power_open(sway: &Sway, d: &Daemon, n: usize) {
 }
 
 /// A click on ⏻ opens the menu (logout is empty by default) on Lock, its first row;
-/// Enter runs it through the fake loginctl; the menu closes.
+/// Enter runs it through the fake alpheus-lock; the menu closes.
 #[test]
 #[ignore = "headless sway, grim and wtype (nix develop)"]
 fn power_a_click_opens_the_menu_and_enter_locks() {
     let (sway, _hypr, d) = power_daemon("power-lock");
     power_open(&sway, &d, 1);
     keys(&sway, &["Return"]);
-    assert!(wait_for_call(&sway, "loginctl", "loginctl lock-session"), "{:?} {:?}", recorded(&sway, "loginctl"), d.log());
+    assert!(wait_for_call(&sway, "alpheus-lock", "alpheus-lock "), "{:?} {:?}", recorded(&sway, "alpheus-lock"), d.log());
     assert!(d.wait_for("power: lock", DELAY), "{:?}", d.log());
     assert!(d.wait_for("popup closed (activated)", DELAY), "{:?}", d.log());
     assert!(recorded(&sway, "systemctl").is_empty(), "nothing else ran");
@@ -415,7 +415,7 @@ fn power_a_click_on_a_row_runs_it() {
     power_open(&sway, &d, 1);
     let (x, y) = popup_cell(0, 4, 0);
     sway.click(x, y, "button1");
-    assert!(wait_for_call(&sway, "loginctl", "loginctl lock-session"), "{:?} {:?}", recorded(&sway, "loginctl"), d.log());
+    assert!(wait_for_call(&sway, "alpheus-lock", "alpheus-lock "), "{:?} {:?}", recorded(&sway, "alpheus-lock"), d.log());
     assert!(d.wait_for("popup closed (activated)", DELAY), "{:?}", d.log());
 }
 
@@ -491,7 +491,7 @@ fn power_a_digit_runs_a_user_row() {
     let config = sway.runtime.join("config/alpheus");
     std::fs::create_dir_all(&config).unwrap();
     std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\n").unwrap();
-    for program in ["loginctl", "systemctl", "fake-quit"] {
+    for program in ["alpheus-lock", "loginctl", "systemctl", "fake-quit"] {
         fake_recorder(&sway, program);
     }
     let bar = "modules = [\"power\"]\n[quick]\nlogout = [\"loginctl\", \"terminate-user\", \"u\"]\n\
@@ -507,7 +507,10 @@ fn power_a_digit_runs_a_user_row() {
     assert!(d.wait_for("popup closed (activated)", DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_millis(500)); // a second run would have landed by now
     assert_eq!(recorded(&sway, "fake-quit"), ["fake-quit --now"], "once: {:?}", d.log());
-    assert!(recorded(&sway, "loginctl").is_empty() && recorded(&sway, "systemctl").is_empty(), "nothing else ran");
+    assert!(
+        recorded(&sway, "alpheus-lock").is_empty() && recorded(&sway, "loginctl").is_empty() && recorded(&sway, "systemctl").is_empty(),
+        "nothing else ran"
+    );
 }
 
 /// A bar with the ⏻ menu, Power off running the fake recorder `fake-off`, and a global countdown of
@@ -530,7 +533,8 @@ fn power_off_confirmed(sway: &Sway, d: &Daemon) {
 #[test]
 #[ignore = "headless sway, grim and wtype (nix develop)"]
 fn power_countdown_escape_runs_nothing() {
-    let (sway, _hypr, d) = power_daemon_with("power-count-esc", &power_countdown_bar(3), &["loginctl", "systemctl", "fake-off"]);
+    let (sway, _hypr, d) =
+        power_daemon_with("power-count-esc", &power_countdown_bar(3), &["alpheus-lock", "loginctl", "systemctl", "fake-off"]);
     power_open(&sway, &d, 1);
     power_off_confirmed(&sway, &d);
     thread::sleep(Duration::from_secs(1));
@@ -549,7 +553,8 @@ fn power_countdown_escape_runs_nothing() {
 #[test]
 #[ignore = "headless sway, grim and wtype (nix develop)"]
 fn power_countdown_runs_at_its_end() {
-    let (sway, _hypr, d) = power_daemon_with("power-count-end", &power_countdown_bar(2), &["loginctl", "systemctl", "fake-off"]);
+    let (sway, _hypr, d) =
+        power_daemon_with("power-count-end", &power_countdown_bar(2), &["alpheus-lock", "loginctl", "systemctl", "fake-off"]);
     power_open(&sway, &d, 1);
     power_off_confirmed(&sway, &d);
     let began = Instant::now();
@@ -561,7 +566,10 @@ fn power_countdown_runs_at_its_end() {
     assert!(d.wait_for("popup closed (activated)", DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_millis(500)); // a second run would have landed by now
     assert_eq!(recorded(&sway, "fake-off"), ["fake-off now"], "once: {:?}", d.log());
-    assert!(recorded(&sway, "systemctl").is_empty() && recorded(&sway, "loginctl").is_empty(), "nothing else ran");
+    assert!(
+        recorded(&sway, "systemctl").is_empty() && recorded(&sway, "alpheus-lock").is_empty() && recorded(&sway, "loginctl").is_empty(),
+        "nothing else ran"
+    );
 }
 
 /// Two requests on two connections, both written before either reply is read: the daemon gets the
@@ -590,7 +598,7 @@ fn power_verb_drawn(sway: &Sway, d: &Daemon) {
 }
 
 /// `--power` opens the menu under the bar's right end with the keyboard and no grab;
-/// Enter (on its first row) runs Lock through the fake loginctl; the verb again, past the debounce, closes it as
+/// Enter (on its first row) runs Lock through the fake alpheus-lock; the verb again, past the debounce, closes it as
 /// "popup closed (verb)"; with all four `[quick]` commands empty it is refused (exit 2's text).
 #[test]
 #[ignore = "headless sway, grim and wtype (nix develop)"]
@@ -606,7 +614,7 @@ fn power_verb_opens_and_closes_the_menu() {
     assert_eq!(d.count("popup closed"), 0, "{:?}", d.log());
     power_verb_drawn(&sway, &d);
     keys(&sway, &["Return"]);
-    assert!(wait_for_call(&sway, "loginctl", "loginctl lock-session"), "{:?} {:?}", recorded(&sway, "loginctl"), d.log());
+    assert!(wait_for_call(&sway, "alpheus-lock", "alpheus-lock "), "{:?} {:?}", recorded(&sway, "alpheus-lock"), d.log());
     assert!(d.wait_for("popup closed (activated)", DELAY), "{:?}", d.log());
     assert!(recorded(&sway, "systemctl").is_empty(), "nothing else ran");
     assert_eq!(launcher(&sway, &Request::Power), Reply::Done);

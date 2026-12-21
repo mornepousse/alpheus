@@ -55,7 +55,7 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
 - **Never a real session tool in a test.** These tools act on the machine that
   runs the tests, so a test never starts one for real: `wpctl`, `nmcli`,
   `bluetoothctl`, `rfkill`, `systemctl`, `journalctl`, `coredumpctl`,
-  `systemd-analyze`, `loginctl`, `systemd-run`, `brightnessctl`,
+  `systemd-analyze`, `loginctl`, `alpheus-lock`, `systemd-run`, `brightnessctl`,
   `powerprofilesctl`, `pw-dump`, `usbguard`, `pkexec`, `wm-set`, `alpheus-wm`, `shell-ctl`,
   `wl-copy` and `xdg-open`, and any command a user configures. Everything goes
   through the injectable `Executor` (`alpheus-common::exec`); tests use
