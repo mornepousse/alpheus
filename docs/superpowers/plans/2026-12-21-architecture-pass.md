@@ -452,26 +452,48 @@ The method, the same in each lot:
 
 ---
 
-- [ ] **Lot 9: the doubled rules** (Tasks 26 to 28). Parallel with Lots 6 and 7 (it touches `features/wifi/`, `alpheus-common/src/backends/`, `alpheus-center/src/app/network/`, `sources/dbus/bt*.rs`), not with Lot 8 (`quick`). About 150k tokens. The transports do not change (Q2).
+- [x] **Lot 9: the doubled rules** (Tasks 26 to 28). Parallel with Lots 6 and 7 (it touches `features/wifi/`, `alpheus-common/src/backends/`, `alpheus-center/src/app/network/`, `sources/dbus/bt*.rs`), not with Lot 8 (`quick`). About 150k tokens. The transports do not change (Q2).
 
 ### Task 26: An inventory, as a test
 
 **Files:**
 - Create: `crates/alpheus-common/src/backends/parity.rs` (tests only, `#[cfg(test)]`), or a section of the existing backend tests
 
-- [ ] **Step 1:** For Wi-Fi and Bluetooth, list each rule the two sides apply, with where each side implements it: Wi-Fi's "what Enter does" (connected, then saved, then a refused SSID, then by security); Bluetooth's decisions in `docs/decisions.md` (a paired device is trusted; a connect already done counts as done; a removal is confirmed by a read; Space on a blocked radio unblocks then powers on; the order of the paired list). The list goes in the lot's notes. A rule implemented on one side only is not a duplicate: note it, do not add it to the other side (that would change behaviour; it goes to the owner).
+- [x] **Step 1:** For Wi-Fi and Bluetooth, list each rule the two sides apply, with where each side implements it: Wi-Fi's "what Enter does" (connected, then saved, then a refused SSID, then by security); Bluetooth's decisions in `docs/decisions.md` (a paired device is trusted; a connect already done counts as done; a removal is confirmed by a read; Space on a blocked radio unblocks then powers on; the order of the paired list). The list goes in the lot's notes. A rule implemented on one side only is not a duplicate: note it, do not add it to the other side (that would change behaviour; it goes to the owner).
 
 ### Task 27: Wi-Fi's Enter, decided once
 
 **Files:**
 - Modify: `crates/alpheus-common/src/backends/network/wifi.rs` (the decision becomes a pure function over a neutral view: active, saved profile, SSID bytes, security), `src/features/wifi/mod.rs` (`kind` calls it), `crates/alpheus-center/src/app/network/wifi.rs`
 
-- [ ] **Step 1:** Tests first, in common: the table of cases each side tests today, merged, run against the new function. Red, function, green; then the daemon's `kind` maps its D-Bus `Network` onto the view and calls it (one commit), the center's `WifiNetwork::enter` likewise (one commit). Mutation: saved before connected — the daemon's `guardrails_quick` and the center's tests both fail. **Commits** `refactor(common): what Enter does on a network is decided once`, `refactor(wifi): the panel uses the shared decision`, `refactor(center): the Network tab uses the shared decision`.
+- [x] **Step 1:** Tests first, in common: the table of cases each side tests today, merged, run against the new function. Red, function, green; then the daemon's `kind` maps its D-Bus `Network` onto the view and calls it (one commit), the center's `WifiNetwork::enter` likewise (one commit). Mutation: saved before connected — the daemon's `guardrails_quick` and the center's tests both fail. **Commits** `refactor(common): what Enter does on a network is decided once`, `refactor(wifi): the panel uses the shared decision`, `refactor(center): the Network tab uses the shared decision`.
 
 ### Task 28: Bluetooth's shared rules
 
-- [ ] **Step 1:** For each rule Task 26 found on both sides, the same: one pure function in `alpheus-common/src/backends/bluetooth.rs` (or a `bluetooth/rules.rs` beside it), tests first, then each side calls it, one commit per side. The D-Bus calls (`bt_act.rs`) and the `bluetoothctl` lines stay where they are. Run the `*_private_bus` suites (BlueZ fakes). **Commits** `refactor(common): <rule> is decided once`, one per rule.
-- [ ] **Step 2:** The center's memory test and `launch_memory` (common changed): figures in the lot's notes.
+- [x] **Step 1:** For each rule Task 26 found on both sides, the same: one pure function in `alpheus-common/src/backends/bluetooth.rs` (or a `bluetooth/rules.rs` beside it), tests first, then each side calls it, one commit per side. The D-Bus calls (`bt_act.rs`) and the `bluetoothctl` lines stay where they are. Run the `*_private_bus` suites (BlueZ fakes). **Commits** `refactor(common): <rule> is decided once`, one per rule.
+- [x] **Step 2:** The center's memory test and `launch_memory` (common changed): figures in the lot's notes.
+
+**Lot 9 notes (inventory, Task 26).** Rules each side applies, and where:
+
+| Rule | Center (`nmcli`/`bluetoothctl`) | Daemon (D-Bus) | Status |
+|---|---|---|---|
+| Wi-Fi Enter: connected, then saved, then a refused name, then security | `WifiNetwork::enter` (`backends/network/wifi.rs`) | `kind` (`features/wifi/mod.rs`) | both: now `network::enter_kind` |
+| An SSID nmcli would misread is refused | `quick_argv::refused` | the same function | already shared |
+| A name holding U+FFFD is refused | `WifiNetwork::enter` only (the executor's lossy conversion) | none (D-Bus bytes are exact) | one side: the view's `lossy` flag, set by the center only |
+| What disconnect uses | the saved profile's uuid | the device's active connection uuid | one data source each, not a rule |
+| Paired devices: connected first, then name in any case | `app/bluetooth::devices` and the read's sort | `quick/bt::devices` (path as tie-break) | both: now `bluetooth::paired_key` |
+| Nothing listed while the adapter is off | `devices` | `devices` | the same boolean gate, nothing to share |
+| List cap | `MAX_PAIRED` 32, paired only | `ROWS_MAX` 32, paired plus nearby | different rules, not merged |
+| A paired device is trusted | none (pairing is `bluetui`'s) | `Step::Trust` | daemon only |
+| A connect already done counts as done | none: a `bluetoothctl connect` failure is the tab's failure | `ALREADY_CONNECTED` | daemon only |
+| A removal is confirmed by a read | none (the tab re-reads after each op) | `sources/dbus/bt.rs` | daemon only |
+| Space on a blocked radio: unblock, then power on | none: `set_power` only (rfkill is the Airplane row) | `power_after_unblock` | daemon only |
+
+Questions for the owner (not resolved, behaviour unchanged): (a) should the center's Bluetooth Space unblock a rfkill-held radio before powering on, as the panel does? (b) should the center treat a "connect already done" `bluetoothctl` failure as success, as the panel does? (c) trust after pairing stays `bluetui`'s own? The U+FFFD refusal exists on the center only: harmless on the panel (D-Bus bytes are exact), left as is. Transports unchanged (Q2).
+
+**Lot 9 notes (done).** `enter_kind` over `EnterView` (`backends/network/wifi_enter.rs`), the center (`WifiNetwork::enter`) and the daemon (`kind`) each calling it. `backends/bluetooth.rs` became `bluetooth/mod.rs` (a move; `backends` is 17 files, `WIDE` lowered) and `bluetooth/rules.rs` holds `paired_key`, used by the center's read and tab and by the panel's `devices` (the only change in `features/quick`: one call). Mutations: saved before connected fails the `wifi_enter` tests, the center's `each_kind_of_network_has_the_panels_enter` and the daemon's `enter_runs_the_command_of_each_kind_of_network`; `connected` not negated in `paired_key` fails the center's `connected_devices_come_first_then_by_name`, its snapshot and 5 panel tests; no `to_lowercase` fails the rules tests.
+
+**Lot 9 figures (pc-simu-vpn, release, base e676b125 against tip).** Center memory: start 3 861 to 3 857 KB, every tab visited 4 093 to 4 085 KB, after 20 cycles 4 221 to 4 221 KB (anonymous 720/888/1 016 to 720/884/1 020 KB, peak RSS 5 740 KB both). `launch_memory`: `--toggle` 766 KB (peak 2 276), `--dmenu` 869 KB (2 324), `--read stop` and `--dictate cancel` 766 KB, identical. `*_private_bus` suites: all pass (49 tests of the last binary; none failed).
 
 ---
 
