@@ -145,3 +145,8 @@ fn only_the_users_gestures_are_a_silent_cancel() {
         assert_eq!(taken.answer(), SelectorAnswer::Failed, "{taken:?}");
     }
 }
+
+#[test]
+fn no_selector_is_open_at_rest() {
+    assert!(!SelectSurface::default().is_open());
+}

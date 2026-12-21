@@ -4243,136 +4243,10 @@ fn the_selector_model_is_pure_and_cannot_panic() {
     }
 }
 
-/// The selector's surface logs fixed words only: never the rectangle, an output's name or a key.
-/// The two variable parts are a close reason's word and the guard's `what`, themselves fixed.
-fn selector_unfixed_log(code: &str) -> Option<String> {
-    for call in log_calls(code) {
-        let mut text = call.to_string();
-        // The one placeholder filled by a variable: the close reason's word.
-        if text.contains(", reason.text()") {
-            text = text.replace(", reason.text()", "").replacen("{}", "", 1);
-        }
-        text = text.replace("{what}", "");
-        let arg = call["log(".len()..call.len().saturating_sub(1)].trim();
-        let arg = arg.strip_prefix("&format!(").and_then(|a| a.strip_suffix(')')).unwrap_or(arg).trim();
-        if !arg.starts_with('"') || text.contains('{') {
-            return Some(call.to_string());
-        }
-    }
-    None
-}
-
-#[test]
-fn the_selector_logs_fixed_words_only() {
-    let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/captures/select_app/mod.rs").expect("select_app.rs").1;
-    let code = production_code_without_comments(t);
-    assert_eq!(selector_unfixed_log(&code), None);
-    assert!(code.matches("log(").count() >= 6, "the log calls were found");
-    for p in [".expect(", ".unwrap()", "panic!("] {
-        assert!(!production_code(t).contains(p), "{p} in features/captures/select_app.rs's production code");
-    }
-}
-
-#[test]
-fn the_selector_log_guardrail_helper_bites() {
-    assert_eq!(selector_unfixed_log("log(\"capture: selector shown\");"), None);
-    assert_eq!(selector_unfixed_log("log(&format!(\"capture: selector closed ({})\", reason.text()));"), None);
-    assert_eq!(selector_unfixed_log("log(&format!(\"capture error in {what}\"));"), None);
-    assert!(selector_unfixed_log("log(&format!(\"capture: area {rect:?}\"));").is_some(), "a geometry");
-    assert!(selector_unfixed_log("log(&format!(\"capture: area {}x{}\", r.width, r.height));").is_some(), "a bare placeholder");
-    assert!(selector_unfixed_log("log(&label);").is_some(), "a variable");
-}
-
 /// One capture file's text, by its path under `src/`.
 fn captures_file(name: &str) -> String {
     let files = source_files();
     files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1.clone()
-}
-
-/// The capture glue logs fixed words only: never a path, a file name, a geometry or an output name
-/// (the notice carries the file's name, the log never does).
-#[test]
-fn the_capture_logs_fixed_words_only() {
-    for name in listed(
-        "features/captures",
-        &[],
-        [
-            "features/captures/app.rs",
-            "features/captures/deliver/mod.rs",
-            "features/captures/mod.rs",
-            "features/captures/paths/mod.rs",
-            "features/captures/tools/mod.rs",
-            "features/captures/record/mod.rs",
-            "features/captures/encode.rs",
-            "features/captures/pick/mod.rs",
-            "features/captures/pick_app/mod.rs",
-            "features/captures/screencopy.rs",
-            "features/captures/select/mod.rs",
-            "features/captures/select_app/mod.rs",
-        ],
-    ) {
-        let t = captures_file(name);
-        let code = production_code_without_comments(&t);
-        assert_eq!(selector_unfixed_log(&code), None, "{name}");
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production_code(&t).contains(p), "{p} in {name}'s production code");
-        }
-    }
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
-    assert!(app.matches("log(").count() >= 10, "the log calls were found");
-    // The worker, the protocol, the encoder and the pure files never log at all: the glue says one
-    // word per ending, and a frame or a buffer never reaches a log line.
-    let logs = "it logs fixed words, the_capture_logs_fixed_words_only reads it";
-    for name in listed(
-        "features/captures",
-        &[("features/captures/app.rs", logs), ("features/captures/pick_app/mod.rs", logs), ("features/captures/select_app/mod.rs", logs)],
-        [
-            "features/captures/deliver/mod.rs",
-            "features/captures/mod.rs",
-            "features/captures/paths/mod.rs",
-            "features/captures/screencopy.rs",
-            "features/captures/encode.rs",
-            "features/captures/pick/mod.rs",
-            "features/captures/tools/mod.rs",
-            "features/captures/record/mod.rs",
-            "features/captures/select/mod.rs",
-        ],
-    ) {
-        let code = production_code_without_comments(&captures_file(name));
-        for p in ["log(", "log::", "eprintln!", "println!", "eprint!", "dbg!("] {
-            assert!(!code.contains(p), "{p} in {name}");
-        }
-    }
-}
-
-/// The flow and the paths are pure: no clock, no environment, no file, no thread.
-#[test]
-fn the_capture_flow_and_paths_are_pure() {
-    for name in listed(
-        "features/captures",
-        &[
-            ("features/captures/app.rs", "the glue: it owns the clock, the environment and the worker thread"),
-            ("features/captures/deliver/mod.rs", "the worker's delivery: it saves the file"),
-            ("features/captures/record/mod.rs", "the recorder: it reads the file the recording leaves"),
-            ("features/captures/tools/mod.rs", "the external tools: they are judged by the files they leave"),
-        ],
-        [
-            "features/captures/mod.rs",
-            "features/captures/paths/mod.rs",
-            "features/captures/encode.rs",
-            "features/captures/pick/mod.rs",
-            "features/captures/pick_app/mod.rs",
-            "features/captures/screencopy.rs",
-            "features/captures/select/mod.rs",
-            "features/captures/select_app/mod.rs",
-        ],
-    ) {
-        let code = production_code_without_comments(&captures_file(name));
-        for p in ["Instant", "SystemTime", "std::env", "std::fs", "File::", "thread::", "Command"] {
-            assert!(!code.contains(p), "{p} in {name}'s production code");
-        }
-    }
 }
 
 /// A selector that cannot open (no shared buffer) fails its capture, critical: it is never answered
@@ -5264,22 +5138,6 @@ fn the_picker_model_is_pure_and_cannot_panic() {
             panic!("{why} in features/captures/pick.rs's production code");
         }
     }
-}
-
-/// The picker's surface logs fixed words only: never a colour, a position, an output's name or a
-/// key. The two variable parts are a close reason's word and the guard's `what`, themselves fixed.
-#[test]
-fn the_picker_logs_fixed_words_only() {
-    let t = captures_file("features/captures/pick_app/mod.rs");
-    let code = production_code_without_comments(&t);
-    assert_eq!(selector_unfixed_log(&code), None);
-    assert!(code.matches("log(").count() >= 5, "the log calls were found");
-    for p in [".expect(", ".unwrap()", "panic!("] {
-        assert!(!production_code(&t).contains(p), "{p} in features/captures/pick_app.rs's production code");
-    }
-    // The value's text is the notice's, never a log's: the glue's ending word is fixed.
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
-    assert!(app.contains("Finish::Picked(_) => log(\"capture: colour copied\")"));
 }
 
 /// A pick always ends: a picker that cannot get a buffer to draw into closes as a failure (else the

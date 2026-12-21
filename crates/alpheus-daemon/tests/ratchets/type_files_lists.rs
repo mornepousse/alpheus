@@ -58,7 +58,6 @@ pub const CROWDED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/captures/pick_app/mod.rs", 1),
     ("crates/alpheus-daemon/src/features/captures/screencopy.rs", 4),
     ("crates/alpheus-daemon/src/features/captures/select/mod.rs", 1),
-    ("crates/alpheus-daemon/src/features/captures/select_app/mod.rs", 1),
     ("crates/alpheus-daemon/src/features/clipboard/app.rs", 1),
     ("crates/alpheus-daemon/src/features/clipboard/control.rs", 7),
     ("crates/alpheus-daemon/src/features/clipboard/device/mod.rs", 1),

@@ -13,7 +13,7 @@ use super::paths::{file_name, geometry, save_dir, user_dir, video_name, videos_d
 use super::pick::value_text;
 use super::record::{LIVE, Recording, STOP_LIMIT};
 use super::screencopy::{CaptureDone, CaptureError, Frame, PendingFrame, buffer_area};
-use super::select_app::guarded;
+use super::select_app::{focused_output, guarded};
 use super::tools::{Tool, ToolFiles, judge, start as start_tool};
 use super::{
     Finish, Flow, GRAB_LIMIT, Goal, Job, PickAnswer, Plan, Rect, Refusal, Scope, SelectorAnswer, Step, ToolEnd, Tools, notice, plan,
@@ -124,6 +124,15 @@ impl CaptureApp {
         self.recording.is_some()
     }
 
+    /// `--capture stop` or the Stop row: SIGINT to the recorder alone; its end comes back through its
+    /// pidfd. False when nothing records.
+    fn stop(&mut self) -> bool {
+        let Some(run) = self.recording.as_mut() else { return false };
+        run.recording.stop();
+        log("capture: stopping the recording");
+        true
+    }
+
     /// The number of the capture in progress (or the last one), for an answer of the picker.
     pub(super) fn generation(&self) -> u64 {
         self.flow.generation()
@@ -161,7 +170,7 @@ impl App {
                 Reply::Error(why.text().into())
             }
             Plan::Stop => {
-                if self.capture_stop() {
+                if self.capture.stop() {
                     Reply::Done
                 } else {
                     log("capture: not recording");
@@ -260,7 +269,7 @@ impl App {
             return;
         };
         // A capture of the whole screen has no selector, but a menu may be closing: it waits too.
-        self.capture.output = self.focused_output();
+        self.capture.output = focused_output(&self.bar.compositor, &self.outputs);
         self.capture_step(step);
     }
 
@@ -635,15 +644,6 @@ impl App {
         LIVE.store(true, Ordering::SeqCst);
         self.capture_privacy(true);
         log("capture: recording started");
-    }
-
-    /// `--capture stop` or the Stop row: SIGINT to the recorder alone; its end comes back through its
-    /// pidfd. False when nothing records.
-    fn capture_stop(&mut self) -> bool {
-        let Some(run) = self.capture.recording.as_mut() else { return false };
-        run.recording.stop();
-        log("capture: stopping the recording");
-        true
     }
 
     /// The recorder ended with `exit`: the recording is judged by its file, the privacy glyph goes

@@ -5,28 +5,32 @@
 //! geometry, an output name or a key in a log line; keep a timer or a thread.
 //! See: docs/features/captures.md
 
-use super::select::{SelInput, SelKey, SelState, Selection, label_origin};
+use super::select::{SelInput, SelKey, SelState};
 use super::{Rect, SelectorAnswer};
 use crate::actions::{self, Button};
-use crate::grid::{Grid, Style, text_width};
+use crate::compositor::CompositorState;
 use crate::keys::Mods;
-use crate::list;
 use crate::log::write as log;
-use crate::painter::{FrameInk, GridPaint};
-use crate::popup::{PopupClose, box_size};
+use crate::popup::PopupClose;
 use crate::shell::overlay::CloseReason;
 use crate::state::Feed;
-use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
+use crate::wayland::App;
 use alpheus_common::theme::Rgb;
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, pool_size};
-use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
+use smithay_client_toolkit::output::OutputState;
+use smithay_client_toolkit::reexports::client::protocol::wl_output;
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
 use smithay_client_toolkit::seat::keyboard::{KeyEvent, Keysym};
 use smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEvent, PointerEventKind};
 use smithay_client_toolkit::shell::WaylandSurface;
-use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerSurface};
-use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
+use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer};
+use smithay_client_toolkit::shm::slot::SlotPool;
 use xkeysym::key;
+
+mod open_select;
+mod select_surface;
+use open_select::OpenSelect;
+pub(crate) use select_surface::SelectSurface;
 
 const NAMESPACE: &str = "alpheus-selector";
 /// Opacity of the dim, out of 255: a quarter.
@@ -66,32 +70,6 @@ impl SelectClose {
             SelectClose::OutputGone | SelectClose::Error => SelectorAnswer::Failed,
         }
     }
-}
-
-/// Everything one open selector holds; dropped whole on close.
-pub(crate) struct OpenSelect {
-    layer: LayerSurface,
-    /// The selector's own pool, two frames of the output: dropped with it (a pool never shrinks).
-    pool: SlotPool,
-    buffers: Vec<(Buffer, u32, u32)>,
-    /// The output it covers: the focused one, or the compositor's choice.
-    output: Option<wl_output::WlOutput>,
-    /// Logical size of the surface: the output's, then the configure's.
-    size: (u32, u32),
-    scale: i32,
-    configured: bool,
-    selection: Selection,
-    /// The rectangle and label last drawn: an unchanged frame is not repainted.
-    last: Option<Option<Rect>>,
-    /// A draw found both buffers held: drawn again after the release (`select_after_dispatch`).
-    waiting: bool,
-    shown_logged: bool,
-    /// The generation of the capture that opened it (`Step::Select`); None for the debug verb's.
-    /// Its answer goes to that capture only: a selector left open by a capture that was reset is
-    /// never taken for the next one's.
-    capture: Option<u64>,
-    /// The label's card, painted aside then laid over the frame; kept to be reused.
-    card: Vec<u8>,
 }
 
 /// Dim, selection, border and label painted into `px`, a premultiplied ARGB buffer of
@@ -201,13 +179,25 @@ pub(super) fn guarded<R>(what: &str, f: impl FnOnce() -> R) -> Option<R> {
     }
 }
 
+/// The output the captures work on: the focused one (by name among the bar's outputs), else the
+/// first one the compositor listed; None with no output at all. The selector and the whole-screen
+/// capture share this choice, so "the screen" is the one the selector would cover.
+pub(crate) fn focused_output(compositor: &Feed<CompositorState>, outputs: &OutputState) -> Option<wl_output::WlOutput> {
+    let wanted = match compositor {
+        Feed::Ready(c) => c.focused_output().map(str::to_owned),
+        _ => None,
+    };
+    let named = wanted.as_deref().and_then(|n| outputs.outputs().find(|o| outputs.info(o).and_then(|i| i.name).as_deref() == Some(n)));
+    named.or_else(|| outputs.outputs().next())
+}
+
 impl App {
     /// Opens the selector on the focused output (by name among the bar's outputs; unknown → the
     /// compositor's choice). Another selector, the launcher, the pad and any popup go first.
     /// `capture`: the generation of the capture that asked for it, whose flow gets its answer; the
     /// debug verb's selector (None) answers nobody.
     pub(crate) fn select_open(&mut self, qh: &QueueHandle<App>, capture: Option<u64>) {
-        if self.select.is_some() {
+        if self.select.is_open() {
             self.select_close(SelectClose::Replaced);
         }
         if self.launcher_is_open() {
@@ -220,7 +210,7 @@ impl App {
         let c = self.hover.cancel();
         self.hover_apply(c);
         // The same choice the whole-screen capture makes: the focused output, else the first one.
-        let named = self.focused_output();
+        let named = focused_output(&self.bar.compositor, &self.outputs);
         let info = named.as_ref().and_then(|o| self.outputs.info(o));
         let scale = info.as_ref().map_or(1, |i| i.scale_factor).max(1);
         let size = info.as_ref().and_then(|i| i.logical_size).map_or(FALLBACK_OUTPUT_SIZE, |(w, h)| (w.max(1) as u32, h.max(1) as u32));
@@ -239,37 +229,9 @@ impl App {
         layer.set_size(0, 0);
         layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         layer.commit();
-        self.select = Some(OpenSelect {
-            layer,
-            pool,
-            buffers: Vec::new(),
-            output: named,
-            size,
-            scale,
-            configured: false,
-            selection: Selection::new(size.0, size.1),
-            last: None,
-            waiting: false,
-            shown_logged: false,
-            capture,
-            card: Vec::new(),
-        });
+        self.select.set(OpenSelect::new(layer, pool, named, (size, scale), capture));
         self.keyboard_acquire(qh);
         log("capture: selector opened");
-    }
-
-    /// The output the captures work on: the focused one (by name among the bar's outputs), else the
-    /// first one the compositor listed; None with no output at all. The selector and the whole-screen
-    /// capture share this choice, so "the screen" is the one the selector would cover.
-    pub(crate) fn focused_output(&self) -> Option<wl_output::WlOutput> {
-        let wanted = match &self.bar.compositor {
-            Feed::Ready(c) => c.focused_output().map(str::to_owned),
-            _ => None,
-        };
-        let named = wanted
-            .as_deref()
-            .and_then(|n| self.outputs.outputs().find(|o| self.outputs.info(o).and_then(|i| i.name).as_deref() == Some(n)));
-        named.or_else(|| self.outputs.outputs().next())
     }
 
     /// `alpheus-launch --capture select`, the debug verb: opens the selector, or cancels it when it
@@ -277,16 +239,12 @@ impl App {
     pub(crate) fn select_toggle(&mut self) {
         let qh = self.qh.clone();
         self.select_guarded("verb", |app| {
-            if app.select_is_open() {
+            if app.select.is_open() {
                 app.select_close(SelectClose::Cancelled);
             } else {
                 app.select_open(&qh, None);
             }
         });
-    }
-
-    pub(crate) fn select_is_open(&self) -> bool {
-        self.select.is_some()
     }
 
     /// Runs a selector entry point; a panic closes it, the bar goes on.
@@ -302,8 +260,7 @@ impl App {
     /// `select_finished` what came of it (`SelectClose::answer`): an area, a cancel or a failure.
     pub(crate) fn select_close(&mut self, reason: SelectClose) {
         let Some(open) = self.select.take() else { return };
-        let output = open.output.clone();
-        let capture = open.capture;
+        let (output, capture) = open.closing();
         drop(open);
         self.keyboard_release();
         log(&format!("capture: selector closed ({})", reason.text()));
@@ -341,9 +298,11 @@ impl App {
 
     /// Feeds the model, closes on its answer, else redraws.
     fn select_input(&mut self, input: SelInput) {
-        let Some(open) = self.select.as_mut() else { return };
-        match open.selection.apply(input) {
-            SelState::Selecting => self.select_draw(),
+        let height = self.bar.config.height;
+        let App { select, fonts, roles, .. } = self;
+        let Some(open) = select.get_mut() else { return };
+        match open.apply(input) {
+            SelState::Selecting => open.draw(fonts, roles, height),
             SelState::Done(rect) => self.select_close(SelectClose::Done(rect)),
             SelState::Cancelled => self.select_close(SelectClose::Cancelled),
         }
@@ -351,8 +310,7 @@ impl App {
 
     /// Pointer events on the selector's surface; false: not ours.
     pub(crate) fn select_pointer(&mut self, conn: &Connection, ev: &PointerEvent) -> bool {
-        let Some(open) = self.select.as_ref() else { return false };
-        if open.layer.wl_surface() != &ev.surface {
+        if !self.select.owns(&ev.surface) {
             return false;
         }
         if matches!(ev.kind, PointerEventKind::Enter { .. })
@@ -366,25 +324,6 @@ impl App {
         true
     }
 
-    /// Whether `surface` is the open selector's: checked outside any guard.
-    pub(crate) fn select_owns_surface(&self, surface: &wl_surface::WlSurface) -> bool {
-        self.select.as_ref().is_some_and(|o| o.layer.wl_surface() == surface)
-    }
-
-    /// A configure for the selector's surface (the caller checked `select_owns_surface`): the size
-    /// the compositor gave is the output's.
-    pub(crate) fn select_configured(&mut self, size: (u32, u32)) {
-        let Some(open) = self.select.as_mut() else { return };
-        let granted = (if size.0 == 0 { open.size.0 } else { size.0 }, if size.1 == 0 { open.size.1 } else { size.1 });
-        if granted != open.size {
-            open.size = granted;
-            open.selection = Selection::new(granted.0, granted.1);
-        }
-        open.configured = true;
-        open.last = None;
-        self.select_draw();
-    }
-
     /// The compositor closed the selector's surface: nothing is selected.
     pub(crate) fn select_layer_closed(&mut self) {
         self.select_close(SelectClose::OutputGone);
@@ -392,7 +331,7 @@ impl App {
 
     /// An output went away: the selector's → close.
     pub(crate) fn select_output_gone(&mut self, output: &wl_output::WlOutput) {
-        if self.select.as_ref().is_some_and(|o| o.output.as_ref() == Some(output)) {
+        if self.select.covers(output) {
             self.select_close(SelectClose::OutputGone);
         }
     }
@@ -400,93 +339,6 @@ impl App {
     /// The keyboard focus left the selector's surface: it is closed, nothing selected.
     pub(crate) fn select_focus_lost(&mut self) {
         self.select_close(SelectClose::FocusLost);
-    }
-
-    /// Scale change of the surface (the caller checked `select_owns_surface`).
-    pub(crate) fn select_scale(&mut self, factor: i32) {
-        let Some(open) = self.select.as_mut() else { return };
-        if open.scale != factor {
-            open.scale = factor;
-            open.last = None;
-            self.select_draw();
-        }
-    }
-
-    /// Once per pass of the loop: a draw that waited for a buffer is done once one is free.
-    pub(crate) fn select_after_dispatch(&mut self) {
-        if self.select.as_ref().is_some_and(|o| o.waiting && any_buffer_free(&o.buffers)) {
-            self.select_draw();
-        }
-    }
-
-    /// The surface redrawn even if nothing changed (a new theme).
-    pub(crate) fn select_repaint(&mut self) {
-        if let Some(open) = self.select.as_mut() {
-            open.last = None;
-        }
-        self.select_draw();
-    }
-
-    fn select_draw(&mut self) {
-        let height = self.bar.config.height;
-        let App { select, fonts, roles, .. } = self;
-        let Some(open) = select.as_mut() else { return };
-        if !open.configured {
-            return;
-        }
-        let rect = open.selection.rect();
-        if open.last == Some(rect) {
-            open.waiting = false;
-            return;
-        }
-        let e = open.scale.max(1) as u32;
-        let (w, h) = (open.size.0 * e, open.size.1 * e);
-        let OpenSelect { buffers, pool, layer, waiting, card, selection, size, .. } = open;
-        let used = match pick_buffer_or_wait(buffers, pool, w, h) {
-            Pick::Buffer(i) => i,
-            Pick::Wait => {
-                *waiting = true;
-                return;
-            }
-            Pick::Failed => return,
-        };
-        *waiting = false;
-        let Some((buffer, _, _)) = buffers.get(used) else { return };
-        let Some(px) = buffer.canvas(pool) else {
-            log("capture: selector buffer unexpectedly busy");
-            return;
-        };
-        let physical = rect.map(|r| (r.x * e as i32, r.y * e as i32, r.width * e, r.height * e));
-        paint_dim(px, w, h, physical, BORDER * e, roles.accent);
-        if let (Some(r), Some(text)) = (rect, selection.label()) {
-            // The card: the launcher's frame and colours around the `W×H` text, painted aside.
-            let columns = text_width(&text) + 2;
-            let mut grid = Grid::empty(text_width(&text));
-            grid.write(0, text_width(&text), &text, Style::NORMAL);
-            let boxed = list::padded(&[grid]);
-            let scale = e as i32;
-            let advance = fonts.advance(scale);
-            let frame = fonts.frame(scale);
-            let (lw, lh) = box_size(columns, 1, advance, height * e, scale, &frame);
-            let (cw, ch) = (lw * e, lh * e);
-            card.clear();
-            card.resize(cw as usize * ch as usize * 4, 0);
-            fonts.paint_boxed(&boxed, roles, card, cw, ch, height * e, scale, FrameInk::Border);
-            let (ox, oy) = label_origin(r, (lw, lh), *size);
-            lay_over(px, w, h, card, cw, ch, (ox * e as i32, oy * e as i32));
-        }
-        let surface = layer.wl_surface();
-        surface.set_buffer_scale(e as i32);
-        surface.damage_buffer(0, 0, w as i32, h as i32);
-        if buffer.attach_to(surface).is_err() {
-            return;
-        }
-        layer.commit();
-        open.last = Some(rect);
-        if !open.shown_logged {
-            open.shown_logged = true;
-            log("capture: selector shown");
-        }
     }
 }
 

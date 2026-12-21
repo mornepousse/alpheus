@@ -11,8 +11,8 @@ impl App {
     pub(crate) fn keyboard_wanted(&self) -> bool {
         self.launcher_is_open()
             || self.notes_is_open()
-            || self.select_is_open()
-            || self.pick_is_open()
+            || self.select.is_open()
+            || self.pick.is_open()
             || self.popup.as_ref().is_some_and(|p| p.grab)
     }
 
@@ -105,12 +105,12 @@ impl App {
         self.keyboard.time = event.time;
         // The capture selector is never open with the launcher, the pad or a popup (it closes them
         // as it opens): it takes the keys first, whatever `key_to` says.
-        if self.select_is_open() {
+        if self.select.is_open() {
             self.select_guarded("key", move |app| app.select_key(event));
             return;
         }
         // The colour picker likewise.
-        if self.pick_is_open() {
+        if self.pick.is_open() {
             self.pick_guarded("key", move |app| app.pick_key(event));
             return;
         }
@@ -158,10 +158,10 @@ impl KeyboardHandler for App {
         if self.notes.owns_box(surface) {
             self.notes_guarded("focus", |app| app.notes_close(crate::shell::overlay::CloseReason::FocusLost));
         }
-        if self.select_owns_surface(surface) {
+        if self.select.owns(surface) {
             self.select_guarded("focus", |app| app.select_focus_lost());
         }
-        if self.pick_owns_surface(surface) {
+        if self.pick.owns(surface) {
             self.pick_guarded("focus", |app| app.pick_focus_lost());
         }
         self.keyboard_release_deferred();
@@ -182,7 +182,7 @@ impl KeyboardHandler for App {
 
     fn release_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: KeyEvent) {
         self.keyboard.keys_down.released(event.raw_code);
-        if self.select_is_open() {
+        if self.select.is_open() {
             self.select_guarded("key", move |app| app.select_key_released(event));
         }
         self.keyboard_release_deferred();

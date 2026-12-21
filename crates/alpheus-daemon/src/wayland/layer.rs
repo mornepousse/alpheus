@@ -17,11 +17,11 @@ impl CompositorHandler for App {
             self.notes_guarded("scale", |app| app.notes.rescale(surface, f, &mut app.fonts, &app.roles, app.bar.config.height));
             return;
         }
-        if self.select_owns_surface(surface) {
-            self.select_guarded("scale", |app| app.select_scale(f));
+        if self.select.owns(surface) {
+            self.select_guarded("scale", |app| app.select.scale(f, &mut app.fonts, &app.roles, app.bar.config.height));
             return;
         }
-        if self.pick_owns_surface(surface) {
+        if self.pick.owns(surface) {
             self.pick_guarded("scale", |app| app.pick_scale(f));
             return;
         }
@@ -71,11 +71,11 @@ impl LayerShellHandler for App {
             self.notes_guarded("closed", |app| app.notes_layer_closed(layer.wl_surface()));
             return; // the pad's surface: the bar's restore logic is not involved
         }
-        if self.select_owns_surface(layer.wl_surface()) {
+        if self.select.owns(layer.wl_surface()) {
             self.select_guarded("closed", |app| app.select_layer_closed());
             return; // the selector's surface: the bar's restore logic is not involved
         }
-        if self.pick_owns_surface(layer.wl_surface()) {
+        if self.pick.owns(layer.wl_surface()) {
             self.pick_guarded("closed", |app| app.pick_layer_closed());
             return; // the picker's surface: the bar's restore logic is not involved
         }
@@ -133,11 +133,11 @@ impl LayerShellHandler for App {
             });
             return;
         }
-        if self.select_owns_surface(layer.wl_surface()) {
-            self.select_guarded("configure", |app| app.select_configured(c.new_size));
+        if self.select.owns(layer.wl_surface()) {
+            self.select_guarded("configure", |app| app.select.configured(c.new_size, &mut app.fonts, &app.roles, app.bar.config.height));
             return;
         }
-        if self.pick_owns_surface(layer.wl_surface()) {
+        if self.pick.owns(layer.wl_surface()) {
             self.pick_guarded("configure", |app| app.pick_configured(c.new_size));
             return;
         }

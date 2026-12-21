@@ -247,9 +247,9 @@ pub struct App {
     /// The quick notepad: its pad while open (None at rest) and its save timer.
     pub(crate) notes: crate::features::notes::NotesApp,
     /// The capture area selector while open; None at rest (nothing of it resident).
-    pub(crate) select: Option<crate::features::captures::select_app::OpenSelect>,
+    pub(crate) select: crate::features::captures::select_app::SelectSurface,
     /// The colour picker while open, with its frozen frame; None at rest (nothing of it resident).
-    pub(crate) pick: Option<crate::features::captures::pick_app::OpenPick>,
+    pub(crate) pick: crate::features::captures::pick_app::PickSurface,
     /// The capture flow: idle at rest, one capture at a time (nothing else of it resident).
     pub(crate) capture: crate::features::captures::app::CaptureApp,
     /// The wallpaper: a backdrop per output, the decode thread's state; empty at rest.
@@ -494,8 +494,8 @@ impl App {
             launcher: None,
             launcher_generation: 0,
             notes: crate::features::notes::NotesApp::new(),
-            select: None,
-            pick: None,
+            select: Default::default(),
+            pick: Default::default(),
             capture: crate::features::captures::app::CaptureApp::new(),
             wallpaper: crate::features::wallpaper::app::Wallpaper::default(),
             center: crate::features::center::Center::new(),

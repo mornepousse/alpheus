@@ -23,14 +23,17 @@ use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, pool_size};
 use smithay_client_toolkit::reexports::client::Connection;
+use smithay_client_toolkit::reexports::client::protocol::wl_buffer;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::{self, Transform};
-use smithay_client_toolkit::reexports::client::protocol::{wl_buffer, wl_surface};
 use smithay_client_toolkit::seat::keyboard::{KeyEvent, Keysym};
 use smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEvent, PointerEventKind};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerSurface};
 use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
 use xkeysym::key;
+
+mod pick_surface;
+pub(crate) use pick_surface::PickSurface;
 
 const NAMESPACE: &str = "alpheus-picker";
 /// Logical px thickness of the lens's and the swatch's frames.
@@ -270,7 +273,7 @@ impl App {
         layer.set_size(0, 0);
         layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         layer.commit();
-        self.pick = Some(OpenPick {
+        self.pick.set(OpenPick {
             layer,
             pool,
             buffers: Vec::new(),
@@ -290,10 +293,6 @@ impl App {
         });
         self.keyboard_acquire(&qh);
         log("capture: picker opened");
-    }
-
-    pub(crate) fn pick_is_open(&self) -> bool {
-        self.pick.is_some()
     }
 
     /// Runs a picker entry point; a panic closes it (a failure of its capture), the bar goes on.
@@ -340,7 +339,7 @@ impl App {
 
     /// Feeds the model, closes on its answer, else redraws.
     fn pick_input(&mut self, input: PickInput) {
-        let Some(open) = self.pick.as_mut() else { return };
+        let Some(open) = self.pick.get_mut() else { return };
         match open.picker.apply(input) {
             PickState::Picking => self.pick_draw(),
             PickState::Picked(at) => {
@@ -353,7 +352,7 @@ impl App {
 
     /// Pointer events on the picker's surface; false: not ours.
     pub(crate) fn pick_pointer(&mut self, conn: &Connection, ev: &PointerEvent) -> bool {
-        let Some(open) = self.pick.as_ref() else { return false };
+        let Some(open) = self.pick.get() else { return false };
         if open.layer.wl_surface() != &ev.surface {
             return false;
         }
@@ -368,14 +367,9 @@ impl App {
         true
     }
 
-    /// Whether `surface` is the open picker's: checked outside any guard.
-    pub(crate) fn pick_owns_surface(&self, surface: &wl_surface::WlSurface) -> bool {
-        self.pick.as_ref().is_some_and(|o| o.layer.wl_surface() == surface)
-    }
-
-    /// A configure for the picker's surface (the caller checked `pick_owns_surface`).
+    /// A configure for the picker's surface (the caller checked `PickSurface::owns`).
     pub(crate) fn pick_configured(&mut self, size: (u32, u32)) {
-        let Some(open) = self.pick.as_mut() else { return };
+        let Some(open) = self.pick.get_mut() else { return };
         open.size = (if size.0 == 0 { open.size.0 } else { size.0 }, if size.1 == 0 { open.size.1 } else { size.1 });
         open.configured = true;
         open.last = None;
@@ -389,7 +383,7 @@ impl App {
 
     /// An output went away: the picker's → close.
     pub(crate) fn pick_output_gone(&mut self, output: &wl_output::WlOutput) {
-        if self.pick.as_ref().is_some_and(|o| o.output.as_ref() == Some(output)) {
+        if self.pick.get().is_some_and(|o| o.output.as_ref() == Some(output)) {
             self.pick_close(PickClose::OutputGone);
         }
     }
@@ -399,9 +393,9 @@ impl App {
         self.pick_close(PickClose::FocusLost);
     }
 
-    /// Scale change of the surface (the caller checked `pick_owns_surface`).
+    /// Scale change of the surface (the caller checked `PickSurface::owns`).
     pub(crate) fn pick_scale(&mut self, factor: i32) {
-        let Some(open) = self.pick.as_mut() else { return };
+        let Some(open) = self.pick.get_mut() else { return };
         if open.scale != factor {
             open.scale = factor;
             open.last = None;
@@ -411,14 +405,14 @@ impl App {
 
     /// Once per pass of the loop: a draw that waited for a buffer is done once one is free.
     pub(crate) fn pick_after_dispatch(&mut self) {
-        if self.pick.as_ref().is_some_and(|o| o.waiting && any_buffer_free(&o.buffers)) {
+        if self.pick.get().is_some_and(|o| o.waiting && any_buffer_free(&o.buffers)) {
             self.pick_draw();
         }
     }
 
     /// The surface redrawn even if nothing changed (a new theme).
     pub(crate) fn pick_repaint(&mut self) {
-        if let Some(open) = self.pick.as_mut() {
+        if let Some(open) = self.pick.get_mut() {
             open.last = None;
         }
         self.pick_draw();
@@ -437,7 +431,7 @@ impl App {
     fn pick_paint(&mut self) -> Painted {
         let height = self.bar.config.height;
         let App { pick, fonts, roles, .. } = self;
-        let Some(open) = pick.as_mut() else { return Painted::Done };
+        let Some(open) = pick.get_mut() else { return Painted::Done };
         if !open.configured {
             return Painted::Done;
         }
