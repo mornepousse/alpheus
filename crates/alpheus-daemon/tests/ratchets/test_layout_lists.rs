@@ -152,7 +152,6 @@ pub const MISPLACED: &[(&str, usize)] = &[
     ("crates/alpheus-keyring-prompt/src/exchange.rs", 1),
     ("crates/alpheus-keyring-prompt/src/prompter.rs", 1),
     ("crates/alpheus-keyring-prompt/src/props.rs", 1),
-    ("crates/alpheus-paint/src/overlay.rs", 1),
     ("crates/alpheus-pinentry/src/app.rs", 1),
     ("crates/alpheus-pinentry/src/assuan.rs", 1),
     ("crates/alpheus-pinentry/src/session.rs", 1),
