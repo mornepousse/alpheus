@@ -439,7 +439,7 @@ impl App {
         let Some(n) = incoming(end, &self.timer.lengths) else { return };
         // `serving`: the notification server exists and owns its D-Bus name.
         let serving = self.notifications().is_some_and(|s| s.held());
-        let fx = effects(serving, self.dnd, &self.bar.config.timer.sound);
+        let fx = effects(serving, self.dnd.on(), &self.bar.config.timer.sound);
         if fx.notify {
             // The nested closures hand the server a small job to run: it sends the notice, then
             // returns the centre's effects (`take_effects`: a notification closed, an action

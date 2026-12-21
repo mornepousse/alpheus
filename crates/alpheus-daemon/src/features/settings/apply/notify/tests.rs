@@ -25,11 +25,11 @@ fn timeouts_are_checked_together() {
 #[test]
 fn dnd_while_sharing_applies_at_the_next_capture() {
     let on = BarConfig::from_text("modules = [\"privacy\", \"notifications\"]").unwrap();
-    assert!(!crate::features::notify::sharing_enabled(&on));
+    assert!(!crate::features::dnd::sharing_enabled(&on));
     let on = with(&on, "notifications.dnd_while_sharing", "true").unwrap();
-    assert!(crate::features::notify::sharing_enabled(&on), "the follow reads the configuration at each capture edge");
+    assert!(crate::features::dnd::sharing_enabled(&on), "the follow reads the configuration at each capture edge");
     let bare = with(&BarConfig::from_text("modules = [\"clock\"]").unwrap(), "notifications.dnd_while_sharing", "true").unwrap();
-    assert!(!crate::features::notify::sharing_enabled(&bare), "the modules it needs are not there");
+    assert!(!crate::features::dnd::sharing_enabled(&bare), "the modules it needs are not there");
 }
 
 #[test]

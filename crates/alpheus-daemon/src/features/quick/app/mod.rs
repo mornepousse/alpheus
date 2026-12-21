@@ -301,8 +301,8 @@ impl App {
     pub(crate) fn quick_with(&mut self, f: impl FnOnce(&mut Quick, &Live) -> QuickAction) -> QuickAction {
         // Taking these fields out of `self` at once lets the borrow checker see that the popup (changed
         // by `f`) and the bar and do-not-disturb state (only read to build `live`) are different things.
-        let App { popup, bar, dnd_timed, auto, .. } = self;
-        let live = panel_live(bar, &dnd_timed.model, auto);
+        let App { popup, bar, dnd, auto, .. } = self;
+        let live = panel_live(bar, &dnd.model(), auto);
         match popup.as_mut().map(|p| &mut p.body) {
             Some(PopupBody::Quick(q)) => {
                 let before = counting_entry(q);
@@ -341,7 +341,7 @@ impl App {
             }
             // The one path (`notify/app.rs`): persisted, given to the server; it repaints this panel.
             QuickAction::ToggleDnd => {
-                let on = !self.dnd;
+                let on = !self.dnd.on();
                 self.set_dnd(on);
                 log(&format!("quick: do not disturb {}", if on { "on" } else { "off" }));
             }
@@ -397,8 +397,8 @@ impl App {
             return;
         }
         let rows = {
-            let App { popup, bar, dnd_timed, auto, .. } = &mut *self;
-            let live = panel_live(bar, &dnd_timed.model, auto);
+            let App { popup, bar, dnd, auto, .. } = &mut *self;
+            let live = panel_live(bar, &dnd.model(), auto);
             match popup.as_mut().map(|p| &mut p.body) {
                 Some(PopupBody::Quick(q)) => {
                     let before = counting_entry(q);
@@ -620,9 +620,9 @@ impl App {
 fn quick_take_wifi(app: &mut App, open: Option<u64>, state: Option<WifiState>) {
     let now = Instant::now();
     let current = app.quick.wifi_tap.as_ref().map(|t| t.snapshot().1);
-    let App { popup, bar, dnd_timed, quick, auto, .. } = &mut *app;
+    let App { popup, bar, dnd, quick, auto, .. } = &mut *app;
     let news = match popup.as_mut().map(|p| &mut p.body) {
-        Some(PopupBody::Quick(q)) => panel_wifi(q, &panel_live(bar, &dnd_timed.model, auto), open, state, current, now),
+        Some(PopupBody::Quick(q)) => panel_wifi(q, &panel_live(bar, &dnd.model(), auto), open, state, current, now),
         _ => {
             // The follower's open is the one the tap still has (it never went Closed).
             if open_current(open, current)
@@ -650,9 +650,9 @@ fn quick_take_bt(app: &mut App, open: Option<u64>, view: Option<BtView>) {
     if bluez_left(open, view.as_ref(), current) {
         app.bt_drop();
     }
-    let App { popup, bar, dnd_timed, auto, .. } = &mut *app;
+    let App { popup, bar, dnd, auto, .. } = &mut *app;
     let action = match popup.as_mut().map(|p| &mut p.body) {
-        Some(PopupBody::Quick(q)) => panel_bt(q, &panel_live(bar, &dnd_timed.model, auto), open, view, current, now),
+        Some(PopupBody::Quick(q)) => panel_bt(q, &panel_live(bar, &dnd.model(), auto), open, view, current, now),
         _ => None,
     };
     if let Some(action) = action {
@@ -664,9 +664,9 @@ fn quick_take_bt(app: &mut App, open: Option<u64>, view: Option<BtView>) {
 fn quick_take_vpn(app: &mut App, open: Option<u64>, state: Option<VpnState>) {
     let now = Instant::now();
     let current = app.quick.vpn_tap.as_ref().map(|t| t.snapshot().1);
-    let App { popup, bar, dnd_timed, auto, .. } = &mut *app;
+    let App { popup, bar, dnd, auto, .. } = &mut *app;
     let news = match popup.as_mut().map(|p| &mut p.body) {
-        Some(PopupBody::Quick(q)) => panel_vpn(q, &panel_live(bar, &dnd_timed.model, auto), open, state, current, now),
+        Some(PopupBody::Quick(q)) => panel_vpn(q, &panel_live(bar, &dnd.model(), auto), open, state, current, now),
         _ => None,
     };
     if let Some(news) = news {
@@ -702,7 +702,7 @@ fn quick_build(
 ) -> Option<(Quick, crate::list::Boxed, String)> {
     let backlight = app.quick_backlight();
     let toggles = [app.quick_toggle_state(Toggle::KeepAwake), app.quick_toggle_state(Toggle::NightLight)];
-    let live = quick::live_with(&app.bar, &app.dnd_timed.model, crate::features::auto::night_row_now(&app.auto));
+    let live = quick::live_with(&app.bar, &app.dnd.model(), crate::features::auto::night_row_now(&app.auto));
     let mut q = Quick::new(focus, &live, sinks, backlight, toggles, room);
     q.set_headset(headset);
     q.set_kbd(app.quick_kbd());

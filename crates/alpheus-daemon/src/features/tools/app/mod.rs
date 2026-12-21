@@ -424,7 +424,7 @@ impl App {
     /// of `model`'s catalog (may scan `/proc`: read only when the Tools mode is entered).
     pub(crate) fn tools_known_states(&self, model: &Launcher) -> Vec<(usize, bool)> {
         let Some(tools) = model.tools() else { return Vec::new() };
-        known_builtin_states(&tools.catalog.entries, self.dnd, &|toggle| self.quick_toggle_state(toggle))
+        known_builtin_states(&tools.catalog.entries, self.dnd.on(), &|toggle| self.quick_toggle_state(toggle))
     }
 
     /// Those states, set on a model that has a Tools state (a `--tools` open).

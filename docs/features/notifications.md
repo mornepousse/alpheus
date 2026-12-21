@@ -179,7 +179,7 @@ on or off changed, repaints the quick panel's row and moves the timer. A state r
 ## Rules it keeps
 
 - `the_notification_server_has_no_panicking_path`: `features/notify/mod.rs` (the model), `features/notify/text.rs`, the server's consumer
-  (`session_bus/notifications/mod.rs`), `features/notify/app.rs`, `features/dnd/mod.rs`, `features/notify/bubbles.rs`,
+  (`session_bus/notifications/mod.rs`), `features/notify/app.rs`, `features/dnd/mod.rs`, `features/dnd/app/mod.rs`, `features/notify/bubbles.rs`,
   `features/notify/bubbles_surface.rs`, `features/notify/panel/mod.rs`, `features/notify/panel_app.rs`, `state_file.rs`,
   `session_bus/codec/mod.rs`, `session_bus/codec/menu.rs`, `session_bus/codec/signal.rs` and the signal builders of `session_bus/bus/mod.rs` hold no `.unwrap()`, `.expect(`
   or `panic!(` in their production code (everything but the items after `#[cfg(test)]`).

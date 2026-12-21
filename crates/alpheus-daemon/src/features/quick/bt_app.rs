@@ -274,7 +274,7 @@ impl App {
         let in_flight = self.quick.bt_act.as_ref().map_or(0, BtAct::in_flight);
         let (scope, step) = {
             let q = panel(self);
-            let row_shown = Bt::shows(quick::live(&self.bar, &self.dnd_timed.model).bluetooth);
+            let row_shown = Bt::shows(quick::live(&self.bar, &self.dnd.model()).bluetooth);
             (bt_scope_for(q, row_shown), sync_step(q, row_shown, self.quick.bt_act.is_some(), in_flight))
         };
         if let Some(tap) = &self.quick.bt_tap {

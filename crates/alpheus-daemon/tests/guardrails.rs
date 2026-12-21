@@ -322,6 +322,10 @@ fn the_notification_rules_log_nothing() {
                 "the server's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
             ),
             (
+                "features/dnd/app/mod.rs",
+                "the do-not-disturb wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
+            ),
+            (
                 "features/notify/bubbles_surface.rs",
                 "the bubbles' Wayland half: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
             ),
@@ -1181,8 +1185,8 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // change of screens), the watchdog (5 s, while a configuration waits for its answer) or the
         // trial (15 s), armed only while one of them is pending.
         ("features/displays/app/mod.rs", "Timer::", 1),
-        // The timed do-not-disturb's end, built in `DndTimed::new`: armed only while a timed do-not-disturb is on.
-        ("features/notify/app.rs", "Timer::", 1),
+        // The timed do-not-disturb's end, built in `DndApp::new`: armed only while a timed do-not-disturb is on.
+        ("features/dnd/app/mod.rs", "Timer::", 1),
         // The clipboard history's read deadline, built in `DataDevice::bind`: armed only while a
         // read is pending, disarmed by every way a read ends.
         ("features/clipboard/device/mod.rs", "Timer::", 1),
@@ -1750,6 +1754,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/launcher/calc/mod.rs",
     "features/launcher/calc/units.rs",
     "features/dnd/mod.rs",
+    "features/dnd/app/mod.rs",
     "features/hooks/mod.rs",
     "features/launcher/prefix.rs",
     "features/launcher/symbols/mod.rs",
@@ -2365,7 +2370,7 @@ fn the_startup_theme_is_resolved_again_after_the_watch_and_the_portal() {
 /// (a suspended laptop's monotonic timer is late).
 #[test]
 fn the_dnd_tick_fires_before_checking() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/notify/app.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/dnd/app/mod.rs")).unwrap();
     let start = text.find("fn dnd_tick(").expect("dnd_tick");
     let body = &text[start..];
     let body = &body[..body.find("\n    }\n").expect("the end of dnd_tick")];
@@ -2382,34 +2387,32 @@ fn the_clock_rechecks_a_timed_dnd() {
     assert!(text[start..end].contains("dnd_check_clock()"), "the clock tick must call dnd_check_clock()");
 }
 
-/// One path for every do-not-disturb change: `self.dnd =` only in `dnd_apply` and `dnd_load`,
-/// `state.dnd =` nowhere (startup goes through `dnd_load`).
+/// One path for every do-not-disturb change: only `DndApp::change` and `load` set the model, and
+/// only `dnd_apply` and `dnd_load` call them.
 #[test]
 fn every_dnd_change_goes_through_dnd_apply() {
     for (p, t) in source_files() {
-        let name = relative_path(&p);
-        let prod = production_code_without_comments(&t);
-        assert!(!prod.contains("state.dnd ="), "state.dnd = in {name}");
-        // features/notify/mod.rs's `Center` has a `dnd` of its own (the server's copy, told by `set_dnd`).
-        if name == "features/notify/app.rs" || name == "features/notify/mod.rs" {
-            continue;
-        }
-        assert!(!prod.contains("self.dnd ="), "self.dnd = in {name}");
+        let (name, prod) = (relative_path(&p), production_code_without_comments(&t));
+        let outside = name != "features/dnd/app/mod.rs" && (prod.contains(".dnd.change(") || prod.contains(".dnd.load("));
+        assert!(!outside && !prod.contains("state.dnd ="), "the model changed outside the dnd feature: {name}");
     }
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/notify/app.rs")).unwrap();
-    let prod = production_code_without_comments(&text);
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/dnd/app/mod.rs")).unwrap();
     let mut owner = String::new();
-    let mut allowed = true;
-    for line in prod.lines() {
+    let (mut sets, mut calls) = (0, 0);
+    for line in production_code_without_comments(&text).lines() {
         if let Some(i) = line.find("fn ") {
-            owner = line[i + 3..].split('(').next().unwrap_or_default().to_string();
+            owner = line[i + 3..].split(['(', '<']).next().unwrap_or_default().to_string();
         }
-        if line.contains("self.dnd =") {
-            allowed &= owner == "dnd_apply" || owner == "dnd_load";
+        if line.contains("replace(&mut self.model") || line.contains("self.model =") {
+            sets += 1;
+            assert!(owner == "change" || owner == "load", "the model set in `{owner}`");
+        }
+        if line.contains(".dnd.change(") || line.contains(".dnd.load(") {
+            calls += 1;
+            assert!(owner == "dnd_apply" || owner == "dnd_load", "the model changed in `{owner}`");
         }
     }
-    assert!(prod.contains("self.dnd ="), "dnd_apply sets it");
-    assert!(allowed, "self.dnd = outside dnd_apply and dnd_load in features/notify/app.rs");
+    assert_eq!((sets, calls), (2, 2), "change and load set the model, dnd_apply and dnd_load call them");
 }
 
 /// No panic in the notification server's production code: its model,
@@ -2431,6 +2434,7 @@ fn the_notification_server_has_no_panicking_path() {
             "session_bus/notifications/mod.rs",
             "features/notify/app.rs",
             "features/dnd/mod.rs",
+            "features/dnd/app/mod.rs",
             "features/notify/bubbles.rs",
             "features/notify/bubbles_surface.rs",
             "features/notify/panel/mod.rs",
@@ -2884,7 +2888,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, quick_app, notify_app) = (src("popup/mod.rs"), src("features/quick/app/mod.rs"), src("features/notify/app.rs"));
+    let (popup, quick_app, dnd_app) = (src("popup/mod.rs"), src("features/quick/app/mod.rs"), src("features/dnd/app/mod.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     // A slider level still waiting for its window is sent before the panel's body goes:
     // the row's `flush` runs before the take, its `closed` once the body is dropped.
@@ -2942,7 +2946,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     );
     let follow = function_body(&quick_app, "fn quick_follow(");
     assert!(follow.contains("self.quick_wifi_sync()") && follow.contains("self.quick_timer_sync()"), "{follow}");
-    let dnd = function_body(&notify_app, "pub(crate) fn dnd_apply(");
+    let dnd = function_body(&dnd_app, "pub(crate) fn dnd_apply(");
     assert!(dnd.contains("self.quick_refresh()"), "the panel's DND row follows the bell, the verb and the panel: {dnd}");
 }
 
@@ -4203,7 +4207,7 @@ fn the_hooks_are_fed_where_state_changes() {
     };
     for (file, signature, call) in [
         ("startup/mod.rs", "fn on_bar_message(", "hooks_msg("),
-        ("features/notify/app.rs", "fn dnd_apply(", "hooks_dnd("),
+        ("features/dnd/app/mod.rs", "fn dnd_apply(", "hooks_dnd("),
         ("appearance/mod.rs", "fn publish_mode(", "hooks_mode("),
         ("features/privacy/app.rs", "fn privacy_changed(", "hooks_capture("),
         ("startup/mod.rs", "pub fn run(", "hooks_started("),

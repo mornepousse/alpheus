@@ -76,6 +76,7 @@ fn the_shield_logs_name_nothing() {
     for name in [
         "features/quick/app/mod.rs",
         "features/notify/app.rs",
+        "features/dnd/app/mod.rs",
         "shell/socket/glue/mod.rs",
         "features/launcher/host/mod.rs",
         "features/launcher/surface/mod.rs",

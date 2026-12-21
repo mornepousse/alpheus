@@ -106,7 +106,7 @@ pub(crate) fn popup_verb(app: &mut App, qh: &QueueHandle<App>, verb: PopupVerb) 
         }
         Click::Bound(Bound::Center(ask)) => app.run_action(Some(Action::Center(ask))),
         Click::Bound(Bound::Launcher) => app.launcher_toggle(qh),
-        Click::Bound(Bound::Dnd) => app.set_dnd(!app.dnd),
+        Click::Bound(Bound::Dnd) => app.set_dnd(!app.dnd.on()),
         Click::Action(action) => app.run_action(action),
     }
     Reply::Done

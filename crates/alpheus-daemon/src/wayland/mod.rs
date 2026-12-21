@@ -233,11 +233,9 @@ pub struct App {
     pub(crate) tray_frame_pending: Option<wl_surface::WlSurface>,
     /// The bar's own session link, its timer and its bookkeeping (link.rs).
     pub(crate) link: crate::link::LinkState,
-    /// Do-not-disturb: loaded at startup, changed only by `dnd_apply`.
-    /// Mirrors `dnd_timed.model.on`; `dnd_apply` and `dnd_load` set both together.
-    pub(crate) dnd: bool,
-    /// Its timed model and the timer of its end (`notify/app.rs`).
-    pub(crate) dnd_timed: crate::features::notify::app::DndTimed,
+    /// Do-not-disturb: its model, loaded at startup and changed only by `dnd_apply`, and the timer
+    /// of its end (features/dnd/app/mod.rs).
+    pub(crate) dnd: crate::features::dnd::DndApp,
     /// An idle callback is queued to route what a void tray call's flush drained
     /// (`Tray::take_deferred`): `open_menu`, `menu_submenu`, `menu_click`, `close_menu` return no
     /// output, so it is routed right after the current dispatch, never re-entrantly.
@@ -511,8 +509,7 @@ impl App {
             tray_timer: DeadlineTimer::new(),
             tray_frame_pending: None,
             link: crate::link::LinkState::new(),
-            dnd: false,
-            dnd_timed: crate::features::notify::app::DndTimed::new(),
+            dnd: crate::features::dnd::DndApp::new(),
             tray_deferred_queued: false,
             tray_ready_queued: false,
             hwheel: Wheel::default(),
@@ -628,7 +625,7 @@ impl App {
                     self.launcher_toggle(qh);
                 }
             }
-            Bound::Dnd => self.set_dnd(!self.dnd),
+            Bound::Dnd => self.set_dnd(!self.dnd.on()),
         }
         true
     }
@@ -668,7 +665,7 @@ impl App {
         // The bell's middle button: do-not-disturb flips inside the daemon,
         // through the one path that persists it.
         if dnd {
-            self.set_dnd(!self.dnd);
+            self.set_dnd(!self.dnd.on());
             return;
         }
         // The timer chip's middle button: pause or resume, or dismiss `done` (see docs/decisions.md, "`done` is cleared by looking, and is never saved").
