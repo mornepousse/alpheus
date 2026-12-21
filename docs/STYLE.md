@@ -12,13 +12,26 @@ says so: the code is tidied when real work touches it, not in a sweep
 
 ## What is checked
 
-- Rule 2 (functions of 60 lines at most) by `crates/alpheus-daemon/tests/ratchets.rs`: a function
-  over 60 lines is listed with its length, and its entry only goes down.
+- Every ratchet below reads the production code of **every crate** (`crates/*/src`), and a listed
+  figure only goes down; a new offender fails. They live in `crates/alpheus-daemon/tests/ratchets.rs`
+  and `ratchets/`:
+  - Rule 1: constants first and the inline test module last (`file_order.rs`).
+  - Rule 2: functions of 60 lines at most (`long_functions.rs`) and at most 4 blocks deep (`nesting.rs`).
+  - Rule 3: one important type per file (`type_files.rs`); no function or file named for nothing
+    (`names.rs`).
+  - Rule 4: bare `pub` fields, and bare `pub` items in a feature's files other than `mod.rs`
+    (`visibility.rs`).
+  - Rule 5: at most 12 source files in a folder (`folder_width.rs`, beside the daemon root's
+    `ROOT_FILES`).
+  - Rule 8: inline tests of at most 80 lines a file (`inline_tests.rs`).
 - The shape of the daemon (`App`'s fields and methods, public submodules, deep paths and two-way
   dependencies between features) by `crates/alpheus-daemon/tests/ratchets.rs` and `ratchets/`;
   each figure only goes down.
-- Rule 5's ceilings (800 lines, 1 500 for tests) by `crates/alpheus-daemon/tests/size_ceiling.rs`.
-- Rules 1, 3, 4, 6 and 7 and the kept rules, in review.
+- Rule 5's ceilings (800 lines, 1 500 for tests) by `crates/alpheus-daemon/tests/size_ceiling.rs`,
+  over every crate.
+- What no count can see stays in review: that the one type's file is named after it, that data and
+  its methods are not split over two files, that a name says what a thing does, rules 6 and 7 and
+  the kept rules.
 
 Existing comments follow these rules when their function is touched, not before.
 
@@ -26,8 +39,11 @@ Existing comments follow these rules when their function is touched, not before.
 
 ### 1. One order in every file
 
-The `//!` header, then `use` and `mod`, constants, types each followed by its `impl`, functions,
-tests. A private helper used by one function may follow that function.
+The `//!` header, then `use` and `mod`, constants and statics, types each followed by its `impl`,
+functions, tests. A private helper used by one function may follow that function. Constants are at
+the top, before any function or `impl`, and the inline test module, when there is one, is the last
+item (`file_order.rs`). Why: a reader looks for the constants where the file begins and for the
+tests where it ends.
 
 Before, `timer/mod.rs` today: the `pub mod` lines come last, after the functions. After: they sit
 with the `use` lines, and the file reads top down.
@@ -53,7 +69,16 @@ fn believable_end(end: u64, now: u64) -> Option<u64> { /* ... */ }
 
 Most functions are under 40 lines, and none is over 60. A longer one becomes a list of named
 steps. A plain table, one `match` or one array whose arms are data, is the exception, and is listed
-with its reason.
+with its reason (`TABLES` in `long_functions.rs`: path, name, lines, why).
+
+A function also nests at most **4 blocks** deep: statements of the body are level 0, an `if`'s
+inside is level 1, and so on to 4. The count is the brace depth at the start of each line, below
+the body: what a reader sees as indentation. A `match` is one level and the block of one of its
+arms is the next; a closure or struct literal that opens and closes on one line adds nothing, and
+neither do parentheses or a method chain. A line that begins with `}` sits at its opener's
+depth. Why: past four levels the reader holds the whole stack of conditions in mind to know where
+a line runs. The cure is the same as for length: extract a named step (`nesting.rs` says so when
+it fails).
 
 Before: `paint_bar` in `painter.rs` is 95 lines of passes one after the other, and sits in the
 ratchet's list. After: `App::timer_do` (`timer/app.rs`) is the one path of every change, and each
@@ -74,13 +99,23 @@ if let Some(end) = end {
 No `utils.rs`, no `helpers.rs`: a helper goes with what it helps, or has a file named for its
 subject.
 
+One important type, one file: a struct or enum with an `impl`, or more than 15 lines, has its own
+file named after it, **with its impl**. A small type may share the module's `types.rs`; never the
+data in `types.rs` and its methods elsewhere. Why: you open the file named for the type and find
+it whole, the data and what acts on it, without reading the logic that uses it (the building
+blocks apart from the mechanics). The ratchet counts the important types a file declares; it
+cannot tell if the one type is in the file named for it, so that stays a review rule. A name says
+what a thing is or does: no `helper`, `utils`, `misc` or `do_` (`names.rs`).
+
 Before: `system.rs` holds the sound, Bluetooth, link and battery types of the daemon, one after
 the other. After: `timer/shutdown.rs` holds `Shutdown`, its steps and its choices, and nothing
 else.
 
 ### 4. The least visibility that compiles
 
-Private first, then `pub(super)`, `pub(crate)`, `pub`. In a feature, `mod.rs` re-exports what
+Private first, then `pub(super)`, `pub(crate)`, `pub`. A field is private unless something outside
+the type reads it, and a feature's file other than `mod.rs` has no bare `pub` item
+(`visibility.rs`). Why: what is private can change without searching the workspace. In a feature, `mod.rs` re-exports what
 others need and the submodules stay private.
 
 Before, `timer/mod.rs` today: `pub fn minutes_text`, `pub fn clock_text` and `pub fn length_text`
@@ -99,7 +134,8 @@ In `timer/app.rs`, `timer_check_clock` is `pub(crate)` because `startup.rs` call
 ### 5. File size
 
 Past 500 lines, or 250 with types of its own, a file becomes a folder of the same name. The tested
-ceilings stay: 800 lines, and 1 500 for a test file.
+ceilings stay: 800 lines, and 1 500 for a test file. A folder holds at most 12 source files: past
+that its files are grouped by subject into subfolders, not left flat.
 
 Before: `quick/app.rs` has 1 019 lines and is listed in `size_ceiling.rs`. After: the launcher's
 panel drawing is `features/launcher/view/panel.rs` for what the cards share, and one file per card in the
@@ -164,6 +200,15 @@ A comment never narrates history or cites a work file: not "was", "used to", "no
 task, a lot, a plan or a spec. The reason a thing is as it is stays; the story of how it got there
 is in git and in `docs/history/` (`crates/alpheus-common/tests/durability/` fails on the common
 forms).
+
+### 8. Tests in a file of their own
+
+An inline `#[cfg(test)] mod tests { … }` holds at most **80 lines** in a production file (summed
+over its inline test modules). Past that, the tests move to `<module>/tests.rs` or a `tests/`
+folder of the module, declared with `#[cfg(test)] mod tests;` (the layout of
+[`ARCHITECTURE.md`](ARCHITECTURE.md), "Inside a feature"). Why: whoever reads the code, a person or
+a model, should not pay for 400 lines of tests to read 100 of code; the tests are opened when
+they are the point. The inline module, when it stays, is the last item of the file.
 
 ## The rules that stay
 
