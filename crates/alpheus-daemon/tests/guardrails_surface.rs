@@ -41,3 +41,14 @@ fn the_surface_crate_carries_no_dbus_thread_or_command() {
         assert_eq!(timers, allowed, "Timer:: in {}: only deadline.rs arms a timer, twice", p.display());
     }
 }
+
+/// The surface paints with the 16 roles only (what `the_daemon_paints_with_roles_never_the_legacy_palette`
+/// says of the daemon, for the code that left it): the old 7-colour `Palette` is never named.
+#[test]
+fn the_surface_crate_paints_with_roles_never_the_legacy_palette() {
+    let files = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-surface/src"));
+    for (p, t) in &files {
+        assert!(!t.contains("Palette"), "the legacy Palette in {}", p.display());
+    }
+    assert!(files.len() > 10, "alpheus-surface's sources were not found");
+}

@@ -407,7 +407,7 @@ inside its ring.
 - *Nudges, in eighths of a row.* A row, a shape (`Shape::nudge`, top and bottom edges) and an
   overlay row of a `Boxed` carry a vertical offset in eighths of a row (`list::EIGHTHS`, from
   `alpheus-paint`'s `overlay`). The painter turns `n` eighths into `(n * row_height).div_euclid(8)`
-  physical px (`painter/shapes.rs`), and the hit test reads the eighth under the pointer from the same
+  physical px (`alpheus-surface`'s `paint/shapes.rs`), and the hit test reads the eighth under the pointer from the same
   rounding, so a click lands on the row drawn under it. The view never needs a pixel size. A fraction
   of a row is a nudge, never a blank grid row. Every other surface has every nudge at 0 and no
   overlay, which is today's drawing.

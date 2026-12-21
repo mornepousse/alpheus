@@ -225,7 +225,6 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/link.rs", 14),
     ("crates/alpheus-daemon/src/list.rs", 6),
     ("crates/alpheus-daemon/src/modules/mod.rs", 10),
-    ("crates/alpheus-daemon/src/painter/blocks.rs", 5),
     ("crates/alpheus-daemon/src/painter/powerline.rs", 4),
     ("crates/alpheus-daemon/src/painter/split.rs", 4),
     ("crates/alpheus-daemon/src/pipewire/bt.rs", 7),
@@ -267,6 +266,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-surface/src/boxed/shape.rs", 7),
     ("crates/alpheus-surface/src/grid.rs", 12),
     ("crates/alpheus-surface/src/keys/mod.rs", 4),
+    ("crates/alpheus-surface/src/paint/on_block.rs", 5),
     ("crates/alpheus-wifi-qr/src/payload/mod.rs", 4),
     ("crates/alpheus/src/mode/mod.rs", 2),
 ];

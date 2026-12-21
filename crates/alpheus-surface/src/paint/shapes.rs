@@ -1,12 +1,62 @@
 //! Painting the shapes of a `Boxed` and where its rows start: `row_y`, the one function the
 //! painter and the hit test share to place a row, a shape edge or a separator.
 
-use super::*;
+use super::boxes::BoxPieces;
+use super::color;
+use crate::boxed::{Boxed, EIGHTHS, Shape, ShapeKind};
+use crate::grid::{Hue, Tint};
+use alpheus_common::theme::{Rgb, Roles};
+use alpheus_paint::fonts::Fonts;
+use alpheus_paint::frame::{CHIP_INSET, Frame};
+use alpheus_paint::pixels::{mix, pixel};
+
+/// Logical px radii of a box's shapes (`ShapeKind`): a card, a chip, the selection's band.
+pub const CARD_RADIUS: u32 = 6;
+const CHIP_RADIUS: u32 = 4;
+const BAND_RADIUS: u32 = 5;
+/// Logical px a `ShapeKind::Key` capsule is inset more than a chip, at the top and at the bottom:
+/// the ring of the field it sits in passes it with a pixel to spare, and the bottom is one less
+/// so the descender of `Super`'s `p` stays inside the fill.
+const KEY_EXTRA_INSET: (u32, u32) = (2, 1);
+/// How much of `fg` an off switch's track takes over the surface under it, in percent: enough to
+/// stand out of every surface (a ratio of 1.5), while its dark knob keeps 3:1 on it.
+pub const OFF_TRACK_ALPHA: u16 = 62;
+/// How much of `fg_dim` a tool's tile's ring takes over the surface under it, in percent (its fill
+/// stays `pill_bg`, dark enough under its glyph on every surface).
+const TILE_RING_ALPHA: u16 = 70;
+
+/// A shape's fill on a surface of `base`: a card `raised`, a chip its tint, the band the
+/// selection's, a tile `pill_bg` (inside a ring `paint_shapes` draws), a switch's track green when
+/// on and `pill_bg` when off (`paint_shapes` paints an off track `fg` over what lies under it
+/// instead, and its off knob in `popup_bg`).
+pub(super) fn shape_fill(r: &Roles, base: Rgb, kind: ShapeKind) -> Rgb {
+    match kind {
+        ShapeKind::Card => r.raised,
+        ShapeKind::Chip(t) | ShapeKind::Ringed(t) | ShapeKind::Key(t) => color(r, base, t),
+        ShapeKind::Band => color(r, base, Tint::Selection),
+        ShapeKind::Switch(on) => color(r, base, if on { Tint::Hue(Hue::Green) } else { Tint::Pill }),
+        ShapeKind::Tile => r.pill_bg,
+    }
+}
+
+/// The columns a shape spans: a switch is always two cells.
+pub(super) fn shape_columns(sh: &Shape) -> u16 {
+    match sh.kind {
+        ShapeKind::Switch(_) => 2,
+        ShapeKind::Card | ShapeKind::Chip(_) | ShapeKind::Ringed(_) | ShapeKind::Key(_) | ShapeKind::Band | ShapeKind::Tile => sh.width,
+    }
+}
+
+/// Whether `sh` lies under the cell at `row`, `col`.
+pub(super) fn covers(sh: &Shape, row: usize, col: usize) -> bool {
+    let cols = usize::from(sh.col)..usize::from(sh.col) + usize::from(shape_columns(sh));
+    (sh.row..sh.row.saturating_add(usize::from(sh.rows))).contains(&row) && cols.contains(&col)
+}
 
 /// The physical row of `slot`'s top in a box whose first slot starts at `top`, drawn `nudge`
 /// eighths of a row (`EIGHTHS`) lower (negative: higher). The painter and the hit test share it:
 /// a click lands on the row drawn under it.
-pub(crate) fn row_y(top: u32, slot: usize, nudge: i16, row_height: u32) -> u32 {
+pub fn row_y(top: u32, slot: usize, nudge: i16, row_height: u32) -> u32 {
     let shift = (i64::from(nudge) * i64::from(row_height)).div_euclid(i64::from(EIGHTHS));
     let y =
         i64::from(top).saturating_add(i64::try_from(slot).unwrap_or(i64::MAX).saturating_mul(i64::from(row_height))).saturating_add(shift);
@@ -17,9 +67,9 @@ pub(crate) fn row_y(top: u32, slot: usize, nudge: i16, row_height: u32) -> u32 {
 /// reaches the frame's margin): each filled (`shape_fill`), then its corners rounded with the
 /// bar's masks onto what was under it.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn paint_shapes(
+pub(super) fn paint_shapes<T>(
     fonts: &mut Fonts,
-    b: &Boxed,
+    b: &Boxed<T>,
     roles: &Roles,
     px: &mut [u8],
     width: u32,
