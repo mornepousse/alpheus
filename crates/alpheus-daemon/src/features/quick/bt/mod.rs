@@ -17,6 +17,7 @@ use crate::session::{self, Activation};
 use crate::sources::dbus::bt_act::{ActCall, ActError, AgentId, AgentReply, AgentRequest};
 use crate::system::{BtAdapter, BtEntry, BtKind, BtScope, BtState, BtView};
 use crate::text;
+use alpheus_common::backends::bluetooth::paired_key;
 use std::time::{Duration, Instant};
 
 /// The most devices the detail lists, paired and nearby together.
@@ -201,9 +202,8 @@ impl Bt {
         }
         let Some(v) = self.view.as_ref() else { return Vec::new() };
         let mut paired: Vec<&BtEntry> = v.paired.iter().collect();
-        // The key is computed once per device: `false` sorts before `true`, so `!connected` puts
-        // the connected ones first; the path breaks a tie between two equal names.
-        paired.sort_by_cached_key(|e| (!e.connected, e.label.to_lowercase(), e.path.clone()));
+        // The key is computed once per device; the path breaks a tie between two equal names.
+        paired.sort_by_cached_key(|e| (paired_key(e.connected, &e.label), e.path.clone()));
         paired.into_iter().chain(&v.nearby).take(ROWS_MAX).collect()
     }
 
