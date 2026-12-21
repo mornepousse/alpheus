@@ -52,6 +52,8 @@ Worktree `.worktrees/leaf-p`. The pilot proves the design's hardest parts on a n
 - [ ] The 16 `keyboard_acquire`/`keyboard_release` call sites go; the keyboard is a request in the refresh. Callers outside the pilot (the six other popups, notes, select, pick) keep working through the facade.
 - [ ] **Commits:** `refactor(popup): quick, calendar and tooltip ask the host`, `refactor(launcher): its open asks the host`, `refactor(keyboard): the request is derived`.
 
+**Progress, pilot done (P1 to P3; review and M1 left).** `APP_METHODS` 404 to 416 (reported only: the applier and the facades live on `App` until B1), `APP_FREE_FNS` 143 to 141, `APP_FIELDS` 36 to 36; keyboard acquire/release call sites 16 to 4 (launcher_fail's release, update_keymap's release, the seat's capability retry, the applier's bind); `POPUPS` rows 8 to 6; two facades (`popup_open`, `ask_open_now`). The leading ratchets' first lists: I1a 342 lines naming `App` outside the glue in 73 files, 28 glue files (voice 47, launcher 55, quick 30 lines heaviest); I1b 107 accesses to another feature's object and 40 deep paths (the launcher 25 and 5, notify 15 and 7, tools 13 and 5, auto 13). All eight mutations went red; two (the real close's order) stayed green first and got a source-order pin.
+
 ### Task P3 (about 60k): the end of the pilot
 
 - [ ] **Gates at the end of the batch:** clippy, workspace tests, fmt, doc; the headless suite once (`nice -n 19`), `pgrep` after.

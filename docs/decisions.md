@@ -3034,3 +3034,11 @@ SCTK's keyboard, bound with repeat on the loop, keeps its repeat timer's calloop
 One case SCTK 0.20 gives no handle on: a keyboard lost (seat capability or seat removed) while a key repeats on a live surface, with no `leave` first. Its repeat stops only at that key's release, a `leave`, or the surface dying, and a released `wl_keyboard` gets no more events: the timer then repeats (`App::key_event`, sent nowhere once nothing is open) until the focused surface goes, and its closure keeps this keyboard retired until then. SCTK exposes neither the timer's token nor a way to clear the repeat.
 
 Date: 2026-10-09 · Source: tests of `retired.rs` (a real loop proves both the hazard and the drain), `a_released_keyboard_is_retired_then_dropped_after_the_dispatch`
+
+### Popups and overlays are asks answered in the same pass; the keyboard request, the repaint and the overlay exclusion are derived; Prepare runs before Close
+
+A feature asks the host to open or close a popup or an overlay and is answered, `Opened` or `Refused` with its body back, by the refresh that ends the same loop pass; it never closes the others, requests the keyboard or paints on its own. The host reads what is shown, closes what an ask excludes, and derives the keyboard request and the repaint from the facts. The steps run in a fixed order: `Prepare` (every fallible part of opening) before `Close`, so a popup that cannot open closes nothing; a close is the owner's flush, the drop, then the owner's `closed`. The launcher's kept keyboard after a close is unchanged.
+
+Behaviour changes of the pilot, each deliberate: the keyboard bind and release, and the quick and calendar open and close, happen at the end of the pass, not at the call. Two opens in one pass: the last wins and the earlier is refused (`Superseded`) with its body. A tooltip is refused, closing nothing, over the selector and the picker as well as over the launcher and the notepad. A repaint asked over a popup closed in the same pass is dropped.
+
+Date: 2026-12-22 · Source: `shell/host/tests.rs` (every sequence of up to four ops, the named cases), `guardrails_popup::a_popup_close_is_flush_then_drop_then_closed`

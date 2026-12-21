@@ -328,8 +328,9 @@ others" lines at the top of each opener, and the keyboard commands.
 - **A bounded loop.** `refresh_host` runs at most `MAX_STEPS` (8) steps, with a `debug_assert!` at
   the bound. In release it logs a fixed word and then runs only closes and releases, so a grab is
   never left behind.
-- **Facades.** A caller that is not yet a leaf uses `popup_open_now` (ask, refresh, return the
-  result). Each is marked `// facade:` and counted. Until the last feature converts, they stay:
+- **Facades.** A caller that is not yet a leaf uses `popup_open` (the six module popups and the
+  tray menu) or `ask_open_now` (the launcher's socket verbs): ask, refresh, return the result.
+  Each is marked `// facade:` and counted (two today). Until the last feature converts, they stay:
   that is where the code has not caught up.
 - **Panic guards.** Every call into an owner from the refresh runs under its guard (`guarded`,
   `launcher_guarded`, `notes_guarded`, `select_guarded`). A panic closes that feature's surface by
@@ -392,27 +393,28 @@ batch X)" means the rule is written and its test comes with that batch.
 
 1. **I1a. A feature never names `App`**, except in its Wayland glue (a `Dispatch` impl, a
    `QueueHandle<App>` parameter), in a listed file. `features_name_app_only_in_glue`, a text
-   ratchet over a shrinking list. (target, batch P writes the first list in P3; each leaf batch
-   shrinks it)
+   ratchet over a shrinking list: 342 lines in 73 files name `App` outside the glue, 28 files hold
+   glue. (enforced; each leaf batch shrinks the list)
    **I1b. A feature never touches another feature's state**: no `app.<other>.` or `self.<other>.`
    access to another feature's field, no `crate::features::<other>::` path beyond its front door.
-   `features_touch_no_foreign_state`, counted per feature, only down, target 0. (target, batch P
-   writes it in P3 with its first list)
+   `features_touch_no_foreign_state`, counted per feature, only down, target 0: 107 accesses and 40 deep paths
+   today, the launcher, notify, tools and auto heaviest. (enforced)
 2. **I2. At most one overlay is shown; a grabbing popup is never shown with one; a tooltip is
    refused, and closes nothing, while the launcher or the notepad is open.**
-   `host::at_most_one_overlay` and `host::a_tooltip_never_closes_an_overlay`, over every
-   sequence of up to four ops. (target, batch P)
+   `host::every_sequence_keeps_the_invariants` (over every sequence of up to four ops) and
+   `host::a_tooltip_never_closes_an_overlay`. (enforced)
 3. **I3. The keyboard is bound only while something wants it or a key is down**, except the
    launcher's kept keyboard. The host derives the request; `Keyboard` keeps, defers and composes.
-   `host::the_keyboard_request_follows_the_facts` (target, batch P);
-   `keyboard::a_key_down_defers_the_release` and the launcher's memory test (enforced).
+   `host::every_sequence_keeps_the_invariants`, `host::the_launchers_close_keeps_the_keyboard_and_a_popups_releases_it`,
+   `keyboard::a_key_down_defers_the_release` and the launcher's memory test. (enforced)
 4. **I4. A close runs the owner's flush with the state, then drops, then the owner's `closed`.**
-   `host::close_is_flush_drop_closed`. (target, batch P)
+   `host::every_sequence_keeps_the_invariants` (the host's order) and
+   `guardrails_popup::a_popup_close_is_flush_then_drop_then_closed` (the real close). (enforced)
 5. **I5. Every open ask is answered exactly once, `Opened` or `Refused` with its body; a refused
-   prepare closes nothing.** `host::every_ask_is_answered_once`,
-   `host::a_refused_prepare_closes_nothing`. (target, batch P)
+   prepare closes nothing.** `host::every_sequence_keeps_the_invariants`,
+   `host::a_refused_prepare_closes_nothing`. (enforced)
 6. **I6. Closing a gone target changes nothing.** `host::closing_what_is_gone_is_a_no_op`.
-   (target, batch P)
+   (enforced)
 7. **I7. `surface_id` names the owner each `owns*` names, and a handler routes by one exhaustive
    `match SurfaceId`.** `surfaces::surface_id_agrees_with_owns`, `layer::every_surface_id_has_an_arm`.
    (target, batch B1)
@@ -421,12 +423,13 @@ batch X)" means the rule is written and its test comes with that batch.
    (target, batch N3) and `bus::bus_order_is_the_documented_order` (target, batch N1); neither
    parses this page.
    **I8b. An owner's call from the refresh is guarded: a panic closes that feature, never the bar.**
-   `host::a_panicking_owner_closes_itself_only`. (target, batch P)
+   `host::a_panicking_owner_closes_itself_only`. (enforced)
 9. **I9. Only `NotifyService` posts a bubble, and a posted bubble is synced once per pass.**
    `notify::one_sync_per_pass`, `guardrails_notify`. (target, batch N)
 10. **I10. A Wayland object dropped by the host is retired, never dropped inside a dispatch.**
     `a_released_keyboard_is_retired_then_dropped_after_the_dispatch`. (enforced)
-11. **I11. A refresh settles within its step bound.** `host::refresh_settles`. (target, batch P)
+11. **I11. A refresh settles within its step bound.** `host::an_ask_that_cannot_settle_is_refused_at_the_bound` and
+    `host::every_sequence_keeps_the_invariants`. (enforced)
 
 Test names marked target are the names the plan gives; they may change when written, and this list
 changes with them.
@@ -437,8 +440,8 @@ Their figures only go down; a rise fails. `ratchets.rs` and `ratchets/` hold the
 
 | Ratchet | What it counts | Role |
 |---|---|---|
-| `features_name_app_only_in_glue` (target, P3) | files under `features/` that name `App`, `crate::wayland` or `QueueHandle<App>`, outside the glue list | **leads**: enforces I1a; it sees `QueueHandle<App>` and `Dispatch` uses, which `PAIRS` cannot |
-| `features_touch_no_foreign_state` (target, P3) | per feature, accesses to another feature's object through `App` (`app.<other>.`, `self.<other>.`) and `crate::features::<other>::` paths beyond its front door | **leads**: enforces I1b; only down, target 0 |
+| `features_name_app_only_in_glue` (`ratchets/features_name_app.rs`) | files under `features/` that name `App`, `crate::wayland` or `QueueHandle<App>`, outside the glue list | **leads**: enforces I1a; it sees `QueueHandle<App>` and `Dispatch` uses, which `PAIRS` cannot |
+| `features_touch_no_foreign_state` (`ratchets/features_touch.rs`) | per feature, accesses to another feature's object through `App` (`app.<other>.`, `self.<other>.`) and `crate::features::<other>::` paths beyond its front door | **leads**: enforces I1b; only down, target 0 |
 | `ratchets/feature_paths.rs` | `pub mod` items at the top of features' `mod.rs`, and deep paths `crate::features::<f>::<m>` into another feature | leads: keeps submodules private |
 | `ratchets/feature_pairs.rs` (`PAIRS`) | pairs of features that use each other, by `crate::features::` path | transitional: sees 16 of the 39 pairs; goes when the pairs do |
 | `ratchets/app_methods.rs` (`APP_METHODS_BY_FILE`) | methods on `App`, file by file | **reported only**: a symptom, never a goal; a leaf batch lowers its rows |
