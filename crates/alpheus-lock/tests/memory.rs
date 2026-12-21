@@ -82,7 +82,7 @@ fn idle_between_minutes_it_never_wakes() {
     require_release();
     let (_sway, l) = locked("lock-idle", 1);
     // 40 s must not cross a minute's turn (the timer's one legitimate wake-up): start 3..=15 s in.
-    while !(3..=15).contains(&alpheus_daemon::clock::LocalTime::now().0.second) {
+    while !(3..=15).contains(&alpheus_common::local_time::clock::LocalTime::now().0.second) {
         std::thread::sleep(Duration::from_millis(200));
     }
     let (w0, r0) = (l.wakeups(), l.runtime_ns());

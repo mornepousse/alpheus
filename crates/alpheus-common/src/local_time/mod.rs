@@ -9,6 +9,8 @@
 //! See: docs/cli.md (`--dnd on --until`), docs/features/notifications.md (a timed
 //! do-not-disturb), docs/decisions.md ("A timed do-not-disturb ends on the wall clock").
 
+pub mod clock;
+
 // The `libc` crate only declares `tzset` for Windows; on Unix it is a standard C function
 // (time.h), already linked through the system's C library (as in the daemon's `clock.rs`).
 unsafe extern "C" {
