@@ -33,7 +33,7 @@ pub fn edges(files: &[(String, String)], is_feature: &dyn Fn(&str) -> bool) -> V
     let mut out = Vec::new();
     for (rel, text) in files {
         let Some(from) = feature_of(rel) else { continue };
-        for path in feature_paths(text) {
+        for path in feature_paths(rel, text) {
             if path[0] != from && is_feature(&path[0]) {
                 out.push((from.to_string(), path[0].clone()));
             }
@@ -107,4 +107,16 @@ fn a_new_pair_and_a_stale_pair_both_fail() {
     assert!(said[0].contains("c-d") && said[0].contains("`shell/`"));
     assert!(said[1].contains("e-f") && said[1].contains("remove it"));
     assert!(differences(&[e("a", "b")], &[("a", "b")]).is_empty());
+}
+
+#[test]
+fn an_alias_a_group_and_a_super_chain_are_edges_too() {
+    let files = [
+        file("a/app.rs", "use crate::{features::b::B, config::C};\nuse crate::features;\nfn f() { let _ = features::c::X; }\n"),
+        file("b/x.rs", "use super::super::a::A;\n"),
+    ];
+    assert_eq!(
+        edges(&files, &known),
+        [("a".to_string(), "b".to_string()), ("a".to_string(), "c".to_string()), ("b".to_string(), "a".to_string())]
+    );
 }

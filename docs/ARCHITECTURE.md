@@ -221,8 +221,8 @@ holds only what crosses its files.
   object and the `impl App` methods that must stay on `App` (see "`App` only hands out").
 - Two ratchets keep that from loosening (`ratchets.rs`, `ratchets/feature_paths.rs`): the number of
   `pub mod` items at the top of the features' `mod.rs` files, and the number of paths
-  `crate::features::<f>::<m>` that enter a submodule of another feature (`use` trees expanded,
-  comments, strings and test code left out). A path stops being deep when the feature re-exports
+  `crate::features::<f>::<m>` that enter a submodule of another feature (`use` trees expanded; aliased, `super::` and
+  `crate::{features::...}` spellings count too; comments, strings and test code left out). A path stops being deep when the feature re-exports
   the item from its `mod.rs`.
 - A feature that uses another must not be used by it. The pairs that still do so are listed in
   `ratchets/feature_pairs.rs`; a new pair fails, and a listed one that stopped is removed. The
