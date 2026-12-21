@@ -11,6 +11,7 @@ use crate::features::wifi::{Attempt, Pick, Wifi};
 use crate::keys::Key;
 use crate::state::Bar;
 use crate::system::{BtView, Headset, Sink, SoundState, Volume, VpnState, WifiState};
+use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 
 /// Closing the panel lets the D-Bus thread go back to reading nothing, unless

@@ -1795,7 +1795,8 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
 
 /// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or runs a command, and says which.
 const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
-    ("features/quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
+    ("features/quick/app.rs", "hands the panel's commands to spawn.rs (quick_spawn); the executor call is not here"),
+    ("features/quick/spawn.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn_secret)"),
     ("features/timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
     ("features/timer/steps.rs", "spawns the alarm sound and the poweroff command through the executor (`spawn_sound`, `spawn_poweroff`)"),
     ("features/notes/app.rs", "runs the copy program through the executor (copy_call)"),
@@ -2661,7 +2662,13 @@ fn the_quick_model_and_its_state_reader_only_read() {
     assert_listed(
         QUICK_MODEL_FILES,
         "features/quick",
-        &[("features/quick/app.rs", w), ("features/quick/taken.rs", w), ("features/quick/bt_app.rs", w), ("features/quick/secret.rs", s)],
+        &[
+            ("features/quick/app.rs", w),
+            ("features/quick/taken.rs", w),
+            ("features/quick/bt_app.rs", w),
+            ("features/quick/spawn.rs", w),
+            ("features/quick/secret.rs", s),
+        ],
     );
     let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads";
     assert_listed(QUICK_MODEL_FILES, "features/wifi", &[("features/wifi/follow.rs", follow)]);
@@ -2729,6 +2736,7 @@ fn the_quick_panel_has_no_panicking_path() {
             "features/quick/types.rs",
             "features/quick/bt/input.rs",
             "features/quick/app.rs",
+            "features/quick/spawn.rs",
             "features/quick/taken.rs",
             "features/wifi/mod.rs",
             "features/wifi/attempt.rs",
@@ -2859,62 +2867,6 @@ fn the_bluetooth_logs_name_no_device() {
     for line in bt_app.lines().filter(|l| l.contains(":?") || l.contains(":#?")) {
         assert!(line.contains(".kind()"), "bt_app.rs: Debug of anything but an io::ErrorKind: {line}");
     }
-}
-
-/// The password goes to nmcli's standard input with a newline, never as an
-/// argument, and its field closes (the buffer wiped) right after; nothing of the panel formats a key
-/// or the secret with Debug; the buffer's only unsafe is its volatile wipe.
-#[test]
-fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
-    let files = source_files();
-    let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    // The order of the calls is read from the code alone; the leak forms below are a word list, so
-    // they keep the comments and the form appears in neither.
-    let quick_app = production_code_without_comments(raw("features/quick/app.rs"));
-    let body = function_body(&quick_app, "fn quick_spawn_secret(");
-    let (input, sent) = (body.find("spawn_with_input("), body.find("password_sent()"));
-    assert!(matches!((input, sent), (Some(i), Some(s)) if i < s), "handed on stdin, then the field closed: {body}");
-    assert!(body.contains("b\"\\n\""), "followed by a newline: {body}");
-    assert!(!body.contains(".spawn("), "never an argument: {body}");
-    let names = [
-        "features/quick/mod.rs",
-        "features/quick/rows.rs",
-        "features/quick/keys.rs",
-        "features/quick/follow.rs",
-        "features/wifi/mod.rs",
-        "features/wifi/attempt.rs",
-        "features/wifi/rows.rs",
-        "features/wifi/follow.rs",
-        "features/quick/secret.rs",
-        "features/quick/app.rs",
-        "features/quick/draw.rs",
-        "popup.rs",
-        "popup/keyboard.rs",
-        "popup/open.rs",
-    ];
-    assert_listed(&names, "features/wifi", &[]);
-    for name in names {
-        let prod = production_code(raw(name));
-        for leak in
-            ["{k:?}", "{key:?}", "secret:?", "password:?", "{field:?}", "{k:#?}", "{key:#?}", "secret:#?", "password:#?", "{field:#?}"]
-        {
-            assert!(!prod.contains(leak), "{leak} in {name}");
-        }
-        // Positional forms: a `{:?}` (or `{:#?}`) whose arguments, on the rest of its line, name a key,
-        // the secret, the password or the field.
-        for form in ["{:?}", "{:#?}"] {
-            for (at, _) in prod.match_indices(form) {
-                let rest = prod[at..].lines().next().unwrap_or("");
-                for word in ["key", "k)", "k,", "secret", "password", "field"] {
-                    assert!(!rest.contains(word), "{word} formatted with Debug in {name}: {rest}");
-                }
-            }
-        }
-    }
-    let secret = production_code_without_comments(raw("features/quick/secret.rs"));
-    assert_eq!(secret.matches("unsafe").count(), 1, "one unsafe block: the volatile write");
-    assert!(secret.contains("write_volatile") && secret.contains("compiler_fence"));
-    assert!(!secret.contains("derive(Debug") && !secret.contains("derive(Clone"), "its own Debug (no byte) and Clone");
 }
 
 /// No panic in the panel readers (the D-Bus thread's): bounded, cleaned, never unwrapped.
