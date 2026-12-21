@@ -14,7 +14,6 @@ use super::taken::{
 use crate::backlight::{self, Reread};
 use crate::config::{ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
-use crate::features::notify::app::unix_now;
 use crate::features::power::{PowerAction, PowerEntry, app::countdown_log};
 use crate::features::quick::dnd::{dnd_request, dnd_word};
 use crate::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle};
@@ -362,7 +361,7 @@ impl App {
             // The detail's choice, as the CLI would send it (`notify/app.rs`).
             QuickAction::Dnd(c) => {
                 let until = self.bar.config.quick.dnd_until_hm();
-                match dnd_request(c, until, unix_now() as i64) {
+                match dnd_request(c, until, alpheus_common::local_time::unix_secs() as i64) {
                     Some(r) => match self.notifications_verb(&r) {
                         Reply::Error(m) => log(&format!("quick: do not disturb refused ({m})")),
                         _ => log(&format!("quick: do not disturb {}", dnd_word(c, until))),

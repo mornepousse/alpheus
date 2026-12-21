@@ -151,7 +151,7 @@ impl App {
         }
         // Logged whether a server runs or not (no session bus, mako holding the name): the bell's own
         // line needs a server.
-        log(&dnd_line(next, why, unix_now()));
+        log(&dnd_line(next, why, alpheus_common::local_time::unix_secs()));
         if before.on != next.on {
             let on = next.on;
             self.notify_act(move |n| {
@@ -209,7 +209,7 @@ impl App {
 
     /// The end's timer, moved to the model's end.
     fn dnd_timer_sync(&mut self) {
-        self.dnd.sync_end(self.loop_handle.as_ref(), unix_now(), App::dnd_tick);
+        self.dnd.sync_end(self.loop_handle.as_ref(), alpheus_common::local_time::unix_secs(), App::dnd_tick);
     }
 
     /// The timer fired: calloop dropped it (`fired` first), then the wall clock decides.
@@ -228,18 +228,13 @@ impl App {
             return;
         }
         let sharing = self.dnd_sharing_enabled() && self.dnd.sharing_seen();
-        let next = model.expired(unix_now(), sharing);
+        let next = model.expired(alpheus_common::local_time::unix_secs(), sharing);
         if next != model {
             self.dnd_apply(next, if sharing { "screen shared" } else { "timer ended" });
         } else if !self.dnd.is_armed() {
             self.dnd_timer_sync();
         }
     }
-}
-
-/// The wall clock in Unix seconds; 0 if the clock reads before 1970.
-fn unix_now() -> u64 {
-    alpheus_common::local_time::unix_secs()
 }
 
 #[cfg(test)]

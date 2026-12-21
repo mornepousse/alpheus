@@ -293,10 +293,6 @@ pub(crate) fn scan_failed(model: &mut Launcher, e: &io::Error) {
     model.show_message(scan_failure_message(e));
 }
 
-pub(crate) fn unix_now() -> u64 {
-    alpheus_common::local_time::unix_secs()
-}
-
 /// The history file of `config` (empty with the history off or no state dir), its warning logged.
 pub(crate) fn load_history(config: &LauncherConfig, now: u64) -> History {
     match history_path_for(config, &paths::state_dir()) {
@@ -523,7 +519,7 @@ impl App {
     pub(crate) fn launcher_open_apps(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         let config = read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
         let sources = config.sources.clone();
-        let now = unix_now();
+        let now = alpheus_common::local_time::unix_secs();
         let history = load_history(&config, now);
         let env = ScanEnv::from_env(|k| std::env::var_os(k))
             .with_recent(RecentPlan::from_env(|k| std::env::var_os(k), config.files.recent_files));

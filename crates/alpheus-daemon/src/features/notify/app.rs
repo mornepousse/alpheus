@@ -23,12 +23,6 @@ use crate::wayland::App;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request};
 use std::time::Instant;
 
-/// The wall clock in Unix seconds; 0 if the clock reads before 1970 (the only way `duration_since`
-/// fails).
-pub(crate) fn unix_now() -> u64 {
-    alpheus_common::local_time::unix_secs()
-}
-
 /// The bell's log lines for a new view: what changed (both, for the first view: `before` is None
 /// then). The headless tests wait on them.
 pub fn bell_lines(before: Option<NotifyView>, after: NotifyView) -> Vec<&'static str> {
@@ -170,7 +164,7 @@ impl App {
         }
         match request {
             Request::Dnd(verb) => self.dnd_apply(self.dnd.model().after_verb(*verb, None), ""),
-            Request::DndOn(end) => match dnd_end_unix(*end, unix_now()) {
+            Request::DndOn(end) => match dnd_end_unix(*end, alpheus_common::local_time::unix_secs()) {
                 Ok(t) => self.dnd_apply(self.dnd.model().after_verb(DndVerb::On, Some(t)), ""),
                 Err(msg) => return Reply::Error(msg),
             },

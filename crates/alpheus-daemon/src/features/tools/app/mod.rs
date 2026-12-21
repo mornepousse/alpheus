@@ -447,7 +447,7 @@ impl App {
     /// `alpheus-launch --tools`: the Tools menu alone.
     pub(crate) fn launcher_open_tools(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         let config = crate::features::launcher::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
-        let now = crate::features::launcher::unix_now();
+        let now = alpheus_common::local_time::unix_secs();
         let history = crate::features::launcher::load_history(&config, now);
         let (catalog, folder) = self.tools_catalog(&config, true);
         let mut model = Launcher::for_tools(config, catalog, history, now);
@@ -467,7 +467,7 @@ impl App {
     /// from here.
     pub(crate) fn launcher_open_binds(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         let config = crate::features::launcher::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
-        let now = crate::features::launcher::unix_now();
+        let now = alpheus_common::local_time::unix_secs();
         let history = crate::features::launcher::load_history(&config, now);
         let (catalog, _folder) = self.tools_catalog(&config, true);
         let model = Launcher::for_tools(config, catalog, history, now);
