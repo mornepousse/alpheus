@@ -289,6 +289,16 @@ fn the_long_function_lists_hold_no_stale_entry() {
     assert!(stale.is_empty(), "\n{}", stale.join("\n"));
 }
 
+/// Every ratchet over production code (long functions, nesting, inline tests, file order, ...)
+/// reads `production_files`: it must see every crate of the workspace, not the daemon alone.
+#[test]
+fn the_production_walk_sees_every_crate() {
+    for krate in std::fs::read_dir(workspace().join("crates")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()) {
+        let prefix = format!("crates/{krate}/src/");
+        assert!(production_files(None).iter().any(|(rel, _)| rel.starts_with(&prefix)), "no production file under {prefix}");
+    }
+}
+
 #[test]
 fn a_function_is_measured_from_its_name_to_its_closing_brace() {
     let text = "/// doc\npub fn a(x: [u8; 4]) -> u8 {\n    // a } in a comment\n    let s = \"}\";\n    0\n}\ntrait T {\n    fn none(&self);\n}\nfn b(f: fn(u8) -> u8) {}\n";

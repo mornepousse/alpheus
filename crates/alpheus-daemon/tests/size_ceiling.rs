@@ -79,7 +79,7 @@ fn check(class: Class, ceiling: usize, listed: &[(&str, usize)]) -> Vec<String> 
 #[test]
 fn the_walker_sees_every_crate() {
     let all = sources(&root());
-    for krate in ["alpheus", "alpheus-center", "alpheus-common", "alpheus-daemon", "alpheus-launch", "alpheus-lock", "alpheus-paint"] {
+    for krate in std::fs::read_dir(root().join("crates")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()) {
         let prefix = format!("crates/{krate}/src/");
         assert!(
             all.iter().any(|s| s.class == Class::Production && s.rel.starts_with(&prefix)),
