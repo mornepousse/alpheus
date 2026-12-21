@@ -704,9 +704,7 @@ fn seat_and_keyboard_handlers_guard_their_launcher_calls() {
     let files = source_files();
     let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland/seat.rs").expect("wayland/seat.rs").1;
     let wayland_prod = production_code_without_comments(wayland);
-    for (func, call) in
-        [("fn new_capability(", "keyboard_acquire"), ("fn remove_capability(", "keyboard_lost"), ("fn remove_seat(", "keyboard_lost")]
-    {
+    for (func, call) in [("fn new_capability(", "keyboard_acquire"), ("fn remove_capability(", ".lost("), ("fn remove_seat(", ".lost(")] {
         let body = function_body(&wayland_prod, func);
         assert!(body.contains(call), "{func} must still call {call}: {body}");
     }
@@ -745,7 +743,7 @@ fn keyboard_entry_points_go_through_key_event_and_bind_no_launcher_call() {
     for launcher in ["self.launcher_", "self.launcher."] {
         assert!(!keyboard_acquire.contains(launcher), "keyboard_acquire must not touch the launcher ({launcher}): {keyboard_acquire}");
     }
-    let keyboard_lost = function_body(&popup_prod, "fn keyboard_lost(");
+    let keyboard_lost = function_body(&popup_prod, "fn lost(");
     for launcher in ["self.launcher_", "self.launcher."] {
         assert!(!keyboard_lost.contains(launcher), "keyboard_lost must not touch the launcher ({launcher}): {keyboard_lost}");
     }
@@ -838,12 +836,12 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
     let (popup, startup) = (src("shell/popup/keyboard.rs"), src("startup/mod.rs"));
-    for f in ["pub(crate) fn keyboard_release(", "pub(crate) fn keyboard_lost("] {
+    for f in ["pub(crate) fn release(", "pub(crate) fn lost("] {
         let body = function_body(&popup, f);
-        assert!(body.contains("self.keyboard_retire(k)"), "{f} must retire the keyboard, never drop it: {body}");
+        assert!(body.contains("self.retire(k)"), "{f} must retire the keyboard, never drop it: {body}");
     }
-    let retire = function_body(&popup, "fn keyboard_retire(");
-    assert!(retire.contains("self.popup.keyboard_mut().retired.hold(k)"), "keyboard_retire must hold it: {retire}");
+    let retire = function_body(&popup, "fn retire(");
+    assert!(retire.contains("self.retired.hold(k)"), "retire must hold it: {retire}");
     let run = function_body(&startup, "fn main_loop(");
     let dispatch = run.find("event_loop.dispatch(").expect("the loop dispatches");
     let drain = run.find("state.popup.keyboard_mut().retired.drain()").expect("the loop must drain the retired keyboards");

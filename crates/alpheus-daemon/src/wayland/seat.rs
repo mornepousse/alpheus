@@ -47,7 +47,7 @@ impl SeatHandler for App {
         // Same multi-seat check as `new_capability`: another seat losing its
         // keyboard must not forget about ours.
         if c == Capability::Keyboard && tracks_seat(&self.seat, &seat) {
-            self.keyboard_lost();
+            self.popup.keyboard_mut().lost();
         }
     }
 
@@ -60,7 +60,7 @@ impl SeatHandler for App {
             // keyboard bound through it (the launcher's, a grabbing popup's,
             // while open) goes with it — `remove_capability` alone never
             // fires for this case.
-            self.keyboard_lost();
+            self.popup.keyboard_mut().lost();
         }
     }
 }

@@ -483,7 +483,7 @@ impl App {
     /// locale's Compose table, which only that rare open pays.
     pub(super) fn launcher_keyboard_acquire(&mut self, qh: &QueueHandle<App>) {
         if self.popup.keyboard_mut().composing.take() {
-            self.keyboard_lost();
+            self.popup.keyboard_mut().lost();
         }
         self.keyboard_acquire(qh);
     }

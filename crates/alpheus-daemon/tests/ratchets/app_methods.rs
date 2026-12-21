@@ -50,7 +50,7 @@ pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/features/tray/menu_app/mod.rs", 5),
     ("src/features/wallpaper/app/mod.rs", 18),
     ("src/link.rs", 7),
-    ("src/shell/popup/keyboard.rs", 7),
+    ("src/shell/popup/keyboard.rs", 5),
     ("src/shell/popup/mod.rs", 7),
     ("src/shell/popup/open.rs", 1),
     ("src/startup/mod.rs", 1),

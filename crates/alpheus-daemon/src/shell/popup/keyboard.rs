@@ -16,10 +16,9 @@ impl App {
     /// grabbing popup. (The guardrail counts the binding call: never name it in a comment.)
     pub(crate) fn keyboard_acquire(&mut self, qh: &QueueHandle<App>) {
         if self.keyboard_wanted() {
-            // Wanted again before a deferred release happened: kept.
-            self.popup.keyboard_mut().release_deferred = false;
+            self.popup.keyboard_mut().keep();
         }
-        if self.popup.keyboard_mut().device.is_some() || !self.keyboard_wanted() {
+        if self.popup.keyboard().device.is_some() || !self.keyboard_wanted() {
             return;
         }
         let (Some(handle), Some(seat)) = (self.loop_handle.clone(), self.seat.clone()) else { return };
@@ -41,60 +40,17 @@ impl App {
         }
     }
 
-    /// release() once neither the launcher nor a grabbing popup needs it, and no key is down
-    /// (`release_decision`): else at that key's release or the focus leaving.
+    /// The release `Keyboard::release` decides, once the launcher, the pad, the captures or a grabbing
+    /// popup no longer need it.
     pub(crate) fn keyboard_release(&mut self) {
-        let focus_alive = self.popup.keyboard_mut().focus.as_ref().is_some_and(Proxy::is_alive);
-        match release_decision(self.keyboard_wanted(), &self.popup.keyboard_mut().keys_down, focus_alive) {
-            Release::Keep => return,
-            Release::Defer => {
-                self.popup.keyboard_mut().release_deferred = true;
-                return;
-            }
-            Release::Now => {}
-        }
-        self.popup.keyboard_mut().release_deferred = false;
-        if let Some(k) = self.popup.keyboard_mut().device.take() {
-            // The keyboards released before and still held: 0 unless one is still in use elsewhere.
-            let earlier = self.popup.keyboard_mut().retired.len();
-            self.keyboard_retire(k);
-            log(&format!("keyboard released ({earlier} retired)"));
-        }
-        // What the released keyboard reported is gone with it.
-        self.popup.keyboard_mut().keys_down.clear();
-        self.popup.keyboard_mut().focus = None;
-        self.popup.keyboard_mut().mods = Mods::default();
+        let wanted = self.keyboard_wanted();
+        self.popup.keyboard_mut().release(wanted);
     }
 
     /// A key went up or the focus left: the release `keyboard_release` deferred, if any, now.
     pub(crate) fn keyboard_release_deferred(&mut self) {
-        if self.popup.keyboard_mut().release_deferred {
-            self.keyboard_release();
-        }
-    }
-
-    /// The seat lost its keyboard: the object goes now, whoever wanted it, and with it the
-    /// modifiers it reported (a Ctrl held then must not stick to the next keyboard).
-    /// A key repeating then, with no `leave` first, keeps repeating until its surface dies: SCTK
-    /// gives no way to stop it (`retired`'s module doc).
-    pub(crate) fn keyboard_lost(&mut self) {
-        if let Some(k) = self.popup.keyboard_mut().device.take() {
-            self.keyboard_retire(k);
-        }
-        (self.popup.keyboard_mut().keys_down, self.popup.keyboard_mut().focus, self.popup.keyboard_mut().release_deferred) =
-            (KeysDown::default(), None, false);
-        self.popup.keyboard_mut().mods = Mods::default();
-    }
-
-    /// Releases `k` and keeps it until no one else holds it (`retired`): wayland-backend drops its own
-    /// reference when it reads the compositor's `delete_id`, inside calloop's dispatch, and the last
-    /// one dropped there would remove SCTK's repeat token from the loop while calloop borrows it.
-    /// Before version 3 there is no release: the backend keeps the object to the end, never ours.
-    fn keyboard_retire(&mut self, k: wl_keyboard::WlKeyboard) {
-        if k.version() >= 3 {
-            k.release();
-            self.popup.keyboard_mut().retired.hold(k);
-        }
+        let wanted = self.keyboard_wanted();
+        self.popup.keyboard_mut().release_after_key(wanted);
     }
 
     /// A key (press or repeat): to the launcher when it is open, else to a grabbing popup.
@@ -124,6 +80,67 @@ impl App {
                 }
             }
             KeyTo::Nobody => {}
+        }
+    }
+}
+
+impl Keyboard {
+    /// Wanted again before a deferred release happened: kept.
+    pub(crate) fn keep(&mut self) {
+        self.release_deferred = false;
+    }
+
+    /// release() once nothing `wanted` it and no key is down (`release_decision`): else at that key's
+    /// release or the focus leaving. What the released keyboard reported is gone with it.
+    pub(crate) fn release(&mut self, wanted: bool) {
+        let focus_alive = self.focus.as_ref().is_some_and(Proxy::is_alive);
+        match release_decision(wanted, &self.keys_down, focus_alive) {
+            Release::Keep => return,
+            Release::Defer => {
+                self.release_deferred = true;
+                return;
+            }
+            Release::Now => {}
+        }
+        self.release_deferred = false;
+        if let Some(k) = self.device.take() {
+            // The keyboards released before and still held: 0 unless one is still in use elsewhere.
+            let earlier = self.retired.len();
+            self.retire(k);
+            log(&format!("keyboard released ({earlier} retired)"));
+        }
+        self.keys_down.clear();
+        self.focus = None;
+        self.mods = Mods::default();
+    }
+
+    /// A key went up or the focus left: the release `release` deferred, if any, now.
+    pub(crate) fn release_after_key(&mut self, wanted: bool) {
+        if self.release_deferred {
+            self.release(wanted);
+        }
+    }
+
+    /// The seat lost its keyboard: the object goes now, whoever wanted it, and with it the
+    /// modifiers it reported (a Ctrl held then must not stick to the next keyboard).
+    /// A key repeating then, with no `leave` first, keeps repeating until its surface dies: SCTK
+    /// gives no way to stop it (`retired`'s module doc).
+    pub(crate) fn lost(&mut self) {
+        if let Some(k) = self.device.take() {
+            self.retire(k);
+        }
+        (self.keys_down, self.focus, self.release_deferred) = (KeysDown::default(), None, false);
+        self.mods = Mods::default();
+    }
+
+    /// Releases `k` and keeps it until no one else holds it (`retired`): wayland-backend drops its own
+    /// reference when it reads the compositor's `delete_id`, inside calloop's dispatch, and the last
+    /// one dropped there would remove SCTK's repeat token from the loop while calloop borrows it.
+    /// Before version 3 there is no release: the backend keeps the object to the end, never ours.
+    fn retire(&mut self, k: wl_keyboard::WlKeyboard) {
+        if k.version() >= 3 {
+            k.release();
+            self.retired.hold(k);
         }
     }
 }
@@ -205,5 +222,59 @@ impl KeyboardHandler for App {
         _: u32,
     ) {
         self.popup.keyboard_mut().mods = Mods { ctrl: m.ctrl, shift: m.shift, alt: m.alt, logo: m.logo };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A keyboard that holds Ctrl and one key down, with no device bound.
+    fn holding() -> Keyboard {
+        let mut k = Keyboard::default();
+        k.keys_down.entered(&[30]);
+        k.mods.ctrl = true;
+        k
+    }
+
+    #[test]
+    fn a_wanted_keyboard_keeps_what_it_reported() {
+        let mut k = holding();
+        k.release(true);
+        assert!(k.mods.ctrl && k.keys_down != KeysDown::default());
+    }
+
+    #[test]
+    fn an_unwanted_keyboard_forgets_what_it_reported() {
+        let mut k = holding();
+        k.release_deferred = true;
+        k.release(false);
+        assert!(!k.mods.ctrl && k.keys_down == KeysDown::default() && !k.release_deferred);
+    }
+
+    #[test]
+    fn a_lost_keyboard_forgets_even_when_wanted() {
+        let mut k = holding();
+        k.release_deferred = true;
+        k.lost();
+        assert!(!k.mods.ctrl && k.keys_down == KeysDown::default() && k.focus.is_none() && !k.release_deferred);
+    }
+
+    #[test]
+    fn a_deferred_release_runs_only_when_one_was_asked() {
+        let mut k = holding();
+        k.release_after_key(false);
+        assert!(k.mods.ctrl, "nothing was deferred: nothing released");
+        k.release_deferred = true;
+        k.release_after_key(false);
+        assert!(!k.mods.ctrl, "the deferred release ran");
+    }
+
+    #[test]
+    fn a_wanted_keyboard_cancels_a_deferred_release() {
+        let mut k = holding();
+        k.release_deferred = true;
+        k.keep();
+        assert!(!k.release_deferred);
     }
 }
