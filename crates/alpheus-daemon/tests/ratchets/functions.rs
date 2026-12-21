@@ -31,7 +31,7 @@ pub fn spans(view: &str) -> Vec<Span> {
             continue;
         }
         let Some(open) = body_open(b, name_end) else { continue };
-        out.push(Span { name_start, name_end, close: matching_close(b, open) });
+        out.push(Span { name_start, name_end, close: close_of(b, open) });
     }
     out
 }
@@ -52,7 +52,7 @@ fn body_open(b: &[u8], from: usize) -> Option<usize> {
 }
 
 /// The `}` that closes the `{` at `open`.
-fn matching_close(b: &[u8], open: usize) -> usize {
+pub fn close_of(b: &[u8], open: usize) -> usize {
     let mut braces = 0usize;
     for (k, c) in b.iter().enumerate().skip(open) {
         match c {

@@ -17,6 +17,10 @@ use long_functions::{CEILING, LONG, SLACK, TABLES};
 mod feature_paths;
 #[path = "ratchets/functions.rs"]
 mod functions;
+#[path = "ratchets/inline_tests.rs"]
+mod inline_tests;
+#[path = "ratchets/listed.rs"]
+mod listed;
 use feature_paths::{deep_paths, feature_of, pub_mods, top_mods};
 #[path = "ratchets/app_methods.rs"]
 mod app_methods_by_file;
