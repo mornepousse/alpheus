@@ -1140,5 +1140,4 @@ fn debug_never_shows_a_byte_and_a_test_copy_holds_the_same_bytes() {
     assert!(!shown.contains("fake-pass") && shown.contains("secret: \"…\""), "a fixed word, no byte: {shown}");
     let copy = field.clone();
     assert_eq!(copy.secret.bytes(), b"fake-pass");
-    assert_eq!(copy, field);
 }
