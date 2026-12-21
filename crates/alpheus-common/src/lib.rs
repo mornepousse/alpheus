@@ -29,6 +29,7 @@ pub mod power_menu;
 pub mod quick_argv;
 pub mod radios;
 pub mod retired;
+pub mod scope;
 pub mod settings;
 pub mod shutdown;
 #[cfg(any(test, feature = "testing"))]

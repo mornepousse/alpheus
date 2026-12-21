@@ -20,18 +20,7 @@ use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Spawner {
-    SystemdScope,
-    Detached,
-}
-
-/// Decided once per open: SystemdScope iff "<runtime_dir>/systemd/private" exists.
-pub fn spawner(runtime_dir: &Path) -> Spawner {
-    if runtime_dir.join("systemd/private").exists() { Spawner::SystemdScope } else { Spawner::Detached }
-}
-
-pub const SYSTEMD_RUN: [&str; 6] = ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--"];
+pub use alpheus_common::scope::{SYSTEMD_RUN, Spawner, spawner, wrap};
 
 /// Main Exec or action `action`; Terminal=true → terminal + argv.
 pub fn app_argv(entry: &DesktopEntry, action: Option<usize>, terminal: &[String]) -> Result<Vec<String>, String> {
@@ -45,14 +34,6 @@ pub fn app_argv(entry: &DesktopEntry, action: Option<usize>, terminal: &[String]
         return Err(format!("{}: empty Exec", entry.name));
     }
     Ok(if entry.terminal { terminal.iter().cloned().chain(argv).collect() } else { argv })
-}
-
-/// SystemdScope → SYSTEMD_RUN + argv; Detached → argv.
-pub fn wrap(spawner: Spawner, argv: Vec<String>) -> Vec<String> {
-    match spawner {
-        Spawner::SystemdScope => SYSTEMD_RUN.iter().map(|s| s.to_string()).chain(argv).collect(),
-        Spawner::Detached => argv,
-    }
 }
 
 /// The `focus` template with {window} replaced by the selector (single pass, like actions::substitute).
