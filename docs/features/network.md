@@ -164,7 +164,10 @@ None: it runs only on request, costs nothing otherwise, and its program absent h
   prompts.
 - **The password** lives in a `Secret` (locked buffer, wiped on drop); the buffer `nmcli`'s answer
   came in is wiped as soon as its bytes are in it. The process sets `PR_SET_DUMPABLE` 0 and
-  `RLIMIT_CORE` 0 first. `qrcodegen` keeps its own unwiped copy of the payload while it encodes:
+  `RLIMIT_CORE` 0 first. Only the `Secret`s are on pages of their own and `mlock`ed (one to three
+  per card): the password also passes through the executor's capture `Vec` (a plain, unlocked heap
+  buffer, wiped after use) and `qrcodegen`'s own buffers, both unavoidable for drawing the code.
+  `qrcodegen` keeps its own unwiped copy of the payload while it encodes:
   the process is undumpable and ends when the card closes.
 
 ### Rules it keeps
