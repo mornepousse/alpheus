@@ -1495,7 +1495,7 @@ the next Enter connects it.
 
 Date: 2026-10-20 · Source: tests `a_pairing_is_a_pair_then_a_trust_then_a_connect` and `a_pairing_that_already_connected_the_device_skips_the_connect`; `Bt::answered`, `ALREADY_CONNECTED`
 
-Date: 2026-12-21 · The control center follows the panel for the connect: a `bluetoothctl connect` that fails with `org.bluez.Error.AlreadyConnected` is a success (`connect_already_done`, shared); a disconnect gets no such pass. Test `a_connect_that_was_already_done_counts_as_done`. The center pairs nothing itself (`bluetui` does, in its window), so the trust half of this rule is the tool's.
+Date: 2026-12-21 · The control center follows the panel for the connect: a `bluetoothctl connect` that fails with `org.bluez.Error.AlreadyConnected` is a success (`connect_already_done`, shared); a disconnect gets no such pass. Test `a_connect_that_was_already_done_counts_as_done`. The center pairs nothing itself (`bluetui` does, in its window), so the trust half of this rule is left to `bluetui`, and not verified: bluetui 0.8.3 has a manual Un/Trust key; whether it trusts automatically after a pairing is unknown.
 
 ### Forgetting a Bluetooth device asks first, as the power menu does
 
