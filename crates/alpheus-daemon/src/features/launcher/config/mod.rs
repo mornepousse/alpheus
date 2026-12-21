@@ -12,7 +12,7 @@ mod symbols;
 mod tests;
 
 use crate::config::with_line;
-use crate::features::tools::{ToolsConfig, tools_bounded, tools_number, tools_validate};
+use crate::features::tools::ToolsConfig;
 use crate::features::wallpaper::{self, WallpaperConfig};
 use alpheus_common::config::terminals::Terminals;
 use serde::Deserialize;
@@ -182,7 +182,7 @@ impl LauncherConfig {
     ///   a `tools` or `files` the file never sets (defaults `/` and `~`) that clashes is turned off with a note, one it sets is refused;
     /// - recent_files ≤ RECENT_MAX, query_history ≤ QUERIES_MAX, file_actions: `FilesConfig::checked`;
     /// - sources: `check_sources`;
-    /// - tools: `tools_validate` on the whole file, then `tools_bounded` (its notes go to `notes`);
+    /// - tools: `ToolsConfig::checked` on the whole file, (its notes go to `notes`);
     /// - wallpaper: `wallpaper::validate`.
     pub fn from_text(s: &str) -> Result<LauncherConfig, String> {
         let mut r: Raw = toml::from_str(s).map_err(|e| with_line(s, &e))?;
@@ -212,11 +212,8 @@ impl LauncherConfig {
         check_prefixes(&mut r.prefixes, s, &mut notes)?;
         let files = FilesConfig::checked(r.recent_files, r.query_history, r.file_actions)?;
         check_sources(&r.sources)?;
-        let mut tools = r.tools;
-        tools_number(&mut tools);
         // Everything the file holds is checked, then the bounds cut.
-        tools_validate(&tools)?;
-        let tools = tools_bounded(tools, &mut |n| notes.push(n.to_string()));
+        let tools = r.tools.checked(&mut |n| notes.push(n.to_string()))?;
         wallpaper::validate(&r.wallpaper)?;
         Ok(LauncherConfig {
             terminal: r.terminal,

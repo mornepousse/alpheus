@@ -17,7 +17,6 @@ pub use app::{Commands, ToolsApp, builtin_argv};
 pub use binds::{Bind, Binds, group_hits};
 pub use catalog::{BUILTINS, BuiltinAction, Catalog, Choices, Clip, Context, Entry, EntryKind, FOLDER, Program};
 pub use config::{BuiltinCommands, CHOICE_MAX, CHOICE_PLACEHOLDER, EntryConfig, TEXT_PLACEHOLDER, TOOL_NAME_MAX, ToolsConfig};
-pub use config::{bounded as tools_bounded, number as tools_number, validate as tools_validate};
 pub use diag::Subnet;
 pub use join::clipboard_state;
 pub use nav::{Counts, Job, Level, RowId, StateJob, Step, ToolAction, ToolRow, ToolsState, Trail};

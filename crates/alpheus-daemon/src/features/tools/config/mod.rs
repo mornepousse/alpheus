@@ -156,8 +156,18 @@ fn letter_map<'de, D: Deserializer<'de>>(d: D) -> Result<BTreeMap<String, char>,
     BTreeMap::<String, String>::deserialize(d)?.into_iter().map(|(id, s)| Ok((id, letter_of(&s)?))).collect()
 }
 
+impl ToolsConfig {
+    /// The file's `[tools]` as the launcher keeps it: entries numbered, everything checked, then the
+    /// bounds cut (their notes go to `note`).
+    pub fn checked(mut self, note: &mut dyn FnMut(&str)) -> Result<ToolsConfig, String> {
+        number(&mut self);
+        validate(&self)?;
+        Ok(bounded(self, note))
+    }
+}
+
 /// Numbers the entries by their place in the file (1-based).
-pub fn number(t: &mut ToolsConfig) {
+fn number(t: &mut ToolsConfig) {
     for (i, e) in t.entries.iter_mut().enumerate() {
         e.position = i + 1;
     }

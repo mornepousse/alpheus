@@ -442,6 +442,16 @@ fn the_entries_note_counts_what_the_file_holds() {
 }
 
 #[test]
+fn checked_numbers_validates_then_bounds() {
+    let mut cfg = ToolsConfig::default();
+    cfg.entries.push(EntryConfig { name: "ok".into(), run: v(&["x"]), ..EntryConfig::default() });
+    let ok = cfg.clone().checked(&mut |_| {}).unwrap();
+    assert_eq!(ok.entries[0].position, 1, "numbered by its place in the file");
+    cfg.entries.push(EntryConfig { name: " ".into(), run: v(&["x"]), ..EntryConfig::default() });
+    assert!(cfg.checked(&mut |_| {}).unwrap_err().starts_with("tools.entry 2:"));
+}
+
+#[test]
 fn an_error_names_the_entry_by_its_place_in_the_file() {
     let mut cfg = ToolsConfig::default();
     cfg.entries.push(EntryConfig { name: "ok".into(), run: v(&["x"]), position: 1, ..EntryConfig::default() });
