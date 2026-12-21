@@ -77,15 +77,17 @@ autostart; for any other session, its own autostart.
 - `features/wallpaper/decode/mod.rs`, pure: `decode(path, sizes, under, deliver)` opens the file, refuses
   anything that is not a regular file (`fstat` of the opened file: a FIFO swapped in after the
   listing would block the thread), decodes through `png` or `jpeg-decoder` under the limits above,
-  and hands `deliver` one XRGB8888 frame per size, scaled cover-and-crop with bilinear taps. The
-  decoded image is dropped after the last frame.
+  and hands `deliver` one frame per size: the size and a `fill` that scales the image cover-and-crop
+  with bilinear taps (`cover_into`) straight into the buffer it is given. The decoded image is
+  dropped after the last frame.
 - `features/wallpaper/job/mod.rs`, pure: the scheduler (`missing_sizes`: the physical sizes an output set still
   needs, deduplicated; one thread at a time, the latest request wins, stale generations dropped).
 - `features/wallpaper/surface.rs`: one `Layer::Background` surface per output (namespace `alpheus-wallpaper`,
   anchored on all edges, exclusive zone -1, no keyboard, empty input region), painted with the
-  colour first, then with each frame.
-- `features/wallpaper/app/mod.rs`: the glue on `App`: `wallpaper_apply`, the thread's `Mail`, the paint of each
-  frame, the outputs coming and going, the outcome (`remember`, `then`). The hooks the compositor
+  colour first, then with each frame. A `Frame` (pool and buffer) is made on the decode thread, which
+  draws into the pool's own pages: no pixel `Vec`, no copy, and no page fault of the pool on the loop.
+- `features/wallpaper/app/mod.rs`: the glue on `App`: `wallpaper_apply`, the thread's `Mail` (a made
+  `Frame`, which the loop only attaches and commits), the paint of each frame, the outputs coming and going, the outcome (`remember`, `then`). The hooks the compositor
   and the mail reach are guarded (`the_wallpaper_hooks_are_guarded`).
 - The Tools menu (`features/launcher/tools/`): `BuiltinAction::Wallpaper`, ready when `[wallpaper] dir` is
   set, dim (`set a folder · Settings`, Enter opens Settings) otherwise (no syscall on the event loop, a missing folder is the reader's to find). Its choices are
@@ -157,13 +159,15 @@ and the P16 (the last lot of the plan).
   and `wallpaper_set_4k_jpeg`; the daemon's threads from `--wallpaper next` to 0.5 s after
   `wallpaper: applied`):
 
+  (Loop-thread column re-measured 2026-12-21, see `docs/measurements.md`; the others are the 2026-12-03 delivery's.)
+
   | Image | Total | Decode thread (`alpheus-wallpap`) | Its burst | Loop thread burst | Budget |
   |---|---|---|---|---|---|
-  | 4K PNG | 65.2 ms (63.8 to 65.5) | 61.2 ms (60.0 to 61.2) | 58.6 ms (58.4 to 60.5) | 3.5 ms (3.0 to 3.6) | 131 ms |
-  | 4K JPEG (half scale) | 39.6 ms (38.1 to 43.4) | 28.0 ms (26.8 to 30.2) | 19.0 ms (14.5 to 27.7) | 3.2 ms (3.2 to 3.3) | 80 ms |
+  | 4K PNG | 65.2 ms (63.8 to 65.5) | 61.2 ms (60.0 to 61.2) | 58.6 ms (58.4 to 60.5) | 0.0 ms (loop CPU 0.7 ms) | 131 ms |
+  | 4K JPEG (half scale) | 39.6 ms (38.1 to 43.4) | 28.0 ms (26.8 to 30.2) | 19.0 ms (14.5 to 27.7) | 0.0 ms (loop CPU 0.7 ms) | 80 ms |
 
   The decode is a burst of its own, on the short-lived thread; the loop thread only starts it and
-  commits the frame (3 to 4 ms, under `SPIKE`, 5 ms), which the gesture asserts, as it asserts that
+  attaches and commits the frame it receives already made (0.7 ms of CPU, no burst: the pool is created and drawn on the decode thread, whose burst grew by the 6 ms the loop used to spend copying the frame into shm), which the gesture asserts under `SPIKE` (5 ms), as it asserts that
   no other thread has a burst over `SPIKE` and that the decode burst did land on `alpheus-wallpap`
   (the JPEG's worker threads, `worker thread f`, add 7.5 to 10 ms of CPU in bursts under 1.5 ms).
   swaybg on the same two images and output (`cpu::outside::wallpaper_swaybg_on_the_drawn_images`,

@@ -311,6 +311,17 @@ the base (4.7 to 6.2 ms over three runs each, two of the base's six also under 5
 figure, not a change of the branch. The control center holds its settings tab's rows only after the tab is shown and reads
 them once from the daemon; its own binary and open time on the X230t were not re-measured for this delivery.
 
+### Wallpaper frame drawn on the decode thread (2026-12-21)
+
+The decode thread now makes the shm pool and scales the image straight into its pages (`cover_into`); the loop thread only attaches and commits the buffer. pc-simu-vpn, release, `nice -n 19`, under `flock -o /tmp/alpheus-memory.lock`, base `4bdcab79` and the branch each built in its own worktree and target directory, run alternately, 3 runs each (`--exact`).
+
+| Test | Total ms (base) | Total ms (P6) | Loop thread burst ms (base) | Loop thread burst ms (P6) | Loop thread CPU ms (base / P6) |
+|---|---|---|---|---|---|
+| `tools::wallpaper_set_4k_png` | 70.0 / 70.7 / 70.6 | 69.4 / 71.4 / 69.6 | 5.8 / 6.2 / 6.0 (fails) | 0.0 / 0.0 / 0.0 (passes) | 6.4 / 6.5 / 6.4 / 0.7 / 0.7 / 0.7 |
+| `tools::wallpaper_set_4k_jpeg` | 45.8 / 49.0 / 47.1 | 41.0 / 44.7 / 45.0 | 5.6 / 6.1 / 5.9 (fails) | 0.0 / 0.0 / 0.0 (passes) | 6.1 / 6.4 / 6.3 / 0.7 / 0.7 / 0.7 |
+
+The decode thread's burst grows by the 6 ms the loop gave up (PNG 61.9 / 62.2 / 63.3 to 68.0 / 70.4 / 68.1 ms, JPEG 30.6 / 33.6 / 32.6 to 31.8 / 36.1 / 35.5 ms), the total is within noise. The memory suite's ten wallpaper tests (`wallpaper` filter, 2 runs each side): at rest and after 20 sets unchanged (anonymous 1,104 against 1,012 KB without a wallpaper; twenty sets 1,356 to 1,372 KB), the peak while setting lower by one frame: 4K PNG on one output 31,892 to 32,128 down to 23,892 to 24,080 KB, on two sizes 31,264 to 31,736 down to 23,816 to 24,008 KB, 4K baseline JPEG 13,628 to 13,892 down to 5,660 to 5,700 KB, progressive JPEG unchanged within noise (53,888 to 54,216 against 53,772 to 53,888 KB). The four non-progressive peak bounds and the progressive one lost their second frame (8,100 KB).
+
 ### Latest delivery
 
 The one place a figure may be given against the delivery before it; older deliveries' rows are in
@@ -1125,7 +1136,7 @@ Hot spots, per gesture:
 - Emoji typing: `symbol_hits` 1.5 ms (a walk and a parse per keystroke), the `PATH` rescan 0.9 ms of `statx`.
 - Notifications: glyph 34 %, blend 15 %, painting 44 % in all, Wayland 28 %.
 - TUI: exec 44 % (`run_within` 4.9 ms), drawing 15 %, ratatui not visible.
-- Wallpaper PNG: decode 41 ms (unfilter, Paeth), `cover` 11.3 ms.
+- Wallpaper PNG: decode 41 ms (unfilter, Paeth), `cover` 11.3 ms, both on the decode thread. The 5.4 to 6.1 ms burst of the loop thread was not `cover` but `Frame::new`: the pool's creation, a copy of the 8 MB pixel `Vec` into freshly mapped shm (about 2,000 page faults) and the `Vec`'s free. Fixed by P6 (see "Wallpaper frame drawn on the decode thread" below).
 
 Across all of them almost no hot code is `impl App` bookkeeping: it is painting (`Fonts::glyph`, `shaped_at`, blend, `paint_boxed`: 25 to 45 % of any panel), process spawning (`NonBlocking<SystemExecutor>`, which forks instead of `posix_spawn`), the keymap compile, ranking, and config and theme re-reads.
 

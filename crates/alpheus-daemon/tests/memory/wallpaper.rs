@@ -6,7 +6,8 @@
 //! at a time: each pool is dropped right after its commit; every client needs it) and the file
 //! pages the decode touches. So the bound is on the growth of the peak over the daemon's resident
 //! size just before the set (`clear_refs` 5 on the daemon's own PID resets the peak), less the
-//! largest shm frame: at most the decoded image + one frame + 4 MB. A baseline JPEG holds its
+//! largest shm frame: at most the decoded image + 4 MB (the frame is drawn into the pool, there is
+//! no pixel copy of it any more, so the bound lost its second frame). A baseline JPEG holds its
 //! planes and the converted output at once (`2 * decoded`, at the IDCT scale the decoder picks);
 //! a progressive one also its coefficients.
 
@@ -151,10 +152,10 @@ fn peak_while_setting_one_output() {
     require_release(cfg!(debug_assertions));
     let png = png_4k();
     let (growth, _) = peak_growth("wall-peak-one", &[(1920, 1080)], ("a.png", &png));
-    assert_peak("4K PNG on one output", growth, 3840 * 2160 * 3 + 1920 * 1080 * 4 + 4 * MB);
+    assert_peak("4K PNG on one output", growth, 3840 * 2160 * 3 + 4 * MB);
     let jpg = jpeg(3840, 2160, 2, false);
     let (growth, _) = peak_growth("wall-peak-one-jpeg", &[(1920, 1080)], ("a.jpg", &jpg));
-    assert_peak("4K baseline JPEG on one output", growth, 2 * HALF_4K * 3 + 1920 * 1080 * 4 + 4 * MB);
+    assert_peak("4K baseline JPEG on one output", growth, 2 * HALF_4K * 3 + 4 * MB);
 }
 
 #[test]
@@ -164,10 +165,10 @@ fn peak_while_setting_two_sizes() {
     let png = png_4k();
     let sizes = [(1920, 1080), (1366, 768)];
     let (growth, _) = peak_growth("wall-peak-two", &sizes, ("a.png", &png));
-    assert_peak("4K PNG on two sizes", growth, 3840 * 2160 * 3 + 1920 * 1080 * 4 + 4 * MB);
+    assert_peak("4K PNG on two sizes", growth, 3840 * 2160 * 3 + 4 * MB);
     let jpg = jpeg(3840, 2160, 2, false);
     let (growth, _) = peak_growth("wall-peak-two-jpeg", &sizes, ("a.jpg", &jpg));
-    assert_peak("4K baseline JPEG on two sizes", growth, 2 * HALF_4K * 3 + 1920 * 1080 * 4 + 4 * MB);
+    assert_peak("4K baseline JPEG on two sizes", growth, 2 * HALF_4K * 3 + 4 * MB);
 }
 
 #[test]
@@ -181,7 +182,7 @@ fn peak_while_setting_a_progressive_jpeg() {
     let coefficients = u64::from(w.div_ceil(8)) * u64::from(h.div_ceil(8)) * 64 * 2 * 3;
     assert!(coefficients <= 32 * MB, "the fixture is over the decoder's coefficient budget");
     let (growth, _) = peak_growth("wall-peak-progressive", &[(1920, 1080)], ("a.jpg", &jpg));
-    assert_peak("progressive JPEG on one output", growth, 2 * decoded + coefficients + 1920 * 1080 * 4 + 4 * MB);
+    assert_peak("progressive JPEG on one output", growth, 2 * decoded + coefficients + 4 * MB);
 }
 
 /// jpeg-decoder starts a short detached thread per component: ten sets must leave no arena behind.

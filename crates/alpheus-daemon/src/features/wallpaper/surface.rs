@@ -7,6 +7,7 @@
 use super::decode::Size;
 use crate::wayland::App;
 use smithay_client_toolkit::compositor::{CompositorState, Region};
+use smithay_client_toolkit::globals::ProvidesBoundGlobal;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::backend::protocol::Message;
 use smithay_client_toolkit::reexports::client::backend::{Backend, ObjectData, ObjectId};
@@ -53,7 +54,7 @@ impl ObjectData for Unwatched {
 impl Backdrop {
     /// The surface for `output`, created uncommitted-content: its first commit asks the compositor
     /// for a size, and nothing is painted before the configure.
-    pub fn new(
+    pub(super) fn new(
         compositor: &CompositorState,
         layers: &LayerShell,
         viewporter: Option<&WpViewporter>,
@@ -78,12 +79,12 @@ impl Backdrop {
     }
 
     /// The buffer size, once configured: the logical size times the scale.
-    pub fn buffer_size(&self) -> Option<Size> {
+    pub(super) fn buffer_size(&self) -> Option<Size> {
         self.logical.map(|l| buffer_size(l, self.scale))
     }
 
     /// The colour over the whole surface (`0xrrggbb`); the frame shown, if any, is gone.
-    pub fn paint_color(&mut self, shm: &Shm, color: u32) -> Result<(), &'static str> {
+    pub(super) fn paint_color(&mut self, shm: &Shm, color: u32) -> Result<(), &'static str> {
         let size = if self.viewport.is_some() { (1, 1) } else { self.buffer_size().ok_or("not configured")? };
         let mut pool = RawPool::new(size.0 as usize * size.1 as usize * 4, shm).map_err(|_| "pool")?;
         let px = color.to_le_bytes();
@@ -99,7 +100,7 @@ impl Backdrop {
 
     /// `frame` over the whole surface, named `name`: its buffer attached, damaged and committed
     /// (the compositor has its copy at the commit). `size` is the buffer size the surface needs.
-    pub fn show(&mut self, frame: &Frame, name: &str) {
+    pub(super) fn show(&mut self, frame: &Frame, name: &str) {
         self.attach(&frame.buffer, frame.size);
         self.shown = Some((frame.size, name.into()));
     }
@@ -118,8 +119,9 @@ impl Backdrop {
 }
 
 /// One frame's pool and buffer, shared by every backdrop of its size and dropped as soon as the
-/// last one has committed it (swaybg's order): nothing of the image stays resident.
-pub(crate) struct Frame {
+/// last one has committed it (swaybg's order): nothing of the image stays resident. Made on the
+/// decode thread, which draws into the pool's own pages: the loop thread only attaches it.
+pub struct Frame {
     // Dropped after `buffer` is destroyed (below), never before.
     _pool: RawPool,
     buffer: WlBuffer,
@@ -127,15 +129,12 @@ pub(crate) struct Frame {
 }
 
 impl Frame {
-    /// `pixels` (XRGB8888, `size` wide and high) copied into a pool of exactly their size, and
-    /// freed at once: the one copy is the shm buffer the compositor shows.
-    pub fn new(shm: &Shm, size: Size, pixels: Vec<u8>) -> Result<Frame, &'static str> {
-        if pixels.len() != size.0 as usize * size.1 as usize * 4 {
-            return Err("frame size");
-        }
-        let mut pool = RawPool::new(pixels.len(), shm).map_err(|_| "pool")?;
-        pool.mmap()[..pixels.len()].copy_from_slice(&pixels);
-        drop(pixels);
+    /// A pool of exactly `size` wide and high XRGB8888 pixels, its one buffer made; `fill`
+    /// writes the pixels into the pool's pages, the one copy the compositor shows.
+    pub fn new(shm: &impl ProvidesBoundGlobal<wl_shm::WlShm, 1>, size: Size, fill: &dyn Fn(&mut [u8])) -> Result<Frame, &'static str> {
+        let len = (size.0 as usize).checked_mul(size.1 as usize).and_then(|n| n.checked_mul(4)).ok_or("frame size")?;
+        let mut pool = RawPool::new(len, shm).map_err(|_| "pool")?;
+        fill(&mut pool.mmap()[..len]);
         let buffer = create_buffer(&mut pool, size)?;
         Ok(Frame { _pool: pool, buffer, size })
     }
