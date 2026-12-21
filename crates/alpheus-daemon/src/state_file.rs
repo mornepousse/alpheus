@@ -24,6 +24,8 @@ use std::io;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::Path;
 
+pub use alpheus_common::paths::dir_is_ours;
+
 pub use alpheus_common::dnd_file::DND_FILE;
 
 /// The focus timer's file: one line, removed while the timer is idle.
@@ -51,25 +53,6 @@ fn euid() -> u32 {
 fn plain(name: &str) -> io::Result<()> {
     if name.is_empty() || name == "." || name == ".." || name.contains(['/', '\0']) {
         Err(io::Error::new(io::ErrorKind::InvalidInput, format!("{name:?} is not a plain file name")))
-    } else {
-        Ok(())
-    }
-}
-
-/// Whether `dir` may hold our files: a real directory (never a symlink), ours, closed to group and
-/// others. Missing is fine (it is created 0700).
-pub fn dir_is_ours(dir: &Path) -> io::Result<()> {
-    let meta = match std::fs::symlink_metadata(dir) {
-        Ok(m) => m,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
-        Err(e) => return Err(e),
-    };
-    if !meta.is_dir() {
-        Err(io::Error::other(format!("{} is not a real directory", dir.display())))
-    } else if meta.uid() != euid() {
-        Err(io::Error::other(format!("{} is not ours", dir.display())))
-    } else if meta.mode() & 0o077 != 0 {
-        Err(io::Error::other(format!("{} is open to others", dir.display())))
     } else {
         Ok(())
     }
