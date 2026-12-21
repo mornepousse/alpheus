@@ -98,7 +98,7 @@ Three files in `crates/alpheus-daemon/src/features/media/`, and the bus side in
   segment is `segments::media`; a middle click or the wheel become a `Control` in
   `actions::media_control`.
 
-There is no thread. The only timer is the popup's 1 s tick (`media_timer`, a `DeadlineTimer`), armed
+There is no thread. The only timer is the popup's 1 s tick (`MediaApp`'s timer in `features/media/media_app.rs`, a `DeadlineTimer`), armed
 only while the popup, or the notification panel's media card, is shown and the active player plays,
 before the end of its track and with its position known. A tick still ahead is kept when the popup
 refreshes (`next_deadline`). At a rate above 1 the tick is still about one redraw per real second.

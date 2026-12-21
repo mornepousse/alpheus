@@ -178,7 +178,7 @@ Two files in `crates/alpheus-daemon/src/features/power/`, and the rule they shar
 The button itself is a segment (`segments::power`, none when `power::any_rows` is false)
 and `ModuleId::Power`, the last of `ModuleId::ALL`; its click zone is the module.
 
-**The menu's timer.** `power_timer` is one `DeadlineTimer` that `power_timer_sync` arms to the
+**The menu's timer.** `PowerApp`'s timer (`features/power/power_app.rs`) is one `DeadlineTimer` that `power_timer_sync` arms to the
 menu's deadline (`Power::deadline`: the question's end, or the countdown's next whole second)
 after every repaint and every tick, and disarms when there is neither. `power_closed`, the menu's
 `closed` hook, disarms it whatever closed the menu, so nothing is left running.

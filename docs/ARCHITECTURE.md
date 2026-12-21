@@ -313,7 +313,7 @@ Each move updates its row.
 | [Themes](features/themes.md) | `appearance/mod.rs`, `painter/`, `background.rs`, `placement.rs` | no |
 | [Timer](features/timer.md) | `features/timer/` | yes |
 | [Tools menu](features/tools-menu.md) | `features/tools/` | yes |
-| [Tray](features/tray.md) | `features/tray/` (`bridge/mod.rs`, `menu_app/mod.rs`), `session_bus/` | yes |
+| [Tray](features/tray.md) | `features/tray/` (`app/mod.rs`, `bridge/mod.rs`, `menu_app/mod.rs`), `session_bus/` | yes |
 | [Wallpaper](features/wallpaper.md) | `features/wallpaper/` (`mod.rs` the pure picker, `decode.rs` and `job/mod.rs` the pure parts, `surface.rs` a backdrop, `app.rs` the glue); `state_file.rs` stays at the root, shared by several features | yes |
 | [Wi-Fi](features/quick-settings.md) (the quick panel's list) | `features/wifi/` (`mod.rs` the list, `attempt.rs` the connection attempt, `follow.rs` the attempt that outlives the panel, `rows.rs` the rows and the `share` tag), `alpheus-wifi-qr` for the QR card, `sources/dbus/wifi/mod.rs` | yes |
 

@@ -101,7 +101,7 @@ Five files in `crates/alpheus-daemon/src/features/privacy/`, and the graph in
   and name fields, and links, at most 1,024 nodes and 4,096 links. The compositor sources
   (`compositor/`) add what their cast events say.
 
-Two timers, both armed only while something is pending: the off-delay's (`privacy_timer`, the bar's,
+Two timers, both armed only while something is pending: the off-delay's (`PrivacyApp`'s timer in `features/privacy/privacy_app.rs`, the bar's,
 whether the popup is open or not) and the camera scan's debounce (`camera.timer`: 300 ms after a
 device event, and at most 1 s after the first event of a burst). The inotify fd is level-triggered and
 drained, so it never wakes the loop at rest. There is no thread.

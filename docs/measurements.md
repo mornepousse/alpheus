@@ -1072,12 +1072,12 @@ run, base then tip).
 Nothing moved beyond the ±0.1 MB the boots drift by. The headless suite (405 scenarios) passes on the
 tip. The `cpu` suite shows the same rows on both sides (no wake-up at rest, the same totals: the
 twenty notifications 7.2 to 8.5 ms against 8.5 ms, the startup with three outputs 4.7 to 5.1 ms), apart from
-one budget that fails on both: `tools::super_x_panel_reopen_cpu`'s burst limit of 5 ms. Alone, in
-eleven alternated runs, its bursts were 3.7 to 7.2 ms on the base (median 5.0) and 4.6 to 5.7 ms on
-the tip (median 5.4), and its total 15.3 to 16.1 ms against 14.7 to 15.9 ms: the machine was noisy
-at the time, the base fails the same budget five times in eight, and the code on that path (the
+one budget that fails on both: `tools::super_x_panel_reopen_cpu`'s burst limit of 5 ms. It failed once in the
+suite on each side (5.8 ms base, 7.4 ms tip). Run alone, eight alternated runs each: bursts 3.7 to 7.2 ms
+on the base (median 5.05, over the limit in five runs) and 4.6 to 5.7 ms on the tip (median 5.4, over in
+six), totals 15.3 to 16.1 ms against 14.7 to 15.9 ms. The machine was noisy at the time and the code on that path (the
 Tools menu) changed by one call, `self.dnd.on()`. Not a regression; the budget is left as it is.
-Each timer's own test proves it armed only while something is pending, and
+Each object's test proves its own rule (and that nothing is armed at rest), and
 `nothing_resident_while_the_launcher_is_closed` still counts every `DeadlineTimer` at its new place.
 
 ## CPU cost of the exec / control center batch (2026-12-21)
