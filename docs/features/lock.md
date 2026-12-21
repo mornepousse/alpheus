@@ -171,7 +171,12 @@ edits no system configuration; what a system needs:
   do not react to the button. To keep hypridle's `lock_cmd` path, set
   `[quick] lock = ["loginctl", "lock-session"]`. Under systemd's user manager the bar, the ⏻ menu and
   the control center start the locker in its own `systemd-run --user --scope` (bare without it), so
-  the lock survives a restart of the daemon. A `[quick] lock` of your own keeps priority. When
+  the lock survives a restart of the daemon. The program is looked up first, so a missing
+  `alpheus-lock` (its own package) or a mistyped `[quick] lock` is reported, not started detached
+  and lost. If the systemd socket exists but `systemd-run` then fails (a stale socket, a manager that
+  does not answer), the detached start has already returned Ok and nothing locks: accepted, rare
+  (the socket check), as for the launcher (docs/decisions.md, "Everything a built-in spawns runs in
+  its own scope"). A `[quick] lock` of your own keeps priority. When
   the PAM service is missing, the refusal above fails open: the button then does nothing visible and
   the line goes to standard error, which nothing reads there.
 
