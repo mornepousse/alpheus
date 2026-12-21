@@ -7,7 +7,7 @@ where each lives.
 ### Block
 
 A run of adjacent modules that share a `GroupKind`, drawn as one unit by the block styles
-(`islands`, `powerline`, `floating`, ...); in the code a `Group` in `grid.rs`, opened by
+(`islands`, `powerline`, `floating`, ...); in the code a `Group` in `alpheus-surface`'s `grid/mod.rs`, opened by
 `layout::opens_group` when the kind changes, and empty under the `flat` style. Several modules can
 form one block (sound, network, Bluetooth and battery are the `Status` kind); most others are a
 block of their own.
@@ -36,7 +36,7 @@ The small block a module draws in the bar for a state, a glyph and sometimes a t
 
 ### Deadline timer
 
-`DeadlineTimer` in `deadline.rs`: one calloop timer set to the earliest deadline while there is one
+`DeadlineTimer` in `alpheus-surface`'s `deadline.rs`: one calloop timer set to the earliest deadline while there is one
 and absent otherwise, so a feature that waits for a time costs no wake-up at rest.
 
 ### Detail

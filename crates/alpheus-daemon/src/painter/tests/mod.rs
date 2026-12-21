@@ -1158,6 +1158,9 @@ fn paint_bar_with_a_short_buffer_paints_nothing_and_never_panics() {
     }
 }
 
+/// Whole-frame checksums of a flat bar, an island bar and a boxed panel.
+mod frames;
+
 mod graphs;
 
 /// Rows, shapes and separators nudged by eighths of a row, and the overlay of rows.

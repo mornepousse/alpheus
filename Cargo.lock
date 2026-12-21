@@ -84,6 +84,7 @@ dependencies = [
  "alpheus-keyring-prompt",
  "alpheus-launch",
  "alpheus-paint",
+ "alpheus-surface",
  "cosmic-text",
  "dbus",
  "insta",
@@ -128,8 +129,8 @@ name = "alpheus-lock"
 version = "0.4.11"
 dependencies = [
  "alpheus-common",
- "alpheus-daemon",
  "alpheus-paint",
+ "alpheus-surface",
  "libc",
  "smithay-client-toolkit",
 ]
@@ -171,6 +172,19 @@ dependencies = [
  "alpheus-common",
  "libc",
  "smithay-client-toolkit",
+]
+
+[[package]]
+name = "alpheus-surface"
+version = "0.4.11"
+dependencies = [
+ "alpheus-common",
+ "alpheus-paint",
+ "cosmic-text",
+ "smithay-client-toolkit",
+ "unicode-normalization",
+ "unicode-width",
+ "xkeysym",
 ]
 
 [[package]]

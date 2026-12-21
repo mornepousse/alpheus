@@ -6,12 +6,15 @@ use crate::field::{FIELD_CELLS, Show, Tone};
 use crate::layout::{self, CAPS_TEXT, DATE_CELLS, Stack, centred};
 use alpheus_common::config::font::FontConfig;
 use alpheus_common::theme::{Rgb, Roles};
-use alpheus_daemon::grid::{Grid, Style, text_width, truncate};
-use alpheus_daemon::list::padded;
-use alpheus_daemon::painter::GridPaint;
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::frame::FrameInk;
 use alpheus_paint::overlay::box_size;
+use alpheus_surface::boxed::padded;
+use alpheus_surface::grid::{Style, text_width, truncate};
+use alpheus_surface::paint::GridPaint;
+
+/// The lock's grid: no click lands on it, so its zones target nothing.
+type Grid = alpheus_surface::grid::Grid<()>;
 
 /// One surface's content: the time and date (every output), the field and Caps Lock (the active one).
 #[derive(Clone, Copy)]

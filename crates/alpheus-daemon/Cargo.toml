@@ -14,6 +14,7 @@ path = "src/main.rs"
 [dependencies]
 alpheus-common.workspace = true
 alpheus-paint.workspace = true
+alpheus-surface.workspace = true
 cosmic-text.workspace = true
 dbus.workspace = true
 libc.workspace = true

@@ -104,12 +104,13 @@ outright read the comments too — and fails on a forbidden pattern.
 
 ## Crates
 
-One Cargo workspace; the table names all thirteen:
+One Cargo workspace; the table names all fourteen:
 
 | Crate | What it is | Does not depend on |
 |---|---|---|
 | `alpheus-common` | the shared foundation: the [executor](GLOSSARY.md#executor) (`exec`), configuration, theme model, the control center's backends (sound, network, Bluetooth, brightness, energy, power, displays, diagnostics), compositor detection and the launcher's wire protocol (which also carries the Displays tab's verbs) | ratatui, Wayland |
 | `alpheus-paint` | the painting core of the bar and the daemon's overlays: the fonts and their capped glyph caches, the pixel primitives, the corner masks, the frame of a boxed surface, and the overlay pieces (cell grid, box size, hit test, the scrim) | ratatui, D-Bus |
+| `alpheus-surface` | what a layer-shell surface of alpheus shares, for the bar and the lock: the keys a surface understands (`keys.rs`), the [deadline timer](GLOSSARY.md#deadline-timer) (`deadline.rs`) and the retired Wayland objects (`retired.rs`) | ratatui, D-Bus |
 | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`), a library: ratatui, no terminal handling, no Wayland | Wayland |
 | `alpheus` | the control center program, the terminal version (re-exports `alpheus-center`); without a TTY it asks the daemon for its managed terminal window (the `center` verb). It carries no Wayland and no painting | D-Bus, Wayland, fonts |
 | `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: bar, launcher, notifications, OSD, tray, quick settings, privacy indicators, Shield mode, displays (the screens' layout through `zwlr_output_manager_v1`, profiles on hotplug) and the [wallpaper](features/wallpaper.md): one background layer surface per output (`features/wallpaper/surface.rs`), the image decoded once on a short-lived `alpheus-wallpaper` thread (`features/wallpaper/decode/mod.rs`, scheduled by `job/mod.rs`) that mails one frame per distinct buffer size | ratatui |
@@ -118,7 +119,7 @@ One Cargo workspace; the table names all thirteen:
 | `alpheus-polkit-prompt`, `alpheus-keyring-prompt`, `alpheus-pinentry` | the three card programs, each started per request over `alpheus-card`: the polkit card, gcr's prompter on the session bus (with the `sx-aes-1` crypto), gpg-agent's PIN card (Assuan on stdin and stdout) | each other; the crypto crates are in the keyring prompt only |
 | `alpheus-wifi-qr` | the [Wi-Fi QR card](features/network.md) (binary `alpheus-wifi-qr`): the connected network's profile and password read through `nmcli`, encoded with `qrcodegen`, drawn over `alpheus-card`; started per use | D-Bus, the daemon, ratatui; `qrcodegen` is in its tree alone |
 | `alpheus-polkit` | the [polkit agent](features/polkit.md)'s resident: dbus-rs on the system bus, one `poll`, no Wayland, no font, no thread; it starts `alpheus-polkit-prompt` per request | Wayland, fonts |
-| `alpheus-lock` | the [lock screen](features/lock.md) (binary `alpheus-lock`): `ext-session-lock-v1`, PAM in forked authentication children, drawing through `alpheus-paint`, and the bar's grid, keys and timers taken from `alpheus-daemon` as a library (dbus-rs comes in through it; the lock makes no D-Bus call) | ratatui |
+| `alpheus-lock` | the [lock screen](features/lock.md) (binary `alpheus-lock`): `ext-session-lock-v1`, PAM in forked authentication children, drawing through `alpheus-paint` and `alpheus-surface` (the grid, keys and timers it shares with the bar; the lock does not depend on `alpheus-daemon`, `the_lock_depends_on_no_daemon`) | ratatui, D-Bus, the daemon |
 
 `crates/alpheus-common/tests/boundaries.rs` enforces these boundaries from `Cargo.lock`. The control
 center re-exports the shared modules (`alpheus::backends`, `config`, `diagnostics`, `displays`,
@@ -329,7 +330,7 @@ Each move updates its row.
   `ModuleId` (the bar's modules in their default order); the sections' structs and checks live in
   `config/` (one file each). `modules/mod.rs` has one row per module (`MODULES`) and the `Needs`
   flags: the sources a module asks for, so that an absent module costs nothing.
-- **`layout.rs`, `segments/mod.rs`, `grid.rs`.** From state to a screen: each module produces a
+- **`layout.rs`, `segments/mod.rs`, `grid.rs`** (the grid is `alpheus-surface`'s, the bar names its zones' `Target`). From state to a screen: each module produces a
   [segment](GLOSSARY.md#segment), `layout` places them left to right in `bar.toml` order and writes
   a `Grid` of cells and click zones, with one `Group` per [block](GLOSSARY.md#block) under the
   block styles. The grid is the tested object; the painter only copies it.
@@ -339,14 +340,15 @@ Each move updates its row.
   [layer surface](GLOSSARY.md#layer-surface) sits per style.
   **Architecture invariant:** the legacy 7-colour `Palette` is never named in the daemon's sources
   (`the_daemon_paints_with_roles_never_the_legacy_palette`; the test checks only that).
-- **`wayland/mod.rs`, `wayland/`, `popup.rs`, `list.rs`, `keys.rs`, `retired.rs`.** `App` and its
+- **`wayland/mod.rs`, `wayland/`, `popup.rs`, `list/mod.rs`, `keys.rs`, `retired.rs`.** `App` and its
   Wayland handlers (one `Top` layer surface per output, the pointer, the keyboard); `popup.rs` has
-  `OpenPopup` and the [popup body](GLOSSARY.md#popup-body) `PopupBody`; `list.rs` the rows the
-  launcher, the menus and the calendar share; `keys.rs` the keys the surfaces understand;
-  `retired.rs` the Wayland objects that must not be dropped inside the loop's dispatch.
+  `OpenPopup` and the [popup body](GLOSSARY.md#popup-body) `PopupBody`; `list/mod.rs` (its `Boxed`, shapes and `padded` are `alpheus-surface`'s) the rows the
+  launcher, the menus and the calendar share; `keys/mod.rs` (in `alpheus-surface`, re-exported) the
+  keys the surfaces understand; `retired/mod.rs` (same) the Wayland objects that must not be dropped
+  inside the loop's dispatch.
   **Architecture invariant:** a released keyboard is retired, then dropped after the dispatch
   (`a_released_keyboard_is_retired_then_dropped_after_the_dispatch`).
-- **`deadline.rs`.** The [deadline timer](GLOSSARY.md#deadline-timer) `DeadlineTimer`: one calloop
+- **`deadline.rs`** (in `alpheus-surface`, re-exported). The [deadline timer](GLOSSARY.md#deadline-timer) `DeadlineTimer`: one calloop
   timer at the earliest deadline while there is one, none otherwise. Every feature that needs a time
   owns one; none ticks.
 - **`actions/mod.rs`, `nonblocking.rs`.** Click and wheel to command (the workspace command is

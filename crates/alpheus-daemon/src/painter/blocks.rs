@@ -5,20 +5,15 @@
 //! is premultiplied ARGB8888 (wl_shm: B, G, R, A).
 
 use super::{Background, color};
+pub(crate) use super::{CLEAR, OnBlock, Px, fitted_radius, in_state, over, round_block, round_corners};
 use crate::background::cell_edge;
 use crate::config::ModuleId;
-use crate::grid::{Group, Style, Tint};
+use crate::grid::{Group, Tint};
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape};
 use alpheus_common::theme::{Rgb, Roles};
-use alpheus_paint::masks::{CornerMask, MaskCache};
+use alpheus_paint::masks::MaskCache;
 use alpheus_paint::pixels::premultiplied;
-
-/// A premultiplied ARGB8888 pixel in wl_shm byte order: B, G, R, A.
-pub(crate) type Px = [u8; 4];
-
-/// Fully transparent.
-pub(crate) const CLEAR: Px = [0, 0, 0, 0];
 
 /// The inks `pill_inks` keeps, on the stack: one per block. A block holds at least one module and
 /// bar.toml rejects a duplicate module, so a bar never has more blocks than modules.
@@ -36,27 +31,8 @@ pub(crate) const ISLAND_INSET: u32 = 2;
 /// The plain fill (`background::fill_rect`), under the name the block passes use.
 pub(crate) use alpheus_paint::pixels::fill_rect as fill_px;
 
-/// The pills text colours over the cells [start, end) of one block: `ink` for normal text, `muted`
-/// for a muted cell (`Tint::FgDim`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct OnBlock {
-    pub start: u16,
-    pub end: u16,
-    pub ink: Rgb,
-    pub muted: Rgb,
-    /// The cells' glyphs are not drawn (a dot stands in for the icon).
-    pub hidden: bool,
-}
-
 pub(crate) fn opaque(c: Rgb) -> Px {
     premultiplied(c, 0xff)
-}
-
-/// `src` with coverage `cov` (0..=255) over `dst`, both premultiplied: a per-channel mix.
-pub(crate) fn over(src: Px, dst: Px, cov: u8) -> Px {
-    let k = u32::from(cov);
-    let f = |s: u8, d: u8| ((u32::from(s) * k + u32::from(d) * (255 - k) + 127) / 255) as u8;
-    [f(src[0], dst[0]), f(src[1], dst[1]), f(src[2], dst[2]), f(src[3], dst[3])]
 }
 
 /// An island's corner radius, logical px, for a bar `bar_height` logical px tall.
@@ -69,14 +45,6 @@ pub(crate) fn island_radius(bar_height: u32) -> u32 {
 pub(crate) fn island_y(height: u32, scale: i32) -> (u32, u32) {
     let top = ISLAND_INSET.saturating_mul(scale.max(1) as u32).min(height / 2);
     (top, height - top)
-}
-
-/// The logical radius a block `w` × `h` physical px can take at `scale`: `radius`, or less when
-/// the block is too small for it (0 for a degenerate block).
-pub(crate) fn fitted_radius(radius: u32, w: u32, h: u32, scale: i32) -> u32 {
-    let e = scale.max(1) as u32;
-    let d = e.saturating_mul(2);
-    radius.min(w / d).min(h / d)
 }
 
 /// A group's physical x span: its cells' edges, rounded as `paint_cells` rounds them.
@@ -133,12 +101,6 @@ pub(crate) fn muted_on_fill(ink: Rgb, fill: Rgb) -> Rgb {
     Rgb(half(ink.0, fill.0), half(ink.1, fill.1), half(ink.2, fill.2))
 }
 
-/// A cell whose colours win over a pill's ink: warn, error (attention), urgent, or any cell with
-/// its own background (the active workspace on `accent_container`).
-pub(crate) fn in_state(s: Style) -> bool {
-    s.bg != Tint::Bg || matches!(s.fg, Tint::Warn | Tint::Error | Tint::Urgent)
-}
-
 /// The pills ink of every hued block, on the stack (no allocation per frame); none when pills does
 /// not apply, so the text pass is then exactly today's.
 pub(crate) fn pill_inks(roles: &Roles, bg: &Background) -> ([OnBlock; MAX_INKS], usize) {
@@ -158,89 +120,6 @@ pub(crate) fn pill_inks(roles: &Roles, bg: &Background) -> ([OnBlock; MAX_INKS],
         }
     }
     (on, n)
-}
-
-/// A corner pixel: `painted` where the inner disc covers it, `ink` on the ring between the inner
-/// and outer edges, `outside` beyond the outer one.
-fn ring(painted: Px, ink: Px, outside: Px, outer: u8, inner: u8) -> Px {
-    let (o, i) = (u32::from(outer), u32::from(inner.min(outer)));
-    let f = |p: u8, k: u8, b: u8| ((u32::from(p) * i + u32::from(k) * (o - i) + u32::from(b) * (255 - o) + 127) / 255) as u8;
-    [
-        f(painted[0], ink[0], outside[0]),
-        f(painted[1], ink[1], outside[1]),
-        f(painted[2], ink[2], outside[2]),
-        f(painted[3], ink[3], outside[3]),
-    ]
-}
-
-/// Rounds the block x ∈ [x.0, x.1) × y ∈ [y.0, y.1) (physical px) once its inside is painted:
-/// - the four corners blended toward `outside` beyond `mask`'s arc;
-/// - with `border` (colour, stroke px), a ring along the edge: straight strokes and anti-aliased
-///   corner rings.
-///
-/// A mask larger than half the block draws no corner (callers fit it: `fitted_radius`). Pixels
-/// beyond the buffer are skipped, never wrapped.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn round_block(
-    px: &mut [u8],
-    width: u32,
-    height: u32,
-    x: (u32, u32),
-    y: (u32, u32),
-    mask: &CornerMask,
-    outside: Px,
-    border: Option<(Px, u32)>,
-) {
-    round_corners(px, width, height, x, y, mask, outside, border, [true; 4]);
-}
-
-/// `round_block` with only the corners `corners` rounded (top left, top right, bottom left, bottom
-/// right); the others stay square. Meant without a border: its straight strokes assume four
-/// rounded corners.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn round_corners(
-    px: &mut [u8],
-    width: u32,
-    height: u32,
-    x: (u32, u32),
-    y: (u32, u32),
-    mask: &CornerMask,
-    outside: Px,
-    border: Option<(Px, u32)>,
-    corners: [bool; 4],
-) {
-    let (w, h) = (x.1.saturating_sub(x.0), y.1.saturating_sub(y.0));
-    if w == 0 || h == 0 {
-        return;
-    }
-    let r = if mask.radius <= w / 2 && mask.radius <= h / 2 { mask.radius } else { 0 };
-    if let Some((ink, stroke)) = border {
-        let s = stroke.min(w / 2).min(h / 2);
-        fill_px(px, width, height, (x.0 + r, x.1 - r), (y.0, y.0 + s), ink);
-        fill_px(px, width, height, (x.0 + r, x.1 - r), (y.1 - s, y.1), ink);
-        fill_px(px, width, height, (x.0, x.0 + s), (y.0 + r, y.1 - r), ink);
-        fill_px(px, width, height, (x.1 - s, x.1), (y.0 + r, y.1 - r), ink);
-    }
-    for cy in 0..r {
-        for cx in 0..r {
-            // The corner mask, top-left quarter; the other three corners mirror it.
-            let (outer, inner) = (mask.outer_at(cx, cy), mask.inner_at(cx, cy));
-            let at = [(x.0 + cx, y.0 + cy), (x.1 - 1 - cx, y.0 + cy), (x.0 + cx, y.1 - 1 - cy), (x.1 - 1 - cx, y.1 - 1 - cy)];
-            for (&(xx, yy), _) in at.iter().zip(corners).filter(|(_, round)| *round) {
-                if xx >= width || yy >= height {
-                    continue;
-                }
-                let o = (yy as usize * width as usize + xx as usize) * 4;
-                let Some(d) = px.get_mut(o..o + 4) else { continue };
-                let painted = [d[0], d[1], d[2], d[3]];
-                let p = match border {
-                    Some((ink, _)) => ring(painted, ink, outside, outer, inner),
-                    None => over(painted, outside, outer),
-                };
-                d.copy_from_slice(&p);
-            }
-        }
-    }
 }
 
 /// Background pass of the split shapes (`outside` = `CLEAR`):
@@ -288,90 +167,6 @@ pub(crate) fn round_islands(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::grid::Hue;
-
-    #[test]
-    fn over_mixes_premultiplied_pixels_by_coverage() {
-        assert_eq!(over([255, 255, 255, 255], CLEAR, 255), [255, 255, 255, 255]);
-        assert_eq!(over([255, 255, 255, 255], CLEAR, 0), CLEAR);
-        assert_eq!(over([200, 100, 0, 255], CLEAR, 128), [100, 50, 0, 128]);
-        assert_eq!(over([0, 0, 0, 255], [200, 200, 200, 255], 128), [100, 100, 100, 255], "opaque over opaque stays opaque");
-    }
-
-    fn rgba(px: &[u8], w: u32, x: u32, y: u32) -> Px {
-        let o = ((y * w + x) * 4) as usize;
-        [px[o], px[o + 1], px[o + 2], px[o + 3]]
-    }
-
-    /// A block rounded toward a transparent bar: its four corners transparent, its arcs partly
-    /// covered, its straight edges and inside its own pixel, premultiplied; at scales 1 and 2.
-    #[test]
-    fn a_rounded_block_has_transparent_corners_and_an_opaque_inside() {
-        for e in [1u32, 2] {
-            let mut cache = MaskCache::default();
-            let m = cache.get(8, e as i32);
-            let (w, h) = (40 * e, 22 * e);
-            let pill = premultiplied(Rgb(10, 200, 30), 255);
-            let mut px = vec![0u8; (w * h * 4) as usize];
-            fill_px(&mut px, w, h, (0, w), (0, h), pill);
-            round_block(&mut px, w, h, (0, w), (0, h), m, CLEAR, None);
-            for (x, y) in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)] {
-                assert_eq!(rgba(&px, w, x, y), CLEAR, "corner ({x}, {y}) at scale {e}");
-            }
-            assert_eq!(rgba(&px, w, w / 2, h / 2), pill, "inside");
-            assert_eq!(rgba(&px, w, w / 2, 0), pill, "the straight top edge");
-            assert_eq!(rgba(&px, w, 0, h / 2), pill, "the straight left edge");
-            let arc = (0..8 * e).map(|i| rgba(&px, w, i, i)[3]).find(|a| *a > 0 && *a < 255);
-            assert!(arc.is_some(), "an anti-aliased arc at scale {e}");
-            let a = rgba(&px, w, 2 * e, 2 * e);
-            assert!(a[0] <= a[3] && a[1] <= a[3] && a[2] <= a[3], "premultiplied: {a:?}");
-        }
-    }
-
-    /// Toward a translucent `outside` (a half-clear colour): a corner pixel the disc fully covers is
-    /// the block's own, never the bar showing through (no corner squares); one beyond the arc is the
-    /// bar.
-    #[test]
-    fn a_block_rounded_toward_a_translucent_bar_has_no_corner_squares() {
-        for e in [1u32, 2] {
-            let mut cache = MaskCache::default();
-            let m = cache.get(8, e as i32);
-            let (w, h) = (40 * e, 22 * e);
-            let (pill, glass) = (premultiplied(Rgb(10, 200, 30), 255), premultiplied(Rgb(200, 100, 50), 128));
-            let mut px = vec![0u8; (w * h * 4) as usize];
-            fill_px(&mut px, w, h, (0, w), (0, h), pill);
-            round_block(&mut px, w, h, (0, w), (0, h), m, glass, None);
-            assert_eq!(rgba(&px, w, 0, 0), glass, "scale {e}: beyond the arc, the bar");
-            let r = m.radius;
-            let full: Vec<_> = (0..r).flat_map(|y| (0..r).map(move |x| (x, y))).filter(|&(x, y)| m.outer_at(x, y) == 255).collect();
-            assert!(!full.is_empty(), "scale {e}: the corner has fully covered pixels");
-            for (x, y) in full {
-                for (xx, yy) in [(x, y), (w - 1 - x, y), (x, h - 1 - y), (w - 1 - x, h - 1 - y)] {
-                    assert_eq!(rgba(&px, w, xx, yy), pill, "scale {e}: corner pixel ({xx}, {yy}) fully covered");
-                }
-            }
-        }
-    }
-
-    /// A block narrower or lower than twice the radius gets no corner (callers fit the radius,
-    /// `fitted_radius`); a fill past the buffer is clipped, never a panic.
-    #[test]
-    fn a_block_too_small_for_its_corners_is_left_square() {
-        let mut cache = MaskCache::default();
-        let m = cache.get(8, 1);
-        let (w, h) = (40u32, 22u32);
-        let pill = premultiplied(Rgb(10, 200, 30), 255);
-        for (x, y) in [((0, 15), (0, h)), ((0, w), (0, 15)), ((5, 5), (0, h))] {
-            let mut px = vec![0u8; (w * h * 4) as usize];
-            fill_px(&mut px, w, h, x, y, pill);
-            let before = px.clone();
-            round_block(&mut px, w, h, x, y, m, CLEAR, None);
-            assert!(px == before, "{x:?} {y:?}");
-        }
-        let mut px = vec![9u8; (w * h * 4) as usize];
-        fill_px(&mut px, w, h, (35, 99), (20, 99), pill);
-        assert_eq!(rgba(&px, w, 39, 21), pill, "clipped, no panic");
-    }
 
     /// Every hued block gets its ink, even with each hued module in a block of its own (the most a
     /// bar can have: bar.toml rejects duplicates): none is left in `fg` on its hue.
@@ -408,15 +203,6 @@ mod tests {
         assert_eq!(island_y(0, 1), (0, 0));
     }
 
-    /// A block too small for the radius takes the largest that fits; a degenerate one none.
-    #[test]
-    fn fitted_radius_shrinks_to_the_block() {
-        assert_eq!(fitted_radius(8, 100, 44, 2), 8);
-        assert_eq!(fitted_radius(8, 20, 44, 2), 5, "20 physical px at scale 2: 10 logical, radius 5");
-        assert_eq!(fitted_radius(8, 0, 22, 1), 0);
-        assert_eq!(fitted_radius(8, 100, 0, 1), 0);
-    }
-
     /// The text on a pill takes whichever of bar_bg and fg contrasts more with the hue.
     #[test]
     fn on_fill_takes_whichever_of_bar_bg_and_fg_contrasts_more() {
@@ -426,17 +212,5 @@ mod tests {
         r.bar_bg = Rgb(0xee, 0xee, 0xee);
         r.fg = Rgb(0x20, 0x20, 0x20);
         assert_eq!(on_fill(&r, Rgb(0xf9, 0xe2, 0xaf)), r.fg, "a light theme: the same rule, the other way round");
-    }
-
-    /// Warn, error, urgent and attention (rendered as ERROR) win over the pill's ink, and
-    /// so does any cell carrying its own background (the active workspace).
-    #[test]
-    fn states_are_warn_error_urgent_and_any_cell_with_its_own_background() {
-        for s in [Style::WARN, Style::ERROR, Style::URGENT, Style::ACTIVE, Style::SURFACE, Style::SELECTED] {
-            assert!(in_state(s), "{s:?}");
-        }
-        for s in [Style::NORMAL, Style::MUTED, Style::hue(Hue::Green), Style::ACCENT, Style::BOLD_ACCENT] {
-            assert!(!in_state(s), "{s:?}");
-        }
     }
 }

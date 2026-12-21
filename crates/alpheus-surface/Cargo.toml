@@ -1,0 +1,19 @@
+[package]
+name = "alpheus-surface"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "what a layer-shell surface of alpheus draws and reads: the cell grid and its painting, keys, the deadline timer (no D-Bus, no thread, no command)"
+
+[dependencies]
+alpheus-common.workspace = true
+alpheus-paint.workspace = true
+cosmic-text.workspace = true
+unicode-normalization.workspace = true
+unicode-width.workspace = true
+smithay-client-toolkit.workspace = true
+xkeysym.workspace = true
+
+[lints]
+workspace = true
