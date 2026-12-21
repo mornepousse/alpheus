@@ -4,7 +4,7 @@
 //! See: docs/features/notes.md
 
 use crate::deadline::DeadlineTimer;
-use crate::features::launcher::host::TOGGLE_DEBOUNCE;
+use crate::features::launcher::TOGGLE_DEBOUNCE;
 use crate::features::notes::keys::NoteKey;
 use crate::features::notes::model::{Notes, NotesOutcome};
 use crate::features::notes::store::{self, Loaded};

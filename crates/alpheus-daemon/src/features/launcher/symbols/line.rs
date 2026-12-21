@@ -21,6 +21,7 @@ pub(super) fn parse(line: &str) -> Option<Line<'_>> {
 }
 
 /// Every line as (byte offset of the line, line), in the table's order.
+#[cfg(test)]
 pub(super) fn lines(table: &'static str) -> impl Iterator<Item = (u32, Line<'static>)> {
     let mut offset = 0;
     table.split_inclusive('\n').filter_map(move |line| {

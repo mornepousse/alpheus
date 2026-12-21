@@ -410,7 +410,7 @@ fn step(app: &mut App, run: impl FnOnce(&mut VoiceApp, &dyn alpheus_common::exec
     let exec = app.exec.clone();
     // The saved launcher keys, taken once: the closure outlives the borrow the steps below need.
     let saved = app.settings.saved.launcher.clone();
-    let copy = || crate::features::launcher::host::read_config(&alpheus_common::paths::config_dir(), &saved, &mut |_| {}).copy;
+    let copy = || crate::features::launcher::read_config(&alpheus_common::paths::config_dir(), &saved, &mut |_| {}).copy;
     let mut out = run(&mut app.voice, exec.as_ref(), &copy);
     if let (Some(handle), Some(token)) = (app.loop_handle.as_ref(), out.unwatch.take()) {
         handle.remove(token);

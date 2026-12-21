@@ -14,7 +14,7 @@ use super::taken::{
 use crate::backlight::{self, Reread};
 use crate::config::{ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
-use crate::features::launcher::host::toggle_is_debounced;
+use crate::features::launcher::toggle_is_debounced;
 use crate::features::notify::app::unix_now;
 use crate::features::power::{PowerAction, PowerEntry, app::countdown_log};
 use crate::features::quick::dnd::{dnd_request, dnd_word};

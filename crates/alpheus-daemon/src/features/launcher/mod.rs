@@ -5,22 +5,22 @@
 //! See: docs/features/launcher.md and docs/decisions.md ("Nothing of the launcher stays resident while it
 //! is closed", "A launched program is never a child of the bar").
 
-pub mod actions;
-pub mod calc;
+mod actions;
+mod calc;
 pub mod config;
 pub mod desktop;
 pub mod files;
 pub mod history;
-pub mod host;
+mod host;
 pub mod matching;
 pub mod model;
-pub mod prefix;
-pub mod queries;
+mod prefix;
+mod queries;
 pub mod run;
 pub mod scan;
 pub mod sources;
-pub mod surface;
-pub mod symbols;
+mod surface;
+mod symbols;
 pub mod view;
 
 pub use config::LauncherConfig;
@@ -28,11 +28,14 @@ pub use files::show::ShowRun;
 pub use history::History;
 #[cfg(test)]
 pub(crate) use history::ID_MAX;
-pub(crate) use host::{load_history, read_config, unix_now};
+pub(crate) use host::{TOGGLE_DEBOUNCE, launcher_scan_mail, load_history, read_config, toggle_is_debounced, unix_now};
 pub use matching::{Hit, Mode, Ranker, Source, ToolHitRow};
 pub use model::{Activation, Launcher, Origin, Outcome};
+#[cfg(test)]
+pub(crate) use queries::path_for as query_history_path;
 pub use scan::ScanEnv;
 pub use sources::{LIST_DEADLINE, MAX_SOURCE_BYTES, MAX_SOURCE_LINES, PATH_JOIN, capture_lines, capture_status};
+pub use surface::OpenLauncher;
 
 /// Test helpers shared by the launcher's modules.
 #[cfg(test)]

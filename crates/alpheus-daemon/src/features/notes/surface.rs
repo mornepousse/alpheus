@@ -5,7 +5,7 @@
 
 use crate::actions::{self, Button};
 use crate::features::launcher::ScanEnv;
-use crate::features::launcher::host::read_config;
+use crate::features::launcher::read_config;
 use crate::features::notes::app::{Fingerprint, repeat_ignored};
 use crate::features::notes::keys;
 use crate::features::notes::model::{Notes, NotesOutcome};

@@ -1,8 +1,8 @@
 use super::*;
 use crate::config::BarConfig;
 use crate::features::launcher::config::SkinTone;
-use crate::features::launcher::host::read_config;
-use crate::features::launcher::queries;
+use crate::features::launcher::query_history_path;
+use crate::features::launcher::read_config;
 use crate::features::settings::SettingsApp;
 use crate::features::settings::app::answer;
 use alpheus_common::launcher_ipc::{Reply, SettingsVerb};
@@ -48,10 +48,10 @@ fn rows_search_history_apply_at_the_next_open() {
 fn query_history_zero_deletes_nothing() {
     let (mut s, mut c, dir) = start("launcher-keys-queries");
     set(&mut s, &mut c, "launcher.query_history", "20");
-    let history = queries::path_for(open(&s).files.query_history, &dir).expect("the history is on");
+    let history = query_history_path(open(&s).files.query_history, &dir).expect("the history is on");
     std::fs::write(&history, "one\ntwo\n").unwrap();
     set(&mut s, &mut c, "launcher.query_history", "0");
-    assert_eq!(queries::path_for(open(&s).files.query_history, &dir), None, "off at the next open");
+    assert_eq!(query_history_path(open(&s).files.query_history, &dir), None, "off at the next open");
     assert_eq!(std::fs::read_to_string(&history).unwrap(), "one\ntwo\n", "the searches kept stay on disk");
     assert_eq!(reach(key("launcher.query_history").unwrap()), Reach::Open, "nothing deletes on apply");
 }

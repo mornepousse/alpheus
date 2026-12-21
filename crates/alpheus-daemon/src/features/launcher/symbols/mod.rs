@@ -52,6 +52,7 @@ impl Line<'_> {
 /// Every row of a set with its English and French line, in lockstep (the two tables have the same
 /// lines, in the same order); a set without a French table yields `Line::default()`. The offsets
 /// count every line, so this relies on every line parsing (the tables' tests check that).
+#[cfg(test)]
 pub fn rows(set: Set) -> impl Iterator<Item = (Row, Line<'static>, Line<'static>)> {
     let (en, fr) = tables::table(set);
     let mut french = line::lines(fr);

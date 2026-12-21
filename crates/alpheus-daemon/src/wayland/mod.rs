@@ -33,7 +33,7 @@ use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
 use crate::features::clipboard::app as clip;
 use crate::features::clipboard::device::Wants;
-use crate::features::launcher::surface::OpenLauncher;
+use crate::features::launcher::OpenLauncher;
 use crate::grid::{Grid, Target};
 use crate::painter::{self, Background, BarGeometry, BarPaint, Fonts, Rect};
 use crate::placement::{Placement, band_inset};
