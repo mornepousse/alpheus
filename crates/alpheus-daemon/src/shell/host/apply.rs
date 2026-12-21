@@ -1,6 +1,8 @@
 //! The refresh: the steps of the host run through an `Applier`, every owner call guarded.
 
 use super::*;
+use crate::log::write as log;
+use crate::shell::guard::guarded;
 
 /// What the root does for each step. The owners' own calls sit behind it; a close, the one step that
 /// runs several of them, is guarded here.
@@ -20,7 +22,42 @@ pub(crate) trait Applier {
     fn paint(&mut self, rows: Boxed);
 }
 
-/// Runs the host's steps until it is settled or `MAX_STEPS` is reached.
-pub(crate) fn refresh(_a: &mut impl Applier) {
-    todo!("the refresh loop")
+/// Runs the host's steps until it is settled or `MAX_STEPS` is reached (then the ask waiting is
+/// refused, `Bound`, and nothing more opens or paints).
+pub(crate) fn refresh(a: &mut impl Applier) {
+    for _ in 0..MAX_STEPS {
+        let facts = a.facts();
+        let Some(mut step) = a.host().next_step(&facts) else { return };
+        let done = run(a, &mut step);
+        a.host().settled(&step, done);
+    }
+    let facts = a.facts();
+    if a.host().next_step(&facts).is_some() {
+        debug_assert!(false, "the host did not settle");
+        log("host: step bound");
+        a.host().abandon();
+    }
+}
+
+/// One step. A close that panics is that owner's fail path, and the pass goes on.
+fn run(a: &mut impl Applier, step: &mut Step) -> Result<(), Refusal> {
+    match step {
+        Step::Prepare => a.prepare(),
+        Step::Close { target, why } => {
+            let (target, why) = (*target, *why);
+            if guarded("host close", || a.close(target, why)).is_none() {
+                a.fail(target);
+            }
+            Ok(())
+        }
+        Step::Open => a.open(),
+        Step::Keyboard(wanted) => {
+            a.keyboard(*wanted);
+            Ok(())
+        }
+        Step::Paint(rows) => {
+            a.paint(std::mem::take(rows));
+            Ok(())
+        }
+    }
 }
