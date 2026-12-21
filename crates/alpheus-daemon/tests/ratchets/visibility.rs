@@ -81,8 +81,10 @@ fn measured(count: impl Fn(&str, &str) -> usize) -> Found {
     all_production_files().iter().map(|(rel, text)| (rel.clone(), count(rel, text))).filter(|(_, n)| *n > CEILING).collect()
 }
 
-/// Folder modules inside a feature that were `mod.rs` files before every folder module became one:
-/// they keep the face's freedom, the files that moved to `x/mod.rs` do not (their lists hold them).
+/// Folder modules inside a feature that were `mod.rs` files before every folder module became one
+/// and hold bare `pub` items (`binds`, `nav`): they keep the face's freedom. `launcher/tools/mod.rs`
+/// was one too and is not listed because it has none; the files that moved to `x/mod.rs` are not
+/// exempt (their lists hold them).
 const SUB_FACES: &[&str] =
     &["crates/alpheus-daemon/src/features/launcher/tools/binds/mod.rs", "crates/alpheus-daemon/src/features/launcher/tools/nav/mod.rs"];
 
