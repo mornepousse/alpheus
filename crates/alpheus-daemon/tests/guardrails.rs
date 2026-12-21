@@ -3900,7 +3900,7 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
     assert!(changed.contains("self.dirty = true"), "the bar's redraw flag, drawn after the pass: {changed}");
     let sync = function_body(&app, "pub(crate) fn privacy_timer_sync(");
     assert!(sync.contains("self.bar.privacy.deadline()") && sync.contains("self.privacy.sync_off("), "{sync}");
-    assert!(!function_body(&popup, "pub fn popup_close(").contains("self.privacy.sync_off"), "the popup never owns it");
+    assert!(["privacy_timer", "self.privacy."].iter().all(|w| !function_body(&popup, "pub fn popup_close(").contains(w)));
     let row = popup_ops_row(&app);
     assert!(row.contains("flush: no_hook,") && row.contains("closed: no_hook,"), "closing the popup never touches it: {row}");
     // Each message: a change follows `privacy_changed`; anything else still re-syncs the timer, since
