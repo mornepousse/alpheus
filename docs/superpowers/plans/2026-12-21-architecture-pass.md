@@ -345,7 +345,13 @@ Before the moves, the implementer lists, for each item below, its callers outsid
 
 ---
 
-- [ ] **Lot 5: `App`'s own fields** (Tasks 14 to 16). After Lot 4. About 150k tokens.
+- [x] **Lot 5: `App`'s own fields** (Tasks 14 to 16). After Lot 4. About 150k tokens.
+
+  Done on `refactor/arch-lot5` (7 commits from be2d6127). Figures before to after: `APP_FIELDS` 53 to 41 (the plan asked for at most 43: the counter skips a field typed with its `crate::features::` path, so each object that replaced a bare field counted as one less), `APP_METHODS` 530 unchanged (the dnd rows moved: `notify/app.rs` 16 to 8, `features/dnd/app/mod.rs` 8), `DEEP_PATHS` 116 to 114, the bare `pub` entry of `notify/app.rs` 4 to 1, `wayland/mod.rs`'s public fields 82 to 75, `guardrails.rs`'s ceiling 5475 to 5474. What differs from the tasks as written:
+  - Task 14: `DndApp` lives in `features/dnd/app/mod.rs` with the `impl App` that hands a change on (`set_dnd`, `dnd_apply`, `dnd_load`, the end's timer, the capture follow) and the pure helpers of the end (`dnd_end_unix`, `dnd_wait`, `sharing_enabled`, the log line), all in the one commit the plan names; `every_dnd_change_goes_through_dnd_apply` now pins `DndApp::change` and `load` (the only setters) and their two callers. The object's `model`, `timer` and `sharing_seen` are private; `sync_end` is generic over the loop's state so a test can arm it on a bare event loop.
+  - Task 15: one object per timer, each in a file named after it: `features/tray/app/mod.rs` (`TrayApp`: the connection, the timer, the frame ask and the two idle-callback flags, with `claim_deferred` and `claim_ready` so a callback is queued once), `features/media/media_app.rs`, `features/power/power_app.rs` (the timer and the verb's open time), `features/privacy/privacy_app.rs` (the bar's off-delay, not the camera's debounce), and `wayland/hover_app/mod.rs` (`HoverApp`: the model, its timer and the surface). The hover object is in a folder because `wayland/` already holds 13 files (`folder_width`), and called `hover_app` because `hover` is the model's module there. The surface's clearing on a cancel is not unit-tested: no `WlSurface` can be built outside a connection. The 12 fields that left the count: tray 5, hover 2, power 2, media 1, privacy 1, dnd 1.
+  - The guardrail that counts every `DeadlineTimer` (`nothing_resident_while_the_launcher_is_closed`) lists the five new files, and `wayland/mod.rs` builds none.
+  - Task 16: the measurement was run by the implementer, not an agent of its own (figures in `docs/measurements.md`, "The fields and timers moved home"): memory, `alpheus-launch` and the `cpu` suite equal base and tip, the headless suite passes (405). The `cpu` budget `tools::super_x_panel_reopen_cpu` (burst under 5 ms) fails on the base as often as on the tip on that machine at that hour; left as it is.
 
 ### Task 14: `dnd`, one object
 
@@ -356,21 +362,21 @@ Before the moves, the implementer lists, for each item below, its callers outsid
 **Interfaces:**
 - `pub(crate) struct DndApp { model: Dnd, timer: DeadlineTimer, sharing_seen: bool }` with `on(&self) -> bool` and the pure transitions; `App.dnd: bool` and `App.dnd_timed` give way to `pub(crate) dnd: crate::features::dnd::DndApp`. Every `self.dnd` read becomes `self.dnd.on()`. What hands a change to the notification server or the tray stays an `impl App` in `features/dnd/app.rs`.
 
-- [ ] **Step 1:** Tests first: the mirror's agreement needs no test once there is no second bool (any existing test of it keeps its name and now reads `on()`); test the object's transitions (timed end, a capture's turn-on, load). Red, then the object. Mutation: `on()` returning the model's state before a timed end — red.
-- [ ] **Step 2:** Run `headless_session -- --include-ignored dnd` (the do-not-disturb scenarios) — PASS. `APP_FIELDS` falls by 1 (the bool; `dnd_timed` was already a feature-typed field). **Commit** `refactor(dnd): one object holds do-not-disturb, App no longer mirrors it`
+- [x] **Step 1:** Tests first: the mirror's agreement needs no test once there is no second bool (any existing test of it keeps its name and now reads `on()`); test the object's transitions (timed end, a capture's turn-on, load). Red, then the object. Mutation: `on()` returning the model's state before a timed end — red.
+- [x] **Step 2:** Run `headless_session -- --include-ignored dnd` (the do-not-disturb scenarios) — PASS. `APP_FIELDS` falls by 1 (the bool; `dnd_timed` was already a feature-typed field). **Commit** `refactor(dnd): one object holds do-not-disturb, App no longer mirrors it`
 
 ### Task 15: The five timers go home
 
 **Files:**
 - Modify: `src/wayland.rs`, `src/features/tray/` (`tray_timer`, `tray_frame_pending`, `tray_deferred_queued`, `tray_ready_queued` with `tray` into `TrayApp`), `src/features/media/app.rs` (`media_timer` into a `MediaApp`), `src/features/power/app.rs` (`power_timer`, `power_verb_opened` into a `PowerApp`), `src/features/privacy/` (`privacy_timer` into the camera's object or a `PrivacyApp`), `src/wayland/pointer.rs` and the hover (`hover`, `hover_timer`, `hover_surface` into one `Hover` object of the core), the guardrail that counts every `DeadlineTimer` (each still counted, at its new place), `tests/ratchets.rs`
 
-- [ ] **Step 1:** One commit per object, each with a unit test of what the object now owns (its timer armed only while something is pending, disarmed at rest). Mutation per object: the timer armed at construction — the object's test and `nothing_resident_while_the_launcher_is_closed` (or the feature's wake-up test) fail. **Commits** `refactor(tray): its connection state is one object`, `refactor(media): ...`, `refactor(power): ...`, `refactor(privacy): ...`, `refactor(hover): ...`.
-- [ ] **Step 2:** `APP_FIELDS` from 53 to at most 43. Run the headless suite, and `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test cpu -- --include-ignored --test-threads=1` (a timer that moved must not wake more).
+- [x] **Step 1:** One commit per object, each with a unit test of what the object now owns (its timer armed only while something is pending, disarmed at rest). Mutation per object: the timer armed at construction — the object's test and `nothing_resident_while_the_launcher_is_closed` (or the feature's wake-up test) fail. **Commits** `refactor(tray): its connection state is one object`, `refactor(media): ...`, `refactor(power): ...`, `refactor(privacy): ...`, `refactor(hover): ...`.
+- [x] **Step 2:** `APP_FIELDS` from 53 to at most 43. Run the headless suite, and `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test cpu -- --include-ignored --test-threads=1` (a timer that moved must not wake more).
 
 ### Task 16: The previous plan's leftovers, and the cost so far
 
-- [ ] **Step 1:** `Alert` and `BatteryApp::alert` become `pub(super)`; `features/battery/charge/tests.rs` gains its `//!` line. **Commit** `refactor(battery): what only the folder uses is pub(super)`
-- [ ] **Step 2: Measure** (agent of its own): the daemon's `startup_pss_per_source`, `startup_tray::pss_under_budget_and_stable`, `quick::quick_pss_idle_open_and_closed` (full paths from `-- --list`), `launch_memory`, base = the gate's commit, three pairings alternated. **Commit** `docs(measurements): the libraries and fields moved cost nothing` (or what was found)
+- [x] **Step 1:** `Alert` and `BatteryApp::alert` become `pub(super)`; `features/battery/charge/tests.rs` gains its `//!` line. **Commit** `refactor(battery): what only the folder uses is pub(super)`
+- [x] **Step 2: Measure** (agent of its own): the daemon's `startup_pss_per_source`, `startup_tray::pss_under_budget_and_stable`, `quick::quick_pss_idle_open_and_closed` (full paths from `-- --list`), `launch_memory`, base = the gate's commit, three pairings alternated. **Commit** `docs(measurements): the libraries and fields moved cost nothing` (or what was found)
 
 ---
 

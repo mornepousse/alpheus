@@ -1051,6 +1051,35 @@ the two pipes (a 5 ms cut on the pipes alone where `pidfd_open` fails). Measured
 
 A test counts the calling thread's wake-ups for one 300 ms command (`waiting_does_not_poll`).
 
+## `App`'s fields and timers moved home (2026-12-21)
+
+Seven commits of the architecture pass move state without adding any: `dnd` is one object (the bool
+and the timed model were two copies), and the tray, media, power, privacy and hover timers, with the
+flags that go with them, are fields of their own objects instead of fields of `App`. Measured on
+pc-simu-vpn, release builds, the base `be2d6127` and the tip `70be5607`, each in its own worktree and
+target directory, under `flock -o`, `nice -n 19`, alternated, three runs each (the figures of each
+run, base then tip).
+
+| Measure (KB) | Base | Tip |
+|---|---:|---:|
+| `startup_tray::pss_under_budget_and_stable`, PSS at startup | 11,579 / 11,563 / 11,563 | 11,616 / 11,563 / 11,563 |
+| the same, after 8,270 events and 5 plug cycles | 12,855 / 12,575 / 12,843 | 12,831 / 12,835 / 12,839 |
+| `startup_pss_per_source`, `everything` | 11,107 / 11,107 / 11,107 | 11,107 / 11,111 / 11,107 |
+| `quick_pss_idle_open_and_closed`, panel open | 11,085 / 11,089 / 11,085 | 11,099 / 11,089 / 11,095 |
+| the same, anonymous at rest | 1,116 / 1,120 / 1,120 | 1,120 / 1,120 / 1,120 |
+| `alpheus-launch` (`launch_memory`), `--toggle` / `--dmenu` PSS | 766 / 869 in all three | 766 / 869 in all three |
+
+Nothing moved beyond the ±0.1 MB the boots drift by. The headless suite (405 scenarios) passes on the
+tip. The `cpu` suite shows the same rows on both sides (no wake-up at rest, the same totals: the
+twenty notifications 7.2 to 8.5 ms against 8.5 ms, the startup with three outputs 4.7 to 5.1 ms), apart from
+one budget that fails on both: `tools::super_x_panel_reopen_cpu`'s burst limit of 5 ms. Alone, in
+eleven alternated runs, its bursts were 3.7 to 7.2 ms on the base (median 5.0) and 4.6 to 5.7 ms on
+the tip (median 5.4), and its total 15.3 to 16.1 ms against 14.7 to 15.9 ms: the machine was noisy
+at the time, the base fails the same budget five times in eight, and the code on that path (the
+Tools menu) changed by one call, `self.dnd.on()`. Not a regression; the budget is left as it is.
+Each timer's own test proves it armed only while something is pending, and
+`nothing_resident_while_the_launcher_is_closed` still counts every `DeadlineTimer` at its new place.
+
 ## CPU cost of the exec / control center batch (2026-12-21)
 
 Base `03c57549` against `18f4929b` (the poll(2) executor, per-domain Home refresh at its own period and
