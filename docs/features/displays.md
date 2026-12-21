@@ -110,8 +110,8 @@ screen's identity and a profile file's errors are never logged" in [decisions.md
 ## Rules it keeps
 
 - `the_daemon_only_reads_from_the_compositor`: the only writes to the compositor are the workspace
-  command and output configurations, built and applied in `features/displays/wlr.rs` and sent only from
-  `features/displays/app.rs`; never output power management.
+  command and output configurations, built and applied in `features/displays/wlr/mod.rs` and sent only from
+  `features/displays/app/mod.rs`; never output power management.
 - `outputs_protocol_only_in_wlr_rs`: no other file names the protocol.
 - `output_power_management_never_appears`: no `dpms` and no output power management anywhere in alpheus.
 - `the_displays_timer_is_synced_once_the_loop_exists` and

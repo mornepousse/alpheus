@@ -125,9 +125,9 @@ Files in `crates/alpheus-daemon/src/features/shield/`, and the parts of other fi
   of `App` that carry out what the model answers; `shield_devices_verb` answers the control center's two
   verbs. `mod.rs` holds their pure rules: `plan_devices`, `devices_body`, `allow_known`, `plan_allow_id`.
 - Elsewhere: `watch.rs` arms the flag's directory in the theme watch's inotify instance;
-  `features/quick/shield.rs` is the row and the detail; `startup::resolve_shield` turns a partial table, or a flag whose directory or its
+  `features/quick/shield/mod.rs` is the row and the detail; `startup::resolve_shield` turns a partial table, or a flag whose directory or its
   parent equals the configuration directory or its parent, into a warning and no Shield; `features/notify/app.rs`'s
-  `shield_notice` hands a notice to the server only while it serves; `features/hooks/app.rs`'s `hooks_shield`
+  `shield_notice` hands a notice to the server only while it serves; `features/hooks/app/mod.rs`'s `hooks_shield`
   feeds the hook.
 
 **One timer.** `ShieldApp` has one `DeadlineTimer`, armed only while a switch waits for its flag: 5 s
@@ -166,8 +166,8 @@ The guardrails that read Shield's sources are in `crates/alpheus-daemon/tests/gu
   never panic, because a USB name is hostile text.
 - `the_shield_watch_is_the_theme_watchs_instance`: the Shield's files create no inotify instance;
   `watch.rs` has one and carries both targets.
-- `only_the_runners_capture_and_never_through_a_shell`: only `features/launcher/sources.rs` and `features/shield/run.rs`
-  call `capture`, only `features/shield/run.rs` calls `run_silent` (the executor's `NonBlocking` delegate apart), and
+- `only_the_runners_capture_and_never_through_a_shell`: only `features/launcher/sources.rs` and `features/shield/run/mod.rs`
+  call `capture`, only `features/shield/run/mod.rs` calls `run_silent` (the executor's `NonBlocking` delegate apart), and
   neither builds a shell command.
 - `a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands`: an action never goes through a
   pipe that could be cut; `shield_mail` and the timer's tick read the flag before judging a failed

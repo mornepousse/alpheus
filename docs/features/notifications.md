@@ -137,7 +137,7 @@ Files in `crates/alpheus-daemon/src/features/notify/`, and the parts of other fi
   `notifications_verb` answers the two verbs, and `failed_deliver` and
   `shield_notice` hand a notice to the server only while it serves.
 - `dnd.rs`: do-not-disturb as a pure model (`Dnd`, the three forms of the state file).
-- `features/battery/alert.rs`: the alerts as a pure model (`BatteryAlerts`, `alert_notification`); `features/battery/app.rs`
+- `features/battery/alert.rs`: the alerts as a pure model (`BatteryAlerts`, `alert_notification`); `features/battery/app/mod.rs`
   feeds it (`battery_feed`, `battery_deliver`) and hands an alert to the server only while it serves.
 - `bubbles.rs`: the pure layout of the bubbles (rows, spans, the hit map, the click rule).
 - `text.rs`: the text rules, the caps, the markup, the cleaners, the glyph of a category.
@@ -147,9 +147,9 @@ Files in `crates/alpheus-daemon/src/features/notify/`, and the parts of other fi
   bubble, a pool of its own. Everything lives in `OpenBubbles`, created with the first bubble and dropped
   whole with the last, so nothing of it stays resident.
 - `panel.rs` and `panel_app.rs`: the panel's pure rows, selection and keys, and its wiring.
-- Elsewhere: `session_bus/notifications.rs` (the server's D-Bus side), `session_bus/codec.rs` (decoding
+- Elsewhere: `session_bus/notifications/mod.rs` (the server's D-Bus side), `session_bus/codec/mod.rs` (decoding
   the calls and calling the cleaners), `state_file.rs` (the do-not-disturb file), `segments.rs` (the
-  bell), `features/quick/dnd.rs` (the duration detail), `features/tray/bridge.rs` (`notify_do`, the one way the daemon
+  bell), `features/quick/dnd.rs` (the duration detail), `features/tray/bridge/mod.rs` (`notify_do`, the one way the daemon
   reaches the server), `startup.rs` (the clock tick that re-checks a timed end).
 
 **Where the server lives.** It uses the tray's connection or the bar's link (opened for it if nothing
@@ -163,7 +163,7 @@ bubbles' surface is changed only by `bubbles_sync`.
 hidden by do-not-disturb, and for nothing else. The timed do-not-disturb has its own, armed only while an
 end is set; the clock's minute tick re-checks the wall clock too.
 
-**The path of one notification.** A client calls `Notify`. `session_bus/codec.rs` reads the arguments and
+**The path of one notification.** A client calls `Notify`. `session_bus/codec/mod.rs` reads the arguments and
 calls the cleaners; the server asks `Center::notify`, which applies the rules, finds the entry it replaces
 or merges into, decides whether it gets a bubble, and answers an id. The host reads
 `take_bubbles_change`, and `bubbles_sync` builds the stack (`bubbles::stack`), creates or updates the
@@ -179,9 +179,9 @@ on or off changed, repaints the quick panel's row and moves the timer. A state r
 ## Rules it keeps
 
 - `the_notification_server_has_no_panicking_path`: `features/notify/mod.rs` (the model), `features/notify/text.rs`, the server's consumer
-  (`session_bus/notifications.rs`), `features/notify/app.rs`, `features/notify/dnd.rs`, `features/notify/bubbles.rs`,
-  `features/notify/bubbles_surface.rs`, `features/notify/panel.rs`, `features/notify/panel_app.rs`, `state_file.rs`,
-  `session_bus/codec.rs`, `session_bus/codec/menu.rs`, `session_bus/codec/signal.rs` and the signal builders of `session_bus/bus.rs` hold no `.unwrap()`, `.expect(`
+  (`session_bus/notifications/mod.rs`), `features/notify/app.rs`, `features/notify/dnd.rs`, `features/notify/bubbles.rs`,
+  `features/notify/bubbles_surface.rs`, `features/notify/panel/mod.rs`, `features/notify/panel_app.rs`, `state_file.rs`,
+  `session_bus/codec/mod.rs`, `session_bus/codec/menu.rs`, `session_bus/codec/signal.rs` and the signal builders of `session_bus/bus/mod.rs` hold no `.unwrap()`, `.expect(`
   or `panic!(` in their production code (everything but the items after `#[cfg(test)]`).
 - `the_notification_rules_log_nothing`: `features/notify/mod.rs` and `features/notify/text.rs` write no log line, so a rule never names an app
   or a text.

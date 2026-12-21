@@ -75,7 +75,7 @@ show_mode = false  # never the bind mode
   module's row of `modules.rs` and the `layout` kind (`OsdKind::needs`) ask for, and passes it to
   `sources::start`. Without either, Mango's two fields are parsed and dropped, so a layout
   switch publishes nothing and the main loop does not wake.
-- **Under Sway** (`sources/sway.rs`, `compositor/sway.rs`), the module changes what the source
+- **Under Sway** (`sources/sway/mod.rs`, `compositor/sway.rs`), the module changes what the source
   sends: its subscription adds the `input` and `mode` events, and it reads `GET_INPUTS` once at the
   start of each session, where the first keyboard with a layout name gives the layout. Then each
   `input` event (`xkb_layout`, or `xkb_keymap`) carries the keyboard's new active layout, and each

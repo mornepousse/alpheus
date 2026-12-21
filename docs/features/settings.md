@@ -138,14 +138,14 @@ every theme resolve, so the daemon, the control center, the cards and the lock s
 
 ## How it is built
 
-- `alpheus-common/src/settings/keys.rs`: the table of settable keys (path, page, label, widget and
-  bounds, class, the file whose words it is in), shared by both sides; `wire/settings.rs` the verbs'
-  bodies; `theme/saved.rs` the capped, `O_NOFOLLOW` reader of the `[theme]` table.
+- `alpheus-common/src/settings/keys/mod.rs`: the table of settable keys (path, page, label, widget and
+  bounds, class, the file whose words it is in), shared by both sides; `wire/settings/mod.rs` the verbs'
+  bodies; `theme/saved/mod.rs` the capped, `O_NOFOLLOW` reader of the `[theme]` table.
 - `alpheus-daemon/src/features/settings/`: `file.rs` (parse, print, read, write), `mod.rs` (the held
   values and where each came from), `overlay` (laid over `bar.toml` at start), `apply/` (one function
   per page that carries a change to the feature owning it), `class.rs` (does this change start or
   stop a source), `app.rs` (the verbs).
-- `alpheus-center/src/app/settings/` and `ui/settings.rs`: the pages' rows from the table, the
+- `alpheus-center/src/app/settings/` and `ui/settings/mod.rs`: the pages' rows from the table, the
   widgets, the boxes and questions; the center holds no validator of its own, it asks the daemon.
 - The verbs (`alpheus-launch` is not involved; the control center speaks to the daemon's socket):
   `settings`, `settings check|set <key> <len>`, `settings reset <key>`, `settings reset-page <page>`, `settings check-reset <key>`, `settings check-reset-page <page>` (a dry run: would it restart?),

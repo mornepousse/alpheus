@@ -78,7 +78,7 @@ The counts come from two places, joined in one total.
   count: it only tells the loop that the system count was read.
 - **The user manager's count** is read on the loop, as one more client of the session bus link (the
   tray's connection, else the link the portal, media or notifications already opened, else one it
-  opens). `features/failed/app.rs` holds `UserUnits`, which asks for the owner's name, reads the property,
+  opens). `features/failed/app/mod.rs` holds `UserUnits`, which asks for the owner's name, reads the property,
   subscribes if wanted, and follows `NameOwnerChanged` and `PropertiesChanged`.
 - `features/failed/mod.rs` is the pure part: `total` (the sum), `Notice` (when the notice goes), `incoming`
   (the notification), `notice_wanted`.
@@ -97,10 +97,10 @@ manager's count against a fake outbox), `tests/failed_private_bus.rs` (a private
 
 - `the_user_manager_is_asked_for_one_property_and_subscribed_to` (`tests/guardrails.rs`): the
   only systemd call on the session bus is `Subscribe`; the count is one `Get` of one property,
-  never a `GetAll`; `features/failed/app.rs` names no dbus type and logs fixed words only.
+  never a `GetAll`; `features/failed/app/mod.rs` names no dbus type and logs fixed words only.
 - `no_acting_systemd1_method_in_the_daemon`: nothing under `sources/dbus/` or `features/` names a method that
   starts, stops, resets or changes anything of systemd's.
-- `the_tray_spawns_no_thread`: `features/failed/app.rs` starts no thread, process or command.
+- `the_tray_spawns_no_thread`: `features/failed/app/mod.rs` starts no thread, process or command.
 - No timer and no polling: the system count rides the D-Bus thread's own wait, the user count the
   session link's own descriptor (`at_rest_no_wakeups_with_failed_units`).
 - The reasons are in [decisions.md](../decisions.md): "A source that is down is not a state", "The

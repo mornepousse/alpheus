@@ -142,23 +142,23 @@ On a compositor that fades layer surfaces, see
   loop's mail (`Mail::Capture`), a child's end through its pidfd.
 - `features/captures/screencopy.rs`: the only file that speaks `zwlr_screencopy_manager_v1`. One frame in
   its own short-lived shm pool, dropped at the answer; a `PendingFrame` can be cancelled.
-- `features/captures/select.rs` and `select_app.rs`: the selector's model and its Overlay layer surface.
-- `features/captures/deliver.rs`: the worker's job on the short-lived `alpheus-capture` thread: cut the area,
+- `features/captures/select/mod.rs` and `select_app.rs`: the selector's model and its Overlay layer surface.
+- `features/captures/deliver/mod.rs`: the worker's job on the short-lived `alpheus-capture` thread: cut the area,
   encode the PNG (`encode.rs`, the `png` crate), copy or save it. The copy writes the PNG to a
   private file (`$XDG_RUNTIME_DIR/alpheus/capture.png`, owner only) and runs the copy command with
   it on its standard input through `Executor::run_with_stdin_file`, waiting at most 5 s for its exit.
-- `features/captures/paths.rs`: the folders, the dated names and the recorder's geometry.
-- `features/captures/tools.rs`: the external annotation and recognition tools. `start` makes the tool's
+- `features/captures/paths/mod.rs`: the folders, the dated names and the recorder's geometry.
+- `features/captures/tools/mod.rs`: the external annotation and recognition tools. `start` makes the tool's
   private output file and starts the tool with `{file}` and `{out}` filled; `judge` reads what it left
   once it ended. The tool is a watched child of the daemon (`Executor::spawn_watched`: its own process
   group, SIGINT if the daemon dies), whose pidfd is on the event loop: it turns readable only when the
   tool ends, so nothing waits or polls while the editor is open, however long.
-- `features/captures/record.rs`: the recorder, a watched child too. `Recording::start` picks the free name and
+- `features/captures/record/mod.rs`: the recorder, a watched child too. `Recording::start` picks the free name and
   starts it, `stop` sends SIGINT to its own process group (nothing else), `finish` judges its end by
   the file, `end_at_shutdown` interrupts it and waits at most 2 s, then lets a recorder still running
   go (`Watched::release`) rather than kill it: a kill would leave the file unplayable. `LIVE` tells
   the signal guard a recording runs, so the forced exit comes 2 s later.
-- `features/captures/pick.rs` and `pick_app.rs`: the picker's model (the `Shot` that reads the frozen frame
+- `features/captures/pick/mod.rs` and `pick_app.rs`: the picker's model (the `Shot` that reads the frozen frame
   through the output's scale and rotation, the lens, the value's text, the gestures) and its Overlay
   layer surface. The surface owns the frame: it goes with the surface at close. The lens, its
   frame and the swatch are plain rectangles (`fill_rect`); only the `#RRGGBB` card goes through the

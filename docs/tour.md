@@ -34,7 +34,7 @@ UPower sends `org.freedesktop.DBus.Properties.PropertiesChanged` from the object
 `/org/freedesktop/UPower/devices/DisplayDevice` (the aggregate of the laptop's battery) with the
 property `Percentage`. The daemon receives it only because it asked the bus for it:
 
-- `MATCH_RULES` in `sources/dbus/dbusrs_bus.rs` holds one or more rules per domain (battery has
+- `MATCH_RULES` in `sources/dbus/dbusrs_bus/mod.rs` holds one or more rules per domain (battery has
   three); the battery's device rule matches `PropertiesChanged` under
   `/org/freedesktop/UPower/devices`. A connection adds only the rules of its own domains, so the
   bus sends nothing else.
@@ -115,7 +115,7 @@ on_message(self, m, || LocalTime::now().0);   // the bar's own state
 
 For `Msg::Battery` three of them matter.
 
-**The hooks feed.** `App::hooks_msg` (`features/hooks/app.rs`) calls `Hooks::on_msg` (`features/hooks/mod.rs`), the
+**The hooks feed.** `App::hooks_msg` (`features/hooks/app/mod.rs`) calls `Hooks::on_msg` (`features/hooks/mod.rs`), the
 pure model. For `Msg::Battery(Some(PowerState { laptop: Some(b), .. }))` it compares the charge
 state and the percentage with the last ones seen, and returns `Event::BatteryCharge` or
 `Event::BatteryLevel` only for a change; the first value of each is a [seed](GLOSSARY.md#seed) and
@@ -125,7 +125,7 @@ start. Only events whose hook is set are produced (`wants`). Each event goes thr
 bucket) and, if so, starts the configured command through `hook_spawn`. With no `[hooks]` in
 `bar.toml`, `self.hooks` is `None` and the function returns at its first line.
 
-**The battery-alert feed.** `App::battery_feed` (`features/battery/app.rs`) passes the reading to
+**The battery-alert feed.** `App::battery_feed` (`features/battery/app/mod.rs`) passes the reading to
 `battery_deliver`, which asks `BatteryApp::alert` (same file) and so `BatteryAlerts::feed`
 (`features/battery/alert.rs`): one alert per `[battery] warn` threshold crossed while discharging,
 re-armed by any charge. When it returns an `Alert`, `alert_notification` (`alert.rs`) makes the
@@ -158,7 +158,7 @@ each bar surface (one per output).
 1. For each module in `config.modules`, `segment` calls the module's row of `MODULES`
    (`modules.rs`). The battery's row has `segment: Some(|bar, _| battery::chip(&bar.battery,
    &bar.config.battery, bar.module_colors))`.
-2. `battery::chip` (`features/battery/chip.rs`) builds a [segment](GLOSSARY.md#segment): the icon chosen by
+2. `battery::chip` (`features/battery/chip/mod.rs`) builds a [segment](GLOSSARY.md#segment): the icon chosen by
    `battery_icon` (a glyph per ten percent, a charging variant), the `53%` text, each piece with a
    `Style` (warn or error colour below the thresholds, green with `module_colors`), plus the
    peripherals according to `[battery] peripherals`. A battery shows `Feed::Down` as a dimmed
@@ -193,17 +193,17 @@ woke, and `0` is the number of wake-ups until the next event.
 
 | Step | Where | What |
 |---|---|---|
-| signal in | `sources/dbus/dbusrs_bus.rs`: `MATCH_RULES`, `next_signal` | one match rule, a blocked `poll` |
+| signal in | `sources/dbus/dbusrs_bus/mod.rs`: `MATCH_RULES`, `next_signal` | one match rule, a blocked `poll` |
 | decode | `dbusrs_bus::signal`, `signal.rs`: `Signal::domain`, `relevant` | names only, an allowlist |
 | read | `session.rs`: `read`, `features/battery/bus.rs`: `read_limitable` | `GetNameOwner`, `GetAll` on unique names |
 | dedupe | `session.rs`: `publish_if_changed` | nothing published if equal |
 | to the loop | `session.rs`: `messages`; `startup.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
 | dispatch | `startup.rs`: `insert_core_sources`, `App::on_bar_message` | hooks, alerts, then the bar |
-| hooks | `features/hooks/app.rs`: `hooks_msg`; `features/hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
-| alerts | `features/battery/app.rs`: `battery_feed`; `features/battery/alert.rs`: `BatteryAlerts::feed` | one per threshold |
+| hooks | `features/hooks/app/mod.rs`: `hooks_msg`; `features/hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
+| alerts | `features/battery/app/mod.rs`: `battery_feed`; `features/battery/alert.rs`: `BatteryAlerts::feed` | one per threshold |
 | state | `startup/feed.rs`: `on_message`, `dispatch_msg`; `state.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
 | redraw | `startup/feed.rs`: `after_dispatch`; `wayland.rs`: `redraw_all`; `wayland/surfaces.rs`: `draw` | once per loop pass |
-| segment, grid | `modules.rs` row; `features/battery/chip.rs`: `chip`; `layout.rs`: `Bar::grid` | cells and zones |
+| segment, grid | `modules.rs` row; `features/battery/chip/mod.rs`: `chip`; `layout.rs`: `Bar::grid` | cells and zones |
 | paint, commit | `painter.rs`: `Fonts::paint_bar`; `wayland/surfaces.rs`: `draw` | pixels, `attach_to`, `commit` |
 
 ## Where this is tested

@@ -4,8 +4,8 @@
 //! tests (`quick/app.rs` and `quick/app/tests.rs`): a folder named like a file suggests code. Such
 //! a module becomes a folder (`x/mod.rs`, `x/tests.rs`), or its tests are `x_tests.rs` in the
 //! parent folder. Each offender is listed with its number of test files (a `tests/` folder counts
-//! once) and only shrinks until the move to `mod.rs` folders (the lint
-//! `clippy::self_named_module_files`) makes the shape impossible. See docs/STYLE.md, rule 8.
+//! once). The lint `clippy::self_named_module_files` makes the shape impossible, and the list is
+//! empty. See docs/STYLE.md, rule 8.
 
 #[path = "test_layout_lists.rs"]
 mod lists;

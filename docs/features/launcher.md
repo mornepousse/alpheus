@@ -348,8 +348,8 @@ freed at close.
   rows), `tools.rs` (the Tools mode and the binds level) and `processes.rs` (the kill list); each
   has its tests beside it.
 - `view.rs`: the box's size and its drawing entry points. Every mode is drawn as the command
-  panel's sheet: `view/panel/launcher.rs` turns the model into a `Sheet` (the tabs, the two-line
-  rows, the card, the footer's keys) and `view/panel.rs` draws it; `view/rows.rs` keeps the rows of
+  panel's sheet: `view/panel/launcher/mod.rs` turns the model into a `Sheet` (the tabs, the two-line
+  rows, the card, the footer's keys) and `view/panel/mod.rs` draws it; `view/rows.rs` keeps the rows of
   the Tools mode's list below its panel's root.
 - `run.rs`: the only place the launcher builds a command line. Apps start in their own systemd scope
   when a user manager exists, fully detached otherwise, and `Exec` is expanded per the Desktop Entry

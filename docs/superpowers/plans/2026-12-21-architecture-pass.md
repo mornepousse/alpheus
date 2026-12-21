@@ -216,7 +216,7 @@ After Lot 1, `grep -rhoE 'alpheus_daemon::[a-z_]+' crates/alpheus-lock/src | sor
 
 ---
 
-- [ ] **Lot 1b: `mod.rs` everywhere and the lint** (after Lot 1, before Lot 2). Moves only, one commit per crate: each `x.rs` beside a folder `x/` (172 pairs) becomes `x/mod.rs`, the ratchet keys of `ratchets/*_lists.rs`, `long_functions.rs` and `size_ceiling.rs` follow the moves at the same figures, then `clippy::self_named_module_files = "deny"` in `[workspace.lints.clippy]`. Nothing else changes and nothing is measured but the ratchets (the lists `test_layout.rs` and `module_paths.rs` go to 0).
+- [x] **Lot 1b: `mod.rs` everywhere and the lint** (after Lot 1, before Lot 2). Moves only, one commit per crate: each `x.rs` beside a folder `x/` (172 pairs) becomes `x/mod.rs`, the ratchet keys of `ratchets/*_lists.rs`, `long_functions.rs` and `size_ceiling.rs` follow the moves at the same figures, then `clippy::self_named_module_files = "deny"` in `[workspace.lints.clippy]`. Nothing else changes and nothing is measured but the ratchets (the lists `test_layout.rs` and `module_paths.rs` go to 0). Done: 251 pairs (not 172) moved; `test_layout` list 0; `module_paths` 1 left (`sources/dbus/mod.rs` shares `tests/support/busctl_wire.rs` with the integration tests); `ROOT_FILES` 36 to 24; `wayland/` is 13 files with its `mod.rs` (listed in `folder_width`); the 6 `#[test]` out of place stay (renames, not moves); the three integration-test roots with a sibling folder (`cpu.rs`, `memory.rs`, `headless_session.rs`, `ratchets.rs`, `durability.rs`) stay `x.rs`: a test target cannot be `x/mod.rs`.
 
 - [ ] **Lot 2: the lock off the daemon crate** (Tasks 4 to 6). Same worktree, after Lot 1. Question Q1 decides the crate's existence; if the owner says no, Lot 2 is skipped.
 

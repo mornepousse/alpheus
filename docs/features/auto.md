@@ -133,11 +133,11 @@ clock or a file: the glue judges a battery reading together with the profile of 
 kept until the profile message that follows it), and reads the backlight only when that can matter:
 at the edge, or while a dimmed screen waits for the mains.
 
-Shield's uplink is read on the D-Bus thread (`sources/dbus/uplink.rs`), with the network domain and
+Shield's uplink is read on the D-Bus thread (`sources/dbus/uplink/mod.rs`), with the network domain and
 only when `[auto] shield` is set: the first activated Wi-Fi connection (else Ethernet), the number
 that ends its active connection's path, and whether its SSID is in the list. `Msg::Uplink` carries
 that and nothing else, last in a publish, and the bar ignores it. The glue gives the machine Shield's
-state with each uplink; a Shield order runs `shield_switch`, and `features/shield/app.rs` tells the machine
+state with each uplink; a Shield order runs `shield_switch`, and `features/shield/app/mod.rs` tells the machine
 each flag edge, each failed switch and each command that ended (`tell_auto`).
 
 ## Rules it keeps

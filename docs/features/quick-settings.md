@@ -386,12 +386,12 @@ pure model, pure details, and the wiring that touches the outside world.
   spawning commands, the timer, and the Wi-Fi attempt that outlives the panel.
 - `state.rs`: a configured toggle's state (`file:` or `process:`), one bounded read.
 - `features/wifi/mod.rs` names the password's buffer (`Secret`): `alpheus_common::secret`, one page, locked.
-- `features/battery/panel.rs`: the Battery row's text and its detail, the button's rule (`button`).
+- `features/battery/panel/mod.rs`: the Battery row's text and its detail, the button's rule (`button`).
 - `dnd.rs` and `shield.rs`: the do-not-disturb detail and the Shield detail, each its own struct
   with its own state, rows and keys (the Shield detail also its tags).
 - `features/wifi/`, `bt.rs`, `vpn.rs` and `bt_app.rs`: the Wi-Fi, Bluetooth and VPN lists. Their reads are
-  on the D-Bus thread (`sources/dbus/wifi.rs`, `bt.rs`, `vpn.rs`); Bluetooth's calls go through its
-  own connection (`sources/dbus/bt_act.rs`).
+  on the D-Bus thread (`sources/dbus/wifi/mod.rs`, `bt.rs`, `vpn.rs`); Bluetooth's calls go through its
+  own connection (`sources/dbus/bt_act/mod.rs`).
 - `kbd_backlight.rs` (outside this folder, next to `backlight.rs`): the keyboard backlight's LED,
   found and re-read in sysfs (at most 64 names, capped reads), and its steps, cycle and nearest
   level. Read only, no command: the row's `brightnessctl` is a `QuickAction` like the others.
@@ -421,11 +421,11 @@ polls beside the bus). A state read for an earlier open is dropped.
 **The path of a click, from the bar to a command.**
 
 1. The bar's click handler finds which module was clicked. A left click on volume, network or
-   Bluetooth calls the popup table's `toggle` for the quick panel, which is `OPS` in `features/quick/app.rs`,
+   Bluetooth calls the popup table's `toggle` for the quick panel, which is `OPS` in `features/quick/app/mod.rs`,
    so `quick_toggle_at` and then `quick_toggle` open the popup.
 2. Inside the popup, a key reaches `quick_key` and a pointer event `quick_pointer`, which hand it to
    the model through `quick_with` and get a `QuickAction` back.
-3. A verb arrives on the launcher's socket, and `features/launcher/socket_glue.rs` routes it to `quick_verb`,
+3. A verb arrives on the launcher's socket, and `features/launcher/socket_glue/mod.rs` routes it to `quick_verb`,
    which calls `quick_toggle` too.
 4. `quick_action` is the one place an action is carried out: `Run` spawns the command through
    `spawn_logged`, `RunSecret` hands the password to `quick_spawn_secret`, and `Redraw` repaints.
@@ -449,7 +449,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   given.
 - `the_quick_panel_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the production code
   of the panel's files (`mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `draw.rs`, `state.rs`, `app.rs`, `bt.rs`,
-  `vpn.rs`, `dnd.rs`, `shield.rs`, `session.rs`, `bt_app.rs`, `features/wifi/` and `features/battery/panel.rs`).
+  `vpn.rs`, `dnd.rs`, `shield.rs`, `session.rs`, `bt_app.rs`, `features/wifi/` and `features/battery/panel/mod.rs`).
 - `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`: the password is written to `nmcli`'s
   standard input, followed by a newline, and then the field closes; `features/quick/mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`,
   `features/wifi/`, `secret.rs`, `app.rs`, `draw.rs` and `popup.rs` format no key, secret, password or field with
@@ -465,7 +465,7 @@ These are enforced by tests, so a change that breaks one fails the build.
 - `the_bluetooth_logs_name_no_device`: no log line of the Bluetooth files names a device, and their
   glue formats nothing with `Debug` but an `io::ErrorKind`.
 - `the_panel_readers_have_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the production
-  code of the Wi-Fi and VPN readers on the D-Bus thread (`sources/dbus/wifi.rs`, `vpn.rs`).
+  code of the Wi-Fi and VPN readers on the D-Bus thread (`sources/dbus/wifi/mod.rs`, `vpn.rs`).
 - `the_tray_spawns_no_thread`: the quick panel's model files and `bt_app.rs` are on its
   `NO_THREAD_NOR_COMMAND` list, so they run no command and start no thread.
 - `the_radio_readers_only_read` and `the_radio_readers_have_no_panicking_path`: `kbd_backlight.rs`
