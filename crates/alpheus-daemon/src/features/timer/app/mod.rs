@@ -14,7 +14,7 @@
 //! docs/decisions.md ("One deadline, armed only while a timer runs", "A change applies a due end
 //! first").
 
-mod timer_app;
+mod state;
 
 use super::steps::{
     Dropped, LoadCtx, boot_time_secs, change_line, change_step, deferral_after, effects, end_line, hold_after, load, poweroff_end,

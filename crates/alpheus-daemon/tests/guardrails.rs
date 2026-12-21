@@ -1253,7 +1253,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The scheduled shutdown's power off command (`[quick] poweroff`), a watched child: its pidfd
         // is on the loop from the command's start to its end, so an error exit or a refusal is told
         // to the user instead of vanishing. Readable only when the command ends.
-        ("features/timer/app/timer_app.rs", "Generic::new", 1),
+        ("features/timer/app/state.rs", "Generic::new", 1),
         // The wallpaper's decode thread, `alpheus-wallpaper`: short-lived (it decodes once, mails one
         // frame per buffer size and ends), one at a time, started by a set or a size change and never
         // resident. The owner's decision, 2026-12-03, replacing the setter's pidfd source.
@@ -1764,7 +1764,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/timer/mod.rs",
     "features/timer/popup/mod.rs",
     "features/timer/shutdown/mod.rs",
-    "features/timer/app/timer_app.rs",
+    "features/timer/app/state.rs",
     "features/timer/lockscreen/mod.rs",
     "features/notes/text/mod.rs",
     "features/notes/lines/mod.rs",
@@ -3251,7 +3251,7 @@ fn the_timer_is_wired_through_one_path() {
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
     let read = |f: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("src/features/timer/{f}"))).unwrap();
-    let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/timer_app.rs") + &read("steps.rs")));
+    let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/state.rs") + &read("steps.rs")));
     let tick = function_body(&app, "fn shutdown_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("shutdown_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3430,7 +3430,7 @@ fn the_timer_has_no_panicking_path() {
         [
             "features/timer/mod.rs",
             "features/timer/app/mod.rs",
-            "features/timer/app/timer_app.rs",
+            "features/timer/app/state.rs",
             "features/timer/steps.rs",
             "features/timer/popup/mod.rs",
             "features/timer/shutdown/mod.rs",
