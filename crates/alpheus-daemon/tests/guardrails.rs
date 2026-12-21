@@ -1173,7 +1173,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The kill list's timer, built in `ProcessesApp::new`: armed only while the list is open and its
         // second sample (300 ms after the open) or a force-kill question (3 s) is pending, disarmed
         // by `launcher_close` and `launcher_fail`.
-        ("features/launcher/processes_app/mod.rs", "Timer::", 1),
+        ("features/processes/app/mod.rs", "Timer::", 1),
         // The bar's session link's timer, built in `LinkState::new`: armed only while one of its
         // calls is pending — the portal's ReadOne, an MPRIS listing or read (2 s at most each).
         ("link.rs", "Timer::", 1),
@@ -3448,21 +3448,20 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
     let files = source_files();
     let production_of =
         |name: &str| production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
-    for name in ["features/launcher/processes/mod.rs", "features/launcher/processes_app/mod.rs", "sources/peer/mod.rs"] {
+    for name in ["features/processes/mod.rs", "features/processes/app/mod.rs", "sources/peer/mod.rs"] {
         let production = production_of(name);
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
-    for name in ["features/launcher/processes/mod.rs", "sources/peer/mod.rs"] {
+    for name in ["features/processes/mod.rs", "sources/peer/mod.rs"] {
         let production = production_of(name);
         for p in ["log(", "log::write", "crate::log", "println!", "dbg!"] {
             assert!(!production.contains(p), "{p} in {name}'s production code: it logs nothing");
         }
     }
-    let glue = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/processes_app/mod.rs").expect("glue").1,
-    );
+    let glue =
+        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "features/processes/app/mod.rs").expect("glue").1);
     // The one count line: how many rows the list opened with, a number and never a name.
     let count_line = "log(&format!(\"kill list: {count} listed\", count = rows.len()));";
     assert_eq!(glue.matches(count_line).count(), 1, "the kill list's one count line");

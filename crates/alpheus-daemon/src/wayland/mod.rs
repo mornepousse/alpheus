@@ -319,9 +319,9 @@ pub struct App {
     /// The Tools menu's question timer and reader schedule (features/tools/app/mod.rs); nothing armed or
     /// running while the menu is closed.
     pub(crate) tools: crate::features::tools::ToolsApp,
-    /// The kill list's timer, first sample and signal seam (features/launcher/processes_app/mod.rs); nothing armed or
+    /// The kill list's timer, first sample and signal seam (features/processes/app/mod.rs); nothing armed or
     /// held while the list is closed.
-    pub(crate) processes: crate::features::launcher::processes_app::ProcessesApp,
+    pub(crate) processes: crate::features::processes::ProcessesApp,
     /// When `alpheus-launch --power` opened the menu (its re-fired press is ignored); None for a click.
     pub(crate) power_verb_opened: Option<Instant>,
     /// The focus timer's model, lengths and deadline (timer/app/mod.rs); the deadline is armed only
@@ -542,7 +542,7 @@ impl App {
             units_tap: None,
             power_timer: DeadlineTimer::new(),
             tools: crate::features::tools::ToolsApp::new(),
-            processes: crate::features::launcher::processes_app::ProcessesApp::new(),
+            processes: crate::features::processes::ProcessesApp::new(),
             power_verb_opened: None,
             timer,
             privacy_timer: DeadlineTimer::new(),

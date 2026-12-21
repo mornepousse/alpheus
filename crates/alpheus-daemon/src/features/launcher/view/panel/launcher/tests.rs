@@ -8,12 +8,12 @@ use crate::features::launcher::desktop::DesktopAction;
 use crate::features::launcher::history::History;
 use crate::features::launcher::matching::{Mode, Source};
 use crate::features::launcher::model::{Activation, Outcome};
-use crate::features::launcher::processes::ProcRow;
 use crate::features::launcher::scan::Catalog;
 use crate::features::launcher::view::tests::{
     NOW, app, assert_no_raw_hostile_characters, clip_box, clip_row, draw_in, kill_box, snapshot_with_shapes, tool_text,
 };
 use crate::features::launcher::view::{BoxLayout, Click, GlyphCheck, SEARCH_ICON, fit, hit, launcher_layout, render_with};
+use crate::features::processes::ProcRow;
 use crate::features::tools::Clip;
 use crate::keys::Key;
 use crate::list::{Boxed, ShapeKind};
@@ -441,7 +441,7 @@ fn a_force_kill_question_replaces_the_row_and_the_footer() {
 
 #[test]
 fn a_signalled_row_is_dim_and_says_what_it_was_sent() {
-    use crate::features::launcher::processes::Sig;
+    use crate::features::processes::Sig;
     let (mut l, b) = in_panel(kill_box());
     l.signal_result(4242, Sig::Term, Ok(()));
     l.signal_result(77, Sig::Kill, Ok(()));

@@ -368,7 +368,7 @@ pub(super) fn select_row(l: &mut Launcher, name: &str) {
 // --- the kill list ---
 
 pub(super) fn kill_box() -> Launcher {
-    use crate::features::launcher::processes::ProcRow;
+    use crate::features::processes::ProcRow;
     let row = |pid, name: &str, cmdline: &str, rss_kb, cpu_pct| ProcRow {
         pid,
         start: 1,

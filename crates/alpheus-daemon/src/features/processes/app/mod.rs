@@ -15,7 +15,7 @@
 
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::Launcher;
-use crate::features::launcher::processes::{self, Excluded, MAX_PROCESSES, ProcSample, Sig, SignalError, Signaller};
+use crate::features::processes::{self, Excluded, MAX_PROCESSES, ProcSample, Sig, SignalError, Signaller};
 use crate::log::write as log;
 use crate::wayland::App;
 use alpheus_common::compositor::Compositor;

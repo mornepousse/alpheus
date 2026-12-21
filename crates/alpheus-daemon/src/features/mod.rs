@@ -18,6 +18,7 @@ pub mod osd;
 pub mod portal;
 pub mod power;
 pub mod privacy;
+pub mod processes;
 pub mod quick;
 pub mod resources;
 pub mod settings;

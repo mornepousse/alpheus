@@ -418,8 +418,8 @@ Each has a page in [`features/`](features/README.md) unless noted.
   [Tools menu](features/tools-menu.md)) is a mode of the box, `tools/join.rs` is the one file
   that names the clipboard, Shield and diagnostics for it, and `tools/diag/mod.rs` builds the
   diagnostics tools' argv (the scans, the USB events). The kill list (`alpheus-launch --kill`) is
-  another mode: `processes.rs` is pure (the `/proc` snapshot, the rows, the exclusions, the one
-  `send`, through a `Signaller` seam) and `processes_app/mod.rs` the wiring, with one `DeadlineTimer`
+  another mode: `processes/mod.rs` is pure (the `/proc` snapshot, the rows, the exclusions, the one
+  `send`, through a `Signaller` seam) and `processes/app/mod.rs` the wiring, with one `DeadlineTimer`
   armed only while the list is open and its second sample or a force-kill question is pending.
   The recent files are another: `files/xbel/mod.rs` (a hand scanner of GTK's `recently-used.xbel`) and
   `files/mounts/mod.rs` are pure, `files/recent/mod.rs` reads and `stat`s the entries on the scan thread

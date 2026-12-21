@@ -13,10 +13,10 @@ use crate::features::launcher::matching::{
     Hit, Mode, Query, Ranker, Source, ToolHitRow, group_by_category, group_choices, holds_every_word,
 };
 use crate::features::launcher::prefix::{self, Prefix, search_url};
-use crate::features::launcher::processes::{ProcRow, Sig, SignalError};
 use crate::features::launcher::scan::Catalog;
 use crate::features::launcher::sources::Entries;
 use crate::features::launcher::symbols::{self, Row, Set};
+use crate::features::processes::{ProcRow, Sig, SignalError};
 use crate::features::tools::{Binds, RECENT_MAX, group_hits, recent_entries};
 use crate::features::tools::{Catalog as ToolsCatalog, Clip};
 use crate::features::tools::{Job, Level, RowId, Step, ToolAction, ToolRow, ToolsState};

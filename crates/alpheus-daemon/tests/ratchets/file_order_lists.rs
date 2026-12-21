@@ -61,7 +61,7 @@ pub const OUT_OF_ORDER: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/launcher/files/recent/mod.rs", 1),
     ("crates/alpheus-daemon/src/features/launcher/files/xbel/mod.rs", 1),
     ("crates/alpheus-daemon/src/features/launcher/matching/mod.rs", 3),
-    ("crates/alpheus-daemon/src/features/launcher/processes/mod.rs", 1),
+    ("crates/alpheus-daemon/src/features/processes/mod.rs", 1),
     ("crates/alpheus-daemon/src/features/launcher/scan/mod.rs", 3),
     ("crates/alpheus-daemon/src/features/tools/app/binds_disk.rs", 1),
     ("crates/alpheus-daemon/src/features/tools/catalog/mod.rs", 8),

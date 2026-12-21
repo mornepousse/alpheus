@@ -14,6 +14,9 @@
 //! See: docs/features/tools-menu.md ("Kill a process"), docs/decisions.md ("Only the user's own
 //! processes are offered, and a reused pid is never signalled").
 
+mod app;
+
+pub use app::ProcessesApp;
 use std::fs;
 use std::io::Read;
 use std::path::Path;
@@ -227,7 +230,7 @@ pub enum SignalError {
     Other,
 }
 
-/// How a signal is sent and a start time read: the real one in `processes_app/mod.rs`, a recorder in tests.
+/// How a signal is sent and a start time read: the real one in `app/mod.rs`, a recorder in tests.
 pub trait Signaller {
     fn signal(&self, pid: i32, sig: Sig) -> Result<(), SignalError>;
     /// The process's start time (`stat` field 22) now; None when it is gone.

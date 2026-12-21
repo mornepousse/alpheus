@@ -5,8 +5,8 @@ use super::*;
 use crate::features::launcher::LauncherConfig;
 use crate::features::launcher::Mode;
 use crate::features::launcher::Outcome;
-use crate::features::launcher::processes::ProcRow;
 use crate::features::launcher::testing::TempDir;
+use crate::features::processes::ProcRow;
 use crate::keys::Key;
 use std::cell::RefCell;
 
