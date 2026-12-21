@@ -174,7 +174,7 @@ new one.
 ```
 src/
   features/   one folder per feature: battery, bluetooth, wifi, timer, launcher...
-  shell/      what every feature shares and none owns: the guard, an overlay's close reason, the socket,
+  shell/      what every feature shares and none owns: the guard, an overlay's close reason, the popup host, the socket,
               the runner (App, the Wayland windows, the start and the loop follow)
   draw/       drawing the bar and the boxes
   sources/    the machinery the threads and D-Bus share
@@ -343,7 +343,7 @@ Each move updates its row.
   (`the_daemon_paints_with_roles_never_the_legacy_palette`; the test checks only that).
 - **`wayland/mod.rs`, `wayland/`, `shell/popup/`, `list/mod.rs`, `keys.rs`, `retired.rs`.** `App` and its
   Wayland handlers (one `Top` layer surface per output, the pointer, the keyboard); `shell/popup/` has
-  `OpenPopup` and the [popup body](GLOSSARY.md#popup-body) `PopupBody`; `list/mod.rs` (its `Boxed`, shapes and `padded` are `alpheus-surface`'s) the rows the
+  `Popups` (the host: the open popup, the shared keyboard, its painting), `OpenPopup` and the [popup body](GLOSSARY.md#popup-body) `PopupBody`; `list/mod.rs` (its `Boxed`, shapes and `padded` are `alpheus-surface`'s) the rows the
   launcher, the menus and the calendar share; `keys/mod.rs` (in `alpheus-surface`, re-exported) the
   keys the surfaces understand; `retired/mod.rs` (same) the Wayland objects that must not be dropped
   inside the loop's dispatch.
