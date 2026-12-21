@@ -532,10 +532,10 @@ fn a_stale_files_delivery_is_dropped_once_the_open_has_its_own() {
     assert!(script.recent.is_none());
 }
 
-/// A catalog is given to the open app launcher it is for, once: a later one of a previous open is stale,
+/// A catalog is given to the open app launcher it is for: a later one of a previous open is stale,
 /// and a script menu takes none.
 #[test]
-fn a_catalog_is_adopted_by_the_open_it_is_for_and_only_once() {
+fn a_catalog_is_adopted_by_the_open_it_is_for_and_a_stale_one_is_dropped() {
     let mut m = apps_model();
     assert!(m.catalog.is_none());
     assert!(adopt_catalog(&mut m, 3, 2, Catalog::default()), "none yet: adopts the scan in flight");
