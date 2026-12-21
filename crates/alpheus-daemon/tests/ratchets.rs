@@ -17,6 +17,8 @@ use long_functions::{CEILING, LONG, SLACK, TABLES};
 mod feature_paths;
 #[path = "ratchets/file_order.rs"]
 mod file_order;
+#[path = "ratchets/folder_width.rs"]
+mod folder_width;
 #[path = "ratchets/functions.rs"]
 mod functions;
 #[path = "ratchets/inline_tests.rs"]
