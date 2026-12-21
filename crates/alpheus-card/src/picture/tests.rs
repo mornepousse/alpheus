@@ -30,7 +30,7 @@ fn wipe_zeroes_every_module() {
 fn dropping_a_picture_wipes_it() {
     // The buffer is freed by the drop glue, so it cannot be read afterwards: the drop is pinned in
     // the source, where `Drop::drop` must call `wipe`.
-    let src = include_str!("../picture.rs");
+    let src = include_str!("mod.rs");
     let body = src.split("impl Drop for Picture").nth(1).and_then(|t| t.split("\n}\n").next()).expect("the Drop impl");
     assert!(body.contains("self.wipe()"), "Drop wipes the modules: {body}");
 }

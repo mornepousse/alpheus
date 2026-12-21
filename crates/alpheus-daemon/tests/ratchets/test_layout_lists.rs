@@ -2,14 +2,6 @@
 
 /// Files with a sibling folder of tests (workspace path, test files).
 pub const MISPLACED: &[(&str, usize)] = &[
-    ("crates/alpheus-card/src/card.rs", 1),
-    ("crates/alpheus-card/src/draw.rs", 1),
-    ("crates/alpheus-card/src/field.rs", 1),
-    ("crates/alpheus-card/src/log.rs", 1),
-    ("crates/alpheus-card/src/picture.rs", 1),
-    ("crates/alpheus-card/src/shell.rs", 1),
-    ("crates/alpheus-card/src/style.rs", 1),
-    ("crates/alpheus-card/src/turn.rs", 1),
     ("crates/alpheus-daemon/src/actions.rs", 1),
     ("crates/alpheus-daemon/src/appearance.rs", 1),
     ("crates/alpheus-daemon/src/compositor/niri.rs", 1),

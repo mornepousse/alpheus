@@ -3,9 +3,9 @@
 
 /// Files with bare `pub` struct fields (workspace path, count).
 pub const PUB_FIELDS: &[(&str, usize)] = &[
-    ("crates/alpheus-card/src/card.rs", 11),
-    ("crates/alpheus-card/src/field.rs", 2),
-    ("crates/alpheus-card/src/shell.rs", 2),
+    ("crates/alpheus-card/src/card/mod.rs", 11),
+    ("crates/alpheus-card/src/field/mod.rs", 2),
+    ("crates/alpheus-card/src/shell/mod.rs", 2),
     ("crates/alpheus-center/src/app/appearance/mod.rs", 16),
     ("crates/alpheus-center/src/app/diagnostics/mod.rs", 28),
     ("crates/alpheus-center/src/app/displays/mod.rs", 19),
