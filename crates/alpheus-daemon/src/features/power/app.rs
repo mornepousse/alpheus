@@ -105,13 +105,13 @@ pub(crate) fn pointer(menu: &mut Power, cell: Option<(u16, u16)>, kind: PopupPoi
 
 impl App {
     pub(crate) fn power_shown(&self) -> bool {
-        matches!(self.popup_body(), Some(PopupBody::Power(_)))
+        matches!(self.popup.body(), Some(PopupBody::Power(_)))
     }
 
     /// ↑ ↓ Tab Shift+Tab, Enter, Space, Escape; the keyboard's `repeat` flag tells the model a key
     /// is held, which it follows only to move.
     fn power_key(&mut self, k: Key) {
-        let (repeat, now) = (self.keyboard.repeat, Instant::now());
+        let (repeat, now) = (self.popup.keyboard().repeat, Instant::now());
         let action = self.power_with(|p| p.key(k, repeat, now));
         self.power_action(action);
     }
@@ -176,7 +176,7 @@ impl App {
     /// Runs `f` on the open menu and gives its answer, logging a countdown that starts or is
     /// cancelled (`countdown_log`); Nothing when the open popup is not the power menu.
     pub(crate) fn power_with(&mut self, f: impl FnOnce(&mut Power) -> PowerAction) -> PowerAction {
-        match self.popup_body_mut() {
+        match self.popup.body_mut() {
             Some(PopupBody::Power(p)) => {
                 let before = p.counting.map(|c| c.entry);
                 let action = f(p);
@@ -214,7 +214,7 @@ impl App {
     /// The open menu repainted (`popup_draw` commits nothing when its rows did not change), its
     /// timer re-synced.
     fn power_refresh(&mut self) {
-        let rows = match self.popup_body() {
+        let rows = match self.popup.body() {
             Some(PopupBody::Power(p)) => p.render(),
             _ => return,
         };
@@ -225,7 +225,7 @@ impl App {
     /// The timer follows the menu's deadline (the question's end, the countdown's next second), and
     /// is disarmed without one, so a menu with neither has no timer.
     pub(crate) fn power_timer_sync(&mut self) {
-        let at = match self.popup_body() {
+        let at = match self.popup.body() {
             Some(PopupBody::Power(p)) => p.deadline(),
             _ => None,
         };

@@ -23,7 +23,7 @@ impl PointerHandler for App {
             if small::pointer(self, conn, ev) {
                 continue;
             }
-            if self.popup.as_ref().is_some_and(|p| p.wl_surface() == &ev.surface) {
+            if self.popup.owns(&ev.surface) {
                 popup_surface_pointer(self, conn, ev);
                 continue;
             }
@@ -61,14 +61,17 @@ fn popup_surface_pointer(app: &mut App, conn: &Connection, ev: &PointerEvent) {
     // `last_press`, the click that asked the popup to open — so a mouse click running
     // a menu entry sends dbusmenu's `Event` with the click's own timestamp.
     if let PointerEventKind::Press { time, .. } = &ev.kind {
-        app.popup_press_time = *time;
+        app.popup.set_press_time(*time);
     }
     // The popup's OWN wheel accumulator, never the bar's
     // `app.wheel`: a notch half-scrolled on the bar must not carry into a menu, or
     // the other way around.
-    let kind = app.popup.as_mut().and_then(|open| popup_pointer_kind(&mut open.wheel, &ev.kind));
+    let kind = app.popup.wheel_mut().and_then(|wheel| popup_pointer_kind(wheel, &ev.kind));
     if let Some(kind) = kind {
-        app.popup_pointer_event(&ev.surface, ev.position, kind);
+        let (popups, mut ctx) = PaintCtx::split(app);
+        if let Some(cell) = popups.cell_at(&ev.surface, ev.position, &mut ctx) {
+            app.popup_pointer(cell, kind);
+        }
     }
 }
 
@@ -106,7 +109,7 @@ fn bar_press(app: &mut App, qh: &QueueHandle<App>, i: usize, ev: &PointerEvent, 
         app.menu.last_icon = None;
     }
     let b = actions::button(button);
-    let menu_shown_for = match app.popup_body() {
+    let menu_shown_for = match app.popup.body() {
         Some(PopupBody::Menu(_)) => app.menu.target.as_ref().map(|(k, _)| k),
         _ => None,
     };
@@ -116,8 +119,8 @@ fn bar_press(app: &mut App, qh: &QueueHandle<App>, i: usize, ev: &PointerEvent, 
     // the pointer (same client): it is a click outside that popup —
     // except a module popup's own second click: its toggle closes it.
     let pressed_popup = b.and_then(|b| app.module_popup_at(i, ev.position.0, b)).map(|(p, _, _)| p);
-    let toggles_own_popup = pressed_popup.is_some() && pressed_popup == app.popup_body().and_then(PopupBody::module_popup);
-    if app.popup.is_some() {
+    let toggles_own_popup = pressed_popup.is_some() && pressed_popup == app.popup.body().and_then(PopupBody::module_popup);
+    if app.popup.is_open() {
         // Where the compositor delivered it: a press meant for the popup but handed
         // to the bar (seen on Hyprland) shows here, at a row below the bar's own.
         log(&format!("popup: press on the bar at ({:.0}, {:.0})", ev.position.0, ev.position.1));
@@ -136,7 +139,7 @@ fn bar_press(app: &mut App, qh: &QueueHandle<App>, i: usize, ev: &PointerEvent, 
     // compositor `done` arriving ahead of the press does), else a quick reopen
     // on the same icon would be swallowed.
     app.menu.recently_closed = None;
-    let popup_only_closes = closed_by_done(&mut app.recently_closed_popup, pressed_popup, Instant::now());
+    let popup_only_closes = closed_by_done(app.popup.recently_closed_mut(), pressed_popup, Instant::now());
     if only_closes || popup_only_closes {
         return; // the menu's own icon: closed, never reopened (docs/decisions.md)
     }
@@ -174,7 +177,7 @@ impl App {
     /// tooltip's timer (only with tooltips on, and never while a grabbing popup or the launcher is
     /// open: no tooltip could show then).
     fn hover_moved(&mut self, i: usize, x: f64) {
-        let busy = self.popup.as_ref().is_some_and(|p| p.grab) || self.launcher_is_open() || self.notes_is_open();
+        let busy = self.popup.grabbing() || self.launcher_is_open() || self.notes_is_open();
         let tooltips = self.bar.config.tooltips && !busy;
         let e = self.surfaces[i].scale;
         let column = painter::column_under(x, e, self.fonts.advance(e));
@@ -192,7 +195,7 @@ impl App {
 
     /// Arm: the timer at that instant (a tooltip shown for another icon goes); Cancel: no timer, no tooltip.
     pub(crate) fn hover_apply(&mut self, c: HoverChange) {
-        let tooltip_shown = matches!(self.popup_body(), Some(PopupBody::Tooltip(_)));
+        let tooltip_shown = matches!(self.popup.body(), Some(PopupBody::Tooltip(_)));
         let Some(deadline) = self.hover.follow(c) else { return };
         if tooltip_shown {
             self.popup_close(PopupClose::HoverEnded);
@@ -202,8 +205,7 @@ impl App {
 
     /// The tooltip's item left the tray: its tooltip goes. A module's tooltip never goes with the tray.
     pub(crate) fn tooltip_item_gone(&mut self) {
-        let Some(open) = self.popup.as_ref() else { return };
-        if !matches!(open.body, PopupBody::Tooltip(_)) {
+        if !matches!(self.popup.body(), Some(PopupBody::Tooltip(_))) {
             return;
         }
         // A Tooltip popup is always paired with `menu.tooltip_owner` (set together in `hover_fire`,
@@ -252,7 +254,7 @@ impl App {
     pub(crate) fn hover_fire(app: &mut App, now: Instant) {
         app.hover.fired();
         let Some((key, anchor)) = app.hover.fire(now) else { return };
-        if app.popup.is_some() || app.launcher_is_open() || app.notes_is_open() {
+        if app.popup.is_open() || app.launcher_is_open() || app.notes_is_open() {
             return;
         }
         let text = match &key {

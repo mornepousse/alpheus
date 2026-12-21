@@ -281,23 +281,23 @@ impl App {
 
     /// Whether the timer popup is the popup currently open.
     pub(crate) fn timer_shown(&self) -> bool {
-        matches!(self.popup_body(), Some(PopupBody::Timer(_)))
+        matches!(self.popup.body(), Some(PopupBody::Timer(_)))
     }
 
     /// A key for the open popup: ↑ ↓ Tab Shift+Tab, ← →, Enter, Space, Escape. `repeat` tells a
     /// held key from a fresh press.
     fn timer_key(&mut self, k: Key) {
-        let repeat = self.keyboard.repeat;
-        let action = self.timer.with_popup(&mut self.popup, |p, t| p.key(t, k, repeat));
+        let repeat = self.popup.keyboard().repeat;
+        let action = self.timer.with_popup(self.popup.body_mut(), |p, t| p.key(t, k, repeat));
         self.timer_action(action);
     }
 
     /// Hovering selects, a left press acts, the wheel over the Timer row changes its length.
     fn timer_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
         let action = match (kind, cell.map(|(_, row)| row)) {
-            (PopupPointer::Motion, Some(r)) => self.timer.with_popup(&mut self.popup, |p, t| p.hover(t, r)),
-            (PopupPointer::Press(Button::Left), Some(r)) => self.timer.with_popup(&mut self.popup, |p, t| p.press(t, r)),
-            (PopupPointer::Scroll(steps), Some(r)) => self.timer.with_popup(&mut self.popup, |p, t| p.scroll(t, r, steps)),
+            (PopupPointer::Motion, Some(r)) => self.timer.with_popup(self.popup.body_mut(), |p, t| p.hover(t, r)),
+            (PopupPointer::Press(Button::Left), Some(r)) => self.timer.with_popup(self.popup.body_mut(), |p, t| p.press(t, r)),
+            (PopupPointer::Scroll(steps), Some(r)) => self.timer.with_popup(self.popup.body_mut(), |p, t| p.scroll(t, r, steps)),
             _ => TimerAction::Nothing,
         };
         self.timer_action(action);
@@ -325,7 +325,7 @@ impl App {
     /// clock): when the list of actions changes, the selection goes back to the first one.
     fn timer_refresh(&mut self) {
         let App { popup, timer, .. } = self;
-        let rows = match popup.as_mut().map(|p| &mut p.body) {
+        let rows = match popup.body_mut() {
             Some(PopupBody::Timer(p)) => {
                 p.set_shutdown(timer.shutdown.is_some());
                 p.follow(&timer.model);
@@ -339,7 +339,7 @@ impl App {
     /// Called just before the popup's content is dropped: keeps the Timer row's length for the
     /// next time it opens (for this session only, it is never saved).
     fn timer_flush(&mut self) {
-        if let Some(PopupBody::Timer(p)) = self.popup_body() {
+        if let Some(PopupBody::Timer(p)) = self.popup.body() {
             self.timer.minutes = p.minutes;
         }
     }

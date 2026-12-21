@@ -11,7 +11,7 @@ use crate::features::timer::popup::{TimerAction, TimerPopup};
 use crate::features::timer::steps::{SERVER_GRACE, same_deadline, shutdown_at, wait_for};
 use crate::features::timer::{Timer as Model, saved_pair};
 use crate::log::write as log;
-use crate::shell::popup::{OpenPopup, PopupBody};
+use crate::shell::popup::PopupBody;
 use crate::state_file;
 use crate::wayland::App;
 use alpheus_common::exec::Watched;
@@ -36,8 +36,8 @@ impl TimerApp {
 
     /// Runs `f` on the open popup and the timer, and returns its answer; Nothing when the timer
     /// popup is not open. (`f` is any function or closure taking those two and used exactly once.)
-    pub(super) fn with_popup(&self, popup: &mut Option<OpenPopup>, f: impl FnOnce(&mut TimerPopup, &Model) -> TimerAction) -> TimerAction {
-        match popup.as_mut().map(|p| &mut p.body) {
+    pub(super) fn with_popup(&self, body: Option<&mut PopupBody>, f: impl FnOnce(&mut TimerPopup, &Model) -> TimerAction) -> TimerAction {
+        match body {
             Some(PopupBody::Timer(p)) => f(p, &self.model),
             _ => TimerAction::Nothing,
         }

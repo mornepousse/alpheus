@@ -114,7 +114,7 @@ pub(crate) fn sync_step(q: Option<&Quick>, row_shown: bool, connected: bool, in_
 
 /// The open quick panel, if any.
 fn panel(app: &App) -> Option<&Quick> {
-    match app.popup_body() {
+    match app.popup.body() {
         Some(PopupBody::Quick(q)) => Some(q),
         _ => None,
     }
@@ -155,7 +155,7 @@ impl App {
 
     /// No acting connection: one line per open (`REFUSED`), or with no panel.
     fn bt_refused(&mut self, why: &str) {
-        let first = match self.popup_body_mut() {
+        let first = match self.popup.body_mut() {
             Some(PopupBody::Quick(q)) => q.note_failure(REFUSED),
             _ => true,
         };
@@ -214,7 +214,7 @@ impl App {
 
     /// The connection went under us: counted (`note_lost`, the syncs' bounded reopening).
     fn bt_note_lost(&mut self) {
-        if let Some(PopupBody::Quick(q)) = self.popup_body_mut() {
+        if let Some(PopupBody::Quick(q)) = self.popup.body_mut() {
             note_lost(q);
         }
     }

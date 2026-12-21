@@ -24,7 +24,7 @@ use crate::keys::Key;
 use crate::log::write as log;
 use crate::rfkill::{self, Airplane};
 use crate::shell::debounce::toggle_is_debounced;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, Popups};
 use crate::sources::dbus::wifi::WifiTap;
 use crate::state::Msg;
 use crate::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
@@ -129,7 +129,7 @@ impl App {
 
     /// Whether the open popup is the quick panel.
     pub(crate) fn quick_shown(&self) -> bool {
-        matches!(self.popup_body(), Some(PopupBody::Quick(_)))
+        matches!(self.popup.body(), Some(PopupBody::Quick(_)))
     }
 
     /// The backlight as the panel shows it: the OSD's device and directory, read once.
@@ -185,7 +185,7 @@ impl App {
 
     /// ↑ ↓ ← →, Space, Enter, Escape, Home, End; the repeat tells a held key.
     fn quick_key(&mut self, k: Key) {
-        let (repeat, now) = (self.keyboard.repeat, Instant::now());
+        let (repeat, now) = (self.popup.keyboard().repeat, Instant::now());
         let action = self.quick_with(|q, live| q.key(live, k, repeat, now));
         self.quick_action(action);
     }
@@ -226,7 +226,7 @@ impl App {
         // `let ... else` takes the value out of the `Some`, or runs the block, which must leave the
         // function: no bar of that name, so no panel.
         let Some(i) = self.surfaces.iter().position(|s| s.name == anchor.output) else { return };
-        let room = self.popup_room(i).1.saturating_sub(1);
+        let room = Popups::room(&self.surfaces[i], &self.outputs, self.bar.config.height).1.saturating_sub(1);
         // From here the sound thread publishes the list (Scope::Panel): every way out below, and
         // every close, goes back through `quick_closed`.
         let (sinks, headset) = quick_open_sound(self);
@@ -257,7 +257,7 @@ impl App {
     /// The panel just opened takes back an attempt still followed (`resumed`): its "…" tag,
     /// its timer, the detail when asked for (its rescan), the D-Bus thread's reading kept.
     fn quick_resume(&mut self) {
-        let action = match self.popup.as_mut().map(|p| &mut p.body) {
+        let action = match self.popup.body_mut() {
             Some(PopupBody::Quick(q)) => match self.quick.wifi_follow.take() {
                 Some(f) => resumed(q, f),
                 None => return,
@@ -302,7 +302,7 @@ impl App {
         // by `f`) and the bar and do-not-disturb state (only read to build `live`) are different things.
         let App { popup, bar, dnd, auto, .. } = self;
         let live = panel_live(bar, &dnd.model(), auto);
-        match popup.as_mut().map(|p| &mut p.body) {
+        match popup.body_mut() {
             Some(PopupBody::Quick(q)) => {
                 let before = counting_entry(q);
                 let action = f(q, &live);
@@ -381,7 +381,7 @@ impl App {
     /// The open password field handed to nmcli (`quick_spawn_secret`), then the panel repainted.
     fn quick_send_secret(&mut self, argv: &[String], what: &str) {
         let App { popup, exec, .. } = self;
-        let Some(PopupBody::Quick(q)) = popup.as_mut().map(|p| &mut p.body) else { return };
+        let Some(PopupBody::Quick(q)) = popup.body_mut() else { return };
         if let Some(line) = quick_spawn_secret(exec.as_ref(), q, argv, what) {
             log(&line);
         }
@@ -398,7 +398,7 @@ impl App {
         let rows = {
             let App { popup, bar, dnd, auto, .. } = &mut *self;
             let live = panel_live(bar, &dnd.model(), auto);
-            match popup.as_mut().map(|p| &mut p.body) {
+            match popup.body_mut() {
                 Some(PopupBody::Quick(q)) => {
                     let before = counting_entry(q);
                     q.fit(&live);
@@ -422,7 +422,7 @@ impl App {
     /// The timer follows the panel's earliest pending re-read, question or Wi-Fi deadline; with the
     /// panel closed, only a followed attempt's; none when nothing is pending.
     pub(crate) fn quick_timer_sync(&mut self) {
-        let at = match self.popup_body() {
+        let at = match self.popup.body() {
             Some(PopupBody::Quick(q)) => q.deadline(),
             _ => self.quick.wifi_follow.as_ref().map(WifiFollow::deadline),
         };
@@ -435,7 +435,7 @@ impl App {
     /// nothing.
     pub(crate) fn quick_wifi_sync(&self) {
         let Some(tap) = &self.quick.wifi_tap else { return };
-        let panel = match self.popup_body() {
+        let panel = match self.popup.body() {
             Some(PopupBody::Quick(q)) => q.wifi_scope(),
             _ => WifiScope::Closed,
         };
@@ -447,7 +447,7 @@ impl App {
     /// wakes the thread once; the same scope again, nothing.
     pub(crate) fn quick_vpn_sync(&self) {
         let Some(tap) = &self.quick.vpn_tap else { return };
-        tap.set(match self.popup_body() {
+        tap.set(match self.popup.body() {
             Some(PopupBody::Quick(q)) => q.vpn_scope(),
             _ => VpnScope::Closed,
         });
@@ -469,7 +469,7 @@ impl App {
     /// for their window sent, the due re-reads, then a refresh.
     pub(crate) fn quick_tick(app: &mut App, now: Instant) {
         app.quick.timer.fired();
-        let (mut due, device, kbd) = match app.popup_body_mut() {
+        let (mut due, device, kbd) = match app.popup.body_mut() {
             // The devices' names only for a re-read that is due: no String cloned on the other ticks.
             Some(PopupBody::Quick(q)) => {
                 let due = q.due(now);
@@ -516,7 +516,7 @@ impl App {
         if due.shield_failed {
             app.shield_failed_due(now);
         }
-        if let Some(PopupBody::Quick(q)) = app.popup_body_mut() {
+        if let Some(PopupBody::Quick(q)) = app.popup.body_mut() {
             if let Some(level) = level {
                 q.set_backlight(level);
             }
@@ -538,7 +538,7 @@ impl App {
     /// for their window are sent now, never lost; an attempt on a new network handed to the follower,
     /// the D-Bus thread's reading left as it is (never Closed in between).
     pub(crate) fn quick_flush(&mut self) {
-        let (leaving, waiting, follow) = match self.popup_body_mut() {
+        let (leaving, waiting, follow) = match self.popup.body_mut() {
             Some(PopupBody::Quick(q)) => (q.bt_leaving(), q.flush(), WifiFollow::leaving(&mut q.wifi)),
             _ => return,
         };
@@ -592,7 +592,7 @@ impl App {
         // Both taken always, so the bar never keeps either; the headset first: it
         // reads `sinks` as the panel-scope marker.
         let (headset, sinks) = (taken_headset(m), taken_sinks(m));
-        if let Some(PopupBody::Quick(q)) = self.popup_body_mut() {
+        if let Some(PopupBody::Quick(q)) = self.popup.body_mut() {
             if let Some(sinks) = sinks {
                 q.set_sinks(sinks);
             }
@@ -622,7 +622,7 @@ fn quick_take_wifi(app: &mut App, open: Option<u64>, state: Option<WifiState>) {
     let now = Instant::now();
     let current = app.quick.wifi_tap.as_ref().map(|t| t.snapshot().1);
     let App { popup, bar, dnd, quick, auto, .. } = &mut *app;
-    let news = match popup.as_mut().map(|p| &mut p.body) {
+    let news = match popup.body_mut() {
         Some(PopupBody::Quick(q)) => panel_wifi(q, &panel_live(bar, &dnd.model(), auto), open, state, current, now),
         _ => {
             // The follower's open is the one the tap still has (it never went Closed).
@@ -652,7 +652,7 @@ fn quick_take_bt(app: &mut App, open: Option<u64>, view: Option<BtView>) {
         app.bt_drop();
     }
     let App { popup, bar, dnd, auto, .. } = &mut *app;
-    let action = match popup.as_mut().map(|p| &mut p.body) {
+    let action = match popup.body_mut() {
         Some(PopupBody::Quick(q)) => panel_bt(q, &panel_live(bar, &dnd.model(), auto), open, view, current, now),
         _ => None,
     };
@@ -666,7 +666,7 @@ fn quick_take_vpn(app: &mut App, open: Option<u64>, state: Option<VpnState>) {
     let now = Instant::now();
     let current = app.quick.vpn_tap.as_ref().map(|t| t.snapshot().1);
     let App { popup, bar, dnd, auto, .. } = &mut *app;
-    let news = match popup.as_mut().map(|p| &mut p.body) {
+    let news = match popup.body_mut() {
         Some(PopupBody::Quick(q)) => panel_vpn(q, &panel_live(bar, &dnd.model(), auto), open, state, current, now),
         _ => None,
     };

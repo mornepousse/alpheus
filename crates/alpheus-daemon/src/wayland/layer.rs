@@ -32,7 +32,8 @@ impl CompositorHandler for App {
         if small::scale(self, surface, f) {
             return;
         }
-        if self.popup_scale(surface, f) {
+        let (popups, mut ctx) = PaintCtx::split(self);
+        if popups.rescale(surface, f, &mut ctx) {
             return;
         }
         if let Some(i) = self.index(surface)

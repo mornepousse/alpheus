@@ -28,7 +28,7 @@ pub(crate) enum How {
 /// `spawn_logged_scoped` returns.
 pub(crate) fn start(app: &mut App, how: How, argv: &[String], what: &str) {
     let App { popup, exec, .. } = app;
-    let q = match popup.as_mut().map(|p| &mut p.body) {
+    let q = match popup.body_mut() {
         Some(PopupBody::Quick(q)) => Some(q.as_mut()),
         _ => None,
     };

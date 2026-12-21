@@ -12,7 +12,7 @@ use crate::session_bus::codec::Layout;
 use crate::session_bus::hover::HoverKey;
 use crate::session_bus::menu::{Menu, MenuAction};
 use crate::session_bus::router::Tray;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, OpenPopup, PopupBody, PopupClose};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, Popups};
 use crate::wayland::{App, position_by};
 use smithay_client_toolkit::shell::WaylandSurface;
 use std::time::Instant;
@@ -65,7 +65,7 @@ impl App {
             return;
         }
         // One menu at a time: a menu on screen goes, and the new session replaces its session.
-        if matches!(self.popup_body(), Some(PopupBody::Menu(_))) {
+        if matches!(self.popup.body(), Some(PopupBody::Menu(_))) {
             self.popup_close(PopupClose::Replaced);
         }
         let opened = self.tray.conn_mut().is_some_and(|tray| tray.open_menu(&key));
@@ -87,13 +87,13 @@ impl App {
     /// The session's layout changed. If the menu is on screen the layout patches it (and may let a
     /// waiting submenu in). Otherwise, if a menu was asked for, this first layout opens its popup.
     pub(crate) fn menu_layout_changed(&mut self) {
-        let menu_shown = matches!(self.popup_body(), Some(PopupBody::Menu(_)));
+        let menu_shown = matches!(self.popup.body(), Some(PopupBody::Menu(_)));
         if menu_shown {
             // The three fields are taken out of `self` together so that the borrow checker sees
             // that the tray, the popup and the menu state are different things.
             let App { tray, popup, menu, .. } = self;
             let submenu_wanted = &mut menu.submenu_wanted;
-            let (Some(layout), Some(m)) = (layout_of(tray.conn()), menu_of(popup.as_mut())) else {
+            let (Some(layout), Some(m)) = (layout_of(tray.conn()), menu_of(popup.body_mut())) else {
                 return;
             };
             m.relayout(layout);
@@ -132,7 +132,7 @@ impl App {
             self.menu_end();
             return;
         };
-        let (max_columns, max_rows) = self.popup_room(i);
+        let (max_columns, max_rows) = Popups::room(&self.surfaces[i], &self.outputs, self.bar.config.height);
         let Some(layout) = layout_of(self.tray.conn()) else { return };
         let mut m = Menu::new();
         // Selects the first entry before the popup ever shows. See docs/decisions.md, "A tray menu
@@ -158,11 +158,11 @@ impl App {
     fn menu_repaint(&mut self) {
         // The bar is found by the popup's parent surface (its identity), as `popup_close` does: an
         // output's name can change (`update_output`) or be shared by two bars while the menu is open.
-        let Some(popup) = self.popup.as_ref() else { return };
-        let Some(i) = position_by(&self.surfaces, |s| s.layer.wl_surface(), popup.parent_surface()) else { return };
-        let (max_columns, max_rows) = self.popup_room(i);
+        let Some(parent) = self.popup.parent() else { return };
+        let Some(i) = position_by(&self.surfaces, |s| s.layer.wl_surface(), parent) else { return };
+        let (max_columns, max_rows) = Popups::room(&self.surfaces[i], &self.outputs, self.bar.config.height);
         let App { tray, popup, .. } = self;
-        let (Some(layout), Some(m)) = (layout_of(tray.conn()), menu_of(popup.as_mut())) else {
+        let (Some(layout), Some(m)) = (layout_of(tray.conn()), menu_of(popup.body_mut())) else {
             return;
         };
         let (columns, rows) = m.size(layout, max_columns, max_rows);
@@ -202,7 +202,7 @@ impl App {
                 self.tray_sync();
                 let App { tray, popup, menu, .. } = self;
                 let submenu_wanted = &mut menu.submenu_wanted;
-                let (Some(layout), Some(m)) = (layout_of(tray.conn()), menu_of(popup.as_mut())) else {
+                let (Some(layout), Some(m)) = (layout_of(tray.conn()), menu_of(popup.body_mut())) else {
                     return;
                 };
                 if m.enter(id, layout) {
@@ -248,9 +248,8 @@ fn layout_of(tray: Option<&Tray>) -> Option<&Layout> {
 }
 
 /// The menu in the open popup, if the popup is a menu.
-fn menu_of(popup: Option<&mut OpenPopup>) -> Option<&mut Menu> {
-    let popup = popup?;
-    match &mut popup.body {
+fn menu_of(body: Option<&mut PopupBody>) -> Option<&mut Menu> {
+    match body? {
         PopupBody::Menu(menu) => Some(menu),
         _ => None,
     }

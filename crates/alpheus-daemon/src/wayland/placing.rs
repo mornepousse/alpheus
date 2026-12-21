@@ -64,7 +64,9 @@ impl App {
         let moving: Vec<wl_surface::WlSurface> =
             (self.surfaces.iter().zip(&wanted)).filter(|(s, w)| s.placement != **w).map(|(s, _)| s.layer.wl_surface().clone()).collect();
         for parent in &moving {
-            self.popup_close_if_parent(parent, PopupClose::Restyled);
+            if self.popup.hangs_from(parent) {
+                self.popup_close(PopupClose::Restyled);
+            }
         }
         let App { surfaces, compositor, .. } = self;
         for (s, wanted) in surfaces.iter_mut().zip(wanted).filter(|(s, w)| s.placement != *w) {

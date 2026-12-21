@@ -39,7 +39,7 @@ use crate::placement::{Placement, band_inset};
 use crate::session_bus::ItemKey;
 use crate::session_bus::hover::{self, HoverChange, HoverKey, HoverRef};
 use crate::shell::overlay::CloseReason;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, OpenPopup, PopupBody, PopupClose, PopupPointer};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PaintCtx, PopupBody, PopupClose, PopupPointer};
 use crate::startup::Mail;
 use crate::state::Bar;
 use alpheus_common::exec::Executor;
@@ -168,6 +168,13 @@ pub(crate) struct Surface {
     opaque_failing: bool,
 }
 
+impl Surface {
+    /// The logical height of the output this bar is on, 720 when it reports no size.
+    pub(crate) fn output_height(&self, outputs: &OutputState) -> u32 {
+        outputs.info(&self.output).and_then(|o| o.logical_size).map_or(720, |(_, h)| h.max(1) as u32)
+    }
+}
+
 pub struct App {
     registry: RegistryState,
     pub(crate) outputs: OutputState,
@@ -236,10 +243,6 @@ pub struct App {
     /// The last button press (serial, time, surface-local position): Activate's
     /// coordinates, the popup grab.
     pub(crate) last_press: Option<(u32, u32, (f64, f64))>,
-    /// The last press's time ON THE OPEN POPUP's surface:
-    /// never `last_press`, which is the bar's own — a mouse click inside a menu running an entry
-    /// sends dbusmenu's `Event` with THIS time, not the click that asked the popup to open.
-    pub(crate) popup_press_time: u32,
     /// The launcher while open; None at rest (nothing of it resident).
     pub(crate) launcher: Option<OpenLauncher>,
     /// Bumped at each open: a scan result from an older open is ignored.
@@ -258,12 +261,9 @@ pub struct App {
     pub(crate) center: crate::features::center::Center,
     /// The loop's mailbox (startup/mod.rs sets it): a scan posts its catalog there.
     pub(crate) mail: Option<channel::Sender<Mail>>,
-    /// xdg_wm_base, for the popups; None: no popups (logged once at startup).
-    pub(crate) xdg: Option<XdgShell>,
-    /// The open popup (menu, tooltip, calendar); None at rest.
-    pub(crate) popup: Option<OpenPopup>,
-    /// The bound keyboard and what follows its keys (shell/popup/mod.rs).
-    pub(crate) keyboard: crate::shell::popup::Keyboard,
+    /// The popup host: the open popup, the shared keyboard, xdg_wm_base and the press race's memory
+    /// (shell/popup/popups.rs).
+    pub(crate) popup: crate::shell::popup::Popups,
     /// The tray icon or module the pointer rests on (tooltips), its timer (armed only while it rests
     /// on one) and the bar surface it was seen on (wayland/hover_app/mod.rs).
     pub(crate) hover: hover_app::HoverApp,
@@ -317,12 +317,6 @@ pub struct App {
     pub(crate) camera: crate::features::privacy::camera_app::Camera,
     /// The tray menus' and tooltip's state (tray/menu_app/mod.rs).
     pub(crate) menu: crate::features::tray::menu_app::TrayMenu,
-    /// The module popup last closed by `done`, and when (the calendar on Hyprland and niri; the media
-    /// popup): a left press on that module within `RECENT_CLOSE_WINDOW` only closes.
-    pub(crate) recently_closed_popup: Option<(ModulePopup, Instant)>,
-    /// Whether the bar's layer surface goes `Exclusive` while a grabbing popup is open
-    /// (`popup::bar_exclusive_during_grab`): decided once at startup from the compositor.
-    pub(crate) exclusive_during_grab: bool,
     /// Raised by a `Msg::Compositor` message, consumed once per
     /// `dispatch()` pass (`startup::WindowsFeed`): an open launcher's windows
     /// are fed at most once per pass, never once per message — a burst
@@ -490,7 +484,6 @@ impl App {
             dnd: crate::features::dnd::DndApp::new(),
             hwheel: Wheel::default(),
             last_press: None,
-            popup_press_time: 0,
             launcher: None,
             launcher_generation: 0,
             notes: crate::features::notes::NotesApp::new(),
@@ -500,9 +493,7 @@ impl App {
             wallpaper: crate::features::wallpaper::app::Wallpaper::default(),
             center: crate::features::center::Center::new(),
             mail: None,
-            xdg,
-            popup: None,
-            keyboard: Default::default(),
+            popup: crate::shell::popup::Popups::new(xdg, exclusive_during_grab(globals)),
             hover: hover_app::HoverApp::new(),
             media: crate::features::media::MediaApp::new(),
             bubbles: crate::features::notify::bubbles_surface::BubbleSurface::new(),
@@ -519,8 +510,6 @@ impl App {
             privacy: crate::features::privacy::PrivacyApp::new(),
             camera: crate::features::privacy::camera_app::Camera::new(),
             menu: Default::default(),
-            recently_closed_popup: None,
-            exclusive_during_grab: exclusive_during_grab(globals),
             windows_dirty: false,
             scan_started: None,
             opaque_scratch: Vec::new(),
@@ -671,18 +660,6 @@ delegate_dispatch2!(App);
 delegate_noop!(App: ignore WpViewporter);
 delegate_noop!(App: ignore WpViewport);
 delegate_registry!(App);
-
-impl App {
-    /// Cells a popup may take under bar `i`: its columns, and the output's rows below the bar.
-    pub(crate) fn popup_room(&self, i: usize) -> (u16, u16) {
-        let s = &self.surfaces[i];
-        let columns = s.last.as_ref().map_or(0, Grid::width);
-        let height = self.bar.config.height.max(1);
-        let output_height = self.outputs.info(&s.output).and_then(|o| o.logical_size).map_or(720, |(_, h)| h.max(1) as u32);
-        let rows = (output_height / height).saturating_sub(1).min(u32::from(u16::MAX)) as u16;
-        (columns, rows)
-    }
-}
 
 impl crate::startup::DeferredRedraw for App {
     fn bar_mut(&mut self) -> &mut Bar {

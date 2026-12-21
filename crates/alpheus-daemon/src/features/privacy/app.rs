@@ -47,7 +47,7 @@ pub(crate) const OPS: PopupOps = PopupOps {
 
 impl App {
     pub(crate) fn privacy_shown(&self) -> bool {
-        matches!(self.popup_body(), Some(PopupBody::Privacy))
+        matches!(self.popup.body(), Some(PopupBody::Privacy))
     }
 
     /// The popup selects nothing: Escape closes it, and every other key does nothing.

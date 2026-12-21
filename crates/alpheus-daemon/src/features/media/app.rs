@@ -80,7 +80,7 @@ impl App {
 
     /// Whether the open popup is the media popup.
     pub(crate) fn media_shown(&self) -> bool {
-        matches!(self.popup_body(), Some(PopupBody::Media(_)))
+        matches!(self.popup.body(), Some(PopupBody::Media(_)))
     }
 
     /// `f` on the open media popup and the players; Nothing when either is missing.
@@ -89,9 +89,8 @@ impl App {
         // (changed) and the players (only read) are different things.
         let App { tray, link, popup, .. } = self;
         let Some(mpris) = mpris_of(tray.conn(), link.session.as_ref()) else { return MediaAction::Nothing };
-        let Some(open) = popup.as_mut() else { return MediaAction::Nothing };
-        match &mut open.body {
-            PopupBody::Media(p) => f(p, mpris.players()),
+        match popup.body_mut() {
+            Some(PopupBody::Media(p)) => f(p, mpris.players()),
             _ => MediaAction::Nothing,
         }
     }
@@ -146,8 +145,8 @@ impl App {
         let rows = {
             // As in `media_with`: the popup is changed (`fit`), the players only read.
             let App { tray, link, popup, .. } = &mut *self;
-            match (mpris_of(tray.conn(), link.session.as_ref()), popup.as_mut()) {
-                (Some(mpris), Some(open)) => match &mut open.body {
+            match (mpris_of(tray.conn(), link.session.as_ref()), popup.body_mut()) {
+                (Some(mpris), Some(body)) => match body {
                     PopupBody::Media(p) if mpris.players().shown().next().is_some() => {
                         let players = mpris.players();
                         p.fit(players);

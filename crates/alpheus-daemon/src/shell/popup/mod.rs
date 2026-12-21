@@ -6,6 +6,9 @@
 //! lives in `OpenPopup` and is dropped whole on close, so nothing of a popup stays. What a popup
 //! shows (`PopupBody`) and how it answers a key or a press is each feature's (the tooltip, the
 //! menus, the calendar, the panels, the chips); the table `POPUPS` is how this file reaches them.
+//! The host itself is one object, `Popups` (`popups/mod.rs`: the open popup, the keyboard, `xdg_wm_base`,
+//! its painting in `popups/paint.rs`); what needs the launcher, the menu's session or a module's
+//! hooks stays here as `App` methods (`popup_open`, `popup_close`, the key and the pointer).
 //!
 //! The keyboard is shared with the launcher: bound while the launcher or a grabbing popup needs
 //! it, released once neither does, but the launcher's close keeps it (decisions.md, "The launcher
@@ -54,7 +57,7 @@ use crate::painter::{FrameInk, GridPaint};
 use crate::session_bus::codec::Layout;
 use crate::session_bus::menu::{Menu, MenuAction};
 use crate::session_bus::menu_session::MenuSession;
-use crate::wayland::{App, pick_buffer, position_by};
+use crate::wayland::{App, position_by};
 use alpheus_paint::overlay;
 pub use alpheus_paint::overlay::{box_size, cell_under_fitted};
 use held::{KeysDown, Release, release_decision};
@@ -449,92 +452,19 @@ impl App {
         self.surfaces.iter().position(|s| s.name == output && s.configured)
     }
 
-    /// Paints `rows` (resizing when their size changed: reposition when xdg_wm_base ≥ 3, else a new buffer size).
+    /// Paints `rows` in the open popup (`Popups::paint`).
     pub fn popup_paint(&mut self, rows: Boxed) {
-        let Some(open) = self.popup.as_mut() else { return };
-        let cells = rows.cells();
-        open.rows = rows;
-        if cells != open.cells && self.popup_reposition(cells) {
-            return; // its configure paints
-        }
-        self.popup_draw();
-    }
-
-    /// Recomputes the positioner's size and anchor rect for `cells` at the popup's current scale,
-    /// and asks the compositor to reposition it (xdg_wm_base ≥ 3) or just updates `size` for the
-    /// next buffer (older compositors); true: a reposition was requested, its `configure` paints —
-    /// the caller must not draw now. Shared by `popup_paint` (the cell count changed) and
-    /// `popup_scale` (the SAME cell count can still occupy a slightly different
-    /// pixel size at a different scale — the font's physical advance does not always scale
-    /// exactly — so a scale change must recompute the placement too, not just redraw in place).
-    fn popup_reposition(&mut self, cells: (u16, u16)) -> bool {
-        let height = self.bar.config.height;
-        let reposition = self.xdg.as_ref().is_some_and(|x| x.xdg_wm_base().version() >= REPOSITION_VERSION);
-        let App { popup, fonts, xdg, bar, .. } = self;
-        let Some(open) = popup.as_mut() else { return false };
-        open.cells = cells;
-        let e = open.scale.max(1);
-        let advance = fonts.advance(e);
-        let size = box_size(cells.0, cells.1, advance, height * e as u32, e, &fonts.frame(e));
-        let p = placement(&open.anchor, size, logical_advance(advance, e), height).inside(crate::placement::band_offset(bar.style));
-        open.size = (p.width as u32, p.height as u32);
-        if let (true, Some(xdg)) = (reposition, xdg.as_ref())
-            && let Ok(positioner) = XdgPositioner::new(xdg)
-        {
-            positioner.set_size(p.width, p.height);
-            positioner.set_anchor_rect(p.anchor_x, 0, p.anchor_width, p.bar_height);
-            positioner.set_anchor(Edge::BottomLeft);
-            positioner.set_gravity(Gravity::BottomRight);
-            positioner
-                .set_constraint_adjustment(ConstraintAdjustment::SlideX | ConstraintAdjustment::FlipY | ConstraintAdjustment::ResizeY);
-            open.token += 1;
-            open.popup.reposition(&positioner, open.token);
-            open.configured = false; // its configure paints
-            return true;
-        }
-        // xdg_wm_base < 3, or the positioner failed: a buffer of the new size, drawn now.
-        false
-    }
-
-    /// The open popup redrawn even if its rows did not change (a new theme).
-    pub(crate) fn popup_repaint(&mut self) {
-        if let Some(open) = self.popup.as_mut() {
-            open.last = None;
-        }
-        self.popup_draw();
-    }
-
-    fn popup_draw(&mut self) {
-        let height = self.bar.config.height;
-        let App { popup, fonts, roles, .. } = self;
-        let Some(open) = popup.as_mut() else { return };
-        if !open.configured || open.last.as_ref() == Some(&open.rows) {
-            return;
-        }
-        let e = open.scale.max(1);
-        let (w, h) = (open.size.0 * e as u32, open.size.1 * e as u32);
-        let OpenPopup { buffers, pool, popup, rows, .. } = open;
-        let Some(used) = pick_buffer(buffers, pool, w, h) else { return };
-        let Some(px) = buffers[used].0.canvas(pool) else { return };
-        px.fill(0);
-        fonts.paint_boxed(rows, roles, px, w, h, height * e as u32, e, FrameInk::Border);
-        let surface = popup.wl_surface();
-        surface.set_buffer_scale(e);
-        surface.damage_buffer(0, 0, w as i32, h as i32);
-        if buffers[used].0.attach_to(surface).is_err() {
-            return;
-        }
-        surface.commit();
-        open.last = Some(open.rows.clone());
+        let (popups, mut ctx) = PaintCtx::split(self);
+        popups.paint(rows, &mut ctx);
     }
 
     /// Drops everything the popup holds; the keyboard goes back if nothing else needs it.
     pub fn popup_close(&mut self, why: PopupClose) {
         // A menu's D-Bus session ends with its popup — except when a new menu replaces it (the tray
         // already swapped the session); a menu still being fetched dies with the launcher opening.
-        let menu = matches!(self.popup_body(), Some(PopupBody::Menu(_)));
+        let menu = matches!(self.popup.body(), Some(PopupBody::Menu(_)));
         // A module popup's own hooks (its `POPUPS` row): `flush` before its body goes, `closed` after.
-        let kind = self.popup_body().and_then(PopupBody::module_popup);
+        let kind = self.popup.body().and_then(PopupBody::module_popup);
         // The compositor may deliver `xdg_popup.
         // done` (routed here as Dismissed) before the press that follows it reaches the bar — a
         // record of what just closed, by whom it was opened, and when, lets that next press still
@@ -551,7 +481,7 @@ impl App {
         if why == PopupClose::Dismissed
             && let Some(p) = kind
         {
-            self.recently_closed_popup = Some((p, Instant::now()));
+            self.popup.note_closed_by_done(p, Instant::now());
         }
         if (menu && why != PopupClose::Replaced) || (why == PopupClose::Launcher && self.menu.target.is_some()) {
             self.menu_end();
@@ -573,18 +503,7 @@ impl App {
             (p.ops().closed)(self);
         }
         if grab {
-            // By the parent's surface IDENTITY, never by `anchor.output` or a bar's `name`:
-            // a name can change after the fact (`update_output`) or be
-            // shared for a moment by two bars, and the wrong bar — or none — would stay stuck
-            // `Exclusive`, holding the keyboard.
-            // Only if `popup_open` set it (`exclusive_during_grab`: not on Hyprland, unless keyed).
-            let bar =
-                if self.exclusive_during_grab || keyed { position_by(&self.surfaces, |s| s.layer.wl_surface(), &parent) } else { None };
-            if let Some(i) = bar {
-                let layer = &self.surfaces[i].layer;
-                layer.set_keyboard_interactivity(KeyboardInteractivity::None);
-                layer.commit();
-            }
+            self.popup.release_bar(&self.surfaces, &parent, keyed);
             self.keyboard_release();
         }
         log(&format!("popup closed ({})", why.text()));
@@ -592,23 +511,13 @@ impl App {
         crate::memory::release_memory();
     }
 
-    /// The open popup's body, if any.
-    pub(crate) fn popup_body(&self) -> Option<&PopupBody> {
-        self.popup.as_ref().map(|p| &p.body)
-    }
-
-    /// The open popup's body, mutably.
-    pub(crate) fn popup_body_mut(&mut self) -> Option<&mut PopupBody> {
-        self.popup.as_mut().map(|p| &mut p.body)
-    }
-
     /// A key while a grabbing popup is open (the launcher is closed).
     pub(crate) fn popup_key(&mut self, k: Key) {
-        let Some(body) = self.popup_body() else { return };
+        let Some(body) = self.popup.body() else { return };
         match body {
             PopupBody::Menu(_) => {
                 let action = self.menu_with(|m, layout| m.key(k, layout));
-                self.menu_action(action, self.keyboard.time);
+                self.menu_action(action, self.popup.keyboard().time);
             }
             PopupBody::Tooltip(_) => {}
             // The module popups: their own row (`POPUPS`).
@@ -634,7 +543,7 @@ impl App {
     /// wrongly, as "escape".
     fn menu_with(&mut self, f: impl FnOnce(&mut Menu, &Layout) -> MenuAction) -> MenuAction {
         let App { tray, popup, .. } = self;
-        match (tray.conn().and_then(|t| t.menu()).and_then(MenuSession::layout), popup.as_mut().map(|p| &mut p.body)) {
+        match (tray.conn().and_then(|t| t.menu()).and_then(MenuSession::layout), popup.body_mut()) {
             (Some(layout), Some(PopupBody::Menu(m))) => f(m, layout),
             _ => MenuAction::Nothing,
         }
@@ -643,7 +552,7 @@ impl App {
     /// The pointer on the popup, at `cell` (column, row) of its rows; None: in the frame's margin,
     /// where no cell is.
     pub(crate) fn popup_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
-        let Some(body) = self.popup_body() else { return };
+        let Some(body) = self.popup.body() else { return };
         match body {
             // One entry per row: the column never matters.
             PopupBody::Menu(_) => {
@@ -657,7 +566,7 @@ impl App {
                 // The popup's OWN last press, never the
                 // bar's `last_press` — that one is the click that asked the popup to open (a
                 // right click, say), not necessarily the one running an entry inside it.
-                self.menu_action(action, self.popup_press_time);
+                self.menu_action(action, self.popup.press_time());
             }
             // A press on the tooltip dismisses it (nothing in it is clickable).
             PopupBody::Tooltip(_) => {
@@ -681,33 +590,11 @@ impl App {
         }
     }
 
-    /// Pointer events on the popup's surface; false: not ours.
-    pub(crate) fn popup_pointer_event(&mut self, surface: &wl_surface::WlSurface, position: (f64, f64), kind: PopupPointer) -> bool {
-        let height = self.bar.config.height;
-        let Some(open) = self.popup.as_ref() else { return false };
-        if open.wl_surface() != surface {
-            return false;
-        }
-        let e = open.scale.max(1);
-        let cells = open.cells;
-        let frame = self.fonts.frame(e);
-        let cell = cell_under_fitted(position.0, position.1, e, self.fonts.advance(e), height * e as u32, &frame, cells, open.size);
-        self.popup_pointer(cell, kind);
-        true
-    }
-
-    /// Closes the open popup if it hangs from `parent` (a bar about to be re-placed).
-    pub(crate) fn popup_close_if_parent(&mut self, parent: &wl_surface::WlSurface, why: PopupClose) {
-        if self.popup.as_ref().is_some_and(|p| &p.parent == parent) {
-            self.popup_close(why);
-        }
-    }
-
     /// The popup's parent bar surface goes (output unplugged, surface closed): the popup goes
     /// first — compared by surface IDENTITY, never by `anchor.output`
     /// or a bar's `name`, both of which can go stale (see `popup_close`).
     pub(crate) fn popup_output_gone(&mut self, parent: &wl_surface::WlSurface) {
-        if self.popup.as_ref().is_some_and(|p| &p.parent == parent) {
+        if self.popup.hangs_from(parent) {
             self.popup_close(PopupClose::OutputGone);
         }
         // A tooltip's hover tracking must not survive the bar it was armed on going away:
@@ -717,39 +604,16 @@ impl App {
         let c = self.hover.cancel();
         self.hover_apply(c);
     }
-
-    /// Scale change of the popup: repainted at the new scale; false: not ours.
-    pub(crate) fn popup_scale(&mut self, surface: &wl_surface::WlSurface, factor: i32) -> bool {
-        let Some(open) = self.popup.as_mut() else { return false };
-        if open.wl_surface() != surface {
-            return false;
-        }
-        if open.scale != factor {
-            open.scale = factor;
-            open.last = None;
-            let cells = open.cells;
-            // Through `popup_paint`'s own resize path: the placement must be
-            // recomputed at the new scale, not just redrawn at the old one.
-            if !self.popup_reposition(cells) {
-                self.popup_draw();
-            }
-        }
-        true
-    }
 }
 
 impl PopupHandler for App {
     fn configure(&mut self, _: &Connection, _: &QueueHandle<Self>, popup: &Popup, config: PopupConfigure) {
-        let Some(open) = self.popup.as_mut().filter(|o| o.popup == *popup) else { return };
-        // The compositor's size (resize-y may have shortened it); never zero.
-        open.size = (config.width.max(1) as u32, config.height.max(1) as u32);
-        open.configured = true;
-        open.last = None;
-        self.popup_draw();
+        let (popups, mut ctx) = PaintCtx::split(self);
+        popups.configured(popup, (config.width, config.height), &mut ctx);
     }
 
     fn done(&mut self, _: &Connection, _: &QueueHandle<Self>, popup: &Popup) {
-        if self.popup.as_ref().is_some_and(|o| o.popup == *popup) {
+        if self.popup.is_popup(popup) {
             self.popup_close(PopupClose::Dismissed);
         }
     }
@@ -764,7 +628,9 @@ impl WindowHandler for App {
 mod held;
 mod keyboard;
 mod open;
+mod popups;
 #[cfg(test)]
 mod tests;
 mod verb;
+pub(crate) use popups::{PaintCtx, Popups};
 pub(crate) use verb::popup_verb;

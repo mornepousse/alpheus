@@ -766,11 +766,11 @@ fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
     let prod = production_code_without_comments(popup);
     let popup_close = function_body(&prod, "pub fn popup_close(");
     assert!(!popup_close.contains(".name =="), "popup_close must not look up its parent by name: {popup_close}");
-    assert!(popup_close.contains("position_by"), "popup_close must look up its parent by identity: {popup_close}");
+    assert!(popup_close.contains("release_bar(&self.surfaces, &parent"), "popup_close must look up its parent by identity: {popup_close}");
     let popup_output_gone = function_body(&prod, "pub(crate) fn popup_output_gone(");
     assert!(!popup_output_gone.contains(".name =="), "popup_output_gone must not look up its parent by name: {popup_output_gone}");
     assert!(
-        popup_output_gone.contains("&p.parent == parent"),
+        popup_output_gone.contains("self.popup.hangs_from(parent)"),
         "popup_output_gone must compare the stored parent identity: {popup_output_gone}"
     );
 }
@@ -843,10 +843,10 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
         assert!(body.contains("self.keyboard_retire(k)"), "{f} must retire the keyboard, never drop it: {body}");
     }
     let retire = function_body(&popup, "fn keyboard_retire(");
-    assert!(retire.contains("self.keyboard.retired.hold(k)"), "keyboard_retire must hold it: {retire}");
+    assert!(retire.contains("self.popup.keyboard_mut().retired.hold(k)"), "keyboard_retire must hold it: {retire}");
     let run = function_body(&startup, "fn main_loop(");
     let dispatch = run.find("event_loop.dispatch(").expect("the loop dispatches");
-    let drain = run.find("state.keyboard.retired.drain()").expect("the loop must drain the retired keyboards");
+    let drain = run.find("state.popup.keyboard_mut().retired.drain()").expect("the loop must drain the retired keyboards");
     assert!(dispatch < drain, "drained after the dispatch returns, never inside it: {run}");
 }
 
@@ -910,12 +910,12 @@ fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
     let open = function_body(&surface, "pub fn launcher_open(");
     assert!(open.contains("self.menu.last_icon = None"), "launcher_open must drop the remembered tray press: {open}");
     let close = function_body(&popup, "pub fn popup_close(");
-    assert!(close.contains("self.exclusive_during_grab"), "popup_close must only reset what popup_open set: {close}");
+    assert!(close.contains("self.popup.release_bar("), "popup_close must only reset what popup_open set: {close}");
     let opened = src("shell/popup/open.rs");
     let opening = function_body(&opened, "pub fn popup_open(");
     let creating = function_body(&opened, "fn create_popup(");
     assert!(
-        opening.contains("let exclusive = grab && (self.exclusive_during_grab || keyed);")
+        opening.contains("let exclusive = grab && (self.popup.exclusive_during_grab() || keyed);")
             && opening.contains("create_popup(self, qh, &layer, &positioner, exclusive, serial)")
             && creating.contains("if exclusive {\n                layer.set_keyboard_interactivity(KeyboardInteractivity::None)"),
         "popup_open's error path must only reset what it set (a keyed popup set it on every compositor): {opening} {creating}"
@@ -3814,7 +3814,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     // flag to the model, never a constant.
     assert!(row.contains("key: App::power_key,"), "{row}");
     let key = function_body(&power_app, "fn power_key(");
-    assert!(key.contains("self.keyboard.repeat") && key.contains("p.key(k, repeat, now)"), "the repeat reaches the model: {key}");
+    assert!(key.contains("self.popup.keyboard().repeat") && key.contains("p.key(k, repeat, now)"), "the repeat reaches the model: {key}");
 }
 
 /// Whatever closes the timer popup, `TimerApp::sync` drops the one-second tick and an end it showed is seen (read in the source).
@@ -3841,7 +3841,7 @@ fn the_keyboards_own_repeat_is_told_from_a_press() {
     let popup = production_code_without_comments(&files.iter().find(|f| relative_path(&f.0) == "shell/popup/keyboard.rs").unwrap().1);
     for f in ["pub(crate) fn keyboard_acquire(", "fn repeat_key("] {
         let body = function_body(&popup, f);
-        let (raised, lowered) = (body.find("keyboard.repeat = true"), body.find("keyboard.repeat = false"));
+        let (raised, lowered) = (body.find("keyboard_mut().repeat = true"), body.find("keyboard_mut().repeat = false"));
         let event = body.find("key_event(");
         assert!(matches!((raised, event, lowered), (Some(r), Some(e), Some(l)) if r < e && e < l), "{f}: {body}");
     }

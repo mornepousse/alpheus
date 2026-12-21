@@ -285,7 +285,7 @@ impl App {
     /// A key press or repeat while the selector is open.
     pub(crate) fn select_key(&mut self, event: KeyEvent) {
         let Some(key) = sel_key(event.keysym) else { return };
-        let mods = self.keyboard.mods;
+        let mods = self.popup.keyboard().mods;
         self.select_input(SelInput::Key(key, mods));
     }
 

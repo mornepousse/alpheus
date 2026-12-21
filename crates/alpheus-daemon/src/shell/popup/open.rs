@@ -65,7 +65,7 @@ fn create_popup(
     }
     let surface = app.compositor.create_surface(qh);
     // Re-borrowed (the closes before took `&mut App`): confirmed non-None by the caller.
-    let xdg = app.xdg.as_ref()?;
+    let xdg = app.popup.xdg()?;
     let popup = match Popup::from_surface(None, positioner, qh, surface, xdg) {
         Ok(popup) => popup,
         Err(e) => {
@@ -107,7 +107,7 @@ impl App {
         // `SlotPool::new` and `XdgPositioner::new` can fail too, and must refuse here, before
         // anything already shown is torn down): a popup that cannot open closes neither the
         // launcher nor the popup already shown.
-        if self.xdg.is_none() {
+        if self.popup.xdg().is_none() {
             return false;
         }
         let Some(i) = self.bar_surface(&anchor.output) else { return false };
@@ -119,22 +119,22 @@ impl App {
         let size = box_size(columns, rows, advance, height * scale as u32, scale, &frame);
         let p = placement(&anchor, size, logical_advance(advance, scale), height).inside(crate::placement::band_offset(self.bar.style));
         let Some(pool) = popup_pool(self, &p, scale) else { return false };
-        let Some(xdg) = self.xdg.as_ref() else { return false }; // checked above: never None here
+        let Some(xdg) = self.popup.xdg() else { return false }; // checked above: never None here
         let Some(positioner) = new_positioner(xdg, &p) else { return false };
         if !close_launcher_and_notes(self, grab) {
             return false;
         }
-        if self.popup.is_some() {
+        if self.popup.is_open() {
             self.popup_close(PopupClose::Replaced);
         }
         // Closing the launcher or a popup never touches `surfaces`: `i` still points at the bar.
         let layer = self.surfaces[i].layer.clone();
         let parent = layer.wl_surface().clone();
-        let exclusive = grab && (self.exclusive_during_grab || keyed);
+        let exclusive = grab && (self.popup.exclusive_during_grab() || keyed);
         let Some(popup) = create_popup(self, qh, &layer, &positioner, exclusive, serial) else {
             return false;
         };
-        self.popup = Some(OpenPopup {
+        self.popup.install(OpenPopup {
             anchor,
             body,
             grab,

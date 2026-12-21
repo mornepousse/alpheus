@@ -30,7 +30,7 @@ pub(crate) const OPS: PopupOps = PopupOps {
 impl App {
     /// Left press on the clock zone: toggles the calendar under it (a second click closes it).
     pub(crate) fn calendar_toggle(&mut self, qh: &QueueHandle<App>, anchor: PopupAnchor) {
-        if matches!(self.popup_body(), Some(PopupBody::Calendar(_))) {
+        if matches!(self.popup.body(), Some(PopupBody::Calendar(_))) {
             self.popup_close(PopupClose::OutsideClick);
             return;
         }
@@ -68,7 +68,7 @@ impl App {
     /// changed.
     fn calendar_scroll(&mut self, months: i32) {
         // `let ... else` leaves the function when the open popup is not a calendar.
-        let Some(PopupBody::Calendar(c)) = self.popup_body_mut() else { return };
+        let Some(PopupBody::Calendar(c)) = self.popup.body_mut() else { return };
         // No move (a scroll of 0, or the end of the range): nothing to repaint.
         if !c.scroll(months) {
             return;

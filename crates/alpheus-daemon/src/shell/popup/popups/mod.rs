@@ -1,0 +1,187 @@
+//! The popup host as one object: the open popup, the keyboard it shares with the launcher, the
+//! `xdg_wm_base` it is made through and what the pointer remembers about it. One field of `App`
+//! (`App::popup`); what needs more than these (the launcher, the menu's session, the module hooks)
+//! stays on `App`: `popup_open` and `popup_close` (open.rs, mod.rs).
+//!
+//! See: docs/ARCHITECTURE.md ("The core").
+
+mod paint;
+
+use super::*;
+use crate::grid::Grid;
+use crate::wayland::Surface;
+use smithay_client_toolkit::output::OutputState;
+
+pub(crate) use paint::PaintCtx;
+
+/// The popup host: nothing resident at rest (`open` is None, the keyboard unbound).
+pub(crate) struct Popups {
+    /// The open popup (menu, tooltip, calendar...); None at rest.
+    open: Option<OpenPopup>,
+    /// The bound keyboard and what follows its keys.
+    keyboard: Keyboard,
+    /// xdg_wm_base, for the popups; None: no popups (logged once at startup).
+    xdg: Option<XdgShell>,
+    /// Whether the bar's layer surface goes `Exclusive` while a grabbing popup is open
+    /// (`bar_exclusive_during_grab`): decided once at startup from the compositor.
+    exclusive_during_grab: bool,
+    /// The last press's time ON THE OPEN POPUP's surface: never the bar's `last_press` (a mouse click
+    /// inside a menu running an entry sends dbusmenu's `Event` with THIS time).
+    press_time: u32,
+    /// The module popup last closed by `done`, and when (the calendar on Hyprland and niri; the media
+    /// popup): a left press on that module within `RECENT_CLOSE_WINDOW` only closes.
+    recently_closed: Option<(ModulePopup, Instant)>,
+}
+
+impl Popups {
+    pub(crate) fn new(xdg: Option<XdgShell>, exclusive_during_grab: bool) -> Self {
+        Popups { open: None, keyboard: Keyboard::default(), xdg, exclusive_during_grab, press_time: 0, recently_closed: None }
+    }
+
+    /// Cells a popup may take under `surface`'s bar: its columns, and the output's rows below the bar
+    /// (720 px of output when it reports no size).
+    pub(crate) fn room(surface: &Surface, outputs: &OutputState, bar_height: u32) -> (u16, u16) {
+        (surface.last.as_ref().map_or(0, Grid::width), rows_below(surface.output_height(outputs), bar_height))
+    }
+
+    /// A grabbing popup closed: its bar stops holding the keyboard, if `popup_open` made it `Exclusive`
+    /// (`exclusive_during_grab`: not on Hyprland, unless `keyed`). The bar is found by the parent's
+    /// surface IDENTITY, never by `anchor.output` or a bar's `name`: a name can change after the fact
+    /// (`update_output`) or be shared for a moment by two bars, and the wrong bar, or none, would stay
+    /// stuck `Exclusive`.
+    pub(super) fn release_bar(&self, surfaces: &[Surface], parent: &wl_surface::WlSurface, keyed: bool) {
+        if !(self.exclusive_during_grab || keyed) {
+            return;
+        }
+        let Some(i) = position_by(surfaces, |s| s.layer.wl_surface(), parent) else { return };
+        let layer = &surfaces[i].layer;
+        layer.set_keyboard_interactivity(KeyboardInteractivity::None);
+        layer.commit();
+    }
+
+    /// Whether a popup is open, a tooltip included.
+    pub(crate) fn is_open(&self) -> bool {
+        self.open.is_some()
+    }
+
+    /// Whether the open popup holds the keyboard (everything but a tooltip).
+    pub(crate) fn grabbing(&self) -> bool {
+        self.open.as_ref().is_some_and(|p| p.grab)
+    }
+
+    /// The open popup's body, if any.
+    pub(crate) fn body(&self) -> Option<&PopupBody> {
+        self.open.as_ref().map(|p| &p.body)
+    }
+
+    /// The open popup's body, mutably.
+    pub(crate) fn body_mut(&mut self) -> Option<&mut PopupBody> {
+        self.open.as_mut().map(|p| &mut p.body)
+    }
+
+    /// Whether `surface` is the open popup's own.
+    pub(crate) fn owns(&self, surface: &wl_surface::WlSurface) -> bool {
+        self.open.as_ref().is_some_and(|p| p.wl_surface() == surface)
+    }
+
+    /// The bar surface the open popup hangs under, compared by identity, never by output name.
+    pub(crate) fn parent(&self) -> Option<&wl_surface::WlSurface> {
+        self.open.as_ref().map(OpenPopup::parent_surface)
+    }
+
+    /// Whether the open popup hangs under `parent`.
+    pub(crate) fn hangs_from(&self, parent: &wl_surface::WlSurface) -> bool {
+        self.parent() == Some(parent)
+    }
+
+    /// Whether `popup` is the open one's `xdg_popup`.
+    pub(crate) fn is_popup(&self, popup: &Popup) -> bool {
+        self.open.as_ref().is_some_and(|o| o.popup == *popup)
+    }
+
+    /// Takes the open popup out, whole: its pool and buffers go with it when dropped.
+    pub(super) fn take(&mut self) -> Option<OpenPopup> {
+        self.open.take()
+    }
+
+    /// Makes `popup` the open one (the caller closed any other).
+    pub(super) fn install(&mut self, popup: OpenPopup) {
+        self.open = Some(popup);
+    }
+
+    /// The module popup open and when a verb opened it (`--popup`'s debounce reads it).
+    pub(super) fn shown_by_verb(&self) -> Option<(ModulePopup, Option<Instant>)> {
+        self.open.as_ref().and_then(|o| o.body.module_popup().map(|p| (p, o.verb_at)))
+    }
+
+    /// xdg_wm_base, if the compositor has it.
+    pub(super) fn xdg(&self) -> Option<&XdgShell> {
+        self.xdg.as_ref()
+    }
+
+    /// Whether the bar's layer surface goes `Exclusive` while a grabbing popup is open.
+    pub(super) fn exclusive_during_grab(&self) -> bool {
+        self.exclusive_during_grab
+    }
+
+    pub(crate) fn keyboard(&self) -> &Keyboard {
+        &self.keyboard
+    }
+
+    pub(crate) fn keyboard_mut(&mut self) -> &mut Keyboard {
+        &mut self.keyboard
+    }
+
+    /// The last press's time on the open popup's surface.
+    pub(crate) fn press_time(&self) -> u32 {
+        self.press_time
+    }
+
+    pub(crate) fn set_press_time(&mut self, time: u32) {
+        self.press_time = time;
+    }
+
+    /// The module popup the compositor just closed (`done`) and when: the press that follows only closes.
+    pub(super) fn note_closed_by_done(&mut self, popup: ModulePopup, at: Instant) {
+        self.recently_closed = Some((popup, at));
+    }
+
+    pub(crate) fn recently_closed_mut(&mut self) -> &mut Option<(ModulePopup, Instant)> {
+        &mut self.recently_closed
+    }
+
+    /// The open popup's own wheel accumulator, never the bar's.
+    pub(crate) fn wheel_mut(&mut self) -> Option<&mut Wheel> {
+        self.open.as_mut().map(|p| &mut p.wheel)
+    }
+}
+
+/// The rows of `output_height` px under a bar of `bar_height` px (a row is one bar height).
+fn rows_below(output_height: u32, bar_height: u32) -> u16 {
+    (output_height / bar_height.max(1)).saturating_sub(1).min(u32::from(u16::MAX)) as u16
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_host_at_rest_has_no_popup_no_keyboard_and_no_memory() {
+        let mut popups = Popups::new(None, true);
+        assert!(!popups.is_open() && !popups.grabbing());
+        assert!(popups.body().is_none() && popups.body_mut().is_none() && popups.wheel_mut().is_none());
+        assert!(popups.parent().is_none());
+        assert!(popups.keyboard().device.is_none() && popups.recently_closed_mut().is_none());
+        assert_eq!(popups.press_time(), 0);
+        assert!(popups.shown_by_verb().is_none() && popups.xdg().is_none() && popups.exclusive_during_grab());
+    }
+
+    #[test]
+    fn the_rows_under_a_bar_are_the_output_in_bar_heights_less_the_bar() {
+        assert_eq!(rows_below(1080, 30), 35);
+        assert_eq!(rows_below(720, 22), 31);
+        assert_eq!(rows_below(20, 30), 0, "an output shorter than the bar has no room");
+        assert_eq!(rows_below(100, 0), 99, "a zero bar height counts as one px");
+        assert_eq!(rows_below(u32::MAX, 1), u16::MAX, "never wraps");
+    }
+}

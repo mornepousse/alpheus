@@ -300,9 +300,9 @@ impl App {
     /// A key: translated with the App's modifiers, applied, the save's clock started at the first
     /// edit; a held Copy, Cut, Paste or Escape does not repeat.
     pub(crate) fn notes_key(&mut self, event: KeyEvent) {
-        let repeat = self.keyboard.repeat;
+        let repeat = self.popup.keyboard().repeat;
         let Some(open) = self.notes.open.as_mut() else { return };
-        let Some(key) = keys::translate(event.keysym, event.utf8.as_deref(), self.keyboard.mods, event.raw_code) else {
+        let Some(key) = keys::translate(event.keysym, event.utf8.as_deref(), self.popup.keyboard().mods, event.raw_code) else {
             // A key the pad does not map answers the close question `no`; a modifier alone is half a chord.
             if !event.keysym.is_modifier_key() && open.model.cancel_confirm() {
                 self.notes_redraw();

@@ -22,7 +22,7 @@ use crate::features::tray::{mpris_of, notifications_of};
 use crate::keys::Key;
 use crate::log::write as log;
 use crate::session_bus::mpris::Mpris;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, Popups, no_hook};
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::time::Instant;
@@ -48,7 +48,7 @@ impl App {
             return;
         }
         let Some(i) = self.surfaces.iter().position(|s| s.name == anchor.output) else { return };
-        let room = self.popup_room(i).1.saturating_sub(1);
+        let room = Popups::room(&self.surfaces[i], &self.outputs, self.bar.config.height).1.saturating_sub(1);
         let now = Instant::now();
         let built = {
             let App { tray, link, .. } = &*self;
@@ -76,7 +76,7 @@ impl App {
     }
 
     pub(crate) fn panel_shown(&self) -> bool {
-        matches!(self.popup_body(), Some(PopupBody::Panel(_)))
+        matches!(self.popup.body(), Some(PopupBody::Panel(_)))
     }
 
     /// `f` on the open panel, the notifications center and the players; Nothing when the panel or the
@@ -84,7 +84,7 @@ impl App {
     pub(crate) fn panel_with(&mut self, f: impl FnOnce(&mut Panel, &Center, Option<&Players>) -> PanelAction) -> PanelAction {
         let App { tray, link, popup, .. } = self;
         let players = mpris_of(tray.conn(), link.session.as_ref()).map(Mpris::players);
-        match (notifications_of(tray.conn(), link.session.as_ref()), popup.as_mut().map(|p| &mut p.body)) {
+        match (notifications_of(tray.conn(), link.session.as_ref()), popup.body_mut()) {
             (Some(n), Some(PopupBody::Panel(p))) => f(p, n.center(), players),
             _ => PanelAction::Nothing,
         }
@@ -145,7 +145,7 @@ impl App {
         let built = {
             let App { tray, link, popup, .. } = &mut *self;
             let players = mpris_of(tray.conn(), link.session.as_ref()).map(Mpris::players);
-            match (notifications_of(tray.conn(), link.session.as_ref()), popup.as_mut().map(|o| &mut o.body)) {
+            match (notifications_of(tray.conn(), link.session.as_ref()), popup.body_mut()) {
                 (Some(n), Some(PopupBody::Panel(p))) => {
                     panel::scroll_into_view(p, n.center(), players);
                     let before = p.entries;

@@ -88,7 +88,7 @@ pub(crate) fn popup_verb(app: &mut App, qh: &QueueHandle<App>, verb: PopupVerb) 
         Click::Popup(p) | Click::Bound(Bound::Popup(p)) => Some(*p),
         _ => None,
     };
-    let shown = app.popup.as_ref().and_then(|o| o.body.module_popup().map(|p| (p, o.verb_at)));
+    let shown = app.popup.shown_by_verb();
     if wanted.is_some_and(|p| debounced(shown, p, Instant::now())) {
         return Reply::Done;
     }

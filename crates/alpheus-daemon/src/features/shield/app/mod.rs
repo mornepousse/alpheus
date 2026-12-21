@@ -492,7 +492,7 @@ impl App {
         };
         if let Err(why) = refused {
             log(&format!("shield: not started ({why})"));
-            if let (ShieldAsk::Allow(id), Some(PopupBody::Quick(q))) = (ask, self.popup_body_mut()) {
+            if let (ShieldAsk::Allow(id), Some(PopupBody::Quick(q))) = (ask, self.popup.body_mut()) {
                 q.shield.allow_done(id, false, Instant::now());
             }
         }
@@ -513,7 +513,7 @@ impl App {
 
     /// The panel wants a read of the blocked devices (it opened on the detail, or the mode came on).
     pub(crate) fn shield_panel_sync(&mut self) {
-        let wanted = match self.popup_body_mut() {
+        let wanted = match self.popup.body_mut() {
             Some(PopupBody::Quick(q)) => std::mem::take(&mut q.shield.read_wanted),
             _ => false,
         };
@@ -525,7 +525,7 @@ impl App {
     /// A read's result for the open detail (dropped when it waits for none).
     fn shield_panel_listed(&mut self, result: Result<Vec<crate::features::shield::usb::UsbDevice>, ()>) {
         let Some(view) = self.bar.shield else { return };
-        if let Some(PopupBody::Quick(q)) = self.popup_body_mut() {
+        if let Some(PopupBody::Quick(q)) = self.popup.body_mut() {
             q.shield.set_listing(&view, result);
         }
         self.quick_refresh();
@@ -533,7 +533,7 @@ impl App {
 
     /// An `allow` ended: its tag goes (`failed` on a failure), the list read again after a success.
     fn shield_panel_allow_done(&mut self, id: u32, failed: bool) {
-        if let Some(PopupBody::Quick(q)) = self.popup_body_mut() {
+        if let Some(PopupBody::Quick(q)) = self.popup.body_mut() {
             q.shield.allow_done(id, failed, Instant::now());
             if !failed && q.shield.open {
                 q.shield.read_wanted = true;

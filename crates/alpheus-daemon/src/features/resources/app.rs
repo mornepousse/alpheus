@@ -47,7 +47,7 @@ pub(crate) fn spawn_monitor(exec: &dyn Executor, argv: &[String]) -> Option<Stri
 
 impl App {
     pub(crate) fn resources_shown(&self) -> bool {
-        matches!(self.popup_body(), Some(PopupBody::Resources(_)))
+        matches!(self.popup.body(), Some(PopupBody::Resources(_)))
     }
 
     /// A left press on the module: toggles the popup under it (a second press closes it). The
@@ -82,12 +82,9 @@ impl App {
         // The cell's column never matters: only its row is passed on (`map` changes what is inside
         // a Some and leaves a None as it is).
         let row = cell.map(|(_, r)| r);
-        let action = match popup.as_mut() {
-            Some(open) => match &mut open.body {
-                PopupBody::Resources(p) => p.pointer(row, kind, &bar.config.resources),
-                _ => ResourcesAction::Nothing,
-            },
-            None => ResourcesAction::Nothing,
+        let action = match popup.body_mut() {
+            Some(PopupBody::Resources(p)) => p.pointer(row, kind, &bar.config.resources),
+            _ => ResourcesAction::Nothing,
         };
         self.resources_action(action);
     }
@@ -95,7 +92,7 @@ impl App {
     /// Runs `f` on the open popup and gives its answer; Nothing when the open popup is not the
     /// resources popup.
     fn resources_with(&mut self, f: impl FnOnce(&mut ResourcesPopup) -> ResourcesAction) -> ResourcesAction {
-        match self.popup_body_mut() {
+        match self.popup.body_mut() {
             Some(PopupBody::Resources(p)) => f(p),
             _ => ResourcesAction::Nothing,
         }
@@ -118,7 +115,7 @@ impl App {
     /// The open popup repainted with the bar's current figures (`popup_draw` commits nothing when
     /// its rows did not change).
     fn resources_refresh(&mut self) {
-        let rows = match self.popup_body() {
+        let rows = match self.popup.body() {
             Some(PopupBody::Resources(p)) => p.render(&self.bar.resources, &self.bar.config.resources),
             _ => return,
         };

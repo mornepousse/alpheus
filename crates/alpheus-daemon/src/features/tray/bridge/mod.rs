@@ -316,7 +316,7 @@ fn tray_icons_redraw(app: &mut App) {
 fn tray_menu_gone_with_bus(app: &mut App) {
     // The tray is already dropped: a menu on screen
     // closes, and a request still waiting for its layout ends.
-    if matches!(app.popup_body(), Some(PopupBody::Menu(_))) {
+    if matches!(app.popup.body(), Some(PopupBody::Menu(_))) {
         app.popup_close(PopupClose::ItemGone);
     }
     app.menu_end();
@@ -339,7 +339,7 @@ fn tray_menu_closed(app: &mut App, menu_path_changed: bool) {
     } else {
         PopupClose::Timeout
     };
-    if matches!(app.popup_body(), Some(PopupBody::Menu(_))) {
+    if matches!(app.popup.body(), Some(PopupBody::Menu(_))) {
         app.popup_close(why);
     } else {
         // The menu was never shown (no layout came in time): only the request is left to end.

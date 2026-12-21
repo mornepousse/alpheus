@@ -32,7 +32,6 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/features/notify/mod.rs", "take_in", 78),
     ("crates/alpheus-surface/src/paint/grid_paint.rs", "paint_boxed", 68),
     ("crates/alpheus-surface/src/paint/shapes.rs", "paint_shapes", 71),
-    ("crates/alpheus-daemon/src/shell/popup/mod.rs", "popup_close", 62),
     ("crates/alpheus-daemon/src/features/quick/app/mod.rs", "quick_tick", 66),
     ("crates/alpheus-daemon/src/features/quick/keys.rs", "key", 65),
     ("crates/alpheus-daemon/src/features/quick/mod.rs", "due", 71),
@@ -47,7 +46,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/sources/dbus/run.rs", "run_supervised", 79),
     ("crates/alpheus-daemon/src/sources/mod.rs", "supervise", 67),
     ("crates/alpheus-daemon/src/features/tray/menu_app/mod.rs", "menu_layout_changed", 67),
-    ("crates/alpheus-daemon/src/wayland/mod.rs", "new", 95),
+    ("crates/alpheus-daemon/src/wayland/mod.rs", "new", 82),
     ("crates/alpheus-daemon/src/wayland/layer.rs", "closed", 66),
 ];
 
