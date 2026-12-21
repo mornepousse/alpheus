@@ -170,7 +170,7 @@ impl App {
     /// track; removed otherwise. An armed tick still ahead is kept (`next_deadline`).
     pub(crate) fn media_timer_sync(&mut self) {
         let now = Instant::now();
-        let open = self.media_shown() || self.panel_shown();
+        let open = self.media_shown() || self.popup.panel().is_some();
         // How long until the next redraw, if one is due: needs a connection, an active player and
         // a position it knows.
         let mut due = None;

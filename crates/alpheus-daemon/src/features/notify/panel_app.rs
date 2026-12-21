@@ -43,7 +43,7 @@ impl App {
     /// everything read, once the popup is up; the card's Seeked rule and tick start as the
     /// media popup's do.
     pub(crate) fn panel_toggle(&mut self, qh: &QueueHandle<App>, anchor: PopupAnchor) {
-        if self.panel_shown() {
+        if self.popup.panel().is_some() {
             self.popup_close(PopupClose::OutsideClick);
             return;
         }
@@ -73,10 +73,6 @@ impl App {
             self.media_timer_sync();
             log(&format!("panel shown (entries: {entries}, card: {})", if card { "yes" } else { "no" }));
         }
-    }
-
-    pub(crate) fn panel_shown(&self) -> bool {
-        matches!(self.popup.body(), Some(PopupBody::Panel(_)))
     }
 
     /// `f` on the open panel, the notifications center and the players; Nothing when the panel or the
@@ -135,7 +131,7 @@ impl App {
     /// did not change), and the card's tick re-synced. The consumer gone (its bus closed): the panel
     /// closes.
     pub(crate) fn panel_refresh(&mut self) {
-        if !self.panel_shown() {
+        if !self.popup.panel().is_some() {
             return;
         }
         if notifications_of(self.tray.conn(), self.link.session.as_ref()).is_some_and(|n| n.center().view(n.held()).unread > 0) {
