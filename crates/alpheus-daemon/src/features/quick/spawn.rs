@@ -6,7 +6,6 @@
 //! See: docs/features/quick-settings.md
 
 use super::Quick;
-use crate::features::launcher::run;
 use crate::features::launcher::scan::ScanEnv;
 use crate::features::wifi::starts_attempt;
 use crate::log::write as log;
@@ -14,6 +13,7 @@ use crate::popup::PopupBody;
 use crate::wayland::App;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::paths;
+use alpheus_common::scope;
 use std::path::{Path, PathBuf};
 
 /// How the panel starts a command: bare, or in its own scope under systemd.
@@ -103,7 +103,7 @@ pub(crate) fn quick_spawn_secret(exec: &dyn Executor, q: &mut Quick, argv: &[Str
 }
 
 /// `spawn_logged` for a command a session row starts: in its own scope under systemd
-/// (`run::spawn_scoped`), so a restart of the daemon does not take it down.
+/// (`scope::spawn_scoped`), so a restart of the daemon does not take it down.
 pub(crate) fn spawn_logged_scoped(
     exec: &dyn Executor,
     runtime_dir: &Path,
@@ -113,5 +113,5 @@ pub(crate) fn spawn_logged_scoped(
     what: &str,
 ) -> Option<String> {
     let program = argv.first()?;
-    log_spawn(run::spawn_scoped(exec, runtime_dir, path_dirs, argv), q, program, what)
+    log_spawn(scope::spawn_scoped(exec, runtime_dir, path_dirs, argv), q, program, what)
 }
