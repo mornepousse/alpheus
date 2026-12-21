@@ -14,8 +14,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   only emits logind's Lock signal and locks nothing unless an idle daemon listens. It is the
   default of `[quick] lock`, so of the Lock button, the ⏻ menu and the launcher's `lock` entry, and
   of the control center's Power tab. A `[quick] lock` in your config keeps priority. Without the
-  PAM service `alpheus-lock` refuses and fails open: the Lock button then does nothing visible
-  ([lock](docs/features/lock.md)).
+  PAM service `alpheus-lock` refuses and fails open: the Lock button then does nothing visible.
+  The locker runs the lock itself, not through logind: no Lock signal, so `LockedHint` and its
+  listeners (idle daemons, the keyring) do not react to the button; set
+  `[quick] lock = ["loginctl", "lock-session"]` to keep that path. Under systemd the session
+  commands of the quick panel, the ⏻ menu and the Power tab start in their own scope, so the lock
+  survives a restart of the daemon ([lock](docs/features/lock.md)).
 - **`alpheus-wm` is the default workspace and focus command** (20). The shipped POSIX shell script
   replaces the owner's private `wm-set` as the default `[workspaces] command` and launcher `focus`:
   it switches a workspace and focuses a window through `swaymsg` (Sway), `mmsg` (Mango), `hyprctl`

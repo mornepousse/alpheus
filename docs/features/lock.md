@@ -166,7 +166,12 @@ edits no system configuration; what a system needs:
   `XF86ScreenSaver`, and a start-up lock after an autologin. The bar's power menu runs its
   `lock` command, `alpheus-lock` by default: it is the default of the Lock button and the ⏻ menu's
   Lock row. (`loginctl lock-session` only emits logind's Lock signal and locks nothing unless an idle
-  daemon listens, so it is no longer the default.) A `[quick] lock` of your own keeps priority. When
+  daemon listens, so it is no longer the default.) Running the locker directly bypasses logind: no
+  Lock signal is emitted, so `LockedHint` and the listeners of the signal (idle daemons, the keyring)
+  do not react to the button. To keep hypridle's `lock_cmd` path, set
+  `[quick] lock = ["loginctl", "lock-session"]`. Under systemd's user manager the bar, the ⏻ menu and
+  the control center start the locker in its own `systemd-run --user --scope` (bare without it), so
+  the lock survives a restart of the daemon. A `[quick] lock` of your own keeps priority. When
   the PAM service is missing, the refusal above fails open: the button then does nothing visible and
   the line goes to standard error, which nothing reads there.
 
