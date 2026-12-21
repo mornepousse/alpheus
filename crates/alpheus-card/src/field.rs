@@ -67,7 +67,7 @@ pub struct FieldView<'a> {
 }
 
 pub struct Field {
-    secret: Box<Secret>,
+    secret: Secret,
     echo: Echo,
     prompt: String,
     notice: Option<Notice>,
@@ -76,7 +76,7 @@ pub struct Field {
     repeat_prompt: String,
     /// The first entry of a new password while its repeat is typed; empty otherwise. Allocated
     /// by the first `ask_new` only, so a field that never asks for a new password costs nothing.
-    first: Option<Box<Secret>>,
+    first: Option<Secret>,
 }
 
 impl Field {

@@ -2,7 +2,7 @@
 
 use super::*;
 
-fn secret(text: &str) -> Box<Secret> {
+fn secret(text: &str) -> Secret {
     let mut s = Secret::new();
     assert!(text.chars().all(|c| s.push(c)));
     s
@@ -16,7 +16,7 @@ fn wpa(ssid: &str) -> Profile {
     Profile { ssid: ssid.into(), hidden: false, kind: KeyMgmt::Wpa, wep_key: 0 }
 }
 
-fn text(p: Result<Box<Secret>, Refusal>) -> String {
+fn text(p: Result<Secret, Refusal>) -> String {
     match p {
         Ok(s) => String::from_utf8(s.bytes().to_vec()).unwrap(),
         Err(r) => panic!("refused: {r:?}"),

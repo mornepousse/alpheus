@@ -215,8 +215,12 @@ fn ctrl_u_clears_the_field() {
 fn ctrl_u_wipes_the_secret_bytes() {
     let mut f = Field::new();
     type_str(&mut f, "hunter2");
+    let at = f.secret.bytes().as_ptr();
     f.key(Key::ClearLine, 1);
-    assert!(f.secret.raw().iter().all(|&b| b == 0), "the buffer is zeroed, not only shortened");
+    // SAFETY: `at` is the start of the field's own page-sized buffer, alive as long as `f`; its 7
+    // typed bytes were in bounds.
+    let left = unsafe { std::slice::from_raw_parts(at, 7) };
+    assert!(left.iter().all(|&b| b == 0), "the buffer is zeroed, not only shortened");
 }
 
 #[test]

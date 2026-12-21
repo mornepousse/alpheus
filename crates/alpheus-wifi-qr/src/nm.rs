@@ -30,7 +30,7 @@ const PROFILE_FIELDS: &str = "802-11-wireless.ssid,802-11-wireless.hidden,802-11
 
 /// What the steps came to.
 pub enum Read {
-    Code { profile: Profile, payload: Box<Secret>, secret: Option<Box<Secret>> },
+    Code { profile: Profile, payload: Secret, secret: Option<Secret> },
     Refused(Refusal),
 }
 
@@ -51,7 +51,7 @@ fn stdout(exec: &dyn Executor, args: &[&str], limits: CaptureLimits) -> Result<V
 }
 
 /// The password's line, unescaped, in a new `Secret`; `capture`'s buffer is wiped on every path.
-fn read_secret(exec: &dyn Executor, uuid: &str, field: &str) -> Result<Box<Secret>, Refusal> {
+fn read_secret(exec: &dyn Executor, uuid: &str, field: &str) -> Result<Secret, Refusal> {
     let args = ["-s", "-g", field, "connection", "show", "uuid", uuid];
     let Ok(captured) = exec.capture("nmcli", &args, SECRET_LIMITS) else {
         log("nmcli failed");
@@ -63,7 +63,7 @@ fn read_secret(exec: &dyn Executor, uuid: &str, field: &str) -> Result<Box<Secre
     secret
 }
 
-fn secret_of(stdout: &[u8], end: &CaptureEnd) -> Result<Box<Secret>, Refusal> {
+fn secret_of(stdout: &[u8], end: &CaptureEnd) -> Result<Secret, Refusal> {
     if *end != CaptureEnd::Exited(Some(0)) {
         log("nmcli failed");
         return Err(Refusal::NoSecret);
@@ -117,7 +117,7 @@ pub fn read(exec: &dyn Executor, uuid: Option<&str>) -> Read {
         },
         None => None,
     };
-    match build_payload(&profile, secret.as_deref()) {
+    match build_payload(&profile, secret.as_ref()) {
         Ok(payload) => Read::Code { profile, payload, secret },
         Err(r) => Read::Refused(r),
     }

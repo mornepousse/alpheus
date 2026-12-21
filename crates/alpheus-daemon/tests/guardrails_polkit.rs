@@ -31,6 +31,19 @@ fn polkit_files() -> Vec<(String, String)> {
     [("alpheus-polkit", 11), ("alpheus-polkit-prompt", 13), ("alpheus-card", 16)]
         .into_iter()
         .flat_map(|(k, floor)| crate_code(k, floor).into_iter().map(move |(f, t)| (format!("{k}/{f}"), t)))
+        .chain(common_files())
+        .collect()
+}
+
+/// The files of `alpheus-common` these guards read: the password buffer all the cards share.
+fn common_files() -> Vec<(String, String)> {
+    ["mod.rs", "page.rs"]
+        .into_iter()
+        .map(|n| {
+            let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/secret").join(n);
+            let text = std::fs::read_to_string(path).unwrap_or_else(|_| panic!("alpheus-common secret/{n}"));
+            (format!("alpheus-common/secret/{n}"), production_code_without_comments(&text))
+        })
         .collect()
 }
 
@@ -142,15 +155,17 @@ fn attributes_above<'a>(code: &'a str, item: &str) -> Vec<&'a str> {
 #[test]
 fn the_polkit_password_stays_in_its_buffer() {
     let files = polkit_files();
-    let secret = file(&files, "alpheus-card/secret.rs");
+    let secret = file(&files, "alpheus-common/secret/mod.rs");
     for attr in attributes_above(secret, "pub struct Secret") {
         assert!(!attr.contains("Debug") && !attr.contains("Clone") && !attr.contains("Copy"), "Secret derives: {attr}");
     }
-    // Secret and its private page are secret.rs's only structs: no derive of those traits anywhere
+    // Secret and its private page are the secret's only structs: no derive of those traits anywhere
     // in the file.
-    assert_eq!(secret.matches("struct ").count(), 2);
-    assert!(secret.contains("struct Page("), "the buffer's page is the other struct");
-    for line in secret.lines().filter(|l| l.contains("derive(")) {
+    let page = file(&files, "alpheus-common/secret/page.rs");
+    assert_eq!(secret.matches("struct ").count(), 1);
+    assert_eq!(page.matches("struct ").count(), 1);
+    assert!(page.contains("struct Page<"), "the buffer's page is the other struct");
+    for line in secret.lines().chain(page.lines()).filter(|l| l.contains("derive(")) {
         assert!(!line.contains("Debug") && !line.contains("Clone") && !line.contains("Copy"), "{line}");
     }
     for (name, code) in &files {

@@ -30,6 +30,19 @@ fn qr_files() -> Vec<(String, String)> {
     [("alpheus-wifi-qr", 6), ("alpheus-card", 18)]
         .into_iter()
         .flat_map(|(k, floor)| crate_code(k, floor).into_iter().map(move |(f, t)| (format!("{k}/{f}"), t)))
+        .chain(common_files())
+        .collect()
+}
+
+/// The files of `alpheus-common` these guards read: the password buffer all the cards share.
+fn common_files() -> Vec<(String, String)> {
+    ["mod.rs", "page.rs"]
+        .into_iter()
+        .map(|n| {
+            let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/secret").join(n);
+            let text = std::fs::read_to_string(path).unwrap_or_else(|_| panic!("alpheus-common secret/{n}"));
+            (format!("alpheus-common/secret/{n}"), production_code_without_comments(&text))
+        })
         .collect()
 }
 
@@ -156,7 +169,7 @@ fn nothing_that_holds_the_secret_derives_debug() {
         ("alpheus-wifi-qr/nm.rs", "pub enum Read"),
         ("alpheus-card/picture.rs", "pub struct Picture"),
         ("alpheus-wifi-qr/app.rs", "pub struct Qr"),
-        ("alpheus-card/secret.rs", "pub struct Secret"),
+        ("alpheus-common/secret/mod.rs", "pub struct Secret"),
     ] {
         let attrs = attributes_of(file(&files, name), decl);
         assert!(!attrs.contains("Debug"), "{name}: {decl} derives Debug: {attrs}");

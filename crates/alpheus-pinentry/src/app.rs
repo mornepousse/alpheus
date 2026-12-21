@@ -128,7 +128,7 @@ impl Lines {
 }
 
 /// `D <escaped answer>\n`, built in a locked buffer; None when it does not fit.
-pub fn data_line(answer: &[u8]) -> Option<Box<Secret>> {
+pub fn data_line(answer: &[u8]) -> Option<Secret> {
     let mut line = Secret::new();
     let built = line.push('D') && line.push(' ') && escape_into(answer, &mut line) && line.push('\n');
     built.then_some(line)
