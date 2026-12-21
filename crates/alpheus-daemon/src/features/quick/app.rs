@@ -6,7 +6,7 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A Wi-Fi attempt on a new network outlives
 //!   the quick panel")
 
-use super::spawn::{quick_spawn_secret, spawn_logged};
+use super::spawn::{How, quick_spawn_secret, start};
 use super::taken::{
     bluez_left, open_current, opened_sound, panel_bt, panel_live, panel_vpn, panel_wifi, taken_bt, taken_headset, taken_sinks, taken_vpn,
     taken_wifi,
@@ -327,7 +327,7 @@ impl App {
             QuickAction::NightLight => crate::features::auto::night_toggle_now(self),
             QuickAction::Center(ask) => self.quick_center(ask),
             QuickAction::RunAndClose { argv, what } => {
-                crate::features::power::app::quick_spawn_scoped(self, &argv, &what);
+                start(self, How::Scoped, &argv, &what);
                 self.popup_close(PopupClose::Activated);
             }
             QuickAction::RunSecret { argv, what } => {
@@ -376,14 +376,7 @@ impl App {
 
     /// Spawns `argv` through the daemon's executor, never waiting: `spawn_logged`.
     pub(crate) fn quick_spawn(&mut self, argv: &[String], what: &str) {
-        let App { popup, exec, .. } = self;
-        let q = match popup.as_mut().map(|p| &mut p.body) {
-            Some(PopupBody::Quick(q)) => Some(q.as_mut()),
-            _ => None,
-        };
-        if let Some(line) = spawn_logged(exec.as_ref(), q, argv, what) {
-            log(&line);
-        }
+        start(self, How::Bare, argv, what);
     }
 
     /// The open password field handed to nmcli (`quick_spawn_secret`), then the panel repainted.

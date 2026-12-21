@@ -6,8 +6,44 @@
 //! See: docs/features/quick-settings.md
 
 use super::Quick;
+use crate::features::launcher::run;
+use crate::features::launcher::scan::ScanEnv;
 use crate::features::wifi::starts_attempt;
+use crate::log::write as log;
+use crate::popup::PopupBody;
+use crate::wayland::App;
 use alpheus_common::exec::{ExecError, Executor};
+use alpheus_common::paths;
+use std::path::{Path, PathBuf};
+
+/// How the panel starts a command: bare, or in its own scope under systemd.
+#[derive(Clone, Copy)]
+pub(crate) enum How {
+    Bare,
+    /// The panel's `RunAndClose`: a session row (a locker lives as long as the lock and must outlive
+    /// a restart of the daemon) or a `More...` tool.
+    Scoped,
+}
+
+/// Starts `argv` for the open panel, never waiting, and logs the line `spawn_logged` or
+/// `spawn_logged_scoped` returns.
+pub(crate) fn start(app: &mut App, how: How, argv: &[String], what: &str) {
+    let App { popup, exec, .. } = app;
+    let q = match popup.as_mut().map(|p| &mut p.body) {
+        Some(PopupBody::Quick(q)) => Some(q.as_mut()),
+        _ => None,
+    };
+    let line = match how {
+        How::Bare => spawn_logged(exec.as_ref(), q, argv, what),
+        How::Scoped => {
+            let path_dirs = ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs;
+            spawn_logged_scoped(exec.as_ref(), &paths::runtime_dir(), &path_dirs, q, argv, what)
+        }
+    };
+    if let Some(line) = line {
+        log(&line);
+    }
+}
 
 /// Spawns `argv` for the open panel `q` (None: none open), never waiting: the log line,
 /// `"quick: <what>"`, or `"quick: <what> could not start (<kind word>)"` once per program per open
@@ -64,4 +100,18 @@ pub(crate) fn quick_spawn_secret(exec: &dyn Executor, q: &mut Quick, argv: &[Str
         }
         None => None,
     }
+}
+
+/// `spawn_logged` for a command a session row starts: in its own scope under systemd
+/// (`run::spawn_scoped`), so a restart of the daemon does not take it down.
+pub(crate) fn spawn_logged_scoped(
+    exec: &dyn Executor,
+    runtime_dir: &Path,
+    path_dirs: &[PathBuf],
+    q: Option<&mut Quick>,
+    argv: &[String],
+    what: &str,
+) -> Option<String> {
+    let program = argv.first()?;
+    log_spawn(run::spawn_scoped(exec, runtime_dir, path_dirs, argv), q, program, what)
 }

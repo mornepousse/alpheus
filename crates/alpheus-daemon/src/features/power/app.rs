@@ -10,9 +10,7 @@ use crate::features::launcher::run;
 use crate::features::launcher::scan::ScanEnv;
 use crate::features::launcher::surface::CloseReason;
 use crate::features::power::{Power, PowerAction, PowerEntry};
-use crate::features::quick::Quick;
 use crate::features::quick::app::verb_debounced;
-use crate::features::quick::spawn::log_spawn;
 use crate::keys::Key;
 use crate::log::write as log;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
@@ -79,34 +77,6 @@ pub(crate) fn spawn_session(
         Ok(()) => format!("power: {}", entry.word()),
         Err(e) => format!("power: {} could not start ({})", entry.word(), crate::log::exec_word(&e)),
     })
-}
-
-/// Spawns `argv` in its own scope, never waiting: `spawn_logged_scoped`. The panel's `RunAndClose`:
-/// the session rows (a locker lives as long as the lock) and the `More…` tools.
-pub(crate) fn quick_spawn_scoped(app: &mut App, argv: &[String], what: &str) {
-    let path_dirs = ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs;
-    let App { popup, exec, .. } = app;
-    let q = match popup.as_mut().map(|p| &mut p.body) {
-        Some(PopupBody::Quick(q)) => Some(q.as_mut()),
-        _ => None,
-    };
-    if let Some(line) = spawn_logged_scoped(exec.as_ref(), &paths::runtime_dir(), &path_dirs, q, argv, what) {
-        log(&line);
-    }
-}
-
-/// `spawn_logged` for a command a session row starts: in its own scope under systemd
-/// (`run::spawn_scoped`), so a restart of the daemon does not take it down.
-pub(crate) fn spawn_logged_scoped(
-    exec: &dyn Executor,
-    runtime_dir: &Path,
-    path_dirs: &[PathBuf],
-    q: Option<&mut Quick>,
-    argv: &[String],
-    what: &str,
-) -> Option<String> {
-    let program = argv.first()?;
-    log_spawn(run::spawn_scoped(exec, runtime_dir, path_dirs, argv), q, program, what)
 }
 
 /// The log line of a change of the menu's countdown, from the row counting `before` a call to the

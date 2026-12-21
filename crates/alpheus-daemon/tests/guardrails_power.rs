@@ -108,22 +108,26 @@ fn the_panels_countdown_lives_in_the_quick_files_only() {
     assert!(log.contains("countdown_log(") && log.contains("PowerAction::Nothing"), "the menu's fixed lines: {log}");
 }
 
-/// The panel's session rows (`RunAndClose`) start through the scoped spawn, not `quick_spawn`: the
-/// locker lives as long as the lock and must survive a restart of the daemon's control group.
+/// The panel's session rows (`RunAndClose`) start through the scoped spawn, not the bare one: the
+/// locker lives as long as the lock and must survive a restart of the daemon's control group. One
+/// body (`spawn::start`) serves both ways; the panel's other commands stay bare.
 #[test]
 fn the_quick_panels_run_and_close_spawns_in_its_own_scope() {
     let files = source_files();
-    let src =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "features/quick/app.rs").expect("quick/app.rs").1);
-    let action = function_body(&src, "pub(crate) fn quick_action(");
+    let src = |name: &str| {
+        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
+    };
+    let (quick, spawn, power) = (src("features/quick/app.rs"), src("features/quick/spawn.rs"), src("features/power/app.rs"));
+    let action = function_body(&quick, "pub(crate) fn quick_action(");
     let arm = &action[action.find("QuickAction::RunAndClose").expect("the arm")..];
     let arm = &arm[..arm.find("popup_close").expect("closes after")];
-    assert!(arm.contains("quick_spawn_scoped(self,"), "{arm}");
-    assert!(!arm.contains("self.quick_spawn("), "{arm}");
-    let power =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "features/power/app.rs").expect("power/app.rs").1);
-    let scoped = function_body(&power, "fn quick_spawn_scoped(");
-    assert!(scoped.contains("spawn_logged_scoped(") && scoped.contains("paths::runtime_dir()"), "{scoped}");
+    assert!(arm.contains("start(self, How::Scoped,"), "{arm}");
+    assert!(!arm.contains("quick_spawn("), "{arm}");
+    let bare = function_body(&quick, "pub(crate) fn quick_spawn(");
+    assert!(bare.contains("start(self, How::Bare,"), "the other commands stay bare: {bare}");
+    let start = function_body(&spawn, "pub(crate) fn start(");
+    assert!(start.contains("spawn_logged_scoped(") && start.contains("paths::runtime_dir()"), "{start}");
+    assert!(!power.contains("fn quick_spawn_scoped("), "no second copy of the panel's spawn");
     // The ⏻ menu's rows: a session command starts in its own scope, with the daemon's runtime directory.
     let row = function_body(&power, "fn power_spawn(");
     assert!(row.contains("spawn_session(") && row.contains("paths::runtime_dir()"), "{row}");
