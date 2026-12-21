@@ -21,6 +21,14 @@ pub(super) fn launcher_pool_failed(e: &smithay_client_toolkit::shm::CreatePoolEr
     );
 }
 
+/// The host refused the open (it did not settle): logged, the client told.
+pub(super) fn launcher_refused(reply: Option<Pending>) {
+    log("launcher: not opened");
+    if let Some(p) = reply {
+        p.reply(&Reply::Error("the launcher could not open".to_owned()));
+    }
+}
+
 /// Where a launcher opens: the named output (None: the compositor's choice), its name, its scale and
 /// its logical size.
 pub(super) struct OpenTarget {

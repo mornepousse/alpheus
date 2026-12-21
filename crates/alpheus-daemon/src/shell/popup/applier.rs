@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::features::captures::{PickClose, SelectClose};
+use crate::log::write as log;
 use crate::shell::host::{Answer, Applier, Asked, Facts, Host, OpenAsk, OverlayKind, PopupKind, Refusal, Shown, Why};
 use crate::shell::overlay::CloseReason;
 
@@ -34,7 +35,7 @@ impl App {
             match answer {
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Quick))) => self.quick_opened(),
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Calendar))) => self.calendar_opened(),
-                Answer::Opened(Asked::Popup(PopupKind::Tooltip)) => self.tooltip_opened(),
+                Answer::Opened(Asked::Popup(PopupKind::Tooltip)) => log("tooltip shown"),
                 Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Quick)), why, .. } => self.quick_refused(why),
                 Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Calendar)), .. } => {}
                 Answer::Refused { asked: Asked::Popup(PopupKind::Tooltip), why, .. } => self.tooltip_refused(why),

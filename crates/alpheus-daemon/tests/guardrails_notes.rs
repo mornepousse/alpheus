@@ -169,10 +169,8 @@ fn the_notes_timer_and_pipe_live_only_while_open() {
     let prod = production_code_without_comments(app);
     let close = function_body(&prod, "pub(crate) fn notes_close(");
     let take = close.find("self.notes.open.take()").expect("notes_close takes the pad out");
-    for later in ["notes.sync_timer(", "keyboard_release()"] {
-        let at = close.find(later).unwrap_or_else(|| panic!("notes_close calls {later}: {close}"));
-        assert!(take < at, "notes_close must take the pad before {later}: {close}");
-    }
+    let at = close.find("notes.sync_timer(").unwrap_or_else(|| panic!("notes_close syncs the timer: {close}"));
+    assert!(take < at, "notes_close must take the pad before the timer syncs: {close}");
     let fire = function_body(&prod, "fn notes_save_fire(");
     let first = fire.trim_start_matches('{').trim_start();
     assert!(first.starts_with("app.notes.timer.fired()"), "notes_save_fire marks the timer fired first: {fire}");

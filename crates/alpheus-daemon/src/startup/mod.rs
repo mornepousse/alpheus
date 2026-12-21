@@ -764,9 +764,8 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
         }
         after_dispatch(state);
         after_dispatch_windows(state);
-        // The asks of the pass (popups, overlays), the keyboard's request and the popup's paint.
+        // The asks of the pass, the keyboard's request, the paint; then the answers owners read themselves.
         crate::shell::host::refresh(state);
-        // Quick, calendar and the tooltip read their answers here; a facade read its own.
         drop(state.route_answers());
         // A launcher draw that found both buffers busy, done now if one was released.
         state.launcher_guarded("deferred draw", |app| {

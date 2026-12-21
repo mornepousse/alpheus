@@ -39,7 +39,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use open::{OpenTarget, activate, launcher_pool_failed, open_box, open_geometry, open_target, reset_script_path};
+use open::{OpenTarget, activate, launcher_pool_failed, launcher_refused, open_box, open_geometry, open_target, reset_script_path};
 
 const NAMESPACE: &str = "alpheus-launcher";
 const SCRIM_NAMESPACE: &str = "alpheus-launcher-scrim";
@@ -394,21 +394,13 @@ impl App {
     /// choice) and the scrims; logs `"launcher shown on <output> (<w>×<h> px) in <µs> µs"` at the first
     /// commit (the box's physical size: the memory tests derive its frames from it).
     pub fn launcher_open(&mut self, qh: &QueueHandle<App>, mut model: Launcher, reply: Option<Pending>, requested_at: Instant) {
-        // What it must not share the screen with (a previous launcher, the notepad, the captures,
-        // a popup) is the host's to close, before this one opens.
+        // The host closes what it must not share the screen with, before this one opens.
         if !self.ask_open_now(OpenAsk::Overlay(OverlayKind::Launcher)) {
-            log("launcher: not opened");
-            if let Some(p) = reply {
-                p.reply(&Reply::Error("the launcher could not open".to_owned()));
-            }
-            return;
+            return launcher_refused(reply);
         }
         // A failed Activate answered after the launcher opened must not open a menu over it.
         self.menu.last_icon = None;
-        // A tooltip's hover tracking must not survive it:
-        // left alone, `Hover.over` would still name whatever icon it was armed on, and a
-        // later motion that never truly left it would wrongly look like "still on the same icon",
-        // never re-arming.
+        // A tooltip's hover tracking must not survive it (a later motion would look like "same icon").
         let c = self.hover.cancel();
         self.hover_apply(c);
         let OpenTarget { named, output_name, scale, output_size } = open_target(self);
@@ -419,8 +411,7 @@ impl App {
         model.say_ignored();
         let (layout, size) = open_geometry(&mut self.fonts, &mut model, (columns, rows), advance, row_height, scale);
         let bytes = (size.0 * scale as u32) as usize * (size.1 * scale as u32) as usize * 4;
-        let outputs = self.outputs.outputs().count();
-        let pool = match SlotPool::new(pool_size(bytes, outputs).max(4096), &self.shm) {
+        let pool = match SlotPool::new(pool_size(bytes, self.outputs.outputs().count()).max(4096), &self.shm) {
             Ok(p) => p,
             Err(e) => {
                 launcher_pool_failed(&e, reply, model);
@@ -459,7 +450,7 @@ impl App {
             last: None,
             client_watch: None,
         });
-        // Its keyboard is the host's request of this pass; a dead key left half typed goes now.
+        // Its keyboard is the host's request; a dead key left half typed goes now.
         self.popup.reset_compose();
     }
 

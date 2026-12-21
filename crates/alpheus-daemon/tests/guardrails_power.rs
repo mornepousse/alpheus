@@ -123,7 +123,7 @@ fn the_quick_panels_run_and_close_spawns_in_its_own_scope() {
     let (quick, spawn, power) = (src("features/quick/app/mod.rs"), src("features/quick/spawn.rs"), src("features/power/app.rs"));
     let action = function_body(&quick, "pub(crate) fn quick_action(");
     let arm = &action[action.find("QuickAction::RunAndClose").expect("the arm")..];
-    let arm = &arm[..arm.find("popup_close").expect("closes after")];
+    let arm = &arm[..arm.find("close_popup").expect("closes after")];
     assert!(arm.contains("start(self, How::Scoped,"), "{arm}");
     assert!(!arm.contains("quick_spawn("), "{arm}");
     let bare = function_body(&quick, "pub(crate) fn quick_spawn(");

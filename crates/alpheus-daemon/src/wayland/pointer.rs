@@ -288,11 +288,6 @@ impl App {
         app.menu.tooltip_owner = Some(key);
     }
 
-    /// The host opened the tooltip (answered `Opened`).
-    pub(crate) fn tooltip_opened(&mut self) {
-        log("tooltip shown");
-    }
-
     /// The host refused the tooltip (an overlay is shown, no bar, no buffer): no popup to pair with.
     pub(crate) fn tooltip_refused(&mut self, why: Refusal) {
         // A later tooltip of the pass took its place, and its owner with it.

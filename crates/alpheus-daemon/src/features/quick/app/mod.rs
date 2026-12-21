@@ -73,7 +73,7 @@ pub(crate) struct QuickApp {
     pub(crate) verb_opened: Option<Instant>,
     /// The ask in flight: whether the verb asked (no grab) and what the log says once it is open.
     /// None at rest; taken by `quick_opened` or `quick_refused`.
-    pub(crate) opening: Option<(bool, String)>,
+    opening: Option<(bool, String)>,
 }
 
 impl QuickApp {
