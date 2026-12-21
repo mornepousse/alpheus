@@ -73,10 +73,10 @@ pub fn differences(found: &[(String, usize, usize)], rows: &[(&str, usize)], glu
                 "{path}: {other} lines name App outside the glue, not listed: take what it needs as arguments (I1a), not `&mut App`"
             )),
             Some((_, row)) if other > row => {
-                out.push(format!("{path}: {other} lines name App, over {row}: take what it needs as arguments (I1a)"))
+                out.push(format!("{path}: {other} lines name App, over {row}: take what it needs as arguments (I1a)"));
             }
             Some((_, row)) if other < row => {
-                out.push(format!("{path}: {other} lines name App, under {row}: lower the row of {path} to {other}"))
+                out.push(format!("{path}: {other} lines name App, under {row}: lower the row of {path} to {other}"));
             }
             _ => {}
         }
