@@ -23,7 +23,7 @@ use crate::deadline::DeadlineTimer;
 use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::model::Launcher;
 use crate::features::launcher::run::{self, RunContext};
-use crate::features::launcher::scan::{ScanEnv, has_program};
+use crate::features::launcher::scan::ScanEnv;
 use crate::features::launcher::tools;
 use crate::features::launcher::tools::binds;
 use crate::features::launcher::tools::catalog::{
@@ -41,6 +41,7 @@ use crate::wayland::App;
 use alpheus_common::exec::ExecError;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request, TimerVerb};
 use alpheus_common::paths;
+use alpheus_common::scope::has_program;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

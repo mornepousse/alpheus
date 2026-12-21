@@ -6,7 +6,6 @@
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::host::TOGGLE_DEBOUNCE;
 use crate::features::launcher::run;
-use crate::features::launcher::scan::has_program;
 use crate::features::notes::keys::NoteKey;
 use crate::features::notes::model::{Notes, NotesOutcome};
 use crate::features::notes::store::{self, Loaded};
@@ -17,6 +16,7 @@ use crate::wayland::App;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
+use alpheus_common::scope::has_program;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};

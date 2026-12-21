@@ -15,12 +15,12 @@
 use crate::config::{ModuleId, OsdConfig};
 use crate::features::hooks::{Event, Fire, HookId, Hooks, Verdict};
 use crate::features::launcher::run::{SYSTEMD_RUN, Spawner, spawner};
-use crate::features::launcher::scan::has_program;
 use crate::log::write as log;
 use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::paths;
+use alpheus_common::scope::has_program;
 use alpheus_common::theme::Mode;
 use std::ffi::OsStr;
 use std::path::PathBuf;

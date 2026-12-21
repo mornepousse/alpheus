@@ -10,7 +10,6 @@ use crate::features::launcher::files::show::{ShowItems, path_uri, show_items};
 use crate::features::launcher::history::{History, app_key, command_key, source_key};
 use crate::features::launcher::model::{Activation, FileAction, Launcher};
 use crate::features::launcher::queries::Queries;
-use crate::features::launcher::scan::has_program;
 use crate::features::launcher::sources::run_argv;
 use crate::features::launcher::tools::catalog::{BUILTINS, BuiltinAction, Choices, EntryKind};
 use crate::features::launcher::tools::config::{CHOICE_PLACEHOLDER, EntryConfig, TEXT_PLACEHOLDER};
@@ -18,6 +17,7 @@ use crate::features::launcher::tools::nav::ToolAction;
 use crate::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{Reply, wipe};
+use alpheus_common::scope::has_program;
 use std::path::{Path, PathBuf};
 
 /// A session command (Lock, Log out, the ⏻ menu's rows) starts through `spawn_scoped`: in its own
