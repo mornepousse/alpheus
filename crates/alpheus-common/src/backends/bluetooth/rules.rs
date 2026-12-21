@@ -10,6 +10,11 @@ const BLOCKED: &str = "off-blocked";
 /// The BlueZ error of a connect to a device that is already connected.
 const ALREADY_CONNECTED: &str = "org.bluez.Error.AlreadyConnected";
 
+/// How many times the adapter is read after an unblock, at most.
+pub const UNBLOCK_READS: usize = 5;
+/// The pause between two of those reads: bluetoothd learns of the unblock from an rfkill event.
+pub const UNBLOCK_STEP: std::time::Duration = std::time::Duration::from_millis(100);
+
 /// What powering the adapter asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PowerPlan {
@@ -28,6 +33,20 @@ pub fn adapter_blocked(power_state: &str) -> bool {
 /// anything else is a plain switch.
 pub fn power_plan(on: bool, blocked: bool) -> PowerPlan {
     if blocked { PowerPlan::UnblockThenOn } else { PowerPlan::Set(on) }
+}
+
+/// What to do after the `reads`-th read of an adapter just unblocked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UnblockWait {
+    /// Still blocked, reads left: wait a step and read again.
+    Reread,
+    /// Unblocked, or the reads are spent: power it on now (its own error says what is left).
+    PowerOn,
+}
+
+/// Waits for BlueZ to report the unblock, for at most `UNBLOCK_READS` reads.
+pub fn unblock_wait(reads: usize, blocked: bool) -> UnblockWait {
+    if blocked && reads < UNBLOCK_READS { UnblockWait::Reread } else { UnblockWait::PowerOn }
 }
 
 /// Whether a connect's failure only says the device is already connected: that counts as done.
@@ -96,5 +115,14 @@ mod tests {
     fn a_pairing_connects_unless_it_already_did() {
         assert!(connect_after_pairing(false));
         assert!(!connect_after_pairing(true));
+    }
+
+    #[test]
+    fn the_wait_ends_at_the_unblock_or_at_the_bound() {
+        assert_eq!(unblock_wait(1, false), UnblockWait::PowerOn);
+        assert_eq!(unblock_wait(1, true), UnblockWait::Reread);
+        assert_eq!(unblock_wait(UNBLOCK_READS - 1, true), UnblockWait::Reread);
+        assert_eq!(unblock_wait(UNBLOCK_READS, true), UnblockWait::PowerOn, "spent: power on once anyway");
+        assert!(UNBLOCK_STEP * (UNBLOCK_READS as u32) <= std::time::Duration::from_millis(500));
     }
 }

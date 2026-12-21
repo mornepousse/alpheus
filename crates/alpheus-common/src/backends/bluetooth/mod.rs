@@ -13,7 +13,10 @@ use std::sync::Arc;
 
 mod rules;
 
-pub use rules::{PowerPlan, adapter_blocked, connect_after_pairing, connect_already_done, name_key, paired_key, power_plan};
+pub use rules::{
+    PowerPlan, UNBLOCK_READS, UNBLOCK_STEP, UnblockWait, adapter_blocked, connect_after_pairing, connect_already_done, name_key,
+    paired_key, power_plan, unblock_wait,
+};
 
 const TOOL: &str = "bluetoothctl";
 
@@ -48,11 +51,31 @@ pub trait Bluetooth: Send + Sync {
 
 pub struct BluetoothCtl {
     exec: Arc<dyn Executor>,
+    /// The pause between two reads while an unblock is waited for (`UNBLOCK_STEP`).
+    step: std::time::Duration,
 }
 
 impl BluetoothCtl {
     pub fn new(exec: Arc<dyn Executor>) -> Self {
-        BluetoothCtl { exec }
+        BluetoothCtl { exec, step: UNBLOCK_STEP }
+    }
+
+    /// `PowerState` is `off-blocked` in `bluetoothctl show`.
+    fn blocked(&self) -> BResult<bool> {
+        Ok(adapter_blocked(power_state(&run_ok(&*self.exec, TOOL, &["show"])?)))
+    }
+
+    /// After an unblock: reads the adapter until BlueZ reports it unblocked, at most
+    /// `UNBLOCK_READS` reads, `step` apart (`unblock_wait`). Runs on the worker thread.
+    fn await_unblocked(&self) -> BResult<()> {
+        let mut reads = 0;
+        loop {
+            reads += 1;
+            if unblock_wait(reads, self.blocked()?) == UnblockWait::PowerOn {
+                return Ok(());
+            }
+            std::thread::sleep(self.step);
+        }
     }
 }
 
@@ -65,9 +88,10 @@ impl Bluetooth for BluetoothCtl {
 
     fn set_power(&self, on: bool) -> BResult<()> {
         // Powering on is asked of BlueZ's own word first: a blocked adapter is unblocked by rfkill.
-        let blocked = on && adapter_blocked(power_state(&run_ok(&*self.exec, TOOL, &["show"])?));
+        let blocked = on && self.blocked()?;
         if power_plan(on, blocked) == PowerPlan::UnblockThenOn {
             run_ok(&*self.exec, "rfkill", &["unblock", "bluetooth"])?;
+            self.await_unblocked()?;
         }
         run_ok(&*self.exec, TOOL, &["power", if on { "on" } else { "off" }]).map(|_| ())
     }
