@@ -1355,3 +1355,35 @@ hyprlock renders in software there). Lock at `d2308d8d`, hyprlock through
 
 The lock's unlock time is not comparable with hyprlock's (its clock starts after the typing), so only
 the CPU is compared. The acceptance bounds are the tests of `crates/alpheus-lock/tests/memory.rs`.
+
+### The lock without the daemon crate (2026-12-21)
+
+`alpheus-lock` stopped linking `alpheus-daemon` as a library: its grid, painting, keys, deadline
+timer and retired keyboards come from the new `alpheus-surface`. Build machine (pc-simu-vpn),
+release, each side in its own worktree and target directory (base 4bdcab79, tip f6fb0f84), three
+rounds back to back (base then tip), `nice -n 19` under the exclusive memory lock, headless sway.
+
+| Measure | Base | Tip |
+|---|---|---|
+| PSS locked, 1 output (`an_output_costs_its_content_only`) | 5,410 / 5,410 / 5,410 KB | 5,401 / 5,401 / 5,401 KB (−9) |
+| PSS locked, 3 outputs, with the two authentication children | 5,942 / 5,942 / 5,942 KB | 5,933 / 5,933 / 5,933 KB (−9) |
+| per extra output | 266 KB | 266 KB |
+| 20 wrong attempts (`twenty_wrong_attempts_do_not_grow`) | 5,932 → 5,932, 5,932 → 5,932, 5,928 → 5,928 KB | 5,919 → 5,943, 5,919 → 5,919, 5,923 → 5,963 KB (passes: the test's bound reads anonymous memory, 256 KB) |
+| stripped `alpheus-lock` (cargo release) | 3,662,592 B | 3,650,304 B (−12,288, −0.34 %) |
+| `alpheus-lock` from `nix build` | 4,143,976 B | 4,134,688 B (−9,288, −0.22 %); store references unchanged (fonts, glibc, libpam, libgcc, libxkbcommon) |
+| cold `cargo build --release -p alpheus-lock --features fake-auth`, one run each | 121.6 s | 50.0 s (−59 %): the lock no longer compiles the bar, dbus-rs, the launcher or the features |
+| Build inputs of the Nix package | libdbus, libxkbcommon, libpam | libxkbcommon, libpam |
+
+The lock's anonymous memory is not split here (its tests read PSS); the figures are within the
+noise of the file-page shifts the rest of this file records. The suites: `headless_lock`
+(`--features fake-auth --include-ignored`) 31 passed on the base and on the tip, `headless_session`
+405 passed on the tip.
+
+The daemon, at rest, over the same pairings: stripped `alpheus-demon` 10,552,248 B on both sides
+(the generic grid costs no bytes), `startup_pss_per_source` anonymous memory unchanged (`bar only`
+1,016–1,024 → 1,016–1,024 KB, `everything` 1,156–1,164 → 1,152–1,156 KB), total PSS +56…+72 KB
+(`bar only` 9,840–9,848 → 9,904–9,912) and +120…+128 KB (`everything` 10,975–10,983 → 11,103), all
+of it file pages by the anonymous column (the binary's layout moved with the code, as in the entries
+above); `pss_under_budget_and_stable` 11,375–11,394 → 11,703–11,707 KB at start and 12,655–12,700 →
+12,967–12,987 KB after about 8,270 events (this test's build links the `testing` feature; not split by
+`smaps_rollup`), under its 15 MB budget.

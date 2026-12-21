@@ -134,6 +134,9 @@ there: read the comparison as same-harness, not as a real session.
   is the minute.
 - 20 wrong attempts: +4 KB of anonymous memory (bound 256 KB).
 - Unlocked: nothing resident; the program has exited.
+- Without the daemon crate (2026-12-21, [../measurements.md](../measurements.md)): PSS locked 5,401 KB on 1
+  output and 5,933 KB on 3 (−9 KB), the binary 12 KiB smaller, a cold build 59 % shorter, no libdbus in
+  its build.
 
 ## Wiring
 
