@@ -20,7 +20,10 @@ use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use std::path::{Path, PathBuf};
 
-pub use alpheus_common::scope::{SYSTEMD_RUN, Spawner, spawner, wrap};
+/// A session command (Lock, Log out, the ⏻ menu's rows) starts through `spawn_scoped`: in its own
+/// scope like a built-in, its program looked up first (docs/decisions.md, "Everything a built-in
+/// spawns runs in its own scope").
+pub use alpheus_common::scope::{SYSTEMD_RUN, Spawner, spawn_scoped, spawner, wrap};
 
 /// Main Exec or action `action`; Terminal=true → terminal + argv.
 pub fn app_argv(entry: &DesktopEntry, action: Option<usize>, terminal: &[String]) -> Result<Vec<String>, String> {
@@ -144,24 +147,6 @@ pub(crate) fn launch(ctx: &RunContext, argv: Vec<String>) -> Result<(), String> 
         // program that failed to run, not the app it was asked to start.
         Err(e) if ctx.spawner == Spawner::SystemdScope => Err(failure("systemd-run", e)),
         Err(e) => Err(failure(&program, e)),
-    }
-}
-
-/// A session command (Lock, Log out, the ⏻ menu's rows) started like a built-in: in its own scope
-/// when `runtime_dir` has systemd's private socket, bare otherwise, its program looked up on
-/// `path_dirs` first (`systemd-run` starts detached and would hide a missing one). The typed error
-/// lets the caller log its kind word. A locker that lives as long as the lock must outlive a daemon
-/// restart: see docs/decisions.md, "Everything a built-in spawns runs in its own scope".
-pub(crate) fn spawn_scoped(exec: &dyn Executor, runtime_dir: &Path, path_dirs: &[PathBuf], argv: &[String]) -> Result<(), ExecError> {
-    let program = argv.first().map_or("", String::as_str);
-    if !has_program(path_dirs, program) {
-        return Err(ExecError::NotFound);
-    }
-    let spawner = spawner(runtime_dir);
-    match spawn(exec, &wrap(spawner, argv.to_vec())) {
-        // `systemd-run` itself is missing: run bare.
-        Err(ExecError::NotFound) if spawner == Spawner::SystemdScope => spawn(exec, argv),
-        other => other,
     }
 }
 

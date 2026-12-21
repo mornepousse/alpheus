@@ -87,21 +87,7 @@ fn v(s: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn spawner_follows_the_user_manager_s_socket() {
-    let d = TempDir::new("run-spawner");
-    assert_eq!(spawner(&d), Spawner::Detached);
-    std::fs::create_dir_all(d.join("systemd")).unwrap();
-    std::fs::write(d.join("systemd/private"), "").unwrap();
-    assert_eq!(spawner(&d), Spawner::SystemdScope);
-}
-
-#[test]
 fn argv_builders() {
-    assert_eq!(wrap(Spawner::Detached, v(&["foot"])), v(&["foot"]));
-    assert_eq!(
-        wrap(Spawner::SystemdScope, v(&["foot", "-e", "x"])),
-        v(&["systemd-run", "--user", "--scope", "--quiet", "--collect", "--", "foot", "-e", "x"])
-    );
     let template = v(&["alpheus-wm", "focus-window", "{window}"]);
     assert_eq!(focus_argv(&template, "address:0x583d9c60da90"), v(&["alpheus-wm", "focus-window", "address:0x583d9c60da90"]));
     assert_eq!(focus_argv(&template, "id:12"), v(&["alpheus-wm", "focus-window", "id:12"]));
