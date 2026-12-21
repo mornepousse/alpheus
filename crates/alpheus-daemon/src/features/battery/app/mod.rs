@@ -46,7 +46,7 @@ impl BatteryApp {
     }
 
     /// A reading (None: the last one again). `serving`: someone can show an alert.
-    pub(crate) fn alert(&mut self, reading: Option<Option<Battery>>, serving: bool) -> Option<Alert> {
+    pub(super) fn alert(&mut self, reading: Option<Option<Battery>>, serving: bool) -> Option<Alert> {
         let alerts = self.alerts.as_mut()?;
         // No new reading (the outer None): the last one again.
         let laptop = reading.unwrap_or_else(|| alerts.last());

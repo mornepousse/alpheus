@@ -12,10 +12,10 @@ use crate::features::notify::{Incoming, Urgency, action};
 
 /// One alert: the threshold crossed, the percentage seen, and whether it is the lowest threshold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Alert {
-    pub threshold: u8,
-    pub percent: u8,
-    pub critical: bool,
+pub(super) struct Alert {
+    pub(super) threshold: u8,
+    pub(super) percent: u8,
+    pub(super) critical: bool,
 }
 
 /// The thresholds and what has been alerted since the last charge.
