@@ -39,11 +39,11 @@
 use crate::actions::{Button, Wheel};
 use crate::features::calendar::Calendar;
 use crate::features::media::MediaPopup;
-use crate::features::notify::panel::Panel;
+use crate::features::notify::Panel;
 use crate::features::power::Power;
 use crate::features::quick::Quick;
 use crate::features::resources::ResourcesPopup;
-use crate::features::timer::popup::TimerPopup;
+use crate::features::timer::TimerPopup;
 use crate::grid::Target;
 use crate::keys::{self, Key, Mods};
 use crate::list::Boxed;
@@ -283,14 +283,14 @@ pub(crate) struct PopupOps {
 /// popup: its variant, its body in `PopupBody` and `module_popup`, an `OPS` row in its `*_app.rs`,
 /// listed here, and the module's `popup` in `modules/mod.rs`.
 static POPUPS: [PopupOps; 8] = [
-    crate::features::calendar::app::OPS,
-    crate::features::media::app::OPS,
-    crate::features::notify::panel_app::OPS,
-    crate::features::quick::app::OPS,
-    crate::features::power::app::OPS,
-    crate::features::privacy::app::OPS,
-    crate::features::resources::app::OPS,
-    crate::features::timer::app::OPS,
+    crate::features::calendar::OPS,
+    crate::features::media::OPS,
+    crate::features::notify::PANEL_OPS,
+    crate::features::quick::OPS,
+    crate::features::power::OPS,
+    crate::features::privacy::OPS,
+    crate::features::resources::OPS,
+    crate::features::timer::OPS,
 ];
 
 /// A row's hook for a popup with nothing to do there.

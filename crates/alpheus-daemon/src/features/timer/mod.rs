@@ -623,6 +623,8 @@ pub mod lockscreen;
 pub mod popup;
 pub mod shutdown;
 pub mod steps;
+pub(crate) use app::OPS;
+pub(crate) use popup::TimerPopup;
 
 #[cfg(test)]
 mod tests;

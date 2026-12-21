@@ -454,6 +454,7 @@ impl Power {
 
 pub mod app;
 mod power_app;
+pub(crate) use app::OPS;
 pub(crate) use power_app::PowerApp;
 
 #[cfg(test)]

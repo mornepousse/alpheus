@@ -523,6 +523,7 @@ pub mod app;
 pub mod camera;
 pub mod camera_app;
 mod privacy_app;
+pub(crate) use app::OPS;
 pub(crate) use privacy_app::PrivacyApp;
 
 #[cfg(test)]

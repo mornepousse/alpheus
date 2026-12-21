@@ -639,6 +639,7 @@ pub mod app;
 mod media_app;
 pub mod popup;
 
+pub(crate) use app::OPS;
 pub(crate) use media_app::MediaApp;
 pub use popup::{MediaAction, MediaPopup};
 
