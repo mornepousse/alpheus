@@ -13,8 +13,10 @@ use crate::quick_argv::vpn_argv;
 use std::sync::Arc;
 
 mod wifi;
+mod wifi_enter;
 
 pub use wifi::{Enter, SAVED_MAX, WIFI_MAX, WifiEnterOwned, WifiNetwork, WifiSecurity};
+pub use wifi_enter::{EnterKind, EnterView, enter_kind};
 
 const TOOL: &str = "nmcli";
 
