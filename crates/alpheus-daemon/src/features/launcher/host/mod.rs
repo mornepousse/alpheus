@@ -16,6 +16,7 @@ use crate::features::launcher::surface::{CloseReason, history_path_for, reply_on
 use crate::features::launcher::symbols;
 use crate::features::launcher::tools::join::clipboard_state;
 use crate::log::write as log;
+use crate::shell::guard::guarded;
 use crate::state::Feed;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{DmenuFlags, Reply, Request};
@@ -50,23 +51,6 @@ pub(crate) const TOGGLE_DEBOUNCE: Duration = Duration::from_millis(250);
 /// not a bug.
 pub(crate) fn toggle_is_debounced(since_open: Duration) -> bool {
     since_open < TOGGLE_DEBOUNCE
-}
-
-fn guarded_with<R>(what: &str, f: impl FnOnce() -> R, log: &mut dyn FnMut(&str)) -> Option<R> {
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
-        Ok(r) => Some(r),
-        Err(_) => {
-            log(&format!("launcher error in {what}"));
-            None
-        }
-    }
-}
-
-/// Runs `f`, catching a panic: logs `"launcher error in <what>"` — never the panic's message, which
-/// can quote the query, a menu line or a password (the daemon's panic hook logs the place) — and
-/// returns None.
-pub fn guarded<R>(what: &str, f: impl FnOnce() -> R) -> Option<R> {
-    guarded_with(what, f, &mut |m| log(m))
 }
 
 /// What the daemon does with a request, decided purely (tested without Wayland).

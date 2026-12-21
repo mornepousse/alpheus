@@ -38,6 +38,7 @@ pub mod popup;
 pub mod segments;
 pub mod session;
 pub mod session_bus;
+pub mod shell;
 pub mod sources;
 pub mod startup;
 pub mod state;

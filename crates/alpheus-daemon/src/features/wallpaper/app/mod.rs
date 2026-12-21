@@ -227,7 +227,7 @@ impl App {
     /// Runs a hook the compositor's events or the mail reach; a panic is logged by the launcher's
     /// guard (never its message) and the bar goes on.
     fn wallpaper_guarded<R>(&mut self, what: &str, f: impl FnOnce(&mut App) -> R) -> Option<R> {
-        crate::features::launcher::host::guarded(what, || f(self))
+        crate::shell::guard::guarded(what, || f(self))
     }
 
     /// Applies `name` of `w`'s folder: asked of the decode thread, which paints it on every

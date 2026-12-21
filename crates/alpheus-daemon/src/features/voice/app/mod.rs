@@ -263,7 +263,7 @@ pub(crate) fn request(app: &mut App, request: &Request) -> Reply {
 
 /// `f`'s reply, or a fixed error when it panicked.
 fn guard(f: impl FnOnce() -> Reply) -> Reply {
-    crate::features::launcher::host::guarded("voice verb", f).unwrap_or_else(|| Reply::Error("voice failed".into()))
+    crate::shell::guard::guarded("voice verb", f).unwrap_or_else(|| Reply::Error("voice failed".into()))
 }
 
 fn answer_request(app: &mut App, request: &Request) -> Reply {
@@ -354,7 +354,7 @@ fn due(app: &mut App, now: Instant) {
 
 /// Whether `f` ran to its end; a panic is caught (the daemon goes on).
 fn timer_guard(f: impl FnOnce()) -> bool {
-    crate::features::launcher::host::guarded("voice timer", f).is_some()
+    crate::shell::guard::guarded("voice timer", f).is_some()
 }
 
 fn due_step(app: &mut App, now: Instant) {
@@ -396,12 +396,12 @@ fn child_ended(app: &mut App, who: Who, generation: u64) -> PostAction {
 /// The dictation given up after a caught panic, best effort and itself guarded: a step that
 /// panicked may have left it in Stopping or Typing, with no child left to end it.
 fn give_up_after_panic(app: &mut App) {
-    crate::features::launcher::host::guarded("voice give up", || step(app, |voice, exec, copy| voice.dictate_give_up(exec, copy)));
+    crate::shell::guard::guarded("voice give up", || step(app, |voice, exec, copy| voice.dictate_give_up(exec, copy)));
 }
 
 /// `f`'s answer, or `Remove` when it panicked (a watch that cannot be trusted goes).
 fn child_guard(f: impl FnOnce() -> PostAction) -> PostAction {
-    crate::features::launcher::host::guarded("voice child", f).unwrap_or(PostAction::Remove)
+    crate::shell::guard::guarded("voice child", f).unwrap_or(PostAction::Remove)
 }
 
 /// Runs one step of the dictation, then its glue: a watch removed, the new child's pidfd put on

@@ -32,7 +32,7 @@ pub(crate) fn request(app: &mut App, verb: &SettingsVerb) -> Reply {
     if matches!(verb, SettingsVerb::Apps) {
         return apps_reply(app.notifications().map(|n| n.center().apps()).unwrap_or_default());
     }
-    let answered = crate::features::launcher::host::guarded("settings verb", || answer(&mut app.settings, &mut app.bar.config, verb));
+    let answered = crate::shell::guard::guarded("settings verb", || answer(&mut app.settings, &mut app.bar.config, verb));
     let Some((reply, changed)) = answered else { return Reply::Error("settings failed".into()) };
     // A change that restarts the daemon is applied by the next start, from the file.
     if !app.settings.restart {

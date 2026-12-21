@@ -272,28 +272,6 @@ fn entries_follow_the_catalog_rule_on_an_app_launcher_only() {
 }
 
 #[test]
-fn a_panic_inside_guarded_returns_none_and_is_logged() {
-    let mut lines = Vec::new();
-    // A panic message can quote the query or a menu line (a slice's boundary panic does): the
-    // log names the place only.
-    let r: Option<u8> =
-        guarded_with("key", || panic!("byte index 2 is not a char boundary of `query qz`"), &mut |m| lines.push(m.to_string()));
-    assert_eq!(r, None);
-    assert_eq!(lines, ["launcher error in key"]);
-    assert_eq!(guarded("value", || 5), Some(5), "no panic: the value goes through");
-}
-
-/// `guarded` relies on unwinding: `panic = "abort"` in the release
-/// profile would turn every launcher bug into a dead bar.
-#[test]
-fn the_release_profile_unwinds_so_guarded_can_catch() {
-    let manifest = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../Cargo.toml")).unwrap();
-    let table: toml::Table = manifest.parse().unwrap();
-    let panic = table.get("profile").and_then(|p| p.get("release")).and_then(|r| r.get("panic")).and_then(|v| v.as_str());
-    assert_ne!(panic, Some("abort"));
-}
-
-#[test]
 fn launcher_toml_invalid_gives_defaults_and_one_log_line_per_open() {
     let dir = std::env::temp_dir().join(format!("alpheus-host-config-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

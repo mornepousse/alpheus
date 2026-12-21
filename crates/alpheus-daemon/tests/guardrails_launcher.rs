@@ -391,7 +391,7 @@ fn open_folder_watches_only_gdbus() {
 #[test]
 fn the_launcher_guard_never_logs_a_panic_payload() {
     const LEAKS: [&str; 4] = ["panic_text", "downcast", "Err(p)", "Err(payload)"];
-    let host = &file("features/launcher/host/mod.rs");
+    let host = &file("shell/guard.rs");
     assert!(
         function_body(&production_code_without_comments(host), "fn guarded_with<R>(").contains("Err(_) =>"),
         "the payload is not even bound"
@@ -401,7 +401,7 @@ fn the_launcher_guard_never_logs_a_panic_payload() {
             assert!(!guard.contains(leak), "the launcher's guard must never read the panic's message ({leak}): {guard}");
         }
     }
-    assert!(!production_code(host).contains("panic_text"), "features/launcher/host.rs formats no panic payload");
+    assert!(!production_code(host).contains("panic_text"), "shell/guard.rs formats no panic payload");
     // The scan threads read .desktop files and source lines: a payload there can quote them.
     let scan = production_code(&file("features/launcher/scan/mod.rs"));
     for leak in LEAKS.iter().chain(["|p|"].iter()) {

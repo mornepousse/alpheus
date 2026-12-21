@@ -39,7 +39,7 @@ pub(super) fn shut_down(mut core: Core, launcher_server: Option<Rc<Server>>) {
     core.state.capture_shutdown();
     // A trial left open would outlive the daemon: its state from before goes out with the flush.
     let state = &mut core.state;
-    crate::features::launcher::host::guarded("displays shutdown", || state.displays_shutdown());
+    crate::shell::guard::guarded("displays shutdown", || state.displays_shutdown());
     // Every child the executor registered is killed with its group and no new one starts: the
     // pw-dump stream, a launcher source's capture, a Shield action still waiting (a pkexec on its
     // password is cancelled; a privileged helper already running cannot be signalled and is left to

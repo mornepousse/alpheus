@@ -1,0 +1,6 @@
+//! What every feature of the daemon shares and none owns: the guard, an overlay's plan, the socket,
+//! the runner. Never a feature's state.
+//!
+//! See: docs/ARCHITECTURE.md ("Who may call whom").
+
+pub mod guard;
