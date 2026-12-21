@@ -12,7 +12,7 @@ pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/features/auto/app/mod.rs", 2),
     ("src/features/battery/app/mod.rs", 2),
     ("src/features/calendar/app.rs", 4),
-    ("src/features/captures/app.rs", 31),
+    ("src/features/captures/app.rs", 30),
     ("src/features/captures/pick_app/mod.rs", 13),
     ("src/features/captures/screencopy.rs", 1),
     ("src/features/captures/select_app/mod.rs", 9),

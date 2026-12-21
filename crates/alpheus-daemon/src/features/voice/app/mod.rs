@@ -310,7 +310,7 @@ fn read_sample(app: &mut App) {
 
 /// `--read area`: the capture flow with the reading goal; refused as `--capture ocr` is.
 fn read_area(app: &mut App) -> Reply {
-    match plan_read(app.screencopy.is_some(), app.capture_tools()) {
+    match plan_read(app.screencopy.is_some(), crate::features::captures::tools_named(&app.bar.config.captures)) {
         Plan::Capture(job) => {
             read::stop(app);
             app.voice.area_pressed = Some(Instant::now());

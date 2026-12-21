@@ -15,9 +15,7 @@ use super::record::{LIVE, Recording, STOP_LIMIT};
 use super::screencopy::{CaptureDone, CaptureError, Frame, PendingFrame, buffer_area};
 use super::select_app::{focused_output, guarded};
 use super::tools::{Tool, ToolFiles, judge, start as start_tool};
-use super::{
-    Finish, Flow, GRAB_LIMIT, Goal, Job, PickAnswer, Plan, Rect, Refusal, Scope, SelectorAnswer, Step, ToolEnd, Tools, notice, plan,
-};
+use super::{Finish, Flow, GRAB_LIMIT, Goal, Job, PickAnswer, Plan, Rect, Refusal, Scope, SelectorAnswer, Step, ToolEnd, notice, plan};
 use crate::clock::LocalTime;
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::read_config;
@@ -164,7 +162,7 @@ impl App {
     /// why (the reply is an error, exit 2); one asked while another runs is ignored, with a log word.
     pub(crate) fn capture_verb(&mut self, request: &Request) -> Reply {
         let Request::Capture(verb) = request else { return Reply::Done };
-        match plan(*verb, self.screencopy.is_some(), self.capture_tools()) {
+        match plan(*verb, self.screencopy.is_some(), super::tools_named(&self.bar.config.captures)) {
             Plan::Refuse(why) => {
                 log("capture: refused");
                 Reply::Error(why.text().into())
@@ -205,12 +203,6 @@ impl App {
             self.capture_reset();
         }
         r
-    }
-
-    /// Which external tools `[captures]` names (a key set to `[]` names none).
-    pub(crate) fn capture_tools(&self) -> Tools {
-        let c = &self.bar.config.captures;
-        Tools { annotate: !c.annotate.is_empty(), ocr: !c.ocr.is_empty(), record: !c.record.is_empty() }
     }
 
     /// Back to rest: nothing of the capture is kept, the frame asked is given up, the timer disarmed,

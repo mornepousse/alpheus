@@ -134,6 +134,11 @@ pub struct Tools {
     pub record: bool,
 }
 
+/// Which external tools `config` names.
+pub(crate) fn tools_named(config: &crate::config::CapturesConfig) -> Tools {
+    Tools { annotate: !config.annotate.is_empty(), ocr: !config.ocr.is_empty(), record: !config.record.is_empty() }
+}
+
 /// The plan of `verb`. Without screencopy every capture is refused; only the debug selector, which
 /// captures nothing, and `stop`, which ends what runs, still go on. A verb whose tool `tools` does
 /// not name is refused.
