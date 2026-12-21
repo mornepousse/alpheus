@@ -96,12 +96,11 @@ impl Applier for App {
 
     fn fail(&mut self, target: Shown) {
         // An overlay's own guard already ran its fail path; a popup that panicked mid-close is
-        // dropped whole, and the keyboard goes back if nothing else wants it.
+        // dropped whole. The keyboard follows the facts, in the next step.
         if target == Shown::Popup {
             let _ = self.popup.take();
             self.menu.tooltip_owner = None;
         }
-        self.keyboard_release();
     }
 
     fn open(&mut self) -> Result<(), Refusal> {

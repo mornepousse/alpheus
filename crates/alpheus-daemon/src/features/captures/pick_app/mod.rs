@@ -291,7 +291,6 @@ impl App {
             capture: generation,
             card: Vec::new(),
         });
-        self.keyboard_acquire(&qh);
         log("capture: picker opened");
     }
 
@@ -314,7 +313,6 @@ impl App {
         let Some(open) = self.pick.take() else { return };
         let capture = open.capture;
         drop(open);
-        self.keyboard_release();
         log(&format!("capture: picker closed ({})", reason.text()));
         crate::memory::release_memory();
         self.capture_picked(capture, reason.answer());
@@ -325,7 +323,6 @@ impl App {
     pub(crate) fn pick_discard(&mut self) {
         let Some(open) = self.pick.take() else { return };
         drop(open);
-        self.keyboard_release();
         log("capture: picker closed (reset)");
         crate::memory::release_memory();
     }

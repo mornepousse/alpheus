@@ -288,7 +288,6 @@ impl App {
             self.notes.unsaved = kept.flatten();
         }
         self.notes.sync_timer(self.loop_handle.as_ref());
-        self.keyboard_release();
         if !was_open {
             return;
         }
@@ -311,7 +310,6 @@ impl App {
         self.notes.unsaved = open.as_ref().and_then(|o| kept_after_close(&o.model, o.seen, o.tabs.current_number()));
         drop(open);
         self.notes.sync_timer(self.loop_handle.as_ref());
-        self.keyboard_release();
         log(&format!("notes closed ({})", reason.text()));
         // The pad's text, its pool and buffers: give the freed pages back.
         crate::memory::release_memory();

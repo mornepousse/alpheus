@@ -230,7 +230,6 @@ impl App {
         layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         layer.commit();
         self.select.set(OpenSelect::new(layer, pool, named, (size, scale), capture));
-        self.keyboard_acquire(qh);
         log("capture: selector opened");
     }
 
@@ -262,7 +261,6 @@ impl App {
         let Some(open) = self.select.take() else { return };
         let (output, capture) = open.closing();
         drop(open);
-        self.keyboard_release();
         log(&format!("capture: selector closed ({})", reason.text()));
         crate::memory::release_memory();
         self.select_finished(output, reason.answer(), capture);

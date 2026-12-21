@@ -495,7 +495,6 @@ impl App {
         }
         if grab {
             self.popup.release_bar(&self.surfaces, &parent, keyed);
-            self.keyboard_release();
         }
         log(&format!("popup closed ({})", why.text()));
         // The popup's pool and whatever its body built: give the pages back.

@@ -248,7 +248,6 @@ impl App {
         open.fit_model();
         self.notes.unsaved = None;
         self.notes.open = Some(open);
-        self.keyboard_acquire(qh);
     }
 
     /// The seat's data device, when the manager and the seat both exist.
