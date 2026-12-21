@@ -14,8 +14,6 @@ const DAEMON_ROOT: &str = "crates/alpheus-daemon/src";
 
 /// Folders over the ceiling (workspace path, files).
 const WIDE: &[(&str, usize)] = &[
-    ("crates/alpheus-center/src/app", 26),
-    ("crates/alpheus-center/src/ui", 21),
     ("crates/alpheus-common/src/backends", 18),
     ("crates/alpheus-common/src", 13),
     ("crates/alpheus-daemon/src/features/launcher", 22),

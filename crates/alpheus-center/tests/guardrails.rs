@@ -432,7 +432,7 @@ fn nothing_but_the_real_entry_point_reads_the_process_environment() {
     for f in files.into_iter().filter(|f| f.file_name().is_some_and(|n| n != "guardrails.rs")) {
         let t = std::fs::read_to_string(&f).unwrap();
         let n: usize = ["env::var_os", "env::var(", "env::vars"].iter().map(|call| t.matches(call).count()).sum();
-        if f == root.join("alpheus-center/src/app/run.rs") {
+        if f == root.join("alpheus-center/src/app/run/mod.rs") {
             run_rs = n;
         } else {
             assert_eq!(n, 0, "an environment read in {}: the environment must be injected", f.display());
@@ -460,7 +460,7 @@ fn only_the_real_worker_builds_the_system_backends() {
         }
     }
     assert_eq!(found.len(), 1, "Backends::system( outside the real worker: {found:?}");
-    assert!(found[0].starts_with("alpheus-center/src/app/run.rs:"), "{found:?}");
+    assert!(found[0].starts_with("alpheus-center/src/app/run/mod.rs:"), "{found:?}");
     // And the isolated one never reads the machine.
     let b = Backends::system_isolated(
         Arc::new(FakeExecutor::new()),
