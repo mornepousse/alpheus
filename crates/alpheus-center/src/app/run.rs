@@ -531,9 +531,17 @@ mod tests {
         let dir = alpheus_common::temp_path::TempPath::new("run-backends-session");
         let f = Arc::new(FakeExecutor::new());
         f.ok("session-logout", "");
+        // The program is looked up on $PATH before it starts.
+        let bin = alpheus_common::temp_path::TempPath::dir("run-backends-session-bin");
+        std::fs::write(bin.join("session-logout"), "#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(bin.join("session-logout"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        let path: alpheus_common::backends::Env = Arc::new({
+            let p = bin.as_os_str().to_owned();
+            move |k| (k == "PATH").then(|| p.clone())
+        });
         let mut a = build_app(&dir, Tab::Power, Instant::now());
         a.session = crate::app::testing::full_session();
-        let b = backends_for(&a, f.clone(), dir.to_path_buf(), worker::empty_env());
+        let b = backends_for(&a, f.clone(), dir.to_path_buf(), path);
         assert_eq!(b.power.perform(PowerAction::Logout), Ok(()));
         assert_eq!(f.calls(), vec!["session-logout".to_string()]);
         a.session = SessionCommands::default();

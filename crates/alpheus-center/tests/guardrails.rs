@@ -88,7 +88,10 @@ fn every_launched_command_is_on_the_allowlist() {
     // The displays ask the daemon's socket in the runtime directory: one that does not exist here,
     // so they reach no daemon (never the session's), and run no command.
     let runtime = std::env::temp_dir().join(format!("alpheus-guardrails-{}-no-runtime", std::process::id()));
-    let b = Backends::system_isolated(fake.clone(), runtime);
+    let mut b = Backends::system_isolated(fake.clone(), runtime.clone());
+    // The session commands' programs are looked up before they start: stubs on a $PATH of their own.
+    let bin = stub_bin("guardrails-bin");
+    b.power = session_power(&fake, runtime, &bin);
     for d in Domain::ALL {
         let _ = fetch(&b, d);
     }
@@ -207,6 +210,54 @@ fn every_launched_command_is_on_the_allowlist() {
     // The other direction: a retired tool's permission would stay open unseen.
     for entry in ALLOWED {
         assert!(reached.contains(entry), "entry never used: {entry}");
+    }
+}
+
+/// A directory holding an executable stub for each default session command's program.
+fn stub_bin(name: &str) -> alpheus_common::temp_path::TempPath {
+    use std::os::unix::fs::PermissionsExt;
+    let bin = alpheus_common::temp_path::TempPath::dir(&format!("{name}-{}", std::process::id()));
+    for program in ["alpheus-lock", "systemctl"] {
+        std::fs::write(bin.join(program), "#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(bin.join(program), std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    bin
+}
+
+fn session_power(fake: &Arc<FakeExecutor>, runtime: PathBuf, bin: &Path) -> Arc<dyn alpheus_center::backends::Power> {
+    let commands = alpheus_center::backends::SessionCommands::default();
+    Arc::new(alpheus_center::backends::SessionPower::new(fake.clone(), commands, runtime, vec![bin.to_path_buf()]))
+}
+
+/// Under systemd's user manager the session operations start in a scope: the line is exactly the
+/// `systemd-run` prefix followed by a command of the allowlist, never anything else.
+#[test]
+fn the_session_commands_in_a_scope_are_still_on_the_allowlist() {
+    let runtime = alpheus_common::temp_path::TempPath::dir("guardrails-systemd-runtime");
+    std::fs::create_dir_all(runtime.join("systemd")).unwrap();
+    std::fs::write(runtime.join("systemd/private"), "").unwrap();
+    let bin = stub_bin("guardrails-scope-bin");
+    let prefix = format!("{} ", alpheus_common::scope::SYSTEMD_RUN.join(" "));
+    let fake = Arc::new(FakeExecutor::new());
+    for inner in ["alpheus-lock", "systemctl reboot", "systemctl poweroff"] {
+        fake.ok(&format!("{prefix}{inner}"), "");
+    }
+    let power = session_power(&fake, runtime.to_path_buf(), &bin);
+    for a in PowerAction::ALL {
+        let _ = power.perform(a);
+    }
+    let _ = power.entry(0);
+    let calls = fake.calls();
+    assert_eq!(calls.len(), 3, "the lock, the reboot and the power off, each once and not bare: {calls:?}");
+    for c in &calls {
+        let inner = c.strip_prefix(&prefix).unwrap_or_else(|| panic!("not in a scope: {c}"));
+        let prog = inner.split(' ').next().unwrap();
+        assert!(ALLOWED.contains(&prog), "command off the list: {c}");
+        match prog {
+            "alpheus-lock" => assert_eq!(inner, "alpheus-lock"),
+            "systemctl" => assert!(systemctl_line_is_allowed(inner), "systemctl line off the list: {c}"),
+            _ => panic!("a session command that is neither the locker nor systemctl: {c}"),
+        }
     }
 }
 

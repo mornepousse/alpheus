@@ -141,10 +141,17 @@ mod rows {
         f.ok("example-wipe", "");
         f.ok("example-backup --now", "");
         let mut b = crate::backends::Backends::system_isolated(f.clone(), std::env::temp_dir().join("alpheus-power-no-flag"));
+        // The row's program is looked up before it starts: an executable of that name on a $PATH.
+        let bin = alpheus_common::temp_path::TempPath::dir("center-power-bin");
+        for program in ["example-wipe", "example-backup"] {
+            std::fs::write(bin.join(program), "#!/bin/sh\n").unwrap();
+            std::fs::set_permissions(bin.join(program), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        }
         b.power = Arc::new(crate::backends::SessionPower::new(
             f.clone(),
             with_entries(true),
             std::env::temp_dir().join("alpheus-power-no-systemd"),
+            vec![bin.to_path_buf()],
         ));
         let mut a = ready_app();
         a.session = with_entries(true);
