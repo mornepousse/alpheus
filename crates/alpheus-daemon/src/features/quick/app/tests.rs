@@ -572,3 +572,32 @@ fn a_session_row_runs_in_its_own_scope_when_systemd_is_there() {
     assert_eq!(line, Some("quick: lock could not start (not found)".into()));
     assert!(fake.calls().is_empty(), "a missing program is never handed to systemd-run");
 }
+
+/// With no panel, the Wi-Fi tap reads only a followed attempt's detail; the VPN tap reads nothing.
+#[test]
+fn the_taps_follow_the_panel_and_the_followed_attempt_when_there_is_none() {
+    let popup = Popups::new(None, false);
+    let mut quick = QuickApp::new();
+    quick.wifi_tap = Some(Arc::new(WifiTap::new().unwrap()));
+    quick.vpn_tap = Some(Arc::new(crate::sources::dbus::vpn::VpnTap::new().unwrap()));
+    quick.wifi_tap.as_ref().unwrap().set(WifiScope::Row);
+    quick.vpn_tap.as_ref().unwrap().set(VpnScope::Row);
+    quick.wifi_sync(&popup);
+    quick.vpn_sync(&popup);
+    assert_eq!(quick.wifi_tap.as_ref().unwrap().scope(), WifiScope::Closed, "no panel, no attempt: nothing read");
+    assert_eq!(quick.vpn_tap.as_ref().unwrap().scope(), VpnScope::Closed);
+    quick.wifi_follow = Some(WifiFollow::new(Attempt::new(b"Cafe-Libre", true, None, Instant::now())));
+    quick.wifi_sync(&popup);
+    assert_eq!(quick.wifi_tap.as_ref().unwrap().scope(), WifiScope::Detail, "a followed attempt: its detail");
+}
+
+/// A panel opened with no attempt to resume asks for nothing; one that cannot take it leaves it.
+#[test]
+fn a_resume_without_a_panel_keeps_the_followed_attempt() {
+    let mut popup = Popups::new(None, false);
+    let mut quick = QuickApp::new();
+    assert_eq!(quick.resume(&mut popup), QuickAction::Nothing);
+    quick.wifi_follow = Some(WifiFollow::new(Attempt::new(b"Cafe-Libre", true, None, Instant::now())));
+    assert_eq!(quick.resume(&mut popup), QuickAction::Nothing);
+    assert!(quick.wifi_follow.is_some(), "no panel to take it: still followed");
+}

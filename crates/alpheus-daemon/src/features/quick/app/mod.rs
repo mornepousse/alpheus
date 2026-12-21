@@ -12,24 +12,24 @@ use super::taken::{
     taken_wifi,
 };
 use crate::backlight::{self, Reread};
-use crate::config::{ModuleId, QuickConfig};
+use crate::config::{ModuleId, OsdConfig, QuickConfig};
 use crate::deadline::DeadlineTimer;
 use crate::features::power::{PowerAction, PowerEntry, app::countdown_log};
 use crate::features::quick::dnd::{dnd_request, dnd_word};
 use crate::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle};
 use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};
-use crate::grid::Target;
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
 use crate::log::write as log;
 use crate::rfkill::{self, Airplane};
 use crate::shell::debounce::toggle_is_debounced;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, popup_room};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, Popups, popup_room};
 use crate::sources::dbus::wifi::WifiTap;
 use crate::state::Msg;
 use crate::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
+use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::Path;
 use std::sync::Arc;
@@ -90,6 +90,70 @@ impl QuickApp {
     }
 }
 
+impl QuickApp {
+    /// The timer follows the panel's earliest pending re-read, question or Wi-Fi deadline; with the
+    /// panel closed, only a followed attempt's; none when nothing is pending.
+    pub(crate) fn timer_sync(&mut self, popup: &Popups, handle: Option<&LoopHandle<'static, App>>) {
+        let at = match popup.quick() {
+            Some(q) => q.deadline(),
+            None => self.wifi_follow.as_ref().map(WifiFollow::deadline),
+        };
+        self.timer.sync_opt(handle, at, App::quick_tick);
+    }
+
+    /// The D-Bus thread follows what the open panel shows of the Wi-Fi: its row,
+    /// or its detail (and while a connection is under way); with no panel, only a followed attempt's
+    /// detail; else nothing. A change wakes the thread once; the same scope again,
+    /// nothing.
+    pub(crate) fn wifi_sync(&self, popup: &Popups) {
+        let Some(tap) = &self.wifi_tap else { return };
+        let panel = popup.quick().map_or(WifiScope::Closed, Quick::wifi_scope);
+        tap.set(wifi_scope(panel, self.wifi_follow.as_ref()));
+    }
+
+    /// The D-Bus thread follows what the open panel shows of the VPNs: the row's
+    /// state, or the detail's lists (and while a connection is under way); closed, nothing. A change
+    /// wakes the thread once; the same scope again, nothing.
+    pub(crate) fn vpn_sync(&self, popup: &Popups) {
+        let Some(tap) = &self.vpn_tap else { return };
+        tap.set(popup.quick().map_or(VpnScope::Closed, Quick::vpn_scope));
+    }
+
+    /// The panel just opened takes back an attempt still followed (`resumed`): its "…" tag,
+    /// its timer, the detail when asked for (its rescan), the D-Bus thread's reading kept. The
+    /// action it asks for is the caller's to take.
+    pub(crate) fn resume(&mut self, popup: &mut Popups) -> QuickAction {
+        // The follow is taken only for a panel to take it: with none it stays where it is.
+        let Some(q) = popup.quick_mut() else { return QuickAction::Nothing };
+        match self.wifi_follow.take() {
+            Some(f) => resumed(q, f),
+            None => QuickAction::Nothing,
+        }
+    }
+}
+
+/// The backlight as the panel shows it: the OSD's device and directory, read once.
+fn backlight_at_open(osd: &OsdConfig) -> Option<Backlight> {
+    backlight::named_level(&osd.backlight_dir, &osd.backlight).map(|(device, percent)| Backlight { device, percent })
+}
+
+/// The keyboard backlight, read once at open; nothing read with `[quick] kbd_backlight = false`.
+fn kbd_at_open(c: &QuickConfig) -> Option<Kbd> {
+    if !c.kbd_backlight {
+        return None;
+    }
+    kbd_backlight::find(&c.kbd_backlight_dir)
+}
+
+/// A configured toggle's state, read now; None without its toggle.
+pub(crate) fn toggle_state(quick: &QuickConfig, t: Toggle) -> Option<bool> {
+    let c = t.config(quick);
+    if c.toggle.is_empty() {
+        return None;
+    }
+    alpheus_common::toggle_state::read(&c.state, Path::new("/proc"), &|k| std::env::var_os(k))
+}
+
 /// Airplane mode as the radios' switches say, read now (at open, and TOGGLE_REREAD after a radio
 /// command); nothing read with `[quick] airplane = false`. None hides the row.
 pub(crate) fn airplane_at_open(c: &QuickConfig) -> Option<Airplane> {
@@ -112,7 +176,7 @@ pub(crate) fn verb_debounced(opened: Option<Instant>, now: Instant) -> bool {
 /// The quick panel's row of `popup::POPUPS`.
 pub(crate) const OPS: PopupOps = PopupOps {
     kind: ModulePopup::Quick,
-    toggle: App::quick_toggle_at,
+    toggle: |app, qh, anchor, target| app.quick_toggle(qh, Some(anchor), Focus::of(target)),
     key: App::quick_key,
     pointer: App::quick_pointer,
     // The slider levels still waiting for their window are sent before the body goes.
@@ -125,35 +189,6 @@ impl App {
     /// Whether `quick` is in `modules`.
     pub(crate) fn quick_enabled(&self) -> bool {
         self.bar.config.modules.contains(&ModuleId::Quick)
-    }
-
-    /// Whether the open popup is the quick panel.
-    pub(crate) fn quick_shown(&self) -> bool {
-        matches!(self.popup.body(), Some(PopupBody::Quick(_)))
-    }
-
-    /// The backlight as the panel shows it: the OSD's device and directory, read once.
-    fn quick_backlight(&self) -> Option<Backlight> {
-        let o = &self.bar.config.osd;
-        backlight::named_level(&o.backlight_dir, &o.backlight).map(|(device, percent)| Backlight { device, percent })
-    }
-
-    /// The keyboard backlight, read once at open; nothing read with `[quick] kbd_backlight = false`.
-    fn quick_kbd(&self) -> Option<Kbd> {
-        let c = &self.bar.config.quick;
-        if !c.kbd_backlight {
-            return None;
-        }
-        kbd_backlight::find(&c.kbd_backlight_dir)
-    }
-
-    /// A configured toggle's state, read now; None without its toggle.
-    pub(crate) fn quick_toggle_state(&self, t: Toggle) -> Option<bool> {
-        let c = t.config(&self.bar.config.quick);
-        if c.toggle.is_empty() {
-            return None;
-        }
-        alpheus_common::toggle_state::read(&c.state, Path::new("/proc"), &|k| std::env::var_os(k))
     }
 
     /// The bar a verb opens under: the focused output's, else the first configured one.
@@ -175,12 +210,6 @@ impl App {
         // `columns - 1` below cannot go below zero.
         let columns = s.last.as_ref().map_or(1, |g| g.width()).max(1);
         Some(PopupAnchor { output: s.name.clone(), start: columns - 1, end: columns })
-    }
-
-    /// A press on the volume, network or Bluetooth module: the panel under it, on that module's
-    /// section.
-    fn quick_toggle_at(&mut self, qh: &QueueHandle<App>, anchor: PopupAnchor, target: &Target) {
-        self.quick_toggle(qh, Some(anchor), Focus::of(target));
     }
 
     /// ↑ ↓ ← →, Space, Enter, Escape, Home, End; the repeat tells a held key.
@@ -206,7 +235,7 @@ impl App {
     /// module's cells, the keyboard taken with a grab; None (the verb): under the right end of the
     /// bar on the focused output, the keyboard taken without one.
     pub(crate) fn quick_toggle(&mut self, qh: &QueueHandle<App>, anchor: Option<PopupAnchor>, focus: Focus) {
-        if self.quick_shown() {
+        if self.popup.quick().is_some() {
             self.popup_close(if anchor.is_some() { PopupClose::OutsideClick } else { PopupClose::Verb });
             return;
         }
@@ -242,29 +271,17 @@ impl App {
             self.quick.verb_opened = if input == Input::Keys { Some(Instant::now()) } else { None };
             self.popup_paint(rows);
             log(&format!("quick shown ({what})"));
-            self.quick_resume();
-            self.quick_wifi_sync();
+            let resumed = self.quick.resume(&mut self.popup);
+            self.quick_action(resumed);
+            self.quick.wifi_sync(&self.popup);
             self.quick_bt_sync();
-            self.quick_vpn_sync();
+            self.quick.vpn_sync(&self.popup);
             self.shield_panel_sync();
             // A `failed` shown at open expires after its 4 s (the panel's timer follows the view).
-            self.quick_timer_sync();
+            self.quick.timer_sync(&self.popup, self.loop_handle.as_ref());
         } else {
             self.quick_closed();
         }
-    }
-
-    /// The panel just opened takes back an attempt still followed (`resumed`): its "…" tag,
-    /// its timer, the detail when asked for (its rescan), the D-Bus thread's reading kept.
-    fn quick_resume(&mut self) {
-        let action = match self.popup.body_mut() {
-            Some(PopupBody::Quick(q)) => match self.quick.wifi_follow.take() {
-                Some(f) => resumed(q, f),
-                None => return,
-            },
-            _ => return,
-        };
-        self.quick_action(action);
     }
 
     /// `alpheus-launch --quick [sound]`, answered before the launcher's guard
@@ -277,7 +294,7 @@ impl App {
             log("quick: asked, but the quick module is not in modules");
             return Reply::Done;
         }
-        if self.quick_shown() && verb_debounced(self.quick.verb_opened, Instant::now()) {
+        if self.popup.quick().is_some() && verb_debounced(self.quick.verb_opened, Instant::now()) {
             log("quick: toggle debounced");
             return Reply::Done;
         }
@@ -392,7 +409,7 @@ impl App {
     /// commits nothing when the rows did not change), the timer re-synced. Nothing left to show:
     /// the panel closes.
     pub(crate) fn quick_refresh(&mut self) {
-        if !self.quick_shown() {
+        if !self.popup.quick().is_some() {
             return;
         }
         let rows = {
@@ -412,45 +429,11 @@ impl App {
             Some(r) => self.popup_paint(r),
             None => self.popup_close(PopupClose::ItemGone),
         }
-        self.quick_timer_sync();
-        self.quick_wifi_sync();
+        self.quick.timer_sync(&self.popup, self.loop_handle.as_ref());
+        self.quick.wifi_sync(&self.popup);
         self.quick_bt_sync();
-        self.quick_vpn_sync();
+        self.quick.vpn_sync(&self.popup);
         self.shield_panel_sync();
-    }
-
-    /// The timer follows the panel's earliest pending re-read, question or Wi-Fi deadline; with the
-    /// panel closed, only a followed attempt's; none when nothing is pending.
-    pub(crate) fn quick_timer_sync(&mut self) {
-        let at = match self.popup.body() {
-            Some(PopupBody::Quick(q)) => q.deadline(),
-            _ => self.quick.wifi_follow.as_ref().map(WifiFollow::deadline),
-        };
-        self.quick.timer.sync_opt(self.loop_handle.as_ref(), at, App::quick_tick);
-    }
-
-    /// The D-Bus thread follows what the open panel shows of the Wi-Fi: its row,
-    /// or its detail (and while a connection is under way); with no panel, only a followed attempt's
-    /// detail; else nothing. A change wakes the thread once; the same scope again,
-    /// nothing.
-    pub(crate) fn quick_wifi_sync(&self) {
-        let Some(tap) = &self.quick.wifi_tap else { return };
-        let panel = match self.popup.body() {
-            Some(PopupBody::Quick(q)) => q.wifi_scope(),
-            _ => WifiScope::Closed,
-        };
-        tap.set(wifi_scope(panel, self.quick.wifi_follow.as_ref()));
-    }
-
-    /// The D-Bus thread follows what the open panel shows of the VPNs: the row's
-    /// state, or the detail's lists (and while a connection is under way); closed, nothing. A change
-    /// wakes the thread once; the same scope again, nothing.
-    pub(crate) fn quick_vpn_sync(&self) {
-        let Some(tap) = &self.quick.vpn_tap else { return };
-        tap.set(match self.popup.body() {
-            Some(PopupBody::Quick(q)) => q.vpn_scope(),
-            _ => VpnScope::Closed,
-        });
     }
 
     /// The follower's `outcome` (`followed`), logged; the tap and the timer then
@@ -461,8 +444,8 @@ impl App {
         for line in followed(exec.as_ref(), &mut quick.wifi_follow, outcome) {
             log(&line);
         }
-        self.quick_wifi_sync();
-        self.quick_timer_sync();
+        self.quick.wifi_sync(&self.popup);
+        self.quick.timer_sync(&self.popup, self.loop_handle.as_ref());
     }
 
     /// The timer fired (calloop callback; its source is dropped): the slider levels that waited
@@ -512,7 +495,7 @@ impl App {
         let kbd_level = due.kbd.then(|| kbd.as_deref().map_or(KbdReread::Gone, |d| kbd_backlight::reread(kbd_dir, d)));
         let airplane = due.airplane.then(|| airplane_at_open(&app.bar.config.quick));
         // One entry per toggle: Some(its state, read now) when its re-read is due, else None.
-        let states = Toggle::ALL.map(|t| due.toggles[t.index()].then(|| app.quick_toggle_state(t)));
+        let states = Toggle::ALL.map(|t| due.toggles[t.index()].then(|| toggle_state(&app.bar.config.quick, t)));
         if due.shield_failed {
             app.shield_failed_due(now);
         }
@@ -611,8 +594,8 @@ impl App {
             quick_take_vpn(self, open, state);
         }
         self.quick_bt_sync();
-        self.quick_vpn_sync();
-        self.quick_shown()
+        self.quick.vpn_sync(&self.popup);
+        self.popup.quick().is_some()
             && matches!(m, Msg::Sound(_) | Msg::Profile(_) | Msg::Wifi { .. } | Msg::Bluetooth(_) | Msg::Bt { .. } | Msg::Vpn { .. })
     }
 }
@@ -701,12 +684,12 @@ fn quick_build(
     headset: Option<Headset>,
     room: u16,
 ) -> Option<(Quick, crate::list::Boxed, String)> {
-    let backlight = app.quick_backlight();
-    let toggles = [app.quick_toggle_state(Toggle::KeepAwake), app.quick_toggle_state(Toggle::NightLight)];
+    let backlight = backlight_at_open(&app.bar.config.osd);
+    let toggles = [toggle_state(&app.bar.config.quick, Toggle::KeepAwake), toggle_state(&app.bar.config.quick, Toggle::NightLight)];
     let live = quick::live_with(&app.bar, &app.dnd.model(), crate::features::auto::night_row_now(&app.auto));
     let mut q = Quick::new(focus, &live, sinks, backlight, toggles, room);
     q.set_headset(headset);
-    q.set_kbd(app.quick_kbd());
+    q.set_kbd(kbd_at_open(&app.bar.config.quick));
     q.set_airplane(airplane_at_open(&app.bar.config.quick));
     // The one stat of the open: the Wi-Fi QR program beside the daemon.
     q.wifi.share = crate::features::wifi::qr_program(std::env::current_exe(), Path::is_file);

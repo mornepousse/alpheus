@@ -2923,7 +2923,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     // The D-Bus thread follows what the open panel shows, and nothing once closed.
     for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_toggle("] {
         let body = function_body(&quick_app, f);
-        assert!(body.contains("self.quick_wifi_sync()"), "{f}: the tap follows the panel: {body}");
+        assert!(body.contains("self.quick.wifi_sync(&self.popup)"), "{f}: the tap follows the panel: {body}");
     }
     let take = ["fn quick_take(", "fn quick_take_wifi("].map(|f| function_body(&quick_app, f)).concat();
     assert!(take.contains("taken_wifi(") && take.contains("quick_take_wifi(") && take.contains("panel_wifi("), "to the panel only: {take}");
@@ -2936,14 +2936,13 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     assert!(take.contains("quick.wifi_follow") && take.contains(".set_state(") && take.contains("app.quick_follow("), "{take}");
     assert!(tick.contains("self.quick.wifi_follow") || tick.contains("app.quick.wifi_follow"), "the follower's timeout: {tick}");
     // A panel reopened while an attempt is followed takes it back: no second attempt.
-    let toggle = function_body(&quick_app, "pub(crate) fn quick_toggle(");
-    let resume = function_body(&quick_app, "fn quick_resume(");
+    let (toggle, resume) = (function_body(&quick_app, "pub(crate) fn quick_toggle("), function_body(&quick_app, "pub(crate) fn resume("));
     assert!(
-        toggle.contains("self.quick_resume()") && resume.contains("resumed(") && resume.contains("self.quick_action("),
-        "{toggle} {resume}"
+        toggle.contains("self.quick.resume(") && toggle.contains("self.quick_action(resumed)") && resume.contains("resumed("),
+        "{toggle}"
     );
     let follow = function_body(&quick_app, "fn quick_follow(");
-    assert!(follow.contains("self.quick_wifi_sync()") && follow.contains("self.quick_timer_sync()"), "{follow}");
+    assert!(follow.contains("self.quick.wifi_sync(&self.popup)") && follow.contains("self.quick.timer_sync("), "{follow}");
     let dnd = function_body(&dnd_app, "pub(crate) fn dnd_apply(");
     assert!(dnd.contains("self.quick_refresh()"), "the panel's DND row follows the bell, the verb and the panel: {dnd}");
 }
@@ -4795,7 +4794,7 @@ fn the_vpn_tap_follows_the_panel() {
     let closed = function_body(&quick_app, "pub(crate) fn quick_closed(");
     assert!(closed.contains("VpnScope::Closed"), "{closed}");
     for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_toggle("] {
-        assert!(function_body(&quick_app, f).contains("self.quick_vpn_sync()"), "{f}: the tap follows the panel");
+        assert!(function_body(&quick_app, f).contains("self.quick.vpn_sync(&self.popup)"), "{f}: the tap follows the panel");
     }
     let take = ["fn quick_take(", "fn quick_take_vpn("].map(|f| function_body(&quick_app, f)).concat();
     assert!(take.contains("taken_vpn(") && take.contains("quick_take_vpn(") && take.contains("panel_vpn("), "{take}");
@@ -5118,7 +5117,7 @@ fn the_quick_panels_timer_follows_the_view_from_the_open() {
         &files.iter().find(|(p, _)| relative_path(p) == "features/quick/app/mod.rs").expect("app/mod.rs").1,
     );
     for f in ["pub(crate) fn quick_toggle(", "pub(crate) fn quick_refresh("] {
-        assert!(function_body(&quick_app, f).contains("self.quick_timer_sync()"), "{f} must sync the panel's timer");
+        assert!(function_body(&quick_app, f).contains("self.quick.timer_sync("), "{f} must sync the panel's timer");
     }
 }
 

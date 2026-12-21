@@ -39,7 +39,7 @@ pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/features/privacy/app.rs", 7),
     ("src/features/privacy/camera_app.rs", 2),
     ("src/features/processes/app/mod.rs", 6),
-    ("src/features/quick/app/mod.rs", 26),
+    ("src/features/quick/app/mod.rs", 17),
     ("src/features/quick/bt_app.rs", 7),
     ("src/features/quick/more.rs", 1),
     ("src/features/resources/app.rs", 8),

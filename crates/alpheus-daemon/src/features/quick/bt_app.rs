@@ -267,7 +267,7 @@ impl App {
                             later.push(self.bt_let_go());
                         }
                     }
-                    BtEvent::Agent { id, request } => match unanswered(self.quick_shown(), &request) {
+                    BtEvent::Agent { id, request } => match unanswered(self.popup.quick().is_some(), &request) {
                         Some(reply) => {
                             if let Some(act) = self.quick.bt_act.as_mut() {
                                 act.reply(id, reply);

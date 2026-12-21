@@ -354,7 +354,7 @@ impl App {
                 sh.known = parsed.devices.iter().take(DEVICES_SHOWN).map(|d| (d.id, d.name.clone())).collect();
                 self.shield_answer_waiting(Ok(&parsed));
                 // Kept only for an open panel (the allow's device name; nothing resident while closed).
-                if self.quick_shown() {
+                if self.popup.quick().is_some() {
                     self.shield_panel_listed(Ok(parsed.devices.clone()));
                     if let Some(sh) = self.shield.as_mut() {
                         sh.listing = Some(Ok(parsed));
@@ -366,7 +366,7 @@ impl App {
                 sh.askers.clear();
                 sh.known.clear();
                 self.shield_answer_waiting(Err(why));
-                if self.quick_shown() {
+                if self.popup.quick().is_some() {
                     self.shield_panel_listed(Err(()));
                     if let Some(sh) = self.shield.as_mut() {
                         sh.listing = Some(Err(why));

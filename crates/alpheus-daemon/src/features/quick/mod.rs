@@ -748,7 +748,7 @@ pub fn describe(live: &Live, q: &Quick) -> String {
 }
 
 pub mod app;
-pub(crate) use app::OPS;
+pub(crate) use app::{OPS, toggle_state};
 pub mod bt;
 pub mod bt_app;
 pub mod dnd;
