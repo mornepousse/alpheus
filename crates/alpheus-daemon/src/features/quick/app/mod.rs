@@ -23,7 +23,8 @@ use crate::keys::Key;
 use crate::log::write as log;
 use crate::rfkill::{self, Airplane};
 use crate::shell::debounce::toggle_is_debounced;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
+use crate::shell::host::{OpenAsk, PopupAsk, PopupKind, Refusal};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
 use crate::sources::dbus::wifi::WifiTap;
 use crate::state::Msg;
 use crate::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
@@ -70,6 +71,9 @@ pub(crate) struct QuickApp {
     /// When `alpheus-launch --quick` last opened the panel; None once it closed, or when a click
     /// opened it. A verb inside TOGGLE_DEBOUNCE of it is the same key press again.
     pub(crate) verb_opened: Option<Instant>,
+    /// The ask in flight: whether the verb asked (no grab) and what the log says once it is open.
+    /// None at rest; taken by `quick_opened` or `quick_refused`.
+    pub(crate) opening: Option<(bool, String)>,
 }
 
 impl QuickApp {
@@ -86,6 +90,7 @@ impl QuickApp {
             bt_source: None,
             wifi_follow: None,
             verb_opened: None,
+            opening: None,
         }
     }
 }
@@ -222,9 +227,9 @@ impl App {
     /// Toggles the panel: open, it closes (a second click, or the verb again). `anchor`: the clicked
     /// module's cells, the keyboard taken with a grab; None (the verb): under the right end of the
     /// bar on the focused output, the keyboard taken without one.
-    pub(crate) fn quick_toggle(&mut self, qh: &QueueHandle<App>, anchor: Option<PopupAnchor>, focus: Focus) {
+    pub(crate) fn quick_toggle(&mut self, _qh: &QueueHandle<App>, anchor: Option<PopupAnchor>, focus: Focus) {
         if self.popup.quick().is_some() {
-            self.popup_close(if anchor.is_some() { PopupClose::OutsideClick } else { PopupClose::Verb });
+            self.popup.host_mut().close_popup(if anchor.is_some() { PopupClose::OutsideClick } else { PopupClose::Verb });
             return;
         }
         if !self.quick_enabled() {
@@ -255,21 +260,35 @@ impl App {
             return;
         };
         let (columns, height) = rows.cells();
-        if self.popup_open(qh, anchor, PopupBody::Quick(Box::new(q)), columns, height, input) {
-            self.quick.verb_opened = if input == Input::Keys { Some(Instant::now()) } else { None };
-            self.popup_paint(rows);
-            log(&format!("quick shown ({what})"));
-            let resumed = self.quick.resume(&mut self.popup);
-            self.quick_action(resumed);
-            self.quick.wifi_sync(&self.popup);
-            self.quick_bt_sync();
-            self.quick.vpn_sync(&self.popup);
-            self.shield_panel_sync();
-            // A `failed` shown at open expires after its 4 s (the panel's timer follows the view).
-            self.quick.timer_sync(&self.popup, self.loop_handle.as_ref());
-        } else {
-            self.quick_closed();
+        self.quick.opening = Some((input == Input::Keys, what));
+        let ask = PopupAsk::new(PopupKind::Module(ModulePopup::Quick), anchor, (columns, height), input, PopupBody::Quick(Box::new(q)));
+        self.popup.host_mut().ask_open(OpenAsk::Popup(ask.painted(rows)));
+    }
+
+    /// The host opened the panel (answered `Opened`): its first rows are painted, what a shown
+    /// panel starts follows.
+    pub(crate) fn quick_opened(&mut self) {
+        let Some((verb, what)) = self.quick.opening.take() else { return };
+        self.quick.verb_opened = if verb { Some(Instant::now()) } else { None };
+        log(&format!("quick shown ({what})"));
+        let resumed = self.quick.resume(&mut self.popup);
+        self.quick_action(resumed);
+        self.quick.wifi_sync(&self.popup);
+        self.quick_bt_sync();
+        self.quick.vpn_sync(&self.popup);
+        self.shield_panel_sync();
+        // A `failed` shown at open expires after its 4 s (the panel's timer follows the view).
+        self.quick.timer_sync(&self.popup, self.loop_handle.as_ref());
+    }
+
+    /// The host refused the panel (answered `Refused`): the sound thread goes back. A later ask of
+    /// the same pass took its place when `Superseded`: that one owns the sound thread now.
+    pub(crate) fn quick_refused(&mut self, why: Refusal) {
+        if why == Refusal::Superseded {
+            return;
         }
+        self.quick.opening = None;
+        self.quick_closed();
     }
 
     /// `alpheus-launch --quick [sound]`, answered before the launcher's guard
@@ -324,7 +343,7 @@ impl App {
         match action {
             QuickAction::Nothing => {}
             QuickAction::Redraw => self.quick_refresh(),
-            QuickAction::Close => self.popup_close(PopupClose::Escape),
+            QuickAction::Close => self.popup.host_mut().close_popup(PopupClose::Escape),
             QuickAction::Run { argv, what } => run_each(self, &[(argv, what)]),
             QuickAction::RunEach(each) => run_each(self, &each),
             QuickAction::PortalLogin => crate::features::portal::login(self),
@@ -332,7 +351,7 @@ impl App {
             QuickAction::Center(ask) => self.quick_center(ask),
             QuickAction::RunAndClose { argv, what } => {
                 start(self, How::Scoped, &argv, &what);
-                self.popup_close(PopupClose::Activated);
+                self.popup.host_mut().close_popup(PopupClose::Activated);
             }
             QuickAction::RunSecret { argv, what } => {
                 self.quick_send_secret(&argv, &what);
@@ -414,8 +433,8 @@ impl App {
             }
         };
         match rows {
-            Some(r) => self.popup_paint(r),
-            None => self.popup_close(PopupClose::ItemGone),
+            Some(r) => self.popup.host_mut().repaint(r),
+            None => self.popup.host_mut().close_popup(PopupClose::ItemGone),
         }
         self.quick.timer_sync(&self.popup, self.loop_handle.as_ref());
         self.quick.wifi_sync(&self.popup);

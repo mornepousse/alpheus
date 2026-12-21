@@ -4,6 +4,7 @@
 //! See: docs/features/bar.md.
 
 use super::*;
+use crate::shell::host::{OpenAsk, PopupAsk, PopupKind, Refusal};
 
 impl PointerHandler for App {
     fn pointer_frame(&mut self, conn: &Connection, qh: &QueueHandle<Self>, _: &wl_pointer::WlPointer, events: &[PointerEvent]) {
@@ -254,7 +255,8 @@ impl App {
     pub(crate) fn hover_fire(app: &mut App, now: Instant) {
         app.hover.fired();
         let Some((key, anchor)) = app.hover.fire(now) else { return };
-        if app.popup.is_open() || app.launcher_is_open() || app.notes_is_open() {
+        // An overlay shown refuses it in the host, closing nothing.
+        if app.popup.is_open() {
             return;
         }
         let text = match &key {
@@ -279,12 +281,23 @@ impl App {
         let e = app.surfaces[i].scale.max(1);
         let room = hover::tooltip_columns(columns, app.fonts.frame(e).extra().0, app.fonts.advance(e));
         let rows = crate::list::padded(&[hover::tooltip_row(&text, room)]);
-        let qh = app.qh.clone();
         let (columns, height) = rows.cells();
-        if app.popup_open(&qh, anchor, PopupBody::Tooltip(text), columns, height, Input::Tooltip) {
-            app.menu.tooltip_owner = Some(key);
-            app.popup_paint(rows);
-            log("tooltip shown");
+        let ask = PopupAsk::new(PopupKind::Tooltip, anchor, (columns, height), Input::Tooltip, PopupBody::Tooltip(text));
+        app.popup.host_mut().ask_open(OpenAsk::Popup(ask.painted(rows)));
+        // Paired with the popup, cleared if the host refuses it (`tooltip_refused`).
+        app.menu.tooltip_owner = Some(key);
+    }
+
+    /// The host opened the tooltip (answered `Opened`).
+    pub(crate) fn tooltip_opened(&mut self) {
+        log("tooltip shown");
+    }
+
+    /// The host refused the tooltip (an overlay is shown, no bar, no buffer): no popup to pair with.
+    pub(crate) fn tooltip_refused(&mut self, why: Refusal) {
+        // A later tooltip of the pass took its place, and its owner with it.
+        if why != Refusal::Superseded && !matches!(self.popup.body(), Some(PopupBody::Tooltip(_))) {
+            self.menu.tooltip_owner = None;
         }
     }
 }

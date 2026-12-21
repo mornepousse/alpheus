@@ -5,7 +5,7 @@
 //! See: docs/features/bar.md.
 
 use super::*;
-use crate::shell::host::{Answer, OpenAsk, PopupAsk, PopupKind};
+use crate::shell::host::{OpenAsk, PopupAsk, PopupKind};
 
 /// The positioner of a popup placed at `p`.
 fn new_positioner(xdg: &XdgShell, p: &Placement) -> Option<XdgPositioner> {
@@ -101,9 +101,7 @@ impl App {
     // facade:
     pub fn popup_open(&mut self, _qh: &QueueHandle<App>, anchor: Anchor, body: PopupBody, columns: u16, rows: u16, input: Input) -> bool {
         let kind = PopupKind::of(&body);
-        self.popup.host_mut().ask_open(OpenAsk::Popup(PopupAsk::new(kind, anchor, (columns, rows), input, body)));
-        crate::shell::host::refresh(self);
-        self.popup.host_mut().take_answers().iter().any(|a| matches!(a, Answer::Opened(_)))
+        self.ask_open_now(OpenAsk::Popup(PopupAsk::new(kind, anchor, (columns, rows), input, body)))
     }
 
     /// Every refusal of opening a popup, before anything already shown is torn down: `SlotPool::new`

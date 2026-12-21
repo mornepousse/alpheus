@@ -68,7 +68,7 @@ impl App {
     /// panel closes.
     pub(super) fn quick_center(&mut self, ask: CenterAsk) {
         self.center_verb(&Request::Center(ask));
-        self.popup_close(PopupClose::Activated);
+        self.popup.host_mut().close_popup(PopupClose::Activated);
     }
 }
 

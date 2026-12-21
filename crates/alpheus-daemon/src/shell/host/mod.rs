@@ -85,13 +85,13 @@ pub(crate) enum Refusal {
 }
 
 /// The one answer to an ask.
-#[cfg_attr(not(test), expect(dead_code, reason = "the owners read their answers when they migrate (P2); the facades only count `Opened`"))]
 pub(crate) enum Answer {
     Opened(Asked),
     /// A popup's body comes back (an overlay has none): the owner drops it or reuses it.
     Refused {
         asked: Asked,
         why: Refusal,
+        #[cfg_attr(not(test), expect(dead_code, reason = "the owners drop the body of a refusal; the tests read it"))]
         body: Option<PopupBody>,
     },
 }
@@ -117,13 +117,16 @@ impl Host {
     }
 
     /// Asks to close what is shown of `what`; nothing happens if it is gone by then.
-    #[cfg_attr(not(test), expect(dead_code, reason = "asked by the owners when they migrate (P2)"))]
     pub(crate) fn ask_close(&mut self, what: Shown, why: Why) {
         self.close = Some((what, why));
     }
 
+    /// Asks to close the popup shown, whichever it is.
+    pub(crate) fn close_popup(&mut self, why: PopupClose) {
+        self.ask_close(Shown::Popup, Why::Popup(why));
+    }
+
     /// Asks to paint the open popup: the last rows of the pass are painted, once.
-    #[cfg_attr(not(test), expect(dead_code, reason = "asked by the owners when they migrate (P2)"))]
     pub(crate) fn repaint(&mut self, rows: Boxed) {
         self.rows = Some(rows);
     }
@@ -165,8 +168,11 @@ impl Host {
 
     /// Answers the waiting ask `Opened`.
     fn open_done(&mut self) {
-        if let Some(ask) = self.open.take() {
-            self.answers.push(Answer::Opened(ask.asked()));
+        let Some(ask) = self.open.take() else { return };
+        self.answers.push(Answer::Opened(ask.asked()));
+        // The first rows the owner asked with are painted once the popup exists.
+        if let OpenAsk::Popup(p) = ask {
+            self.rows = p.into_paint().or(self.rows.take());
         }
     }
 

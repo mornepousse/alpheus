@@ -11,26 +11,32 @@ use crate::clock::LocalTime;
 use crate::features::calendar::{Calendar, locale_first_day};
 use crate::keys::Key;
 use crate::log::write as log;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer};
+use crate::shell::host::{OpenAsk, PopupAsk, PopupKind};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer};
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 
 impl App {
     /// Left press on the clock zone: toggles the calendar under it (a second click closes it).
-    pub(crate) fn calendar_toggle(&mut self, qh: &QueueHandle<App>, anchor: PopupAnchor) {
+    pub(crate) fn calendar_toggle(&mut self, _qh: &QueueHandle<App>, anchor: PopupAnchor) {
         if matches!(self.popup.body(), Some(PopupBody::Calendar(_))) {
-            self.popup_close(PopupClose::OutsideClick);
+            self.popup.host_mut().close_popup(PopupClose::OutsideClick);
             return;
         }
         // The locale's first day, read at each open: never at startup, and nothing kept while
         // closed.
         let calendar = Calendar::new(&LocalTime::now().0, locale_first_day(), self.bar.config.clock.week_numbers);
         let rows = crate::list::padded(&calendar.render());
-        let month = crate::shell::popup::calendar_month(&calendar);
         let (columns, height) = rows.cells();
-        if self.popup_open(qh, anchor, PopupBody::Calendar(calendar), columns, height, Input::Grab) {
-            self.popup_paint(rows);
-            log(&format!("calendar shown {month}"));
+        let ask =
+            PopupAsk::new(PopupKind::Module(ModulePopup::Calendar), anchor, (columns, height), Input::Grab, PopupBody::Calendar(calendar));
+        self.popup.host_mut().ask_open(OpenAsk::Popup(ask.painted(rows)));
+    }
+
+    /// The host opened the calendar (answered `Opened`): its first rows are painted.
+    pub(crate) fn calendar_opened(&mut self) {
+        if let Some(PopupBody::Calendar(c)) = self.popup.body() {
+            log(&format!("calendar shown {month}", month = crate::shell::popup::calendar_month(c)));
         }
     }
 
@@ -39,7 +45,7 @@ impl App {
         match k {
             Key::Left => self.calendar_scroll(-1),
             Key::Right => self.calendar_scroll(1),
-            Key::Escape => self.popup_close(PopupClose::Escape),
+            Key::Escape => self.popup.host_mut().close_popup(PopupClose::Escape),
             _ => {}
         }
     }
@@ -52,7 +58,7 @@ impl App {
     }
 
     /// Shows the month `months` later (earlier when negative), and repaints. The popup's height
-    /// follows the month's number of weeks, and `popup_paint` places the popup again when the size
+    /// follows the month's number of weeks, and the repaint places the popup again when the size
     /// changed.
     fn calendar_scroll(&mut self, months: i32) {
         // `let ... else` leaves the function when the open popup is not a calendar.
@@ -63,7 +69,7 @@ impl App {
         }
         let rows = crate::list::padded(&c.render());
         let month = crate::shell::popup::calendar_month(c);
-        self.popup_paint(rows);
+        self.popup.host_mut().repaint(rows);
         log(&format!("calendar shows {month}"));
     }
 }

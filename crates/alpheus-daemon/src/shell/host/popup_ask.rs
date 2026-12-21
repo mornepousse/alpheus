@@ -12,11 +12,19 @@ pub(crate) struct PopupAsk {
     /// Taken by the applier once the popup exists (`Host::take_body`); until then the ask can still
     /// be refused with it.
     body: Option<PopupBody>,
+    /// The rows to paint once it is open (the owner's first paint).
+    paint: Option<Box<Boxed>>,
 }
 
 impl PopupAsk {
     pub(crate) fn new(kind: PopupKind, anchor: Anchor, cells: (u16, u16), input: Input, body: PopupBody) -> Self {
-        PopupAsk { kind, anchor, cells, input, body: Some(body) }
+        PopupAsk { kind, anchor, cells, input, body: Some(body), paint: None }
+    }
+
+    /// The rows painted once the popup is open.
+    pub(crate) fn painted(mut self, rows: Boxed) -> Self {
+        self.paint = Some(Box::new(rows));
+        self
     }
 
     pub(crate) fn kind(&self) -> PopupKind {
@@ -43,5 +51,12 @@ impl PopupAsk {
     /// What is left of the body, for a refusal.
     pub(super) fn into_body(self) -> Option<PopupBody> {
         self.body
+    }
+}
+
+impl PopupAsk {
+    /// The first paint, for the host once the popup is open.
+    pub(super) fn into_paint(self) -> Option<Boxed> {
+        self.paint.map(|rows| *rows)
     }
 }

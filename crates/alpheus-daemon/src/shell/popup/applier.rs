@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::features::captures::{PickClose, SelectClose};
-use crate::shell::host::{Applier, Facts, Host, OpenAsk, OverlayKind, PopupKind, Refusal, Shown, Why};
+use crate::shell::host::{Answer, Applier, Asked, Facts, Host, OpenAsk, OverlayKind, PopupKind, Refusal, Shown, Why};
 use crate::shell::overlay::CloseReason;
 
 /// A popup's close reason, whoever asked.
@@ -22,6 +22,36 @@ fn overlay_why(why: Why) -> CloseReason {
     match why {
         Why::Overlay(r) => r,
         Why::Popup(_) => CloseReason::Replaced,
+    }
+}
+
+impl App {
+    /// Hands each answer to the owner that reads its own (quick, calendar, the tooltip) and returns
+    /// the rest, which the facades below read at once.
+    pub(crate) fn route_answers(&mut self) -> Vec<Answer> {
+        let mut rest = Vec::new();
+        for answer in self.popup.host_mut().take_answers() {
+            match answer {
+                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Quick))) => self.quick_opened(),
+                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Calendar))) => self.calendar_opened(),
+                Answer::Opened(Asked::Popup(PopupKind::Tooltip)) => self.tooltip_opened(),
+                Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Quick)), why, .. } => self.quick_refused(why),
+                Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Calendar)), .. } => {}
+                Answer::Refused { asked: Asked::Popup(PopupKind::Tooltip), why, .. } => self.tooltip_refused(why),
+                other => rest.push(other),
+            }
+        }
+        rest
+    }
+
+    /// The facade of the callers that need the answer at once (`// facade:`): asks, refreshes, and
+    /// says whether it opened. A launcher's reply to a waiting client, a popup of the owners that
+    /// have not moved.
+    // facade:
+    pub(crate) fn ask_open_now(&mut self, ask: OpenAsk) -> bool {
+        self.popup.host_mut().ask_open(ask);
+        crate::shell::host::refresh(self);
+        self.route_answers().iter().any(|a| matches!(a, Answer::Opened(_)))
     }
 }
 
