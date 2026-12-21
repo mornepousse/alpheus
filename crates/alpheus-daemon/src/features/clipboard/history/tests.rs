@@ -158,7 +158,7 @@ fn rows_show_the_first_line_and_count_the_lines_not_shown() {
 
 #[test]
 fn a_row_wipes_its_first_line_too() {
-    let src = include_str!("../history.rs");
+    let src = include_str!("mod.rs");
     let drop_impl = src.split("impl Drop for ClipRow").nth(1).and_then(|s| s.split("\n}\n").next()).unwrap();
     assert!(drop_impl.contains("wipe(&mut self.preview)") && drop_impl.contains("wipe(&mut self.first)"), "{drop_impl}");
 }

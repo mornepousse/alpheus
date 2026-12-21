@@ -95,7 +95,7 @@ fn the_panels_countdown_lives_in_the_quick_files_only() {
             assert!(!code.contains(word), "{word} in {name}: only features/quick/{{mod,keys}}.rs hold the panel's countdown");
         }
     }
-    let wiring = src("features/quick/app.rs");
+    let wiring = src("features/quick/app/mod.rs");
     let with = function_body(&wiring, "pub(crate) fn quick_with(");
     let refresh = function_body(&wiring, "pub(crate) fn quick_refresh(");
     for (name, body) in [("quick_with", &with), ("quick_refresh", &refresh)] {
@@ -117,7 +117,7 @@ fn the_quick_panels_run_and_close_spawns_in_its_own_scope() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (quick, spawn, power) = (src("features/quick/app.rs"), src("features/quick/spawn.rs"), src("features/power/app.rs"));
+    let (quick, spawn, power) = (src("features/quick/app/mod.rs"), src("features/quick/spawn.rs"), src("features/power/app.rs"));
     let action = function_body(&quick, "pub(crate) fn quick_action(");
     let arm = &action[action.find("QuickAction::RunAndClose").expect("the arm")..];
     let arm = &arm[..arm.find("popup_close").expect("closes after")];

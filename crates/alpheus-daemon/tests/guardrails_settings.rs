@@ -131,7 +131,7 @@ fn daemon_files() -> Vec<(String, String)> {
 /// file alone holds.
 #[test]
 fn launcher_config_is_loaded_only_through_the_overlay() {
-    let owners = ["features/launcher/config.rs", "features/launcher/config/saved.rs", "features/settings/launcher.rs"];
+    let owners = ["features/launcher/config/mod.rs", "features/launcher/config/saved.rs", "features/settings/launcher.rs"];
     let (mut over, mut reads) = (0, 0);
     for (name, code) in daemon_files() {
         if !owners.contains(&name.as_str()) {
@@ -155,14 +155,14 @@ fn launcher_config_is_loaded_only_through_the_overlay() {
 #[test]
 fn apps_never_logged() {
     let files = daemon_files();
-    for name in ["features/notify/bubbles.rs", "features/settings/apply/notify.rs"] {
+    for name in ["features/notify/bubbles.rs", "features/settings/apply/notify/mod.rs"] {
         let code = &files.iter().find(|(n, _)| n == name).unwrap_or_else(|| panic!("{name}")).1;
         assert!(
             !code.contains("log(") && !code.contains("log::write(") && !code.contains("println!") && !code.contains("dbg!"),
             "{name} logs"
         );
     }
-    let verbs = &files.iter().find(|(n, _)| n == "features/settings/app.rs").expect("app.rs").1;
+    let verbs = &files.iter().find(|(n, _)| n == "features/settings/app/mod.rs").expect("app.rs").1;
     let at = verbs.find("fn apps_reply(").expect("the apps verb's own function");
     let body = &verbs[at..verbs[at..].find("\n}\n").map_or(verbs.len(), |e| at + e)];
     assert!(!body.contains("log"), "the apps verb logs: {body}");

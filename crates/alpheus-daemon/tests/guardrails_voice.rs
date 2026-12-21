@@ -49,7 +49,7 @@ fn voice_logs_are_fixed_words() {
 #[test]
 fn voice_text_never_in_an_argv() {
     let files = voice_files();
-    let argv = &files.iter().find(|(n, _)| n == "features/voice/argv.rs").expect("argv.rs").1;
+    let argv = &files.iter().find(|(n, _)| n == "features/voice/argv/mod.rs").expect("argv.rs").1;
     let signature = &argv[argv.find("pub fn fill(").expect("fill")..];
     let signature = &signature[..signature.find(") ->").expect("fill returns")];
     for text in ["String", "&str", "Vec<u8>", "&[u8]", "Cow"] {
@@ -84,7 +84,7 @@ fn voice_names_no_data_control_protocol() {
 #[test]
 fn only_the_reader_pauses() {
     for (name, code) in voice_files() {
-        if name != "features/voice/app/read.rs" {
+        if name != "features/voice/app/read/mod.rs" {
             assert!(!code.contains(".pause()") && !code.contains(".resume()"), "{name} pauses or resumes a child");
         }
     }
@@ -107,7 +107,7 @@ fn the_pill_draws_no_text_of_the_reading() {
 #[test]
 fn the_pill_is_one_overlay_surface_without_the_keyboard() {
     let files = voice_files();
-    let code = &files.iter().find(|(n, _)| n == "features/voice/surface.rs").expect("surface.rs").1;
+    let code = &files.iter().find(|(n, _)| n == "features/voice/surface/mod.rs").expect("surface.rs").1;
     assert_eq!(code.matches("create_layer_surface(").count(), 1, "one layer surface");
     let at = code.find("create_layer_surface(").unwrap();
     let call = &code[at..at + code[at..].find(';').unwrap()];
@@ -129,7 +129,7 @@ fn body_of<'a>(code: &'a str, name: &str) -> &'a str {
 #[test]
 fn the_loop_callbacks_are_guarded() {
     let files = voice_files();
-    let app = &files.iter().find(|(n, _)| n == "features/voice/app.rs").expect("app.rs").1;
+    let app = &files.iter().find(|(n, _)| n == "features/voice/app/mod.rs").expect("app.rs").1;
     assert!(body_of(app, "child_ended").contains("child_guard("), "the pidfd callback is not guarded");
     assert!(body_of(app, "due").contains("timer_guard("), "the timer callback is not guarded");
     let due = body_of(app, "due_step");
@@ -143,7 +143,7 @@ fn the_loop_callbacks_are_guarded() {
 #[test]
 fn the_model_wipes_the_transcript_it_lets_go() {
     let files = voice_files();
-    let model = &files.iter().find(|(n, _)| n == "features/voice/dictation.rs").expect("dictation.rs").1;
+    let model = &files.iter().find(|(n, _)| n == "features/voice/dictation/mod.rs").expect("dictation.rs").1;
     for (name, wipes) in [("recogniser_ended", 2), ("typer_ended", 1), ("copy", 1)] {
         let body = body_of_method(model, name);
         assert!(body.matches("wipe(&mut ").count() >= wipes, "{name} does not wipe the text it lets go");
@@ -163,7 +163,7 @@ fn body_of_method<'a>(code: &'a str, name: &str) -> &'a str {
 #[test]
 fn the_real_paths_use_the_guard_and_the_stamp() {
     let files = voice_files();
-    let app = &files.iter().find(|(n, _)| n == "features/voice/app.rs").expect("app.rs").1;
+    let app = &files.iter().find(|(n, _)| n == "features/voice/app/mod.rs").expect("app.rs").1;
     assert!(body_of(app, "request").contains("guard(|| answer_request("), "the verb is not guarded");
     let area = body_of(app, "read_area");
     let (press, begin) = (area.find("area_pressed = Some(Instant::now())"), area.find("capture_begin"));
@@ -176,7 +176,7 @@ fn the_real_paths_use_the_guard_and_the_stamp() {
         read.contains("let stamp = self.voice.area_stamp();") && read.contains("Source::Area(stamp)"),
         "the stamp is not the press: {read}"
     );
-    let glue = production_code_without_comments(&std::fs::read_to_string(src.join("features/launcher/socket_glue.rs")).unwrap());
+    let glue = production_code_without_comments(&std::fs::read_to_string(src.join("features/launcher/socket_glue/mod.rs")).unwrap());
     assert!(glue.contains("Route::Voice => reply_guarded(conn, &crate::features::voice::request(state, &request))"));
 }
 
@@ -205,7 +205,7 @@ fn the_scans_bite() {
 fn only_the_reader_feeds() {
     let mut starts = 0;
     for (name, code) in voice_files() {
-        let reader = name == "features/voice/app/read.rs";
+        let reader = name == "features/voice/app/read/mod.rs";
         for word in [".send(", ".close_input(", "spawn_fed("] {
             assert!(reader || !code.contains(word), "{word} in {name}");
         }
@@ -215,7 +215,7 @@ fn only_the_reader_feeds() {
         }
     }
     assert!(starts >= 1, "the fed start was found");
-    let read = &voice_files().into_iter().find(|(n, _)| n == "features/voice/app/read.rs").expect("read.rs").1;
+    let read = &voice_files().into_iter().find(|(n, _)| n == "features/voice/app/read/mod.rs").expect("read.rs").1;
     assert_eq!(read.matches("spawn_fed(").count(), 1, "one place spawns a fed engine");
 }
 
@@ -225,16 +225,16 @@ fn only_the_reader_feeds() {
 fn the_reading_s_callbacks_are_guarded_and_area_stops_it() {
     let files = voice_files();
     let code = |n: &str| &files.iter().find(|(f, _)| f == n).unwrap_or_else(|| panic!("{n}")).1;
-    let read = code("features/voice/app/read.rs");
+    let read = code("features/voice/app/read/mod.rs");
     for callback in ["child_ended", "engine_said"] {
         assert!(body_of(read, callback).contains("guarded(app"), "{callback} is not guarded");
     }
     assert!(body_of(read, "guarded").contains("child_guard("));
     // The pidfd and answers callbacks the loop holds are those guarded ones, never a bare step.
-    let app = code("features/voice/app.rs");
+    let app = code("features/voice/app/mod.rs");
     assert!(body_of(app, "watch_pidfd").contains("read::child_ended(app, who, generation)"));
     assert!(body_of(app, "watch_read").contains("read::engine_said(app, generation)"));
-    let area = body_of(code("features/voice/app.rs"), "read_area");
+    let area = body_of(code("features/voice/app/mod.rs"), "read_area");
     let (stop, begin) = (area.find("read::stop(app)"), area.find("capture_begin"));
     assert!(stop.is_some() && stop < begin, "the reading is stopped before the capture begins");
 }
@@ -246,7 +246,7 @@ fn voice_args_are_built_only_from_the_config() {
     let mut built = 0;
     for (name, code) in voice_files() {
         let n = code.matches("VoiceArg(").count();
-        if name == "features/voice/config.rs" {
+        if name == "features/voice/config/mod.rs" {
             built += n;
         } else {
             assert_eq!(n, 0, "{name} builds a VoiceArg");
@@ -280,7 +280,7 @@ fn the_voice_state_is_written_only_through_state_file() {
 fn the_voice_state_is_read_only_when_read_aloud_is_on() {
     for (name, code) in voice_files() {
         let reads = code.matches("read_voice(").count();
-        if name == "features/voice/app.rs" {
+        if name == "features/voice/app/mod.rs" {
             assert_eq!(reads, 1, "one read of the voice state");
             let body = body_of(&code, "load_held");
             let (guard, read) = (body.find(".reads()"), body.find("read_voice("));

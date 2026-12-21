@@ -48,7 +48,7 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
         "features/wifi/attempt.rs",
         "features/wifi/rows.rs",
         "features/wifi/follow.rs",
-        "features/quick/app.rs",
+        "features/quick/app/mod.rs",
         "features/quick/spawn.rs",
         "features/quick/draw.rs",
         "popup.rs",

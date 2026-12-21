@@ -25,7 +25,7 @@ fn relative_path(p: &Path) -> String {
 
 /// The files of Shield mode whose guardrails read them all.
 const SHIELD_FILES: [&str; 5] =
-    ["features/shield/app.rs", "features/shield/mod.rs", "features/shield/run.rs", "features/shield/usb.rs", "features/quick/shield.rs"];
+    ["features/shield/app/mod.rs", "features/shield/mod.rs", "features/shield/run/mod.rs", "features/shield/usb/mod.rs", "features/quick/shield/mod.rs"];
 
 /// A log line is one of the closed list's fixed words. No device name, id, `vid:pid`,
 /// command, argument or path: what is left of each whole `log(` call once its literals are removed
@@ -69,13 +69,13 @@ fn the_shield_logs_name_nothing() {
         calls.extend(call_texts(&src(name), &["log::write("]).into_iter().map(|c| (name.to_string(), c)));
     }
     for name in [
-        "features/quick/app.rs",
+        "features/quick/app/mod.rs",
         "features/notify/app.rs",
-        "features/launcher/socket_glue.rs",
-        "features/launcher/host.rs",
-        "features/launcher/surface.rs",
+        "features/launcher/socket_glue/mod.rs",
+        "features/launcher/host/mod.rs",
+        "features/launcher/surface/mod.rs",
         "features/launcher/surface/open.rs",
-        "features/hooks/app.rs",
+        "features/hooks/app/mod.rs",
         "watch.rs",
     ] {
         calls.extend(
@@ -155,7 +155,7 @@ fn the_shield_files_have_no_panicking_path() {
 fn a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands() {
     let files = source_files();
     let t = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "features/shield/run.rs").expect("features/shield/run.rs").1,
+        &files.iter().find(|(p, _)| relative_path(p) == "features/shield/run/mod.rs").expect("features/shield/run/mod.rs").1,
     );
     let body = function_body(&t, "pub fn run_job(");
     let list_at = body.find("exec.capture(").expect("the listing's capture");
@@ -164,7 +164,7 @@ fn a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands() {
     assert_eq!(body.matches("exec.capture(").count(), 1);
     // A failed switch and a deadline are judged after one look at the flag.
     let app = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "features/shield/app.rs").expect("features/shield/app.rs").1,
+        &files.iter().find(|(p, _)| relative_path(p) == "features/shield/app/mod.rs").expect("features/shield/app/mod.rs").1,
     );
     let mail = function_body(&app, "fn shield_mail(");
     assert!(

@@ -87,7 +87,7 @@ fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
             ("features/notes/app.rs", glue),
             ("features/notes/paste.rs", glue),
             ("features/notes/surface.rs", glue),
-            ("features/notes/switch.rs", glue),
+            ("features/notes/switch/mod.rs", glue),
         ],
     );
     let files = source_files();
@@ -105,7 +105,7 @@ fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
         // The `String` methods that panic off a scalar boundary (M2). One exemption: `Pad::splice`'s
         // `replace_range`, after it checked both ends with `is_char_boundary`.
         for p in [".replace_range(", ".split_at(", ".truncate(", ".split_off("] {
-            let allowed = if name == "features/notes/text.rs" && p == ".replace_range(" { checked_replace_range(t) } else { 0 };
+            let allowed = if name == "features/notes/text/mod.rs" && p == ".replace_range(" { checked_replace_range(t) } else { 0 };
             assert_eq!(production.matches(p).count(), allowed, "{p} in {name}'s production code");
         }
     }
@@ -126,7 +126,7 @@ fn notes_files_are_written_only_through_state_file() {
         for never in ["File::create", "OpenOptions", "fs::write", "fs::rename", "remove_file", "hard_link", "renameat"] {
             assert!(!production.contains(never), "{never} in {name}");
         }
-        if name != "features/notes/store.rs" {
+        if name != "features/notes/store/mod.rs" {
             for only_store in ["write_private", "remove_private", "rename_private", "rename_over_private"] {
                 assert!(!production.contains(only_store), "{only_store} in {name}");
             }
@@ -142,7 +142,7 @@ fn the_notes_file_names_come_from_tabs_only() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !name.starts_with("features/notes/") || name == "features/notes/tabs.rs" {
+        if !name.starts_with("features/notes/") || name == "features/notes/tabs/mod.rs" {
             continue;
         }
         seen += 1;
@@ -186,7 +186,7 @@ fn the_notes_glue_never_logs_the_text() {
     for name in listed(
         "features/notes",
         &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
-        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs", "features/notes/switch.rs"],
+        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs", "features/notes/switch/mod.rs"],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let prod = production_code_without_comments(t);
@@ -238,7 +238,7 @@ fn the_notes_glue_has_no_panicking_path() {
     for name in listed(
         "features/notes",
         &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
-        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs", "features/notes/switch.rs"],
+        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs", "features/notes/switch/mod.rs"],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
@@ -256,7 +256,7 @@ fn the_notes_glue_has_no_panicking_path() {
 /// Quick notes: nine tabs at most, nine files named in one place.
 #[test]
 fn the_notes_hold_at_most_nine_tabs() {
-    let prod = production_code_without_comments(&file("features/notes/tabs.rs"));
+    let prod = production_code_without_comments(&file("features/notes/tabs/mod.rs"));
     assert!(prod.contains("MAX_TABS: usize = 9;"), "nine tabs");
     let at = prod.find("const FILES: [&str; MAX_TABS] =").expect("the FILES array");
     let after = &prod[at..];
@@ -310,7 +310,7 @@ fn nothing_of_the_tabs_is_resident_while_closed() {
 /// Quick notes: a tab switch saves the tab it leaves before it loads the next.
 #[test]
 fn a_tab_switch_saves_before_it_loads() {
-    let prod = production_code_without_comments(&file("features/notes/switch.rs"));
+    let prod = production_code_without_comments(&file("features/notes/switch/mod.rs"));
     let switch = function_body(&prod, "fn switch_to(");
     let leave = switch.find("leave(").expect("switch_to leaves the tab");
     let enter = switch.find("enter(").expect("switch_to enters the next");
