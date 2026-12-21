@@ -23,10 +23,9 @@ use super::action::{Command, External};
 use super::worker::Op;
 use super::{App, Item, ToggleId};
 use crate::backends::BtDevice;
-use crate::backends::bluetooth::paired_key;
 
-/// The paired devices the tab lists, as `(device, connected)`: connected first, then by name (any
-/// case, the rule of `paired_key`), those that pass the search. None while the adapter is off, the list
+/// The paired devices the tab lists, as `(device, connected)`: connected first, then by name (the
+/// read is already by name, any case: `paired_key`), those that pass the search. None while the adapter is off, the list
 /// has not loaded or its read failed.
 pub fn devices(app: &App) -> Vec<(&BtDevice, bool)> {
     let (Some(status), Some(paired)) = (app.data.bluetooth.ready().filter(|b| b.powered), app.data.paired.ready()) else {
@@ -34,7 +33,9 @@ pub fn devices(app: &App) -> Vec<(&BtDevice, bool)> {
     };
     let mut list: Vec<(&BtDevice, bool)> =
         paired.iter().filter(|d| app.matches_search(&d.name)).map(|d| (d, status.connected.iter().any(|c| c.mac == d.mac))).collect();
-    list.sort_by_cached_key(|(d, connected)| paired_key(*connected, &d.name));
+    // A stable sort on the flag alone keeps each group in the read's order, by name (`paired_key`'s
+    // rule, applied by the backend): no name is lowercased again on a redraw.
+    list.sort_by_key(|(_, connected)| !connected);
     list
 }
 
