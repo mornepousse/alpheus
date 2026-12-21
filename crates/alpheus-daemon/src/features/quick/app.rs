@@ -117,7 +117,12 @@ pub(crate) fn verb_debounced(opened: Option<Instant>, now: Instant) -> bool {
 pub(crate) fn spawn_logged(exec: &dyn Executor, q: Option<&mut Quick>, argv: &[String], what: &str) -> Option<String> {
     let (program, args) = argv.split_first()?;
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    match exec.spawn(program, &args) {
+    log_spawn(exec.spawn(program, &args), q, program, what)
+}
+
+/// The line of one spawn's `result`: see `spawn_logged`.
+pub(crate) fn log_spawn(result: Result<(), ExecError>, q: Option<&mut Quick>, program: &str, what: &str) -> Option<String> {
+    match result {
         Ok(()) => Some(format!("quick: {what}")),
         Err(e) => {
             let first = match q {
@@ -379,7 +384,7 @@ impl App {
             QuickAction::NightLight => crate::features::auto::night_toggle_now(self),
             QuickAction::Center(ask) => self.quick_center(ask),
             QuickAction::RunAndClose { argv, what } => {
-                self.quick_spawn(&argv, &what);
+                crate::features::power::app::quick_spawn_scoped(self, &argv, &what);
                 self.popup_close(PopupClose::Activated);
             }
             QuickAction::RunSecret { argv, what } => {

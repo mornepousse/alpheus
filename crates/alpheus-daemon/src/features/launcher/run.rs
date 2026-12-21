@@ -147,6 +147,24 @@ pub(crate) fn launch(ctx: &RunContext, argv: Vec<String>) -> Result<(), String> 
     }
 }
 
+/// A session command (Lock, Log out, the ⏻ menu's rows) started like a built-in: in its own scope
+/// when `runtime_dir` has systemd's private socket, bare otherwise, its program looked up on
+/// `path_dirs` first (`systemd-run` starts detached and would hide a missing one). The typed error
+/// lets the caller log its kind word. A locker that lives as long as the lock must outlive a daemon
+/// restart: see docs/decisions.md, "Everything a built-in spawns runs in its own scope".
+pub(crate) fn spawn_scoped(exec: &dyn Executor, runtime_dir: &Path, path_dirs: &[PathBuf], argv: &[String]) -> Result<(), ExecError> {
+    let program = argv.first().map_or("", String::as_str);
+    if !has_program(path_dirs, program) {
+        return Err(ExecError::NotFound);
+    }
+    let spawner = spawner(runtime_dir);
+    match spawn(exec, &wrap(spawner, argv.to_vec())) {
+        // `systemd-run` itself is missing: run bare.
+        Err(ExecError::NotFound) if spawner == Spawner::SystemdScope => spawn(exec, argv),
+        other => other,
+    }
+}
+
 /// Ids only, never typed text; a save error is logged, not shown.
 /// On the event loop: one small write and a rename, no fsync (`History::save`;
 /// a crash may lose the last use, never the file).

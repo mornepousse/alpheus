@@ -3856,7 +3856,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     assert!(command.contains("PowerEntry::User(i) => c.power.entry.get(i).map_or(&[], |e| e.run.as_slice()),"), "{command}");
     assert_eq!(command.matches("=>").count(), 2, "two arms, nothing else: {command}");
     let session = function_body(&power_app, "pub(crate) fn spawn_session(");
-    assert_eq!(session.matches(".spawn(").count(), 1, "{session}");
+    assert!(session.contains("run::spawn_scoped(") && !session.contains(".spawn("), "{session}");
     assert!(!session.contains("spawn_with_input") && !session.contains("actions::run"), "{session}");
     assert_eq!(power_app.matches("spawn_session(").count(), 2, "defined once, called once: {power_app}");
     // A held Enter acts once: the menu's key hook hands the keyboard's own repeat

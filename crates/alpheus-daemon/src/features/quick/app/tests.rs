@@ -3,6 +3,8 @@
 
 use super::*;
 use crate::config::{BarConfig, QuickConfig};
+use crate::features::launcher::run;
+use crate::features::power::app::spawn_logged_scoped;
 use crate::features::quick::taken::bt_scope_for;
 use crate::features::quick::{Row, shown};
 use crate::features::wifi::{Attempt, Pick, Wifi};
@@ -546,4 +548,33 @@ fn a_new_panel_starts_with_no_vpn_attempt() {
     drop(q);
     let q = Quick::new(Focus::Top, &live, vec![], None, [None, None], 20);
     assert!(q.vpn.attempt.is_none() && q.vpn.failed.is_none() && !q.vpn.awaiting && !q.vpn.open);
+}
+
+/// The panel's session rows (`RunAndClose`) start in their own scope under systemd's user manager:
+/// a locker lives as long as the lock and must outlive the daemon's control group. Bare without it,
+/// and the program is looked up first (`systemd-run` would hide a missing one).
+#[test]
+fn a_session_row_runs_in_its_own_scope_when_systemd_is_there() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = alpheus_common::temp_path::TempPath::new("quick-scope");
+    let rt = dir.join("rt");
+    std::fs::create_dir_all(rt.join("systemd")).unwrap();
+    std::fs::write(dir.join("alpheus-lock"), "#!/bin/sh\n").unwrap();
+    std::fs::set_permissions(dir.join("alpheus-lock"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    let dirs = [dir.to_path_buf()];
+    let argv = vec!["alpheus-lock".to_string()];
+    let fake = FakeExecutor::new();
+    fake.ok("alpheus-lock", "");
+    assert_eq!(spawn_logged_scoped(&fake, &rt, &dirs, None, &argv, "lock"), Some("quick: lock".into()));
+    assert_eq!(fake.calls(), ["alpheus-lock"], "no private socket: bare");
+    std::fs::write(rt.join("systemd/private"), "").unwrap();
+    let scoped = format!("{} alpheus-lock", run::SYSTEMD_RUN.join(" "));
+    let fake = FakeExecutor::new();
+    fake.ok(&scoped, "");
+    assert_eq!(spawn_logged_scoped(&fake, &rt, &dirs, None, &argv, "lock"), Some("quick: lock".into()));
+    assert_eq!(fake.calls(), [scoped]);
+    let fake = FakeExecutor::new();
+    let line = spawn_logged_scoped(&fake, &rt, &[], None, &argv, "lock");
+    assert_eq!(line, Some("quick: lock could not start (not found)".into()));
+    assert!(fake.calls().is_empty(), "a missing program is never handed to systemd-run");
 }
