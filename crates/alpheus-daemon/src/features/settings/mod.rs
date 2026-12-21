@@ -32,6 +32,7 @@ pub mod overlay;
 mod tests;
 mod theme;
 
+pub(crate) use app::request as settings_request;
 pub use file::{ReadFile, Saved, parse, print, read, write};
 pub use overlay::{Stale, overlay};
 

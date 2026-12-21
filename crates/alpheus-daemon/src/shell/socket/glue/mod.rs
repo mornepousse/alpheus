@@ -201,7 +201,7 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
         // The control center's settings verbs: from the settings feature.
         Route::Settings => {
             let Request::Settings(verb) = &request else { return };
-            reply_guarded(conn, &crate::features::settings::app::request(state, verb));
+            reply_guarded(conn, &crate::features::settings::settings_request(state, verb));
         }
         Route::Launcher => hand_to_launcher(state, q, request, conn),
     }
