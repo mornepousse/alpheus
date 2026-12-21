@@ -178,7 +178,7 @@ impl Backends {
             ),
             notifications: Arc::new(DaemonDnd::new(crate::paths::state_dir(), crate::launcher_ipc::socket_path(&runtime_dir))),
             kbd: Arc::new(SysKbd::new(exec.clone(), session.kbd_backlight_dir.clone(), session.kbd_backlight)),
-            power: Arc::new(SessionPower::new(exec.clone(), session)),
+            power: Arc::new(SessionPower::new(exec.clone(), session, runtime_dir.clone())),
             displays: Arc::new(DaemonDisplays::new(crate::launcher_ipc::socket_path(&runtime_dir))),
             battery: Arc::new(DaemonBattery::new(crate::launcher_ipc::socket_path(&runtime_dir))),
             night_light: Arc::new(DaemonNightLight::new(crate::launcher_ipc::socket_path(&runtime_dir))),

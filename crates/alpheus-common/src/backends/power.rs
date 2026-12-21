@@ -15,6 +15,7 @@ use super::{BResult, BackendError, spawn_ok};
 use crate::exec::Executor;
 use crate::local_time::parse_clock;
 use crate::power_menu::{PowerConfig, check_power};
+use crate::scope;
 use crate::toggle_state::state_form;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -247,27 +248,37 @@ pub trait Power: Send + Sync {
 pub struct SessionPower {
     exec: Arc<dyn Executor>,
     commands: SessionCommands,
+    /// $XDG_RUNTIME_DIR, where systemd's user manager is looked for (`scope::spawner`).
+    runtime_dir: PathBuf,
 }
 
 impl SessionPower {
-    pub fn new(exec: Arc<dyn Executor>, commands: SessionCommands) -> Self {
-        SessionPower { exec, commands }
+    /// `runtime_dir` is $XDG_RUNTIME_DIR (tests: one that holds no systemd socket).
+    pub fn new(exec: Arc<dyn Executor>, commands: SessionCommands, runtime_dir: PathBuf) -> Self {
+        SessionPower { exec, commands, runtime_dir }
+    }
+
+    /// `argv` started detached, in its own `systemd-run --user --scope` when systemd's user manager
+    /// is reachable: the control center may run in the daemon's managed terminal, and a locker that
+    /// lives as long as the lock must outlive a restart of the daemon's control group.
+    fn start(&self, argv: &[String]) -> BResult<()> {
+        let argv = scope::wrap(scope::spawner(&self.runtime_dir), argv.to_vec());
+        let args: Vec<&str> = argv[1..].iter().map(String::as_str).collect();
+        spawn_ok(&*self.exec, &argv[0], &args)
     }
 }
 
 impl Power for SessionPower {
     fn perform(&self, a: PowerAction) -> BResult<()> {
-        let e = &*self.exec;
         let argv = self.commands.command(a);
         if !self.commands.shows(a) {
             // The tab does not offer it; a stale palette or key still ends in a sentence, not a run.
             return Err(BackendError::NotConfigured(format!("{} is not configured in bar.toml's [quick]", a.label())));
         }
-        let args: Vec<&str> = argv[1..].iter().map(String::as_str).collect();
         // Started detached, like the bar starts them: the user's command is not timed (the TUI
         // would kill it after its 2 s limit) and its exit status is not waited for; only a program
         // that cannot start is reported.
-        spawn_ok(e, &argv[0], &args)
+        self.start(argv)
     }
 
     fn entry(&self, i: usize) -> BResult<()> {
@@ -276,8 +287,7 @@ impl Power for SessionPower {
         };
         // The argv as given, never through a shell, started detached as the menu does; `check_power`
         // already refused an empty `run`.
-        let args: Vec<&str> = row.run[1..].iter().map(String::as_str).collect();
-        spawn_ok(&*self.exec, &row.run[0], &args)
+        self.start(&row.run)
     }
 }
 
@@ -307,7 +317,7 @@ mod tests {
     }
 
     fn sp(f: &Arc<FakeExecutor>, c: SessionCommands) -> SessionPower {
-        SessionPower::new(f.clone(), c)
+        SessionPower::new(f.clone(), c, PathBuf::from("/nonexistent"))
     }
 
     fn argv(v: &[&str]) -> Vec<String> {
@@ -368,6 +378,38 @@ mod tests {
         for a in [PowerAction::Logout, PowerAction::Reboot, PowerAction::Poweroff] {
             assert_eq!(p.perform(a), Ok(()), "{a:?}");
         }
+    }
+
+    /// Under systemd's user manager the locker runs in its own scope (it outlives the daemon's
+    /// control group); without it, bare. The control center's Lock and a user row both.
+    #[test]
+    fn a_session_command_runs_in_its_own_scope_under_systemd() {
+        let dir = crate::temp_path::TempPath::new("power-scope");
+        std::fs::create_dir_all(dir.join("systemd")).unwrap();
+        let scope = format!("{} ", scope::SYSTEMD_RUN.join(" "));
+        let mut c = SessionCommands { lock: argv(&["alpheus-lock"]), ..SessionCommands::default() };
+        c.power.entry = vec![crate::power_menu::PowerEntryConfig {
+            name: "Wipe".into(),
+            icon: None,
+            run: argv(&["my-wipe", "--now"]),
+            confirm: false,
+            countdown: None,
+        }];
+        let bare = Arc::new(FakeExecutor::new());
+        bare.ok("alpheus-lock", "");
+        bare.ok("my-wipe --now", "");
+        let p = SessionPower::new(bare.clone(), c.clone(), dir.join("none"));
+        p.perform(PowerAction::Lock).unwrap();
+        p.entry(0).unwrap();
+        assert_eq!(bare.calls(), ["alpheus-lock", "my-wipe --now"]);
+        std::fs::write(dir.join("systemd/private"), "").unwrap();
+        let scoped = Arc::new(FakeExecutor::new());
+        scoped.ok(&format!("{scope}alpheus-lock"), "");
+        scoped.ok(&format!("{scope}my-wipe --now"), "");
+        let p = SessionPower::new(scoped.clone(), c, dir.to_path_buf());
+        p.perform(PowerAction::Lock).unwrap();
+        p.entry(0).unwrap();
+        assert_eq!(scoped.calls(), [format!("{scope}alpheus-lock"), format!("{scope}my-wipe --now")]);
     }
 
     #[test]

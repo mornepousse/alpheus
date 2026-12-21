@@ -141,7 +141,11 @@ mod rows {
         f.ok("example-wipe", "");
         f.ok("example-backup --now", "");
         let mut b = crate::backends::Backends::system_isolated(f.clone(), std::env::temp_dir().join("alpheus-power-no-flag"));
-        b.power = Arc::new(crate::backends::SessionPower::new(f.clone(), with_entries(true)));
+        b.power = Arc::new(crate::backends::SessionPower::new(
+            f.clone(),
+            with_entries(true),
+            std::env::temp_dir().join("alpheus-power-no-systemd"),
+        ));
         let mut a = ready_app();
         a.session = with_entries(true);
         let now = Instant::now();
