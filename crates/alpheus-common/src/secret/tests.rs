@@ -123,13 +123,13 @@ fn a_secret_owns_a_page_of_its_own() {
     let page = page_size();
     let all: Vec<_> = (0..8).map(|_| S::new()).collect();
     let mut pages: Vec<_> = all.iter().map(|s| s.raw().as_ptr() as usize).collect();
-    assert!(pages.iter().all(|a| a % page == 0), "buffers are aligned to the runtime page ({page})");
+    assert!(pages.iter().all(|a| a.is_multiple_of(page)), "buffers are aligned to the runtime page ({page})");
     assert!(all.iter().all(|s| s.buf.span().1 % page == 0 && s.buf.span().1 >= page), "and span whole pages");
     pages.sort_unstable();
     pages.dedup();
     assert_eq!(pages.len(), all.len(), "no two secrets share a page");
     let (small, big) = (Secret::<1>::new(), Secret::<4096>::new());
-    assert!(small.raw().as_ptr() as usize % page == 0 && big.raw().as_ptr() as usize % page == 0);
+    assert!((small.raw().as_ptr() as usize).is_multiple_of(page) && (big.raw().as_ptr() as usize).is_multiple_of(page));
     assert!(big.buf.span().1 >= 4096);
 }
 
