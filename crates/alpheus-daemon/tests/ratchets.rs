@@ -15,6 +15,8 @@ mod long_functions;
 use long_functions::{CEILING, LONG, SLACK, TABLES};
 #[path = "ratchets/feature_paths.rs"]
 mod feature_paths;
+#[path = "ratchets/file_order.rs"]
+mod file_order;
 #[path = "ratchets/functions.rs"]
 mod functions;
 #[path = "ratchets/inline_tests.rs"]

@@ -95,23 +95,35 @@ const OVER: &[(&str, usize)] = &[
     ("crates/alpheus-paint/src/pixels.rs", 123),
 ];
 
-/// The lines of the inline test modules of a file, the `mod` line to its closing brace, summed.
-/// A `#[cfg(test)] mod name;` (a file of its own) and a `#[cfg(test)]` function are not inline
-/// modules.
-pub fn inline_test_lines(text: &str) -> usize {
-    let view = blanked(text);
+/// The inline test modules of a blanked text: the byte range from the `#[cfg(test)]` marker to
+/// the closing brace of each. A `#[cfg(test)] mod name;` (a file of its own) and a `#[cfg(test)]`
+/// function are not inline modules.
+pub fn inline_modules(view: &str) -> Vec<(usize, usize)> {
     let b = view.as_bytes();
-    let mut total = 0;
+    let mut out = Vec::new();
     let mut from = 0;
     while let Some(at) = view[from..].find("#[cfg(test)]").map(|i| from + i) {
         from = at + "#[cfg(test)]".len();
-        let Some(start) = module_start(&view, from) else { continue };
+        let Some(start) = module_start(view, from) else { continue };
         let Some(open) = view[start..].find(['{', ';']).map(|i| start + i).filter(|i| b[*i] == b'{') else { continue };
         let close = super::functions::close_of(b, open);
-        total += 1 + b[start..close].iter().filter(|c| **c == b'\n').count();
+        out.push((at, close + 1));
         from = close;
     }
-    total
+    out
+}
+
+/// The lines of the inline test modules of a file, the `mod` line to its closing brace, summed.
+pub fn inline_test_lines(text: &str) -> usize {
+    let view = blanked(text);
+    let b = view.as_bytes();
+    inline_modules(&view)
+        .into_iter()
+        .map(|(at, end)| {
+            let mod_line = at + view[at..].find("mod ").unwrap_or(0);
+            1 + b[mod_line..end - 1].iter().filter(|c| **c == b'\n').count()
+        })
+        .sum()
 }
 
 /// Where the `mod` keyword of the item that follows an attribute sits, if the item is a module.
