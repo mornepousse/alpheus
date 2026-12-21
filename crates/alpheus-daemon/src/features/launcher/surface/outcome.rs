@@ -25,7 +25,8 @@ pub(super) fn preview_sync(app: &mut App) {
 pub(super) fn clip_to_selection(app: &mut App, id: u64) {
     let qh = app.qh.clone();
     let result = app
-        .clipboard_guarded("copy", |app| app.clipboard_copy(&qh, id))
+        .clipboard_guarded("copy", |app| app.clipboard.as_mut().map(|c| c.copy(&qh, id)))
+        .flatten()
         .unwrap_or_else(|| Err(crate::features::clipboard::app::NOT_AVAILABLE.into()));
     match result {
         Ok(()) => app.launcher_close(CloseReason::Activated),

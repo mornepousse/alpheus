@@ -160,21 +160,87 @@ impl ClipboardApp {
     pub(crate) fn rows(&self) -> Vec<crate::features::clipboard::history::ClipRow> {
         self.history.as_ref().map(History::rows).unwrap_or_default()
     }
-}
 
-impl App {
-    /// The start line: the protocol bound, or why there is no history.
-    pub(crate) fn clipboard_start_line(&self) {
-        match self.clipboard.as_ref() {
-            // The device exists for voice alone: the history is not claimed.
-            Some(c) if c.history.is_none() => {}
-            Some(c) if c.device.is_ext() => log("clipboard: ext-data-control-v1"),
-            Some(_) => log("clipboard: wlr-data-control-unstable-v1"),
-            None if self.bar.config.clipboard.enabled => log("clipboard: the compositor offers no data-control protocol; no history"),
-            None => {}
+    /// Enter on a history entry: it goes to the front and becomes the clipboard again, from the
+    /// daemon's own source (its marker keeps the copy from being read back).
+    pub(crate) fn copy(&mut self, qh: &QueueHandle<App>, id: u64) -> Result<(), String> {
+        let Some(history) = self.history.as_mut() else { return Err(NOT_AVAILABLE.into()) };
+        copy_entry(history, id, |text| self.device.control.own_selection(text, qh))
+    }
+
+    /// The launcher's pin, delete or clear, applied to the history (ids only, nothing logged but a
+    /// fixed word for a clear).
+    pub(crate) fn edit(&mut self, edit: &ClipEdit) {
+        let Some(history) = self.history.as_mut() else { return };
+        if apply_edit(history, edit) {
+            log("clipboard: history cleared (row)");
+            // The cleared entries' pages go back to the system (glibc keeps freed ones otherwise).
+            crate::memory::release_memory();
         }
     }
 
+    /// A paste of the own source: its text goes out on `fd` (closed on return, or at once when the
+    /// source is not the current own one).
+    pub(crate) fn source_send(&self, id: &ObjectId, mime: &str, fd: OwnedFd) {
+        if let Some(own) = self.device.control.own.as_ref().filter(|o| o.is(id)) {
+            own.send(mime, fd);
+        }
+    }
+
+    /// The compositor replaced our selection: the own source is destroyed and its text wiped.
+    pub(crate) fn source_cancelled(&mut self, id: &ObjectId) {
+        if self.device.control.own.as_ref().is_some_and(|o| o.is(id)) {
+            self.device.control.own = None;
+        }
+    }
+}
+
+/// The start line: the protocol bound, or why there is no history. `enabled`: `[clipboard] enabled`.
+pub(crate) fn start_line(clipboard: Option<&ClipboardApp>, enabled: bool) {
+    match clipboard {
+        // The device exists for voice alone: the history is not claimed.
+        Some(c) if c.history.is_none() => {}
+        Some(c) if c.device.is_ext() => log("clipboard: ext-data-control-v1"),
+        Some(_) => log("clipboard: wlr-data-control-unstable-v1"),
+        None if enabled => log("clipboard: the compositor offers no data-control protocol; no history"),
+        None => {}
+    }
+}
+
+/// `alpheus-launch --clipboard-clear`, answered before the launcher's guard: off or unbound is
+/// an error, else the unpinned entries go.
+pub(crate) fn clear_verb(enabled: bool, clipboard: Option<&mut ClipboardApp>, request: &Request) -> Reply {
+    let (reply, cleared) = verb_reply(enabled, clipboard.and_then(|c| c.history.as_mut()), request);
+    if cleared {
+        log("clipboard: history cleared (verb)");
+        crate::memory::release_memory();
+    }
+    reply
+}
+
+/// The deadline fired: voice's read, or the history's, ran out.
+fn clipboard_deadline(app: &mut App, now: Instant) {
+    if let Some(c) = app.clipboard.as_mut() {
+        c.device.fired();
+    }
+    app.clipboard_guarded("deadline", |app| {
+        // Only voice's read ran out: the history's pending read is left to its own deadline.
+        let history = app.clipboard.as_ref().and_then(|c| c.device.control.reading.get()).map(|r| r.started);
+        if drops_history_read(history, || control::voice_ran_out(app, now), now) {
+            app.clipboard_stop_read();
+            if let Some(c) = app.clipboard.as_mut()
+                && !c.timed_out_logged
+            {
+                c.timed_out_logged = true;
+                log("clipboard: a read timed out");
+            }
+        }
+        control::voice_expired(app, now);
+        app.clipboard_timer_sync();
+    });
+}
+
+impl App {
     /// Runs a clipboard entry point; a panic is logged as a fixed word (never its message, which
     /// can embed a copy), any pending read dropped, the bar goes on.
     pub(crate) fn clipboard_guarded<R>(&mut self, what: &str, f: impl FnOnce(&mut App) -> R) -> Option<R> {
@@ -304,81 +370,12 @@ impl App {
         let Some(c) = self.clipboard.as_mut() else { return };
         let deadline =
             deadline_for(c.device.control.reading.get().map(|r| r.started), c.device.control.voice_reading.get().map(|v| v.started()));
-        c.device.sync_timer(self.loop_handle.as_ref(), deadline, App::clipboard_deadline);
-    }
-
-    fn clipboard_deadline(app: &mut App, now: Instant) {
-        if let Some(c) = app.clipboard.as_mut() {
-            c.device.fired();
-        }
-        app.clipboard_guarded("deadline", |app| {
-            // Only voice's read ran out: the history's pending read is left to its own deadline.
-            let history = app.clipboard.as_ref().and_then(|c| c.device.control.reading.get()).map(|r| r.started);
-            if drops_history_read(history, || control::voice_ran_out(app, now), now) {
-                app.clipboard_stop_read();
-                if let Some(c) = app.clipboard.as_mut()
-                    && !c.timed_out_logged
-                {
-                    c.timed_out_logged = true;
-                    log("clipboard: a read timed out");
-                }
-            }
-            control::voice_expired(app, now);
-            app.clipboard_timer_sync();
-        });
-    }
-
-    /// Enter on a history entry: it goes to the front and becomes the clipboard again, from the
-    /// daemon's own source (its marker keeps the copy from being read back).
-    pub(crate) fn clipboard_copy(&mut self, qh: &QueueHandle<App>, id: u64) -> Result<(), String> {
-        let Some(c) = self.clipboard.as_mut() else { return Err(NOT_AVAILABLE.into()) };
-        let Some(history) = c.history.as_mut() else { return Err(NOT_AVAILABLE.into()) };
-        copy_entry(history, id, |text| c.device.control.own_selection(text, qh))
-    }
-
-    /// The launcher's pin, delete or clear, applied to the history (ids only, nothing logged but a
-    /// fixed word for a clear).
-    pub(crate) fn clipboard_edit(&mut self, edit: &ClipEdit) {
-        let Some(history) = self.clipboard.as_mut().and_then(|c| c.history.as_mut()) else { return };
-        if apply_edit(history, edit) {
-            log("clipboard: history cleared (row)");
-            // The cleared entries' pages go back to the system (glibc keeps freed ones otherwise).
-            crate::memory::release_memory();
-        }
+        c.device.sync_timer(self.loop_handle.as_ref(), deadline, clipboard_deadline);
     }
 
     /// Why the verbs and the launcher's `"` rows cannot be served (the history off, or no protocol).
     pub(crate) fn clipboard_availability(&self) -> Result<(), &'static str> {
         availability(self.bar.config.clipboard.enabled, self.clipboard.as_ref().is_some_and(|c| c.history.is_some()))
-    }
-
-    /// `alpheus-launch --clipboard-clear`, answered before the launcher's guard: off or unbound is
-    /// an error, else the unpinned entries go.
-    pub(crate) fn clipboard_verb(&mut self, request: &Request) -> Reply {
-        let enabled = self.bar.config.clipboard.enabled;
-        let (reply, cleared) = verb_reply(enabled, self.clipboard.as_mut().and_then(|c| c.history.as_mut()), request);
-        if cleared {
-            log("clipboard: history cleared (verb)");
-            crate::memory::release_memory();
-        }
-        reply
-    }
-
-    /// A paste of the own source: its text goes out on `fd` (closed on return, or at once when the
-    /// source is not the current own one).
-    pub(crate) fn clipboard_source_send(&mut self, id: &ObjectId, mime: &str, fd: OwnedFd) {
-        if let Some(own) = self.clipboard.as_ref().and_then(|c| c.device.control.own.as_ref()).filter(|o| o.is(id)) {
-            own.send(mime, fd);
-        }
-    }
-
-    /// The compositor replaced our selection: the own source is destroyed and its text wiped.
-    pub(crate) fn clipboard_source_cancelled(&mut self, id: &ObjectId) {
-        if let Some(c) = self.clipboard.as_mut()
-            && c.device.control.own.as_ref().is_some_and(|o| o.is(id))
-        {
-            c.device.control.own = None;
-        }
     }
 
     /// The tracked seat appeared, or went: the device follows it.
@@ -460,7 +457,7 @@ pub(crate) fn clipboard_changed(app: &mut App) {
         ClipMove::Bind => {
             let qh = app.qh.clone();
             app.clipboard = ClipboardApp::bind(&*app.registry(), &qh, wants);
-            app.clipboard_start_line();
+            start_line(app.clipboard.as_ref(), app.bar.config.clipboard.enabled);
             app.clipboard_attach_at_start();
         }
         ClipMove::Drop => {

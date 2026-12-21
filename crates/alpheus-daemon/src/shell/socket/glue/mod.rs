@@ -181,7 +181,10 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
         // The displays verbs: answered from the output controller, a try once the
         // compositor answered (its connection kept until then, `features/displays/app/mod.rs`).
         // The clipboard history's clear: answered here, never the launcher's.
-        Route::Clipboard => reply_guarded(conn, &state.clipboard_verb(&request)),
+        Route::Clipboard => reply_guarded(
+            conn,
+            &crate::features::clipboard::clear_verb(state.bar.config.clipboard.enabled, state.clipboard.as_mut(), &request),
+        ),
         Route::Displays => state.displays_verb(&request, conn),
         // Shield mode's verbs: answered here; `status` and `allow` keep the connection while
         // the blocked devices are read (`shield/app/mod.rs`).

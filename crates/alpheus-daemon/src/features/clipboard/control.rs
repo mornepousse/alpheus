@@ -637,10 +637,10 @@ macro_rules! data_control_family {
                 let id = source.id();
                 match event {
                     $source_mod::Event::Send { mime_type, fd } => {
-                        state.clipboard_guarded("send", |app| app.clipboard_source_send(&id, &mime_type, fd));
+                        state.clipboard_guarded("send", |app| app.clipboard.as_ref().map(|c| c.source_send(&id, &mime_type, fd)));
                     }
                     $source_mod::Event::Cancelled => {
-                        state.clipboard_guarded("cancelled", |app| app.clipboard_source_cancelled(&id));
+                        state.clipboard_guarded("cancelled", |app| app.clipboard.as_mut().map(|c| c.source_cancelled(&id)));
                     }
                     _ => {}
                 }

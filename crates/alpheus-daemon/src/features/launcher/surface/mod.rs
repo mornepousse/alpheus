@@ -460,7 +460,7 @@ impl App {
             Outcome::ForgetQuery(q) => outcome::forget_query(self, &q),
             // The history's pin, delete or clear: applied to the real one, the box stays open.
             Outcome::Edit(edit) => {
-                self.clipboard_guarded("edit", |app| app.clipboard_edit(&edit));
+                self.clipboard_guarded("edit", |app| app.clipboard.as_mut().map(|c| c.edit(&edit)));
                 self.launcher_redraw();
             }
             // A history row's Enter: the entry becomes the clipboard again (the daemon's own

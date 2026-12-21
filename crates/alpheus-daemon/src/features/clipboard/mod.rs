@@ -5,3 +5,5 @@ pub(crate) mod control;
 pub(crate) mod device;
 pub mod history;
 pub mod offer;
+
+pub(crate) use app::{clear_verb, start_line};

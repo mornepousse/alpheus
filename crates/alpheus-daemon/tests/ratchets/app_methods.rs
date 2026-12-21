@@ -17,7 +17,7 @@ pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/features/captures/screencopy.rs", 1),
     ("src/features/captures/select_app/mod.rs", 20),
     ("src/features/center/app.rs", 3),
-    ("src/features/clipboard/app.rs", 22),
+    ("src/features/clipboard/app.rs", 15),
     ("src/features/config_errors/app.rs", 1),
     ("src/features/displays/app/mod.rs", 8),
     ("src/features/dnd/app/mod.rs", 8),
