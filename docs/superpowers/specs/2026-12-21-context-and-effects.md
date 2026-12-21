@@ -5,7 +5,7 @@ Plan: `docs/superpowers/plans/2026-12-22-context-and-effects.md`.
 
 ## Root causes
 
-431 methods is a symptom. The owner asked: why does every feature need `App`? Six causes were tested against the code (figures from `crates/alpheus-daemon/src` on ca486475, `grep` and the Task E0 script). Each cause is confirmed or refuted, and the part of the design that removes it is named. The plan cures the causes; the counts fall as a consequence.
+431 methods is a symptom. The owner asked: why does every feature need `App`? Six causes were tested against the code (figures from `crates/alpheus-daemon/src` on ca486475, `grep` and the Task K0 script). Each cause is confirmed or refuted, and the part of the design that removes it is named. The plan cures the causes; the counts fall as a consequence.
 
 | # | Cause | Verdict and figure | Removed by |
 |---|---|---|---|
@@ -55,11 +55,11 @@ After Lot 8 of the architecture pass, `App` (`crates/alpheus-daemon/src/wayland/
 
 Callers, by calls made out of the feature: notify 28, launcher 22, captures 21, tools 18, timer 16, quick 16, tray 15, shield 13, media 12. A method that reaches the popup, a notice, the bar or the loop needs `&mut App`, so it stays on `App`. The owner's decision (2026-12-21): each feature keeps its state and handlers on its own object, receives a small shared context and **returns effects** that a small dispatcher applies.
 
-The inventory command (kept in the plan, Task E0) is a 40-line script over the `impl App` blocks; the plan turns it into a test so the figures cannot drift.
+The inventory command (kept in the plan, Task K0) is a 40-line script over the `impl App` blocks; the plan turns it into a test so the figures cannot drift.
 
 ## Prior art
 
-Opened from memory of these sources; the implementer of Task E0 re-reads each page and writes any correction in `docs/decisions.md`. None needs a dependency.
+Opened from memory of these sources; the implementer of Task K0 re-reads each page and writes any correction in `docs/decisions.md`. None needs a dependency.
 
 - **Elm architecture** (https://guide.elm-lang.org/architecture/): `update : Msg -> Model -> (Model, Cmd Msg)`. State changes and effects are separated; the runtime applies the `Cmd`. This is our shape, without the single global `Model`.
 - **iced** (https://docs.rs/iced/latest/iced/struct.Task.html, https://book.iced.rs/): `update` returns a `Task<Message>`, a boxed stream of future messages. Takes: the update function owns no I/O. Leaves: `Task` is boxed futures and an async runtime; we have a calloop and no executor. Our `Effect` is plain data.
@@ -72,7 +72,7 @@ What all of them agree on: state stays local, a handler never reaches into a sib
 
 ## Inventory: what a feature reaches
 
-Counted with `grep` and the script of Task E0 on `refactor/architecture-pass` 3091e477. "Other-feature" is calls to App methods defined in another feature's files. A feature's direct reach into fields (`self.popup`, `self.bar`, `self.dirty`, `self.mail`, `self.loop_handle`, `self.exec`, `self.qh`, `self.seat`...) is counted by text, so it overstates a little.
+Counted with `grep` and the script of Task K0 on `refactor/architecture-pass` 3091e477. "Other-feature" is calls to App methods defined in another feature's files. A feature's direct reach into fields (`self.popup`, `self.bar`, `self.dirty`, `self.mail`, `self.loop_handle`, `self.exec`, `self.qh`, `self.seat`...) is counted by text, so it overstates a little.
 
 | Feature (impl App methods) | popup | bar, dirty, surfaces | mail, loop | exec | Wayland (qh, seat, layers, shm...) | Other features (calls out) |
 |---|---|---|---|---|---|---|
@@ -131,7 +131,7 @@ Four things every feature uses are handles to the outside, not to other features
 
 Why two: painting needs `&mut Fonts` (glyph caches change) and must not be mixed with event handling (a handler that holds `&mut Fonts` can paint, and we want handlers that cannot). One fat context with everything would be `&mut App` under another name, which rule 3 of the pass forbids ("a method moved onto an object that now takes `&mut App` in disguise").
 
-The context is **not built by a macro or a 6-field destructure at every call**. `App` is regrouped (Task E2) into three fields it already almost has:
+The context is **not built by a macro or a 6-field destructure at every call**. `App` is regrouped (Task K2) into three fields it already almost has:
 
 ```rust
 pub struct App {
@@ -305,7 +305,7 @@ The relapse guards R1 to R7 are in "Root causes". The figures and lists below ar
 
 Final: `APP_METHODS` from 431 to **at most 60**; `APP_FIELDS` from 36 to at most 8 (`sctk`, `shared`, `f`, `bar`, `popup`, and a few Wayland leftovers); `APP_FREE_FNS` (free functions over `&App` or `&mut App`, 144 today, the existing ratchet) to **0 in migrated features, at most 10 overall** (startup builders and SCTK glue).
 
-New tests in `tests/ratchets/effects.rs` (written first, Task E1, with parser unit tests as the pass requires):
+New tests in `tests/ratchets/effects.rs` (written first, Task K1, with parser unit tests as the pass requires):
 
 1. `APP_FREE_FNS`: exists (`tests/ratchets/app_free_fns.rs`); reused as R1, its rows lowered per migrated file.
 2. `MIGRATED: &[&str]`: for each feature folder listed, **no `impl App`, no `&mut App` or `App` parameter in a signature, no `crate::wayland` import**. Each batch adds its features; removing a name is a failure ("a migrated feature stays migrated"). A feature folder is also forbidden to name another feature's object type in a handler signature.
@@ -323,7 +323,7 @@ Readability rules stay as they are: functions at most 60 lines, nesting at most 
 3. **A regrouped `App` (`sctk`, `shared`, `f`, `bar`, `popup`)** so a context borrows disjoint fields by plain syntax.
 4. **I/O handles stay direct** (executor, mail, loop, bus, clock). They are not features.
 5. **Views are by-value snapshots at entry.** No query round trips, no `&Feature` held across a handler.
-6. **Appliers forward first.** In Task E3 each `Effect` is applied by calling the existing `App` method; later batches replace the forward by the sink's own method. This lets effects ship before the sinks migrate, and any order of batches works.
+6. **Appliers forward first.** In Task K3 each `Effect` is applied by calling the existing `App` method; later batches replace the forward by the sink's own method. This lets effects ship before the sinks migrate, and any order of batches works.
 7. **Pilot: shield** (see the plan). **Order: leaves first, sinks last**, because a sink's callers already speak effects by then.
 8. **Lot 10 folds into this** after tray, notify and media are migrated; Lot 8's Task 24 is integrated (ca486475) and its remainder (launcher host 11 methods, free functions, `SelectClose::Replaced`/`Cancelled` at `launcher/surface/open.rs:44`, `notes/surface.rs:408`, `startup/stop.rs:34`) is Batch E; Task 25 (notify, quick) is landing separately and Batches F and G start from its notes; Lots 11 and 12 stay (Lot 12 shrinks: each migration carries the readability residue of its files).
 
