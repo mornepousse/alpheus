@@ -246,13 +246,13 @@ fn the_fake_stays_out_of_alpheus_lock() {
     }
 }
 
-/// Unit tests never open a Wayland connection: only session.rs's production code connects.
+/// Unit tests never open a Wayland connection: only session/mod.rs's production code connects.
 #[test]
 fn no_unit_test_touches_wayland() {
     for (name, text) in sources() {
         let prod = code(&name, &text);
         assert!(!text[prod.len()..].contains("connect_to_env"), "{name}'s tests connect to Wayland");
-        assert!(name == "session.rs" || !prod.contains("connect_to_env"), "{name} connects to Wayland");
+        assert!(name == "session/mod.rs" || !prod.contains("connect_to_env"), "{name} connects to Wayland");
     }
 }
 
@@ -270,9 +270,9 @@ fn the_only_unlock_follows_the_ok_verdict() {
     }
     assert_eq!(calls.len(), 1, "exactly one unlock call: {calls:?}");
     let (name, at) = &calls[0];
-    assert_eq!(name, "session.rs");
-    let text = sources().into_iter().find(|(n, _)| n == "session.rs").unwrap().1;
-    let prod = code("session.rs", &text);
+    assert_eq!(name, "session/mod.rs");
+    let text = sources().into_iter().find(|(n, _)| n == "session/mod.rs").unwrap().1;
+    let prod = code("session/mod.rs", &text);
     let body_start = prod.find("fn auth_answer(").expect("fn auth_answer");
     let ok = prod[body_start..].find("Verdict::Ok =>").map(|o| body_start + o).expect("a Verdict::Ok arm in auth_answer");
     assert!(*at > ok, "the unlock comes after Verdict::Ok =>");
@@ -298,8 +298,8 @@ fn the_only_unlock_follows_the_ok_verdict() {
 /// (`forget`) before acting on the key; a KeyEvent is never kept.
 #[test]
 fn the_key_text_is_read_once_then_wiped() {
-    let text = sources().into_iter().find(|(n, _)| n == "session.rs").unwrap().1;
-    let prod = code("session.rs", &text);
+    let text = sources().into_iter().find(|(n, _)| n == "session/mod.rs").unwrap().1;
+    let prod = code("session/mod.rs", &text);
     let uses = prod.matches("utf8").count();
     let allowed = prod.matches("event.utf8.as_deref()").count() + prod.matches("= event.utf8 {").count();
     assert_eq!(uses, allowed, "utf8 used another way");
@@ -316,8 +316,8 @@ fn the_key_text_is_read_once_then_wiped() {
 /// headless test cannot tell on this sway, which releases late enough either way.
 #[test]
 fn a_released_keyboard_is_held_not_dropped() {
-    let text = sources().into_iter().find(|(n, _)| n == "session.rs").unwrap().1;
-    let prod = code("session.rs", &text);
+    let text = sources().into_iter().find(|(n, _)| n == "session/mod.rs").unwrap().1;
+    let prod = code("session/mod.rs", &text);
     let gone = &prod[prod.find("fn keyboard_gone(").expect("fn keyboard_gone")..];
     let gone = &gone[..gone.find("\n    }\n").unwrap_or(gone.len())];
     assert!(gone.contains("self.retired.hold(k)") && !gone.contains("drop("), "keyboard_gone holds the keyboard: {gone}");
@@ -353,8 +353,8 @@ fn the_short_deadline_is_a_test_build_only() {
 /// reply to `feed` is what decides; the order is the EOF path's.
 #[test]
 fn a_child_speaking_garbage_is_dropped() {
-    let text = sources().into_iter().find(|(n, _)| n == "session.rs").unwrap().1;
-    let prod = code("session.rs", &text);
+    let text = sources().into_iter().find(|(n, _)| n == "session/mod.rs").unwrap().1;
+    let prod = code("session/mod.rs", &text);
     let said = &prod[prod.find("fn child_said(").expect("fn child_said")..];
     let said = &said[..said.find("\n    }\n").unwrap_or(said.len())];
     assert!(
@@ -381,8 +381,8 @@ fn content_takes_no_pointer(prod: &str) -> bool {
 /// whether the region was there: so the request itself is pinned.
 #[test]
 fn the_content_takes_no_pointer() {
-    let text = sources().into_iter().find(|(n, _)| n == "session.rs").unwrap().1;
-    assert!(content_takes_no_pointer(code("session.rs", &text)), "the content surface sets an empty input region");
+    let text = sources().into_iter().find(|(n, _)| n == "session/mod.rs").unwrap().1;
+    assert!(content_takes_no_pointer(code("session/mod.rs", &text)), "the content surface sets an empty input region");
     let bitten = "let (sub, surface) = create_subsurface(); sub.set_desync(); Some(Content { surface })";
     assert!(!content_takes_no_pointer(bitten), "a content surface without the region is caught");
 }
@@ -411,8 +411,8 @@ fn buffers_sized_from_the_output(prod: &str) -> Vec<String> {
 /// fallback.
 #[test]
 fn no_buffer_is_sized_from_the_output() {
-    let text = sources().into_iter().find(|(n, _)| n == "session.rs").unwrap().1;
-    let prod = code("session.rs", &text);
+    let text = sources().into_iter().find(|(n, _)| n == "session/mod.rs").unwrap().1;
+    let prod = code("session/mod.rs", &text);
     assert!(prod.contains("create_buffer("), "the scanner finds the buffers");
     let bad = buffers_sized_from_the_output(prod);
     assert!(bad.is_empty(), "a buffer sized from the output: {bad:?}");

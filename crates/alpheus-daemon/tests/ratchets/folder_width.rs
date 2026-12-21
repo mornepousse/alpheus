@@ -20,7 +20,7 @@ const WIDE: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/notes", 13),
     ("crates/alpheus-daemon/src/features/quick", 15),
     ("crates/alpheus-daemon/src/sources/dbus", 17),
-    ("crates/alpheus-lock/src", 16),
+    ("crates/alpheus-lock/src", 15),
 ];
 
 /// The production files directly in each folder, from a list of workspace paths.
