@@ -1169,7 +1169,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("features/osd/surface.rs", "Timer::", 1),
         // The Tools menu's confirmation timer, built in `ToolsApp::new`: armed only while a
         // confirm question is pending, disarmed by `launcher_close` and `launcher_fail`.
-        ("features/launcher/tools/app/mod.rs", "Timer::", 1),
+        ("features/tools/app/mod.rs", "Timer::", 1),
         // The kill list's timer, built in `ProcessesApp::new`: armed only while the list is open and its
         // second sample (300 ms after the open) or a force-kill question (3 s) is pending, disarmed
         // by `launcher_close` and `launcher_fail`.
@@ -1215,7 +1215,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // Quick Look's loader (owner's decision, 2026-12-16; "Quick Look loads off the loop" in `docs/decisions.md`): one short-lived thread, behind its running flag.
         ("features/launcher/files/preview/mod.rs", "thread::Builder", 1),
         // The Tools menu's reader: one short-lived thread per read of states or of a `choices_cmd`, while the menu is open.
-        ("features/launcher/tools/read/mod.rs", "thread::Builder", 1),
+        ("features/tools/read/mod.rs", "thread::Builder", 1),
         // The keyboard, shared by the launcher and the grabbing popups: bound
         // while one of them is open, released once neither is, except after a launcher close, which
         // keeps it (no wake-up; see "The launcher keeps its keyboard after a close" in
@@ -1772,16 +1772,16 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notes/paste.rs",
     "features/notes/switch/mod.rs",
     "features/clipboard/",
-    "features/launcher/tools/config/mod.rs",
-    "features/launcher/tools/catalog/mod.rs",
-    "features/launcher/tools/catalog/blocked.rs",
-    "features/launcher/tools/nav/",
-    "features/launcher/tools/mod.rs",
-    "features/launcher/tools/diag/mod.rs",
-    "features/launcher/tools/join.rs",
-    "features/launcher/tools/panel/mod.rs",
-    "features/launcher/tools/binds/",
-    "features/launcher/tools/app/binds_disk.rs",
+    "features/tools/config/mod.rs",
+    "features/tools/catalog/mod.rs",
+    "features/tools/catalog/blocked.rs",
+    "features/tools/nav/",
+    "features/tools/mod.rs",
+    "features/tools/diag/mod.rs",
+    "features/tools/join.rs",
+    "features/tools/panel/mod.rs",
+    "features/tools/binds/",
+    "features/tools/app/binds_disk.rs",
     "features/quick/more.rs",
     "features/notes/mod.rs",
     "features/privacy/app.rs",
@@ -1800,8 +1800,8 @@ const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("features/shield/run/mod.rs", "the shield's worker thread and its executor calls"),
     ("features/power/app.rs", "runs the session command of a power entry (spawn_session)"),
     ("features/resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
-    ("features/launcher/tools/app/mod.rs", "runs a built-in tool's command (spawn_builtin, tools_spawn)"),
-    ("features/launcher/tools/read/mod.rs", "reads a tool's output on its own thread (spawn_job)"),
+    ("features/tools/app/mod.rs", "runs a built-in tool's command (spawn_builtin, tools_spawn)"),
+    ("features/tools/read/mod.rs", "reads a tool's output on its own thread (spawn_job)"),
     ("features/wifi/follow.rs", "runs the failed profile's cleanup through the executor (spawn_logged)"),
 ];
 
@@ -1813,7 +1813,7 @@ fn the_tray_spawns_no_thread() {
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
     for folder in
-        "features/quick features/notify features/osd features/timer features/notes features/shield features/power features/privacy features/resources features/launcher/tools features/battery features/wifi"
+        "features/quick features/notify features/osd features/timer features/notes features/shield features/power features/privacy features/resources features/tools features/battery features/wifi"
             .split(' ')
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
@@ -3554,7 +3554,7 @@ fn the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing() {
 }
 
 /// The Tools menu reaches the parallel deliveries (clipboard, shield, diagnostics) through
-/// `features/launcher/tools/join.rs` alone: no other production file of the menu names their items.
+/// `features/tools/join.rs` alone: no other production file of the menu names their items.
 /// A plain word search for the shield would hit the emoji table and the VPN model, so the
 /// searched words are the hook points' own names; `"diagnostics"` quoted is the tab's slug (the
 /// table's `tab.diagnostics` id is another literal).
@@ -3563,13 +3563,13 @@ fn the_parallel_branches_are_named_only_in_tools_join() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !name.starts_with("features/launcher/tools/") || name == "features/launcher/tools/join.rs" {
+        if !name.starts_with("features/tools/") || name == "features/tools/join.rs" {
             continue;
         }
         seen += 1;
         let production = production_code(&t);
         for word in ["clipboard_availability", "launcher_open_clipboard", "shield_open_detail", "ShieldConfig", "\"diagnostics\""] {
-            assert!(!production.contains(word), "{word} in {name}: name the parallel branches in features/launcher/tools/join.rs only");
+            assert!(!production.contains(word), "{word} in {name}: name the parallel branches in features/tools/join.rs only");
         }
     }
     assert!(seen >= 3, "the tools files were not found");
@@ -3582,7 +3582,7 @@ fn the_parallel_branches_are_named_only_in_tools_join() {
 fn the_join_hooks_are_filled_in() {
     let files = source_files();
     let join = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/tools/join.rs").expect("features/launcher/tools/join.rs").1,
+        &files.iter().find(|(p, _)| relative_path(p) == "features/tools/join.rs").expect("features/tools/join.rs").1,
     );
     let available = function_body(&join, "pub fn shield_available");
     assert!(available.contains("shield.is_some()") && available.contains("quick_enabled()"), "shield_available: {available}");
@@ -4411,7 +4411,7 @@ fn a_frame_is_asked_only_after_the_selectors_removal_is_settled() {
 /// The Tools menu shows the Captures entries only when the compositor has screencopy.
 #[test]
 fn the_tools_menu_hides_the_captures_without_screencopy() {
-    let app = production_code_without_comments(&captures_file("features/launcher/tools/app/mod.rs"));
+    let app = production_code_without_comments(&captures_file("features/tools/app/mod.rs"));
     assert!(function_body(&app, "fn tools_context(").contains("captures: self.screencopy.is_some()"));
 }
 
@@ -4776,7 +4776,7 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ("features/launcher/surface/open.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
         (
-            "features/launcher/tools/catalog/blocked.rs",
+            "features/tools/catalog/blocked.rs",
             "needs {program}",
             "a dim Tools row's reason, drawn in the box (the user's own screen), never logged",
         ),
@@ -5058,7 +5058,7 @@ fn the_clipboard_shutdown_wipes_pins_too() {
 /// never through a shell alpheus builds; and each shape is reached.
 #[test]
 fn every_tool_run_is_a_configured_argv_with_the_choice_whole() {
-    use alpheus_daemon::features::launcher::tools::{Catalog as ToolsCatalog, Context};
+    use alpheus_daemon::features::tools::{Catalog as ToolsCatalog, Context};
     let text = r#"
 [[tools.category]]
 name = "Nix"
@@ -5192,10 +5192,10 @@ fn the_tools_timer_is_disarmed_by_close_and_by_a_panic() {
 #[test]
 fn the_tools_glue_spawns_only_through_launch() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/tools/app/mod.rs").expect("app/mod.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/tools/app/mod.rs").expect("app/mod.rs").1;
     let code = production_code(t);
     for forbidden in [".spawn(", ".run(", ".capture(", "Command::new", "\"sh\"", "-c\""] {
-        assert!(!code.contains(forbidden), "{forbidden} in features/launcher/tools/app.rs");
+        assert!(!code.contains(forbidden), "{forbidden} in features/tools/app.rs");
     }
     assert!(code.contains("run::launch("), "the one spawn");
     assert_eq!(code.matches("run::launch(").count(), 1);
@@ -5214,8 +5214,8 @@ fn the_tools_reads_belong_to_the_tools_mode_and_stop_with_the_box() {
         assert!(!apps.contains(word), "{word}: a plain Mod+Space open reads no built-in state (a /proc scan)");
     }
     assert!(apps.contains("tools_catalog(&config, false)"), "a Mod+Space open logs no catalog note");
-    assert!(text("features/launcher/tools/join.rs").contains("clipboard_availability()"), "the clipboard row follows the protocol too");
-    let tools = text("features/launcher/tools/app/mod.rs");
+    assert!(text("features/tools/join.rs").contains("clipboard_availability()"), "the clipboard row follows the protocol too");
+    let tools = text("features/tools/app/mod.rs");
     assert!(function_body(&tools, "pub(crate) fn launcher_open_tools(").contains("tools_catalog(&config, true)"));
     let surface = text("features/launcher/surface/mod.rs");
     let outcome = function_body(&surface, "fn launcher_outcome_inner(");
@@ -5448,7 +5448,7 @@ fn a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it
     for f in ["fn capture_reset(", "fn capture_end_all("] {
         assert!(function_body(&app, f).contains("self.capture_unwatch(run.watch)"), "{f}");
     }
-    let tools = production_code_without_comments(&captures_file("features/launcher/tools/app/mod.rs"));
+    let tools = production_code_without_comments(&captures_file("features/tools/app/mod.rs"));
     assert!(
         function_body(&tools, "fn tools_context(").contains("recording: self.capture.is_recording()"),
         "Stop shows from the real state"

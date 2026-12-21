@@ -3,7 +3,7 @@
 //! never logged (it is what the user typed), and nothing here can panic.
 
 use crate::actions::substitute;
-use crate::features::launcher::tools::Clip;
+use crate::features::tools::Clip;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Prefix {

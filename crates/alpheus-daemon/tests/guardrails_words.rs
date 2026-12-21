@@ -127,7 +127,7 @@ fn the_guard_reads_literals_and_only_them() {
 /// `tools-menu.md` says how many built-ins the table holds: that is `BUILTINS.len()`.
 #[test]
 fn tools_menu_doc_counts_the_builtins() {
-    use alpheus_daemon::features::launcher::tools::BUILTINS;
+    use alpheus_daemon::features::tools::BUILTINS;
     let doc = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/features/tools-menu.md")).unwrap();
     let flat = doc.split_whitespace().collect::<Vec<_>>().join(" ");
     let after = flat.split("the table of the ").nth(1).expect("the doc names the table's size");

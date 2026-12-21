@@ -4,12 +4,12 @@
 use super::*;
 use crate::config::{BarConfig, ModuleId};
 use crate::features::launcher::LauncherConfig;
-use crate::features::launcher::tools::binds::{Dialect, Files};
-use crate::features::launcher::tools::catalog::Clip;
-use crate::features::launcher::tools::catalog::{BUILTINS, Builtin, Catalog, Context, EntryKind};
-use crate::features::launcher::tools::diag::Subnet;
-use crate::features::launcher::tools::nav::{Counts, StateJob};
-use crate::features::launcher::tools::read::{JobEvent, run_job};
+use crate::features::tools::binds::{Dialect, Files};
+use crate::features::tools::catalog::Clip;
+use crate::features::tools::catalog::{BUILTINS, Builtin, Catalog, Context, EntryKind};
+use crate::features::tools::diag::Subnet;
+use crate::features::tools::nav::{Counts, StateJob};
+use crate::features::tools::read::{JobEvent, run_job};
 use crate::shell::run::{self, RunContext, Spawner, launch};
 use alpheus_common::compositor::Compositor;
 use alpheus_common::exec::fake::FakeExecutor;
@@ -206,7 +206,7 @@ fn the_context_tells_the_quick_and_notifications_modules_apart() {
 #[test]
 fn the_states_the_daemon_knows_are_dnd_and_the_toggles_that_answer() {
     use crate::config::{BarConfig, ModuleId};
-    use crate::features::launcher::tools::catalog::Catalog;
+    use crate::features::tools::catalog::Catalog;
     let mut bar = BarConfig { modules: vec![ModuleId::Quick, ModuleId::Notifications], ..Default::default() };
     bar.quick.keep_awake.toggle = strings(&["ka"]);
     bar.quick.night_light.toggle = strings(&["nl"]);
@@ -420,7 +420,7 @@ fn a_refused_verb_reply_is_a_refusal() {
 #[test]
 fn the_clipboard_builtin_needs_the_history_on_and_bound() {
     use crate::features::clipboard::app::availability;
-    use crate::features::launcher::tools::catalog::{Catalog, EntryKind};
+    use crate::features::tools::catalog::{Catalog, EntryKind};
     let shows = |enabled, bound| {
         let ctx = context(
             &BarConfig::default(),
@@ -451,7 +451,7 @@ fn diag_with<'a>(
 
 #[test]
 fn each_scan_runs_in_the_held_terminal_with_its_target_whole() {
-    use crate::features::launcher::tools::diag::Scan;
+    use crate::features::tools::diag::Scan;
     let bin = Bin::new("scan", &["foot"]);
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();
@@ -482,7 +482,7 @@ fn each_scan_runs_in_the_held_terminal_with_its_target_whole() {
 
 #[test]
 fn host_discovery_without_a_subnet_says_so_and_runs_nothing() {
-    use crate::features::launcher::tools::diag::Scan;
+    use crate::features::tools::diag::Scan;
     let bin = Bin::new("nosubnet", &["foot"]);
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();

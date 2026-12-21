@@ -23,7 +23,6 @@ pub mod scan;
 pub mod sources;
 pub mod surface;
 pub mod symbols;
-pub mod tools;
 pub mod view;
 
 pub use config::LauncherConfig;

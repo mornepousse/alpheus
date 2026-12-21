@@ -11,8 +11,8 @@ mod symbols;
 #[cfg(test)]
 mod tests;
 
-use super::tools::{ToolsConfig, tools_bounded, tools_number, tools_validate};
 use crate::config::with_line;
+use crate::features::tools::{ToolsConfig, tools_bounded, tools_number, tools_validate};
 use crate::features::wallpaper::{self, WallpaperConfig};
 use alpheus_common::config::terminals::Terminals;
 use serde::Deserialize;

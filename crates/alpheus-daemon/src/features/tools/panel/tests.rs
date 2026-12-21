@@ -1,7 +1,7 @@
 use super::*;
 use crate::features::launcher::LauncherConfig;
-use crate::features::launcher::tools::catalog::Context;
-use crate::features::launcher::tools::diag::TARGET_PROMPT;
+use crate::features::tools::catalog::Context;
+use crate::features::tools::diag::TARGET_PROMPT;
 
 const CFG: &str = r#"
 [tools]
@@ -43,7 +43,7 @@ fn context() -> Context<'static> {
         night_light: true,
         lock: false,
         session: true,
-        clipboard: crate::features::launcher::tools::catalog::Clip::Ready,
+        clipboard: crate::features::tools::catalog::Clip::Ready,
         diagnostics: true,
         nmap: true,
         usb_reset: true,
@@ -200,7 +200,7 @@ fn a_toggle_with_confirm_lists_both_actions() {
 
 #[test]
 fn a_dim_row_offers_its_place_or_nothing() {
-    use crate::features::launcher::tools::catalog::{Clip, Program};
+    use crate::features::tools::catalog::{Clip, Program};
     let c = Context { captures: true, ocr: Program::Unset, clipboard: Clip::Off, wallpaper: false, ..context() };
     let cat = Catalog::build(&LauncherConfig::default().tools, &c, &mut |_| {});
     assert_eq!(actions(&cat.entries[entry(&cat, "Clipboard")]), [Action::Open], "Enter opens Settings");

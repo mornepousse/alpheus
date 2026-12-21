@@ -2,7 +2,7 @@
 
 One box for "do something to my session", drawn as the launcher's own box. This page says what it
 does, how to use it, how to configure it, how it is built, which rules the tests enforce on it, and what
-it costs. It describes the code as it is today. This page covers the menu's glue (`features/launcher/tools/app/mod.rs`
+it costs. It describes the code as it is today. This page covers the menu's glue (`features/tools/app/mod.rs`
 and `join.rs`); the other files of the folder are summarized in "How it is built".
 
 ## What it does
@@ -247,7 +247,7 @@ from a key (see "From a key"); then Esc, or ← on an empty query, closes the bo
   panel's key hints, `Tab Group · type to search · Esc Back`, without `Tab Group` for one group;
   the empty pane says `No keybindings found` (nothing read) or `no match` (a search), dim, and
   `N lines not understood` takes the pane's last line. The phrases for a bind without a comment
-  are two closed tables in `features/launcher/tools/binds/describe.rs`, one per dialect (Mango's functions,
+  are two closed tables in `features/tools/binds/describe.rs`, one per dialect (Mango's functions,
   Sway's commands); anything else shows as written.
 
 ### The diagnostics tools
@@ -299,7 +299,7 @@ niri or a compositor not detected, and then replaces nothing; 3 as `--tools` doe
 
 ## Configuration
 
-`[tools]` and its tables in `launcher.toml` (the struct is `ToolsConfig` in `features/launcher/tools/config/mod.rs`),
+`[tools]` and its tables in `launcher.toml` (the struct is `ToolsConfig` in `features/tools/config/mod.rs`),
 and `[prefixes] tools` (default `/`; `""` turns the prefix off).
 
 | Key | Default | What it does |
@@ -351,7 +351,7 @@ twice in Mod+Space's search: drop the source once the menu is yours).
 
 ## How it is built
 
-In `crates/alpheus-daemon/src/features/launcher/tools/`:
+In `crates/alpheus-daemon/src/features/tools/`:
 
 - `config.rs`, `catalog/mod.rs`, `nav/mod.rs`: pure. The configuration and its bounds; the table of the 51
   built-ins (`BUILTINS`), the `Context` that decides which show, ready or dim (`catalog/blocked.rs`: why), and the merged categories and
@@ -542,7 +542,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   `a_short_card_draws_nothing_under_its_bottom` the card and `every_drawn_tool_is_hit_where_it_is_painted` that a click lands on the row drawn; `every_description_starts_with_a_verb` the
   descriptions' style. The view's snapshots (`panel_home`, `panel_category`, `panel_search`) and
   `a_panel_drawn_in_a_narrower_box_keeps_its_shapes_inside` keep the drawing inside the box.
-- `features/launcher/tools/panel/mod.rs` is in the pure files of
+- `features/tools/panel/mod.rs` is in the pure files of
   `the_tools_pure_parts_have_no_panicking_path_and_log_nothing`.
 - The headless tests `tools_a_letter_runs_its_builtin_after_the_box_closed`,
   `tools_panel_slash_then_letters_search` (after `/` or Space a letter is text; the letters taken

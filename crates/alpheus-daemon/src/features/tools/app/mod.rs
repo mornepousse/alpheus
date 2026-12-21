@@ -23,16 +23,16 @@ use crate::deadline::DeadlineTimer;
 use crate::features::launcher::Launcher;
 use crate::features::launcher::LauncherConfig;
 use crate::features::launcher::scan::ScanEnv;
-use crate::features::launcher::tools;
-use crate::features::launcher::tools::binds;
-use crate::features::launcher::tools::catalog::{
-    BUILTINS, Builtin, BuiltinAction, Catalog, Clip, Context, Program, drives_native_night, known_builtin_states, night_reply,
-};
-use crate::features::launcher::tools::diag::{self, Scan, Subnet};
-use crate::features::launcher::tools::nav::{Counts, Job, StateJob};
-use crate::features::launcher::tools::read::{self, JobEvent};
 use crate::features::quick::Toggle;
 use crate::features::timer::shutdown::ShutdownChoice;
+use crate::features::tools;
+use crate::features::tools::binds;
+use crate::features::tools::catalog::{
+    BUILTINS, Builtin, BuiltinAction, Catalog, Clip, Context, Program, drives_native_night, known_builtin_states, night_reply,
+};
+use crate::features::tools::diag::{self, Scan, Subnet};
+use crate::features::tools::nav::{Counts, Job, StateJob};
+use crate::features::tools::read::{self, JobEvent};
 use crate::features::wallpaper::{WallpaperConfig, resolve_dir};
 use crate::log::write as log;
 use crate::shell::run::{self, RunContext};

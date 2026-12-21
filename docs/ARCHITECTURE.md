@@ -311,7 +311,7 @@ Each move updates its row.
 | [Shield](features/shield.md) | `features/shield/`, `features/quick/shield/mod.rs` | yes |
 | [Themes](features/themes.md) | `appearance/mod.rs`, `painter/`, `background.rs`, `placement.rs` | no |
 | [Timer](features/timer.md) | `features/timer/` | yes |
-| [Tools menu](features/tools-menu.md) | `features/launcher/tools/` | yes |
+| [Tools menu](features/tools-menu.md) | `features/tools/` | yes |
 | [Tray](features/tray.md) | `features/tray/` (`bridge/mod.rs`, `menu_app/mod.rs`), `session_bus/` | yes |
 | [Wallpaper](features/wallpaper.md) | `features/wallpaper/` (`mod.rs` the pure picker, `decode.rs` and `job/mod.rs` the pure parts, `surface.rs` a backdrop, `app.rs` the glue); `state_file.rs` stays at the root, shared by several features | yes |
 | [Wi-Fi](features/quick-settings.md) (the quick panel's list) | `features/wifi/` (`mod.rs` the list, `attempt.rs` the connection attempt, `follow.rs` the attempt that outlives the panel, `rows.rs` the rows and the `share` tag), `alpheus-wifi-qr` for the QR card, `sources/dbus/wifi/mod.rs` | yes |
@@ -592,7 +592,7 @@ The daemon is one event loop plus a few threads that block without a timeout:
 | a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `startup::build_app` | always |
 | the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `features/launcher/scan/mod.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
 | `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `features/launcher/files/preview/mod.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
-| `alpheus-tools` | one Tools entry's state or choices | `features/launcher/tools/read/mod.rs` | only while the Tools box is open |
+| `alpheus-tools` | one Tools entry's state or choices | `features/tools/read/mod.rs` | only while the Tools box is open |
 | `alpheus-shield` | one Shield command or device read | `features/shield/run/mod.rs` | until it has reported |
 | `alpheus-capture` | cuts, encodes and copies or saves one capture's frame (or copies a tool's result) | `features/captures/app.rs` | until it has reported (one capture at a time) |
 | `alpheus-wallpaper` | decodes the image once and mails one frame per distinct buffer size, waiting for the loop's go after each | `features/wallpaper/app/mod.rs` | until the set ends or goes stale (one at a time) |

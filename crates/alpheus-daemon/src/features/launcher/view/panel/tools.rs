@@ -6,12 +6,12 @@
 use super::{BoxLayout, draw_label, geometry};
 use crate::features::launcher::matching::Source;
 use crate::features::launcher::model::Launcher;
-use crate::features::launcher::tools::{Action, Label, Panel, PanelRow, Tab, actions};
-use crate::features::launcher::tools::{Choices, Entry, EntryKind, FOLDER};
-use crate::features::launcher::tools::{Level, RowId, ToolsState};
 use crate::features::launcher::view::rows::category_hue;
 use crate::features::launcher::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
 use crate::features::launcher::view::{Hint, Origin, TOOLS_PLACEHOLDER};
+use crate::features::tools::{Action, Label, Panel, PanelRow, Tab, actions};
+use crate::features::tools::{Choices, Entry, EntryKind, FOLDER};
+use crate::features::tools::{Level, RowId, ToolsState};
 use crate::grid::{Grid, Style, Tint};
 use crate::list::Shape;
 use std::borrow::Cow;

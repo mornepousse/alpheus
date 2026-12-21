@@ -38,8 +38,8 @@
 use crate::clock::{self, LocalTime};
 use crate::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
 use crate::features::launcher::sources::Entries;
-use crate::features::launcher::tools::{Counts, StateJob};
 use crate::features::launcher::{host::launcher_scan_mail, scan::Catalog};
+use crate::features::tools::{Counts, StateJob};
 use crate::features::wallpaper::WallpaperConfig;
 use crate::lock;
 use crate::modules::{Needs, needs_of};
@@ -565,7 +565,7 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
         channel::Event::Msg(m @ (Mail::Catalog { .. } | Mail::Files(..) | Mail::Entries { .. } | Mail::Preview(..))) => {
             launcher_scan_mail(state, m);
         }
-        // The Tools menu's reader (features/launcher/tools/app/mod.rs): one entry's state, the end of a states read, a choices read.
+        // The Tools menu's reader (features/tools/app/mod.rs): one entry's state, the end of a states read, a choices read.
         channel::Event::Msg(Mail::ToolState { generation, entry, state: read }) => state.tools_state(generation, entry, read),
         channel::Event::Msg(Mail::ToolStatesDone { generation, unread, counts }) => state.tools_states_done(generation, unread, counts),
         channel::Event::Msg(Mail::ToolChoices { generation, token, entry, lines, failed }) => {

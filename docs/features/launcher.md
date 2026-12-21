@@ -300,7 +300,7 @@ configured in `bar.toml`; the box itself works without it, through the verbs.
 ## How it is built
 
 The files are in `crates/alpheus-daemon/src/features/launcher/`, the pure parts first, the Wayland side last
-(the Tools menu's own files are in `features/launcher/tools/`; see [the Tools menu](tools-menu.md)). The box is
+(the Tools menu's own files are in `features/tools/`; see [the Tools menu](tools-menu.md)). The box is
 one more layer-shell surface of the daemon, with a transparent scrim per output, built at open and
 freed at close.
 

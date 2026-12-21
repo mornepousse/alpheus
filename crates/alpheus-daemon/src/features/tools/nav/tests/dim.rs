@@ -1,7 +1,7 @@
 //! Enter on a dim row: the tab that turns it on, or its reason on the help line.
 
 use super::*;
-use crate::features::launcher::tools::catalog::{Clip, Program};
+use crate::features::tools::catalog::{Clip, Program};
 
 /// The Tools mode over the built-ins, under `c`.
 fn tools_under(c: &Context<'static>) -> Launcher {

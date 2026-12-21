@@ -394,7 +394,7 @@ fn open_binds_lists_all_then_a_group_tab() {
 fn typing_groups_the_results_by_their_best_hit() {
     let b = grouped();
     let rows: Vec<ToolRow> = (0..b.binds.len())
-        .map(|i| ToolRow { id: RowId::Bind(i), icon: None, text: String::new(), trail: crate::features::launcher::tools::nav::Trail::None })
+        .map(|i| ToolRow { id: RowId::Bind(i), icon: None, text: String::new(), trail: crate::features::tools::nav::Trail::None })
         .collect();
     let hit = |i: usize| Hit { source: Source::Tool(i), score: 0, frecency: 0 };
     // Ranked: group 1's bind 5, group 0's bind 0, group 1's bind 4, group 2's bind 2.

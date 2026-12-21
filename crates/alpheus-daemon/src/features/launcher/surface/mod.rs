@@ -10,8 +10,8 @@ use crate::features::launcher::matching::Mode;
 use crate::features::launcher::model::{Activation, Launcher, Origin, Outcome};
 use crate::features::launcher::run::{self, Done};
 use crate::features::launcher::scan::ScanEnv;
-use crate::features::launcher::tools::ToolAction;
 use crate::features::launcher::view::{self, BoxLayout, Click};
+use crate::features::tools::ToolAction;
 use crate::keys;
 use crate::list::Boxed;
 use crate::log::write as log;
@@ -440,7 +440,7 @@ impl App {
             // box stays open to say what happened (features/launcher/processes_app/mod.rs).
             Outcome::Signal { pid, start, sig } => self.processes_signal(pid, start, sig),
             // The `/` jump into the Tools mode: the daemon's own states are read now (never at a
-            // plain Mod+Space open), the reader starts the entries' (features/launcher/tools/app/mod.rs).
+            // plain Mod+Space open), the reader starts the entries' (features/tools/app/mod.rs).
             Outcome::EnterTools(job) => {
                 self.tools_adopt_builtin_states();
                 if let Some(job) = job {
@@ -448,7 +448,7 @@ impl App {
                 }
                 self.launcher_redraw();
             }
-            // The Keybindings level: its files are read now (features/launcher/tools/app/mod.rs).
+            // The Keybindings level: its files are read now (features/tools/app/mod.rs).
             Outcome::OpenBinds => self.tools_open_binds(false),
             // A choices level: the reader starts or queues the job.
             Outcome::ReadChoices(job) => {

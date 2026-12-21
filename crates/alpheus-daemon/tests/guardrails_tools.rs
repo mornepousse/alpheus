@@ -18,7 +18,7 @@ fn source_files() -> Vec<(PathBuf, String)> {
     f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
 }
 
-/// Path of `p` relative to `src/` (e.g. `features/launcher/tools/app/mod.rs`).
+/// Path of `p` relative to `src/` (e.g. `features/tools/app/mod.rs`).
 fn relative_path(p: &Path) -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     p.strip_prefix(&root).expect("path outside src/").to_string_lossy().into_owned()
@@ -41,10 +41,10 @@ impl Drop for RemoveOnDrop {
 #[test]
 fn every_builtin_argv_stays_on_the_allowlist() {
     use alpheus_daemon::config::QuickConfig;
-    use alpheus_daemon::features::launcher::tools::BuiltinCommands;
-    use alpheus_daemon::features::launcher::tools::Subnet;
-    use alpheus_daemon::features::launcher::tools::{BUILTINS, BuiltinAction};
-    use alpheus_daemon::features::launcher::tools::{Commands, builtin_argv};
+    use alpheus_daemon::features::tools::BuiltinCommands;
+    use alpheus_daemon::features::tools::Subnet;
+    use alpheus_daemon::features::tools::{BUILTINS, BuiltinAction};
+    use alpheus_daemon::features::tools::{Commands, builtin_argv};
     struct Net;
     impl Subnet for Net {
         fn default_v4(&self) -> Option<String> {
@@ -141,19 +141,19 @@ fn every_builtin_argv_stays_on_the_allowlist() {
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
 const TOOLS_PURE: [&str; 13] = [
-    "features/launcher/tools/mod.rs",
-    "features/launcher/tools/app/binds_disk.rs",
-    "features/launcher/tools/config/mod.rs",
-    "features/launcher/tools/catalog/mod.rs",
-    "features/launcher/tools/catalog/blocked.rs",
-    "features/launcher/tools/nav/mod.rs",
-    "features/launcher/tools/nav/steps.rs",
-    "features/launcher/tools/diag/mod.rs",
-    "features/launcher/tools/panel/mod.rs",
-    "features/launcher/tools/binds/mod.rs",
-    "features/launcher/tools/binds/mango.rs",
-    "features/launcher/tools/binds/sway.rs",
-    "features/launcher/tools/binds/describe.rs",
+    "features/tools/mod.rs",
+    "features/tools/app/binds_disk.rs",
+    "features/tools/config/mod.rs",
+    "features/tools/catalog/mod.rs",
+    "features/tools/catalog/blocked.rs",
+    "features/tools/nav/mod.rs",
+    "features/tools/nav/steps.rs",
+    "features/tools/diag/mod.rs",
+    "features/tools/panel/mod.rs",
+    "features/tools/binds/mod.rs",
+    "features/tools/binds/mango.rs",
+    "features/tools/binds/sway.rs",
+    "features/tools/binds/describe.rs",
 ];
 
 #[test]
@@ -162,12 +162,8 @@ fn the_tools_pure_parts_have_no_panicking_path_and_log_nothing() {
     let join = "glue on App (clock, launcher calls); the_tools_logs_are_fixed_words reads it";
     assert_listed(
         &TOOLS_PURE,
-        "features/launcher/tools",
-        &[
-            ("features/launcher/tools/read/mod.rs", logs),
-            ("features/launcher/tools/app/mod.rs", logs),
-            ("features/launcher/tools/join.rs", join),
-        ],
+        "features/tools",
+        &[("features/tools/read/mod.rs", logs), ("features/tools/app/mod.rs", logs), ("features/tools/join.rs", join)],
     );
     let files = source_files();
     for name in TOOLS_PURE.iter().copied() {
@@ -240,9 +236,9 @@ fn the_tools_logs_are_fixed_words() {
     let files = source_files();
     let (mut seen, mut all) = (0, String::new());
     for name in listed(
-        "features/launcher/tools",
+        "features/tools",
         &TOOLS_PURE.map(|f| (f, "a pure file: it logs nothing, TOOLS_PURE reads it")),
-        ["features/launcher/tools/read/mod.rs", "features/launcher/tools/app/mod.rs", "features/launcher/tools/join.rs"],
+        ["features/tools/read/mod.rs", "features/tools/app/mod.rs", "features/tools/join.rs"],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         // The code alone: a commented example of a line that would leak is not read as a log call,
@@ -274,7 +270,7 @@ fn binds_logs_are_fixed_words_and_counts() {
     let text = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let pure = text("features/launcher/tools/binds/mod.rs");
+    let pure = text("features/tools/binds/mod.rs");
     let mut notes = function_body(&pure, "pub fn notes(").to_string();
     for line in ["tools: binds no source", "tools: binds shown (", "lines not understood", "tools: binds cut ("] {
         assert!(notes.contains(line), "binds::notes says {line:?}");
@@ -285,7 +281,7 @@ fn binds_logs_are_fixed_words_and_counts() {
         notes = notes.replace(count, "");
     }
     assert_eq!(tools_unfixed_log(&notes), None, "a binds note names more than fixed words and counts");
-    let glue = text("features/launcher/tools/app/mod.rs");
+    let glue = text("features/tools/app/mod.rs");
     let open = function_body(&glue, "fn tools_open_binds(");
     assert!(open.contains("binds::notes(&b, &mut |m| log(m))"), "the glue logs a load through binds::notes");
     assert_eq!(open.matches("log(").count(), 1, "and nothing else");
@@ -304,7 +300,7 @@ fn the_tools_log_guardrail_helper_bites() {
     assert!(tools_unfixed_log("log(\"a\"); log(&format!(\"{choice}\"));").is_some());
 }
 
-/// The keybinding cheatsheet's parser (`features/launcher/tools/binds/`) is pure: it reads only through
+/// The keybinding cheatsheet's parser (`features/tools/binds/`) is pure: it reads only through
 /// its `Files` seam (the glue fills it), never writes, runs, spawns or logs, and has no panicking
 /// path (a config line, a path or a command may sit in a message). Production code only; every
 /// file of the folder, present and future.
@@ -313,7 +309,7 @@ fn the_binds_folder_is_pure() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !name.starts_with("features/launcher/tools/binds/") {
+        if !name.starts_with("features/tools/binds/") {
             continue;
         }
         seen += 1;

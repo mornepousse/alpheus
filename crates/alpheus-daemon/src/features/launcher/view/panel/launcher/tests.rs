@@ -10,11 +10,11 @@ use crate::features::launcher::matching::{Mode, Source};
 use crate::features::launcher::model::{Activation, Outcome};
 use crate::features::launcher::processes::ProcRow;
 use crate::features::launcher::scan::Catalog;
-use crate::features::launcher::tools::Clip;
 use crate::features::launcher::view::tests::{
     NOW, app, assert_no_raw_hostile_characters, clip_box, clip_row, draw_in, kill_box, snapshot_with_shapes, tool_text,
 };
 use crate::features::launcher::view::{BoxLayout, Click, GlyphCheck, SEARCH_ICON, fit, hit, launcher_layout, render_with};
+use crate::features::tools::Clip;
 use crate::keys::Key;
 use crate::list::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;
@@ -637,8 +637,8 @@ fn the_footer_names_what_enter_does_for_each_source_and_fits_the_narrowest_box()
 
 #[test]
 fn a_tool_row_in_all_has_its_tools_glyph_as_a_tile() {
-    use crate::features::launcher::tools::{Catalog, Context};
     use crate::features::launcher::view::tests::TOOLS_CFG;
+    use crate::features::tools::{Catalog, Context};
     let config = LauncherConfig::from_text(TOOLS_CFG).unwrap();
     let tools = Catalog::build(&config.tools, &Context::default(), &mut |_| {});
     let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
@@ -923,7 +923,7 @@ fn a_bare_quote_says_the_clipboard_history_is_off() {
 /// A dim tool found in Mod+Space: its card says why and offers `Open` only when it has a place.
 #[test]
 fn a_dim_tools_card_offers_open_only_with_a_place() {
-    use crate::features::launcher::tools::{Catalog as Tools, Context, Program};
+    use crate::features::tools::{Catalog as Tools, Context, Program};
     let c = Context { captures: true, ocr: Program::Missing("tesseract"), ..Context::default() };
     for (query, open) in [("ocr", false), ("wallpaper", true)] {
         let config = LauncherConfig::default();

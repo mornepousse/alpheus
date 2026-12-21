@@ -372,8 +372,8 @@ fn a_repeated_binds_inside_the_debounce_is_ignored() {
 /// A Tools model on the Keybindings level is `Opened::Binds`, wherever the level was opened from.
 #[test]
 fn a_tools_model_at_its_binds_level_is_opened_binds() {
-    use crate::features::launcher::tools::Binds;
-    use crate::features::launcher::tools::{Catalog, Context};
+    use crate::features::tools::Binds;
+    use crate::features::tools::{Catalog, Context};
     let config = LauncherConfig::default();
     let context = Context { binds: true, ..Context::default() };
     let catalog = Catalog::build(&config.tools, &context, &mut |_| {});
@@ -386,7 +386,7 @@ fn a_tools_model_at_its_binds_level_is_opened_binds() {
 /// A Mod+Space open that jumped into the Tools mode is one `--tools` closes; a `--tools` open too.
 #[test]
 fn a_model_in_the_tools_mode_is_opened_tools() {
-    use crate::features::launcher::tools::{Catalog, Context};
+    use crate::features::tools::{Catalog, Context};
     let config = LauncherConfig::default();
     let catalog = || Catalog::build(&config.tools, &Context::default(), &mut |_| {});
     let only = Launcher::for_tools(config.clone(), catalog(), History::empty(200), 0);
@@ -413,7 +413,7 @@ fn script_model() -> Launcher {
 /// `--tools` open takes none.
 #[test]
 fn an_apps_open_keeps_its_deliveries_in_tools() {
-    use crate::features::launcher::tools::{Catalog, Context};
+    use crate::features::tools::{Catalog, Context};
     let config = LauncherConfig::default();
     let catalog = Catalog::build(&config.tools, &Context::default(), &mut |_| {});
     let mut m = Launcher::for_apps(config.clone(), Vec::new(), History::empty(200), 0);

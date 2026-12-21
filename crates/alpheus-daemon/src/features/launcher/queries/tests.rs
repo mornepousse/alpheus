@@ -1,7 +1,7 @@
 use super::*;
 use crate::features::launcher::model::{Activation, FileAction, Origin};
 use crate::features::launcher::testing::TempDir;
-use crate::features::launcher::tools::ToolAction;
+use crate::features::tools::ToolAction;
 use std::os::unix::fs::PermissionsExt;
 
 fn app() -> Activation {

@@ -677,7 +677,7 @@ fn every_preset_has_a_builtin_and_a_slug_that_round_trips() {
 
 #[test]
 fn the_scan_entry_lists_the_ten_scans_and_asks_except_for_the_sweep() {
-    use crate::features::launcher::tools::diag::{PORTS_PROMPT, Scan, TARGET_PROMPT};
+    use crate::features::tools::diag::{PORTS_PROMPT, Scan, TARGET_PROMPT};
     let (cat, _) = build("", &all());
     let scan = cat.entries.iter().find(|e| e.name == "Network scan").unwrap();
     let labels: Vec<String> = Scan::ALL.iter().map(|s| s.label().to_string()).collect();

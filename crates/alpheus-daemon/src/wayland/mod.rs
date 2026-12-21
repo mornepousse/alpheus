@@ -316,9 +316,9 @@ pub struct App {
     /// The power menu's timer: armed only while it is open and the reboot or
     /// power-off question (3 s) is pending.
     pub(crate) power_timer: DeadlineTimer,
-    /// The Tools menu's question timer and reader schedule (features/launcher/tools/app/mod.rs); nothing armed or
+    /// The Tools menu's question timer and reader schedule (features/tools/app/mod.rs); nothing armed or
     /// running while the menu is closed.
-    pub(crate) tools: crate::features::launcher::tools::ToolsApp,
+    pub(crate) tools: crate::features::tools::ToolsApp,
     /// The kill list's timer, first sample and signal seam (features/launcher/processes_app/mod.rs); nothing armed or
     /// held while the list is closed.
     pub(crate) processes: crate::features::launcher::processes_app::ProcessesApp,
@@ -541,7 +541,7 @@ impl App {
             quick: crate::features::quick::app::QuickApp::new(),
             units_tap: None,
             power_timer: DeadlineTimer::new(),
-            tools: crate::features::launcher::tools::ToolsApp::new(),
+            tools: crate::features::tools::ToolsApp::new(),
             processes: crate::features::launcher::processes_app::ProcessesApp::new(),
             power_verb_opened: None,
             timer,

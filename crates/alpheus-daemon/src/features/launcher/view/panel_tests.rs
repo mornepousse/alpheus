@@ -9,7 +9,7 @@ use super::tests::{
 };
 use super::*;
 use crate::config::{DEFAULT_HEIGHT, FontConfig};
-use crate::features::launcher::tools::ITEM_GAP;
+use crate::features::tools::ITEM_GAP;
 use crate::keys::Key;
 use crate::list::EIGHTHS;
 use alpheus_common::theme::Roles;
@@ -737,7 +737,7 @@ fn a_placeholder_is_cut_after_its_last_whole_item() {
 /// A dim tool: its name muted, its reason as its second line, in place of its description.
 #[test]
 fn a_dim_tool_is_muted_and_says_why() {
-    use crate::features::launcher::tools::Context;
+    use crate::features::tools::Context;
     let (mut l, b) =
         panel_box_under("", crate::features::launcher::history::History::empty(200), &Context { wallpaper: false, ..every_builtin() });
     typed(&mut l, "wallpaper");

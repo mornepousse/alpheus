@@ -5,8 +5,8 @@
 use crate::compositor::Toplevel;
 use crate::features::launcher::matching::{Mode, Source};
 use crate::features::launcher::model::{Launcher, Origin};
-use crate::features::launcher::tools::{RowId, ToolsState, Trail};
 use crate::features::quick;
+use crate::features::tools::{RowId, ToolsState, Trail};
 use crate::grid::{Grid, Style, Tint, text_width, truncate};
 use crate::list::{self, Boxed, Edge, Row, Shape, ShapeKind};
 use crate::painter::FrameInk;

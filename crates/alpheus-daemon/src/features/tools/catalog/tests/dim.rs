@@ -98,6 +98,6 @@ fn a_reason_with_a_place_names_its_tab_row() {
 fn recent_skips_a_dim_row() {
     let (cat, _) = build("", &dim());
     let keys = ["tool:builtin:clipboard".to_string(), "tool:builtin:emoji".to_string()];
-    let rows = crate::features::launcher::tools::panel::recent_entries(&cat, &keys, 4);
+    let rows = crate::features::tools::panel::recent_entries(&cat, &keys, 4);
     assert_eq!(names(&cat, &rows), ["Emoji"]);
 }

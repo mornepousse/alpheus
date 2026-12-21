@@ -1,7 +1,7 @@
 //! The Keybindings level's disk: which dialect reads the session's compositor, and the one
 //! synchronous read of its config when the level opens.
 
-use crate::features::launcher::tools::binds::{self, Dialect, Files};
+use crate::features::tools::binds::{self, Dialect, Files};
 use alpheus_common::compositor::Compositor;
 use std::io::Read;
 use std::path::{Path, PathBuf};

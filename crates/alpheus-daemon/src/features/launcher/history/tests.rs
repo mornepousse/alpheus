@@ -46,7 +46,7 @@ fn a_source_key_holds_a_whole_line_at_its_limits() {
 /// category and entry names, a 64-character fixed choice), is a valid id: recorded, saved, read back.
 #[test]
 fn a_tool_key_holds_its_longest_form() {
-    use crate::features::launcher::tools::{CHOICE_MAX, TOOL_NAME_MAX};
+    use crate::features::tools::{CHOICE_MAX, TOOL_NAME_MAX};
     let (name, choice) = ("😀".repeat(TOOL_NAME_MAX), "😀".repeat(CHOICE_MAX));
     let key = format!("tool:user:{name}/{name}/{choice}");
     assert_eq!(key.len(), "tool:user:".len() + 4 * TOOL_NAME_MAX + 1 + 4 * TOOL_NAME_MAX + 1 + 4 * CHOICE_MAX);

@@ -1,7 +1,7 @@
 use super::*;
 use crate::features::launcher::testing::TempDir;
-use crate::features::launcher::tools::nav::Counts;
 use crate::features::launcher::{LIST_DEADLINE, MAX_SOURCE_LINES};
+use crate::features::tools::nav::Counts;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{Captured, SystemExecutor};
 use std::path::{Path, PathBuf};
