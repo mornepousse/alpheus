@@ -1,4 +1,4 @@
-//! Tests of the Appearance tab's drawing (`ui/appearance.rs`): the list, the three chip rows with their
+//! Tests of the Appearance tab's drawing (`ui/appearance/mod.rs`): the list, the three chip rows with their
 //! clickable regions, the preview of each style and module-colours setting, how the mini bar gives
 //! way in a narrow window, and the tab's screens as snapshots.
 

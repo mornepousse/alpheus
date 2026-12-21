@@ -39,7 +39,7 @@ dbus = "0.9"
 # off: the crate has none beyond its (miniz_oxide) backend. Daemon only, in captures/encode.rs.
 png = { version = "0.18", default-features = false }
 # JPEG decoder of the wallpaper (2026-12-03), on its short-lived decode thread. Default features
-# off (no rayon). Daemon only, in wallpaper/decode.rs; the reason and its costs are in
+# off (no rayon). Daemon only, in wallpaper/decode/mod.rs; the reason and its costs are in
 # docs/decisions.md ("The daemon draws the wallpaper itself").
 jpeg-decoder = { version = "0.3", default-features = false }
 # gcr's sx-aes-1 secret exchange (2026-12-05), alpheus-keyring-prompt only, never in the card, the
@@ -82,3 +82,5 @@ cast_lossless = "warn"
 undocumented_unsafe_blocks = "warn"
 dbg_macro = "warn"
 todo = "warn"
+# A module with children is a folder with a mod.rs, never x.rs beside x/ (docs/STYLE.md, rule 8).
+self_named_module_files = "deny"

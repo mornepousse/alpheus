@@ -94,6 +94,8 @@ enum Answer {
     Refuse,
 }
 
+// The visible-question arm is spelled out beside the catch-all so the rule reads in the code.
+#[allow(clippy::match_same_arms)]
 fn answer(style: c_int) -> Answer {
     match style {
         PAM_PROMPT_ECHO_OFF => Answer::Password,
@@ -134,7 +136,7 @@ unsafe extern "C" fn conversation(num_msg: c_int, msg: *mut *const PamMessage, r
     // SAFETY: `appdata` is the ConvData `check` gave pam_start, alive for the whole conversation.
     let password = unsafe { (*appdata.cast::<ConvData>()).password };
     // SAFETY: calloc(3) of n zeroed responses (null answers); PAM frees them.
-    let replies = unsafe { libc::calloc(n, std::mem::size_of::<PamResponse>()) }.cast::<PamResponse>();
+    let replies = unsafe { libc::calloc(n, size_of::<PamResponse>()) }.cast::<PamResponse>();
     if replies.is_null() {
         return PAM_BUF_ERR;
     }

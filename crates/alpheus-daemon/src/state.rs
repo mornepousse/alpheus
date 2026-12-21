@@ -60,7 +60,7 @@ pub enum Msg {
         state: Option<WifiState>,
     },
     /// The quick panel's Bluetooth, only while it is open: the panel's
-    /// (`quick/app.rs` takes it), never kept by the bar. `state` None: the panel closed, BlueZ
+    /// (`quick/app/mod.rs` takes it), never kept by the bar. `state` None: the panel closed, BlueZ
     /// gone or the system bus down. `open`: as `Wifi`'s (`BtTap::snapshot`).
     Bt {
         open: Option<u64>,
@@ -81,7 +81,7 @@ pub enum Msg {
     Uplink(crate::sources::dbus::Uplink),
     /// The failed-units count was just read, whatever it said (sent outside the published state: a
     /// second read of the same count changes nothing the bar draws). No redraw: it asks the user
-    /// manager's count again (the user's own link, `failed/app.rs`).
+    /// manager's count again (the user's own link, `failed/app/mod.rs`).
     UnitsRead,
     /// The user manager's count of failed units, from the session bus (the system's is `Units`);
     /// None: not read, no user manager, or the session bus is down.
@@ -272,12 +272,12 @@ impl Bar {
             Msg::Network(s) => update(&mut self.network, s),
             Msg::Bluetooth(s) => update(&mut self.bluetooth, s),
             Msg::Battery(s) => update(&mut self.battery, s),
-            // Kept for the quick panel (`quick/app.rs` repaints it): no bar redraw.
+            // Kept for the quick panel (`quick/app/mod.rs` repaints it): no bar redraw.
             Msg::Profile(p) => {
                 update(&mut self.profile, p);
                 false
             }
-            // The open quick panel's (`quick/app.rs` takes it first): never kept, no bar redraw.
+            // The open quick panel's (`quick/app/mod.rs` takes it first): never kept, no bar redraw.
             Msg::Wifi { .. } | Msg::Bt { .. } | Msg::Vpn { .. } => false,
             // A count going unknown keeps the last known one: a transient outage neither
             // hides the module nor re-arms the notice.

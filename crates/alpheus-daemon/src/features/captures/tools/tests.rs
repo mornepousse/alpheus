@@ -1,5 +1,5 @@
 //! Tests of the external tools' run (`tools.rs`) and of the worker's copy of what they gave
-//! (`deliver.rs`); the executor is always a `FakeExecutor`: no tool runs.
+//! (`deliver/mod.rs`); the executor is always a `FakeExecutor`: no tool runs.
 
 use super::*;
 use crate::config::CapturesConfig;

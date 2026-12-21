@@ -16,7 +16,7 @@ use files::files_under;
 fn source_files() -> Vec<(PathBuf, String)> {
     let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
     assert!(f.len() > 10);
-    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
+    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
 }
 
 /// Path of `p` relative to `src/`.
@@ -36,7 +36,7 @@ fn power_countdown_closed_popup_disarms_the_timer() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (power_mod, power_app, wayland) = (src("features/power/mod.rs"), src("features/power/app.rs"), src("wayland.rs"));
+    let (power_mod, power_app, wayland) = (src("features/power/mod.rs"), src("features/power/app.rs"), src("wayland/mod.rs"));
     let closed = function_body(&power_app, "pub(crate) fn power_closed(");
     assert!(closed.contains("self.power_timer.sync_opt(self.loop_handle.as_ref(), None, App::power_tick)"), "{closed}");
     let tick = function_body(&power_app, "pub(crate) fn power_tick(");
@@ -74,7 +74,7 @@ fn the_panels_countdown_lives_in_the_quick_files_only() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let wayland = src("wayland.rs");
+    let wayland = src("wayland/mod.rs");
     let app = function_body(&wayland, "pub struct App {");
     for word in ["Counting", "ticking"] {
         assert!(!app.contains(word), "a field of App holds {word}: the panel's countdown belongs to the panel");
@@ -95,7 +95,7 @@ fn the_panels_countdown_lives_in_the_quick_files_only() {
             assert!(!code.contains(word), "{word} in {name}: only features/quick/{{mod,keys}}.rs hold the panel's countdown");
         }
     }
-    let wiring = src("features/quick/app.rs");
+    let wiring = src("features/quick/app/mod.rs");
     let with = function_body(&wiring, "pub(crate) fn quick_with(");
     let refresh = function_body(&wiring, "pub(crate) fn quick_refresh(");
     for (name, body) in [("quick_with", &with), ("quick_refresh", &refresh)] {
@@ -117,7 +117,7 @@ fn the_quick_panels_run_and_close_spawns_in_its_own_scope() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (quick, spawn, power) = (src("features/quick/app.rs"), src("features/quick/spawn.rs"), src("features/power/app.rs"));
+    let (quick, spawn, power) = (src("features/quick/app/mod.rs"), src("features/quick/spawn.rs"), src("features/power/app.rs"));
     let action = function_body(&quick, "pub(crate) fn quick_action(");
     let arm = &action[action.find("QuickAction::RunAndClose").expect("the arm")..];
     let arm = &arm[..arm.find("popup_close").expect("closes after")];

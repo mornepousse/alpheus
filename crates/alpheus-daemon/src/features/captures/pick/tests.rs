@@ -1,4 +1,4 @@
-//! Tests of the colour picker's model (`pick.rs`): the frozen frame read through the output's scale
+//! Tests of the colour picker's model (`pick/mod.rs`): the frozen frame read through the output's scale
 //! and rotation, the lens, the value's text, the gestures and where the lens goes.
 
 use super::*;

@@ -41,7 +41,7 @@ fn root() -> PathBuf {
 }
 
 /// Every `.rs` file under `crates/*/src` and `crates/*/tests`, classed. A test file is any file
-/// under `tests/` or named `tests.rs` under `src/`; the rest of `src/` is production.
+/// under `tests/` or named `tests.rs` (or `tests/mod.rs`) under `src/`; the rest of `src/` is production.
 fn sources(root: &Path) -> Vec<Source> {
     let mut out = Vec::new();
     for krate in std::fs::read_dir(root.join("crates")).unwrap().flatten() {
@@ -51,7 +51,7 @@ fn sources(root: &Path) -> Vec<Source> {
                 continue;
             }
             for (path, text) in files_under(&dir) {
-                let is_test = whole_dir_is_test || path.file_name().is_some_and(|n| n == "tests.rs");
+                let is_test = whole_dir_is_test || path.file_name().is_some_and(|n| n == "tests.rs") || path.ends_with("tests/mod.rs");
                 out.push(Source {
                     rel: path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/"),
                     class: if is_test { Class::Test } else { Class::Production },

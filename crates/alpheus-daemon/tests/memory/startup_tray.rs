@@ -35,7 +35,7 @@ fn launcher_open_close_cycles_no_growth() {
     // wtype's own virtual keyboard, gone the moment its process exits — a
     // second, separate wtype call would find the launcher already closed
     // (the first process exiting looks exactly like the keyboard being
-    // unplugged, `new_capability`/`remove_capability` in wayland.rs). One
+    // unplugged, `new_capability`/`remove_capability` in wayland/mod.rs). One
     // process, two `-s` delays, keeps that one virtual keyboard alive from
     // the typing through to the Escape that closes the launcher.
     let typing = wtype_spawn(&sway, &["-s", "300", "synth", "-s", "3000", "-k", "Escape"]);
@@ -379,7 +379,7 @@ fn startup_with_a_remembered_wallpaper(bus: &PrivateBus) -> (u64, u64) {
 /// actually drawing from it costs once a title needs it (✳◐◑◒, the glyphs
 /// `fallback_font_draws_a_symbol_the_main_family_lacks` and
 /// `uncovered_character_is_masked_with_a_consistent_width`, in
-/// `painter.rs`, cover unit-wise).
+/// `painter/mod.rs`, cover unit-wise).
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn fallback_font_pss_cost() {

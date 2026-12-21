@@ -1,6 +1,6 @@
 //! The daemon's side of the launcher socket: owner-only (0600, the peer's uid checked), read without
 //! blocking, every request bounded by `launcher_ipc`'s limits and `REQUEST_DEADLINE`. Pure of calloop:
-//! `socket_glue.rs` registers the descriptors, `host.rs` keeps a dmenu client's `Pending`.
+//! `socket_glue/mod.rs` registers the descriptors, `host.rs` keeps a dmenu client's `Pending`.
 //!
 //! See: docs/features/launcher.md ("How it is built").
 
@@ -149,7 +149,7 @@ impl Server {
                 return Ok(None);
             }
             // Anything else (EMFILE, ENFILE, ENOBUFS…) stays pending: the
-            // caller pauses the listener (socket_glue.rs, `drain_listener`).
+            // caller pauses the listener (socket_glue/mod.rs, `drain_listener`).
             Err(e) => return Err(e),
         };
         match peer_uid_fn(&stream) {

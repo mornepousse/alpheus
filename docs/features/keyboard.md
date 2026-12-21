@@ -72,10 +72,10 @@ show_mode = false  # never the bind mode
 - **The data** is two fields of the compositor's state, `CompositorState.layout` and `.mode`,
   filled by the compositor source only when the module is in `modules`, or `osd` with the `layout`
   kind: `startup::keyboard_wanted` reads `Needs::KEYBOARD` from `modules::needs_of`, which this
-  module's row of `modules.rs` and the `layout` kind (`OsdKind::needs`) ask for, and passes it to
+  module's row of `modules/mod.rs` and the `layout` kind (`OsdKind::needs`) ask for, and passes it to
   `sources::start`. Without either, Mango's two fields are parsed and dropped, so a layout
   switch publishes nothing and the main loop does not wake.
-- **Under Sway** (`sources/sway.rs`, `compositor/sway.rs`), the module changes what the source
+- **Under Sway** (`sources/sway/mod.rs`, `compositor/sway.rs`), the module changes what the source
   sends: its subscription adds the `input` and `mode` events, and it reads `GET_INPUTS` once at the
   start of each session, where the first keyboard with a layout name gives the layout. Then each
   `input` event (`xkb_layout`, or `xkb_keymap`) carries the keyboard's new active layout, and each
@@ -87,7 +87,7 @@ show_mode = false  # never the bind mode
   (`sway_writes_only_its_messages`; "Sway is asked for its inputs once per session, and only with
   the keyboard" in [decisions.md](../decisions.md)).
 - **The segment** is `segments::keyboard`, with `segments::short_layout` for the name; it carries
-  no click zone. Its row in `modules.rs` has no hue, tab or popup, and `layout.rs` places it in
+  no click zone. Its row in `modules/mod.rs` has no hue, tab or popup, and `layout.rs` places it in
   `REMOVAL`.
 - **The redraw.** `state::same_drawing` reads the layout and the mode beside the workspaces and
   the title, so a state that changes only the layout or the mode redraws the bar. Without the

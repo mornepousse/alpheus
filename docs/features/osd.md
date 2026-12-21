@@ -143,7 +143,7 @@ two buffers; it is created on the first change and dropped, pool included, when 
 memory is handed back with `release_memory`).
 
 **The path of a volume change.** `pw-dump` reports a change; the sound source sends a `Msg::Sound`;
-`on_bar_message` (in `startup.rs`) hands it to `App::osd_sound` before the bar applies it. `Osd::sound` asks `Watch::sound`,
+`on_bar_message` (in `startup/mod.rs`) hands it to `App::osd_sound` before the bar applies it. `Osd::sound` asks `Watch::sound`,
 which answers `Heard::Show(Pill::Volume(..))` when the level moved outside any grace. `osd_show`
 stores the pill with its deadline, `osd_sync` builds the row (`osd::rows`) and creates the surface on
 the focused output (or repaints the open one), and the timer is armed for the deadline. After the

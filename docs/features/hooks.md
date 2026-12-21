@@ -103,7 +103,7 @@ one `Option` check.
   quiet window and the buckets) and `Hooks::fire`, which says whether an event runs now
   (`Verdict::Run`, `Throttled` or `Dropped`). It reads no clock (the caller passes the instant), no
   file, and starts nothing.
-- `features/hooks/app.rs`: the wiring. The `hooks_*` methods on `App` hand what changed to the model, and
+- `features/hooks/app/mod.rs`: the wiring. The `hooks_*` methods on `App` hand what changed to the model, and
   `hook_spawn` starts a `Fire`: the program is looked up on `$PATH` first, then run in a systemd user
   scope (`systemd-run --user --scope --quiet --collect --`), or bare when `systemd-run` is missing
   or when no user manager exists. The spawner is chosen once at start, as the launcher's is. A
@@ -118,7 +118,7 @@ the kind `program not found`, `systemd-run failed` or `could not start`; `hook: 
 fires (needs <modules>)`; and `hooks: quiet window over` once, when the first event after the
 window is handed to the hooks. Never a command, an argument, a variable's value or a name.
 
-**The path of one change.** A source's message reaches `on_bar_message` (`startup.rs`), which calls
+**The path of one change.** A source's message reaches `on_bar_message` (`startup/mod.rs`), which calls
 `hooks_msg` before anything else uses it, so a source going down is known before the privacy
 indicators it clears are read. `hooks_msg` gives the message to `Hooks::on_msg`, which returns the
 edges; each goes to `hooks_event`, which asks `Hooks::fire` for a verdict, then calls `hook_spawn`
@@ -130,12 +130,12 @@ and writes the log line. The other events come in their own way: `hooks_dnd` fro
 
 ## Rules it keeps
 
-- `hook_logs_carry_fixed_words_only` (`tests/guardrails.rs`): every log statement of `features/hooks/app.rs`
+- `hook_logs_carry_fixed_words_only` (`tests/guardrails.rs`): every log statement of `features/hooks/app/mod.rs`
   is a fixed word or a number, whole statements read.
-- `spawn_with_env_only_runs_hooks`: `spawn_with_env` is called from `features/hooks/app.rs` in one place.
+- `spawn_with_env_only_runs_hooks`: `spawn_with_env` is called from `features/hooks/app/mod.rs` in one place.
 - `hooks_start_after_the_launcher_socket_watch`, `hooks_read_a_message_before_the_privacy_feed` and
   `the_hooks_are_fed_where_state_changes`: where each event is fed from, and in which order.
-- `the_calculator_has_no_panicking_path` (it also covers `features/hooks/mod.rs` and `features/hooks/app.rs`): no
+- `the_calculator_has_no_panicking_path` (it also covers `features/hooks/mod.rs` and `features/hooks/app/mod.rs`): no
   `unwrap`, `expect` or `panic!` in their production code.
 - `the_tray_spawns_no_thread`: `features/hooks/mod.rs` starts no thread, process or command.
 - The reasons are in [decisions.md](../decisions.md): "A hook fires on a change, never for the

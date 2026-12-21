@@ -42,9 +42,12 @@ impl MinuteTimer {
     /// (`secs` since the epoch).
     pub fn arm(&self, secs: i64) -> io::Result<()> {
         let (s, n) = crate::layout::minute_deadline(secs);
+        // Fallible on a 32-bit `c_long`, infallible here: the fallback is never reached on x86_64.
+        #[allow(clippy::unnecessary_fallible_conversions)]
+        let nanos = libc::c_long::try_from(n).unwrap_or(libc::c_long::MAX);
         let spec = libc::itimerspec {
             it_interval: libc::timespec { tv_sec: 0, tv_nsec: 0 },
-            it_value: libc::timespec { tv_sec: s as libc::time_t, tv_nsec: n as _ },
+            it_value: libc::timespec { tv_sec: s as libc::time_t, tv_nsec: nanos },
         };
         // SAFETY: a valid timerfd, a fully initialised itimerspec, no old-value pointer.
         let r = unsafe {

@@ -285,5 +285,5 @@ fn a_public_submodule_counts_whatever_its_reach() {
 fn a_feature_is_named_by_its_folder() {
     assert_eq!(feature_of("crates/alpheus-daemon/src/features/osd/surface.rs"), Some("osd"));
     assert_eq!(feature_of("crates/alpheus-daemon/src/features/mod.rs"), None);
-    assert_eq!(feature_of("crates/alpheus-daemon/src/wayland.rs"), None);
+    assert_eq!(feature_of("crates/alpheus-daemon/src/wayland/mod.rs"), None);
 }

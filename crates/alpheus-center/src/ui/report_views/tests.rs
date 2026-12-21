@@ -1,4 +1,4 @@
-//! Tests of the boot and bug report views' drawing (`ui/report_views.rs`): the two views, the Copy
+//! Tests of the boot and bug report views' drawing (`ui/report_views/mod.rs`): the two views, the Copy
 //! button and the wrapping of a long line.
 
 use super::*;

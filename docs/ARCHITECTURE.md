@@ -58,9 +58,9 @@ outright read the comments too — and fails on a forbidden pattern.
    `the_source_never_talks_to_the_compositor_or_the_displays_directly`), and no output power
    management appears (`output_power_management_never_appears`).
 2. **The compositor is only read,** with three exceptions, each confined to one file: the screens'
-   layout (`zwlr_output_configuration_v1`, `features/displays/wlr.rs`), the clipboard's own selection
+   layout (`zwlr_output_configuration_v1`, `features/displays/wlr/mod.rs`), the clipboard's own selection
    (`set_selection`, `features/clipboard/control.rs`) and the night light's gamma ramps
-   (`zwlr_gamma_control_v1`, `features/auto/gamma.rs`). Anything else that changes the compositor (a
+   (`zwlr_gamma_control_v1`, `features/auto/gamma/mod.rs`). Anything else that changes the compositor (a
    workspace switch on a click) runs a configured external command through the executor, see
    [`compositors.md`](compositors.md).
 3. **Nothing resident without a reason.** A closed feature owns no thread, timer, watched
@@ -79,9 +79,9 @@ outright read the comments too — and fails on a forbidden pattern.
    `StartServiceByName` goes to the bus driver (`battery::activate_if_absent`; decisions: "UPower is
    the one service the daemon may start"), and `start_service_by_name_names_upower_alone`
    (`sources/dbus/dbusrs_bus/tests.rs`) pins that it can name UPower and nothing else. Two: Bluetooth's
-   acting connection, `sources/dbus/bt_act.rs`.
+   acting connection, `sources/dbus/bt_act/mod.rs`.
    **Architecture invariant:** the `dbus` crate is named only in the files of `DBUS_FILES` (the
-   system bus's `dbusrs_bus.rs`, `bt_act.rs`, `features/battery/charge/act.rs` and four files of `session_bus/`) and the system
+   system bus's `dbusrs_bus/mod.rs`, `bt_act/mod.rs`, `features/battery/charge/act/mod.rs` and four files of `session_bus/`) and the system
    connection's files name no acting method (`d_bus_is_confined_to_sources_and_read_only`).
 5. **No command by hand.** `alpheus-common::exec::Executor` is the **only** way alpheus launches a
    system tool (`run`, `spawn`, `stream`, `capture`, `run_silent`, `spawn_with_input`,
@@ -112,7 +112,7 @@ One Cargo workspace; the table names all thirteen:
 | `alpheus-paint` | the painting core of the bar and the daemon's overlays: the fonts and their capped glyph caches, the pixel primitives, the corner masks, the frame of a boxed surface, and the overlay pieces (cell grid, box size, hit test, the scrim) | ratatui, D-Bus |
 | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`), a library: ratatui, no terminal handling, no Wayland | Wayland |
 | `alpheus` | the control center program, the terminal version (re-exports `alpheus-center`); without a TTY it asks the daemon for its managed terminal window (the `center` verb). It carries no Wayland and no painting | D-Bus, Wayland, fonts |
-| `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: bar, launcher, notifications, OSD, tray, quick settings, privacy indicators, Shield mode, displays (the screens' layout through `zwlr_output_manager_v1`, profiles on hotplug) and the [wallpaper](features/wallpaper.md): one background layer surface per output (`features/wallpaper/surface.rs`), the image decoded once on a short-lived `alpheus-wallpaper` thread (`features/wallpaper/decode.rs`, scheduled by `job.rs`) that mails one frame per distinct buffer size | ratatui |
+| `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: bar, launcher, notifications, OSD, tray, quick settings, privacy indicators, Shield mode, displays (the screens' layout through `zwlr_output_manager_v1`, profiles on hotplug) and the [wallpaper](features/wallpaper.md): one background layer surface per output (`features/wallpaper/surface.rs`), the image decoded once on a short-lived `alpheus-wallpaper` thread (`features/wallpaper/decode/mod.rs`, scheduled by `job/mod.rs`) that mails one frame per distinct buffer size | ratatui |
 | `alpheus-launch` | a small client for the daemon's socket (`--toggle`, `--dmenu`, `--quick`, ...) | Wayland, fonts |
 | `alpheus-card` | the card the three prompts draw: card, field, `Secret`, drawing, style, the layer-shell loop, the lock that keeps one card on screen, and `harden` | crypto, D-Bus |
 | `alpheus-polkit-prompt`, `alpheus-keyring-prompt`, `alpheus-pinentry` | the three card programs, each started per request over `alpheus-card`: the polkit card, gcr's prompter on the session bus (with the `sx-aes-1` crypto), gpg-agent's PIN card (Assuan on stdin and stdout) | each other; the crypto crates are in the keyring prompt only |
@@ -142,7 +142,7 @@ fonts, connects to Wayland and builds `wayland::App` and the calloop `EventLoop`
 `insert_core_sources` adds the [mail](GLOSSARY.md#mail) channel, the clock and the
 resources timer; `start_modules` and `start_sources` start what the configured modules
 [need](GLOSSARY.md#needs); `start_guard` starts the signal thread; `main_loop` dispatches until
-`App::stop` is set, then `shut_down`. The loop lives in `startup.rs`; `wayland.rs` holds `App` and
+`App::stop` is set, then `shut_down`. The loop lives in `startup/mod.rs`; `wayland/mod.rs` holds `App` and
 the Wayland handlers.
 
 **The control center.** `crates/alpheus/src/main.rs` calls `app::run::run` (in `crates/alpheus-center/src`), which builds the `App`,
@@ -152,7 +152,7 @@ starts the worker (`worker::spawn_with`) and loops: send the requests the `App` 
 Without a TTY `alpheus` sends the daemon the `center` verb (`alpheus-common`'s `launcher_ipc`) and exits: the
 daemon starts, focuses or closes the managed terminal window that runs `alpheus --managed <token>`, and a
 tab or tool switch reaches that window on its control socket (`center_control`, served once per turn by
-`app/run/managed.rs`).
+`app/run/managed/mod.rs`).
 
 **`alpheus-launch`.** `crates/alpheus-launch/src/main.rs` calls `alpheus_launch::run` with the
 arguments, the socket path (`launcher_ipc::socket_path`) and the standard streams, and exits with
@@ -209,10 +209,9 @@ the file while they are short (80 lines at most, `alert.rs`, `bus.rs`). Past tha
 - a **file module** becomes a folder (`chip/mod.rs`, `chip/tests.rs`), or its tests are
   `chip_tests.rs` beside it, declared from the parent's `mod.rs`.
 - **never** a file `chip.rs` with a folder `chip/` holding its tests: a folder named like a file
-  suggests code, not tests. `ratchets/test_layout.rs` lists the files that still do and fails a new
-  one; the move to `mod.rs` everywhere (`clippy::self_named_module_files`, STYLE rule 8) brings
-  its list to 0. No `#[path]` on a module (`module_paths.rs`), and a `#[test]` only in the places
-  above (`test_places.rs`).
+  suggests code, not tests. `clippy::self_named_module_files` (`deny`, STYLE rule 8) makes the
+  shape impossible and `ratchets/test_layout.rs` keeps its list at 0. No `#[path]` on a module
+  (`module_paths.rs`), and a `#[test]` only in the places above (`test_places.rs`).
 
 The feature's own `tests.rs` holds only what crosses its files.
 
@@ -285,62 +284,62 @@ Each move updates its row.
 
 | Feature | Where it is | Moved |
 |---|---|---|
-| Battery (the model, a feature of the bar and the panel) | `features/battery/` (`mod.rs` the model, `config.rs`, `bus.rs` the UPower reader, `charge.rs` and `charge/act.rs` the charge limit, `alert.rs` the low-battery alerts, `app.rs` the object that holds the alerts and the charge tap and feeds them, `chip.rs` the bar's chip and tooltip, `panel.rs` the quick settings row) | yes |
-| [Automatic behaviours](features/auto.md) | `features/auto/` (`config.rs` the `[auto]` table; `power.rs`, `shield.rs`, `headset.rs`, `night.rs` the pure machines; `gamma.rs` the one file that speaks `zwlr_gamma_control_v1`; `app.rs` the glue, `AutoApp`) | yes |
-| [Bar](features/bar.md) | `segments.rs`, `modules.rs`, `layout.rs`, `grid.rs`, `painter.rs`, `background.rs`, `state.rs` | no |
+| Battery (the model, a feature of the bar and the panel) | `features/battery/` (`mod.rs` the model, `config.rs`, `bus.rs` the UPower reader, `charge/mod.rs` and `charge/act/mod.rs` the charge limit, `alert.rs` the low-battery alerts, `app.rs` the object that holds the alerts and the charge tap and feeds them, `chip/mod.rs` the bar's chip and tooltip, `panel.rs` the quick settings row) | yes |
+| [Automatic behaviours](features/auto.md) | `features/auto/` (`config.rs` the `[auto]` table; `power.rs`, `shield.rs`, `headset/mod.rs`, `night.rs` the pure machines; `gamma/mod.rs` the one file that speaks `zwlr_gamma_control_v1`; `app.rs` the glue, `AutoApp`) | yes |
+| [Bar](features/bar.md) | `segments/mod.rs`, `modules/mod.rs`, `layout.rs`, `grid.rs`, `painter/mod.rs`, `background.rs`, `state.rs` | no |
 | [Calendar](features/calendar.md) | `features/calendar/` | yes |
-| [Captures](features/captures.md) | `features/captures/` (`mod.rs` the pure flow, `screencopy.rs` the one file that speaks the protocol, `select.rs` and `pick.rs` the models, `select_app.rs` and `pick_app.rs` their surfaces, `encode.rs`, `deliver.rs`, `paths.rs`, `tools.rs`, `record.rs`, `app.rs` the glue) | yes |
-| [Clipboard](features/clipboard.md) | `features/clipboard/` (`control.rs` the one file that names the protocol, `device.rs` the device's owner, `offer.rs` and `history.rs` the pure parts, `app.rs` the glue) | yes |
-| [Voice](features/voice.md) | `features/voice/` (`config.rs`, `argv.rs`, `split.rs`, `lexicon.rs`, `reader.rs`, `dictation.rs`, `pill.rs` the pure parts; `app.rs`, `app/read.rs`, `app/dictate.rs`, `surface.rs`, `files.rs` the glue) | yes |
+| [Captures](features/captures.md) | `features/captures/` (`mod.rs` the pure flow, `screencopy.rs` the one file that speaks the protocol, `select/mod.rs` and `pick/mod.rs` the models, `select_app/mod.rs` and `pick_app/mod.rs` their surfaces, `encode.rs`, `deliver/mod.rs`, `paths.rs`, `tools.rs`, `record/mod.rs`, `app.rs` the glue) | yes |
+| [Clipboard](features/clipboard.md) | `features/clipboard/` (`control.rs` the one file that names the protocol, `device/mod.rs` the device's owner, `offer/mod.rs` and `history.rs` the pure parts, `app.rs` the glue) | yes |
+| [Voice](features/voice.md) | `features/voice/` (`config.rs`, `argv/mod.rs`, `split.rs`, `lexicon/mod.rs`, `reader/mod.rs`, `dictation/mod.rs`, `pill/mod.rs` the pure parts; `app.rs`, `app/read/mod.rs`, `app/dictate/mod.rs`, `surface.rs`, `files.rs` the glue) | yes |
 | [Control center](features/control-center.md) (its terminal window) | `features/center/` (`mod.rs` the pure press, `run.rs` the terminal's start and end, `app.rs` the glue) | yes |
-| [Displays](features/displays.md) | `features/displays/` (`wlr.rs` the one file that speaks the protocol, `model.rs` and `control.rs` the pure parts, `app.rs` the glue) | yes |
+| [Displays](features/displays.md) | `features/displays/` (`wlr/mod.rs` the one file that speaks the protocol, `model.rs` and `control.rs` the pure parts, `app.rs` the glue) | yes |
 | [Failed units](features/failed.md) | `features/failed/`, `sources/dbus/units.rs` | yes |
 | Configuration errors (said on screen once) | `features/config_errors/` (`mod.rs` the pure once-only rules, `app.rs` the glue to the notification server) | yes |
 | [Hooks](features/hooks.md) | `features/hooks/` | yes |
-| [Keyboard](features/keyboard.md) | `segments.rs`, `compositor/`, `sources/mango.rs`, `sources/sway.rs` | no |
-| [Launcher](features/launcher.md) | `features/launcher/` (`files.rs` and `files/` the recent files and Quick Look, `actions.rs` the action list, `queries.rs` the query history, `symbols.rs` and `symbols/` the `:` tables, pure) | yes |
-| [Media](features/media.md) | `features/media/`, `session_bus/mpris.rs` | yes |
-| [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs`, `tabs.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs`, `switch.rs` the glue) | yes |
+| [Keyboard](features/keyboard.md) | `segments/mod.rs`, `compositor/`, `sources/mango.rs`, `sources/sway/mod.rs` | no |
+| [Launcher](features/launcher.md) | `features/launcher/` (`files/mod.rs` and `files/` the recent files and Quick Look, `actions/mod.rs` the action list, `queries/mod.rs` the query history, `symbols/mod.rs` and `symbols/` the `:` tables, pure) | yes |
+| [Media](features/media.md) | `features/media/`, `session_bus/mpris/mod.rs` | yes |
+| [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store/mod.rs`, `marks.rs`, `tabs.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs`, `switch/mod.rs` the glue) | yes |
 | [Notifications](features/notifications.md) | `features/notify/`, `session_bus/`, `features/quick/dnd.rs` | yes |
 | [On-screen display](features/osd.md) | `features/osd/` | yes |
 | [Portal](features/network.md) (the captive portal's bubble) | `features/portal/` (`mod.rs` the pure machine, `config.rs` `[network]`, `app.rs` the wiring) | yes |
 | [Power menu and profiles](features/power.md) | `features/power/`, `sources/dbus/power.rs` | yes |
 | [Privacy](features/privacy.md) | `features/privacy/`, `pipewire/graph.rs` | yes |
 | [Quick settings](features/quick-settings.md) | `features/quick/` | yes |
-| [Resources](features/resources.md) | `features/resources/`, `sources/resources.rs`, `config/resources.rs` | yes |
-| [Shield](features/shield.md) | `features/shield/`, `features/quick/shield.rs` | yes |
-| [Themes](features/themes.md) | `appearance.rs`, `painter/`, `background.rs`, `placement.rs` | no |
+| [Resources](features/resources.md) | `features/resources/`, `sources/resources/mod.rs`, `config/resources.rs` | yes |
+| [Shield](features/shield.md) | `features/shield/`, `features/quick/shield/mod.rs` | yes |
+| [Themes](features/themes.md) | `appearance/mod.rs`, `painter/`, `background.rs`, `placement.rs` | no |
 | [Timer](features/timer.md) | `features/timer/` | yes |
 | [Tools menu](features/tools-menu.md) | `features/launcher/tools/` | yes |
-| [Tray](features/tray.md) | `features/tray/` (`bridge.rs`, `menu_app.rs`), `session_bus/` | yes |
-| [Wallpaper](features/wallpaper.md) | `features/wallpaper/` (`mod.rs` the pure picker, `decode.rs` and `job.rs` the pure parts, `surface.rs` a backdrop, `app.rs` the glue); `state_file.rs` stays at the root, shared by several features | yes |
-| [Wi-Fi](features/quick-settings.md) (the quick panel's list) | `features/wifi/` (`mod.rs` the list, `attempt.rs` the connection attempt, `follow.rs` the attempt that outlives the panel, `rows.rs` the rows and the `share` tag), `alpheus-wifi-qr` for the QR card, `sources/dbus/wifi.rs` | yes |
+| [Tray](features/tray.md) | `features/tray/` (`bridge/mod.rs`, `menu_app/mod.rs`), `session_bus/` | yes |
+| [Wallpaper](features/wallpaper.md) | `features/wallpaper/` (`mod.rs` the pure picker, `decode.rs` and `job/mod.rs` the pure parts, `surface.rs` a backdrop, `app.rs` the glue); `state_file.rs` stays at the root, shared by several features | yes |
+| [Wi-Fi](features/quick-settings.md) (the quick panel's list) | `features/wifi/` (`mod.rs` the list, `attempt.rs` the connection attempt, `follow.rs` the attempt that outlives the panel, `rows.rs` the rows and the `share` tag), `alpheus-wifi-qr` for the QR card, `sources/dbus/wifi/mod.rs` | yes |
 
 ### The core
 
-- **`startup.rs`, `startup/`.** Assembles the daemon and owns the loop. `Mail` is what the other
+- **`startup/mod.rs`, `startup/`.** Assembles the daemon and owns the loop. `Mail` is what the other
   threads send the loop; `App::on_bar_message` is where a bar message (`Msg`) is applied, and where
   the hooks, the battery alerts and the privacy feed are fed from.
   **Architecture invariant:** the panic hook is installed before any thread starts
   (`the_panic_hook_is_installed_before_anything_else`), and the `started` hook runs only once the
   launcher socket is watched (`hooks_start_after_the_launcher_socket_watch`).
-- **`state.rs`, `system.rs`, `config.rs`, `modules.rs`.** `state::Bar` is the pure state: what the
+- **`state.rs`, `system.rs`, `config.rs`, `modules/mod.rs`.** `state::Bar` is the pure state: what the
   sources said, nothing else. `system.rs` holds the normalized readings (sound, network, Bluetooth,
   profiles, resources; the battery's types are in `features/battery/`). `config.rs` reads `bar.toml` once at start and defines
   `ModuleId` (the bar's modules in their default order); the sections' structs and checks live in
-  `config/` (one file each). `modules.rs` has one row per module (`MODULES`) and the `Needs`
+  `config/` (one file each). `modules/mod.rs` has one row per module (`MODULES`) and the `Needs`
   flags: the sources a module asks for, so that an absent module costs nothing.
-- **`layout.rs`, `segments.rs`, `grid.rs`.** From state to a screen: each module produces a
+- **`layout.rs`, `segments/mod.rs`, `grid.rs`.** From state to a screen: each module produces a
   [segment](GLOSSARY.md#segment), `layout` places them left to right in `bar.toml` order and writes
   a `Grid` of cells and click zones, with one `Group` per [block](GLOSSARY.md#block) under the
   block styles. The grid is the tested object; the painter only copies it.
-- **`painter.rs`, `painter/`, `background.rs`, `placement.rs`.** Draws a grid into a shared-memory
+- **`painter/mod.rs`, `painter/`, `background.rs`, `placement.rs`.** Draws a grid into a shared-memory
   buffer with cosmic-text (`Fonts::paint_bar`), then the per-style background pass, the corner
   masks and the opaque region; `placement.rs` says where a bar's
   [layer surface](GLOSSARY.md#layer-surface) sits per style.
   **Architecture invariant:** the legacy 7-colour `Palette` is never named in the daemon's sources
   (`the_daemon_paints_with_roles_never_the_legacy_palette`; the test checks only that).
-- **`wayland.rs`, `wayland/`, `popup.rs`, `list.rs`, `keys.rs`, `retired.rs`.** `App` and its
+- **`wayland/mod.rs`, `wayland/`, `popup.rs`, `list.rs`, `keys.rs`, `retired.rs`.** `App` and its
   Wayland handlers (one `Top` layer surface per output, the pointer, the keyboard); `popup.rs` has
   `OpenPopup` and the [popup body](GLOSSARY.md#popup-body) `PopupBody`; `list.rs` the rows the
   launcher, the menus and the calendar share; `keys.rs` the keys the surfaces understand;
@@ -350,16 +349,16 @@ Each move updates its row.
 - **`deadline.rs`.** The [deadline timer](GLOSSARY.md#deadline-timer) `DeadlineTimer`: one calloop
   timer at the earliest deadline while there is one, none otherwise. Every feature that needs a time
   owns one; none ticks.
-- **`actions.rs`, `nonblocking.rs`.** Click and wheel to command (the workspace command is
+- **`actions/mod.rs`, `nonblocking.rs`.** Click and wheel to command (the workspace command is
   configurable); `NonBlocking` wraps the daemon's only executor and refuses the blocking `run`.
   **Architecture invariant:** every command a click on a full bar can start is on an allowlist
   (`every_click_on_a_full_bar_stays_on_the_allowlist`) and the only system executor is built inside
   `NonBlocking` (`the_only_system_executor_is_wrapped_in_non_blocking`).
-- **Small shared files.** `clock.rs`, `inotify.rs` and `watch.rs` (the one inotify wrapper and the
+- **Small shared files.** `clock.rs`, `inotify.rs` and `watch/mod.rs` (the one inotify wrapper and the
   theme's hot reload), `state_file.rs` (the hardened writer of small state files), `link.rs` (the
   bar's own session-bus connection when the tray is off), `memory.rs`, `sys.rs` (the one `poll`
   wrapper), `lock.rs`, `log.rs`, `text.rs`, `icons.rs`, `backlight.rs`, `session.rs`.
-  **Architecture invariant:** inotify lives in `inotify.rs`, `watch.rs` and `features/privacy/camera.rs`
+  **Architecture invariant:** inotify lives in `inotify.rs`, `watch/mod.rs` and `features/privacy/camera.rs`
   alone, and only watches (`the_theme_and_camera_watches_only_read`).
 
 ### Sources: what feeds the loop
@@ -369,7 +368,7 @@ Each move updates its row.
   "-" on a panic. Here live the compositor sessions (`hypr.rs`, `niri.rs`, `mango.rs`, `sway.rs`),
   the sound source (`sound.rs`, which reads a `pw-dump -m -N -R` child), the resources reader
   (`resources.rs`, no thread: it runs on the loop), the compositor's pid for the kill list
-  (`peer.rs`: the kernel's peer credentials of a connection made and dropped at once, on the loop)
+  (`peer/mod.rs`: the kernel's peer credentials of a connection made and dropped at once, on the loop)
   and the system D-Bus thread (`dbus/`, one file per [domain](GLOSSARY.md#domain) plus the taps the
   panels use, see [scope and tap](GLOSSARY.md#scope-and-tap)). Compositor detection is
   `alpheus-common::compositor`; see [`compositors.md`](compositors.md).
@@ -388,13 +387,13 @@ Each move updates its row.
 - **`session_bus/` and `tray/`.** The tray and every other session-bus feature on a second,
   non-blocking dbus-rs connection driven by the loop: `router.rs` (`Tray`) owns the connection; the
   status-notifier watcher and host, the dbusmenu menus and the MPRIS and notification codecs live
-  here; `features/tray/bridge.rs` and `features/tray/menu_app.rs` connect it to the bar. No thread.
+  here; `features/tray/bridge/mod.rs` and `features/tray/menu_app/mod.rs` connect it to the bar. No thread.
   **Architecture invariant:** the tray's D-Bus is confined and allowlisted
   (`tray_d_bus_is_confined_and_allowlisted`), the portal is read through exactly two members
   (`the_portal_is_read_through_exactly_two_members`), and the files of the tray, the popups and
   the calendar start no thread and no command (`the_tray_spawns_no_thread`, despite its name: it
   checks every file on the `NO_THREAD_NOR_COMMAND` list, which spans several features).
-- **`appearance.rs`.** The desktop's light or dark preference, from the portal, on the tray's
+- **`appearance/mod.rs`.** The desktop's light or dark preference, from the portal, on the tray's
   connection or `link.rs`.
 
 ### Features
@@ -412,20 +411,20 @@ Each has a page in [`features/`](features/README.md) unless noted.
   `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`.
 - **`features/launcher/`** ([launcher](features/launcher.md), keys in [`configuration.md`](configuration.md), verbs in [`cli.md`](cli.md)).
   The application launcher: a centred Overlay box created at open and freed at close. `host.rs`
-  decides the socket's requests; `surface.rs` is the Wayland side; `socket.rs` and `socket_glue.rs`
-  the socket; `scan.rs` the catalog built on a short-lived thread at each open; `tools/` (the
+  decides the socket's requests; `surface.rs` is the Wayland side; `socket.rs` and `socket_glue/mod.rs`
+  the socket; `scan/mod.rs` the catalog built on a short-lived thread at each open; `tools/` (the
   [Tools menu](features/tools-menu.md)) is a mode of the box, `tools/join.rs` is the one file
-  that names the clipboard, Shield and diagnostics for it, and `tools/diag.rs` builds the
+  that names the clipboard, Shield and diagnostics for it, and `tools/diag/mod.rs` builds the
   diagnostics tools' argv (the scans, the USB events). The kill list (`alpheus-launch --kill`) is
   another mode: `processes.rs` is pure (the `/proc` snapshot, the rows, the exclusions, the one
-  `send`, through a `Signaller` seam) and `processes_app.rs` the wiring, with one `DeadlineTimer`
+  `send`, through a `Signaller` seam) and `processes_app/mod.rs` the wiring, with one `DeadlineTimer`
   armed only while the list is open and its second sample or a force-kill question is pending.
-  The recent files are another: `files/xbel.rs` (a hand scanner of GTK's `recently-used.xbel`) and
-  `files/mounts.rs` are pure, `files/recent.rs` reads and `stat`s the entries on the scan thread
-  (delivered as `Mail::Files`, after the catalog), `files/show.rs` starts Open folder's `gdbus` as a
-  watched child whose pidfd lives only until it ends, and `files/preview.rs` (with `md5.rs`) is
+  The recent files are another: `files/xbel/mod.rs` (a hand scanner of GTK's `recently-used.xbel`) and
+  `files/mounts/mod.rs` are pure, `files/recent/mod.rs` reads and `stat`s the entries on the scan thread
+  (delivered as `Mail::Files`, after the catalog), `files/show/mod.rs` starts Open folder's `gdbus` as a
+  watched child whose pidfd lives only until it ends, and `files/preview/mod.rs` (with `md5/mod.rs`) is
   Quick Look, loaded on one short-lived `alpheus-preview` thread. `actions.rs` is the list of a row's
-  actions that its card and its keys both read; `queries.rs` the opt-in query history.
+  actions that its card and its keys both read; `queries/mod.rs` the opt-in query history.
   **Architecture invariant:** `the_launcher_socket_is_bound_only_in_socket_rs`,
   `every_launcher_activation_stays_on_the_allowlist`,
   `every_tool_run_is_a_configured_argv_with_the_choice_whole`,
@@ -434,7 +433,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   `the_query_history_is_written_only_by_queries_rs`, `the_preview_loader_starts_only_behind_its_running_flag`.
 - **`features/notify/`** ([notifications](features/notifications.md)). The model of alpheus's own
   `org.freedesktop.Notifications` server, the bubbles (`bubbles_surface.rs`), the panel under the
-  bell and the battery alerts; the server itself is `session_bus/notifications.rs`. It never
+  bell and the battery alerts; the server itself is `session_bus/notifications/mod.rs`. It never
   panics on a client's text and never logs it.
   **Architecture invariant:** `every_dnd_change_goes_through_dnd_apply`,
   `the_notification_server_has_no_panicking_path`, `the_notification_rules_log_nothing`.
@@ -463,9 +462,9 @@ Each has a page in [`features/`](features/README.md) unless noted.
 - **`captures/`** ([captures](features/captures.md)). Screenshots, the area selector, the colour
   picker, and the external annotation, OCR and recording tools. `mod.rs` is the pure flow (one
   capture at a time); `screencopy.rs` the only file that speaks `zwlr_screencopy_manager_v1`;
-  `select.rs` and `select_app.rs` the area selector (model and layer surface), `pick.rs` and
-  `pick_app.rs` the colour picker; `encode.rs` writes the PNG, `deliver.rs` copies or saves it,
-  `paths.rs` names the files; `tools.rs` runs the annotation and OCR tools and `record.rs` the
+  `select/mod.rs` and `select_app/mod.rs` the area selector (model and layer surface), `pick/mod.rs` and
+  `pick_app/mod.rs` the colour picker; `encode.rs` writes the PNG, `deliver/mod.rs` copies or saves it,
+  `paths.rs` names the files; `tools.rs` runs the annotation and OCR tools and `record/mod.rs` the
   recorder, each as a watched child; `app.rs` wires it to the daemon. Nothing is held at rest: the
   frame, the buffers and the surfaces live only while their capture does, the short-lived
   `alpheus-capture` thread only while it encodes and copies, the frame's 5 s `DeadlineTimer` only
@@ -485,7 +484,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   **Architecture invariant:** `every_power_menu_activation_is_a_configured_session`,
   `the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry`.
 - **`features/failed/`** ([failed units](features/failed.md)). The count: the system manager's is a domain
-  of the D-Bus thread (`sources/dbus/units.rs`), the user manager's is read in `features/failed/app.rs`.
+  of the D-Bus thread (`sources/dbus/units.rs`), the user manager's is read in `features/failed/app/mod.rs`.
   **Architecture invariant:** the user manager is asked for one property (`NFailedUnits`, never
   `GetAll`) and told `Subscribe`, nothing else of systemd's
   (`the_user_manager_is_asked_for_one_property_and_subscribed_to`).
@@ -500,7 +499,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   **Architecture invariant:** `hook_logs_carry_fixed_words_only`,
   `the_hooks_are_fed_where_state_changes`.
 - **`outputs/`** ([displays](features/displays.md)). The screens' layout through
-  `zwlr_output_manager_v1`: `wlr.rs` speaks the protocol, `model.rs` and `control.rs` are the pure
+  `zwlr_output_manager_v1`: `wlr/mod.rs` speaks the protocol, `model.rs` and `control.rs` are the pure
   model and controller (the trial, profiles on hotplug), `app.rs` the glue. It is the one place
   alpheus changes the screens' layout.
   **Architecture invariant:** `outputs_protocol_only_in_wlr_rs`,
@@ -516,7 +515,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
 - **`features/auto/`** ([automatic behaviours](features/auto.md)). One pure machine per behaviour (power
   saving, Shield on an untrusted Wi-Fi, the headset pause, the night light), each armed by its own
   `[auto]` key and absent otherwise; `app.rs` feeds them from messages the daemon already receives and
-  carries out their orders through the executor. `gamma.rs` is the only file that names the gamma
+  carries out their orders through the executor. `gamma/mod.rs` is the only file that names the gamma
   protocol. None of them has a timer or a thread of its own: the night light follows the clock's tick.
 - **`clipboard/`** (the history, off unless enabled, [clipboard](features/clipboard.md)).
   `control.rs` is the one file that names the data-control protocols and the only `set_selection`;
@@ -530,9 +529,9 @@ Each has a page in [`features/`](features/README.md) unless noted.
 - **`app/`** is the state and logic: the `App` that every key, mouse event, worker answer and tick
   changes. `tab.rs` has one `TabSpec` per tab; each tab has `app/<tab>.rs` (items and keys) and
   `ui/<tab>.rs` (rows and shortcut hints). `input.rs` and `keymap.rs` route keys, `mouse.rs` the
-  mouse. `worker.rs` is the one place that runs the backends while the program is up, on its own
+  mouse. `worker/mod.rs` is the one place that runs the backends while the program is up, on its own
   thread. `run.rs` is the real program; closing reverts an open display trial through the daemon.
-- **`ui/`** draws an `App` (`ui::render`) and returns the map of clickable regions; `rail.rs` is the
+- **`ui/`** draws an `App` (`ui::render`) and returns the map of clickable regions; `rail/mod.rs` is the
   wide layout, `shape.rs` applies the theme's style, `tabs.rs` dispatches to each tab's drawing.
   `theme.rs` and `theme_file.rs` (the one file the Theme tab writes), `external_tools.rs` (handing
   the terminal to a tool such as wiremix) and `fuzzy.rs` sit beside them.
@@ -571,7 +570,7 @@ is measured in `docs/measurements.md`.
 `alpheus-common` holds `exec/` (the `Executor` trait, `SystemExecutor`, `FakeExecutor`), `config.rs`
 (`config.toml`), `theme/` (the 16 roles, hues, presets, `theme.toml`), `backends/` (one trait per
 domain), `displays/`, `diagnostics/` (parsers, redaction, the bug report), `compositor.rs` (which
-compositor, from its environment variables; it opens no socket) and `launcher_ipc.rs` (the wire
+compositor, from its environment variables; it opens no socket) and `launcher_ipc/mod.rs` (the wire
 protocol: std only, every size bounded as soon as it is known). `alpheus-launch` is one `run`
 function: parse a verb, send one request on `$XDG_RUNTIME_DIR/alpheus-launcher.sock` (owner-only,
 mode 0600; the daemon's side is `features/launcher/socket.rs`), print the answer. The control center is its
@@ -589,12 +588,12 @@ The daemon is one event loop plus a few threads that block without a timeout:
 | `sound` | reads the `pw-dump -m -N -R` child's output | `sources/sound.rs` (`spawn_source`) | when the sound source is needed |
 | `D-Bus` | the system bus, one connection, blocked on it | `sources/dbus/mod.rs` | when a domain is needed |
 | a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `startup::build_app` | always |
-| the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `features/launcher/scan.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
-| `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `features/launcher/files/preview.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
-| `alpheus-tools` | one Tools entry's state or choices | `features/launcher/tools/read.rs` | only while the Tools box is open |
-| `alpheus-shield` | one Shield command or device read | `features/shield/run.rs` | until it has reported |
+| the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `features/launcher/scan/mod.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
+| `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `features/launcher/files/preview/mod.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
+| `alpheus-tools` | one Tools entry's state or choices | `features/launcher/tools/read/mod.rs` | only while the Tools box is open |
+| `alpheus-shield` | one Shield command or device read | `features/shield/run/mod.rs` | until it has reported |
 | `alpheus-capture` | cuts, encodes and copies or saves one capture's frame (or copies a tool's result) | `features/captures/app.rs` | until it has reported (one capture at a time) |
-| `alpheus-wallpaper` | decodes the image once and mails one frame per distinct buffer size, waiting for the loop's go after each | `features/wallpaper/app.rs` | until the set ends or goes stale (one at a time) |
+| `alpheus-wallpaper` | decodes the image once and mails one frame per distinct buffer size, waiting for the loop's go after each | `features/wallpaper/app/mod.rs` | until the set ends or goes stale (one at a time) |
 | pipe readers | drain a command's output so a full pipe cannot block it | `alpheus-common/src/exec/system.rs` (`drain`) | until the command ends |
 
 At rest, with every module on, the daemon has **six threads**: the loop, `guard`, `compositor`, the

@@ -89,7 +89,7 @@ fn a_table_is_asked_for_only_when_it_can_be_written() {
 fn the_size_event_writes_the_table() {
     // The `GammaSize` arm is the one place a new output's ramp is written; it must ask `size_arrived`
     // and put what it gives.
-    let src = include_str!("../gamma.rs");
+    let src = include_str!("mod.rs");
     let arm = &src[src.find("Event::GammaSize").expect("the arm")..];
     let arm = &arm[..arm.find("Event::Failed").expect("the next arm")];
     assert!(arm.contains("data.size_arrived(size)") && arm.contains("put(proxy, table)"), "{arm}");

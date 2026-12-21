@@ -248,7 +248,7 @@ pub struct Privacy {
     casting: bool,
     /// After a release: the instant it counts, when the hold ends.
     release_at: Option<Instant>,
-    /// alpheus itself records the screen (`captures/record.rs`): the screen shows `alpheus`, unless
+    /// alpheus itself records the screen (`captures/record/mod.rs`): the screen shows `alpheus`, unless
     /// the ignore list names it.
     recording: bool,
     shown: Capture,

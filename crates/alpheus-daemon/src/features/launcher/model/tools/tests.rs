@@ -383,7 +383,7 @@ fn a_letter_of_a_tool_not_in_the_tab_starts_the_search() {
 /// runs it.
 #[test]
 fn a_letter_of_a_tool_scrolled_out_of_view_starts_the_search() {
-    // The planned pane (`view/panel.rs` PANE_ROWS).
+    // The planned pane (`view/panel/mod.rs` PANE_ROWS).
     let lines = 23;
     let open = || {
         let config = LauncherConfig::from_text("").unwrap();

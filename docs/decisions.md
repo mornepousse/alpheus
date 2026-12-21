@@ -169,7 +169,7 @@ under the bar's right end when the chip is hidden, taking the keyboard without a
 verb within 250 ms of the one that opened it is ignored, because some compositors fire a key bind
 twice (Hyprland re-fires a press bind).
 
-Date: 2026-11-15 · Source: headless `timer_popup_verb_opens_and_closes_it`; `TOGGLE_DEBOUNCE` in `features/launcher/host.rs`
+Date: 2026-11-15 · Source: headless `timer_popup_verb_opens_and_closes_it`; `TOGGLE_DEBOUNCE` in `features/launcher/host/mod.rs`
 
 Status: awaiting confirmation at the trial
 
@@ -463,7 +463,7 @@ session command is set or no bar can anchor the menu; both are decided before an
 closed. A second verb closes the menu, except within 250 ms of its own open (some compositors fire a key bind twice:
 Hyprland re-fires a press bind).
 
-Date: 2026-11-21 · Source: tests `the_verb_is_refused_only_without_any_session_command` and `the_verb_is_refused_without_a_bar_to_open_under`; headless `power_verb_opens_and_closes_the_menu`; `TOGGLE_DEBOUNCE` in `features/launcher/host.rs`
+Date: 2026-11-21 · Source: tests `the_verb_is_refused_only_without_any_session_command` and `the_verb_is_refused_without_a_bar_to_open_under`; headless `power_verb_opens_and_closes_the_menu`; `TOGGLE_DEBOUNCE` in `features/launcher/host/mod.rs`
 
 ### The resources history is kept always, as whole samples
 
@@ -700,7 +700,7 @@ A compositor may deliver `xdg_popup.done` before the press that follows it reach
 after such a close, a press on the same icon that would have closed the menu (its opening button, or a
 right click) still only closes: it does not reopen what was just closed.
 
-Date: 2026-10-06 · Source: `RECENT_CLOSE_WINDOW` and `recently_closed` (`features/tray/menu_app.rs`); headless `a_quick_right_click_after_closing_reopens_the_menu` (the case where the press itself closed the menu)
+Date: 2026-10-06 · Source: `RECENT_CLOSE_WINDOW` and `recently_closed` (`features/tray/menu_app/mod.rs`); headless `a_quick_right_click_after_closing_reopens_the_menu` (the case where the press itself closed the menu)
 
 ### A late submenu graft is refused once the selection has moved
 
@@ -983,7 +983,7 @@ A profile's name is the user's own word and may be logged (`displays: profile "<
 a screen's identity is device data and never is, and an invalid `displays.toml` is logged as one fixed line
 with no error text, because the error may quote a screen's identity.
 
-Date: 2026-10-30 · Source: tests `an_invalid_displays_toml_is_logged_once_per_change` and `a_profile_that_does_not_resolve_names_itself`; the comment on `LOG_INVALID_FILE` in `features/displays/app.rs`
+Date: 2026-10-30 · Source: tests `an_invalid_displays_toml_is_logged_once_per_change` and `a_profile_that_does_not_resolve_names_itself`; the comment on `LOG_INVALID_FILE` in `features/displays/app/mod.rs`
 
 ### The Tools menu reaches the clipboard, the shield and the diagnostics tab through one file
 
@@ -1276,7 +1276,7 @@ Status: awaiting confirmation at the trial
 A session button (lock, log out, and reboot or power off after the second activation) closes the panel
 once its command is spawned. Why is not recorded.
 
-Date: 2026-10-11 · Source: test `reboot_and_power_off_ask_first_and_the_question_expires` (`features/quick/tests.rs`); `Quick::activate`
+Date: 2026-10-11 · Source: test `reboot_and_power_off_ask_first_and_the_question_expires` (`features/quick/tests/mod.rs`); `Quick::activate`
 
 Status: awaiting confirmation at the trial
 
@@ -1397,7 +1397,7 @@ required") does not fail because of it; when its attempt fails, the reason is th
 `the connection may need a secret` instead of `the activation failed`, and `More…` is the way.
 `GetSecrets` is never called.
 
-Date: 2026-11-15 · Source: test `the_attempt_connects_or_fails` (the hedged reason `NEEDS_SECRET`, `features/quick/vpn.rs`); headless `quick_vpn_the_verb_opens_the_detail_and_enter_brings_a_profile_up_then_down`
+Date: 2026-11-15 · Source: test `the_attempt_connects_or_fails` (the hedged reason `NEEDS_SECRET`, `features/quick/vpn/mod.rs`); headless `quick_vpn_the_verb_opens_the_detail_and_enter_brings_a_profile_up_then_down`
 
 Status: awaiting confirmation at the trial: does `nmcli connection up` find the VPNs' stored secrets without `--ask`?
 
@@ -1573,7 +1573,7 @@ idle handling stays with the idle daemon (hypridle, swayidle) that the user alre
 write to the compositor is the screens' layout through the output protocol, which carries no power
 state.
 
-Date: 2026-10-02 · Source: docs/SCOPE.md, "Non-negotiable guardrails" (amended 2026-10-30 when the displays were added); `features/displays/wlr.rs`
+Date: 2026-10-02 · Source: docs/SCOPE.md, "Non-negotiable guardrails" (amended 2026-10-30 when the displays were added); `features/displays/wlr/mod.rs`
 
 ### The control center's session actions use bar.toml's [quick] commands
 
@@ -1623,7 +1623,7 @@ bar wrote before styles existed, so a user who sets nothing sees no change, and 
 only a branch. The layout makes one block per group of modules (workspaces, title, status, resources,
 tray, clock, launcher); `flat` keeps its separators and the block styles drop them (`underline` has since moved to the block layout, with no dots). Under `module_colors = "pills"`, `flat` and `underline` behave like `full`.
 
-Date: 2026-10-08 · Source: tests `paint_bar_under_flat_is_paint_to_the_byte` (`painter/tests.rs`), `every_style_is_read_and_flat_is_the_default` (`theme/settings/tests.rs`), `block_styles_drop_the_separators_and_pad_each_block`, `flat_records_no_group` and `flat_separates_with_a_dim_dot` and `underline_lays_out_like_the_block_styles_without_dots` (`layout/tests.rs`) and `pills_paint_nothing_extra_under_flat_and_underline` (`painter/shape_tests.rs`)
+Date: 2026-10-08 · Source: tests `paint_bar_under_flat_is_paint_to_the_byte` (`painter/tests/mod.rs`), `every_style_is_read_and_flat_is_the_default` (`theme/settings/tests.rs`), `block_styles_drop_the_separators_and_pad_each_block`, `flat_records_no_group` and `flat_separates_with_a_dim_dot` and `underline_lays_out_like_the_block_styles_without_dots` (`layout/tests.rs`) and `pills_paint_nothing_extra_under_flat_and_underline` (`painter/shape_tests.rs`)
 
 ### A restyle that moves the bar waits for the compositor's configure
 
@@ -1705,7 +1705,7 @@ dropped, lines over 512 bytes and empty lines skipped, duplicates kept once) and
 logged once per open with its name and never its lines. There are at most 8 sources, and a `run`
 command holds `{line}` as exactly one whole argument, so a line can never be split or reinterpreted.
 
-Date: 2026-10-10 · Source: tests `a_hang_is_killed_at_one_second_and_its_lines_so_far_are_kept`, `a_flood_stops_at_the_line_cap`, `a_flood_of_long_lines_stops_at_the_byte_cap`, `a_source_s_lines_are_cleaned_and_deduplicated_in_order` and `run_argv_puts_the_whole_line_in_one_argument` (`features/launcher/sources.rs`); `each_source_rule_refuses_with_its_reason` and `the_source_limits_themselves_are_accepted` (`features/launcher/config.rs`); headless `a_hung_source_is_killed_and_nothing_stays_awake`
+Date: 2026-10-10 · Source: tests `a_hang_is_killed_at_one_second_and_its_lines_so_far_are_kept`, `a_flood_stops_at_the_line_cap`, `a_flood_of_long_lines_stops_at_the_byte_cap`, `a_source_s_lines_are_cleaned_and_deduplicated_in_order` and `run_argv_puts_the_whole_line_in_one_argument` (`features/launcher/sources.rs`); `each_source_rule_refuses_with_its_reason` and `the_source_limits_themselves_are_accepted` (`features/launcher/config/mod.rs`); headless `a_hung_source_is_killed_and_nothing_stays_awake`
 
 ### The tray owns the watcher when it can, and is a host of another's otherwise
 
@@ -1755,7 +1755,7 @@ Date: 2026-11-16 · Source: guardrails `the_clipboard_selection_is_set_only_by_t
 ### Night light writes gamma, from one file
 
 `[auto] night_light` colours the screen natively, through `wlr-gamma-control-unstable-v1`, and
-`features/auto/gamma.rs` is the only file that names it. It is the owner's choice of 2026-12-14: gamma
+`features/auto/gamma/mod.rs` is the only file that names it. It is the owner's choice of 2026-12-14: gamma
 is the one colour path that needs no external tool (no wlsunset, no hyprsunset left running), and the
 compositors alpheus runs on (Mango, Sway) offer it. It is confined like the output configuration and
 the clipboard's selection. At day (6500 K) no control is held, so the compositor's own ramp is back and
@@ -1950,7 +1950,7 @@ running then is let go, never killed (a kill would leave its file unplayable), a
 logged as not confirmed. An ending at shutdown is a log word only, never a notice: the notification
 server is alpheus's own and stops with the daemon, so nobody would see it. Nothing is persisted: a recording is never adopted after a restart.
 
-Date: 2026-11-25 · Source: tests `record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only`, `the_daemon_stop_ends_the_recording_with_sigint`, `a_recording_never_writes_over_a_file`, `a_recording_that_fails_or_leaves_nothing_is_a_failure` (`features/captures/record/tests.rs`), `a_released_watched_program_is_not_killed` (`alpheus-common/src/exec/tests.rs`), `recording_lights_the_privacy_screen_glyph` (`features/privacy/tests.rs`), `the_shutdown_grace_covers_the_recorders_stop_while_recording` (`startup/tests.rs`), `the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording` (`features/launcher/tools/catalog/tests.rs`), `interrupt_reaches_the_watched_program_only`, `an_interrupt_is_never_sent_to_a_reaped_pid`, `a_program_outside_its_group_is_signalled_by_its_pid`, `a_watched_program_s_signals_fall_back_to_its_pid` (`alpheus-common/src/exec/tests.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started`, `the_shutdown_ends_the_recording_before_anything_goes` (`tests/guardrails.rs`), `record_then_stop_notifies_saved`, `recording_lights_the_privacy_screen_glyph_on_the_bar`, `a_recording_running_at_the_daemon_stop_is_finished` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_recording` (`tests/memory.rs`)
+Date: 2026-11-25 · Source: tests `record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only`, `the_daemon_stop_ends_the_recording_with_sigint`, `a_recording_never_writes_over_a_file`, `a_recording_that_fails_or_leaves_nothing_is_a_failure` (`features/captures/record/tests.rs`), `a_released_watched_program_is_not_killed` (`alpheus-common/src/exec/tests.rs`), `recording_lights_the_privacy_screen_glyph` (`features/privacy/tests.rs`), `the_shutdown_grace_covers_the_recorders_stop_while_recording` (`startup/tests.rs`), `the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording` (`features/launcher/tools/catalog/tests/mod.rs`), `interrupt_reaches_the_watched_program_only`, `an_interrupt_is_never_sent_to_a_reaped_pid`, `a_program_outside_its_group_is_signalled_by_its_pid`, `a_watched_program_s_signals_fall_back_to_its_pid` (`alpheus-common/src/exec/tests.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started`, `the_shutdown_ends_the_recording_before_anything_goes` (`tests/guardrails.rs`), `record_then_stop_notifies_saved`, `recording_lights_the_privacy_screen_glyph_on_the_bar`, `a_recording_running_at_the_daemon_stop_is_finished` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_recording` (`tests/memory.rs`)
 
 ### Large blocks are always mapped on their own
 
@@ -1967,7 +1967,7 @@ and elsewhere only where a block that large is allocated. The memory suite is th
 other figure rose with it: `startup_pss_per_source` reads the same on both sides, 3 runs each. A
 user's `GLIBC_TUNABLES=glibc.malloc.mmap_threshold=…` is overridden by this call.
 
-Date: 2026-11-24 · Source: `limit_malloc_arenas` (`startup.rs`), test `at_rest_no_wakeups_after_a_screen_capture` (`tests/memory.rs`)
+Date: 2026-11-24 · Source: `limit_malloc_arenas` (`startup/mod.rs`), test `at_rest_no_wakeups_after_a_screen_capture` (`tests/memory.rs`)
 
 ### Only the user's own processes are offered, and a reused pid is never signalled
 
@@ -2014,7 +2014,7 @@ was set aside because the hyprlock and hypridle 0.1.7 binaries, the only ones re
 it, and its `Lock`/`Unlock` signals because hyprlock, left by its password, sends no `Unlock` (it
 does not call `loginctl unlock-session`): a state kept from them would hold the shutdown for ever.
 An unknown locker, a zombie or an unreadable `/proc` reads as unlocked, which is how the shutdown
-behaved before; the list is in `features/timer/lockscreen.rs`, the folder read is `[timer] proc_dir`.
+behaved before; the list is in `features/timer/lockscreen/mod.rs`, the folder read is `[timer] proc_dir`.
 
 A power off that does not happen is not left to a log line either: the shutdown has already left
 the chip and the warning when its command runs, so a command that cannot start or ends with an error
@@ -2041,7 +2041,7 @@ readable by every user in `/proc/<pid>/cmdline`. It is never in a log line, the 
 (which keeps the entry and its fixed choice), a `{:?}` of the action, or another mode's query when
 the prompt is left by a click.
 
-Date: 2026-11-24 · Source: tests `the_typed_text_is_one_whole_argv_element`, `text_is_never_recorded_in_history_nor_shown_by_debug`, `a_built_ins_choice_is_recorded_under_its_key_and_its_text_never` (`features/launcher/run/tests.rs`), `invalid_rules_make_the_file_invalid` (`features/launcher/tools/config/tests.rs`), `a_typed_scan_target_never_shows_in_debug_output`, `an_empty_text_runs_nothing` (`features/launcher/tools/nav/tests.rs`), `a_mode_click_from_the_prompt_drops_the_typed_text` (`features/launcher/model/tools/tests.rs`), `the_tools_logs_are_fixed_words` (`tests/guardrails.rs`)
+Date: 2026-11-24 · Source: tests `the_typed_text_is_one_whole_argv_element`, `text_is_never_recorded_in_history_nor_shown_by_debug`, `a_built_ins_choice_is_recorded_under_its_key_and_its_text_never` (`features/launcher/run/tests.rs`), `invalid_rules_make_the_file_invalid` (`features/launcher/tools/config/tests.rs`), `a_typed_scan_target_never_shows_in_debug_output`, `an_empty_text_runs_nothing` (`features/launcher/tools/nav/tests/mod.rs`), `a_mode_click_from_the_prompt_drops_the_typed_text` (`features/launcher/model/tools/tests.rs`), `the_tools_logs_are_fixed_words` (`tests/guardrails.rs`)
 
 ### The diagnostics tools run in the held terminal, and the scan's target is typed
 
@@ -2059,7 +2059,7 @@ it opens the control center on that preset (`alpheus --tab diagnostics --preset 
 `launcher.toml`'s plain `terminal`, never through `[actions] open_tab`, whose command takes a tab and
 nothing else.
 
-Date: 2026-11-24 · Source: tests `each_scan_builds_its_nmap_command`, `a_target_starting_with_a_dash_is_a_host_never_an_option`, `only_digits_commas_and_dashes_are_ports`, `host_discovery_without_a_subnet_runs_nothing`, `no_default_route_no_connected_route_or_a_tiny_or_huge_net_is_no_subnet`, `the_usb_events_script_is_the_fixed_one` (`features/launcher/tools/diag/tests.rs`), `each_scan_runs_in_the_held_terminal_with_its_target_whole`, `usb_reset_runs_the_configured_command_in_the_terminal_after_confirm`, `the_usb_events_run_the_fixed_script_in_the_held_terminal` (`features/launcher/tools/app/tests.rs`), `nmap_missing_hides_the_scan_entry`, `an_empty_usb_reset_hides_it` (`features/launcher/tools/catalog/tests.rs`), `every_builtin_argv_stays_on_the_allowlist` (`tests/guardrails.rs`), `a_diag_preset_entry_opens_the_tab_on_it` (`tests/headless_session.rs`)
+Date: 2026-11-24 · Source: tests `each_scan_builds_its_nmap_command`, `a_target_starting_with_a_dash_is_a_host_never_an_option`, `only_digits_commas_and_dashes_are_ports`, `host_discovery_without_a_subnet_runs_nothing`, `no_default_route_no_connected_route_or_a_tiny_or_huge_net_is_no_subnet`, `the_usb_events_script_is_the_fixed_one` (`features/launcher/tools/diag/tests.rs`), `each_scan_runs_in_the_held_terminal_with_its_target_whole`, `usb_reset_runs_the_configured_command_in_the_terminal_after_confirm`, `the_usb_events_run_the_fixed_script_in_the_held_terminal` (`features/launcher/tools/app/tests.rs`), `nmap_missing_hides_the_scan_entry`, `an_empty_usb_reset_hides_it` (`features/launcher/tools/catalog/tests/mod.rs`), `every_builtin_argv_stays_on_the_allowlist` (`tests/guardrails.rs`), `a_diag_preset_entry_opens_the_tab_on_it` (`tests/headless_session.rs`)
 
 ### A system-bus signal is heard only when it is a broadcast
 
@@ -2532,7 +2532,7 @@ Date: 2026-12-05 · Source: tests `no_key_reaches_the_card_under_a_lock` (`tests
 gcr's prompter hands the password over in its `sx-aes-1` secret exchange: Diffie-Hellman over the
 1536-bit IKE MODP group, HKDF-SHA256 to a 16-byte key, AES-128-CBC with PKCS#7 and a random IV,
 base64 fields in a GKeyFile group. `alpheus-keyring-prompt` speaks it byte for byte as gcr and oo7 do
-(`exchange.rs` cites the sources), and three crates do the parts that must not be written by hand:
+(`exchange/mod.rs` cites the sources), and three crates do the parts that must not be written by hand:
 
 - `crypto-bigint` 0.7, default features off: the constant-time Montgomery `pow` on a 1536-bit
   integer, the modexp a hand-written bignum would get wrong or leak through timing.
@@ -2540,7 +2540,7 @@ base64 fields in a GKeyFile group. `alpheus-keyring-prompt` speaks it byte for b
 - `aes` 0.8 with `zeroize`: the block cipher, constant time on CPUs without AES-NI (fixsliced), its
   round keys zeroed on drop. 0.8 shares `crypto-common` and `generic-array` with `sha2` 0.10.
 
-What is a few lines over them is written in `exchange.rs` and checked against vectors: CBC and
+What is a few lines over them is written in `exchange/mod.rs` and checked against vectors: CBC and
 PKCS#7, HMAC-SHA256 and HKDF (one block of output; RFC 5869 case 3), base64 (RFC 4648), and the
 key-file reading. `hkdf`, `hmac`, `cbc`, `base64` and `getrandom` would each be a crate for less
 than their own tests; the random bytes come from the kernel's `getrandom` through `libc`, which the
@@ -2637,7 +2637,7 @@ The cards (polkit, keyring, pinentry) keep the password in a `Secret`: a fixed, 
 wiped with volatile writes. Each character typed into it, though, comes from smithay-client-toolkit's
 keyboard: sctk 0.21 runs xkb itself, builds `KeyEvent.utf8` as a `String`, hands the handler a clone
 and keeps the original in its key-repeat state until the next press or release. The card wipes the
-copy it receives once the key is read (`wipe_text` in `alpheus-card/src/shell.rs`); sctk's copy and
+copy it receives once the key is read (`wipe_text` in `alpheus-card/src/shell/mod.rs`); sctk's copy and
 the allocator's freed blocks are out of its reach.
 
 The full fix is our own xkb state (keymap from `wl_keyboard`, keysym to UTF-8 into a stack buffer),
@@ -2688,7 +2688,7 @@ battery's and the line power's signals stay dropped (`upower_device_ignored`, a 
 storm): their properties are as fresh as the last re-read, which comes with each percent of the display
 device and after alpheus's own calls.
 
-The call is made on a short-lived acting connection of the D-Bus source (`features/battery/charge/act.rs`), not the
+The call is made on a short-lived acting connection of the D-Bus source (`features/battery/charge/act/mod.rs`), not the
 panel's: the start and unplug rules run with the panel closed. Its socket is polled beside the bus's
 by the same thread, so the thread never waits on polkit for the answer (libdbus 0.9's `Message` has no
 "allow interactive authorization" flag, so the call cannot ask: a policy that wants a password refuses it
@@ -2699,7 +2699,7 @@ read connection stays read-only. Without the key it is not even registered with 
 detail follows the panel's other details (a `‹ Battery` header, Esc and ← go back) and closes when its
 row goes.
 
-Date: 2026-12-07 · Source: `crates/alpheus-daemon/src/features/battery/charge.rs` (`Keeper`), `charge/act.rs`, `panel.rs`; UPower 1.91.5
+Date: 2026-12-07 · Source: `crates/alpheus-daemon/src/features/battery/charge/mod.rs` (`Keeper`), `charge/act/mod.rs`, `panel.rs`; UPower 1.91.5
 
 ### A fraction of a row is a nudge in eighths, and a `Look` keeps the other modes as they were
 
@@ -2733,7 +2733,7 @@ Date: 2026-12-14 · Source: `a_feature_s_object_is_not_counted`, `app_gets_no_ne
 
 ### The data-control device has one owner, which the history and voice request
 
-The clipboard history and read aloud both need the compositor's data-control device, and a seat takes one. It lives in `features/clipboard/device.rs` (`DataDevice`: the manager's device, the read deadline's timer, the protocol bound), and `features/clipboard/control.rs` is still the only file that names the protocol. The device exists while either asks for it: the history (`[clipboard] enabled`) or voice (`[voice] tts` set, which keeps the selections to read on the key). With the history off and `tts` set it exists for voice alone, and the history is absent: nothing is stored, nothing is read on a selection change. With both off nothing is bound.
+The clipboard history and read aloud both need the compositor's data-control device, and a seat takes one. It lives in `features/clipboard/device/mod.rs` (`DataDevice`: the manager's device, the read deadline's timer, the protocol bound), and `features/clipboard/control.rs` is still the only file that names the protocol. The device exists while either asks for it: the history (`[clipboard] enabled`) or voice (`[voice] tts` set, which keeps the selections to read on the key). With the history off and `tts` set it exists for voice alone, and the history is absent: nothing is stored, nothing is read on a selection change. With both off nothing is bound.
 
 Why one owner: one device per seat, one place naming the protocol, and the history's privacy rules (the sensitive hint, the own marker, the password quiet window, the 256 KiB cap) stay where they were, untouched by a second asker. Voice reads a selection on its key only, keeps no text, and its text never reaches the history.
 
@@ -2867,7 +2867,7 @@ Date: 2026-12-15 · Source: `alt_digit_by_position`, `altgr_still_types`, `ctrl_
 
 ### Quick Look loads off the loop
 
-Quick Look's reads (a thumbnail's decode, a text head, the mount table, the link walk of `through_remote`) ran on the event loop, so a spun-down or dying local disk froze the bar. They now run on one short-lived thread, `alpheus-preview` (`features/launcher/files/preview.rs`), started only while Quick Look is on and the selection names a file that is not loaded, and ending as soon as it has read. The owner approved this thread on 2026-12-16, against the plan's "no new thread".
+Quick Look's reads (a thumbnail's decode, a text head, the mount table, the link walk of `through_remote`) ran on the event loop, so a spun-down or dying local disk froze the bar. They now run on one short-lived thread, `alpheus-preview` (`features/launcher/files/preview/mod.rs`), started only while Quick Look is on and the selection names a file that is not loaded, and ending as soon as it has read. The owner approved this thread on 2026-12-16, against the plan's "no new thread".
 
 One loader at a time, behind its own flag (`LOADER_RUNNING`, cleared before the result is delivered, as the scan's flags are): a request while one runs spawns nothing. Every request carries a generation; the result comes back as `Mail::Preview` and is adopted only if it is the latest request's and the pane still waits for it. A stale result is dropped and, if a request is waiting, starts the next load. The pane shows an ellipsis meanwhile, the mount table is read once per loader run, and the file's path is checked against it again at load time (a file that moved behind a network mount since the scan, or a table that cannot be read, gets no text head).
 
@@ -2948,7 +2948,7 @@ by tag it gets a new entry under a fresh id, and a `CloseNotification` on them i
 warning's click also checks, before the click is applied, that the id is the shell's own notice, so a
 peer's entry never cancels the power off, and a peer's repeat never merges into one of the shell's.
 
-Date: 2026-12-17 · Source: tests in `session_bus/notifications/tests.rs`, `a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off` (`features/timer/app/tests.rs`), `a_peers_repeat_never_merges_into_the_shells_own_notice` (`features/notify/tests.rs`)
+Date: 2026-12-17 · Source: tests in `session_bus/notifications/tests.rs`, `a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off` (`features/timer/app/tests.rs`), `a_peers_repeat_never_merges_into_the_shells_own_notice` (`features/notify/tests/mod.rs`)
 
 ### A window's class never stands for its app
 

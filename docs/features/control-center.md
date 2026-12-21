@@ -11,11 +11,11 @@ How the program is laid out, for every tab. The state lives in `crates/alpheus-c
 `App` that every key, mouse event and worker answer changes, with no terminal and no thread of its
 own) and the drawing in `crates/alpheus-center/src/ui/` (`render` draws the whole screen and returns the
 map of clickable regions). A tab that has code of its own has a file of the same name in each
-folder: `app/sound.rs` and `ui/sound.rs`, `app/network.rs` and `ui/network.rs`, and so on. What
+folder: `app/sound/mod.rs` and `ui/sound/mod.rs`, `app/network/mod.rs` and `ui/network/mod.rs`, and so on. What
 every tab shares stays in `app/mod.rs` (what the worker's answers do is in `app/updates.rs`), `app/tab.rs` (one row of plain data per tab),
-`ui/tabs.rs` (the item rows), `ui/rail.rs` (the rail, the tab hues) and `ui/mod.rs` (the frame
+`ui/tabs.rs` (the item rows), `ui/rail/mod.rs` (the rail, the tab hues) and `ui/mod.rs` (the frame
 and the shortcut hints). The hints are drawn on the shortcut bar, the last row of the classic
-layout; in the layout with the rail they are the keycaps row (`ui/rail.rs`). The status line, above
+layout; in the layout with the rail they are the keycaps row (`ui/rail/mod.rs`). The status line, above
 the shortcut bar, shows the tab's name and the last message.
 
 The default keymap moves with the arrow keys. Dvorak navigation, `d`, `h`, `t`, `n` for left, down,
@@ -172,7 +172,7 @@ serial numbers are not touched**. Read the report before copying it.
 
 The pieces, from the process outwards. Everything named here is in `crates/alpheus-center/src/`, but `main.rs`, which is in `crates/alpheus/src/`.
 
-**One loop, one worker thread.** `app/run.rs` starts the program: it reads the command line
+**One loop, one worker thread.** `app/run/mod.rs` starts the program: it reads the command line
 (`alpheus [--tab <name>] [--preset <slug>]`; a preset is opened once the `App` is built), builds the
 `App` from the files in the config directory (`build_app`: config.toml, the theme, the keys,
 displays.toml; a file that cannot be read gives its default and a startup warning, never an error),
@@ -207,7 +207,7 @@ then reloads the theme) and displays.toml (the Displays tab's save box, `profile
 why nearly everything is tested by calling methods on an `App` with no worker thread; the fake
 backends are for the worker's own tests.
 
-**The worker (`app/worker.rs`).** It is the only place that runs the backends, so a slow tool
+**The worker (`app/worker/mod.rs`).** It is the only place that runs the backends, so a slow tool
 never freezes the screen (a tool is killed after 2 seconds) while the program is up; at closing
 `run.rs` itself asks the daemon to revert an open display trial. The `App` sends a `Request`:
 
@@ -258,7 +258,7 @@ shown at once. A displays trial's end is the one thing still told from such a re
 **The keymap (`app/keymap.rs`).** `Keymap` maps a key press to an `Action`. The defaults are the
 usual conventions (Ctrl+P, F1, Esc, the arrows, `1` to `9` for the tabs), plus the Dvorak
 navigation keys when `[keys] dvorak_nav = true`; `[keys]` in config.toml overrides any action by name and takes its keys from every
-other action, so one key never has two meanings. `app/input.rs` decides who gets a key first: an
+other action, so one key never has two meanings. `app/input/mod.rs` decides who gets a key first: an
 open overlay (a confirmation, the command palette, help, the display trial's Keep box, an output's
 settings panel, the save-profile box), then the search box, then the Diagnostics tab's own views, then the
 key table. `app/mouse.rs` does the same for the mouse, from the clickable regions of the last
@@ -274,10 +274,10 @@ publishes in `$XDG_RUNTIME_DIR/alpheus/mode` (dark when there is no file); it ne
 bar's `style` also gives the controls a `Shape` (square, round caps, arrow tips, underline, double
 frames), which `ui/shape.rs` applies. The drawing only ever reads the `Theme`. The program writes two files of its own:
 theme.toml (the Appearance tab, `theme_file.rs`) and displays.toml (the Displays tab's save box,
-`app/displays.rs` through `profiles::save`).
+`app/displays/mod.rs` through `profiles::save`).
 
 **The drawing (`ui/`).** `ui::render` draws two layouts: the classic one (tab bar, body, status
-line, shortcut bar) in a small terminal, and from 84 by 26 the rail layout (`ui/rail.rs`: the
+line, shortcut bar) in a small terminal, and from 84 by 26 the rail layout (`ui/rail/mod.rs`: the
 rail, a header, the keycaps row), where Home becomes a dashboard when its body is at least 64 by
 20. The body of a tab is a list of rows (`ui/tabs.rs`) that the tab's own `ui/<tab>.rs` builds; the
 overlays are drawn last so their regions win a click. Plain text is written through `ui/draw.rs`,
@@ -377,12 +377,12 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `activate`, `in
 
 Two files, one per layer, and the tab's row in `app/tab.rs`.
 
-- `app/sound.rs`: `items` (the focusable items, in drawing order), `App::visible_nodes` (the
+- `app/sound/mod.rs`: `items` (the focusable items, in drawing order), `App::visible_nodes` (the
   outputs and inputs that pass the search) and `App::set_default` (make a node the default). The
   audio data itself (`App::data.audio`) and the slider helpers (`slider_value`, `set_slider`,
   `nudge_slider`; a node's slider is a `SliderId::Node`) are in `app/mod.rs`, beside the volume
   and brightness sliders of Home.
-- `ui/sound.rs`: `rows` (the heading, node and button rows) and `hints` (the keys named on the
+- `ui/sound/mod.rs`: `rows` (the heading, node and button rows) and `hints` (the keys named on the
   shortcut bar, or the keycaps row in the rail). A row is drawn by the shared item drawing in `ui/tabs.rs`.
 - `app/tab.rs`: the tab's row says it is searchable, that it is read every 2 seconds while it is
   shown, from the `Domain::Audio` domain, and that its label column is 34 cells wide.
@@ -395,7 +395,7 @@ most every 15 seconds (a broken tool must not be relaunched every second: a comm
 **The path of one change**, choosing another output as the default:
 
 1. Enter, or a click, reaches `App::activate`, which sees the focused item is a
-   `SliderId::Node` and calls `set_default` (`app/sound.rs`).
+   `SliderId::Node` and calls `set_default` (`app/sound/mod.rs`).
 2. `set_default` marks the node as default in its own list at once (when the audio data is
    loaded and holds the id), then calls `send_op` with
    `Op::SetDefault(id)`. `send_op` notes that `Domain::Audio` and `Domain::Volume` have a change in
@@ -571,21 +571,21 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `toggle`, `acti
 ### How it is built
 
 Two files, one per layer, and the tab's row in `app/tab.rs`; the Shield section is two more
-(`app/network/shield.rs`: its items and the switch's state; `ui/network/shield.rs`: its rows and a
+(`app/network/shield/mod.rs`: its items and the switch's state; `ui/network/shield.rs`: its rows and a
 device's line), asking the daemon through `backends::Shield` (`Domain::Shield`, read last: it may
 wait for the daemon's listing; `Op::ShieldToggle` and `Op::ShieldAllow(id)`).
 
-- `app/run.rs`: `launcher` decides the newt palette from the environment `run.rs` already reads
+- `app/run/mod.rs`: `launcher` decides the newt palette from the environment `run.rs` already reads
   (`process_env`, at each opening) and hands it to `ProcessLauncher`; `external_tools.rs` holds the
   palette and the decision (`NEWT_PALETTE`, `newt_colors`) but reads no environment, as the
   guardrail on environment reads requires.
-- `app/network.rs`: `items` (the Wi-Fi switch, then the two buttons). Three things are in `app/mod.rs`
+- `app/network/mod.rs`: `items` (the Wi-Fi switch, then the two buttons). Three things are in `app/mod.rs`
   and `app/action.rs`, each because another place uses it: the switch's change (`App::toggle`,
   `ToggleId::Wifi`; Home has the same switch), the network data (`App::data.network`, a
   `NetStatus`; Home reads `Domain::Network` too) and the opening of the external tool
   (`Command::Open`, `External::Network` and `External::Connections`; the palette's "Choose a network" and Sound's mixer
   button run the same command).
-- `ui/network.rs`: `rows` (the switch, the heading, the connection lines, the buttons) and `hints`
+- `ui/network/mod.rs`: `rows` (the switch, the heading, the connection lines, the buttons) and `hints`
   (the keys named on the shortcut bar, or the keycaps row in the rail). The switch and the buttons
   are drawn by the shared item drawing in `ui/tabs.rs`. A connection line is the kind (padded to
   10), the name and the device in parentheses in the classic layout; in the rail, a glyph, the
@@ -620,10 +620,10 @@ at most every 15 seconds (a broken tool must not be relaunched every second: a c
   row's hiding rule and the panel's exact `rfkill` line; the center's guardrail allows `rfkill` with those
   two lines only.
 - `vpn_profiles_are_parsed_bounded_and_ordered`, `enter_brings_a_profile_up_or_down`
-  (`backends/network.rs`) and `enter_brings_a_profile_down_or_up_and_says_so` (`app/network/vpn/tests.rs`):
+  (`backends/network/mod.rs`) and `enter_brings_a_profile_down_or_up_and_says_so` (`app/network/vpn/tests.rs`):
   16 profiles at most, the panel's line.
 - `wifi_list_is_one_row_per_ssid_bounded_and_ordered`, `an_escaped_ssid_reaches_nmcli_whole`,
-  `each_kind_of_network_has_the_panels_enter` (`backends/network.rs`), `each_kind_runs_the_panels_command`,
+  `each_kind_of_network_has_the_panels_enter` (`backends/network/mod.rs`), `each_kind_runs_the_panels_command`,
   `an_ssid_nmcli_would_misread_has_no_action`, `the_period_never_rescans`, `share_shows_only_beside_the_program`,
   `log_in_shows_only_in_portal_state` (`app/network/wifi/tests.rs`): one row per name, the terse escapes
   undone and the name one argument, the window for a new password network, the list and the rescan never
@@ -645,7 +645,7 @@ at most every 15 seconds (a broken tool must not be relaunched every second: a c
 - `headings_take_the_tab_hue` (`ui/tests.rs`): the heading is drawn in the tab's cyan.
 - `the_network_tab_at_80_by_24_matches_its_snapshot` (`ui/network/tests.rs`, its snapshot in
   `ui/network/snapshots/`): the whole 80 by 24 screen.
-- `exact_commands` (`alpheus-common`, `backends/network.rs`): the exact `nmcli` lines, and no
+- `exact_commands` (`alpheus-common`, `backends/network/mod.rs`): the exact `nmcli` lines, and no
   other.
 - `shield_items_follow_the_body`, `enter_on_a_device_allows_its_id`,
   `a_switch_that_cannot_be_told_asks_nothing` (`app/network/shield/tests.rs`): which items each answer
@@ -748,7 +748,7 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `toggle`, `acti
 
 Two files, one per layer, and the tab's row in `app/tab.rs`.
 
-- `app/bluetooth.rs`: `items` (the Bluetooth switch, the paired devices, then the button), `devices`
+- `app/bluetooth/mod.rs`: `items` (the Bluetooth switch, the paired devices, then the button), `devices`
   (the list the tab shows: connected first, then by name, filtered by the search, empty while the
   adapter is off) and what Enter does on a device (`Op::BtConnect`, answered by
   `BluetoothCtl::set_connected`). The paired list is its own domain (`Domain::Paired`, read with
@@ -758,7 +758,7 @@ Two files, one per layer, and the tab's row in `app/tab.rs`.
   (`App::data.bluetooth`, a `BtStatus`; Home reads `Domain::Bluetooth` too) and the opening of the
   external tool (`Command::Open`, `External::Bluetooth`; the palette's "Pair a device" and Sound's
   mixer button run the same command).
-- `ui/bluetooth.rs`: `rows` (the switch, the heading, the device lines, the button), `draw_device`
+- `ui/bluetooth/mod.rs`: `rows` (the switch, the heading, the device lines, the button), `draw_device`
   and `hints`
   (the keys named on the shortcut bar, or the keycaps row in the rail). The switch and the button
   are drawn by the shared item drawing in `ui/tabs.rs`, a device by `draw_device`. A device line is the name and the address
@@ -905,12 +905,12 @@ Two small files, the tab's row in `app/tab.rs`, and `SessionCommands` in alpheus
   `[quick]` keys of `bar.toml`, leniently: the daemon owns validation) and `shows` (which action is
   offered). `build_app` loads it and hands it to `App::session` (the items and the palette) and to
   `Backends::system` (`SessionPower`, which runs the commands).
-- `app/power.rs`: `items` (one button per `PowerAction` that `App::session` shows, in the order
+- `app/power/mod.rs`: `items` (one button per `PowerAction` that `App::session` shows, in the order
   of `PowerAction::ALL`). The rest is shared, in `app/mod.rs`: `App::run_command` opens the question (`Overlay::Confirm`) for
   an action that needs it, and sends `Op::Power` straight away for the others;
   `App::close_confirm` sends `Op::Power` only when the question is answered Confirm (answered
   Cancel, it sends nothing). The question is drawn by `ui/overlays.rs`.
-- `ui/power.rs`: `hints` only (the one key named on the shortcut bar, or the keycaps row in the
+- `ui/power/mod.rs`: `hints` only (the one key named on the shortcut bar, or the keycaps row in the
   rail). The rows are not here: Home and Power list one row per item with a blank row between
   them, and that one arm is in `ui/tabs.rs` (`Tab::Home | Tab::Power`).
 - `app/tab.rs`: the tab's row says it is not searchable, that it is never read (no domain, no
@@ -1049,12 +1049,12 @@ None of its own. The keys come from `[keys]` and `[keys.bindings]` (the names ar
 
 Two files and the tab's row in `app/tab.rs`.
 
-- `app/home.rs`: `items`, the six to nine focusable items (the keyboard backlight, Keep awake and
+- `app/home/mod.rs`: `items`, the six to nine focusable items (the keyboard backlight, Keep awake and
   Night light only when there is something to show) in the order they are drawn, the do-not-disturb
   durations and the keyboard backlight's steps. What they do is shared, in `app/mod.rs`: `App::adjust` (sliders and
   profile), `App::toggle` (the three or four switches), `Command::SetProfile`. Their data is in `App::data` (volume, brightness, Wi-Fi, Bluetooth, Dnd,
   Keep awake, profiles, and the two lists).
-- `ui/home.rs`: the dashboard (`render`, and one function per card, tile and list), the clock
+- `ui/home/mod.rs`: the dashboard (`render`, and one function per card, tile and list), the clock
   (`LocalTime`, passed in by `ui::render_at` so a test can draw at any time) and the shortcut hints.
   The rows used without the rail or below 64 by 20 are the shared arm `Tab::Home | Tab::Power` of `ui/tabs.rs`, which
   stays there because Power draws its rows with the same code (see the Power section); the items are
@@ -1064,9 +1064,9 @@ Two files and the tab's row in `app/tab.rs`.
   domains; the keyboard's and the night light's only when `[quick]` allows them) and that its
   label column is 20 cells wide.
 
-**The dashboard's positions.** `ui/home.rs` knows the volume (0) and the brightness (1); the others
+**The dashboard's positions.** `ui/home/mod.rs` knows the volume (0) and the brightness (1); the others
 are looked up in `App::items()` (`Slots`), so the optional ones shift the rest and a test
-(`home_item_indices_match_the_app`) fails if `app/home.rs` reorders the default layout.
+(`home_item_indices_match_the_app`) fails if `app/home/mod.rs` reorders the default layout.
 
 **The layout.** `bands` gives the heights: at 20 rows a 4-row clock, 7-row cards, 4-row tiles and what
 is left for the lists. Each row more goes, in the order cards, gap, cards, tiles, gap, clock, cards,
@@ -1138,7 +1138,7 @@ read has come: a change is never planned on screens that may have been rolled ba
 (The classic layout at 80 columns, copied from the snapshot of
 `the_displays_tab_at_80_by_24_matches_its_snapshot` in `ui/displays/tests.rs`. From 84 columns by 26 rows the tab is drawn with the rail, in green; at 80
 columns the scale column is dropped, and when the placement text still does not fit the connector
-too: the placement is what the tab is for, a comment in `ui/displays.rs`.)
+too: the placement is what the tab is for, a comment in `ui/displays/mod.rs`.)
 
 **Night light** is the last row, below the outputs, and only when the daemon has a light to drive
 (`[auto] night_light` set and a compositor that offers the gamma control; otherwise the row is
@@ -1190,12 +1190,12 @@ holds the 15-second trial and rolls it back by itself.
 The tab sends the daemon's socket verbs through the worker (`Op::TryDisplays`, `Op::KeepDisplays`,
 `Op::RevertDisplays`, and `Domain::Displays` for the read) and runs no command.
 
-- `app/displays.rs`: the state (`DisplaysTab`, `Trial`, `Panel`, `SaveDialog`), `items` (the profile
+- `app/displays/mod.rs`: the state (`DisplaysTab`, `Trial`, `Panel`, `SaveDialog`), `items` (the profile
   bar, then one item per output), the plans (`enable_plan`, `App::panel_preview`, `kept_in_place`, the
   geometry from `crate::displays::geometry`) and every answer: the daemon's snapshot
   (`displays_read`), its trial (`trial_read`, `trial_gone`), the worker's answer (`displays_done`),
   the countdown (`displays_tick`), Keep and Cancel (`keep_answer`).
-- `ui/displays.rs`: `rows`, `hints`, the map (`map_canvas`), `draw_profiles`, `draw_output` and the
+- `ui/displays/mod.rs`: `rows`, `hints`, the map (`map_canvas`), `draw_profiles`, `draw_output` and the
   three boxes (`keep`, `panel`, `save`), which `ui/overlays.rs` calls. The item rows are drawn by the
   shared item drawing in `ui/tabs.rs`.
 - `app/tab.rs`: the tab's row says it is not searchable, that it is read every 2 seconds while
@@ -1306,11 +1306,11 @@ roles and the styles are described in [the `theme.toml` reference](../configurat
 
 ### How it is built
 
-- `app/appearance.rs`: the state (`AppearanceTab`), what the tab reads when it opens
+- `app/appearance/mod.rs`: the state (`AppearanceTab`), what the tab reads when it opens
   (`appearance_open`), its keys (`appearance_action`), its clicks (`appearance_click_*`) and the write
   (`appearance_apply`, with `Dirty` saying which settings to write). The roles to preview are resolved
   by `refresh_preview`; presets read nothing and the wallpaper's files are read once per mode.
-- `ui/appearance.rs`: `render` (the list, the chip rows and their regions), `hints`, and the preview
+- `ui/appearance/mod.rs`: `render` (the list, the chip rows and their regions), `hints`, and the preview
   (`mini_bar` for the flat line, `mini_blocks` for the other five styles, `mini_menu`).
 - `app/tab.rs`: the tab's row says it is not searchable, that it is never read on a timer (no domain,
   no period: nothing is computed until it is shown) and that its label column is 20 cells wide.
@@ -1448,13 +1448,13 @@ says "your own messages only".
 
 Three pairs of files and the tab's row in `app/tab.rs`.
 
-- `app/diagnostics.rs` and `ui/diagnostics.rs`: the overview. The state keeps the last good list of
+- `app/diagnostics/mod.rs` and `ui/diagnostics/mod.rs`: the overview. The state keeps the last good list of
   each section (`Section`: a failed read keeps the old list and shows its error above it), the health
   rows are a pure function of what was read (`health_rows`), the items are `App::diag_items`, and the
   unit actions are `unit_action`, `run_unit` and `system_unit_*`. The drawing builds a list of lines
   (`lines`) and draws it with a scroll that keeps the focused row in view.
-- `app/journal.rs` and `ui/journal.rs`: the journal view and its follow.
-- `app/report_views.rs` and `ui/report_views.rs`: the boot and the bug report.
+- `app/journal/mod.rs` and `ui/journal/mod.rs`: the journal view and its follow.
+- `app/report_views/mod.rs` and `ui/report_views/mod.rs`: the boot and the bug report.
 - `app/tab.rs`: the tab's row says it is not searchable, that it is read every 5 seconds while shown
   from the `Failed` and `Health` domains, and that its label column is 20 cells wide.
 
@@ -1550,10 +1550,10 @@ None of its own: `[voice]` in `bar.toml` (`tts`, `voices`, `speed`, `sample`, `l
 
 ### How it is built
 
-`app/voice.rs` (the items, the speed step, the chooser, the three buttons and the editor's argv, over
-`Item::Voice(VoiceItem)`), `ui/voice.rs` (the rows: the tab draws its own, so `draw_item` is
-untouched), `Domain::Voice`, `Update::Voice` and `Op::VoiceSet`, `Op::VoiceSample` in `app/worker.rs`,
-the client `DaemonVoice` and the body `wire/voice.rs` in `alpheus-common`. Each speed step is shown at
+`app/voice/mod.rs` (the items, the speed step, the chooser, the three buttons and the editor's argv, over
+`Item::Voice(VoiceItem)`), `ui/voice/mod.rs` (the rows: the tab draws its own, so `draw_item` is
+untouched), `Domain::Voice`, `Update::Voice` and `Op::VoiceSet`, `Op::VoiceSample` in `app/worker/mod.rs`,
+the client `DaemonVoice` and the body `wire/voice/mod.rs` in `alpheus-common`. Each speed step is shown at
 once and sent as one `voice-set` (the stale read of the domain is dropped while it is in flight); the
 editor goes through `Foreground` (`app/foreground.rs`).
 

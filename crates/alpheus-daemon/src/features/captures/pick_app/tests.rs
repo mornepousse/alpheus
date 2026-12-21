@@ -1,4 +1,4 @@
-//! Tests of the picker's pixels and inputs (`pick_app.rs`): the lens and its marker, the swatch, how
+//! Tests of the picker's pixels and inputs (`pick_app/mod.rs`): the lens and its marker, the swatch, how
 //! keys and pointer events become model input, and which closes are a silent cancel. No Wayland:
 //! the buffers are plain byte vectors.
 

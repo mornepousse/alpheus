@@ -18,7 +18,7 @@ fn source_files() -> Vec<(String, String)> {
     assert!(files.len() > 10);
     files
         .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
         .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), t))
         .collect()
 }
@@ -32,7 +32,7 @@ fn file(name: &str) -> String {
 /// a blocking call, never another method.
 #[test]
 fn the_charge_limit_connection_sends_only_enable_charge_threshold() {
-    let text = file("features/battery/charge/act.rs");
+    let text = file("features/battery/charge/act/mod.rs");
     // The counts are of calls, so they are read from the code alone; the forbidden names below keep
     // the comments, as every word list does.
     let code = production_code_without_comments(&text);
@@ -64,13 +64,13 @@ fn the_charge_limit_connection_sends_only_enable_charge_threshold() {
     }
 }
 
-/// `EnableChargeThreshold` is a word of `charge/act.rs` alone, among the daemon's production files.
+/// `EnableChargeThreshold` is a word of `charge/act/mod.rs` alone, among the daemon's production files.
 #[test]
 fn enable_charge_threshold_is_sent_from_charge_act_alone() {
     let mut found = 0;
     for (name, t) in source_files() {
         let prod = production_code(&t);
-        if name == "features/battery/charge/act.rs" {
+        if name == "features/battery/charge/act/mod.rs" {
             found += prod.matches("EnableChargeThreshold").count();
         } else {
             assert!(!prod.contains("EnableChargeThreshold"), "EnableChargeThreshold in {name}");
@@ -81,7 +81,7 @@ fn enable_charge_threshold_is_sent_from_charge_act_alone() {
 
 #[test]
 fn the_charge_limit_d_bus_files_have_no_panicking_path() {
-    for name in ["features/battery/charge.rs", "features/battery/charge/act.rs"] {
+    for name in ["features/battery/charge/mod.rs", "features/battery/charge/act/mod.rs"] {
         let production = production_code(&file(name));
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
@@ -93,7 +93,7 @@ fn the_charge_limit_d_bus_files_have_no_panicking_path() {
 /// none either.
 #[test]
 fn the_charge_limit_starts_no_thread_timer_or_command() {
-    for name in ["features/battery/charge.rs", "features/battery/charge/act.rs"] {
+    for name in ["features/battery/charge/mod.rs", "features/battery/charge/act/mod.rs"] {
         let prod = production_code(&file(name));
         for never in ["thread::", "Timer::", "Command::new", "spawn(", "Instant::now", "sleep("] {
             assert!(!prod.contains(never), "{never} in {name}");
@@ -106,18 +106,18 @@ fn the_charge_limit_starts_no_thread_timer_or_command() {
 fn the_charge_limit_logs_fixed_words() {
     let mut lines = 0;
     for name in [
-        "features/battery/charge.rs",
-        "features/battery/charge/act.rs",
+        "features/battery/charge/mod.rs",
+        "features/battery/charge/act/mod.rs",
         "sources/dbus/session.rs",
-        "features/battery/panel.rs",
-        "features/battery/app.rs",
-        "features/quick/app.rs",
+        "features/battery/panel/mod.rs",
+        "features/battery/app/mod.rs",
+        "features/quick/app/mod.rs",
     ] {
         let prod = production_code_without_comments(&file(name));
         // session.rs and the two app.rs have other domains' lines: only the charge limit's are pinned.
         for line in prod.lines().filter(|l| {
             (l.contains("log(") || l.contains("log::write("))
-                && (!matches!(name, "sources/dbus/session.rs" | "features/quick/app.rs" | "features/battery/app.rs")
+                && (!matches!(name, "sources/dbus/session.rs" | "features/quick/app/mod.rs" | "features/battery/app/mod.rs")
                     || l.contains("charge limit"))
         }) {
             lines += 1;

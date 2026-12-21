@@ -262,7 +262,7 @@ fn a_compositor_event_or_a_resources_tick_resets_the_clock() {
     assert_eq!(b.clock, Some(AFTER), "a resources tick follows the clock too, with no compositor event needed");
 }
 
-/// Replaces `App` (wayland.rs, a real Wayland connection): counts
+/// Replaces `App` (wayland/mod.rs, a real Wayland connection): counts
 /// redraws instead of actually drawing.
 struct Counter {
     bar: Bar,

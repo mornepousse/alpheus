@@ -1,4 +1,4 @@
-//! Tests of the Home dashboard (`ui/home.rs`): the layout at several sizes, the clickable regions,
+//! Tests of the Home dashboard (`ui/home/mod.rs`): the layout at several sizes, the clickable regions,
 //! the hints, and the whole screen at 80 by 24 as a snapshot.
 
 use super::*;

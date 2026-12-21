@@ -1,4 +1,4 @@
-//! Tests of the tray's bridge (`bridge.rs`): the remembered icon press that a menu answer uses up.
+//! Tests of the tray's bridge (`bridge/mod.rs`): the remembered icon press that a menu answer uses up.
 
 use super::*;
 use crate::popup::Anchor as PopupAnchor;

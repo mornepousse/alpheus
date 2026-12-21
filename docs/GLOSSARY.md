@@ -43,7 +43,7 @@ and absent otherwise, so a feature that waits for a time costs no wake-up at res
 
 A second page of the quick settings panel opened from one row (Wi-Fi, Bluetooth, VPN,
 do-not-disturb duration, outputs, Shield's blocked devices); in the code `features/wifi/`,
-`features/quick/bt.rs`, `features/quick/vpn.rs`, `features/quick/dnd.rs` and `features/quick/shield.rs`.
+`features/quick/bt/mod.rs`, `features/quick/vpn/mod.rs`, `features/quick/dnd.rs` and `features/quick/shield/mod.rs`.
 
 ### Domain
 
@@ -53,7 +53,7 @@ domain.
 
 ### Executor
 
-The `Executor` trait in `alpheus-common/src/exec.rs`, the only way alpheus starts an external
+The `Executor` trait in `alpheus-common/src/exec/mod.rs`, the only way alpheus starts an external
 program: `SystemExecutor` (`exec/system.rs`) in production, `FakeExecutor` in tests, and `NonBlocking` in the daemon,
 which refuses the call that would block the event loop.
 
@@ -81,7 +81,7 @@ a fixed layer: the bar is `Top`; the launcher, the bubbles, the OSD pill and the
 
 ### Mail
 
-The `Mail` enum in `startup.rs`: what the other threads send the event loop through one channel (a
+The `Mail` enum in `startup/mod.rs`: what the other threads send the event loop through one channel (a
 bar message, a finished launcher scan, a Shield result, ...). Each message is handled on the loop's
 thread.
 
@@ -105,19 +105,19 @@ modules.
 
 ### Needs
 
-The `Needs` bit flags in `modules.rs`: the sources a module asks for. `startup::wanted` reads them
+The `Needs` bit flags in `modules/mod.rs`: the sources a module asks for. `startup::wanted` reads them
 from the `modules` list, so a module that is not listed starts nothing.
 
 ### Night light
 
 The warm tint of the screen at night, applied by the daemon through the compositor's gamma
-(`zwlr_gamma_control_v1`, `features/auto/gamma.rs`), either from the quick panel's row or from
+(`zwlr_gamma_control_v1`, `features/auto/gamma/mod.rs`), either from the quick panel's row or from
 `[auto] night_light` ([automatic behaviours](features/auto.md#night-light)).
 
 ### Pill
 
 The small bar of the on-screen display that shows a volume, microphone or brightness level for a
-moment (`features/osd/`), and the one that shows the reading of [voice](features/voice.md) (`features/voice/pill.rs`); also the module-colours mode `pills` (`module_colors = "pills"`), which fills a
+moment (`features/osd/`), and the one that shows the reading of [voice](features/voice.md) (`features/voice/pill/mod.rs`); also the module-colours mode `pills` (`module_colors = "pills"`), which fills a
 block with its hue.
 
 ### Popup body
@@ -184,7 +184,7 @@ TUI in the code.
 ### Verb
 
 One request that `alpheus-launch` sends the daemon over its socket (`--toggle`, `--quick`,
-`--osd`, `--dnd`, ...); the wire format is `alpheus-common/src/launcher_ipc.rs`, the list is in
+`--osd`, `--dnd`, ...); the wire format is `alpheus-common/src/launcher_ipc/mod.rs`, the list is in
 [`cli.md`](cli.md).
 
 ### Wake-up

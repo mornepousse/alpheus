@@ -43,7 +43,7 @@ pub struct SoundState {
     pub headset: Option<Headset>,
     /// The node of a Bluetooth output (`bluez_output.…`) that the batch behind this state removed:
     /// what tells a headset that disconnected from a default switched by hand while it is still there
-    /// (`features/auto/headset.rs`). None almost always.
+    /// (`features/auto/headset/mod.rs`). None almost always.
     pub departed: Option<String>,
 }
 

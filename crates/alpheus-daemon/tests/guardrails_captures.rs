@@ -14,7 +14,7 @@ use files::files_under;
 fn source_files() -> Vec<(PathBuf, String)> {
     let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
     assert!(f.len() > 10);
-    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
+    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
 }
 
 /// Path of `p` relative to `src/`.
@@ -33,7 +33,7 @@ fn captures_file(name: &str) -> String {
 /// the user's silent cancel.
 #[test]
 fn a_picker_that_cannot_open_fails_its_capture() {
-    let pick = production_code_without_comments(&captures_file("features/captures/pick_app.rs"));
+    let pick = production_code_without_comments(&captures_file("features/captures/pick_app/mod.rs"));
     let open = function_body(&pick, "pub(crate) fn pick_open(");
     let refused = open.find("SlotPool::new(").expect("the pool is made at open");
     let answer = open[refused..].find("capture_picked(").map(|i| &open[refused + i..]).expect("a refused pool is answered");
@@ -49,14 +49,14 @@ fn the_picker_frame_is_kept_only_while_the_picker_is_open() {
         let name = relative_path(&p);
         let code = production_code_without_comments(&t);
         let n = code.matches("Shot::new(").count();
-        if name == "features/captures/pick_app.rs" {
+        if name == "features/captures/pick_app/mod.rs" {
             assert_eq!(n, 1, "one Shot, made at the picker's open");
             assert!(function_body(&code, "pub(crate) fn pick_open(").contains("Shot::new("));
-        } else if name != "features/captures/pick.rs" {
+        } else if name != "features/captures/pick/mod.rs" {
             assert_eq!(n, 0, "a Shot made in {name}");
         }
     }
-    let pick = production_code_without_comments(&captures_file("features/captures/pick_app.rs"));
+    let pick = production_code_without_comments(&captures_file("features/captures/pick_app/mod.rs"));
     let close = function_body(&pick, "pub(crate) fn pick_close(");
     let dropped = close.find("drop(open)").expect("the picker, its frame with it, is dropped");
     let released = close.find("release_memory()").expect("the pages are given back");
@@ -89,7 +89,7 @@ fn a_capture_notice_is_told_its_scope() {
 fn a_picker_never_outlives_its_capture() {
     let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(function_body(&app, "fn capture_reset(").contains("self.pick_discard()"), "the reset drops the picker");
-    let pick = production_code_without_comments(&captures_file("features/captures/pick_app.rs"));
+    let pick = production_code_without_comments(&captures_file("features/captures/pick_app/mod.rs"));
     let discard = function_body(&pick, "pub(crate) fn pick_discard(");
     assert!(discard.contains("self.pick.take()") && discard.contains("release_memory()"), "{discard}");
     for p in ["capture_picked", "capture_guarded", "flow"] {
@@ -133,11 +133,11 @@ fn the_frame_deadline_is_armed_only_while_a_frame_is_awaited() {
 
 /// alpheus signals only the external program it started itself: the recorder's stop and the
 /// shutdown go through `Watched::interrupt` (the program's own process group, by the pid alpheus is
-/// still the parent of), in `record.rs` only. No capture or wallpaper file sends a signal of its own,
+/// still the parent of), in `record/mod.rs` only. No capture or wallpaper file sends a signal of its own,
 /// names a process by a pattern or reads another process; only the tools, the recorder and the control center's managed terminal, started free in
 /// `center/run.rs` (`center_signals_only_the_terminal_it_started`), start one: the owner's go, 2026-11-27 and 2026-12-01.
 /// The voice feature joins by the spec the owner approved on 2026-12-15: dictation's recorder, interrupted once
-/// (`features/voice/app/dictate.rs`), and its children started watched there and in `read.rs`.
+/// (`features/voice/app/dictate/mod.rs`), and its children started watched there and in `read.rs`.
 #[test]
 fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
     for (p, t) in source_files() {
@@ -145,7 +145,7 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
         let code = production_code_without_comments(&t);
         if code.contains(".interrupt()") {
             assert!(
-                ["features/captures/record.rs", "features/voice/app/dictate.rs"].contains(&name.as_str()),
+                ["features/captures/record/mod.rs", "features/voice/app/dictate/mod.rs"].contains(&name.as_str()),
                 "a watched child interrupted outside a recorder"
             );
         }
@@ -158,16 +158,16 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
             );
         }
         if code.contains("spawn_watched(") {
-            // `features/launcher/files/show.rs`: Open folder's `gdbus`, pinned to that one call by
+            // `features/launcher/files/show/mod.rs`: Open folder's `gdbus`, pinned to that one call by
             // `open_folder_watches_only_gdbus` (guardrails_launcher.rs); the owner's go, 2026-12-16.
             assert!(
                 [
-                    "features/captures/tools.rs",
-                    "features/captures/record.rs",
+                    "features/captures/tools/mod.rs",
+                    "features/captures/record/mod.rs",
                     "nonblocking.rs",
-                    "features/voice/app/dictate.rs",
-                    "features/voice/app/read.rs",
-                    "features/launcher/files/show.rs"
+                    "features/voice/app/dictate/mod.rs",
+                    "features/voice/app/read/mod.rs",
+                    "features/launcher/files/show/mod.rs"
                 ]
                 .contains(&name.as_str()),
                 "a watched child in {name}"
@@ -175,11 +175,11 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
         }
         // A fed engine: the reading's, and this crate's executor wrapper that only forwards it.
         if code.contains("spawn_fed(") {
-            assert!(["nonblocking.rs", "features/voice/app/read.rs"].contains(&name.as_str()), "a fed child in {name}");
+            assert!(["nonblocking.rs", "features/voice/app/read/mod.rs"].contains(&name.as_str()), "a fed child in {name}");
         }
         if code.contains("spawn_watched_with_input(") {
             assert!(
-                ["nonblocking.rs", "features/voice/app/dictate.rs", "features/voice/app/read.rs"].contains(&name.as_str()),
+                ["nonblocking.rs", "features/voice/app/dictate/mod.rs", "features/voice/app/read/mod.rs"].contains(&name.as_str()),
                 "a watched child with input in {name}"
             );
         }
@@ -189,9 +189,9 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
             }
         }
     }
-    let record = production_code_without_comments(&captures_file("features/captures/record.rs"));
+    let record = production_code_without_comments(&captures_file("features/captures/record/mod.rs"));
     assert_eq!(record.matches(".interrupt()").count(), 2, "the stop and the shutdown");
-    let dictate = production_code_without_comments(&captures_file("features/voice/app/dictate.rs"));
+    let dictate = production_code_without_comments(&captures_file("features/voice/app/dictate/mod.rs"));
     assert_eq!(dictate.matches(".interrupt()").count(), 1, "the dictation's stop of its own recorder");
     assert!(function_body(&record, "pub fn stop(").contains("self.child.interrupt()"));
     let end = function_body(&record, "pub fn end_at_shutdown(");

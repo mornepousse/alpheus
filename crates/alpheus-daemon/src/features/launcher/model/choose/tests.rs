@@ -402,7 +402,7 @@ fn dropping_the_model_wipes_the_previews() {
     let mut rows = rows3();
     wipe_clips(&mut rows);
     assert!(rows.iter().all(|r| r.preview.is_empty() && r.first.is_empty()));
-    let src = include_str!("../../model.rs");
+    let src = include_str!("../mod.rs");
     let drop_impl = src.split("impl Drop for Launcher").nth(1).unwrap();
     assert!(drop_impl.contains("wipe_clips(&mut self.clips)"), "Drop must call wipe_clips");
 }

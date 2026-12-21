@@ -86,8 +86,8 @@ depth. Why: past four levels the reader holds the whole stack of conditions in m
 a line runs. The cure is the same as for length: extract a named step (`nesting.rs` says so when
 it fails).
 
-Before: `paint_bar` in `painter.rs` is 95 lines of passes one after the other, and sits in the
-ratchet's list. After: `App::timer_do` (`timer/app.rs`) is the one path of every change, and each
+Before: `paint_bar` in `painter/mod.rs` is 95 lines of passes one after the other, and sits in the
+ratchet's list. After: `App::timer_do` (`timer/app/mod.rs`) is the one path of every change, and each
 step has a name.
 
 ```rust
@@ -116,7 +116,7 @@ enum or trait name (`names.rs`); a name that is a real domain term (polkit's
 `polkit-agent-helper-1`) is an exception with its reason.
 
 Before: `system.rs` holds the sound, Bluetooth, link and battery types of the daemon, one after
-the other. After: `timer/shutdown.rs` holds `Shutdown`, its steps and its choices, and nothing
+the other. After: `timer/shutdown/mod.rs` holds `Shutdown`, its steps and its choices, and nothing
 else.
 
 ### 4. The least visibility that compiles
@@ -136,7 +136,7 @@ pub fn minutes_text(minutes: u64) -> String { /* ... */ }
 fn minutes_text(minutes: u64) -> String { /* ... */ }
 ```
 
-In `timer/app.rs`, `timer_check_clock` is `pub(crate)` because `startup.rs` calls it, and
+In `timer/app/mod.rs`, `timer_check_clock` is `pub(crate)` because `startup/mod.rs` calls it, and
 `timer_sync`, which only the timer's own code calls, is private.
 
 ### 5. File size
@@ -145,8 +145,8 @@ Past 500 lines, or 250 with types of its own, a file becomes a folder of the sam
 ceilings stay: 800 lines, and 1 500 for a test file. A folder holds at most 12 source files: past
 that its files are grouped by subject into subfolders, not left flat.
 
-Before: `quick/app.rs` has 1 019 lines and is listed in `size_ceiling.rs`. After: the launcher's
-panel drawing is `features/launcher/view/panel.rs` for what the cards share, and one file per card in the
+Before: `quick/app/mod.rs` has 1 019 lines and is listed in `size_ceiling.rs`. After: the launcher's
+panel drawing is `features/launcher/view/panel/mod.rs` for what the cards share, and one file per card in the
 folder `features/launcher/view/panel/` (`launcher.rs`, `layout.rs`, `tools.rs`).
 
 ### 6. A short header
@@ -154,7 +154,7 @@ folder `features/launcher/view/panel/` (`launcher.rs`, `layout.rs`, `tools.rs`).
 Every `.rs` file starts with a `//!` header: one to three lines saying what the file is, then
 `Never:` and `See:` when there is something to say. A test file needs one line on what it tests.
 
-Before, `quick/app.rs` today: thirty lines of what it holds, where it is filled from and when its
+Before, `quick/app/mod.rs` today: thirty lines of what it holds, where it is filled from and when its
 timer is armed. After:
 
 ```rust
@@ -221,7 +221,7 @@ over its inline test modules). Past that, they move out, in one of three shapes 
 - a **file module** (`x.rs`) whose tests outgrow the foot of the file becomes a folder
   (`x/mod.rs`, `x/tests.rs`), or its tests are `x_tests.rs` beside it, declared from the parent's
   `mod.rs` (they then reach what `x` shares with its parent, `pub(super)`, not what it keeps private);
-- never a file `x.rs` **and** a folder `x/` holding its tests (`quick/app.rs` and
+- never a file `x.rs` **and** a folder `x/` holding its tests (`quick/app/mod.rs` and
   `quick/app/tests.rs`), and no `#[path]` on a module, test or not.
 
 A `#[test]` sits only in those places: a module named `tests` at the foot of a file, a `tests.rs`,
@@ -229,9 +229,11 @@ a `*_tests.rs`, a file under a `tests/` folder.
 
 **Decision (2026-12-21): `mod.rs` everywhere.** A module with children is a folder with a
 `mod.rs` (as rustc and zed lay out theirs), never `x.rs` beside `x/`; the lint
-`clippy::self_named_module_files` is set to `deny` once the files have moved (Lot 1b of the
-architecture plan). One style; and the tests beside a `mod.rs` are unambiguous: `tests.rs` there
-tests that folder. Until the move, `test_layout.rs` lists the pairs it will bring to 0.
+`clippy::self_named_module_files` is `deny` in `[workspace.lints.clippy]` (Lot 1b of the
+architecture plan moved the 251 files). One style; and the tests beside a `mod.rs` are
+unambiguous: `tests.rs` there tests that folder. `test_layout.rs`'s list is empty, and
+`module_paths.rs` lists one `#[path]` (`sources/dbus/mod.rs`, which shares a file with the
+integration tests).
 
 Why: whoever reads the code, a person or a model, should not pay for 400 lines of tests to read
 100 of code; the tests are opened when they are the point. A folder named like a file suggests

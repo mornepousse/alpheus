@@ -16,7 +16,7 @@ fn source_files() -> Vec<(String, String)> {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     files_under(&src)
         .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
         .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), t))
         .collect()
 }
@@ -72,7 +72,7 @@ fn unscanned_log(code: &str) -> Option<String> {
 fn auto_logs_carry_no_private_value() {
     let (mut files, mut seen) = (0, 0);
     for (name, text) in source_files() {
-        if !name.starts_with("features/auto/") && name != "sources/dbus/uplink.rs" {
+        if !name.starts_with("features/auto/") && name != "sources/dbus/uplink/mod.rs" {
             continue;
         }
         files += 1;
@@ -127,7 +127,7 @@ fn another_way_to_log_would_be_seen() {
 fn shield_tells_the_automatic_machine_and_names_no_ssid() {
     let files = source_files();
     let code = |name: &str| production_code_without_comments(&files.iter().find(|(p, _)| p == name).unwrap_or_else(|| panic!("{name}")).1);
-    let shield = code("features/shield/app.rs");
+    let shield = code("features/shield/app/mod.rs");
     assert_eq!(shield.matches("tell_auto(self").count(), 3, "start, the flag's reading, a command's report");
     // A command's report frees the slot (`.done(`) before the machine is told: told earlier, a switch
     // that met the held slot would be judged against the same held slot again.
@@ -142,7 +142,7 @@ fn shield_tells_the_automatic_machine_and_names_no_ssid() {
             assert!(!s.contains(never), "{never} in a Shield log statement: {s}");
         }
     }
-    assert!(code("features/auto/app.rs").contains("ctx.shield = self.shield"), "the uplink is judged with Shield's state");
+    assert!(code("features/auto/app/mod.rs").contains("ctx.shield = self.shield"), "the uplink is judged with Shield's state");
 }
 
 /// Smart audio reads the players through the media consumer and gives the machine back: `App` has no
@@ -151,7 +151,7 @@ fn shield_tells_the_automatic_machine_and_names_no_ssid() {
 #[test]
 fn smart_audio_gives_its_machine_back_and_controls_one_named_player() {
     let files = source_files();
-    let app = files.iter().find(|(p, _)| p == "features/auto/app.rs").expect("features/auto/app.rs");
+    let app = files.iter().find(|(p, _)| p == "features/auto/app/mod.rs").expect("features/auto/app/mod.rs");
     let code = production_code_without_comments(&app.1);
     let (taken, back) = (code.find("self.auto.headset.take()"), code.find("self.auto.headset = Some(headset)"));
     assert!(taken.is_some() && back.is_some() && taken < back, "the machine is taken, read with the players, then put back");
@@ -164,7 +164,7 @@ fn smart_audio_gives_its_machine_back_and_controls_one_named_player() {
     assert!(code.contains("f(mpris.players())"), "`read_players` lends the consumer's players");
 }
 
-/// Every gamma-control token is named in `features/auto/gamma.rs` only (see "Night light writes gamma,
+/// Every gamma-control token is named in `features/auto/gamma/mod.rs` only (see "Night light writes gamma,
 /// from one file" in `docs/decisions.md`).
 #[test]
 fn gamma_only_in_gamma_rs() {
@@ -172,7 +172,7 @@ fn gamma_only_in_gamma_rs() {
     for (name, text) in source_files() {
         for token in ["zwlr_gamma_control", "ZwlrGammaControl"] {
             if text.contains(token) {
-                assert_eq!(name, "features/auto/gamma.rs", "\"{token}\" outside the protocol file");
+                assert_eq!(name, "features/auto/gamma/mod.rs", "\"{token}\" outside the protocol file");
                 seen = true;
             }
         }
@@ -191,12 +191,12 @@ fn the_gamma_global_is_bound_only_with_the_key() {
         let code = production_code_without_comments(&text);
         let n = code.matches("Gamma::bind(").count();
         if n > 0 {
-            assert_eq!(name, "features/auto/app/night.rs", "the manager is bound from `AutoApp::bound` and `auto_changed` only");
+            assert_eq!(name, "features/auto/app/night/mod.rs", "the manager is bound from `AutoApp::bound` and `auto_changed` only");
         }
         calls += n;
     }
     assert_eq!(calls, 2, "one bind at start, one at a change of the key");
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/auto/app/night.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/auto/app/night/mod.rs")).unwrap();
     let code = production_code_without_comments(&text);
     let bound = code::function_body(&code, "fn bound(");
     let guard = bound.find("let Some(cfg) = &config.auto.night_light else { return auto };").expect("the guard of `bound`");
@@ -214,11 +214,11 @@ fn the_gamma_global_is_bound_only_with_the_key() {
 fn the_night_light_has_no_timer_and_a_failed_control_refreshes_the_panel() {
     let files = source_files();
     let code = |name: &str| production_code_without_comments(&files.iter().find(|(p, _)| p == name).unwrap_or_else(|| panic!("{name}")).1);
-    let night = code("features/auto/app/night.rs");
+    let night = code("features/auto/app/night/mod.rs");
     for token in ["Timer", "calloop", "loop_handle"] {
         assert!(!night.contains(token), "`{token}`: the light rides the clock's tick");
     }
-    let gamma = code("features/auto/gamma.rs");
+    let gamma = code("features/auto/gamma/mod.rs");
     let failed = &gamma[gamma.find("Event::Failed =>").expect("the failed arm")..];
     let failed = &failed[..failed.find("_ => {}").expect("its end")];
     assert!(failed.contains("app.quick_refresh()"), "a failed control repaints the open panel");

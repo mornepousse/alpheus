@@ -3,7 +3,7 @@
 //! Never:
 //! - take a click: the input region is empty, and if it cannot be made nothing is shown;
 //! - write brightness, or read the backlight outside the verb (`backlight.rs` reads it once, on
-//!   request; the quick panel reads it too, for its own brightness row, in `quick/app.rs`);
+//!   request; the quick panel reads it too, for its own brightness row, in `quick/app/mod.rs`);
 //! - run a command or write to the compositor (guardrails check the OSD's files);
 //! - write a log line per change: one when the surface appears and one when it goes.
 //!

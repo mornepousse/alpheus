@@ -140,11 +140,11 @@ and copy inside the app first.
 
 ## Construction
 
-`features/voice/`: `config.rs` and `argv.rs` (the keys, the placeholders, `{voice}`), `settings.rs` (the saved speed and voice, parsed, printed and ranked against `[voice]`), `split.rs` and `lexicon.rs`
-(sentences, the word list), `reader.rs` (the pure queue: acts, no I/O), `dictation.rs` (the pure
-state), `pill.rs` (its rows) and `surface.rs` (its layer surface), `app.rs`, `app/read.rs` and
-`app/dictate.rs` (the glue: children, loop sources, notices), `files.rs` (the private files); the state file goes through `state_file.rs`. The two verbs of the page, `voice-settings` and `voice-set`, are free functions of `app.rs`, bounded by `alpheus-common/src/wire/voice.rs` (no engine value in the body). The
-data-control device is shared with the clipboard history (`features/clipboard/device.rs`); the primary
+`features/voice/`: `config.rs` and `argv/mod.rs` (the keys, the placeholders, `{voice}`), `settings.rs` (the saved speed and voice, parsed, printed and ranked against `[voice]`), `split.rs` and `lexicon/mod.rs`
+(sentences, the word list), `reader/mod.rs` (the pure queue: acts, no I/O), `dictation/mod.rs` (the pure
+state), `pill/mod.rs` (its rows) and `surface.rs` (its layer surface), `app.rs`, `app/read/mod.rs` and
+`app/dictate/mod.rs` (the glue: children, loop sources, notices), `files.rs` (the private files); the state file goes through `state_file.rs`. The two verbs of the page, `voice-settings` and `voice-set`, are free functions of `app.rs`, bounded by `alpheus-common/src/wire/voice/mod.rs` (no engine value in the body). The
+data-control device is shared with the clipboard history (`features/clipboard/device/mod.rs`); the primary
 selection is read on the read key only.
 
 Text goes by standard input only. It is never in an argv, a log line, the pill or on disk outside

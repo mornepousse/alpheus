@@ -1,5 +1,5 @@
 //! The status-notifier tray's wiring on the bar; the tray itself is in `session_bus/`, and this folder
-//! holds the two files that connect it to the bar (`bridge.rs`, `menu_app.rs`).
+//! holds the two files that connect it to the bar (`bridge/mod.rs`, `menu_app/mod.rs`).
 //!
 //! Never: start a thread, a process or a command; talk to D-Bus directly (every call goes through `Tray`).
 //! See: docs/features/tray.md, docs/decisions.md ("A closed session bus is never reconnected")

@@ -1,5 +1,5 @@
 //! The quick panel's Wi-Fi: the row, the list of networks behind it, the keys and clicks of the
-//! detail. Pure: the wiring is `quick/app.rs`, the connection attempt is `attempt.rs`.
+//! detail. Pure: the wiring is `quick/app/mod.rs`, the connection attempt is `attempt.rs`.
 //!
 //! Never:
 //! - write or create a file, or make a raw system call (guardrail

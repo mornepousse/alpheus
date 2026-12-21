@@ -392,7 +392,7 @@ fn a_disconnect_mid_call_is_an_outage_never_an_absence() {
     let (kind, elapsed) = rx.recv_timeout(Duration::from_secs(5)).expect("the call must return");
     // Measured every run: killing the whole private bus mid-call makes
     // libdbus complete the pending call with `Disconnected`, not
-    // `NoReply` (`call_error`'s unit test, dbusrs_bus.rs, pins down the
+    // `NoReply` (`call_error`'s unit test, dbusrs_bus/mod.rs, pins down the
     // `NoReply` case this assertion alone cannot reach) — `UnexpectedEof`
     // either way, never an absence.
     assert_eq!(kind, Some(io::ErrorKind::UnexpectedEof), "a disconnect mid-call must be tagged UnexpectedEof: {kind:?}");

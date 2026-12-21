@@ -1,7 +1,7 @@
 /* alpheus's site: a top menu, long topic pages with their contents beside
    the text, a reading column. Body text in the system's own sans-serif
    (nothing downloaded for it); code, names and the menu in JetBrains Mono.
-   Colours: the Ink preset (crates/alpheus-common/src/theme/presets.rs),
+   Colours: the Ink preset (crates/alpheus-common/src/theme/presets/mod.rs),
    dark by default, Ink light when the system asks for light; no colour
    outside these tokens. --code and --term are Ink's cyan and orange pushed
    to full strength (darker in light) so code and lead terms stand out. The doc reader (docs.html) has its own three

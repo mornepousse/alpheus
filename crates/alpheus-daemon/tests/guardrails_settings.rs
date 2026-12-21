@@ -17,7 +17,7 @@ fn settings_files() -> Vec<(String, String)> {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let found: Vec<_> = files_under(&src.join("features/settings"))
         .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
         .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), production_code_without_comments(&t)))
         .collect();
     assert!(found.len() >= 8, "the settings files were found: {}", found.len());
@@ -76,7 +76,7 @@ fn the_file_is_read_through_the_table_of_keys() {
 /// list, so a value, a path or a key's content cannot be added to a line without this test seeing it.
 const LOGS: &[&str] = &[
     "log::write(&format!(\"settings: not saved ({kind:?})\"))",
-    // The bar's fonts rebuilt in place (apply/bar.rs): fixed words, the family is never named.
+    // The bar's fonts rebuilt in place (apply/bar/mod.rs): fixed words, the family is never named.
     "log::write(\"settings: font replaced\")",
     "log::write(\"settings: fonts not rebuilt\")",
     "log::write(\"settings: clock period kept\")",
@@ -120,7 +120,7 @@ fn daemon_files() -> Vec<(String, String)> {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     files_under(&src)
         .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
         .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), production_code_without_comments(&t)))
         .collect()
 }
@@ -131,7 +131,7 @@ fn daemon_files() -> Vec<(String, String)> {
 /// file alone holds.
 #[test]
 fn launcher_config_is_loaded_only_through_the_overlay() {
-    let owners = ["features/launcher/config.rs", "features/launcher/config/saved.rs", "features/settings/launcher.rs"];
+    let owners = ["features/launcher/config/mod.rs", "features/launcher/config/saved.rs", "features/settings/launcher.rs"];
     let (mut over, mut reads) = (0, 0);
     for (name, code) in daemon_files() {
         if !owners.contains(&name.as_str()) {
@@ -155,14 +155,14 @@ fn launcher_config_is_loaded_only_through_the_overlay() {
 #[test]
 fn apps_never_logged() {
     let files = daemon_files();
-    for name in ["features/notify/bubbles.rs", "features/settings/apply/notify.rs"] {
+    for name in ["features/notify/bubbles.rs", "features/settings/apply/notify/mod.rs"] {
         let code = &files.iter().find(|(n, _)| n == name).unwrap_or_else(|| panic!("{name}")).1;
         assert!(
             !code.contains("log(") && !code.contains("log::write(") && !code.contains("println!") && !code.contains("dbg!"),
             "{name} logs"
         );
     }
-    let verbs = &files.iter().find(|(n, _)| n == "features/settings/app.rs").expect("app.rs").1;
+    let verbs = &files.iter().find(|(n, _)| n == "features/settings/app/mod.rs").expect("app.rs").1;
     let at = verbs.find("fn apps_reply(").expect("the apps verb's own function");
     let body = &verbs[at..verbs[at..].find("\n}\n").map_or(verbs.len(), |e| at + e)];
     assert!(!body.contains("log"), "the apps verb logs: {body}");
@@ -173,7 +173,7 @@ fn apps_never_logged() {
 /// no other call in the file opens or reads a path.
 #[test]
 fn the_theme_reader_opens_with_o_nofollow() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/theme/saved.rs");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/theme/saved/mod.rs");
     let code = production_code_without_comments(&std::fs::read_to_string(path).unwrap());
     assert!(code.contains("O_NOFOLLOW"), "the saved theme is opened without following a link");
     assert!(code.contains("O_NONBLOCK"), "and without blocking on a FIFO");

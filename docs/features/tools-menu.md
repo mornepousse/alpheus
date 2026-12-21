@@ -2,7 +2,7 @@
 
 One box for "do something to my session", drawn as the launcher's own box. This page says what it
 does, how to use it, how to configure it, how it is built, which rules the tests enforce on it, and what
-it costs. It describes the code as it is today. This page covers the menu's glue (`features/launcher/tools/app.rs`
+it costs. It describes the code as it is today. This page covers the menu's glue (`features/launcher/tools/app/mod.rs`
 and `join.rs`); the other files of the folder are summarized in "How it is built".
 
 ## What it does
@@ -299,7 +299,7 @@ niri or a compositor not detected, and then replaces nothing; 3 as `--tools` doe
 
 ## Configuration
 
-`[tools]` and its tables in `launcher.toml` (the struct is `ToolsConfig` in `features/launcher/tools/config.rs`),
+`[tools]` and its tables in `launcher.toml` (the struct is `ToolsConfig` in `features/launcher/tools/config/mod.rs`),
 and `[prefixes] tools` (default `/`; `""` turns the prefix off).
 
 | Key | Default | What it does |
@@ -353,19 +353,19 @@ twice in Mod+Space's search: drop the source once the menu is yours).
 
 In `crates/alpheus-daemon/src/features/launcher/tools/`:
 
-- `config.rs`, `catalog.rs`, `nav.rs`: pure. The configuration and its bounds; the table of the 51
+- `config.rs`, `catalog/mod.rs`, `nav/mod.rs`: pure. The configuration and its bounds; the table of the 51
   built-ins (`BUILTINS`), the `Context` that decides which show, ready or dim (`catalog/blocked.rs`: why), and the merged categories and
   entries; the levels (including the prompt level of an `ask` entry), rows and confirmation question.
 - `panel.rs`: pure. The command panel's model: its tabs (`Tab`), the rows of the open tab (All's
   Pinned, Recent and category sections, or one category's tools), `recent_entries` (the last 4
   distinct tools of the history that still show) and `actions`, the detail card's actions derived from
-  what a tool is. `nav.rs`'s `ToolsState` holds the panel, its box size (fixed for the open), the
-  picked chips and the tab moves; `catalog.rs` holds the descriptions, the default letters and
+  what a tool is. `nav/mod.rs`'s `ToolsState` holds the panel, its box size (fixed for the open), the
+  picked chips and the tab moves; `catalog/mod.rs` holds the descriptions, the default letters and
   `claim_letters`.
 - `binds/`: pure. The Keybindings level's parser (`mod.rs`: `roots`, `load` and its bounds behind the
   `Files` seam, `rows` and `group_hits` for the level's list, `notes` for its log lines; `mango.rs`;
   `sway.rs`;
-  `describe.rs`: combos and the functions in words). `nav.rs` holds the level (`Level::Binds`) and
+  `describe.rs`: combos and the functions in words). `nav/mod.rs` holds the level (`Level::Binds`) and
   the bindings while it is open; `app.rs` is the one file that reads the disk for it (`RealFiles`),
   at once and once per open, on `Outcome::OpenBinds`.
 - `read.rs`: the reader. One short-lived thread named `alpheus-tools` per read of states or of a
@@ -379,11 +379,11 @@ In `crates/alpheus-daemon/src/features/launcher/tools/`:
 - `join.rs`: the only file of the folder that calls the clipboard's, the shield's and the diagnostics
   tab's own functions and types; `app.rs` still has a `Join` struct carrying their three answers and
   reads `join::DIAGNOSTICS_TAB`.
-- `diag.rs`: pure. The ten scans (`Scan`), the argv of each (`scan_argv`), the check of a typed port
+- `diag/mod.rs`: pure. The ten scans (`Scan`), the argv of each (`scan_argv`), the check of a typed port
   list, the USB events script, and the `Subnet` seam whose real form (`ProcSubnet`) reads
   `/proc/net/route` once, when the sweep is chosen.
 
-The drawing is the launcher's view: `features/launcher/view/panel.rs` draws the panel in the box's cells
+The drawing is the launcher's view: `features/launcher/view/panel/mod.rs` draws the panel in the box's cells
 (search field, tab strip, the list beside the detail card, footer) and maps a click to a tab, a row
 or a chip; `features/launcher/view/binds.rs` draws the Keybindings level in the same box with the same pieces
 (the tab strip takes names, so the groups are its tabs) and maps a click to a tab or a binding;
@@ -400,7 +400,7 @@ font, one size for the text: the card's title is bold, not larger. A tile's glyp
 larger, 1.75 times, from the same face and the same shaping (cosmic-text scales the size in its
 glyph cache's key; no second font or font system), and at the text's size when that would not fit
 inside its ring.
-`features/launcher/matching.rs`'s `holds_every_word` decides which chip a query picks.
+`features/launcher/matching/mod.rs`'s `holds_every_word` decides which chip a query picks.
 
 **The visual pass** (the panel's pixels only; its structure, keys and levels are as before):
 
@@ -412,7 +412,7 @@ inside its ring.
   of a row is a nudge, never a blank grid row. Every other surface has every nudge at 0 and no
   overlay, which is today's drawing.
 - *One placement.* `features/launcher/view/panel/layout.rs` places the list (`list`, `covers`, `row_nudge`)
-  for both `render_sheet` and `hit_sheet`; `tools/panel.rs`'s `panel_page(pane_rows)` gives the page
+  for both `render_sheet` and `hit_sheet`; `tools/panel/mod.rs`'s `panel_page(pane_rows)` gives the page
   (its capacity in eighths and the gap) to the view, the model's navigation and `fit`, so the letters
   reach exactly the tools drawn.
 - *`Look`.* The `Sheet` carries a `Look`: `Classic` (the launcher's modes, which share
@@ -440,19 +440,19 @@ inside its ring.
 
 The kill list is a mode of the launcher (`Mode::Processes`), not a file of the Tools folder:
 
-- `features/launcher/processes.rs`: pure. The snapshot of one user's processes from a `/proc`-shaped folder,
+- `features/launcher/processes/mod.rs`: pure. The snapshot of one user's processes from a `/proc`-shaped folder,
   the rows built from one or two snapshots, the exclusions, and `send`, the one way a signal leaves,
   through the `Signaller` seam (a test records the signal instead of sending it).
-- `features/launcher/processes_app.rs`: the wiring. The first read at open, the second 300 ms later, the
+- `features/launcher/processes_app/mod.rs`: the wiring. The first read at open, the second 300 ms later, the
   exclusions worked out once per open, the real `Signaller` (pidfd, start time, signal), and one
   `DeadlineTimer` that follows the earlier of the second sample and the end of a force-kill question,
   removed whenever no kill list is open. `launcher.toml`'s `proc_dir` only narrows which pids are
   listed (the headless test's seam); start times, ancestors and signals always use the real `/proc`.
-- `sources/peer.rs`: the compositor's pid, from the kernel's peer credentials of a connection to its
+- `sources/peer/mod.rs`: the compositor's pid, from the kernel's peer credentials of a connection to its
   socket made and dropped at once (non-blocking: a wedged compositor answers "no" at once). It lives
   under `sources/` because only there may the compositor's sockets be opened.
 
-The Schedule power off entry only maps a choice to `features/timer/shutdown.rs` (see the timer's page).
+The Schedule power off entry only maps a choice to `features/timer/shutdown/mod.rs` (see the timer's page).
 
 **The path of a built-in.** Enter on its row; `tools_prepare` checks, while the box is still open, that
 the program it would spawn is on the `$PATH` (a missing one is said in the box, which stays open).
@@ -473,16 +473,16 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
 
 ### Notes the source files' headers used to carry
 
-- **Kill list** (`processes.rs`, `processes_app.rs`): `snapshot` reads a `/proc`-shaped folder and keeps only one user's processes, at most `MAX_PROCESSES`; `rows` sorts by memory, or by CPU once a second snapshot (300 ms later) gave a figure; `send` is the only way a signal leaves, through a `Signaller` so a test records it. One `DeadlineTimer` follows the next of two moments (the second sample, the end of a force-kill question) and exists only while the list is open and one is pending. The real signal is `kill(2)` plus a start-time read.
-- **Built-ins** (`tools/app.rs`): the catalog is built from the configuration and the app's state at open; states and choices are read on the reader's short-lived thread, one at a time, and adopted into the open launcher; Enter first reaches `tools_prepare`, which checks the program while the box is open (a missing one is said in the box), then the box closes and `run_builtin` replays the daemon's verb or `tools_spawn` hands the argv to the launcher's own start function, in its own scope. One `DeadlineTimer`, armed only while a confirmation question is pending.
-- **Diagnostics** (`tools/diag.rs`): `Scan` is the ten nmap scans, in order; `scan_argv` builds the exact argv from a typed target and ports; `Subnet` is the seam to the network, its real form (`ProcSubnet`) reads `/proc/net/route` once, when the sweep is chosen, and takes the connected route of the default route's interface, so nothing parses the output of `ip`.
+- **Kill list** (`processes.rs`, `processes_app/mod.rs`): `snapshot` reads a `/proc`-shaped folder and keeps only one user's processes, at most `MAX_PROCESSES`; `rows` sorts by memory, or by CPU once a second snapshot (300 ms later) gave a figure; `send` is the only way a signal leaves, through a `Signaller` so a test records it. One `DeadlineTimer` follows the next of two moments (the second sample, the end of a force-kill question) and exists only while the list is open and one is pending. The real signal is `kill(2)` plus a start-time read.
+- **Built-ins** (`tools/app/mod.rs`): the catalog is built from the configuration and the app's state at open; states and choices are read on the reader's short-lived thread, one at a time, and adopted into the open launcher; Enter first reaches `tools_prepare`, which checks the program while the box is open (a missing one is said in the box), then the box closes and `run_builtin` replays the daemon's verb or `tools_spawn` hands the argv to the launcher's own start function, in its own scope. One `DeadlineTimer`, armed only while a confirmation question is pending.
+- **Diagnostics** (`tools/diag/mod.rs`): `Scan` is the ten nmap scans, in order; `scan_argv` builds the exact argv from a typed target and ports; `Subnet` is the seam to the network, its real form (`ProcSubnet`) reads `/proc/net/route` once, when the sweep is chosen, and takes the connected route of the default route's interface, so nothing parses the output of `ip`.
 - **Hook points** (`tools/join.rs`): the clipboard, the shield and the diagnostics tab are features of their own, built in parallel with the menu; this file gives, for each, a function that says whether its row shows and one that opens it (the diagnostics tab is a constant).
 - **Keybindings** (`tools/binds/`): `roots` names the first files (`binds_files`, else the dialect's own config); `load` walks them breadth-first, each file's includes queued after it; the dialect's parser (`mango.rs`, `sway.rs`) turns each line into a `Bind`. Mango: `bind`, `bindl`, `bindsl`, `bindr`, `source=`, `env=`; mouse, axis and gesture binds are skipped. Sway: `bindsym`, `bindcode`, `set`, `include` (a `*` or `?` in the last component lists a folder), `mode` blocks as groups, every other block skipped whole (a bar's `bindsym` are mouse buttons); a line ending in a backslash goes on.
-- **Reader** (`tools/read.rs`): commands through `sources::capture_*` (1 s, 2,000 lines, 256 KiB, the group killed and reaped), the wallpaper folder by one `read_dir` (2,000 names). States arrive one entry per delivery; a waiting choices job stops a states job after its current entry and gets the unread ones back.
+- **Reader** (`tools/read/mod.rs`): commands through `sources::capture_*` (1 s, 2,000 lines, 256 KiB, the group killed and reaped), the wallpaper folder by one `read_dir` (2,000 names). States arrive one entry per delivery; a waiting choices job stops a states job after its current entry and gets the unread ones back.
 
 ## Rules it keeps
 
-- `the_tools_pure_parts_have_no_panicking_path_and_log_nothing`: `config.rs`, `catalog.rs` and `nav.rs`
+- `the_tools_pure_parts_have_no_panicking_path_and_log_nothing`: `config.rs`, `catalog/mod.rs` and `nav/mod.rs`
   never panic and log nothing.
 - `the_tools_logs_are_fixed_words`: a log line of the menu is a fixed word, a built-in's id, an entry's
   position or counts, never a name, a command, a choice or a line.
@@ -492,8 +492,8 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   a typed text is one argv element, neither the history nor a `{:?}` of the action shows it, and it
   never becomes another mode's query. The log lines are held to fixed words by
   `the_tools_logs_are_fixed_words`.
-- `the_kill_list_has_no_panicking_path_and_logs_fixed_words`: `processes.rs`, `processes_app.rs` and
-  `sources/peer.rs` never panic (a panic's message would carry a process's name); the pure files and
+- `the_kill_list_has_no_panicking_path_and_logs_fixed_words`: `processes.rs`, `processes_app/mod.rs` and
+  `sources/peer/mod.rs` never panic (a panic's message would carry a process's name); the pure files and
   the peer lookup log nothing, the glue fixed words only. `pid_1_alpheus_and_the_session_leader_are_never_offered`,
   `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`,
   `an_excluded_pid_is_refused_even_when_asked_for`, `a_reused_pid_is_never_signalled`,
@@ -542,7 +542,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   `a_short_card_draws_nothing_under_its_bottom` the card and `every_drawn_tool_is_hit_where_it_is_painted` that a click lands on the row drawn; `every_description_starts_with_a_verb` the
   descriptions' style. The view's snapshots (`panel_home`, `panel_category`, `panel_search`) and
   `a_panel_drawn_in_a_narrower_box_keeps_its_shapes_inside` keep the drawing inside the box.
-- `features/launcher/tools/panel.rs` is in the pure files of
+- `features/launcher/tools/panel/mod.rs` is in the pure files of
   `the_tools_pure_parts_have_no_panicking_path_and_log_nothing`.
 - The headless tests `tools_a_letter_runs_its_builtin_after_the_box_closed`,
   `tools_panel_slash_then_letters_search` (after `/` or Space a letter is text; the letters taken

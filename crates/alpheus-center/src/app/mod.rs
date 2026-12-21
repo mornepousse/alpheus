@@ -7,7 +7,7 @@
 //! things the `App` does itself, on the loop thread: it writes theme.toml (`appearance_apply`, then
 //! reloads the theme with `Theme::load`) and displays.toml (`displays.rs`, `profiles::save`). So
 //! behaviour is tested by calling methods, with no terminal and no worker thread (the fake
-//! backends are for `worker.rs`'s tests).
+//! backends are for `worker/mod.rs`'s tests).
 //!
 //! This file holds what every tab shares: the data types (`Data`, `Item`, `Overlay`), the focus,
 //! the sliders and toggles, the commands, the palette and the rule that decides what is read again
@@ -17,7 +17,7 @@
 //! Never:
 //! - touch the terminal or draw: `ui/` draws from this state;
 //! - start a thread or run a tool: a change is queued with `send_op` and the worker runs it
-//!   (`worker.rs`);
+//!   (`worker/mod.rs`);
 //! - read the monotonic clock (`Instant::now`): every method that needs the time takes `now` from
 //!   its caller, so a test can pick any time it likes. The one exception is the journal's wall-clock
 //!   stamp (`journal.rs`'s `wall_secs`, `SystemTime::now`).

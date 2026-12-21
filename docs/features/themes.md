@@ -317,7 +317,7 @@ The colours are shared by the daemon and the control center, so they live in
 - `mod.rs`: the 16 roles and the 7 hues, read from a colour file holding the 16 roles (the 7 keys of earlier
   versions are refused since 0.4.6, as a file with roles missing). It is independent of any display: the
   control center converts them to ratatui colours, the daemon to pixels.
-- `presets.rs` (its palettes in `presets/classic.rs` and `presets/own.rs`): the compiled-in themes, each a dark half and (but for Nord, Dracula and Phosphor) a
+- `presets/mod.rs` (its palettes in `presets/classic.rs` and `presets/own.rs`): the compiled-in themes, each a dark half and (but for Nord, Dracula and Phosphor) a
   light half, taken from the official palettes, with the last six designed for alpheus rather than
   taken from a palette. Role choices follow Catppuccin's UI style guide and map the other families
   by analogy; where an official colour failed the contrast test, the nearest passing palette colour
@@ -333,7 +333,7 @@ The colours are shared by the daemon and the control center, so they live in
 
 In the daemon:
 
-- `watch.rs`: the hot reload. One inotify instance on the configuration directory, one descriptor on
+- `watch/mod.rs`: the hot reload. One inotify instance on the configuration directory, one descriptor on
   the event loop, no thread and no timer. A write, rename, creation or removal of `theme.toml`,
   `colors.toml` or `colors-light.toml` re-resolves the roles once per loop dispatch (the callback
   drains every queued record first), and every surface is repainted once, only when the roles
@@ -350,7 +350,7 @@ In the daemon:
   `raised`) and keeps input to the bar's rows; `halo` keeps 2 px of margin and 4 px of glow room
   inside the surface; `wings` and `tab` (inset 48 px, 0 under 296 px) keep the top edge; `notch`
   starts at the top edge; the other styles keep the usual placement.
-- `BarStyle` (`alpheus-common/src/theme/settings.rs`) maps a name to three internal parts, a shape
+- `BarStyle` (`alpheus-common/src/theme/settings/mod.rs`) maps a name to three internal parts, a shape
   (where the bands are), a surface (how the band is filled) and a decoration (what is drawn on or
   between the groups). Consumers match on a part, never on a name. The parts are not `theme.toml`
   keys: only the 23 names are.
@@ -383,7 +383,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   every preset and mode.
 - `a_preset_is_a_few_hundred_bytes`: a `Roles` is 69 bytes and a `Preset` at most 160, so the fifteen
   presets stay read-only data.
-- `the_theme_and_camera_watches_only_read` (`tests/guardrails.rs`): `watch.rs` and `inotify.rs` never
+- `the_theme_and_camera_watches_only_read` (`tests/guardrails.rs`): `watch/mod.rs` and `inotify.rs` never
   write, create or remove a file, and no other file of the daemon names inotify.
 - **The styles** (`painter/*_tests.rs`, `theme/settings/tests.rs`, `placement.rs`, `layout/tests.rs`,
   `background.rs`): the tests walk `BarStyle::ALL`, so a new style is covered by them without a line

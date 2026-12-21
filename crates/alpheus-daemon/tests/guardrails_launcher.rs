@@ -27,7 +27,7 @@ fn file(name: &str) -> String {
 /// query and must never panic, whatever is typed. Production code only.
 #[test]
 fn the_calculator_has_no_panicking_path() {
-    let list = ["features/launcher/calc.rs", "features/launcher/calc/units.rs", "features/hooks/mod.rs", "features/hooks/app.rs"];
+    let list = ["features/launcher/calc/mod.rs", "features/launcher/calc/units.rs", "features/hooks/mod.rs", "features/hooks/app/mod.rs"];
     for folder in ["features/launcher/calc", "features/hooks"] {
         assert_listed(&list, folder, &[]);
     }
@@ -45,7 +45,7 @@ fn the_calculator_has_no_panicking_path() {
 fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
     let list = [
         "features/launcher/prefix.rs",
-        "features/launcher/symbols.rs",
+        "features/launcher/symbols/mod.rs",
         "features/launcher/symbols/tables/emoji.rs",
         "features/launcher/symbols/tables/emoji_fr.rs",
         "features/launcher/symbols/tables/unicode.rs",
@@ -53,8 +53,8 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
         "features/launcher/symbols/tables/nerd.rs",
         "features/launcher/symbols/fold.rs",
         "features/launcher/symbols/line.rs",
-        "features/launcher/symbols/tables.rs",
-        "features/launcher/symbols/rank.rs",
+        "features/launcher/symbols/tables/mod.rs",
+        "features/launcher/symbols/rank/mod.rs",
         "features/launcher/symbols/tone.rs",
     ];
     assert_listed(&list, "features/launcher/symbols", &[]);
@@ -150,7 +150,9 @@ fn a_clipboard_row_spawns_nothing_from_the_launcher() {
 fn the_launcher_socket_is_bound_only_in_socket_rs() {
     let mut binds = 0;
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    for (p, t) in files_under(&src).into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")) {
+    for (p, t) in
+        files_under(&src).into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
+    {
         let name = p.strip_prefix(&src).expect("path outside src/").to_string_lossy().into_owned();
         let prod = production_code(&t);
         if prod.contains("UnixListener::bind") {
@@ -167,11 +169,11 @@ fn the_launcher_socket_is_bound_only_in_socket_rs() {
 #[test]
 fn the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing() {
     let list = [
-        "features/launcher/files/xbel.rs",
-        "features/launcher/files/mounts.rs",
-        "features/launcher/files/md5.rs",
-        "features/launcher/files/preview.rs",
-        "features/launcher/queries.rs",
+        "features/launcher/files/xbel/mod.rs",
+        "features/launcher/files/mounts/mod.rs",
+        "features/launcher/files/md5/mod.rs",
+        "features/launcher/files/preview/mod.rs",
+        "features/launcher/queries/mod.rs",
     ];
     for name in list {
         let production = production_code(&file(name));
@@ -221,7 +223,7 @@ fn log_statements(code: &str) -> Vec<String> {
 #[test]
 fn the_launcher_files_log_fixed_words() {
     let fixed = ["launcher files: unreadable", "launcher files: too large"];
-    let production = production_code_without_comments(&file("features/launcher/files/recent.rs"));
+    let production = production_code_without_comments(&file("features/launcher/files/recent/mod.rs"));
     let logs = log_statements(&production);
     assert!(!logs.is_empty());
     for l in &logs {
@@ -369,7 +371,7 @@ fn open_folder_stays_on_its_allowlist() {
 /// argv, which `show_items` starts with the literal `"gdbus"`, and no signal of any kind.
 #[test]
 fn open_folder_watches_only_gdbus() {
-    let code = production_code_without_comments(&file("features/launcher/files/show.rs"));
+    let code = production_code_without_comments(&file("features/launcher/files/show/mod.rs"));
     assert_eq!(code.matches("spawn_watched(").count(), 1, "one watched child in show.rs");
     assert_eq!(code.matches("spawn_watched_free(").count(), 0);
     let begin = function_body(&code, "pub fn begin(");
@@ -389,7 +391,7 @@ fn open_folder_watches_only_gdbus() {
 #[test]
 fn the_launcher_guard_never_logs_a_panic_payload() {
     const LEAKS: [&str; 4] = ["panic_text", "downcast", "Err(p)", "Err(payload)"];
-    let host = &file("features/launcher/host.rs");
+    let host = &file("features/launcher/host/mod.rs");
     assert!(
         function_body(&production_code_without_comments(host), "fn guarded_with<R>(").contains("Err(_) =>"),
         "the payload is not even bound"
@@ -401,23 +403,26 @@ fn the_launcher_guard_never_logs_a_panic_payload() {
     }
     assert!(!production_code(host).contains("panic_text"), "features/launcher/host.rs formats no panic payload");
     // The scan threads read .desktop files and source lines: a payload there can quote them.
-    let scan = production_code(&file("features/launcher/scan.rs"));
+    let scan = production_code(&file("features/launcher/scan/mod.rs"));
     for leak in LEAKS.iter().chain(["|p|"].iter()) {
         assert!(!scan.contains(leak), "features/launcher/scan.rs must never read a panic's message ({leak})");
     }
 }
 
-/// The query history is typed text: its file is written by `queries.rs` alone (through `state_file`),
+/// The query history is typed text: its file is written by `queries/mod.rs` alone (through `state_file`),
 /// no other file spells its name or writes the disk for it, and the file's path is only built by
 /// `queries::path_for`, which is `None` with the key at 0.
 #[test]
 fn the_query_history_is_written_only_by_queries_rs() {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut users = Vec::new();
-    for (p, t) in files_under(&src).into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && n != "files_tests.rs")) {
+    for (p, t) in files_under(&src)
+        .into_iter()
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs") && n != "files_tests.rs"))
+    {
         let name = p.strip_prefix(&src).expect("path outside src/").to_string_lossy().into_owned();
         let prod = production_code(&t);
-        if name != "features/launcher/queries.rs" {
+        if name != "features/launcher/queries/mod.rs" {
             assert!(!prod.contains("launcher-queries") && !prod.contains("queries::FILE_NAME"), "the file's name in {name}");
             if prod.contains("Queries") {
                 for w in ["write_private(", "fs::write(", "File::create(", "OpenOptions", "rename("] {
@@ -428,8 +433,8 @@ fn the_query_history_is_written_only_by_queries_rs() {
         }
     }
     users.sort();
-    assert_eq!(users, ["features/launcher/run.rs", "features/launcher/surface/outcome.rs"], "who touches the query history");
-    let q = production_code_without_comments(&file("features/launcher/queries.rs"));
+    assert_eq!(users, ["features/launcher/run/mod.rs", "features/launcher/surface/outcome.rs"], "who touches the query history");
+    let q = production_code_without_comments(&file("features/launcher/queries/mod.rs"));
     assert_eq!(q.matches("write_private(").count(), 1, "one write, through state_file");
     // Both loads go through `read`, the one place the file is opened.
     for f in ["pub fn load(", "pub fn load_for_update("] {
@@ -445,23 +450,23 @@ fn the_query_history_is_written_only_by_queries_rs() {
     assert!(function_body(&q, "pub fn path_for(").contains("(limit > 0)"), "no path with the key off");
     // `record` is a no-op with the key off, and the host builds the path only through `path_for`.
     assert!(function_body(&q, "pub fn record(").contains("self.limit == 0"));
-    assert!(production_code(&file("features/launcher/host.rs")).contains("queries::path_for("));
+    assert!(production_code(&file("features/launcher/host/mod.rs")).contains("queries::path_for("));
 }
 
 /// A query is never in a log line: the history logs one fixed word, and nothing formatted.
 #[test]
 fn the_query_history_logs_a_fixed_word() {
-    for name in ["features/launcher/run.rs", "features/launcher/surface/outcome.rs"] {
+    for name in ["features/launcher/run/mod.rs", "features/launcher/surface/outcome.rs"] {
         let code = production_code_without_comments(&file(name));
         for l in log_statements(&code).into_iter().filter(|l| l.contains("queries")) {
             assert_eq!(l, "log(\"launcher queries: unwritable\")", "{name}");
         }
     }
-    let q = production_code(&file("features/launcher/queries.rs"));
+    let q = production_code(&file("features/launcher/queries/mod.rs"));
     assert!(!q.contains("log(") && !q.contains("crate::log"), "queries.rs logs nothing");
     // Nothing in the record and forget paths formats, prints or logs anything but the fixed word:
     // the query is a local there, and a `{}` or `{q}` would carry it out.
-    let run = production_code_without_comments(&file("features/launcher/run.rs"));
+    let run = production_code_without_comments(&file("features/launcher/run/mod.rs"));
     let outcome = production_code_without_comments(&file("features/launcher/surface/outcome.rs"));
     let paths = [
         ("queries.rs", q.clone()),
@@ -532,7 +537,7 @@ fn the_draw_is_skipped_only_when_the_rows_and_the_thumbnail_are_unchanged() {
 /// after the running flag was taken, and nothing else in the launcher's folder starts a thread.
 #[test]
 fn the_preview_loader_starts_only_behind_its_running_flag() {
-    let prod = production_code_without_comments(&file("features/launcher/files/preview.rs"));
+    let prod = production_code_without_comments(&file("features/launcher/files/preview/mod.rs"));
     let body = function_body(&prod, "fn spawn_with(");
     let flag = body.find("LOADER_RUNNING.swap(true").expect("the flag is taken first");
     let spawn = body.find("thread::Builder").expect("the loader is spawned here");
@@ -542,7 +547,7 @@ fn the_preview_loader_starts_only_behind_its_running_flag() {
     assert_eq!(prod.matches("spawn_with(").count(), 2, "its definition and spawn_loader's one call");
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/launcher");
     for (p, text) in files_under(&src) {
-        if p.ends_with("files/preview.rs") || p.file_name().is_some_and(|n| n == "tests.rs") {
+        if p.ends_with("files/preview/mod.rs") || p.file_name().is_some_and(|n| n == "tests.rs" || p.ends_with("tests/mod.rs")) {
             continue;
         }
         let code = production_code(&text);

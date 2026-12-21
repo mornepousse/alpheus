@@ -25,7 +25,7 @@ pub fn files_under(dir: &Path) -> Vec<(PathBuf, String)> {
 }
 
 /// The `.rs` files under `folder` that a guard's file list neither names nor excludes, named
-/// relative to the nearest ancestor of `folder` called `src` (`launcher/tools/app.rs` for
+/// relative to the nearest ancestor of `folder` called `src` (`launcher/tools/app/mod.rs` for
 /// `src/launcher/tools/app.rs`, as the lists write them), else relative to `folder`'s parent. A list entry names one file, or every file under it when it ends in `/`; so does an
 /// `excluded` entry, `(name, reason)`, whose reason must say why the file is out of the guard
 /// (an empty one panics). Test code (`tests.rs`, a `tests/` folder) is not production code and is

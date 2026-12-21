@@ -1,4 +1,4 @@
-//! Tests of the journal view's logic (`app/journal.rs`): the reads it asks for and when, the follow,
+//! Tests of the journal view's logic (`app/journal/mod.rs`): the reads it asks for and when, the follow,
 //! the buffer's limit, scrolling, the filter and the unit picker.
 
 use super::*;

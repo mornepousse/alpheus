@@ -18,18 +18,18 @@ const SLACK: usize = 0;
 
 /// Functions, files, folders and types with an empty word in their name (`path::name` for a
 /// function or a type, the path for a file or a folder; 1 each).
-const EMPTY_NAMES: &[(&str, usize)] = &[("crates/alpheus-center/src/app/input.rs::do_action", 1)];
+const EMPTY_NAMES: &[(&str, usize)] = &[("crates/alpheus-center/src/app/input/mod.rs::do_action", 1)];
 
 /// Names that stay, with the reason (key, 1, why). `helper` here is the polkit domain term, the
 /// `polkit-agent-helper-1` program the prompt talks to.
 const EXCEPTED_NAMES: &[(&str, usize, &str)] = &[
-    ("crates/alpheus-common/src/polkit_request.rs::HelperPaths", 1, "where polkit-agent-helper-1 may be found"),
-    ("crates/alpheus-polkit-prompt/src/helper.rs::HelperSession", 1, "one run of polkit-agent-helper-1"),
-    ("crates/alpheus-polkit-prompt/src/helper_protocol.rs::HelperLine", 1, "one line of polkit-agent-helper-1's output"),
-    ("crates/alpheus-common/src/polkit_request.rs::probe_helper", 1, "probes polkit-agent-helper-1, a real program"),
-    ("crates/alpheus-polkit-prompt/src/app.rs::on_helper", 1, "the event of polkit-agent-helper-1's output"),
-    ("crates/alpheus-polkit-prompt/src/helper.rs", 1, "the client of polkit-agent-helper-1"),
-    ("crates/alpheus-polkit-prompt/src/helper_protocol.rs", 1, "the line protocol of polkit-agent-helper-1"),
+    ("crates/alpheus-common/src/polkit_request/mod.rs::HelperPaths", 1, "where polkit-agent-helper-1 may be found"),
+    ("crates/alpheus-polkit-prompt/src/helper/mod.rs::HelperSession", 1, "one run of polkit-agent-helper-1"),
+    ("crates/alpheus-polkit-prompt/src/helper_protocol/mod.rs::HelperLine", 1, "one line of polkit-agent-helper-1's output"),
+    ("crates/alpheus-common/src/polkit_request/mod.rs::probe_helper", 1, "probes polkit-agent-helper-1, a real program"),
+    ("crates/alpheus-polkit-prompt/src/app/mod.rs::on_helper", 1, "the event of polkit-agent-helper-1's output"),
+    ("crates/alpheus-polkit-prompt/src/helper", 1, "the client of polkit-agent-helper-1"),
+    ("crates/alpheus-polkit-prompt/src/helper_protocol", 1, "the line protocol of polkit-agent-helper-1"),
 ];
 
 /// The empty word of a name, if it has one; a `CamelCase` name is read as its words.

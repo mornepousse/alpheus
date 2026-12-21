@@ -1,6 +1,6 @@
 //! Tests of the capture flow's pure half (`mod.rs`): which verb does what, one capture at a time,
 //! and the three invariants of `screenshot.sh` (a cancel is silent, the success notice follows a
-//! successful capture only, a failure is critical), the clipboard being the worker's (`deliver.rs`).
+//! successful capture only, a failure is critical), the clipboard being the worker's (`deliver/mod.rs`).
 
 use super::*;
 use alpheus_common::launcher_ipc::CaptureVerb;

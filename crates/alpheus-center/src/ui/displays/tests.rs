@@ -1,4 +1,4 @@
-//! Tests of the Displays tab's drawing (`ui/displays.rs`): its whole screen at 80 by 24 as a
+//! Tests of the Displays tab's drawing (`ui/displays/mod.rs`): its whole screen at 80 by 24 as a
 //! snapshot, the columns an output row keeps, and a panel reference that is not connected. The
 //! rest of the tab's drawing is tested in `ui/tests.rs`.
 

@@ -11,7 +11,7 @@
 //! - drop a device on a signal alone: a removal is confirmed by a read of the device, as an addition
 //!   is (`removed_device_goes`, `a_removal_the_service_denies_keeps_the_device`);
 //! - name a device in a log line (`the_bluetooth_logs_name_no_device`), or read its address;
-//! - act: every change goes through `bt_act.rs`
+//! - act: every change goes through `bt_act/mod.rs`
 //!   (`the_bluetooth_connection_acts_only_through_act_method`,
 //!   `only_bt_app_and_bt_act_name_btact`).
 //!

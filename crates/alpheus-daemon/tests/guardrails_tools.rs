@@ -15,10 +15,10 @@ use files::{assert_listed, files_under, listed};
 fn source_files() -> Vec<(PathBuf, String)> {
     let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
     assert!(f.len() > 10);
-    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
+    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
 }
 
-/// Path of `p` relative to `src/` (e.g. `features/launcher/tools/app.rs`).
+/// Path of `p` relative to `src/` (e.g. `features/launcher/tools/app/mod.rs`).
 fn relative_path(p: &Path) -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     p.strip_prefix(&root).expect("path outside src/").to_string_lossy().into_owned()
@@ -143,13 +143,13 @@ fn every_builtin_argv_stays_on_the_allowlist() {
 const TOOLS_PURE: [&str; 13] = [
     "features/launcher/tools/mod.rs",
     "features/launcher/tools/app/binds_disk.rs",
-    "features/launcher/tools/config.rs",
-    "features/launcher/tools/catalog.rs",
+    "features/launcher/tools/config/mod.rs",
+    "features/launcher/tools/catalog/mod.rs",
     "features/launcher/tools/catalog/blocked.rs",
     "features/launcher/tools/nav/mod.rs",
     "features/launcher/tools/nav/steps.rs",
-    "features/launcher/tools/diag.rs",
-    "features/launcher/tools/panel.rs",
+    "features/launcher/tools/diag/mod.rs",
+    "features/launcher/tools/panel/mod.rs",
     "features/launcher/tools/binds/mod.rs",
     "features/launcher/tools/binds/mango.rs",
     "features/launcher/tools/binds/sway.rs",
@@ -163,7 +163,11 @@ fn the_tools_pure_parts_have_no_panicking_path_and_log_nothing() {
     assert_listed(
         &TOOLS_PURE,
         "features/launcher/tools",
-        &[("features/launcher/tools/read.rs", logs), ("features/launcher/tools/app.rs", logs), ("features/launcher/tools/join.rs", join)],
+        &[
+            ("features/launcher/tools/read/mod.rs", logs),
+            ("features/launcher/tools/app/mod.rs", logs),
+            ("features/launcher/tools/join.rs", join),
+        ],
     );
     let files = source_files();
     for name in TOOLS_PURE.iter().copied() {
@@ -238,7 +242,7 @@ fn the_tools_logs_are_fixed_words() {
     for name in listed(
         "features/launcher/tools",
         &TOOLS_PURE.map(|f| (f, "a pure file: it logs nothing, TOOLS_PURE reads it")),
-        ["features/launcher/tools/read.rs", "features/launcher/tools/app.rs", "features/launcher/tools/join.rs"],
+        ["features/launcher/tools/read/mod.rs", "features/launcher/tools/app/mod.rs", "features/launcher/tools/join.rs"],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         // The code alone: a commented example of a line that would leak is not read as a log call,
@@ -249,7 +253,7 @@ fn the_tools_logs_are_fixed_words() {
         all += &code;
     }
     assert_placeholders_reached(&TOOLS_LOG_PLACEHOLDERS, &all, &["log(", "note("]);
-    let run = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/run.rs").expect("run.rs").1;
+    let run = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/run/mod.rs").expect("run.rs").1;
     // `perform_tool`'s body in the code view: a comment can neither end it early nor pass for a log
     // call.
     let mut found = false;
@@ -281,7 +285,7 @@ fn binds_logs_are_fixed_words_and_counts() {
         notes = notes.replace(count, "");
     }
     assert_eq!(tools_unfixed_log(&notes), None, "a binds note names more than fixed words and counts");
-    let glue = text("features/launcher/tools/app.rs");
+    let glue = text("features/launcher/tools/app/mod.rs");
     let open = function_body(&glue, "fn tools_open_binds(");
     assert!(open.contains("binds::notes(&b, &mut |m| log(m))"), "the glue logs a load through binds::notes");
     assert_eq!(open.matches("log(").count(), 1, "and nothing else");

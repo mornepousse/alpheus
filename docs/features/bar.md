@@ -248,13 +248,13 @@ channel; the state is applied, then the grid is derived, then the painter draws.
 modules and the walk through one event are in [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md) and
 [`docs/tour.md`](../tour.md); the files that carry the bar itself are:
 
-- `wayland.rs`: one layer-shell surface per screen (the `Top` layer, anchored at the top, with an
+- `wayland/mod.rs`: one layer-shell surface per screen (the `Top` layer, anchored at the top, with an
   exclusive zone), tracked live, and a pointer for the clicks and the wheel. Nothing else is asked of
   the compositor, and a screen is redrawn only when its grid changes.
 - `state.rs`: the bar's pure state — what the sources have said, and nothing else.
-- `modules.rs`: every per-module fact, one row per module (its block, its hue, the control center tab
+- `modules/mod.rs`: every per-module fact, one row per module (its block, its hue, the control center tab
   of its click, its segment function, its popup, and the sources it needs).
-- `segments.rs`: the segments of the system modules, each returning nothing when it has nothing to
+- `segments/mod.rs`: the segments of the system modules, each returning nothing when it has nothing to
   show. The whole segment is one click zone, except the tray's, which has one per icon.
 - `layout.rs`: from the state to a screen's grid — the segments laid out left to right in the
   configured order, the elastic window module, the narrow-screen removal order, and the blocks of the
@@ -262,13 +262,13 @@ modules and the walk through one event are in [`docs/ARCHITECTURE.md`](../ARCHIT
   gets a `Passive` one when a button of its module is bound, or when the module has a tooltip and
   `tooltips` is on (`wants_zone`).
 - `actions.rs`: a click or a wheel turn turned into what it does. `bound` reads the button's
-  binding first; `wayland.rs`'s `click` runs its argv through the executor, toggles its popup under
+  binding first; `wayland/mod.rs`'s `click` runs its argv through the executor, toggles its popup under
   the zone, toggles the launcher (the launcher button's press rule) or do-not-disturb, or does
   nothing, and only an unbound button goes on to the defaults (`command`, `ModulePopup::of`).
 - `popup.rs`: the bar's popups, each an `xdg_popup` attached to the bar's own layer surface and placed
   under the cells it hangs from, drawn as rows of cells into a pool of its own. One at a time, and
   everything is dropped whole on close.
-- `startup.rs`: assembling the daemon — the signals, the single-instance lock, the settings, the
+- `startup/mod.rs`: assembling the daemon — the signals, the single-instance lock, the settings, the
   fonts, Wayland, the loop, and only the sources the modules need.
 
 **What the bar reads, and what it writes.**
@@ -296,8 +296,8 @@ modules and the walk through one event are in [`docs/ARCHITECTURE.md`](../ARCHIT
 These are enforced by tests, so a change that breaks one fails the build.
 
 - `the_daemon_only_reads_from_the_compositor` (`tests/guardrails.rs`): the only writes to the
-  compositor are the workspace command and the output configurations, built in `features/displays/wlr.rs` and
-  sent only from `features/displays/app.rs`, plus the clipboard's own selection for a re-copy
+  compositor are the workspace command and the output configurations, built in `features/displays/wlr/mod.rs` and
+  sent only from `features/displays/app/mod.rs`, plus the clipboard's own selection for a re-copy
   ([clipboard](clipboard.md)). `compositor_requests_are_read_only`,
   `mango_writes_only_its_request_lines`, `sway_writes_only_its_messages` and
   `compositor_sockets_opened_only_in_sources` pin each backend's requests, and
@@ -317,7 +317,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   `[bindings.<module>]` tables change no zone, command or popup. The headless
   `a_bound_left_click_never_shows_the_calendar`: a bound button that has a default runs the binding
   alone.
-- `tooltips_name_no_private_field` (`tests/guardrails.rs`): `tooltips.rs` and `features/battery/chip.rs` read no SSID, sink or
+- `tooltips_name_no_private_field` (`tests/guardrails.rs`): `tooltips/mod.rs` and `features/battery/chip/mod.rs` read no SSID, sink or
   source label, notification field or app id, logs nothing and cannot panic.
   `a_module_with_no_tooltip_arms_nothing` and `tooltips_false_arms_no_timer_anywhere`
   (`session_bus/hover.rs`): the hover timer arms only over a tray icon or a module with a tooltip,
@@ -327,7 +327,7 @@ These are enforced by tests, so a change that breaks one fails the build.
 - `a_passive_zone_takes_no_click_of_its_own`: a zone added for a binding gives its module no
   command, popup, launcher, do-not-disturb, timer or media action of its own.
 - `d_bus_is_confined_to_sources_and_read_only`: the `dbus` crate appears in seven files only (`DBUS_FILES`) — the system
-  bus's, Bluetooth's acting connection, the charge limit's in `features/battery/charge/act.rs`, and the session-bus plumbing — and the reading sources can call no
+  bus's, Bluetooth's acting connection, the charge limit's in `features/battery/charge/act/mod.rs`, and the session-bus plumbing — and the reading sources can call no
   method that changes anything; `the_bluetooth_connection_acts_only_through_act_method` pins the one
   connection that does act, and `the_portal_is_read_through_exactly_two_members` and
   `tray_d_bus_is_confined_and_allowlisted` the portal's and the tray's calls.

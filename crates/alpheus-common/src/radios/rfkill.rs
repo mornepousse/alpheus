@@ -13,7 +13,7 @@
 //!
 //! See: docs/features/quick-settings.md (the airplane mode row), docs/features/control-center.md,
 //! docs/configuration.md (`[quick] airplane`, `rfkill_dir`). Callers: the daemon's quick panel
-//! (`quick/app.rs`) and the control center.
+//! (`quick/app/mod.rs`) and the control center.
 
 use super::plain;
 use crate::theme::settings::read_capped;

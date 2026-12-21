@@ -147,10 +147,10 @@ pub(super) fn clip_box(rows: Vec<crate::features::clipboard::history::ClipRow>) 
 
 #[test]
 fn the_card_wipes_its_text_temporaries_and_the_row_text_is_borrowed() {
-    let src = include_str!("panel.rs");
+    let src = include_str!("panel/mod.rs");
     let card = src.split("pub(super) fn draw_card(").nth(1).and_then(|s| s.split("\n}\n").next()).unwrap();
     assert!(card.contains("wipe(&mut cut)") && card.contains("wipe(line)"), "the card must wipe a history row's text temporaries");
-    let src = include_str!("panel/launcher.rs");
+    let src = include_str!("panel/launcher/mod.rs");
     assert!(src.contains("Cow::Borrowed(&c.first[..])"), "a history row's text is borrowed, never cloned");
 }
 

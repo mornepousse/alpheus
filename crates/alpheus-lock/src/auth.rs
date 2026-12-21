@@ -412,7 +412,7 @@ mod tests {
     fn running(pid: libc::pid_t) -> bool {
         let Ok(stat) = std::fs::read_to_string(format!("/proc/{pid}/stat")) else { return false };
         let state = stat.rsplit_once(')').and_then(|(_, rest)| rest.trim_start().chars().next());
-        !matches!(state, None | Some('Z') | Some('X'))
+        !matches!(state, None | Some('Z' | 'X'))
     }
 
     #[test]
@@ -690,8 +690,8 @@ mod tests {
                 libc::socketpair(libc::AF_UNIX, libc::SOCK_STREAM, 0, fds.as_mut_ptr())
             };
             let placed = made == 0 && fds[0] == 0 && only_the_socket(fds[0]) && stdio_open();
-            let mut st: libc::stat = unsafe { std::mem::zeroed() };
-            let mut null: libc::stat = unsafe { std::mem::zeroed() };
+            // SAFETY: an all-zero `libc::stat` is a valid value, overwritten by the calls below.
+            let (mut st, mut null): (libc::stat, libc::stat) = unsafe { (std::mem::zeroed(), std::mem::zeroed()) };
             // SAFETY: fstat(2) and stat(2) into zeroed structs; a NUL-terminated path.
             let ok = unsafe {
                 libc::fstat(0, &mut st) == 0

@@ -15,7 +15,7 @@ use files::{assert_listed, files_under};
 fn source_files() -> Vec<(PathBuf, String)> {
     let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
     assert!(f.len() > 10);
-    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
+    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
 }
 
 /// Path of `p` relative to `src/`.
@@ -48,10 +48,10 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
         "features/wifi/attempt.rs",
         "features/wifi/rows.rs",
         "features/wifi/follow.rs",
-        "features/quick/app.rs",
+        "features/quick/app/mod.rs",
         "features/quick/spawn.rs",
         "features/quick/draw.rs",
-        "popup.rs",
+        "popup/mod.rs",
         "popup/keyboard.rs",
         "popup/open.rs",
     ];

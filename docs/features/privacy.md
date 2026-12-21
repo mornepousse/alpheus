@@ -125,7 +125,7 @@ repainted by each change and closed when nothing is left.
   or the privacy functions of the sound model.
 - `the_tray_spawns_no_thread` (its list names `features/privacy/mod.rs`, `camera.rs` and `camera_app.rs`): no
   thread, process or command.
-- `the_theme_and_camera_watches_only_read`: `camera.rs`, `watch.rs` and `inotify.rs` never write,
+- `the_theme_and_camera_watches_only_read`: `camera.rs`, `watch/mod.rs` and `inotify.rs` never write,
   create or remove a file, and no other file of the daemon names inotify.
 - `nothing_resident_while_the_launcher_is_closed`: counts the timers, event-loop sources and threads
   the daemon builds, so the camera's timer and fd cannot be joined by another unnoticed.

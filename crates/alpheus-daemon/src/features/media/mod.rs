@@ -4,7 +4,7 @@
 //! at 256 characters, at most 8 artists.
 //!
 //! Never:
-//! - name D-Bus: `session_bus/codec.rs` turns what a player sends into this file's `Value`;
+//! - name D-Bus: `session_bus/codec/mod.rs` turns what a player sends into this file's `Value`;
 //! - read the clock: the caller passes `now` as an `Instant`, so a test can choose any time;
 //! - start a thread or a process, or write anything: the module never writes a player's volume,
 //!   never seeks, and never raises or launches a player.
@@ -74,7 +74,7 @@ pub enum Control {
     Previous,
 }
 
-/// A decoded D-Bus variant, built by `session_bus/codec.rs`, so that this file never names `dbus`.
+/// A decoded D-Bus variant, built by `session_bus/codec/mod.rs`, so that this file never names `dbus`.
 /// An integer of any D-Bus width is an `Int`; a type this file has no use for is `Other`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
@@ -149,7 +149,7 @@ pub struct Player {
     /// `Players::seq` at its last status change.
     pub changed: u64,
     /// How many times the status or the title changed: a later reading tells whether anyone touched
-    /// the player since (`features/auto/headset.rs`).
+    /// the player since (`features/auto/headset/mod.rs`).
     pub touched: u32,
     /// The last position read (`Get Position`, `Seeked`); None after a status or track change until
     /// the popup resyncs it.

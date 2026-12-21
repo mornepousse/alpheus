@@ -18,7 +18,7 @@ use std::ffi::OsString;
 const MB: u64 = 1024 * 1024;
 /// `MAX_COEFFICIENTS` is 32 MB at 2 bytes per coefficient and every component at full size.
 /// A 3840 x 2160 JPEG on a 1920 x 1080 output is decoded at half scale (`jpeg_target` in
-/// `src/features/wallpaper/decode.rs`, not reachable from here): 1920 x 1080 pixels.
+/// `src/features/wallpaper/decode/mod.rs`, not reachable from here): 1920 x 1080 pixels.
 const HALF_4K: u64 = 1920 * 1080;
 const PROGRESSIVE_SIZE: (u32, u32) = (3072, 1728);
 

@@ -1,6 +1,6 @@
 //! The bound-globals glue: the shared-memory and registry handlers of `App`.
 //!
-//! A move out of `wayland.rs`, kept verbatim: the ceiling of that file only goes down.
+//! A move out of `wayland/mod.rs`, kept verbatim: the ceiling of that file only goes down.
 //!
 //! See: docs/ARCHITECTURE.md.
 

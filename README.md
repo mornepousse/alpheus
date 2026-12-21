@@ -235,9 +235,9 @@ alpheus is written with substantial help from an AI coding assistant (Claude Cod
   DisplayLink output can freeze the machine.
 - **No direct writes to the compositor**: only configurable commands, with
   three exceptions, each in one file: the daemon sets the screens' layout through
-  `zwlr_output_configuration_v1` (`features/displays/wlr.rs`), the clipboard history
+  `zwlr_output_configuration_v1` (`features/displays/wlr/mod.rs`), the clipboard history
   sets its own selection (`features/clipboard/control.rs`), and the night light sets the
-  gamma ramps (`features/auto/gamma.rs`); never output power
+  gamma ramps (`features/auto/gamma/mod.rs`); never output power
   management, never `dpms`.
 - **Tests without a graphical session**: every command goes through an
   injectable executor, no test acts on the session.

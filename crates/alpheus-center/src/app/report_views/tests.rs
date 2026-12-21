@@ -1,4 +1,4 @@
-//! Tests of the boot and bug report views' logic (`app/report_views.rs`): the reads they ask for, the
+//! Tests of the boot and bug report views' logic (`app/report_views/mod.rs`): the reads they ask for, the
 //! text held, scrolling, and when Enter or a click copies.
 
 use super::*;

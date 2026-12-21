@@ -1,4 +1,4 @@
-//! Tests of the journal view's drawing (`ui/journal.rs`): the header, the entries and the picker as
+//! Tests of the journal view's drawing (`ui/journal/mod.rs`): the header, the entries and the picker as
 //! snapshots, the times, and the keys the shortcut bar offers.
 
 use crate::app::diagnostics::DiagItem;

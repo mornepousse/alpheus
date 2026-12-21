@@ -1,6 +1,6 @@
 //! The output handler: an output added, updated or gone, and what each surface kind does about it.
 //!
-//! A move out of `wayland.rs`, kept verbatim: the ceiling of that file only goes down.
+//! A move out of `wayland/mod.rs`, kept verbatim: the ceiling of that file only goes down.
 //!
 //! See: docs/ARCHITECTURE.md.
 

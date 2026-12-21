@@ -5,7 +5,7 @@ compositor's own socket for state, and every action that must reach a
 compositor (switching a workspace, focusing a window, logging out) goes through
 an external command that you provide. One exception: the daemon changes the
 screens' layout itself through the Wayland protocol `zwlr_output_configuration_v1`
-(`features/displays/wlr.rs`; the Displays tab and screen profiles, below), never output
+(`features/displays/wlr/mod.rs`; the Displays tab and screen profiles, below), never output
 power management, never `dpms`. This page lists what each compositor gives
 the bar, and exactly which commands alpheus runs and what it expects of them.
 

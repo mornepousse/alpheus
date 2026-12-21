@@ -151,7 +151,7 @@ impl Dispatch2<WlCallback, App> for Settled {
 }
 
 impl App {
-    /// `alpheus-launch --capture <word>` (`features/launcher/socket_glue.rs`). A capture that cannot run says
+    /// `alpheus-launch --capture <word>` (`features/launcher/socket_glue/mod.rs`). A capture that cannot run says
     /// why (the reply is an error, exit 2); one asked while another runs is ignored, with a log word.
     pub(crate) fn capture_verb(&mut self, request: &Request) -> Reply {
         let Request::Capture(verb) = request else { return Reply::Done };
@@ -289,7 +289,7 @@ impl App {
         self.capture_timer_sync();
     }
 
-    /// The selector answered (`select_app.rs`, once its surface is destroyed): the flow decides what
+    /// The selector answered (`select_app/mod.rs`, once its surface is destroyed): the flow decides what
     /// that means for capture `generation`, the one that opened the selector: an earlier capture's
     /// selector (left open by a reset) sets nothing here, and the flow ignores it.
     pub(crate) fn capture_selected(&mut self, output: Option<WlOutput>, generation: u64, answer: SelectorAnswer) {
@@ -396,7 +396,7 @@ impl App {
         self.capture_timer_sync();
     }
 
-    /// The picker answered (`pick_app.rs`, once its surface and its frame are gone): the flow decides
+    /// The picker answered (`pick_app/mod.rs`, once its surface and its frame are gone): the flow decides
     /// what that means for capture `generation`, the one that opened it.
     pub(crate) fn capture_picked(&mut self, generation: u64, answer: PickAnswer) {
         self.capture_guarded("picked", |app| {
@@ -678,7 +678,7 @@ impl App {
         }
     }
 
-    /// The daemon stops (`startup.rs`, before the executor's commands are killed): a tool still open
+    /// The daemon stops (`startup/mod.rs`, before the executor's commands are killed): a tool still open
     /// is closed with its files; a recording gets SIGINT and at most `STOP_LIMIT` to finish its
     /// file, and its ending is logged, never notified (docs/decisions.md, "Recording is the external
     /// tool's, driven and stopped by alpheus").

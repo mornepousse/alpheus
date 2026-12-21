@@ -3,7 +3,7 @@
 //!
 //! Two layouts share the work. The classic one (a terminal smaller than `rail::RAIL_MIN_W` by
 //! `rail::RAIL_MIN_H`) has the tab bar on top, the tab in the middle, then the status line and the
-//! shortcut bar at the foot; the rail one (`rail.rs`) has a left rail of tabs, a header with a live
+//! shortcut bar at the foot; the rail one (`rail/mod.rs`) has a left rail of tabs, a header with a live
 //! summary and, on the last row, the same shortcuts drawn as keycaps. The tab's body is drawn by
 //! `tabs.rs` (and the tab's own `ui/<tab>.rs`), the overlays last (`overlays.rs`) so that their
 //! regions win a click. Below `MIN_W` by `MIN_H` only a message is drawn.

@@ -185,7 +185,7 @@ model and its lock lookup.
   power off first), `warned_at` (a warning moves the end to a minute away at least), `warning_holds`
   (a warning slept through no longer counts), the Tools choices, the chip text, the warning's
   notification and the state line. Like `mod.rs` it reads no clock and starts nothing.
-- `lockscreen.rs`: whether the session is locked, as whether a screen locker of the user's own
+- `lockscreen/mod.rs`: whether the session is locked, as whether a screen locker of the user's own
   runs. It reads `/proc` (the `comm` of each process, then the owner of a match) and nothing else.
 - The tests sit next to each file (`tests.rs`, `app/tests.rs`, `popup/tests.rs`, `shutdown/tests.rs`,
   `lockscreen/tests.rs`).
@@ -232,13 +232,13 @@ read by the same rules, with its end at most 25 hours ahead; a file without it s
 
 **The path of a click, from the bar to `timer_do`.**
 
-1. The bar's click handler (`App::click` in `wayland.rs`) finds which module was clicked. A left
+1. The bar's click handler (`App::click` in `wayland/mod.rs`) finds which module was clicked. A left
    click on the timer's zone calls the popup table's `toggle` for it, which is `OPS` in
-   `features/timer/app.rs`, so `timer_toggle` opens the popup. A middle click goes to
+   `features/timer/app/mod.rs`, so `timer_toggle` opens the popup. A middle click goes to
    `App::timer_middle_click` instead.
 2. Inside the popup, a key reaches `timer_key` (or a pointer event `timer_pointer`), which asks
    `TimerPopup` what to do. If it answers `TimerAction::Do(change)`, the wiring calls `timer_do`.
-3. A verb arrives on the launcher's socket, and `features/launcher/socket_glue.rs` routes it to
+3. A verb arrives on the launcher's socket, and `features/launcher/socket_glue/mod.rs` routes it to
    `timer_verb`, which calls `timer_do` too.
 4. `timer_do` is the one place a change is made. It applies an end that is already due first
    (`change_step`), then the change, then saves the file, writes the log line, sends the chip to
@@ -264,10 +264,10 @@ These are enforced by tests, so a change that breaks one fails the build.
   goes before any warning; and the check looks for a locker in one place, which logs nothing.
 - `the_timer_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the five files' production
   code (the state file is not ours, and the arithmetic is on wall-clock times).
-- `the_tray_spawns_no_thread`: `features/timer/mod.rs`, `features/timer/popup.rs` and `features/timer/shutdown.rs` start no
+- `the_tray_spawns_no_thread`: `features/timer/mod.rs`, `features/timer/popup/mod.rs` and `features/timer/shutdown/mod.rs` start no
   thread, process or command. The list it reads is itself checked: an entry that names no file fails
   the test.
-- `nothing_resident_while_the_launcher_is_closed`: two `DeadlineTimer`s are built in `features/timer/app.rs`
+- `nothing_resident_while_the_launcher_is_closed`: two `DeadlineTimer`s are built in `features/timer/app/mod.rs`
   (the timer's and the shutdown's), and no other timer.
 - The shutdown's own tests: `the_warning_comes_sixty_seconds_before_the_end`,
   `a_past_shutdown_warns_first_then_powers_off`, `a_warning_holds_only_if_the_wall_clock_did_not_outrun_the_monotonic_one`

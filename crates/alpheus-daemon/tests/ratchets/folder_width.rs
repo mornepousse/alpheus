@@ -14,15 +14,10 @@ const DAEMON_ROOT: &str = "crates/alpheus-daemon/src";
 
 /// Folders over the ceiling (workspace path, files).
 const WIDE: &[(&str, usize)] = &[
-    ("crates/alpheus-center/src/app", 26),
-    ("crates/alpheus-center/src/ui", 21),
-    ("crates/alpheus-common/src/backends", 19),
-    ("crates/alpheus-common/src", 19),
-    ("crates/alpheus-daemon/src/features/launcher", 22),
-    ("crates/alpheus-daemon/src/features/notes", 13),
-    ("crates/alpheus-daemon/src/features/quick", 15),
-    ("crates/alpheus-daemon/src/sources/dbus", 17),
-    ("crates/alpheus-lock/src", 16),
+    ("crates/alpheus-common/src/backends", 18),
+    ("crates/alpheus-common/src", 13),
+    ("crates/alpheus-daemon/src/wayland", 13),
+    ("crates/alpheus-lock/src", 15),
 ];
 
 /// The production files directly in each folder, from a list of workspace paths.

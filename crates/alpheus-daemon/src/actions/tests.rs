@@ -63,7 +63,7 @@ fn wheel_scrolls_vertical_and_horizontal() {
     assert_eq!(tray_horizontal(Button::WheelDown), Some(scroll(-120, Orientation::Horizontal)), "right: negative, Plasma's convention");
     assert_eq!(tray_horizontal(Button::WheelUp), Some(scroll(120, Orientation::Horizontal)), "left: positive");
     assert_eq!(tray_horizontal(Button::Left), None);
-    // Through the wheel accumulator, as wayland.rs feeds it: Wayland's
+    // Through the wheel accumulator, as wayland/mod.rs feeds it: Wayland's
     // positive value120 is down (vertical) or right (horizontal).
     let mut w = Wheel::default();
     assert_eq!(w.add(15.0, 0, 120).map(tray_gesture), Some(scroll(-120, Orientation::Vertical)));
