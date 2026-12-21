@@ -5,6 +5,7 @@
 
 pub mod debounce;
 pub mod guard;
+pub(crate) mod host;
 pub mod overlay;
 pub mod popup;
 pub mod run;
