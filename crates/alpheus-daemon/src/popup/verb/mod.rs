@@ -113,5 +113,4 @@ pub(crate) fn popup_verb(app: &mut App, qh: &QueueHandle<App>, verb: PopupVerb) 
 }
 
 #[cfg(test)]
-#[path = "verb_tests.rs"]
 mod tests;
