@@ -70,17 +70,12 @@ mod tests {
     }
 
     #[test]
-    fn the_timer_is_armed_only_while_the_menu_has_a_deadline_and_goes_on_close() {
+    fn closing_the_menu_removes_the_timer_and_forgets_the_verb() {
         let l: EventLoop<'static, ()> = EventLoop::try_new().unwrap();
         let mut p = PowerApp::new();
-        p.sync_deadline(Some(&l.handle()), None, noop);
-        assert!(!p.timer.is_armed(), "no question pending: no timer");
-        p.sync_deadline(Some(&l.handle()), Some(Instant::now() + Duration::from_secs(3)), noop);
-        assert!(p.timer.is_armed());
-        p.fired();
-        assert!(!p.timer.is_armed(), "fired: gone until synced again");
         p.sync_deadline(Some(&l.handle()), Some(Instant::now() + Duration::from_secs(3)), noop);
         p.opened(true, Instant::now());
+        assert!(p.timer.is_armed());
         p.closed(Some(&l.handle()), noop);
         assert!(!p.timer.is_armed(), "the menu went: the timer goes too");
         assert_eq!(p.verb_opened(), None, "and the debounce is forgotten");

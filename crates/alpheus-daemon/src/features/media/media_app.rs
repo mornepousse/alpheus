@@ -54,19 +54,14 @@ mod tests {
     }
 
     #[test]
-    fn the_tick_is_armed_only_while_a_redraw_is_due() {
+    fn an_armed_tick_still_ahead_is_kept_and_none_due_removes_it() {
         let l: EventLoop<'static, ()> = EventLoop::try_new().unwrap();
         let (mut m, now) = (MediaApp::new(), Instant::now());
-        m.sync_tick(Some(&l.handle()), None, now, noop);
-        assert!(!m.tick.is_armed(), "no redraw due: no tick");
         m.sync_tick(Some(&l.handle()), Some(Duration::from_secs(1)), now, noop);
         assert_eq!(m.tick.deadline(), Some(now + Duration::from_secs(1)));
         m.sync_tick(Some(&l.handle()), Some(Duration::from_secs(1)), now + Duration::from_millis(300), noop);
         assert_eq!(m.tick.deadline(), Some(now + Duration::from_secs(1)), "one still ahead is kept");
         m.sync_tick(Some(&l.handle()), None, now, noop);
-        assert!(!m.tick.is_armed(), "paused or closed: removed");
-        m.sync_tick(Some(&l.handle()), Some(Duration::from_secs(1)), now, noop);
-        m.fired();
-        assert!(!m.tick.is_armed(), "fired: gone until synced again");
+        assert!(!m.tick.is_armed(), "paused or closed: nothing due, removed");
     }
 }

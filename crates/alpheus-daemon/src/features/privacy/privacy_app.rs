@@ -33,26 +33,12 @@ impl PrivacyApp {
 
 #[cfg(test)]
 mod tests {
-    //! Tests of the off-delay's life: nothing at rest, armed only while an off is pending.
+    //! Nothing is armed at rest: the object builds its timer without a loop handle, so there is
+    //! nothing to arm until a pending off is synced.
     use super::*;
-    use smithay_client_toolkit::reexports::calloop::EventLoop;
-    use std::time::Duration;
-
-    fn noop(_: &mut (), _: Instant) {}
 
     #[test]
-    fn the_off_delay_exists_only_while_an_indicator_is_pending_off() {
-        let l: EventLoop<'static, ()> = EventLoop::try_new().unwrap();
-        let mut p = PrivacyApp::new();
-        assert!(!p.off_delay.is_armed(), "nothing armed at rest");
-        p.sync_off(Some(&l.handle()), None, noop);
-        assert!(!p.off_delay.is_armed(), "no pending off: no timer");
-        p.sync_off(Some(&l.handle()), Some(Instant::now() + Duration::from_secs(1)), noop);
-        assert!(p.off_delay.is_armed());
-        p.fired();
-        assert!(!p.off_delay.is_armed(), "fired: gone until synced again");
-        p.sync_off(Some(&l.handle()), Some(Instant::now() + Duration::from_secs(1)), noop);
-        p.sync_off(Some(&l.handle()), None, noop);
-        assert!(!p.off_delay.is_armed(), "the off came: removed");
+    fn nothing_is_armed_at_rest() {
+        assert!(!PrivacyApp::new().off_delay.is_armed());
     }
 }

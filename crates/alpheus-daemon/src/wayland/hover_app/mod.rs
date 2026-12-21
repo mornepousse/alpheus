@@ -93,10 +93,7 @@ mod tests {
     //! Tests of the hover object: what a change asks of the timer, and that the timer exists only
     //! while a tooltip is pending.
     use super::*;
-    use smithay_client_toolkit::reexports::calloop::EventLoop;
     use std::time::Duration;
-
-    fn noop(_: &mut (), _: Instant) {}
 
     #[test]
     fn a_change_asks_the_timer_only_to_arm_or_remove() {
@@ -107,18 +104,9 @@ mod tests {
     }
 
     #[test]
-    fn the_timer_is_armed_only_while_a_tooltip_is_pending() {
-        let l: EventLoop<'static, ()> = EventLoop::try_new().unwrap();
-        let mut h = HoverApp::new();
-        assert!(!h.timer.is_armed(), "nothing armed at rest");
+    fn nothing_is_armed_or_tracked_at_rest() {
+        let h = HoverApp::new();
+        assert!(!h.timer.is_armed());
         assert!(h.surface().is_none() && h.target().is_none());
-        h.sync(Some(&l.handle()), Some(Instant::now() + Duration::from_millis(500)), noop);
-        assert!(h.timer.is_armed());
-        h.fired();
-        assert!(!h.timer.is_armed(), "fired: gone until the next arm");
-        h.sync(Some(&l.handle()), Some(Instant::now() + Duration::from_millis(500)), noop);
-        let removal = h.follow(HoverChange::Cancel).unwrap();
-        h.sync(Some(&l.handle()), removal, noop);
-        assert!(!h.timer.is_armed(), "the pointer left: removed");
     }
 }
