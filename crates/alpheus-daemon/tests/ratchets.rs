@@ -29,6 +29,8 @@ mod listed;
 mod names;
 #[path = "ratchets/nesting.rs"]
 mod nesting;
+#[path = "ratchets/test_layout.rs"]
+mod test_layout;
 #[path = "ratchets/type_files.rs"]
 mod type_files;
 #[path = "ratchets/visibility.rs"]
@@ -270,6 +272,25 @@ fn production_files(only: Option<&str>) -> Vec<(String, String)> {
 fn all_production_files() -> &'static [(String, String)] {
     static FILES: std::sync::OnceLock<Vec<(String, String)>> = std::sync::OnceLock::new();
     FILES.get_or_init(|| production_files(None))
+}
+
+/// Every `.rs` file under `crates/*/src`, tests included (workspace path, text), read once.
+fn all_source_files() -> &'static [(String, String)] {
+    static FILES: std::sync::OnceLock<Vec<(String, String)>> = std::sync::OnceLock::new();
+    FILES.get_or_init(|| {
+        let root = workspace();
+        let mut files = Vec::new();
+        for krate in std::fs::read_dir(root.join("crates")).unwrap().flatten() {
+            let src = krate.path().join("src");
+            if src.is_dir() {
+                for (path, text) in files_under(&src) {
+                    files.push((path.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/"), text));
+                }
+            }
+        }
+        files.sort_by(|a, b| a.0.cmp(&b.0));
+        files
+    })
 }
 
 /// Every production function of the workspace: (workspace path, name, lines), in file order.
