@@ -15,6 +15,24 @@ mod long_functions;
 use long_functions::{CEILING, LONG, SLACK, TABLES};
 #[path = "ratchets/feature_paths.rs"]
 mod feature_paths;
+#[path = "ratchets/file_order.rs"]
+mod file_order;
+#[path = "ratchets/folder_width.rs"]
+mod folder_width;
+#[path = "ratchets/functions.rs"]
+mod functions;
+#[path = "ratchets/inline_tests.rs"]
+mod inline_tests;
+#[path = "ratchets/listed.rs"]
+mod listed;
+#[path = "ratchets/names.rs"]
+mod names;
+#[path = "ratchets/nesting.rs"]
+mod nesting;
+#[path = "ratchets/type_files.rs"]
+mod type_files;
+#[path = "ratchets/visibility.rs"]
+mod visibility;
 use feature_paths::{deep_paths, feature_of, pub_mods, top_mods};
 #[path = "ratchets/app_methods.rs"]
 mod app_methods_by_file;
@@ -127,8 +145,23 @@ fn only_app_s_own_methods_are_counted() {
     assert_eq!(app_methods(code), 3);
 }
 
-fn is_ident(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || b == b'_'
+/// A text where `#[cfg(any(test, ...))]` reads as `#[cfg(test)]`: a fake gated by `test` or a
+/// `testing` feature is test code to the ratchets, as it is to the reader.
+fn test_gated(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find("#[cfg(any(test") {
+        out.push_str(&rest[..at]);
+        let end = rest[at..].find(']').map_or(rest.len(), |i| at + i + 1);
+        out.push_str("#[cfg(test)]");
+        rest = &rest[end..];
+    }
+    out + rest
+}
+
+/// The blanked production code of a file: test items gone, comments and literals spaces.
+fn production_view(text: &str) -> String {
+    blanked(&production_code(&test_gated(text)))
 }
 
 /// The production functions of a file, in order of appearance, with their length: the lines from
@@ -138,60 +171,39 @@ fn is_ident(b: u8) -> bool {
 /// `#[cfg(test)]` item inside a function is not part of its length (`rank_tools` in
 /// `features/launcher/model/rank.rs` is 61 source lines and needs no entry).
 fn function_lengths(text: &str) -> Vec<(String, usize)> {
-    let view = blanked(&production_code(text));
-    let b = view.as_bytes();
-    let mut out = Vec::new();
-    let mut i = 0;
-    while i + 2 < b.len() {
-        let word = &b[i..i + 2] == b"fn" && (i == 0 || !is_ident(b[i - 1])) && b[i + 2].is_ascii_whitespace();
-        if !word {
-            i += 1;
-            continue;
-        }
-        let name_start = i + 2 + b[i + 2..].iter().take_while(|c| c.is_ascii_whitespace()).count();
-        let name_end = name_start + b[name_start..].iter().take_while(|c| is_ident(**c)).count();
-        i = name_end.max(i + 2);
-        if name_end == name_start {
-            continue;
-        }
-        let mut depth = 0usize;
-        let mut open = None;
-        for (k, c) in b.iter().enumerate().skip(name_end) {
-            match c {
-                b'(' | b'[' => depth += 1,
-                b')' | b']' => depth = depth.saturating_sub(1),
-                b';' if depth == 0 => break,
-                b'{' if depth == 0 => {
-                    open = Some(k);
-                    break;
-                }
-                _ => {}
-            }
-        }
-        let Some(open) = open else { continue };
-        let mut braces = 0usize;
-        let mut close = open;
-        for (k, c) in b.iter().enumerate().skip(open) {
-            match c {
-                b'{' => braces += 1,
-                b'}' => {
-                    braces -= 1;
-                    if braces == 0 {
-                        close = k;
-                        break;
-                    }
-                }
-                _ => {}
-            }
-        }
-        let lines = 1 + b[name_start - 1..close].iter().filter(|c| **c == b'\n').count();
-        out.push((view[name_start..name_end].to_string(), lines));
-    }
-    out
+    let view = production_view(text);
+    functions::spans(&view)
+        .into_iter()
+        .map(|f| {
+            let lines = 1 + view.as_bytes()[f.name_start - 1..f.close].iter().filter(|c| **c == b'\n').count();
+            (view[f.name_start..f.name_end].to_string(), lines)
+        })
+        .collect()
 }
 
 fn workspace() -> PathBuf {
     daemon().join("../..")
+}
+
+/// The file a `#[path = "x.rs"]` attribute names, from the attribute's own text.
+fn path_attribute(attribute: &str) -> Option<&str> {
+    let rest = attribute.strip_prefix("#[path")?.trim_start().strip_prefix('=')?.trim_start().strip_prefix('"')?;
+    rest.split_once('"').map(|(p, _)| p)
+}
+
+/// A `/`-joined path with its `.` and `..` segments resolved.
+fn normalised(path: &str) -> String {
+    let mut out: Vec<&str> = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "." => {}
+            ".." => {
+                out.pop();
+            }
+            p => out.push(p),
+        }
+    }
+    out.join("/")
 }
 
 /// The files and folders (workspace-relative, `/`-joined) that a `#[cfg(test)] mod name;` of this
@@ -204,8 +216,11 @@ fn declared_test_modules(rel: &str, text: &str) -> Vec<String> {
     let mut found = Vec::new();
     for (at, _) in view.match_indices("#[cfg(test)]") {
         let mut rest = view[at + "#[cfg(test)]".len()..].trim_start();
+        let mut path = None;
         while rest.starts_with("#[") {
             let Some(end) = rest.find(']') else { break };
+            let at = view.len() - rest.len();
+            path = path.or_else(|| path_attribute(&text[at..at + end]));
             rest = rest[end + 1..].trim_start();
         }
         let rest = rest
@@ -213,7 +228,9 @@ fn declared_test_modules(rel: &str, text: &str) -> Vec<String> {
             .map_or(rest, |r| r.strip_prefix(|c| c == '(').map_or(r, |p| p.split_once(')').map_or(p, |(_, t)| t)))
             .trim_start();
         if let Some(name) = rest.strip_prefix("mod ").and_then(|r| r.split_once(';')).map(|(n, _)| n.trim()) {
-            found.push(format!("{base}/{name}"));
+            let at_path =
+                path.map(|p| normalised(&format!("{}/{}", Path::new(rel).parent().unwrap().to_string_lossy(), p.trim_end_matches(".rs"))));
+            found.push(at_path.unwrap_or_else(|| format!("{base}/{name}")));
         }
     }
     found
@@ -249,10 +266,16 @@ fn production_files(only: Option<&str>) -> Vec<(String, String)> {
     files
 }
 
+/// Every production file of the workspace, read once for all the ratchets of the binary.
+fn all_production_files() -> &'static [(String, String)] {
+    static FILES: std::sync::OnceLock<Vec<(String, String)>> = std::sync::OnceLock::new();
+    FILES.get_or_init(|| production_files(None))
+}
+
 /// Every production function of the workspace: (workspace path, name, lines), in file order.
 fn production_functions() -> Vec<(String, String, usize)> {
     let mut out = Vec::new();
-    for (rel, text) in &production_files(None) {
+    for (rel, text) in all_production_files() {
         out.extend(function_lengths(text).into_iter().map(|(name, n)| (rel.clone(), name, n)));
     }
     out
@@ -315,6 +338,26 @@ fn the_long_function_lists_hold_no_stale_entry() {
         }
     }
     assert!(stale.is_empty(), "\n{}", stale.join("\n"));
+}
+
+/// Every ratchet over production code (long functions, nesting, inline tests, file order, ...)
+/// reads `production_files`: it must see every crate of the workspace, not the daemon alone.
+#[test]
+fn the_production_walk_sees_every_crate() {
+    for krate in std::fs::read_dir(workspace().join("crates")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()) {
+        let prefix = format!("crates/{krate}/src/");
+        assert!(all_production_files().iter().any(|(rel, _)| rel.starts_with(&prefix)), "no production file under {prefix}");
+    }
+}
+
+#[test]
+fn a_test_module_with_a_path_attribute_is_read_where_the_attribute_points() {
+    let text = "fn f() {}\n#[cfg(test)]\n#[path = \"verb_tests.rs\"]\nmod tests;\n#[cfg(test)]\nmod plain;\n";
+    assert_eq!(
+        declared_test_modules("crates/c/src/popup/verb.rs", text),
+        ["crates/c/src/popup/verb_tests", "crates/c/src/popup/verb/plain"]
+    );
+    assert_eq!(normalised("a/b/../c/./d"), "a/c/d");
 }
 
 #[test]

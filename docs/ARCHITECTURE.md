@@ -199,7 +199,7 @@ A file too big becomes a folder of the same name. A subject none of these names 
 named for it (`alert.rs`).
 
 The tests of a file are a child module of it: inline, `#[cfg(test)] mod tests { … }` at the end of
-the file while they are short (`alert.rs`, `bus.rs`), or in the folder of that file once they are
+the file while they are short (80 lines at most, `alert.rs`, `bus.rs`), or in the folder of that file once they are
 not: `chip.rs` has `chip/tests.rs`, declared in `chip.rs` as `#[cfg(test)] mod tests;`. A child
 module sees its parent's private items, so a test reaches what the file keeps private and nothing
 is made `pub` for it. A second group of tests of the
@@ -263,8 +263,11 @@ Moving and changing are never in the same commit. A move changes no behaviour. T
 [`CONTRIBUTING.md`](../CONTRIBUTING.md) ("A move keeps the guardrails"), its header in [`STYLE.md`](STYLE.md). The ratchets in
 `crates/alpheus-daemon/tests/ratchets.rs` and its `ratchets/` folder keep the rest from getting worse
 (`App`'s fields and methods, file by file; the daemon's root files; public submodules and deep paths
-between features; the pairs of features that use each other; long functions); their figures only go
-down.
+between features; the pairs of features that use each other; long functions) and, over every crate,
+what makes code costly to read: functions over 60 lines or nested over 4 blocks, inline tests over
+80 lines, constants below functions, several important types in one file, a folder of more than 12
+files, a bare `pub` field or feature item, a name like `helper`. See [`STYLE.md`](STYLE.md), "What is
+checked". Their figures only go down.
 
 #### Where each feature stands
 
@@ -597,7 +600,9 @@ Unit tests sit beside the code. Guardrail tests read the *source files*
 (`crates/alpheus-daemon/tests/guardrails.rs`, `crates/alpheus-center/tests/guardrails.rs`,
 `crates/alpheus-common/tests/boundaries.rs`). The ratchets of `crates/alpheus-daemon/tests/ratchets.rs`
 count what is not tidied yet (`App`'s fields and methods, the files at the daemon's root, the
-functions over 60 lines) and fail when a figure moves; each only goes down. Integration tests use a private `dbus-daemon` (never
+functions over 60 lines, the readability counts of [`STYLE.md`](STYLE.md)) and fail when a figure
+moves or a new offender appears; each only goes down. An inline test module over 80 lines belongs in
+`<module>/tests.rs` (Inside a feature). Integration tests use a private `dbus-daemon` (never
 the session or system bus), fake Hyprland and Mango sockets, a headless sway and fake `pw-dump` and
 MPRIS peers; those that need sway are `#[ignore]`d. The [budget tests](GLOSSARY.md#budget-test)
 (`crates/alpheus-daemon/tests/memory.rs` and `memory/`) measure [PSS](GLOSSARY.md#pss) and wake-ups of the real
