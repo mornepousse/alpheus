@@ -223,7 +223,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/inotify.rs", 3),
     ("crates/alpheus-daemon/src/layout/mod.rs", 8),
     ("crates/alpheus-daemon/src/link.rs", 14),
-    ("crates/alpheus-daemon/src/list.rs", 6),
+    ("crates/alpheus-daemon/src/list/mod.rs", 6),
     ("crates/alpheus-daemon/src/modules/mod.rs", 10),
     ("crates/alpheus-daemon/src/painter/powerline.rs", 4),
     ("crates/alpheus-daemon/src/painter/split.rs", 4),

@@ -1697,7 +1697,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "popup/keyboard.rs",
     "popup/open.rs",
     "features/calendar/mod.rs",
-    "list.rs",
+    "list/mod.rs",
     "watch/mod.rs",
     "appearance/mod.rs",
     "state_file.rs",

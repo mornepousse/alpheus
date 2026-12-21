@@ -56,7 +56,6 @@ pub const OVER: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/power/app.rs", 195),
     ("crates/alpheus-daemon/src/features/privacy/camera.rs", 340),
     ("crates/alpheus-daemon/src/features/quick/bt_app.rs", 143),
-    ("crates/alpheus-daemon/src/list.rs", 89),
     ("crates/alpheus-daemon/src/log.rs", 88),
     ("crates/alpheus-daemon/src/placement.rs", 156),
     ("crates/alpheus-daemon/src/session.rs", 110),
