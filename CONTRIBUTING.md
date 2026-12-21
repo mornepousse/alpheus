@@ -108,12 +108,24 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   on a feature (it has a spec and a plan) starts by moving the feature there, then the work
   begins. A small fix tidies only the functions it changes and moves nothing. A move and a change
   are never in one commit. The layout is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-- **Ratchets.** `crates/alpheus-daemon/tests/ratchets.rs` counts `App`'s fields and methods, the
-  files at the daemon's root and the functions over 60 lines. Each figure only goes down: a count
-  that rises fails, and one that falls asks for its constant to be lowered. `App` gains one field
-  per feature, its object, typed with its full `crate::features::` path, and no other; a new
-  method goes on that object, and one that must be on `App` (it needs more than two other objects)
-  first frees another. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+- **Ratchets.** `crates/alpheus-daemon/tests/ratchets.rs` counts what makes the daemon costly to
+  read: `App`'s fields, methods and free functions, the files at the daemon's root and the
+  functions over 60 lines. Each figure only goes down: a count that rises fails, and one that
+  falls asks for its constant to be lowered. The `App` counts are reported, not targeted. The
+  ratchet that leads is the leaf rule: outside a short, shrinking list of Wayland-glue files, no
+  file under `features/` names `App` or another feature's state (target; see
+  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "The ratchets").
+- **A new feature is a leaf.** It never names `App` and never touches another feature's state. It
+  takes explicit arguments and returns its own small `Out`, which the root maps in one `match`.
+  Nothing new goes on `App`: no field, no method, no free function over `App`. A popup or overlay
+  is asked of the host and answered by event; the keyboard, the repaint and the overlay
+  exclusion are derived by the refresh pass, not commanded. The rules and invariants are in
+  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "The target and its rules".
+- **Restructuring.** When a plan moves code toward that target, the owner's rule applies: tests
+  run at the end of a batch (clippy, workspace tests, fmt), not at each step, and a move needs no
+  mutation proof. New design logic is still tested first and mutated once, at the end of its
+  batch. Identical behaviour is not required; each behaviour change is listed in the batch's
+  report. The owner's decisions in `docs/decisions.md` and the panic guards are kept.
 - **A move keeps the guardrails.** A file that leaves a folder a guardrail scans by prefix joins
   the scan by name or by its new folder, and a moved file is named in every list that named it; a guard never skips a
   file it cannot find. A moved file takes the short header of [`docs/STYLE.md`](docs/STYLE.md) in

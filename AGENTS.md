@@ -112,12 +112,22 @@ anonymized fixtures, budgets, one change per commit, English) are in `CONTRIBUTI
   dependencies.
 - **Consult the owner on product-visible choices** a feature page or `docs/decisions.md` does not settle: stop and ask,
   with a recommendation. Purely technical choices are yours; say which you made.
-- **Tidy as you work, never in a sweep.** `App` gains one field per feature, its object, typed with
-  its full `crate::features::` path, and no other; a new method goes on that object, and one that
-  must be on `App` (it needs more than two other objects) first frees another. The daemon's root
-  gets no new file, and a function over 60 lines is listed (`crates/alpheus-daemon/tests/ratchets.rs`).
-  The layout and when code moves are in `docs/ARCHITECTURE.md` and `CONTRIBUTING.md`. A move is its
-  own commit.
+- **Tidy as you work, never in a sweep; new code follows the leaf rule.** A new feature is a leaf
+  in `crates/alpheus-daemon/src/features/<name>/`: it never names `App` and never touches another
+  feature's state, takes what it reads as explicit arguments, and returns its own small `Out`
+  that the root maps in one `match`. It adds nothing new on `App` (no field, no method, no free
+  function over `App`); the root holds the leaf's object and calls it. Its only `App` contact is
+  its Wayland glue (a `Dispatch` impl, a `QueueHandle<App>` parameter), in a file the ratchet
+  lists. The rule, the target and the invariants I1 to I11 are in `docs/ARCHITECTURE.md`, which
+  also says where the code has not caught up. The daemon's root gets no new file, and a function
+  over 60 lines is listed (`crates/alpheus-daemon/tests/ratchets.rs`). A move is its own commit.
+- **During a restructuring** (a plan that moves code toward the target; the owner's rule of
+  2026-12-21): test at the end of a batch (clippy, workspace tests, fmt), not at each step; no
+  per-commit `--exec`, no mutation proof per move; the headless suite once per batch or two, CPU
+  and memory at the milestones. New design logic (the host, a lookup, a service) is the exception:
+  its tests are written first and its mutations proved once, at the end of its batch. Identical
+  behaviour is not required, but every behaviour change is listed in the batch's report, and the
+  owner's decisions (`docs/decisions.md`) and the panic guards stay.
 - **Lightness first.** No new dependency, thread, timer or polling without a written reason and a
   measurement.
 
