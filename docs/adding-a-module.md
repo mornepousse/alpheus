@@ -193,7 +193,7 @@ A module popup is three small additions (then fill in the row's `popup` field):
   `an_unknown_request_exits_3_naming_the_option` and `an_unknown_word_exits_3_naming_the_option`
   (`src/tests.rs`), and `an_old_daemon_refusing_a_verb_exits_3_after_one_request`
   (`crates/alpheus-launch/tests/client.rs`).
-- `src/features/launcher/socket_glue/mod.rs`: `Route::Timer` sends the request to `App::timer_verb`
+- `src/shell/socket/glue/mod.rs`: `Route::Timer` sends the request to `App::timer_verb`
   (`src/features/timer/app/mod.rs`), answered before the launcher's own guard. The reply is an error when the
   module is not in `modules` (a headless test, `timer_verbs_need_the_module`).
 - The exhaustive match in the guardrail `adding_a_request_variant_must_update_this_exhaustive_match`
@@ -306,7 +306,7 @@ anything.
 | clock tick, start | `src/startup/mod.rs` (`timer_check_clock`, `timer_load`) | `the_timer_is_wired_through_one_path` |
 | middle click | `src/actions/mod.rs` (`timer_middle`) | `src/actions/tests.rs` |
 | popup | `src/features/timer/popup/mod.rs`, `src/popup/mod.rs` | `one_popup_row_per_variant_in_variant_order` |
-| verb | `launcher_ipc/mod.rs`, `launcher_ipc/verbs.rs`, `alpheus-launch/src/lib.rs`, `socket_glue/mod.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `a_daemon_without_timer_is_too_old` |
+| verb | `launcher_ipc/mod.rs`, `launcher_ipc/verbs.rs`, `alpheus-launch/src/lib.rs`, `shell/socket/glue/mod.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `a_daemon_without_timer_is_too_old` |
 | guardrails | `tests/guardrails.rs` | the ones named in step 9 |
 | ratchets | `tests/ratchets.rs` (a new feature adds its one `App` field, typed with its full `crate::features::` path; its methods go on its object) | `app_gets_no_new_field`, `app_gets_no_new_method`, `no_function_is_longer_than_its_ceiling` |
 | headless | `tests/headless_session/timer.rs` | `timer::timer_a_click_opens_the_popup_and_enter_starts_a_countdown` |

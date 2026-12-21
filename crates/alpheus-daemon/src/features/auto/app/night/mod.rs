@@ -285,7 +285,7 @@ fn body_of(row: NightRow) -> NightBody {
     NightBody::On { state, in_use }
 }
 
-/// `night-light` and `night-light auto|on|off` (`features/launcher/socket_glue/mod.rs`): the row from
+/// `night-light` and `night-light auto|on|off` (`shell/socket/glue/mod.rs`): the row from
 /// memory and the clock; a choice is taken as the row's own toggle is, and the open panel repainted.
 pub(crate) fn night_request(app: &mut App, request: &Request) -> Reply {
     match request {

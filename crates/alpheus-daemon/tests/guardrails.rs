@@ -1132,11 +1132,11 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("startup/mod.rs", "Timer::", 2),
         // The launcher's request deadline, armed per connection and removed once it is read; the
         // listener's resume, armed only after an accept() error.
-        ("features/launcher/socket_glue/mod.rs", "Timer::", 2),
+        ("shell/socket/glue/mod.rs", "Timer::", 2),
         // The bar's signal guard.
         ("startup/mod.rs", "thread::Builder", 1),
         // The launcher's listening socket (its fd: the one thing at rest) and one watch per connection being read.
-        ("features/launcher/socket_glue/mod.rs", "Generic::new", 2),
+        ("shell/socket/glue/mod.rs", "Generic::new", 2),
         // The tray's session-bus fd (only inserted when "tray" is in modules and a
         // session bus answers — an unused module costs nothing at runtime, but the call itself is
         // still in the source).
@@ -4772,7 +4772,7 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ("shell/run.rs", "{program}: program not found", "the launcher's message box (a launch failure shows in the box), not the log"),
         ("shell/run.rs", "{program}: timed out", "the same"),
         ("shell/run.rs", "{program}: {m}", "the same"),
-        ("features/launcher/socket.rs", "read: {e}", "the reply to the launcher's client, not the log"),
+        ("shell/socket/mod.rs", "read: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/surface/open.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
         (

@@ -176,7 +176,7 @@ fn the_real_paths_use_the_guard_and_the_stamp() {
         read.contains("let stamp = self.voice.area_stamp();") && read.contains("Source::Area(stamp)"),
         "the stamp is not the press: {read}"
     );
-    let glue = production_code_without_comments(&std::fs::read_to_string(src.join("features/launcher/socket_glue/mod.rs")).unwrap());
+    let glue = production_code_without_comments(&std::fs::read_to_string(src.join("shell/socket/glue/mod.rs")).unwrap());
     assert!(glue.contains("Route::Voice => reply_guarded(conn, &crate::features::voice::request(state, &request))"));
 }
 

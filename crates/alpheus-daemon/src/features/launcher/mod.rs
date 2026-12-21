@@ -20,8 +20,6 @@ pub(crate) mod processes_app;
 pub mod queries;
 pub mod run;
 pub mod scan;
-pub mod socket;
-pub(crate) mod socket_glue;
 pub mod sources;
 pub mod surface;
 pub mod symbols;

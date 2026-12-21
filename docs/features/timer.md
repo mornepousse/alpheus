@@ -238,7 +238,7 @@ read by the same rules, with its end at most 25 hours ahead; a file without it s
    `App::timer_middle_click` instead.
 2. Inside the popup, a key reaches `timer_key` (or a pointer event `timer_pointer`), which asks
    `TimerPopup` what to do. If it answers `TimerAction::Do(change)`, the wiring calls `timer_do`.
-3. A verb arrives on the launcher's socket, and `features/launcher/socket_glue/mod.rs` routes it to
+3. A verb arrives on the launcher's socket, and `shell/socket/glue/mod.rs` routes it to
    `timer_verb`, which calls `timer_do` too.
 4. `timer_do` is the one place a change is made. It applies an end that is already due first
    (`change_step`), then the change, then saves the file, writes the log line, sends the chip to

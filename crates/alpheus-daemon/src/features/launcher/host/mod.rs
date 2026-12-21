@@ -10,7 +10,6 @@ use crate::features::launcher::history::History;
 use crate::features::launcher::model::{Launcher, Origin, Outcome};
 use crate::features::launcher::queries;
 use crate::features::launcher::scan::{Catalog, ScanEnv, SourcePlan};
-use crate::features::launcher::socket::Conn;
 use crate::features::launcher::sources::Entries;
 use crate::features::launcher::surface::{history_path_for, reply_on_close};
 use crate::features::launcher::symbols;
@@ -18,6 +17,7 @@ use crate::features::launcher::tools::join::clipboard_state;
 use crate::log::write as log;
 use crate::shell::guard::guarded;
 use crate::shell::overlay::CloseReason;
+use crate::shell::socket::Conn;
 use crate::state::Feed;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{DmenuFlags, Reply, Request};
@@ -683,7 +683,7 @@ impl App {
         qh: &QueueHandle<App>,
         lines: Vec<String>,
         ids: Vec<(u32, String)>,
-        pending: crate::features::launcher::socket::Pending,
+        pending: crate::shell::socket::Pending,
     ) {
         let qh = qh.clone();
         // A panic inside: the client it held is dropped (it reads a closed connection, exit 2).

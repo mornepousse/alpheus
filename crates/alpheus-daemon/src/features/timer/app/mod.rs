@@ -200,7 +200,7 @@ impl App {
     }
 
     /// Handles an `alpheus-launch --timer …` request; it is answered before the launcher's own
-    /// guard (see `features/launcher/socket_glue/mod.rs`). The answer is an error when the module is not in
+    /// guard (see `shell/socket/glue/mod.rs`). The answer is an error when the module is not in
     /// `modules`, and Done otherwise. Every verb first applies `Seen`, so a `done` chip is
     /// dismissed; `"nothing to <word>"` goes to the log only when neither that nor the verb changed
     /// anything.

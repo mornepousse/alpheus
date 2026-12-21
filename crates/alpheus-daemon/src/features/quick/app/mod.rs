@@ -269,7 +269,7 @@ impl App {
     }
 
     /// `alpheus-launch --quick [sound]`, answered before the launcher's guard
-    /// (`features/launcher/socket_glue/mod.rs`, `watch_connection`): toggles the panel on the focused output, the keyboard without a grab;
+    /// (`shell/socket/glue/mod.rs`, `watch_connection`): toggles the panel on the focused output, the keyboard without a grab;
     /// a verb within TOGGLE_DEBOUNCE of the verb's own open is ignored. Done, also
     /// without the module (nothing opens).
     pub(crate) fn quick_verb(&mut self, request: &Request) -> Reply {

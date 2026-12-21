@@ -123,7 +123,7 @@ impl App {
         self.power_action(action);
     }
 
-    /// `alpheus-launch --power`, answered before the launcher's guard (`features/launcher/socket_glue/mod.rs`):
+    /// `alpheus-launch --power`, answered before the launcher's guard (`shell/socket/glue/mod.rs`):
     /// toggles the menu under the bar's right end on the focused output, the keyboard taken without
     /// a grab. An open launcher is closed first; a verb within the debounce of the verb's own open
     /// is ignored; an error when no `[quick]` session command is set or no bar can anchor the menu.

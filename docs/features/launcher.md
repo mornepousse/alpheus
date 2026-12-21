@@ -354,7 +354,7 @@ freed at close.
 - `run.rs`: the only place the launcher builds a command line. Apps start in their own systemd scope
   when a user manager exists, fully detached otherwise, and `Exec` is expanded per the Desktop Entry
   specification.
-- `socket.rs` and `socket_glue/mod.rs`: the daemon's side of the launcher socket, owner-only (mode 0600
+- `shell/socket/mod.rs` and `shell/socket/glue/mod.rs`: the daemon's side of the launcher socket, owner-only (mode 0600
   and the peer's uid checked), read without ever blocking, every request bounded, with the listener
   and each connection on the event loop and a deadline per request. The socket's path is only ever
   built by `launcher_ipc::socket_path`, so it cannot drift between the daemon and `alpheus-launch`.
@@ -366,7 +366,7 @@ freed at close.
   keyboard focus, one transparent 1×1 scrim per output scaled by `wp_viewporter` to catch a click
   outside, the `App`'s keyboard (shared with the popups), and buffers from a pool of its own.
 
-**The path of one open.** A verb arrives on the socket; `socket_glue/mod.rs` hands the request to
+**The path of one open.** A verb arrives on the socket; `shell/socket/glue/mod.rs` hands the request to
 `host.rs`, which decides what it means and asks `surface.rs` for the box, while the scan thread
 builds the catalog (the apps, then the sources) and delivers it by generation, so a late answer for
 an earlier open is dropped. Keys reach `model.rs`, whose `Outcome` the Wayland side applies; an

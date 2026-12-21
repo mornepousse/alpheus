@@ -1,6 +1,6 @@
 //! The daemon's side of the launcher socket: owner-only (0600, the peer's uid checked), read without
 //! blocking, every request bounded by `launcher_ipc`'s limits and `REQUEST_DEADLINE`. Pure of calloop:
-//! `socket_glue/mod.rs` registers the descriptors, `host.rs` keeps a dmenu client's `Pending`.
+//! `glue/mod.rs` registers the descriptors, `launcher/host` keeps a dmenu client's `Pending`.
 //!
 //! See: docs/features/launcher.md ("How it is built").
 
@@ -13,6 +13,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
+
+pub mod glue;
 
 pub const REQUEST_DEADLINE: Duration = Duration::from_secs(2);
 pub const REPLY_TIMEOUT: Duration = Duration::from_millis(200);
@@ -149,7 +151,7 @@ impl Server {
                 return Ok(None);
             }
             // Anything else (EMFILE, ENFILE, ENOBUFS…) stays pending: the
-            // caller pauses the listener (socket_glue/mod.rs, `drain_listener`).
+            // caller pauses the listener (glue/mod.rs, `drain_listener`).
             Err(e) => return Err(e),
         };
         match peer_uid_fn(&stream) {

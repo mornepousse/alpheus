@@ -413,7 +413,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`.
 - **`features/launcher/`** ([launcher](features/launcher.md), keys in [`configuration.md`](configuration.md), verbs in [`cli.md`](cli.md)).
   The application launcher: a centred Overlay box created at open and freed at close. `host.rs`
-  decides the socket's requests; `surface.rs` is the Wayland side; `socket.rs` and `socket_glue/mod.rs`
+  decides the socket's requests; `surface.rs` is the Wayland side; `shell/socket/` (and its `glue/`)
   the socket; `scan/mod.rs` the catalog built on a short-lived thread at each open; `tools/` (the
   [Tools menu](features/tools-menu.md)) is a mode of the box, `tools/join.rs` is the one file
   that names the clipboard, Shield and diagnostics for it, and `tools/diag/mod.rs` builds the
@@ -575,7 +575,7 @@ domain), `displays/`, `diagnostics/` (parsers, redaction, the bug report), `comp
 compositor, from its environment variables; it opens no socket) and `launcher_ipc/mod.rs` (the wire
 protocol: std only, every size bounded as soon as it is known). `alpheus-launch` is one `run`
 function: parse a verb, send one request on `$XDG_RUNTIME_DIR/alpheus-launcher.sock` (owner-only,
-mode 0600; the daemon's side is `features/launcher/socket.rs`), print the answer. The control center is its
+mode 0600; the daemon's side is `shell/socket/mod.rs`), print the answer. The control center is its
 second client (the Displays tab's verbs, the Diagnostics tab's `failed-refresh`).
 
 ## Threads

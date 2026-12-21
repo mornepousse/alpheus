@@ -37,8 +37,6 @@
 
 use crate::clock::{self, LocalTime};
 use crate::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
-use crate::features::launcher::socket::Server;
-use crate::features::launcher::socket_glue::{launcher_socket_outcome, watch_launcher_socket};
 use crate::features::launcher::sources::Entries;
 use crate::features::launcher::tools::nav::{Counts, StateJob};
 use crate::features::launcher::{host::launcher_scan_mail, scan::Catalog};
@@ -51,6 +49,8 @@ use crate::pipewire::Scope;
 use crate::session_bus::bus::SessionBus;
 use crate::session_bus::router::{Tray, TrayOutput};
 use crate::shell::overlay::CloseReason;
+use crate::shell::socket::Server;
+use crate::shell::socket::glue::{launcher_socket_outcome, watch_launcher_socket};
 use crate::sources;
 use crate::sources::dbus::Domain;
 use crate::sources::resources;

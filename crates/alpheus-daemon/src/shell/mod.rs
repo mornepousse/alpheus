@@ -6,3 +6,4 @@
 pub mod guard;
 pub mod overlay;
 pub mod run;
+pub mod socket;

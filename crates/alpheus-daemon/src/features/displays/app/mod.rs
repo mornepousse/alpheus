@@ -13,10 +13,10 @@ use crate::deadline::DeadlineTimer;
 use crate::features::displays::control::{Action, Controller, Event, ReplyTo};
 use crate::features::displays::model::{Head, Target, to_output};
 use crate::features::displays::wlr::Wlr;
-use crate::features::launcher::socket::{Conn, Pending};
-use crate::features::launcher::socket_glue::reply_guarded;
 use crate::log::write as log;
 use crate::shell::guard::guarded;
+use crate::shell::socket::glue::reply_guarded;
+use crate::shell::socket::{Conn, Pending};
 use crate::wayland::App;
 use alpheus_common::displays::profiles::{self, Profile};
 use alpheus_common::displays::wire::{ERROR_NO_MANAGER, ERROR_NO_TRIAL, ERROR_OFF, Snapshot, Status, decode_desired, encode_snapshot};
@@ -334,7 +334,7 @@ impl App {
         }
     }
 
-    /// A displays verb from the launcher socket (`features/launcher/socket_glue/mod.rs`).
+    /// A displays verb from the launcher socket (`shell/socket/glue/mod.rs`).
     pub(crate) fn displays_verb(&mut self, request: &Request, conn: Conn) {
         let module_on = self.bar.config.modules.contains(&ModuleId::Displays);
         let (qh, handle) = (self.qh.clone(), self.loop_handle.clone());

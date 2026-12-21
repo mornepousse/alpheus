@@ -8,8 +8,6 @@
 
 use crate::config::ShieldConfig;
 use crate::deadline::DeadlineTimer;
-use crate::features::launcher::socket::{Conn, Pending};
-use crate::features::launcher::socket_glue::reply_guarded;
 use crate::features::quick::shield::ShieldAsk;
 use crate::features::shield::run::spawn_job;
 use crate::features::shield::usb::{Parsed, allow_argv};
@@ -20,6 +18,8 @@ use crate::features::shield::{
 };
 use crate::log::write as log;
 use crate::popup::PopupBody;
+use crate::shell::socket::glue::reply_guarded;
+use crate::shell::socket::{Conn, Pending};
 use crate::startup::Mail;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply, Request};
@@ -376,7 +376,7 @@ impl App {
         }
     }
 
-    /// A verb from the launcher socket (`features/launcher/socket_glue/mod.rs`). Answered at once, or the
+    /// A verb from the launcher socket (`shell/socket/glue/mod.rs`). Answered at once, or the
     /// connection kept while the blocked devices are read (`status`, `allow`).
     pub(crate) fn shield_verb(&mut self, request: &Request, conn: Conn) {
         if matches!(request, Request::ShieldDevices | Request::ShieldAllowId(_)) {

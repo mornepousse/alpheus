@@ -333,7 +333,6 @@ pub const BARE_PUB: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/launcher/queries/mod.rs", 12),
     ("crates/alpheus-daemon/src/features/launcher/run/mod.rs", 9),
     ("crates/alpheus-daemon/src/features/launcher/scan/mod.rs", 14),
-    ("crates/alpheus-daemon/src/features/launcher/socket.rs", 22),
     ("crates/alpheus-daemon/src/features/launcher/sources.rs", 17),
     ("crates/alpheus-daemon/src/features/launcher/surface/mod.rs", 6),
     ("crates/alpheus-daemon/src/features/launcher/symbols/mod.rs", 10),

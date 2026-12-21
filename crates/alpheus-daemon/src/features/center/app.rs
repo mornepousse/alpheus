@@ -27,7 +27,7 @@ impl App {
         }
     }
 
-    /// `alpheus-launch --center` (`features/launcher/socket_glue/mod.rs`): the press, then the terminal's end
+    /// `alpheus-launch --center` (`shell/socket/glue/mod.rs`): the press, then the terminal's end
     /// put on the loop when one was started. Done; an error only when the terminal did not start.
     pub(crate) fn center_verb(&mut self, request: &Request) -> Reply {
         let Request::Center(ask) = request else { return Reply::Done };
