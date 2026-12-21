@@ -86,7 +86,7 @@ impl Backdrop {
     /// The colour over the whole surface (`0xrrggbb`); the frame shown, if any, is gone.
     pub(super) fn paint_color(&mut self, shm: &Shm, color: u32) -> Result<(), &'static str> {
         let size = if self.viewport.is_some() { (1, 1) } else { self.buffer_size().ok_or("not configured")? };
-        let mut pool = RawPool::new(size.0 as usize * size.1 as usize * 4, shm).map_err(|_| "pool")?;
+        let mut pool = RawPool::new(pool_len(size)?, shm).map_err(|_| "pool")?;
         let px = color.to_le_bytes();
         for chunk in pool.mmap().as_chunks_mut::<4>().0 {
             *chunk = px;
@@ -128,11 +128,21 @@ pub struct Frame {
     size: Size,
 }
 
+/// The byte length of a pool of `size` XRGB8888 pixels. `wl_shm.create_pool` takes an i32 (sctk
+/// casts without a check): a frame over `i32::MAX` bytes, or an empty one, is refused here.
+pub(super) fn pool_len((w, h): Size) -> Result<usize, &'static str> {
+    let len = (u64::from(w) * u64::from(h)).checked_mul(4).and_then(|n| i32::try_from(n).ok());
+    match len {
+        Some(n) if n > 0 => Ok(n as usize),
+        _ => Err("frame size"),
+    }
+}
+
 impl Frame {
     /// A pool of exactly `size` wide and high XRGB8888 pixels, its one buffer made; `fill`
     /// writes the pixels into the pool's pages, the one copy the compositor shows.
     pub fn new(shm: &impl ProvidesBoundGlobal<wl_shm::WlShm, 1>, size: Size, fill: &dyn Fn(&mut [u8])) -> Result<Frame, &'static str> {
-        let len = (size.0 as usize).checked_mul(size.1 as usize).and_then(|n| n.checked_mul(4)).ok_or("frame size")?;
+        let len = pool_len(size)?;
         let mut pool = RawPool::new(len, shm).map_err(|_| "pool")?;
         fill(&mut pool.mmap()[..len]);
         let buffer = create_buffer(&mut pool, size)?;

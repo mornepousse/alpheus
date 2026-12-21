@@ -247,3 +247,13 @@ fn an_unknown_key_is_still_refused() {
     let e = LauncherConfig::from_text("[wallpaper]\nsett = []\n").unwrap_err();
     assert!(e.contains("sett"), "{e}");
 }
+
+#[test]
+fn a_pool_over_the_protocol_size_is_refused_before_it_is_made() {
+    use surface::pool_len;
+    assert_eq!(pool_len((1920, 1080)), Ok(1920 * 1080 * 4));
+    // `wl_shm.create_pool` takes an i32: a larger length would wrap into a protocol error.
+    assert!(pool_len((23_171, 23_171)).is_err(), "2 GiB and over");
+    assert!(pool_len((u32::MAX, u32::MAX)).is_err());
+    assert!(pool_len((0, 0)).is_err(), "an empty pool cannot be mapped");
+}

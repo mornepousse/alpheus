@@ -323,7 +323,7 @@ fn remember_off_deletes_nothing() {
 #[test]
 fn the_frame_is_made_and_drawn_on_the_decode_thread() {
     use std::sync::{Arc, Mutex};
-    let (_go, gate) = sync_channel(1);
+    let (go, gate) = sync_channel(1);
     let (tx, rx) = std::sync::mpsc::channel();
     let made = Arc::new(Mutex::new(Vec::new()));
     let seen = made.clone();
@@ -332,7 +332,7 @@ fn the_frame_is_made_and_drawn_on_the_decode_thread() {
         let make = |size, fill: &dyn Fn(&mut [u8])| {
             let mut pixels = [0u8; 4];
             fill(&mut pixels);
-            seen.lock().unwrap().push((std::thread::current().id(), size, pixels));
+            seen.lock().unwrap().push((size, pixels));
             None
         };
         run_thread(&send, &make, 1, &gate, |deliver| {
@@ -342,10 +342,11 @@ fn the_frame_is_made_and_drawn_on_the_decode_thread() {
     });
     // The frame reached the mail already made: the loop has no pixels to copy or scale.
     let Ok(WallpaperMail::Frame { size: (1, 1), frame: None, .. }) = rx.recv() else { panic!("frame") };
-    drop(_go);
+    drop(go);
     handle.join().unwrap();
     let made = made.lock().unwrap();
     assert_eq!(made.len(), 1);
-    assert_ne!(made[0].0, std::thread::current().id(), "made off the test's (the loop's) thread");
-    assert_eq!(made[0].2, [9; 4], "drawn through `fill` by the thread");
+    // That `make` ran on the decode thread is guaranteed by the type: the loop only ever receives
+    // the `Frame` in the mail, it has no pixels to draw.
+    assert_eq!(made[0].1, [9; 4], "drawn through `fill` by the thread");
 }

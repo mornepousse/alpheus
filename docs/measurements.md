@@ -1136,7 +1136,7 @@ Hot spots, per gesture:
 - Emoji typing: `symbol_hits` 1.5 ms (a walk and a parse per keystroke), the `PATH` rescan 0.9 ms of `statx`.
 - Notifications: glyph 34 %, blend 15 %, painting 44 % in all, Wayland 28 %.
 - TUI: exec 44 % (`run_within` 4.9 ms), drawing 15 %, ratatui not visible.
-- Wallpaper PNG: decode 41 ms (unfilter, Paeth), `cover` 11.3 ms, both on the decode thread. The 5.4 to 6.1 ms burst of the loop thread was not `cover` but `Frame::new`: the pool's creation, a copy of the 8 MB pixel `Vec` into freshly mapped shm (about 2,000 page faults) and the `Vec`'s free. Fixed by P6 (see "Wallpaper frame drawn on the decode thread" below).
+- Wallpaper PNG: decode 41 ms (unfilter, Paeth), `cover` 11.3 ms, both on the decode thread. The 5.4 to 6.1 ms burst of the loop thread was not `cover` but `Frame::new`: the pool's creation, a copy of the 8 MB pixel `Vec` into freshly mapped shm (about 2,000 page faults) and the `Vec`'s free. Fixed by P6 (see "Wallpaper frame drawn on the decode thread" above).
 
 Across all of them almost no hot code is `impl App` bookkeeping: it is painting (`Fonts::glyph`, `shaped_at`, blend, `paint_boxed`: 25 to 45 % of any panel), process spawning (`NonBlocking<SystemExecutor>`, which forks instead of `posix_spawn`), the keymap compile, ranking, and config and theme re-reads.
 
