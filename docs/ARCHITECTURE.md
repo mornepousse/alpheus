@@ -609,7 +609,7 @@ Unit tests sit beside the code. Guardrail tests read the *source files*
 `crates/alpheus-common/tests/boundaries.rs`). The ratchets of `crates/alpheus-daemon/tests/ratchets.rs`
 count what is not tidied yet (`App`'s fields and methods, the files at the daemon's root, the
 functions over 60 lines, the readability counts of [`STYLE.md`](STYLE.md)) and fail when a figure
-moves or a new offender appears; each only goes down. An inline test module over 80 lines belongs in
+moves or a new offender appears; each only goes down. An inline test module over 80 lines moves out in one of
 the shapes of "Inside a feature". Integration tests use a private `dbus-daemon` (never
 the session or system bus), fake Hyprland and Mango sockets, a headless sway and fake `pw-dump` and
 MPRIS peers; those that need sway are `#[ignore]`d. The [budget tests](GLOSSARY.md#budget-test)
