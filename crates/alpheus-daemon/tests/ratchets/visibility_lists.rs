@@ -264,7 +264,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-paint/src/overlay/mod.rs", 5),
     ("crates/alpheus-pinentry/src/session/mod.rs", 11),
     ("crates/alpheus-wifi-qr/src/payload/mod.rs", 4),
-    ("crates/alpheus/src/mode.rs", 2),
+    ("crates/alpheus/src/mode/mod.rs", 2),
 ];
 
 /// Feature files, `mod.rs` aside, with bare `pub` items (workspace path, count).

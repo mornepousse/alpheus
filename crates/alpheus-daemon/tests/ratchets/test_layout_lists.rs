@@ -147,5 +147,4 @@ pub const MISPLACED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/tooltips.rs", 1),
     ("crates/alpheus-daemon/src/watch.rs", 1),
     ("crates/alpheus-daemon/src/wayland.rs", 1),
-    ("crates/alpheus/src/mode.rs", 1),
 ];
