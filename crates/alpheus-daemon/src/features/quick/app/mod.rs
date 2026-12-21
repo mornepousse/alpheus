@@ -193,7 +193,7 @@ impl App {
 
     /// The bar a verb opens under: the focused output's, else the first configured one.
     pub(crate) fn verb_bar(&self) -> Option<&crate::wayland::Surface> {
-        let (_, focused) = self.bubbles_target();
+        let (_, focused) = crate::features::notify::focused_output(&self.bar.compositor, &self.outputs);
         if let Some(name) = focused.as_deref()
             && let Some(bar) = self.surfaces.iter().find(|s| s.name == name && s.configured)
         {

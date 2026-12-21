@@ -18,13 +18,17 @@ pub(super) fn scale(app: &mut App, surface: &wl_surface::WlSurface, f: i32) -> b
         crate::features::voice::surface::scale(app, f);
         return true;
     }
-    app.bubbles_scale(surface, f) || app.osd.rescale(surface, f, &mut app.fonts, app.bar.config.height)
+    let (bubbles, mut ctx) = crate::features::notify::BubbleCtx::split(app);
+    if bubbles.scale_changed(surface, f, &mut ctx) {
+        return true;
+    }
+    app.osd.rescale(surface, f, &mut app.fonts, app.bar.config.height)
 }
 
 /// The compositor closed a small surface.
 pub(super) fn closed(app: &mut App, layer: &LayerSurface) -> bool {
-    if app.bubbles_owns(layer.wl_surface()) {
-        app.bubbles_layer_closed();
+    if app.bubbles.owns(layer.wl_surface()) {
+        app.bubbles.layer_closed(app.loop_handle.as_ref());
         return true;
     }
     if app.osd.owns(layer.wl_surface()) {
@@ -40,8 +44,9 @@ pub(super) fn closed(app: &mut App, layer: &LayerSurface) -> bool {
 
 /// A configure of a small surface.
 pub(super) fn configured(app: &mut App, layer: &LayerSurface, size: (u32, u32)) -> bool {
-    if app.bubbles_owns(layer.wl_surface()) {
-        app.bubbles_configured(size);
+    if app.bubbles.owns(layer.wl_surface()) {
+        let (bubbles, mut ctx) = crate::features::notify::BubbleCtx::split(app);
+        bubbles.configured(size, &mut ctx);
         return true;
     }
     if app.osd.owns(layer.wl_surface()) {

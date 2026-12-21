@@ -101,7 +101,7 @@ fn size_at(app: &mut App, boxed: &Boxed, scale: i32) -> (u32, u32) {
 }
 
 fn create(app: &mut App, layout: Layout) {
-    let (output, _) = app.bubbles_target();
+    let (output, _) = crate::features::notify::focused_output(&app.bar.compositor, &app.outputs);
     let scale = bubble_start_scale(output.as_ref().and_then(|o| app.outputs.info(o)).map(|i| i.scale_factor));
     let size = size_at(app, &layout.boxed, scale);
     let k = scale as usize;

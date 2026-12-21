@@ -329,6 +329,7 @@ fn the_notification_rules_log_nothing() {
                 "features/notify/bubbles_surface.rs",
                 "the bubbles' Wayland half: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
             ),
+            ("features/notify/bubble_ctx.rs", "the bubbles' painting borrow: it logs; the same guard reads it"),
             (
                 "features/notify/panel_app.rs",
                 "the panel's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
@@ -1692,6 +1693,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "backlight.rs",
     "features/notify/bubbles.rs",
     "features/notify/bubbles_surface.rs",
+    "features/notify/bubble_ctx.rs",
     "features/notify/panel/mod.rs",
     "features/media/popup/mod.rs",
     "shell/popup/mod.rs",
@@ -2435,6 +2437,7 @@ fn the_notification_server_has_no_panicking_path() {
             "features/dnd/app/mod.rs",
             "features/notify/bubbles.rs",
             "features/notify/bubbles_surface.rs",
+            "features/notify/bubble_ctx.rs",
             "features/notify/panel/mod.rs",
             "features/notify/panel_app.rs",
             "features/battery/alert.rs",
@@ -2586,7 +2589,7 @@ fn the_osd_logs_are_fixed_words() {
         surface.contains("let place = output_name.as_deref().unwrap_or(\"the compositor's choice of output\");"),
         "`place` is the connector name or a literal"
     );
-    assert_eq!(surface.matches("output_name) = self.bubbles_target();").count(), 1, "`output_name` is the bubbles' target");
+    assert_eq!(surface.matches("output_name) = focused_output(&self.bar.compositor").count(), 1, "`output_name` is the bubbles' target");
     assert_eq!(surface.matches("let (output, output_name) = ").count(), 1, "one place makes `output_name`");
     for (i, _) in surface.match_indices("self.osd_sync(") {
         let arg = &surface[i + "self.osd_sync(".len()..];

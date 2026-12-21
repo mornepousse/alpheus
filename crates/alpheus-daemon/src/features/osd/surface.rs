@@ -15,6 +15,7 @@
 use crate::backlight;
 use crate::config::{BarConfig, ModuleId, OsdKind};
 use crate::deadline::DeadlineTimer;
+use crate::features::notify::focused_output;
 use crate::features::notify::{bubble_holds, bubble_moves, bubble_start_scale};
 use crate::features::osd::{self, Heard, Osd, Pill};
 use crate::list::Boxed;
@@ -368,7 +369,7 @@ impl App {
             Some(open) => (open.boxed != boxed, open.output_name.clone()),
             None => (false, None),
         };
-        let (_, focused) = self.bubbles_target();
+        let (_, focused) = focused_output(&self.bar.compositor, &self.outputs);
         if self.osd.open.is_some() && bubble_moves(changed, focused.as_deref(), on.as_deref()) {
             self.osd.drop_surface("focus moved");
         }
@@ -392,7 +393,7 @@ impl App {
                 return;
             }
         };
-        let (output, output_name) = self.bubbles_target();
+        let (output, output_name) = focused_output(&self.bar.compositor, &self.outputs);
         let scale = bubble_start_scale(output.as_ref().and_then(|o| self.outputs.info(o)).map(|i| i.scale_factor));
         let size = pill_size(&mut self.fonts, self.bar.config.height, &boxed, scale);
         // Two buffers' worth of 4-byte pixels at the buffer's scale, and never under 4096 bytes.

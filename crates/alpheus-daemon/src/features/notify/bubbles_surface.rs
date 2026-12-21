@@ -15,18 +15,19 @@
 //! when it first shows").
 
 use crate::actions::{self, Button};
+use crate::compositor::CompositorState as CompositorFeed;
 use crate::deadline::DeadlineTimer;
+use crate::features::notify::BubbleCtx;
 use crate::features::notify::CloseReason;
 use crate::features::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
 use crate::features::tray::notifications_of;
 use crate::log::write as log;
-use crate::painter::{FrameInk, GridPaint};
 use crate::session_bus::notifications::Notifications;
-use crate::shell::popup::box_size;
 use crate::state::Feed;
 use crate::wayland::{App, pick_buffer};
 use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};
-use smithay_client_toolkit::compositor::Region;
+use smithay_client_toolkit::output::OutputState;
+use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::Connection;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEvent, PointerEventKind};
@@ -188,71 +189,24 @@ impl App {
         self.notify_act(|n| n.act(|c| c.close(id, CloseReason::Dismissed, now)));
     }
 
-    /// The stack as the consumer has it now: empty without the module, while the name is not held
-    /// (mako has it, or it was lost), or with nothing to show.
-    fn bubble_stack(&self) -> Vec<BubbleBox> {
-        let width = self.bar.config.notifications.width;
-        notifications_of(self.tray.conn(), self.link.session.as_ref())
-            .filter(|n| n.held())
-            .map(|n| bubbles::stack(&n.center().bubbles(), width, crate::session_bus::notifications::minute_now()))
-            .unwrap_or_default()
-    }
-
-    /// The focused output, by name among the bar's outputs, and that name; (None, None): unknown, the
-    /// compositor chooses (as the launcher's box does). Also the OSD's (`osd/surface.rs`): the
-    /// focused-output rule, one place.
-    pub(crate) fn bubbles_target(&self) -> (Option<wl_output::WlOutput>, Option<String>) {
-        let wanted = match &self.bar.compositor {
-            Feed::Ready(c) => c.focused_output().map(str::to_owned),
-            _ => None,
-        };
-        let named = wanted
-            .as_deref()
-            .and_then(|n| self.outputs.outputs().find(|o| self.outputs.info(o).and_then(|i| i.name).as_deref() == Some(n)));
-        // `and` gives `wanted` only when `named` is Some: a name that matches no output of the bar
-        // is no name.
-        let name = named.as_ref().and(wanted);
-        (named, name)
-    }
-
-    /// Each bubble's span and the surface's logical size at `scale`: every bubble as wide as the
-    /// widest (they all hold `width` cells), the frame's room included (`popup::box_size`).
-    fn bubbles_layout(&mut self, stack: &[BubbleBox], scale: i32) -> (Vec<(u32, u32)>, (u32, u32)) {
-        let e = scale.max(1);
-        let row_height = self.bar.config.height * e as u32;
-        let advance = self.fonts.advance(e);
-        let frame = self.fonts.frame(e);
-        let sizes: Vec<(u32, u32)> = stack
-            .iter()
-            .map(|b| {
-                let (columns, rows) = b.boxed.cells();
-                box_size(columns, rows, advance, row_height, e, &frame)
-            })
-            .collect();
-        let width = sizes.iter().map(|s| s.0).max().unwrap_or(0);
-        let heights: Vec<u32> = sizes.iter().map(|s| s.1).collect();
-        let spans = bubbles::spans(&heights, bubbles::GAP);
-        let size = (width.max(1), bubbles::total_height(&spans).max(1));
-        (spans, size)
-    }
-
     /// After anything that may change the bubbles (a host's output flagged them, a click, an expiry,
     /// the panel): the stack rebuilt; the surface created with the first bubble, redrawn when the stack
     /// changed (moved to the focused output if that changed meanwhile), dropped with the last; then the
     /// expiry timer follows.
     pub(crate) fn bubbles_sync(&mut self) {
-        let stack = self.bubble_stack();
+        let stack = stack_of(self.notifications(), self.bar.config.notifications.width);
         if stack.is_empty() {
-            self.bubbles_drop("empty");
+            self.bubbles.drop_surface("empty");
         } else {
             let changed = self.bubbles.open.as_ref().is_some_and(|o| o.stack != stack);
             let on = self.bubbles.open.as_ref().and_then(|o| o.output_name.clone());
-            let (_, focused) = self.bubbles_target();
+            let (_, focused) = focused_output(&self.bar.compositor, &self.outputs);
             if self.bubbles.open.is_some() && bubbles::moves(changed, focused.as_deref(), on.as_deref()) {
-                self.bubbles_drop("focus moved");
+                self.bubbles.drop_surface("focus moved");
             }
             if self.bubbles.open.is_some() {
-                self.bubbles_update(stack);
+                let (bubbles, mut ctx) = BubbleCtx::split(self);
+                bubbles.update(stack, &mut ctx);
             } else if self.bubbles.closes.may_open(&keys(&stack)) {
                 self.bubbles_create(stack);
             }
@@ -261,9 +215,9 @@ impl App {
     }
 
     fn bubbles_create(&mut self, stack: Vec<BubbleBox>) {
-        let (output, output_name) = self.bubbles_target();
+        let (output, output_name) = focused_output(&self.bar.compositor, &self.outputs);
         let scale = bubbles::start_scale(output.as_ref().and_then(|o| self.outputs.info(o)).map(|i| i.scale_factor));
-        let (spans, size) = self.bubbles_layout(&stack, scale);
+        let (spans, size) = BubbleCtx::split(self).1.layout(&stack, scale);
         let k = scale as usize;
         let bytes = (size.0 as usize * k) * (size.1 as usize * k) * 4;
         let pool = match SlotPool::new((2 * bytes).max(4096), &self.shm) {
@@ -281,7 +235,7 @@ impl App {
         layer.set_exclusive_zone(0);
         layer.set_keyboard_interactivity(KeyboardInteractivity::None);
         layer.set_size(size.0, size.1);
-        self.bubbles_input(&layer, &spans, size.0);
+        BubbleCtx::split(self).1.input_region(&layer, &spans, size.0);
         layer.commit();
         let place = output_name.as_deref().unwrap_or("the compositor's choice of output");
         log(&format!("bubbles surface on {place}"));
@@ -300,175 +254,9 @@ impl App {
         });
     }
 
-    /// One input rect per bubble, uncommitted (the caller's commit applies it): a click in a gap, or
-    /// beside the bubbles, reaches what is under them.
-    fn bubbles_input(&self, layer: &LayerSurface, spans: &[(u32, u32)], width: u32) {
-        match Region::new(&self.compositor) {
-            Ok(region) => {
-                for (x, y, w, h) in bubbles::input_rects(spans, width) {
-                    region.add(x, y, w, h);
-                }
-                // Copied by the request: the region may be destroyed (dropped) right after.
-                layer.set_input_region(Some(region.wl_region()));
-            }
-            Err(e) => log(&format!("bubbles: input region: {word}", word = crate::log::error_word(&e))),
-        }
-    }
-
-    /// A changed stack on the open surface: nothing when it did not change; otherwise new spans,
-    /// then the size.
-    fn bubbles_update(&mut self, stack: Vec<BubbleBox>) {
-        let Some(scale) = self.bubbles.open.as_ref().filter(|o| o.stack != stack).map(|o| o.scale) else { return };
-        let (spans, size) = self.bubbles_layout(&stack, scale);
-        let Some(open) = self.bubbles.open.as_mut() else { return };
-        open.stack = stack;
-        open.spans = spans;
-        self.bubbles_resize(size);
-    }
-
-    /// The input region re-sent, then the size: a new one is asked (its configure draws), the same one
-    /// is drawn now, nothing before the first configure.
-    fn bubbles_resize(&mut self, wanted: (u32, u32)) {
-        let Some(open) = self.bubbles.open.as_ref() else { return };
-        self.bubbles_input(&open.layer, &open.spans, wanted.0);
-        let Some(open) = self.bubbles.open.as_mut() else { return };
-        match plan_redraw(open.size, wanted, open.configured) {
-            Redraw::Resize(w, h) => {
-                open.size = (w, h);
-                open.layer.set_size(w, h);
-                open.layer.commit();
-                open.last = None;
-            }
-            Redraw::Draw => self.bubbles_draw(),
-            Redraw::Wait => open.layer.commit(),
-        }
-    }
-
-    /// Paints the stack: the gaps transparent, each bubble a boxed surface of its own rows (`urgent`
-    /// frame when critical) in its band of the buffer. An unchanged stack commits nothing.
-    fn bubbles_draw(&mut self) {
-        let height = self.bar.config.height;
-        let App { bubbles, fonts, roles, .. } = self;
-        let Some(open) = bubbles.open.as_mut() else { return };
-        if !open.configured || open.last.as_ref() == Some(&open.stack) {
-            return;
-        }
-        let e = open.scale.max(1);
-        let ue = e as u32;
-        let row_height = height * ue;
-        let (w, h) = (open.size.0 * ue, open.size.1 * ue);
-        let OpenBubbles { buffers, pool, layer, stack, spans, .. } = open;
-        let Some(used) = pick_buffer(buffers, pool, w, h) else { return };
-        let Some(px) = buffers[used].0.canvas(pool) else {
-            log(&format!("bubbles buffer {w}×{h}: unexpectedly busy"));
-            return;
-        };
-        px.fill(0);
-        let stride = w as usize * 4;
-        for (b, &(top, tall)) in stack.iter().zip(spans.iter()) {
-            let (y0, rows) = (top * ue, tall * ue);
-            // A bubble past an imposed height is not painted (never a panic).
-            let Some(band) = px.get_mut(y0 as usize * stride..(y0 + rows) as usize * stride) else { break };
-            let ink = if b.critical { FrameInk::Urgent } else { FrameInk::Border };
-            fonts.paint_boxed(&b.boxed, roles, band, w, rows, row_height, e, ink);
-        }
-        let surface = layer.wl_surface();
-        surface.set_buffer_scale(e);
-        surface.damage_buffer(0, 0, w as i32, h as i32);
-        if buffers[used].0.attach_to(surface).is_err() {
-            return;
-        }
-        layer.commit();
-        let shown = stack.len();
-        open.last = Some(open.stack.clone());
-        log(&format!("bubbles shown: {shown}"));
-    }
-
-    fn bubbles_drop(&mut self, why: &str) {
-        let Some(open) = self.bubbles.open.take() else { return };
-        drop(open);
-        log(&format!("bubbles surface dropped ({why})"));
-        // The pool and its buffers: give the pages back.
-        crate::memory::release_memory();
-    }
-
-    /// Whether `surface` is the bubbles' (checked by identity, before the bar's own handling).
-    pub(crate) fn bubbles_owns(&self, surface: &wl_surface::WlSurface) -> bool {
-        self.bubbles.open.as_ref().is_some_and(|o| o.layer.wl_surface() == surface)
-    }
-
-    /// The bubbles' configure (the caller checked `bubbles_owns`): an imposed size is obeyed (the
-    /// bubbles that do not fit are not painted), then drawn.
-    pub(crate) fn bubbles_configured(&mut self, size: (u32, u32)) {
-        let Some(open) = self.bubbles.open.as_mut() else { return };
-        if let Some(imposed) = plan_configure(open.size, size) {
-            open.size = imposed;
-            // The input region follows the width the bubbles are painted at (the draw commits it).
-            let Some(open) = self.bubbles.open.as_ref() else { return };
-            self.bubbles_input(&open.layer, &open.spans, imposed.0);
-        }
-        let Some(open) = self.bubbles.open.as_mut() else { return };
-        open.configured = true;
-        open.last = None;
-        self.bubbles_draw();
-    }
-
-    /// The compositor closed the bubbles' surface (its output going, or its own reasons): dropped, then
-    /// decided once the dispatch batch is over (the output list is up to date by then, and an output
-    /// gone in the batch makes it an unplug, `Closes`): opened again, once per stack for the
-    /// compositor's own closes.
-    pub(crate) fn bubbles_layer_closed(&mut self) {
-        let keys = self.bubbles.open.as_ref().map(|o| keys(&o.stack)).unwrap_or_default();
-        self.bubbles_drop("closed by the compositor");
-        self.bubbles.closes.closed(keys);
-        if let Some(handle) = &self.loop_handle {
-            handle.insert_idle(|app| match app.bubbles.closes.settle() {
-                Some(true) => app.bubbles_sync(),
-                Some(false) => log("bubbles: closed again by the compositor; shown again when they change"),
-                None => {}
-            });
-        }
-    }
-
-    /// An output went away: when it holds the bubbles, they are dropped and shown again after the
-    /// batch (sctk still lists the output during `output_destroyed`), on the focused output or the
-    /// compositor's choice.
-    pub(crate) fn bubbles_output_gone(&mut self, output: &wl_output::WlOutput) {
-        // A close earlier in this batch was this unplug's doing.
-        self.bubbles.closes.output_lost();
-        if !self.bubbles.open.as_ref().is_some_and(|o| bubbles::holds(o.output.as_ref(), output)) {
-            return;
-        }
-        self.bubbles_drop("output gone");
-        if let Some(handle) = &self.loop_handle {
-            handle.insert_idle(|app| app.bubbles_sync());
-        }
-    }
-
-    /// A scale change of the bubbles' surface: laid out and drawn again at the new scale (resized when
-    /// the logical size moved); false: not ours.
-    pub(crate) fn bubbles_scale(&mut self, surface: &wl_surface::WlSurface, factor: i32) -> bool {
-        if !self.bubbles_owns(surface) {
-            return false;
-        }
-        let Some((stack, scale)) = self.bubbles.open.as_ref().map(|o| (o.stack.clone(), o.scale)) else { return true };
-        if scale == factor {
-            return true;
-        }
-        let (spans, size) = self.bubbles_layout(&stack, factor);
-        if let Some(open) = self.bubbles.open.as_mut() {
-            open.scale = factor;
-            open.spans = spans;
-            open.last = None;
-        }
-        log(&format!("bubbles scale {factor}"));
-        self.bubbles_resize(size);
-        true
-    }
-
     /// Pointer events on the bubbles; false: not ours. Left: `notify_activate`; right: dismissed.
     pub(crate) fn bubbles_pointer(&mut self, conn: &Connection, ev: &PointerEvent) -> bool {
-        if !self.bubbles_owns(&ev.surface) {
+        if !self.bubbles.owns(&ev.surface) {
             return false;
         }
         match &ev.kind {
@@ -477,18 +265,11 @@ impl App {
                     let _ = p.set_cursor(conn, CursorIcon::Default);
                 }
             }
-            PointerEventKind::Press { button, .. } => {
-                let under = self
-                    .bubbles
-                    .open
-                    .as_ref()
-                    .and_then(|o| bubbles::hit(&o.spans, ev.position.1).and_then(|i| o.stack.get(i)).map(|b| (b.id, b.revision)));
-                match (under, actions::button(*button)) {
-                    (Some((id, revision)), Some(Button::Left)) => self.notify_activate(id, revision),
-                    (Some((id, _)), Some(Button::Right)) => self.notify_dismiss(id),
-                    _ => {}
-                }
-            }
+            PointerEventKind::Press { button, .. } => match (self.bubbles.under(ev.position.1), actions::button(*button)) {
+                (Some((id, revision)), Some(Button::Left)) => self.notify_activate(id, revision),
+                (Some((id, _)), Some(Button::Right)) => self.notify_dismiss(id),
+                _ => {}
+            },
             _ => {}
         }
         true
@@ -521,6 +302,183 @@ impl App {
         if expired > 0 {
             log(&format!("bubbles: {expired} expired"));
         }
+    }
+}
+
+/// The stack as the consumer has it now: empty without the module, while the name is not held
+/// (mako has it, or it was lost), or with nothing to show.
+fn stack_of(server: Option<&Notifications>, width: u16) -> Vec<BubbleBox> {
+    server
+        .filter(|n| n.held())
+        .map(|n| bubbles::stack(&n.center().bubbles(), width, crate::session_bus::notifications::minute_now()))
+        .unwrap_or_default()
+}
+
+/// The focused output, by name among the bar's outputs, and that name; (None, None): unknown, the
+/// compositor chooses (as the launcher's box does). Also the OSD's (`osd/surface.rs`): the
+/// focused-output rule, one place.
+pub(crate) fn focused_output(compositor: &Feed<CompositorFeed>, outputs: &OutputState) -> (Option<wl_output::WlOutput>, Option<String>) {
+    let wanted = match compositor {
+        Feed::Ready(c) => c.focused_output().map(str::to_owned),
+        _ => None,
+    };
+    let named = wanted.as_deref().and_then(|n| outputs.outputs().find(|o| outputs.info(o).and_then(|i| i.name).as_deref() == Some(n)));
+    // `and` gives `wanted` only when `named` is Some: a name that matches no output of the bar
+    // is no name.
+    let name = named.as_ref().and(wanted);
+    (named, name)
+}
+
+impl BubbleSurface {
+    /// Whether `surface` is the bubbles' (checked by identity, before the bar's own handling).
+    pub(crate) fn owns(&self, surface: &wl_surface::WlSurface) -> bool {
+        self.open.as_ref().is_some_and(|o| o.layer.wl_surface() == surface)
+    }
+
+    /// The (id, revision) of the bubble under `y` (logical px of the surface), if any.
+    fn under(&self, y: f64) -> Option<(u32, u32)> {
+        let o = self.open.as_ref()?;
+        bubbles::hit(&o.spans, y).and_then(|i| o.stack.get(i)).map(|b| (b.id, b.revision))
+    }
+
+    fn drop_surface(&mut self, why: &str) {
+        let Some(open) = self.open.take() else { return };
+        drop(open);
+        log(&format!("bubbles surface dropped ({why})"));
+        // The pool and its buffers: give the pages back.
+        crate::memory::release_memory();
+    }
+
+    /// A changed stack on the open surface: nothing when it did not change; otherwise new spans,
+    /// then the size.
+    fn update(&mut self, stack: Vec<BubbleBox>, ctx: &mut BubbleCtx) {
+        let Some(scale) = self.open.as_ref().filter(|o| o.stack != stack).map(|o| o.scale) else { return };
+        let (spans, size) = ctx.layout(&stack, scale);
+        let Some(open) = self.open.as_mut() else { return };
+        open.stack = stack;
+        open.spans = spans;
+        self.resize(size, ctx);
+    }
+
+    /// The input region re-sent, then the size: a new one is asked (its configure draws), the same one
+    /// is drawn now, nothing before the first configure.
+    fn resize(&mut self, wanted: (u32, u32), ctx: &mut BubbleCtx) {
+        let Some(open) = self.open.as_ref() else { return };
+        ctx.input_region(&open.layer, &open.spans, wanted.0);
+        let Some(open) = self.open.as_mut() else { return };
+        match plan_redraw(open.size, wanted, open.configured) {
+            Redraw::Resize(w, h) => {
+                open.size = (w, h);
+                open.layer.set_size(w, h);
+                open.layer.commit();
+                open.last = None;
+            }
+            Redraw::Draw => self.draw(ctx),
+            Redraw::Wait => open.layer.commit(),
+        }
+    }
+
+    /// Paints the stack: the gaps transparent, each bubble a boxed surface of its own rows (`urgent`
+    /// frame when critical) in its band of the buffer. An unchanged stack commits nothing.
+    fn draw(&mut self, ctx: &mut BubbleCtx) {
+        let Some(open) = self.open.as_mut() else { return };
+        if !open.configured || open.last.as_ref() == Some(&open.stack) {
+            return;
+        }
+        let e = open.scale.max(1);
+        let ue = e as u32;
+        let (w, h) = (open.size.0 * ue, open.size.1 * ue);
+        let OpenBubbles { buffers, pool, layer, stack, spans, .. } = open;
+        let Some(used) = pick_buffer(buffers, pool, w, h) else { return };
+        let Some(px) = buffers[used].0.canvas(pool) else {
+            log(&format!("bubbles buffer {w}×{h}: unexpectedly busy"));
+            return;
+        };
+        px.fill(0);
+        let stride = w as usize * 4;
+        for (b, &(top, tall)) in stack.iter().zip(spans.iter()) {
+            let (y0, rows) = (top * ue, tall * ue);
+            // A bubble past an imposed height is not painted (never a panic).
+            let Some(band) = px.get_mut(y0 as usize * stride..(y0 + rows) as usize * stride) else { break };
+            ctx.paint(b, band, w, rows, e);
+        }
+        let surface = layer.wl_surface();
+        surface.set_buffer_scale(e);
+        surface.damage_buffer(0, 0, w as i32, h as i32);
+        if buffers[used].0.attach_to(surface).is_err() {
+            return;
+        }
+        layer.commit();
+        let shown = stack.len();
+        open.last = Some(open.stack.clone());
+        log(&format!("bubbles shown: {shown}"));
+    }
+
+    /// The bubbles' configure (the caller checked `owns`): an imposed size is obeyed (the
+    /// bubbles that do not fit are not painted), then drawn.
+    pub(crate) fn configured(&mut self, size: (u32, u32), ctx: &mut BubbleCtx) {
+        let Some(open) = self.open.as_mut() else { return };
+        if let Some(imposed) = plan_configure(open.size, size) {
+            open.size = imposed;
+            // The input region follows the width the bubbles are painted at (the draw commits it).
+            ctx.input_region(&open.layer, &open.spans, imposed.0);
+        }
+        open.configured = true;
+        open.last = None;
+        self.draw(ctx);
+    }
+
+    /// The compositor closed the bubbles' surface (its output going, or its own reasons): dropped, then
+    /// decided once the dispatch batch is over (the output list is up to date by then, and an output
+    /// gone in the batch makes it an unplug, `Closes`): opened again, once per stack for the
+    /// compositor's own closes.
+    pub(crate) fn layer_closed(&mut self, handle: Option<&LoopHandle<'static, App>>) {
+        let keys = self.open.as_ref().map(|o| keys(&o.stack)).unwrap_or_default();
+        self.drop_surface("closed by the compositor");
+        self.closes.closed(keys);
+        if let Some(handle) = handle {
+            handle.insert_idle(|app| match app.bubbles.closes.settle() {
+                Some(true) => app.bubbles_sync(),
+                Some(false) => log("bubbles: closed again by the compositor; shown again when they change"),
+                None => {}
+            });
+        }
+    }
+
+    /// An output went away: when it holds the bubbles, they are dropped and shown again after the
+    /// batch (sctk still lists the output during `output_destroyed`), on the focused output or the
+    /// compositor's choice.
+    pub(crate) fn output_gone(&mut self, output: &wl_output::WlOutput, handle: Option<&LoopHandle<'static, App>>) {
+        // A close earlier in this batch was this unplug's doing.
+        self.closes.output_lost();
+        if !self.open.as_ref().is_some_and(|o| bubbles::holds(o.output.as_ref(), output)) {
+            return;
+        }
+        self.drop_surface("output gone");
+        if let Some(handle) = handle {
+            handle.insert_idle(|app| app.bubbles_sync());
+        }
+    }
+
+    /// A scale change of the bubbles' surface: laid out and drawn again at the new scale (resized when
+    /// the logical size moved); false: not ours.
+    pub(crate) fn scale_changed(&mut self, surface: &wl_surface::WlSurface, factor: i32, ctx: &mut BubbleCtx) -> bool {
+        if !self.owns(surface) {
+            return false;
+        }
+        let Some((stack, scale)) = self.open.as_ref().map(|o| (o.stack.clone(), o.scale)) else { return true };
+        if scale == factor {
+            return true;
+        }
+        let (spans, size) = ctx.layout(&stack, factor);
+        if let Some(open) = self.open.as_mut() {
+            open.scale = factor;
+            open.spans = spans;
+            open.last = None;
+        }
+        log(&format!("bubbles scale {factor}"));
+        self.resize(size, ctx);
+        true
     }
 }
 
@@ -565,5 +523,42 @@ mod tests {
         }
         assert_eq!(close(&mut c, &a), Some(true), "the compositor's own first close still reopens");
         assert_eq!(close(&mut c, &a), Some(false), "its second leaves it closed");
+    }
+
+    fn served(held: bool) -> Notifications {
+        use crate::features::notify::{Incoming, Urgency};
+        use crate::session_bus::bus::testing::FakeOutbox;
+        use crate::session_bus::codec::Reply;
+        let mut out = FakeOutbox::default();
+        let mut n = Notifications::start(&mut out, &crate::config::NotificationsConfig::default(), false);
+        if held {
+            n.answer(out.calls[0].0, Ok(Reply::RequestName(1)));
+        }
+        let note = Incoming {
+            app_name: "Fictional".into(),
+            replaces_id: 0,
+            summary: "Hello".into(),
+            body: String::new(),
+            actions: Vec::new(),
+            urgency: Urgency::Normal,
+            expire_ms: -1,
+            desktop_entry: None,
+            category: None,
+            transient: false,
+            resident: false,
+            tag: None,
+        };
+        n.act(|c| {
+            c.notify(note, Instant::now(), crate::session_bus::notifications::minute_now());
+            c.take_effects()
+        });
+        n
+    }
+
+    #[test]
+    fn the_stack_is_what_a_held_server_shows_and_nothing_else() {
+        assert!(stack_of(None, 40).is_empty(), "no server: nothing");
+        assert!(stack_of(Some(&served(false)), 40).is_empty(), "the name is not held (mako has it): nothing");
+        assert_eq!(stack_of(Some(&served(true)), 40).len(), 1, "held: the bubble");
     }
 }
