@@ -106,7 +106,7 @@ start (a change needs a restart of the bar).
 
 | Key (under `[quick]`) | Default | Meaning |
 | --- | --- | --- |
-| `lock` | `["loginctl", "lock-session"]` | the Lock row |
+| `lock` | `["alpheus-lock"]` | the Lock row |
 | `logout` | `[]` | the Log out row, which shows only once a command is set |
 | `reboot` | `["systemctl", "reboot"]` | the Reboot row |
 | `poweroff` | `["systemctl", "poweroff"]` | the Power off row |
@@ -167,7 +167,8 @@ Two files in `crates/alpheus-daemon/src/features/power/`, and the rule they shar
 - `app.rs`: the wiring. `OPS` is the menu's row in the table of popups (`popup::POPUPS`).
   `power_toggle` opens the popup from a click or the verb; `power_key` and `power_pointer` hand
   input to the model; `power_action` carries out what the model answers: redraw, close, or run a
-  row's command (`PowerEntry::command`) through the daemon's executor (`spawn_session`) and close.
+  row's command (`PowerEntry::command`) through the daemon's executor (`spawn_session`, in its own `systemd-run --user --scope` when systemd's
+  user manager is reachable, so a locker outlives a restart of the daemon) and close.
 - `session.rs`: the `Session` enum (glyph, word, prompt, which entries ask, which `[quick]` command),
   the 3 s and 0.4 s constants and `ask` and `expire`, shared with the quick panel's session
   buttons, so the panel and the menu cannot drift apart. A user row with `confirm` asks through the
@@ -238,7 +239,7 @@ start), never as its command or its name, which can name the user.
   `power_verb_opens_and_closes_the_menu`, `power_a_digit_runs_a_user_row`,
   `power_countdown_escape_runs_nothing` and `power_countdown_runs_at_its_end`) pin the click, the
   keys, a digit, the question and the verb against
-  a fake executor that records each command; no test runs a real `loginctl` or `systemctl`.
+  a fake executor that records each command; no test runs a real `loginctl`, `systemctl` or `alpheus-lock`.
 - The reasons are in [decisions.md](../decisions.md): "The power menu runs the `[quick]` commands,
   and `[power]` adds rows", "A user row of the power menu never sleeps", "Reboot and power off ask
   first, and a second activation confirms from 0.4 s to 3 s", "The first row is selected when a

@@ -6,6 +6,7 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A Wi-Fi attempt on a new network outlives
 //!   the quick panel")
 
+use super::spawn::{How, quick_spawn_secret, start};
 use super::taken::{
     bluez_left, open_current, opened_sound, panel_bt, panel_live, panel_vpn, panel_wifi, taken_bt, taken_headset, taken_sinks, taken_vpn,
     taken_wifi,
@@ -18,7 +19,7 @@ use crate::features::notify::app::unix_now;
 use crate::features::power::{PowerAction, PowerEntry, app::countdown_log};
 use crate::features::quick::dnd::{dnd_request, dnd_word};
 use crate::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle};
-use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, run_each, starts_attempt, wifi_closed, wifi_scope};
+use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};
 use crate::grid::Target;
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
@@ -29,7 +30,6 @@ use crate::sources::dbus::wifi::WifiTap;
 use crate::state::Msg;
 use crate::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
 use crate::wayland::App;
-use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::Path;
@@ -107,58 +107,6 @@ pub(crate) fn verb_debounced(opened: Option<Instant>, now: Instant) -> bool {
     match opened {
         Some(at) => toggle_is_debounced(now.saturating_duration_since(at)),
         None => false,
-    }
-}
-
-/// Spawns `argv` for the open panel `q` (None: none open), never waiting: the log line,
-/// `"quick: <what>"`, or `"quick: <what> could not start (<kind word>)"` once per program per open
-/// (its row stays), the program itself never named. A
-/// connection whose nmcli never started (NotFound) ends its attempt at once: nothing to follow.
-pub(crate) fn spawn_logged(exec: &dyn Executor, q: Option<&mut Quick>, argv: &[String], what: &str) -> Option<String> {
-    let (program, args) = argv.split_first()?;
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    match exec.spawn(program, &args) {
-        Ok(()) => Some(format!("quick: {what}")),
-        Err(e) => {
-            let first = match q {
-                Some(q) => {
-                    if e == ExecError::NotFound && starts_attempt(what) {
-                        q.wifi.never_started();
-                    }
-                    if e == ExecError::NotFound && what == "vpn up" {
-                        q.vpn.never_started();
-                    }
-                    q.note_failure(program)
-                }
-                None => true,
-            };
-            first.then(|| format!("quick: {what} could not start ({})", crate::log::exec_word(&e)))
-        }
-    }
-}
-
-/// Spawns `argv` with the open password field's bytes and a newline on its standard input, never as an argument; the field closes right after, its buffer wiped,
-/// whatever happened. The log line: `"quick: <what>"`, never the password, never the SSID. nmcli
-/// not found ends the attempt at once; any other error may come after it started (it closed its
-/// input early): the attempt stays, never retried, and ends by NetworkManager's word or its timeout.
-pub(crate) fn quick_spawn_secret(exec: &dyn Executor, q: &mut Quick, argv: &[String], what: &str) -> Option<String> {
-    let started = match (argv.split_first(), q.wifi.password()) {
-        (Some((program, args)), Some(secret)) => {
-            let args: Vec<&str> = args.iter().map(String::as_str).collect();
-            Some((program.clone(), exec.spawn_with_input(program, &args, &[secret.bytes(), b"\n"])))
-        }
-        _ => None,
-    };
-    q.wifi.password_sent();
-    match started {
-        Some((_, Ok(()))) => Some(format!("quick: {what}")),
-        Some((program, Err(e))) => {
-            if e == ExecError::NotFound {
-                q.wifi.never_started();
-            }
-            q.note_failure(&program).then(|| format!("quick: {what} could not start or take its input ({})", crate::log::exec_word(&e)))
-        }
-        None => None,
     }
 }
 
@@ -379,7 +327,7 @@ impl App {
             QuickAction::NightLight => crate::features::auto::night_toggle_now(self),
             QuickAction::Center(ask) => self.quick_center(ask),
             QuickAction::RunAndClose { argv, what } => {
-                self.quick_spawn(&argv, &what);
+                start(self, How::Scoped, &argv, &what);
                 self.popup_close(PopupClose::Activated);
             }
             QuickAction::RunSecret { argv, what } => {
@@ -428,14 +376,7 @@ impl App {
 
     /// Spawns `argv` through the daemon's executor, never waiting: `spawn_logged`.
     pub(crate) fn quick_spawn(&mut self, argv: &[String], what: &str) {
-        let App { popup, exec, .. } = self;
-        let q = match popup.as_mut().map(|p| &mut p.body) {
-            Some(PopupBody::Quick(q)) => Some(q.as_mut()),
-            _ => None,
-        };
-        if let Some(line) = spawn_logged(exec.as_ref(), q, argv, what) {
-            log(&line);
-        }
+        start(self, How::Bare, argv, what);
     }
 
     /// The open password field handed to nmcli (`quick_spawn_secret`), then the panel repainted.

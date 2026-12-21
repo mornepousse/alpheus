@@ -401,7 +401,7 @@ fn coreutils_dir() -> PathBuf {
     // could activate on the session: assert it, don't just assume it.
     // Nor the session's own commands (the power menu's, the compositor tools): a fake one
     // missing fails to start, never reaches the real one.
-    for real in ["systemd-run", "wm-set", "alpheus-wm", "systemctl", "loginctl"] {
+    for real in ["systemd-run", "wm-set", "alpheus-wm", "systemctl", "loginctl", "alpheus-lock"] {
         assert!(!dir.join(real).exists(), "coreutils dir {} also has {real}", dir.display());
     }
     // Nor Shield mode's privileged commands: the tests' `fake-shield` stands in for

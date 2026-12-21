@@ -614,7 +614,7 @@ fn quick_defaults_and_settings() {
     let q = &d.quick;
     assert_eq!(q.step, 5);
     assert_eq!((&q.keep_awake, &q.night_light), (&ToggleConfig::default(), &ToggleConfig::default()), "no toggle: rows hidden");
-    assert_eq!(q.lock, ["loginctl", "lock-session"]);
+    assert_eq!(q.lock, ["alpheus-lock"]);
     assert!(q.logout.is_empty(), "no neutral logout: the button is hidden");
     assert_eq!(q.reboot, ["systemctl", "reboot"]);
     assert_eq!(q.poweroff, ["systemctl", "poweroff"]);

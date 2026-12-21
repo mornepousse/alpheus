@@ -11,10 +11,11 @@
 //! See: docs/features/control-center.md, docs/install.md (the tools), docs/decisions.md ("The
 //! control center's session actions use bar.toml's `[quick]` commands").
 
-use super::{BResult, BackendError, spawn_ok};
+use super::{BResult, BackendError, exec_error};
 use crate::exec::Executor;
 use crate::local_time::parse_clock;
 use crate::power_menu::{PowerConfig, check_power};
+use crate::scope;
 use crate::toggle_state::state_form;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -58,11 +59,11 @@ pub struct KeepAwake {
 }
 
 impl Default for SessionCommands {
-    /// Neutral: the lock through logind, reboot and power off through systemd, no log out.
+    /// Neutral: the lock by `alpheus-lock`, reboot and power off through systemd, no log out.
     fn default() -> Self {
         let argv = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         SessionCommands {
-            lock: argv(&["loginctl", "lock-session"]),
+            lock: argv(&["alpheus-lock"]),
             logout: Vec::new(),
             reboot: argv(&["systemctl", "reboot"]),
             poweroff: argv(&["systemctl", "poweroff"]),
@@ -247,27 +248,40 @@ pub trait Power: Send + Sync {
 pub struct SessionPower {
     exec: Arc<dyn Executor>,
     commands: SessionCommands,
+    /// $XDG_RUNTIME_DIR, where systemd's user manager is looked for (`scope::spawner`).
+    runtime_dir: PathBuf,
+    /// The directories of $PATH, where the program is looked up before it starts (`scope::spawn_scoped`).
+    path_dirs: Vec<PathBuf>,
 }
 
 impl SessionPower {
-    pub fn new(exec: Arc<dyn Executor>, commands: SessionCommands) -> Self {
-        SessionPower { exec, commands }
+    /// `runtime_dir` is $XDG_RUNTIME_DIR (tests: one that holds no systemd socket), `path_dirs` the
+    /// directories of $PATH.
+    pub fn new(exec: Arc<dyn Executor>, commands: SessionCommands, runtime_dir: PathBuf, path_dirs: Vec<PathBuf>) -> Self {
+        SessionPower { exec, commands, runtime_dir, path_dirs }
+    }
+
+    /// `argv` started detached, in its own `systemd-run --user --scope` when systemd's user manager
+    /// is reachable: the control center may run in the daemon's managed terminal, and a locker that
+    /// lives as long as the lock must outlive a restart of the daemon's control group. A program
+    /// not on $PATH is reported (`systemd-run` would start it detached and hide it).
+    fn start(&self, argv: &[String]) -> BResult<()> {
+        let program = argv.first().map_or("", String::as_str);
+        scope::spawn_scoped(&*self.exec, &self.runtime_dir, &self.path_dirs, argv).map_err(|e| exec_error(program, e))
     }
 }
 
 impl Power for SessionPower {
     fn perform(&self, a: PowerAction) -> BResult<()> {
-        let e = &*self.exec;
         let argv = self.commands.command(a);
         if !self.commands.shows(a) {
             // The tab does not offer it; a stale palette or key still ends in a sentence, not a run.
             return Err(BackendError::NotConfigured(format!("{} is not configured in bar.toml's [quick]", a.label())));
         }
-        let args: Vec<&str> = argv[1..].iter().map(String::as_str).collect();
         // Started detached, like the bar starts them: the user's command is not timed (the TUI
         // would kill it after its 2 s limit) and its exit status is not waited for; only a program
         // that cannot start is reported.
-        spawn_ok(e, &argv[0], &args)
+        self.start(argv)
     }
 
     fn entry(&self, i: usize) -> BResult<()> {
@@ -276,8 +290,7 @@ impl Power for SessionPower {
         };
         // The argv as given, never through a shell, started detached as the menu does; `check_power`
         // already refused an empty `run`.
-        let args: Vec<&str> = row.run[1..].iter().map(String::as_str).collect();
-        spawn_ok(&*self.exec, &row.run[0], &args)
+        self.start(&row.run)
     }
 }
 
@@ -306,8 +319,26 @@ mod tests {
         assert_eq!(PowerAction::Lock.question(), None);
     }
 
-    fn sp(f: &Arc<FakeExecutor>, c: SessionCommands) -> SessionPower {
-        SessionPower::new(f.clone(), c)
+    /// A $PATH directory holding an executable for every program `c` names (the program is looked up
+    /// before it starts); the guard removes it.
+    fn bin_for(c: &SessionCommands) -> crate::temp_path::TempPath {
+        use std::os::unix::fs::PermissionsExt;
+        static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let bin = crate::temp_path::TempPath::dir(&format!("power-bin-{}", N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+        let rows = c.power.entry.iter().map(|e| &e.run);
+        for program in
+            [&c.lock, &c.logout, &c.reboot, &c.poweroff].into_iter().chain(rows).filter_map(|a| a.first()).filter(|p| !p.trim().is_empty())
+        {
+            let file = bin.join(program.trim());
+            std::fs::write(&file, "#!/bin/sh\n").unwrap();
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        bin
+    }
+
+    fn sp(f: &Arc<FakeExecutor>, c: SessionCommands) -> (SessionPower, crate::temp_path::TempPath) {
+        let bin = bin_for(&c);
+        (SessionPower::new(f.clone(), c, PathBuf::from("/nonexistent"), vec![bin.to_path_buf()]), bin)
     }
 
     fn argv(v: &[&str]) -> Vec<String> {
@@ -317,16 +348,16 @@ mod tests {
     #[test]
     fn the_defaults_are_neutral_and_log_out_is_absent() {
         let f = Arc::new(FakeExecutor::new());
-        for l in ["loginctl lock-session", "systemctl reboot", "systemctl poweroff"] {
+        for l in ["alpheus-lock", "systemctl reboot", "systemctl poweroff"] {
             f.ok(l, "");
         }
-        let p = sp(&f, SessionCommands::default());
+        let (p, _bin) = sp(&f, SessionCommands::default());
         let shown: Vec<_> = PowerAction::ALL.iter().filter(|a| p.commands.shows(**a)).copied().collect();
         assert_eq!(shown, vec![PowerAction::Lock, PowerAction::Reboot, PowerAction::Poweroff]);
         for a in shown {
             p.perform(a).unwrap();
         }
-        assert_eq!(f.calls(), vec!["loginctl lock-session", "systemctl reboot", "systemctl poweroff"]);
+        assert_eq!(f.calls(), vec!["alpheus-lock", "systemctl reboot", "systemctl poweroff"]);
     }
 
     #[test]
@@ -342,7 +373,7 @@ mod tests {
             poweroff: argv(&["my-off"]),
             ..SessionCommands::default()
         };
-        let p = sp(&f, c);
+        let (p, _bin) = sp(&f, c);
         for a in [PowerAction::Lock, PowerAction::Logout, PowerAction::Reboot, PowerAction::Poweroff] {
             p.perform(a).unwrap();
         }
@@ -364,16 +395,66 @@ mod tests {
             poweroff: argv(&["my-off"]),
             ..SessionCommands::default()
         };
-        let p = sp(&f, c);
+        let (p, _bin) = sp(&f, c);
         for a in [PowerAction::Logout, PowerAction::Reboot, PowerAction::Poweroff] {
             assert_eq!(p.perform(a), Ok(()), "{a:?}");
         }
     }
 
+    /// Under systemd's user manager the locker runs in its own scope (it outlives the daemon's
+    /// control group); without it, bare. The control center's Lock and a user row both.
+    #[test]
+    fn a_session_command_runs_in_its_own_scope_under_systemd() {
+        let dir = crate::temp_path::TempPath::new("power-scope");
+        std::fs::create_dir_all(dir.join("systemd")).unwrap();
+        let scope = format!("{} ", scope::SYSTEMD_RUN.join(" "));
+        let mut c = SessionCommands { lock: argv(&["alpheus-lock"]), ..SessionCommands::default() };
+        c.power.entry = vec![crate::power_menu::PowerEntryConfig {
+            name: "Wipe".into(),
+            icon: None,
+            run: argv(&["my-wipe", "--now"]),
+            confirm: false,
+            countdown: None,
+        }];
+        let bare = Arc::new(FakeExecutor::new());
+        bare.ok("alpheus-lock", "");
+        bare.ok("my-wipe --now", "");
+        let bin = bin_for(&c);
+        let p = SessionPower::new(bare.clone(), c.clone(), dir.join("none"), vec![bin.to_path_buf()]);
+        p.perform(PowerAction::Lock).unwrap();
+        p.entry(0).unwrap();
+        assert_eq!(bare.calls(), ["alpheus-lock", "my-wipe --now"]);
+        std::fs::write(dir.join("systemd/private"), "").unwrap();
+        let scoped = Arc::new(FakeExecutor::new());
+        scoped.ok(&format!("{scope}alpheus-lock"), "");
+        scoped.ok(&format!("{scope}my-wipe --now"), "");
+        let p = SessionPower::new(scoped.clone(), c, dir.to_path_buf(), vec![bin.to_path_buf()]);
+        p.perform(PowerAction::Lock).unwrap();
+        p.entry(0).unwrap();
+        assert_eq!(scoped.calls(), [format!("{scope}alpheus-lock"), format!("{scope}my-wipe --now")]);
+    }
+
+    /// `systemd-run` starts the program detached, so a locker that is not installed (a package of its
+    /// own) would "succeed" and nothing would lock: it is looked up first and reported, in a scope or not.
+    #[test]
+    fn a_program_that_is_not_installed_is_reported_and_nothing_is_started() {
+        let dir = crate::temp_path::TempPath::dir("power-missing");
+        std::fs::create_dir_all(dir.join("systemd")).unwrap();
+        std::fs::write(dir.join("systemd/private"), "").unwrap();
+        let bin = crate::temp_path::TempPath::dir("power-missing-bin");
+        let f = Arc::new(FakeExecutor::new());
+        let c = SessionCommands { lock: argv(&["alpheus-lock"]), ..SessionCommands::default() };
+        for runtime in [dir.to_path_buf(), dir.join("none")] {
+            let p = SessionPower::new(f.clone(), c.clone(), runtime, vec![bin.to_path_buf()]);
+            assert_eq!(p.perform(PowerAction::Lock), Err(BackendError::Missing { tool: "alpheus-lock".into() }));
+        }
+        assert!(f.calls().is_empty(), "{:?}", f.calls());
+    }
+
     #[test]
     fn an_action_that_is_not_configured_says_so() {
         let f = Arc::new(FakeExecutor::new());
-        let p = sp(&f, SessionCommands::default());
+        let (p, _bin) = sp(&f, SessionCommands::default());
         assert_eq!(
             p.perform(PowerAction::Logout),
             Err(BackendError::NotConfigured("Log out is not configured in bar.toml's [quick]".into()))
@@ -384,7 +465,7 @@ mod tests {
     fn an_empty_or_blank_command_hides_its_action_and_runs_nothing() {
         let f = Arc::new(FakeExecutor::new());
         let c = SessionCommands { lock: vec![], logout: argv(&["  "]), reboot: vec![], poweroff: vec![], ..SessionCommands::default() };
-        let p = sp(&f, c);
+        let (p, _bin) = sp(&f, c);
         for a in [PowerAction::Lock, PowerAction::Logout, PowerAction::Reboot, PowerAction::Poweroff] {
             assert!(!p.commands.shows(a), "{a:?}");
             assert!(p.perform(a).is_err(), "{a:?}");

@@ -334,7 +334,7 @@ ignored (`quick: toggle debounced`), because Hyprland fires a press bind again.
 | `step` | `5` | percent per ← → or wheel notch on a slider, 1 to 25 |
 | `keep_awake` | none | `{ toggle = [..], state = ".." }`: the command and where its state is read; the row shows only with a `toggle` |
 | `night_light` | none | the same, for night light |
-| `lock` | `["loginctl", "lock-session"]` | the Lock button's command; empty hides the button |
+| `lock` | `["alpheus-lock"]` | the Lock button's command; empty hides the button |
 | `logout` | `[]` | the Log out button's command (empty by default, so the button is hidden) |
 | `reboot` | `["systemctl", "reboot"]` | the Reboot button's command; empty hides the button |
 | `poweroff` | `["systemctl", "poweroff"]` | the Power off button's command; empty hides the button |

@@ -154,7 +154,7 @@ fn countdown_zero_and_unasked_sessions_keep_their_behaviour() {
     w.countdown = 3;
     let mut q = panel_opened_on(&w, Focus::Top);
     q.selected = Row::Session;
-    let lock = QuickAction::RunAndClose { argv: argv(&["loginctl", "lock-session"]), what: "lock".into() };
+    let lock = QuickAction::RunAndClose { argv: argv(&["alpheus-lock"]), what: "lock".into() };
     assert_eq!(q.key(&w.live(), Key::Enter, false, Instant::now()), lock, "lock never counts");
     w.countdown = 0;
     let t = Instant::now();

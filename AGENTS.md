@@ -77,7 +77,7 @@ The contributor rules (tests first and mutated to prove they bite, fakes and pri
 anonymized fixtures, budgets, one change per commit, English) are in `CONTRIBUTING.md`. Beyond them:
 
 - **Never call a session tool for real.** `wpctl`, `nmcli`, `bluetoothctl`, `systemctl`,
-  `loginctl`, `hyprctl`, `wm-set`, `alpheus-wm`, `shell-ctl`, `wl-copy`, `xdg-open`, `pkexec` and the rest of
+  `loginctl`, `alpheus-lock`, `hyprctl`, `wm-set`, `alpheus-wm`, `shell-ctl`, `wl-copy`, `xdg-open`, `pkexec` and the rest of
   `CONTRIBUTING.md`'s list act on the machine you run on. Use `FakeExecutor`; never a state-changing
   command (`wpctl set-*`, `nmcli con up`, `bluetoothctl connect`, `dpms`).
 - **Never touch the user's running daemon or session.** One `alpheus-demon` runs there: do not run

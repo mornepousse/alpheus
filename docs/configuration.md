@@ -347,7 +347,7 @@ See [the on-screen display](features/osd.md).
 | `step` | integer (percent) | `5` | 1 to 25 | Percent per ←/→ or wheel notch on a slider. |
 | `keep_awake` | inline table `{ toggle, state }` | `{ toggle = [], state = "" }` | see below | The keep-awake row, and the control center's Keep awake tile (hidden with no `toggle`). |
 | `night_light` | inline table `{ toggle, state }` | `{ toggle = [], state = "" }` | see below | The night light row. |
-| `lock` | command | `["loginctl", "lock-session"]` | non-blank program, no NUL | The Lock button and the ⏻ menu's entry; `[]` hides it. |
+| `lock` | command | `["alpheus-lock"]` | non-blank program, no NUL | The Lock button and the ⏻ menu's entry; `[]` hides it. |
 | `logout` | command | `[]` | same | Log out; empty by default, so it shows only once you set it. |
 | `reboot` | command | `["systemctl", "reboot"]` | same | Reboot (asks once more). |
 | `poweroff` | command | `["systemctl", "poweroff"]` | same | Power off (asks once more). |
@@ -633,7 +633,7 @@ kinds = ["volume", "mic", "brightness"]  # also "bluetooth", "dnd" (needs "notif
 step = 5                                   # % per ←/→ or wheel notch on a slider (1 to 25)
 keep_awake = { toggle = [], state = "" }   # toggle: a command, run as given; [] hides the row
 night_light = { toggle = [], state = "" }  # state: "", "file:<path>" (on while it exists) or "process:<name>" (on while it runs)
-lock = ["loginctl", "lock-session"]        # session buttons and the ⏻ menu's entries, run as given; [] hides one
+lock = ["alpheus-lock"]                    # session buttons and the ⏻ menu's entries, run as given; [] hides one
 logout = []
 reboot = ["systemctl", "reboot"]           # reboot and power off ask once more
 poweroff = ["systemctl", "poweroff"]
