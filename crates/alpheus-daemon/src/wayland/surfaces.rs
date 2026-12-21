@@ -50,8 +50,7 @@ impl App {
         log(&format!("bar removed from {}", log_name(&s.name, &s.output)));
         self.shrink_pool_if_needed();
         // A frame asked on this surface never comes now: ask it on another bar.
-        if self.tray_frame_pending.as_ref() == Some(s.layer.wl_surface()) {
-            self.tray_frame_pending = None;
+        if self.tray.clear_frame_of(s.layer.wl_surface()) {
             self.tray_sync();
         }
         // The focus going with this bar (a popup closed by Escape, the key still down, a release

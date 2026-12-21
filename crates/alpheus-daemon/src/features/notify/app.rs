@@ -54,7 +54,7 @@ impl App {
                 self.bell_without_server();
             }
             Host::OnTray => {
-                if let Some(tray) = self.tray.as_mut() {
+                if let Some(tray) = self.tray.conn_mut() {
                     tray.start_notifications(&self.bar.config.notifications, self.dnd.on());
                 }
                 log("notifications: on the tray's session bus");
@@ -85,7 +85,7 @@ impl App {
     /// The server, wherever it lives (`notifications_of` is a free function of the two places, so a
     /// caller that already borrows other fields of `App` can call it too).
     pub(crate) fn notifications(&self) -> Option<&Notifications> {
-        notifications_of(self.tray.as_ref(), self.link.session.as_ref())
+        notifications_of(self.tray.conn(), self.link.session.as_ref())
     }
 
     /// The bell's new view: repainted when the bar shows a change, one line per changed state.

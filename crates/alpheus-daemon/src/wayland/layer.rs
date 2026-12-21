@@ -47,11 +47,10 @@ impl CompositorHandler for App {
     fn transform_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: wl_output::Transform) {}
     fn frame(&mut self, _: &Connection, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface, _: u32) {
         // Only the tray asks for frames: its dirty properties, re-read once.
-        if self.tray_frame_pending.as_ref() != Some(surface) {
+        if !self.tray.clear_frame_of(surface) {
             return;
         }
-        self.tray_frame_pending = None;
-        let Some(tray) = self.tray.as_mut() else { return };
+        let Some(tray) = self.tray.conn_mut() else { return };
         let out = tray.on_frame();
         self.tray_output(out);
     }

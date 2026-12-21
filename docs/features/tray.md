@@ -87,7 +87,7 @@ connect that to the bar, in `crates/alpheus-daemon/src/tray/`:
   first layout and patches it afterwards, `menu_action` carries out what the user did, and
   `menu_end` closes the session. `TrayMenu` is the state between those calls, one field of `App`.
 
-The tray has two timers: its `DeadlineTimer` (`tray_timer`), armed only while calls are pending (each
+The tray has two timers: its `DeadlineTimer` (`TrayApp`'s timer), armed only while calls are pending (each
 has a 2 s timeout), and the tooltip's, armed only while the pointer rests on an icon.
 
 Rules the tray keeps on what applications send: at most 64 items (16 per process, and an item that never answered gives way to a new one when the tray is full), 256 characters

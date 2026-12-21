@@ -284,7 +284,7 @@ impl App {
                 self.failed_user_never();
             }
             Host::OnTray => {
-                if let Some(tray) = self.tray.as_mut() {
+                if let Some(tray) = self.tray.conn_mut() {
                     tray.start_failed(subscribe);
                 }
                 log("failed: the user manager on the tray's session bus");
@@ -334,7 +334,7 @@ impl App {
     /// client of the count, nothing.
     fn failed_do(&mut self, f: impl FnOnce(&mut UserUnits, &mut SessionBus)) {
         // The client lives on the tray's connection if the tray has one.
-        if let Some(tray) = self.tray.as_mut()
+        if let Some(tray) = self.tray.conn_mut()
             && tray.failed().is_some()
         {
             tray.failed_do(f);

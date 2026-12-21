@@ -40,7 +40,6 @@ use crate::placement::{Placement, band_inset};
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, OpenPopup, PopupBody, PopupClose, PopupPointer};
 use crate::session_bus::ItemKey;
 use crate::session_bus::hover::{self, Hover, HoverChange, HoverKey, HoverRef};
-use crate::session_bus::router::Tray;
 use crate::shell::overlay::CloseReason;
 use crate::startup::Mail;
 use crate::state::Bar;
@@ -224,26 +223,15 @@ pub struct App {
     pub loop_handle: Option<LoopHandle<'static, App>>,
     /// For the tray's frame requests, made outside any Wayland callback, and the bubbles' surface.
     pub(crate) qh: QueueHandle<App>,
-    /// The tray while its session bus lives; None without the module, without
-    /// a session bus, or once the bus closed (never reconnected).
-    pub(crate) tray: Option<Tray>,
-    /// Armed only while tray calls are pending (2 s timeouts).
-    pub(crate) tray_timer: DeadlineTimer,
-    /// The bar surface whose frame callback was asked for the tray's dirty properties (None: none asked).
-    pub(crate) tray_frame_pending: Option<wl_surface::WlSurface>,
+    /// The tray while its session bus lives, the timer of its pending calls and its queued callbacks
+    /// (features/tray/app/mod.rs); no connection without the module, without a session bus, or once
+    /// the bus closed (never reconnected).
+    pub(crate) tray: crate::features::tray::TrayApp,
     /// The bar's own session link, its timer and its bookkeeping (link.rs).
     pub(crate) link: crate::link::LinkState,
     /// Do-not-disturb: its model, loaded at startup and changed only by `dnd_apply`, and the timer
     /// of its end (features/dnd/app/mod.rs).
     pub(crate) dnd: crate::features::dnd::DndApp,
-    /// An idle callback is queued to route what a void tray call's flush drained
-    /// (`Tray::take_deferred`): `open_menu`, `menu_submenu`, `menu_click`, `close_menu` return no
-    /// output, so it is routed right after the current dispatch, never re-entrantly.
-    pub(crate) tray_deferred_queued: bool,
-    /// An idle callback is queued to route what waits in a bus's `ready` with no fd event to
-    /// announce it: answers a flush drained, or that the settle rounds left after a burst.
-    /// One per connection (the link's is `link.ready_queued`).
-    pub(crate) tray_ready_queued: bool,
     /// The horizontal wheel, for tray icons only.
     pub(crate) hwheel: Wheel,
     /// The last button press (serial, time, surface-local position): Activate's
@@ -505,13 +493,9 @@ impl App {
             clipboard,
             loop_handle: None,
             qh: qh.clone(),
-            tray: None,
-            tray_timer: DeadlineTimer::new(),
-            tray_frame_pending: None,
+            tray: crate::features::tray::TrayApp::new(),
             link: crate::link::LinkState::new(),
             dnd: crate::features::dnd::DndApp::new(),
-            tray_deferred_queued: false,
-            tray_ready_queued: false,
             hwheel: Wheel::default(),
             last_press: None,
             popup_press_time: 0,

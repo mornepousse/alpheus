@@ -211,7 +211,7 @@ impl App {
         match host(portal_wanted(self.theme.settings.mode, self.theme.portal_tried), self.buses()) {
             Host::Nothing => return,
             Host::OnTray => {
-                if let Some(tray) = self.tray.as_mut() {
+                if let Some(tray) = self.tray.conn_mut() {
                     tray.start_appearance();
                 }
                 // Its ReadOne is pending: the tray's deadline timer is armed for it.

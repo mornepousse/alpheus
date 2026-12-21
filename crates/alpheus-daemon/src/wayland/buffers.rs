@@ -133,7 +133,7 @@ pub(crate) fn any_buffer_free(buffers: &[(Buffer, u32, u32)]) -> bool {
 /// forgot (2026-10-06: `s.last` alone can stay stale across a
 /// shrink, while `s.buffers` correctly empties with it). Picking an
 /// ineligible surface would mean the compositor never fires a frame
-/// callback (nothing attached to repaint), blocking `tray_frame_pending`
+/// callback (nothing attached to repaint), blocking the tray's frame ask
 /// forever. Nor a bar waiting for the configure of a new placement (`Surface.placing`): its
 /// attached buffer has the old size, and the commit would show it under the new placement.
 pub(crate) fn eligible_for_frame(configured: bool, has_buffer: bool, placing: bool) -> bool {

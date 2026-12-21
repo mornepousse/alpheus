@@ -634,7 +634,7 @@ impl App {
     /// wrongly, as "escape".
     fn menu_with(&mut self, f: impl FnOnce(&mut Menu, &Layout) -> MenuAction) -> MenuAction {
         let App { tray, popup, .. } = self;
-        match (tray.as_ref().and_then(|t| t.menu()).and_then(MenuSession::layout), popup.as_mut().map(|p| &mut p.body)) {
+        match (tray.conn().and_then(|t| t.menu()).and_then(MenuSession::layout), popup.as_mut().map(|p| &mut p.body)) {
             (Some(layout), Some(PopupBody::Menu(m))) => f(m, layout),
             _ => MenuAction::Nothing,
         }

@@ -86,7 +86,7 @@ impl App {
     /// Nothing is routed from inside this call. What the flush drained is kept: by the tray, for the
     /// idle callback that `tray_sync` queues; by the link, for an idle `link_readable`.
     pub(crate) fn mpris_do(&mut self, f: impl FnOnce(&mut Mpris, &mut SessionBus)) {
-        if let Some(tray) = self.tray.as_mut()
+        if let Some(tray) = self.tray.conn_mut()
             && tray.media().is_some()
         {
             tray.media_do(f);
@@ -108,7 +108,7 @@ impl App {
     /// an idle callback (the tray's deferred output, or the link's `has_ready`, each queued by its
     /// own sync function), never from inside this call. With no server, nothing happens.
     pub(crate) fn notify_do(&mut self, f: impl FnOnce(&mut Notifications)) {
-        if let Some(tray) = self.tray.as_mut()
+        if let Some(tray) = self.tray.conn_mut()
             && tray.notifications().is_some()
         {
             tray.notifications_do(f);
@@ -131,36 +131,31 @@ impl App {
     /// calls (none pending, no timer); and, when properties are dirty, it asks for one frame
     /// callback on the first bar that can take one, where they are read again once.
     pub(crate) fn tray_sync(&mut self) {
-        if !self.tray_deferred_queued
-            && self.tray.as_ref().is_some_and(Tray::has_deferred)
-            && let Some(handle) = &self.loop_handle
+        let has_deferred = self.tray.conn().is_some_and(Tray::has_deferred);
+        if let Some(handle) = &self.loop_handle
+            && self.tray.claim_deferred(has_deferred)
         {
-            self.tray_deferred_queued = true;
             handle.insert_idle(|app| {
-                app.tray_deferred_queued = false;
-                let Some(tray) = app.tray.as_mut() else { return };
+                app.tray.deferred_done();
+                let Some(tray) = app.tray.conn_mut() else { return };
                 let out = tray.take_deferred();
                 app.tray_output(out);
             });
         }
         // The answers left in `ready` after a burst past the settle rounds: the socket was read
         // already, so no fd event will come for them, and an idle callback reads them instead.
-        if !self.tray_ready_queued
-            && self.tray.as_ref().is_some_and(Tray::has_ready)
-            && let Some(handle) = &self.loop_handle
+        let has_ready = self.tray.conn().is_some_and(Tray::has_ready);
+        if let Some(handle) = &self.loop_handle
+            && self.tray.claim_ready(has_ready)
         {
-            self.tray_ready_queued = true;
             handle.insert_idle(|app| {
-                app.tray_ready_queued = false;
+                app.tray.ready_done();
                 app.tray_readable();
             });
         }
-        let deadline = match &self.tray {
-            Some(tray) => tray.next_deadline(),
-            None => None,
-        };
-        self.tray_timer.sync_opt(self.loop_handle.as_ref(), deadline, App::tray_deadline);
-        if self.tray_frame_pending.is_some() || !self.tray.as_ref().is_some_and(Tray::wants_frame) {
+        let deadline = self.tray.conn().and_then(Tray::next_deadline);
+        self.tray.sync_deadline(self.loop_handle.as_ref(), deadline, App::tray_deadline);
+        if self.tray.frame_asked() || !self.tray.conn().is_some_and(Tray::wants_frame) {
             return;
         }
         let Some(bar) = self.surfaces.iter().find(|s| eligible_for_frame(s.configured, !s.buffers.is_empty(), s.placing)) else {
@@ -174,20 +169,20 @@ impl App {
         // once per frame callback".
         surface.damage_buffer(0, 0, 1, 1);
         surface.commit();
-        self.tray_frame_pending = Some(surface);
+        self.tray.ask_frame(surface);
     }
 
     /// The session bus's fd is readable (calloop callback).
     pub(crate) fn tray_readable(&mut self) {
-        let Some(tray) = self.tray.as_mut() else { return };
+        let Some(tray) = self.tray.conn_mut() else { return };
         let out = tray.on_readable();
         self.tray_output(out);
     }
 
     /// The deadline timer fired (calloop callback; the timer's source is dropped by the loop).
     pub(crate) fn tray_deadline(app: &mut App, now: Instant) {
-        app.tray_timer.fired();
-        let Some(tray) = app.tray.as_mut() else { return };
+        app.tray.fired();
+        let Some(tray) = app.tray.conn_mut() else { return };
         let out = tray.on_deadline(now);
         app.tray_output(out);
     }
@@ -213,7 +208,7 @@ impl App {
         // Activate answers asynchronously. See docs/decisions.md, "A failed Activate opens the
         // menu of the icon that was pressed".
         self.menu.last_icon = self.icon_anchor(i, position.0).map(|(k, a)| (k, a, b));
-        if let Some(tray) = self.tray.as_mut() {
+        if let Some(tray) = self.tray.conn_mut() {
             let out = tray.gesture(&key, g, (position.0 as i32, position.1 as i32));
             self.tray_output(out);
         }
@@ -277,16 +272,16 @@ fn tray_bus_closed(app: &mut App) {
     // "A closed session bus is never reconnected". The other consumers on this connection
     // say that they went with it.
     log("tray: the session bus closed; the tray stays empty");
-    if app.tray.as_ref().is_some_and(|t| t.media().is_some()) {
+    if app.tray.conn().is_some_and(|t| t.media().is_some()) {
         log("media: the session bus closed");
     }
-    if app.tray.as_ref().is_some_and(|t| t.notifications().is_some()) {
+    if app.tray.conn().is_some_and(|t| t.notifications().is_some()) {
         log("notifications: the session bus closed");
     }
-    if app.tray.as_ref().is_some_and(|t| t.failed().is_some()) {
+    if app.tray.conn().is_some_and(|t| t.failed().is_some()) {
         log("failed: the session bus closed");
     }
-    app.tray = None;
+    app.tray.disconnect();
 }
 
 /// The icons rebuilt from the tray's items; the hover cancelled when the grid really changed.
@@ -294,7 +289,7 @@ fn tray_icons_redraw(app: &mut App) {
     // An item leaving the tray closes its tooltip at once, whatever else changed, so this
     // comes first and does not depend on the grid built below.
     app.tooltip_item_gone();
-    let shown = match &app.tray {
+    let shown = match app.tray.conn() {
         Some(t) => icons::icons(t.items(), &app.bar.config.tray.icons),
         None => Vec::new(),
     };
@@ -331,7 +326,7 @@ fn tray_menu_gone_with_bus(app: &mut App) {
 fn tray_menu_closed(app: &mut App, menu_path_changed: bool) {
     // The item is gone when the tray no longer has it (or no tray is left).
     let gone = match &app.menu.target {
-        Some((key, _)) => match &app.tray {
+        Some((key, _)) => match app.tray.conn() {
             Some(tray) => tray.item(key).is_none(),
             None => true,
         },

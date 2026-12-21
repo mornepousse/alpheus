@@ -260,14 +260,14 @@ fn start_tray(state: &mut App, handle: &LoopHandle<'static, App>) {
     let source = Generic::new(fd, Interest::READ, Mode::Level);
     let inserted = handle.insert_source(source, |_, _, app: &mut App| {
         app.tray_readable();
-        Ok(if app.tray.is_some() { PostAction::Continue } else { PostAction::Remove })
+        Ok(if app.tray.conn().is_some() { PostAction::Continue } else { PostAction::Remove })
     });
     if inserted.is_err() {
         log("tray: event loop refused the session bus source");
         return;
     }
     log("tray: on the session bus");
-    state.tray = Some(tray);
+    state.tray.connect(tray);
     // The startup calls are pending: the deadline timer is armed for them.
     state.tray_output(TrayOutput::default());
 }

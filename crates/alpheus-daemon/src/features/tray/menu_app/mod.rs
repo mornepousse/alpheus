@@ -68,7 +68,7 @@ impl App {
         if matches!(self.popup_body(), Some(PopupBody::Menu(_))) {
             self.popup_close(PopupClose::Replaced);
         }
-        let opened = self.tray.as_mut().is_some_and(|tray| tray.open_menu(&key));
+        let opened = self.tray.conn_mut().is_some_and(|tray| tray.open_menu(&key));
         // `open_menu` has just sent calls of its own (AddMatch, AboutToShow), each with its own 2 s
         // deadline, so the timer is synced now and not only at the next bus event.
         self.tray_sync();
@@ -93,7 +93,7 @@ impl App {
             // that the tray, the popup and the menu state are different things.
             let App { tray, popup, menu, .. } = self;
             let submenu_wanted = &mut menu.submenu_wanted;
-            let (Some(layout), Some(m)) = (layout_of(tray.as_ref()), menu_of(popup.as_mut())) else {
+            let (Some(layout), Some(m)) = (layout_of(tray.conn()), menu_of(popup.as_mut())) else {
                 return;
             };
             m.relayout(layout);
@@ -133,7 +133,7 @@ impl App {
             return;
         };
         let (max_columns, max_rows) = self.popup_room(i);
-        let Some(layout) = layout_of(self.tray.as_ref()) else { return };
+        let Some(layout) = layout_of(self.tray.conn()) else { return };
         let mut m = Menu::new();
         // Selects the first entry before the popup ever shows. See docs/decisions.md, "A tray menu
         // opens with its first entry selected".
@@ -162,7 +162,7 @@ impl App {
         let Some(i) = position_by(&self.surfaces, |s| s.layer.wl_surface(), popup.parent_surface()) else { return };
         let (max_columns, max_rows) = self.popup_room(i);
         let App { tray, popup, .. } = self;
-        let (Some(layout), Some(m)) = (layout_of(tray.as_ref()), menu_of(popup.as_mut())) else {
+        let (Some(layout), Some(m)) = (layout_of(tray.conn()), menu_of(popup.as_mut())) else {
             return;
         };
         let (columns, rows) = m.size(layout, max_columns, max_rows);
@@ -188,21 +188,21 @@ impl App {
             MenuAction::Redraw => self.menu_repaint(),
             MenuAction::Close => self.popup_close(PopupClose::Escape),
             MenuAction::Click(id) => {
-                if let Some(tray) = self.tray.as_mut() {
+                if let Some(tray) = self.tray.conn_mut() {
                     tray.menu_click(id, timestamp);
                 }
                 self.tray_sync();
                 self.popup_close(PopupClose::Activated);
             }
             MenuAction::Submenu(id) => {
-                if let Some(tray) = self.tray.as_mut() {
+                if let Some(tray) = self.tray.conn_mut() {
                     tray.menu_submenu(id);
                 }
                 // Syncs the deadline timer for the AboutToShow and GetLayout calls just sent.
                 self.tray_sync();
                 let App { tray, popup, menu, .. } = self;
                 let submenu_wanted = &mut menu.submenu_wanted;
-                let (Some(layout), Some(m)) = (layout_of(tray.as_ref()), menu_of(popup.as_mut())) else {
+                let (Some(layout), Some(m)) = (layout_of(tray.conn()), menu_of(popup.as_mut())) else {
                     return;
                 };
                 if m.enter(id, layout) {
@@ -229,7 +229,7 @@ impl App {
         self.menu.submenu_wanted = None;
         self.menu.asked_at = None;
         if had_one {
-            if let Some(tray) = self.tray.as_mut() {
+            if let Some(tray) = self.tray.conn_mut() {
                 tray.close_menu();
             }
             log("tray: menu session closed");

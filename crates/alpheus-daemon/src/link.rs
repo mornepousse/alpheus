@@ -391,7 +391,7 @@ impl App {
     pub(crate) fn buses(&self) -> Buses {
         Buses {
             tray_wanted: self.bar.config.modules.contains(&ModuleId::Tray),
-            tray_running: self.tray.is_some(),
+            tray_running: self.tray.conn().is_some(),
             link_running: self.link.session.is_some(),
             link_tried: self.link.tried,
         }
@@ -404,7 +404,7 @@ impl App {
             Host::Nothing => {}
             Host::NoBus => log("media: no session bus"),
             Host::OnTray => {
-                if let Some(tray) = self.tray.as_mut() {
+                if let Some(tray) = self.tray.conn_mut() {
                     tray.start_media(&self.bar.config.media);
                 }
                 log("media: on the tray's session bus");

@@ -1145,13 +1145,13 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // session bus answers — an unused module costs nothing at runtime, but the call itself is
         // still in the source).
         ("startup/mod.rs", "Generic::new", 1),
-        // In wayland/mod.rs: the tray's DeadlineTimer, armed only while calls are pending; the tooltip's,
-        // armed only while the pointer rests on a tray icon; the media popup's tick, armed only while
-        // that popup is open and its player plays; the power menu's, armed only
-        // while it is open and its reboot or power-off question (3 s) is pending; the privacy
-        // indicators' off-delay, armed only while an indicator is pending off.
-        // The other features' timers are built in their own files, listed below.
-        ("wayland/mod.rs", "Timer::", 5),
+        // In wayland/mod.rs: the tooltip's (armed only while the pointer rests on a tray icon), the media
+        // popup's tick (only while it is open and its player plays), the power menu's (only while its 3 s
+        // question is pending), the privacy off-delay (only while an indicator is pending off); the
+        // other features' timers are built in their own files, listed below.
+        ("wayland/mod.rs", "Timer::", 4),
+        // The tray's DeadlineTimer, built in `TrayApp::new`: armed only while its calls are pending.
+        ("features/tray/app/mod.rs", "Timer::", 1),
         // The camera scan's debounce (see "A burst of camera triggers is scanned at most one second after its first" in
         // `docs/decisions.md`), built in `Camera::new`: armed only for
         // 300 ms after a device open, close, creation or removal.
