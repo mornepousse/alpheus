@@ -74,13 +74,9 @@ pub fn run<A: auth::Authenticator, F: Fn() -> Option<A>>(hardening: Hardening, m
     session::run(children, painter, date::locale_names())
 }
 
-/// bar.toml's `[font]` (the lock draws with the bar's font); a warning is a line.
+/// bar.toml's `[font]` (the lock draws with the bar's font), as the cards read it.
 fn font(config_dir: &std::path::Path) -> alpheus_common::config::font::FontConfig {
-    let (bar, warning) = alpheus_daemon::config::BarConfig::load(&config_dir.join("bar.toml"));
-    if let Some(w) = warning {
-        log::write(&w);
-    }
-    bar.font
+    alpheus_common::config::font::font_config(config_dir)
 }
 
 /// The theme, once: theme.toml, presets, wallpaper colours; in mode `auto` the mode the
@@ -121,5 +117,14 @@ mod tests {
         let dark = theme_in(&config, &none, None);
         assert_ne!(light, dark);
         assert_eq!(saved, light, "the saved mode wins over theme.toml's");
+    }
+
+    /// The lock draws with bar.toml's `[font]` and asks nothing else of the file: a key it does not
+    /// know in another table neither resets the font nor says anything.
+    #[test]
+    fn the_lock_reads_only_the_font_table_of_bar_toml() {
+        let config = TempPath::dir("lock-font");
+        std::fs::write(config.join("bar.toml"), "[bar]\nbogus_key = 1\n\n[font]\nsize = 18\n").unwrap();
+        assert_eq!(font(&config).size, 18.0);
     }
 }

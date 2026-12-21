@@ -3,6 +3,7 @@
 use alpheus_common::theme::settings::resolve_dir;
 
 use super::*;
+use std::path::Path;
 
 #[test]
 fn each_tone_takes_its_role_and_only_the_title_is_bold() {

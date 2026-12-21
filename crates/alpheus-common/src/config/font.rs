@@ -1,6 +1,7 @@
 //! The bar's `[font]` table: the type the daemon parses.
 
 use serde::Deserialize;
+use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -26,4 +27,17 @@ impl Default for FontConfig {
     fn default() -> Self {
         FontConfig { family: "JetBrainsMono Nerd Font Mono".into(), size: 14.0, fallback: vec!["DejaVu Sans Mono".into()] }
     }
+}
+
+/// `dir/bar.toml`'s `[font]` table; the default on a missing, unreadable or invalid file. Other
+/// tables and keys are ignored: the programs that only draw (the cards, the lock) ask no more of
+/// the file.
+pub fn font_config(dir: &Path) -> FontConfig {
+    #[derive(Deserialize, Default)]
+    struct Bar {
+        #[serde(default)]
+        font: FontConfig,
+    }
+    let Ok(text) = std::fs::read_to_string(dir.join("bar.toml")) else { return FontConfig::default() };
+    toml::from_str::<Bar>(&text).map(|b| b.font).unwrap_or_default()
 }

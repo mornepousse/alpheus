@@ -48,7 +48,7 @@ locked:
 - the theme, resolved by the shared resolver (`theme.toml`, its preset, wallpaper colours, and the
   light or dark mode file): `bar_bg` for the background, the other roles for the text.
 
-A font that cannot be loaded leaves the colour alone and says so in the log. A missing `bar.toml` or
+A font that cannot be loaded leaves the colour alone and says so in the log. A missing, unreadable or invalid `bar.toml` (only its `[font]` is read) or a missing
 `theme.toml` gives the defaults.
 
 ## How it is built
