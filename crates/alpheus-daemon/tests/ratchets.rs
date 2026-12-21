@@ -13,11 +13,23 @@ use files::files_under;
 #[path = "ratchets/long_functions.rs"]
 mod long_functions;
 use long_functions::{CEILING, LONG, SLACK, TABLES};
+#[path = "ratchets/feature_paths.rs"]
+mod feature_paths;
+use feature_paths::{deep_paths, feature_of, pub_mods, top_mods};
+#[path = "ratchets/app_methods.rs"]
+mod app_methods_by_file;
+#[path = "ratchets/feature_pairs.rs"]
+mod feature_pairs;
+use app_methods_by_file::{APP_METHODS_BY_FILE, app_methods_by_file as per_file, daemon_sources, differences};
 
 /// Fields of `App` that are not a feature's object.
 const APP_FIELDS: usize = 53;
 /// Methods in the `impl App` blocks.
 const APP_METHODS: usize = 530;
+/// `pub mod` and `pub(crate) mod` items at the top level of the features' `mod.rs` files.
+const FEATURE_PUB_MODS: usize = 90;
+/// Paths `crate::features::<f>::<m>` into a submodule `<m>` of another feature, in production code.
+const DEEP_PATHS: usize = 213;
 /// `.rs` files at the root of the daemon's `src/`.
 const ROOT_FILES: usize = 36;
 
@@ -86,8 +98,14 @@ fn app_gets_no_new_field() {
 
 #[test]
 fn app_gets_no_new_method() {
-    let methods: usize = files_under(&daemon().join("src")).iter().map(|(_, t)| app_methods(&production_code_without_comments(t))).sum();
+    let found = per_file(&daemon_sources(&daemon()));
+    let methods: usize = found.iter().map(|(_, n)| n).sum();
     check("App's methods", methods, APP_METHODS, "put it on the object it is about, or free one first");
+    let said = differences(&found, APP_METHODS_BY_FILE);
+    assert!(said.is_empty(), "\n{}", said.join("\n"));
+    let rows: usize = APP_METHODS_BY_FILE.iter().map(|(_, n)| n).sum();
+    assert_eq!(rows, APP_METHODS, "the rows of APP_METHODS_BY_FILE add up to {rows}, not APP_METHODS");
+    assert!(APP_METHODS_BY_FILE.windows(2).all(|w| w[0].0 < w[1].0), "APP_METHODS_BY_FILE is sorted by path");
 }
 
 #[test]
@@ -201,13 +219,16 @@ fn declared_test_modules(rel: &str, text: &str) -> Vec<String> {
     found
 }
 
-/// Every production function of the workspace: (workspace path, name, lines), in file order. A test
-/// file is one named `tests.rs`, one under a `tests/` folder, or one a `#[cfg(test)] mod name;`
-/// declares.
-fn production_functions() -> Vec<(String, String, usize)> {
+/// Every production file of the workspace (workspace path, text), in path order. A test file is
+/// one named `tests.rs`, one under a `tests/` folder, or one a `#[cfg(test)] mod name;` declares.
+/// `only` limits the walk to one crate's folder name.
+fn production_files(only: Option<&str>) -> Vec<(String, String)> {
     let root = workspace();
     let mut files = Vec::new();
     for krate in std::fs::read_dir(root.join("crates")).unwrap().flatten() {
+        if only.is_some_and(|name| krate.file_name() != name) {
+            continue;
+        }
         let src = krate.path().join("src");
         if src.is_dir() {
             for (path, text) in files_under(&src) {
@@ -224,11 +245,15 @@ fn production_functions() -> Vec<(String, String, usize)> {
             || rel.contains("/tests/")
             || declared.iter().any(|d| no_ext == d || no_ext == format!("{d}/mod") || rel.starts_with(&format!("{d}/")))
     };
+    files.retain(|(rel, _)| !is_test(rel));
+    files
+}
+
+/// Every production function of the workspace: (workspace path, name, lines), in file order.
+fn production_functions() -> Vec<(String, String, usize)> {
     let mut out = Vec::new();
-    for (rel, text) in &files {
-        if !is_test(rel) {
-            out.extend(function_lengths(text).into_iter().map(|(name, n)| (rel.clone(), name, n)));
-        }
+    for (rel, text) in &production_files(None) {
+        out.extend(function_lengths(text).into_iter().map(|(name, n)| (rel.clone(), name, n)));
     }
     out
 }
@@ -302,4 +327,68 @@ fn a_function_is_measured_from_its_name_to_its_closing_brace() {
 fn a_test_item_is_not_measured_and_a_nested_function_counts_twice() {
     let text = "#[cfg(test)]\nmod tests {\n    fn t() {}\n}\nfn outer() {\n    fn inner() {\n    }\n}\n";
     assert_eq!(function_lengths(text), [("outer".to_string(), 4), ("inner".to_string(), 2)]);
+}
+
+/// Each feature's submodules: a file `features/<f>/<m>.rs`, a folder, or a `mod <m>` that its
+/// `mod.rs` declares (an inline one, or a `#[path]` one). A feature folder without a `mod.rs`
+/// fails.
+fn submodules() -> Vec<(String, Vec<String>)> {
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(daemon().join("src/features")).unwrap().flatten() {
+        if !entry.path().is_dir() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let text = std::fs::read_to_string(entry.path().join("mod.rs"))
+            .unwrap_or_else(|_| panic!("features/{name}/ has no mod.rs: a feature is a folder with a mod.rs"));
+        let mut mods: Vec<String> = top_mods(&text).into_iter().map(|(_, m)| m).collect();
+        for sub in std::fs::read_dir(entry.path()).unwrap().flatten() {
+            let path = sub.path();
+            let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
+            if path.is_dir() || path.extension().is_some_and(|x| x == "rs") {
+                mods.push(stem);
+            }
+        }
+        out.push((name, mods));
+    }
+    out
+}
+
+#[test]
+fn features_get_no_new_public_submodule() {
+    let mut found = 0;
+    for entry in std::fs::read_dir(daemon().join("src/features")).unwrap().flatten().filter(|e| e.path().is_dir()) {
+        let text = std::fs::read_to_string(entry.path().join("mod.rs")).unwrap_or_else(|_| panic!("{:?} has no mod.rs", entry.path()));
+        found += pub_mods(&text);
+    }
+    check("the features' public submodules", found, FEATURE_PUB_MODS, "keep it private and re-export what other features use");
+}
+
+#[test]
+fn features_get_no_new_deep_path_into_another() {
+    let known = submodules();
+    let is_submodule = |f: &str, m: &str| known.iter().any(|(name, mods)| name == f && mods.iter().any(|x| x == m));
+    let found: usize = production_files(Some("alpheus-daemon"))
+        .iter()
+        .map(|(rel, text)| deep_paths(rel, text, feature_of(rel), &is_submodule).len())
+        .sum();
+    check(
+        "deep paths into another feature",
+        found,
+        DEEP_PATHS,
+        "use what the feature re-exports from its mod.rs, or move the shared part down",
+    );
+}
+
+#[test]
+fn two_features_never_come_to_depend_on_each_other() {
+    let files: Vec<(String, String)> = production_files(Some("alpheus-daemon"))
+        .into_iter()
+        .filter(|(rel, _)| rel.starts_with("crates/alpheus-daemon/src/features/"))
+        .collect();
+    let is_feature = |name: &str| daemon().join("src/features").join(name).is_dir();
+    let found = feature_pairs::pairs(&feature_pairs::edges(&files, &is_feature));
+    let said = feature_pairs::differences(&found, feature_pairs::PAIRS);
+    assert!(said.is_empty(), "\n{}", said.join("\n"));
+    assert!(feature_pairs::PAIRS.windows(2).all(|w| w[0] < w[1]) && feature_pairs::PAIRS.iter().all(|(a, b)| a < b), "PAIRS is sorted");
 }
