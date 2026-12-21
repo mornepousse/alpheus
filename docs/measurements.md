@@ -1040,6 +1040,53 @@ the two pipes (a 5 ms cut on the pipes alone where `pidfd_open` fails). Measured
 
 A test counts the calling thread's wake-ups for one 300 ms command (`waiting_does_not_poll`).
 
+## CPU cost of the exec / control center batch (2026-12-21)
+
+Base `03c57549` against `18f4929b` (the poll(2) executor, per-domain Home refresh at its own period and
+five times slower when the terminal is unfocused, `alpheus-wm`). pc-simu (Ryzen 9 5900X), release, each
+commit built in its own worktree and target directory, `nice -n 19`, under the memory lock, machine
+quiet (no other build, 1-minute load under 1.0 before each block). Base and now alternated back to back,
+3 rounds each; median, then range.
+
+**The control center, idle on the Home tab, 60 s** (a throwaway pty harness over the cpu suite's fake
+tools; its own threads from `/proc/<pid>/stat`, its reaped children from `cutime + cstime`, spawns counted
+by the fakes; unfocused = `ESC [ O` sent to the pty, window starting 8 s later):
+
+| | base | now | delta |
+|---|---|---|---|
+| Focused, TUI process (ms per minute) | 360 (350-360) | 220 (220-220) | -39 % |
+| Focused, forked children (ms per minute) | 990 (980-1000) | 360 (350-360) | -64 % |
+| Focused, spawns per minute | 420 | 144 | -66 % |
+| Unfocused, TUI process (ms per minute) | 340 (330-350) | 170 (160-170) | -50 % |
+| Unfocused, forked children (ms per minute) | 980 (970-990) | 70 (70-70) | -93 % |
+| Unfocused, spawns per minute | 413 | 27 | -93 % |
+| Focused, TUI plus children, share of one core | 2.25 % | 0.97 % | -57 % |
+| Unfocused, TUI plus children, share of one core | 2.20 % | 0.40 % | -82 % |
+
+Children's CPU is read in 10 ms ticks over 60 s: read it to about +-10 ms per minute. The spawn counts
+include every fake call, not only the Home tab's domains.
+
+**One command run** (`SystemExecutor::run`, caller's `getrusage(RUSAGE_SELF)`, user plus system):
+
+| | base | now | delta |
+|---|---|---|---|
+| 200 x `true`, wall | 1.13 s | 0.20 s | -82 % |
+| 200 x `true`, CPU | 74.8 ms (74.6-75.0) | 40.9 ms (40.8-41.3) | -45 % |
+| 200 x `true`, voluntary switches | 805 | 600 | -25 % |
+| 10 x `sleep 0.3`, CPU | 13.4 ms (13.2-13.4) | 3.6 ms (3.4-3.6) | -73 % |
+| 10 x `sleep 0.3`, voluntary switches | 611-613 | 30 | -95 % |
+
+**The cpu suites.** The control center's Tab walk (`cargo test -p alpheus --test cpu`): 13.4 ms (13.2-13.6)
+on base, 11.7 ms (11.2-11.8) now, 3 threads seen instead of 59 (the per-run reader threads are gone). The
+daemon suite is unchanged within noise; totals in ms, median of 3 (base / now): dmenu open 3.3 / 3.3,
+dmenu typing 6.6 / 6.6, emoji typing 8.7 / 8.7, quick panel open 2.0 / 2.1, startup 5.1 / 5.0, Super+X
+open 17.0 / 17.3, Super+X reopen 15.3 / 15.4 (8 runs each), twenty notifications 7.6 / 7.4, volume held
+3.7 / 3.7, Wi-Fi detail 3.7 / 3.8, wallpaper 4K JPEG 47.2 / 45.9, 4K PNG 69.4 / 70.4, theme change 0.3 / 0.3.
+The three tests that exceed the 5 ms burst budget on pc-simu fail on both commits, as before:
+`wallpaper_set_4k_png` and `wallpaper_set_4k_jpeg` (loop thread 5.3-6.0 ms, 6 of 6 on each commit) and
+`super_x_panel_reopen_cpu` (crosses 5 ms intermittently on both: 4 of 8 runs on base, 2 of 8 now).
+`alpheus-wm` runs only on a workspace click: no cost at rest, not measured.
+
 ## CPU
 
 What a heavy gesture costs in processor time, and the longest burst of computation inside it. A
