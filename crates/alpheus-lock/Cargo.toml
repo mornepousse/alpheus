@@ -30,3 +30,6 @@ required-features = ["fake-auth"]
 
 [dev-dependencies]
 alpheus-common = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

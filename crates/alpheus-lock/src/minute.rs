@@ -44,7 +44,7 @@ impl MinuteTimer {
         let (s, n) = crate::layout::minute_deadline(secs);
         let spec = libc::itimerspec {
             it_interval: libc::timespec { tv_sec: 0, tv_nsec: 0 },
-            it_value: libc::timespec { tv_sec: s as libc::time_t, tv_nsec: n as _ },
+            it_value: libc::timespec { tv_sec: s as libc::time_t, tv_nsec: libc::c_long::from(n) },
         };
         // SAFETY: a valid timerfd, a fully initialised itimerspec, no old-value pointer.
         let r = unsafe {

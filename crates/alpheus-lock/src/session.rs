@@ -728,7 +728,7 @@ mod tests {
         let typed = || {
             let mut f = Field::new();
             for c in "plover".chars() {
-                f.key(alpheus_daemon::keys::Key::Char(c), true);
+                f.key(Key::Char(c), true);
             }
             f
         };
