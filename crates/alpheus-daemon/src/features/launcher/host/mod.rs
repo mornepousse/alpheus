@@ -15,6 +15,9 @@ use crate::features::launcher::surface::{history_path_for, reply_on_close};
 use crate::features::launcher::symbols;
 use crate::features::tools::clipboard_state;
 use crate::log::write as log;
+#[cfg(test)]
+use crate::shell::debounce::TOGGLE_DEBOUNCE;
+use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::guard::guarded;
 use crate::shell::overlay::CloseReason;
 use crate::shell::socket::Conn;
@@ -37,22 +40,6 @@ use std::time::{Duration, Instant};
 /// the daemon's own `REQUEST_DEADLINE` already uses the same order of
 /// magnitude for "too long" elsewhere on this socket.
 const SCAN_STUCK_AFTER: Duration = Duration::from_secs(2);
-
-/// How long after the launcher opens a Toggle is still ignored
-/// (pinned by `a_toggle_within_the_debounce_window_is_ignored_but_still_acked`): with a press bind, Hyprland fires the bind a second time on
-/// release once the launcher has grabbed the keyboard, so a second Toggle
-/// lands here a few ms to ~200 ms after the open and would otherwise close
-/// the box right back. Ignoring it is what keeps the press bind usable — a
-/// release bind misses whenever the user lets go of Super before Space.
-pub(crate) const TOGGLE_DEBOUNCE: Duration = Duration::from_millis(250);
-
-/// Whether a Toggle arriving `since_open` after the launcher opened must be
-/// ignored rather than close it (see `TOGGLE_DEBOUNCE`). A real double click
-/// on the bar button within the window is treated the same way — ignored,
-/// not a bug.
-pub(crate) fn toggle_is_debounced(since_open: Duration) -> bool {
-    since_open < TOGGLE_DEBOUNCE
-}
 
 /// What the daemon does with a request, decided purely (tested without Wayland).
 #[derive(Debug, Clone, PartialEq, Eq)]

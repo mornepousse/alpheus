@@ -169,7 +169,7 @@ under the bar's right end when the chip is hidden, taking the keyboard without a
 verb within 250 ms of the one that opened it is ignored, because some compositors fire a key bind
 twice (Hyprland re-fires a press bind).
 
-Date: 2026-11-15 · Source: headless `timer_popup_verb_opens_and_closes_it`; `TOGGLE_DEBOUNCE` in `features/launcher/host/mod.rs`
+Date: 2026-11-15 · Source: headless `timer_popup_verb_opens_and_closes_it`; `TOGGLE_DEBOUNCE` in `shell/debounce.rs`
 
 Status: awaiting confirmation at the trial
 
@@ -463,7 +463,7 @@ session command is set or no bar can anchor the menu; both are decided before an
 closed. A second verb closes the menu, except within 250 ms of its own open (some compositors fire a key bind twice:
 Hyprland re-fires a press bind).
 
-Date: 2026-11-21 · Source: tests `the_verb_is_refused_only_without_any_session_command` and `the_verb_is_refused_without_a_bar_to_open_under`; headless `power_verb_opens_and_closes_the_menu`; `TOGGLE_DEBOUNCE` in `features/launcher/host/mod.rs`
+Date: 2026-11-21 · Source: tests `the_verb_is_refused_only_without_any_session_command` and `the_verb_is_refused_without_a_bar_to_open_under`; headless `power_verb_opens_and_closes_the_menu`; `TOGGLE_DEBOUNCE` in `shell/debounce.rs`
 
 ### The resources history is kept always, as whole samples
 

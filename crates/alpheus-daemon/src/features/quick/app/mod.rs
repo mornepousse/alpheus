@@ -14,7 +14,6 @@ use super::taken::{
 use crate::backlight::{self, Reread};
 use crate::config::{ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
-use crate::features::launcher::toggle_is_debounced;
 use crate::features::notify::app::unix_now;
 use crate::features::power::{PowerAction, PowerEntry, app::countdown_log};
 use crate::features::quick::dnd::{dnd_request, dnd_word};
@@ -26,6 +25,7 @@ use crate::keys::Key;
 use crate::log::write as log;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer};
 use crate::rfkill::{self, Airplane};
+use crate::shell::debounce::toggle_is_debounced;
 use crate::sources::dbus::wifi::WifiTap;
 use crate::state::Msg;
 use crate::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
@@ -101,7 +101,7 @@ pub(crate) fn airplane_at_open(c: &QuickConfig) -> Option<Airplane> {
 }
 
 /// Whether a verb arriving at `now` is the key press that opened the panel again (Hyprland
-/// re-fires a press bind; `launcher::host::TOGGLE_DEBOUNCE`, as Mod+Space): ignored rather than
+/// re-fires a press bind; `shell::debounce::TOGGLE_DEBOUNCE`, as Mod+Space): ignored rather than
 /// closing it. Only a verb-opened panel (`opened`) is guarded.
 pub(crate) fn verb_debounced(opened: Option<Instant>, now: Instant) -> bool {
     match opened {

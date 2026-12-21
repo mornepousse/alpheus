@@ -3,6 +3,7 @@
 //!
 //! See: docs/ARCHITECTURE.md ("Who may call whom").
 
+pub mod debounce;
 pub mod guard;
 pub mod overlay;
 pub mod run;

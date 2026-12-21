@@ -4,12 +4,12 @@
 //! See: docs/features/notes.md
 
 use crate::deadline::DeadlineTimer;
-use crate::features::launcher::TOGGLE_DEBOUNCE;
 use crate::features::notes::keys::NoteKey;
 use crate::features::notes::model::{Notes, NotesOutcome};
 use crate::features::notes::store::{self, Loaded};
 use crate::features::notes::switch;
 use crate::log::write as log;
+use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::overlay::CloseReason;
 use crate::shell::run;
 use crate::wayland::App;
@@ -79,12 +79,12 @@ pub(super) enum NotesAction {
     Nothing,
 }
 
-/// What the verb does: closed → open; open within `TOGGLE_DEBOUNCE` of its own open → nothing
+/// What the verb does: closed → open; open within the debounce (`shell/debounce.rs`) of its own open → nothing
 /// (Hyprland re-fires a press bind); open past it → close.
 pub(super) fn decide(open: bool, since_open: Duration) -> NotesAction {
     if !open {
         NotesAction::Open
-    } else if since_open < TOGGLE_DEBOUNCE {
+    } else if toggle_is_debounced(since_open) {
         NotesAction::Nothing
     } else {
         NotesAction::Close
