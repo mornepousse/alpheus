@@ -2,8 +2,8 @@
 //! count and only shrinks; a new one is cut into subfolders by subject. The daemon's own `src/`
 //! root keeps its older ratchet (`ROOT_FILES`) and is not listed here. See docs/STYLE.md, rule 5.
 
+use super::all_production_files;
 use super::listed::{Found, compare};
-use super::production_files;
 
 /// A folder holds at most this many source files.
 const CEILING: usize = 12;
@@ -39,8 +39,7 @@ pub fn widths<'a>(paths: impl Iterator<Item = &'a str>) -> Found {
 }
 
 fn measured() -> Found {
-    let files = production_files(None);
-    let mut found = widths(files.iter().map(|(rel, _)| rel.as_str()));
+    let mut found = widths(all_production_files().iter().map(|(rel, _)| rel.as_str()));
     found.retain(|(dir, n)| *n > CEILING && dir != DAEMON_ROOT);
     found
 }

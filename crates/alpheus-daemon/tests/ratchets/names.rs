@@ -4,7 +4,7 @@
 
 use super::functions::spans;
 use super::listed::{Found, compare};
-use super::{blanked, production_code, production_files};
+use super::{all_production_files, blanked, production_code};
 
 /// Words that say nothing; a name made of them is renamed for its subject.
 const EMPTY_WORDS: &[&str] = &["helper", "helpers", "util", "utils", "misc", "stuff", "tmp", "foo", "thing", "things"];
@@ -31,7 +31,7 @@ pub fn empty_word(name: &str) -> Option<&'static str> {
 
 fn measured() -> Found {
     let mut found: Found = Vec::new();
-    for (rel, text) in production_files(None) {
+    for (rel, text) in all_production_files() {
         let stem = rel.rsplit('/').next().unwrap_or("").trim_end_matches(".rs");
         if empty_word(stem).is_some() {
             found.push((rel.clone(), 1));

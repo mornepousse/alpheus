@@ -10,7 +10,7 @@
 
 use super::functions::spans;
 use super::listed::{Found, compare};
-use super::{blanked, production_code, production_files};
+use super::{all_production_files, blanked, production_code};
 
 /// A function nests at most this many blocks below its body.
 const CEILING: usize = 4;
@@ -115,7 +115,7 @@ fn depth_before(b: &[u8]) -> Vec<usize> {
 
 fn measured() -> Found {
     let mut found: Found = Vec::new();
-    for (rel, text) in production_files(None) {
+    for (rel, text) in all_production_files() {
         for (name, n) in depths(&text) {
             let key = format!("{rel}::{name}");
             match found.iter_mut().find(|(k, _)| *k == key) {

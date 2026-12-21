@@ -221,10 +221,16 @@ fn production_files(only: Option<&str>) -> Vec<(String, String)> {
     files
 }
 
+/// Every production file of the workspace, read once for all the ratchets of the binary.
+fn all_production_files() -> &'static [(String, String)] {
+    static FILES: std::sync::OnceLock<Vec<(String, String)>> = std::sync::OnceLock::new();
+    FILES.get_or_init(|| production_files(None))
+}
+
 /// Every production function of the workspace: (workspace path, name, lines), in file order.
 fn production_functions() -> Vec<(String, String, usize)> {
     let mut out = Vec::new();
-    for (rel, text) in &production_files(None) {
+    for (rel, text) in all_production_files() {
         out.extend(function_lengths(text).into_iter().map(|(name, n)| (rel.clone(), name, n)));
     }
     out
@@ -295,7 +301,7 @@ fn the_long_function_lists_hold_no_stale_entry() {
 fn the_production_walk_sees_every_crate() {
     for krate in std::fs::read_dir(workspace().join("crates")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()) {
         let prefix = format!("crates/{krate}/src/");
-        assert!(production_files(None).iter().any(|(rel, _)| rel.starts_with(&prefix)), "no production file under {prefix}");
+        assert!(all_production_files().iter().any(|(rel, _)| rel.starts_with(&prefix)), "no production file under {prefix}");
     }
 }
 

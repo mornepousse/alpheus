@@ -3,7 +3,7 @@
 //! listed with the lines of its inline test modules and only shrinks. See docs/STYLE.md, rule 8.
 
 use super::listed::{Found, compare};
-use super::{blanked, production_files};
+use super::{all_production_files, blanked};
 
 /// A file's inline test modules hold at most this many lines in all.
 const CEILING: usize = 80;
@@ -140,7 +140,7 @@ fn module_start(view: &str, mut at: usize) -> Option<usize> {
 }
 
 fn measured() -> Found {
-    production_files(None).into_iter().map(|(rel, text)| (rel, inline_test_lines(&text))).filter(|(_, n)| *n > CEILING).collect()
+    all_production_files().iter().map(|(rel, text)| (rel.clone(), inline_test_lines(text))).filter(|(_, n)| *n > CEILING).collect()
 }
 
 #[test]

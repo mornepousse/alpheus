@@ -7,7 +7,7 @@
 
 use super::functions::{close_of, is_ident};
 use super::listed::{Found, compare};
-use super::{blanked, production_code_without_comments, production_files};
+use super::{all_production_files, blanked, production_code_without_comments};
 
 /// A file has no such field or item (none allowed).
 const CEILING: usize = 0;
@@ -427,7 +427,7 @@ pub fn bare_pub(text: &str) -> usize {
 }
 
 fn measured(count: impl Fn(&str, &str) -> usize) -> Found {
-    production_files(None).into_iter().map(|(rel, text)| (rel.clone(), count(&rel, &text))).filter(|(_, n)| *n > CEILING).collect()
+    all_production_files().iter().map(|(rel, text)| (rel.clone(), count(rel, text))).filter(|(_, n)| *n > CEILING).collect()
 }
 
 fn feature_pub(rel: &str, text: &str) -> usize {

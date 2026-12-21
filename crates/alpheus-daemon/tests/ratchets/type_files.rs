@@ -7,7 +7,7 @@
 
 use super::functions::{close_of, is_ident};
 use super::listed::{Found, compare};
-use super::{blanked, production_code, production_files};
+use super::{all_production_files, blanked, production_code};
 
 /// A declaration of this many lines or more is important even without an `impl`.
 const LONG_TYPE: usize = 16;
@@ -228,9 +228,9 @@ fn lines_of_declaration(b: &[u8], start: usize) -> usize {
 }
 
 fn measured() -> Found {
-    production_files(None)
-        .into_iter()
-        .map(|(rel, text)| (rel, important_types(&text).len().saturating_sub(1)))
+    all_production_files()
+        .iter()
+        .map(|(rel, text)| (rel.clone(), important_types(text).len().saturating_sub(1)))
         .filter(|(_, n)| *n > CEILING)
         .collect()
 }

@@ -5,7 +5,7 @@
 
 use super::inline_tests::inline_modules;
 use super::listed::{Found, compare};
-use super::{blanked, production_files};
+use super::{all_production_files, blanked};
 
 /// A file breaks the order this many times (none allowed).
 const CEILING: usize = 0;
@@ -189,7 +189,7 @@ pub fn breaks(text: &str) -> usize {
 }
 
 fn measured() -> Found {
-    production_files(None).into_iter().map(|(rel, text)| (rel, breaks(&text))).filter(|(_, n)| *n > CEILING).collect()
+    all_production_files().iter().map(|(rel, text)| (rel.clone(), breaks(text))).filter(|(_, n)| *n > CEILING).collect()
 }
 
 #[test]
