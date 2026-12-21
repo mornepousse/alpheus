@@ -94,7 +94,7 @@ impl App {
     }
 }
 
-impl crate::popup::Placement {
+impl crate::shell::popup::Placement {
     /// The anchor rect moved into a band that sits `inset` px inside its surface from the left
     /// (`halo`) and `top` px from the top (`halo`, `notch`).
     pub fn inside(self, (inset, top): (u32, u32)) -> Self {
@@ -130,15 +130,15 @@ mod tests {
         assert!(notch(600.0, 0.0) && notch(600.0, 27.9) && notch(0.0, 10.0), "the tab, the band");
         assert!(!notch(600.0, 28.0), "below the band");
         assert_eq!(band_x(BarStyle::Notch, 10.0), 10.0);
-        let p = crate::popup::Placement { anchor_x: 100, anchor_width: 20, bar_height: 22, width: 50, height: 60 };
-        assert_eq!(p.inside(crate::placement::band_offset(BarStyle::Notch)), crate::popup::Placement { bar_height: 28, ..p });
+        let p = crate::shell::popup::Placement { anchor_x: 100, anchor_width: 20, bar_height: 22, width: 50, height: 60 };
+        assert_eq!(p.inside(crate::placement::band_offset(BarStyle::Notch)), crate::shell::popup::Placement { bar_height: 28, ..p });
     }
 
     /// A popup hangs under the band's cells: the anchor moves with the band, in x and down to the band's bottom.
     #[test]
     fn a_popup_anchor_follows_the_band() {
-        let p = crate::popup::Placement { anchor_x: 100, anchor_width: 20, bar_height: 22, width: 50, height: 60 };
-        assert_eq!((p.inside((0, 0)), p.inside((4, 4))), (p, crate::popup::Placement { anchor_x: 104, bar_height: 26, ..p }));
+        let p = crate::shell::popup::Placement { anchor_x: 100, anchor_width: 20, bar_height: 22, width: 50, height: 60 };
+        assert_eq!((p.inside((0, 0)), p.inside((4, 4))), (p, crate::shell::popup::Placement { anchor_x: 104, bar_height: 26, ..p }));
     }
 
     /// Halo's cells start 4 px into the surface; every other style's start at its edge.

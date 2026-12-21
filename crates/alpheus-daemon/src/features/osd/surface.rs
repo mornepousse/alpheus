@@ -20,7 +20,7 @@ use crate::features::osd::{self, Heard, Osd, Pill};
 use crate::list::Boxed;
 use crate::log::write as log;
 use crate::painter::{Fonts, FrameInk, GridPaint};
-use crate::popup::box_size;
+use crate::shell::popup::box_size;
 use crate::state::Msg;
 use crate::system::SoundState;
 use crate::wayland::{App, pick_buffer};

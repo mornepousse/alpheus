@@ -3,7 +3,7 @@
 
 use super::QuickAction;
 use crate::config::QuickConfig;
-use crate::popup::PopupClose;
+use crate::shell::popup::PopupClose;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen, Request};
 

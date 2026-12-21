@@ -6,5 +6,6 @@
 pub mod debounce;
 pub mod guard;
 pub mod overlay;
+pub mod popup;
 pub mod run;
 pub mod socket;

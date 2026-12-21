@@ -17,7 +17,7 @@ use crate::features::shield::{
     plan_verb, read_flag, status_text,
 };
 use crate::log::write as log;
-use crate::popup::PopupBody;
+use crate::shell::popup::PopupBody;
 use crate::shell::socket::glue::reply_guarded;
 use crate::shell::socket::{Conn, Pending};
 use crate::startup::Mail;

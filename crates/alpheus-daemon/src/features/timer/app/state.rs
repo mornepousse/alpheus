@@ -11,7 +11,7 @@ use crate::features::timer::popup::{TimerAction, TimerPopup};
 use crate::features::timer::steps::{SERVER_GRACE, same_deadline, shutdown_at, wait_for};
 use crate::features::timer::{Timer as Model, saved_pair};
 use crate::log::write as log;
-use crate::popup::{OpenPopup, PopupBody};
+use crate::shell::popup::{OpenPopup, PopupBody};
 use crate::state_file;
 use crate::wayland::App;
 use alpheus_common::exec::Watched;

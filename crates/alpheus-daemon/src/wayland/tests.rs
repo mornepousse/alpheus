@@ -101,7 +101,7 @@ fn a_press_right_after_a_race_closed_popup_only_closes_too() {
 
 #[test]
 fn a_press_on_a_module_right_after_its_popup_was_done_does_not_reopen_it() {
-    use crate::popup::ModulePopup::Calendar;
+    use crate::shell::popup::ModulePopup::Calendar;
     let t0 = Instant::now();
     let mut rec = Some((Calendar, t0));
     assert!(closed_by_done(&mut rec, Some(Calendar), t0 + Duration::from_millis(50)), "within the window: only closes");
@@ -237,7 +237,7 @@ fn tracks_seat_only_matches_the_tracked_one() {
 }
 
 /// The shared lookup `popup_close`/`popup_output_gone`/`hover_fire`
-/// (popup.rs) now use to find their bar by surface IDENTITY, never by a `name` that
+/// (shell/popup/mod.rs) now use to find their bar by surface IDENTITY, never by a `name` that
 /// `update_output` can change, or that two bars could briefly share — generic so this is
 /// testable without a live Wayland connection, a plain integer standing in for a
 /// `wl_surface::WlSurface` (see `should_restore`'s own comment, same reasoning for

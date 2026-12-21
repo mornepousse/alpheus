@@ -10,7 +10,7 @@ use crate::features::quick::bt::{Bt, BtOrder};
 use crate::features::quick::taken::bt_scope_for;
 use crate::features::quick::{self, Quick, QuickAction};
 use crate::log::write as log;
-use crate::popup::PopupBody;
+use crate::shell::popup::PopupBody;
 use crate::sources::dbus::bt_act::{ActCall, ActError, AgentReply, AgentRequest, BtAct, BtEvent};
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;

@@ -11,7 +11,7 @@ use crate::clock::LocalTime;
 use crate::features::calendar::{Calendar, locale_first_day};
 use crate::keys::Key;
 use crate::log::write as log;
-use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 
@@ -38,7 +38,7 @@ impl App {
         // closed.
         let calendar = Calendar::new(&LocalTime::now().0, locale_first_day(), self.bar.config.clock.week_numbers);
         let rows = crate::list::padded(&calendar.render());
-        let month = crate::popup::calendar_month(&calendar);
+        let month = crate::shell::popup::calendar_month(&calendar);
         let (columns, height) = rows.cells();
         if self.popup_open(qh, anchor, PopupBody::Calendar(calendar), columns, height, Input::Grab) {
             self.popup_paint(rows);
@@ -74,7 +74,7 @@ impl App {
             return;
         }
         let rows = crate::list::padded(&c.render());
-        let month = crate::popup::calendar_month(c);
+        let month = crate::shell::popup::calendar_month(c);
         self.popup_paint(rows);
         log(&format!("calendar shows {month}"));
     }

@@ -51,9 +51,9 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
         "features/quick/app/mod.rs",
         "features/quick/spawn.rs",
         "features/quick/draw.rs",
-        "popup/mod.rs",
-        "popup/keyboard.rs",
-        "popup/open.rs",
+        "shell/popup/mod.rs",
+        "shell/popup/keyboard.rs",
+        "shell/popup/open.rs",
     ];
     assert_listed(&names, "features/wifi", &[]);
     for name in names {

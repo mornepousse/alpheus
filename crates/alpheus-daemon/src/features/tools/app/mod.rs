@@ -361,7 +361,7 @@ impl Default for ToolsApp {
 /// The reply of a built-in that replays a key's verb (`--popup`, `--read`, `--dictate`).
 fn key_verb(app: &mut App, qh: &QueueHandle<App>, action: BuiltinAction) -> Option<Reply> {
     match action {
-        BuiltinAction::Popup(verb) => Some(crate::popup::popup_verb(app, qh, verb)),
+        BuiltinAction::Popup(verb) => Some(crate::shell::popup::popup_verb(app, qh, verb)),
         other => other.request().map(|request| crate::features::voice::request(app, &request)),
     }
 }

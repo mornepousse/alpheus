@@ -710,7 +710,7 @@ fn seat_and_keyboard_handlers_guard_their_launcher_calls() {
         let body = function_body(&wayland_prod, func);
         assert!(body.contains(call), "{func} must still call {call}: {body}");
     }
-    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup/keyboard.rs").expect("popup/keyboard.rs").1;
+    let popup = &files.iter().find(|(p, _)| relative_path(p) == "shell/popup/keyboard.rs").expect("popup/keyboard.rs").1;
     let popup_prod = production_code_without_comments(popup);
     let key_event = function_body(&popup_prod, "fn key_event(");
     assert!(key_event.contains("launcher_guarded("), "key_event must guard its launcher call: {key_event}");
@@ -733,7 +733,7 @@ fn seat_and_keyboard_handlers_guard_their_launcher_calls() {
 #[test]
 fn keyboard_entry_points_go_through_key_event_and_bind_no_launcher_call() {
     let files = source_files();
-    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup/keyboard.rs").expect("popup/keyboard.rs").1;
+    let popup = &files.iter().find(|(p, _)| relative_path(p) == "shell/popup/keyboard.rs").expect("popup/keyboard.rs").1;
     let popup_prod = production_code_without_comments(popup);
     for func in ["fn press_key(", "fn repeat_key("] {
         let body = function_body(&popup_prod, func);
@@ -762,7 +762,7 @@ fn keyboard_entry_points_go_through_key_event_and_bind_no_launcher_call() {
 #[test]
 fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
     let files = source_files();
-    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup/mod.rs").expect("popup/mod.rs").1;
+    let popup = &files.iter().find(|(p, _)| relative_path(p) == "shell/popup/mod.rs").expect("popup/mod.rs").1;
     let prod = production_code_without_comments(popup);
     let popup_close = function_body(&prod, "pub fn popup_close(");
     assert!(!popup_close.contains(".name =="), "popup_close must not look up its parent by name: {popup_close}");
@@ -837,7 +837,7 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, startup) = (src("popup/keyboard.rs"), src("startup/mod.rs"));
+    let (popup, startup) = (src("shell/popup/keyboard.rs"), src("startup/mod.rs"));
     for f in ["pub(crate) fn keyboard_release(", "pub(crate) fn keyboard_lost("] {
         let body = function_body(&popup, f);
         assert!(body.contains("self.keyboard_retire(k)"), "{f} must retire the keyboard, never drop it: {body}");
@@ -903,7 +903,7 @@ fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (menu_app, popup, surface) = (src("features/tray/menu_app/mod.rs"), src("popup/mod.rs"), src("features/launcher/surface/mod.rs"));
+    let [menu_app, popup, surface] = ["features/tray/menu_app/mod.rs", "shell/popup/mod.rs", "features/launcher/surface/mod.rs"].map(src);
     let repaint = function_body(&menu_app, "fn menu_repaint(");
     assert!(!repaint.contains(".name =="), "menu_repaint must not find its bar by name: {repaint}");
     assert!(repaint.contains("position_by"), "menu_repaint must find its bar by the popup's parent surface: {repaint}");
@@ -911,7 +911,7 @@ fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
     assert!(open.contains("self.menu.last_icon = None"), "launcher_open must drop the remembered tray press: {open}");
     let close = function_body(&popup, "pub fn popup_close(");
     assert!(close.contains("self.exclusive_during_grab"), "popup_close must only reset what popup_open set: {close}");
-    let opened = src("popup/open.rs");
+    let opened = src("shell/popup/open.rs");
     let opening = function_body(&opened, "pub fn popup_open(");
     let creating = function_body(&opened, "fn create_popup(");
     assert!(
@@ -933,7 +933,7 @@ fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
 #[test]
 fn an_output_removal_and_a_launcher_open_also_cancel_a_stale_hover() {
     let files = source_files();
-    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup/mod.rs").expect("popup/mod.rs").1;
+    let popup = &files.iter().find(|(p, _)| relative_path(p) == "shell/popup/mod.rs").expect("popup/mod.rs").1;
     let popup_prod = production_code_without_comments(popup);
     let popup_output_gone = function_body(&popup_prod, "pub(crate) fn popup_output_gone(");
     assert!(popup_output_gone.contains("hover.cancel()"), "popup_output_gone must also cancel a stale hover: {popup_output_gone}");
@@ -952,7 +952,7 @@ fn an_output_removal_and_a_launcher_open_also_cancel_a_stale_hover() {
 #[test]
 fn popup_close_resets_tooltip_owner_for_a_closed_tooltip() {
     let files = source_files();
-    let popup = &files.iter().find(|(p, _)| relative_path(p) == "popup/mod.rs").expect("popup/mod.rs").1;
+    let popup = &files.iter().find(|(p, _)| relative_path(p) == "shell/popup/mod.rs").expect("popup/mod.rs").1;
     let prod = production_code_without_comments(popup);
     let popup_close = function_body(&prod, "pub fn popup_close(");
     assert!(popup_close.contains("tooltip_owner = None"), "popup_close must reset tooltip_owner on a closed tooltip: {popup_close}");
@@ -1225,7 +1225,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // `alpheus-paint` (`overlay::keyboard_with_repeat`, shared with the control center's
         // surface): a direct call in the daemon (`get_keyboard`) is in no row and fails, and the
         // helper's one use stays here.
-        ("popup/keyboard.rs", "keyboard_with_repeat", 1),
+        ("shell/popup/keyboard.rs", "keyboard_with_repeat", 1),
         // The Shield command or read: one worker thread, alive only while that
         // command or read runs (one action slot and one read slot, each held until the worker's
         // report), and its one DeadlineTimer, built in `ShieldApp::new`: armed only while a
@@ -1696,9 +1696,9 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notify/bubbles_surface.rs",
     "features/notify/panel/mod.rs",
     "features/media/popup/mod.rs",
-    "popup/mod.rs",
-    "popup/keyboard.rs",
-    "popup/open.rs",
+    "shell/popup/mod.rs",
+    "shell/popup/keyboard.rs",
+    "shell/popup/open.rs",
     "features/calendar/mod.rs",
     "list/mod.rs",
     "watch/mod.rs",
@@ -2888,7 +2888,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, quick_app, dnd_app) = (src("popup/mod.rs"), src("features/quick/app/mod.rs"), src("features/dnd/app/mod.rs"));
+    let (popup, quick_app, dnd_app) = (src("shell/popup/mod.rs"), src("features/quick/app/mod.rs"), src("features/dnd/app/mod.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     // A slider level still waiting for its window is sent before the panel's body goes:
     // the row's `flush` runs before the take, its `closed` once the body is dropped.
@@ -3785,7 +3785,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, power_app) = (src("popup/mod.rs"), src("features/power/app.rs"));
+    let (popup, power_app) = (src("shell/popup/mod.rs"), src("features/power/app.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     assert!(close.contains("(p.ops().closed)(self)"), "popup_close must let a module popup's hooks run: {close}");
     let row = popup_ops_row(&power_app);
@@ -3838,7 +3838,7 @@ fn the_timer_popup_closing_drops_its_tick_and_sees_the_end() {
 #[test]
 fn the_keyboards_own_repeat_is_told_from_a_press() {
     let files = source_files();
-    let popup = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "popup/keyboard.rs").expect("keyboard").1);
+    let popup = production_code_without_comments(&files.iter().find(|f| relative_path(&f.0) == "shell/popup/keyboard.rs").unwrap().1);
     for f in ["pub(crate) fn keyboard_acquire(", "fn repeat_key("] {
         let body = function_body(&popup, f);
         let (raised, lowered) = (body.find("keyboard.repeat = true"), body.find("keyboard.repeat = false"));
@@ -3891,7 +3891,7 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (app, popup) = (src("features/privacy/app.rs"), src("popup/mod.rs"));
+    let (app, popup) = (src("features/privacy/app.rs"), src("shell/popup/mod.rs"));
     let tick = function_body(&app, "pub(crate) fn privacy_tick(");
     let (fired, due) = (tick.find(".fired()"), tick.find(".due("));
     assert!(matches!((fired, due), (Some(f), Some(d)) if f < d), "the dropped source forgotten first: {tick}");

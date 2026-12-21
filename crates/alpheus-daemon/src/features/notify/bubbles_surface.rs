@@ -21,8 +21,8 @@ use crate::features::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTI
 use crate::features::tray::notifications_of;
 use crate::log::write as log;
 use crate::painter::{FrameInk, GridPaint};
-use crate::popup::box_size;
 use crate::session_bus::notifications::Notifications;
+use crate::shell::popup::box_size;
 use crate::state::Feed;
 use crate::wayland::{App, pick_buffer};
 use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};

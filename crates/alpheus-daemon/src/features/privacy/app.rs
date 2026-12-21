@@ -6,7 +6,7 @@
 
 use crate::keys::Key;
 use crate::log::write as log;
-use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, no_hook};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, no_hook};
 use crate::state::Msg;
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::client::QueueHandle;

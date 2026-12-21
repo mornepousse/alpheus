@@ -22,8 +22,8 @@ use crate::config::{ModuleId, OsdConfig};
 use crate::features::battery;
 use crate::grid::{GroupKind, Hue};
 use crate::layout::{Segment, bar_clock, window, workspaces};
-use crate::popup::ModulePopup;
 use crate::segments;
+use crate::shell::popup::ModulePopup;
 use crate::state::Bar;
 use crate::tooltips;
 

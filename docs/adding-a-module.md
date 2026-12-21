@@ -166,7 +166,7 @@ one function (`TimerApp::sync`) and released when its reason ends.
 
 A module popup is three small additions (then fill in the row's `popup` field):
 
-1. `src/popup/mod.rs`: a `ModulePopup` variant (`Timer`), a `PopupBody` variant (`Timer(TimerPopup)`)
+1. `src/shell/popup/mod.rs`: a `ModulePopup` variant (`Timer`), a `PopupBody` variant (`Timer(TimerPopup)`)
    and a row of the static `POPUPS` table, in variant order (the test
    `one_popup_row_per_variant_in_variant_order` checks it). The row is the module's `OPS`.
 2. `src/features/timer/popup/mod.rs`: the popup's pure content (`TimerPopup`, `items`, `render`, `key`, `hover`,
@@ -305,7 +305,7 @@ anything.
 | glue, its `App` field | `src/features/timer/app/mod.rs`, `src/wayland/mod.rs` | `src/features/timer/app/tests.rs` |
 | clock tick, start | `src/startup/mod.rs` (`timer_check_clock`, `timer_load`) | `the_timer_is_wired_through_one_path` |
 | middle click | `src/actions/mod.rs` (`timer_middle`) | `src/actions/tests.rs` |
-| popup | `src/features/timer/popup/mod.rs`, `src/popup/mod.rs` | `one_popup_row_per_variant_in_variant_order` |
+| popup | `src/features/timer/popup/mod.rs`, `src/shell/popup/mod.rs` | `one_popup_row_per_variant_in_variant_order` |
 | verb | `launcher_ipc/mod.rs`, `launcher_ipc/verbs.rs`, `alpheus-launch/src/lib.rs`, `shell/socket/glue/mod.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `a_daemon_without_timer_is_too_old` |
 | guardrails | `tests/guardrails.rs` | the ones named in step 9 |
 | ratchets | `tests/ratchets.rs` (a new feature adds its one `App` field, typed with its full `crate::features::` path; its methods go on its object) | `app_gets_no_new_field`, `app_gets_no_new_method`, `no_function_is_longer_than_its_ceiling` |

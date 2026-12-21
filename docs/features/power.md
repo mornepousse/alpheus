@@ -160,7 +160,7 @@ Two files in `crates/alpheus-daemon/src/features/power/`, and the rule they shar
   (the rows, the selection, the pending question), `PowerAction` (what a key or the pointer asks of
   the wiring: nothing, redraw, close, or run a row and close), `key` (digits included), `hover`,
   `press`, `due`, `deadline`, `position_digit` (the top row's keys 1 to 9 by their evdev code,
-  which `popup.rs`'s `popup_key_of` asks only while the power menu is open, for a key that types
+  which `shell/popup/mod.rs`'s `popup_key_of` asks only while the power menu is open, for a key that types
   no ASCII letter or digit), `width` (the longest text plus the pads, the gap and the capsule) and
   `render` (the digit capsules are `ShapeKind::Chip(Tint::Pill)` shapes of the `Boxed`, painted
   under the cells by `paint_boxed`). The tests sit at the bottom of the file.

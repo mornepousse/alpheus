@@ -8,7 +8,7 @@ use crate::clock::LocalTime;
 use crate::features::resources::{ResourcesAction, ResourcesPopup};
 use crate::keys::Key;
 use crate::log::write as log;
-use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
 use crate::startup::on_message;
 use crate::state::Msg;
 use crate::system::Sample;

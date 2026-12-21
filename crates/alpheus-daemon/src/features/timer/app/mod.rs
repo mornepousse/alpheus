@@ -32,8 +32,8 @@ use crate::features::timer::{Change, End, Lengths, Timer as Model, chip_with_shu
 use crate::grid::Target;
 use crate::keys::Key;
 use crate::log::write as log;
-use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer};
 use crate::session_bus::notifications::minute_now;
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer};
 use crate::state::Msg;
 use crate::state_file;
 use crate::wayland::App;

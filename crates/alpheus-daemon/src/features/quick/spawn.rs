@@ -8,7 +8,7 @@
 use super::Quick;
 use crate::features::wifi::starts_attempt;
 use crate::log::write as log;
-use crate::popup::PopupBody;
+use crate::shell::popup::PopupBody;
 use crate::wayland::App;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::paths;

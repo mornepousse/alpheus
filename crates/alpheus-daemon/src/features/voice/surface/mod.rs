@@ -22,7 +22,7 @@ use crate::grid::{Grid, Style};
 use crate::list::{self, Boxed};
 use crate::log::write as log;
 use crate::painter::{FrameInk, GridPaint};
-use crate::popup::{box_size, cell_under_fitted};
+use crate::shell::popup::{box_size, cell_under_fitted};
 use crate::wayland::{App, pick_buffer};
 use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};
 use smithay_client_toolkit::reexports::client::Connection;

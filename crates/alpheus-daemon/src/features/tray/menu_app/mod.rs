@@ -7,12 +7,12 @@
 
 use crate::actions::Button;
 use crate::log::write as log;
-use crate::popup::{Anchor as PopupAnchor, Input, OpenPopup, PopupBody, PopupClose};
 use crate::session_bus::ItemKey;
 use crate::session_bus::codec::Layout;
 use crate::session_bus::hover::HoverKey;
 use crate::session_bus::menu::{Menu, MenuAction};
 use crate::session_bus::router::Tray;
+use crate::shell::popup::{Anchor as PopupAnchor, Input, OpenPopup, PopupBody, PopupClose};
 use crate::wayland::{App, position_by};
 use smithay_client_toolkit::shell::WaylandSurface;
 use std::time::Instant;

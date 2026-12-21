@@ -5,7 +5,7 @@
 //! tracked live. Nothing else is asked of the compositor. A screen is repainted only when its grid
 //! changes; the pointer's presses and the wheel become a click on a module's zone, which
 //! `actions` turns into a command or a popup. The tray's own session-bus callbacks live in
-//! `tray/bridge/mod.rs`, and the popups in `popup.rs`.
+//! `tray/bridge/mod.rs`, and the popups in `shell/popup/mod.rs`.
 //!
 //! Never:
 //! - write to the compositor: the only writes in the daemon are the workspace command, an output
@@ -36,10 +36,10 @@ use crate::features::launcher::OpenLauncher;
 use crate::grid::{Grid, Target};
 use crate::painter::{self, Background, BarGeometry, BarPaint, Fonts, Rect};
 use crate::placement::{Placement, band_inset};
-use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, OpenPopup, PopupBody, PopupClose, PopupPointer};
 use crate::session_bus::ItemKey;
 use crate::session_bus::hover::{self, HoverChange, HoverKey, HoverRef};
 use crate::shell::overlay::CloseReason;
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, OpenPopup, PopupBody, PopupClose, PopupPointer};
 use crate::startup::Mail;
 use crate::state::Bar;
 use alpheus_common::exec::Executor;
@@ -124,7 +124,7 @@ fn still_placing(placing: bool, height: u32, previous: u32, answered: u8) -> boo
 /// unit-testable without a live Wayland connection: a `wl_surface::WlSurface`, like
 /// `wl_output::WlOutput`, cannot be built outside one (see `should_restore`'s own comment) — tests
 /// stand in with plain integers instead, same idiom. Shared by `index`, `popup_close`'s and
-/// `hover_fire`'s own parent lookups (popup.rs).
+/// `hover_fire`'s own parent lookups (shell/popup/mod.rs).
 pub(crate) fn position_by<T, U: PartialEq>(items: &[T], key: impl Fn(&T) -> &U, target: &U) -> Option<usize> {
     items.iter().position(|i| key(i) == target)
 }
@@ -262,8 +262,8 @@ pub struct App {
     pub(crate) xdg: Option<XdgShell>,
     /// The open popup (menu, tooltip, calendar); None at rest.
     pub(crate) popup: Option<OpenPopup>,
-    /// The bound keyboard and what follows its keys (popup.rs).
-    pub(crate) keyboard: crate::popup::Keyboard,
+    /// The bound keyboard and what follows its keys (shell/popup/mod.rs).
+    pub(crate) keyboard: crate::shell::popup::Keyboard,
     /// The tray icon or module the pointer rests on (tooltips), its timer (armed only while it rests
     /// on one) and the bar surface it was seen on (wayland/hover_app/mod.rs).
     pub(crate) hover: hover_app::HoverApp,
@@ -423,8 +423,8 @@ impl Optionals {
 /// globals), never of the environment: an inherited HYPRLAND_INSTANCE_SIGNATURE would mistake sway
 /// for Hyprland.
 fn exclusive_during_grab(globals: &GlobalList) -> bool {
-    crate::popup::bar_exclusive_during_grab(
-        globals.contents().with_list(|l| crate::popup::is_hyprland(l.iter().map(|g| g.interface.as_str()))),
+    crate::shell::popup::bar_exclusive_during_grab(
+        globals.contents().with_list(|l| crate::shell::popup::is_hyprland(l.iter().map(|g| g.interface.as_str()))),
     )
 }
 

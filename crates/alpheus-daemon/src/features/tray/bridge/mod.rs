@@ -10,12 +10,12 @@ use crate::grid::Target;
 use crate::link::SessionLink;
 use crate::log::write as log;
 use crate::painter;
-use crate::popup::{Anchor as PopupAnchor, PopupBody, PopupClose};
 use crate::session_bus::bus::SessionBus;
 use crate::session_bus::mpris::Mpris;
 use crate::session_bus::notifications::Notifications;
 use crate::session_bus::router::{Tray, TrayOutput};
 use crate::session_bus::{Gesture, ItemKey, icons};
+use crate::shell::popup::{Anchor as PopupAnchor, PopupBody, PopupClose};
 use crate::state::Msg;
 use crate::wayland::{App, eligible_for_frame};
 

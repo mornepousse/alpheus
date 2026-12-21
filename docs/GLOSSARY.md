@@ -122,7 +122,7 @@ block with its hue.
 
 ### Popup body
 
-The `PopupBody` enum in `popup.rs`: what an open popup shows (a tray menu, the calendar, a tooltip,
+The `PopupBody` enum in `shell/popup/mod.rs`: what an open popup shows (a tray menu, the calendar, a tooltip,
 the media popup, the notifications panel, the quick panel, the power menu, the privacy list, the
 resources popup, the timer). A popup is an `xdg_popup` hung from the bar's layer surface, one at a
 time, dropped whole on close.

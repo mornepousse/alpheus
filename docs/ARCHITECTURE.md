@@ -341,8 +341,8 @@ Each move updates its row.
   [layer surface](GLOSSARY.md#layer-surface) sits per style.
   **Architecture invariant:** the legacy 7-colour `Palette` is never named in the daemon's sources
   (`the_daemon_paints_with_roles_never_the_legacy_palette`; the test checks only that).
-- **`wayland/mod.rs`, `wayland/`, `popup.rs`, `list/mod.rs`, `keys.rs`, `retired.rs`.** `App` and its
-  Wayland handlers (one `Top` layer surface per output, the pointer, the keyboard); `popup.rs` has
+- **`wayland/mod.rs`, `wayland/`, `shell/popup/`, `list/mod.rs`, `keys.rs`, `retired.rs`.** `App` and its
+  Wayland handlers (one `Top` layer surface per output, the pointer, the keyboard); `shell/popup/` has
   `OpenPopup` and the [popup body](GLOSSARY.md#popup-body) `PopupBody`; `list/mod.rs` (its `Boxed`, shapes and `padded` are `alpheus-surface`'s) the rows the
   launcher, the menus and the calendar share; `keys/mod.rs` (in `alpheus-surface`, re-exported) the
   keys the surfaces understand; `retired/mod.rs` (same) the Wayland objects that must not be dropped

@@ -34,7 +34,6 @@ pub mod nonblocking;
 pub mod painter;
 pub mod pipewire;
 pub mod placement;
-pub mod popup;
 pub mod segments;
 pub mod session;
 pub mod session_bus;

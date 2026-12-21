@@ -11,7 +11,7 @@ use crate::grid::{Grid, Style, text_width};
 use crate::list;
 use crate::log::write as log;
 use crate::painter::{Fonts, FrameInk, GridPaint};
-use crate::popup::box_size;
+use crate::shell::popup::box_size;
 use crate::wayland::{Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_common::theme::Roles;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};

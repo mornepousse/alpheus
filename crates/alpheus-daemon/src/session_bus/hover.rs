@@ -18,8 +18,8 @@
 
 use crate::config::ModuleId;
 use crate::grid::{Grid, Style, Target, text_width, truncate};
-use crate::popup::Anchor;
 use crate::session_bus::ItemKey;
+use crate::shell::popup::Anchor;
 use crate::text::clean;
 use std::time::{Duration, Instant};
 
