@@ -36,6 +36,22 @@ impl Camera {
     pub(crate) fn new() -> Camera {
         Camera { watch: None, roots: None, timer: DeadlineTimer::new(), burst: None, bound_logged: false }
     }
+
+    /// The inotify fd is readable: it is drained, and if a record asks for a scan the debounce moves
+    /// back (never past the burst's cap). `fire` is the callback the debounce's timer gets.
+    pub(crate) fn readable<D: 'static>(&mut self, handle: Option<&LoopHandle<'static, D>>, fire: fn(&mut D, Instant)) {
+        let Some(watch) = self.watch.as_mut() else { return };
+        if !watch.drain() {
+            return;
+        }
+        if let Some(handle) = handle {
+            let now = Instant::now();
+            // `get_or_insert` keeps the burst's first trigger if there is one, and records `now` if
+            // this is the first.
+            let first = *self.burst.get_or_insert(now);
+            self.timer.sync(handle, Some(scan_deadline(first, now)), fire);
+        }
+    }
 }
 
 /// What follows a scan that was given to the model.
@@ -77,7 +93,7 @@ pub(crate) fn start(state: &mut App, handle: &LoopHandle<'static, App>, dev_dir:
     };
     // Level-triggered: `drain` reads everything queued, so the fd is never left readable at rest.
     let inserted = handle.insert_source(Generic::new(fd, Interest::READ, Trigger::Level), |_, _, app: &mut App| {
-        app.camera_readable();
+        app.camera.readable(app.loop_handle.as_ref(), App::camera_tick);
         Ok(PostAction::Continue)
     });
     if inserted.is_err() {
@@ -90,22 +106,6 @@ pub(crate) fn start(state: &mut App, handle: &LoopHandle<'static, App>, dev_dir:
 }
 
 impl App {
-    /// The inotify fd is readable: it is drained, and if a record asks for a scan the debounce moves
-    /// back (never past the burst's cap).
-    pub(crate) fn camera_readable(&mut self) {
-        let Some(watch) = self.camera.watch.as_mut() else { return };
-        if !watch.drain() {
-            return;
-        }
-        if let Some(handle) = self.loop_handle.clone() {
-            let now = Instant::now();
-            // `get_or_insert` keeps the burst's first trigger if there is one, and records `now` if
-            // this is the first.
-            let first = *self.camera.burst.get_or_insert(now);
-            self.camera.timer.sync(&handle, Some(scan_deadline(first, now)), App::camera_tick);
-        }
-    }
-
     /// The debounce fired (the loop dropped its source): one scan.
     pub(crate) fn camera_tick(app: &mut App, now: Instant) {
         app.camera.timer.fired();
@@ -141,5 +141,23 @@ mod tests {
     fn an_unchanged_scan_still_syncs_the_off_delay() {
         assert_eq!(after_scan(true), AfterScan::Changed);
         assert_eq!(after_scan(false), AfterScan::SyncOffDelay);
+    }
+
+    /// A device event arms the debounce and starts the burst; a quiet fd arms nothing.
+    #[test]
+    fn a_device_event_arms_the_debounce_and_a_quiet_fd_does_not() {
+        use alpheus_common::temp_path::TempPath;
+        use smithay_client_toolkit::reexports::calloop::EventLoop;
+        fn nothing(_: &mut (), _: Instant) {}
+        let dev = TempPath::dir("camera-readable");
+        std::fs::write(dev.join("video0"), b"").unwrap();
+        let events: EventLoop<()> = EventLoop::try_new().unwrap();
+        let mut camera = Camera::new();
+        camera.watch = Some(CameraWatch::start(dev.as_ref()).unwrap());
+        camera.readable(Some(&events.handle()), nothing);
+        assert!(camera.burst.is_none() && !camera.timer.is_armed(), "no event, nothing armed");
+        drop(std::fs::File::open(dev.join("video0")).unwrap());
+        camera.readable(Some(&events.handle()), nothing);
+        assert!(camera.burst.is_some() && camera.timer.is_armed(), "an open of the node arms the debounce");
     }
 }
