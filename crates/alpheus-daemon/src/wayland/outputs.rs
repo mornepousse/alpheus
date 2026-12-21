@@ -42,7 +42,11 @@ impl OutputHandler for App {
 
     fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, output: wl_output::WlOutput) {
         self.auto.output_removed(&output);
-        self.launcher_guarded("output", |app| app.launcher_output_gone(&output));
+        self.launcher_guarded("output", |app| {
+            if app.launcher.as_mut().is_some_and(|o| o.output_gone(&output)) {
+                app.launcher_close(CloseReason::OutputGone);
+            }
+        });
         self.notes_guarded("output", |app| app.notes_output_gone(&output));
         self.select_guarded("output", |app| {
             if let Some(why) = app.select.closes_on(Lost::OutputGone, At::Output(&output)) {

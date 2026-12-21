@@ -123,7 +123,7 @@ pub(crate) fn layout_within(
 /// it is a logical size, unaffected by scale, so it must survive a scale
 /// change untouched rather than be recomputed from the whole output again —
 /// otherwise the open layout refitted to the whole output, same math
-/// `launcher_resize` always used before this size was tracked. Returns the
+/// `OpenLauncher::resize` always used before this size was tracked. Returns the
 /// recomputed layout and the logical size it should be shown at.
 pub(crate) fn resized_layout(
     imposed: Option<(u32, u32)>,
@@ -223,7 +223,7 @@ pub struct OpenLauncher {
     /// Rows last committed and the thumbnail (file, request) drawn over them: an unchanged frame is not repainted.
     last: Option<(Boxed, Option<(String, u64)>)>,
     /// A draw found both buffers held by the compositor: drawn again after the release
-    /// (`launcher_after_dispatch`), so a burst of redraws coalesces instead of growing the pool.
+    /// (`redraw_due`), so a burst of redraws coalesces instead of growing the pool.
     waiting: bool,
     /// The dmenu client's watch (host.rs), removed on drop.
     client_watch: Option<(LoopHandle<'static, App>, RegistrationToken)>,
@@ -235,6 +235,134 @@ impl OpenLauncher {
     /// removes it when the launcher closes.
     pub(crate) fn set_client_watch(&mut self, handle: LoopHandle<'static, App>, token: RegistrationToken) {
         self.client_watch = Some((handle, token));
+    }
+
+    /// Whether `surface` is the box: checked outside any guard (`scale_factor_changed`,
+    /// wayland/layer.rs, decides which side handles the event before any launcher code, panicking
+    /// or not, ever runs).
+    pub(crate) fn owns_box(&self, surface: &wl_surface::WlSurface) -> bool {
+        owns_surface(true, self.box_layer.wl_surface() == surface, false)
+    }
+
+    /// Whether `surface` is the box OR one of its scrims (both receive `configure` and `closed`):
+    /// same reasoning as `owns_box`.
+    pub(crate) fn owns_surface(&self, surface: &wl_surface::WlSurface) -> bool {
+        let is_scrim = self.scrims.iter().any(|s| s.layer.wl_surface() == surface);
+        owns_surface(true, self.box_layer.wl_surface() == surface, is_scrim)
+    }
+
+    /// After a scale change: the open layout recomputed at the new scale (same rule,
+    /// `open_layout`), the box resized if its logical size moved (set_size + commit, redraw on
+    /// configure). True: the size did not move, the frame is drawn again now.
+    fn resize(&mut self, fonts: &mut Fonts, height: u32) -> bool {
+        let e = self.scale.max(1);
+        let advance = fonts.advance(e);
+        let row_height = height * e as u32;
+        let frame = box_frame(fonts, e, &self.model);
+        let (layout, wanted) = resized_layout(self.imposed_size, self.output_size, &self.model, advance, row_height, e, &frame);
+        view::fit(&mut self.model, &layout);
+        self.layout = layout;
+        match plan_redraw(self.size, wanted, self.configured) {
+            Redraw::Wait => false,
+            Redraw::Resize(w, h) => {
+                self.size = (w, h);
+                self.box_layer.set_size(w, h);
+                self.box_layer.commit();
+                self.last = None;
+                false
+            }
+            Redraw::Draw => true,
+        }
+    }
+
+    /// Scale change of the box: the new scale kept and the layout refitted (`resize`). True: a frame
+    /// is due. The caller (`scale_factor_changed`, wayland/layer.rs) checks `owns_box` first.
+    pub(crate) fn rescale(&mut self, surface: &wl_surface::WlSurface, factor: i32, fonts: &mut Fonts, height: u32) -> bool {
+        if self.box_layer.wl_surface() != surface {
+            return false;
+        }
+        if self.scale == factor {
+            return false;
+        }
+        self.scale = factor;
+        self.last = None;
+        self.resize(fonts, height)
+    }
+
+    /// A configure for a launcher surface; the caller (`configure`, wayland/layer.rs) checks
+    /// `owns_surface` first. A scrim gets its buffer; the box takes the size the compositor imposes
+    /// (if it differs), and true says it is configured and a frame is due.
+    pub(crate) fn configured(&mut self, surface: &wl_surface::WlSurface, size: (u32, u32), fonts: &mut Fonts, height: u32) -> bool {
+        if self.box_layer.wl_surface() == surface {
+            if let Some(imposed) = plan_configure(self.size, size) {
+                // The compositor chose another size (e.g. the box was sized on
+                // the first output and placed on a smaller one): obey it, the
+                // layout refitted inside, never painted past it.
+                let e = self.scale.max(1);
+                let frame = box_frame(fonts, e, &self.model);
+                let layout = layout_within(imposed, &self.model, fonts.advance(e), height * e as u32, e, &frame);
+                view::fit(&mut self.model, &layout);
+                self.layout = layout;
+                self.size = imposed;
+                self.imposed_size = Some(imposed);
+            }
+            self.configured = true;
+            self.last = None;
+            return true;
+        }
+        let OpenLauncher { scrims, pool, .. } = self;
+        if let Some(s) = scrims.iter_mut().find(|s| s.layer.wl_surface() == surface)
+            && let Err(e) = s.show(pool, size)
+        {
+            log(&format!("scrim buffer: {word}", word = crate::log::error_word(&e)));
+        }
+        false
+    }
+
+    /// The compositor closed a launcher surface (the caller checked `owns_surface`). True: it was the
+    /// box, the launcher closes; a scrim is only forgotten.
+    pub(crate) fn layer_closed(&mut self, surface: &wl_surface::WlSurface) -> bool {
+        if self.box_layer.wl_surface() == surface {
+            return true;
+        }
+        self.scrims.retain(|s| s.layer.wl_surface() != surface);
+        false
+    }
+
+    /// An output went away. True: it is the box's, the launcher closes; another one only loses its scrim.
+    pub(crate) fn output_gone(&mut self, output: &wl_output::WlOutput) -> bool {
+        if self.output.as_ref() == Some(output) {
+            return true;
+        }
+        self.scrims.retain(|s| s.output != *output);
+        false
+    }
+
+    /// Whether a draw that waited for a buffer can be done now (a buffer was released).
+    pub(crate) fn redraw_due(&self) -> bool {
+        self.waiting && any_buffer_free(&self.buffers)
+    }
+
+    /// The next frame is drawn even if its rows did not change (a new theme); the scrims are transparent.
+    pub(crate) fn forget_frame(&mut self) {
+        self.last = None;
+    }
+
+    /// A click at `position` (logical px) of the box: the model's answer to the button.
+    fn press(&mut self, position: (f64, f64), button: Button, fonts: &mut Fonts, height: u32) -> Outcome {
+        let scale = self.scale.max(1);
+        let advance = fonts.advance(scale);
+        self.model.set_now(Instant::now());
+        let frame = box_frame(fonts, scale, &self.model);
+        let cell = hit_cell(position, scale, advance, height * scale as u32, &frame, &self.layout, self.size);
+        match (cell.and_then(|(column, row, eighth)| view::hit(&self.model, &self.layout, column, row, eighth)), button) {
+            (Some(Click::Result(i)), Button::Left) => self.model.click(i, false),
+            (Some(Click::Result(i) | Click::Chip(i, _)), Button::Right) => self.model.click(i, true),
+            (Some(Click::Mode(m)), Button::Left) => self.model.click_mode(m),
+            (Some(Click::Tab(tab)), Button::Left) => self.model.click_tab(tab),
+            (Some(Click::Chip(i, k)), Button::Left) => self.model.click_chip(i, k),
+            _ => Outcome::Nothing,
+        }
     }
 }
 
@@ -373,57 +501,6 @@ impl App {
         self.launcher.is_some()
     }
 
-    /// Re-renders after a model change (key, click, catalog, windows). Never
-    /// resizes: the box's size is decided at open (2026-10-05 — the
-    /// preview never makes it jump); only `launcher_scale` and an imposed
-    /// configure size change it.
-    pub fn launcher_redraw(&mut self) {
-        self.launcher_draw();
-    }
-
-    /// After a scale change: the open layout recomputed at the new scale
-    /// (same rule, `open_layout`), the box resized if its logical size moved
-    /// (set_size + commit, redraw on configure).
-    fn launcher_resize(&mut self) {
-        let height = self.bar.config.height;
-        let App { launcher, fonts, .. } = self;
-        let Some(open) = launcher.as_mut() else { return };
-        let e = open.scale.max(1);
-        let advance = fonts.advance(e);
-        let row_height = height * e as u32;
-        let frame = box_frame(fonts, e, &open.model);
-        let (layout, wanted) = resized_layout(open.imposed_size, open.output_size, &open.model, advance, row_height, e, &frame);
-        view::fit(&mut open.model, &layout);
-        open.layout = layout;
-        match plan_redraw(open.size, wanted, open.configured) {
-            Redraw::Wait => {}
-            Redraw::Resize(w, h) => {
-                open.size = (w, h);
-                open.box_layer.set_size(w, h);
-                open.box_layer.commit();
-                open.last = None;
-            }
-            Redraw::Draw => self.launcher_draw(),
-        }
-    }
-
-    /// Once per pass of the loop (startup's `main_loop`): a draw that waited for a buffer is done
-    /// once one is free. The release is a Wayland event, so the pass that read it runs this: no
-    /// timer, nothing at rest (nothing waits unless a draw just found both buffers busy).
-    pub(crate) fn launcher_after_dispatch(&mut self) {
-        if self.launcher.as_ref().is_some_and(|o| o.waiting && any_buffer_free(&o.buffers)) {
-            self.launcher_draw();
-        }
-    }
-
-    /// The launcher box redrawn even if its rows did not change (a new theme); its scrims are transparent.
-    pub(crate) fn launcher_repaint(&mut self) {
-        if let Some(open) = self.launcher.as_mut() {
-            open.last = None;
-        }
-        self.launcher_draw();
-    }
-
     /// Applies an Outcome: Activate → run::perform (Err → model.show_message + redraw;
     /// Ok(Done::Reply) → that reply (Chosen or Index; a password's text wiped once sent) + close;
     /// Ok(Done::Close) → close Activated).
@@ -491,7 +568,6 @@ impl App {
         if !on_box && !open.scrims.iter().any(|s| s.layer.wl_surface() == &ev.surface) {
             return false;
         }
-        let scale = open.scale.max(1);
         match &ev.kind {
             PointerEventKind::Enter { .. } => {
                 if let Some(p) = &self.pointer {
@@ -501,22 +577,9 @@ impl App {
             PointerEventKind::Leave { .. } => self.wheel.stop(),
             PointerEventKind::Press { .. } if !on_box => self.launcher_close(CloseReason::ClickOutside),
             PointerEventKind::Press { button, .. } => {
-                let advance = self.fonts.advance(scale);
-                let outcome = match (self.launcher.as_mut(), actions::button(*button)) {
-                    (Some(open), Some(b)) => {
-                        open.model.set_now(Instant::now());
-                        let frame = box_frame(&mut self.fonts, scale, &open.model);
-                        let cell = hit_cell(ev.position, scale, advance, height * scale as u32, &frame, &open.layout, open.size);
-                        match (cell.and_then(|(column, row, eighth)| view::hit(&open.model, &open.layout, column, row, eighth)), b) {
-                            (Some(Click::Result(i)), Button::Left) => open.model.click(i, false),
-                            (Some(Click::Result(i) | Click::Chip(i, _)), Button::Right) => open.model.click(i, true),
-                            (Some(Click::Mode(m)), Button::Left) => open.model.click_mode(m),
-                            (Some(Click::Tab(tab)), Button::Left) => open.model.click_tab(tab),
-                            (Some(Click::Chip(i, k)), Button::Left) => open.model.click_chip(i, k),
-                            _ => Outcome::Nothing,
-                        }
-                    }
-                    _ => Outcome::Nothing,
+                let outcome = match actions::button(*button) {
+                    Some(b) => self.launcher.as_mut().map_or(Outcome::Nothing, |o| o.press(ev.position, b, &mut self.fonts, height)),
+                    None => Outcome::Nothing,
                 };
                 self.launcher_outcome(outcome);
             }
@@ -531,99 +594,6 @@ impl App {
                 }
             }
             _ => {}
-        }
-        true
-    }
-
-    /// Whether `surface` is the open launcher's box: checked outside any
-    /// guard (`owns_surface`), so `scale_factor_changed` (wayland/mod.rs) can
-    /// decide which side handles the event before any launcher code,
-    /// panicking or not, ever runs.
-    pub(crate) fn launcher_owns_box(&self, surface: &wl_surface::WlSurface) -> bool {
-        let is_box = self.launcher.as_ref().is_some_and(|o| o.box_layer.wl_surface() == surface);
-        owns_surface(self.launcher.is_some(), is_box, false)
-    }
-
-    /// Whether `surface` is the open launcher's box OR one of its scrims
-    /// (both receive `configure`/`closed`): same reasoning as
-    /// `launcher_owns_box`.
-    pub(crate) fn launcher_owns_surface(&self, surface: &wl_surface::WlSurface) -> bool {
-        let Some(open) = self.launcher.as_ref() else { return false };
-        let is_box = open.box_layer.wl_surface() == surface;
-        let is_scrim = open.scrims.iter().any(|s| s.layer.wl_surface() == surface);
-        owns_surface(true, is_box, is_scrim)
-    }
-
-    /// A configure for a launcher surface. The caller (`configure`,
-    /// wayland/mod.rs) checks `launcher_owns_surface` first and only calls
-    /// this once it is already known to be ours; the bool return (false:
-    /// not ours) is a cheap internal cross-check, not what routing relies on.
-    pub(crate) fn launcher_configured(&mut self, surface: &wl_surface::WlSurface, size: (u32, u32)) -> bool {
-        let height = self.bar.config.height;
-        let App { launcher, fonts, .. } = self;
-        let Some(open) = launcher.as_mut() else { return false };
-        if open.box_layer.wl_surface() == surface {
-            if let Some(imposed) = plan_configure(open.size, size) {
-                // The compositor chose another size (e.g. the box was sized on
-                // the first output and placed on a smaller one): obey it, the
-                // layout refitted inside, never painted past it.
-                let e = open.scale.max(1);
-                let frame = box_frame(fonts, e, &open.model);
-                let layout = layout_within(imposed, &open.model, fonts.advance(e), height * e as u32, e, &frame);
-                view::fit(&mut open.model, &layout);
-                open.layout = layout;
-                open.size = imposed;
-                open.imposed_size = Some(imposed);
-            }
-            open.configured = true;
-            open.last = None;
-            self.launcher_draw();
-            return true;
-        }
-        let OpenLauncher { scrims, pool, .. } = open;
-        let Some(s) = scrims.iter_mut().find(|s| s.layer.wl_surface() == surface) else { return false };
-        if let Err(e) = s.show(pool, size) {
-            log(&format!("scrim buffer: {word}", word = crate::log::error_word(&e)));
-        }
-        true
-    }
-
-    /// The compositor closed a launcher surface. Same note as
-    /// `launcher_configured`: the caller (`closed`, wayland/mod.rs) checks
-    /// `launcher_owns_surface` first.
-    pub(crate) fn launcher_layer_closed(&mut self, surface: &wl_surface::WlSurface) -> bool {
-        let Some(open) = self.launcher.as_mut() else { return false };
-        if open.box_layer.wl_surface() == surface {
-            self.launcher_close(CloseReason::OutputGone);
-            return true;
-        }
-        let before = open.scrims.len();
-        open.scrims.retain(|s| s.layer.wl_surface() != surface);
-        open.scrims.len() != before
-    }
-
-    /// An output went away: the box's → close; another one → its scrim only.
-    pub(crate) fn launcher_output_gone(&mut self, output: &wl_output::WlOutput) {
-        let Some(open) = self.launcher.as_mut() else { return };
-        if open.output.as_ref() == Some(output) {
-            self.launcher_close(CloseReason::OutputGone);
-        } else {
-            open.scrims.retain(|s| s.output != *output);
-        }
-    }
-
-    /// Scale change of the box: repaint (and resize) at the new scale. Same
-    /// note as `launcher_configured`: the caller (`scale_factor_changed`,
-    /// wayland/mod.rs) checks `launcher_owns_box` first.
-    pub(crate) fn launcher_scale(&mut self, surface: &wl_surface::WlSurface, factor: i32) -> bool {
-        let Some(open) = self.launcher.as_mut() else { return false };
-        if open.box_layer.wl_surface() != surface {
-            return false;
-        }
-        if open.scale != factor {
-            open.scale = factor;
-            open.last = None;
-            self.launcher_resize();
         }
         true
     }

@@ -25,7 +25,7 @@ pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/features/hooks/app/mod.rs", 8),
     ("src/features/launcher/host/mod.rs", 17),
     ("src/features/launcher/surface/draw.rs", 1),
-    ("src/features/launcher/surface/mod.rs", 20),
+    ("src/features/launcher/surface/mod.rs", 10),
     ("src/features/media/app.rs", 12),
     ("src/features/notes/app.rs", 7),
     ("src/features/notes/paste.rs", 3),

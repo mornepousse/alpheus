@@ -8,10 +8,14 @@ use crate::features::captures::{At, Lost};
 
 impl CompositorHandler for App {
     fn scale_factor_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface, f: i32) {
-        // Ownership decided first, outside any guard: a panic inside `launcher_scale` must never make a
+        // Ownership decided first, outside any guard: a panic inside `OpenLauncher::rescale` must never make a
         // BAR surface's own scale change look handled.
-        if self.launcher_owns_box(surface) {
-            self.launcher_guarded("scale", |app| app.launcher_scale(surface, f));
+        if self.launcher.as_ref().is_some_and(|o| o.owns_box(surface)) {
+            self.launcher_guarded("scale", |app| {
+                if app.launcher.as_mut().is_some_and(|o| o.rescale(surface, f, &mut app.fonts, app.bar.config.height)) {
+                    app.launcher_redraw();
+                }
+            });
             return;
         }
         if self.notes.owns_box(surface) {
@@ -60,13 +64,24 @@ impl CompositorHandler for App {
     fn surface_leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
 }
 
+/// A configure of a launcher surface: the box is drawn once it took its size.
+fn launcher_configured(app: &mut App, surface: &wl_surface::WlSurface, size: (u32, u32)) {
+    if app.launcher.as_mut().is_some_and(|o| o.configured(surface, size, &mut app.fonts, app.bar.config.height)) {
+        app.launcher_redraw();
+    }
+}
+
 impl LayerShellHandler for App {
     fn closed(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface) {
         // Ownership decided first, outside any guard: same reasoning as `scale_factor_changed`. Checked
         // before the bar's own restore logic below even gets a chance to
         // read: a launcher surface never goes through it.
-        if self.launcher_owns_surface(layer.wl_surface()) {
-            self.launcher_guarded("closed", |app| app.launcher_layer_closed(layer.wl_surface()));
+        if self.launcher.as_ref().is_some_and(|o| o.owns_surface(layer.wl_surface())) {
+            self.launcher_guarded("closed", |app| {
+                if app.launcher.as_mut().is_some_and(|o| o.layer_closed(layer.wl_surface())) {
+                    app.launcher_close(CloseReason::OutputGone);
+                }
+            });
             return; // a launcher surface: the bar's restore logic is not involved
         }
         if self.notes.owns_surface(layer.wl_surface()) {
@@ -126,8 +141,8 @@ impl LayerShellHandler for App {
 
     fn configure(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface, c: LayerSurfaceConfigure, _: u32) {
         // Ownership decided first, outside any guard: same reasoning as `scale_factor_changed`.
-        if self.launcher_owns_surface(layer.wl_surface()) {
-            self.launcher_guarded("configure", |app| app.launcher_configured(layer.wl_surface(), c.new_size));
+        if self.launcher.as_ref().is_some_and(|o| o.owns_surface(layer.wl_surface())) {
+            self.launcher_guarded("configure", |app| launcher_configured(app, layer.wl_surface(), c.new_size));
             return;
         }
         if self.notes.owns_surface(layer.wl_surface()) {

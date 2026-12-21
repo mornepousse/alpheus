@@ -107,7 +107,7 @@ pub(crate) enum Pick {
 }
 
 /// `pick_buffer`, except that with two buffers both busy it allocates nothing and says `Wait`:
-/// the caller redraws after the next release (the launcher, `launcher_after_dispatch`). The other
+/// the caller redraws after the next release (the launcher, `OpenLauncher::redraw_due`). The other
 /// surfaces (bar, popups, bubbles, OSD) keep `pick_buffer`'s third buffer: they redraw on model
 /// changes that do not come in bursts of keys.
 pub(crate) fn pick_buffer_or_wait(buffers: &mut Vec<(Buffer, u32, u32)>, pool: &mut SlotPool, w: u32, h: u32) -> Pick {

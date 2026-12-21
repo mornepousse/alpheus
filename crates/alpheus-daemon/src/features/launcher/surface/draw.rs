@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::features::launcher::files::preview::PreviewContent;
+use alpheus_common::theme::Roles;
 use alpheus_paint::pixels;
 
 impl OpenLauncher {
@@ -9,30 +10,25 @@ impl OpenLauncher {
     fn is_on_screen(&self, rows: &Boxed, thumbnail: Option<(&str, u64)>) -> bool {
         self.last.as_ref().is_some_and(|(r, t)| r == rows && t.as_ref().map(|(p, g)| (p.as_str(), *g)) == thumbnail)
     }
-}
 
-impl App {
-    pub(super) fn launcher_draw(&mut self) {
-        // Every redraw (a key, a click, any mail) first loads the file the selection names (Quick Look).
-        outcome::preview_sync(self);
-        let height = self.bar.config.height;
-        let App { launcher, fonts, roles, .. } = self;
-        let Some(open) = launcher.as_mut() else { return };
-        if !open.configured {
+    /// Draws the frame the model renders into a free buffer and commits it; nothing when the box is not
+    /// configured yet, when the frame on screen is the same, or when both buffers are held (`waiting`).
+    pub(super) fn draw(&mut self, fonts: &mut Fonts, roles: &Roles, height: u32) {
+        if !self.configured {
             return;
         }
-        let e = open.scale.max(1);
+        let e = self.scale.max(1);
         let row_height = height * e as u32;
-        let rows = view::render_with(&open.model, &open.layout, fonts);
+        let rows = view::render_with(&self.model, &self.layout, fonts);
         // The rows do not carry a thumbnail's pixels: a frame is skipped only if its thumbnail is on screen too.
-        let thumbnail = open.model.thumbnail_id();
-        if open.is_on_screen(&rows, thumbnail) {
+        let thumbnail = self.model.thumbnail_id();
+        if self.is_on_screen(&rows, thumbnail) {
             // Back to the frame on screen while a draw waited: nothing left to draw.
-            open.waiting = false;
+            self.waiting = false;
             return;
         }
-        let (w, h) = (open.size.0 * e as u32, open.size.1 * e as u32);
-        let OpenLauncher { buffers, pool, box_layer, waiting, .. } = open;
+        let (w, h) = (self.size.0 * e as u32, self.size.1 * e as u32);
+        let OpenLauncher { buffers, pool, box_layer, waiting, .. } = self;
         let used = match pick_buffer_or_wait(buffers, pool, w, h) {
             Pick::Buffer(i) => i,
             Pick::Wait => {
@@ -48,12 +44,12 @@ impl App {
         };
         // A Tools question waiting for its second Enter turns the frame urgent; its row changes
         // with it, so the `last` check above never skips that frame.
-        fonts.paint_boxed(&rows, roles, px, w, h, row_height, e, view::frame_ink(&open.model));
+        fonts.paint_boxed(&rows, roles, px, w, h, row_height, e, view::frame_ink(&self.model));
         // Quick Look's thumbnail goes over the blank pane the card left under its title, inside the
         // frame the rows were laid in; the frame's rounded edge is drawn before, so it is never covered.
-        if let Some(PreviewContent::Thumb(t)) = open.model.preview() {
+        if let Some(PreviewContent::Thumb(t)) = self.model.preview() {
             let frame = fonts.boxed_frame(e, rows.edge).fitted(rows.cells(), fonts.advance(e), row_height, (w, h));
-            let area = view::preview_area(&open.model, &open.layout, (frame.side, frame.top), row_height, |c| fonts.edge(c));
+            let area = view::preview_area(&self.model, &self.layout, (frame.side, frame.top), row_height, |c| fonts.edge(c));
             if let Some(area) = area {
                 pixels::blit_scaled(px, w, h, area, (t.width, t.height, &t.rgba));
             }
@@ -65,11 +61,26 @@ impl App {
             return;
         }
         box_layer.commit();
-        open.last = Some((rows, thumbnail.map(|(p, g)| (p.to_owned(), g))));
-        if !open.shown_logged {
-            open.shown_logged = true;
-            let place = open.output_name.as_deref().unwrap_or("the compositor's choice of output");
-            log(&format!("launcher shown on {place} ({w}×{h} px) in {} µs", open.requested_at.elapsed().as_micros()));
+        self.last = Some((rows, thumbnail.map(|(p, g)| (p.to_owned(), g))));
+        if !self.shown_logged {
+            self.shown_logged = true;
+            let place = self.output_name.as_deref().unwrap_or("the compositor's choice of output");
+            log(&format!("launcher shown on {place} ({w}×{h} px) in {} µs", self.requested_at.elapsed().as_micros()));
+        }
+    }
+}
+
+impl App {
+    /// Re-renders after a model change (key, click, catalog, windows). Never resizes: the box's size
+    /// is decided at open (2026-10-05, the preview never makes it jump); only a scale change and an
+    /// imposed configure size change it.
+    pub(crate) fn launcher_redraw(&mut self) {
+        // Every redraw (a key, a click, any mail) first loads the file the selection names (Quick Look).
+        outcome::preview_sync(self);
+        let height = self.bar.config.height;
+        let App { launcher, fonts, roles, .. } = self;
+        if let Some(open) = launcher.as_mut() {
+            open.draw(fonts, roles, height);
         }
     }
 }

@@ -209,7 +209,7 @@ impl KeyboardHandler for App {
         // A leave ends every repeat (SCTK): no key counts as down any more.
         self.popup.keyboard_mut().keys_down.clear();
         self.popup.keyboard_mut().focus = None;
-        if self.launcher_owns_box(surface) {
+        if self.launcher.as_ref().is_some_and(|o| o.owns_box(surface)) {
             self.launcher_guarded("focus", |app| app.launcher_close(crate::shell::overlay::CloseReason::FocusLost));
         }
         if self.notes.owns_box(surface) {

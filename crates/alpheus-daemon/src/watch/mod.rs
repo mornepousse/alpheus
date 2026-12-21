@@ -601,7 +601,12 @@ impl App {
         let (popups, mut ctx) = PaintCtx::split(self);
         popups.repaint(&mut ctx);
         self.osd.repaint(&mut self.fonts, &self.roles, self.bar.config.height);
-        let _ = self.launcher_guarded("theme", App::launcher_repaint);
+        let _ = self.launcher_guarded("theme", |app| {
+            if let Some(open) = app.launcher.as_mut() {
+                open.forget_frame();
+            }
+            app.launcher_redraw();
+        });
         let _ = self.notes_guarded("theme", |app| app.notes.repaint(&mut app.fonts, &app.roles, app.bar.config.height));
         let _ = self.select_guarded("theme", |app| app.select.repaint(&mut app.fonts, &app.roles, app.bar.config.height));
         let _ = self.pick_guarded("theme", App::pick_repaint);

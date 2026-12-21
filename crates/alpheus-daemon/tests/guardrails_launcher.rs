@@ -513,10 +513,11 @@ fn a_bar_press_swallows_only_a_launcher_it_closed() {
 #[test]
 fn the_draw_syncs_the_preview_before_it_renders() {
     let prod = production_code_without_comments(&file("features/launcher/surface/draw.rs"));
-    let body = function_body(&prod, "fn launcher_draw(");
-    let sync = body.find("preview_sync(").expect("launcher_draw syncs the preview");
-    let render = body.find("render_with(").expect("launcher_draw renders the rows");
-    assert!(sync < render, "the preview is loaded before the rows are rendered: {body}");
+    let body = function_body(&prod, "fn launcher_redraw(");
+    let sync = body.find("preview_sync(").expect("launcher_redraw syncs the preview");
+    let draw = body.find("open.draw(").expect("launcher_redraw draws the box");
+    assert!(sync < draw, "the preview is loaded before the rows are rendered: {body}");
+    assert!(function_body(&prod, "fn draw(").contains("render_with("), "the box's draw renders the rows");
 }
 
 /// A thumbnail is blitted over the painted rows, and the rows do not carry its pixels: the draw is
@@ -525,10 +526,10 @@ fn the_draw_syncs_the_preview_before_it_renders() {
 #[test]
 fn the_draw_is_skipped_only_when_the_rows_and_the_thumbnail_are_unchanged() {
     let prod = production_code_without_comments(&file("features/launcher/surface/draw.rs"));
-    let body = function_body(&prod, "fn launcher_draw(");
-    let skip = body.find("open.is_on_screen(&rows, thumbnail)").expect("launcher_draw skips an unchanged frame");
-    assert!(body[..skip].contains("let thumbnail = open.model.thumbnail_id()"), "{body}");
-    assert!(body[skip..].contains("open.last = Some((rows, thumbnail"), "a commit remembers its thumbnail: {body}");
+    let body = function_body(&prod, "fn draw(");
+    let skip = body.find("self.is_on_screen(&rows, thumbnail)").expect("the box's draw skips an unchanged frame");
+    assert!(body[..skip].contains("let thumbnail = self.model.thumbnail_id()"), "{body}");
+    assert!(body[skip..].contains("self.last = Some((rows, thumbnail"), "a commit remembers its thumbnail: {body}");
     let check = function_body(&prod, "fn is_on_screen(");
     assert!(check.contains("== thumbnail"), "the thumbnail must match too: {check}");
     assert!(check.contains("r == rows"), "and the rows: {check}");
