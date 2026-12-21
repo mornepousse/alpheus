@@ -1156,7 +1156,7 @@ as off, `sharing` reads as off (a capture still running turns it back on when ev
 contents that cannot be read read as on, because an existing file was always "on". When what was read
 differs from what is saved, the file is rewritten or removed at once.
 
-Date: 2026-11-15 · Source: tests `loaded_drops_a_past_end_and_a_sharing_state`, `saved_forms_round_trip` and `an_end_with_a_sign_or_no_space_after_until_is_unreadable` (`features/notify/dnd.rs`); headless `a_past_or_sharing_dnd_file_is_cleaned_at_start`
+Date: 2026-11-15 · Source: tests `loaded_drops_a_past_end_and_a_sharing_state`, `saved_forms_round_trip` and `an_end_with_a_sign_or_no_space_after_until_is_unreadable` (`features/dnd/mod.rs`); headless `a_past_or_sharing_dnd_file_is_cleaned_at_start`
 
 Status: awaiting confirmation at the trial
 

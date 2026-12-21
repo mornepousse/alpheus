@@ -772,7 +772,6 @@ impl Center {
 pub mod app;
 pub mod bubbles;
 pub mod bubbles_surface;
-pub mod dnd;
 pub mod panel;
 pub mod panel_app;
 mod text;

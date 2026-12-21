@@ -12,7 +12,7 @@ use crate::clock::LocalTime;
 use crate::config::{ModuleId, QuickConfig};
 use crate::features::auto::NightRow;
 use crate::features::battery::{BatteryDetail, PowerState};
-use crate::features::notify::dnd::Dnd;
+use crate::features::dnd::Dnd;
 use crate::features::osd::PERCENT_CELLS;
 use crate::features::quick::bt::{Bt, BtOrder, Code};
 use crate::features::quick::dnd::{DndChoice, DndDetail};

@@ -83,7 +83,7 @@ pub(crate) fn open_current(open: Option<u64>, current: Option<u64>) -> bool {
 
 /// The lines of the panel as it is drawn: the bar's state with the native night row, so what a
 /// message follows (`follow_selection`) is what the user sees.
-pub(super) fn panel_live<'a>(bar: &'a Bar, dnd: &crate::features::notify::dnd::Dnd, auto: &crate::features::auto::AutoApp) -> Live<'a> {
+pub(super) fn panel_live<'a>(bar: &'a Bar, dnd: &crate::features::dnd::Dnd, auto: &crate::features::auto::AutoApp) -> Live<'a> {
     quick::live_with(bar, dnd, crate::features::auto::night_row_now(auto))
 }
 

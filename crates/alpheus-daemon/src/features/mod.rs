@@ -8,6 +8,7 @@ pub mod center;
 pub mod clipboard;
 pub mod config_errors;
 pub mod displays;
+pub mod dnd;
 pub mod failed;
 pub mod hooks;
 pub mod launcher;
