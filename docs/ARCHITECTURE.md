@@ -104,12 +104,13 @@ outright read the comments too — and fails on a forbidden pattern.
 
 ## Crates
 
-One Cargo workspace; the table names all thirteen:
+One Cargo workspace; the table names all fourteen:
 
 | Crate | What it is | Does not depend on |
 |---|---|---|
 | `alpheus-common` | the shared foundation: the [executor](GLOSSARY.md#executor) (`exec`), configuration, theme model, the control center's backends (sound, network, Bluetooth, brightness, energy, power, displays, diagnostics), compositor detection and the launcher's wire protocol (which also carries the Displays tab's verbs) | ratatui, Wayland |
 | `alpheus-paint` | the painting core of the bar and the daemon's overlays: the fonts and their capped glyph caches, the pixel primitives, the corner masks, the frame of a boxed surface, and the overlay pieces (cell grid, box size, hit test, the scrim) | ratatui, D-Bus |
+| `alpheus-surface` | what a layer-shell surface of alpheus shares, for the bar and the lock: the keys a surface understands (`keys.rs`), the [deadline timer](GLOSSARY.md#deadline-timer) (`deadline.rs`) and the retired Wayland objects (`retired.rs`) | ratatui, D-Bus |
 | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`), a library: ratatui, no terminal handling, no Wayland | Wayland |
 | `alpheus` | the control center program, the terminal version (re-exports `alpheus-center`); without a TTY it asks the daemon for its managed terminal window (the `center` verb). It carries no Wayland and no painting | D-Bus, Wayland, fonts |
 | `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: bar, launcher, notifications, OSD, tray, quick settings, privacy indicators, Shield mode, displays (the screens' layout through `zwlr_output_manager_v1`, profiles on hotplug) and the [wallpaper](features/wallpaper.md): one background layer surface per output (`features/wallpaper/surface.rs`), the image decoded once on a short-lived `alpheus-wallpaper` thread (`features/wallpaper/decode/mod.rs`, scheduled by `job/mod.rs`) that mails one frame per distinct buffer size | ratatui |
@@ -342,11 +343,12 @@ Each move updates its row.
 - **`wayland/mod.rs`, `wayland/`, `popup.rs`, `list.rs`, `keys.rs`, `retired.rs`.** `App` and its
   Wayland handlers (one `Top` layer surface per output, the pointer, the keyboard); `popup.rs` has
   `OpenPopup` and the [popup body](GLOSSARY.md#popup-body) `PopupBody`; `list.rs` the rows the
-  launcher, the menus and the calendar share; `keys.rs` the keys the surfaces understand;
-  `retired.rs` the Wayland objects that must not be dropped inside the loop's dispatch.
+  launcher, the menus and the calendar share; `keys.rs` (in `alpheus-surface`, re-exported) the
+  keys the surfaces understand; `retired.rs` (same) the Wayland objects that must not be dropped
+  inside the loop's dispatch.
   **Architecture invariant:** a released keyboard is retired, then dropped after the dispatch
   (`a_released_keyboard_is_retired_then_dropped_after_the_dispatch`).
-- **`deadline.rs`.** The [deadline timer](GLOSSARY.md#deadline-timer) `DeadlineTimer`: one calloop
+- **`deadline.rs`** (in `alpheus-surface`, re-exported). The [deadline timer](GLOSSARY.md#deadline-timer) `DeadlineTimer`: one calloop
   timer at the earliest deadline while there is one, none otherwise. Every feature that needs a time
   owns one; none ticks.
 - **`actions/mod.rs`, `nonblocking.rs`.** Click and wheel to command (the workspace command is

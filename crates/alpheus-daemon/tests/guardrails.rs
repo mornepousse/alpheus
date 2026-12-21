@@ -825,7 +825,7 @@ fn launcher_fail_takes_the_launcher_then_releases_the_keyboard_then_returns_earl
 /// calloop's dispatch, made SCTK's repeat data re-enter the loop. Every release goes through
 /// `keyboard_retire`, which holds the keyboard in `keyboard.retired`, and the loop drains that
 /// list right after each `dispatch` returns. The ordering needs a compositor's `delete_id`, so the
-/// wiring is checked in the source (`retired.rs` tests the hazard and the drain on a real loop).
+/// wiring is checked in the source (`alpheus-surface`'s `retired.rs` tests the hazard and the drain on a real loop).
 #[test]
 fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
     let files = source_files();
@@ -1132,8 +1132,6 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The launcher's request deadline, armed per connection and removed once it is read; the
         // listener's resume, armed only after an accept() error.
         ("features/launcher/socket_glue/mod.rs", "Timer::", 2),
-        // DeadlineTimer::default() and Timer::from_deadline: the tray's call timeout, armed only while a call is pending.
-        ("deadline.rs", "Timer::", 2),
         // The bar's signal guard.
         ("startup/mod.rs", "thread::Builder", 1),
         // The launcher's listening socket (its fd: the one thing at rest) and one watch per connection being read.
@@ -1699,9 +1697,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "popup/keyboard.rs",
     "popup/open.rs",
     "features/calendar/mod.rs",
-    "deadline.rs",
     "list.rs",
-    "keys.rs",
     "watch/mod.rs",
     "appearance/mod.rs",
     "state_file.rs",

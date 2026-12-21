@@ -36,7 +36,7 @@ The small block a module draws in the bar for a state, a glyph and sometimes a t
 
 ### Deadline timer
 
-`DeadlineTimer` in `deadline.rs`: one calloop timer set to the earliest deadline while there is one
+`DeadlineTimer` in `alpheus-surface`'s `deadline.rs`: one calloop timer set to the earliest deadline while there is one
 and absent otherwise, so a feature that waits for a time costs no wake-up at rest.
 
 ### Detail

@@ -10,6 +10,7 @@
 //! docs/features/README.md (one page per feature), docs/SCOPE.md (sub-project 2).
 
 pub use alpheus_paint::memory;
+pub use alpheus_surface::{deadline, keys, retired};
 pub mod actions;
 pub mod appearance;
 pub mod background;
@@ -19,12 +20,10 @@ mod bar_pointer;
 pub mod clock;
 pub mod compositor;
 pub mod config;
-pub mod deadline;
 pub mod features;
 pub mod grid;
 pub mod icons;
 pub mod inotify;
-pub mod keys;
 pub mod layout;
 pub mod link;
 pub mod list;
@@ -36,7 +35,6 @@ pub mod painter;
 pub mod pipewire;
 pub mod placement;
 pub mod popup;
-pub mod retired;
 pub mod segments;
 pub mod session;
 pub mod session_bus;

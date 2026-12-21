@@ -84,6 +84,7 @@ dependencies = [
  "alpheus-keyring-prompt",
  "alpheus-launch",
  "alpheus-paint",
+ "alpheus-surface",
  "cosmic-text",
  "dbus",
  "insta",

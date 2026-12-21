@@ -17,6 +17,8 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
   backends shared by the other crates. No UI, no Wayland.
 - `crates/alpheus-paint`: the painting core shared by the daemon, the lock and the card: fonts and capped
   glyph caches, pixel primitives, the frame of a boxed surface. No ratatui, no D-Bus.
+- `crates/alpheus-surface`: what a layer-shell surface of alpheus shares, for the bar and the lock: keys, the
+  deadline timer, retired Wayland objects (then the cell grid and its painting). No D-Bus, no thread.
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.
 - `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): layer-shell through
