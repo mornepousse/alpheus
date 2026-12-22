@@ -444,8 +444,11 @@ batch X)" means the rule is written and its test comes with that batch.
    feature fields such as `timer` or `media` are also names of local fields and would give false
    positives); and a foreign field named in `let App { a, b, .. } = ...` (or `let Self { .. }`
    inside an `impl App`). `features_touch_no_foreign_state`, counted per feature, only down, target
-   0: 108 accesses and 38 deep paths today (launcher 25, quick 17, auto 13, tools 13, notify 10),
-   the launcher, notify, tools, quick and auto heaviest. `app_hands_out_no_feature_object` counts
+   0: 108 accesses and 37 deep paths today (launcher 26, quick 21, auto 13, tools 13, notify 9),
+   the launcher, quick, tools, auto and notify heaviest. A call to another feature's lender
+   (`.with_dnd(..)`, `.with_shield(..)`, the root's `App::with_<feature>`) counts as one access to
+   that feature: the lenders are a **transition**, not a shape; they go when the caller returns an
+   `Out` naming the request and the root's mapper delivers it. `app_hands_out_no_feature_object` counts
    the methods of `App` (any impl block, any file) that return a `&` or `&mut` of a feature's
    object type: zero today, a per-file list that only goes down. Known gaps: a receiver bound by
    `let s = &mut *app;`, a destructuring in a parameter pattern, a free function returning a

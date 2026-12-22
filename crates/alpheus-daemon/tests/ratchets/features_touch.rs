@@ -148,9 +148,20 @@ pub fn accesses(text: &str, own: &str, fields: &[(String, String)]) -> usize {
             }
         }
     }
+    count += lender_calls(&code, own, fields);
     count += destructured(&code, "let App").into_iter().filter(|n| foreign(n)).count();
     count += destructured(&impl_app_blocks(&code), "let Self").into_iter().filter(|n| foreign(n)).count();
     count
+}
+
+/// The calls of `text` to a lender of another feature, `.with_<feature>(`: `App::with_dnd(|d| ..)`
+/// hands the leaf out for the length of a closure, so each call is one access to that feature,
+/// the same as `app.<field>`. A transition: the lenders go when the asks travel as `Out`s.
+fn lender_calls(code: &str, own: &str, fields: &[(String, String)]) -> usize {
+    let mut features: Vec<&str> = fields.iter().map(|(_, f)| f.as_str()).filter(|f| *f != own).collect();
+    features.sort_unstable();
+    features.dedup();
+    features.iter().map(|f| code.matches(&format!(".with_{f}(")).count()).sum()
 }
 
 /// The methods of the `impl App`, `impl <path>::App` and `impl <Trait> for App` blocks of `text`
@@ -297,6 +308,16 @@ fn a_receiver_typed_app_is_an_app() {
     );
     assert_eq!(f("fn a(x: Option<&mut App>, st: &Bar) { st.quick.x(); x.quick.y(); }\n"), 0, "only a whole App type");
     assert_eq!(f("fn a(st: &Bar) { st.quick.x(); }\n"), 0);
+}
+
+#[test]
+fn a_lender_call_is_an_access_to_its_feature() {
+    let fields = [("quick".to_string(), "quick".to_string()), ("dnd".to_string(), "dnd".to_string())];
+    let f = |text: &str, own: &str| accesses(text, own, &fields);
+    let text = "fn a(app: &mut App) {\n    app.with_dnd(|d| d.x());\n    self.with_dnd(|d| d.y());\n    self.with_quick(|q| q.z());\n    // app.with_dnd(|d| d.w());\n}\n";
+    assert_eq!(f(text, "other"), 3);
+    assert_eq!(f(text, "dnd"), 1, "a feature lending itself is no access");
+    assert_eq!(f("fn with_dnd() {}\nfn b() { x.with_dndx(1); }\n", "other"), 0);
 }
 
 #[test]
