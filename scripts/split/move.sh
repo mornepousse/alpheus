@@ -15,12 +15,20 @@ daemon=crates/alpheus-daemon
 test -z "$(git status --porcelain)" || { echo "move: the tree is not clean" >&2; exit 1; }
 test -f "crates/$crate/Cargo.toml" || { echo "move: run new-crate.sh $crate first" >&2; exit 1; }
 
-move_module() { # <path>: git mv, and the `mod` line from the daemon's lib.rs to the crate's
-    local p=$1 name
+# <path>: git mv, and the `mod` line from the daemon's lib.rs to the crate's. A module that the
+# integration tests name (`alpheus_daemon::clock`) keeps that path as a `pub use` in lib.rs, as
+# `alpheus_surface`'s modules did: a base test's text is never rewritten.
+move_module() {
+    local p=$1 name mod
     name=$(basename "$p" .rs)
+    mod="^(pub(\([a-z]+\))? )?mod $name;$"
     git mv "$daemon/src/$p" "crates/$crate/src/$p"
-    grep -qE "^(pub(\([a-z]+\))? )?mod $name;$" "$daemon/src/lib.rs" || { echo "move: no mod $name in lib.rs" >&2; exit 1; }
-    sed -i -E "/^(pub(\([a-z]+\))? )?mod $name;$/d" "$daemon/src/lib.rs"
+    grep -qE "$mod" "$daemon/src/lib.rs" || { echo "move: no mod $name in lib.rs" >&2; exit 1; }
+    if grep -rqE "\balpheus_daemon::$name\b" crates/*/tests; then
+        sed -i -E "s/$mod/pub use ${crate//-/_}::$name;/" "$daemon/src/lib.rs"
+    else
+        sed -i -E "/$mod/d" "$daemon/src/lib.rs"
+    fi
     printf 'pub mod %s;\n' "$name" >> "crates/$crate/src/lib.rs"
 }
 
