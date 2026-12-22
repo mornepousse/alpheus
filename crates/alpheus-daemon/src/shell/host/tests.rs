@@ -720,3 +720,15 @@ fn an_ask_wakes_the_host_and_its_own_work_does_not() {
     f.host.repaint(QUICK, rows(1));
     assert!(f.host.take_dirty(), "a repaint wakes it");
 }
+
+/// A verb pressed twice at once finds the first open still waiting: the host says so, so the second
+/// is ignored as the debounce it is; once applied (or refused) the ask is no longer waiting.
+#[test]
+fn an_ask_waiting_in_the_pass_is_asking_until_it_is_applied() {
+    let mut f = Fake::new();
+    assert!(!f.host.is_asking(QUICK));
+    f.popup_ask(QUICK);
+    assert!(f.host.is_asking(QUICK) && !f.host.is_asking(CALENDAR), "its own kind only");
+    f.refresh();
+    assert!(!f.host.is_asking(QUICK), "applied: it is shown, not waiting");
+}

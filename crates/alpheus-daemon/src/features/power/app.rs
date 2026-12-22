@@ -11,9 +11,9 @@ use crate::features::power::{Power, PowerAction, PowerEntry};
 use crate::features::quick::app::verb_debounced;
 use crate::keys::Key;
 use crate::log::write as log;
-use crate::shell::host::OpenAsk;
+use crate::shell::host::{OpenAsk, PopupKind};
 use crate::shell::overlay::CloseReason;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer, Popups};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer, Popups};
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
@@ -125,6 +125,12 @@ impl App {
         let anchor = self.quick_anchor();
         if let Some(refusal) = power_open_refusal(&self.bar.config, anchor.is_some() || self.popup.power_shown()) {
             return Reply::Error(refusal.into());
+        }
+        // A press bind fired again at once reaches the daemon before the first open is shown: the
+        // same key press, ignored as inside the debounce.
+        if self.popup.host().is_asking(PopupKind::Module(ModulePopup::Power)) {
+            log("power: toggle debounced");
+            return Reply::Done;
         }
         if self.popup.power_shown() {
             if verb_debounced(self.power.verb_opened(), Instant::now()) {

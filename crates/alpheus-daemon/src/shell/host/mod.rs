@@ -128,6 +128,12 @@ impl Host {
         self.dirty = false;
     }
 
+    /// Whether a popup of `kind` waits to be opened in this pass (a verb pressed twice at once
+    /// reaches the daemon before the first is shown).
+    pub(crate) fn is_asking(&self, kind: PopupKind) -> bool {
+        matches!(&self.open, Some(OpenAsk::Popup(p)) if p.kind() == kind)
+    }
+
     /// The answers since the last call, in order.
     pub(crate) fn take_answers(&mut self) -> Vec<Answer> {
         std::mem::take(&mut self.answers)
