@@ -8,9 +8,9 @@
 //!
 //! See: docs/ARCHITECTURE.md ("Sources: what feeds the loop", "Threads"), docs/features/bar.md.
 
-use super::*;
 use super::charge::Charging;
 use super::upower;
+use super::*;
 use alpheus_sources::system::PanelScope;
 use tap::UnitsTap;
 use units::UnitsLink;

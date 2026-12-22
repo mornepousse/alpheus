@@ -21,11 +21,11 @@ use super::{
     MPRIS_PATH, MPRIS_PLAYER_INTERFACE, NOTIFICATIONS_INTERFACE, NOTIFICATIONS_PATH, PORTAL_PATH, PROPERTIES_INTERFACE, Prop, PropSet,
     PropValue, SETTINGS_INTERFACE, SYSTEMD_MANAGER, SYSTEMD_PATH, Status, WATCHER_INTERFACE,
 };
-use alpheus_vocab::vocab::{Action, Incoming, Urgency};
 use crate::sources::dbus::BUS_DRIVER;
 use crate::sources::dbus::dbusrs_bus::sig;
 /// Moved to `text` (shared with the sound model); kept here for the codec and its callers.
 pub use alpheus_base::text::{clean, invisible};
+use alpheus_vocab::vocab::{Action, Incoming, Urgency};
 use dbus::Message;
 use dbus::arg::{ArgType, Iter};
 use dbus::message::MessageType;
@@ -451,9 +451,9 @@ pub use menu::{Layout, MenuNode, MenuProps, Toggle};
 use menu::{MENU_PROPERTY_NAMES, layout, menu_props};
 mod signal;
 mod value;
-pub use value::Value;
 use signal::color_scheme;
 pub use signal::{Signal, signal};
+pub use value::Value;
 
 #[cfg(test)]
 mod tests;

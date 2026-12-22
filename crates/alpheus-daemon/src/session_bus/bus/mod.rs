@@ -24,8 +24,8 @@ use super::{
     PROPERTIES_INTERFACE, Prop, SERVER_NAME, SERVER_VENDOR, SETTINGS_INTERFACE, SPEC_VERSION, SYSTEMD_MANAGER, SYSTEMD_PATH,
     WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH,
 };
-use alpheus_vocab::vocab::Control;
 use crate::sources::dbus::BUS_DRIVER;
+use alpheus_vocab::vocab::Control;
 /// Re-exported so the notifications consumer (session_bus/notifications/mod.rs) passes messages through
 /// without naming the dbus crate (guardrails: DBUS_FILES).
 pub use dbus::Message;

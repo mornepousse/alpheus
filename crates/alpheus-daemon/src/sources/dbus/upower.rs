@@ -4,9 +4,9 @@
 //! "UPower is the one service the daemon may start"); read a peripheral's serial or address.
 //! See: docs/features/bar.md (the battery module), docs/features/notifications.md (the alerts)
 
-use alpheus_vocab::vocab::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
 use crate::sources::dbus::props::Props;
 use crate::sources::dbus::{Bus, UPOWER, optional};
+use alpheus_vocab::vocab::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
 use std::io;
 
 pub const PATH: &str = "/org/freedesktop/UPower";

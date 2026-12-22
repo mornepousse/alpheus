@@ -19,8 +19,8 @@
 //! devices are inserted once, by signal strength").
 
 use super::bluez::{ADAPTER, DEVICE};
-pub use crate::sources::dbus::tap::BtTap;
 use crate::sources::dbus::props::Props;
+pub use crate::sources::dbus::tap::BtTap;
 use crate::sources::dbus::{BLUEZ, Bus, under};
 use alpheus_base::log::write as log;
 use alpheus_common::backends::bluetooth::adapter_blocked;

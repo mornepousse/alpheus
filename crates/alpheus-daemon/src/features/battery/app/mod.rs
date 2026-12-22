@@ -7,10 +7,10 @@
 use crate::features::battery::Battery;
 use crate::features::battery::PowerState;
 use crate::features::battery::alert::{Alert, BatteryAlerts, alert_notification, alerts_wanted};
-use crate::sources::dbus::charge::tap_for;
 use crate::features::battery::panel::battery_body;
 use crate::features::notify::Incoming;
 use crate::sources::dbus::ChargeTap;
+use crate::sources::dbus::charge::tap_for;
 use crate::state::Feed;
 use crate::wayland::App;
 use alpheus_base::log::write as log;

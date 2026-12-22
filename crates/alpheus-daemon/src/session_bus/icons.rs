@@ -249,8 +249,8 @@ pub(crate) mod testing {
 mod tests {
     use super::testing::{Answers, Fake, items};
     use super::*;
-    use alpheus_base::width::text_width;
     use crate::session_bus::Prop;
+    use alpheus_base::width::text_width;
 
     fn no_overrides() -> BTreeMap<String, String> {
         BTreeMap::new()
