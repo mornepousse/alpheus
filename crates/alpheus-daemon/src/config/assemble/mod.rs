@@ -11,7 +11,6 @@
 //!   rule, this match is its bar half.
 
 use super::*;
-use crate::features::auto::{NightLightConfig, Place, ShieldAuto};
 
 /// One value read as `T`, the error reduced to its message.
 #[inline(never)]

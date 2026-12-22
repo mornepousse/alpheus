@@ -12,7 +12,7 @@
 //! - put a sentence in an argv, a log or a notice: it reaches the engine by standard input only.
 
 use super::super::argv::fill;
-use super::super::config::VoiceArg;
+use crate::config::VoiceArg;
 use super::super::files::{answer_path, make_reading_dir, remove_reading_dir, voice_wav};
 use super::super::reader::{Act, Reader};
 use super::super::settings::saveable;

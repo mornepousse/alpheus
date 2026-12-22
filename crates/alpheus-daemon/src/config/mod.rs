@@ -156,10 +156,6 @@
 //! See: docs/configuration.md (every key, its default and its bounds, written from this file),
 //! docs/features/*.md ("Configuration" of each feature), docs/cli.md (when each file is read).
 
-use crate::features::auto::AutoConfig;
-use crate::features::battery::BatteryConfig;
-use crate::features::portal::{NetworkConfig, check_network};
-use crate::features::voice::VoiceConfig;
 use crate::grid::text_width;
 use alpheus_base::clock;
 use serde::Deserialize;
@@ -169,6 +165,15 @@ use std::path::{Path, PathBuf};
 use toml::de::DeTable;
 
 mod assemble;
+mod auto;
+pub use auto::{AutoConfig, NightLightConfig, Place, ShieldAuto};
+mod battery;
+pub use battery::{BatteryConfig, BatteryVisibility};
+mod network;
+pub use network::NetworkConfig;
+pub(crate) use network::check_network;
+mod voice;
+pub use voice::{Feed, Speed, SpeedAt, VoiceArg, VoiceConfig, VoiceEntry};
 mod needs;
 pub(crate) use needs::Needs;
 pub(crate) use assemble::{Raw, finish, get_key, set_key};

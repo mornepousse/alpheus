@@ -6,7 +6,6 @@
 use crate::features::media::Control;
 
 mod app;
-mod config;
 mod gamma;
 mod headset;
 mod night;
@@ -14,7 +13,7 @@ mod power;
 mod shield;
 
 pub(crate) use app::{Ask, AutoApp, auto_changed, carry_out, night_request, night_row_now, night_tick, night_toggle_now};
-pub use config::{AutoConfig, NightLightConfig, Place, ShieldAuto};
+pub use crate::config::{AutoConfig, NightLightConfig, Place, ShieldAuto};
 pub use headset::{HeadsetPause, bt_address};
 pub use night::{LocalMinute, NightLight, NightRow, Window, kelvin_at, window};
 pub use power::{PowerActs, PowerSaver};
