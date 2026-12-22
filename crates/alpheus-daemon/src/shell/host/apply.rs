@@ -39,10 +39,13 @@ pub(crate) fn refresh(a: &mut impl Applier) {
     }
 }
 
-/// One step. A close that panics is that owner's fail path, and the pass goes on.
+/// One step, every owner call guarded. A close that panics is that owner's fail path and the pass
+/// goes on; a `Prepare` that panics refuses the ask (nothing was torn down); an `Open` that panics
+/// refuses it too and drops what it may have half made; a keyboard or a paint that panics costs
+/// that step only.
 fn run(a: &mut impl Applier, step: &mut Step) -> Result<(), Refusal> {
     match step {
-        Step::Prepare => a.prepare(),
+        Step::Prepare => guarded("host prepare", || a.prepare()).unwrap_or(Err(Refusal::Unavailable)),
         Step::Close { target, why } => {
             let (target, why) = (*target, *why);
             if guarded("host close", || a.close(target, why)).is_none() {
@@ -50,13 +53,20 @@ fn run(a: &mut impl Applier, step: &mut Step) -> Result<(), Refusal> {
             }
             Ok(())
         }
-        Step::Open => a.open(),
+        Step::Open => guarded("host open", || a.open()).unwrap_or_else(|| {
+            if matches!(a.host().current(), Some(OpenAsk::Popup(_))) {
+                a.fail(Shown::Popup);
+            }
+            Err(Refusal::Failed)
+        }),
         Step::Keyboard(wanted) => {
-            a.keyboard(*wanted);
+            let wanted = *wanted;
+            let _ = guarded("host keyboard", || a.keyboard(wanted));
             Ok(())
         }
         Step::Paint(rows) => {
-            a.paint(std::mem::take(rows));
+            let rows = std::mem::take(rows);
+            let _ = guarded("host paint", || a.paint(rows));
             Ok(())
         }
     }

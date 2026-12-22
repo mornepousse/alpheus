@@ -27,3 +27,11 @@ fn an_overlay_makes_its_pool_before_it_closes_anything() {
     let (pool, clear) = (notes.find("SlotPool::new("), notes.find("notes_clear_the_way("));
     assert!(matches!((pool, clear), (Some(p), Some(c)) if p < c), "the notepad's pool before it clears the way: {notes}");
 }
+
+/// An answer's owner is called under a guard: a panic costs that answer, never the loop.
+#[test]
+fn the_answers_owners_are_called_under_a_guard() {
+    let code = src("shell/popup/applier.rs");
+    let body = function_body(&code, "pub(crate) fn route_answers(");
+    assert!(body.contains("guarded(\"host answer\""), "{body}");
+}

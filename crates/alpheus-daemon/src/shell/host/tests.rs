@@ -37,6 +37,8 @@ struct Fake {
     fail_open: bool,
     /// The next close of the popup panics after its flush.
     panic_close: bool,
+    /// The next call of this step panics.
+    panic_at: Option<&'static str>,
     /// The keyboard as the host asked for it (true: bound).
     requested: bool,
     /// Whether the last wanted state was the launcher alone (its close keeps the keyboard).
@@ -57,6 +59,7 @@ impl Fake {
             fail_prepare: false,
             fail_open: false,
             panic_close: false,
+            panic_at: None,
             requested: false,
             holder: Wanted::No,
             answers: Vec::new(),
@@ -103,6 +106,14 @@ impl Fake {
         self.answers.append(&mut answers);
     }
 
+    /// Panics once when `step` is the one the test armed.
+    fn boom(&mut self, step: &'static str) {
+        if self.panic_at == Some(step) {
+            self.panic_at = None;
+            panic!("an owner's {step}");
+        }
+    }
+
     fn painted(&self) -> usize {
         self.log.iter().filter(|e| matches!(e, Ev::Paint(_))).count()
     }
@@ -118,6 +129,7 @@ impl Applier for Fake {
     }
 
     fn prepare(&mut self) -> Result<(), Refusal> {
+        self.boom("prepare");
         if std::mem::take(&mut self.fail_prepare) {
             self.log.push(Ev::PrepareFailed);
             return Err(Refusal::Unavailable);
@@ -146,6 +158,7 @@ impl Applier for Fake {
     }
 
     fn open(&mut self) -> Result<(), Refusal> {
+        self.boom("open");
         if std::mem::take(&mut self.fail_open) && matches!(self.host.current(), Some(OpenAsk::Popup(_))) {
             self.log.push(Ev::OpenFailed);
             return Err(Refusal::Failed);
@@ -166,11 +179,13 @@ impl Applier for Fake {
     }
 
     fn keyboard(&mut self, wanted: bool) {
+        self.boom("keyboard");
         self.requested = wanted;
         self.log.push(Ev::Keyboard(wanted));
     }
 
     fn paint(&mut self, rows: Boxed) {
+        self.boom("paint");
         self.log.push(Ev::Paint(rows.separators));
     }
 }
@@ -419,6 +434,58 @@ fn a_panicking_owner_closes_itself_only() {
     assert_eq!(f.world.popup(), None, "the popup's fail path dropped it");
     assert!(f.world.overlay(OverlayKind::Launcher), "the ask went on and opened");
     assert_eq!(answered(&f)[1], (Asked::Overlay(OverlayKind::Launcher), None));
+}
+
+/// Every owner call of a pass is guarded: a panic costs that call, never the pass or the daemon.
+#[test]
+fn a_panic_in_prepare_refuses_the_ask_and_closes_nothing() {
+    let mut f = Fake::new();
+    f.overlay_ask(OverlayKind::Launcher);
+    f.refresh();
+    f.popup_ask(QUICK);
+    f.panic_at = Some("prepare");
+    f.refresh();
+    assert!(f.world.overlay(OverlayKind::Launcher), "nothing was closed");
+    assert_eq!(answered(&f)[1], (Asked::Popup(QUICK), Some(Refusal::Unavailable)));
+    assert!(matches!(&f.answers[1], Answer::Refused { body: Some(_), .. }), "the body comes back");
+}
+
+#[test]
+fn a_panic_in_open_refuses_the_ask_and_drops_the_popup() {
+    let mut f = Fake::new();
+    f.popup_ask(QUICK);
+    f.panic_at = Some("open");
+    f.refresh();
+    assert_eq!(f.world.popup(), None);
+    assert_eq!(answered(&f), [(Asked::Popup(QUICK), Some(Refusal::Failed))]);
+    f.popup_ask(CALENDAR);
+    f.refresh();
+    assert!(f.world.popup().is_some(), "the next ask opens");
+}
+
+#[test]
+fn a_panic_in_the_paint_costs_that_paint_only() {
+    let mut f = Fake::new();
+    f.popup_ask(QUICK);
+    f.refresh();
+    f.panic_at = Some("paint");
+    f.host.repaint(rows(1));
+    f.refresh();
+    f.host.repaint(rows(2));
+    f.refresh();
+    assert_eq!(f.painted(), 1, "the next paint runs: {:?}", f.log);
+}
+
+#[test]
+fn a_panic_in_the_keyboard_costs_that_request_only() {
+    let mut f = Fake::new();
+    f.panic_at = Some("keyboard");
+    f.popup_ask(QUICK);
+    f.refresh();
+    assert!(f.world.popup().is_some(), "the popup opened");
+    f.popup_ask(CALENDAR);
+    f.refresh();
+    assert!(f.world.popup().is_some(), "and the next ask opens");
 }
 
 #[test]
