@@ -8,7 +8,7 @@ use std::process::Command;
 use crate::source::root;
 
 /// L0 .. L6 of split-in-place §a.1.
-#[allow(dead_code, reason = "Source and Leaf get their first crate in waves B and C")]
+#[allow(dead_code, reason = "Leaf gets its first crate in wave C")]
 #[derive(Clone, Copy, PartialEq, PartialOrd, Debug)]
 enum Layer {
     Base,
@@ -20,7 +20,7 @@ enum Layer {
     Root,
 }
 
-/// Today's crates. `Source` and `Leaf` have none yet: the waves create them.
+/// Today's crates. `Leaf` has none yet: wave C creates the first.
 /// The card and the control center's library are kits under their programs, so `Model`.
 const CRATES: &[(&str, Layer)] = &[
     ("alpheus-common", Layer::Base),
@@ -29,6 +29,8 @@ const CRATES: &[(&str, Layer)] = &[
     ("alpheus-base", Layer::Base),
     ("alpheus-config", Layer::Config),
     ("alpheus-vocab", Layer::Vocab),
+    ("alpheus-compositor", Layer::Source),
+    ("alpheus-sources", Layer::Source),
     ("alpheus-card", Layer::Model),
     ("alpheus-center", Layer::Model),
     ("alpheus", Layer::Root),
