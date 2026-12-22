@@ -7,7 +7,7 @@
 //! child of the daemon")
 
 use super::ToolEnd;
-use crate::state_file::{PrivateRead, read_private, remove_private, write_private};
+use alpheus_base::state_file::{PrivateRead, read_private, remove_private, write_private};
 use alpheus_common::exec::{Executor, Watched};
 use std::path::{Path, PathBuf};
 

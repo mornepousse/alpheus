@@ -11,7 +11,7 @@ pub(crate) mod surface;
 
 pub(crate) use app::Out;
 
-pub use crate::state_file::is_plain_name;
+pub use alpheus_base::state_file::is_plain_name;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 

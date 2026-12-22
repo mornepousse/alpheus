@@ -38,7 +38,7 @@ pub mod shell;
 pub mod sources;
 pub mod startup;
 pub mod state;
-pub mod state_file;
+pub use alpheus_base::state_file;
 pub mod system;
 pub mod tooltips;
 pub mod watch;

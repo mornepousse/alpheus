@@ -1,6 +1,6 @@
 use super::*;
 use crate::features::voice::settings::Held;
-use crate::state_file;
+use alpheus_base::state_file;
 use alpheus_common::wire::voice::VoiceBody;
 use std::os::unix::fs::MetadataExt;
 

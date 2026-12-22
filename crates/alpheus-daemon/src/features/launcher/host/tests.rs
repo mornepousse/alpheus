@@ -618,7 +618,7 @@ fn a_saved_launcher_value_that_no_longer_passes_is_dropped_for_that_open_and_rep
 #[test]
 fn the_open_reads_no_settings_file() {
     let state = alpheus_common::temp_path::TempPath::new("host-no-settings-file");
-    crate::state_file::write_private(&state, "settings.toml", b"[launcher]\nrows = 12\n").unwrap();
+    alpheus_base::state_file::write_private(&state, "settings.toml", b"[launcher]\nrows = 12\n").unwrap();
     let (settings, _) = crate::features::settings::SettingsApp::at_start_with(crate::config::BarConfig::default(), &state, &mut |_| {});
     std::fs::remove_file(state.join("settings.toml")).unwrap();
     let c = read_config(&state.join("none"), &settings.saved.launcher, &mut |_| {});

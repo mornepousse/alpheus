@@ -3,5 +3,6 @@ pub mod clock;
 pub mod inotify;
 pub mod log;
 pub mod nonblocking;
+pub mod state_file;
 pub mod sys;
 pub mod text;

@@ -44,7 +44,7 @@ fn rig_saved(name: &str, body: &str, saved: Option<&str>) -> Rig {
     }
     let state = dir.join("state");
     if let Some(text) = saved {
-        crate::state_file::save_voice(&state, text).unwrap();
+        alpheus_base::state_file::save_voice(&state, text).unwrap();
     }
     Rig { exec, voice: VoiceApp::in_dirs(&config, dir.clone(), state), _tmp: Tmp(dir.clone()), dir }
 }
@@ -519,7 +519,7 @@ fn off_costs_nothing() {
     std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
     let _tmp = Tmp(dir.clone());
     let state = dir.join("state");
-    crate::state_file::save_voice(&state, "speed=150\nvoice=Beta\n").unwrap();
+    alpheus_base::state_file::save_voice(&state, "speed=150\nvoice=Beta\n").unwrap();
     let off = crate::config::BarConfig::from_text("").unwrap().voice;
     let v = VoiceApp::in_dirs(&off, dir.clone(), state.clone());
     assert_eq!(v.held, Held::default(), "read aloud off: the file is not read");

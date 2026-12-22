@@ -5,7 +5,7 @@
 use super::*;
 use crate::features::launcher::testing::TempDir;
 use crate::shell::run::{RunContext, Spawner};
-use crate::state_file::{read_wallpaper, save_wallpaper};
+use alpheus_base::state_file::{read_wallpaper, save_wallpaper};
 use alpheus_common::exec::fake::FakeExecutor;
 use std::os::unix::fs::PermissionsExt;
 
@@ -188,7 +188,7 @@ fn a_remembered_name_outside_the_folder_is_not_applied() {
     save_wallpaper(&state, "dir.png").unwrap();
     assert_eq!(start_choice(&w, &state, None), Start::Nothing);
     // A path the state file was edited to hold.
-    std::fs::write(state.join(crate::state_file::WALLPAPER_FILE), "../beside.png\n").unwrap();
+    std::fs::write(state.join(alpheus_base::state_file::WALLPAPER_FILE), "../beside.png\n").unwrap();
     assert_eq!(start_choice(&w, &state, None), Start::Nothing);
 }
 

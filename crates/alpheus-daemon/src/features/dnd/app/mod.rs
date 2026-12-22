@@ -16,8 +16,8 @@
 use crate::config::{BarConfig, ModuleId};
 use crate::deadline::DeadlineTimer;
 use crate::features::dnd::Dnd;
-use crate::state_file;
 use alpheus_base::log::write as log;
+use alpheus_base::state_file;
 use alpheus_common::dnd_file::{parse_saved, saved_text};
 use alpheus_common::launcher_ipc::{DND_MAX_SECS, DND_MIN_SECS, DndEnd, DndVerb};
 use alpheus_common::paths;
