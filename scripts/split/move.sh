@@ -11,7 +11,9 @@
 #
 # `<feature path>:<path>` moves a module from inside a feature (`features/tools/config:tools`): the
 # `mod` line of its parent becomes a `use` of the crate's module under the same name and with the
-# same visibility, so every path through the feature still holds.
+# same visibility, so every path through the feature still holds. Inside the crate the module's old
+# path (`crate::features::tools::config`) becomes its new one (`crate::tools`): `rewrite.pl` leaves
+# a `crate::` path alone in the crate it points to.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -47,6 +49,14 @@ move_sub() {
     grep -qE "$mod" "$parent" || { echo "move: no mod $name in $parent" >&2; exit 1; }
     sed -i -E "s/$mod/\1use ${crate//-/_}::$new as $name;/" "$parent"
     printf 'pub mod %s;\n' "$new" >> "crates/$crate/src/lib.rs"
+    subs+=("crate::$(echo "${from%.rs}" | sed 's#/#::#g')=crate::$new")
+}
+
+own_paths() { # each moved feature module's old path, in the crate's own files, is its new one
+    local s
+    for s in "${subs[@]}"; do
+        find "crates/$crate/src" -name '*.rs' -exec perl -pi -e "s/(?<![\\\$\\w])\\Q${s%%=*}\\E(?!\\w)/${s##*=}/g" {} +
+    done
 }
 
 split_crates() { # the crates the split created: every crate named on the right of a map
@@ -65,6 +75,7 @@ add_deps() { # every split crate a crate's code names becomes its dependency
     done
 }
 
+subs=()
 for p in "$@"; do
     case $p in *:*) move_sub "$p" ;; *) move_module "$p" ;; esac
 done
@@ -72,6 +83,7 @@ cp "$map" "scripts/split/maps/$(printf '%02d' "$(ls scripts/split/maps | wc -l)"
 for c in alpheus-daemon $(split_crates); do
     perl scripts/split/rewrite.pl "${c//-/_}" scripts/split/maps/*.map -- $(find "crates/$c/src" "crates/$c/tests" -name '*.rs' 2>/dev/null)
 done
+own_paths
 add_deps
 cargo fmt --all
 log=$(mktemp)
