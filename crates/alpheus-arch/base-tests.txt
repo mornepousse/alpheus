@@ -1257,9 +1257,11 @@ test	alpheus-common	src/exec/tests.rs	wait_exit_stops_at_its_limit_and_a_drop_ki
 test	alpheus-common	src/harden/tests.rs	a_child_that_does_not_apply_is_dumpable_with_a_core	27edd7929fba9662
 test	alpheus-common	src/harden/tests.rs	full_hardening_leaves_no_core_and_nothing_to_ptrace	d6e774f63a37dd80
 test	alpheus-common	src/harden/tests.rs	the_test_binary_may_stay_dumpable_but_never_dumps_core	1d2dde4da1b932ca
+test	alpheus-common	src/launcher_ipc/decode.rs	a_kind_without_a_word_list_is_an_error_not_a_portal_word	fb4df1471b25bc87
 test	alpheus-common	src/launcher_ipc/tests.rs	a_center_tab_may_carry_a_page	30e3131be718e908
 test	alpheus-common	src/launcher_ipc/tests.rs	a_dmenu_header_without_flags_still_decodes	ca9c593210627910
 test	alpheus-common	src/launcher_ipc/tests.rs	a_header_without_end_is_refused_at_max_header	d58c6aeec3d8cfed
+test	alpheus-common	src/launcher_ipc/tests.rs	a_removed_voice_verb_is_an_unknown_request	4ea4f208dbd1773f
 test	alpheus-common	src/launcher_ipc/tests.rs	a_settings_body_over_its_cap_is_refused	e7773b8a36367d6f
 test	alpheus-common	src/launcher_ipc/tests.rs	a_shield_body_past_16_kib_is_refused	4648f7fb40bb737d
 test	alpheus-common	src/launcher_ipc/tests.rs	a_trial_waits_longer_than_the_other_verbs_and_dmenu_waits_for_the_person	8151c54c7f690ba7
@@ -1557,6 +1559,7 @@ test	alpheus-common	tests/durability/retired.rs	retired_keys_have_an_end	ad3d616
 test	alpheus-common	tests/durability/retired.rs	the_clock_rings_when_the_version_reaches_an_end	b2b533a2722b7947
 test	alpheus-common	tests/durability/retired.rs	the_table_and_its_constants_agree	8af9c91eab5ac7d9
 test	alpheus-common	tests/durability/retired.rs	versions_compare_numerically	b8e54db8924aaf36
+test	alpheus-config	src/config/tests/lines.rs	a_voice_section_left_in_the_file_says_voice_was_removed	4b583ab82fe39ae3
 test	alpheus-daemon	src/actions/tests.rs	a_bar_click_with_default_open_tab_opens_the_managed_window	5fa2201c0479969c
 test	alpheus-daemon	src/actions/tests.rs	a_command_binding_runs_as_written	052d668865102200
 test	alpheus-daemon	src/actions/tests.rs	a_failed_start_logs_a_kind_word_and_no_command	b9216f44b0b1db66
@@ -4677,6 +4680,8 @@ test	alpheus-daemon	src/log.rs	an_error_logs_as_a_word_never_its_text	28680d6f75
 test	alpheus-daemon	src/log.rs	the_error_chain_walk_is_bounded	885cd897a98ec55e
 test	alpheus-daemon	src/log.rs	the_panic_line_names_the_thread_and_the_place	2a5f8ea1e24869c0
 test	alpheus-daemon	src/log.rs	write_survives_a_real_epipe	5aed1171799a841a
+test	alpheus-daemon	src/modules/facts_tests.rs	all_follows_the_table_row_by_row	848ccc54d25036b6
+test	alpheus-daemon	src/modules/facts_tests.rs	the_facts_of_a_module_are_the_ones_of_its_row	cf9889b0666b9f2e
 test	alpheus-daemon	src/modules/tests.rs	keyboard_needs_the_keyboard_fields_only	fcc8797e781802e0
 test	alpheus-daemon	src/modules/tests.rs	names_are_the_bar_toml_spelling	79d99b2a353341c3
 test	alpheus-daemon	src/modules/tests.rs	names_are_unique_and_lowercase	c2e137f05f5111c9
@@ -6634,6 +6639,9 @@ test	alpheus-daemon	tests/launcher_socket.rs	an_oversized_request_fails_and_is_a
 test	alpheus-daemon	tests/launcher_socket.rs	bind_makes_an_owner_only_socket_removed_on_drop	be9eafa37feb5bbc
 test	alpheus-daemon	tests/launcher_socket.rs	received_counts_the_bytes_read	0767dfe4db50d71a
 test	alpheus-daemon	tests/launcher_socket.rs	replies_are_decodable_by_the_client	be8e2aac32b797d3
+test	alpheus-daemon	tests/layer_golden.rs	the_layer_requests_are_golden	daa2ebdc2e41f762
+test	alpheus-daemon	tests/layer_golden.rs	the_request_parser_names_surfaces_and_outputs_by_order	b13a037286e41f00
+test	alpheus-daemon	tests/layer_golden.rs	the_wrapper_starts_nothing_outside_a_harness_runtime	55887e74329cc076
 test	alpheus-daemon	tests/media_private_bus.rs	a_dead_bus_closes_the_link_and_hides_the_media	73d6e5c38c8a8d80
 test	alpheus-daemon	tests/media_private_bus.rs	a_dead_session_bus_takes_the_media_module_away	eebf3edfa411e7bd
 test	alpheus-daemon	tests/media_private_bus.rs	a_link_for_the_players_alone_never_asks_the_portal	fafef6db1116c1c5
@@ -6976,6 +6984,10 @@ test	alpheus-daemon	tests/size_ceiling.rs	no_production_file_exceeds_its_ceiling
 test	alpheus-daemon	tests/size_ceiling.rs	no_test_file_exceeds_its_ceiling	b998feb7f7df7336
 test	alpheus-daemon	tests/size_ceiling.rs	the_ceiling_lists_hold_no_stale_entry	05da08641d7d4693
 test	alpheus-daemon	tests/size_ceiling.rs	the_walker_sees_every_crate	e6d748e623c7f119
+test	alpheus-daemon	tests/soak.rs	churn_keeps_no_fd_thread_child_or_memory	9608cdbbc459fa26
+test	alpheus-daemon	tests/soak.rs	the_soak_bounds_bite	7b6146ba186a80bf
+test	alpheus-daemon	tests/socket_goldens.rs	every_verb_answers_as_its_golden	50ff6c6fda6418c2
+test	alpheus-daemon	tests/socket_goldens.rs	the_normalisation_and_the_diff_bite	4b4486ec7b3b64a7
 test	alpheus-daemon	tests/support/code.rs	a_brace_in_a_comment_of_a_test_item_leaves_the_production_code_alone	723a9aa6404d3324
 test	alpheus-daemon	tests/support/code.rs	a_brace_in_a_string_of_a_test_item_leaves_the_production_code_alone	a870d5319b902518
 test	alpheus-daemon	tests/support/code.rs	a_cfg_test_field_strips_only_the_field	bc99287efdf57c06
@@ -7183,6 +7195,7 @@ test	alpheus-launch	src/tests.rs	refused_invocations	be16e1ade974e8fc
 test	alpheus-launch	src/tests.rs	request_of_converts_the_end	f8a67b29bab0e543
 test	alpheus-launch	src/tests.rs	shield_replies_map_to_exit_codes	f8d4181005602d28
 test	alpheus-launch	src/tests.rs	shield_words_parse	feacd1461a34d7d6
+test	alpheus-launch	src/tests.rs	the_removed_voice_options_are_unknown	ac1d2ea5a587d1c5
 test	alpheus-launch	src/tests.rs	the_verbs_parse_and_an_old_daemon_exits_3	e44445c2f668e146
 test	alpheus-launch	src/tests.rs	timed_dnd_invocations	a3f57fef99e99d2a
 test	alpheus-launch	src/tests.rs	timer_arguments_are_parsed	764251289221a308
