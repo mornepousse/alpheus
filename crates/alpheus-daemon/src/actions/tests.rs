@@ -1,6 +1,4 @@
 use super::*;
-use crate::features::battery::{Battery, Charge, PowerState};
-use crate::features::quick::focus_of;
 use crate::state::Msg;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
@@ -8,6 +6,7 @@ use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_compositor::compositor::example;
 use alpheus_config::config::{BarConfig, ModuleId};
 use alpheus_sources::system::*;
+use alpheus_vocab::vocab::{Battery, Charge, PowerState};
 
 #[test]
 fn only_the_timer_chips_middle_button_is_the_timers() {
@@ -21,7 +20,7 @@ fn only_the_timer_chips_middle_button_is_the_timers() {
 
 #[test]
 fn the_media_module_answers_the_middle_button_and_the_wheel() {
-    use crate::features::media::Control;
+    use alpheus_vocab::vocab::Control;
     let media = Target::Module(ModuleId::Media);
     assert_eq!(media_control(&media, Button::Middle), Some(Control::PlayPause));
     assert_eq!(media_control(&media, Button::WheelUp), Some(Control::Next), "up is next");
@@ -465,7 +464,7 @@ fn an_unbound_button_keeps_today() {
 fn drawn(config: BarConfig) -> Bar {
     let mut b = full();
     b.config = config;
-    b.apply(Msg::Notifications(crate::features::notify::NotifyView { unread: 2, dnd: false, serving: true }));
+    b.apply(Msg::Notifications(alpheus_vocab::vocab::NotifyView { unread: 2, dnd: false, serving: true }));
     b
 }
 
@@ -596,15 +595,6 @@ fn bindings_still_win_over_the_rule() {
 }
 
 #[test]
-fn quick_cell_left_opens_the_whole_panel() {
-    use crate::features::quick::Focus;
-    let t = Target::Module(ModuleId::Quick);
-    assert_eq!(focus_of(&t), Focus::Top);
-    assert_eq!(module_popup_of(&t, Button::Left, true), Some(ModulePopup::Quick));
-    assert_eq!(action(&full(), "eDP-1", &t, Button::Left), None, "the popup's, no command");
-}
-
-#[test]
 fn quick_cell_right_opens_the_center_without_a_tab() {
     let t = Target::Module(ModuleId::Quick);
     assert_eq!(action(&full(), "eDP-1", &t, Button::Right), Some(Action::Center(CenterAsk { tab: None, then: None })));
@@ -614,15 +604,6 @@ fn quick_cell_right_opens_the_center_without_a_tab() {
     for other in [Button::Middle, Button::WheelUp, Button::WheelDown] {
         assert_eq!(action(&full(), "eDP-1", &t, other), None, "{other:?}");
     }
-}
-
-#[test]
-fn battery_left_click_with_quick_opens_the_panel_on_battery() {
-    use crate::features::quick::Focus;
-    let t = Target::Module(ModuleId::Battery);
-    assert_eq!(module_popup_of(&t, Button::Left, true), Some(ModulePopup::Quick));
-    assert_eq!(focus_of(&t), Focus::Battery);
-    assert_eq!(action(&full(), "eDP-1", &t, Button::Left), None);
 }
 
 #[test]

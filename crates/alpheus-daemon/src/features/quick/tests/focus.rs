@@ -3,8 +3,15 @@
 
 use super::vpn_panel::vpn_state;
 use super::*;
+use crate::actions::{Button, action, module_popup_of};
 use crate::features::battery::{Battery, Charge, ChargeLimit};
 use crate::features::shield::ShieldView;
+use crate::grid::Target;
+use crate::state::{Bar, Msg};
+use alpheus_compositor::compositor::example;
+use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_sources::system::{BtState, NetState, Sample, SoundState};
+use alpheus_vocab::vocab::{ModulePopup, PowerState};
 
 fn texts(w: &World, q: &Quick) -> Vec<String> {
     row_texts(&rows(&w.live(), q))
@@ -136,4 +143,38 @@ fn a_detail_left_before_the_state_stays_left() {
     assert!(!q.wifi.open && !q.wifi.awaiting, "Esc: back on the rows, the wait over");
     q.follow_wifi(&l, Some(wifi_state(true, true, false)), t);
     assert!(!q.wifi.open, "the state arriving opens nothing");
+}
+
+/// A bar with every module fed, as the clicks' tests have it (`actions/tests.rs`).
+fn full() -> Bar {
+    let mut b = Bar::new(BarConfig::default());
+    b.apply(Msg::Compositor(Some(example())));
+    b.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 84, muted: false }), ..SoundState::default() })));
+    b.apply(Msg::Network(Some(NetState::Offline)));
+    b.apply(Msg::Bluetooth(Some(BtState::On { devices: vec![] })));
+    b.apply(Msg::Battery(Some(PowerState {
+        laptop: Some(Battery { percent: 93, charge: Charge::Charging }),
+        peripherals: vec![],
+        ..Default::default()
+    })));
+    b.apply(Msg::Resources(Sample { cpu: Some(12), memory: Some(61), temperature: Some(60), ..Sample::default() }));
+    b
+}
+
+#[test]
+fn quick_cell_left_opens_the_whole_panel() {
+    use crate::features::quick::Focus;
+    let t = Target::Module(ModuleId::Quick);
+    assert_eq!(focus_of(&t), Focus::Top);
+    assert_eq!(module_popup_of(&t, Button::Left, true), Some(ModulePopup::Quick));
+    assert_eq!(action(&full(), "eDP-1", &t, Button::Left), None, "the popup's, no command");
+}
+
+#[test]
+fn battery_left_click_with_quick_opens_the_panel_on_battery() {
+    use crate::features::quick::Focus;
+    let t = Target::Module(ModuleId::Battery);
+    assert_eq!(module_popup_of(&t, Button::Left, true), Some(ModulePopup::Quick));
+    assert_eq!(focus_of(&t), Focus::Battery);
+    assert_eq!(action(&full(), "eDP-1", &t, Button::Left), None);
 }

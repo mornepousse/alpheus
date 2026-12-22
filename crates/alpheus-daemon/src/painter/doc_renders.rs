@@ -5,8 +5,6 @@
 
 use super::shape_tests::fonts;
 use super::*;
-use crate::features::battery::{Battery, Charge, PowerState};
-use crate::features::notify::NotifyView;
 use crate::placement::Placement;
 use crate::state::{Bar, Msg};
 use alpheus_base::clock::LocalTime;
@@ -15,6 +13,7 @@ use alpheus_common::theme::settings::ModuleColors;
 use alpheus_compositor::compositor::{CompositorState, Window, Workspace};
 use alpheus_config::config::{BarConfig, DEFAULT_HEIGHT, ModuleId};
 use alpheus_sources::system::Sample;
+use alpheus_vocab::vocab::{Battery, Charge, NotifyView, PowerState};
 
 /// Logical px: the images are 2048 px wide at ×2, enough for the whole sample bar.
 const OUTPUT_WIDTH: u32 = 1024;

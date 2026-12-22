@@ -1,14 +1,11 @@
 use super::*;
-use crate::features::battery::{Battery, BatteryConfig, BatteryVisibility, Charge, Peripheral, PeripheralKind, PowerState};
-use crate::features::media::MediaView;
-use crate::features::notify::NotifyView;
-use crate::features::privacy::{Capture, Indicator};
 use crate::state::Msg;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_compositor::compositor::{Window, example};
-use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_config::config::{BarConfig, BatteryConfig, BatteryVisibility, ModuleId};
 use alpheus_sources::system::{Link, NetState, Reach, SoundState, Volume};
+use alpheus_vocab::vocab::{Battery, Capture, Charge, Indicator, MediaView, NotifyView, Peripheral, PeripheralKind, PowerState};
 
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
 
@@ -682,7 +679,7 @@ fn shield_is_its_own_block_dropped_just_before_privacy() {
         let mut b = styled(bar_with_right_modules(), style);
         let at = b.config.modules.iter().position(|m| *m == ModuleId::Volume).unwrap();
         b.config.modules.splice(at..at, [ModuleId::Privacy, ModuleId::Shield]);
-        b.shield = Some(crate::features::shield::ShieldView {
+        b.shield = Some(alpheus_vocab::vocab::ShieldView {
             state: Some(true),
             switching: false,
             failed_until: None,
@@ -968,10 +965,10 @@ fn flat_separates_with_a_dim_dot() {
 // ---- the timer chip ----
 
 fn with_timer(mut b: Bar) -> Bar {
-    let chip = crate::features::timer::TimerChip {
-        glyph: crate::features::timer::TIMER,
+    let chip = alpheus_vocab::vocab::TimerChip {
+        glyph: alpheus_vocab::vocab::TIMER,
         text: Some("25m".into()),
-        look: crate::features::timer::ChipLook::Running,
+        look: alpheus_vocab::vocab::ChipLook::Running,
     };
     b.apply(Msg::Timer(Some(chip)));
     b
@@ -990,10 +987,10 @@ fn the_timer_is_a_block_of_its_own_before_the_clock() {
     let mut idle = bar();
     idle.config.modules = vec![ModuleId::Workspaces, ModuleId::Timer, ModuleId::Clock];
     idle.module_colors = ModuleColors::Pills;
-    idle.apply(Msg::Timer(Some(crate::features::timer::TimerChip {
-        glyph: crate::features::timer::TIMER,
+    idle.apply(Msg::Timer(Some(alpheus_vocab::vocab::TimerChip {
+        glyph: alpheus_vocab::vocab::TIMER,
         text: None,
-        look: crate::features::timer::ChipLook::Idle,
+        look: alpheus_vocab::vocab::ChipLook::Idle,
     })));
     let g = styled(idle, BarStyle::Islands).grid("HDMI-A-1", 60);
     assert_eq!(g.groups().iter().find(|x| x.kind == GroupKind::Timer).map(|x| x.hue), Some(None));

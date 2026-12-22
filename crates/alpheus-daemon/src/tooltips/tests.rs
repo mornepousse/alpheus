@@ -1,11 +1,11 @@
 use super::*;
-use crate::features::notify::NotifyView;
 use crate::modules::MODULES;
 use crate::state::{Failed, Feed};
 use alpheus_base::clock::LocalTime;
 use alpheus_compositor::compositor::{CompositorState, Window};
 use alpheus_config::config::{BarConfig, ModuleId, ResourceItem};
 use alpheus_sources::system::{BtDevice, BtState, GpuBusy, Link, NetRate, NetState, Reach, Sample, SoundState, Volume};
+use alpheus_vocab::vocab::NotifyView;
 
 fn bar() -> Bar {
     Bar::new(BarConfig::default())
@@ -283,9 +283,9 @@ fn the_legend_follows_the_dispatch() {
 
 #[test]
 fn media_privacy_shield_and_the_timer_say_what_they_are_and_their_clicks() {
-    use crate::features::media::MediaView;
-    use crate::features::shield::ShieldView;
-    use crate::features::timer::{ChipLook, TimerChip};
+    use alpheus_vocab::vocab::MediaView;
+    use alpheus_vocab::vocab::ShieldView;
+    use alpheus_vocab::vocab::{ChipLook, TimerChip};
     let mut b = bar();
     assert_eq!(module(&b, ModuleId::Media), None, "nothing plays: no module, no tooltip");
     b.media = Some(MediaView { playing: true, title: "A Track".into() });

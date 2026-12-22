@@ -622,10 +622,11 @@ fn uncovered_character_is_masked_with_a_consistent_width() {
 /// The glyphs the daemon's own modules draw are in the bar's font: shaped, never masked.
 #[test]
 fn the_glyphs_the_modules_draw_are_in_the_font() {
-    use crate::features::timer::popup::{PLUS, STOP};
-    use crate::features::timer::{BREAK, DONE, STOPWATCH, TIMER, WORK};
+    use crate::icons::{BREAK, STOPWATCH, WORK};
+    use crate::icons::{PLUS, STOP};
+    use alpheus_vocab::vocab::{DONE, TIMER};
     let sets: [(&str, &[char]); 3] = [
-        ("osd", &[crate::features::osd::MIC_ON, crate::features::osd::MIC_OFF, crate::features::osd::BRIGHTNESS]),
+        ("osd", &[crate::icons::MIC_ON, crate::icons::MIC_OFF, crate::icons::BRIGHTNESS]),
         ("resource", &[crate::segments::DOWNLOAD, crate::segments::UPLOAD, crate::segments::HARDDISK, crate::segments::GPU]),
         ("timer", &[TIMER, WORK, BREAK, STOPWATCH, DONE, PLUS, STOP]),
     ];

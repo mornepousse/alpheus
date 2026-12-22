@@ -1,17 +1,15 @@
 use super::*;
-use crate::features::battery::{Battery, BatteryConfig, Charge, Peripheral, PeripheralKind, PowerState};
-use crate::features::notify::NotifyView;
-use crate::features::privacy::{Capture, Indicator};
 use crate::grid::Grid;
 use crate::layout::lay_out;
 use crate::modules::ModuleRow as _;
 use crate::state::{Bar, Msg};
 use alpheus_base::clock::LocalTime;
 use alpheus_compositor::compositor::example;
-use alpheus_config::config::{BarConfig, KeyboardConfig, ResourceItem, ResourcesConfig};
+use alpheus_config::config::{BarConfig, BatteryConfig, KeyboardConfig, ResourceItem, ResourcesConfig};
 use alpheus_session_bus::session_bus::ItemKey;
 use alpheus_session_bus::session_bus::icons::{DISCORD, STEAM, TELEGRAM};
 use alpheus_sources::system::{BtDevice, NetRate, Reach, Resources, Sample, Volume};
+use alpheus_vocab::vocab::{Battery, Capture, Charge, Indicator, NotifyView, Peripheral, PeripheralKind, PowerState};
 
 // The segments under `module_colors = "none"` (no module takes its hue), shadowing the real ones: the
 // tests of the modules' own shapes stay as they were; the hue tests call `super::…` with a setting.
@@ -896,7 +894,7 @@ fn chip(glyph: char, text: Option<&str>, look: ChipLook) -> TimerChip {
 /// `done` in warn, the idle glyph dim, nothing without a chip.
 #[test]
 fn the_timer_chip_by_look() {
-    use crate::features::timer::{ChipLook, DONE, TIMER};
+    use alpheus_vocab::vocab::{ChipLook, DONE, TIMER};
     let at = |c: &TimerChip, mc| draw(&timer(Some(c), mc).unwrap());
     let running = chip(TIMER, Some("25m"), ChipLook::Running);
     assert_eq!(at(&running, FULL), ("\u{f051b} 25m".into(), "yyyyy".into()));
@@ -933,7 +931,7 @@ fn the_timer_chip_by_look() {
 fn the_shield_glyph_shows_only_while_on() {
     for mc in [ModuleColors::None, ICONS, FULL, ModuleColors::Pills] {
         let mut b = full_bar();
-        b.shield = Some(crate::features::shield::ShieldView {
+        b.shield = Some(alpheus_vocab::vocab::ShieldView {
             state: Some(true),
             switching: false,
             failed_until: None,
