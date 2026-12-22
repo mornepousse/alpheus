@@ -1,5 +1,5 @@
 use super::*;
-use crate::inotify::{Event, HEADER};
+use alpheus_base::inotify::{Event, HEADER};
 use alpheus_common::theme::settings::THEME_FILE;
 
 #[test]

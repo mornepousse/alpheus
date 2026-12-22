@@ -11,9 +11,9 @@ pub(crate) mod surface;
 
 pub(crate) use app::Out;
 
+pub use crate::state_file::is_plain_name;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
-pub use crate::state_file::is_plain_name;
 
 /// At most this many names listed: the level's bound (about 100 KB of names).
 pub const MAX_FILES: usize = 2000;

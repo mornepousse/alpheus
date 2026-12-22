@@ -24,11 +24,11 @@
 //! watched in the theme watch's inotify instance").
 
 use crate::features::captures::SelectOut;
-use crate::inotify::{Events, Inotify};
 use crate::placement::Placement;
 use crate::shell::popup::PaintCtx;
 use crate::startup::describe;
 use crate::wayland::App;
+use alpheus_base::inotify::{Events, Inotify};
 use alpheus_base::log::write as log;
 use alpheus_common::paths;
 use alpheus_common::theme::saved::ThemeSaved;
