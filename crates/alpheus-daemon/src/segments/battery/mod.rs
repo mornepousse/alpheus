@@ -3,36 +3,20 @@
 //! Never: tell in the tooltip more than the chip draws (a peripheral's kind, never its name); log; panic.
 //! See: docs/features/bar.md, docs/decisions.md ("A tooltip spells out only what the bar draws")
 
-use crate::features::battery::{Battery, BatteryConfig, BatteryVisibility, Charge, PeripheralKind, PowerState};
 use crate::grid::{Hue, Style};
 use crate::layout::{Segment, piece};
 use crate::segments::{KEYBOARD, down, icon_style, module_segment, text_style};
 use crate::state::{Bar, Feed};
 use crate::tooltips::{JOIN, unavailable};
+use crate::vocab::{BATTERY_FULL, Battery, Charge, PeripheralKind, PowerState};
 use alpheus_common::theme::settings::ModuleColors;
-use alpheus_config::config::ModuleId;
+use alpheus_config::config::{BatteryConfig, BatteryVisibility, ModuleId};
 
 /// Below this, a battery is low (warn tint).
 const LOW: u8 = 20;
 /// Below this a battery is critical (error), below LOW only low (warn).
 const CRITICAL: u8 = 10;
 
-/// A battery's state tint by its charge: error when critical, warn when low, None otherwise.
-fn charge_state(percent: u8) -> Option<Style> {
-    if percent < CRITICAL {
-        Some(Style::ERROR)
-    } else if percent < LOW {
-        Some(Style::WARN)
-    } else {
-        None
-    }
-}
-
-/// A battery's tint by its charge: its state when there is one, `normal` otherwise.
-pub(crate) fn charge_style(percent: u8, normal: Style) -> Style {
-    charge_state(percent).unwrap_or(normal)
-}
-pub(crate) const BATTERY_FULL: char = '\u{f0079}'; // md-battery
 /// By tens (index = (percent + 5) / 10): outline, 10 … 90, full.
 const BATTERY: [char; 11] = [
     '\u{f008e}', // md-battery_outline
@@ -66,6 +50,21 @@ const BATTERY_CHARGING: [char; 11] = [
 /// here — one cell wide).
 const DEVICE: char = '\u{f0fb0}'; // md-devices
 
+/// A battery's state tint by its charge: error when critical, warn when low, None otherwise.
+fn charge_state(percent: u8) -> Option<Style> {
+    if percent < CRITICAL {
+        Some(Style::ERROR)
+    } else if percent < LOW {
+        Some(Style::WARN)
+    } else {
+        None
+    }
+}
+
+/// A battery's tint by its charge: its state when there is one, `normal` otherwise.
+pub(crate) fn charge_style(percent: u8, normal: Style) -> Style {
+    charge_state(percent).unwrap_or(normal)
+}
 fn battery_icon(b: Battery) -> char {
     let i = (usize::from(b.percent.min(100)) + 5) / 10;
     if b.charge == Charge::Charging { BATTERY_CHARGING[i] } else { BATTERY[i] }

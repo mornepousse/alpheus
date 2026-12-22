@@ -41,5 +41,6 @@ pub mod state;
 pub use alpheus_base::state_file;
 pub mod system;
 pub mod tooltips;
+pub mod vocab;
 pub mod watch;
 pub mod wayland;

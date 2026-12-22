@@ -25,7 +25,7 @@
 
 use crate::features::captures::SelectOut;
 use crate::placement::Placement;
-use crate::shell::popup::PaintCtx;
+use crate::shell::popup::Popups;
 use crate::startup::describe;
 use crate::wayland::App;
 use alpheus_base::inotify::{Events, Inotify};
@@ -605,7 +605,7 @@ impl App {
     /// launcher box, the quick notepad's box.
     pub(crate) fn repaint_all(&mut self) {
         self.bars_repaint();
-        let (popups, mut ctx) = PaintCtx::split(self);
+        let (popups, mut ctx) = Popups::split(self);
         popups.repaint(&mut ctx);
         self.osd.repaint(&mut self.fonts, &self.roles, self.bar.config.height);
         let _ = self.launcher_guarded("theme", |app| {

@@ -103,7 +103,7 @@ fn popup_surface_pointer(app: &mut App, conn: &Connection, ev: &PointerEvent) {
     // the other way around.
     let kind = app.popup.wheel_mut().and_then(|wheel| popup_pointer_kind(wheel, &ev.kind));
     if let Some(kind) = kind {
-        let (popups, mut ctx) = PaintCtx::split(app);
+        let (popups, mut ctx) = crate::shell::popup::Popups::split(app);
         if let Some(cell) = popups.cell_at(&ev.surface, ev.position, &mut ctx) {
             app.popup_pointer(cell, kind);
         }

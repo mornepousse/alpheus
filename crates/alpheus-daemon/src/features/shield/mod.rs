@@ -14,6 +14,8 @@ use alpheus_config::config::ShieldConfig;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+pub use crate::vocab::ShieldView;
+
 /// A switch may wait this long for its flag, counted from the command's start: long enough to type
 /// a password. It judges the switch only; the command itself is never killed at this deadline (see
 /// docs/decisions.md, "A running Shield command is never killed at its deadline").
@@ -377,21 +379,6 @@ pub fn read_flag(flag: &Path) -> Option<bool> {
 pub enum Edge {
     On,
     Off,
-}
-
-/// What the bar and the panel read: a `Copy` view kept up to date by `ShieldApp`. It is `Copy`
-/// because the quick panel's `Live`, which derives `Copy`, holds it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ShieldView {
-    pub state: Option<bool>,
-    /// A switch waits for its flag.
-    pub switching: bool,
-    /// The row reads `failed` until then.
-    pub failed_until: Option<Instant>,
-    /// `blocked` is set: the detail exists.
-    pub can_list: bool,
-    /// `allow` is set: a device can be allowed.
-    pub can_allow: bool,
 }
 
 /// The Shield state and its bookkeeping: what the flag last said, the one action slot and the one

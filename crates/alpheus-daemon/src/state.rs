@@ -19,13 +19,9 @@
 //! pixels), docs/features/bar.md ("How it is built").
 
 use crate::compositor::CompositorState;
-use crate::features::battery::PowerState;
-use crate::features::media::MediaView;
-use crate::features::notify::NotifyView;
-use crate::features::privacy::Privacy;
-use crate::features::timer::TimerChip;
 use crate::session_bus::icons::TrayIcon;
 use crate::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
+use crate::vocab::{MediaView, NotifyView, PowerState, Privacy, ShieldView, TimerChip};
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_config::config::{BarConfig, ModuleId};
@@ -129,7 +125,7 @@ pub struct Bar {
     /// by the wiring like `module_colors`; `Flat` until then.
     pub style: BarStyle,
     /// Shield mode's view; None without `[shield]`. Set by `ShieldApp`, never by a message.
-    pub shield: Option<crate::features::shield::ShieldView>,
+    pub shield: Option<ShieldView>,
     /// `dividers`: the output and first cell of the block under the pointer, kept by
     /// `bar_pointer` and read by `bar_background`; None under any other style.
     pub hover: Option<(String, u16)>,
@@ -143,6 +139,19 @@ pub struct Failed {
     pub system: Option<u32>,
     /// The user manager's, from the session bus.
     pub user: Option<u32>,
+}
+
+/// The system count plus the user count, each when known; None when neither is known.
+///
+/// A count never known is left out of the sum, and nothing is drawn while neither has ever been
+/// known. See docs/decisions.md,
+/// "A source that is down is not a state".
+pub fn failed_total(f: &Failed) -> Option<u32> {
+    match (f.system, f.user) {
+        (None, None) => None,
+        // `saturating_add` stops at the largest `u32` instead of wrapping round.
+        (system, user) => Some(system.unwrap_or(0).saturating_add(user.unwrap_or(0))),
+    }
 }
 
 /// Puts `v` in `slot`; true if it changed.

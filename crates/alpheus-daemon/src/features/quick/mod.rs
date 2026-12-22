@@ -56,7 +56,7 @@ const _: () = assert!(PERCENT_AT + PERCENT_CELLS - GLYPH_AT - 3 - PERCENT_CELLS 
 pub const MORE_AT: u16 = 32;
 /// wpctl's targets: the default output, as the bar's own clicks name it, and the default input.
 pub const SINK: &str = crate::actions::SINK;
-pub const SOURCE: &str = "@DEFAULT_AUDIO_SOURCE@";
+pub use crate::vocab::SOURCE;
 // The row glyphs: Nerd Font Material Design icons; the session row's are
 // session.rs's (shared with the power menu).
 pub const PROFILE: char = '\u{f0f85}';

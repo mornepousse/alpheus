@@ -22,6 +22,8 @@ use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUr
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
+pub use crate::vocab::NotifyView;
+
 /// Bytes kept of each field, cut on a character boundary.
 pub const MAX_APP: usize = 64;
 pub const MAX_SUMMARY: usize = 256;
@@ -161,15 +163,6 @@ pub fn timeout(urgency: Urgency, expire_ms: i32, t: &Timeouts) -> Option<Duratio
         // `.max(t.min).min(t.max)` rather than `clamp`: `clamp` panics when min is above max.
         ms => Duration::from_millis(u64::from(ms.unsigned_abs())).max(t.min).min(t.max),
     })
-}
-
-/// What the bell shows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct NotifyView {
-    pub unread: u16,
-    pub dnd: bool,
-    /// The name is ours (another server, mako, holds it otherwise).
-    pub serving: bool,
 }
 
 /// One bubble to draw.

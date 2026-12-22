@@ -137,11 +137,8 @@ pub fn rows(c: &BarConfig) -> Vec<PowerRow> {
     fixed.chain(user).collect()
 }
 
-/// Whether the menu has any row: the ⏻ button, `--power` and the Tools built-in exist only then.
-/// `!rows(c).is_empty()` without building the list (the bar asks at every layout).
-pub fn any_rows(c: &BarConfig) -> bool {
-    (c.power.builtins && session::any_configured(&c.quick)) || !c.power.entry.is_empty()
-}
+#[cfg(test)]
+pub(crate) use crate::segments::any_power_rows as any_rows;
 
 /// What a key, the pointer or the timer asks of the wiring (`app.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

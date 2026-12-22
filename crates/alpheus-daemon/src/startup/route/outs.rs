@@ -16,6 +16,7 @@ use crate::features::failed::{Notice, Out as FailedOut, UserUnits, start_plan};
 use crate::features::launcher::Out as LauncherOut;
 use crate::features::notify::{Out as NotifyOut, Posting, serving};
 use crate::features::osd::{Out as OsdOut, osd_expire};
+use crate::features::privacy::RenderPopup;
 use crate::features::privacy::{Follow, Out as PrivacyOut};
 use crate::features::quick::Out as QuickOut;
 use crate::features::shield::ShieldApp;
@@ -295,7 +296,7 @@ impl App {
     pub(crate) fn failed_deliver(&mut self, again: bool) {
         let serving = serving(self.notifications());
         let Some(notice) = self.failed_notice.as_mut() else { return };
-        if let FailedOut::Notice(n) = notice.deliver(again, crate::features::failed::total(&self.bar.failed), serving) {
+        if let FailedOut::Notice(n) = notice.deliver(again, crate::state::failed_total(&self.bar.failed), serving) {
             self.bus.post(*n, Posting::PLAIN);
         }
     }

@@ -4,33 +4,15 @@
 //! See: docs/features/bar.md.
 
 use super::*;
-use crate::painter::Fonts;
 use crate::wayland::pick_buffer;
-use alpheus_common::theme::Roles;
 
-/// What painting a popup reads of the rest of `App`: the fonts (their glyph caches change), the
-/// roles, the bar's row height and its band offset (`placement::band_offset`). A borrow made at the
-/// call (`PaintCtx::split`), never kept.
-pub(crate) struct PaintCtx<'a> {
-    fonts: &'a mut Fonts,
-    roles: &'a Roles,
-    height: u32,
-    band: (u32, u32),
-}
-
-impl<'a> PaintCtx<'a> {
-    pub(crate) fn new(fonts: &'a mut Fonts, roles: &'a Roles, height: u32, band: (u32, u32)) -> Self {
-        PaintCtx { fonts, roles, height, band }
-    }
-
+impl Popups {
     /// The host and what it paints with, out of one `&mut App`: different fields, so both borrow.
-    pub(crate) fn split(app: &'a mut App) -> (&'a mut Popups, PaintCtx<'a>) {
+    pub(crate) fn split(app: &mut App) -> (&mut Popups, PaintCtx<'_>) {
         let App { popup, fonts, roles, bar, .. } = app;
         (popup, PaintCtx::new(fonts, roles, bar.config.height, crate::placement::band_offset(bar.style)))
     }
-}
 
-impl Popups {
     /// Paints `rows` (resizing when their size changed: reposition when xdg_wm_base ≥ 3, else a new
     /// buffer size).
     pub(crate) fn paint(&mut self, rows: Boxed, ctx: &mut PaintCtx) {

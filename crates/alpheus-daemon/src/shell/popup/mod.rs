@@ -69,27 +69,10 @@ use smithay_client_toolkit::shell::xdg::{XdgPositioner, XdgShell};
 use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
 use std::time::Instant;
 
+pub use crate::vocab::{Anchor, ModulePopup, Placement};
+
 /// `xdg_popup.reposition` exists from `xdg_wm_base` version 3.
 const REPOSITION_VERSION: u32 = 3;
-
-/// Where a popup hangs: the bar of `output`, under cells [start, end) of its grid.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Anchor {
-    pub output: String,
-    pub start: u16,
-    pub end: u16,
-}
-
-/// xdg_positioner parameters (pure, tested): anchor rect from the cells, size in logical px,
-/// anchor bottom-left, gravity bottom-right, constraint adjustment slide-x + flip-y + resize-y.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Placement {
-    pub anchor_x: i32,
-    pub anchor_width: i32,
-    pub bar_height: i32,
-    pub width: i32,
-    pub height: i32,
-}
 
 /// `size`: the box's logical px (`box_size`: cells and frame); `advance_logical`: a cell's width in
 /// logical px (the physical advance ÷ scale), the anchor rect's unit; `bar_height`: the bar's, the
@@ -218,29 +201,6 @@ pub enum PopupBody {
     /// The resources popup: figures and graphs per item, `Monitor…`.
     Resources,
     /// The timer popup.
-    Timer,
-}
-
-/// A bar module whose left click toggles a popup of its own: the clock's calendar, the media
-/// popup, the notifications panel, the quick settings panel, the ⏻ power menu, the privacy
-/// popup. It is the anchor's and the press race's single source of truth (wayland/mod.rs
-/// `module_popup_at`, `closed_by_done`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ModulePopup {
-    Calendar,
-    /// The media module's popup.
-    Media,
-    /// The bell's panel.
-    Panel,
-    /// The quick settings panel: the volume, network and Bluetooth modules.
-    Quick,
-    /// The ⏻ power menu: the power button.
-    Power,
-    /// The privacy popup: the privacy module.
-    Privacy,
-    /// The resources popup: the resources module.
-    Resources,
-    /// The timer chip's popup.
     Timer,
 }
 
@@ -404,7 +364,7 @@ impl App {
 
     /// Paints `rows` in the open popup (`Popups::paint`).
     pub fn popup_paint(&mut self, rows: Boxed) {
-        let (popups, mut ctx) = PaintCtx::split(self);
+        let (popups, mut ctx) = Popups::split(self);
         popups.paint(rows, &mut ctx);
     }
 
@@ -585,7 +545,7 @@ impl App {
 
 impl PopupHandler for App {
     fn configure(&mut self, _: &Connection, _: &QueueHandle<Self>, popup: &Popup, config: PopupConfigure) {
-        let (popups, mut ctx) = PaintCtx::split(self);
+        let (popups, mut ctx) = Popups::split(self);
         popups.configured(popup, (config.width, config.height), &mut ctx);
     }
 
@@ -611,5 +571,5 @@ mod popups;
 #[cfg(test)]
 mod tests;
 mod verb;
-pub(crate) use popups::{PaintCtx, Popups, popup_room};
+pub(crate) use popups::{Popups, popup_room};
 pub(crate) use verb::popup_verb;

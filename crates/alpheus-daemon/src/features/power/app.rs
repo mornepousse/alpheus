@@ -24,7 +24,7 @@ use std::time::Instant;
 /// What `--power` answers when the menu has nothing to show (no `[quick]` session command shown
 /// and no `[[power.entry]]`).
 pub(crate) fn power_refusal(config: &BarConfig) -> Option<&'static str> {
-    if !crate::features::power::any_rows(config) {
+    if !crate::segments::any_power_rows(config) {
         return Some("no power menu row is set ([quick] lock, logout, reboot, poweroff, or [[power.entry]])");
     }
     None

@@ -6,21 +6,12 @@
 
 use crate::features::notify::FAILED_TAG;
 use crate::features::notify::{Incoming, Urgency, action};
+#[cfg(test)]
 use crate::state::Failed;
 use alpheus_config::config::{BarConfig, ModuleId};
 
-/// The system count plus the user count, each when known; None when neither is known.
-///
-/// A count never known is left out of the sum, and nothing is drawn while neither has ever been
-/// known. See docs/decisions.md,
-/// "A source that is down is not a state".
-pub fn total(f: &Failed) -> Option<u32> {
-    match (f.system, f.user) {
-        (None, None) => None,
-        // `saturating_add` stops at the largest `u32` instead of wrapping round.
-        (system, user) => Some(system.unwrap_or(0).saturating_add(user.unwrap_or(0))),
-    }
-}
+#[cfg(test)]
+pub(crate) use crate::state::failed_total as total;
 
 /// When to send `[failed] notify`'s notice: once when the total rises above the last total
 /// notified; a total of 0 re-arms it. Like the battery alerts, a notice counts as given only while
