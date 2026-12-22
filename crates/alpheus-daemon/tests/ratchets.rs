@@ -50,6 +50,8 @@ mod app_not_renamed;
 mod feature_pairs;
 #[path = "ratchets/features_name_app.rs"]
 mod features_name_app;
+#[path = "ratchets/features_name_startup.rs"]
+mod features_name_startup;
 #[path = "ratchets/features_touch.rs"]
 mod features_touch;
 use app_methods_by_file::{APP_METHODS_BY_FILE, app_methods_by_file as per_file, daemon_sources, differences};

@@ -414,7 +414,7 @@ impl App {
         let serving = self.notifications().is_some_and(|n| n.held());
         let fx = effects(serving, self.dnd.on(), &self.bar.config.timer.sound);
         if fx.notify {
-            self.notify_post(n, Posting::PLAIN);
+            self.bus.post(n, Posting::PLAIN);
         } else if !serving && self.bar.config.modules.contains(&ModuleId::Notifications) {
             log("timer: no notification (not serving)");
         }
@@ -580,7 +580,7 @@ impl App {
             log("timer: shutdown warning not shown (not serving)");
             return;
         }
-        let id = self.notify_post(shutdown::warning(), Posting::exempt(Some(NoticeOwner::Timer)));
+        let id = self.bus.post(shutdown::warning(), Posting::exempt(Some(NoticeOwner::Timer)));
         self.timer.warn_id = (id != 0).then_some(id);
     }
 
@@ -607,7 +607,7 @@ impl App {
             log("timer: shutdown failure not shown (not serving)");
             return;
         }
-        self.notify_post(shutdown::failure(), Posting::exempt(None));
+        self.bus.post(shutdown::failure(), Posting::exempt(None));
     }
 
     /// Closes the warning notice when it is shown (the shutdown was cancelled or went), unless a peer holds its id.

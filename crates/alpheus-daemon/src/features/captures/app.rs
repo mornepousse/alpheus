@@ -723,7 +723,7 @@ impl App {
             resident: false,
             tag: None,
         };
-        self.notify_post(incoming, Posting::PLAIN);
+        self.bus.post(incoming, Posting::PLAIN);
     }
 }
 

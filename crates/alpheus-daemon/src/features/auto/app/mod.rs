@@ -221,7 +221,7 @@ impl App {
             self.mpris_do(|mpris, out| mpris.control_player(out, &unique, control));
         }
         for n in bubbles {
-            self.notify_post(n, Posting::PLAIN);
+            self.bus.post(n, Posting::PLAIN);
         }
     }
 }

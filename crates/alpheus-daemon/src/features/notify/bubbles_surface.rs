@@ -20,7 +20,7 @@ use crate::deadline::DeadlineTimer;
 use crate::features::notify::BubbleCtx;
 use crate::features::notify::CloseReason;
 use crate::features::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
-use crate::features::notify::{NoticeOwner, NotifyService};
+use crate::features::notify::NoticeOwner;
 use crate::log::write as log;
 use crate::session_bus::notifications::Notifications;
 use crate::state::Feed;
@@ -68,20 +68,13 @@ pub(crate) struct BubbleSurface {
     pub(crate) timer: DeadlineTimer,
     /// What the compositor closing the bubbles' surface left behind: opened again once per stack.
     pub(crate) closes: Closes,
-    /// The door a notice goes through, and the one sync of a pass (`service`).
-    service: NotifyService,
 }
 
 impl BubbleSurface {
-    /// The notification service, kept beside the bubbles it syncs.
-    pub(crate) fn service(&mut self) -> &mut NotifyService {
-        &mut self.service
-    }
-
     /// Nothing shown, nothing armed. Written out (not derived) so the guardrail that lists every
     /// timer still counts this one.
     pub(crate) fn new() -> BubbleSurface {
-        BubbleSurface { open: None, timer: DeadlineTimer::new(), closes: Closes::default(), service: NotifyService::new() }
+        BubbleSurface { open: None, timer: DeadlineTimer::new(), closes: Closes::default() }
     }
 }
 
@@ -147,15 +140,15 @@ impl Closes {
 
 impl App {
     /// A change on the bar's side (a click, an expiry, do-not-disturb, Clear all), through the
-    /// service: the bubbles and the panel follow in the pass's one sync (`notify_refresh`).
+    /// service: the bubbles and the panel follow in the pass's one sync (`main_loop`'s `notify_pass`).
     pub(crate) fn notify_act(&mut self, f: impl FnOnce(&mut Notifications)) {
-        self.bubbles.service().act(&mut self.bus, f);
+        self.bus.act(f);
     }
 
     /// A left click on bubble (`id`, `revision`), or Enter on a live entry in the panel: the `default`
     /// action (`Center::invoke` emits `Invoked`, then closes a non-resident notification itself,
     /// `Closed(id, 2)`); without one, dismissed. A late click on a replaced or closed notification
-    /// does nothing. The bubbles and the panel follow in the pass's one sync (`notify_refresh`).
+    /// does nothing. The bubbles and the panel follow in the pass's one sync (`main_loop`'s `notify_pass`).
     pub(crate) fn notify_activate(&mut self, id: u32, revision: u32) {
         let now = Instant::now();
         let mut invoked = false;
@@ -163,7 +156,7 @@ impl App {
         let open_tab = self.bar.config.actions.open_tab.clone();
         // Read before the click: invoking a peer's `default` action removes its entry.
         let own = self.notifications().is_some_and(|n| n.center().is_own(id));
-        let owner = self.bubbles.service().clicked(id, own);
+        let owner = self.bus.notify_mut().clicked(id, own);
         self.notify_act(|n| {
             let what = bubbles::activation(bubbles::find(n.center(), id), revision);
             invoked = what.invokes();

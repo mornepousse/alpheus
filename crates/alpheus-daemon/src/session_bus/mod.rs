@@ -16,6 +16,7 @@ pub mod bus;
 pub mod codec;
 pub mod conn;
 pub mod host;
+pub mod hosting;
 pub mod hover;
 pub mod icons;
 pub mod menu;

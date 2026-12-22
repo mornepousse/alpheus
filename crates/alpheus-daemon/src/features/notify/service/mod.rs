@@ -5,7 +5,8 @@
 //! do-not-disturb, Clear all) goes through `act`. Both set `changed`; the root reads it once per
 //! pass (`refresh`, run by the loop of `main_loop`) and syncs the bubbles and the panel once,
 //! however many notices the pass posted or bus outputs it routed. The server itself stays in `SessionConn`, which answers the bus; this service
-//! holds no connection and takes the `BusApp` handle as an argument, never `App`.
+//! holds no connection and takes the `SessionConn` as an argument, never `App` nor `BusApp`.
+//! It lives in `BusApp` (`bus.notify`), beside the connection whose server it runs on.
 //!
 //! Never:
 //! - sync the bubbles or the panel itself (that is the root's one pass);
@@ -16,29 +17,18 @@
 
 use crate::features::notify::Incoming;
 use crate::session_bus::notifications::{Notifications, minute_now};
-use crate::startup::bus::BusApp;
+use crate::session_bus::conn::SessionConn;
 use std::time::Instant;
 
+mod changed;
 mod click;
 mod types;
+pub(crate) use changed::Changed;
 pub(crate) use click::NoticeClick;
 pub(crate) use types::{NoticeOwner, Posting};
 
 /// One live notice per owner, so the table never outgrows the list of owners.
 const OWNED: usize = 2;
-
-/// What a pass must sync: the bubbles, the panel, or both.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Changed {
-    pub(crate) bubbles: bool,
-    pub(crate) panel: bool,
-}
-
-impl Changed {
-    pub(crate) fn any(self) -> bool {
-        self.bubbles || self.panel
-    }
-}
 
 #[derive(Debug, Default)]
 pub(crate) struct NotifyService {
@@ -54,16 +44,16 @@ impl NotifyService {
     }
 
     /// Gives a notice to the server: its id, 0 when a rule dropped it or the name is not held.
-    pub(crate) fn post(&mut self, bus: &mut BusApp, n: Incoming, how: Posting) -> u32 {
+    pub(crate) fn post(&mut self, conn: &mut SessionConn, n: Incoming, how: Posting) -> u32 {
         let mut id = 0;
-        bus.notifications_do(|s| id = self.post_on(s, n, how));
+        conn.notifications_do(|s| id = self.post_on(s, n, how));
         id
     }
 
     /// A change on the bar's side, run on the server; its signals leave at once, its view and
     /// bubbles follow in the pass's one sync.
-    pub(crate) fn act(&mut self, bus: &mut BusApp, f: impl FnOnce(&mut Notifications)) {
-        bus.notifications_do(|s| self.act_on(s, f));
+    pub(crate) fn act(&mut self, conn: &mut SessionConn, f: impl FnOnce(&mut Notifications)) {
+        conn.notifications_do(|s| self.act_on(s, f));
     }
 
     /// The core of `post`, on a server: nothing when the name is not held.
@@ -88,17 +78,17 @@ impl NotifyService {
     /// The core of `act`, on a server.
     pub(crate) fn act_on(&mut self, s: &mut Notifications, f: impl FnOnce(&mut Notifications)) {
         f(s);
-        self.changed = Changed { bubbles: true, panel: true };
+        self.changed = Changed::both();
     }
 
     /// The bus said the notification view or the bubbles moved: the pass syncs the bubbles.
     pub(crate) fn mark_bubbles(&mut self) {
-        self.changed.bubbles = true;
+        self.changed.mark_bubbles();
     }
 
     /// A bus output arrived: the pass refreshes the panel (it reads what the output stored).
     pub(crate) fn mark_panel(&mut self) {
-        self.changed.panel = true;
+        self.changed.mark_panel();
     }
 
     /// What the bubbles and the panel must sync, once: read by the root's pass, last (a panic in

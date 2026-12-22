@@ -16,7 +16,7 @@ use crate::features::notify::{Center, NotifyView, Posting};
 use crate::log::write as log;
 use crate::session_bus::conn::BusOutput;
 use crate::session_bus::notifications::Notifications;
-use crate::startup::bus::{BusUser, Host};
+use crate::session_bus::hosting::{BusUser, Host};
 use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request};
@@ -95,7 +95,7 @@ impl App {
             // An invalid bar.toml, said once: the name is never held at the start, so this is the
             // first moment it can be, and a later reacquisition finds it said.
             if let Some(n) = self.config_errors.take_bar_notice(view.serving) {
-                self.notify_post(n, Posting::PLAIN);
+                self.bus.post(n, Posting::PLAIN);
             }
         }
     }
@@ -110,7 +110,7 @@ impl App {
         let total = if again { notice.last() } else { crate::features::failed::total(&self.bar.failed) };
         let Some(n) = notice.feed(total, serving) else { return };
         let incoming = crate::features::failed::incoming(n);
-        self.notify_post(incoming, Posting::PLAIN);
+        self.bus.post(incoming, Posting::PLAIN);
         log("failed: notice");
     }
 
@@ -123,7 +123,7 @@ impl App {
             return;
         }
         let n = crate::features::shield::app::incoming(&kind, &sh.config);
-        self.notify_post(n, Posting::PLAIN);
+        self.bus.post(n, Posting::PLAIN);
     }
 
     /// Clear all: every notification goes (their NotificationClosed sent while the name is held).

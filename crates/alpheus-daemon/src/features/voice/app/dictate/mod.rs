@@ -377,7 +377,7 @@ pub(super) fn notify_critical(app: &mut App, summary: &'static str, body: &'stat
         resident: false,
         tag: None,
     };
-    app.notify_post(incoming, Posting::PLAIN);
+    app.bus.post(incoming, Posting::PLAIN);
 }
 
 fn remove_files(dir: &Path) {

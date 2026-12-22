@@ -97,7 +97,7 @@ impl App {
             match order {
                 Order::Bubble { wifi } => {
                     // 0: a rule dropped it, nothing is kept.
-                    let id = self.notify_post(bubble(wifi), Posting::owned(NoticeOwner::Portal));
+                    let id = self.bus.post(bubble(wifi), Posting::owned(NoticeOwner::Portal));
                     self.portal.given(id);
                 }
                 Order::Close(id) => self.notify_act(|s| s.act(|c| c.close(id, CloseReason::Closed, Instant::now()))),

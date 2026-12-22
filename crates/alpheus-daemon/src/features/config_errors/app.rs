@@ -13,7 +13,7 @@ impl App {
         let result = crate::actions::run(self.exec.as_ref(), argv);
         let serving = self.notifications().is_some_and(|n| n.held());
         if let Some(n) = self.config_errors.click_result(module, button, result, serving) {
-            self.notify_post(n, Posting::PLAIN);
+            self.bus.post(n, Posting::PLAIN);
         }
     }
 }

@@ -16,7 +16,7 @@
 mod order;
 
 use crate::deadline::DeadlineTimer;
-use crate::features::notify::{Incoming, Posting};
+use crate::features::notify::{Incoming, NotifyService, Posting};
 use crate::features::tray::{tray_icons_redraw, tray_menu_closed, tray_menu_gone_with_bus, tray_menu_open};
 use crate::log::write as log;
 use crate::session_bus::bus::SessionBus;
@@ -24,47 +24,12 @@ use crate::session_bus::conn::{BusOutput, SessionConn};
 use crate::session_bus::mpris::Mpris;
 use crate::session_bus::notifications::Notifications;
 use crate::wayland::App;
+pub(crate) use crate::session_bus::hosting::{BusUser, Host, host};
 pub(crate) use order::{BUS_ORDER, BusStep};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode as Trigger, PostAction};
 use std::path::PathBuf;
 use std::time::Instant;
-
-/// Where a session-bus client (the tray, the portal's follower, the media module, the
-/// notifications server, the failed-units count) lives, decided purely.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Host {
-    /// Not wanted (for the portal: not `auto`, or already tried).
-    Nothing,
-    /// The connection is open: joined.
-    OnBus,
-    /// Wanted and no connection was tried: this client opens it.
-    OwnBus,
-    /// The connection was tried and failed, or closed: no second attempt.
-    NoBus,
-}
-
-pub(crate) fn host(wanted: bool, running: bool, tried: bool) -> Host {
-    if !wanted {
-        Host::Nothing
-    } else if running {
-        Host::OnBus
-    } else if tried {
-        Host::NoBus
-    } else {
-        Host::OwnBus
-    }
-}
-
-/// Who opens the connection: its failure lines are that client's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum BusUser {
-    Tray,
-    Appearance,
-    Media,
-    Notifications,
-    Failed,
-}
 
 /// A failure line of `open_bus`: the appearance's says the mode falls back to dark; the media
 /// module simply is not there.
@@ -104,13 +69,16 @@ pub(crate) struct BusApp {
     /// An idle callback is queued to route what waits in the bus's `ready` with no fd event to
     /// announce it: answers a flush drained, or that the settle rounds left after a burst.
     ready_queued: bool,
+    /// The door a notice goes through, and the one sync of a pass: with the connection whose server
+    /// it runs on.
+    notify: NotifyService,
 }
 
 impl BusApp {
     /// No connection, nothing armed. Written out (not derived) so the guardrail that lists every
     /// timer still counts this one.
     pub(crate) fn new() -> BusApp {
-        BusApp { conn: None, timer: DeadlineTimer::new(), tried: false, deferred_queued: false, ready_queued: false }
+        BusApp { conn: None, timer: DeadlineTimer::new(), tried: false, deferred_queued: false, ready_queued: false, notify: NotifyService::new() }
     }
 
     /// Whether an idle callback waits for the loop (a deferred or a ready routing): the loop does
@@ -135,12 +103,25 @@ impl BusApp {
         self.conn.as_ref().and_then(SessionConn::notifications)
     }
 
-    /// Runs `f` on the notification server with the connection's outbox; false (and nothing run)
-    /// with no server. What the flush drained is kept for `take_deferred`, never routed here.
-    pub(crate) fn notifications_do(&mut self, f: impl FnOnce(&mut Notifications)) -> bool {
-        let Some(conn) = self.conn.as_mut().filter(|c| c.notifications().is_some()) else { return false };
-        conn.notifications_do(f);
-        true
+    /// The notification service, for the pass and the clicks; a poster goes through `post`.
+    pub(crate) fn notify_mut(&mut self) -> &mut NotifyService {
+        &mut self.notify
+    }
+
+    /// A notice for the server, through the service: its id, 0 when it was dropped, the name is not
+    /// held or there is no server. One borrow of the bus, whoever posts.
+    pub(crate) fn post(&mut self, n: Incoming, how: Posting) -> u32 {
+        match self.conn.as_mut() {
+            Some(conn) => self.notify.post(conn, n, how),
+            None => 0,
+        }
+    }
+
+    /// A change on the bar's side, through the service, on the server (nothing with none).
+    pub(crate) fn act(&mut self, f: impl FnOnce(&mut Notifications)) {
+        if let Some(conn) = self.conn.as_mut() {
+            self.notify.act(conn, f);
+        }
     }
 
     pub(crate) fn host(&self, wanted: bool) -> Host {
@@ -177,10 +158,31 @@ impl BusApp {
 }
 
 impl App {
-    /// A notice for the server, through the service (the one door): its id, 0 when it was dropped
-    /// or the name is not held. A one-line router while the posting features are not leaves yet.
-    pub(crate) fn notify_post(&mut self, n: Incoming, how: Posting) -> u32 {
-        self.bubbles.service().post(&mut self.bus, n, how)
+    /// The pass of a loop iteration, run twice (before and after the settle): every notice, act and
+    /// bus output of the iteration, synced once. What the server kept is routed now (an idle queued
+    /// after the dispatch would wait for the next event), then the bubbles and the panel are synced
+    /// from what was marked, with the bus's timer. A panic loses this pass's sync, not the bar.
+    pub(crate) fn notify_pass(&mut self) {
+        crate::shell::guard::guarded("notify refresh", || {
+            crate::features::notify::refresh(
+                self,
+                |app| app.bus.notify_mut(),
+                |app| {
+                    if let Some(out) = app.bus.conn_mut().map(|c| c.take_deferred()) {
+                        app.bus_output(out);
+                    }
+                },
+                |app, changed| {
+                    app.bus_sync();
+                    if changed.bubbles() {
+                        app.bubbles_sync();
+                    }
+                    if changed.panel() {
+                        app.panel_refresh();
+                    }
+                },
+            );
+        });
     }
 
     /// Opens the session bus, once whatever happens (`bus.tried`), for `who` (its failure lines are
@@ -343,7 +345,7 @@ impl App {
                     self.failed_user(count);
                 }
             }
-            BusStep::Bubbles => self.bubbles.service().mark_bubbles(),
+            BusStep::Bubbles => self.bus.notify_mut().mark_bubbles(),
             BusStep::TrayIcons => tray_icons_redraw(self),
             BusStep::MenuGone => tray_menu_gone_with_bus(self),
             BusStep::MenuClosed => tray_menu_closed(self, out.menu_path_changed),
@@ -354,7 +356,7 @@ impl App {
             }
             BusStep::MenuChanged => self.menu_layout_changed(),
             BusStep::MediaPopup => self.media_popup_refresh(),
-            BusStep::Panel => self.bubbles.service().mark_panel(),
+            BusStep::Panel => self.bus.notify_mut().mark_panel(),
             BusStep::Sync => self.tray_sync(),
         }
     }

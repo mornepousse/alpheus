@@ -88,7 +88,7 @@ impl App {
         match self.battery.on_reading(reading, serving) {
             Out::Nothing => {}
             Out::Notice(n) => {
-                self.notify_post(*n, Posting::PLAIN);
+                self.bus.post(*n, Posting::PLAIN);
             }
         }
     }

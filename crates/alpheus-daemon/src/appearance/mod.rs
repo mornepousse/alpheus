@@ -25,7 +25,7 @@ use crate::log::write as log;
 use crate::session_bus::bus::{Call, CallError, CallId, Outbox};
 use crate::session_bus::codec::Reply;
 use crate::session_bus::conn::BusOutput;
-use crate::startup::bus::{BusUser, Host};
+use crate::session_bus::hosting::{BusUser, Host};
 use crate::state_file;
 use crate::wayland::App;
 use alpheus_common::theme::Mode;

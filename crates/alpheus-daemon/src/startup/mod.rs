@@ -73,6 +73,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+/// The idle rounds in a row that skip the wait, so a callback that keeps queueing itself cannot
+/// spin the loop.
+const MAX_IDLE_SPINS: u8 = 8;
+
 static STOP: AtomicBool = AtomicBool::new(false);
 static FINISHED: AtomicBool = AtomicBool::new(false);
 /// Grace period left for the loop to exit on its own after a signal.
@@ -692,36 +696,6 @@ fn ending(dispatch_failure: bool, restart: bool, stopped: bool) -> Ending {
     if restart && !dispatch_failure && !stopped { Ending::Restart } else { Ending::Exit(exit_code(dispatch_failure)) }
 }
 
-/// Every notice, act and bus output of the pass, synced once: what the server kept is routed now (an
-/// idle queued after the dispatch would wait for the next event), then the bubbles and the panel are
-/// synced from what was marked (`NotifyService::refresh`). Guarded: a panic loses this pass's sync, not the bar.
-fn notify_refresh(state: &mut App) {
-    crate::shell::guard::guarded("notify refresh", || {
-        crate::features::notify::refresh(
-            state,
-            |app| app.bubbles.service(),
-            |app| {
-                if let Some(out) = app.bus.conn_mut().map(|c| c.take_deferred()) {
-                    app.bus_output(out);
-                }
-            },
-            |app, changed| {
-                app.bus_sync();
-                if changed.bubbles {
-                    app.bubbles_sync();
-                }
-                if changed.panel {
-                    app.panel_refresh();
-                }
-            },
-        );
-    });
-}
-
-/// The idle rounds in a row that skip the wait, so a callback that keeps queueing itself cannot
-/// spin the loop.
-const MAX_IDLE_SPINS: u8 = 8;
-
 /// How long the next dispatch may wait: not at all while an idle callback is queued (calloop runs
 /// only the idles queued before its `dispatch_idles`, and a blocking `dispatch(None)` would leave
 /// one queued by the last pass until the next event), at most `MAX_IDLE_SPINS` times in a row.
@@ -764,12 +738,12 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
         state.notes_guarded("deferred draw", |app| app.notes.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
         state.select_guarded("deferred draw", |app| app.select.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
         state.pick_guarded("deferred draw", |app| app.pick_after_dispatch());
-        notify_refresh(state);
+        state.notify_pass();
         // The asks of the pass, the keyboard's request, the paint; then the answers owners read themselves.
         drop(crate::shell::host::settle(state, App::route_answers));
         // What the settle itself changed (a panel it opened, a bubble it acted on): one more pass,
         // not the next event's.
-        notify_refresh(state);
+        state.notify_pass();
         // Outside the dispatch: a released keyboard's last reference (`retired`).
         state.popup.drain_retired();
         // After the whole batch (so any `output_destroyed` paired with a

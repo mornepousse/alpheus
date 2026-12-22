@@ -55,7 +55,7 @@ fn one_sync_per_pass() {
                 p.service.mark_panel();
             },
             |p, changed| {
-                assert!(changed.bubbles && changed.panel);
+                assert!(changed.bubbles() && changed.panel());
                 p.syncs += 1;
             },
         );

@@ -344,6 +344,7 @@ fn the_notification_rules_log_nothing() {
             "features/notify/service/mod.rs",
             "features/notify/service/types.rs",
             "features/notify/service/click.rs",
+            "features/notify/service/changed.rs",
             "features/notify/panel/mod.rs",
         ],
     ) {
@@ -1773,6 +1774,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notify/service/mod.rs",
     "features/notify/service/types.rs",
     "features/notify/service/click.rs",
+    "features/notify/service/changed.rs",
     "features/battery/",
 ];
 
@@ -2424,6 +2426,7 @@ fn the_notification_server_has_no_panicking_path() {
             "features/notify/service/mod.rs",
             "features/notify/service/types.rs",
             "features/notify/service/click.rs",
+            "features/notify/service/changed.rs",
             "features/battery/alert.rs",
             "features/battery/app/mod.rs",
             "state_file.rs",
@@ -3223,7 +3226,7 @@ fn the_shutdown_is_wired_through_one_path() {
     assert!(check.contains("shutdown_refusal("), "no poweroff command: dropped before a warning: {check}");
     // The warning is set apart from the user's rules (a drop or a mute must never hide it), and a
     // sleep is told from a watched minute by the monotonic clock beside the wall one.
-    assert!(app.contains("notify_post(shutdown::warning(), Posting::exempt("), "the warning ignores the rules");
+    assert!(app.contains("bus.post(shutdown::warning(), Posting::exempt("), "the warning ignores the rules");
     assert!(check.contains("self.timer.warned_elapsed()"), "the check weighs the wall clock against the monotonic one: {check}");
     assert!(check.contains("deferral_after("), "a wait for the server never outlives its warning: {check}");
     let verb = function_body(&app, "pub(crate) fn timer_verb(");
@@ -3243,7 +3246,7 @@ fn the_shutdown_is_wired_through_one_path() {
     let ready = function_body(&app, "fn shutdown_command_ready(");
     assert!(ready.contains("poweroff_end(") && ready.contains("self.shutdown_failed()"), "an error exit is told: {ready}");
     let failed = function_body(&app, "fn shutdown_failed(");
-    assert!(failed.contains("notify_post(shutdown::failure(), Posting::exempt("), "the failure ignores the rules: {failed}");
+    assert!(failed.contains("bus.post(shutdown::failure(), Posting::exempt("), "the failure ignores the rules: {failed}");
     // The power off command never dies with the daemon: started free (no signal when its launcher
     // ends), and let run on when its owner is dropped.
     let spawn = function_body(&app, "pub(crate) fn spawn_poweroff(");
