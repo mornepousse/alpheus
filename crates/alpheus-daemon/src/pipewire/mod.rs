@@ -13,7 +13,7 @@ use std::io::{self, Read};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 mod bt;
-pub(crate) mod capture;
+pub mod capture;
 mod follow;
 mod graph;
 mod nodes;
@@ -26,7 +26,7 @@ pub use bt::{MAX_BT_DEVICES, MAX_PROFILES};
 pub use capture::{capture, hold, kept};
 pub use follow::{follow, follow_tapped};
 pub use nodes::{GraphLink, GraphNode};
-pub(crate) use sound::drawable;
+pub use sound::drawable;
 use sound::{Kind, Named, Node};
 pub use sound::{LABEL_MAX, MAX_SINKS, to_volume};
 pub use tap::SoundTap;
