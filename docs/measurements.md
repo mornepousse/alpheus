@@ -1563,3 +1563,20 @@ the tip is within the same range.
 Conclusion: CPU flat on every gesture, wake-ups unchanged at zero, memory up
 by about 0.26 MB of resident baseline (startup 11.5 MB, under the 15 MB budget),
 unexplained by the 12 KB of code and to look at in the next batch.
+
+## The popups' answers and the resting host (B1b, 2026-12-22)
+
+Base `644f6971` against the tip of `feat/b1b` (the six module popups and the tray menu ask the
+host; `settle` returns at once on a pass that changed nothing), release builds in two target
+directories on pc-simu-vpn under `nice -n 19 flock -o`, the `memory` suite's startup test
+(`startup_tray::pss_under_budget_and_stable`) alternated, 3 runs each. PSS at startup, KB:
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Base | 11243 | 11261 | 11247 |
+| Tip | 11407 | 11399 | 11391 |
+
+The tip is about 150 KB above the base (base 11.25 MB, tip 11.40 MB, spread under 20 KB), against
+260 to 350 KB at the pilot's tip: the early-out and the cold paths took back about half of what
+`refresh` touched on every pass; the rest is the code the pilot and B1 added to the resident
+binary. Startup stays under the 15 MB budget; after warm-up 12.2 MB (base) and 12.5 MB (tip).

@@ -203,7 +203,7 @@ them, never in a sweep.
 | One field per feature | 36 of the 67 `App` fields are not feature objects. The launcher is three loose fields | `App` keeps Wayland handles, `host`, `notify`, `bus` and one object per feature; the launcher is one object (batch L3) |
 | A feature does not reach into its host | Features call `popup_*`, `launcher_guarded` and `notify_act` freely: 39 two-way pairs through `App` methods, 16 listed in `PAIRS`, 18 of them between features | The leading rule and its ratchet (below); `PAIRS` goes with the pairs |
 | One owner for the session bus | Two: `startup/router.rs` (`tray_output`) and `link.rs` (`link_output`), with the same fan-out | One `SessionBus` (batch N) |
-| `shell/` is never a feature's state | `shell/popup` holds the popup's state: `PopupBody` has the state of eight panels, plus the keyboard and the `POPUPS` dispatch table | `shell/host/` holds the host's state by design; each panel's state goes back to its feature (pilot, B1, L1 to L4) |
+| `shell/` is never a feature's state | `shell/popup` holds the popup's state: `PopupBody` has the state of eight panels, plus the keyboard (the `POPUPS` table is gone: `module_toggle` and `module_closed` in `kinds.rs` are `match`es on the kind) | `shell/host/` holds the host's state by design; each panel's state goes back to its feature (pilot, B1, L1 to L4) |
 
 #### What else is true today
 
@@ -216,7 +216,7 @@ them, never in a sweep.
 - A feature asks for the keyboard (`keyboard_acquire` and `keyboard_release`, 16 call sites),
   paints a popup (`popup_paint`, from 10 features) and closes the other overlays at the top of its
   opener. Each of these is a command; the target derives them.
-- `App` has 404 methods and 143 free functions over `App` (`APP_METHODS`, `APP_FREE_FNS`); the
+- `App` has 399 methods and 135 free functions over `App` (`APP_METHODS`, `APP_FREE_FNS`); the
   figures are in `ratchets/`.
 - Features still name `App` in their `app.rs`, and the methods that must stay on `App` live there
   (`battery_deliver` is one). That is the old rule at work; the target removes it, feature by feature.
@@ -328,10 +328,14 @@ others" lines at the top of each opener, and the keyboard commands.
 - **A bounded loop.** `refresh_host` runs at most `MAX_STEPS` (8) steps, with a `debug_assert!` at
   the bound. In release it logs a fixed word and then runs only closes and releases, so a grab is
   never left behind.
-- **Facades.** A caller that is not yet a leaf uses `popup_open` (the six module popups and the
-  tray menu) or `ask_open_now` (the launcher's socket verbs): ask, refresh, return the result.
-  Each is marked `// facade:` and counted (two today). Until the last feature converts, they stay:
-  that is where the code has not caught up.
+- **Facades.** One remains: `ask_open_now`, for a caller that must know at once whether its overlay
+  opened (the launcher's reply to a waiting client, the notepad, the selector, the picker): ask,
+  settle, return the result. It is marked `// facade:` and counted. The popups ask and are answered
+  in `route_answers`, one `match` on what was asked.
+- **The host rests.** `settle` returns at once unless something asked, closed, repainted or
+  changed what is shown (`Host::touch`: `Popups::install` and `take`, the overlays' closes and fail
+  paths, and `ask_open_now` after an overlay's answer). A quiet pass touches none of the host's
+  code; a ratchet reads the touch sites in the source.
 - **Panic guards.** Every call into an owner from the refresh runs under its guard (`guarded`,
   `launcher_guarded`, `notes_guarded`, `select_guarded`). A panic closes that feature's surface by
   its own fail path (`launcher_fail`, `notes_fail`, `select_close(Error)`), never the bar.
