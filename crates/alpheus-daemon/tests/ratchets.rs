@@ -42,6 +42,8 @@ mod visibility;
 use feature_paths::{deep_paths, feature_of, pub_mods, top_mods};
 #[path = "ratchets/app_free_fns.rs"]
 mod app_free_fns;
+#[path = "ratchets/app_not_renamed.rs"]
+mod app_not_renamed;
 #[path = "ratchets/app_methods.rs"]
 mod app_methods_by_file;
 #[path = "ratchets/feature_pairs.rs"]
