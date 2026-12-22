@@ -520,6 +520,7 @@ fn row_width(line: &(Option<(char, Style)>, String)) -> u16 {
 }
 
 pub mod app;
+pub(crate) use app::{Follow, Out};
 pub mod camera;
 pub mod camera_app;
 mod privacy_app;

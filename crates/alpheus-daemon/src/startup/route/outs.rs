@@ -7,15 +7,20 @@
 //!
 //! See: docs/ARCHITECTURE.md ("Leaves"), docs/decisions.md ("The quiet features are leaves").
 
+use crate::config::ModuleId;
+use crate::features::auto::{Ask, Order, carry_out};
 use crate::features::config_errors::Out as ConfigOut;
 use crate::features::displays::Out as DisplaysOut;
 use crate::features::dnd::{Out as DndOut, muted_bell, sharing_enabled};
 use crate::features::failed::{Notice, Out as FailedOut, UserUnits, start_plan};
-use crate::features::notify::Posting;
+use crate::features::notify::{Posting, VerbOut, verb as notify_verb};
+use crate::features::privacy::{Follow, Out as PrivacyOut};
+use crate::features::shield::ERR_NOT_CONFIGURED;
 use crate::log::write as log;
 use crate::session_bus::bus::SessionBus;
 use crate::session_bus::conn::BusOutput;
 use crate::session_bus::hosting::BusUser;
+use crate::shell::popup::PopupClose;
 use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply, Request};
@@ -34,6 +39,61 @@ impl App {
     pub(crate) fn with_dnd(&mut self, f: impl FnOnce(&mut crate::features::dnd::DndApp) -> DndOut) {
         let out = f(&mut self.dnd);
         self.map_dnd(out);
+    }
+
+    /// What a change of what is shown asked: the bar is redrawn after this pass, the open popup is
+    /// repainted or closed, the timer is synced, and do-not-disturb and the hooks are told. The timer
+    /// is synced first, then do-not-disturb (a guardrail pins the order).
+    pub(crate) fn map_privacy(&mut self, out: PrivacyOut) {
+        let PrivacyOut::Changed { follow, sharing } = out;
+        self.dirty = true;
+        match follow {
+            Follow::Refresh => {
+                let rows = self.bar.privacy.render();
+                self.popup_paint(rows);
+            }
+            Follow::Close => self.popup_close(PopupClose::NothingCaptured),
+            Follow::Nothing => {}
+        }
+        self.privacy_timer_sync();
+        let out = self.dnd.sharing_follow(sharing_enabled(&self.bar.config), sharing);
+        self.map_dnd(out);
+        self.hooks_capture();
+    }
+
+    /// Carries out what the automatic behaviours ordered: the commands now (`carry_out`), then the
+    /// Shield switches (asked of Shield; its answer goes back to the machine as the command's start
+    /// or its refusal), the players' controls and the bubbles through the server.
+    pub(crate) fn map_auto(&mut self, orders: Vec<Order>) {
+        let serving = self.notifications().is_some_and(|n| n.held());
+        let exec = self.exec.clone();
+        for ask in carry_out(&*exec, orders, serving) {
+            match ask {
+                Ask::Bubble(n) => drop(self.bus.post(n, Posting::PLAIN)),
+                Ask::Shield(on) => {
+                    let answer = self.shield.as_mut().map_or(Err(ERR_NOT_CONFIGURED), |s| s.switch(on));
+                    let started = answer.map(|out| self.map_shield(out));
+                    self.auto.shield_started(started);
+                }
+                Ask::Player { unique, control } => self.mpris_do(|mpris, out| mpris.control_player(out, &unique, control)),
+            }
+        }
+    }
+
+    /// What a notifications verb asked: do-not-disturb moves through its leaf and the answer is
+    /// mapped (`map_dnd`), Clear all goes through the server, a refusal is the reply. The socket,
+    /// the quick panel's row and the tools menu are the entries.
+    pub(crate) fn map_notify_verb(&mut self, request: &Request) -> Reply {
+        let listed = self.bar.config.modules.contains(&ModuleId::Notifications);
+        match notify_verb(request, listed, alpheus_common::local_time::unix_secs()) {
+            VerbOut::Reply(reply) => return reply,
+            VerbOut::Dnd(verb, until) => {
+                let out = self.dnd.verb(verb, until);
+                self.map_dnd(out);
+            }
+            VerbOut::Clear => self.clear_notifications(),
+        }
+        Reply::Done
     }
 
     /// What the configuration errors answered: a bubble goes through the service.

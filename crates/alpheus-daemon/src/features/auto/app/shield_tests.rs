@@ -57,22 +57,16 @@ impl Rig {
         self.run(orders);
     }
 
-    /// What `auto_run` does: the orders through `carry_out`, a Shield order through `begin_switch`
+    /// What `map_auto` does: the orders through `carry_out`, a Shield order through `begin_switch`
     /// and the runner (its report waits for `reported`).
     fn run(&mut self, orders: Vec<Order>) {
         let Rig { auto, shield, exec, mail, .. } = self;
-        carry_out(
-            exec,
-            orders,
-            true,
-            &mut |on| {
-                let started = shield.begin_switch(on).map(|(target, generation, argv)| {
-                    mail.push(run_job(exec, Job::Switch(target), generation, &argv));
-                });
-                shield_started(auto, started);
-            },
-            &mut |_, _| {},
-        );
+        for on in carry_out(exec, orders, true).into_iter().filter_map(|ask| if let Ask::Shield(on) = ask { Some(on) } else { None }) {
+            let started = shield.begin_switch(on).map(|(target, generation, argv)| {
+                mail.push(run_job(exec, Job::Switch(target), generation, &argv));
+            });
+            auto.shield_started(started);
+        }
     }
 
     /// The command did its work (or undid it): the flag is there or not, and the daemon reads it.

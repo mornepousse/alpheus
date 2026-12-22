@@ -664,7 +664,8 @@ impl App {
     /// all the same, or the glyph would stay lit until the next message.
     fn capture_privacy(&mut self, recording: bool) {
         if self.bar.privacy.set_recording(recording, Instant::now()) {
-            self.privacy_changed();
+            let out = self.bar.privacy.changed(self.popup.privacy_shown());
+            self.map_privacy(out);
         } else {
             self.privacy_timer_sync();
         }

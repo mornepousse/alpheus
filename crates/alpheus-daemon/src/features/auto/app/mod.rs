@@ -10,12 +10,10 @@ use crate::config::BarConfig;
 use crate::features::auto::{AutoShield, HeadsetPause, Order, PowerActs, PowerSaver};
 use crate::features::battery::Battery;
 use crate::features::media::{Control, Players};
-use crate::features::notify::Posting;
 use crate::features::notify::{Incoming, Urgency};
 use crate::log::{exec_word, write as log};
 use crate::state::Msg;
 use crate::system::{ProfileState, SoundState};
-use crate::wayland::App;
 use alpheus_common::exec::Executor;
 use std::time::Instant;
 
@@ -199,64 +197,35 @@ fn power_orders(acts: PowerActs) -> Vec<Order> {
     orders
 }
 
-impl App {
-    /// Carries out what the machines ordered: the commands now, the bubbles through the server.
-    pub(crate) fn auto_run(&mut self, orders: Vec<Order>) {
-        let serving = self.notifications().is_some_and(|n| n.held());
-        let exec = self.exec.clone();
-        let mut players = Vec::new();
-        let bubbles = carry_out(
-            &*exec,
-            orders,
-            serving,
-            &mut |on| {
-                let mut started = Err(crate::features::shield::ERR_NOT_CONFIGURED);
-                self.with_shield(|s| match s.switch(on) {
-                    Ok(out) => {
-                        started = Ok(());
-                        out
-                    }
-                    Err(why) => {
-                        started = Err(why);
-                        Default::default()
-                    }
-                });
-                shield_started(&mut self.auto, started);
-            },
-            &mut |unique, control| players.push((unique.to_string(), control)),
-        );
-        for (unique, control) in players {
-            self.mpris_do(|mpris, out| mpris.control_player(out, &unique, control));
-        }
-        for n in bubbles {
-            self.bus.post(n, Posting::PLAIN);
+impl AutoApp {
+    /// What `shield_switch` answered to a Shield order (`Ok`: the command started): an `Err` is told
+    /// to the machine, as a command that could not start (`ERR_BUSY`: another command holds the
+    /// slot, so it is judged again later) or as a refusal that is not tried again on that connection.
+    pub(crate) fn shield_started(&mut self, started: Result<(), &'static str>) {
+        match started {
+            Ok(()) => {}
+            Err(e) if e == crate::features::shield::ERR_BUSY => self.shield_busy(),
+            Err(_) => self.shield_refused(),
         }
     }
 }
 
-/// What `shield_switch` answered to a Shield order: an `Err` is told to the machine, as a command
-/// that could not start (`ERR_BUSY`: another command holds the slot, so it is judged again later) or
-/// as a refusal that is not tried again on that connection.
-fn shield_started(auto: &mut AutoApp, started: Result<(), &'static str>) {
-    match started {
-        Ok(()) => {}
-        Err(e) if e == crate::features::shield::ERR_BUSY => auto.shield_busy(),
-        Err(_) => auto.shield_refused(),
-    }
+/// What `carry_out` leaves to the root, in the order of the orders (`map_auto` delivers each): a
+/// bubble to give, a Shield switch to ask (its answer goes back to `AutoApp::shield_started`), a
+/// player's control to send.
+#[derive(Debug)]
+pub(crate) enum Ask {
+    Bubble(Incoming),
+    Shield(bool),
+    Player { unique: String, control: Control },
 }
 
-/// Spawns the commands of `orders` and returns the bubbles to give; a Shield order goes to `shield`,
-/// a player's to `player`.
+/// Spawns the commands of `orders` and returns what it leaves to the root: the bubbles to give, the
+/// Shield and player orders.
 /// With the server not holding the name (`serving` false) a bubble is dropped for good: nothing is
 /// retried.
-fn carry_out(
-    exec: &dyn Executor,
-    orders: Vec<Order>,
-    serving: bool,
-    shield: &mut dyn FnMut(bool),
-    player: &mut dyn FnMut(&str, Control),
-) -> Vec<Incoming> {
-    let mut bubbles = Vec::new();
+pub(crate) fn carry_out(exec: &dyn Executor, orders: Vec<Order>, serving: bool) -> Vec<Ask> {
+    let mut asks = Vec::new();
     // What the power saver's commands did: the bubble that follows them tells only what started.
     let (mut profiled, mut dimmed) = (false, false);
     for order in orders {
@@ -273,14 +242,14 @@ fn carry_out(
                     (false, true) => "screen dimmed",
                     (false, false) => continue,
                 };
-                bubbles.push(bubble("Power saving".into(), format!("Battery at {percent} %: {how}")));
+                asks.push(Ask::Bubble(bubble("Power saving".into(), format!("Battery at {percent} %: {how}"))));
             }
             Order::Saving { .. } => {}
-            Order::Shield(on) => shield(on),
-            Order::Player { unique, control } => player(&unique, control),
+            Order::Shield(on) => asks.push(Ask::Shield(on)),
+            Order::Player { unique, control } => asks.push(Ask::Player { unique, control }),
         }
     }
-    bubbles
+    asks
 }
 
 /// Spawns `argv`, never waiting. The log line is `<what>` (`auto: profile`), or `<what> could not

@@ -125,7 +125,10 @@ impl App {
         }
         let changed = self.bar.privacy.set_devices(found.camera, now);
         match after_scan(changed) {
-            AfterScan::Changed => self.privacy_changed(),
+            AfterScan::Changed => {
+                let out = self.bar.privacy.changed(self.popup.privacy_shown());
+                self.map_privacy(out);
+            }
             AfterScan::SyncOffDelay => self.privacy_timer_sync(),
         }
     }

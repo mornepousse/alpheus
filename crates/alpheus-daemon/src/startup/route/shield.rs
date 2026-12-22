@@ -65,7 +65,7 @@ impl App {
                     let state = self.shield.as_ref().and_then(|s| s.model.state());
                     let orders = self.auto.shield_moved(edge.map(|e| e == Edge::On), state);
                     if !orders.is_empty() {
-                        self.auto_run(orders);
+                        self.map_auto(orders);
                     }
                 }
                 Step::Picker { lines, ids, pending } => {

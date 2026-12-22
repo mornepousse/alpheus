@@ -4,7 +4,7 @@
 /// feature. Sorted by feature. A figure only goes down, target 0. A call to another feature's
 /// `with_<feature>` lender counts as an access (L1e): the lenders only moved the touch.
 pub const TOUCHES_BY_FEATURE: &[(&str, usize, usize)] = &[
-    ("auto", 13, 0),
+    ("auto", 0, 0),
     ("captures", 2, 0),
     ("center", 1, 2),
     ("clipboard", 6, 1),
@@ -14,10 +14,10 @@ pub const TOUCHES_BY_FEATURE: &[(&str, usize, usize)] = &[
     ("launcher", 26, 5),
     ("media", 0, 0),
     ("notes", 3, 0),
-    ("notify", 9, 7),
+    ("notify", 6, 7),
     ("osd", 1, 0),
     ("power", 0, 1),
-    ("privacy", 2, 0),
+    ("privacy", 1, 0),
     ("processes", 1, 0),
     ("quick", 21, 2),
     ("settings", 3, 4),

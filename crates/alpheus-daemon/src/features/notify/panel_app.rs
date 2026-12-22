@@ -24,6 +24,7 @@ use crate::session_bus::mpris::Mpris;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
 use crate::wayland::App;
+use alpheus_common::launcher_ipc::{DndVerb, Request};
 use std::time::Instant;
 
 /// The panel is open (answered `Opened`): the log says its entries and whether the card heads it.
@@ -102,11 +103,8 @@ impl App {
             // The one path: persisted, given to the server, then (notify_act) the bubbles and
             // this panel follow.
             PanelAction::ToggleDnd => {
-                let mut on = false;
-                self.with_dnd(|d| {
-                    on = !d.on();
-                    d.set(on)
-                });
+                self.map_notify_verb(&Request::Dnd(DndVerb::Toggle));
+                let on = self.notifications().is_some_and(|n| n.center().dnd());
                 log(&format!("panel: do not disturb {}", if on { "on" } else { "off" }));
             }
             PanelAction::Clear => {

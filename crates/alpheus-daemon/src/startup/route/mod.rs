@@ -102,7 +102,10 @@ impl App {
                 (Feeder::Hooks, Some(m)) => self.hooks.iter_mut().for_each(|h| h.on_message(m, &*self.exec)),
                 // A change redraws the bar and follows the popup; none still moves the off-delay's timer.
                 (Feeder::Privacy, Some(m)) => match self.bar.privacy_at(m, Instant::now()) {
-                    true => self.privacy_changed(),
+                    true => {
+                        let out = self.bar.privacy.changed(self.popup.privacy_shown());
+                        self.map_privacy(out);
+                    }
                     false => self.privacy_timer_sync(),
                 },
                 // A power reading: the laptop's battery against `[battery] warn`; an alert goes through the service.
@@ -116,7 +119,7 @@ impl App {
                     let shield = self.shield.as_ref().and_then(|s| s.model.state());
                     let bus = &self.bus;
                     let orders = self.auto.on_message(m, &self.bar.config, shield, |read| bus.read_players(read));
-                    self.auto_run(orders);
+                    self.map_auto(orders);
                 }
                 (Feeder::Portal, Some(m)) => self.portal_feed(m),
                 (Feeder::Compositor, Some(m)) => note_compositor_message(self, m),

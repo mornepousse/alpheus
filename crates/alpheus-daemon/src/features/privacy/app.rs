@@ -4,6 +4,7 @@
 //! See: docs/features/privacy.md, docs/decisions.md ("The privacy popup lists apps and selects
 //!   nothing")
 
+use crate::features::privacy::Privacy;
 use crate::keys::Key;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose};
@@ -30,6 +31,22 @@ pub(crate) fn after_change(shown_empty: bool, open: bool) -> Follow {
     }
 }
 
+/// What a change of what is shown asks of the root (`map_privacy`, startup/route/outs.rs).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Out {
+    /// The bar is redrawn after the pass, the open popup follows, the timer is synced, do-not-disturb
+    /// hears whether a screen capture shows now (`sharing`), the hooks are told.
+    Changed { follow: Follow, sharing: bool },
+}
+
+impl Privacy {
+    /// What is shown changed (a message, a scan or the off-delay): the popup's follow and the
+    /// screen's state, from the model and whether the privacy popup is the open one.
+    pub(crate) fn changed(&self, popup_open: bool) -> Out {
+        Out::Changed { follow: after_change(self.shown().is_empty(), popup_open), sharing: self.shown().screen.active() }
+    }
+}
+
 impl App {
     /// The popup selects nothing: Escape closes it, and every other key does nothing.
     pub(crate) fn privacy_key(&mut self, k: Key) {
@@ -53,26 +70,6 @@ impl App {
         self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Privacy, Input::Grab, rows));
     }
 
-    /// What is shown changed (a message, a scan or the off-delay): the bar is redrawn after this
-    /// pass, the open popup is repainted or closed, the timer is synced, and do-not-disturb and the
-    /// hooks are told. The timer is synced first, then do-not-disturb (a guardrail pins the order).
-    pub(crate) fn privacy_changed(&mut self) {
-        self.dirty = true;
-        match after_change(self.bar.privacy.shown().is_empty(), self.popup.privacy_shown()) {
-            Follow::Refresh => {
-                let rows = self.bar.privacy.render();
-                self.popup_paint(rows);
-            }
-            Follow::Close => self.popup_close(PopupClose::NothingCaptured),
-            Follow::Nothing => {}
-        }
-        self.privacy_timer_sync();
-        let sharing = self.bar.privacy.shown().screen.active();
-        let enabled = crate::features::dnd::sharing_enabled(&self.bar.config);
-        self.with_dnd(|d| d.sharing_follow(enabled, sharing));
-        self.hooks_capture();
-    }
-
     /// The timer follows the earliest pending off, and there is none without one.
     pub(crate) fn privacy_timer_sync(&mut self) {
         let at = self.bar.privacy.deadline();
@@ -84,7 +81,8 @@ impl App {
     pub(crate) fn privacy_tick(app: &mut App, now: Instant) {
         app.privacy.fired();
         if app.bar.privacy.due(now) {
-            app.privacy_changed();
+            let out = app.bar.privacy.changed(app.popup.privacy_shown());
+            app.map_privacy(out);
         } else {
             app.privacy_timer_sync();
         }
@@ -103,5 +101,13 @@ mod tests {
         assert_eq!(after_change(false, true), Follow::Refresh);
         assert_eq!(after_change(true, false), Follow::Nothing);
         assert_eq!(after_change(false, false), Follow::Nothing);
+    }
+
+    /// The leaf names what the root maps: the popup's follow and the screen's state, nothing else.
+    #[test]
+    fn a_change_names_the_follow_and_the_screen_state() {
+        let model = Privacy::new(Vec::new());
+        assert_eq!(model.changed(true), Out::Changed { follow: Follow::Close, sharing: false });
+        assert_eq!(model.changed(false), Out::Changed { follow: Follow::Nothing, sharing: false });
     }
 }

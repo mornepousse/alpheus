@@ -1,5 +1,5 @@
 //! The glue of smart audio: a sound message and real players (an `Mpris` over a fake outbox) through
-//! the machine, `carry_out` and the player control, as `auto_feed` and `auto_run` do.
+//! the machine, `carry_out` and the player control, as `auto_feed` and `map_auto` do.
 
 use super::*;
 use crate::config::MediaConfig;
@@ -46,15 +46,16 @@ fn headset_config() -> BarConfig {
     c
 }
 
-/// What `auto_feed` and `auto_run` do with one sound message: `hear` over the real players, then the
+/// What `auto_feed` and `map_auto` do with one sound message: `hear` over the real players, then the
 /// orders through `carry_out`, a player's to its connection.
 fn hear_msg(auto: &mut AutoApp, mpris: &mut Mpris, out: &mut FakeOutbox, exec: &FakeExecutor, m: &Msg, now: Instant) {
     let Msg::Sound(s) = m else { panic!("a sound message") };
     let headset = auto.headset.as_mut().expect("smart audio is on");
     let orders = hear(headset, s.as_ref(), now, |f| read_players(mpris, f));
-    let mut sent = Vec::new();
-    carry_out(exec, orders, true, &mut |_| {}, &mut |unique, control| sent.push((unique.to_string(), control)));
-    for (unique, control) in sent {
+    for (unique, control) in carry_out(exec, orders, true).into_iter().filter_map(|ask| match ask {
+        Ask::Player { unique, control } => Some((unique, control)),
+        _ => None,
+    }) {
         mpris.control_player(out, &unique, control);
     }
 }

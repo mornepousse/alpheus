@@ -399,7 +399,7 @@ impl App {
             QuickAction::Dnd(c) => {
                 let until = self.bar.config.quick.dnd_until_hm();
                 match dnd_request(c, until, alpheus_common::local_time::unix_secs() as i64) {
-                    Some(r) => match self.notifications_verb(&r) {
+                    Some(r) => match self.map_notify_verb(&r) {
                         Reply::Error(m) => log(&format!("quick: do not disturb refused ({m})")),
                         _ => log(&format!("quick: do not disturb {}", dnd_word(c, until))),
                     },

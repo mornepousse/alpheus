@@ -608,7 +608,7 @@ impl App {
         log(&format!("tools: built-in {id}"));
         let reply = match b.action {
             BuiltinAction::Quick(verb) => Some(self.quick_verb(&Request::Quick(verb))),
-            BuiltinAction::Dnd => Some(self.notifications_verb(&Request::Dnd(DndVerb::Toggle))),
+            BuiltinAction::Dnd => Some(self.map_notify_verb(&Request::Dnd(DndVerb::Toggle))),
             BuiltinAction::Toggle(_) if drives_native_night(b, self.auto.night_present()) => {
                 let reply = night_reply(crate::features::auto::night_row_now(&self.auto));
                 crate::features::auto::night_toggle_now(self);

@@ -163,7 +163,7 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
     match route(&request) {
         // The notifications verbs are answered here, before the launcher's guard: a
         // panic in there closes the launcher, and these are not the launcher's.
-        Route::Notifications => reply_guarded(conn, &state.notifications_verb(&request)),
+        Route::Notifications => reply_guarded(conn, &state.map_notify_verb(&request)),
         // The OSD's verb: a sysfs read and a pill, answered here like the
         // notifications verbs, before the launcher's guard.
         Route::Osd => reply_guarded(conn, &state.osd_verb(&request)),

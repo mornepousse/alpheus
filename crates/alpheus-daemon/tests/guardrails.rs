@@ -3812,17 +3812,35 @@ fn the_privacy_module_has_no_panicking_path() {
 }
 
 /// Every change of what the privacy graph shows ends in
-/// `privacy_changed`, which hands the screen's edge to do-not-disturb after the timer sync
-/// (`privacy_tick` and the privacy feeder both reach it).
+/// `map_privacy`, which hands the screen's edge to do-not-disturb after the timer sync
+/// (`privacy_tick`, the privacy feeder, a scan and a recording all reach it).
 #[test]
 fn privacy_changed_follows_sharing_for_dnd() {
     let files = source_files();
     let app = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "features/privacy/app.rs").expect("features/privacy/app.rs").1,
+        &files.iter().find(|(p, _)| relative_path(p) == "startup/route/outs.rs").expect("startup/route/outs.rs").1,
     );
-    let changed = function_body(&app, "pub(crate) fn privacy_changed(");
-    let (sync, follow) = (changed.find("self.privacy_timer_sync()"), changed.find("d.sharing_follow("));
+    let changed = function_body(&app, "pub(crate) fn map_privacy(");
+    let (sync, follow) = (changed.find("self.privacy_timer_sync()"), changed.find("self.dnd.sharing_follow("));
     assert!(matches!((sync, follow), (Some(s), Some(f)) if s < f), "dnd.sharing_follow after the timer sync: {changed}");
+}
+
+/// The asks between features are delivered by the root's mappers (batch A1): auto's Shield switch
+/// is mapped, then its answer goes back to the machine (a refusal or a busy slot is judged later,
+/// never lost), and a notifications verb reaches do-not-disturb or Clear all.
+#[test]
+fn the_asks_reach_their_leaf_and_the_answer_comes_back() {
+    let files = source_files();
+    let outs = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "startup/route/outs.rs").expect("startup/route/outs.rs").1,
+    );
+    let auto = function_body(&outs, "pub(crate) fn map_auto(");
+    let (switch, mapped, back) = (auto.find("s.switch(on)"), auto.find("self.map_shield(out)"), auto.find("self.auto.shield_started("));
+    assert!(matches!((switch, mapped, back), (Some(a), Some(b), Some(c)) if a < b && b < c), "switch, map, then back to auto: {auto}");
+    assert!(auto.contains("self.mpris_do(") && auto.contains("self.bus.post("), "the players and the bubbles: {auto}");
+    let verb = function_body(&outs, "pub(crate) fn map_notify_verb(");
+    assert!(verb.contains("self.dnd.verb(") && verb.contains("self.map_dnd(out)"), "do-not-disturb moves and is mapped: {verb}");
+    assert!(verb.contains("self.clear_notifications()"), "Clear all goes through the server: {verb}");
 }
 
 /// The off-delay's timer is the bar's, not the popup's. It follows
@@ -3838,7 +3856,8 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
     let tick = function_body(&app, "pub(crate) fn privacy_tick(");
     let (fired, due) = (tick.find(".fired()"), tick.find(".due("));
     assert!(matches!((fired, due), (Some(f), Some(d)) if f < d), "the dropped source forgotten first: {tick}");
-    let changed = function_body(&app, "pub(crate) fn privacy_changed(");
+    let outs = src("startup/route/outs.rs");
+    let changed = function_body(&outs, "pub(crate) fn map_privacy(");
     assert!(changed.contains("self.privacy_timer_sync()"), "the timer follows every change: {changed}");
     assert!(changed.contains("self.dirty = true"), "the bar's redraw flag, drawn after the pass: {changed}");
     let sync = function_body(&app, "pub(crate) fn privacy_timer_sync(");
@@ -3847,16 +3866,16 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
     let closed_arms = function_body(&src("shell/popup/kinds.rs"), "fn module_closed(").to_string();
     assert!(closed_arms.contains("ModulePopup::Privacy => {}"), "closing the popup never touches it: {closed_arms}");
     assert!(!function_body(&popup, "pub fn popup_close(").contains("privacy"), "no flush for it");
-    // Each message: a change follows `privacy_changed`; anything else still re-syncs the timer, since
+    // Each message: a change follows `map_privacy`; anything else still re-syncs the timer, since
     // an indicator going off changes nothing shown yet, only the deadline (without it, the glyph
     // stays lit until the next message).
     let route = src("startup/route/mod.rs");
     let feed = function_body(&route, "pub(crate) fn on_bar_message(");
     let (at, changed, synced) =
-        (feed.find("self.bar.privacy_at(m, Instant::now())"), feed.find("self.privacy_changed()"), feed.find("self.privacy_timer_sync()"));
+        (feed.find("self.bar.privacy_at(m, Instant::now())"), feed.find("self.map_privacy(out)"), feed.find("self.privacy_timer_sync()"));
     assert!(
         matches!((at, changed, synced), (Some(a), Some(c), Some(s)) if a < c && c < s),
-        "privacy_at, privacy_changed, else privacy_timer_sync: {feed}"
+        "privacy_at, map_privacy, else privacy_timer_sync: {feed}"
     );
     // The feed order reads it before the bar keeps the message (as the OSD reads sound first).
     assert!(feeder_before_bar(&route, "Privacy"), "the privacy feeder, then the bar");
@@ -4158,7 +4177,7 @@ fn the_hooks_are_fed_where_state_changes() {
         ("startup/route/mod.rs", "fn on_bar_message(", "h.on_message("),
         ("startup/route/outs.rs", "fn map_dnd(", "hooks_dnd("),
         ("appearance/mod.rs", "fn publish_mode(", "hooks_mode("),
-        ("features/privacy/app.rs", "fn privacy_changed(", "hooks_capture("),
+        ("startup/route/outs.rs", "fn map_privacy(", "hooks_capture("),
         ("startup/mod.rs", "pub fn run(", "hooks_started("),
         ("startup/route/shield.rs", "fn map_shield(", "hooks_shield("),
     ] {
@@ -5241,7 +5260,7 @@ fn a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it
     assert_eq!(app.matches("LIVE.store(true").count(), 1, "lit in one place, once the recorder runs");
     // The end only sets a pending off: the off-delay's timer must follow it, as `privacy_feed` does.
     let privacy = function_body(&app, "fn capture_privacy(");
-    assert!(privacy.contains("self.privacy_changed()") && privacy.contains("self.privacy_timer_sync()"), "{privacy}");
+    assert!(privacy.contains("self.map_privacy(out)") && privacy.contains("self.privacy_timer_sync()"), "{privacy}");
     assert!(function_body(&app, "fn capture_watch(").contains("Generic::new(fd, Interest::READ, Mode::Level)"));
     let ready = function_body(&app, "fn capture_child_ready(");
     assert!(ready.contains("PostAction::Remove"), "the watch goes with the child's end");
