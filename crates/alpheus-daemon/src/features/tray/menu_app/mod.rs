@@ -5,11 +5,11 @@
 //! See: docs/features/tray.md, docs/decisions.md ("A tray menu is shown only once its layout has
 //! arrived")
 
-use crate::actions::Button;
 use crate::features::tray::{HoverKey, Menu, MenuAction};
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, MenuBody, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::{App, position_by};
+use alpheus_bar::actions::Button;
 use alpheus_base::log::write as log;
 use alpheus_session_bus::session_bus::ItemKey;
 use alpheus_session_bus::session_bus::codec::Layout;

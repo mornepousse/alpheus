@@ -7,7 +7,7 @@
 use crate::features::notify::FAILED_TAG;
 use crate::features::notify::{Incoming, Urgency, action};
 #[cfg(test)]
-use crate::state::Failed;
+use alpheus_bar::state::Failed;
 use alpheus_config::config::{BarConfig, ModuleId};
 
 /// When to send `[failed] notify`'s notice: once when the total rises above the last total

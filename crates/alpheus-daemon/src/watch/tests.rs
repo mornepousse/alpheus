@@ -587,7 +587,7 @@ fn a_missing_flag_directory_is_awaited_in_its_parent() {
 
 #[test]
 fn a_placement_change_is_noticed_between_any_two_styles() {
-    use crate::placement::Placement;
+    use alpheus_bar::placement::Placement;
     for a in BarStyle::ALL {
         for b in BarStyle::ALL {
             let (sa, sb) = (shaped(a, 0.8, ModuleColors::Icons), shaped(b, 0.8, ModuleColors::Icons));

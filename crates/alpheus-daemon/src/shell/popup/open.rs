@@ -106,7 +106,7 @@ impl App {
         let frame = self.fonts.frame(scale);
         let size = box_size(columns, rows, advance, height * scale as u32, scale, &frame);
         let placement =
-            placement(anchor, size, logical_advance(advance, scale), height).inside(crate::placement::band_offset(self.bar.style));
+            placement(anchor, size, logical_advance(advance, scale), height).inside(alpheus_bar::placement::band_offset(self.bar.style));
         let pool = popup_pool(self, &placement, scale)?;
         let positioner = new_positioner(self.popup.xdg()?, &placement)?;
         Some(Prepared { bar, input, serial, scale, placement, pool, positioner })

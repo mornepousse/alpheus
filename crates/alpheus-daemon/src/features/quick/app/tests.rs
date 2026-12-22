@@ -8,7 +8,7 @@ use crate::features::quick::{Row, shown};
 use crate::features::wifi::{Attempt, Pick, Wifi};
 use crate::keys::Key;
 use crate::shell::run;
-use crate::state::Bar;
+use alpheus_bar::state::Bar;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_config::config::{BarConfig, QuickConfig};

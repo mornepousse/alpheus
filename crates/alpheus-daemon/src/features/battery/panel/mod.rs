@@ -5,11 +5,11 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("The charge limit goes through UPower, and
 //! alpheus reasserts it at start")
 
-use crate::actions::Button;
 use crate::features::battery::{BATTERY_FULL, ChargeLimit, PowerState};
 use crate::features::quick::{Line, Live, Quick, QuickAction, text_row};
-use crate::grid::{Grid, Style};
 use crate::keys::Key;
+use alpheus_bar::actions::Button;
+use alpheus_bar::grid::{Grid, Style};
 use alpheus_common::wire::battery::{BatteryBody, BatteryInfo};
 
 /// The row's state column: the limit's end threshold, the one-shot's `100 %`, or no limit. The

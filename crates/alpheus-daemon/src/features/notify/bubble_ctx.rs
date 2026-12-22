@@ -8,9 +8,9 @@
 
 use crate::features::notify::BubbleSurface;
 use crate::features::notify::bubbles::{self, BubbleBox};
-use crate::painter::{Fonts, FrameInk, GridPaint};
 use crate::shell::popup::box_size;
 use crate::wayland::App;
+use alpheus_bar::painter::{Fonts, FrameInk, GridPaint};
 use alpheus_base::log::write as log;
 use alpheus_common::theme::Roles;
 use smithay_client_toolkit::compositor::{CompositorState, Region};

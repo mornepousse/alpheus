@@ -87,7 +87,7 @@ impl Panel {
 }
 
 /// One row is this many eighths: the unit the panel's list is measured in.
-const ROW: usize = crate::list::EIGHTHS as usize;
+const ROW: usize = alpheus_bar::list::EIGHTHS as usize;
 
 /// Eighths of a row the panel lifts its rows from the blank row under the search field down to the
 /// footer's line: the gap field to tabs is half a row, not a whole one.

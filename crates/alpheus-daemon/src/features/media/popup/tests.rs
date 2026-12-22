@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::features::media::{PositionSync, Value};
-use crate::grid::text_width;
-use crate::segments::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
+use alpheus_bar::grid::text_width;
+use alpheus_bar::segments::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
 
 const PREFIX: &str = "org.mpris.MediaPlayer2.";
 const LEN: i64 = 245_000_000; // 4:05
@@ -477,7 +477,7 @@ mod leaf {
         assert_eq!(check(&players, t0, Key::Escape), MediaAction::Close);
         let mut app = MediaApp::new();
         app.open(&players, t0);
-        let press = PopupPointer::Press(crate::actions::Button::Left);
+        let press = PopupPointer::Press(alpheus_bar::actions::Button::Left);
         assert_eq!(app.pointer(None, Some((0, 0)), press), MediaAction::Nothing, "no players: nothing");
         assert_eq!(app.pointer(Some(&players), None, press), MediaAction::Nothing, "off every cell");
         assert_eq!(app.pointer(Some(&players), Some((0, 0)), PopupPointer::Scroll(1)), MediaAction::Nothing);

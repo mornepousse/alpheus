@@ -3,7 +3,6 @@
 //! Never: keep anything after close (`OpenNotes` is dropped whole), panic, or log the text.
 //! See: docs/features/notes.md
 
-use crate::actions::{self, Button};
 use crate::features::launcher::ScanEnv;
 use crate::features::launcher::read_config;
 use crate::features::notes::app::{Fingerprint, NotesApp};
@@ -11,13 +10,14 @@ use crate::features::notes::model::{Notes, NotesOutcome};
 use crate::features::notes::switch::{self, Opened};
 use crate::features::notes::tabs::{self, TabMove};
 use crate::features::notes::view::{self, NotesLayout};
-use crate::list::Boxed;
-use crate::painter::{self, Fonts, Frame, FrameInk, GridPaint};
 use crate::shell::host::{OpenAsk, OverlayKind};
 use crate::shell::overlay::{CloseReason, owns_surface};
 use crate::shell::popup::{box_size, cell_under_fitted};
-use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
+use alpheus_bar::actions::{self, Button};
+use alpheus_bar::list::Boxed;
+use alpheus_bar::painter::{self, Fonts, Frame, FrameInk, GridPaint};
+use alpheus_bar::state::Feed;
 use alpheus_base::log::write as log;
 use alpheus_common::paths;
 use alpheus_common::theme::Roles;

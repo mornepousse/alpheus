@@ -14,15 +14,15 @@
 //! "The bubbles move to the focused output only when the stack changes", "A bubble's timeout starts
 //! when it first shows").
 
-use crate::actions::{self, Button};
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::BubbleCtx;
 use crate::features::notify::CloseReason;
 use crate::features::notify::NoticeOwner;
 use crate::features::notify::Notifications;
 use crate::features::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
-use crate::state::Feed;
 use crate::wayland::{App, pick_buffer};
+use alpheus_bar::actions::{self, Button};
+use alpheus_bar::state::Feed;
 use alpheus_base::log::write as log;
 use alpheus_compositor::compositor::CompositorState as CompositorFeed;
 use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};

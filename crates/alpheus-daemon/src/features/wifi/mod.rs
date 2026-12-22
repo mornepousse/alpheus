@@ -15,14 +15,14 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A Wi-Fi attempt on a new network
 //! outlives the quick panel", "The Wi-Fi password lives in one boxed buffer that is wiped").
 
-use crate::actions::Button;
 use crate::features::portal::PortalAsk;
 pub use crate::features::quick::FAILED_SHOWN;
 use crate::features::quick::{FAILED_TAG, LOCK, Line, QuickAction, RUNNING_TAG, argv, moved, nav, note_row, run, text_row};
-use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
-use crate::list;
 use crate::session;
+use alpheus_bar::actions::Button;
+use alpheus_bar::grid::{Grid, Style, text_width, truncate};
+use alpheus_bar::list;
 use alpheus_base::text;
 use alpheus_common::backends::WifiSecurity;
 use alpheus_common::backends::network::{EnterKind, EnterView, enter_kind};

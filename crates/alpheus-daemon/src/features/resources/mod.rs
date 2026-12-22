@@ -5,12 +5,12 @@
 //! See: docs/features/resources.md, docs/decisions.md ("The resources history is kept always, as whole
 //!   samples")
 
-use crate::actions::Button;
-use crate::grid::{Grid, Hue, Style, Tint, char_width, text_width};
 use crate::keys::Key;
-use crate::list::{self, Boxed, Graph, Row, Series};
-use crate::segments::{CPU, DOWNLOAD, GPU, HARDDISK, HOT, MEMORY, THERMOMETER, UPLOAD, icon_style, rate};
 use crate::shell::popup::PopupPointer;
+use alpheus_bar::actions::Button;
+use alpheus_bar::grid::{Grid, Hue, Style, Tint, char_width, text_width};
+use alpheus_bar::list::{self, Boxed, Graph, Row, Series};
+use alpheus_bar::segments::{CPU, DOWNLOAD, GPU, HARDDISK, HOT, MEMORY, THERMOMETER, UPLOAD, icon_style, rate};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::config::{ResourceItem, ResourcesConfig};
 use alpheus_sources::system::{DISKS, HISTORY, History, Resources, Sample};

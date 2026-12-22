@@ -14,7 +14,7 @@ use crate::features::launcher::view::{BoxLayout, Click, GlyphCheck, SEARCH_ICON,
 use crate::features::processes::ProcRow;
 use crate::features::tools::Clip;
 use crate::keys::Key;
-use crate::list::{Boxed, ShapeKind};
+use alpheus_bar::list::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;
 use alpheus_compositor::compositor::Toplevel;
 use alpheus_config::launcher::LauncherConfig;
@@ -400,7 +400,7 @@ fn hostile_names_never_misalign_the_panel() {
         fit(l, &b);
         let rows = draw_in(l, &b);
         for r in &rows.rows {
-            assert!(r.cells().iter().all(|c| !c.ch.is_control() || c.ch == crate::grid::CONT), "{:?}", r.text());
+            assert!(r.cells().iter().all(|c| !c.ch.is_control() || c.ch == alpheus_bar::grid::CONT), "{:?}", r.text());
             assert!(!r.text().contains(['\u{2028}', '\u{2029}']), "{:?}", r.text());
         }
         assert_no_raw_hostile_characters(&rows);

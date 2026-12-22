@@ -15,7 +15,7 @@
 //! open", "A player is labelled by its identity, else by its name", "A paused player's module is
 //! fully dim", "Media titles are cut by display width, never inside a cluster").
 
-use crate::grid::char_width;
+use alpheus_bar::grid::char_width;
 use std::time::Instant;
 use unicode_normalization::UnicodeNormalization;
 

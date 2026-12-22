@@ -8,7 +8,7 @@ use super::super::PickAnswer;
 use super::super::pick::{PickInput, PickState};
 use super::{OpenPick, PickClose, pick_key, pick_pointer_input};
 use crate::features::captures::Lost;
-use crate::painter::Fonts;
+use alpheus_bar::painter::Fonts;
 use alpheus_common::theme::Roles;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::seat::keyboard::Keysym;

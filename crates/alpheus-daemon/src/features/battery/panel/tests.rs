@@ -1,10 +1,10 @@
 //! Tests of the Battery row (`panel.rs`): its text, when it shows and where.
 
 use super::*;
-use crate::actions::Button;
 use crate::features::battery::{Battery, Charge, PowerState};
 use crate::features::quick::{Focus, Line, QuickAction, Row, lines, shown};
 use crate::keys::Key;
+use alpheus_bar::actions::Button;
 use alpheus_config::config::QuickConfig;
 use alpheus_sources::system::ProfileState;
 

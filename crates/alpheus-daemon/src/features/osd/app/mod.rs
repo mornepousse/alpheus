@@ -11,8 +11,8 @@
 use super::{Heard, Osd, Pill, describe, rows, timeout};
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::bubble_moves;
-use crate::list::Boxed;
-use crate::state::Msg;
+use alpheus_bar::list::Boxed;
+use alpheus_bar::state::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{OsdVerb, Request};
 use alpheus_config::config::{BarConfig, ModuleId, OsdKind};

@@ -12,8 +12,8 @@ use crate::features::launcher::view::{Hint, Origin, TOOLS_PLACEHOLDER};
 use crate::features::tools::{Action, Label, Panel, PanelRow, Tab, actions};
 use crate::features::tools::{Choices, Entry, EntryKind, FOLDER};
 use crate::features::tools::{Level, RowId, ToolsState};
-use crate::grid::{Grid, Style, Tint};
-use crate::list::Shape;
+use alpheus_bar::grid::{Grid, Style, Tint};
+use alpheus_bar::list::Shape;
 use std::borrow::Cow;
 
 const HOME_HINTS: [Hint; 5] = [(&["⏎"], "Run"), (&["→"], "Options"), (&["Tab"], "Category"), (&["a-z"], "Quick key"), (&["Esc"], "Close")];

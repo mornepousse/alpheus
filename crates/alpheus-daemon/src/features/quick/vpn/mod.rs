@@ -5,14 +5,14 @@
 //!   beyond `nmcli connection up|down uuid` and `vpn_more`, log a profile, or panic.
 //! See: docs/features/quick-settings.md, docs/decisions.md ("alpheus never handles a VPN secret")
 
-use crate::actions::Button;
 pub use crate::features::quick::FAILED_SHOWN;
 use crate::features::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, text_row};
 use crate::features::wifi::NM_GONE;
 pub use crate::features::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
-use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
 use crate::session;
+use alpheus_bar::actions::Button;
+use alpheus_bar::grid::{Grid, Style, text_width, truncate};
 use alpheus_config::config::QuickConfig;
 use alpheus_sources::system::{VpnKind, VpnProfile, VpnScope, VpnState};
 use std::time::Instant;
@@ -536,7 +536,7 @@ impl Vpn {
 fn profile_row(g: &mut Grid, p: &Listed, tag: &str, tag_style: Style, selected: bool) {
     let end = g.width();
     let room = [RUNNING_TAG, FAILED_TAG].into_iter().map(text_width).max().unwrap_or(0);
-    let glyph = if p.kind == VpnKind::WireGuard { WIREGUARD } else { crate::segments::VPN };
+    let glyph = if p.kind == VpnKind::WireGuard { WIREGUARD } else { alpheus_bar::segments::VPN };
     // The mark and its space (3 cells with the pad), the gap, the tag column, the last cell.
     let cells = end.saturating_sub(3 + 1 + room + 1);
     let text = truncate(&format!("{glyph} {}", p.label), cells);

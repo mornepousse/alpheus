@@ -8,8 +8,8 @@
 
 use super::{Out, Privacy, RenderPopup as _};
 use crate::deadline::DeadlineTimer;
-use crate::segments::CaptureView;
-use crate::state::Msg;
+use alpheus_bar::segments::CaptureView;
+use alpheus_bar::state::Msg;
 use alpheus_config::config::{BarConfig, ModuleId};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::{Duration, Instant};
@@ -64,7 +64,7 @@ impl PrivacyApp {
     }
 
     /// The popup's rows.
-    pub(crate) fn render(&self) -> crate::list::Boxed {
+    pub(crate) fn render(&self) -> alpheus_bar::list::Boxed {
         self.machine.render()
     }
 

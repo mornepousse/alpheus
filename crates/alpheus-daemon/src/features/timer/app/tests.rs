@@ -561,9 +561,9 @@ fn a_power_off_nobody_can_hear_is_released_and_not_kept() {
 /// The popup's state alone: a timer app with no daemon, which key or press answers what.
 mod popup_leaf {
     use super::*;
-    use crate::actions::Button;
     use crate::keys::Key;
     use crate::shell::popup::PopupPointer;
+    use alpheus_bar::actions::Button;
 
     fn app() -> TimerApp {
         TimerApp::new(&alpheus_config::config::BarConfig::default())

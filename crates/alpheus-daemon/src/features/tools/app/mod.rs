@@ -17,7 +17,6 @@
 //! "Everything a built-in spawns runs in its own scope", "The Tools menu reads states and choices one
 //! job at a time on a short-lived thread").
 
-use crate::actions::substitute;
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::Launcher;
 use crate::features::launcher::LauncherConfig;
@@ -37,6 +36,7 @@ use crate::features::wallpaper::{WallpaperConfig, resolve_dir};
 use crate::shell::run::{self, RunContext};
 use crate::startup::Mail;
 use crate::wayland::App;
+use alpheus_bar::actions::substitute;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::ExecError;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request, TimerVerb};
@@ -75,7 +75,7 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         night_light: join.night || !Toggle::NightLight.config(&bar.quick).toggle.is_empty(),
         wifi_qr: false,
         lock: !bar.quick.lock.is_empty(),
-        session: crate::segments::any_power_rows(bar),
+        session: alpheus_bar::segments::any_power_rows(bar),
         shield: join.shield,
         clipboard: join.clipboard,
         diagnostics: join.diagnostics,

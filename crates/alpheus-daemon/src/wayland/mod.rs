@@ -28,17 +28,17 @@
 //! See: docs/ARCHITECTURE.md ("The core"), docs/tour.md (a click from the pointer to the command),
 //! docs/features/bar.md, docs/compositors.md (what each compositor gives).
 
-use crate::actions::{self, Action, Bound, Button, Wheel};
 use crate::features::clipboard::app as clip;
 use crate::features::launcher::OpenLauncher;
 use crate::features::tray::{HoverChange, HoverKey, HoverRef};
-use crate::grid::{Grid, Target};
-use crate::painter::{self, Background, BarGeometry, BarPaint, Fonts, Rect};
-use crate::placement::{Placement, band_inset};
 use crate::shell::overlay::CloseReason;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer};
 use crate::startup::Mail;
-use crate::state::Bar;
+use alpheus_bar::actions::{self, Action, Bound, Button, Wheel};
+use alpheus_bar::grid::{Grid, Target};
+use alpheus_bar::painter::{self, Background, BarGeometry, BarPaint, Fonts, Rect};
+use alpheus_bar::placement::{Placement, band_inset};
+use alpheus_bar::state::Bar;
 use alpheus_common::exec::Executor;
 use alpheus_common::theme::{Roles, settings::ThemeSettings};
 use alpheus_config::config::ModuleId;

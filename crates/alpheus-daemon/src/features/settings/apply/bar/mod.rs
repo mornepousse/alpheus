@@ -10,8 +10,8 @@
 //! - log a font name: the lines (`font_replaced`, `fonts_not_rebuilt`) say only that fonts were replaced or not rebuilt.
 
 use crate::features::settings::Applied;
-use crate::painter::Fonts;
 use crate::wayland::App;
+use alpheus_bar::painter::Fonts;
 use alpheus_base::clock::has_seconds;
 use alpheus_common::settings::keys::Key;
 use alpheus_config::config::{BarConfig, ModuleId};

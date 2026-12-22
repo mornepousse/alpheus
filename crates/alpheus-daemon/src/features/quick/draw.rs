@@ -11,11 +11,11 @@ use super::{
 };
 use crate::features::osd::{self, BRIGHTNESS, MIC_OFF, MIC_ON, PERCENT_CELLS, volume_glyph};
 use crate::features::quick::rows::Toggle;
-use crate::grid::{Grid, Style, text_width};
-use crate::list::{self, Boxed};
 use crate::rfkill::Airplane;
-use crate::segments::SHIELD;
 use crate::session::Session;
+use alpheus_bar::grid::{Grid, Style, text_width};
+use alpheus_bar::list::{self, Boxed};
+use alpheus_bar::segments::SHIELD;
 use alpheus_sources::system::{HeadsetMode, Volume};
 
 /// The panel's cells: `WIDTH + 2` wide, the lines in the window, the separators for the painter.
@@ -130,7 +130,7 @@ pub(super) fn draw_bluetooth(g: &mut Grid, live: &Live, q: &Quick, selected: boo
 
 /// The VPN row: its value, with `›` for the detail.
 pub(super) fn draw_vpn(g: &mut Grid, _: &Live, q: &Quick, selected: bool) {
-    text_row(g, Some(crate::segments::VPN), "VPN", &format!("{} ›", q.vpn.value()), Style::NORMAL, selected);
+    text_row(g, Some(alpheus_bar::segments::VPN), "VPN", &format!("{} ›", q.vpn.value()), Style::NORMAL, selected);
 }
 
 /// The Shield row: `failed` in warn after a failed switch, `…` while one runs, else the switch.

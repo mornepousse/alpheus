@@ -44,6 +44,7 @@ alpheus-base = { workspace = true, features = ["testing"] }
 alpheus-compositor = { workspace = true, features = ["testing"] }
 alpheus-sources-dbus = { workspace = true, features = ["testing"] }
 alpheus-session-bus = { workspace = true, features = ["testing"] }
+alpheus-bar = { workspace = true, features = ["testing"] }
 alpheus-common = { workspace = true, features = ["testing"] }
 insta.workspace = true
 # The bridge's library: end-to-end tests drive the daemon exactly as the

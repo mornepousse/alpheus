@@ -15,8 +15,8 @@
 //! notification's text is cleaned in one linear pass", "An unknown `replaces_id` is accepted as
 //! that id", "A rule is matched on the whole app name, any case").
 
-use crate::grid::text_width;
-use crate::icons;
+use alpheus_bar::grid::text_width;
+use alpheus_bar::icons;
 use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUrgency};
 use alpheus_session_bus::session_bus::notifications::{Centre, Wire};
 use std::collections::VecDeque;

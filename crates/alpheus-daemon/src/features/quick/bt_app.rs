@@ -335,7 +335,7 @@ impl App {
 pub(crate) mod tests {
     use super::*;
     use crate::features::quick::{self, Focus};
-    use crate::state::{Bar, Msg};
+    use alpheus_bar::state::{Bar, Msg};
     use alpheus_config::config::BarConfig;
     use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtState, BtView};
     use alpheus_sources_dbus::dbus::bt_act::AgentId;

@@ -39,17 +39,17 @@
 //! docs/decisions.md ("A tray menu is shown only once its layout has arrived", "A submenu opens in
 //! the same popup").
 
-use crate::actions::{Button, Wheel, module_popup_of};
 use crate::features::notify::Panel;
 use crate::features::quick::Quick;
 use crate::features::tray::{Menu, MenuAction};
-use crate::grid::Target;
 use crate::keys::{self, Key, Mods};
-use crate::list::Boxed;
-#[cfg(test)]
-use crate::painter::Frame;
-use crate::painter::{FrameInk, GridPaint};
 use crate::wayland::{App, position_by};
+use alpheus_bar::actions::{Button, Wheel, module_popup_of};
+use alpheus_bar::grid::Target;
+use alpheus_bar::list::Boxed;
+#[cfg(test)]
+use alpheus_bar::painter::Frame;
+use alpheus_bar::painter::{FrameInk, GridPaint};
 use alpheus_base::log::write as log;
 use alpheus_paint::overlay;
 pub use alpheus_paint::overlay::{box_size, cell_under_fitted};

@@ -7,10 +7,10 @@ use crate::features::battery::PowerState;
 use crate::features::osd::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use crate::features::quick::dnd::DndChoice;
 use crate::features::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
-use crate::grid::{Grid, Tint};
-use crate::list::Boxed;
-use crate::segments::VOLUME_MEDIUM;
-use crate::segments::{BELL, BLUETOOTH_CONNECTED};
+use alpheus_bar::grid::{Grid, Tint};
+use alpheus_bar::list::Boxed;
+use alpheus_bar::segments::VOLUME_MEDIUM;
+use alpheus_bar::segments::{BELL, BLUETOOTH_CONNECTED};
 use alpheus_config::config::ToggleConfig;
 use alpheus_sources::system::{
     AccessPoint, ActiveVpn, BtDevice, Headset, HeadsetMode, Profile, SavedWifi, Security, VpnKind, VpnProfile, VpnScope, VpnState,
@@ -1337,7 +1337,7 @@ fn the_in_use_word_is_drawn_dim_like_hard_blocked() {
     q.selected = Row::Dnd;
     let b = rows(&w.live(), &q);
     let night = b.rows.iter().find(|g| g.text().contains("Night light")).unwrap();
-    let dim = crate::grid::Style::MUTED.code();
+    let dim = alpheus_bar::grid::Style::MUTED.code();
     assert_eq!(night.styles().chars().rev().nth(1), Some(dim), "{:?}", night.styles());
     let w = native_night(NightRow::Auto);
     let b = rows(&w.live(), &q);

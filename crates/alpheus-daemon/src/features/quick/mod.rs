@@ -6,7 +6,6 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A slider sends one level per 150 ms window
 //!   and keeps showing it")
 
-use crate::actions::Button;
 use crate::features::auto::NightRow;
 use crate::features::battery::{BatteryDetail, PowerState};
 use crate::features::dnd::Dnd;
@@ -17,14 +16,15 @@ pub(crate) use crate::features::quick::shield::ShieldAsk;
 use crate::features::quick::shield::ShieldPanel;
 use crate::features::quick::vpn::Vpn;
 use crate::features::{portal::PortalAsk, wifi::Wifi};
-use crate::grid::{Target, text_width};
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
-use crate::list;
 use crate::rfkill::Airplane;
 use crate::session::{self, Activation};
 pub use crate::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
-use crate::state::{Bar, Feed};
+use alpheus_bar::actions::Button;
+use alpheus_bar::grid::{Target, text_width};
+use alpheus_bar::list;
+use alpheus_bar::state::{Bar, Feed};
 use alpheus_base::clock::LocalTime;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_common::quick_argv;
@@ -57,7 +57,7 @@ const _: () = assert!(PERCENT_AT + PERCENT_CELLS - GLYPH_AT - 3 - PERCENT_CELLS 
 /// The volume's `›` (the outputs detail), on the column where the text rows end.
 pub const MORE_AT: u16 = 32;
 /// wpctl's targets: the default output, as the bar's own clicks name it, and the default input.
-pub const SINK: &str = crate::actions::SINK;
+pub const SINK: &str = alpheus_bar::actions::SINK;
 pub use alpheus_vocab::vocab::SOURCE;
 // The row glyphs: Nerd Font Material Design icons; the session row's are
 // session.rs's (shared with the power menu).

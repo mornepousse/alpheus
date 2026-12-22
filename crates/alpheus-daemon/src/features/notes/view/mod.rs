@@ -7,8 +7,8 @@ use crate::features::notes::lines::{lines, locate};
 use crate::features::notes::marks::{Mark, line_around, mark_of};
 use crate::features::notes::model::{Notes, Refusal};
 use crate::features::notes::tabs::{self, READ_ONLY_NAME, Row, Tabs, name_of};
-use crate::grid::{Grid, Hue, Style, truncate};
-use crate::list::{self, Boxed};
+use alpheus_bar::grid::{Grid, Hue, Style, truncate};
+use alpheus_bar::list::{self, Boxed};
 
 pub(super) const COLUMNS: u16 = 60;
 pub(super) const TEXT_ROWS: u16 = 14;
@@ -95,7 +95,7 @@ fn title_row(g: &mut Grid, n: &Notes, b: &NotesLayout, tabs: &Tabs) {
         }
     }
     let status = n.status();
-    g.write(end.saturating_sub(crate::grid::text_width(status)), end, status, status_style);
+    g.write(end.saturating_sub(alpheus_bar::grid::text_width(status)), end, status, status_style);
 }
 
 /// One wrapped row of text (`shown`, starting at byte `start` of the pad) written from `TEXT_LEFT`
@@ -108,7 +108,7 @@ fn write_line(g: &mut Grid, shown: &str, start: usize, text_end: u16, selection:
         // A scalar and the zero-width marks glued to it, written together so NFC composes.
         let mut len = c.len_utf8();
         for m in rest.get(len..).unwrap_or("").chars() {
-            if crate::grid::char_width(m) != 0 {
+            if alpheus_bar::grid::char_width(m) != 0 {
                 break;
             }
             len += m.len_utf8();
@@ -128,7 +128,7 @@ fn caret_cluster(text: &str, caret: usize, under: Option<char>) -> &str {
         Some(c) => {
             let mut len = c.len_utf8();
             for m in text.get(caret + len..).unwrap_or("").chars() {
-                if crate::grid::char_width(m) != 0 {
+                if alpheus_bar::grid::char_width(m) != 0 {
                     break;
                 }
                 len += m.len_utf8();

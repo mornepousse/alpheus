@@ -4,7 +4,7 @@
 //! See: docs/features/launcher.md ("How it is built").
 
 use super::Hint;
-use crate::grid::{Style, Tint};
+use alpheus_bar::grid::{Style, Tint};
 use std::borrow::Cow;
 
 /// The search field's text.

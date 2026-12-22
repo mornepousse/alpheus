@@ -3,7 +3,7 @@
 //! it wants.
 
 use super::*;
-use crate::grid::text_width;
+use alpheus_bar::grid::text_width;
 use std::time::Duration;
 
 /// A D-Bus string value.

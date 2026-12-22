@@ -16,9 +16,9 @@
 //!
 //! See: docs/features/tray.md ("Tooltips"), docs/features/bar.md.
 
-use crate::grid::{Grid, Style, Target, text_width, truncate};
-use crate::modules::ModuleRow as _;
 use crate::shell::popup::Anchor;
+use alpheus_bar::grid::{Grid, Style, Target, text_width, truncate};
+use alpheus_bar::modules::ModuleRow as _;
 use alpheus_base::text::clean;
 use alpheus_config::config::ModuleId;
 use alpheus_session_bus::session_bus::ItemKey;
@@ -421,6 +421,6 @@ mod tests {
             [super::tooltip_row("Nimbus — 3 new messages", 80), super::tooltip_row(&"Kettle ".repeat(20), 30), super::tooltip_row("", 80)];
         let text: Vec<String> = rows.iter().map(|g| format!("{:?}\n{}", g.text(), g.styles())).collect();
         insta::assert_snapshot!("tooltip_row", text.join("\n"));
-        assert!(crate::list::padded(&rows[1..2]).cells().0 <= 30, "never wider than the output allows, pad cells included");
+        assert!(alpheus_bar::list::padded(&rows[1..2]).cells().0 <= 30, "never wider than the output allows, pad cells included");
     }
 }

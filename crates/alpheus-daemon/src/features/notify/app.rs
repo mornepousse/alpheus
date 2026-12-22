@@ -13,8 +13,8 @@
 use crate::features::dnd::dnd_end_unix;
 use crate::features::notify::Notifications;
 use crate::features::notify::{Center, NotifyView, Posting};
-use crate::state::Msg;
 use crate::wayland::App;
+use alpheus_bar::state::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request};
 use alpheus_config::config::{BarConfig, ModuleId};

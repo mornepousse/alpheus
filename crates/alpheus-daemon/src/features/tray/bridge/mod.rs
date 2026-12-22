@@ -5,12 +5,12 @@
 //! See: docs/features/tray.md, docs/decisions.md ("A burst of tray changes is redrawn once per frame
 //! callback")
 
-use crate::actions::Button;
-use crate::grid::Target;
-use crate::painter;
 use crate::shell::popup::{Anchor as PopupAnchor, PopupBody, PopupClose};
-use crate::state::Msg;
 use crate::wayland::{App, eligible_for_frame};
+use alpheus_bar::actions::Button;
+use alpheus_bar::grid::Target;
+use alpheus_bar::painter;
+use alpheus_bar::state::Msg;
 use alpheus_base::log::write as log;
 use alpheus_session_bus::session_bus::{Gesture, ItemKey, icons};
 

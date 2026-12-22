@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::features::captures::select::SelState;
-use crate::painter::Fonts;
+use alpheus_bar::painter::Fonts;
 use alpheus_common::theme::Roles;
 use smithay_client_toolkit::seat::pointer::PointerEventKind;
 

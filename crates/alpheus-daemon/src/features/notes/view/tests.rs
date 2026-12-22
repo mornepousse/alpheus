@@ -3,10 +3,10 @@ use super::*;
 use crate::features::notes::keys::{Motion, NoteKey};
 use crate::features::notes::model::{Notes, Refusal};
 use crate::features::notes::tabs::Tabs;
-use crate::grid::{Hue, Style};
+use alpheus_bar::grid::{Hue, Style};
 
 fn text_of(g: &Grid) -> String {
-    g.cells().iter().filter(|c| c.ch != crate::grid::CONT).map(|c| c.ch).collect()
+    g.cells().iter().filter(|c| c.ch != alpheus_bar::grid::CONT).map(|c| c.ch).collect()
 }
 
 fn notes(text: &str) -> (Notes, NotesLayout) {
@@ -223,8 +223,8 @@ fn a_read_only_pad_still_draws_its_marks() {
 fn the_help_row_names_the_tabs_and_the_tick_and_fits_its_width() {
     let b = layout(232, 49);
     assert_eq!(HELP, "esc close · ctrl+t tab · ctrl+v paste · ctrl+enter tick");
-    assert_eq!(crate::grid::text_width(HELP), 55);
-    assert!(crate::grid::text_width(HELP) <= b.text_columns);
+    assert_eq!(alpheus_bar::grid::text_width(HELP), 55);
+    assert!(alpheus_bar::grid::text_width(HELP) <= b.text_columns);
     let (n, b) = notes("x");
     assert!(text_of(&render(&n, &b, &Tabs::single()).rows[17]).contains("ctrl+enter tick"));
     assert_eq!(HELP_READ_ONLY, "esc close · ctrl+c copy");
@@ -275,7 +275,7 @@ fn a_click_on_the_row_hits_a_tab_not_the_status() {
 fn the_help_row_names_the_tab_keys_from_two_tabs() {
     let (n, b) = notes("x");
     assert_eq!(HELP_TABS, "esc close · ctrl+t new · ctrl+w close tab · alt+1-9 tab");
-    assert!(crate::grid::text_width(HELP_TABS) <= b.text_columns);
+    assert!(alpheus_bar::grid::text_width(HELP_TABS) <= b.text_columns);
     assert_eq!(text_of(&render(&n, &b, &two_tabs()).rows[17]).trim(), HELP_TABS);
     let mut t = two_tabs();
     t.remove(1);

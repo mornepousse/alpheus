@@ -8,7 +8,7 @@
 //! See: `placement.rs` (the placements), docs/features/themes.md ("Bar styles").
 
 use super::*;
-use crate::placement::input_rect;
+use alpheus_bar::placement::input_rect;
 
 /// Applies `p` to `layer`, uncommitted: margin, size, exclusive zone, and the input region (the
 /// bar only under floating; the default whole surface otherwise).

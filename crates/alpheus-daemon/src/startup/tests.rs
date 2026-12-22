@@ -140,7 +140,7 @@ fn only_the_sources_the_modules_need() {
 /// the `failed` module asks for it (both managers' counts).
 #[test]
 fn the_units_domain_follows_its_need_and_only_the_failed_module_has_it() {
-    use crate::modules::Needs;
+    use alpheus_bar::modules::Needs;
     assert_eq!(wanted_for(Needs::UNITS).dbus, vec![Domain::Units]);
     assert_eq!(
         wanted_for(Needs::UNITS.or(Needs::NETWORK).or(Needs::POWER_PROFILE)).dbus,

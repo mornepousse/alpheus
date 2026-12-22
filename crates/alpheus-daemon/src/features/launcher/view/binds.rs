@@ -10,8 +10,8 @@ use crate::features::launcher::model::Launcher;
 use crate::features::tools::Binds;
 use crate::features::tools::{Label, PanelRow, window};
 use crate::features::tools::{RowId, ToolsState};
-use crate::grid::{Grid, Style, Tint, text_width, truncate};
-use crate::list::{self, Boxed, EIGHTHS, Shape, ShapeKind, wrap};
+use alpheus_bar::grid::{Grid, Style, Tint, text_width, truncate};
+use alpheus_bar::list::{self, Boxed, EIGHTHS, Shape, ShapeKind, wrap};
 use std::borrow::Cow;
 
 const HINTS: [Hint; 3] = [(&["Tab"], "Group"), (&[], "type to search"), (&["Esc"], "Back")];

@@ -9,7 +9,7 @@ use crate::features::auto::{AutoShield, HeadsetPause, Order, PowerActs, PowerSav
 use crate::features::battery::Battery;
 use crate::features::media::{Control, Players};
 use crate::features::notify::{Incoming, Urgency};
-use crate::state::Msg;
+use alpheus_bar::state::Msg;
 use alpheus_base::log::{exec_word, write as log};
 use alpheus_common::exec::Executor;
 use alpheus_config::config::BarConfig;

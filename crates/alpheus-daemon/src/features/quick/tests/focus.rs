@@ -3,11 +3,11 @@
 
 use super::vpn_panel::vpn_state;
 use super::*;
-use crate::actions::{Button, action, module_popup_of};
 use crate::features::battery::{Battery, Charge, ChargeLimit};
 use crate::features::shield::ShieldView;
-use crate::grid::Target;
-use crate::state::{Bar, Msg};
+use alpheus_bar::actions::{Button, action, module_popup_of};
+use alpheus_bar::grid::Target;
+use alpheus_bar::state::{Bar, Msg};
 use alpheus_compositor::compositor::example;
 use alpheus_config::config::{BarConfig, ModuleId};
 use alpheus_sources::system::{BtState, NetState, Sample, SoundState};

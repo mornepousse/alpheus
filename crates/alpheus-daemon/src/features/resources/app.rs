@@ -6,12 +6,12 @@
 
 use crate::features::resources::{ResourcesAction, ResourcesPopup};
 use crate::keys::Key;
-use crate::list::Boxed;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer};
 use crate::startup::on_message;
-use crate::state::Msg;
 use crate::wayland::App;
+use alpheus_bar::list::Boxed;
+use alpheus_bar::state::Msg;
 use alpheus_base::clock::LocalTime;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
@@ -166,7 +166,7 @@ mod tests {
         let mut app = ResourcesApp::default();
         app.open(monitor, &r, &c);
         let last = keys.iter().fold(ResourcesAction::Nothing, |_, k| app.key(*k));
-        press.map_or(last, |row| app.pointer(Some((0, row)), PopupPointer::Press(crate::actions::Button::Left), &c))
+        press.map_or(last, |row| app.pointer(Some((0, row)), PopupPointer::Press(alpheus_bar::actions::Button::Left), &c))
     }
 
     #[test]

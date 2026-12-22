@@ -15,9 +15,9 @@
 use crate::features::media::{MediaView, truncate_title};
 use crate::features::notify::NotifyView;
 use crate::features::quick::PROFILE;
-use crate::grid::{Grid, Style, Tint, text_width};
-use crate::list::{self, Boxed};
-use crate::segments::{BELL, BELL_OFF, BLUETOOTH, KEYBOARD, PLAY, VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
+use alpheus_bar::grid::{Grid, Style, Tint, text_width};
+use alpheus_bar::list::{self, Boxed};
+use alpheus_bar::segments::{BELL, BELL_OFF, BLUETOOTH, KEYBOARD, PLAY, VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
 pub use alpheus_common::radios::parse_level;
 use alpheus_compositor::compositor::CompositorState;
 use alpheus_config::config::OsdConfig;
@@ -31,7 +31,7 @@ pub const GRACE: Duration = Duration::from_secs(1);
 /// Cells the percentage takes: "100%", " 64%", "255%".
 pub const PERCENT_CELLS: u16 = 4;
 // The pill's glyphs are the bar's (`icons.rs`): the painter draws them.
-pub use crate::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
+pub use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 
 /// What the pill says. One at a time: a newer one replaces it.
 #[derive(Debug, Clone, PartialEq, Eq)]

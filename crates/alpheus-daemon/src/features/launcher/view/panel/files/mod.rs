@@ -11,8 +11,8 @@ use crate::features::launcher::model::{ActionList, Launcher, Recall};
 use crate::features::launcher::view::BoxLayout;
 use crate::features::launcher::view::Hint;
 use crate::features::launcher::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Trail};
-use crate::grid::Style;
-use crate::icons::{FILE_ICON, FOLDER_ICON};
+use alpheus_bar::grid::Style;
+use alpheus_bar::icons::{FILE_ICON, FOLDER_ICON};
 use alpheus_base::clock::LocalTime;
 use std::borrow::Cow;
 
@@ -176,7 +176,7 @@ pub fn preview_area(
     let (x0, y0, x1, y1) = preview_cells(l, b)?;
     let (x0, x1) = (usize::from(x0).saturating_sub(1), usize::from(x1).saturating_sub(1));
     // The launcher's sheet is `Look::Classic` (`launcher::sheet`): its lift is 0, kept in the sum.
-    let lift = i64::from(Look::Classic.lift()) * i64::from(row_height) / i64::from(crate::list::EIGHTHS);
+    let lift = i64::from(Look::Classic.lift()) * i64::from(row_height) / i64::from(alpheus_bar::list::EIGHTHS);
     let row = |r: u16| origin.1.saturating_add(u32::from(r.saturating_sub(1)) * row_height).saturating_add_signed(-lift as i32);
     let (px0, px1) = (origin.0 + edge(x0), origin.0 + edge(x1));
     let (py0, py1) = (row(y0), row(y1));

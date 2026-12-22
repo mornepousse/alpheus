@@ -26,8 +26,8 @@ use crate::rfkill::{self, Airplane};
 use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::host::{Asked, OpenAsk, PopupAsk, PopupKind, Refusal};
 use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
-use crate::state::Msg;
 use crate::wayland::App;
+use alpheus_bar::state::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
 use alpheus_config::config::{ModuleId, OsdConfig, QuickConfig};
@@ -718,7 +718,7 @@ fn quick_build(
     sinks: Vec<Sink>,
     headset: Option<Headset>,
     room: u16,
-) -> Option<(Quick, crate::list::Boxed, String)> {
+) -> Option<(Quick, alpheus_bar::list::Boxed, String)> {
     let backlight = backlight_at_open(&app.bar.config.osd);
     let toggles = [toggle_state(&app.bar.config.quick, Toggle::KeepAwake), toggle_state(&app.bar.config.quick, Toggle::NightLight)];
     let live = quick::live_with(&app.bar, &app.dnd.model(), crate::features::auto::night_row_now(&app.auto));

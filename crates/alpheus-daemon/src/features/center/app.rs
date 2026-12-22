@@ -3,10 +3,10 @@
 //! See: docs/features/control-center.md
 
 use super::Setup;
-use crate::actions::{self, Action};
 use crate::shell::run::spawner;
-use crate::state::Feed;
 use crate::wayland::App;
+use alpheus_bar::actions::{self, Action};
+use alpheus_bar::state::Feed;
 use alpheus_common::center_control;
 use alpheus_common::config::terminals::TermColors;
 use alpheus_common::launcher_ipc::{Reply, Request};
