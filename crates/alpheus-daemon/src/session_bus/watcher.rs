@@ -18,7 +18,7 @@ use super::bus::refusal;
 use super::codec::MAX_SERVICE;
 use super::host::Changes;
 use super::{WATCHER_INTERFACE, WATCHER_PATH};
-use crate::sources::dbus::PROPERTIES;
+use alpheus_sources_dbus::dbus::PROPERTIES;
 use dbus::Message;
 use dbus::arg::{IterAppend, Variant};
 use dbus::strings::{ErrorName, Signature};

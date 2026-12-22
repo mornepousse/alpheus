@@ -4,8 +4,8 @@
 //! "UPower is the one service the daemon may start"); read a peripheral's serial or address.
 //! See: docs/features/bar.md (the battery module), docs/features/notifications.md (the alerts)
 
-use crate::sources::dbus::props::Props;
-use crate::sources::dbus::{Bus, UPOWER, optional};
+use crate::dbus::props::Props;
+use crate::dbus::{Bus, UPOWER, optional};
 use alpheus_vocab::vocab::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
 use std::io;
 
@@ -161,8 +161,8 @@ fn threshold(p: &Props, key: &str) -> Option<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sources::dbus::fake::FakeBus;
-    use crate::sources::dbus::props::Prop;
+    use crate::dbus::fake::FakeBus;
+    use crate::dbus::props::Prop;
 
     const MOUSE: &str = "/org/freedesktop/UPower/devices/battery_hidpp_battery_1";
 

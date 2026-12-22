@@ -422,7 +422,7 @@ fn bluez_restarting_closes_the_detail_and_lets_the_connection_go() {
     assert!(!q.bt.open, "the detail closed");
     assert!(!adapter_seen(&q) && !connection_wanted(Some(&q), 0));
     assert!(!opens_for(&q.bt_leaving(), adapter_seen(&q)), "nothing reopened toward the old owner");
-    let late = quick::bt::BtOrder::Call(crate::sources::dbus::bt_act::ActCall::StopDiscovery { adapter: HCI0.into() });
+    let late = quick::bt::BtOrder::Call(alpheus_sources_dbus::dbus::bt_act::ActCall::StopDiscovery { adapter: HCI0.into() });
     assert!(!opens_for(&[late], adapter_seen(&q)), "nor by a call still made before the new owner shows");
     panel_bt(&mut q, &live, Some(3), Some(bt_view()), Some(3), t).expect("the new owner");
     assert!(adapter_seen(&q) && shown(&live, &q).contains(&Row::Bluetooth), "the row back");
@@ -579,7 +579,7 @@ fn the_taps_follow_the_panel_and_the_followed_attempt_when_there_is_none() {
     let popup = Popups::new(None, false);
     let mut quick = QuickApp::new();
     quick.wifi_tap = Some(Arc::new(WifiTap::new().unwrap()));
-    quick.vpn_tap = Some(Arc::new(crate::sources::dbus::vpn::VpnTap::new().unwrap()));
+    quick.vpn_tap = Some(Arc::new(alpheus_sources_dbus::dbus::vpn::VpnTap::new().unwrap()));
     quick.wifi_tap.as_ref().unwrap().set(WifiScope::Row);
     quick.vpn_tap.as_ref().unwrap().set(VpnScope::Row);
     quick.wifi_sync(&popup);

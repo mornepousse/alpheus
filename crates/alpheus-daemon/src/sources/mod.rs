@@ -16,7 +16,6 @@
 //! docs/features/bar.md ("What the bar reads, and what it writes"), docs/ARCHITECTURE.md
 //! ("Sources: what feeds the loop").
 
-pub mod dbus;
 pub use alpheus_compositor::hypr;
 pub use alpheus_compositor::mango;
 pub use alpheus_compositor::niri;
@@ -25,6 +24,7 @@ pub use alpheus_compositor::sway;
 pub use alpheus_sources::resources;
 pub use alpheus_sources::sound;
 use alpheus_sources::supervise;
+pub use alpheus_sources_dbus::dbus;
 
 use alpheus_base::log::write as log;
 use alpheus_compositor::compositor::CompositorState;

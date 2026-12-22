@@ -82,8 +82,8 @@ pub fn read(bus: &mut dyn Bus) -> io::Result<NetState> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sources::dbus::fake::FakeBus;
-    use crate::sources::dbus::props::Prop;
+    use crate::dbus::fake::FakeBus;
+    use crate::dbus::props::Prop;
 
     const AC: &str = "/org/freedesktop/NetworkManager/ActiveConnection";
 

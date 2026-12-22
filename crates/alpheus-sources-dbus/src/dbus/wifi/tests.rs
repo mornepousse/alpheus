@@ -1,6 +1,6 @@
 use super::*;
-use crate::sources::dbus::fake::{AP, FakeBus, NM_OWNER, WIFI_DEVICE, WIRED_DEVICE};
-use crate::sources::dbus::props::Prop;
+use crate::dbus::fake::{AP, FakeBus, NM_OWNER, WIFI_DEVICE, WIRED_DEVICE};
+use crate::dbus::props::Prop;
 
 /// The recorded Wi-Fi connection's uuid (dbus-nm-active-9.json).
 const RECORDED_UUID: &str = "00000000-0000-0000-0000-000000000009";

@@ -3,12 +3,12 @@
 
 use super::feed::messages as feed_messages;
 use crate::features::battery::PowerState;
-use crate::sources::dbus::fake::FakeBus;
-use crate::sources::dbus::props::Prop;
-use crate::sources::dbus::wifi::ACCESS_POINT;
-use crate::sources::dbus::*;
 use crate::state::Msg;
 use alpheus_sources::system::*;
+use alpheus_sources_dbus::dbus::fake::FakeBus;
+use alpheus_sources_dbus::dbus::props::Prop;
+use alpheus_sources_dbus::dbus::wifi::ACCESS_POINT;
+use alpheus_sources_dbus::dbus::*;
 
 const AP: &str = "/org/freedesktop/NetworkManager/AccessPoint";
 
@@ -81,13 +81,13 @@ fn messages_for_the_bar() {
 mod session {
     use super::super::feed::messages;
     use super::{AP, names, on};
-    use crate::sources::dbus::fake::{FakeBus, signal};
-    use crate::sources::dbus::network::PATH;
-    use crate::sources::dbus::props::Prop;
-    use crate::sources::dbus::tap::UnitsTap;
-    use crate::sources::dbus::wifi::ACCESS_POINT;
-    use crate::sources::dbus::{Domain, DomainLog, PROPERTIES, SessionOptions, SystemState, Trusted, Uplink, session};
     use crate::state::Msg;
+    use alpheus_sources_dbus::dbus::fake::{FakeBus, signal};
+    use alpheus_sources_dbus::dbus::network::PATH;
+    use alpheus_sources_dbus::dbus::props::Prop;
+    use alpheus_sources_dbus::dbus::tap::UnitsTap;
+    use alpheus_sources_dbus::dbus::wifi::ACCESS_POINT;
+    use alpheus_sources_dbus::dbus::{Domain, DomainLog, PROPERTIES, SessionOptions, SystemState, Trusted, Uplink, session};
     use std::collections::VecDeque;
 
     /// A session over the network domain until the script ends, every publication accepted.

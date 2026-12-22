@@ -1,5 +1,5 @@
 use super::*;
-use crate::sources::dbus::tap::Wake;
+use crate::dbus::tap::Wake;
 
 const OWNER: &str = ":1.42";
 const BAT0: &str = "/org/freedesktop/UPower/devices/battery_BAT0";

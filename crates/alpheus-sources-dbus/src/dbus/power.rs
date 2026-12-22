@@ -34,8 +34,8 @@ pub fn read(bus: &mut dyn Bus) -> io::Result<ProfileState> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sources::dbus::fake::{FakeBus, POWER_OWNER};
-    use crate::sources::dbus::props::{Prop, Props};
+    use crate::dbus::fake::{FakeBus, POWER_OWNER};
+    use crate::dbus::props::{Prop, Props};
 
     #[test]
     fn the_active_profile_and_the_offered_ones_through_the_owner() {

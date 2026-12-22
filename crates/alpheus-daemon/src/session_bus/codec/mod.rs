@@ -21,10 +21,10 @@ use super::{
     MPRIS_PATH, MPRIS_PLAYER_INTERFACE, NOTIFICATIONS_INTERFACE, NOTIFICATIONS_PATH, PORTAL_PATH, PROPERTIES_INTERFACE, Prop, PropSet,
     PropValue, SETTINGS_INTERFACE, SYSTEMD_MANAGER, SYSTEMD_PATH, Status, WATCHER_INTERFACE,
 };
-use crate::sources::dbus::BUS_DRIVER;
-use crate::sources::dbus::dbusrs_bus::sig;
 /// Moved to `text` (shared with the sound model); kept here for the codec and its callers.
 pub use alpheus_base::text::{clean, invisible};
+use alpheus_sources_dbus::dbus::BUS_DRIVER;
+use alpheus_sources_dbus::dbus::dbusrs_bus::sig;
 use alpheus_vocab::vocab::{Action, Incoming, Urgency};
 use dbus::Message;
 use dbus::arg::{ArgType, Iter};

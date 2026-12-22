@@ -4,8 +4,8 @@ mod alert;
 mod app;
 mod panel;
 
-pub use crate::sources::dbus::charge::{ChargeAct, DbusChargeAct};
 pub use alpheus_config::config::{BatteryConfig, BatteryVisibility};
+pub use alpheus_sources_dbus::dbus::charge::{ChargeAct, DbusChargeAct};
 pub(crate) use app::{BatteryApp, Out, battery_request};
 pub(crate) use panel::{BatteryDetail, draw_row, shows as row_shows};
 

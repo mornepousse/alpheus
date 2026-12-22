@@ -11,9 +11,9 @@ use crate::features::quick::bt::{Bt, BtOrder};
 use crate::features::quick::taken::bt_scope_for;
 use crate::features::quick::{self, Quick, QuickAction};
 use crate::shell::popup::Popups;
-use crate::sources::dbus::bt_act::{ActCall, ActError, AgentReply, AgentRequest, BtAct, BtEvent};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
+use alpheus_sources_dbus::dbus::bt_act::{ActCall, ActError, AgentReply, AgentRequest, BtAct, BtEvent};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode as Trigger, PostAction};
 use std::time::Instant;
@@ -335,10 +335,10 @@ impl App {
 pub(crate) mod tests {
     use super::*;
     use crate::features::quick::{self, Focus};
-    use crate::sources::dbus::bt_act::AgentId;
     use crate::state::{Bar, Msg};
     use alpheus_config::config::BarConfig;
     use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtState, BtView};
+    use alpheus_sources_dbus::dbus::bt_act::AgentId;
     use std::time::Instant;
 
     pub(crate) const HCI0: &str = "/org/bluez/hci0";

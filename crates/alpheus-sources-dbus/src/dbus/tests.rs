@@ -4,7 +4,7 @@ use super::fake::{
 use super::props::Prop;
 use super::wifi::WifiChange;
 use super::*;
-use crate::sources::dbus::upower::DISPLAY_DEVICE;
+use crate::dbus::upower::DISPLAY_DEVICE;
 use alpheus_sources::system::*;
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -1388,7 +1388,7 @@ fn a_refused_activation_is_not_retried_and_leaves_the_session_alone() {
 
 #[test]
 fn the_activation_is_logged_with_fixed_words() {
-    use crate::sources::dbus::upower::activate_if_absent;
+    use crate::dbus::upower::activate_if_absent;
     let mut bus = FakeBus::workstation();
     bus.owners.remove(UPOWER);
     let mut lines = Vec::new();

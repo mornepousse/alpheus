@@ -14,10 +14,10 @@ use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
 use crate::segments::{BLUETOOTH, BLUETOOTH_CONNECTED};
 use crate::session::{self, Activation};
-use crate::sources::dbus::bt_act::{ActCall, ActError, AgentId, AgentReply, AgentRequest};
 use alpheus_base::text;
 use alpheus_common::backends::bluetooth::{PowerPlan, connect_after_pairing, connect_already_done, paired_key, power_plan};
 use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtScope, BtState, BtView};
+use alpheus_sources_dbus::dbus::bt_act::{ActCall, ActError, AgentId, AgentReply, AgentRequest};
 use std::time::{Duration, Instant};
 
 /// The most devices the detail lists, paired and nearby together.

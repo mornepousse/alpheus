@@ -26,7 +26,6 @@ use crate::rfkill::{self, Airplane};
 use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::host::{Asked, OpenAsk, PopupAsk, PopupKind, Refusal};
 use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
-use crate::sources::dbus::wifi::WifiTap;
 use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
@@ -34,6 +33,7 @@ use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
 use alpheus_config::config::{ModuleId, OsdConfig, QuickConfig};
 use alpheus_sources::backlight::{self, Reread};
 use alpheus_sources::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
+use alpheus_sources_dbus::dbus::wifi::WifiTap;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::path::Path;
 use std::sync::Arc;
@@ -59,13 +59,13 @@ pub(crate) struct QuickApp {
     pub(crate) wifi_tap: Option<Arc<WifiTap>>,
     /// Shared with the D-Bus thread (`sources::dbus::bt::BtTap`): what the open quick panel shows
     /// of Bluetooth. None without the quick module or the Bluetooth domain.
-    pub(crate) bt_tap: Option<Arc<crate::sources::dbus::bt::BtTap>>,
+    pub(crate) bt_tap: Option<Arc<alpheus_sources_dbus::dbus::bt::BtTap>>,
     /// Shared with the D-Bus thread (`sources::dbus::vpn::VpnTap`): what the open quick panel shows
     /// of the VPNs. None without the quick module or the network domain.
-    pub(crate) vpn_tap: Option<Arc<crate::sources::dbus::vpn::VpnTap>>,
+    pub(crate) vpn_tap: Option<Arc<alpheus_sources_dbus::dbus::vpn::VpnTap>>,
     /// The quick panel's acting Bluetooth connection (bt_app.rs): only while the Bluetooth detail
     /// is open or a call is in flight. None at rest.
-    pub(crate) bt_act: Option<crate::sources::dbus::bt_act::BtAct>,
+    pub(crate) bt_act: Option<alpheus_sources_dbus::dbus::bt_act::BtAct>,
     /// Its fd's source on the loop, while it lives.
     pub(crate) bt_source: Option<smithay_client_toolkit::reexports::calloop::RegistrationToken>,
     /// An attempt on a new network still followed once the panel closed: the Wi-Fi stays read for

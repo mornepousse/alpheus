@@ -47,7 +47,6 @@ use crate::shell::overlay::CloseReason;
 use crate::shell::socket::Server;
 use crate::shell::socket::glue::{launcher_socket_outcome, watch_launcher_socket};
 use crate::sources;
-use crate::sources::dbus::Domain;
 use crate::sources::resources;
 use crate::state::{Bar, Msg};
 use crate::wayland::App;
@@ -59,6 +58,7 @@ use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, ThemeSource, effective_mode, resolve_dir};
 use alpheus_config::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
 use alpheus_sources::pipewire::Scope;
+use alpheus_sources_dbus::dbus::Domain;
 // `Scheme`: calloop's `Mode` is already in scope.
 use alpheus_common::theme::{Mode as Scheme, Roles};
 use alpheus_common::{paths, shutdown};

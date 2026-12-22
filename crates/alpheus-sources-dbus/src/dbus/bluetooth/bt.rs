@@ -19,9 +19,9 @@
 //! devices are inserted once, by signal strength").
 
 use super::bluez::{ADAPTER, DEVICE};
-use crate::sources::dbus::props::Props;
-pub use crate::sources::dbus::tap::BtTap;
-use crate::sources::dbus::{BLUEZ, Bus, under};
+use crate::dbus::props::Props;
+pub use crate::dbus::tap::BtTap;
+use crate::dbus::{BLUEZ, Bus, under};
 use alpheus_base::log::write as log;
 use alpheus_common::backends::bluetooth::adapter_blocked;
 use alpheus_sources::pipewire::drawable;
@@ -314,8 +314,8 @@ fn adapter_of(path: &str, p: &Props) -> BtAdapter {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sources::dbus::fake::{BLUEZ_OWNER, FakeBus};
-    use crate::sources::dbus::props::{Prop, Props};
+    use crate::dbus::fake::{BLUEZ_OWNER, FakeBus};
+    use crate::dbus::props::{Prop, Props};
 
     const HCI0: &str = "/org/bluez/hci0";
     const HEADSET: &str = "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_02";

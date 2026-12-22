@@ -1,8 +1,8 @@
 use super::*;
 use alpheus_sources::system::VpnProfile;
 
-use crate::sources::dbus::fake::{FakeBus, NM_OWNER};
-use crate::sources::dbus::props::{Prop, Props};
+use crate::dbus::fake::{FakeBus, NM_OWNER};
+use crate::dbus::props::{Prop, Props};
 
 const SETTINGS: &str = "/org/freedesktop/NetworkManager/Settings";
 const ACTIVE: &str = "/org/freedesktop/NetworkManager/ActiveConnection";
@@ -10,7 +10,7 @@ const ROOT: &str = "/org/freedesktop/NetworkManager";
 
 /// A fictional OpenVPN profile (uuid ...20) and a WireGuard one (the workstation's tunnel ...2),
 /// saved; the OpenVPN one active too (a plugin VPN: `Vpn` true).
-pub(in crate::sources::dbus) fn vpn_bus() -> FakeBus {
+pub(in crate::dbus) fn vpn_bus() -> FakeBus {
     let mut bus = FakeBus::workstation();
     let (plugin, wg) = (format!("{SETTINGS}/20"), format!("{SETTINGS}/21"));
     bus.connections = Some(vec![plugin.clone(), wg.clone()]);
@@ -37,7 +37,7 @@ pub(in crate::sources::dbus) fn vpn_bus() -> FakeBus {
 
 impl FakeBus {
     /// The root's ActiveConnections, by number.
-    pub(in crate::sources::dbus) fn set_actives(&mut self, ns: &[u32]) {
+    pub(in crate::dbus) fn set_actives(&mut self, ns: &[u32]) {
         let paths = ns.iter().map(|n| format!("{ACTIVE}/{n}")).collect();
         self.props_mut(ROOT, network::INTERFACE).0.insert("ActiveConnections".into(), Prop::Paths(paths));
     }
@@ -177,7 +177,7 @@ fn a_hung_settings_call_ends_the_listing_after_one_timeout() {
 #[test]
 fn a_listing_that_times_out_keeps_the_list_stale_and_logs_once() {
     let mut bus = vpn_bus();
-    bus.failing.insert(crate::sources::dbus::wifi::SETTINGS_PATH.into());
+    bus.failing.insert(crate::dbus::wifi::SETTINGS_PATH.into());
     let (mut r, s) = open(&mut bus, VpnScope::Row);
     assert!(s.profiles.is_empty());
     assert_eq!(count(&bus, "GetSettings"), 0);
@@ -198,7 +198,7 @@ fn a_hung_listing_after_a_state_returns_the_last_state() {
     let mut bus = vpn_bus();
     let (mut r, first) = open(&mut bus, VpnScope::Detail);
     let before = count(&bus, "GetAll");
-    bus.failing.insert(crate::sources::dbus::wifi::SETTINGS_PATH.into());
+    bus.failing.insert(crate::dbus::wifi::SETTINGS_PATH.into());
     assert_eq!(r.reread(&mut bus).unwrap().unwrap(), first, "the last state, not one with fresh actives");
     assert_eq!(count(&bus, "GetAll"), before, "the actives are not read after a hung listing: {:?}", bus.calls);
     assert!(r.stale, "the list stays stale");
@@ -306,7 +306,7 @@ fn at_most_64_connections_and_16_actives_read() {
     assert_eq!(s.active.len(), 16);
 }
 
-use crate::sources::dbus::props::busctl as fixture;
+use crate::dbus::props::busctl as fixture;
 
 fn connection(json: &str) -> Props {
     fixture::get_all(&format!(r#"{{"type":"a{{sv}}","data":[{json}]}}"#))

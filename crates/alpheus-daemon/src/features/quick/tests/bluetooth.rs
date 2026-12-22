@@ -34,8 +34,8 @@ fn focus_bluetooth_opens_the_detail() {
 #[test]
 fn the_bluetooth_detail_follows_its_view() {
     use crate::features::quick::bt::BtOrder;
-    use crate::sources::dbus::bt_act::ActCall;
     use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtView};
+    use alpheus_sources_dbus::dbus::bt_act::ActCall;
     let mut w = World::full();
     w.bluetooth = Some(BtState::On { devices: vec![] });
     let adapter = "/org/bluez/hci0";
@@ -91,7 +91,7 @@ fn clavier_view() -> BtView {
 #[test]
 fn a_double_enter_on_a_device_calls_once() {
     use crate::features::quick::bt::BtOrder;
-    use crate::sources::dbus::bt_act::ActCall;
+    use alpheus_sources_dbus::dbus::bt_act::ActCall;
     let mut w = World::full();
     w.bluetooth = Some(BtState::On { devices: vec![] });
     let t = Instant::now();
@@ -109,7 +109,7 @@ fn a_double_enter_on_a_device_calls_once() {
 #[test]
 fn a_held_key_never_answers_a_code_question() {
     use crate::features::quick::bt::{BtOrder, Code};
-    use crate::sources::dbus::bt_act::{ActCall, AgentId, AgentReply, AgentRequest};
+    use alpheus_sources_dbus::dbus::bt_act::{ActCall, AgentId, AgentReply, AgentRequest};
     let mut w = World::full();
     w.bluetooth = Some(BtState::On { devices: vec![] });
     let t = Instant::now();
@@ -136,7 +136,7 @@ fn a_held_key_never_answers_a_code_question() {
 #[test]
 fn the_question_cancels_forget() {
     use crate::features::quick::bt::BtOrder;
-    use crate::sources::dbus::bt_act::{ActCall, AgentId, AgentReply, AgentRequest};
+    use alpheus_sources_dbus::dbus::bt_act::{ActCall, AgentId, AgentReply, AgentRequest};
     let mut w = World::full();
     w.bluetooth = Some(BtState::On { devices: vec![] });
     let t = Instant::now();
@@ -169,7 +169,7 @@ fn the_question_cancels_forget() {
 #[test]
 fn bluetooth_deadlines_and_logs_go_through_due() {
     use crate::features::quick::bt::{BtOrder, CALL_DEADLINE};
-    use crate::sources::dbus::bt_act::ActCall;
+    use alpheus_sources_dbus::dbus::bt_act::ActCall;
     let mut w = World::full();
     w.bluetooth = Some(BtState::On { devices: vec![] });
     let t = Instant::now();
@@ -200,7 +200,7 @@ fn bluetooth_deadlines_and_logs_go_through_due() {
 #[test]
 fn a_press_on_the_asking_device_confirms_forget() {
     use crate::features::quick::bt::BtOrder;
-    use crate::sources::dbus::bt_act::ActCall;
+    use alpheus_sources_dbus::dbus::bt_act::ActCall;
     let mut w = World::full();
     w.bluetooth = Some(BtState::On { devices: vec![] });
     let t = Instant::now();

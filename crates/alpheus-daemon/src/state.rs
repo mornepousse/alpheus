@@ -75,7 +75,7 @@ pub enum Msg {
     Units(Option<u32>),
     /// The Wi-Fi uplink, only with `[auto] shield` (`sources::dbus::uplink`): read by the automatic
     /// behaviours before the bar keeps anything, never drawn.
-    Uplink(crate::sources::dbus::Uplink),
+    Uplink(alpheus_sources_dbus::dbus::Uplink),
     /// The failed-units count was just read, whatever it said (sent outside the published state: a
     /// second read of the same count changes nothing the bar draws). No redraw: it asks the user
     /// manager's count again (the user's own link, `failed/app/mod.rs`).

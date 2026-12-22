@@ -1,10 +1,10 @@
 //! The keeper inside a session, over the in-memory bus and acting connection (`fake.rs`).
 
 use super::*;
-use crate::sources::dbus::SessionOptions;
-use crate::sources::dbus::fake::{FakeBus, FakeChargeAct, Step, UPOWER_OWNER, signal, with_names};
-use crate::sources::dbus::props::Prop;
-use crate::sources::dbus::{Domain, DomainLog, LOGIN1_MANAGER, PROPERTIES, Signal, SystemState, UPOWER, UnitsTap, session};
+use crate::dbus::SessionOptions;
+use crate::dbus::fake::{FakeBus, FakeChargeAct, Step, UPOWER_OWNER, signal, with_names};
+use crate::dbus::props::Prop;
+use crate::dbus::{Domain, DomainLog, LOGIN1_MANAGER, PROPERTIES, Signal, SystemState, UPOWER, UnitsTap, session};
 use std::cell::RefCell;
 use std::io;
 
@@ -234,7 +234,7 @@ fn a_failed_reread_after_a_refused_full_charge_still_clears_the_one_shot() {
     let steps: &[Step] = &[
         (Signal::poke(), ask_full),
         (Signal::poke(), |b| {
-            b.failing.insert(crate::sources::dbus::upower::DISPLAY_DEVICE.into());
+            b.failing.insert(crate::dbus::upower::DISPLAY_DEVICE.into());
         }),
     ];
     let (seen, end) = run_charging_to_its_end(&mut bus, Some(true), &act, steps);

@@ -299,7 +299,7 @@ pub struct App {
     /// (`quick/app/mod.rs`).
     pub(crate) quick: crate::features::quick::app::QuickApp,
     /// The failed-units count's word to the D-Bus thread; None without the `Units` domain.
-    pub(crate) units_tap: Option<Arc<crate::sources::dbus::UnitsTap>>,
+    pub(crate) units_tap: Option<Arc<alpheus_sources_dbus::dbus::UnitsTap>>,
     /// The power menu's timer, armed only while it is open and the reboot or power-off question
     /// (3 s) is pending, and when `alpheus-launch --power` opened it (features/power/power_app.rs).
     pub(crate) power: crate::features::power::PowerApp,

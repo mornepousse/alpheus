@@ -6,12 +6,12 @@ use super::*;
 use crate::features::shield::app::ShieldApp;
 use crate::features::shield::run::run_job;
 use crate::features::shield::{Edge, Finish, ShieldMail, Step, read_flag};
-use crate::sources::dbus::Uplink;
 use crate::startup::route::ask_shield;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, Captured};
 use alpheus_common::temp_path::TempPath;
 use alpheus_config::config::ShieldConfig;
+use alpheus_sources_dbus::dbus::Uplink;
 
 const UNTRUSTED: Uplink = Uplink::Wifi { id: 7, trusted: false };
 const TRUSTED: Uplink = Uplink::Wifi { id: 8, trusted: true };
@@ -173,13 +173,13 @@ fn an_unknown_shield_waits_for_the_flag() {
 
 #[test]
 fn no_ssid_is_ever_held_or_shown() {
-    use crate::sources::dbus::fake::FakeBus;
-    use crate::sources::dbus::props::Prop;
+    use alpheus_sources_dbus::dbus::fake::FakeBus;
+    use alpheus_sources_dbus::dbus::props::Prop;
     let mut bus = FakeBus::workstation();
     bus.with_wifi();
     let ap = "/org/freedesktop/NetworkManager/AccessPoint/10";
     bus.props_mut(ap, "org.freedesktop.NetworkManager.AccessPoint").0.insert("Ssid".into(), Prop::Bytes(b"Cafe-Libre".to_vec()));
-    let uplink = crate::sources::dbus::uplink::read(&mut bus, &["Maison-Test".to_string()]).unwrap().unwrap();
+    let uplink = alpheus_sources_dbus::dbus::uplink::read(&mut bus, &["Maison-Test".to_string()]).unwrap().unwrap();
     let mut r = rig("no_ssid_is_ever_held_or_shown");
     r.uplink(uplink);
     r.flag(true);

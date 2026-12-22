@@ -4,8 +4,8 @@
 //! is in flight; count the display device's state as an unplug; panic.
 //! See: docs/decisions.md ("The charge limit goes through UPower, and alpheus reasserts it at start")
 
-use crate::sources::dbus::tap::ChargeTap;
-use crate::sources::dbus::upower::Limitable;
+use crate::dbus::tap::ChargeTap;
+use crate::dbus::upower::Limitable;
 use std::sync::Arc;
 
 mod act;
