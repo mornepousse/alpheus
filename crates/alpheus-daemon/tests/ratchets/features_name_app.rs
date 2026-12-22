@@ -1,7 +1,7 @@
 //! I1a: a feature never names `App`, except in its Wayland glue. The glue is a `Dispatch` impl or a
 //! `QueueHandle<App>` parameter (and the `use` lines of a file that has one), in a listed file. Any
-//! other line of a feature that names `App` or the `wayland` module is counted, file by file, and
-//! only goes down, target 0. See docs/ARCHITECTURE.md, "Invariants".
+//! other occurrence in a feature of `App` or the `wayland` module is counted (each occurrence, not
+//! each line), file by file, and only goes down, target 0. See docs/ARCHITECTURE.md, "Invariants".
 
 use super::{feature_of, production_code_without_comments, production_files};
 
@@ -15,27 +15,30 @@ fn is_ident(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
 
-/// Whether `line` holds `word` as a whole identifier.
-fn has_word(line: &str, word: &str) -> bool {
-    line.match_indices(word).any(|(at, _)| {
-        !line[..at].chars().next_back().is_some_and(is_ident) && !line[at + word.len()..].chars().next().is_some_and(is_ident)
-    })
+/// How many times `line` holds `word` as a whole identifier.
+fn count_word(line: &str, word: &str) -> usize {
+    line.match_indices(word)
+        .filter(|(at, _)| {
+            !line[..*at].chars().next_back().is_some_and(is_ident) && !line[at + word.len()..].chars().next().is_some_and(is_ident)
+        })
+        .count()
 }
 
-/// What a file's production code does with `App`: `(glue lines, other lines)` naming `App` or
-/// `wayland`. A glue line holds `QueueHandle<` or `Dispatch<`; the `use` lines of a file that has
-/// a glue line are glue too.
+/// What a file's production code does with `App`: `(glue, other)` occurrences of `App` or
+/// `wayland`, each one counted, so a second `App` on a line, or a method added to an existing
+/// `impl App {`, is not hidden by the line it joins. A glue occurrence is on a line holding
+/// `QueueHandle<` or `Dispatch<`; the `use` lines of a file that has a glue line are glue too.
 pub fn naming(text: &str) -> (usize, usize) {
     let code = production_code_without_comments(text);
-    let names = |l: &str| has_word(l, "App") || has_word(l, "wayland");
+    let names = |l: &str| count_word(l, "App") + count_word(l, "wayland");
     let glue = |l: &str| l.contains("QueueHandle<") || l.contains("Dispatch<");
-    let has_glue = code.lines().any(|l| names(l) && glue(l));
+    let has_glue = code.lines().any(|l| names(l) > 0 && glue(l));
     let (mut in_glue, mut other) = (0, 0);
-    for line in code.lines().filter(|l| names(l)) {
+    for line in code.lines().filter(|l| names(l) > 0) {
         if glue(line) || (has_glue && line.trim_start().starts_with("use ")) {
-            in_glue += 1;
+            in_glue += names(line);
         } else {
-            other += 1;
+            other += names(line);
         }
     }
     (in_glue, other)
@@ -70,13 +73,13 @@ pub fn differences(found: &[(String, usize, usize)], rows: &[(&str, usize)], glu
         }
         match rows.iter().find(|(p, _)| p == path) {
             None if *other > 0 => out.push(format!(
-                "{path}: {other} lines name App outside the glue, not listed: take what it needs as arguments (I1a), not `&mut App`"
+                "{path}: {other} occurrences of App or wayland outside the glue, not listed: take what it needs as arguments (I1a), not `&mut App`"
             )),
             Some((_, row)) if other > row => {
-                out.push(format!("{path}: {other} lines name App, over {row}: take what it needs as arguments (I1a)"));
+                out.push(format!("{path}: {other} occurrences of App or wayland, over {row}: take what it needs as arguments (I1a)"));
             }
             Some((_, row)) if other < row => {
-                out.push(format!("{path}: {other} lines name App, under {row}: lower the row of {path} to {other}"));
+                out.push(format!("{path}: {other} occurrences of App or wayland, under {row}: lower the row of {path} to {other}"));
             }
             _ => {}
         }
@@ -106,8 +109,14 @@ fn features_name_app_only_in_glue() {
 #[test]
 fn a_dispatch_impl_and_a_queue_handle_are_glue_and_other_names_are_not() {
     let text = "use crate::wayland::App;\nimpl Dispatch<X, ()> for App {\n}\nfn bind(qh: &QueueHandle<App>) {}\nfn f(app: &mut App) {}\nstruct QuickApp;\n";
-    assert_eq!(naming(text), (3, 1));
-    assert_eq!(naming("use crate::wayland::App;\nfn f(app: &mut App) {}\n"), (0, 2));
+    assert_eq!(naming(text), (4, 1));
+    assert_eq!(naming("use crate::wayland::App;\nfn f(app: &mut App) {}\n"), (0, 3));
+}
+
+#[test]
+fn every_occurrence_counts_not_only_every_line() {
+    assert_eq!(naming("fn f(a: &mut App, b: &App) -> Option<App> {}\n"), (0, 3));
+    assert_eq!(naming("fn f(a: &mut App) {}\nfn g(a: &mut App) {}\n"), (0, 2));
 }
 
 #[test]
@@ -121,9 +130,9 @@ fn a_new_offender_a_stale_row_and_a_new_glue_file_all_fail() {
     let f = |p: &str, g, o| (p.to_string(), g, o);
     let said = differences(&[f("a", 0, 2), f("b", 1, 0), f("c", 0, 1)], &[("a", 1), ("d", 3)], &["e"]);
     assert_eq!(said.len(), 5, "{said:?}");
-    assert!(said[0].contains("a: 2 lines") && said[0].contains("over 1"));
+    assert!(said[0].contains("a: 2 occurrences") && said[0].contains("over 1"));
     assert!(said[1].contains("b:") && said[1].contains("not a glue file"));
-    assert!(said[2].contains("c: 1 lines") && said[2].contains("not listed"));
+    assert!(said[2].contains("c: 1 occurrences") && said[2].contains("not listed"));
     assert!(said[3].contains("d:") && said[3].contains("remove the row"));
     assert!(said[4].contains("e:") && said[4].contains("GLUE_FILES"));
     assert!(differences(&[f("a", 0, 1)], &[("a", 1)], &[]).is_empty());
