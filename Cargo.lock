@@ -69,6 +69,8 @@ dependencies = [
  "alpheus-surface",
  "alpheus-vocab",
  "cosmic-text",
+ "insta",
+ "png",
 ]
 
 [[package]]

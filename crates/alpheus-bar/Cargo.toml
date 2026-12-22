@@ -6,7 +6,13 @@ rust-version.workspace = true
 license.workspace = true
 description = "What the bar paints: its state and messages, the modules' table, the layout, the segments, the clicks' actions, the tooltips, the placement, the painter and the background."
 
+[features]
+# The test helper of the painter (the PNG writer of the renders) for the tests of the crates
+# above; never in a binary.
+testing = ["dep:png"]
+
 [dependencies]
+png = { workspace = true, optional = true }
 alpheus-base.workspace = true
 alpheus-common.workspace = true
 alpheus-compositor.workspace = true
@@ -18,6 +24,12 @@ alpheus-sources-dbus.workspace = true
 alpheus-surface.workspace = true
 alpheus-vocab.workspace = true
 cosmic-text.workspace = true
+
+[dev-dependencies]
+alpheus-common = { workspace = true, features = ["testing"] }
+alpheus-compositor = { workspace = true, features = ["testing"] }
+insta.workspace = true
+png.workspace = true
 
 [lints]
 workspace = true
