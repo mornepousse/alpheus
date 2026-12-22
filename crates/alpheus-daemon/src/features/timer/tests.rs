@@ -3,8 +3,8 @@
 //! the time it wants.
 
 use super::*;
-use crate::config::TimerIdle;
 use crate::features::notify::Urgency;
+use alpheus_config::config::TimerIdle;
 
 /// Lengths used by every test: 25 minutes of work, 5 of short break, 15 of long break, 4 rounds.
 const L: Lengths = Lengths { work: 25 * MINUTE_MS, short: 5 * MINUTE_MS, long: 15 * MINUTE_MS, rounds: 4 };

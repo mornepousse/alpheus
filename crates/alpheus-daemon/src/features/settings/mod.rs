@@ -16,9 +16,9 @@
 //!
 //! See: docs/features/settings.md, docs/features/control-center.md (the Settings tab).
 
-use crate::config::{BarConfig, get_key};
 use alpheus_common::settings::keys::Key;
 use alpheus_common::wire::settings::Origin;
+use alpheus_config::config::{BarConfig, get_key};
 use std::path::{Path, PathBuf};
 
 pub mod app;
@@ -32,7 +32,7 @@ pub mod overlay;
 mod tests;
 mod theme;
 
-pub use crate::config::Stale;
+pub use alpheus_config::config::Stale;
 pub(crate) use app::request as settings_request;
 pub use file::{ReadFile, Saved, parse, print, read, write};
 pub use overlay::overlay;
@@ -88,7 +88,7 @@ pub struct SettingsApp {
     pub clock: clock_tick::ClockTick,
     /// The `[resources]` the reader on the loop has to follow: set by a change of `show` or
     /// `disk_mounts`, taken by the reader's next tick (the same timer, never a second one).
-    pub reader: Option<crate::config::ResourcesConfig>,
+    pub reader: Option<alpheus_config::config::ResourcesConfig>,
 }
 
 impl SettingsApp {

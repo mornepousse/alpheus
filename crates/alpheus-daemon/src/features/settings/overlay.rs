@@ -3,8 +3,8 @@
 //! passes (a bound moved, a module gone) is dropped alone and reported by key.
 
 use super::file::Saved;
-use crate::config::{BarConfig, Raw, Stale, finish, set_key};
 use alpheus_common::settings::keys::{File, KEYS};
+use alpheus_config::config::{BarConfig, Raw, Stale, finish, set_key};
 
 /// `base` with the saved bar keys laid over it, and the keys that did not pass. The launcher's and
 /// the theme's keys are laid over their own files by their own readers.

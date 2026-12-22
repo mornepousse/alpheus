@@ -7,11 +7,11 @@
 use super::{Background, color};
 pub(crate) use super::{CLEAR, OnBlock, Px, fitted_radius, in_state, over, round_block, round_corners};
 use crate::background::cell_edge;
-use crate::config::ModuleId;
 use crate::grid::{Group, Tint};
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape};
 use alpheus_common::theme::{Rgb, Roles};
+use alpheus_config::config::ModuleId;
 use alpheus_paint::masks::MaskCache;
 use alpheus_paint::pixels::premultiplied;
 

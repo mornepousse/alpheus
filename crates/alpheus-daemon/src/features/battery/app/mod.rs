@@ -4,7 +4,6 @@
 //! Never: give an alert while the server does not hold the name; start a thread or run a command; panic.
 //! See: docs/features/notifications.md, docs/decisions.md ("A battery alert is given only while the server serves")
 
-use crate::config::BarConfig;
 use crate::features::battery::Battery;
 use crate::features::battery::PowerState;
 use crate::features::battery::alert::{Alert, BatteryAlerts, alert_notification, alerts_wanted};
@@ -17,6 +16,7 @@ use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{NOT_YET, Reply, Request};
 use alpheus_common::wire::battery::{BatteryBody, encode};
+use alpheus_config::config::BarConfig;
 use std::sync::Arc;
 
 /// What a reading asks of the root.

@@ -21,7 +21,6 @@
 //! `module_colors` does), docs/decisions.md ("A source that is down is not a state").
 
 use crate::compositor::CompositorState;
-use crate::config::{BarConfig, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
 use crate::features::battery::charge_style;
 use crate::features::media::MediaView;
 use crate::features::notify::NotifyView;
@@ -35,6 +34,7 @@ use crate::session_bus::icons::{Icon, TrayIcon};
 use crate::state::{Failed, Feed};
 use crate::system::{BtState, Link, NetState, Reach, Resources, SoundState};
 use alpheus_common::theme::settings::ModuleColors;
+use alpheus_config::config::{BarConfig, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
 
 // Material Design glyphs of the Nerd Font, checked by name in the post table
 // of JetBrainsMonoNerdFontMono-Regular.ttf (3.4.0).
@@ -124,7 +124,7 @@ pub(crate) fn power(c: &BarConfig) -> Option<Segment> {
 }
 
 /// The quick panel's button: `[quick] glyph` alone, one click zone; none when the glyph is empty.
-pub(crate) fn quick(c: &crate::config::QuickConfig) -> Option<Segment> {
+pub(crate) fn quick(c: &alpheus_config::config::QuickConfig) -> Option<Segment> {
     (!c.glyph.is_empty()).then(|| module_segment(ModuleId::Quick, vec![piece(c.glyph.clone(), Style::NORMAL)]))
 }
 

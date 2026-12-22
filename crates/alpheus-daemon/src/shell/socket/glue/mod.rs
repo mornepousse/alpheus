@@ -373,7 +373,7 @@ impl App {
             let out = ShieldApp::answer(self.shield.as_mut(), request, conn, watched, quick, std::time::Instant::now());
             return self.map_shield(out);
         }
-        let module_on = self.bar.config.modules.contains(&crate::config::ModuleId::Displays);
+        let module_on = self.bar.config.modules.contains(&alpheus_config::config::ModuleId::Displays);
         let wait = |d: &mut OutputsApp, p| d.wait(p, self.loop_handle.as_ref());
         let out = OutputsApp::answer(self.displays.as_mut(), request, conn, &self.qh, wait, module_on);
         self.map_displays(out);

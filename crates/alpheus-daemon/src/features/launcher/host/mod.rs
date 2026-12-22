@@ -3,7 +3,6 @@
 //! `guarded`: a launcher error closes the launcher, never the bar.
 
 use crate::compositor::Toplevel;
-use crate::config::FontConfig;
 use crate::features::launcher::config::{LauncherConfig, config_path};
 use crate::features::launcher::files::recent::RecentPlan;
 use crate::features::launcher::history::History;
@@ -24,6 +23,7 @@ use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{DmenuFlags, Reply, Request};
 use alpheus_common::paths;
+use alpheus_config::config::FontConfig;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction};
 use smithay_client_toolkit::reexports::client::QueueHandle;
@@ -237,7 +237,7 @@ pub(crate) fn read_config(config_dir: &Path, saved: &toml::Table, log: &mut dyn 
     let (mut config, warning, stale) = LauncherConfig::load_over(&config_path(config_dir), saved);
     if let Some(w) = warning {
         log(&w);
-        config.ignored = Some(format!("launcher.toml ignored: {}", crate::config::screen_text(&w)));
+        config.ignored = Some(format!("launcher.toml ignored: {}", alpheus_config::config::screen_text(&w)));
     }
     for s in &stale {
         log(&format!("settings: a saved setting was not applied: {}", s.key));

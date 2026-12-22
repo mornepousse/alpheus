@@ -11,8 +11,8 @@
 //!
 //! See: docs/ARCHITECTURE.md ("The core"), docs/features/bar.md.
 
-use crate::config::ModuleId;
 use crate::session_bus::ItemKey;
+use alpheus_config::config::ModuleId;
 pub use alpheus_surface::grid::*;
 
 /// The bar's grid: its zones target a module, a workspace or a tray icon.

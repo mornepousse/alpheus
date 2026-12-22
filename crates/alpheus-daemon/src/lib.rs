@@ -19,7 +19,7 @@ pub use alpheus_common::radios::{kbd_backlight, rfkill};
 mod bar_pointer;
 pub use alpheus_base::clock;
 pub mod compositor;
-pub mod config;
+pub use alpheus_config::config;
 pub mod features;
 pub mod grid;
 pub mod icons;

@@ -3,10 +3,10 @@
 
 use super::*;
 use crate::compositor::example;
-use crate::config::BarConfig;
 use crate::state::Msg;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::BarStyle;
+use alpheus_config::config::BarConfig;
 
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
 

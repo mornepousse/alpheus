@@ -18,7 +18,6 @@
 //! See: docs/adding-a-module.md (the recipe, step by step), docs/features/bar.md (the table of
 //! modules a reader sees), docs/ARCHITECTURE.md ("The core").
 
-use crate::config::{ModuleId, OsdConfig};
 use crate::features::battery;
 use crate::grid::{GroupKind, Hue};
 use crate::layout::{Segment, bar_clock, window, workspaces};
@@ -26,8 +25,9 @@ use crate::segments;
 use crate::shell::popup::ModulePopup;
 use crate::state::Bar;
 use crate::tooltips;
+use alpheus_config::config::{ModuleId, OsdConfig};
 
-pub(crate) use crate::config::Needs;
+pub(crate) use alpheus_config::config::Needs;
 
 /// `Needs::of`: the needs are the config tree's type, which knows no module's row, so the sum over
 /// `MODULES` is this trait's.

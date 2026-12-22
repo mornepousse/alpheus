@@ -490,7 +490,7 @@ fn any_other_scan_refusal_is_always_an_error() {
 /// family is a Nerd Font, a plain one is not.
 #[test]
 fn an_apps_open_offers_nerd_glyphs_by_the_bars_font() {
-    use crate::config::FontConfig;
+    use alpheus_config::config::FontConfig;
     let open = |font: &FontConfig| apps_open_model(LauncherConfig::default(), Vec::new(), (History::empty(200), 0), font);
     assert!(open(&FontConfig::default()).nerd, "the default family is a Nerd Font");
     let plain = FontConfig { family: "DejaVu Sans Mono".into(), fallback: Vec::new(), ..FontConfig::default() };
@@ -619,7 +619,8 @@ fn a_saved_launcher_value_that_no_longer_passes_is_dropped_for_that_open_and_rep
 fn the_open_reads_no_settings_file() {
     let state = alpheus_common::temp_path::TempPath::new("host-no-settings-file");
     alpheus_base::state_file::write_private(&state, "settings.toml", b"[launcher]\nrows = 12\n").unwrap();
-    let (settings, _) = crate::features::settings::SettingsApp::at_start_with(crate::config::BarConfig::default(), &state, &mut |_| {});
+    let (settings, _) =
+        crate::features::settings::SettingsApp::at_start_with(alpheus_config::config::BarConfig::default(), &state, &mut |_| {});
     std::fs::remove_file(state.join("settings.toml")).unwrap();
     let c = read_config(&state.join("none"), &settings.saved.launcher, &mut |_| {});
     assert_eq!(c.rows, 12);

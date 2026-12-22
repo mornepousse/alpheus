@@ -8,7 +8,6 @@
 
 use crate::actions::Button;
 use crate::backlight::Reread;
-use crate::config::{ModuleId, QuickConfig};
 use crate::features::auto::NightRow;
 use crate::features::battery::{BatteryDetail, PowerState};
 use crate::features::dnd::Dnd;
@@ -32,6 +31,7 @@ use crate::system::{BtState, BtView, Headset, HeadsetMode, ProfileState, Sink, S
 use alpheus_base::clock::LocalTime;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_common::quick_argv;
+use alpheus_config::config::{ModuleId, QuickConfig};
 pub use draw::rows;
 pub use rows::{Line, Row, Toggle, lines, shown};
 use rows::{ROWS, present};

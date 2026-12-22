@@ -385,7 +385,7 @@ pub struct NetRate {
     pub up: u64,
 }
 
-pub use crate::config::DISKS;
+pub use alpheus_config::config::DISKS;
 
 /// GPU usage, percent: the busy share the driver reports (amdgpu), or one minus the idle share
 /// (`idle_based`, Intel's estimate, labelled `active` in the popup).

@@ -3,7 +3,6 @@
 //! Never: tell in the tooltip more than the chip draws (a peripheral's kind, never its name); log; panic.
 //! See: docs/features/bar.md, docs/decisions.md ("A tooltip spells out only what the bar draws")
 
-use crate::config::ModuleId;
 use crate::features::battery::{Battery, BatteryConfig, BatteryVisibility, Charge, PeripheralKind, PowerState};
 use crate::grid::{Hue, Style};
 use crate::layout::{Segment, piece};
@@ -11,6 +10,7 @@ use crate::segments::{KEYBOARD, down, icon_style, module_segment, text_style};
 use crate::state::{Bar, Feed};
 use crate::tooltips::{JOIN, unavailable};
 use alpheus_common::theme::settings::ModuleColors;
+use alpheus_config::config::ModuleId;
 
 /// Below this, a battery is low (warn tint).
 const LOW: u8 = 20;

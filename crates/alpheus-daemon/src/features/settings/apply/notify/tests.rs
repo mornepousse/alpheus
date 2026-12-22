@@ -1,8 +1,8 @@
 use super::*;
-use crate::config::{BarConfig, Raw, finish, set_key};
 use crate::features::settings::class::restarts;
 use alpheus_common::launcher_ipc::Reply;
 use alpheus_common::settings::keys::{self, Page};
+use alpheus_config::config::{BarConfig, Raw, finish, set_key};
 
 /// `config` with the one key set, through the checks a `set` runs.
 fn with(config: &BarConfig, key: &str, value: &str) -> Result<BarConfig, String> {
@@ -68,7 +68,7 @@ fn a_kind_with_its_source_running_applies_in_place() {
     let before = BarConfig::from_text(OSD_ON).unwrap();
     let after = with(&before, "osd.kinds", r#"["volume", "bluetooth", "brightness"]"#).unwrap();
     assert_eq!(restarts(&before, &after), None, "the Bluetooth reader runs for the module");
-    assert!(after.osd.kinds.contains(&crate::config::OsdKind::Bluetooth), "and the pill reads the kinds at each change");
+    assert!(after.osd.kinds.contains(&alpheus_config::config::OsdKind::Bluetooth), "and the pill reads the kinds at each change");
 }
 
 #[test]

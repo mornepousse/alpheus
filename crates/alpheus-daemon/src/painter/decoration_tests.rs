@@ -3,11 +3,11 @@
 
 use super::shape_tests::{COLUMNS, Painted, background, fonts, two_blocks};
 use super::*;
-use crate::config::DEFAULT_HEIGHT;
 use crate::grid::{Grid, Hue, Style, Tint};
 use crate::placement::Placement;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_common::theme::{Rgb, Roles};
+use alpheus_config::config::DEFAULT_HEIGHT;
 
 /// `style`'s empty bar, the clock block in blue, painted at `scale`.
 fn bar(p: &mut Fonts, style: BarStyle, mc: ModuleColors, roles: &Roles, scale: i32) -> Painted {

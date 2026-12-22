@@ -16,12 +16,12 @@
 //!
 //! See: docs/features/bar.md (what each module's tooltip says), docs/decisions.md.
 
-use crate::config::{Binding, ModuleId, ResourceItem, Verb};
 use crate::modules::ModuleRow as _;
 use crate::segments;
 use crate::state::{Bar, Feed};
 use crate::system::{BtState, Link, NetState, Reach, SoundState};
 use alpheus_base::clock;
+use alpheus_config::config::{Binding, ModuleId, ResourceItem, Verb};
 
 /// The parts of a tooltip joined as one line.
 pub(crate) const JOIN: &str = " · ";

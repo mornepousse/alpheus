@@ -15,10 +15,10 @@
 //! notification's text is cleaned in one linear pass", "An unknown `replaces_id` is accepted as
 //! that id", "A rule is matched on the whole app name, any case").
 
-use crate::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUrgency};
 use crate::grid::text_width;
 use crate::icons;
 use alpheus_base::text::invisible;
+use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUrgency};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 

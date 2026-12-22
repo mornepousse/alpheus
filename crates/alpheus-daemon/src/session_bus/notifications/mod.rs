@@ -25,10 +25,10 @@
 use super::bus::{self, Call, CallError, CallId, Message, Outbox, refusal};
 use super::codec::{self, Inbound, Reply, Signal};
 use super::{NOTIFICATIONS_NAME, NOTIFICATIONS_PATH};
-use crate::config::NotificationsConfig;
 use crate::features::notify::{Center, Effect, NotifyView};
 use alpheus_base::clock::{LocalTime, local_minutes};
 use alpheus_base::log::write as log;
+use alpheus_config::config::NotificationsConfig;
 use std::time::Instant;
 
 /// Whether `call` is addressed to the Notifications object: the hosts route it here, before the

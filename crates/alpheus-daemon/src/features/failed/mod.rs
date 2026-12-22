@@ -4,10 +4,10 @@
 //! See: docs/features/failed.md, docs/decisions.md ("A source that is down is not a state", "The
 //!   failed-units notice waits for both managers")
 
-use crate::config::{BarConfig, ModuleId};
 use crate::features::notify::FAILED_TAG;
 use crate::features::notify::{Incoming, Urgency, action};
 use crate::state::Failed;
+use alpheus_config::config::{BarConfig, ModuleId};
 
 /// The system count plus the user count, each when known; None when neither is known.
 ///

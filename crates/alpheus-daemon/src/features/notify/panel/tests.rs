@@ -2,9 +2,9 @@
 //! on a fake history and a fake player. No bus and no daemon.
 
 use super::*;
-use crate::config::NotificationsConfig;
 use crate::features::media::{Control, PositionSync, Value};
 use crate::features::notify::{Action, Incoming, Urgency};
+use alpheus_config::config::NotificationsConfig;
 use std::time::Duration;
 
 const LEN: i64 = 245_000_000; // 4:05

@@ -7,7 +7,7 @@ mod charge;
 mod chip;
 mod panel;
 
-pub use crate::config::{BatteryConfig, BatteryVisibility};
+pub use alpheus_config::config::{BatteryConfig, BatteryVisibility};
 pub(crate) use app::{BatteryApp, Out, battery_request};
 #[cfg(test)]
 pub(crate) use bus::DISPLAY_DEVICE;

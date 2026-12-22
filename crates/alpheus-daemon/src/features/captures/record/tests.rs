@@ -3,9 +3,9 @@
 //! test plays it by writing its file and ending its fake child.
 
 use super::*;
-use crate::config::CapturesConfig;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
+use alpheus_config::config::CapturesConfig;
 
 const NAME: &str = "screenrecord-20261125-101500.mp4";
 

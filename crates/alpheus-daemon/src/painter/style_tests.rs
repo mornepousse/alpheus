@@ -3,11 +3,11 @@
 
 use super::shape_tests::{Painted, background, fonts, powerline_groups, split_grid, two_blocks};
 use super::*;
-use crate::config::DEFAULT_HEIGHT;
 use crate::grid::Hue;
 use crate::placement::Placement;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_config::config::DEFAULT_HEIGHT;
 
 // ---- every style, through its parts ----
 

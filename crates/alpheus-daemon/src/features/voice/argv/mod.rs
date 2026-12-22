@@ -3,7 +3,7 @@
 //! Never take a text: a sentence or a transcript reaches a child by standard input, so `fill` has
 //! no way to put one in an argv (`tests/guardrails_voice.rs` pins its signature).
 
-use crate::config::{Speed, VoiceArg};
+use alpheus_config::config::{Speed, VoiceArg};
 use std::path::Path;
 
 /// `template` with each element that is exactly `{out}`, `{file}`, `{dir}`, `{speed}` or `{voice}` replaced by the

@@ -1,10 +1,10 @@
 //! Tests of the battery's chip and tooltip (`chip/mod.rs`): icons, tints, what each setting shows.
 
 use super::*;
-use crate::config::BarConfig;
 use crate::features::battery::{BatteryConfig, BatteryVisibility, Peripheral};
 use crate::layout::lay_out;
 use crate::system::{BtDevice, BtState};
+use alpheus_config::config::BarConfig;
 
 // The chip under `module_colors = "none"` (no module takes its hue), shadowing the real one.
 fn battery(f: &Feed<PowerState>, c: &BatteryConfig) -> Option<Segment> {

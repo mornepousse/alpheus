@@ -18,7 +18,6 @@
 //! job at a time on a short-lived thread").
 
 use crate::actions::substitute;
-use crate::config::{BarConfig, ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::Launcher;
 use crate::features::launcher::LauncherConfig;
@@ -44,6 +43,7 @@ use alpheus_common::launcher_ipc::{DndVerb, Reply, Request, TimerVerb};
 use alpheus_common::local_time::unix_secs;
 use alpheus_common::paths;
 use alpheus_common::scope::has_program;
+use alpheus_config::config::{BarConfig, ModuleId, QuickConfig};
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

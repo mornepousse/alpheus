@@ -12,7 +12,7 @@ mod night;
 mod power;
 mod shield;
 
-pub use crate::config::{AutoConfig, NightLightConfig, Place, ShieldAuto};
+pub use alpheus_config::config::{AutoConfig, NightLightConfig, Place, ShieldAuto};
 pub(crate) use app::{Ask, AutoApp, auto_changed, carry_out, night_request, night_row_now, night_tick, night_toggle_now};
 pub use headset::{HeadsetPause, bt_address};
 pub use night::{LocalMinute, NightLight, NightRow, Window, kelvin_at, window};

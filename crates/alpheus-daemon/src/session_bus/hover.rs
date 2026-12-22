@@ -16,12 +16,12 @@
 //!
 //! See: docs/features/tray.md ("Tooltips"), docs/features/bar.md.
 
-use crate::config::ModuleId;
 use crate::grid::{Grid, Style, Target, text_width, truncate};
 use crate::modules::ModuleRow as _;
 use crate::session_bus::ItemKey;
 use crate::shell::popup::Anchor;
 use alpheus_base::text::clean;
+use alpheus_config::config::ModuleId;
 use std::time::{Duration, Instant};
 
 pub const TOOLTIP_DELAY: Duration = Duration::from_millis(500);

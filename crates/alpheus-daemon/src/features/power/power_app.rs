@@ -6,7 +6,6 @@
 //!
 //! See: docs/features/power.md, docs/decisions.md ("The power menu has its own timer")
 
-use crate::config::BarConfig;
 use crate::deadline::DeadlineTimer;
 use crate::features::power::app::{countdown_log, pointer};
 use crate::features::power::{Power, PowerAction};
@@ -14,6 +13,7 @@ use crate::keys::Key;
 use crate::list::Boxed;
 use crate::shell::popup::PopupPointer;
 use alpheus_base::log::write as log;
+use alpheus_config::config::BarConfig;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::Instant;
 
@@ -165,7 +165,8 @@ mod tests {
 
     #[test]
     fn a_menu_with_no_row_does_not_open() {
-        let quick = crate::config::QuickConfig { lock: vec![], logout: vec![], reboot: vec![], poweroff: vec![], ..Default::default() };
+        let quick =
+            alpheus_config::config::QuickConfig { lock: vec![], logout: vec![], reboot: vec![], poweroff: vec![], ..Default::default() };
         let mut p = PowerApp::new();
         assert!(p.open(&BarConfig { quick, ..BarConfig::default() }).is_none());
         assert!(p.rows().is_none());

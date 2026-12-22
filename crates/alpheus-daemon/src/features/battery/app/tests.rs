@@ -1,8 +1,8 @@
 //! Tests of the battery's object: the alerts held back, and what a battery that is off makes.
 
 use super::*;
-use crate::config::{BarConfig, ModuleId};
 use crate::features::battery::{Battery, Charge};
+use alpheus_config::config::{BarConfig, ModuleId};
 
 fn config_with(modules: &[ModuleId]) -> BarConfig {
     BarConfig { modules: modules.to_vec(), ..BarConfig::default() }

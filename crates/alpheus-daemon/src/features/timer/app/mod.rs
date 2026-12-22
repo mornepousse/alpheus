@@ -20,7 +20,6 @@ use super::steps::{
     Dropped, LoadCtx, boot_time_secs, change_line, change_step, deferral_after, effects, end_line, hold_after, load, poweroff_end,
     shutdown_refusal, shutdown_step, spawn_poweroff, spawn_sound, step, warning_waits,
 };
-use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::CloseReason;
 use crate::features::notify::{NoticeOwner, Posting};
@@ -39,6 +38,7 @@ use alpheus_base::state_file;
 use alpheus_common::exec::Watched;
 use alpheus_common::launcher_ipc::{Reply, Request, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb};
 use alpheus_common::paths;
+use alpheus_config::config::ModuleId;
 use smithay_client_toolkit::reexports::calloop::{PostAction, RegistrationToken};
 use std::time::{Duration, Instant};
 
@@ -123,7 +123,7 @@ impl TimerApp {
         log(&format!("timer shown ({})", self.model.word()));
     }
 
-    pub(crate) fn new(config: &crate::config::BarConfig) -> TimerApp {
+    pub(crate) fn new(config: &alpheus_config::config::BarConfig) -> TimerApp {
         TimerApp {
             enabled: config.modules.contains(&ModuleId::Timer),
             model: Model::Idle { done: false },

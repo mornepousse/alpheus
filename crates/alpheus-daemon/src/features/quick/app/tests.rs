@@ -2,7 +2,6 @@
 //! Bluetooth and VPN views, the password's hand-over.
 
 use super::*;
-use crate::config::{BarConfig, QuickConfig};
 use crate::features::quick::spawn::{spawn_logged, spawn_logged_scoped};
 use crate::features::quick::taken::bt_scope_for;
 use crate::features::quick::{Row, shown};
@@ -13,6 +12,7 @@ use crate::state::Bar;
 use crate::system::{BtView, Headset, Sink, SoundState, Volume, VpnState, WifiState};
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_config::config::{BarConfig, QuickConfig};
 
 /// Closing the panel lets the D-Bus thread go back to reading nothing, unless
 /// an attempt on a new network is still followed: then the detail's reading stays, so a failed

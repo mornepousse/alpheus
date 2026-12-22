@@ -37,7 +37,7 @@ fn rig_saved(name: &str, body: &str, saved: Option<&str>) -> Rig {
     let dir = std::env::temp_dir().join(format!("alpheus-read-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
-    let config = crate::config::BarConfig::from_text(&format!("[voice]\n{body}\n")).unwrap().voice;
+    let config = alpheus_config::config::BarConfig::from_text(&format!("[voice]\n{body}\n")).unwrap().voice;
     let exec = FakeExecutor::new();
     for program in ["pocket-tts-lines", "piper-stdin", "play", "pw-record", "eng"] {
         exec.watch_ok(program, None);
@@ -520,7 +520,7 @@ fn off_costs_nothing() {
     let _tmp = Tmp(dir.clone());
     let state = dir.join("state");
     alpheus_base::state_file::save_voice(&state, "speed=150\nvoice=Beta\n").unwrap();
-    let off = crate::config::BarConfig::from_text("").unwrap().voice;
+    let off = alpheus_config::config::BarConfig::from_text("").unwrap().voice;
     let v = VoiceApp::in_dirs(&off, dir.clone(), state.clone());
     assert_eq!(v.held, Held::default(), "read aloud off: the file is not read");
     let not_a_dir = dir.join("file");
@@ -528,7 +528,7 @@ fn off_costs_nothing() {
     let v = VoiceApp::in_dirs(&off, dir.clone(), not_a_dir);
     assert_eq!(v.held, Held::default());
     assert_eq!(crate::features::voice::settings::body(&v.config, &v.held, None), alpheus_common::wire::voice::VoiceBody::Off);
-    let on = crate::config::BarConfig::from_text(&format!("[voice]\n{VOICES}\n")).unwrap().voice;
+    let on = alpheus_config::config::BarConfig::from_text(&format!("[voice]\n{VOICES}\n")).unwrap().voice;
     assert_eq!(VoiceApp::in_dirs(&on, dir.clone(), state).held.speed, Some(Speed(150)), "on: the file is read");
 }
 

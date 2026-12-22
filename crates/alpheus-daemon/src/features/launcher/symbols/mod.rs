@@ -8,7 +8,7 @@ mod rank;
 mod tables;
 mod tone;
 
-use crate::config::FontConfig;
+use alpheus_config::config::FontConfig;
 
 pub use fold::fold;
 pub use rank::{Table, rank};
@@ -101,7 +101,7 @@ pub fn shown(row: Row) -> Option<Line<'static>> {
 #[cfg(test)]
 mod tests {
     use super::nerd_on;
-    use crate::config::FontConfig;
+    use alpheus_config::config::FontConfig;
 
     fn font(family: &str, fallback: &[&str]) -> FontConfig {
         FontConfig { family: family.into(), size: 14.0, fallback: fallback.iter().map(|f| (*f).into()).collect() }

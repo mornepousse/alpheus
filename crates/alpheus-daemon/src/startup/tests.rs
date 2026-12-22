@@ -1,9 +1,9 @@
 use super::*;
 use crate::compositor::example;
-use crate::config::{ModuleId, OsdKind, ResourcesConfig};
 use crate::features::battery::PowerState;
 use crate::sources::dbus::{Domain, SystemState, messages};
 use crate::system::*;
+use alpheus_config::config::{ModuleId, OsdKind, ResourcesConfig};
 
 const BEFORE: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
 const AFTER: LocalTime = LocalTime { minute: 47, ..BEFORE };
@@ -480,8 +480,8 @@ fn the_quick_panel_reads_the_sound() {
     assert!(!wanted(&[ModuleId::Clock], &OsdConfig::default()).sound, "nothing else asks for it");
 }
 
-fn shield_in(flag: &str) -> crate::config::ShieldConfig {
-    crate::config::ShieldConfig {
+fn shield_in(flag: &str) -> alpheus_config::config::ShieldConfig {
+    alpheus_config::config::ShieldConfig {
         flag: flag.into(),
         on: vec!["x".into(), "on".into()],
         off: vec!["x".into(), "off".into()],
@@ -492,15 +492,15 @@ fn shield_in(flag: &str) -> crate::config::ShieldConfig {
 #[test]
 fn a_partial_shield_table_warns_and_turns_off() {
     let cfg = Path::new("/home/test/.config/alpheus");
-    let mut s = crate::config::ShieldConfig { flag: "/var/lib/test-shield/on".into(), ..Default::default() };
+    let mut s = alpheus_config::config::ShieldConfig { flag: "/var/lib/test-shield/on".into(), ..Default::default() };
     let w = resolve_shield(&mut s, cfg).expect("a warning");
     assert!(w.contains("needs flag, on and off"), "{w}");
-    assert!(!s.configured() && s == crate::config::ShieldConfig::default());
+    assert!(!s.configured() && s == alpheus_config::config::ShieldConfig::default());
     // Only an allow: partial too.
-    let mut s = crate::config::ShieldConfig { allow: vec!["x".into(), "{id}".into()], ..Default::default() };
+    let mut s = alpheus_config::config::ShieldConfig { allow: vec!["x".into(), "{id}".into()], ..Default::default() };
     assert!(resolve_shield(&mut s, cfg).is_some());
     // Nothing at all: silent.
-    let mut s = crate::config::ShieldConfig::default();
+    let mut s = alpheus_config::config::ShieldConfig::default();
     assert_eq!(resolve_shield(&mut s, cfg), None);
     // A complete one elsewhere: kept, silent.
     let mut s = shield_in("/var/lib/test-shield/on");

@@ -7,10 +7,10 @@
 //! See: docs/features/timer.md, and
 //! docs/decisions.md ("The timer counts wall-clock time", "A late end is applied once").
 
-use crate::config::{TimerConfig, TimerIdle};
 use crate::features::notify::{Incoming, Urgency};
 use crate::segments::PAUSE;
 use crate::session::POWER;
+use alpheus_config::config::{TimerConfig, TimerIdle};
 use shutdown::Shutdown;
 
 /// One second, in milliseconds. Every time and length in this file is in milliseconds.

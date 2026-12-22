@@ -18,7 +18,7 @@ fn rig(name: &str, config: &str) -> Rig {
     let dir = std::env::temp_dir().join(format!("alpheus-dictate-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
-    let config = crate::config::BarConfig::from_text(config).unwrap().voice;
+    let config = alpheus_config::config::BarConfig::from_text(config).unwrap().voice;
     let exec = FakeExecutor::new();
     exec.watch_ok("pw-record", Some(Some(0)));
     for p in ["whisper", "wtype", "wl-copy"] {

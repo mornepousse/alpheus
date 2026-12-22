@@ -4,7 +4,7 @@ use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb};
 
 fn app(text: &str) -> VoiceApp {
     // The state folder is one that does not exist: a test never reads the owner's.
-    let config = crate::config::BarConfig::from_text(text).unwrap().voice;
+    let config = alpheus_config::config::BarConfig::from_text(text).unwrap().voice;
     VoiceApp::in_dirs(&config, alpheus_common::paths::runtime_dir().join("alpheus"), std::env::temp_dir().join("alpheus-voice-no-state"))
 }
 
@@ -49,7 +49,7 @@ fn dropping_the_feature_ends_every_child() {
     let dir = std::env::temp_dir().join(format!("alpheus-voice-drop-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
-    let config = crate::config::BarConfig::from_text("[voice]\nstt = [\"s\", \"{file}\"]\n").unwrap().voice;
+    let config = alpheus_config::config::BarConfig::from_text("[voice]\nstt = [\"s\", \"{file}\"]\n").unwrap().voice;
     let exec = FakeExecutor::new();
     exec.watch_ok("pw-record", None);
     let mut v = VoiceApp::in_dirs(&config, dir.clone(), dir.join("state"));
@@ -66,7 +66,8 @@ fn dropping_the_feature_ends_every_child() {
 #[test]
 fn a_dictation_reads_as_running_to_the_verbs() {
     use alpheus_common::exec::fake::FakeExecutor;
-    let config = crate::config::BarConfig::from_text("[voice]\ntts = [\"t\", \"{out}\"]\nstt = [\"s\", \"{file}\"]\n").unwrap().voice;
+    let config =
+        alpheus_config::config::BarConfig::from_text("[voice]\ntts = [\"t\", \"{out}\"]\nstt = [\"s\", \"{file}\"]\n").unwrap().voice;
     let dir = std::env::temp_dir().join(format!("alpheus-voice-run-{}", std::process::id()));
     let exec = FakeExecutor::new();
     exec.watch_ok("pw-record", None);
@@ -81,7 +82,7 @@ fn a_dictation_reads_as_running_to_the_verbs() {
 #[test]
 fn the_one_timer_follows_the_stop_limit() {
     use alpheus_common::exec::fake::FakeExecutor;
-    let config = crate::config::BarConfig::from_text("[voice]\nstt = [\"s\", \"{file}\"]\n").unwrap().voice;
+    let config = alpheus_config::config::BarConfig::from_text("[voice]\nstt = [\"s\", \"{file}\"]\n").unwrap().voice;
     let dir = std::env::temp_dir().join(format!("alpheus-voice-stop-{}", std::process::id()));
     let exec = FakeExecutor::new();
     exec.watch_ok("pw-record", None);

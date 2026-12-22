@@ -7,10 +7,10 @@
 
 use super::*;
 use crate::actions::{self, Action, Bound};
-use crate::config::ModuleId;
 use crate::grid::Grid;
 use crate::state::Bar;
 use alpheus_common::launcher_ipc::{PopupVerb, Reply};
+use alpheus_config::config::ModuleId;
 use std::time::{Duration, Instant};
 
 /// A second `--popup` this soon after the first one opened its popup is a re-fired key press.

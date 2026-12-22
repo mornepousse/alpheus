@@ -15,7 +15,6 @@ use super::taken::{
     taken_wifi,
 };
 use crate::backlight::{self, Reread};
-use crate::config::{ModuleId, OsdConfig, QuickConfig};
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::verb as notify_verb;
 use crate::features::power::{PowerAction, PowerEntry, app::countdown_log};
@@ -34,6 +33,7 @@ use crate::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScop
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
+use alpheus_config::config::{ModuleId, OsdConfig, QuickConfig};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::path::Path;
 use std::sync::Arc;

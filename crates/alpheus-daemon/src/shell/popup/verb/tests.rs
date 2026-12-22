@@ -1,7 +1,7 @@
 use super::*;
-use crate::config::{BarConfig, Binding, ButtonBindings, Verb};
 use crate::grid::Style;
 use alpheus_common::launcher_ipc::CenterAsk;
+use alpheus_config::config::{BarConfig, Binding, ButtonBindings, Verb};
 
 fn bar(modules: &[ModuleId]) -> Bar {
     Bar::new(BarConfig { modules: modules.to_vec(), ..BarConfig::default() })

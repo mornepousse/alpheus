@@ -16,7 +16,7 @@ mod app;
 #[cfg(test)]
 mod tests;
 
-pub use crate::config::NetworkConfig;
+pub use alpheus_config::config::NetworkConfig;
 pub(crate) use app::{PortalApp, login, portal_request};
 
 /// The address opened when NetworkManager reported no usable check URI.

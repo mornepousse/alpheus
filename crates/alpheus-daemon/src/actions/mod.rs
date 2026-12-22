@@ -26,7 +26,6 @@
 //! (`[actions]`, `[workspaces]`), docs/compositors.md (`alpheus-wm` and what it stands for).
 
 use crate::compositor::Workspace;
-use crate::config::{Binding, ModuleId, Verb};
 use crate::features::media::Control;
 use crate::grid::{Grid, Target};
 use crate::modules::ModuleRow as _;
@@ -36,6 +35,7 @@ use crate::shell::popup::ModulePopup;
 use crate::state::{Bar, Feed};
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::CenterAsk;
+use alpheus_config::config::{Binding, ModuleId, Verb};
 
 use alpheus_base::log::write as log;
 

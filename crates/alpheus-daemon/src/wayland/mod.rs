@@ -29,7 +29,6 @@
 //! docs/features/bar.md, docs/compositors.md (what each compositor gives).
 
 use crate::actions::{self, Action, Bound, Button, Wheel};
-use crate::config::ModuleId;
 use crate::features::clipboard::app as clip;
 use crate::features::clipboard::device::Wants;
 use crate::features::launcher::OpenLauncher;
@@ -44,6 +43,7 @@ use crate::startup::Mail;
 use crate::state::Bar;
 use alpheus_common::exec::Executor;
 use alpheus_common::theme::{Roles, settings::ThemeSettings};
+use alpheus_config::config::ModuleId;
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, channel};
 use smithay_client_toolkit::reexports::client::delegate_noop;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;

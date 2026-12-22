@@ -8,7 +8,6 @@
 //! See: docs/features/displays.md, docs/decisions.md ("The displays are changed by the daemon, and its
 //! trial lives there")
 
-use crate::config::DisplaysConfig;
 use crate::deadline::DeadlineTimer;
 use crate::features::displays::control::{Action, Controller, Event, ReplyTo};
 use crate::features::displays::model::{Head, Target, to_output};
@@ -22,6 +21,7 @@ use alpheus_common::displays::wire::{ERROR_NO_MANAGER, ERROR_NO_TRIAL, ERROR_OFF
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::theme::settings::MAX_FILE;
+use alpheus_config::config::DisplaysConfig;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode, PostAction, RegistrationToken};
 use smithay_client_toolkit::reexports::client::QueueHandle;

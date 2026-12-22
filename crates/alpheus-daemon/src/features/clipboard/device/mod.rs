@@ -21,7 +21,7 @@ pub(crate) struct Wants {
 
 impl Wants {
     /// What `[clipboard]` and `[voice]` ask for.
-    pub(crate) fn of(config: &crate::config::BarConfig) -> Wants {
+    pub(crate) fn of(config: &alpheus_config::config::BarConfig) -> Wants {
         Wants { history: config.clipboard.enabled, voice: config.voice.reads() }
     }
 

@@ -1,8 +1,8 @@
 use super::*;
-use crate::config::FontConfig;
 use alpheus_common::settings::keys::key;
 use alpheus_common::temp_path::TempPath;
 use alpheus_common::wire::settings::Origin;
+use alpheus_config::config::FontConfig;
 use std::path::Path;
 
 fn k(path: &str) -> &'static Key {

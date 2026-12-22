@@ -2,11 +2,11 @@
 //! clicks that open nothing. A real `Center`, no clock and no daemon.
 
 use crate::actions::Action;
-use crate::config::NotificationsConfig;
 use crate::features::notify::BATTERY_TAG;
 use crate::features::notify::bubbles::click_action;
 use crate::features::notify::{Center, CloseReason};
 use alpheus_common::launcher_ipc::CenterAsk;
+use alpheus_config::config::NotificationsConfig;
 use std::time::Instant;
 
 fn center() -> Center {

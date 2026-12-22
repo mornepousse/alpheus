@@ -34,9 +34,9 @@ pub use super::output::BusOutput;
 use super::router::{Role, Tray};
 use super::{Gesture, ItemKey};
 use crate::appearance::Appearance;
-use crate::config::{MediaConfig, NotificationsConfig};
 use crate::features::failed::app::UserUnits;
 use alpheus_common::theme::Mode;
+use alpheus_config::config::{MediaConfig, NotificationsConfig};
 
 use std::io;
 use std::os::fd::OwnedFd;

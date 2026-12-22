@@ -2,8 +2,8 @@
 //! and its expiry, hover and press. No clock (each test passes its instants), no command run.
 
 use super::*;
-use crate::config::{PowerEntryConfig, QuickConfig};
 use crate::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT};
+use alpheus_config::config::{PowerEntryConfig, QuickConfig};
 use std::time::Duration;
 
 /// All four commands set (Log out is empty by default).
@@ -430,7 +430,7 @@ fn rows_past_nine_have_no_capsule() {
 #[test]
 fn the_width_fits_the_longest_row() {
     let name = "Twenty-four characters!!";
-    assert_eq!(name.chars().count(), crate::config::POWER_NAME_MAX);
+    assert_eq!(name.chars().count(), alpheus_config::config::POWER_NAME_MAX);
     let p = Power::new(&with_rows(vec![user(name, false)])).unwrap();
     // The pad, "• " and the name, a blank, a gap, the capsule, the pad.
     assert_eq!(p.width(), 1 + 2 + 24 + 1 + 1 + 3 + 1);

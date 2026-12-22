@@ -10,7 +10,6 @@
 //! See: docs/features/notifications.md, and
 //! docs/decisions.md ("A battery alert is given only while the server serves").
 
-use crate::config::{BarConfig, ModuleId};
 use crate::features::dnd::dnd_end_unix;
 use crate::features::notify::{Center, NotifyView, Posting};
 use crate::session_bus::conn::BusOutput;
@@ -20,6 +19,7 @@ use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request};
+use alpheus_config::config::{BarConfig, ModuleId};
 
 /// The bell's log lines for a new view: what changed (both, for the first view: `before` is None
 /// then). The headless tests wait on them.

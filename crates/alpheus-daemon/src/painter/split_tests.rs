@@ -4,11 +4,11 @@
 use super::shape_tests::{Painted, background, fonts, group, opaque, split_grid, two_blocks};
 use super::*;
 use crate::background::{BarGeometry, opaque_rects};
-use crate::config::DEFAULT_HEIGHT;
 use crate::grid::{Group, GroupKind, Hue};
 use crate::placement::{FLOAT_MARGIN, FLOAT_SHADOW, Placement};
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_config::config::DEFAULT_HEIGHT;
 
 const CLEAR: [u8; 4] = [0, 0, 0, 0];
 const SPLIT: [BarStyle; 4] = [BarStyle::FloatIslands, BarStyle::Wings, BarStyle::Tab, BarStyle::Notch];

@@ -334,11 +334,11 @@ impl App {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::config::BarConfig;
     use crate::features::quick::{self, Focus};
     use crate::sources::dbus::bt_act::AgentId;
     use crate::state::{Bar, Msg};
     use crate::system::{BtAdapter, BtEntry, BtKind, BtState, BtView};
+    use alpheus_config::config::BarConfig;
     use std::time::Instant;
 
     pub(crate) const HCI0: &str = "/org/bluez/hci0";

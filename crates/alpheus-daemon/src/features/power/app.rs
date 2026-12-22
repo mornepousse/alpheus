@@ -5,7 +5,6 @@
 //! See: docs/features/power.md, docs/decisions.md ("The power menu has its own timer")
 
 use crate::actions::Button;
-use crate::config::BarConfig;
 use crate::features::launcher::ScanEnv;
 use crate::features::power::{Power, PowerAction, PowerEntry};
 use crate::features::quick::app::verb_debounced;
@@ -18,6 +17,7 @@ use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::scope;
+use alpheus_config::config::BarConfig;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -205,10 +205,10 @@ mod tests {
     //! guardrails and the headless tests.
 
     use super::*;
-    use crate::config::{PowerEntryConfig, QuickConfig};
     use crate::session::Session;
     use alpheus_common::exec::ExecError;
     use alpheus_common::exec::fake::FakeExecutor;
+    use alpheus_config::config::{PowerEntryConfig, QuickConfig};
 
     /// A directory holding the executable `programs`, and one without systemd's socket.
     fn bin(name: &str, programs: &[&str]) -> (alpheus_common::temp_path::TempPath, Vec<PathBuf>) {

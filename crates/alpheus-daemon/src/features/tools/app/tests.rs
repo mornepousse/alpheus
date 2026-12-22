@@ -2,7 +2,6 @@
 //! built-in, the spawn scope, and the reader's schedule. Every program is a fake; no `App`.
 
 use super::*;
-use crate::config::{BarConfig, ModuleId};
 use crate::features::launcher::LauncherConfig;
 use crate::features::tools::binds::{Dialect, Files};
 use crate::features::tools::catalog::Clip;
@@ -15,6 +14,7 @@ use alpheus_common::compositor::Compositor;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, Captured};
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
+use alpheus_config::config::{BarConfig, ModuleId};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
@@ -205,8 +205,8 @@ fn the_context_tells_the_quick_and_notifications_modules_apart() {
 
 #[test]
 fn the_states_the_daemon_knows_are_dnd_and_the_toggles_that_answer() {
-    use crate::config::{BarConfig, ModuleId};
     use crate::features::tools::catalog::Catalog;
+    use alpheus_config::config::{BarConfig, ModuleId};
     let mut bar = BarConfig { modules: vec![ModuleId::Quick, ModuleId::Notifications], ..Default::default() };
     bar.quick.keep_awake.toggle = strings(&["ka"]);
     bar.quick.night_light.toggle = strings(&["nl"]);

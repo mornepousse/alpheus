@@ -5,12 +5,12 @@
 //!   panic.
 //! See: docs/features/shield.md, docs/decisions.md ("An unknown Shield state is never read as off")
 
-use crate::config::ShieldConfig;
 use crate::features::quick::FAILED_SHOWN;
 use crate::features::shield::usb::Parsed;
 pub(crate) use crate::features::shield::usb::UsbDevice;
 use alpheus_common::launcher_ipc::{MAX_SHIELD_BODY, Reply, ShieldVerb};
 use alpheus_common::wire::shield::{BlockedDevice, DEVICES_SHOWN, ShieldBody};
+use alpheus_config::config::ShieldConfig;
 use std::path::Path;
 use std::time::{Duration, Instant};
 

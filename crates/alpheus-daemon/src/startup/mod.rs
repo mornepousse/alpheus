@@ -35,7 +35,6 @@
 //! See: docs/ARCHITECTURE.md ("Entry points", "Threads"), docs/tour.md, docs/cli.md (the exit
 //! codes and the lock), docs/measurements.md (the per-source figures).
 
-use crate::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
 use crate::features::captures::SelectOut;
 use crate::features::launcher::sources::Entries;
 use crate::features::launcher::{launcher_scan_mail, scan::Catalog};
@@ -59,6 +58,7 @@ use alpheus_common::exec::{Executor, SystemExecutor};
 use alpheus_common::launcher_ipc;
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, ThemeSource, effective_mode, resolve_dir};
+use alpheus_config::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
 // `Scheme`: calloop's `Mode` is already in scope.
 use alpheus_common::theme::{Mode as Scheme, Roles};
 use alpheus_common::{paths, shutdown};

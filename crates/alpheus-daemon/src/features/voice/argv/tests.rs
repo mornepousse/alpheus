@@ -1,5 +1,5 @@
 use super::*;
-use crate::config::{VoiceConfig, VoiceEntry};
+use alpheus_config::config::{VoiceConfig, VoiceEntry};
 
 /// `VoiceArg::for_test`: an argument built the only way there is, from a configured entry.
 trait ForTest {

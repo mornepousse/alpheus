@@ -19,7 +19,6 @@
 //! pixels), docs/features/bar.md ("How it is built").
 
 use crate::compositor::CompositorState;
-use crate::config::{BarConfig, ModuleId};
 use crate::features::battery::PowerState;
 use crate::features::media::MediaView;
 use crate::features::notify::NotifyView;
@@ -29,6 +28,7 @@ use crate::session_bus::icons::TrayIcon;
 use crate::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_config::config::{BarConfig, ModuleId};
 use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, PartialEq, Eq)]

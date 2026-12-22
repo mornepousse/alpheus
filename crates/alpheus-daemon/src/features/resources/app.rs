@@ -4,7 +4,6 @@
 //!   panic.
 //! See: docs/features/resources.md, docs/decisions.md ("The resources popup has no timer of its own")
 
-use crate::config::ResourcesConfig;
 use crate::features::resources::{ResourcesAction, ResourcesPopup};
 use crate::keys::Key;
 use crate::list::Boxed;
@@ -17,6 +16,7 @@ use crate::wayland::App;
 use alpheus_base::clock::LocalTime;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
+use alpheus_config::config::ResourcesConfig;
 
 /// Runs `argv` (`[actions] resources`, as written), never waiting for it, and returns the log line
 /// to write: "resources: monitor", or `"resources: monitor could not start (<kind word>)"`. The line

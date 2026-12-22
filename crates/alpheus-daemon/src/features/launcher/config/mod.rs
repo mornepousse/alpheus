@@ -11,10 +11,10 @@ mod symbols;
 #[cfg(test)]
 mod tests;
 
-use crate::config::with_line;
 use crate::features::tools::config::ToolsConfig;
 use crate::features::wallpaper::config::{WallpaperConfig, validate as validate_wallpaper};
 use alpheus_common::config::terminals::Terminals;
+use alpheus_config::config::with_line;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 

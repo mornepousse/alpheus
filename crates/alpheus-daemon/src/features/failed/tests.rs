@@ -2,7 +2,7 @@
 //! and what it says. No bus, no clock, no daemon.
 
 use super::*;
-use crate::config::{BarConfig, FailedConfig};
+use alpheus_config::config::{BarConfig, FailedConfig};
 
 /// The two managers' counts, each possibly unknown.
 fn counts(system: Option<u32>, user: Option<u32>) -> Failed {

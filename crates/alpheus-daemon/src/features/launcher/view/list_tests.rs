@@ -5,8 +5,8 @@ use super::frame_tests::painted;
 use super::tests::tools_box;
 use super::tests::*;
 use super::*;
-use crate::config::{DEFAULT_HEIGHT, FontConfig};
 use crate::features::launcher::config::LauncherConfig;
+use alpheus_config::config::{DEFAULT_HEIGHT, FontConfig};
 
 #[test]
 fn a_choice_under_its_entry_leaves_its_glyph_cell_blank() {
