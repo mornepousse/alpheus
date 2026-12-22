@@ -7,6 +7,8 @@
 mod app;
 mod bridge;
 pub(crate) use bridge::{tray_icons_redraw, tray_menu_closed, tray_menu_gone_with_bus, tray_menu_open};
+pub mod hover;
+pub mod menu;
 pub mod menu_app;
 
 pub(crate) use app::TrayApp;

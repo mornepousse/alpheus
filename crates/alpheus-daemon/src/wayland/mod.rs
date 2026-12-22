@@ -35,7 +35,7 @@ use crate::grid::{Grid, Target};
 use crate::painter::{self, Background, BarGeometry, BarPaint, Fonts, Rect};
 use crate::placement::{Placement, band_inset};
 use crate::session_bus::ItemKey;
-use crate::session_bus::hover::{self, HoverChange, HoverKey, HoverRef};
+use crate::features::tray::hover::{self, HoverChange, HoverKey, HoverRef};
 use crate::shell::overlay::CloseReason;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer};
 use crate::startup::Mail;
