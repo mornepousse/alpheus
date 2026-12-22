@@ -11,6 +11,7 @@
 //! See: docs/features/auto.md ("Shield"), docs/decisions.md.
 
 use super::{Bus, NM, network, optional, wifi};
+pub use alpheus_sources::uplink::Uplink;
 use std::io;
 
 /// `[auto] shield`'s trusted SSIDs. Its `Debug` shows nothing of them: the list rides in the session's

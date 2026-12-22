@@ -13,8 +13,8 @@
 //! See: docs/features/tray.md ("Icons"), docs/configuration.md (`[tray.icons]`).
 
 use super::host::Item;
-use super::{ItemKey, Status};
 use alpheus_base::width::text_width;
+pub use alpheus_sources::tray::{BLUETOOTH, DISCORD, Icon, KDE_CONNECT, NETWORK, SPOTIFY, STEAM, TELEGRAM, TrayIcon};
 use std::collections::BTreeMap;
 
 /// (lower-case needle, glyph), first match wins.
@@ -225,7 +225,7 @@ pub(crate) mod testing {
 mod tests {
     use super::testing::{Answers, Fake, items};
     use super::*;
-    use crate::session_bus::Prop;
+    use crate::session_bus::{Prop, Status};
     use alpheus_base::width::text_width;
 
     fn no_overrides() -> BTreeMap<String, String> {

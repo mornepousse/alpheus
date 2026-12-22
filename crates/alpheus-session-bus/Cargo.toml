@@ -16,6 +16,7 @@ alpheus-base.workspace = true
 alpheus-common.workspace = true
 alpheus-config.workspace = true
 alpheus-vocab.workspace = true
+alpheus-sources.workspace = true
 alpheus-sources-dbus.workspace = true
 dbus.workspace = true
 

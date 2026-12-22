@@ -81,6 +81,7 @@ pub const MAX_ITEMS: usize = 64;
 /// Items one connection may register (an application with more is misbehaving).
 pub const MAX_ITEMS_PER_OWNER: usize = 16;
 pub use alpheus_base::text::MAX_TEXT;
+pub use alpheus_sources::tray::{Gesture, ItemKey, Orientation, Status};
 pub const MAX_MENU_ENTRIES: usize = 500;
 pub const MAX_MENU_DEPTH: usize = 8;
 
