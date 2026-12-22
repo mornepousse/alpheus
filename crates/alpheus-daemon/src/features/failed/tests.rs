@@ -109,3 +109,11 @@ fn a_rise_is_said_once_and_a_server_that_starts_late_says_the_last_total() {
     );
     check(&[(false, Some(1), false), (true, None, true)], &[None, Some("1 unit failed")]);
 }
+
+#[test]
+fn the_user_managers_count_starts_only_on_a_bus_that_exists() {
+    use crate::session_bus::hosting::Host;
+    assert!(!start_plan(Host::Nothing), "no module asks for it");
+    assert!(!start_plan(Host::NoBus), "no session bus");
+    assert!(start_plan(Host::OnBus) && start_plan(Host::OwnBus));
+}

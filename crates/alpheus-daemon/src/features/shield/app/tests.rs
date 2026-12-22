@@ -4,7 +4,7 @@
 use super::*;
 use crate::features::quick::ShieldAsk;
 use crate::features::shield::{ERR_BUSY, ERR_SAME, ERR_UNKNOWN, Edge, Job};
-use crate::features::shield::{NoticeKind, ShieldView};
+use crate::features::shield::{NoticeKind, QuickOut, ShieldView, Step};
 use crate::watch::Watches;
 use alpheus_common::temp_path::TempPath;
 
@@ -52,25 +52,25 @@ fn the_panels_close_forgets_the_listing() {
     assert!(shield.listing.is_none());
 }
 
-/// The words of what a transition answered, in order.
-fn kinds(outs: &[Out]) -> Vec<&'static str> {
-    outs.iter()
-        .map(|o| match o {
-            Out::Publish => "publish",
-            Out::Timer => "timer",
-            Out::Notice(NoticeKind::On) => "notice on",
-            Out::Notice(NoticeKind::Off) => "notice off",
-            Out::Notice(_) => "notice",
-            Out::Hooks(true) => "hooks on",
-            Out::Hooks(false) => "hooks off",
-            Out::Auto(_) => "auto",
-            Out::AutoRefused => "auto refused",
-            Out::Spawn(Job::List, ..) => "spawn list",
-            Out::Spawn(..) => "spawn",
-            Out::QuickListed(_) => "quick listed",
-            Out::QuickAllowDone { .. } => "quick allow done",
-            Out::QuickAllowRefused(_) => "quick allow refused",
-            Out::Picker { .. } => "picker",
+/// The words of what a transition answered, in the order the root runs them.
+fn kinds(out: Out) -> Vec<&'static str> {
+    out.steps()
+        .map(|step| match step {
+            Step::Spawn(Job::List, ..) => "spawn list",
+            Step::Spawn(..) => "spawn",
+            Step::Quick(QuickOut::Listed(_)) => "quick listed",
+            Step::Quick(QuickOut::AllowDone { .. }) => "quick allow done",
+            Step::Quick(QuickOut::AllowRefused(_)) => "quick allow refused",
+            Step::AutoRefused => "auto refused",
+            Step::Notice(NoticeKind::On) => "notice on",
+            Step::Notice(NoticeKind::Off) => "notice off",
+            Step::Notice(_) => "notice",
+            Step::Hooks(true) => "hooks on",
+            Step::Hooks(false) => "hooks off",
+            Step::Publish => "publish",
+            Step::Timer => "timer",
+            Step::Auto(_) => "auto",
+            Step::Picker { .. } => "picker",
         })
         .collect()
 }
@@ -93,21 +93,17 @@ fn shield_with(name: &str, on: bool, blocked: bool) -> (ShieldApp, TempPath) {
     (ShieldApp::new(&c).unwrap(), dir)
 }
 
-fn ctx(watched: bool) -> Ctx {
-    Ctx::new(watched, false, Instant::now())
-}
-
 #[test]
 fn a_flag_edge_answers_the_notice_the_hooks_and_the_follow_ups_in_order() {
     let (mut sh, dir) = shield_with("shield-leaf-edge", true, false);
-    assert_eq!(kinds(&sh.start()), ["publish", "auto"]);
+    assert_eq!(kinds(sh.start()), ["publish", "auto"]);
     std::fs::remove_file(dir.as_ref().join("flag")).unwrap();
-    let (edge, outs) = sh.readable(ctx(true));
+    let (edge, outs) = sh.readable(false, Instant::now());
     assert_eq!(edge, Some(Edge::Off));
-    assert_eq!(kinds(&outs), ["notice off", "hooks off", "publish", "timer", "auto"]);
-    let (edge, outs) = sh.readable(ctx(true));
+    assert_eq!(kinds(outs), ["notice off", "hooks off", "publish", "timer", "auto"]);
+    let (edge, outs) = sh.readable(false, Instant::now());
     assert_eq!(edge, None, "no change, no edge");
-    assert_eq!(kinds(&outs), ["publish", "timer", "auto"]);
+    assert_eq!(kinds(outs), ["publish", "timer", "auto"]);
 }
 
 #[test]
@@ -116,32 +112,57 @@ fn a_switch_needs_a_known_state_and_spawns_one_worker() {
     assert_eq!(sh.switch(false).err(), Some(ERR_UNKNOWN), "the flag was not read yet");
     sh.start();
     assert_eq!(sh.switch(true).err(), Some(ERR_SAME), "already on");
-    assert_eq!(kinds(&sh.switch(false).unwrap()), ["spawn", "publish", "timer"]);
+    assert_eq!(kinds(sh.switch(false).unwrap()), ["spawn", "publish", "timer"]);
     assert_eq!(sh.switch(false).err(), Some(ERR_BUSY), "one at a time");
 }
 
 #[test]
 fn a_read_of_the_blocked_devices_is_one_worker_whoever_asks() {
     let (mut sh, _dir) = shield_with("shield-leaf-list", true, false);
-    assert!(sh.list(ListFor::Detail).is_empty(), "no command to read them");
+    assert!(sh.list(ListFor::Detail).asks_nothing(), "no command to read them");
     let (mut sh, _dir) = shield_with("shield-leaf-list2", true, true);
-    assert_eq!(kinds(&sh.list(ListFor::Detail)), ["spawn list"]);
-    assert!(sh.list(ListFor::Verb).is_empty(), "the second asker joins the read in flight");
+    assert_eq!(kinds(sh.list(ListFor::Detail)), ["spawn list"]);
+    assert!(sh.list(ListFor::Verb).asks_nothing(), "the second asker joins the read in flight");
 }
 
 #[test]
 fn a_refused_allow_from_the_panel_clears_its_tag_only() {
     let (mut sh, _dir) = shield_with("shield-leaf-ask", true, true);
     let outs = sh.ask(ShieldAsk::Allow(7), None, Instant::now());
-    assert_eq!(kinds(&outs), ["quick allow refused"], "no allow command configured");
-    assert!(sh.ask(ShieldAsk::Toggle, None, Instant::now()).is_empty(), "no view: the row does nothing");
+    assert_eq!(kinds(outs), ["quick allow refused"], "no allow command configured");
+    assert!(sh.ask(ShieldAsk::Toggle, None, Instant::now()).asks_nothing(), "no view: the row does nothing");
 }
 
 #[test]
 fn a_panel_that_waits_for_nothing_reads_nothing_and_a_fresh_view_is_published() {
     let (mut sh, _dir) = shield_with("shield-leaf-panel", true, true);
-    assert!(sh.panel_wants_read(false).is_empty());
-    assert_eq!(kinds(&sh.panel_wants_read(true)), ["spawn list"]);
-    assert_eq!(kinds(&sh.before_panel(ctx(true))), ["publish"]);
-    assert_eq!(kinds(&sh.failed_due(Instant::now())), ["publish"]);
+    assert!(sh.panel_wants_read(false).asks_nothing());
+    assert_eq!(kinds(sh.panel_wants_read(true)), ["spawn list"]);
+    assert_eq!(kinds(sh.before_panel(true, false, Instant::now())), ["publish"]);
+    assert_eq!(kinds(sh.failed_due(Instant::now())), ["publish"]);
+}
+
+#[test]
+fn an_answer_that_asks_a_step_twice_asks_it_once_in_the_fixed_order() {
+    let answer = Out::followed(Some(Edge::On)).then(Out::noticed(NoticeKind::On)).then(Out::followed(None)).then(Out::tracked());
+    assert_eq!(kinds(answer), ["notice on", "publish", "timer", "auto"], "one publish, one timer, one auto");
+    assert_eq!(kinds(Out::tracked().then(Out::noticed(NoticeKind::Off))), ["notice off", "publish", "timer"], "a later answer does not unask the view");
+    let edge = |out: Out| out.steps().find_map(|s| if let Step::Auto(e) = s { Some(e) } else { None });
+    assert_eq!(edge(Out::followed(Some(Edge::Off)).then(Out::followed(None))), Some(Some(Edge::Off)), "a later 'no edge' keeps the edge");
+    assert_eq!(edge(Out::followed(None).then(Out::followed(Some(Edge::On)))), Some(Some(Edge::On)), "a later edge replaces 'no edge'");
+}
+
+#[test]
+fn a_flag_edge_after_a_failed_switch_tells_the_refusal_before_the_edge() {
+    let answer = Out::followed(Some(Edge::Off)).then(Out::refused_switch());
+    assert_eq!(kinds(answer), ["auto refused", "notice", "publish", "timer", "auto"]);
+}
+
+#[test]
+fn the_steps_of_one_answer_come_in_the_order_the_root_runs_them() {
+    let answer = Out::followed(Some(Edge::On))
+        .then(Out::with_quick(QuickOut::AllowRefused(3)))
+        .then(Out::spawned(Job::List, 0, vec!["x".into()]))
+        .hooking(Some(Edge::On));
+    assert_eq!(kinds(answer), ["spawn list", "quick allow refused", "hooks on", "publish", "timer", "auto"]);
 }

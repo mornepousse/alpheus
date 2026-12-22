@@ -145,11 +145,29 @@ impl OutputsApp {
         self.client.wait(pending, handle);
     }
 
-    /// A displays verb behind the error boundary of the other verbs; its reply, or None for a try
-    /// whose client waits for the compositor.
-    pub(crate) fn verb_guarded(&mut self, request: &Request, qh: &QueueHandle<App>) -> (Option<Reply>, Out) {
-        let reply = verb_guarded(|| self.verb(request, qh));
-        (reply, self.applied())
+    /// A displays verb from the launcher socket: answered at once, or the connection kept (a try whose
+    /// client waits for the compositor); what the controller applied comes back for the root.
+    /// With no controller (`displays` is None) the client hears why; `wait` keeps the connection of a
+    /// try whose client waits for the compositor.
+    pub(crate) fn answer(
+        displays: Option<&mut OutputsApp>,
+        request: &Request,
+        conn: crate::shell::socket::Conn,
+        qh: &QueueHandle<App>,
+        wait: impl FnOnce(&mut OutputsApp, Pending),
+        module_on: bool,
+    ) -> Out {
+        let Some(d) = displays else {
+            crate::shell::socket::glue::reply_guarded(conn, &unavailable(module_on));
+            return Out::Nothing;
+        };
+        let reply = verb_guarded(|| d.verb(request, qh));
+        let out = d.applied();
+        match reply {
+            Some(reply) => crate::shell::socket::glue::reply_guarded(conn, &reply),
+            None => wait(d, conn.into_pending()),
+        }
+        out
     }
 
     /// The timer on the controller's next deadline; none at rest.
@@ -319,7 +337,7 @@ impl TryClient {
         {
             let source = Generic::new(fd, Interest::READ, Mode::Edge);
             let watch = handle.insert_source(source, |_, _, app: &mut App| {
-                Ok(if app.displays_client_check() { PostAction::Remove } else { PostAction::Continue })
+                Ok(if app.displays.as_mut().is_none_or(|d| d.client_check()) { PostAction::Remove } else { PostAction::Continue })
             });
             self.watch = watch.ok().map(|token| (handle.clone(), token));
         }

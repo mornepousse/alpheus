@@ -473,7 +473,10 @@ fn the_displays_timer_is_synced_once_the_loop_exists() {
     let prod = production_code(&text);
     let set = "state.loop_handle = Some(handle.clone());";
     let at = prod.find(set).unwrap_or_else(|| panic!("{set} not found in startup.rs"));
-    assert!(prod[at + set.len()..].trim_start().starts_with("state.displays_sync();"), "displays_sync right after the loop handle");
+    assert!(
+        prod[at + set.len()..].trim_start().starts_with("state.map_displays("),
+        "the displays timer synced right after the loop handle"
+    );
 }
 
 /// The daemon stopping sends a trial's state from before while the app (its
@@ -484,7 +487,7 @@ fn the_displays_are_restored_before_the_app_is_dropped() {
     let prod = production_code(&text);
     let body = &prod[prod.find("fn shut_down(").expect("shut_down in startup/stop.rs")..];
     let at = |needle: &str| body.find(needle).unwrap_or_else(|| panic!("{needle} not found in shut_down"));
-    let restore = at("state.displays_shutdown()");
+    let restore = at("d.shutdown(");
     assert!(restore < at("drop(core.state);"), "restored before the app is dropped");
     assert!(restore < at("core.conn.flush()"), "restored before the last flush");
 }
@@ -2355,12 +2358,12 @@ fn the_startup_theme_is_resolved_again_after_the_watch_and_the_portal() {
 #[test]
 fn the_dnd_tick_fires_before_checking() {
     let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/route/outs.rs")).unwrap();
-    let start = text.find("fn dnd_tick(").expect("dnd_tick");
+    let start = text.find("fn map_dnd(").expect("map_dnd");
     let body = &text[start..];
-    let body = &body[..body.find("\n    }\n").expect("the end of dnd_tick")];
-    let fired = body.find(".fired()").expect("dnd_tick calls fired()");
-    let check = body.find("dnd_check_clock").expect("dnd_tick checks the clock");
-    assert!(fired < check, "fired() must come before dnd_check_clock in dnd_tick");
+    let body = &body[..body.find("\n            }\n").expect("the end of the timer's arm")];
+    let fired = body.find(".fired()").expect("the dnd tick calls fired()");
+    let check = body.find(".check_clock(").expect("the dnd tick checks the clock");
+    assert!(fired < check, "fired() must come before check_clock in the dnd tick");
 }
 
 #[test]
@@ -2368,7 +2371,7 @@ fn the_clock_rechecks_a_timed_dnd() {
     let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/mod.rs")).unwrap();
     let start = text.find("Msg::Clock(h)").expect("the clock closure");
     let end = start + text[start..].find("TimeoutAction::ToDuration").expect("the clock closure's end");
-    assert!(text[start..end].contains("dnd_check_clock()"), "the clock tick must call dnd_check_clock()");
+    assert!(text[start..end].contains("dnd.check_clock("), "the clock tick must call dnd.check_clock()");
 }
 
 /// One path for every do-not-disturb change: only `DndApp::change` and `set_model` set the model, and
@@ -2882,7 +2885,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     assert!(toggle.contains("self.resume(") && opened.contains("self.quick_action(resumed)") && resume.contains("resumed("), "{toggle}");
     let follow = function_body(&quick_app, "fn quick_follow(");
     assert!(follow.contains("self.quick.wifi_sync(&self.popup)") && follow.contains("self.quick.timer_sync("), "{follow}");
-    let dnd = function_body(&dnd_app, "fn dnd_changed(");
+    let dnd = function_body(&dnd_app, "fn map_dnd(");
     assert!(dnd.contains("self.quick_refresh()"), "the panel's DND row follows the bell, the verb and the panel: {dnd}");
 }
 
@@ -3821,8 +3824,8 @@ fn privacy_changed_follows_sharing_for_dnd() {
         &files.iter().find(|(p, _)| relative_path(p) == "features/privacy/app.rs").expect("features/privacy/app.rs").1,
     );
     let changed = function_body(&app, "pub(crate) fn privacy_changed(");
-    let (sync, follow) = (changed.find("self.privacy_timer_sync()"), changed.find("self.dnd_sharing_follow()"));
-    assert!(matches!((sync, follow), (Some(s), Some(f)) if s < f), "dnd_sharing_follow after the timer sync: {changed}");
+    let (sync, follow) = (changed.find("self.privacy_timer_sync()"), changed.find("self.dnd.sharing_follow("));
+    assert!(matches!((sync, follow), (Some(s), Some(f)) if s < f), "dnd.sharing_follow after the timer sync: {changed}");
 }
 
 /// The off-delay's timer is the bar's, not the popup's. It follows
@@ -4156,11 +4159,11 @@ fn the_hooks_are_fed_where_state_changes() {
     };
     for (file, signature, call) in [
         ("startup/route/mod.rs", "fn on_bar_message(", "h.on_message("),
-        ("startup/route/outs.rs", "fn dnd_changed(", "hooks_dnd("),
+        ("startup/route/outs.rs", "fn map_dnd(", "hooks_dnd("),
         ("appearance/mod.rs", "fn publish_mode(", "hooks_mode("),
         ("features/privacy/app.rs", "fn privacy_changed(", "hooks_capture("),
         ("startup/mod.rs", "pub fn run(", "hooks_started("),
-        ("startup/route/shield.rs", "fn shield_out(", "hooks_shield("),
+        ("startup/route/shield.rs", "fn map_shield(", "hooks_shield("),
     ] {
         let t = text(file);
         assert!(function_body(&t, signature).contains(call), "{signature} in {file} must call {call}");

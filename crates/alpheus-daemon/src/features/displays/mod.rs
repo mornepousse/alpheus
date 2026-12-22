@@ -5,6 +5,4 @@ pub mod app;
 pub mod control;
 pub mod model;
 pub mod wlr;
-pub(crate) use app::{Out, OutputsApp, unavailable};
-pub(crate) use control::Event;
-pub(crate) use model::Head;
+pub(crate) use app::{Out, OutputsApp};

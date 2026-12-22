@@ -643,7 +643,7 @@ fn reason_of(outcome: RunOutcome, switch: bool) -> Reason {
 pub mod app;
 pub mod run;
 pub mod usb;
-pub(crate) use app::{Ctx, Out, ShieldApp};
+pub(crate) use app::{Out, QuickOut, ShieldApp, Step};
 pub(crate) use run::spawn_job;
 
 #[cfg(test)]

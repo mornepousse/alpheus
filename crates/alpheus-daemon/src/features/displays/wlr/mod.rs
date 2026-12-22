@@ -251,10 +251,14 @@ impl Dispatch<ZwlrOutputManagerV1, ()> for App {
             }),
             zwlr_output_manager_v1::Event::Done { serial } => {
                 let heads = wlr.done(serial);
-                state.displays_done(heads);
+                let out = state.displays.as_mut().map(|d| d.done(heads, &state.qh, std::time::Instant::now()));
+                out.into_iter().for_each(|out| state.map_displays(out));
             }
             // The compositor stops the manager: nothing more comes, nothing is sent.
-            zwlr_output_manager_v1::Event::Finished => state.displays_gone(),
+            zwlr_output_manager_v1::Event::Finished => {
+                // The timer goes (the tick is never called), then everything else.
+                state.displays.take().into_iter().for_each(|d| d.gone(state.loop_handle.as_ref(), |_, _| {}));
+            }
             _ => {}
         }
     }
@@ -355,7 +359,8 @@ impl Dispatch<ZwlrOutputConfigurationV1, u64> for App {
             d.wlr.pending.answered(proxy);
         }
         proxy.destroy();
-        state.displays_event(answer);
+        let out = state.displays.as_mut().map(|d| d.event(answer, &state.qh, std::time::Instant::now()));
+        out.into_iter().for_each(|out| state.map_displays(out));
     }
 }
 

@@ -208,3 +208,20 @@ fn an_unknown_state_has_its_own_note() {
     p.fit(Some(&unknown));
     assert_eq!(p.lines()[2], Line::ShieldNote(NOTE_UNKNOWN));
 }
+
+#[test]
+fn what_shield_tells_the_panel_says_whether_to_repaint() {
+    let now = Instant::now();
+    let on = ShieldView { state: Some(true), switching: false, failed_until: None, can_list: true, can_allow: true };
+    let mut p = ShieldPanel { open: true, allowing: Some(7), ..ShieldPanel::default() };
+    assert!(p.told(Some(on), QuickOut::Listed(Ok(Vec::new())), now), "a read's result for the open detail repaints");
+    assert!(!p.told(None, QuickOut::Listed(Err(())), now), "no view yet: nothing to show it against");
+    assert!(p.told(None, QuickOut::AllowDone { id: 7, failed: false }, now));
+    assert!(p.allowing.is_none() && p.read_wanted, "the tag goes and the list is read again after a success");
+    p.read_wanted = false;
+    assert!(p.told(None, QuickOut::AllowDone { id: 7, failed: true }, now));
+    assert!(p.failed.is_some() && !p.read_wanted, "a failure shows on its row and reads nothing");
+    p.allowing = Some(9);
+    assert!(!p.told(None, QuickOut::AllowRefused(9), now), "a refusal at once repaints through the ask's own path");
+    assert!(p.allowing.is_none());
+}

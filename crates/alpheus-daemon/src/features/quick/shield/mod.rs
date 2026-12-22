@@ -8,8 +8,8 @@
 use crate::actions::Button;
 pub use crate::features::quick::FAILED_SHOWN;
 use crate::features::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, note_row, text_row};
-use crate::features::shield::ShieldView;
 use crate::features::shield::usb::UsbDevice;
+use crate::features::shield::{QuickOut, ShieldView};
 use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
 use std::time::Instant;
@@ -144,6 +144,27 @@ impl ShieldPanel {
         });
         self.pick = self.pick.min(self.devices().len().saturating_sub(1));
         true
+    }
+
+    /// What Shield told the panel: true when the panel is to be repainted. A read's result needs the
+    /// bar's view; a failed `allow` keeps its row, a successful one asks for the list again.
+    pub(crate) fn told(&mut self, view: Option<ShieldView>, out: QuickOut, now: Instant) -> bool {
+        match (out, view) {
+            (QuickOut::Listed(result), Some(view)) => {
+                self.set_listing(&view, result);
+                true
+            }
+            (QuickOut::Listed(_), None) => false,
+            (QuickOut::AllowDone { id, failed }, _) => {
+                self.allow_done(id, failed, now);
+                self.read_wanted |= !failed && self.open;
+                true
+            }
+            (QuickOut::AllowRefused(id), _) => {
+                self.allow_done(id, false, now);
+                false
+            }
+        }
     }
 
     /// An `allow` ended: its tag goes; a failure shows `failed` on that row for FAILED_SHOWN.

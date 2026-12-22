@@ -44,6 +44,18 @@ impl ConfigErrorsApp {
     /// A bar click's start: a failure is said once per module and button while it keeps failing
     /// (`serving`: only when the daemon's own server can show it, else it waits for the next
     /// click); a start forgets it.
+    pub(crate) fn clicked(
+        &mut self,
+        exec: &dyn alpheus_common::exec::Executor,
+        module: ModuleId,
+        button: Button,
+        argv: &[String],
+        serving: bool,
+    ) -> Out {
+        self.click_result(module, button, crate::actions::run(exec, argv), serving)
+    }
+
+    /// A click's command, run: see `click_result` for what is said.
     pub(crate) fn click_result(&mut self, module: ModuleId, button: Button, result: Result<(), &'static str>, serving: bool) -> Out {
         let key = (module, button);
         let Err(word) = result else {

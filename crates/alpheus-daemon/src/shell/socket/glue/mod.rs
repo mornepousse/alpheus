@@ -2,6 +2,8 @@
 //! calloop, the connection cap, the request deadline, and the verbs answered before the launcher's
 //! guard (`socket.rs` keeps the socket itself, pure of calloop). Started by `startup::run`.
 
+use crate::features::displays::OutputsApp;
+use crate::features::shield::ShieldApp;
 use crate::log::write as log;
 use crate::shell::guard::guarded;
 use crate::shell::socket::{Conn, MAX_CONNECTIONS, Progress, REQUEST_DEADLINE, Server};
@@ -185,10 +187,9 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
             conn,
             &crate::features::clipboard::clear_verb(state.bar.config.clipboard.enabled, state.clipboard.as_mut(), &request),
         ),
-        Route::Displays => state.displays_verb(&request, conn),
-        // Shield mode's verbs: answered here; `status` and `allow` keep the connection while
-        // the blocked devices are read (`shield/app/mod.rs`).
-        Route::Shield => state.shield_verb(&request, conn),
+        // The output manager's and Shield mode's verbs: answered by their leaves, each connection
+        // kept while its read or its compositor answer is awaited.
+        Route::Displays | Route::Shield => state.leaf_verb(&request, conn),
         // The failed-units count's verb: answered here, nothing of the launcher's.
         Route::Failed => reply_guarded(conn, &state.failed_verb(&request)),
         // The captures', wallpaper's, voice's and managed window's verbs: answered here, each its
@@ -353,6 +354,21 @@ fn route(request: &Request) -> Route {
         | Request::Binds
         | Request::Kill
         | Request::Dmenu { .. } => Route::Launcher,
+    }
+}
+
+impl App {
+    /// A displays or Shield verb: the leaf answers it (or keeps the connection), then its `Out` is mapped.
+    fn leaf_verb(&mut self, request: &Request, conn: Conn) {
+        if let Request::Shield(_) | Request::ShieldDevices | Request::ShieldAllowId(_) = request {
+            let (watched, quick) = (self.theme.watch.as_ref().is_some_and(|w| w.shield_armed()), self.popup.quick().is_some());
+            let out = ShieldApp::answer(self.shield.as_mut(), request, conn, watched, quick, std::time::Instant::now());
+            return self.map_shield(out);
+        }
+        let module_on = self.bar.config.modules.contains(&crate::config::ModuleId::Displays);
+        let wait = |d: &mut OutputsApp, p| d.wait(p, self.loop_handle.as_ref());
+        let out = OutputsApp::answer(self.displays.as_mut(), request, conn, &self.qh, wait, module_on);
+        self.map_displays(out);
     }
 }
 

@@ -94,7 +94,7 @@ impl App {
             // An invalid bar.toml, said once: the name is never held at the start, so this is the
             // first moment it can be, and a later reacquisition finds it said.
             let out = self.config_errors.take_bar_notice(view.serving);
-            self.config_errors_out(out);
+            self.map_config_errors(out);
         }
     }
 
@@ -108,6 +108,16 @@ impl App {
         }
         let n = crate::features::shield::app::incoming(&kind, &sh.config);
         self.bus.post(n, Posting::PLAIN);
+    }
+
+    /// The server hears an on/off change of do-not-disturb (the quick row, the bell, a verb).
+    pub(crate) fn notify_set_dnd(&mut self, on: bool) {
+        self.notify_act(move |n| {
+            n.act(|c| {
+                c.set_dnd(on);
+                Vec::new()
+            });
+        });
     }
 
     /// Clear all: every notification goes (their NotificationClosed sent while the name is held).
@@ -124,9 +134,15 @@ impl App {
             return Reply::Error("the notifications module is not in modules".into());
         }
         match request {
-            Request::Dnd(verb) => self.dnd_verb(*verb, None),
+            Request::Dnd(verb) => {
+                let out = self.dnd.verb(*verb, None);
+                self.map_dnd(out);
+            }
             Request::DndOn(end) => match dnd_end_unix(*end, alpheus_common::local_time::unix_secs()) {
-                Ok(t) => self.dnd_verb(DndVerb::On, Some(t)),
+                Ok(t) => {
+                    let out = self.dnd.verb(DndVerb::On, Some(t));
+                    self.map_dnd(out);
+                }
                 Err(msg) => return Reply::Error(msg),
             },
             Request::ClearNotifications => self.clear_notifications(),

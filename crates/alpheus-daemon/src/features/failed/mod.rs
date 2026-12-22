@@ -130,3 +130,17 @@ pub(crate) use app::UserUnits;
 
 #[cfg(test)]
 mod tests;
+
+/// Where the user manager's count starts, from what the session bus host says: true when its client
+/// is to be started on the bus (opened or joined); a missing bus is said once in a fixed word.
+pub(crate) fn start_plan(host: crate::session_bus::hosting::Host) -> bool {
+    use crate::session_bus::hosting::Host;
+    match host {
+        Host::Nothing => false,
+        Host::NoBus => {
+            crate::log::write("failed: no session bus");
+            false
+        }
+        Host::OnBus | Host::OwnBus => true,
+    }
+}

@@ -580,7 +580,16 @@ impl App {
         let Some(action) = actions::bound(&self.bar, &anchor.output, &target, b) else { return false };
         match action {
             Bound::Nothing => {}
-            Bound::Run(argv) => self.config_errors_click(actions::target_module(&target), b, &argv),
+            Bound::Run(argv) => {
+                let out = self.config_errors.clicked(
+                    self.exec.as_ref(),
+                    actions::target_module(&target),
+                    b,
+                    &argv,
+                    self.notifications().is_some_and(|n| n.held()),
+                );
+                self.map_config_errors(out);
+            }
             Bound::Center(ask) => self.run_action(Some(Action::Center(ask))),
             Bound::Popup(p) => self.module_toggle(p, anchor, &target),
             Bound::Launcher => {
@@ -588,7 +597,10 @@ impl App {
                     self.launcher_toggle(qh);
                 }
             }
-            Bound::Dnd => self.set_dnd(!self.dnd.on()),
+            Bound::Dnd => {
+                let out = self.dnd.set(!self.dnd.on());
+                self.map_dnd(out);
+            }
         }
         true
     }
@@ -628,7 +640,8 @@ impl App {
         // The bell's middle button: do-not-disturb flips inside the daemon,
         // through the one path that persists it.
         if dnd {
-            self.set_dnd(!self.dnd.on());
+            let out = self.dnd.set(!self.dnd.on());
+            self.map_dnd(out);
             return;
         }
         // The timer chip's middle button: pause or resume, or dismiss `done` (see docs/decisions.md, "`done` is cleared by looking, and is never saved").
@@ -644,14 +657,23 @@ impl App {
         match decide_click(toggles, launcher_was_open) {
             ClickDecision::ToggleLauncher => self.launcher_toggle(qh),
             ClickDecision::Nothing => {}
-            ClickDecision::RunBarAction => {
-                let s = &self.surfaces[i];
-                let Some(grid) = &s.last else { return };
-                match actions::clicked(&self.bar, &s.name, grid, x, e, advance, b) {
-                    Some((m, Action::Run(argv))) => self.config_errors_click(m, b, &argv),
-                    other => self.run_action(other.map(|(_, a)| a)),
-                }
+            ClickDecision::RunBarAction => self.bar_action_click(i, x, b),
+        }
+    }
+
+    /// A bar click that runs the module's own action: its command says a failure once (the
+    /// configuration errors), any other action goes through `run_action`.
+    fn bar_action_click(&mut self, i: usize, x: f64, b: Button) {
+        let s = &self.surfaces[i];
+        let (e, advance) = (s.scale, self.fonts.advance(s.scale));
+        let Some(grid) = &s.last else { return };
+        match actions::clicked(&self.bar, &s.name, grid, x, e, advance, b) {
+            Some((m, Action::Run(argv))) => {
+                let serving = self.notifications().is_some_and(|n| n.held());
+                let out = self.config_errors.clicked(self.exec.as_ref(), m, b, &argv, serving);
+                self.map_config_errors(out);
             }
+            other => self.run_action(other.map(|(_, a)| a)),
         }
     }
 }

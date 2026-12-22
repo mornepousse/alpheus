@@ -111,6 +111,12 @@ impl DndApp {
     }
 }
 
+/// Whether the muted bell shows the change: there is no server to show it, and the bar has the
+/// notifications module (its bell exists).
+pub(crate) fn muted_bell(server: bool, bell: bool) -> bool {
+    !server && bell
+}
+
 /// The log line of a change: the cause when there is one, else the end of a timed one. The headless
 /// tests wait on these words, so they are not changed lightly.
 fn dnd_line(next: Dnd, why: &str, now: u64) -> String {

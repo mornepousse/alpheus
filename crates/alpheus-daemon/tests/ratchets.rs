@@ -59,7 +59,7 @@ use app_methods_by_file::{APP_METHODS_BY_FILE, app_methods_by_file as per_file, 
 /// Fields of `App` that are not a feature's object.
 const APP_FIELDS: usize = 36;
 /// Methods in the `impl App` blocks.
-const APP_METHODS: usize = 379;
+const APP_METHODS: usize = 348;
 /// `pub mod` and `pub(crate) mod` items at the top level of the features' `mod.rs` files.
 const FEATURE_PUB_MODS: usize = 73;
 /// Paths `crate::features::<f>::<m>` into a submodule `<m>` of another feature, in production code.
@@ -128,6 +128,38 @@ fn check(name: &str, found: usize, constant: usize, what: &str) {
 fn app_gets_no_new_field() {
     let text = std::fs::read_to_string(daemon().join("src/wayland/mod.rs")).unwrap();
     check("App's fields", app_fields(&production_code_without_comments(&text)), APP_FIELDS, "put it on the feature's object");
+}
+
+/// What `startup/route` holds on `App` for the features that are leaves: one mapper, `map_<feature>`,
+/// and nothing else of that feature (the dispatch sites call the leaf's field). The failed-units
+/// feature keeps its bus orchestration there (the user manager's count is not a leaf's decision);
+/// its figure only goes down.
+const ROUTE_FAILED_METHODS: usize = 9;
+
+#[test]
+fn the_route_holds_one_mapper_per_leaf() {
+    let dir = daemon().join("src/startup/route");
+    let mut by_feature: std::collections::BTreeMap<String, usize> = Default::default();
+    for file in ["outs.rs", "shield.rs"] {
+        let text = std::fs::read_to_string(dir.join(file)).unwrap();
+        let prod = text.split("\n#[cfg(test)]").next().unwrap();
+        for line in prod.lines().filter(|l| l.starts_with("    ") && !l.starts_with("     ")) {
+            let Some(name) = line.trim().split("fn ").nth(1).and_then(|r| r.split('(').next()).filter(|_| line.contains("fn ")) else {
+                continue;
+            };
+            let feature = name.strip_prefix("map_").unwrap_or(name);
+            let feature = if feature.starts_with("failed") || feature.ends_with("failed") { "failed" } else { feature };
+            *by_feature.entry(feature.to_string()).or_default() += 1;
+        }
+    }
+    for (feature, n) in &by_feature {
+        let ceiling = if feature == "failed" { ROUTE_FAILED_METHODS } else { 1 };
+        assert!(
+            *n <= ceiling,
+            "startup/route: {n} methods of `{feature}` on App, over {ceiling}: the dispatch site calls the leaf's field and maps its Out with one `map_{feature}`"
+        );
+    }
+    assert_eq!(by_feature.get("failed").copied().unwrap_or(0), ROUTE_FAILED_METHODS, "lower ROUTE_FAILED_METHODS to the figure found");
 }
 
 #[test]

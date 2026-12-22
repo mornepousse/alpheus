@@ -432,7 +432,7 @@ fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel:
     };
     let handle = event_loop.handle();
     state.loop_handle = Some(handle.clone());
-    state.displays_sync();
+    state.map_displays(crate::features::displays::Out::Nothing);
     crate::features::clipboard::start_line(state.clipboard.as_ref(), state.bar.config.clipboard.enabled);
     state.clipboard_attach_at_start();
     if WaylandSource::new(conn.clone(), file).insert(handle.clone()).is_err() {
@@ -460,7 +460,10 @@ pub(crate) fn clock_source(handle: &LoopHandle<'static, App>, seconds: bool) -> 
         .insert_source(timer, move |_, _, state: &mut App| {
             let (h, nanos) = LocalTime::now();
             on_message(state, Msg::Clock(h), || h); // never consulted: Msg::Clock is not "from the compositor"
-            state.dnd_check_clock(); // a timed do-not-disturb's end, by the wall clock (suspend)
+            // A timed do-not-disturb's end, by the wall clock (suspend).
+            let out =
+                state.dnd.check_clock(crate::features::dnd::sharing_enabled(&state.bar.config), alpheus_common::local_time::unix_secs());
+            state.map_dnd(out);
             state.timer_check_clock(); // the focus timer's end, likewise
             crate::features::auto::night_tick(state); // the night light's colour, caught up after a sleep
             TimeoutAction::ToDuration(clock::next_tick(h.second, nanos, seconds))
@@ -486,7 +489,11 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
         channel::Event::Msg(Mail::ToolChoices { generation, token, entry, lines, failed }) => {
             state.tools_choices(generation, token, entry, lines, failed);
         }
-        channel::Event::Msg(Mail::Shield(m)) => state.shield_mail(m),
+        channel::Event::Msg(Mail::Shield(m)) => {
+            let (watched, quick) = (state.theme.watch.as_ref().is_some_and(|w| w.shield_armed()), state.popup.quick().is_some());
+            let out = state.shield.as_mut().map(|s| s.mail(m, watched, quick, std::time::Instant::now()));
+            out.into_iter().for_each(|out| state.map_shield(out));
+        }
         channel::Event::Msg(Mail::Capture(m)) => state.capture_mail(m),
         channel::Event::Msg(Mail::Wallpaper(m)) => state.wallpaper_mail(m),
         channel::Event::Msg(Mail::Stop) | channel::Event::Closed => state.stop = true,
@@ -548,7 +555,7 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
     // the session bus (shared with the media module and the portal).
     if want.notifications {
         let out = state.dnd.load(alpheus_common::local_time::unix_secs());
-        state.dnd_out(out);
+        state.map_dnd(out);
     }
     // The focus timer as it was left (nothing without `timer` in `modules`): its chip, even idle,
     // and its deadline; with the loop handle made, whatever `notifications` is.

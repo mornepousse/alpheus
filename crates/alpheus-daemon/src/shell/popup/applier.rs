@@ -56,7 +56,7 @@ impl App {
                     if let Some(resumed) = self.quick.opened(&mut self.popup) {
                         let _ = guarded("host quick action", || self.quick_action(resumed));
                         self.quick_bt_sync();
-                        self.shield_panel_sync();
+                        self.quick_shield_sync();
                         self.quick.synced(&self.popup);
                         // A `failed` shown at open expires after its 4 s: the timer follows the view.
                         self.quick.timer_sync(&self.popup, self.loop_handle.as_ref());

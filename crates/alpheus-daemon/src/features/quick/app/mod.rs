@@ -278,7 +278,9 @@ impl App {
         // From here the sound thread publishes the list (Scope::Panel): every way out below, and
         // every close, goes back through `quick_closed`.
         let (sinks, headset) = quick_open_sound(self);
-        self.shield_before_panel();
+        let watched = self.theme.watch.as_ref().is_some_and(|w| w.shield_armed());
+        let out = self.shield.as_mut().map(|s| s.before_panel(watched, self.popup.quick().is_some(), Instant::now()));
+        out.into_iter().for_each(|out| self.map_shield(out));
         let built = quick_build(self, focus, sinks, headset, room);
         let Some((q, rows, what)) = built else {
             self.quick_closed();
@@ -364,14 +366,16 @@ impl App {
             // The one path (`notify/app.rs`): persisted, given to the server; it repaints this panel.
             QuickAction::ToggleDnd => {
                 let on = !self.dnd.on();
-                self.set_dnd(on);
+                let out = self.dnd.set(on);
+                self.map_dnd(out);
                 log(&format!("quick: do not disturb {}", if on { "on" } else { "off" }));
             }
             // Shield mode (shield/app/mod.rs): a switch repaints through its publish (the row says `…`); an
             // allow or a refusal changes only the panel's own state, repainted here: one paint either way.
             QuickAction::Shield(ask) => {
                 let before = self.bar.shield;
-                self.shield_ask(ask);
+                let out = self.shield.as_mut().map(|s| s.ask(ask, before, Instant::now()));
+                out.into_iter().for_each(|out| self.map_shield(out));
                 if self.bar.shield == before {
                     self.quick_refresh();
                 }
@@ -410,6 +414,17 @@ impl App {
         }
     }
 
+    /// The panel wants a read of the blocked devices (it opened on the detail, or the mode came on):
+    /// Shield is asked for it, and what it answers is mapped.
+    pub(crate) fn quick_shield_sync(&mut self) {
+        let wanted = match self.popup.body_mut() {
+            Some(PopupBody::Quick(q)) => std::mem::take(&mut q.shield.read_wanted),
+            _ => false,
+        };
+        let out = self.shield.as_mut().map(|s| s.panel_wants_read(wanted));
+        out.into_iter().for_each(|out| self.map_shield(out));
+    }
+
     /// After anything that may change what the panel shows (a key, a press, a sound or profile
     /// message, a do-not-disturb change, a re-read): fitted, rebuilt and painted (`Popups::draw`
     /// commits nothing when the rows did not change), the timer re-synced. Nothing left to show:
@@ -439,7 +454,7 @@ impl App {
         self.quick.wifi_sync(&self.popup);
         self.quick_bt_sync();
         self.quick.vpn_sync(&self.popup);
-        self.shield_panel_sync();
+        self.quick_shield_sync();
     }
 
     /// The follower's `outcome` (`followed`), logged; the tap and the timer then
@@ -502,9 +517,8 @@ impl App {
         let airplane = due.airplane.then(|| airplane_at_open(&app.bar.config.quick));
         // One entry per toggle: Some(its state, read now) when its re-read is due, else None.
         let states = Toggle::ALL.map(|t| due.toggles[t.index()].then(|| toggle_state(&app.bar.config.quick, t)));
-        if due.shield_failed {
-            app.shield_failed_due(now);
-        }
+        let ended = due.shield_failed.then(|| app.shield.as_mut().map(|s| s.failed_due(now)));
+        ended.flatten().into_iter().for_each(|out| app.map_shield(out));
         if let Some(PopupBody::Quick(q)) = app.popup.body_mut() {
             if let Some(level) = level {
                 q.set_backlight(level);

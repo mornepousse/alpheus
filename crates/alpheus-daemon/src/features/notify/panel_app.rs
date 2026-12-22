@@ -103,7 +103,8 @@ impl App {
             // this panel follow.
             PanelAction::ToggleDnd => {
                 let on = !self.dnd.on();
-                self.set_dnd(on);
+                let out = self.dnd.set(on);
+                self.map_dnd(out);
                 log(&format!("panel: do not disturb {}", if on { "on" } else { "off" }));
             }
             PanelAction::Clear => {
