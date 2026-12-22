@@ -171,44 +171,6 @@ fn a_left_press_on_the_timer_chip_toggles_its_popup() {
     }
 }
 
-/// Every variant, and whether it is an arm of `kinds.rs` (no row) or a row of `POPUPS`. The `match` is
-/// exhaustive: a variant added to `ModulePopup` stops this file compiling until it is listed here.
-fn is_an_arm(p: ModulePopup) -> bool {
-    match p {
-        ModulePopup::Calendar | ModulePopup::Quick => true,
-        ModulePopup::Media
-        | ModulePopup::Panel
-        | ModulePopup::Power
-        | ModulePopup::Privacy
-        | ModulePopup::Resources
-        | ModulePopup::Timer => false,
-    }
-}
-
-const EVERY_POPUP: [ModulePopup; 8] = [
-    ModulePopup::Calendar,
-    ModulePopup::Media,
-    ModulePopup::Panel,
-    ModulePopup::Quick,
-    ModulePopup::Power,
-    ModulePopup::Privacy,
-    ModulePopup::Resources,
-    ModulePopup::Timer,
-];
-
-/// A module popup is an arm of `kinds.rs` or a row of `POPUPS`, never both and never neither.
-#[test]
-fn every_module_popup_is_an_arm_or_a_row() {
-    for p in EVERY_POPUP {
-        match (is_an_arm(p), p.row()) {
-            (true, None) => {}
-            (false, Some(row)) => assert_eq!(row.kind, p, "{p:?}"),
-            (arm, row) => panic!("{p:?}: arm {arm}, row {}", row.is_some()),
-        }
-    }
-    assert_eq!(POPUPS.len(), EVERY_POPUP.iter().filter(|&&p| !is_an_arm(p)).count(), "a row for no variant");
-}
-
 fn under(output: &str, start: u16, end: u16) -> Anchor {
     Anchor { output: output.into(), start, end }
 }

@@ -255,6 +255,7 @@ impl App {
     /// `select_finished` what came of it (`SelectClose::answer`): an area, a cancel or a failure.
     pub(crate) fn select_close(&mut self, reason: SelectClose) {
         let Some(open) = self.select.take() else { return };
+        self.popup.host_mut().touch();
         let (output, capture) = open.closing();
         drop(open);
         log(&format!("capture: selector closed ({})", reason.text()));

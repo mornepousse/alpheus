@@ -8,26 +8,13 @@ use crate::clock::LocalTime;
 use crate::features::resources::{ResourcesAction, ResourcesPopup};
 use crate::keys::Key;
 use crate::log::write as log;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
+use crate::shell::host::OpenAsk;
+use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer};
 use crate::startup::on_message;
 use crate::state::Msg;
 use crate::system::Sample;
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
-use smithay_client_toolkit::reexports::client::QueueHandle;
-
-/// The resources popup's row of `popup::POPUPS`: what the shared popup code calls for it.
-///
-/// (`pub(crate)` means the item is visible inside the daemon, and nowhere outside it.)
-pub(crate) const OPS: PopupOps = PopupOps {
-    kind: ModulePopup::Resources,
-    toggle: |app, qh, anchor, _| app.resources_toggle(qh, anchor),
-    key: App::resources_key,
-    pointer: App::resources_pointer,
-    // The popup owns no timer (it repaints on the bar's resources tick): nothing to flush or release.
-    flush: no_hook,
-    closed: no_hook,
-};
 
 /// Runs `argv` (`[actions] resources`, as written), never waiting for it, and returns the log line
 /// to write: "resources: monitor", or `"resources: monitor could not start (<kind word>)"`. The line
@@ -45,37 +32,35 @@ pub(crate) fn spawn_monitor(exec: &dyn Executor, argv: &[String]) -> Option<Stri
     })
 }
 
-impl App {
-    pub(crate) fn resources_shown(&self) -> bool {
-        matches!(self.popup.body(), Some(PopupBody::Resources(_)))
-    }
+/// The resources popup is open (answered `Opened`): the log names the items shown by their
+/// `[resources] show` names.
+pub(crate) fn resources_opened(config: &crate::config::ResourcesConfig) {
+    let shown = config.show.iter().map(|i| i.name()).collect::<Vec<_>>().join(" ");
+    log(&format!("resources popup shown ({shown})"));
+}
 
+impl App {
     /// A left press on the module: toggles the popup under it (a second press closes it). The
     /// popup has the `Monitor…` row only when `[actions] resources` is not empty.
-    pub(crate) fn resources_toggle(&mut self, qh: &QueueHandle<App>, anchor: PopupAnchor) {
-        if self.resources_shown() {
+    #[cold]
+    pub(crate) fn resources_toggle(&mut self, anchor: PopupAnchor) {
+        if self.popup.resources_shown() {
             self.popup_close(PopupClose::OutsideClick);
             return;
         }
         let popup = ResourcesPopup::new(!self.bar.config.actions.resources.is_empty());
         let rows = popup.render(&self.bar.resources, &self.bar.config.resources);
-        // The items shown by their `[resources] show` names, for the log line.
-        let shown = self.bar.config.resources.show.iter().map(|i| i.name()).collect::<Vec<_>>().join(" ");
-        let (columns, height) = rows.cells();
-        if self.popup_open(qh, anchor, PopupBody::Resources(popup), columns, height, Input::Grab) {
-            self.popup_paint(rows);
-            log(&format!("resources popup shown ({shown})"));
-        }
+        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Resources(popup), Input::Grab, rows));
     }
 
     /// ↓ ↑ Tab Shift+Tab Home End, Enter, Space, Escape.
-    fn resources_key(&mut self, k: Key) {
+    pub(crate) fn resources_key(&mut self, k: Key) {
         let action = self.resources_with(|p| p.key(k));
         self.resources_action(action);
     }
 
     /// Hovering `Monitor…` selects it, a left press runs it; a cell's row counts from the header.
-    fn resources_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
+    pub(crate) fn resources_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
         // Taking the two fields out of `self` at once lets the borrow checker see that the popup
         // (changed) and the bar's config (only read) are different things.
         let App { popup, bar, .. } = self;
@@ -127,7 +112,7 @@ impl App {
     pub(crate) fn resources_tick(&mut self, s: Sample) {
         // The closure is handed to `on_message` for it to ask the local time when it needs it.
         on_message(self, Msg::Resources(s), || LocalTime::now().0);
-        if self.resources_shown() {
+        if self.popup.resources_shown() {
             self.resources_refresh();
         }
     }

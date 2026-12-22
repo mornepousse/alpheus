@@ -99,3 +99,79 @@ fn a_failed_close_still_tells_the_owner_closed() {
     let (taken, closed) = (fail.find("self.popup.take()"), fail.find("self.module_closed("));
     assert!(matches!((taken, closed), (Some(t), Some(c)) if t < c), "{fail}");
 }
+
+/// The host rests unless woken: each owner that changes what is shown (a popup, an overlay) touches
+/// the host where it installs or drops it, so `settle` can return at once on a quiet pass.
+#[test]
+fn what_is_shown_is_told_to_the_host_where_it_changes() {
+    for (file, anchor) in [
+        ("shell/popup/popups/mod.rs", "pub(super) fn install("),
+        ("shell/popup/popups/mod.rs", "pub(super) fn take("),
+        ("features/launcher/surface/mod.rs", "pub fn launcher_close("),
+        ("features/launcher/host/mod.rs", "fn launcher_fail("),
+        ("features/notes/app.rs", "pub(crate) fn notes_close("),
+        ("features/notes/app.rs", "fn notes_fail("),
+        ("features/captures/select_app/mod.rs", "pub(crate) fn select_close("),
+        ("features/captures/pick_app/mod.rs", "pub(crate) fn pick_close("),
+    ] {
+        let code = src(file);
+        let body = function_body(&code, anchor);
+        assert!(body.contains("touch()"), "{file} {anchor}: tells the host: {body}");
+    }
+    // An overlay opens itself once the host answered: the facade tells the host after its settle.
+    let applier = src("shell/popup/applier.rs");
+    assert!(function_body(&applier, "pub(crate) fn ask_open_now(").contains("touch()"), "the overlays' open tells the host");
+}
+
+/// The six module popups and the tray menu only ask: none opens a popup itself, and the table of
+/// rows is gone.
+#[test]
+fn the_module_popups_ask_the_host_and_the_table_is_gone() {
+    for (file, toggle) in [
+        ("features/media/app.rs", "pub(crate) fn media_toggle("),
+        ("features/notify/panel_app.rs", "pub(crate) fn panel_toggle("),
+        ("features/power/app.rs", "pub(crate) fn power_toggle("),
+        ("features/privacy/app.rs", "pub(crate) fn privacy_toggle("),
+        ("features/resources/app.rs", "pub(crate) fn resources_toggle("),
+        ("features/timer/app/mod.rs", "pub(crate) fn timer_toggle("),
+    ] {
+        let code = src(file);
+        let body = function_body(&code, toggle);
+        assert!(body.contains("ask_open(OpenAsk::popup("), "{file}: asks: {body}");
+        assert!(!body.contains("popup_open(") && !body.contains("popup_paint("), "{file}: no facade: {body}");
+    }
+    assert!(!src("shell/popup/mod.rs").contains("POPUPS"), "the table of rows is gone");
+    assert!(!src("shell/popup/open.rs").contains("fn popup_open("), "popup_open is gone");
+}
+
+/// Opening the panel marks everything read, but only once it shows: the toggle only asks the host,
+/// and the mark is in the answer `Opened` (a refused open, with no shared buffer or no positioner,
+/// leaves the count on the bell). Those refusals need a failing compositor or allocator, so the
+/// place of the mark is checked in the source.
+#[test]
+fn the_panel_marks_read_only_after_it_opened() {
+    let panel_app = src("features/notify/panel_app.rs");
+    let body = function_body(&panel_app, "pub(crate) fn panel_toggle(");
+    assert!(body.contains("ask_open("), "panel_toggle asks the host: {body}");
+    assert!(!body.contains("mark_read()"), "the toggle never marks read: {body}");
+    let applier = src("shell/popup/applier.rs");
+    let route = function_body(&applier, "pub(crate) fn route_answers(");
+    let panel = route.find("ModulePopup::Panel))) =>").expect("the answer of the panel");
+    let read = route.find("mark_read()").expect("route_answers marks read");
+    assert_eq!(route.matches("mark_read()").count(), 1, "one mark, on the answer Opened: {route}");
+    assert!(route.find("Answer::Opened").is_some_and(|o| o < panel && panel < read), "marked inside the Opened arm of the panel: {route}");
+    assert!(read < route.find("Answer::Refused").expect("a refusal arm"), "never in a refusal: {route}");
+}
+
+/// The panel's timer follows its view from the open, so a `failed` shown at open (a switch that
+/// failed a moment before the panel was reopened) clears at its 4 s: the answer `Opened` syncs it
+/// itself, whatever refresh happens to follow.
+#[test]
+fn the_quick_panels_timer_follows_the_view_from_the_open() {
+    let (quick_app, applier) = (src("features/quick/app/mod.rs"), src("shell/popup/applier.rs"));
+    assert!(
+        function_body(&applier, "pub(crate) fn route_answers(").contains("self.quick.timer_sync("),
+        "the answer Opened syncs the timer"
+    );
+    assert!(function_body(&quick_app, "pub(crate) fn quick_refresh(").contains("self.quick.timer_sync("), "quick_refresh syncs it");
+}

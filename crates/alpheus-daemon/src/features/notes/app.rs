@@ -268,6 +268,7 @@ impl App {
     /// timer disarmed and the keyboard released once the pad is out (it is wanted while `Some`).
     fn notes_fail(&mut self) {
         let open = self.notes.open.take();
+        self.popup.host_mut().touch();
         let was_open = open.is_some();
         if let Some(open) = open {
             let kept = guarded_with(
@@ -304,6 +305,7 @@ impl App {
         // open.
         self.notes.save();
         let open = self.notes.open.take();
+        self.popup.host_mut().touch();
         if let Some(o) = open.as_ref() {
             switch::remember(&o.tabs, o.tab_read, &paths::state_dir());
         }

@@ -649,7 +649,7 @@ impl App {
                 self.tools_open_emoji(qh);
                 None
             }
-            BuiltinAction::Power => Some(self.power_verb(qh, &Request::Power)),
+            BuiltinAction::Power => Some(self.power_verb(&Request::Power)),
             // The kill list replaces nothing: the box that held this entry is already closed.
             BuiltinAction::Kill => {
                 self.launcher_open_processes(qh, Instant::now());

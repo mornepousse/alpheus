@@ -167,6 +167,7 @@ impl Applier for Fake {
         }
         match self.host.current().map(OpenAsk::asked) {
             Some(Asked::Popup(kind)) => {
+                self.host.touch(); // `Popups::install` tells the host
                 self.world.set_popup(Some((kind, kind.grabs())));
                 let _ = self.host.take_body();
                 self.log.push(Ev::Open(Asked::Popup(kind)));
@@ -668,4 +669,54 @@ fn an_ask_that_cannot_settle_is_refused_at_the_bound() {
 fn answered_of(f: &mut Fake) -> Vec<(Asked, Option<Refusal>)> {
     f.answers.append(&mut f.host.take_answers());
     answered(f)
+}
+
+/// A pass that asked nothing and changed no surface runs no step and routes nothing: the host's
+/// code is not even entered (the memory cost of touching its pages every pass).
+#[test]
+fn a_pass_with_nothing_asked_runs_no_step_and_routes_nothing() {
+    let mut f = Fake::new();
+    f.world.set_overlay(OverlayKind::Launcher, true); // shown, but nobody said so
+    let mut routed = 0;
+    let rest = settle(&mut f, |f| {
+        routed += 1;
+        f.host.take_answers()
+    });
+    assert!(rest.is_empty());
+    assert_eq!(routed, 0, "nothing to route");
+    assert!(f.log.is_empty(), "no step ran: {:?}", f.log);
+}
+
+/// What the owners change under the host (an overlay opening by itself, a popup closed by the
+/// compositor) is told by `touch`: the keyboard's request follows in the next settle, then the host
+/// rests again.
+#[test]
+fn a_touched_host_follows_the_facts_once_then_rests() {
+    let mut f = Fake::new();
+    f.world.set_overlay(OverlayKind::Launcher, true);
+    f.host.touch();
+    settle(&mut f, |f| f.host.take_answers());
+    assert_eq!(f.log, [Ev::Keyboard(true)], "the keyboard follows the launcher");
+    f.world.set_overlay(OverlayKind::Launcher, false);
+    f.log.clear();
+    settle(&mut f, |f| f.host.take_answers());
+    assert!(f.log.is_empty(), "untouched, it rests: {:?}", f.log);
+}
+
+/// An ask, a close and a repaint each wake the host; the refresh's own work does not keep it awake.
+#[test]
+fn an_ask_wakes_the_host_and_its_own_work_does_not() {
+    let mut f = Fake::new();
+    f.popup_ask(QUICK);
+    let mut rounds = 0;
+    settle(&mut f, |f| {
+        rounds += 1;
+        f.host.take_answers()
+    });
+    assert_eq!(rounds, 1, "one round: what the refresh did is settled in it");
+    assert!(!f.host.take_dirty(), "and the host rests");
+    f.host.close_popup(QUICK, PopupClose::Escape);
+    assert!(f.host.take_dirty(), "a close wakes it");
+    f.host.repaint(QUICK, rows(1));
+    assert!(f.host.take_dirty(), "a repaint wakes it");
 }

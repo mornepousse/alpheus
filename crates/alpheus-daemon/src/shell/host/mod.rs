@@ -71,6 +71,9 @@ pub(crate) struct Host {
     rows: Option<(PopupKind, Boxed)>,
     answers: Vec<Answer>,
     wanted: Wanted,
+    /// Something may need a step: an ask, a close, a repaint, or what is shown changed. `settle`
+    /// runs nothing without it, so a pass that changed no surface never touches the host's code.
+    dirty: bool,
 }
 
 impl Host {
@@ -78,10 +81,12 @@ impl Host {
     /// but a tooltip never takes the place of an ask that is not one: it is the tooltip that is
     /// refused, `Outranked`.
     pub(crate) fn ask_open(&mut self, ask: OpenAsk) {
+        self.dirty = true;
         if ask.is_tooltip() && self.open.as_ref().is_some_and(|waiting| !waiting.is_tooltip()) {
             self.answers.push(refusal(ask, Refusal::Outranked));
             return;
         }
+        self.dirty = true;
         self.refuse(Refusal::Superseded(ask.asked()));
         self.prepared = matches!(ask, OpenAsk::Overlay(_));
         self.open = Some(ask);
@@ -90,24 +95,37 @@ impl Host {
     /// Asks to close what is shown of `what`; nothing happens if it is gone by then.
     #[cfg_attr(not(test), expect(dead_code, reason = "the tests close overlays by it; the owners close a popup by its kind"))]
     pub(crate) fn ask_close(&mut self, what: Shown, why: Why) {
+        self.dirty = true;
         self.close = Some((what, why, None));
     }
 
     /// Asks to close the popup of `kind`: dropped when the popup shown by then is another kind
     /// (a menu opened in between is not the owner's to close).
     pub(crate) fn close_popup(&mut self, kind: PopupKind, why: PopupClose) {
+        self.dirty = true;
         self.close = Some((Shown::Popup, Why::Popup(why), Some(kind)));
     }
 
     /// Asks to paint the open popup of `kind`: the last rows of the pass are painted, once, and
     /// dropped when the popup shown by then is another kind.
     pub(crate) fn repaint(&mut self, kind: PopupKind, rows: Boxed) {
+        self.dirty = true;
         self.rows = Some((kind, rows));
     }
 
-    /// Whether an ask, a close or a repaint waits for the next refresh.
-    pub(crate) fn has_asks(&self) -> bool {
-        self.open.is_some() || self.close.is_some() || self.rows.is_some()
+    /// What is shown changed (a popup or an overlay came or went): the keyboard's request may too.
+    pub(crate) fn touch(&mut self) {
+        self.dirty = true;
+    }
+
+    /// Whether anything asked or changed since the last time it was taken; clears it.
+    pub(crate) fn take_dirty(&mut self) -> bool {
+        std::mem::take(&mut self.dirty)
+    }
+
+    /// What a refresh itself changed is settled in it: only what the owners do after it counts.
+    pub(crate) fn calm(&mut self) {
+        self.dirty = false;
     }
 
     /// The answers since the last call, in order.

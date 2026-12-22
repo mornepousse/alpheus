@@ -28,10 +28,9 @@ use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, 
 use crate::sources::dbus::wifi::WifiTap;
 use crate::state::Msg;
 use crate::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
-use crate::wayland::App;
+use crate::wayland::{App, Surface};
 use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
-use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
@@ -72,7 +71,7 @@ pub(crate) struct QuickApp {
     /// opened it. A verb inside TOGGLE_DEBOUNCE of it is the same key press again.
     pub(crate) verb_opened: Option<Instant>,
     /// The ask in flight: whether the verb asked (no grab) and what the log says once it is open.
-    /// None at rest; taken by `quick_opened` or `quick_refused`.
+    /// None at rest; taken by `opened` or `quick_refused`.
     opening: Option<(bool, String)>,
 }
 
@@ -96,6 +95,21 @@ impl QuickApp {
 }
 
 impl QuickApp {
+    /// The host opened the panel (answered `Opened`): the ask's bookkeeping, then what a resumed
+    /// attempt wants done (None: no ask was in flight). The root runs it, then `synced`.
+    pub(crate) fn opened(&mut self, popup: &mut Popups) -> Option<QuickAction> {
+        let (verb, what) = self.opening.take()?;
+        self.verb_opened = if verb { Some(Instant::now()) } else { None };
+        log(&format!("quick shown ({what})"));
+        Some(self.resume(popup))
+    }
+
+    /// What a shown panel starts that needs only the popup: the Wi-Fi and VPN taps' scopes.
+    pub(crate) fn synced(&self, popup: &Popups) {
+        self.wifi_sync(popup);
+        self.vpn_sync(popup);
+    }
+
     /// The host refused the panel (answered `Refused`): whether the sound thread, the taps and the
     /// shield's listing go back (the caller runs `quick_closed`). Only a later panel of the same
     /// pass takes the ask's place and owns all of that now: anything else that superseded it
@@ -197,7 +211,7 @@ impl App {
     }
 
     /// The bar a verb opens under: the focused output's, else the first configured one.
-    pub(crate) fn verb_bar(&self) -> Option<&crate::wayland::Surface> {
+    pub(crate) fn verb_bar(&self) -> Option<&Surface> {
         let (_, focused) = crate::features::notify::focused_output(&self.bar.compositor, &self.outputs);
         if let Some(name) = focused.as_deref()
             && let Some(bar) = self.surfaces.iter().find(|s| s.name == name && s.configured)
@@ -239,7 +253,7 @@ impl App {
     /// Toggles the panel: open, it closes (a second click, or the verb again). `anchor`: the clicked
     /// module's cells, the keyboard taken with a grab; None (the verb): under the right end of the
     /// bar on the focused output, the keyboard taken without one.
-    pub(crate) fn quick_toggle(&mut self, _qh: &QueueHandle<App>, anchor: Option<PopupAnchor>, focus: Focus) {
+    pub(crate) fn quick_toggle(&mut self, anchor: Option<PopupAnchor>, focus: Focus) {
         if self.popup.quick().is_some() {
             self.popup.host_mut().close_popup(PopupKind::QUICK, if anchor.is_some() { PopupClose::OutsideClick } else { PopupClose::Verb });
             return;
@@ -277,22 +291,6 @@ impl App {
         self.popup.host_mut().ask_open(OpenAsk::Popup(ask.painted(rows)));
     }
 
-    /// The host opened the panel (answered `Opened`): its first rows are painted, what a shown
-    /// panel starts follows.
-    pub(crate) fn quick_opened(&mut self) {
-        let Some((verb, what)) = self.quick.opening.take() else { return };
-        self.quick.verb_opened = if verb { Some(Instant::now()) } else { None };
-        log(&format!("quick shown ({what})"));
-        let resumed = self.quick.resume(&mut self.popup);
-        self.quick_action(resumed);
-        self.quick.wifi_sync(&self.popup);
-        self.quick_bt_sync();
-        self.quick.vpn_sync(&self.popup);
-        self.shield_panel_sync();
-        // A `failed` shown at open expires after its 4 s (the panel's timer follows the view).
-        self.quick.timer_sync(&self.popup, self.loop_handle.as_ref());
-    }
-
     /// `alpheus-launch --quick [sound]`, answered before the launcher's guard
     /// (`shell/socket/glue/mod.rs`, `watch_connection`): toggles the panel on the focused output, the keyboard without a grab;
     /// a verb within TOGGLE_DEBOUNCE of the verb's own open is ignored. Done, also
@@ -317,8 +315,7 @@ impl App {
             QuickVerb::Dnd => Focus::Dnd,
             QuickVerb::Battery => Focus::Battery,
         };
-        let qh = self.qh.clone();
-        self.quick_toggle(&qh, None, focus);
+        self.quick_toggle(None, focus);
         Reply::Done
     }
 
@@ -572,7 +569,7 @@ impl App {
             tap.set(VpnScope::Closed);
         }
         let at = self.quick.wifi_follow.as_ref().map(WifiFollow::deadline);
-        self.quick.timer.sync_opt(self.loop_handle.as_ref(), at, App::quick_tick);
+        self.quick.timer.sync_opt(self.loop_handle.as_ref(), at, Self::quick_tick);
     }
 
     /// A bar message before anyone else reads it: a sound message's sink list and a Wi-Fi state go to

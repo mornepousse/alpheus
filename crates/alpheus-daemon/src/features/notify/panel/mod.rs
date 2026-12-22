@@ -74,6 +74,8 @@ pub struct Panel {
     pub room: u16,
     /// The history length last shown (the wiring logs a change).
     pub entries: usize,
+    /// The media card heads the list (the log says so once it is shown).
+    card: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -139,6 +141,15 @@ fn layout(center: &Center, players: Option<&Players>, p: &Panel) -> Vec<Line> {
 }
 
 impl Panel {
+    /// Whether the media card heads the list, as the toggle found it.
+    pub(crate) fn card(&self) -> bool {
+        self.card
+    }
+
+    pub(crate) fn set_card(&mut self, card: bool) {
+        self.card = card;
+    }
+
     /// At open: the newest entry selected, else the card, else "Do not disturb".
     pub fn new(center: &Center, players: Option<&Players>, room: u16) -> Panel {
         let items = items(center, players);
@@ -153,7 +164,7 @@ impl Panel {
             Some(pl) => MediaPopup::new(pl),
             None => MediaPopup { selected: usize::MAX, button: 1, chosen: None },
         };
-        let mut p = Panel { selected, chosen: None, top: 0, media, room, entries: center.history().count() };
+        let mut p = Panel { selected, chosen: None, top: 0, media, room, entries: center.history().count(), card: false };
         p.remember(center, &items);
         p
     }

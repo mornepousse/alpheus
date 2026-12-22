@@ -1,81 +1,39 @@
-//! What the generic popup code calls for one module popup: a `match` on the kind. The calendar and
-//! the quick panel are arms; the six others are still rows of `POPUPS` (`ModulePopup::row`) until
-//! they move.
+//! What the generic popup code calls for one module popup: a `match` on the kind. The popup's own
+//! asks and answers are the host's (`shell/host`, `applier.rs`); here only a press on its module and
+//! its close are routed. The keys, the pointer and the flush are arms where they are called
+//! (`popup_key`, `popup_pointer`, `popup_close`).
+//!
+//! A new popup: its variant, its body in `PopupBody` and `module_popup`, an arm in each `match` on
+//! the kind (the compiler lists them), and the module's `popup` in `modules/mod.rs`.
 
 use super::*;
+use crate::features::calendar::calendar_toggle;
 use crate::features::quick::Focus;
 
-impl ModulePopup {
-    /// This popup's row of `POPUPS`; None for the kinds that are arms below.
-    pub(crate) fn row(self) -> Option<&'static PopupOps> {
-        POPUPS.iter().find(|row| row.kind == self)
-    }
-}
-
 impl App {
-    /// A press on its module (`click`, wayland/mod.rs): opens `p` under `anchor`, or closes it when
-    /// it is open. `target` is the zone pressed (the quick panel's section).
-    pub(crate) fn module_toggle(&mut self, p: ModulePopup, qh: &QueueHandle<App>, anchor: Anchor, target: &Target) {
+    /// A press on its module (`click`, wayland/mod.rs): asks to open `p` under `anchor`, or closes
+    /// it when it is open. `target` is the zone pressed (the quick panel's section).
+    pub(crate) fn module_toggle(&mut self, p: ModulePopup, anchor: Anchor, target: &Target) {
         match p {
-            ModulePopup::Calendar => self.calendar_toggle(qh, anchor),
-            ModulePopup::Quick => self.quick_toggle(qh, Some(anchor), Focus::of(target)),
-            other => {
-                if let Some(row) = other.row() {
-                    (row.toggle)(self, qh, anchor, target);
-                }
-            }
-        }
-    }
-
-    /// A key while `p` is open.
-    pub(super) fn module_key(&mut self, p: ModulePopup, k: Key) {
-        match p {
-            ModulePopup::Calendar => self.calendar_key(k),
-            ModulePopup::Quick => self.quick_key(k),
-            other => {
-                if let Some(row) = other.row() {
-                    (row.key)(self, k);
-                }
-            }
-        }
-    }
-
-    /// The pointer on `p`, at a cell (column, row) of its rows; None: in the frame's margin.
-    pub(super) fn module_pointer(&mut self, p: ModulePopup, cell: Option<(u16, u16)>, kind: PopupPointer) {
-        match p {
-            ModulePopup::Calendar => self.calendar_pointer(cell, kind),
-            ModulePopup::Quick => self.quick_pointer(cell, kind),
-            other => {
-                if let Some(row) = other.row() {
-                    (row.pointer)(self, cell, kind);
-                }
-            }
-        }
-    }
-
-    /// `popup_close`, before the body of `p` goes: what still needs it (the quick panel's sliders).
-    pub(super) fn module_flush(&mut self, p: ModulePopup) {
-        match p {
-            ModulePopup::Calendar => {}
-            ModulePopup::Quick => self.quick_flush(),
-            other => {
-                if let Some(row) = other.row() {
-                    (row.flush)(self);
-                }
-            }
+            ModulePopup::Calendar => calendar_toggle(&mut self.popup, anchor, self.bar.config.clock.week_numbers),
+            ModulePopup::Quick => self.quick_toggle(Some(anchor), Focus::of(target)),
+            ModulePopup::Media => self.media_toggle(anchor),
+            ModulePopup::Panel => self.panel_toggle(anchor),
+            ModulePopup::Power => self.power_toggle(anchor, Input::Grab),
+            ModulePopup::Privacy => self.privacy_toggle(anchor),
+            ModulePopup::Resources => self.resources_toggle(anchor),
+            ModulePopup::Timer => self.timer_toggle(Some(anchor)),
         }
     }
 
     /// `popup_close`, once the body of `p` is dropped, whatever the reason: its timers and taps go.
     pub(super) fn module_closed(&mut self, p: ModulePopup) {
         match p {
-            ModulePopup::Calendar => {}
+            ModulePopup::Calendar | ModulePopup::Privacy | ModulePopup::Resources => {}
             ModulePopup::Quick => self.quick_closed(),
-            other => {
-                if let Some(row) = other.row() {
-                    (row.closed)(self);
-                }
-            }
+            ModulePopup::Media | ModulePopup::Panel => self.media_closed(),
+            ModulePopup::Power => self.power_closed(),
+            ModulePopup::Timer => self.timer_closed(),
         }
     }
 }

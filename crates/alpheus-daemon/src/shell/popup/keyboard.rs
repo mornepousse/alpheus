@@ -77,7 +77,7 @@ impl App {
                 self.notes_guarded("key", move |app| app.notes_key(event));
             }
             KeyTo::Popup => {
-                if let Some(k) = popup_key_of(&event, self.popup.keyboard().mods(), self.power_shown()) {
+                if let Some(k) = popup_key_of(&event, self.popup.keyboard().mods(), self.popup.power_shown()) {
                     self.popup_key(k);
                 }
             }

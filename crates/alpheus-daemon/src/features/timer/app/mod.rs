@@ -33,7 +33,8 @@ use crate::grid::Target;
 use crate::keys::Key;
 use crate::log::write as log;
 use crate::session_bus::notifications::minute_now;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer};
+use crate::shell::host::OpenAsk;
+use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer};
 use crate::state::Msg;
 use crate::state_file;
 use crate::wayland::App;
@@ -41,7 +42,6 @@ use alpheus_common::exec::Watched;
 use alpheus_common::launcher_ipc::{Reply, Request, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb};
 use alpheus_common::paths;
 use smithay_client_toolkit::reexports::calloop::{PostAction, RegistrationToken};
-use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::time::{Duration, Instant};
 
 /// The timer's state on the app: the model, the `[timer]` lengths, its one deadline.
@@ -116,6 +116,13 @@ impl TimerApp {
         hit && own
     }
 
+    /// The popup is open (answered `Opened`): only a verb's is debounced against a second verb, and
+    /// the log says what the timer shows.
+    pub(crate) fn opened(&mut self, by_verb: bool) {
+        self.verb_opened = by_verb.then(Instant::now);
+        log(&format!("timer shown ({})", self.model.word()));
+    }
+
     pub(crate) fn new(config: &crate::config::BarConfig) -> TimerApp {
         TimerApp {
             enabled: config.modules.contains(&ModuleId::Timer),
@@ -136,21 +143,6 @@ impl TimerApp {
         }
     }
 }
-
-/// The timer popup's row in the table of popups (`popup::POPUPS`): what the shared popup code
-/// calls to open it, to give it a key or the pointer, and when it closes.
-pub(crate) const OPS: PopupOps = PopupOps {
-    kind: ModulePopup::Timer,
-    // A closure that captures nothing, written in place of a plain function.
-    toggle: |app, qh, anchor, _| app.timer_toggle(qh, Some(anchor)),
-    key: App::timer_key,
-    pointer: App::timer_pointer,
-    // The countdown row's length outlives the popup.
-    flush: App::timer_flush,
-    // The one-second tick ends with the popup, whatever closed it, and an end the popup showed
-    // counts as seen.
-    closed: App::timer_closed,
-};
 
 /// The wall clock now, in Unix milliseconds. This is the one place the timer reads Unix time.
 ///
@@ -196,7 +188,7 @@ impl App {
             // updating.
             if end.is_some() {
                 self.timer_chip();
-                self.timer.sync(self.loop_handle.as_ref(), self.timer_shown());
+                self.timer.sync(self.loop_handle.as_ref(), self.popup.timer_shown());
             }
             return false;
         }
@@ -209,7 +201,7 @@ impl App {
             log(&line);
         }
         self.timer_chip();
-        self.timer.sync(self.loop_handle.as_ref(), self.timer_shown());
+        self.timer.sync(self.loop_handle.as_ref(), self.popup.timer_shown());
         true
     }
 
@@ -228,12 +220,11 @@ impl App {
         if *verb == TimerVerb::Popup {
             // A second verb right after the first opened the popup is the compositor firing the
             // key bind twice: ignore it.
-            if self.timer_shown() && verb_debounced(self.timer.verb_opened, Instant::now()) {
+            if self.popup.timer_shown() && verb_debounced(self.timer.verb_opened, Instant::now()) {
                 log("timer: popup debounced");
                 return Reply::Done;
             }
-            let qh = self.qh.clone();
-            self.timer_toggle(&qh, None);
+            self.timer_toggle(None);
             return Reply::Done;
         }
         // Nothing would run at the end: a shutdown is refused up front, never scheduled.
@@ -279,21 +270,16 @@ impl App {
         Reply::Done
     }
 
-    /// Whether the timer popup is the popup currently open.
-    pub(crate) fn timer_shown(&self) -> bool {
-        matches!(self.popup.body(), Some(PopupBody::Timer(_)))
-    }
-
     /// A key for the open popup: ↑ ↓ Tab Shift+Tab, ← →, Enter, Space, Escape. `repeat` tells a
     /// held key from a fresh press.
-    fn timer_key(&mut self, k: Key) {
+    pub(crate) fn timer_key(&mut self, k: Key) {
         let repeat = self.popup.keyboard().repeat();
         let action = self.timer.with_popup(self.popup.body_mut(), |p, t| p.key(t, k, repeat));
         self.timer_action(action);
     }
 
     /// Hovering selects, a left press acts, the wheel over the Timer row changes its length.
-    fn timer_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
+    pub(crate) fn timer_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
         let action = match (kind, cell.map(|(_, row)| row)) {
             (PopupPointer::Motion, Some(r)) => self.timer.with_popup(self.popup.body_mut(), |p, t| p.hover(t, r)),
             (PopupPointer::Press(Button::Left), Some(r)) => self.timer.with_popup(self.popup.body_mut(), |p, t| p.press(t, r)),
@@ -323,7 +309,7 @@ impl App {
     /// Draws the open popup again (`popup_paint` sends nothing to the screen when its rows did not
     /// change). Its actions first follow the timer, whoever changed it (a verb, the deadline, the
     /// clock): when the list of actions changes, the selection goes back to the first one.
-    fn timer_refresh(&mut self) {
+    pub(crate) fn timer_refresh(&mut self) {
         let App { popup, timer, .. } = self;
         let rows = match popup.body_mut() {
             Some(PopupBody::Timer(p)) => {
@@ -338,7 +324,7 @@ impl App {
 
     /// Called just before the popup's content is dropped: keeps the Timer row's length for the
     /// next time it opens (for this session only, it is never saved).
-    fn timer_flush(&mut self) {
+    pub(crate) fn timer_flush(&mut self) {
         if let Some(PopupBody::Timer(p)) = self.popup.body() {
             self.timer.minutes = p.minutes;
         }
@@ -348,8 +334,9 @@ impl App {
     /// (`anchor`), or for the verb, with None. A click grabs the keyboard; the verb takes the
     /// keyboard without a grab. The place is read before `Seen` is applied, because `Seen` can
     /// change the chip's width (`done` becomes the idle glyph).
-    pub(crate) fn timer_toggle(&mut self, qh: &QueueHandle<App>, anchor: Option<PopupAnchor>) {
-        if self.timer_shown() {
+    #[cold]
+    pub(crate) fn timer_toggle(&mut self, anchor: Option<PopupAnchor>) {
+        if self.popup.timer_shown() {
             self.popup_close(if anchor.is_some() { PopupClose::OutsideClick } else { PopupClose::Verb });
             return;
         }
@@ -372,15 +359,7 @@ impl App {
         popup.set_shutdown(self.timer.shutdown.is_some());
         popup.follow(&self.timer.model);
         let rows = popup.render(&self.timer.model, &self.timer.lengths, unix_ms());
-        let (columns, height) = rows.cells();
-        if self.popup_open(qh, anchor, PopupBody::Timer(popup), columns, height, input) {
-            self.timer.verb_opened = (input == Input::Keys).then(Instant::now);
-            self.popup_paint(rows);
-            log(&format!("timer shown ({})", self.timer.model.word()));
-            self.timer_do(Change::Seen);
-            self.timer_refresh();
-            self.timer.sync(self.loop_handle.as_ref(), self.timer_shown());
-        }
+        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Timer(popup), input, rows));
     }
 
     /// Where the verb opens the popup: under the chip on the focused output's bar, else (with
@@ -423,7 +402,7 @@ impl App {
             self.timer_end(end);
         }
         self.timer_chip();
-        self.timer.sync(self.loop_handle.as_ref(), self.timer_shown());
+        self.timer.sync(self.loop_handle.as_ref(), self.popup.timer_shown());
     }
 
     /// Announces an end: the notice goes through alpheus's own notification server (only while
@@ -467,11 +446,11 @@ impl App {
     /// The popup's `closed` hook, run whatever closed the popup: `Seen` for an end it showed, then
     /// the deadline again, now without the popup's one-second tick. See docs/decisions.md, "The
     /// popup's one-second tick exists only while it is open".
-    fn timer_closed(&mut self) {
+    pub(crate) fn timer_closed(&mut self) {
         if let Some(c) = seen_at_close(&self.timer.model) {
             self.timer_do(c);
         }
-        self.timer.sync(self.loop_handle.as_ref(), self.timer_shown());
+        self.timer.sync(self.loop_handle.as_ref(), self.popup.timer_shown());
     }
 
     /// Restores the state as it was left. Called at startup, once the event loop exists. A bad
@@ -507,7 +486,7 @@ impl App {
         // A shutdown whose end passed while the daemon was off warns first, now.
         self.shutdown_check_clock();
         self.timer_chip();
-        self.timer.sync(self.loop_handle.as_ref(), self.timer_shown());
+        self.timer.sync(self.loop_handle.as_ref(), self.popup.timer_shown());
     }
 
     /// A middle click on the chip: pauses or resumes a timer, dismisses `done`, and does nothing

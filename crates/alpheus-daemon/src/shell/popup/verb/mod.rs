@@ -97,7 +97,7 @@ pub(crate) fn popup_verb(app: &mut App, qh: &QueueHandle<App>, verb: PopupVerb) 
         Click::Popup(p) | Click::Bound(Bound::Popup(p)) => {
             // No press to grab with: the popup takes the keyboard without a grab (`popup_open`).
             let press = app.last_press.take();
-            app.module_toggle(p, qh, anchor, &target);
+            app.module_toggle(p, anchor, &target);
             app.last_press = press;
         }
         Click::Bound(Bound::Nothing) => {}

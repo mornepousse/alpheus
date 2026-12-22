@@ -339,7 +339,7 @@ pub fn without_comments(text: &str) -> String {
 /// what calls what, which function owns a line, how many times a call appears, and what a log line
 /// carries. `production_code` keeps the comments, so without this a call named in a comment would
 /// satisfy such a scan, and a `fn ` or a brace inside one would move the boundaries `function_body`
-/// and `popup_ops_row` find.
+/// finds.
 ///
 /// Not for the scans that forbid a token outright (`.unwrap()`, `thread::`, `spawn(`, a leak form
 /// such as `{key:?}`): those are given `production_code`, comments and all, so the token appears in
@@ -433,15 +433,6 @@ pub fn both_bodies(text: &str, signature: &str) -> [String; 2] {
         function_body(&production_code(text), signature).to_string(),
     ]
 }
-/// A `*_app.rs`'s row of `popup::POPUPS`: its `OPS` const, up to its closing `};`. Comment-free
-/// text too: a commented-out row would be found first.
-#[allow(dead_code)]
-pub fn popup_ops_row(text: &str) -> &str {
-    let at = text.find("pub(crate) const OPS: PopupOps = PopupOps {").expect("a popup row");
-    let end = text[at..].find("\n};").expect("a row ends");
-    &text[at..at + end]
-}
-
 /// What in `line` indexes by `[...]` in a way that can panic: a `..` between a `[` and its matching
 /// `]` (a range slice, `s[a..b]`, `s[a..=b]`), or a bare index (`x[i]`: a `[` right after an
 /// identifier character, `)`, `]`, `?`, `}` or a closing quote; attributes follow `#`, macros `!`,

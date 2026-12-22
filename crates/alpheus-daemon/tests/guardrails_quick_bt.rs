@@ -23,9 +23,14 @@ fn the_bluetooth_connection_goes_with_the_panel() {
     let flush = function_body(&quick_app, "pub(crate) fn quick_flush(");
     let (leaving, run) = (flush.find("bt_leaving()"), flush.find("self.bt_run("));
     assert!(matches!((leaving, run), (Some(l), Some(r)) if l < r), "the leaving orders sent before the body goes: {flush}");
-    for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_opened(", "pub(crate) fn quick_take("] {
+    for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_take("] {
         assert!(function_body(&quick_app, f).contains("self.quick_bt_sync()"), "{f}: the tap and the connection follow the panel");
     }
+    let applier = src("shell/popup/applier.rs");
+    assert!(
+        function_body(&applier, "pub(crate) fn route_answers(").contains("self.quick_bt_sync()"),
+        "the answer Opened: the tap follows the panel"
+    );
     let take = ["fn quick_take(", "fn quick_take_bt(", "fn quick_take_wifi("].map(|f| function_body(&quick_app, f)).concat();
     assert!(take.contains("taken_bt(") && take.contains("snapshot()") && take.contains("open_current("), "{take}");
     let (dropped, panel) = (take.find("app.bt_drop()"), take.find("panel_bt("));

@@ -26,6 +26,8 @@ pub(crate) trait Applier {
 
 /// Runs the host's steps until it is settled or `MAX_STEPS` is reached (then the ask waiting is
 /// refused, `Bound`, and nothing more opens or paints).
+// Cold: only a pass that asked or changed a surface gets here (`settle`).
+#[cold]
 pub(crate) fn refresh(a: &mut impl Applier) {
     for _ in 0..MAX_STEPS {
         let facts = a.facts();
@@ -43,16 +45,18 @@ pub(crate) fn refresh(a: &mut impl Applier) {
 }
 
 /// `refresh`, then `route` hands the answers to their owners and returns the ones nobody reads at
-/// once; while the owners left new asks, again, `MAX_ROUNDS` rounds at most. The answers no owner
-/// reads, all rounds.
+/// once; while the owners left new asks or changed what is shown, again, `MAX_ROUNDS` rounds at
+/// most. The answers no owner reads, all rounds. Nothing asked or changed (`Host::touch`): returns at
+/// once, touching neither the facts nor the steps.
 pub(crate) fn settle<A: Applier>(a: &mut A, mut route: impl FnMut(&mut A) -> Vec<Answer>) -> Vec<Answer> {
     let mut rest = Vec::new();
     for _ in 0..MAX_ROUNDS {
-        refresh(a);
-        rest.extend(route(a));
-        if !a.host().has_asks() {
+        if !a.host().take_dirty() {
             break;
         }
+        refresh(a);
+        a.host().calm();
+        rest.extend(route(a));
     }
     rest
 }

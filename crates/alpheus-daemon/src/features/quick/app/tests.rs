@@ -601,3 +601,21 @@ fn a_resume_without_a_panel_keeps_the_followed_attempt() {
     assert_eq!(quick.resume(&mut popup), QuickAction::Nothing);
     assert!(quick.wifi_follow.is_some(), "no panel to take it: still followed");
 }
+
+/// The answer `Opened` reads the ask in flight: with none, nothing starts (a stray answer must not
+/// log a panel or arm anything); with one, its bookkeeping is taken once and only a verb's open is
+/// debounced.
+#[test]
+fn the_opened_answer_takes_the_ask_in_flight_once() {
+    let mut popups = Popups::new(None, false);
+    let mut quick = QuickApp::new();
+    assert!(quick.opened(&mut popups).is_none(), "no ask in flight: nothing starts");
+    assert!(quick.verb_opened.is_none());
+    quick.opening = Some((true, "sound".into()));
+    assert!(quick.opened(&mut popups).is_some(), "the ask in flight: the resume's action is handed back");
+    assert!(quick.verb_opened.is_some(), "a verb's open is debounced");
+    assert!(quick.opened(&mut popups).is_none(), "taken once");
+    quick.opening = Some((false, "wifi".into()));
+    quick.opened(&mut popups);
+    assert!(quick.verb_opened.is_none(), "a click's open has no verb press to repeat");
+}

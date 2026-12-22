@@ -22,27 +22,24 @@ use crate::features::tray::{mpris_of, notifications_of};
 use crate::keys::Key;
 use crate::log::write as log;
 use crate::session_bus::mpris::Mpris;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook, popup_room};
+use crate::shell::host::OpenAsk;
+use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
 use crate::wayland::App;
-use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::time::Instant;
 
-/// The notification panel's row of `popup::POPUPS`: the table of what each module's popup does.
-pub(crate) const OPS: PopupOps = PopupOps {
-    kind: ModulePopup::Panel,
-    toggle: |app, qh, anchor, _| app.panel_toggle(qh, anchor),
-    key: App::panel_key,
-    pointer: App::panel_pointer,
-    flush: no_hook,
-    // The card's Seeked rule and tick are the media popup's: they go when the panel closes.
-    closed: App::media_closed,
-};
+/// The panel is open (answered `Opened`): the log says its entries and whether the card heads it.
+pub(crate) fn panel_opened(popup: &Popups) {
+    if let Some(p) = popup.panel() {
+        log(&format!("panel shown (entries: {}, card: {})", p.entries, if p.card() { "yes" } else { "no" }));
+    }
+}
 
 impl App {
     /// Left press on the bell: toggles the panel under it (a second click closes it). Opening marks
     /// everything read, once the popup is up; the card's Seeked rule and tick start as the
     /// media popup's do.
-    pub(crate) fn panel_toggle(&mut self, qh: &QueueHandle<App>, anchor: PopupAnchor) {
+    #[cold]
+    pub(crate) fn panel_toggle(&mut self, anchor: PopupAnchor) {
         if self.popup.panel().is_some() {
             self.popup_close(PopupClose::OutsideClick);
             return;
@@ -62,17 +59,9 @@ impl App {
             })
         };
         // No consumer (no session bus): nothing to show.
-        let Some((p, rows, card)) = built else { return };
-        let entries = p.entries;
-        let (columns, height) = rows.cells();
-        if self.popup_open(qh, anchor, PopupBody::Panel(p), columns, height, Input::Grab) {
-            self.popup_paint(rows);
-            // Only once it shows: a refused open leaves the count on the bell.
-            self.notify_do(|n| n.center_mut().mark_read());
-            self.mpris_do(|m, out| m.popup_opened(out));
-            self.media_timer_sync();
-            log(&format!("panel shown (entries: {entries}, card: {})", if card { "yes" } else { "no" }));
-        }
+        let Some((mut p, rows, card)) = built else { return };
+        p.set_card(card);
+        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Panel(p), Input::Grab, rows));
     }
 
     /// `f` on the open panel, the notifications center and the players; Nothing when the panel or the
@@ -163,13 +152,13 @@ impl App {
     }
 
     /// ↑ ↓ Home End, Enter, Delete, Escape; the card's keys on the card.
-    fn panel_key(&mut self, k: Key) {
+    pub(crate) fn panel_key(&mut self, k: Key) {
         let action = self.panel_with(|p, center, players| panel::key(p, center, players, k));
         self.panel_action(action);
     }
 
     /// A press acts on its row; the wheel moves the selection, a notch a row, one repaint.
-    fn panel_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
+    pub(crate) fn panel_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
         match (kind, cell) {
             (PopupPointer::Press(b), Some(c)) => {
                 let action = self.panel_with(|p, center, players| panel::press(p, center, players, c, b));

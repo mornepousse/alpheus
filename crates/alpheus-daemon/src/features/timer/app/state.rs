@@ -46,7 +46,7 @@ impl TimerApp {
     /// Sets the one deadline: at the next change of the chip (or the end) while a timer runs, and
     /// none otherwise. A deadline already armed for that instant stays as it is. `shown`: the
     /// timer popup is open, so its one-second tick counts (it goes with the popup).
-    pub(super) fn sync(&mut self, handle: Option<&LoopHandle<'static, App>>, shown: bool) {
+    pub(crate) fn sync(&mut self, handle: Option<&LoopHandle<'static, App>>, shown: bool) {
         let now = unix_ms();
         // The next change is a Unix time; it becomes an `Instant` (the event loop's own clock) by
         // adding the wait to the current instant. `checked_add` gives None instead of overflowing.

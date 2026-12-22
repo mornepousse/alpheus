@@ -453,8 +453,8 @@ impl Power {
 }
 
 pub mod app;
+pub(crate) use app::power_opened;
 mod power_app;
-pub(crate) use app::OPS;
 pub(crate) use power_app::PowerApp;
 
 #[cfg(test)]

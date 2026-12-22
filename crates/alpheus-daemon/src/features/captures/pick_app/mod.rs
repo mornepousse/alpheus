@@ -309,6 +309,7 @@ impl App {
     /// the capture what came of it (`PickClose::answer`): a colour, a cancel or a failure.
     pub(crate) fn pick_close(&mut self, reason: PickClose) {
         let Some(open) = self.pick.take() else { return };
+        self.popup.host_mut().touch();
         let capture = open.capture;
         drop(open);
         log(&format!("capture: picker closed ({})", reason.text()));
@@ -320,6 +321,7 @@ impl App {
     /// which must not re-enter the flow it is resetting.
     pub(crate) fn pick_discard(&mut self) {
         let Some(open) = self.pick.take() else { return };
+        self.popup.host_mut().touch();
         drop(open);
         log("capture: picker closed (reset)");
         crate::memory::release_memory();

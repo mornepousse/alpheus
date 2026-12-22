@@ -582,7 +582,7 @@ impl App {
             Bound::Nothing => {}
             Bound::Run(argv) => self.config_errors_click(actions::target_module(&target), b, &argv),
             Bound::Center(ask) => self.run_action(Some(Action::Center(ask))),
-            Bound::Popup(p) => self.module_toggle(p, qh, anchor, &target),
+            Bound::Popup(p) => self.module_toggle(p, anchor, &target),
             Bound::Launcher => {
                 if decide_click(true, launcher_was_open) == ClickDecision::ToggleLauncher {
                     self.launcher_toggle(qh);
@@ -601,7 +601,7 @@ impl App {
             return;
         }
         if let Some((popup, anchor, target)) = self.module_popup_at(i, x, b) {
-            self.module_toggle(popup, qh, anchor, &target);
+            self.module_toggle(popup, anchor, &target);
             return;
         }
         let e = self.surfaces[i].scale;

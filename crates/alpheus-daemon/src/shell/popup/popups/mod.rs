@@ -149,13 +149,45 @@ impl Popups {
         self.open.as_ref().is_some_and(|o| o.popup == *popup)
     }
 
+    /// Whether the open popup is the media popup.
+    pub(crate) fn media_shown(&self) -> bool {
+        matches!(self.body(), Some(PopupBody::Media(_)))
+    }
+
+    /// Whether the open popup is the power menu.
+    pub(crate) fn power_shown(&self) -> bool {
+        matches!(self.body(), Some(PopupBody::Power(_)))
+    }
+
+    /// Whether the open popup is the privacy list.
+    pub(crate) fn privacy_shown(&self) -> bool {
+        matches!(self.body(), Some(PopupBody::Privacy))
+    }
+
+    /// Whether the open popup is the resources popup.
+    pub(crate) fn resources_shown(&self) -> bool {
+        matches!(self.body(), Some(PopupBody::Resources(_)))
+    }
+
+    /// Whether the open popup is the timer popup.
+    pub(crate) fn timer_shown(&self) -> bool {
+        matches!(self.body(), Some(PopupBody::Timer(_)))
+    }
+
+    /// Whether the open popup took the keyboard without a grab (a verb opened it).
+    pub(crate) fn opened_by_verb(&self) -> bool {
+        self.open.as_ref().is_some_and(|o| o.keyed)
+    }
+
     /// Takes the open popup out, whole: its pool and buffers go with it when dropped.
     pub(super) fn take(&mut self) -> Option<OpenPopup> {
+        self.host.touch();
         self.open.take()
     }
 
     /// Makes `popup` the open one (the caller closed any other).
     pub(super) fn install(&mut self, popup: OpenPopup) {
+        self.host.touch();
         self.open = Some(popup);
     }
 

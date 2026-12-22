@@ -309,7 +309,7 @@ impl Calendar {
 
 pub mod app;
 
-pub(crate) use app::calendar_opened;
+pub(crate) use app::{calendar_key, calendar_opened, calendar_pointer, calendar_toggle};
 
 #[cfg(test)]
 mod tests {

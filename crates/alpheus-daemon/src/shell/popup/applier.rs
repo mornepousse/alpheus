@@ -7,6 +7,10 @@
 use super::*;
 use crate::features::calendar::calendar_opened;
 use crate::features::captures::{PickClose, SelectClose};
+use crate::features::notify::panel_opened;
+use crate::features::power::power_opened;
+use crate::features::resources::resources_opened;
+use crate::features::timer::Change;
 use crate::log::write as log;
 use crate::shell::guard::guarded;
 use crate::shell::host::{Answer, Applier, Asked, Facts, Host, OpenAsk, OverlayKind, PopupKind, Refusal, Shown, Why};
@@ -29,24 +33,66 @@ fn overlay_why(why: Why) -> CloseReason {
 }
 
 impl App {
-    /// Hands each answer to the owner that reads its own (quick, calendar, the tooltip) and returns
-    /// the rest, which the facades below read at once. Each owner's call is guarded: a panic costs
-    /// that answer.
+    /// Hands each answer to the owner that reads its own (the popups, the tooltip) and returns the
+    /// rest, which the facade below reads at once. Each owner's call is guarded: a panic costs that
+    /// answer. One `match` on what was asked; an arm is what its owner starts once it shows, or
+    /// undoes when it was refused (a popup's body is dropped with the refusal). The panel marks its
+    /// notifications read only here (a refused open leaves the count on the bell); the media log is
+    /// a fixed word: the track and the player are the user's.
+    #[cold]
     pub(crate) fn route_answers(&mut self) -> Vec<Answer> {
         let mut rest = Vec::new();
         for answer in self.popup.host_mut().take_answers() {
             let mut left = None;
             let _ = guarded("host answer", || match answer {
-                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Quick))) => self.quick_opened(),
-                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Calendar))) => calendar_opened(&self.popup),
+                Answer::Opened(Asked::Popup(PopupKind::Menu)) => log("menu shown"),
                 Answer::Opened(Asked::Popup(PopupKind::Tooltip)) => log("tooltip shown"),
+                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Calendar))) => calendar_opened(&self.popup),
+                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Quick))) => {
+                    if let Some(resumed) = self.quick.opened(&mut self.popup) {
+                        self.quick_action(resumed);
+                        self.quick_bt_sync();
+                        self.shield_panel_sync();
+                        self.quick.synced(&self.popup);
+                        // A `failed` shown at open expires after its 4 s: the timer follows the view.
+                        self.quick.timer_sync(&self.popup, self.loop_handle.as_ref());
+                    }
+                }
+                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Media))) => {
+                    self.mpris_do(|m, out| m.popup_opened(out));
+                    self.media_timer_sync();
+                    log("media popup shown");
+                }
+                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Panel))) => {
+                    self.notify_do(|n| n.center_mut().mark_read());
+                    self.mpris_do(|m, out| m.popup_opened(out));
+                    self.media_timer_sync();
+                    panel_opened(&self.popup);
+                }
+                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Power))) => {
+                    self.power.opened(self.popup.opened_by_verb(), Instant::now());
+                    power_opened(&self.popup);
+                }
+                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Privacy))) => log("privacy popup shown"),
+                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Resources))) => resources_opened(&self.bar.config.resources),
+                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Timer))) => {
+                    self.timer.opened(self.popup.opened_by_verb());
+                    self.timer_do(Change::Seen);
+                    self.timer_refresh();
+                    self.timer.sync(self.loop_handle.as_ref(), self.popup.timer_shown());
+                }
                 Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Quick)), why, .. } => {
                     if self.quick.refused(why) {
                         self.quick_closed();
                     }
                 }
-                Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Calendar)), .. } => {}
                 Answer::Refused { asked: Asked::Popup(PopupKind::Tooltip), .. } => self.menu.tooltip_refused(&self.popup),
+                // A menu a later ask replaced is that ask's to end; the others leave nothing started.
+                Answer::Refused { asked: Asked::Popup(PopupKind::Menu), why, .. } if !matches!(why, Refusal::Superseded(_)) => {
+                    self.menu_end();
+                    log("tray: the menu could not open");
+                }
+                Answer::Refused { asked: Asked::Popup(_), .. } => {}
                 other => left = Some(other),
             });
             rest.extend(left);
@@ -55,12 +101,15 @@ impl App {
     }
 
     /// The facade of the callers that need the answer at once (`// facade:`): asks, refreshes, and
-    /// says whether it opened. A launcher's reply to a waiting client, a popup of the owners that
-    /// have not moved.
+    /// says whether it opened. The overlays' owners (the launcher's reply to a waiting client, the
+    /// notepad, the selector, the picker) open their surface on the answer.
     // facade:
     pub(crate) fn ask_open_now(&mut self, ask: OpenAsk) -> bool {
         self.popup.host_mut().ask_open(ask);
-        crate::shell::host::settle(self, App::route_answers).iter().any(|a| matches!(a, Answer::Opened(_)))
+        let opened = crate::shell::host::settle(self, App::route_answers).iter().any(|a| matches!(a, Answer::Opened(_)));
+        // The owner opens its overlay now: the keyboard follows it in the next settle.
+        self.popup.host_mut().touch();
+        opened
     }
 }
 

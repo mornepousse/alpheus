@@ -16,23 +16,11 @@ use crate::features::tray::mpris_of;
 use crate::keys::Key;
 use crate::log::write as log;
 use crate::session_bus::mpris::Mpris;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
+use crate::shell::host::OpenAsk;
+use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer};
 use crate::state::Msg;
 use crate::wayland::App;
-use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::time::Instant;
-
-/// The media popup's row of `popup::POPUPS`: what the shared popup code calls for it.
-///
-/// (`pub(crate)` means the item is visible inside the daemon, and nowhere outside it.)
-pub(crate) const OPS: PopupOps = PopupOps {
-    kind: ModulePopup::Media,
-    toggle: |app, qh, anchor, _| app.media_toggle(qh, anchor),
-    key: App::media_key,
-    pointer: App::media_pointer,
-    flush: no_hook,
-    closed: App::media_closed,
-};
 
 impl App {
     /// The media module's view from either connection. The bars repaint only when what they show
@@ -51,8 +39,9 @@ impl App {
     }
 
     /// Left press on the media module: toggles its popup under it (a second click closes it).
-    pub(crate) fn media_toggle(&mut self, qh: &QueueHandle<App>, anchor: PopupAnchor) {
-        if self.media_shown() {
+    #[cold]
+    pub(crate) fn media_toggle(&mut self, anchor: PopupAnchor) {
+        if self.popup.media_shown() {
             self.popup_close(PopupClose::OutsideClick);
             return;
         }
@@ -68,19 +57,7 @@ impl App {
         }
         let popup = MediaPopup::new(players);
         let rows = media::popup::rows(players, &popup, now, media::popup::WIDTH);
-        let (columns, height) = rows.cells();
-        if self.popup_open(qh, anchor, PopupBody::Media(popup), columns, height, Input::Grab) {
-            self.popup_paint(rows);
-            self.mpris_do(|m, out| m.popup_opened(out));
-            self.media_timer_sync();
-            // A fixed word: the track and the player are the user's (the headless tests read the grid).
-            log("media popup shown");
-        }
-    }
-
-    /// Whether the open popup is the media popup.
-    pub(crate) fn media_shown(&self) -> bool {
-        matches!(self.popup.body(), Some(PopupBody::Media(_)))
+        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Media(popup), Input::Grab, rows));
     }
 
     /// `f` on the open media popup and the players; Nothing when either is missing.
@@ -137,7 +114,7 @@ impl App {
     /// No player shown any more, or no host: the popup closes (player gone). Popup closed: only
     /// the timer is synced (to none).
     pub(crate) fn media_popup_refresh(&mut self) {
-        if !self.media_shown() {
+        if !self.popup.media_shown() {
             self.media_timer_sync();
             return;
         }
@@ -170,7 +147,7 @@ impl App {
     /// track; removed otherwise. An armed tick still ahead is kept (`next_deadline`).
     pub(crate) fn media_timer_sync(&mut self) {
         let now = Instant::now();
-        let open = self.media_shown() || self.popup.panel().is_some();
+        let open = self.popup.media_shown() || self.popup.panel().is_some();
         // How long until the next redraw, if one is due: needs a connection, an active player and
         // a position it knows.
         let mut due = None;
@@ -190,13 +167,13 @@ impl App {
     }
 
     /// ↑ ↓ ← →, Enter, Escape.
-    fn media_key(&mut self, k: Key) {
+    pub(crate) fn media_key(&mut self, k: Key) {
         let action = self.media_with(|p, players| media::popup::key(p, players, k));
         self.media_action(action);
     }
 
     /// A left press on a button or a player does what Enter does; the pointer over one selects it.
-    fn media_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
+    pub(crate) fn media_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
         let action = match (kind, cell) {
             (PopupPointer::Press(Button::Left), Some(c)) => {
                 self.media_with(|p, players| media::popup::press(p, players, c, media::popup::WIDTH))

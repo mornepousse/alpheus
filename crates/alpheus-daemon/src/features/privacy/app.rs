@@ -5,11 +5,10 @@
 //!   nothing")
 
 use crate::keys::Key;
-use crate::log::write as log;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, no_hook};
+use crate::shell::host::OpenAsk;
+use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose};
 use crate::state::Msg;
 use crate::wayland::App;
-use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::time::Instant;
 
 /// What the popup does after a change of what is shown.
@@ -32,26 +31,9 @@ pub(crate) fn after_change(shown_empty: bool, open: bool) -> Follow {
     }
 }
 
-/// The privacy popup's row in the table of popups (`popup::POPUPS`).
-pub(crate) const OPS: PopupOps = PopupOps {
-    kind: ModulePopup::Privacy,
-    toggle: |app, qh, anchor, _| app.privacy_toggle(qh, anchor),
-    key: App::privacy_key,
-    // Nothing on it reacts: a click or the wheel inside does nothing (see
-    // docs/decisions.md, "The privacy popup lists apps and selects nothing").
-    pointer: |_, _, _| {},
-    flush: no_hook,
-    // The off-delay's timer is the bar's (`PrivacyApp`), never the popup's.
-    closed: no_hook,
-};
-
 impl App {
-    pub(crate) fn privacy_shown(&self) -> bool {
-        matches!(self.popup.body(), Some(PopupBody::Privacy))
-    }
-
     /// The popup selects nothing: Escape closes it, and every other key does nothing.
-    fn privacy_key(&mut self, k: Key) {
+    pub(crate) fn privacy_key(&mut self, k: Key) {
         if k == Key::Escape {
             self.popup_close(PopupClose::Escape);
         }
@@ -59,8 +41,9 @@ impl App {
 
     /// A left press on the module: toggles its popup under it (a second press closes it). With
     /// nothing shown there is nothing to list, so nothing opens.
-    pub(crate) fn privacy_toggle(&mut self, qh: &QueueHandle<App>, anchor: PopupAnchor) {
-        if self.privacy_shown() {
+    #[cold]
+    pub(crate) fn privacy_toggle(&mut self, anchor: PopupAnchor) {
+        if self.popup.privacy_shown() {
             self.popup_close(PopupClose::OutsideClick);
             return;
         }
@@ -68,11 +51,7 @@ impl App {
             return;
         }
         let rows = self.bar.privacy.render();
-        let (columns, height) = rows.cells();
-        if self.popup_open(qh, anchor, PopupBody::Privacy, columns, height, Input::Grab) {
-            self.popup_paint(rows);
-            log("privacy popup shown");
-        }
+        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Privacy, Input::Grab, rows));
     }
 
     /// A sound or compositor message, read before the bar keeps it. A change
@@ -92,7 +71,7 @@ impl App {
     /// hooks are told. The timer is synced first, then do-not-disturb (a guardrail pins the order).
     pub(crate) fn privacy_changed(&mut self) {
         self.dirty = true;
-        match after_change(self.bar.privacy.shown().is_empty(), self.privacy_shown()) {
+        match after_change(self.bar.privacy.shown().is_empty(), self.popup.privacy_shown()) {
             Follow::Refresh => {
                 let rows = self.bar.privacy.render();
                 self.popup_paint(rows);
@@ -108,7 +87,7 @@ impl App {
     /// The timer follows the earliest pending off, and there is none without one.
     pub(crate) fn privacy_timer_sync(&mut self) {
         let at = self.bar.privacy.deadline();
-        self.privacy.sync_off(self.loop_handle.as_ref(), at, App::privacy_tick);
+        self.privacy.sync_off(self.loop_handle.as_ref(), at, Self::privacy_tick);
     }
 
     /// The timer fired (calloop callback; the loop dropped its source): what is due goes off. The

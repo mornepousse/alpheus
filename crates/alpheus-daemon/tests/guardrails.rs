@@ -13,8 +13,8 @@
 #[path = "support/code.rs"]
 mod code;
 use code::{
-    assert_placeholders_reached, both_bodies, function_body, log_calls, panicking_index, popup_ops_row, production_code,
-    production_code_without_comments, without_comments,
+    assert_placeholders_reached, both_bodies, function_body, log_calls, panicking_index, production_code, production_code_without_comments,
+    without_comments,
 };
 
 use alpheus_common::exec::fake::FakeExecutor;
@@ -847,25 +847,6 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
     let dispatch = run.find("event_loop.dispatch(").expect("the loop dispatches");
     let drain = run.find("state.popup.drain_retired()").expect("the loop must drain the retired keyboards");
     assert!(dispatch < drain, "drained after the dispatch returns, never inside it: {run}");
-}
-
-/// Opening the panel marks everything read, but only once it shows:
-/// a `popup_open` that refuses (no shared buffer, no positioner) must leave the count on the bell.
-/// Those refusals need a failing compositor or allocator, so the order is checked in the source.
-#[test]
-fn the_panel_marks_read_only_after_it_opened() {
-    let files = source_files();
-    let panel_app = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "features/notify/panel_app.rs").expect("features/notify/panel_app.rs").1,
-    );
-    let body = function_body(&panel_app, "pub(crate) fn panel_toggle(");
-    let open = body.find("self.popup_open(").expect("panel_toggle opens a popup");
-    let read = body.find("mark_read()").expect("panel_toggle marks read");
-    let shown = body.find("\"panel shown (entries").expect("panel_toggle logs the shown panel");
-    assert_eq!(body.matches("mark_read()").count(), 1, "one mark, on the shown path: {body}");
-    assert!(open < read, "marked read only once `popup_open` answered true: {body}");
-    // Inside the shown branch: after the open, before its log line (never after the `if`).
-    assert!(read < shown, "marked read inside the shown branch, before `panel shown`: {body}");
 }
 
 /// The settle rounds (link.rs, session_bus/router.rs) stop after `SETTLE_ROUNDS`, and
@@ -2835,19 +2816,16 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let (popup, quick_app, dnd_app) = (src("shell/popup/mod.rs"), src("features/quick/app/mod.rs"), src("features/dnd/app/mod.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     // A slider level still waiting for its window is sent before the panel's body goes:
-    // the row's `flush` runs before the take, its `closed` once the body is dropped.
-    let (flush, take) = (close.find("self.module_flush(p)"), close.find("self.popup.take()"));
+    // the arm's flush runs before the take, its `closed` once the body is dropped.
+    let (flush, take) = (close.find("Some(ModulePopup::Quick) => self.quick_flush()"), close.find("self.popup.take()"));
     assert!(matches!((flush, take), (Some(f), Some(t)) if f < t), "popup_close flushes the sliders first: {close}");
     let (dropped, closed) = (close.find("drop(open)"), close.find("self.module_closed(p)"));
     assert!(matches!((dropped, closed), (Some(d), Some(c)) if d < c), "popup_close must let the quick panel go: {close}");
-    let arm = |f: &str, hook: &str| function_body(&src("shell/popup/kinds.rs"), f).contains(&format!("Quick => self.{hook}(),"));
-    assert!(arm("fn module_flush(", "quick_flush") && arm("fn module_closed(", "quick_closed"), "the quick panel's arms in kinds.rs");
+    let kinds = src("shell/popup/kinds.rs");
+    let closed_arms = function_body(&kinds, "fn module_closed(");
+    assert!(closed_arms.contains("Quick => self.quick_closed(),"), "the quick panel's arm in kinds.rs: {closed_arms}");
     // The media popup's and the panel's card's Seeked rule and 1 s tick go when either closes.
-    for name in ["features/media/app.rs", "features/notify/panel_app.rs"] {
-        let text = src(name);
-        let row = popup_ops_row(&text);
-        assert!(row.contains("closed: App::media_closed,"), "{name}: the tick must go with the popup: {row}");
-    }
+    assert!(closed_arms.contains("Media | ModulePopup::Panel => self.media_closed(),"), "the tick must go with the popup: {closed_arms}");
     let media_closed = function_body(&src("features/media/app.rs"), "pub(crate) fn media_closed(").to_string();
     assert!(media_closed.contains("popup_closed(out)") && media_closed.contains("self.media_timer_sync()"), "{media_closed}");
     let tick = function_body(&quick_app, "pub(crate) fn quick_tick(");
@@ -2867,10 +2845,16 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let wifi_closed = function_body(&src("features/wifi/follow.rs"), "pub(crate) fn wifi_closed(").to_string();
     assert!(wifi_closed.contains("WifiScope::Closed"), "closed: no Wi-Fi read any more: {wifi_closed}");
     // The D-Bus thread follows what the open panel shows, and nothing once closed.
-    for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_opened("] {
-        let body = function_body(&quick_app, f);
-        assert!(body.contains("self.quick.wifi_sync(&self.popup)"), "{f}: the tap follows the panel: {body}");
-    }
+    let applier =
+        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "shell/popup/applier.rs").expect("applier.rs").1);
+    let opened = function_body(&applier, "pub(crate) fn route_answers(");
+    let synced = function_body(&quick_app, "pub(crate) fn synced(");
+    assert!(
+        opened.contains("self.quick.synced(&self.popup)") && synced.contains("self.wifi_sync(popup)"),
+        "the answer Opened: the tap follows the panel: {opened}"
+    );
+    let body = function_body(&quick_app, "pub(crate) fn quick_refresh(");
+    assert!(body.contains("self.quick.wifi_sync(&self.popup)"), "quick_refresh: the tap follows the panel: {body}");
     let take = ["fn quick_take(", "fn quick_take_wifi("].map(|f| function_body(&quick_app, f)).concat();
     assert!(take.contains("taken_wifi(") && take.contains("quick_take_wifi(") && take.contains("panel_wifi("), "to the panel only: {take}");
     // Only a state read for the tap's current open reaches the panel or the follower.
@@ -2882,11 +2866,14 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     assert!(take.contains("quick.wifi_follow") && take.contains(".set_state(") && take.contains("app.quick_follow("), "{take}");
     assert!(tick.contains("self.quick.wifi_follow") || tick.contains("app.quick.wifi_follow"), "the follower's timeout: {tick}");
     // A panel reopened while an attempt is followed takes it back: no second attempt.
-    let (toggle, resume) = (function_body(&quick_app, "pub(crate) fn quick_opened("), function_body(&quick_app, "pub(crate) fn resume("));
-    assert!(
-        toggle.contains("self.quick.resume(") && toggle.contains("self.quick_action(resumed)") && resume.contains("resumed("),
-        "{toggle}"
+    let applier =
+        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "shell/popup/applier.rs").expect("applier.rs").1);
+    let (opened, toggle, resume) = (
+        function_body(&applier, "pub(crate) fn route_answers("),
+        function_body(&quick_app, "pub(crate) fn opened("),
+        function_body(&quick_app, "pub(crate) fn resume("),
     );
+    assert!(toggle.contains("self.resume(") && opened.contains("self.quick_action(resumed)") && resume.contains("resumed("), "{toggle}");
     let follow = function_body(&quick_app, "fn quick_follow(");
     assert!(follow.contains("self.quick.wifi_sync(&self.popup)") && follow.contains("self.quick.timer_sync("), "{follow}");
     let dnd = function_body(&dnd_app, "pub(crate) fn dnd_apply(");
@@ -3731,8 +3718,9 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     let (popup, power_app) = (src("shell/popup/mod.rs"), src("features/power/app.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     assert!(close.contains("self.module_closed(p)"), "popup_close must let a module popup's hooks run: {close}");
-    let row = popup_ops_row(&power_app);
-    assert!(row.contains("closed: App::power_closed,"), "popup_close must let the power menu's timer go: {row}");
+    let kinds = src("shell/popup/kinds.rs");
+    let closed_arms = function_body(&kinds, "fn module_closed(");
+    assert!(closed_arms.contains("Power => self.power_closed(),"), "popup_close must let the power menu's timer go: {closed_arms}");
     let closed = function_body(&power_app, "pub(crate) fn power_closed(");
     assert!(closed.contains("self.power.closed(self.loop_handle.as_ref(), App::power_tick)"), "{closed}");
     let tick = function_body(&power_app, "pub(crate) fn power_tick(");
@@ -3755,8 +3743,9 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     assert_eq!(power_app.matches("spawn_session(").count(), 2, "defined once, called once: {power_app}");
     // A held Enter acts once: the menu's key hook hands the keyboard's own repeat
     // flag to the model, never a constant.
-    assert!(row.contains("key: App::power_key,"), "{row}");
-    let key = function_body(&power_app, "fn power_key(");
+    let key_arm = function_body(&popup, "pub(crate) fn popup_key(");
+    assert!(key_arm.contains("PopupBody::Power(_) => self.power_key(k),"), "{key_arm}");
+    let key = function_body(&power_app, "pub(crate) fn power_key(");
     assert!(key.contains("self.popup.keyboard().repeat()") && key.contains("p.key(k, repeat, now)"), "the repeat reaches the model: {key}");
 }
 
@@ -3768,9 +3757,9 @@ fn the_timer_popup_closing_drops_its_tick_and_sees_the_end() {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
     let app = src("features/timer/app/mod.rs");
-    let row = popup_ops_row(&app);
-    assert!(row.contains("closed: App::timer_closed,"), "popup_close must run the timer's closed hook: {row}");
-    let closed = function_body(&app, "fn timer_closed(");
+    let closed_arms = function_body(&src("shell/popup/kinds.rs"), "fn module_closed(").to_string();
+    assert!(closed_arms.contains("Timer => self.timer_closed(),"), "popup_close must run the timer's closed hook: {closed_arms}");
+    let closed = function_body(&app, "pub(crate) fn timer_closed(");
     let (seen, sync) = (closed.find("seen_at_close("), closed.find("self.timer.sync("));
     assert!(closed.contains("self.timer_do("), "an end the popup showed is seen: {closed}");
     assert!(matches!((seen, sync), (Some(a), Some(b)) if a < b), "seen first, then the deadline without the seconds: {closed}");
@@ -3844,8 +3833,12 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
     let sync = function_body(&app, "pub(crate) fn privacy_timer_sync(");
     assert!(sync.contains("self.bar.privacy.deadline()") && sync.contains("self.privacy.sync_off("), "{sync}");
     assert!(["privacy_timer", "self.privacy."].iter().all(|w| !function_body(&popup, "pub fn popup_close(").contains(w)));
-    let row = popup_ops_row(&app);
-    assert!(row.contains("flush: no_hook,") && row.contains("closed: no_hook,"), "closing the popup never touches it: {row}");
+    let closed_arms = function_body(&src("shell/popup/kinds.rs"), "fn module_closed(").to_string();
+    assert!(
+        closed_arms.contains("Calendar | ModulePopup::Privacy | ModulePopup::Resources => {}"),
+        "closing the popup never touches it: {closed_arms}"
+    );
+    assert!(!function_body(&popup, "pub fn popup_close(").contains("privacy"), "no flush for it");
     // Each message: a change follows `privacy_changed`; anything else still re-syncs the timer, since
     // an indicator going off changes nothing shown yet, only the deadline (without it, the glyph
     // stays lit until the next message).
@@ -3877,7 +3870,8 @@ fn a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading() {
     };
     let app = src("features/resources/app.rs");
     let tick = function_body(&app, "pub(crate) fn resources_tick(");
-    let (applied, shown, painted) = (tick.find("on_message("), tick.find("self.resources_shown()"), tick.find("self.resources_refresh()"));
+    let (applied, shown, painted) =
+        (tick.find("on_message("), tick.find("self.popup.resources_shown()"), tick.find("self.resources_refresh()"));
     assert!(
         matches!((applied, shown, painted), (Some(a), Some(s), Some(p)) if a < s && s < p),
         "on_message, then the open check, then the repaint: {tick}"
@@ -4739,9 +4733,14 @@ fn the_vpn_tap_follows_the_panel() {
     );
     let closed = function_body(&quick_app, "pub(crate) fn quick_closed(");
     assert!(closed.contains("VpnScope::Closed"), "{closed}");
-    for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_opened("] {
-        assert!(function_body(&quick_app, f).contains("self.quick.vpn_sync(&self.popup)"), "{f}: the tap follows the panel");
-    }
+    let applier =
+        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "shell/popup/applier.rs").expect("applier.rs").1);
+    assert!(
+        function_body(&quick_app, "pub(crate) fn quick_refresh(").contains("self.quick.vpn_sync(&self.popup)"),
+        "the tap follows the panel"
+    );
+    let (opened, synced) = (function_body(&applier, "pub(crate) fn route_answers("), function_body(&quick_app, "pub(crate) fn synced("));
+    assert!(opened.contains("self.quick.synced(&self.popup)") && synced.contains("self.vpn_sync(popup)"), "the answer Opened: {opened}");
     let take = ["fn quick_take(", "fn quick_take_vpn("].map(|f| function_body(&quick_app, f)).concat();
     assert!(take.contains("taken_vpn(") && take.contains("quick_take_vpn(") && take.contains("panel_vpn("), "{take}");
     assert!(take.contains("Msg::Vpn { .. }"), "a VPN message refreshes the panel it shows: {take}");
@@ -5051,20 +5050,6 @@ fn the_tools_reads_belong_to_the_tools_mode_and_stop_with_the_box() {
     );
     let tick = function_body(&tools, "pub(crate) fn tools_tick(");
     assert!(tick.contains("launcher_guarded(\"tools timer\""), "the timer's tick runs guarded");
-}
-
-/// The panel's timer follows its view from the open, so a
-/// `failed` shown at open (a switch that failed a moment before the panel was reopened) clears at its
-/// 4 s: `quick_toggle` syncs it itself, whatever refresh happens to follow.
-#[test]
-fn the_quick_panels_timer_follows_the_view_from_the_open() {
-    let files = source_files();
-    let quick_app = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/app/mod.rs").expect("app/mod.rs").1,
-    );
-    for f in ["pub(crate) fn quick_opened(", "pub(crate) fn quick_refresh("] {
-        assert!(function_body(&quick_app, f).contains("self.quick.timer_sync("), "{f} must sync the panel's timer");
-    }
 }
 
 /// The colour picker's model is pure: no log, no clock, no panicking path, no slicing by range (the

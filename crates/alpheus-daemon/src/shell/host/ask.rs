@@ -17,6 +17,13 @@ impl OpenAsk {
         }
     }
 
+    /// The ask of a popup: its kind from the body, its size and first paint from `rows`.
+    pub(crate) fn popup(anchor: Anchor, body: PopupBody, input: Input, rows: Boxed) -> OpenAsk {
+        let (columns, height) = rows.cells();
+        let ask = PopupAsk::new(PopupKind::of(&body), anchor, (columns, height), input, body);
+        OpenAsk::Popup(ask.painted(rows))
+    }
+
     pub(crate) fn is_tooltip(&self) -> bool {
         matches!(self, OpenAsk::Popup(p) if p.kind() == PopupKind::Tooltip)
     }

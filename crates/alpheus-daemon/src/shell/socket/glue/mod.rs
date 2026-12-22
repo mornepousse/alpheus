@@ -177,7 +177,7 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
         // The quick notepad's verb: answered here, its own guard inside.
         Route::Notes => reply_guarded(conn, &state.notes_verb(q, &request)),
         // The ⏻ menu's verb: answered here (it closes an open launcher itself, guarded).
-        Route::Power => reply_guarded(conn, &state.power_verb(q, &request)),
+        Route::Power => reply_guarded(conn, &state.power_verb(&request)),
         // The displays verbs: answered from the output controller, a try once the
         // compositor answered (its connection kept until then, `features/displays/app/mod.rs`).
         // The clipboard history's clear: answered here, never the launcher's.

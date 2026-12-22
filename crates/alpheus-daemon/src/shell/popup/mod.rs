@@ -40,7 +40,7 @@
 //! the same popup").
 
 use crate::actions::{Button, Wheel};
-use crate::features::calendar::Calendar;
+use crate::features::calendar::{Calendar, calendar_key, calendar_pointer};
 use crate::features::media::MediaPopup;
 use crate::features::notify::Panel;
 use crate::features::power::Power;
@@ -257,39 +257,6 @@ impl ModulePopup {
     }
 }
 
-/// What the generic popup code calls for one module popup; each row lives in its `*_app.rs`.
-pub(crate) struct PopupOps {
-    /// The popup this row is for.
-    pub kind: ModulePopup,
-    /// A press on its module (`click`, wayland/mod.rs): opens it under `anchor`, or closes it when it
-    /// is open. The target is the zone pressed (the quick panel's section).
-    pub toggle: fn(&mut App, &QueueHandle<App>, Anchor, &Target),
-    /// A key while it is open.
-    pub key: fn(&mut App, Key),
-    /// The pointer on it, at a cell (column, row) of its rows; None: in the frame's margin.
-    pub pointer: fn(&mut App, Option<(u16, u16)>, PopupPointer),
-    /// `popup_close`, before its body goes: what still needs the body. `no_hook` when nothing does.
-    pub flush: fn(&mut App),
-    /// `popup_close`, once its body is dropped, whatever the reason: its timers and taps let go.
-    /// `no_hook` when it holds none.
-    pub closed: fn(&mut App),
-}
-
-/// The module popups that are still rows; the calendar and the quick panel are arms of `kinds.rs`
-/// (a test checks that every variant is one or the other). A new popup: its variant, its body in
-/// `PopupBody` and `module_popup`, an arm in `kinds.rs`, and the module's `popup` in `modules/mod.rs`.
-static POPUPS: [PopupOps; 6] = [
-    crate::features::media::OPS,
-    crate::features::notify::PANEL_OPS,
-    crate::features::power::OPS,
-    crate::features::privacy::OPS,
-    crate::features::resources::OPS,
-    crate::features::timer::OPS,
-];
-
-/// A row's hook for a popup with nothing to do there.
-pub(crate) fn no_hook(_: &mut App) {}
-
 impl PopupBody {
     /// The module whose click opened this popup, if any.
     pub fn module_popup(&self) -> Option<ModulePopup> {
@@ -454,7 +421,7 @@ impl App {
         // A menu's D-Bus session ends with its popup — except when a new menu replaces it (the tray
         // already swapped the session); a menu still being fetched dies with the launcher opening.
         let menu = matches!(self.popup.body(), Some(PopupBody::Menu(_)));
-        // A module popup's own hooks (its `POPUPS` row): `flush` before its body goes, `closed` after.
+        // A module popup's own hooks hooks: `flush` before its body goes, `closed` after (`kinds.rs`).
         let kind = self.popup.body().and_then(PopupBody::module_popup);
         // The compositor may deliver `xdg_popup.
         // done` (routed here as Dismissed) before the press that follows it reaches the bar — a
@@ -477,8 +444,11 @@ impl App {
         if (menu && why != PopupClose::Replaced) || (why == PopupClose::Launcher && self.menu.target.is_some()) {
             self.menu_end();
         }
-        if let Some(p) = kind {
-            self.module_flush(p);
+        // The panel's slider levels, the timer's row length: what still needs the body.
+        match kind {
+            Some(ModulePopup::Quick) => self.quick_flush(),
+            Some(ModulePopup::Timer) => self.timer_flush(),
+            _ => {}
         }
         let Some(open) = self.popup.take() else { return };
         let (grab, keyed, parent) = (open.grab, open.keyed, open.parent.clone());
@@ -510,19 +480,14 @@ impl App {
                 self.menu_action(action, self.popup.keyboard().time());
             }
             PopupBody::Tooltip(_) => {}
-            // The module popups: their own arm (`kinds.rs`).
-            PopupBody::Calendar(_)
-            | PopupBody::Media(_)
-            | PopupBody::Panel(_)
-            | PopupBody::Quick(_)
-            | PopupBody::Power(_)
-            | PopupBody::Privacy
-            | PopupBody::Resources(_)
-            | PopupBody::Timer(_) => {
-                if let Some(p) = body.module_popup() {
-                    self.module_key(p, k);
-                }
-            }
+            PopupBody::Calendar(_) => calendar_key(&mut self.popup, k),
+            PopupBody::Media(_) => self.media_key(k),
+            PopupBody::Panel(_) => self.panel_key(k),
+            PopupBody::Quick(_) => self.quick_key(k),
+            PopupBody::Power(_) => self.power_key(k),
+            PopupBody::Privacy => self.privacy_key(k),
+            PopupBody::Resources(_) => self.resources_key(k),
+            PopupBody::Timer(_) => self.timer_key(k),
         }
     }
 
@@ -564,19 +529,14 @@ impl App {
                     self.popup_close(PopupClose::HoverEnded);
                 }
             }
-            // The module popups: their own arm (`kinds.rs`).
-            PopupBody::Calendar(_)
-            | PopupBody::Media(_)
-            | PopupBody::Panel(_)
-            | PopupBody::Quick(_)
-            | PopupBody::Power(_)
-            | PopupBody::Privacy
-            | PopupBody::Resources(_)
-            | PopupBody::Timer(_) => {
-                if let Some(p) = body.module_popup() {
-                    self.module_pointer(p, cell, kind);
-                }
-            }
+            PopupBody::Calendar(_) => calendar_pointer(&mut self.popup, kind),
+            PopupBody::Media(_) => self.media_pointer(cell, kind),
+            PopupBody::Panel(_) => self.panel_pointer(cell, kind),
+            PopupBody::Quick(_) => self.quick_pointer(cell, kind),
+            PopupBody::Power(_) => self.power_pointer(cell, kind),
+            PopupBody::Privacy => {}
+            PopupBody::Resources(_) => self.resources_pointer(cell, kind),
+            PopupBody::Timer(_) => self.timer_pointer(cell, kind),
         }
     }
 

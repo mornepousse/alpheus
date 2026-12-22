@@ -334,6 +334,7 @@ impl App {
         // And after the box is dropped: while it lives, a key down on it (the one
         // that panicked) defers the release to a key-up or leave that its dead surface never sends.
         let open = self.launcher.take();
+        self.popup.host_mut().touch();
         let was_open = open.is_some();
         // Only one launcher exists: any open prompt is this one, and its model is not read after a panic.
         if let Some(c) = self.clipboard.as_mut() {

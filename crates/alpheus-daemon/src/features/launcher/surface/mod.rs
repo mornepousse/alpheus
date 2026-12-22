@@ -482,6 +482,7 @@ impl App {
     /// Drops everything; a waiting dmenu client gets Reply::Cancelled (unless already answered).
     pub fn launcher_close(&mut self, reason: CloseReason) {
         let Some(mut open) = self.launcher.take() else { return };
+        self.popup.host_mut().touch();
         // Nothing is stored from the clipboard for 5 s after a password prompt: stamped before
         // anything that could panic.
         if let (true, Some(c)) = (open.model.password, self.clipboard.as_mut()) {

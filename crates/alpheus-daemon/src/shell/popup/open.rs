@@ -1,11 +1,10 @@
 //! Opening a popup: `popup_prepare` makes everything that can fail with nothing torn down, then
-//! `popup_show` creates the `xdg_popup` once the host has closed what the ask excludes. `popup_open`
-//! is the facade the owners still call: it asks the host and refreshes at once.
+//! `popup_show` creates the `xdg_popup` once the host has closed what the ask excludes. The owners ask
+//! the host (`OpenAsk::popup`) and are answered in `route_answers`.
 //!
 //! See: docs/features/bar.md.
 
 use super::*;
-use crate::shell::host::{OpenAsk, PopupAsk, PopupKind};
 
 /// The positioner of a popup placed at `p`.
 fn new_positioner(xdg: &XdgShell, p: &Placement) -> Option<XdgPositioner> {
@@ -92,21 +91,10 @@ pub(super) struct Prepared {
 }
 
 impl App {
-    /// The facade of the owners that still open a popup in one call (`// facade:`): asks the host,
-    /// runs its refresh, and says whether the popup opened. `input`: `Grab` takes the keyboard and
-    /// closes on an outside click (uses `last_press`'s serial); `Keys` takes the keyboard without a
-    /// grab (the quick verb); `Tooltip` neither. The frame's margin comes on top of `columns` ×
-    /// `rows` cells (`Fonts::frame`). false when the host refused: no bar configured, no shell, no
-    /// buffer, a tooltip with the launcher open (the body is dropped), nothing already shown closed.
-    // facade:
-    pub fn popup_open(&mut self, _qh: &QueueHandle<App>, anchor: Anchor, body: PopupBody, columns: u16, rows: u16, input: Input) -> bool {
-        let kind = PopupKind::of(&body);
-        self.ask_open_now(OpenAsk::Popup(PopupAsk::new(kind, anchor, (columns, rows), input, body)))
-    }
-
     /// Every refusal of opening a popup, before anything already shown is torn down: `SlotPool::new`
     /// and `XdgPositioner::new` can fail too, and must refuse here, so a popup that cannot open
     /// closes neither the launcher nor the popup already shown.
+    #[cold]
     pub(super) fn popup_prepare(&mut self, anchor: &Anchor, (columns, rows): (u16, u16), input: Input) -> Option<Prepared> {
         let input = input_without_press(input, self.last_press.is_some());
         self.popup.xdg()?;
@@ -127,6 +115,7 @@ impl App {
     /// Creates the popup of the ask being applied from what `popup_prepare` made, and installs it
     /// with the ask's body. false when the compositor's request failed (after the close: the host
     /// answers the ask refused).
+    #[cold]
     pub(super) fn popup_show(&mut self, qh: &QueueHandle<App>, prepared: Prepared, anchor: Anchor, cells: (u16, u16)) -> bool {
         let Prepared { bar: i, input, serial, scale, placement: p, pool, positioner } = prepared;
         let (grab, keyed) = (input != Input::Tooltip, input == Input::Keys);

@@ -11,29 +11,23 @@ use crate::features::power::{Power, PowerAction, PowerEntry};
 use crate::features::quick::app::verb_debounced;
 use crate::keys::Key;
 use crate::log::write as log;
+use crate::shell::host::OpenAsk;
 use crate::shell::overlay::CloseReason;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer, Popups};
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::scope;
-use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-/// The power menu's row of `popup::POPUPS`: what the shared popup code calls for it.
-///
-/// (`pub(crate)` means the item is visible inside the daemon, and nowhere outside it.)
-pub(crate) const OPS: PopupOps = PopupOps {
-    kind: ModulePopup::Power,
-    toggle: |app, qh, anchor, _| app.power_toggle(qh, anchor, Input::Grab),
-    key: App::power_key,
-    pointer: App::power_pointer,
-    flush: no_hook,
-    // Whatever closed the menu, the question's timer goes with it.
-    closed: App::power_closed,
-};
+/// The power menu is open (answered `Opened`): the log says what it lists.
+pub(crate) fn power_opened(popup: &Popups) {
+    if let Some(PopupBody::Power(menu)) = popup.body() {
+        log(&format!("power menu shown ({})", menu.describe()));
+    }
+}
 
 /// What `--power` answers when the menu has nothing to show (no `[quick]` session command shown
 /// and no `[[power.entry]]`).
@@ -104,20 +98,16 @@ pub(crate) fn pointer(menu: &mut Power, cell: Option<(u16, u16)>, kind: PopupPoi
 }
 
 impl App {
-    pub(crate) fn power_shown(&self) -> bool {
-        matches!(self.popup.body(), Some(PopupBody::Power(_)))
-    }
-
     /// ↑ ↓ Tab Shift+Tab, Enter, Space, Escape; the keyboard's `repeat` flag tells the model a key
     /// is held, which it follows only to move.
-    fn power_key(&mut self, k: Key) {
+    pub(crate) fn power_key(&mut self, k: Key) {
         let (repeat, now) = (self.popup.keyboard().repeat(), Instant::now());
         let action = self.power_with(|p| p.key(k, repeat, now));
         self.power_action(action);
     }
 
     /// One entry per row: hovering selects, a left press activates.
-    fn power_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
+    pub(crate) fn power_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
         let now = Instant::now();
         let action = self.power_with(|p| pointer(p, cell, kind, now));
         self.power_action(action);
@@ -128,15 +118,15 @@ impl App {
     /// a grab. An open launcher is closed first; a verb within the debounce of the verb's own open
     /// is ignored; an error when no `[quick]` session command is set or no bar can anchor the menu.
     /// See docs/decisions.md, "`alpheus-launch --power` opens the menu without a grab".
-    pub(crate) fn power_verb(&mut self, qh: &QueueHandle<App>, request: &Request) -> Reply {
+    pub(crate) fn power_verb(&mut self, request: &Request) -> Reply {
         if !matches!(request, Request::Power) {
             return Reply::Done;
         }
         let anchor = self.quick_anchor();
-        if let Some(refusal) = power_open_refusal(&self.bar.config, anchor.is_some() || self.power_shown()) {
+        if let Some(refusal) = power_open_refusal(&self.bar.config, anchor.is_some() || self.popup.power_shown()) {
             return Reply::Error(refusal.into());
         }
-        if self.power_shown() {
+        if self.popup.power_shown() {
             if verb_debounced(self.power.verb_opened(), Instant::now()) {
                 log("power: toggle debounced");
             } else {
@@ -150,27 +140,22 @@ impl App {
             if self.launcher.is_some() {
                 self.launcher_guarded("power", |app| app.launcher_close(CloseReason::Replaced));
             }
-            self.power_toggle(qh, anchor, Input::Keys);
+            self.power_toggle(anchor, Input::Keys);
         }
         Reply::Done
     }
 
     /// A left press on the power button (`Input::Grab`) or the verb (`Input::Keys`): toggles its
     /// menu under it (a second press closes it).
-    pub(crate) fn power_toggle(&mut self, qh: &QueueHandle<App>, anchor: PopupAnchor, input: Input) {
-        if self.power_shown() {
+    #[cold]
+    pub(crate) fn power_toggle(&mut self, anchor: PopupAnchor, input: Input) {
+        if self.popup.power_shown() {
             self.popup_close(PopupClose::OutsideClick);
             return;
         }
         let Some(menu) = Power::new(&self.bar.config) else { return };
-        let (rows, entries) = (menu.render(), menu.describe());
-        let (columns, height) = rows.cells();
-        if self.popup_open(qh, anchor, PopupBody::Power(menu), columns, height, input) {
-            // Only a menu opened by the verb is debounced against a second verb.
-            self.power.opened(input == Input::Keys, Instant::now());
-            self.popup_paint(rows);
-            log(&format!("power menu shown ({entries})"));
-        }
+        let rows = menu.render();
+        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Power(menu), input, rows));
     }
 
     /// Runs `f` on the open menu and gives its answer, logging a countdown that starts or is
