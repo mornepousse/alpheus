@@ -1,0 +1,261 @@
+//! The tripwires on the test set itself (agent-rules §3.3): every base test is kept by content,
+//! every test binary lists at least its base count, and the test-shaping keys of every
+//! `Cargo.toml` are those recorded in `base-tests.txt`.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use crate::source::{self, arch, members, read, root};
+
+/// One `#[test]` of the tree: crate, file in the crate, name, and its normalised text's hashes
+/// (the first as written, the others after a rewrite map is undone).
+pub struct Kept {
+    pub krate: String,
+    pub file: String,
+    pub name: String,
+    pub hashes: Vec<String>,
+}
+
+/// `old => new` lines of `rewrites/*.map`: the paths a move script rewrote. None exist before wave A.
+fn rewrites() -> Vec<(String, String)> {
+    let Ok(dir) = std::fs::read_dir(arch().join("rewrites")) else { return Vec::new() };
+    let mut maps: Vec<PathBuf> = dir.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "map")).collect();
+    maps.sort();
+    let lines: Vec<String> = maps.iter().flat_map(|p| read(p).lines().map(str::to_string).collect::<Vec<_>>()).collect();
+    lines.iter().filter_map(|l| l.split_once("=>")).map(|(o, n)| (source::normalise(o), source::normalise(n))).collect()
+}
+
+/// The tests of every workspace member.
+pub fn head_tests() -> Vec<Kept> {
+    let (root, maps) = (root(), rewrites());
+    let mut out = Vec::new();
+    for (krate, dir) in members(&root) {
+        for p in source::rust_files(&dir) {
+            let file = p.strip_prefix(&dir).unwrap().to_string_lossy().into_owned();
+            for t in source::tests_in(&read(&p)) {
+                let mut hashes = vec![source::hash(&t.body)];
+                let undone = maps.iter().fold(t.body.clone(), |b, (old, new)| b.replace(new.as_str(), old));
+                hashes.push(source::hash(&undone));
+                hashes.dedup();
+                out.push(Kept { krate: krate.clone(), file: file.clone(), name: t.name, hashes });
+            }
+        }
+    }
+    out
+}
+
+/// The `test` lines of `base-tests.txt`.
+pub fn base_lines(kind: &str) -> Vec<Vec<String>> {
+    let text = read(&arch().join("base-tests.txt"));
+    text.lines().filter(|l| l.starts_with(&format!("{kind}\t"))).map(|l| l.split('\t').skip(1).map(str::to_string).collect()).collect()
+}
+
+/// Base tests (crate, file, name, hash) with no test at HEAD of that name and text, as a multiset.
+pub fn lost(base: &[Vec<String>], head: &[Kept]) -> Vec<String> {
+    let mut have: BTreeMap<(&str, &str), usize> = BTreeMap::new();
+    for k in head {
+        for h in &k.hashes {
+            *have.entry((k.name.as_str(), h.as_str())).or_default() += 1;
+        }
+    }
+    let mut out = Vec::new();
+    for b in base {
+        let slot = have.entry((b[2].as_str(), b[3].as_str())).or_default();
+        match slot.checked_sub(1) {
+            Some(left) => *slot = left,
+            None => out.push(format!("{}/{}: `{}` was removed, weakened or ignored", b[0], b[1], b[2])),
+        }
+    }
+    out
+}
+
+#[test]
+fn tests_are_kept() {
+    let base = base_lines("test");
+    assert!(base.len() > 5000, "base-tests.txt was not read: {}", base.len());
+    assert_eq!(lost(&base, &head_tests()), Vec::<String>::new(), "a base test's body changes only in a judge commit");
+}
+
+/// The test-shaping keys of one manifest (agent-rules §1), one `key\tvalue` each.
+fn shaping_keys(manifest: &toml::Table, is_root: bool) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let mut take = |key: String, v: Option<&toml::Value>| {
+        if let Some(v) = v {
+            out.push((key, v.to_string()));
+        }
+    };
+    let table = |name: &str| manifest.get(name).and_then(|v| v.as_table());
+    for key in ["autotests", "autobenches", "autobins", "autoexamples", "build"] {
+        take(format!("package.{key}"), table("package").and_then(|p| p.get(key)));
+    }
+    for key in ["test", "doctest", "harness"] {
+        take(format!("lib.{key}"), table("lib").and_then(|l| l.get(key)));
+    }
+    for array in ["bin", "test", "bench"] {
+        for (k, item) in manifest.get(array).and_then(|v| v.as_array()).into_iter().flatten().enumerate() {
+            take(format!("{array}[{k}]"), Some(item));
+        }
+    }
+    take("features".into(), manifest.get("features"));
+    if is_root {
+        let workspace = table("workspace");
+        for key in ["members", "exclude", "default-members", "lints"] {
+            take(format!("workspace.{key}"), workspace.and_then(|w| w.get(key)));
+        }
+        take("profile".into(), manifest.get("profile"));
+    }
+    out
+}
+
+/// Every manifest's shaping keys, and every `build.rs`: `path\tkey\tvalue` lines.
+pub fn toml_lines(root: &Path) -> BTreeSet<String> {
+    let mut manifests = vec![root.join("Cargo.toml")];
+    let crates = std::fs::read_dir(root.join("crates")).expect("crates/");
+    let mut dirs: Vec<PathBuf> = crates.flatten().map(|e| e.path()).filter(|p| p.join("Cargo.toml").is_file()).collect();
+    dirs.sort();
+    manifests.extend(dirs.iter().map(|d| d.join("Cargo.toml")));
+    let mut out = BTreeSet::new();
+    for m in &manifests {
+        let rel = m.strip_prefix(root).unwrap().to_string_lossy().into_owned();
+        let table: toml::Table = read(m).parse().unwrap_or_else(|e| panic!("{rel}: {e}"));
+        for (k, v) in shaping_keys(&table, m == &manifests[0]) {
+            out.insert(format!("{rel}\t{k}\t{v}"));
+        }
+        if m.with_file_name("build.rs").is_file() {
+            out.insert(format!("{rel}\tbuild.rs\tpresent"));
+        }
+    }
+    out
+}
+
+#[test]
+fn cargo_tomls_are_judged() {
+    let base: BTreeSet<String> = base_lines("toml").iter().map(|f| f.join("\t")).collect();
+    assert!(!base.is_empty(), "base-tests.txt holds no toml lines");
+    let head = toml_lines(&root());
+    let mut faults: Vec<String> = head.difference(&base).map(|l| format!("new or changed: {l}")).collect();
+    faults.extend(base.difference(&head).map(|l| format!("gone or changed: {l}")));
+    assert_eq!(faults, Vec::<String>::new(), "a test-shaping key changes only in a judge commit");
+}
+
+/// Per test binary (`<package> <kind>:<target>`), how many tests `--list` shows, and how many of
+/// them are ignored. Builds the workspace's tests in `ALPHEUS_ARCH_TARGET` (default
+/// `target/arch-list`), never in the target directory of the `cargo test` that runs this.
+pub fn listed_counts() -> BTreeMap<String, (usize, usize)> {
+    let root = root();
+    let target = std::env::var_os("ALPHEUS_ARCH_TARGET").map_or_else(|| root.join("target/arch-list"), PathBuf::from);
+    let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
+    let build = Command::new(cargo)
+        .args(["test", "--workspace", "--exclude", "alpheus-arch", "--no-run", "--offline", "--message-format=json"])
+        .env("CARGO_TARGET_DIR", &target)
+        .current_dir(&root)
+        .output()
+        .expect("cargo test --no-run");
+    assert!(build.status.success(), "the workspace's tests did not build");
+    let mut out = BTreeMap::new();
+    for (key, exe) in executables(&String::from_utf8_lossy(&build.stdout)) {
+        let count = |extra: &[&str]| {
+            // A cleared environment and an empty temporary folder: should a program ever slip
+            // through the filter of `executables`, it reaches no session, bus or display.
+            let scratch = std::env::temp_dir().join(format!("alpheus-arch-list-{}", std::process::id()));
+            std::fs::create_dir_all(&scratch).unwrap();
+            let mut list = Command::new(&exe);
+            list.env_clear().env("HOME", &scratch).env("XDG_RUNTIME_DIR", &scratch).current_dir(&scratch);
+            let o = list.arg("--list").args(extra).stdin(std::process::Stdio::null()).output().expect("--list");
+            String::from_utf8_lossy(&o.stdout).lines().filter(|l| l.ends_with(": test")).count()
+        };
+        out.insert(key, (count(&[]), count(&["--ignored"])));
+    }
+    out
+}
+
+/// `(binary key, executable)` of every test artifact of `cargo --message-format=json` output. Only
+/// `profile.test` artifacts: a program built for the integration tests is the real program, and
+/// `--list` is not its flag.
+pub fn executables(json: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for line in json.lines() {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else { continue };
+        let (Some(exe), Some(id), Some(true)) = (v["executable"].as_str(), v["package_id"].as_str(), v["profile"]["test"].as_bool()) else {
+            continue;
+        };
+        let fragment = id.rsplit('#').next().unwrap_or(id);
+        let package = match fragment.split_once('@') {
+            Some((name, _)) => name.to_string(),
+            None => id.split('#').next().unwrap_or("").rsplit('/').next().unwrap_or("").to_string(),
+        };
+        let kind = v["target"]["kind"][0].as_str().unwrap_or("?");
+        out.push((format!("{package} {kind}:{}", v["target"]["name"].as_str().unwrap_or("?")), exe.to_string()));
+    }
+    out
+}
+
+/// Binaries that list fewer tests, or fewer that run, than at base; or that are gone.
+pub fn shrunk(base: &[Vec<String>], head: &BTreeMap<String, (usize, usize)>) -> Vec<String> {
+    let mut out = Vec::new();
+    for b in base {
+        let (listed, ignored): (usize, usize) = (b[1].parse().unwrap(), b[2].parse().unwrap());
+        match head.get(&b[0]) {
+            None => out.push(format!("{}: the binary is gone", b[0])),
+            Some(&(l, i)) if l < listed || l - i < listed - ignored => {
+                out.push(format!("{}: {l} listed ({i} ignored), base {listed} ({ignored})", b[0]));
+            }
+            Some(_) => {}
+        }
+    }
+    out
+}
+
+#[test]
+#[ignore = "builds the workspace's tests in their own target directory (about two minutes)"]
+fn test_counts_hold() {
+    let base = base_lines("count");
+    assert!(!base.is_empty(), "base-tests.txt holds no count lines");
+    assert_eq!(shrunk(&base, &listed_counts()), Vec::<String>::new());
+}
+
+/// Writes `base-tests.txt` from the tree; only for the orchestrator (`ALPHEUS_ORCHESTRATOR=1`), once, on B0.
+#[test]
+#[ignore = "writes a judge file; orchestrator only"]
+fn record_base_tests() {
+    assert_eq!(std::env::var("ALPHEUS_ORCHESTRATOR").as_deref(), Ok("1"), "orchestrator only");
+    let mut text = String::from("# The test set of B0 (a8a96781), alpheus-arch excluded; agent-rules §3.3.\n");
+    text.push_str("# test\tcrate\tfile\tname\thash | count\tbinary\tlisted\tignored | toml\tmanifest\tkey\tvalue\n");
+    text.push_str("# The members line includes alpheus-arch: the judge commit that adds it.\n");
+    let mut tests: Vec<String> =
+        head_tests().iter().map(|k| format!("test\t{}\t{}\t{}\t{}\n", k.krate, k.file, k.name, k.hashes[0])).collect();
+    tests.sort();
+    text.extend(tests);
+    text.extend(listed_counts().iter().map(|(k, (l, i))| format!("count\t{k}\t{l}\t{i}\n")));
+    text.extend(toml_lines(&root()).iter().map(|l| format!("toml\t{l}\n")));
+    std::fs::write(arch().join("base-tests.txt"), text).unwrap();
+}
+
+#[test]
+fn the_test_set_tripwires_bite() {
+    let base_src = "#[test]\nfn a() { assert!(x()); }\n#[test]\nfn b() { assert!(y()); }\n";
+    let base: Vec<Vec<String>> =
+        source::tests_in(base_src).iter().map(|t| vec!["c".into(), "f.rs".into(), t.name.clone(), source::hash(&t.body)]).collect();
+    let head = |src: &str| -> Vec<Kept> {
+        let found = source::tests_in(src);
+        found
+            .iter()
+            .map(|t| Kept { krate: "c".into(), file: "g.rs".into(), name: t.name.clone(), hashes: vec![source::hash(&t.body)] })
+            .collect()
+    };
+    assert!(
+        lost(&base, &head("// moved and reformatted\n#[test] fn b() {\n    assert!(y());\n}\n#[test] fn a() { assert!(x()); }")).is_empty()
+    );
+    assert_eq!(lost(&base, &head("#[test]\nfn a() { assert!(x()); }\n")).len(), 1, "a deleted test");
+    assert_eq!(lost(&base, &head("#[test]\n#[ignore]\nfn a() { assert!(x()); }\n#[test]\nfn b() {}\n")).len(), 2, "ignored, emptied");
+    let counts = vec![vec!["p test:t".to_string(), "10".into(), "2".into()], vec!["p lib:p".to_string(), "3".into(), "0".into()]];
+    let head_counts: BTreeMap<String, (usize, usize)> = [("p test:t".to_string(), (10, 3))].into();
+    assert_eq!(shrunk(&counts, &head_counts).len(), 2, "one more ignored, one binary gone");
+    let json = r#"{"reason":"compiler-artifact","package_id":"path+file:///w/crates/alpheus-x#0.4.11","target":{"kind":["test"],"name":"memory"},"profile":{"test":true},"executable":"/t/memory-1"}"#;
+    assert_eq!(executables(json), [("alpheus-x test:memory".to_string(), "/t/memory-1".to_string())]);
+    let program = json.replace(r#""test":true"#, r#""test":false"#);
+    assert!(executables(&program).is_empty(), "a program built for the tests is never run");
+    let off: toml::Table = "[package]\nautotests = false\n[[test]]\nname = \"t\"\ntest = false\n".parse().unwrap();
+    assert_eq!(shaping_keys(&off, false).len(), 2, "autotests and a [[test]] switched off are both read");
+}
