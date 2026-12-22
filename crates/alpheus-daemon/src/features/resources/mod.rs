@@ -200,7 +200,7 @@ fn degrees_figure(t: i16, hue: Hue) -> Vec<(String, Style)> {
 /// The item's current figure as styled pieces; `—` in the dim style when there is none.
 fn figure(item: ResourceItem, index: usize, r: &Resources) -> Vec<(String, Style)> {
     // `let ... else` leaves the function when there is no sample yet.
-    let Some(s) = r.last else { return no_figure() };
+    let Some(s) = r.last() else { return no_figure() };
     let (_, hue, _) = look(item);
     match item {
         ResourceItem::Cpu => match s.cpu {

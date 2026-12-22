@@ -430,7 +430,9 @@ fn each_module_segment_is_one_click_zone() {
 }
 
 fn resources_with(last: Sample) -> Resources {
-    Resources { last: Some(last), ..Resources::default() }
+    let mut r = Resources::default();
+    r.push(last);
+    r
 }
 
 #[test]

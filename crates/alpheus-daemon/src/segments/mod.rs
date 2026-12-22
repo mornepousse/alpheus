@@ -323,7 +323,7 @@ fn temperature_figure(pieces: &mut Vec<Piece>, gap: &str, icon: char, t: i16, hu
 /// whose source has no figure is skipped (the CPU alone shows `…%` before its first reading); None
 /// when no item is left.
 pub(crate) fn resources(r: &Resources, show: &[ResourceItem], mc: ModuleColors) -> Option<Segment> {
-    let s = r.last?;
+    let s = r.last()?;
     let mut pieces: Vec<Piece> = Vec::new();
     for &item in show {
         // The first piece has no leading gap; the others are three cells apart.

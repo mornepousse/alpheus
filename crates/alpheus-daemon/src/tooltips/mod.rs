@@ -102,7 +102,7 @@ pub(crate) fn bluetooth(bar: &Bar) -> Option<String> {
 /// Each figure of `[resources] show`, in its order, spelled out; an item with no figure is left out,
 /// as the bar leaves it out (the CPU alone reads `…` before its first figure).
 pub(crate) fn resources(bar: &Bar) -> Option<String> {
-    let s = bar.resources.last?;
+    let s = bar.resources.last()?;
     let mut parts = Vec::new();
     for &item in &bar.config.resources.show {
         let part = match item {
