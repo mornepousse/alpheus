@@ -6,7 +6,7 @@
 /// Where a session-bus client (the tray, the portal's follower, the media module, the
 /// notifications server, the failed-units count) lives, decided purely.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Host {
+pub enum Host {
     /// Not wanted (for the portal: not `auto`, or already tried).
     Nothing,
     /// The connection is open: joined.
@@ -17,7 +17,7 @@ pub(crate) enum Host {
     NoBus,
 }
 
-pub(crate) fn host(wanted: bool, running: bool, tried: bool) -> Host {
+pub fn host(wanted: bool, running: bool, tried: bool) -> Host {
     if !wanted {
         Host::Nothing
     } else if running {
@@ -31,7 +31,7 @@ pub(crate) fn host(wanted: bool, running: bool, tried: bool) -> Host {
 
 /// Who opens the connection: its failure lines are that client's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum BusUser {
+pub enum BusUser {
     Tray,
     Appearance,
     Media,

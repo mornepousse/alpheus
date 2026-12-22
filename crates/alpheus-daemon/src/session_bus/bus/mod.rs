@@ -703,7 +703,7 @@ fn answered(pending: &mut BTreeMap<u32, (Call, Instant)>, m: &Message) -> Option
     pending.remove(&serial).map(|(call, _)| (serial, call))
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub mod testing {
     use super::*;
 

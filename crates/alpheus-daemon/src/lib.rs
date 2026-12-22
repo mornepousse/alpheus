@@ -9,6 +9,10 @@
 //! See: docs/ARCHITECTURE.md (the codemap and the rules), docs/tour.md (one event from end to end),
 //! docs/features/README.md (one page per feature), docs/SCOPE.md (sub-project 2).
 
+// The `testing` feature of the session bus is declared by the crate that takes it; until then the
+// cfg names a feature this manifest lacks. Delete this line with the move.
+#![allow(unexpected_cfgs)]
+
 pub use alpheus_paint::memory;
 pub use alpheus_surface::{deadline, keys, retired};
 pub mod actions;

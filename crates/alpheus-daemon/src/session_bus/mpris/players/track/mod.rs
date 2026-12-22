@@ -50,7 +50,7 @@ impl Track {
 
 /// A string from a player, cleaned and capped, its blanks trimmed; None when nothing is left that
 /// takes a cell (combining marks or zero-width characters alone draw nothing).
-pub(crate) fn clean_text(s: &str) -> Option<String> {
+pub fn clean_text(s: &str) -> Option<String> {
     let cleaned = clean(s);
     let trimmed = cleaned.trim();
     if trimmed.chars().any(|c| char_width(c) > 0) { Some(trimmed.to_string()) } else { None }
