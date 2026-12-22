@@ -233,7 +233,12 @@ them, never in a sweep.
   paints a popup (`popup_paint`, from 10 features) and closes the other overlays at the top of its
   opener. Each of these is a command; the target derives them.
 - `App` has 348 methods and 131 free functions over `App` (`APP_METHODS`, `APP_FREE_FNS`); the
-  figures are in `ratchets/`.
+  figures are in `ratchets/`. By file the rows add to 354 (269 under `features/`, 85 in the root: the
+  mappers of `startup/route/`, the dispatch, the Wayland glue); the target is about 60 in all. The
+  projection from here is 150 to 200: what is left in `features/` are the methods that need
+  more than two other objects, and they leave only when their leaf takes its reads as arguments.
+  The mappers route and do not decide (`the_mappers_route_and_do_not_decide`: no `if` or `match` on a
+  feature's state in a `map_` body; `map_displays` 1, `map_dnd` 1, `map_shield` 2 are left).
 - Features still name `App` in their `app.rs`, and the methods that must stay on `App` live there
   (`battery_deliver` is one). That is the old rule at work; the target removes it, feature by feature.
 
@@ -439,12 +444,13 @@ batch X)" means the rule is written and its test comes with that batch.
    `type X = ...App`, anywhere in the daemon (a wall, zero today).
    **I1b. A feature never touches another feature's state**: no access to another feature's
    field of `App`, no `crate::features::<other>::` path beyond its front door. An access is
-   `<receiver>.<field>` for the receivers `app`, `self` (in a file naming `App`), and any name the
+   `<receiver>.<field>` for the receivers `app`, `self` (inside an `impl App` or `impl X for App`
+   block only: elsewhere it is a feature's own object), and any name the
    file types `: &App` or `: &mut App` (chosen over "any `.field.` on a non-local value" because
    feature fields such as `timer` or `media` are also names of local fields and would give false
    positives); and a foreign field named in `let App { a, b, .. } = ...` (or `let Self { .. }`
    inside an `impl App`). `features_touch_no_foreign_state`, counted per feature, only down, target
-   0: 84 accesses and 37 deep paths today (launcher 25, quick 15, tools 13, notify 6),
+   0: 66 accesses and 37 deep paths today (launcher 17, quick 14, tools 13, notify 6),
    the launcher, quick, tools and notify heaviest. A call to another feature's lender
    (`.with_<feature>(..)`) counts as one access to that feature; the counter stays as a guard.
    The lenders were a **transition**, not a shape: a caller returns an `Out` naming the request and
@@ -503,6 +509,7 @@ Their figures only go down; a rise fails. `ratchets.rs` and `ratchets/` hold the
 | `ratchets/app_methods.rs` (`APP_METHODS_BY_FILE`) | methods on `App`, file by file | **reported only**: a symptom, never a goal; a leaf batch lowers its rows |
 | `ratchets/features_name_startup.rs` (`NAMED_BY_FILE`) | `crate::startup` named in a feature's production code (the dependency runs down) | **leads**: only down, target 0; 7 files, 1 each (`Mail`, `on_message`, `clock_source`) |
 | `ratchets/app_free_fns.rs` (`APP_FREE_FNS_BY_FILE`) | free functions over `App` | reported only; a new one is a failure |
+| `ratchets/map_routing.rs` (`DECISIONS_BY_MAPPER`) | `if`, `while`, `match` on a feature's state (`self.`, `app.` in the head) in a `map_` body of `startup/route/` | **leads**: the mappers route, the leaf decides; only down, target 0 |
 | `APP_FIELDS` | fields of `App` | reported only; a new field is a failure |
 | long functions, nesting, inline tests, type files, folder width, visibility, names, test layout | what makes code costly to read (see [`STYLE.md`](STYLE.md), "What is checked") | lead, over every crate |
 
