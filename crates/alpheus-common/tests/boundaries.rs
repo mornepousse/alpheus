@@ -112,6 +112,7 @@ fn members() -> Vec<String> {
 
 /// The crates that may carry `dbus` besides the daemon, each with the reason it does.
 const EXCEPTIONS: &[(&str, &str)] = &[
+    ("alpheus-sources-dbus", "the daemon's system bus readers, cut from it at wave B of the split: the daemon's own dbus, one layer down"),
     ("alpheus-polkit", "the polkit agent owns one bus connection (it registers with polkit and answers its calls)"),
     ("alpheus-keyring-prompt", "gcr's prompter is started by D-Bus and serves its session-bus interface"),
 ];
