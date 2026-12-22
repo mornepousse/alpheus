@@ -26,6 +26,11 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
 - `crates/alpheus-vocab`: the data that crosses from one crate to another and that neither side
   defines (wave A of the split): the views the bar paints, the asks, the popup kinds. Types,
   constants and accessors of a few lines; no logic, no I/O.
+- `crates/alpheus-compositor`: the normalised compositor model (`compositor/`), the four sessions
+  that read it (`hypr`, `niri`, `mango`, `sway`) and `peer` (wave B of the split). Its fixtures are
+  in its `tests/fixtures/`; its fakes and example state are behind its `testing` feature.
+- `crates/alpheus-sources`: the readers below the buses (wave B of the split): `system`,
+  `resources`, `backlight`, `sound`, `pipewire/`, and `supervise`, the supervision of a source thread.
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.
 - `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): layer-shell through

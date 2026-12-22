@@ -78,8 +78,12 @@ L0 base      alpheus-common, -paint, -surface (exist), -base (new)
 The first draft's numbering had the compositor, the sources and the buses at "L2" and the bar at "L3" in the
 owner's reading; with `alpheus-config` and `alpheus-vocab` as their own low layers the numbers shift by two, the
 **order** is the owner's. **Rule: a crate depends only on lower layers.** An edge between crates of the same layer
-is forbidden (so the bar and the launcher-kit never name each other, and the four L3 crates never name each other:
-what two of them share goes to vocab). Programs outside the daemon (`alpheus`, `alpheus-lock`, `alpheus-polkit`,
+is forbidden (so the bar and the launcher-kit never name each other, and the L3 crates never name each other:
+what two of them share goes to vocab), with one exception the orchestrator decided at wave B: the two bus crates,
+`alpheus-sources-dbus` and `alpheus-session-bus`, may name `alpheus-sources` and `alpheus-compositor` (the
+readings' types of `system.rs`, `supervise`, the normalised model); each such edge gets its row in the edge
+test's `ALLOWED` when the bus crate exists. `alpheus-sources` and `alpheus-compositor` do not name each other:
+measured at the move, no file of either imports the other. Programs outside the daemon (`alpheus`, `alpheus-lock`, `alpheus-polkit`,
 `alpheus-card`, `alpheus-keyring-prompt`, `alpheus-pinentry`, `alpheus-launch`, `alpheus-center`, `alpheus-wifi-qr`)
 are classified too, as L6 or L5, so that an unclassified crate fails (§a.4).
 
@@ -111,10 +115,10 @@ cut is listed in §a.3.
 | L0 | **`alpheus-base`** | `log.rs`, `state_file.rs`, `sys.rs`, `nonblocking.rs`, `inotify.rs`, `clock.rs`, `text.rs`, and the launcher's test helper `TempDir` behind a `testing` feature | ~1.4 k | std, libc, `alpheus-common` (`nonblocking` wraps its executor), `unicode-normalization` and `unicode-width` (`text`, `width`) |
 | L1 | **`alpheus-config`** | `config/` (`BarConfig`, `ModuleId`, `Binding`, `Verb`, the assemble step) **and every feature's config struct**: `AutoConfig`, `NightLightConfig`, `BatteryConfig`, `NetworkConfig`, `VoiceConfig`, `QuickConfig`, `LauncherConfig` and `read_config`, ... | ~5 k | base, common |
 | L2 | **`alpheus-vocab`** | the views the bar paints (`NotifyView`, `MediaView`, `TimerChip`, `ShieldView`, `Privacy`, `PowerState`, `ChipLook`), the asks (`ShieldAsk`, `DndVerb`, `Sharing`), `Incoming`, `HookEvent`, `Reads`, `PopupKind`, `OverlayKind`, `quick::WIDTH`, `Control`, `Focus`, `ModulePopup`, `Placement`, `Anchor`, `PaintCtx` | ≤ 14 files, data only (§a.4) | base, common, config |
-| L3 | **`alpheus-compositor`** | `compositor/` (the normalised model) and the four sessions `sources/{hypr,niri,mango,sway}` | ~3.5 k | base, vocab |
-| L3 | **`alpheus-sources`** | the other threads and parsers: resources, backlight, sound and the PipeWire graph, `watch/` parsers | ~3 k | base, vocab, config |
-| L3 | **`alpheus-sources-dbus`** | `sources/dbus/` (the system bus readers) **and the battery charge-limit core** it names today (`ChargeAct`, `Charging`, `DbusChargeAct`, `Keeper`, `Limitable`: `sources/dbus/mod.rs:55`) | ~3.5 k | `dbus` (only here and below), base, vocab, config |
-| L3 | **`alpheus-session-bus`** | `session_bus/` (codec, MPRIS, tray watcher, notification server wire) | ~6.4 k | `dbus`, base, vocab |
+| L3 | **`alpheus-compositor`** | `compositor/` (the normalised model), the four sessions `sources/{hypr,niri,mango,sway}` and `sources/peer` (the socket's peer lookup) | ~3.5 k | base, vocab (as moved it names base only) |
+| L3 | **`alpheus-sources`** | the other threads and parsers: `system.rs`, resources, backlight, sound and the PipeWire graph, `sources/supervise.rs`, `watch/` parsers | ~3 k | base, common, vocab, config, and paint (`sound.rs` calls `memory::release_memory`) |
+| L3 | **`alpheus-sources-dbus`** | `sources/dbus/` (the system bus readers) **and the battery charge-limit core** it names today (`ChargeAct`, `Charging`, `DbusChargeAct`, `Keeper`, `Limitable`: `sources/dbus/mod.rs:55`) | ~3.5 k | `dbus` (only here and below), base, vocab, config, and `alpheus-sources` and `alpheus-compositor` (orchestrator's decision at wave B, an `ALLOWED` row each) |
+| L3 | **`alpheus-session-bus`** | `session_bus/` (codec, MPRIS, tray watcher, notification server wire) | ~6.4 k | `dbus`, base, vocab, and `alpheus-sources` and `alpheus-compositor` (the same decision) |
 | L4 | **`alpheus-bar`** | `state`, `modules`, `layout`, `segments`, `actions`, `tooltips`, `placement`, `bar_pointer` geometry, `painter`, `background` | ~9 k | paint, surface, config, vocab, compositor, session-bus, sources-dbus (for `Uplink`: moved to vocab at wave A if the build says so) |
 | L4 | **`alpheus-launcher-kit`** | `ScanEnv`, `Mode`, `Origin`, rows, query history: what the modes share (`LauncherConfig` is already in `alpheus-config`) | ~2.5 k | base, config, vocab |
 | L5 | `alpheus-battery` | `features/battery/` (model, alert, chip, panel row; the charge-limit core went down to `-sources-dbus`) | 1.2 k | sources-dbus, bar, vocab, config |
