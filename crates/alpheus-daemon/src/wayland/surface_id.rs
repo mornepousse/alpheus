@@ -92,22 +92,33 @@ mod tests {
     #[test]
     fn every_surface_id_has_an_arm() {
         // Exhaustive without a wildcard: a new kind fails to compile here, then in each handler's
-        // `match`; the count says `ASKED` was extended with it.
-        let kinds = |id| match id {
-            SurfaceId::Launcher
-            | SurfaceId::Notes
-            | SurfaceId::Select
-            | SurfaceId::Pick
-            | SurfaceId::Wallpaper
-            | SurfaceId::Voice
-            | SurfaceId::Bubbles
-            | SurfaceId::Osd
-            | SurfaceId::Popup => 1,
-            SurfaceId::Bar(_) => 0,
-        };
-        assert_eq!(ASKED.into_iter().map(kinds).sum::<usize>(), ASKED.len());
-        for (i, id) in ASKED.iter().enumerate() {
-            assert!(!ASKED[..i].contains(id), "{id:?} is asked once");
+        // `match`. `every` lists the kinds this match names; the lookup must ask each, once.
+        let every = [
+            SurfaceId::Launcher,
+            SurfaceId::Notes,
+            SurfaceId::Select,
+            SurfaceId::Pick,
+            SurfaceId::Wallpaper,
+            SurfaceId::Voice,
+            SurfaceId::Bubbles,
+            SurfaceId::Osd,
+            SurfaceId::Popup,
+        ];
+        for id in every {
+            match id {
+                SurfaceId::Launcher
+                | SurfaceId::Notes
+                | SurfaceId::Select
+                | SurfaceId::Pick
+                | SurfaceId::Wallpaper
+                | SurfaceId::Voice
+                | SurfaceId::Bubbles
+                | SurfaceId::Osd
+                | SurfaceId::Popup
+                | SurfaceId::Bar(_) => {}
+            }
+            assert_eq!(ASKED.iter().filter(|asked| **asked == id).count(), 1, "{id:?} is asked exactly once");
         }
+        assert_eq!(ASKED.len(), every.len(), "the lookup asks no kind this list lacks");
     }
 }
