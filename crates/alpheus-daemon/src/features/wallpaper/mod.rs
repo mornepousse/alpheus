@@ -9,8 +9,8 @@ pub mod decode;
 pub mod job;
 pub(crate) mod surface;
 
+use alpheus_config::wallpaper as config;
 pub(crate) use app::Out;
-mod config;
 pub use config::{FILE_PLACEHOLDER, WallpaperConfig, parse_color, validate};
 
 pub use alpheus_base::state_file::is_plain_name;
