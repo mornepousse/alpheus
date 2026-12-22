@@ -16,7 +16,8 @@ use super::*;
 /// (`docs/decisions.md`).
 const REMOVED_VOICE: &str = "voice";
 /// What a `[voice]` section left in the file is answered: a fixed sentence, not the unknown-field
-/// list, so the owner of the file knows the section is to delete and not a typo.
+/// list, so the owner of the file knows the section is to delete and not a typo. The section is
+/// dropped and the rest of the file applies: a bar must not lose its settings to a removed feature.
 pub(super) const VOICE_REMOVED: &str = "the voice feature was removed: delete the [voice] section";
 
 /// One value read as `T`, the error reduced to its message.
@@ -42,13 +43,16 @@ macro_rules! raw {
         pub struct Raw { $(pub(super) $key: $ty,)* }
 
         impl Raw {
-            pub(super) fn from_table(text: &str) -> Result<Raw, String> {
+            /// The sections of the file, and what a dropped `[voice]` is answered (`VOICE_REMOVED`
+            /// with its line): that section alone is not an error of the file.
+            pub(super) fn from_table(text: &str) -> Result<(Raw, Option<String>), String> {
                 let table = DeTable::parse(text).map_err(|e| with_line(text, &e))?.into_inner();
                 let mut raw = Raw { $($key: $default,)* };
+                let mut removed = None;
                 for (key, value) in table {
                     match &**key.get_ref() {
                         $(stringify!($key) => raw.$key = read_at(text, value)?,)*
-                        REMOVED_VOICE => return Err(at_line(text, key.span().start, VOICE_REMOVED)),
+                        REMOVED_VOICE => removed = Some(at_line(text, key.span().start, VOICE_REMOVED)),
                         _ => {
                             const KEYS: &[&str] = &[$(stringify!($key)),*];
                             let e = <toml::de::Error as serde::de::Error>::unknown_field(key.get_ref(), KEYS);
@@ -56,7 +60,7 @@ macro_rules! raw {
                         }
                     }
                 }
-                Ok(raw)
+                Ok((raw, removed))
             }
         }
     };

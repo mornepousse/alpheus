@@ -155,6 +155,10 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use toml::de::DeTable;
 
+/// How the warning of a file that is kept and applied starts (`BarConfig::load`): a section was
+/// dropped, the rest is in use. An invalid file's starts with `bar.toml invalid: `.
+pub const KEPT: &str = "bar.toml: ";
+
 mod assemble;
 mod auto;
 pub use auto::{AutoConfig, NightLightConfig, Place, ShieldAuto};
@@ -377,20 +381,30 @@ impl Default for BarConfig {
 }
 
 impl BarConfig {
-    /// Absent → defaults with no message; unreadable or invalid → defaults + message.
+    /// Absent → defaults with no message; unreadable or invalid → defaults + message; a `[voice]`
+    /// section left in a valid file → the file without it + a message that starts with `KEPT`.
     pub fn load(path: &Path) -> (BarConfig, Option<String>) {
         match std::fs::read_to_string(path) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (BarConfig::default(), None),
             Err(e) => (BarConfig::default(), Some(format!("bar.toml unreadable: {}", alpheus_base::log::kind_word(e.kind())))),
-            Ok(s) => match Self::from_text(&s) {
-                Ok(c) => (c, None),
+            Ok(s) => match Self::read(&s) {
+                Ok((c, removed)) => (c, removed.map(|m| format!("{KEPT}{m}"))),
                 Err(m) => (BarConfig::default(), Some(format!("bar.toml invalid: {m}"))),
             },
         }
     }
 
+    /// The file's configuration; a `[voice]` section left in it is dropped without a word (`read`
+    /// says it).
     pub fn from_text(s: &str) -> Result<BarConfig, String> {
-        finish(Raw::from_table(s)?)
+        Self::read(s).map(|(c, _)| c)
+    }
+
+    /// The file's configuration, and what a dropped `[voice]` section is answered: the one error
+    /// that does not cost the file its other sections.
+    pub fn read(s: &str) -> Result<(BarConfig, Option<String>), String> {
+        let (raw, removed) = Raw::from_table(s)?;
+        Ok((finish(raw)?, removed))
     }
 }
 
@@ -595,11 +609,11 @@ pub fn unquoted(message: &str) -> String {
     out
 }
 
-/// A file's warning as the screen says it: without its `bar.toml invalid: ` (or `launcher.toml …`)
-/// prefix, and without the derive's `, expected one of …` list of every valid key or variant, its
+/// A file's warning as the screen says it: without its `bar.toml invalid: ` (or `launcher.toml …`,
+/// or a kept file's `bar.toml: `) prefix, and without the derive's `, expected one of …` list of every valid key or variant, its
 /// `, line N` kept; a short expectation (`expected a boolean`) stays, it says how to fix the value.
 pub fn screen_text(warning: &str) -> String {
-    let mut text = warning;
+    let mut text = warning.strip_prefix(KEPT).unwrap_or(warning);
     for file in ["bar.toml ", "launcher.toml "] {
         if let Some(rest) = text.strip_prefix(file) {
             text = rest.strip_prefix("invalid: ").unwrap_or(rest);

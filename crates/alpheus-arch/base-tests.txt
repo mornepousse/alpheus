@@ -1559,7 +1559,7 @@ test	alpheus-common	tests/durability/retired.rs	retired_keys_have_an_end	ad3d616
 test	alpheus-common	tests/durability/retired.rs	the_clock_rings_when_the_version_reaches_an_end	b2b533a2722b7947
 test	alpheus-common	tests/durability/retired.rs	the_table_and_its_constants_agree	8af9c91eab5ac7d9
 test	alpheus-common	tests/durability/retired.rs	versions_compare_numerically	b8e54db8924aaf36
-test	alpheus-config	src/config/tests/lines.rs	a_voice_section_left_in_the_file_says_voice_was_removed	4b583ab82fe39ae3
+test	alpheus-config	src/config/tests/lines.rs	a_voice_section_left_in_the_file_is_dropped_and_the_rest_is_kept	2b80156af9ecddb8
 test	alpheus-daemon	src/actions/tests.rs	a_bar_click_with_default_open_tab_opens_the_managed_window	5fa2201c0479969c
 test	alpheus-daemon	src/actions/tests.rs	a_command_binding_runs_as_written	052d668865102200
 test	alpheus-daemon	src/actions/tests.rs	a_failed_start_logs_a_kind_word_and_no_command	b9216f44b0b1db66
@@ -2229,6 +2229,7 @@ test	alpheus-daemon	src/features/clipboard/offer/tests.rs	the_buffer_never_reall
 test	alpheus-daemon	src/features/clipboard/offer/tests.rs	the_password_quiet_state_follows_the_prompt	0e329a2281dbb89a
 test	alpheus-daemon	src/features/clipboard/offer/tests.rs	verdict_order_is_sensitive_then_own_then_quiet	b3d755a7280acac4
 test	alpheus-daemon	src/features/config_errors/tests.rs	a_click_is_said_once_per_module_and_button	28177022268448c2
+test	alpheus-daemon	src/features/config_errors/tests.rs	a_kept_file_is_not_said_ignored	bcff3f2556c953b5
 test	alpheus-daemon	src/features/config_errors/tests.rs	given_once_when_served	546d098dea443107
 test	alpheus-daemon	src/features/config_errors/tests.rs	kept_while_not_served	bb6c6e8b93819daf
 test	alpheus-daemon	src/features/config_errors/tests.rs	no_notice_without_an_error	48b9d5bb199c704b

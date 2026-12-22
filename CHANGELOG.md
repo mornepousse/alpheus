@@ -72,9 +72,10 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 - **Voice** (23). Read aloud and dictation are removed, to make alpheus lighter: the `[voice]`
   section of `bar.toml`, the `--read` and `--dictate` options of `alpheus-launch`, the control
   center's Voice tab (Settings is now the ninth tab, on `9`) and the `tab_10` key, the Tools rows
-  and the `voice.max_seconds` setting. A `[voice]` section left in `bar.toml` is now reported as a
-  configuration error (`the voice feature was removed: delete the [voice] section`), and the bar
-  runs on its defaults until it is deleted ([decisions](docs/decisions.md)).
+  and the `voice.max_seconds` setting. A `[voice]` section left in `bar.toml` is ignored and the
+  rest of the file is kept and applied; one error is reported until the section is deleted (`the
+  voice feature was removed: delete the [voice] section`, under the bubble title `bar.toml: a
+  section is ignored`) ([decisions](docs/decisions.md)).
 
 ### Fixed
 

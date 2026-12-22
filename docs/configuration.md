@@ -21,7 +21,7 @@ Everything is optional, under `$XDG_CONFIG_HOME/alpheus/` (`~/.config/alpheus/` 
 is unset). A missing file means the defaults, with no message. An invalid file falls back to
 default values with a warning, never a crash: `bar.toml`, `launcher.toml`, `config.toml` and
 `displays.toml` reject unknown keys, so a single typo (or an unknown module name) discards that
-whole file. An invalid `bar.toml` is also said in a bubble when alpheus serves the notifications
+whole file (one exception: a `[voice]` section left in `bar.toml`, see [`[voice]` (removed)](#voice-removed)). An invalid `bar.toml` is also said in a bubble when alpheus serves the notifications
 (`bar.toml ignored, defaults in use`, the first error with its line, and `Fix it, then Reload the
 bar (Tools)`), and an invalid
 `launcher.toml` on the open launcher's help line. `theme.toml` is lenient: an unknown key or a bad value is ignored with a warning and
@@ -495,9 +495,14 @@ Screenshots and recordings, driven by `alpheus-launch --capture` and the Tools m
 
 ### `[voice]` (removed)
 
-The voice feature (read aloud and dictation) was removed. A `[voice]` section left in `bar.toml` is a
-configuration error like any other: the file falls back to its defaults and the error is shown the
-usual way, with `the voice feature was removed: delete the [voice] section, line N`. A
+The voice feature (read aloud and dictation) was removed. A `[voice]` section (or a `voice = { … }`
+key) left in `bar.toml` is ignored, whatever it holds, and the rest of the file is kept and applied:
+this is the one exception to "an unknown key discards the whole file", so a bar does not lose its
+settings to a removed feature. One error is still reported, in the log (`bar.toml: the voice feature
+was removed: delete the [voice] section, line N`) and in the bubble of a wrong file, under the title
+`bar.toml: a section is ignored` instead of `bar.toml ignored, defaults in use`. Delete the section
+to end the message. Any other unknown section (`[voices]`) is an error of the whole file as before,
+and a real error elsewhere in the file still discards it, `[voice]` or not. A
 `voice.max_seconds` saved in the settings file is counted with the unknown keys and ignored. See
 "Voice was removed" in [decisions.md](decisions.md).
 

@@ -8,20 +8,45 @@ fn bar_unknown_key_names_its_line() {
     assert!(said.starts_with("unknown field `modles`") && said.ends_with(", line 3"), "{said}");
 }
 
-/// A `[voice]` section left from before the feature was removed is a configuration error like any
-/// other (its line, the defaults), said in a fixed sentence and never as a typo of another section.
+/// A `[voice]` section left from before the feature was removed is dropped, and the rest of the
+/// file is kept and applied: real settings around it stay, and exactly one error is reported, a
+/// fixed sentence with the section's line, never a typo of another section.
 #[test]
-fn a_voice_section_left_in_the_file_says_voice_was_removed() {
-    for text in
-        ["height = 30\n\n[voice]\ntts = [\"secret-engine\"]\n", "height = 30\n\n[voice]\n", "height = 30\n\nvoice = { max_seconds = 30 }\n"]
-    {
-        let said = BarConfig::from_text(text).unwrap_err();
-        assert_eq!(said, "the voice feature was removed: delete the [voice] section, line 3", "{text}");
-        assert!(screen_text(&format!("bar.toml invalid: {said}")).contains("voice feature was removed"));
+fn a_voice_section_left_in_the_file_is_dropped_and_the_rest_is_kept() {
+    let dir = alpheus_common::temp_path::TempPath::dir("config-voice-left");
+    let path = dir.join("bar.toml");
+    for voice in ["[voice]\ntts = [\"secret-engine\"]\n", "[voice]\n", "voice = { max_seconds = 30 }\n"] {
+        // The section in the middle of the file: what is before it and what is after it both apply.
+        let text = format!("height = 30\ntooltips = false\n{voice}\n[clock]\nformat = \"%H:%M:%S\"\n\n[notifications]\nwidth = 41\n");
+        std::fs::write(&path, &text).unwrap();
+        let (config, warning) = BarConfig::load(&path);
+        let kept = BarConfig::from_text(&text.replace(voice, "")).unwrap();
+        assert_eq!(config, kept, "{text}");
+        assert_eq!((config.height, config.tooltips, config.notifications.width), (30, false, 41), "{text}");
+        assert_eq!(config.clock.format, "%H:%M:%S", "{text}");
+        assert_ne!(config, BarConfig::default(), "not the defaults");
+        let line = text.lines().position(|l| l.starts_with("voice") || l == "[voice]").unwrap() + 1;
+        let said = warning.expect("one error");
+        assert_eq!(said, format!("bar.toml: the voice feature was removed: delete the [voice] section, line {line}"), "{text}");
+        assert!(!said.contains("secret"), "{said}");
+        assert_eq!(screen_text(&said), format!("the voice feature was removed: delete the [voice] section, line {line}"));
+        // One error and no more: the same answer from `read`, nothing in the notes.
+        let (read, removed) = BarConfig::read(&text).unwrap();
+        assert_eq!((read.notes.len(), removed.map(|m| format!("bar.toml: {m}"))), (0, Some(said)));
     }
-    // Only that section: another unknown one is still named with the list of the known ones.
+    // Only that section: another unknown one is still an error of the whole file, named with the
+    // list of the known ones.
     let other = BarConfig::from_text("[voices]\n").unwrap_err();
     assert!(other.starts_with("unknown field `voices`") && !other.contains("removed"), "{other}");
+    std::fs::write(&path, "height = 30\n\n[voices]\n").unwrap();
+    let (config, warning) = BarConfig::load(&path);
+    assert_eq!(config, BarConfig::default());
+    assert!(warning.unwrap().starts_with("bar.toml invalid: unknown field `voices`"));
+    // A real error beside the section still costs the file, and is the one that is said.
+    std::fs::write(&path, "height = 99\n\n[voice]\n").unwrap();
+    let (config, warning) = BarConfig::load(&path);
+    assert_eq!(config, BarConfig::default());
+    assert!(warning.unwrap().starts_with("bar.toml invalid: height 99"));
 }
 
 #[test]
