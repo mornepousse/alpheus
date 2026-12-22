@@ -42,7 +42,24 @@ pub struct Notice {
     user_seen: bool,
 }
 
+/// What the notice answered: a bubble for the service, or nothing.
+#[derive(Debug)]
+pub(crate) enum Out {
+    Nothing,
+    Notice(Box<Incoming>),
+}
+
 impl Notice {
+    /// The notice's turn after a total: `again` offers the last total seen once more (the server
+    /// just started), else `total` is the bar's. A notice when the total rose above the last one
+    /// notified and `serving`; the log line is fixed words.
+    pub(crate) fn deliver(&mut self, again: bool, total: Option<u32>, serving: bool) -> Out {
+        let total = if again { self.last } else { total };
+        let Some(n) = self.feed(total, serving) else { return Out::Nothing };
+        crate::log::write("failed: notice");
+        Out::Notice(Box::new(incoming(n)))
+    }
+
     /// The system manager answered.
     pub fn settle_system(&mut self) {
         self.system_seen = true;

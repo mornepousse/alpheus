@@ -164,12 +164,6 @@ pub(crate) fn start_lines(model: &Hooks, modules: &[ModuleId], osd: &OsdConfig, 
 }
 
 impl App {
-    /// A source's message that never passes the root's feed (`failed_user`'s count), told to the hooks.
-    pub(crate) fn hooks_msg(&mut self, m: &Msg) {
-        let Some(h) = self.hooks.as_mut() else { return };
-        h.on_message(m, &*self.exec);
-    }
-
     /// `settled`: the mode is a chosen one or the portal has spoken (an `auto` fallback seeds nothing).
     pub(crate) fn hooks_mode(&mut self, mode: Mode, settled: bool) {
         let Some(h) = self.hooks.as_mut() else { return };

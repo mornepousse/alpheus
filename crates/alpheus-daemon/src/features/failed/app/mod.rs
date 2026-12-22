@@ -7,15 +7,9 @@
 //!   never the whole interface")
 
 use crate::log::write as log;
-use crate::session_bus::bus::SessionBus;
 use crate::session_bus::bus::{Call, CallError, CallId, Outbox, Property};
 use crate::session_bus::codec::{Reply, Signal};
-use crate::session_bus::conn::BusOutput;
-use crate::session_bus::hosting::{BusUser, Host};
 use crate::session_bus::{SYSTEMD_NAME, SYSTEMD_OWNER_RULE, SYSTEMD_PATH, SYSTEMD_PROPERTIES_RULE};
-use crate::state::Msg;
-use crate::wayland::App;
-use alpheus_common::launcher_ipc::{Reply as IpcReply, Request};
 
 /// What `Subscribe` answers when a client already subscribed (a `daemon-reexec` keeps it).
 const ALREADY_SUBSCRIBED: &str = "org.freedesktop.systemd1.AlreadySubscribed";
@@ -266,105 +260,6 @@ impl UserUnits {
     pub fn lost(&mut self) {
         self.owner_call = None;
         self.forget_owner();
-    }
-}
-
-impl App {
-    /// Starts the user manager's count, once, at startup (`wanted`: a module asks for it), on the
-    /// session bus: opened here or joined. Without a module asking for it: nothing, no rule, no
-    /// call.
-    pub(crate) fn start_failed(&mut self, wanted: bool) {
-        let subscribe = self.bar.config.failed.subscribe;
-        match self.bus.host(wanted) {
-            Host::Nothing => self.failed_user_never(),
-            Host::NoBus => {
-                log("failed: no session bus");
-                self.failed_user_never();
-            }
-            Host::OnBus | Host::OwnBus => {
-                if self.bus.conn().is_none() && !self.open_bus(BusUser::Failed) {
-                    self.failed_user_never();
-                    return;
-                }
-                if let Some(conn) = self.bus.conn_mut() {
-                    conn.start_failed(subscribe);
-                }
-                log(if self.bus.carries_tray() {
-                    "failed: the user manager on the tray's session bus"
-                } else {
-                    "failed: the user manager on the bar's session bus"
-                });
-                // Its owner question is pending: the deadline timer is armed for it.
-                self.bus_output(BusOutput::default());
-            }
-        }
-    }
-
-    /// Takes the user manager's count: it goes to the hooks, to the bar
-    /// (which repaints only when the count changed) and to the notice.
-    pub(crate) fn failed_user(&mut self, count: Option<u32>) {
-        self.failed_user_settled();
-        self.hooks_msg(&Msg::UserUnits(count));
-        if self.bar.apply(Msg::UserUnits(count)) {
-            self.dirty = true;
-        }
-        self.failed_deliver(false);
-    }
-
-    /// The user manager answered once (an unknown count included): the notice may go.
-    fn failed_user_settled(&mut self) {
-        if let Some(notice) = self.failed_notice.as_mut() {
-            notice.settle_user();
-        }
-    }
-
-    /// No client will ask the user manager (`user_units = false`, no session bus, no link): the
-    /// notice does not wait for it.
-    pub(crate) fn failed_user_never(&mut self) {
-        self.failed_user_settled();
-    }
-
-    /// Runs `f` on the user manager's count, flushed; what the flush drained comes back through
-    /// the bus's deferred idle, never re-entrantly. With no client of the count, nothing.
-    fn failed_do(&mut self, f: impl FnOnce(&mut UserUnits, &mut SessionBus)) {
-        let Some(conn) = self.bus.conn_mut().filter(|c| c.failed().is_some()) else { return };
-        conn.failed_do(f);
-        self.bus_sync();
-    }
-
-    /// What the failed-units count asks after the bar applied a message: the user manager read once
-    /// more when the system count was just read (`Msg::UnitsRead`), the notice settled and delivered
-    /// when the system count arrived (`Msg::Units`).
-    pub(crate) fn failed_after_bar(&mut self, read: bool, units: bool) {
-        if read {
-            self.failed_do(|u, out| u.on_units_read(out));
-        }
-        if units {
-            self.failed_notice.iter_mut().for_each(crate::features::failed::Notice::settle_system);
-            self.failed_deliver(false);
-        }
-    }
-
-    /// `alpheus-launch --failed-refresh` (and the diagnostics tab's refresh), answered before the
-    /// launcher's guard (`shell/socket/glue/mod.rs`): Done, also with the module off (nothing is
-    /// there to read: no tap, no user client).
-    pub(crate) fn failed_verb(&mut self, request: &Request) -> IpcReply {
-        if matches!(request, Request::FailedRefresh) {
-            self.failed_refresh();
-        }
-        IpcReply::Done
-    }
-
-    /// Reads both counts now, whatever the subscription: the system one by a poke of the D-Bus
-    /// thread (its answer is a `UnitsRead`), the user one on this loop.
-    pub(crate) fn failed_refresh(&mut self) {
-        // With a tap, the thread's read answers `UnitsRead`, which reads the user count: one read
-        // each. Without one (the module off the system bus), the user count is read here.
-        if let Some(tap) = &self.units_tap {
-            tap.poke();
-        } else {
-            self.failed_after_bar(true, false);
-        }
     }
 }
 

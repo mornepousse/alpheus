@@ -98,20 +98,6 @@ impl App {
         }
     }
 
-    /// Feeds the failed-units notice the bar's total (`again`: the server just started, so the last
-    /// total seen once more; else the total changed, `Msg::Units` or the user manager's): a notice
-    /// when `[failed] notify` is on and the total rose above the last one notified. Counts as given
-    /// only while this daemon holds the name; before that it stays armed.
-    pub(crate) fn failed_deliver(&mut self, again: bool) {
-        let serving = self.notifications().is_some_and(|n| n.held());
-        let Some(notice) = self.failed_notice.as_mut() else { return };
-        let total = if again { notice.last() } else { crate::features::failed::total(&self.bar.failed) };
-        let Some(n) = notice.feed(total, serving) else { return };
-        let incoming = crate::features::failed::incoming(n);
-        self.bus.post(incoming, Posting::PLAIN);
-        log("failed: notice");
-    }
-
     /// A Shield notice, through the server only while it serves: app `alpheus`,
     /// normal urgency; under do-not-disturb it goes to the history like every notice.
     pub(crate) fn shield_notice(&mut self, kind: crate::features::shield::NoticeKind) {

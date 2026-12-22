@@ -87,3 +87,22 @@ fn failed_notice_has_a_default_action_and_says_click() {
     assert_eq!(i.actions.iter().map(|a| a.key.as_str()).collect::<Vec<_>>(), ["default"]);
     assert_eq!(i.tag.as_deref(), Some(FAILED_TAG));
 }
+
+/// Runs each `(again, total, serving)` turn on a settled notice and keeps the summary it said.
+fn check(turns: &[(bool, Option<u32>, bool)], expected: &[Option<&str>]) {
+    let mut n = settled();
+    let said: Vec<Option<String>> = turns
+        .iter()
+        .map(|&(again, total, serving)| match n.deliver(again, total, serving) {
+            Out::Nothing => None,
+            Out::Notice(i) => Some(i.summary),
+        })
+        .collect();
+    assert_eq!(said, expected.iter().map(|s| s.map(String::from)).collect::<Vec<_>>());
+}
+
+#[test]
+fn a_rise_is_said_once_and_a_server_that_starts_late_says_the_last_total() {
+    check(&[(false, Some(2), true), (false, Some(2), true), (false, Some(3), true)], &[Some("2 units failed"), None, Some("3 units failed")]);
+    check(&[(false, Some(1), false), (true, None, true)], &[None, Some("1 unit failed")]);
+}
