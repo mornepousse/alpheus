@@ -42,6 +42,7 @@
 use crate::actions::{Button, Wheel, module_popup_of};
 use crate::features::notify::Panel;
 use crate::features::quick::Quick;
+use crate::features::tray::{Menu, MenuAction};
 use crate::grid::Target;
 use crate::keys::{self, Key, Mods};
 use crate::list::Boxed;
@@ -49,7 +50,6 @@ use crate::list::Boxed;
 use crate::painter::Frame;
 use crate::painter::{FrameInk, GridPaint};
 use crate::session_bus::codec::Layout;
-use crate::features::tray::menu::{Menu, MenuAction};
 use crate::session_bus::menu_session::MenuSession;
 use crate::wayland::{App, position_by};
 use alpheus_base::log::write as log;

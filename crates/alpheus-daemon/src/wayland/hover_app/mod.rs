@@ -10,7 +10,7 @@
 //! See: docs/features/tray.md ("Tooltips"), docs/features/bar.md.
 
 use crate::deadline::DeadlineTimer;
-use crate::features::tray::hover::{Hover, HoverChange, HoverKey, HoverRef};
+use crate::features::tray::{Hover, HoverChange, HoverKey, HoverRef};
 use crate::shell::popup::Anchor;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface;

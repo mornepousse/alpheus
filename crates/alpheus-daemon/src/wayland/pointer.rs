@@ -214,7 +214,7 @@ impl App {
         let column = painter::column_under(x, e, self.fonts.advance(e));
         // Borrowed from `self.surfaces[i]`: resting on the same
         // zone allocates nothing, `Hover::moved` only clones the key and the output name on Arm.
-        let found = self.surfaces[i].last.as_ref().and_then(|g| hover::over(tooltips, g, column));
+        let found = self.surfaces[i].last.as_ref().and_then(|g| crate::features::tray::over(tooltips, g, column));
         let c = self.hover.moved(found, &self.surfaces[i].name, Instant::now());
         if matches!(c, HoverChange::Arm(_)) {
             // This surface's own identity, known here precisely: `hover_fire`, run later by its timer, must find the SAME bar back
@@ -244,7 +244,7 @@ impl App {
         // than the daemon panicking. `self.tray` can be None: the session bus just closed,
         // taking every item with it.
         let tray = self.bus.conn();
-        if hover::owner_gone(self.menu.tooltip_owner.as_ref(), |key| tray.is_some_and(|t| t.item(key).is_some())) {
+        if crate::features::tray::owner_gone(self.menu.tooltip_owner.as_ref(), |key| tray.is_some_and(|t| t.item(key).is_some())) {
             self.popup_close(PopupClose::ItemGone);
         }
     }
@@ -262,7 +262,7 @@ impl App {
         let Some(i) = bar_index(&self.surfaces, surface) else { return true }; // the bar surface itself is gone
         let Some(columns) = self.surfaces[i].last.as_ref().map(Grid::width) else { return true };
         let grid = self.bar.grid(&self.surfaces[i].name, columns);
-        hover::zone_moved(&grid, key, anchor)
+        crate::features::tray::zone_moved(&grid, key, anchor)
     }
 
     /// A module's tooltip, armed or shown, is anchored to its cells: when a redraw moved them (a
@@ -272,7 +272,7 @@ impl App {
         let Some((key @ HoverRef::Module(_), anchor)) = self.hover.target() else { return };
         let Some(surface) = self.hover.surface() else { return };
         let moved = match bar_index(&self.surfaces, surface).and_then(|i| self.surfaces[i].last.as_ref()) {
-            Some(grid) => hover::zone_moved(grid, key, anchor),
+            Some(grid) => crate::features::tray::zone_moved(grid, key, anchor),
             None => true,
         };
         if moved {
@@ -297,7 +297,7 @@ impl App {
         };
         // Clean and capped before it is kept (the row draws it so, and the body holds no more);
         // nothing left to read shows nothing.
-        let Some(text) = hover::shown_text(text) else { return };
+        let Some(text) = crate::features::tray::shown_text(text) else { return };
         // By the hover object's surface IDENTITY, never by
         // re-deriving the bar from `anchor.output`: up to ½ s has passed since `hover_moved` armed
         // this, time enough for `update_output` to rename it, or for the name to be briefly shared.
@@ -310,8 +310,8 @@ impl App {
         // Room for the pixel frame's real extra width, not a flat two columns: a tall bar's frame
         // is wider, and a long tooltip must still fit the output.
         let e = app.surfaces[i].scale.max(1);
-        let room = hover::tooltip_columns(columns, app.fonts.frame(e).extra().0, app.fonts.advance(e));
-        let rows = crate::list::padded(&[hover::tooltip_row(&text, room)]);
+        let room = crate::features::tray::tooltip_columns(columns, app.fonts.frame(e).extra().0, app.fonts.advance(e));
+        let rows = crate::list::padded(&[crate::features::tray::tooltip_row(&text, room)]);
         let (columns, height) = rows.cells();
         let ask = PopupAsk::new(PopupKind::Tooltip, anchor, (columns, height), Input::Tooltip, PopupBody::Tooltip(text));
         app.popup.host_mut().ask_open(OpenAsk::Popup(ask.painted(rows)));

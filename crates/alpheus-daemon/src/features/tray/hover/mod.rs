@@ -24,10 +24,10 @@ use alpheus_base::text::clean;
 use alpheus_config::config::ModuleId;
 use std::time::{Duration, Instant};
 
-pub const TOOLTIP_DELAY: Duration = Duration::from_millis(500);
+pub(crate) const TOOLTIP_DELAY: Duration = Duration::from_millis(500);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum HoverChange {
+pub(crate) enum HoverChange {
     Nothing,
     /// (Re)arm the timer at this instant.
     Arm(Instant),
@@ -37,20 +37,20 @@ pub enum HoverChange {
 
 /// What a tooltip belongs to: a tray icon, or a module of the bar.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum HoverKey {
+pub(crate) enum HoverKey {
     Tray(ItemKey),
     Module(ModuleId),
 }
 
 /// A `HoverKey` borrowed from the grid's zone: comparing it allocates nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HoverRef<'a> {
+pub(crate) enum HoverRef<'a> {
     Tray(&'a ItemKey),
     Module(ModuleId),
 }
 
 impl HoverKey {
-    pub fn as_ref(&self) -> HoverRef<'_> {
+    pub(crate) fn as_ref(&self) -> HoverRef<'_> {
         match self {
             HoverKey::Tray(k) => HoverRef::Tray(k),
             HoverKey::Module(m) => HoverRef::Module(*m),
@@ -59,7 +59,7 @@ impl HoverKey {
 }
 
 impl HoverRef<'_> {
-    pub fn to_key(self) -> HoverKey {
+    pub(crate) fn to_key(self) -> HoverKey {
         match self {
             HoverRef::Tray(k) => HoverKey::Tray(k.clone()),
             HoverRef::Module(m) => HoverKey::Module(m),
@@ -69,14 +69,14 @@ impl HoverRef<'_> {
 
 /// Which icon or module the pointer rests on, since when; pure.
 #[derive(Debug, Default)]
-pub struct Hover {
+pub(crate) struct Hover {
     over: Option<(HoverKey, Anchor)>,
     /// When the pointer came on `over`; None once its tooltip was asked for.
     since: Option<Instant>,
 }
 
 impl Hover {
-    pub fn new() -> Hover {
+    pub(crate) fn new() -> Hover {
         Hover::default()
     }
 
@@ -84,7 +84,7 @@ impl Hover {
     /// off any zone with a tooltip) on `output`, at `now`: a new icon or module (re)arms — cloning
     /// the key and allocating `output` into an `Anchor` only then — the same one changes nothing
     /// (compared on the borrowed key, no allocation at all), none cancels.
-    pub fn moved(&mut self, found: Option<(HoverRef<'_>, u16, u16)>, output: &str, now: Instant) -> HoverChange {
+    pub(crate) fn moved(&mut self, found: Option<(HoverRef<'_>, u16, u16)>, output: &str, now: Instant) -> HoverChange {
         match found {
             None => self.cancel(),
             Some((key, _, _)) if self.over.as_ref().is_some_and(|(k, _)| k.as_ref() == key) => HoverChange::Nothing,
@@ -97,17 +97,17 @@ impl Hover {
     }
 
     /// A press, a leave, the tray redrawn under the pointer: cancel.
-    pub fn cancel(&mut self) -> HoverChange {
+    pub(crate) fn cancel(&mut self) -> HoverChange {
         self.since = None;
         if self.over.take().is_some() { HoverChange::Cancel } else { HoverChange::Nothing }
     }
 
-    pub fn deadline(&self) -> Option<Instant> {
+    pub(crate) fn deadline(&self) -> Option<Instant> {
         self.since.map(|s| s + TOOLTIP_DELAY)
     }
 
     /// The delay elapsed: the icon or module to show a tooltip for.
-    pub fn fire(&mut self, now: Instant) -> Option<(HoverKey, Anchor)> {
+    pub(crate) fn fire(&mut self, now: Instant) -> Option<(HoverKey, Anchor)> {
         let due = self.deadline().is_some_and(|d| now >= d);
         if !due {
             return None;
@@ -121,7 +121,7 @@ impl Hover {
     /// known anchor; None at rest. Lets the wiring (`hover_target_moved`, wayland/mod.rs) tell an
     /// unrelated zone changing from the tracked one actually moving or disappearing under a
     /// redrawn grid: only the latter should ever cancel.
-    pub fn target(&self) -> Option<(HoverRef<'_>, &Anchor)> {
+    pub(crate) fn target(&self) -> Option<(HoverRef<'_>, &Anchor)> {
         self.over.as_ref().map(|(k, a)| (k.as_ref(), a))
     }
 }
@@ -131,7 +131,7 @@ impl Hover {
 /// tooltip; its key and the zone's own columns. Always None when `tooltips = false` (no hover
 /// timer at all). The `Anchor` (which owns the output name) is built only once `Hover::moved`
 /// actually arms: a plain motion event over the SAME zone must allocate nothing.
-pub fn over(tooltips: bool, grid: &Grid, column: u16) -> Option<(HoverRef<'_>, u16, u16)> {
+pub(crate) fn over(tooltips: bool, grid: &Grid, column: u16) -> Option<(HoverRef<'_>, u16, u16)> {
     if !tooltips {
         return None;
     }
@@ -146,7 +146,7 @@ pub fn over(tooltips: bool, grid: &Grid, column: u16) -> Option<(HoverRef<'_>, u
 
 /// Whether the zone of `key` left `anchor`'s columns in `grid`, or left the grid: a tray icon by
 /// its item, a module by its click or passive zone.
-pub fn zone_moved(grid: &Grid, key: HoverRef<'_>, anchor: &Anchor) -> bool {
+pub(crate) fn zone_moved(grid: &Grid, key: HoverRef<'_>, anchor: &Anchor) -> bool {
     let tracked = |t: &Target| match (t, key) {
         (Target::TrayItem(k), HoverRef::Tray(key)) => k == key,
         (Target::Module(m) | Target::Passive(m), HoverRef::Module(key)) => *m == key,
@@ -161,7 +161,7 @@ pub fn zone_moved(grid: &Grid, key: HoverRef<'_>, anchor: &Anchor) -> bool {
 /// Whether the shown tooltip's owner is gone: a tray icon that left the tray (`item_exists` false),
 /// or no owner recorded at all (the tooltip closes rather than lingering). A module never leaves
 /// with a tray item: a tray change must not close the clock's tooltip.
-pub fn owner_gone(owner: Option<&HoverKey>, item_exists: impl Fn(&ItemKey) -> bool) -> bool {
+pub(crate) fn owner_gone(owner: Option<&HoverKey>, item_exists: impl Fn(&ItemKey) -> bool) -> bool {
     match owner {
         Some(HoverKey::Tray(key)) => !item_exists(key),
         Some(HoverKey::Module(_)) => false,
@@ -173,14 +173,14 @@ pub fn owner_gone(owner: Option<&HoverKey>, item_exists: impl Fn(&ItemKey) -> bo
 /// own width less the columns the pixel frame adds around the cells (`extra_width` physical px, at
 /// `advance` px a column, rounded up) — on a tall bar the frame's side room is larger than a
 /// fixed two-cell reserve, and a very long text would then overrun the output.
-pub fn tooltip_columns(bar_columns: u16, extra_width: u32, advance: f32) -> u16 {
+pub(crate) fn tooltip_columns(bar_columns: u16, extra_width: u32, advance: f32) -> u16 {
     let frame = if advance > 0.0 { (extra_width as f32 / advance).ceil() as u32 } else { 2 };
     bar_columns.saturating_sub(frame.min(u32::from(u16::MAX)) as u16)
 }
 
 /// The text a tooltip keeps: made drawable (`text::clean`), and none at all when nothing is left
 /// to read: a title of only invisible characters shows no empty box.
-pub fn shown_text(text: Option<String>) -> Option<String> {
+pub(crate) fn shown_text(text: Option<String>) -> Option<String> {
     text.map(|t| clean(&t)).filter(|t| !t.trim().is_empty())
 }
 
@@ -189,7 +189,7 @@ pub fn shown_text(text: Option<String>) -> Option<String> {
 /// and uncapped from `tooltips/mod.rs`), truncated with "…" to `max_columns` − 2 (the room
 /// `tooltip_columns` leaves less the pad cell `list::padded` adds on each side). The frame around
 /// it is the painter's, as for every boxed surface.
-pub fn tooltip_row(text: &str, max_columns: u16) -> Grid {
+pub(crate) fn tooltip_row(text: &str, max_columns: u16) -> Grid {
     let text = truncate(&clean(text), max_columns.saturating_sub(2));
     let columns = text_width(&text);
     let mut g = Grid::empty(columns);

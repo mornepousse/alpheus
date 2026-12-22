@@ -7,8 +7,10 @@
 mod app;
 mod bridge;
 pub(crate) use bridge::{tray_icons_redraw, tray_menu_closed, tray_menu_gone_with_bus, tray_menu_open};
-pub mod hover;
-pub mod menu;
+mod hover;
+mod menu;
 pub mod menu_app;
 
 pub(crate) use app::TrayApp;
+pub(crate) use hover::{Hover, HoverChange, HoverKey, HoverRef, over, owner_gone, shown_text, tooltip_columns, tooltip_row, zone_moved};
+pub(crate) use menu::{Menu, MenuAction};
