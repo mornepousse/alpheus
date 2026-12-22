@@ -18,9 +18,8 @@ mod state;
 
 use super::steps::{
     Dropped, LoadCtx, boot_time_secs, change_line, change_step, deferral_after, effects, end_line, hold_after, load, poweroff_end,
-    seen_at_close, shutdown_refusal, shutdown_step, spawn_poweroff, spawn_sound, step, warning_waits,
+    shutdown_refusal, shutdown_step, spawn_poweroff, spawn_sound, step, warning_waits,
 };
-use crate::actions::Button;
 use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::CloseReason;
@@ -31,10 +30,9 @@ use crate::features::timer::popup::{TimerAction, TimerPopup};
 use crate::features::timer::shutdown::{self, Shutdown, ShutdownChoice, ShutdownStep};
 use crate::features::timer::{Change, End, Lengths, Timer as Model, chip_with_shutdown, incoming, length_text};
 use crate::grid::Target;
-use crate::keys::Key;
 use crate::log::write as log;
 use crate::shell::host::OpenAsk;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose};
 use crate::state::Msg;
 use crate::state_file;
 use crate::wayland::App;
@@ -56,6 +54,8 @@ pub(crate) struct TimerApp {
     pub(crate) deadline: DeadlineTimer,
     /// The popup's countdown row, in minutes: kept for the session, never saved.
     pub(crate) minutes: u32,
+    /// The popup's own state, from the ask to the close (`rows`, `closed`): nothing while closed.
+    pub(crate) popup: Option<TimerPopup>,
     /// When a `--timer popup` verb opened the popup. A second one within 250 ms is ignored: some
     /// compositors fire a key bind twice.
     pub(crate) verb_opened: Option<Instant>,
@@ -130,6 +130,7 @@ impl TimerApp {
             lengths: Lengths::of(&config.timer),
             deadline: DeadlineTimer::new(),
             minutes: config.timer.countdown,
+            popup: None,
             verb_opened: None,
             shutdown: None,
             warned: None,
@@ -270,27 +271,8 @@ impl App {
         Reply::Done
     }
 
-    /// A key for the open popup: ↑ ↓ Tab Shift+Tab, ← →, Enter, Space, Escape. `repeat` tells a
-    /// held key from a fresh press.
-    pub(crate) fn timer_key(&mut self, k: Key) {
-        let repeat = self.popup.keyboard().repeat();
-        let action = self.timer.with_popup(self.popup.body_mut(), |p, t| p.key(t, k, repeat));
-        self.timer_action(action);
-    }
-
-    /// Hovering selects, a left press acts, the wheel over the Timer row changes its length.
-    pub(crate) fn timer_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
-        let action = match (kind, cell.map(|(_, row)| row)) {
-            (PopupPointer::Motion, Some(r)) => self.timer.with_popup(self.popup.body_mut(), |p, t| p.hover(t, r)),
-            (PopupPointer::Press(Button::Left), Some(r)) => self.timer.with_popup(self.popup.body_mut(), |p, t| p.press(t, r)),
-            (PopupPointer::Scroll(steps), Some(r)) => self.timer.with_popup(self.popup.body_mut(), |p, t| p.scroll(t, r, steps)),
-            _ => TimerAction::Nothing,
-        };
-        self.timer_action(action);
-    }
-
     /// Carries out what the popup asked for.
-    fn timer_action(&mut self, action: TimerAction) {
+    pub(crate) fn timer_action(&mut self, action: TimerAction) {
         match action {
             TimerAction::Nothing => {}
             TimerAction::Redraw => self.timer_refresh(),
@@ -310,23 +292,10 @@ impl App {
     /// change). Its actions first follow the timer, whoever changed it (a verb, the deadline, the
     /// clock): when the list of actions changes, the selection goes back to the first one.
     pub(crate) fn timer_refresh(&mut self) {
-        let App { popup, timer, .. } = self;
-        let rows = match popup.body_mut() {
-            Some(PopupBody::Timer(p)) => {
-                p.set_shutdown(timer.shutdown.is_some());
-                p.follow(&timer.model);
-                p.render(&timer.model, &timer.lengths, unix_ms())
-            }
-            _ => return,
-        };
-        self.popup_paint(rows);
-    }
-
-    /// Called just before the popup's content is dropped: keeps the Timer row's length for the
-    /// next time it opens (for this session only, it is never saved).
-    pub(crate) fn timer_flush(&mut self) {
-        if let Some(PopupBody::Timer(p)) = self.popup.body() {
-            self.timer.minutes = p.minutes;
+        if self.popup.timer_shown()
+            && let Some(rows) = self.timer.rows(unix_ms())
+        {
+            self.popup_paint(rows);
         }
     }
 
@@ -355,11 +324,8 @@ impl App {
         };
         // `Seen` is applied once the popup is open, and the rows and the chip are made again after
         // it. The place was read before, as said above.
-        let mut popup = TimerPopup::new(self.timer.minutes, &self.timer.model);
-        popup.set_shutdown(self.timer.shutdown.is_some());
-        popup.follow(&self.timer.model);
-        let rows = popup.render(&self.timer.model, &self.timer.lengths, unix_ms());
-        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Timer(popup), input, rows));
+        let rows = self.timer.open_popup(unix_ms());
+        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Timer, input, rows));
     }
 
     /// Where the verb opens the popup: under the chip on the focused output's bar, else (with
@@ -439,7 +405,7 @@ impl App {
     /// the deadline again, now without the popup's one-second tick. See docs/decisions.md, "The
     /// popup's one-second tick exists only while it is open".
     pub(crate) fn timer_closed(&mut self) {
-        if let Some(c) = seen_at_close(&self.timer.model) {
+        if let Some(c) = self.timer.closed() {
             self.timer_do(c);
         }
         self.timer.sync(self.loop_handle.as_ref(), self.popup.timer_shown());

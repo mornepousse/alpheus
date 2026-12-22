@@ -197,7 +197,7 @@ mod tests {
     #[test]
     fn a_press_off_the_monitor_row_does_nothing() {
         let c = ResourcesConfig::default();
-        let on = monitor_row(&c);
+        let on = crate::features::resources::monitor_row(&c);
         assert_eq!(check(true, &[Ev::Press(on)]), ResourcesAction::Monitor);
         assert_eq!(check(true, &[Ev::Press(on + 3)]), ResourcesAction::Nothing);
         assert_eq!(check(true, &[Ev::Hover(on)]), ResourcesAction::Redraw, "hovering selects it");

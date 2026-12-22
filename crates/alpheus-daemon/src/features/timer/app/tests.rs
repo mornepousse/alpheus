@@ -556,3 +556,44 @@ fn a_power_off_nobody_can_hear_is_released_and_not_kept() {
     let children = fake.children();
     assert!(children[0].released() && !children[0].killed(), "let run on, never killed");
 }
+
+/// The popup's state alone: a timer app with no daemon, which key or press answers what.
+mod popup_leaf {
+    use super::*;
+    use crate::actions::Button;
+    use crate::keys::Key;
+    use crate::shell::popup::PopupPointer;
+
+    fn app() -> TimerApp {
+        TimerApp::new(&crate::config::BarConfig::default())
+    }
+
+    #[test]
+    fn nothing_is_held_while_closed() {
+        let mut t = app();
+        assert!(t.rows(T0).is_none());
+        assert_eq!(t.key(Key::Escape, false), TimerAction::Nothing);
+        assert_eq!(t.pointer(Some((0, 0)), PopupPointer::Press(Button::Left)), TimerAction::Nothing);
+    }
+
+    #[test]
+    fn an_open_popup_answers_escape_and_a_press_off_every_cell_does_nothing() {
+        let mut t = app();
+        assert!(!t.open_popup(T0).rows.is_empty());
+        assert_eq!(t.key(Key::Escape, false), TimerAction::Close);
+        assert_eq!(t.pointer(None, PopupPointer::Press(Button::Left)), TimerAction::Nothing);
+        assert_eq!(t.pointer(Some((0, 0)), PopupPointer::Leave), TimerAction::Nothing);
+    }
+
+    #[test]
+    fn closing_keeps_the_row_length_and_sees_the_end_it_showed() {
+        let mut t = app();
+        t.open_popup(T0);
+        t.popup.as_mut().unwrap().minutes = 7;
+        t.model = Model::Idle { done: true };
+        assert_eq!(t.closed(), Some(Change::Seen), "the end the popup showed is seen");
+        assert_eq!((t.minutes, t.popup.is_none()), (7, true), "kept for the session, the popup dropped");
+        t.model = IDLE;
+        assert_eq!(t.closed(), None);
+    }
+}

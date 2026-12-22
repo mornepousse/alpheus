@@ -8,10 +8,13 @@
 
 use super::{PowerOffRun, TimerApp, shutdown_tick, timer_tick, unix_ms};
 use crate::features::timer::popup::{TimerAction, TimerPopup};
-use crate::features::timer::steps::{SERVER_GRACE, same_deadline, shutdown_at, wait_for};
-use crate::features::timer::{Timer as Model, saved_pair};
+use crate::features::timer::steps::{SERVER_GRACE, seen_at_close, same_deadline, shutdown_at, wait_for};
+use crate::features::timer::{Change, Timer as Model, saved_pair};
 use crate::log::write as log;
-use crate::shell::popup::PopupBody;
+use crate::actions::Button;
+use crate::keys::Key;
+use crate::list::Boxed;
+use crate::shell::popup::PopupPointer;
 use crate::state_file;
 use crate::wayland::App;
 use alpheus_common::exec::Watched;
@@ -34,13 +37,56 @@ impl TimerApp {
         self.warned_mono.map_or(Duration::ZERO, |t| t.elapsed())
     }
 
-    /// Runs `f` on the open popup and the timer, and returns its answer; Nothing when the timer
-    /// popup is not open. (`f` is any function or closure taking those two and used exactly once.)
-    pub(super) fn with_popup(&self, body: Option<&mut PopupBody>, f: impl FnOnce(&mut TimerPopup, &Model) -> TimerAction) -> TimerAction {
-        match body {
-            Some(PopupBody::Timer(p)) => f(p, &self.model),
+    /// Runs `f` on the popup and the timer, and returns its answer; Nothing when no popup is held.
+    /// (`f` is any function or closure taking those two and used exactly once.)
+    fn with_popup(&mut self, f: impl FnOnce(&mut TimerPopup, &Model) -> TimerAction) -> TimerAction {
+        let TimerApp { popup, model, .. } = self;
+        popup.as_mut().map_or(TimerAction::Nothing, |p| f(p, model))
+    }
+
+    /// A key for the popup: ↑ ↓ Tab Shift+Tab, ← →, Enter, Space, Escape. `repeat` tells a held key
+    /// from a fresh press.
+    pub(crate) fn key(&mut self, k: Key, repeat: bool) -> TimerAction {
+        self.with_popup(|p, t| p.key(t, k, repeat))
+    }
+
+    /// Hovering selects, a left press acts, the wheel over the Timer row changes its length.
+    pub(crate) fn pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) -> TimerAction {
+        let Some(row) = cell.map(|(_, row)| row) else { return TimerAction::Nothing };
+        match kind {
+            PopupPointer::Motion => self.with_popup(|p, t| p.hover(t, row)),
+            PopupPointer::Press(Button::Left) => self.with_popup(|p, t| p.press(t, row)),
+            PopupPointer::Scroll(steps) => self.with_popup(|p, t| p.scroll(t, row, steps)),
             _ => TimerAction::Nothing,
         }
+    }
+
+    /// The popup made for an open, and its first rows. The Timer row starts at the session's last
+    /// length.
+    pub(crate) fn open_popup(&mut self, now_ms: u64) -> Boxed {
+        self.popup = Some(TimerPopup::new(self.minutes, &self.model));
+        self.rows(now_ms).unwrap_or_default()
+    }
+
+    /// The popup's rows as the timer reads now: its actions first follow the timer, whoever changed
+    /// it (a verb, the deadline, the clock): when the list of actions changes, the selection goes
+    /// back to the first one. None when no popup is held.
+    pub(crate) fn rows(&mut self, now_ms: u64) -> Option<Boxed> {
+        let TimerApp { popup, model, lengths, shutdown, .. } = self;
+        let p = popup.as_mut()?;
+        p.set_shutdown(shutdown.is_some());
+        p.follow(model);
+        Some(p.render(model, lengths, now_ms))
+    }
+
+    /// The popup went (or was refused): the Timer row's length is kept for the next time it opens
+    /// (for this session only, it is never saved), and the end it showed, if any, is to be seen
+    /// (`seen_at_close`).
+    pub(crate) fn closed(&mut self) -> Option<Change> {
+        if let Some(p) = self.popup.take() {
+            self.minutes = p.minutes;
+        }
+        seen_at_close(&self.model)
     }
 
     /// Sets the one deadline: at the next change of the chip (or the end) while a timer runs, and

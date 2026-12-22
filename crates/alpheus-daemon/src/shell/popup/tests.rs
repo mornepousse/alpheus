@@ -43,13 +43,10 @@ fn the_power_menu_reads_the_top_rows_digits_by_position() {
 /// Which hooks run at a close hang on this map: every module body names its popup.
 #[test]
 fn every_module_body_names_its_popup_and_the_others_none() {
-    use crate::clock::LocalTime;
     use crate::config::{NotificationsConfig, QuickConfig};
-    use crate::features::calendar::Calendar;
     use crate::features::media::Players;
     use crate::features::notify::Center;
     use crate::features::quick::Live;
-    let today = LocalTime { year: 2026, month: 10, day: 5, weekday: 1, hour: 9, minute: 30, second: 0 };
     let config = QuickConfig::default();
     let live = Live {
         sound: None,
@@ -68,17 +65,17 @@ fn every_module_body_names_its_popup_and_the_others_none() {
     };
     let center = Center::new(&NotificationsConfig::default(), false);
     let bodies = [
-        (PopupBody::Calendar(Calendar::new(&today, 1, false)), Some(ModulePopup::Calendar)),
+        (PopupBody::Calendar, Some(ModulePopup::Calendar)),
         (PopupBody::Media(MediaPopup::new(&Players::default())), Some(ModulePopup::Media)),
         (PopupBody::Panel(Panel::new(&center, None, 40)), Some(ModulePopup::Panel)),
         (
             PopupBody::Quick(Box::new(Quick::new(crate::features::quick::Focus::Top, &live, Vec::new(), None, [None; 2], 40))),
             Some(ModulePopup::Quick),
         ),
-        (PopupBody::Power(Power::new(&crate::config::BarConfig::default()).unwrap()), Some(ModulePopup::Power)),
+        (PopupBody::Power, Some(ModulePopup::Power)),
         (PopupBody::Privacy, Some(ModulePopup::Privacy)),
-        (PopupBody::Resources(ResourcesPopup::default()), Some(ModulePopup::Resources)),
-        (PopupBody::Timer(TimerPopup::new(10, &crate::features::timer::Timer::Idle { done: false })), Some(ModulePopup::Timer)),
+        (PopupBody::Resources, Some(ModulePopup::Resources)),
+        (PopupBody::Timer, Some(ModulePopup::Timer)),
         (PopupBody::Menu(Menu::new()), None),
         (PopupBody::Tooltip("x".into()), None),
     ];
@@ -127,7 +124,7 @@ fn a_left_press_on_volume_network_or_bluetooth_toggles_the_quick_panel() {
 /// module; the other buttons do nothing; a second press on it only closes the menu.
 #[test]
 fn a_left_press_on_the_power_button_toggles_its_menu() {
-    use crate::config::{BarConfig, ModuleId};
+    use crate::config::ModuleId;
     use crate::grid::Target;
     let power = Target::Module(ModuleId::Power);
     for quick in [false, true] {
@@ -136,7 +133,7 @@ fn a_left_press_on_the_power_button_toggles_its_menu() {
             assert_eq!(ModulePopup::of(&power, b, quick), None, "{b:?}");
         }
     }
-    let body = PopupBody::Power(Power::new(&BarConfig::default()).expect("the default entries"));
+    let body = PopupBody::Power;
     assert_eq!(body.module_popup(), Some(ModulePopup::Power), "a second press on ⏻ only closes it");
 }
 

@@ -43,7 +43,6 @@ use crate::actions::{Button, Wheel};
 use crate::features::media::MediaPopup;
 use crate::features::notify::Panel;
 use crate::features::quick::Quick;
-use crate::features::timer::TimerPopup;
 use crate::grid::Target;
 use crate::keys::{self, Key, Mods};
 use crate::list::Boxed;
@@ -219,7 +218,7 @@ pub enum PopupBody {
     /// The resources popup: figures and graphs per item, `Monitor…`.
     Resources,
     /// The timer popup.
-    Timer(TimerPopup),
+    Timer,
 }
 
 /// A bar module whose left click toggles a popup of its own: the clock's calendar, the media
@@ -266,7 +265,7 @@ impl PopupBody {
             PopupBody::Power => Some(ModulePopup::Power),
             PopupBody::Privacy => Some(ModulePopup::Privacy),
             PopupBody::Resources => Some(ModulePopup::Resources),
-            PopupBody::Timer(_) => Some(ModulePopup::Timer),
+            PopupBody::Timer => Some(ModulePopup::Timer),
             PopupBody::Menu(_) | PopupBody::Tooltip(_) => None,
         }
     }
@@ -438,10 +437,8 @@ impl App {
             self.menu_end();
         }
         // The panel's slider levels, the timer's row length: what still needs the body.
-        match kind {
-            Some(ModulePopup::Quick) => self.quick_flush(),
-            Some(ModulePopup::Timer) => self.timer_flush(),
-            _ => {}
+        if kind == Some(ModulePopup::Quick) {
+            self.quick_flush();
         }
         let Some(open) = self.popup.take() else { return };
         let (grab, keyed, parent) = (open.grab, open.keyed, open.parent.clone());
@@ -490,7 +487,10 @@ impl App {
                 let action = self.resources.key(k);
                 self.resources_action(action);
             }
-            PopupBody::Timer(_) => self.timer_key(k),
+            PopupBody::Timer => {
+                let action = self.timer.key(k, self.popup.keyboard().repeat());
+                self.timer_action(action);
+            }
         }
     }
 
@@ -548,7 +548,10 @@ impl App {
                 let action = self.resources.pointer(cell, kind, &self.bar.config.resources);
                 self.resources_action(action);
             }
-            PopupBody::Timer(_) => self.timer_pointer(cell, kind),
+            PopupBody::Timer => {
+                let action = self.timer.pointer(cell, kind);
+                self.timer_action(action);
+            }
         }
     }
 

@@ -171,7 +171,7 @@ impl Popups {
 
     /// Whether the open popup is the timer popup.
     pub(crate) fn timer_shown(&self) -> bool {
-        matches!(self.body(), Some(PopupBody::Timer(_)))
+        matches!(self.body(), Some(PopupBody::Timer))
     }
 
     /// Whether the open popup took the keyboard without a grab (a verb opened it).
