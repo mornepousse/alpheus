@@ -216,7 +216,7 @@ them, never in a sweep.
 - A feature asks for the keyboard (`keyboard_acquire` and `keyboard_release`, 16 call sites),
   paints a popup (`popup_paint`, from 10 features) and closes the other overlays at the top of its
   opener. Each of these is a command; the target derives them.
-- `App` has 399 methods and 135 free functions over `App` (`APP_METHODS`, `APP_FREE_FNS`); the
+- `App` has 395 methods and 134 free functions over `App` (`APP_METHODS`, `APP_FREE_FNS`); the
   figures are in `ratchets/`.
 - Features still name `App` in their `app.rs`, and the methods that must stay on `App` live there
   (`battery_deliver` is one). That is the old rule at work; the target removes it, feature by feature.
@@ -263,7 +263,7 @@ src/
 
 #### `App` only hands out
 
-`App` holds Wayland handles, `host`, `notify`, `bus` and one object per feature, typed with its
+`App` holds Wayland handles, `host`, `bus` (the notification service is in it today) and one object per feature, typed with its
 full `crate::features::` path. Nothing else is added: no method, no free function over `App`.
 Today it holds far more (see "As it is today"); the ratchets keep it from growing.
 
@@ -363,16 +363,19 @@ callbacks (an output, a capability): they have no chain to replace.
   portal and failed units are clients; the tray is a client too (`router::Tray` holds no
   connection). One `bus_output` does the fan-out, in the order of `BUS_ORDER`.
 - `NotifyService` (`features/notify/service/`) is the one door a notice goes through. It holds no
-  connection and no `App`: `post` and `act` take the `BusApp` handle, and run on the server that
+  connection and no `App`: `post` and `act` take the `SessionConn`, and run on the server that
   `SessionConn` keeps (the server answers the bus, so it stays with its connection; the service
   owns the `changed` flag and the live notice of each `NoticeOwner`). A leaf returns
-  `Out::Notice(Box<Incoming>)` (battery does); a feature that is not a leaf yet calls the one-line
-  router `App::notify_post`. Every post or act sets `changed`, and the loop of `main_loop` syncs the
-  bubbles and the panel once per pass when it is set (I9). A notice that wants its click back is
+  `Out::Notice(Box<Incoming>)` (battery does); a feature that is not a leaf yet posts through `self.bus.post(..)`
+  (one borrow of `BusApp`). Every post or act, and every bus output (the fan-out's `Bubbles` and
+  `Panel` steps only mark), sets `changed`; `App::notify_pass` runs twice per loop iteration (before
+  and after the settle), routes what the server kept, then syncs the bubbles and the panel once from
+  what is marked (I9, `take_changed` read last, so a panic while routing keeps the change). A notice that wants its click back is
   posted with a `NoticeOwner` (`Timer`, `Portal`); the click comes back as a `NoticeClick` and the
-  root's match in `notify_activate` routes it to its owner. The service lives in `BubbleSurface`
-  (`bubbles.service()`), not in a field of its own: `App`'s field and constructor ratchets allow no
-  new field.
+  root's match in `notify_activate` routes it to its owner. The service lives in `BusApp` (`bus.notify`),
+  beside the connection whose server it runs on, not in a field of `App`: the field and constructor
+  ratchets allow no new one. The loop dispatches without waiting while an idle callback is queued
+  (at most 8 times in a row): calloop runs only the idles queued before `dispatch_idles`.
 
 #### The feed orders
 
@@ -414,8 +417,8 @@ batch X)" means the rule is written and its test comes with that batch.
    `QueueHandle<App>` parameter), in a listed file. `features_name_app_only_in_glue`, a text
    ratchet over a shrinking list that counts every occurrence of the words `App` and `wayland`
    (not lines, so a second `App` on a line costs too; the methods of an `impl App` block are held
-   per file by `app_gets_no_new_method`): 381 occurrences in 73 files outside the glue, 28 files
-   hold glue; launcher 58, voice 52, quick 33, settings 22 and notify 21 heaviest. (enforced; each
+   per file by `app_gets_no_new_method`): 375 occurrences in 72 files outside the glue, 28 files
+   hold glue; launcher 58, voice 52, quick 35, settings 22, clipboard 20 and notify 20 heaviest. (enforced; each
    leaf batch shrinks the list) `app_is_never_renamed` makes the count sound: no `use ... as`, no
    `type X = ...App`, anywhere in the daemon (a wall, zero today).
    **I1b. A feature never touches another feature's state**: no access to another feature's
@@ -425,7 +428,7 @@ batch X)" means the rule is written and its test comes with that batch.
    feature fields such as `timer` or `media` are also names of local fields and would give false
    positives); and a foreign field named in `let App { a, b, .. } = ...` (or `let Self { .. }`
    inside an `impl App`). `features_touch_no_foreign_state`, counted per feature, only down, target
-   0: 122 accesses and 38 deep paths today (quick 17, notify 18, launcher 25, tools 13, auto 13),
+   0: 108 accesses and 38 deep paths today (launcher 25, quick 17, auto 13, tools 13, notify 10),
    the launcher, notify, tools, quick and auto heaviest. `app_hands_out_no_feature_object` counts
    the methods of `App` (any impl block, any file) that return a `&` or `&mut` of a feature's
    object type: zero today, a per-file list that only goes down. Known gaps: a receiver bound by
@@ -457,7 +460,7 @@ batch X)" means the rule is written and its test comes with that batch.
    **I8b. An owner's call from the refresh is guarded: a panic closes that feature, never the bar.**
    `host::a_panicking_owner_closes_itself_only`. (enforced)
 9. **I9. Only `NotifyService` posts a bubble, and a posted bubble is synced once per pass.**
-   `service::one_sync_per_pass`, `guardrails_notify`. (enforced, batch N2)
+   `service::one_sync_per_pass`, `guardrails_notify`; the posting features reach the service through `bus.post`, so it is partly enforced: of 21 sites, 1 is a leaf (`Out::Notice`, battery), 11 post and 9 act through the bus. (partly enforced, batch N2)
 10. **I10. A Wayland object dropped by the host is retired, never dropped inside a dispatch.**
     `a_released_keyboard_is_retired_then_dropped_after_the_dispatch`. (enforced)
 11. **I11. A refresh settles within its step bound.** `host::an_ask_that_cannot_settle_is_refused_at_the_bound` and
@@ -477,6 +480,7 @@ Their figures only go down; a rise fails. `ratchets.rs` and `ratchets/` hold the
 | `ratchets/feature_paths.rs` | `pub mod` items at the top of features' `mod.rs`, and deep paths `crate::features::<f>::<m>` into another feature | leads: keeps submodules private |
 | `ratchets/feature_pairs.rs` (`PAIRS`) | pairs of features that use each other, by `crate::features::` path | transitional: sees 16 of the 39 pairs; goes when the pairs do |
 | `ratchets/app_methods.rs` (`APP_METHODS_BY_FILE`) | methods on `App`, file by file | **reported only**: a symptom, never a goal; a leaf batch lowers its rows |
+| `ratchets/features_name_startup.rs` (`NAMED_BY_FILE`) | `crate::startup` named in a feature's production code (the dependency runs down) | **leads**: only down, target 0; 7 files, 1 each (`Mail`, `on_message`, `clock_source`) |
 | `ratchets/app_free_fns.rs` (`APP_FREE_FNS_BY_FILE`) | free functions over `App` | reported only; a new one is a failure |
 | `APP_FIELDS` | fields of `App` | reported only; a new field is a failure |
 | long functions, nesting, inline tests, type files, folder width, visibility, names, test layout | what makes code costly to read (see [`STYLE.md`](STYLE.md), "What is checked") | lead, over every crate |

@@ -3,7 +3,7 @@
 //! Never:
 //! - start a thread or run a command (a guardrail, `the_tray_spawns_no_thread`, covers this file);
 //! - treat an alert or a notice as given while the server does not hold the name: `failed_deliver`
-//!   and the battery's `battery_deliver` (`features/battery/app/mod.rs`) pass `serving`, and what is held
+//!   pass `serving` (the battery's reading too, in the root's `on_bar_message`), and what is held
 //!   back is offered again when the server starts serving;
 //! - panic (a guardrail, `the_notification_server_has_no_panicking_path`, covers this file).
 //!

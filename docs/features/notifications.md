@@ -156,7 +156,7 @@ Files in `crates/alpheus-daemon/src/features/notify/`, and the parts of other fi
 else has), so it adds no connection of its own, and no thread.
 
 **One path each.** Every notice and every change the daemon makes to the server goes through `NotifyService`
-(`post`, `act`; the routers `notify_post` and `notify_act` on `App` while the posting features are not leaves),
+(`post`, `act`; `bus.post` and the router `notify_act` on `App` while the posting features are not leaves),
 which marks the pass `changed`, and the root's loop then syncs the bubbles and the panel once; every do-not-disturb change goes through `dnd_apply`; the
 bubbles' surface is changed only by `bubbles_sync`.
 
