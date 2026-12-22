@@ -34,7 +34,6 @@
 <li><a href="#notes">The notepad</a></li>
 <li><a href="#quick">Quick settings</a></li>
 <li><a href="#notifications">Notifications and the OSD</a></li>
-<li><a href="#voice">Voice</a></li>
 <li><a href="#wifi">Wi-Fi QR code</a></li>
 <li><a href="#center">The control center</a></li>
 <li><a href="#themes">Themes and bar styles</a></li>
@@ -55,9 +54,8 @@
 <li class="card"><div class="pic"><img src="images/notes.png" alt="" width="496" height="412"></div><div class="body"><a href="docs.html?p=features/notes.md">The notepad</a><p>Up to nine pads of plain text, in tabs.</p></div></li>
 <li class="card"><div class="pic"><img src="images/quick.png" alt="" width="294" height="330"></div><div class="body"><a href="docs.html?p=features/quick-settings.md">Quick settings</a><p>Volume, brightness, Wi-Fi, Bluetooth, VPN, session.</p></div></li>
 <li class="card"><div class="pic"><img src="images/notifications.png" alt="" width="382" height="292"></div><div class="body"><a href="docs.html?p=features/notifications.md">Notifications and the OSD</a><p>Bubbles, a bell, a history; a level pill.</p></div></li>
-<li class="card"><div class="pic"><img src="images/voice.png" alt="" width="202" height="38"></div><div class="body"><a href="docs.html?p=features/voice.md">Voice</a><p>Read the selection aloud; dictate at the cursor.</p></div></li>
 <li class="card"><div class="pic"><img src="images/wifi-qr.png" alt="" width="412" height="494"></div><div class="body"><a href="docs.html?p=features/network.md">Wi-Fi QR code</a><p>The network's code for a phone; captive portals.</p></div></li>
-<li class="card"><div class="pic"><img src="images/control-center.png" alt="" width="897" height="559"></div><div class="body"><a href="docs.html?p=features/control-center.md">The control center</a><p>A terminal program, ten tabs, the settings in menus.</p></div></li>
+<li class="card"><div class="pic"><img src="images/control-center.png" alt="" width="897" height="559"></div><div class="body"><a href="docs.html?p=features/control-center.md">The control center</a><p>A terminal program, nine tabs, the settings in menus.</p></div></li>
 <li class="card"><div class="pic"><img src="images/styles.png" alt="" width="1062" height="200"></div><div class="body"><a href="docs.html?p=features/themes.md">Themes and bar styles</a><p>Fifteen presets or your wallpaper, 23 styles.</p></div></li>
 <li class="card"><div class="pic"><img src="images/lock.png" alt="" width="472" height="273"></div><div class="body"><a href="docs.html?p=features/lock.md">The lock screen</a><p><code>alpheus-lock</code>, PAM, nothing resident unlocked.</p></div></li>
 <li class="card"><div class="pic"><img src="images/polkit.png" alt="" width="412" height="170"></div><div class="body"><a href="docs.html?p=features/polkit.md">Password cards</a><p>polkit, keyring and gpg prompts in the theme.</p></div></li>
@@ -124,14 +122,6 @@
 </figure>
 <p>alpheus's own notification server: bubbles, a bell in the bar, a history panel and do-not-disturb, for a while or until a time (<code>alpheus-launch --dnd on --for 30m</code>). The on-screen display is a pill that shows a volume, microphone or brightness level for a moment; its surface exists only while it shows. <a href="docs.html?p=features/notifications.md">notifications.md</a>, <a href="docs.html?p=features/osd.md">osd.md</a></p>
 
-<h2 id="voice">Voice</h2>
-<figure>
-<img src="images/voice.png" alt="The reading pill: the second sentence of three, at speed 1.5, and its buttons" width="202" height="38">
-<figcaption>The reading pill, sentence 2 of 3, at ×1.5.</figcaption>
-</figure>
-
-<p><code>alpheus-launch --read selection</code> reads the text you selected aloud, sentence by sentence, with a small pill to pause, change the speed, skip a sentence or stop. The pill never shows a word of the text. <code>--dictate</code> records your voice, recognises it and types the text at the cursor. The engines are programs of your own; both halves are off until <code>[voice]</code> names them. <a href="docs.html?p=features/voice.md">voice.md</a></p>
-
 <h2 id="wifi">The Wi-Fi QR code and the captive portal</h2>
 <figure>
 <img src="images/wifi-qr.png" alt="The Wi-Fi QR card: a QR code, the invented network Maison-Test and its invented password, and Esc to close" width="412" height="494">
@@ -147,7 +137,7 @@
 <figcaption>The Home tab, invented data.</figcaption>
 </figure>
 
-<p><code>alpheus</code> is a terminal program with ten tabs: Home, Sound, Network, Bluetooth, Power, Displays, Appearance, Diagnostics, Voice and Settings. Its tabs reach what the bar's pop-ups offer: Shield, airplane mode, the Wi-Fi list and VPNs on Network, the battery's limit on Power, the night light, the paired Bluetooth devices, and the reading voice and speed on Voice. Run from a terminal, it draws there; from a key bind, the daemon opens it in its own managed terminal window. <kbd>1</kbd> to <kbd>9</kbd> and <kbd>0</kbd> switch tabs, <kbd>q</kbd> quits. <a href="docs.html?p=features/control-center.md">control-center.md</a></p>
+<p><code>alpheus</code> is a terminal program with nine tabs: Home, Sound, Network, Bluetooth, Power, Displays, Appearance, Diagnostics and Settings. Its tabs reach what the bar's pop-ups offer: Shield, airplane mode, the Wi-Fi list and VPNs on Network, the battery's limit on Power, the night light, the paired Bluetooth devices, and the reading voice and speed on Voice. Run from a terminal, it draws there; from a key bind, the daemon opens it in its own managed terminal window. <kbd>1</kbd> to <kbd>9</kbd> and <kbd>0</kbd> switch tabs, <kbd>q</kbd> quits. <a href="docs.html?p=features/control-center.md">control-center.md</a></p>
 
 <p>The Settings tab changes the everyday settings of the bar, the launcher, the notifications and the automations from menus. The changes apply to the running bar at once and are kept in a file of their own, laid over <code>bar.toml</code>, which is never written: it works when your configuration is read-only. A change that starts or stops a source restarts the bar after you confirm. <a href="docs.html?p=features/settings.md">settings.md</a></p>
 

@@ -67,6 +67,15 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   of 360.
   See [`Tab::domain_period`](crates/alpheus-center/src/app/action.rs).
 
+### Removed
+
+- **Voice** (23). Read aloud and dictation are removed, to make alpheus lighter: the `[voice]`
+  section of `bar.toml`, the `--read` and `--dictate` options of `alpheus-launch`, the control
+  center's Voice tab (Settings is now the ninth tab, on `9`) and the `tab_10` key, the Tools rows
+  and the `voice.max_seconds` setting. A `[voice]` section left in `bar.toml` is now reported as a
+  configuration error (`the voice feature was removed: delete the [voice] section`), and the bar
+  runs on its defaults until it is deleted ([decisions](docs/decisions.md)).
+
 ### Fixed
 
 - **A lock with a bad `[font]` falls back to the default** (22). A size of 0, an infinite one or

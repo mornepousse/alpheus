@@ -1,6 +1,6 @@
 # Settings in the control center
 
-The control center's **Settings** tab (key `0`) changes the everyday settings of the bar, the launcher,
+The control center's **Settings** tab (key `9`) changes the everyday settings of the bar, the launcher,
 the notifications and the automations from menus. A change reaches the running bar at once and is kept
 across restarts, and **no file of yours is written**: it goes to one settings file of its own in the
 state directory, laid over `bar.toml`, `launcher.toml` and `theme.toml`. That is what makes it work
@@ -40,8 +40,7 @@ per-app notification rules). A rule's app is picked from the notification histor
 
 Each row ends in a tag: `saved` (a value from this tab is in effect), `bar.toml`, `launcher.toml` or
 `theme.toml` (your file's value differs from the default), `not applied` (a saved value that no longer
-passes the checks), nothing for the default. A row that cannot act now (the dictation limit without
-an engine, a timer row without the `timer` module, a notification row without `notifications` in
+passes the checks), nothing for the default. A row that cannot act now (a timer row without the `timer` module, a notification row without `notifications` in
 `modules`) is dim and says `inactive`; the line under the list gives the reason and what to add.
 That line also says what Reset goes back to: `Reset: 22 from bar.toml` or `Reset: 22, the default`, and,
 when a saved value hides a different one in your file, what your file says (`bar.toml says 24`): after a
@@ -54,8 +53,8 @@ home-manager switch it tells why the bar did not follow.
 network, the sound or the battery reader, the on-screen display's pills, the power saver, the
 headset pause, the trusted Wi-Fi list, the charge limit) is asked first: the daemon restarts itself
 after you confirm, with the same pid, so a systemd unit or a compositor's `exec` sees nothing end.
-Lost on a restart: the notification history, the clipboard history, an open launcher or popup, a
-reading aloud. The do-not-disturb state, the timer and the wallpaper come back from their own files.
+Lost on a restart: the notification history, the clipboard history, an open launcher or popup.
+The do-not-disturb state, the timer and the wallpaper come back from their own files.
 The trusted Wi-Fi list and the charge limit restart too because the thread that holds them keeps what
 it read at start.
 
@@ -64,8 +63,7 @@ it read at start.
 There is nothing to configure: the tab and the file exist as soon as the daemon runs. Which keys can
 be set, and where, is the table in [../configuration.md](../configuration.md#settable-from-the-control-center).
 Keys that stay file-only (never settable here): commands of external tools, hooks, bindings and
-actions, the launcher's sources, file actions and tools, Shield's commands, the voice engines'
-commands, `[colors]`.
+actions, the launcher's sources, file actions and tools, Shield's commands, `[colors]`.
 
 ## The file
 
@@ -123,7 +121,7 @@ from memory.
 
 | Class | Keys | How |
 |---|---|---|
-| In place | the clock's formats and switches, the launcher's keys, the notification and on-screen display timings and sizes, rules, the night light, `displays.auto`, the clipboard, the timer, `voice.max_seconds`, `launcher.wallpaper.remember`, the theme keys | at the next use or at once: the next bubble, the next launcher open, the next hotplug, the next recording; the clipboard is bound or released, the night light's machine created, replaced or dropped |
+| In place | the clock's formats and switches, the launcher's keys, the notification and on-screen display timings and sizes, rules, the night light, `displays.auto`, the clipboard, the timer, `launcher.wallpaper.remember`, the theme keys | at the next use or at once: the next bubble, the next launcher open, the next hotplug; the clipboard is bound or released, the night light's machine created, replaced or dropped |
 | Rebuilt | `height`, the font, `resources.disk_mounts`, `launcher.wallpaper.dir` | the bar's surfaces resized, `Fonts` rebuilt and every surface repainted, the resources reader rebuilt, the backdrops created or dropped |
 | May restart | `modules`, `resources.show`, `osd.kinds`, the power saver, the headset pause, the trusted Wi-Fi, the charge limit | in place when no source starts or stops; otherwise the confirmed restart above |
 

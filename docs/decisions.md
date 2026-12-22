@@ -1753,10 +1753,10 @@ Date: 2026-11-16 · Source: tests `clipboard_is_off_by_default` (`config/tests.r
 ### One file names the clipboard protocol, and only it sets the selection
 
 `features/clipboard/control.rs` is the only file that names a data-control protocol (`ext-data-control-v1`, else the
-wlr one at version 1, or 2 when voice reads the primary selection) and the only one where `set_selection` appears: the history puts an entry back
+wlr one at version 1) and the only one where `set_selection` appears: the history puts an entry back
 by owning the selection from the daemon, with a source of its own that carries a marker type, so that
-its own copy is not read back. The primary selection is never set, never kept as text and never in the
-history: it is read on voice's read key only (`[voice] tts`), from the offer held until then. Nothing ever clears the
+its own copy is not read back. The primary selection is never set, never read, never kept as text and never in the
+history. Nothing ever clears the
 user's clipboard. This is not a write to the compositor's configuration, which `docs/SCOPE.md` forbids;
 it is what every application's copy does.
 
@@ -2741,45 +2741,13 @@ Why write it down: the next feature to move follows the battery, and a rule that
 
 Date: 2026-12-14 · Source: `a_feature_s_object_is_not_counted`, `app_gets_no_new_field` (`crates/alpheus-daemon/tests/ratchets.rs`), `the_charge_limit_logs_fixed_words` (`crates/alpheus-daemon/tests/guardrails_charge.rs`)
 
-### The data-control device has one owner, which the history and voice request
+### The data-control device has one owner
 
-The clipboard history and read aloud both need the compositor's data-control device, and a seat takes one. It lives in `features/clipboard/device/mod.rs` (`DataDevice`: the manager's device, the read deadline's timer, the protocol bound), and `features/clipboard/control.rs` is still the only file that names the protocol. The device exists while either asks for it: the history (`[clipboard] enabled`) or voice (`[voice] tts` set, which keeps the selections to read on the key). With the history off and `tts` set it exists for voice alone, and the history is absent: nothing is stored, nothing is read on a selection change. With both off nothing is bound.
+The clipboard history needs the compositor's data-control device, and a seat takes one. It lives in `features/clipboard/device/mod.rs` (`DataDevice`: the manager's device, the read deadline's timer, the protocol bound), and `features/clipboard/control.rs` is still the only file that names the protocol. The device exists only while the history asks for it (`[clipboard] enabled`); with the history off nothing is bound, nothing is stored and nothing is read on a selection change. The wlr protocol is always asked at version 1, and the primary selection is never read.
 
-Why one owner: one device per seat, one place naming the protocol, and the history's privacy rules (the sensitive hint, the own marker, the password quiet window, the 256 KiB cap) stay where they were, untouched by a second asker. Voice reads a selection on its key only, keeps no text, and its text never reaches the history.
+Why one owner: one device per seat, one place naming the protocol, and the history's privacy rules (the sensitive hint, the own marker, the password quiet window, the 256 KiB cap) stay in one place. Voice was the device's second asker until it was removed; the owner stays as it is.
 
-Date: 2026-12-15 · Source: tests `the_primary_offer_goes_at_once_unless_voice_asks` and `history_off_reads_nothing` (`features/clipboard/device/tests.rs`)
-
-### The primary selection is read on the read key only
-
-Read aloud reads the newer of the primary selection and the clipboard, so the data-control device is asked for the primary selection (the wlr protocol at version 2). The offer is held from the moment it appears and read when the key is pressed, never before: it is not kept as text, not put in the history, and it goes at once when voice is off.
-
-Why: the mouse selection changes with every drag; reading it into a history would keep what you never copied. An offer that carries a password-manager hint is never read.
-
-Date: 2026-12-15 · Source: tests `the_primary_offer_goes_at_once_unless_voice_asks` (`features/clipboard/device/tests.rs`), `voice_names_no_data_control_protocol` (`crates/alpheus-daemon/tests/guardrails_voice.rs`)
-
-### Spoken and dictated text goes by standard input only
-
-A sentence to read, a transcript, a text to type or copy goes to its program by standard input and nowhere else: never an argv (visible in `ps`), a log line, the pill, or a file outside `$XDG_RUNTIME_DIR/alpheus` (at 0600, a fed engine's folder at 0700, removed with the reading). A text longer than one page is copied through a private file opened as standard input, removed when the copy ends. A fed engine's answers are paths, accepted only as regular non-empty files of its folder.
-
-Why: what you read and say is private, and an argv is world-readable on the machine.
-
-Date: 2026-12-15 · Source: tests `voice_text_never_in_an_argv`, `voice_logs_are_fixed_words` (`guardrails_voice.rs`), `an_answer_outside_the_folder_fails` (`features/voice/app/read/tests.rs`)
-
-### The reading pill takes clicks
-
-The OSD pill takes no click, by a recorded decision. The reading pill must: pause, speed, next and stop are buttons, and they run the verbs of `alpheus-launch --read …` through the same path. It is its own `Overlay` surface (the only layer Hyprland draws above a fullscreen window), takes no keyboard, and has the pill's box as its input region. It is made when a view appears and dropped with its pool when none is left.
-
-Why not a click-through pill and keys only: a reading you cannot stop with the mouse when your keys are away is a trap.
-
-Date: 2026-12-15 · Source: tests `a_pill_click_is_its_verb` (`features/voice/app/tests.rs`), `the_pill_is_one_overlay_surface_without_the_keyboard`, `the_pill_draws_no_text_of_the_reading` (`guardrails_voice.rs`)
-
-### A fed engine lives only for its reading
-
-An engine that loads a model (Pocket TTS: 3.1 to 3.5 s and about 1 GB) cannot be run once per sentence: measured on pc-simu, a sentence costs more to start than to play at x2. So one engine is started per reading, fed a sentence per line, and ended with the reading (stop, failure, replacement, the daemon's exit). Not `serve` (a resident server): 1 GB held for a rare use is what the project refuses. A replacement starts a new engine rather than reuse the old one, so no state of one text reaches the next. Engines that start fast keep the `{out}` form, one run per sentence.
-
-Why: the first audio then costs the load once, and nothing stays resident when nothing is read.
-
-Date: 2026-12-15 · Source: tests `one_engine_per_reading_fed_line_by_line`, `ending_a_paused_player_resumes_then_ends_it`, `the_read_key_again_stops_or_replaces` (`features/voice/app/read/tests.rs`), headless `read_selection_feeds_one_engine_line_by_line` and `stop_and_the_read_key_end_both_children_and_remove_the_folder`
+Date: 2026-12-15 · Source: tests `clipboard_off_drops_clipboard_app_and_its_history` and `clipboard_on_binds_the_clipboard_protocol_with_an_empty_history` (`features/clipboard/device/tests.rs`)
 
 ### A picked symbol is recorded in the history
 
@@ -2909,27 +2877,15 @@ Date: 2026-12-16 · Source: `keeps_table`, `off_creates_no_file`, `saved_0600_an
 
 "Open folder" asks the file manager to show the file selected through `org.freedesktop.FileManager1.ShowItems`. alpheus runs `gdbus call --session ... --timeout 2` as a watched child, through the executor: the loop hears the end on the child's pidfd, which exists only until `gdbus` ends, so nothing blocks, polls or keeps a connection. The bar's session-bus link is not used: it is open only when the tray, media, notifications or the portal need it, and the launcher would keep it open for good. The URI is re-encoded from the path, never taken from the xbel's href, so it holds no quote. The call is bounded by D-Bus's default reply timeout (about 25 s) plus its own 2 s; `gdbus` prints `Error: ...` and exits 1 on `ServiceUnknown` and on its own timeout (from GLib's `gdbus-tool.c`, from memory: no test runs `gdbus`), and the fallback, `open` of the parent folder in its scope (bare when the scope cannot start), is taken on any end but a clean exit 0, or when `gdbus` is missing or does not start. The file is then not selected. Dropping the call (the box closing) removes the watch and kills the child.
 
-The pin: `show.rs` is the one file outside the capture and voice code that may call `spawn_watched`, a row the owner approved on 2026-12-16 in the allowlist of `the_recording_signal_reaches_only_the_recorder_alpheus_started`, itself pinned to that one call by `open_folder_watches_only_gdbus`. A user's `[[file_actions]]` argv puts each placeholder in one whole element, so a path full of shell syntax is one argument; `{name}` and `{path}` may begin with `-`, so a program that reads options needs `--` before them (the docs say so).
+The pin: `show.rs` is the one file outside the capture code that may call `spawn_watched`, a row the owner approved on 2026-12-16 in the allowlist of `the_recording_signal_reaches_only_the_recorder_alpheus_started`, itself pinned to that one call by `open_folder_watches_only_gdbus`. A user's `[[file_actions]]` argv puts each placeholder in one whole element, so a path full of shell syntax is one argument; `{name}` and `{path}` may begin with `-`, so a program that reads options needs `--` before them (the docs say so).
 
 Date: 2026-12-16 · Source: `exit_1_or_a_signal_runs_the_fallback`, `a_gdbus_that_does_not_start_opens_the_parent_at_once`, `a_scope_that_cannot_start_retries_the_fallback_bare`, `a_pending_call_is_given_up_with_its_watch_and_its_child` (`crates/alpheus-daemon/src/features/launcher/files/show/tests.rs`), `open_folder_watches_only_gdbus`, `open_folder_stays_on_its_allowlist`, `a_file_row_stays_on_its_allowlist` (`crates/alpheus-daemon/tests/guardrails_launcher.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started` (`crates/alpheus-daemon/tests/guardrails_captures.rs`)
 
-### A voice choice is kept by name, and a stale one is kept, not used
-
-The Voice page's choice is the voice's `name` in `$XDG_STATE_HOME/alpheus/voice` (`voice=Alpha`), not its position and not its `value`. A position moves when the configuration's list is edited and would read a different voice; a `value` may be a path and must never leave `bar.toml`'s side of the socket or a log. A name that `[voice] voices` no longer offers does not fail the reading: the first voice is used, the file is kept, the daemon logs `voice: saved voice not offered` once and the page says `(saved voice not offered)`; only a choice made in the page overwrites it. Why keep it: the configuration may be mid-edit (a voice renamed, then renamed back) and the owner's choice is not the daemon's to erase; why not fail: a bar whose voice list changed must still read.
-
-Date: 2026-12-16 · Source: `a_stale_voice_falls_back_logs_once_and_keeps_the_file` (`crates/alpheus-daemon/src/features/voice/app/read/tests.rs`), `reset_clears_a_stale_voice_too` (`app/state/tests.rs`), `a_stale_voice_is_overwritten_by_enter_on_the_first` (`crates/alpheus-center/src/app/voice/tests.rs`), `a_name_with_a_newline_is_refused_both_ways` (`crates/alpheus-common/src/wire/voice/tests.rs`)
-
-### The voice list is written in the configuration, not asked of the engine
-
-`[voice] voices = [{ name, value }]` is written by the person, with `{voice}` standing for the chosen `value` in `tts`. alpheus does not run the engine to list its voices: there is no common way to ask one (Piper reads a model file, Pocket TTS a short name, Kyutai a path of a Hugging Face repository), a listing would start a heavy program (a model load, a GPU) at the moment a page opens, and a parsed answer is text the daemon would then put in an argument. The wrappers in `contrib/` print the voices already in the local cache as these lines with `--print-voices`, before importing anything, so the list can be pasted; alpheus never runs them. `voices` and `{voice}` come together or not at all, and `{voice}` is a whole argument of `tts` only, once, never of `player`, so no text of the page can add a word to an argv.
-
-Date: 2026-12-16 · Source: `voices_are_checked` (`crates/alpheus-daemon/src/features/voice/config/tests.rs`), `the_voice_reaches_only_its_argument_whole` (`argv/tests.rs`), `contrib/tests/print_voices.sh`
-
 ### The control center asks the daemon only for what lives in the daemon
 
-Every row of the quick panel has a place in the control center, by one of two paths. What a tool answers (`wpctl`, `nmcli`, `rfkill`, sysfs) the control center reads itself through its worker, with the panel's own argv builders moved to `alpheus-common`: it needs no daemon. What only the daemon knows (the battery's limit and its one-shot, the night light, the shield's devices, the voice's saved settings, the portal state) goes through one verb on the socket and one bounded line-based body in `alpheus-common/src/wire/`. A section of the second kind shows `the alpheus daemon is not running` without the daemon (as Displays does) and `the alpheus daemon is older than the control center; restart it` with an older one, while the tool rows keep working. Why not read the daemon's state files from the window: a second reader would drift from the first and would have to repeat the daemon's checks (a file that is not ours, a value outside its bounds); why not tools for everything: the daemon's state is not in any tool. The daemon gains no thread, timer or poll for it: each verb is a free function answering from memory, and a tab that is not shown is never read.
+Every row of the quick panel has a place in the control center, by one of two paths. What a tool answers (`wpctl`, `nmcli`, `rfkill`, sysfs) the control center reads itself through its worker, with the panel's own argv builders moved to `alpheus-common`: it needs no daemon. What only the daemon knows (the battery's limit and its one-shot, the night light, the shield's devices, the portal state) goes through one verb on the socket and one bounded line-based body in `alpheus-common/src/wire/`. A section of the second kind shows `the alpheus daemon is not running` without the daemon (as Displays does) and `the alpheus daemon is older than the control center; restart it` with an older one, while the tool rows keep working. Why not read the daemon's state files from the window: a second reader would drift from the first and would have to repeat the daemon's checks (a file that is not ours, a value outside its bounds); why not tools for everything: the daemon's state is not in any tool. The daemon gains no thread, timer or poll for it: each verb is a free function answering from memory, and a tab that is not shown is never read.
 
-Date: 2026-12-16 · Source: `crates/alpheus-common/src/backends/voice.rs` (`voice_decodes_the_daemon_body`, `an_older_daemon_reads_as_older`, `no_daemon_reads_as_not_running`), `the_page_is_never_read_on_a_period` (`crates/alpheus-center/src/app/voice/tests.rs`)
+Date: 2026-12-16 · Source: `crates/alpheus-common/src/backends/shield.rs` (`shield_decodes_the_daemon_body`, `an_older_daemon_reads_as_older`, `no_daemon_reads_as_not_running`)
 
 ### The control center has no Suspend button
 
@@ -3011,13 +2967,13 @@ Date: 2026-12-20 · Source: tests `reload_with_no_command_restarts_the_daemon_in
 
 ### A Tools row that cannot run shows dim with its reason
 
-A Tools row whose program is missing or whose setting is off (a capture tool, Read and Dictate, Wallpaper, Clipboard) stays in the menu, dim, with what it needs in place of its description, and Enter leads to the tab that turns it on or says the reason: hidden, a person could not tell what alpheus lacks from what their machine lacks. It replaces the rule "each shown only when it can work". A row that waits on a state, the compositor, a module or the person's own command still hides (a module off is said on its Settings page).
+A Tools row whose program is missing or whose setting is off (a capture tool, Wallpaper, Clipboard) stays in the menu, dim, with what it needs in place of its description, and Enter leads to the tab that turns it on or says the reason: hidden, a person could not tell what alpheus lacks from what their machine lacks. It replaces the rule "each shown only when it can work". A row that waits on a state, the compositor, a module or the person's own command still hides (a module off is said on its Settings page).
 
 Date: 2026-12-19 · Source: tests `each_dim_row_says_why` (`tools/catalog/tests/dim.rs`), `enter_on_a_dim_row_with_a_place_runs_that_tab` (`tools/nav/tests/dim.rs`)
 
 ### A setting's own row says why it is idle, and the palette lists every setting
 
-A row that cannot act now (its module is not in `modules`, no dictation engine, no `[shield]`) stays on its page, dim, tagged `inactive`, with the reason and what to add on the hint line: never hidden, so a person can find out why. The command palette lists every setting by its label and lands on its row (the Appearance keys on that tab).
+A row that cannot act now (its module is not in `modules`, no `[shield]`) stays on its page, dim, tagged `inactive`, with the reason and what to add on the hint line: never hidden, so a person can find out why. The command palette lists every setting by its label and lands on its row (the Appearance keys on that tab).
 
 Date: 2026-12-18 · Source: tests `a_long_value_leaves_its_tag_whole` (`ui/settings/tests.rs`), `a_setting_chosen_in_the_palette_lands_on_its_row_on_its_page` (`app/settings/land/tests.rs`)
 
@@ -3089,7 +3045,7 @@ Date: 2026-12-22 · Source: `features/{calendar,resources,power,timer,media}` le
 
 ### The quiet features are leaves (batch L1b)
 
-Do-not-disturb, the displays, the failed-units notice, the configuration errors and Shield mode keep their state and their transitions on their own object and answer a small `Out`, which the root carries out (`startup/route/outs.rs`, `startup/route/shield.rs`). The clipboard and voice are not leaves yet: the clipboard's offers, pipes and data device and voice's 27 functions over `App` (recorder and engine children, the clipboard read, the pill, the popup) need far more from the root than a few arguments (the design cases are in the plan's L1b note). `auto_run` stays on `App`: the feed still calls it, and it needs the media consumer and the service. `hooks_msg` is retired; `osd_passive` stays for media and notify. The calendar-in-`Popups` shortcut of L1a was not repeated: no leaf was hidden in another feature's object, and `App` gained no field.
+Do-not-disturb, the displays, the failed-units notice, the configuration errors and Shield mode keep their state and their transitions on their own object and answer a small `Out`, which the root carries out (`startup/route/outs.rs`, `startup/route/shield.rs`). The clipboard is not a leaf yet: its offers, pipes and data device need far more from the root than a few arguments (the design cases are in the plan's L1b note). `auto_run` stays on `App`: the feed still calls it, and it needs the media consumer and the service. `hooks_msg` is retired; `osd_passive` stays for media and notify. The calendar-in-`Popups` shortcut of L1a was not repeated: no leaf was hidden in another feature's object, and `App` gained no field.
 
 Behaviour changes, each deliberate. (1) Shield: effects of one step run after the step, in order, instead of in the middle of it (the view, the timer and automatic Shield read the model once the step is done, so they see the final state); a picker that finds nothing blocked replies Done to its client before the "nothing blocked" bubble is posted, not after. (2) The failed-units bubble is built by the notice and posted by the root; the log word `failed: notice` is written when the notice answers, before the bubble is posted (it used to be after). (3) Do-not-disturb's state directory is held by `DndApp` (a `PathBuf` read once at start) instead of being read at each change; a test gives its own. Log words are unchanged; `hooks_msg` is gone with its last caller, so the guardrail that counts the hooks' entry points reads six.
 
@@ -3146,3 +3102,11 @@ Date: 2026-12-23 · Source: `osd::app::tests`, `wallpaper::app::tests` (`a_set_t
 `SelectSurface` and `PickSurface` own the decisions of the two capture overlays: a key, a pointer event, a configure, a scale change, a theme repaint, a lost output or focus, a close. Each answers a `#[must_use]` `SelectOut` or `PickOut`; the hosts call the leaf under their own guard (`select_guarded`, `pick_guarded` now take a closure answering the `Out` and map it), and `map_select` and `map_pick` give the host its touch, the memory back and the capture its answer. Surface creation (`select_open`, `pick_open`) stays listed glue (compositor, layers, shm, outputs, qh and the fonts: no kit). The paint of the picker is `OpenPick`'s. No behaviour changes: the same log words in the same order, the same order of effects (the host is touched and the pages given back after the surface is dropped and before the capture is told; the guardrails pin it at the mapper). One harmless difference: a panic in a picker entry point still closes it and answers the flow a failure, but the close is mapped before the answer through the mapper, where it used to be inline. The OSD keeps `osd_hear` for the bell's view and the active player: the chain from `media_pin` and `bell_without_server` up to their entries is four hops (the popup's key arms, the notify panel's four paths), too long for this batch; it is a counted transition, not a settled shape.
 
 Date: 2026-12-23 · Source: `select_app::tests` and `pick_app::tests` (`the_models_state_is_a_redraw_or_a_close`, `only_the_release_of_space_is_an_input`, `a_closed_selector_answers_nothing_to_any_entry`), `guardrails_captures` (`a_picker_never_outlives_its_capture`, `the_picker_frame_is_kept_only_while_the_picker_is_open`)
+
+### Voice was removed
+
+Voice (read aloud and dictation) is no longer part of alpheus: the `[voice]` section, the `--read` and `--dictate` options of `alpheus-launch`, the socket verbs `read`, `dictate`, `voice-settings` and `voice-set`, the control center's Voice tab and its `tab_10` key, the Tools rows and the reading pill are gone. Why: the weight of the project. Voice was about 6,000 lines in the daemon, a tab of the control center, a family of socket verbs and a second client of the clipboard's data-control device, for a feature that is off on most machines; the owner decided on 2026-12-23 that alpheus is lighter without it.
+
+What is left on purpose: a `[voice]` section in `bar.toml` is a configuration error like any other (the file falls back to its defaults and the error is shown the usual way), with the fixed words `the voice feature was removed: delete the [voice] section, line N`, so a person learns why instead of having keys ignored in silence. The verbs are unknown requests and the options unknown options, as any other; a `voice.max_seconds` in the settings file is counted with the unknown keys; a state file left in `$XDG_STATE_HOME/alpheus/voice` is never read.
+
+Date: 2026-12-23 · Source: the owner's decision; the tests of the `[voice]` error in the configuration's loader

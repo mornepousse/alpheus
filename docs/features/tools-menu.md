@@ -18,22 +18,21 @@ gives the key back). Nothing is resident while it is closed: no thread, no timer
 
 - **Built-in entries**, each shown when it can work, and a few shown dim with the reason they cannot
   (see "Rows that cannot run" below): Sound, Wi-Fi, Wi-Fi QR code (in Quick settings, no default letter; shown when `alpheus-wifi-qr` sits beside the daemon; it shares the active Wi-Fi, see [the network's extras](network.md)), Bluetooth, VPN, Shield, Do not
-  disturb, Keep awake and Night light, the control center's tabs (Voice and Settings included), Notes, Timer, Clipboard, Emoji, Notifications (with the
-  `notifications` module: `--popup notifications`), Read selection and Dictate (with `[voice] tts` and
-  `stt`: `--read selection`, `--dictate`; see [voice.md](voice.md); dim without),
+  disturb, Keep awake and Night light, the control center's tabs (Settings included), Notes, Timer, Clipboard, Emoji, Notifications (with the
+  `notifications` module: `--popup notifications`),
   Wallpaper (dim without `[wallpaper]` set: its level lists the folder's images by
   name, see [wallpaper.md](wallpaper.md)), the captures (Screenshot, Area, Area (save), Annotate, Record screen, Record area, Stop recording, Colour
   picker, Text from area (OCR): a tool's row dim when its `[captures]` program is unset or not found, the
   Record rows only while nothing records, Stop only while a recording runs), Schedule power off, Kill a
   process, Keybindings (on Mango and Sway), Lock, the Power menu, "Reload the bar" (always there), and
-  the Diagnostics entries (network scan, USB events and reset, the journal presets). The table has 51 (the Theme row is Appearance and the shutdown row Schedule power off; the ids are unchanged).
+  the Diagnostics entries (network scan, USB events and reset, the journal presets). The table has 48 (the Theme row is Appearance and the shutdown row Schedule power off; the ids are unchanged).
 - **Rows that cannot run** stay, dim, and say why instead of their description: Annotate, Text from
   area (OCR), Record screen and Record area (`off · [captures] ocr` when the key is empty, `needs
-  tesseract` when its program is not on the `$PATH`), Read selection and Dictate (`set up in Voice`),
+  tesseract` when its program is not on the `$PATH`),
   Wallpaper (`set a folder · Settings`) and Clipboard (`off · Settings`, or `no clipboard
   protocol`). Such a row has no letter, no switch and no choices, and Recent skips it; the search
-  finds it, here and in Mod+Space. Enter on one with a place runs that place's own row (the Voice
-  or Settings tab); on the others the box stays open and the help line says the reason. A row that
+  finds it, here and in Mod+Space. Enter on one with a place runs that place's own row (the
+  Settings tab); on the others the box stays open and the help line says the reason. A row that
   waits on a state (Record while a recording runs), the compositor (no screencopy), a module that
   is off or your own command (Shield, Diagnostics, Lock, Power menu) still hides, and
   `[tools] hide` hides any row.
@@ -353,7 +352,7 @@ twice in Mod+Space's search: drop the source once the menu is yours).
 
 In `crates/alpheus-daemon/src/features/tools/`:
 
-- `config.rs`, `catalog/mod.rs`, `nav/mod.rs`: pure. The configuration and its bounds; the table of the 51
+- `config.rs`, `catalog/mod.rs`, `nav/mod.rs`: pure. The configuration and its bounds; the table of the 48
   built-ins (`BUILTINS`), the `Context` that decides which show, ready or dim (`catalog/blocked.rs`: why), and the merged categories and
   entries; the levels (including the prompt level of an `ask` entry), rows and confirmation question.
 - `panel.rs`: pure. The command panel's model: its tabs (`Tab`), the rows of the open tab (All's

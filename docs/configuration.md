@@ -54,7 +54,7 @@ The bar follows theme changes without a restart; the control center reads them w
 
 ## Settable from the control center
 
-The Settings tab of the control center (key `0`) sets the keys below and keeps them in a settings
+The Settings tab of the control center (key `9`) sets the keys below and keeps them in a settings
 file in the state directory (`$XDG_STATE_HOME/alpheus/settings.toml`), laid over `bar.toml`,
 `launcher.toml` and `theme.toml`: the saved value wins, then your file's, then the default. Your files are
 never written, so this works when they are read-only links; Reset on a row or a page goes back to
@@ -105,7 +105,6 @@ also reachable from the command palette. Details: [features/settings.md](feature
 | `timer.short_break` | Automations | in place |
 | `timer.long_break` | Automations | in place |
 | `timer.rounds` | Automations | in place |
-| `voice.max_seconds` | Automations | in place |
 | `theme.opacity` | Appearance | in place |
 | `theme.theme` | Appearance | in place |
 | `theme.mode` | Appearance | in place |
@@ -494,22 +493,13 @@ Screenshots and recordings, driven by `alpheus-launch --capture` and the Tools m
 | `record` | command | `["wf-recorder", "-g", "{geometry}", "-f", "{out}"]` | same rules; `{out}` once, `{geometry}` at most once, no `{file}` | The recorder of `--capture record` and `record-area`: `{geometry}` is `x,y wxh` in the compositor's logical pixels (the whole focused output for `record`, the area for `record-area`), `{out}` a free `screenrecord-%Y%m%d-%H%M%S.mp4` in `$XDG_VIDEOS_DIR` (else `user-dirs.dirs`, else `~/Videos`). `--capture stop` sends SIGINT to its process group; exit 0 with a non-empty file is saved. The recorder must stay in that group (no `setsid`): a program that leaves it gets the signal alone, without what it started. Without `{geometry}` the area is not passed: `record-area` records whatever the tool picks (wf-recorder with several outputs and neither `-g` nor `-o` asks which output on its standard input, which is `/dev/null`). |
 | `pick_format` | string | `"{hex}"` | at least one placeholder, only `{r}`, `{g}`, `{b}`, `{hex}` between braces, no control character, at most 256 bytes | The colour picker's copied text: `{r}`, `{g}`, `{b}` are 0 to 255, `{hex}` is `#RRGGBB` in upper case. Any other `{…}` is refused, so the text cannot hold a literal brace pair. |
 
-### `[voice]`
+### `[voice]` (removed)
 
-Read aloud (`alpheus-launch --read`) and dictation (`--dictate`). Read at start. Each half is off while its engine's argv is absent, and nothing is bound or armed then. Texts (sentences, transcripts) go to the programs by standard input only, never in an argument. **A network voice sends the text off the machine**: alpheus runs whatever argv you write, and chooses nothing for you.
-
-| Key | Type | Default | Bounds | Meaning |
-|---|---|---|---|---|
-| `tts` | command | `[]` | non-blank program, no NUL; exactly one of `{out}` and `{dir}`, once; `{speed}` at most once and never with `{dir}`; whole arguments, not the program, no `{file}`; `[]` or absent: read aloud off | The speech engine, in one of two forms. With `{out}`: a run per sentence, the sentence on standard input (UTF-8, one line), the engine writes a WAV to `{out}`. With `{dir}`: one engine per reading, one sentence per line on its standard input, one WAV path per line on its standard output (a name in, or a path inside, the folder `{dir}`); it ends when its input ends. `{voice}`, once and only here, stands for the `value` of the voice chosen among `voices` (see below); `voices` and `{voice}` come together or not at all. |
-| `player` | command | `["pw-play", "{file}"]` | same rules; `{file}` once, `{speed}` at most once | Plays the WAV. `{speed}` goes in `tts` (with `{out}` only) or here, never both; in neither, the speed verbs are refused. A tempo-changing player: `["play", "-q", "{file}", "tempo", "{speed}"]`. |
-| `speed` | float | `1.0` | 0.5 to 3.0 | The starting speed, written as a decimal (`1.25`) in `{speed}`; each step is ±0.25. The control center's Voice page, and the pill's speed at the end of a reading, keep a speed of their own in `$XDG_STATE_HOME/alpheus/voice`, which wins over this one until the page's Reset; with no `{speed}` in `tts` or `player` neither speed counts. |
-| `lexicon` | path (~/ allowed) | absent | absolute or `~/…`, no NUL | A UTF-8 file of `word = replacement` lines (`#` comments), whole words, any case, the longest entry first, applied to each sentence; at most 64 KiB and 2,000 entries, read at each reading. |
-| `voices` | list of `{ name, value }` | `[]` | at most 32; `name` 1 to 48 bytes, no control character, unique; `value` 1 to 4,096 bytes, no NUL; needs `{voice}` in `tts`, which needs it | The voices the engine offers, written by you (alpheus never asks the engine): the Voice page shows the `name` and chooses among them, and `{voice}` in `tts` is replaced by the chosen `value`, as one whole argument. The first is the voice until the page saves another. `contrib/*-tts-lines --print-voices` prints the voices already in the local Hugging Face cache as these lines. A `value` is never logged and never sent to the control center. |
-| `sample` | string | `This is how alpheus reads to you.` | 1 to 512 bytes, no NUL | The sentence `alpheus-launch --read sample` (the Voice page's Try) reads, with the speed and voice in effect and through the lexicon. |
-| `stt` | command | `[]` | same rules; `{file}` once; `[]` or absent: dictation off | The recognizer: its standard output is the text (at most 256 KiB). |
-| `record` | command | `["pw-record", "--rate", "16000", "--channels", "1", "{out}"]` | same rules; `{out}` once | The recorder; stopped by SIGINT to its process group. |
-| `type` | command | `["wtype", "-"]` | same rules; no placeholder; `[]`: always copy | Types the text at the cursor, the text on standard input. When it fails, the text is copied with `launcher.toml`'s `copy`. |
-| `max_seconds` | integer | `60` | 5 to 300 | A recording is stopped there, as by the key. |
+The voice feature (read aloud and dictation) was removed. A `[voice]` section left in `bar.toml` is a
+configuration error like any other: the file falls back to its defaults and the error is shown the
+usual way, with `the voice feature was removed: delete the [voice] section, line N`. A
+`voice.max_seconds` saved in the settings file is counted with the unknown keys and ignored. See
+"Voice was removed" in [decisions.md](decisions.md).
 
 ### `[hooks]`
 

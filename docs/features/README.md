@@ -27,7 +27,6 @@ volume, the network, Bluetooth, the battery and the clock — are described on t
 
 - [The launcher](launcher.md): apps, windows, commands, recent files, a calculator, a symbol picker, prefixes, a window switcher, command sources and a dmenu mode.
 - [The quick notepad](notes.md): up to nine pads of plain text, in tabs, on a key.
-- [Voice](voice.md): read the selection aloud and dictate at the cursor, with your own engines and a pill to control the reading, off unless `[voice]` is set.
 - [Clipboard history](clipboard.md): a text history through data-control, off unless enabled.
 - [Settings in the control center](settings.md): the everyday settings of the bar, launcher, notifications and automations from menus, saved apart from your files.
 - [The quick settings panel](quick-settings.md): volume, brightness, microphone, do-not-disturb, Wi-Fi, Bluetooth, VPN, Shield and session buttons without opening the control center.
@@ -51,4 +50,4 @@ volume, the network, Bluetooth, the battery and the clock — are described on t
 
 ## The control center
 
-- [The control center](control-center.md): the terminal program with nine tabs, from Sound to Voice, run in the daemon's managed terminal window.
+- [The control center](control-center.md): the terminal program with nine tabs, from Sound to Settings, run in the daemon's managed terminal window.
