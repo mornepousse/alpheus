@@ -19,6 +19,10 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
   glyph caches, pixel primitives, the frame of a boxed surface. No ratatui, no D-Bus.
 - `crates/alpheus-surface`: what a layer-shell surface of alpheus shares, for the bar and the lock: the cell
   grid and its painting, keys, the deadline timer, retired Wayland objects. No D-Bus, no thread.
+- `crates/alpheus-base`: the daemon's plain helpers, moved out of it by wave A of the split (`log`,
+  `sys`, `clock`, `text`, `nonblocking`); nothing that names a feature, a surface, a bus or a protocol.
+- `crates/alpheus-config`: the crate every config struct and its parser will move into (wave A of the
+  split); empty until the config split is done.
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.
 - `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): layer-shell through

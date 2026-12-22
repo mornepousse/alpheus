@@ -104,13 +104,15 @@ outright read the comments too — and fails on a forbidden pattern.
 
 ## Crates
 
-One Cargo workspace; the table names all fifteen:
+One Cargo workspace; the table names all seventeen:
 
 | Crate | What it is | Does not depend on |
 |---|---|---|
 | `alpheus-common` | the shared foundation: the [executor](GLOSSARY.md#executor) (`exec`), configuration, theme model, the control center's backends (sound, network, Bluetooth, brightness, energy, power, displays, diagnostics), compositor detection and the launcher's wire protocol (which also carries the Displays tab's verbs) | ratatui, Wayland |
 | `alpheus-paint` | the painting core of the bar and the daemon's overlays: the fonts and their capped glyph caches, the pixel primitives, the corner masks, the frame of a boxed surface, and the overlay pieces (cell grid, box size, hit test, the scrim) | ratatui, D-Bus |
 | `alpheus-surface` | what a layer-shell surface of alpheus shares, for the bar and the lock: the cell grid and its painting (`grid/`), the keys a surface understands (`keys/`), the [deadline timer](GLOSSARY.md#deadline-timer) (`deadline.rs`) and the retired Wayland objects (`retired.rs`) | ratatui, D-Bus |
+| `alpheus-base` | the daemon's plain helpers, moved out of it by wave A of the split: the log (`log.rs`), the system calls (`sys.rs`), the clock and text re-exports, the non-blocking executor (`nonblocking.rs`) | features, surfaces, buses, protocols |
+| `alpheus-config` | where every config struct and its parser goes (wave A of the split); empty until the config split is done | features, surfaces, buses, protocols |
 | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`), a library: ratatui, no terminal handling, no Wayland | Wayland |
 | `alpheus` | the control center program, the terminal version (re-exports `alpheus-center`); without a TTY it asks the daemon for its managed terminal window (the `center` verb). It carries no Wayland and no painting | D-Bus, Wayland, fonts |
 | `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: bar, launcher, notifications, OSD, tray, quick settings, privacy indicators, Shield mode, displays (the screens' layout through `zwlr_output_manager_v1`, profiles on hotplug) and the [wallpaper](features/wallpaper.md): one background layer surface per output (`features/wallpaper/surface.rs`), the image decoded once on a short-lived `alpheus-wallpaper` thread (`features/wallpaper/decode/mod.rs`, scheduled by `job/mod.rs`) that mails one frame per distinct buffer size | ratatui |
@@ -143,9 +145,10 @@ the agents' rules
 words. Code leaves it by scripted moves, folder by folder; the compiler then holds each boundary,
 because a crate's `Cargo.toml` names only crates below it.
 
-**What is true today, and what is the target.** Today none of the new crates exists: the daemon is
-one crate, laid out as "The daemon's codemap" says, and the only part of this section that runs is
-the judge crate `alpheus-arch` with its edge test over today's fifteen crates. Everything else here
+**What is true today, and what is the target.** Wave A has begun: `alpheus-base` holds the
+daemon's `log`, `sys`, `clock`, `text` and `nonblocking`, and `alpheus-config` exists, still empty;
+the rest of the daemon is one crate, laid out as "The daemon's codemap" says, and the judge crate
+`alpheus-arch` runs its edge test over today's seventeen crates. Everything else here
 is the target. Waves A to F make it true one by one; each wave updates this section in its docs
 commit, moving a line from "target" to "today". A line of this section that the code contradicts
 after its wave is a finding.
@@ -153,7 +156,7 @@ after its wave is a finding.
 | Wave | Crates it creates | State |
 |---|---|---|
 | 0 | `alpheus-arch` (the judge), the harness's goldens, the hook | built |
-| A | `alpheus-base`, `alpheus-config`, `alpheus-vocab` | target |
+| A | `alpheus-base`, `alpheus-config`, `alpheus-vocab` | in progress: the base moves done, the knots left |
 | B | `alpheus-compositor`, `alpheus-sources`, `alpheus-sources-dbus`, `alpheus-session-bus`, `alpheus-bar` | target |
 | C | the 13 leaves that name no other feature: calendar, resources, power, displays, media, privacy, tray, dnd, battery, osd, hooks, portal, config errors | target |
 | D | notify (with failed), shield (with auto), timer, quick (with Wi-Fi) | target |
