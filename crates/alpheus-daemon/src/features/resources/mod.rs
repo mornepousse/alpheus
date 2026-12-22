@@ -405,7 +405,7 @@ impl ResourcesPopup {
 }
 
 pub mod app;
-pub(crate) use app::resources_opened;
+pub(crate) use app::{ResourcesApp, resources_opened};
 
 #[cfg(test)]
 mod tests;

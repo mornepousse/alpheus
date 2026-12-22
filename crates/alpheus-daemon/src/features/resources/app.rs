@@ -5,6 +5,7 @@
 //! See: docs/features/resources.md, docs/decisions.md ("The resources popup has no timer of its own")
 
 use crate::clock::LocalTime;
+use crate::config::ResourcesConfig;
 use crate::features::resources::{ResourcesAction, ResourcesPopup};
 use crate::keys::Key;
 use crate::log::write as log;
@@ -12,7 +13,8 @@ use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer};
 use crate::startup::on_message;
 use crate::state::Msg;
-use crate::system::Sample;
+use crate::list::Boxed;
+use crate::system::{Resources, Sample};
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
 
@@ -34,9 +36,50 @@ pub(crate) fn spawn_monitor(exec: &dyn Executor, argv: &[String]) -> Option<Stri
 
 /// The resources popup is open (answered `Opened`): the log names the items shown by their
 /// `[resources] show` names.
-pub(crate) fn resources_opened(config: &crate::config::ResourcesConfig) {
+pub(crate) fn resources_opened(config: &ResourcesConfig) {
     let shown = config.show.iter().map(|i| i.name()).collect::<Vec<_>>().join(" ");
     log(&format!("resources popup shown ({shown})"));
+}
+
+/// The resources popup as a leaf: it holds the popup's selection, answers a key or a press with a
+/// `ResourcesAction`, and renders from the figures it is handed. It never names `App`: the root
+/// maps the action (`App::resources_action`) and paints the rows.
+#[derive(Default)]
+pub(crate) struct ResourcesApp {
+    popup: Option<ResourcesPopup>,
+}
+
+impl ResourcesApp {
+    /// The popup made for an open: `monitor` is whether `[actions] resources` has a command. Returns
+    /// its first rows.
+    pub(crate) fn open(&mut self, monitor: bool, r: &Resources, c: &ResourcesConfig) -> Boxed {
+        let popup = ResourcesPopup::new(monitor);
+        let rows = popup.render(r, c);
+        self.popup = Some(popup);
+        rows
+    }
+
+    /// ↓ ↑ Tab Shift+Tab Home End, Enter, Space, Escape.
+    pub(crate) fn key(&mut self, k: Key) -> ResourcesAction {
+        self.popup.as_mut().map_or(ResourcesAction::Nothing, |p| p.key(k))
+    }
+
+    /// Hovering `Monitor…` selects it, a left press runs it; a cell's row counts from the header.
+    /// The cell's column never matters: only its row is passed on.
+    pub(crate) fn pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer, c: &ResourcesConfig) -> ResourcesAction {
+        let row = cell.map(|(_, r)| r);
+        self.popup.as_mut().map_or(ResourcesAction::Nothing, |p| p.pointer(row, kind, c))
+    }
+
+    /// The open popup's rows with the current figures; None when none is open.
+    pub(crate) fn rows(&self, r: &Resources, c: &ResourcesConfig) -> Option<Boxed> {
+        self.popup.as_ref().map(|p| p.render(r, c))
+    }
+
+    /// The popup went or was refused: its selection is dropped.
+    pub(crate) fn closed(&mut self) {
+        self.popup = None;
+    }
 }
 
 impl App {
@@ -48,42 +91,13 @@ impl App {
             self.popup_close(PopupClose::OutsideClick);
             return;
         }
-        let popup = ResourcesPopup::new(!self.bar.config.actions.resources.is_empty());
-        let rows = popup.render(&self.bar.resources, &self.bar.config.resources);
-        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Resources(popup), Input::Grab, rows));
+        let monitor = !self.bar.config.actions.resources.is_empty();
+        let rows = self.resources.open(monitor, &self.bar.resources, &self.bar.config.resources);
+        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Resources, Input::Grab, rows));
     }
 
-    /// ↓ ↑ Tab Shift+Tab Home End, Enter, Space, Escape.
-    pub(crate) fn resources_key(&mut self, k: Key) {
-        let action = self.resources_with(|p| p.key(k));
-        self.resources_action(action);
-    }
-
-    /// Hovering `Monitor…` selects it, a left press runs it; a cell's row counts from the header.
-    pub(crate) fn resources_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
-        // Taking the two fields out of `self` at once lets the borrow checker see that the popup
-        // (changed) and the bar's config (only read) are different things.
-        let App { popup, bar, .. } = self;
-        // The cell's column never matters: only its row is passed on (`map` changes what is inside
-        // a Some and leaves a None as it is).
-        let row = cell.map(|(_, r)| r);
-        let action = match popup.body_mut() {
-            Some(PopupBody::Resources(p)) => p.pointer(row, kind, &bar.config.resources),
-            _ => ResourcesAction::Nothing,
-        };
-        self.resources_action(action);
-    }
-
-    /// Runs `f` on the open popup and gives its answer; Nothing when the open popup is not the
-    /// resources popup.
-    fn resources_with(&mut self, f: impl FnOnce(&mut ResourcesPopup) -> ResourcesAction) -> ResourcesAction {
-        match self.popup.body_mut() {
-            Some(PopupBody::Resources(p)) => f(p),
-            _ => ResourcesAction::Nothing,
-        }
-    }
-
-    fn resources_action(&mut self, action: ResourcesAction) {
+    /// What the popup answered (the root's one `match`).
+    pub(crate) fn resources_action(&mut self, action: ResourcesAction) {
         match action {
             ResourcesAction::Nothing => {}
             ResourcesAction::Redraw => self.resources_refresh(),
@@ -100,11 +114,9 @@ impl App {
     /// The open popup repainted with the bar's current figures (`Popups::draw` commits nothing when
     /// its rows did not change).
     fn resources_refresh(&mut self) {
-        let rows = match self.popup.body() {
-            Some(PopupBody::Resources(p)) => p.render(&self.bar.resources, &self.bar.config.resources),
-            _ => return,
-        };
-        self.popup_paint(rows);
+        if let Some(rows) = self.resources.rows(&self.bar.resources, &self.bar.config.resources) {
+            self.popup_paint(rows);
+        }
     }
 
     /// The timer's reading `s`: applied to the bar, then the open popup repainted, so the
@@ -146,5 +158,60 @@ mod tests {
         assert_eq!(line, "resources: monitor could not start (not found)");
         assert!(!line.contains("fake-monitor"), "never the command: {line}");
         assert_eq!(spawn_monitor(&fake, &[]), None, "empty: nothing to spawn");
+    }
+
+    /// What `check` replays: a key, or a press on a row.
+    enum Ev {
+        Key(Key),
+        Press(u16),
+        Hover(u16),
+    }
+
+    /// The last action answered after `evs`, on a popup opened with `monitor`.
+    fn check(monitor: bool, evs: &[Ev]) -> ResourcesAction {
+        let (r, c) = (Resources::default(), ResourcesConfig::default());
+        let mut app = ResourcesApp::default();
+        app.open(monitor, &r, &c);
+        let mut last = ResourcesAction::Nothing;
+        for ev in evs {
+            last = match ev {
+                Ev::Key(k) => app.key(*k),
+                Ev::Press(row) => app.pointer(Some((0, *row)), PopupPointer::Press(crate::actions::Button::Left), &c),
+                Ev::Hover(row) => app.pointer(Some((0, *row)), PopupPointer::Motion, &c),
+            };
+        }
+        last
+    }
+
+    #[test]
+    fn escape_closes_and_a_key_with_nothing_to_select_does_nothing() {
+        assert_eq!(check(true, &[Ev::Key(Key::Escape)]), ResourcesAction::Close);
+        assert_eq!(check(false, &[Ev::Key(Key::Enter)]), ResourcesAction::Nothing, "no monitor row: nothing to run");
+    }
+
+    #[test]
+    fn enter_on_the_selected_monitor_row_runs_it() {
+        assert_eq!(check(true, &[Ev::Key(Key::Down), Ev::Key(Key::Enter)]), ResourcesAction::Monitor);
+    }
+
+    #[test]
+    fn a_press_off_the_monitor_row_does_nothing() {
+        let c = ResourcesConfig::default();
+        let on = monitor_row(&c);
+        assert_eq!(check(true, &[Ev::Press(on)]), ResourcesAction::Monitor);
+        assert_eq!(check(true, &[Ev::Press(on + 3)]), ResourcesAction::Nothing);
+        assert_eq!(check(true, &[Ev::Hover(on)]), ResourcesAction::Redraw, "hovering selects it");
+    }
+
+    #[test]
+    fn a_closed_popup_answers_and_draws_nothing() {
+        let (r, c) = (Resources::default(), ResourcesConfig::default());
+        let mut app = ResourcesApp::default();
+        assert!(app.rows(&r, &c).is_none());
+        assert_eq!(app.key(Key::Escape), ResourcesAction::Nothing);
+        app.open(true, &r, &c);
+        assert!(app.rows(&r, &c).is_some());
+        app.closed();
+        assert!(app.rows(&r, &c).is_none() && app.key(Key::Escape) == ResourcesAction::Nothing);
     }
 }

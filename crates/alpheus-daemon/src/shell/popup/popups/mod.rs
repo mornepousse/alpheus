@@ -166,7 +166,7 @@ impl Popups {
 
     /// Whether the open popup is the resources popup.
     pub(crate) fn resources_shown(&self) -> bool {
-        matches!(self.body(), Some(PopupBody::Resources(_)))
+        matches!(self.body(), Some(PopupBody::Resources))
     }
 
     /// Whether the open popup is the timer popup.

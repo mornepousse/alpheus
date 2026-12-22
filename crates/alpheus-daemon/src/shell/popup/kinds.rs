@@ -36,7 +36,8 @@ impl App {
     pub(super) fn module_closed(&mut self, p: ModulePopup) {
         match p {
             ModulePopup::Calendar => self.calendar.closed(),
-            ModulePopup::Privacy | ModulePopup::Resources => {}
+            ModulePopup::Resources => self.resources.closed(),
+            ModulePopup::Privacy => {}
             ModulePopup::Quick => self.quick_closed(),
             ModulePopup::Media | ModulePopup::Panel => self.media_closed(),
             ModulePopup::Power => self.power_closed(),

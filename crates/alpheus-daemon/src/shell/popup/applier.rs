@@ -86,6 +86,7 @@ impl App {
                     }
                 }
                 Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Calendar)), .. } => self.calendar.closed(),
+                Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Resources)), .. } => self.resources.closed(),
                 Answer::Refused { asked: Asked::Popup(PopupKind::Tooltip), .. } => self.menu.tooltip_refused(&self.popup),
                 // A menu a later ask replaced is that ask's to end; the others leave nothing started.
                 Answer::Refused { asked: Asked::Popup(PopupKind::Menu), why, .. } if !matches!(why, Refusal::Superseded(_)) => {

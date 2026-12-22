@@ -316,6 +316,7 @@ pub struct App {
     /// while a timer runs.
     pub(crate) timer: crate::features::timer::app::TimerApp,
     pub(crate) calendar: crate::features::calendar::CalendarApp,
+    pub(crate) resources: crate::features::resources::ResourcesApp,
     /// The privacy indicators' off-delay: the bar's, armed only while an indicator is pending off,
     /// popup open or not (features/privacy/privacy_app.rs).
     pub(crate) privacy: crate::features::privacy::PrivacyApp,
@@ -514,6 +515,7 @@ impl App {
             processes: crate::features::processes::ProcessesApp::new(),
             timer,
             calendar: Default::default(),
+            resources: Default::default(),
             privacy: crate::features::privacy::PrivacyApp::new(),
             camera: crate::features::privacy::camera_app::Camera::new(),
             menu: Default::default(),

@@ -44,7 +44,6 @@ use crate::features::media::MediaPopup;
 use crate::features::notify::Panel;
 use crate::features::power::Power;
 use crate::features::quick::Quick;
-use crate::features::resources::ResourcesPopup;
 use crate::features::timer::TimerPopup;
 use crate::grid::Target;
 use crate::keys::{self, Key, Mods};
@@ -219,7 +218,7 @@ pub enum PopupBody {
     /// The privacy popup: its rows are drawn from `Bar.privacy`, nothing kept here.
     Privacy,
     /// The resources popup: figures and graphs per item, `Monitor…`.
-    Resources(ResourcesPopup),
+    Resources,
     /// The timer popup.
     Timer(TimerPopup),
 }
@@ -267,7 +266,7 @@ impl PopupBody {
             PopupBody::Quick(_) => Some(ModulePopup::Quick),
             PopupBody::Power(_) => Some(ModulePopup::Power),
             PopupBody::Privacy => Some(ModulePopup::Privacy),
-            PopupBody::Resources(_) => Some(ModulePopup::Resources),
+            PopupBody::Resources => Some(ModulePopup::Resources),
             PopupBody::Timer(_) => Some(ModulePopup::Timer),
             PopupBody::Menu(_) | PopupBody::Tooltip(_) => None,
         }
@@ -484,7 +483,10 @@ impl App {
             PopupBody::Quick(_) => self.quick_key(k),
             PopupBody::Power(_) => self.power_key(k),
             PopupBody::Privacy => self.privacy_key(k),
-            PopupBody::Resources(_) => self.resources_key(k),
+            PopupBody::Resources => {
+                let action = self.resources.key(k);
+                self.resources_action(action);
+            }
             PopupBody::Timer(_) => self.timer_key(k),
         }
     }
@@ -536,7 +538,10 @@ impl App {
             PopupBody::Quick(_) => self.quick_pointer(cell, kind),
             PopupBody::Power(_) => self.power_pointer(cell, kind),
             PopupBody::Privacy => {}
-            PopupBody::Resources(_) => self.resources_pointer(cell, kind),
+            PopupBody::Resources => {
+                let action = self.resources.pointer(cell, kind, &self.bar.config.resources);
+                self.resources_action(action);
+            }
             PopupBody::Timer(_) => self.timer_pointer(cell, kind),
         }
     }
