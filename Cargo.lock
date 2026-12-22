@@ -96,6 +96,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-compositor"
+version = "0.4.11"
+dependencies = [
+ "alpheus-base",
+ "libc",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "alpheus-config"
 version = "0.4.11"
 dependencies = [
@@ -112,10 +122,12 @@ dependencies = [
  "alpheus-base",
  "alpheus-card",
  "alpheus-common",
+ "alpheus-compositor",
  "alpheus-config",
  "alpheus-keyring-prompt",
  "alpheus-launch",
  "alpheus-paint",
+ "alpheus-sources",
  "alpheus-surface",
  "alpheus-vocab",
  "cosmic-text",
@@ -205,6 +217,20 @@ dependencies = [
  "alpheus-common",
  "libc",
  "smithay-client-toolkit",
+]
+
+[[package]]
+name = "alpheus-sources"
+version = "0.4.11"
+dependencies = [
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-config",
+ "alpheus-paint",
+ "alpheus-vocab",
+ "libc",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
