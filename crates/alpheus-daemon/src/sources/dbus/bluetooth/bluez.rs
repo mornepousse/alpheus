@@ -10,7 +10,7 @@
 //! See: docs/features/bar.md (the Bluetooth module), docs/features/quick-settings.md
 //! ("How it talks to BlueZ").
 
-use super::{BLUEZ, Bus};
+use crate::sources::dbus::{BLUEZ, Bus};
 use alpheus_sources::system::{BtDevice, BtState};
 use std::io;
 

@@ -28,8 +28,7 @@
 //! ("What the bar reads, and what it writes"), docs/features/failed.md (the one acting call that
 //! changes nothing).
 
-pub mod bluez;
-pub mod bt;
+pub mod bluetooth;
 pub mod bt_act;
 pub mod charge;
 pub mod dbusrs_bus;
@@ -53,11 +52,12 @@ mod busctl_wire;
 #[cfg(test)]
 pub mod fake;
 
-use super::{Backoff, STABLE_DURATION, SourceGuard, prefixed};
-use crate::memory::release_memory;
+use alpheus_paint::memory::release_memory;
+use alpheus_sources::supervise::{Backoff, STABLE_DURATION, SourceGuard, prefixed};
 use alpheus_vocab::vocab::PowerState;
 use alpheus_base::log::write as log;
 use alpheus_sources::system::{BtScope, BtState, BtView, NetState, ProfileState, Saved, VpnScope, VpnState, WifiScope, WifiState};
+pub use bluetooth::{bluez, bt};
 use bt::{BtReader, BtTap};
 use charge::{ChargeAct, Charging, DbusChargeAct, Keeper};
 use upower::Limitable;

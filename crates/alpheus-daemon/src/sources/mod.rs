@@ -40,6 +40,7 @@ use std::time::{Duration, Instant};
 
 pub use alpheus_common::compositor::{Compositor, VARIABLES, detect, mango_socket};
 pub use supervise::{Backoff, MAX_DELAY, STABLE_DURATION, spawn_source, supervise};
+#[cfg(test)]
 pub(crate) use supervise::{SourceGuard, prefixed};
 
 /// The socket a Mango session opens: `$MANGO_INSTANCE_SIGNATURE` read again (the path
