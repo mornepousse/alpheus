@@ -156,8 +156,8 @@
 //! See: docs/configuration.md (every key, its default and its bounds, written from this file),
 //! docs/features/*.md ("Configuration" of each feature), docs/cli.md (when each file is read).
 
-use crate::grid::text_width;
 use alpheus_base::clock;
+use alpheus_base::width::text_width;
 use serde::Deserialize;
 use serde::de::IntoDeserializer;
 use std::collections::BTreeMap;

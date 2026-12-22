@@ -6,3 +6,4 @@ pub mod nonblocking;
 pub mod state_file;
 pub mod sys;
 pub mod text;
+pub mod width;
