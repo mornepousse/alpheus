@@ -246,8 +246,14 @@ pub fn save_timer(state_dir: &Path, text: Option<&str>) -> io::Result<()> {
     }
 }
 
+/// Whether `name` names an entry of the folder itself: not empty, no `/`, no NUL, not `.` or `..`.
+/// A remembered or chosen name passes this before it is joined to the folder.
+pub fn is_plain_name(name: &str) -> bool {
+    !name.is_empty() && name != "." && name != ".." && !name.contains(['/', '\0'])
+}
+
 /// The wallpaper's remembered name: the file's text without its final newline, when it is a plain
-/// name (`wallpaper::is_plain_name`: no `/`, never `.` or `..`) of valid UTF-8 within
+/// name (`is_plain_name`: no `/`, never `.` or `..`) of valid UTF-8 within
 /// `WALLPAPER_READ_CAP`, read through `read_private` (a regular file of ours, never a link). Any
 /// other case is None: nothing is re-applied. Only the newline is taken off, so a name that starts
 /// or ends with a space comes back as it was written.
@@ -255,7 +261,7 @@ pub fn read_wallpaper(state_dir: &Path) -> Option<String> {
     let PrivateRead::Bytes(bytes) = read_private(state_dir, WALLPAPER_FILE, WALLPAPER_READ_CAP) else { return None };
     let text = String::from_utf8(bytes).ok()?;
     let name = text.strip_suffix('\n').unwrap_or(&text);
-    crate::features::wallpaper::is_plain_name(name).then(|| name.to_string())
+    is_plain_name(name).then(|| name.to_string())
 }
 
 /// Saves the wallpaper's name, one line; a name that is not plain is refused (never written).
