@@ -164,6 +164,57 @@ fn the_route_holds_one_mapper_per_leaf() {
     assert_eq!(by_feature.get("failed").copied().unwrap_or(0), ROUTE_FAILED_METHODS, "lower ROUTE_FAILED_METHODS to the figure found");
 }
 
+/// The traits `App` implements: the root's own seams and the handlers the toolkit and the Wayland
+/// dispatch ask for. A new local trait is a way round `app_gets_no_new_method`.
+const APP_TRAITS: &[&str] = &[
+    "Applier",
+    "DeferredRedraw",
+    "WindowsFeed",
+    "ProvidesRegistryState",
+    "CompositorHandler",
+    "DataDeviceHandler",
+    "DataOfferHandler",
+    "DataSourceHandler",
+    "Dispatch",
+    "KeyboardHandler",
+    "LayerShellHandler",
+    "OutputHandler",
+    "PointerHandler",
+    "PopupHandler",
+    "SeatHandler",
+    "ShmHandler",
+    "WindowHandler",
+];
+
+/// The traits of the `impl <Trait> for App {` blocks of `code` that `APP_TRAITS` does not list.
+fn unlisted_app_traits(code: &str) -> Vec<String> {
+    code.lines()
+        .filter_map(|l| {
+            l.strip_prefix("impl ")?.strip_suffix(" {")?.rsplit_once(" for ").filter(|(_, ty)| *ty == "App" || ty.ends_with("::App"))
+        })
+        .map(|(tr, _)| tr.split('<').next().unwrap_or(tr).rsplit("::").next().unwrap_or(tr).to_string())
+        .filter(|name| !APP_TRAITS.contains(&name.as_str()))
+        .collect()
+}
+
+#[test]
+fn app_gets_no_new_trait() {
+    let mut unlisted = Vec::new();
+    for (path, text) in daemon_sources(&daemon()) {
+        unlisted.extend(unlisted_app_traits(&text).into_iter().map(|t| format!("{t} in {path}")));
+    }
+    assert!(
+        unlisted.is_empty(),
+        "a trait on App is a method count the ratchet cannot see: {unlisted:?}: implement it on the feature's object, or list it in APP_TRAITS with a reason"
+    );
+}
+
+#[test]
+fn the_trait_ratchet_bites() {
+    assert_eq!(unlisted_app_traits("impl Dispatch<X, ()> for App {\nimpl crate::startup::WindowsFeed for App {\n"), Vec::<String>::new());
+    assert_eq!(unlisted_app_traits("impl MyNewSeam for App {\n    fn x(&self) {}\n"), ["MyNewSeam"]);
+}
+
 #[test]
 fn app_gets_no_new_method() {
     let found = per_file(&daemon_sources(&daemon()));
