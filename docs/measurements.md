@@ -1523,3 +1523,43 @@ a line of 10 % of the gesture.
 Verdict: not kept, no code. The rule (at least 10 % of the gesture, same pixels, no resident cost) is out of
 reach by one to two orders of magnitude; the cost is the glyphs, which P7 already measured (a warm glyph about
 185 ns, a blend about 1 ns per pixel) and stopped.
+
+## The pilot's host (2026-12-22)
+
+Base `644f6971` against the tip of `refactor/pilot-host` (`8c0170ff`): the
+popup host, the facade and the quick, tools and launcher openings moved onto it.
+
+Method: release builds in two target directories on pc-simu-vpn, one sitting,
+under `nice -n 19 flock -o`; `cpu` suite `--test-threads=1`, base and tip
+alternated, 3 runs each; `memory` suite once each, then the startup test 3
+runs each. Ranges are min to max of the runs. No cpu test covers the calendar
+or tooltips, so they are not in the table.
+
+| Gesture (total / burst, ms) | Base | Tip |
+|---|---|---|
+| Quick panel open | 2.2-2.4 / 1.8-2.0 | 2.1 / 1.7-1.8 |
+| Wi-Fi detail, 40 networks | 3.7-3.8 / 1.1-1.6 | 3.7-4.0 / 1.0-1.9 |
+| Launcher dmenu open, 2000 lines | 3.3-3.6 / 1.5-3.5 | 3.3-3.4 / 2.0-2.2 |
+| Launcher dmenu typing, 2000 lines | 6.6-7.5 / 2.6-3.1 | 6.5-7.0 / 2.4-3.0 |
+| `alpheus-launch --dmenu` client | 0.7-0.8 / 0.7-0.8 | 0.7-0.8 / 0.7-0.8 |
+| Launcher emoji typing | 8.5-8.6 / 2.4-3.0 | 8.5-8.6 / 2.6-3.0 |
+| Startup, 3 outputs | 5.1-5.2 / 3.2-4.5 | 4.8-5.4 / 3.3-3.8 |
+| Super+X open | 16.6-17.2 / 6.6-7.4 | 16.8-17.5 / 7.2-7.4 |
+| Super+X reopen | 15.9-16.6 / 5.4-6.5 | 15.6-16.5 / 5.8-6.1 |
+
+Memory (KB, startup test, 3 runs each): startup PSS 11255-11296 on the base,
+11515-11523 on the tip (+260); after warm-up 12203-12255 against 12522-12555
+(+300). The tip shows the same offset (+250 to +350) on the quick, calculator
+and tools cold figures, so it is a shared-page baseline, not a per-popup cost:
+the popups' own open costs are equal or lower (quick panel 650 base, 394 tip;
+Wi-Fi detail 1070, 814). The stripped `alpheus-demon` grows by 12 KB (10 560 440
+to 10 572 728 bytes). Wake-ups at rest: 0 after the quick panel, 0 with the
+launcher's keyboard kept, on both.
+
+Super+X reopen: its burst ceiling (5 ms) is exceeded on the base as well
+(5.4-6.5 ms), so the failure of `super_x_panel_reopen_cpu` is not the pilot's;
+the tip is within the same range.
+
+Conclusion: CPU flat on every gesture, wake-ups unchanged at zero, memory up
+by about 0.26 MB of resident baseline (startup 11.5 MB, under the 15 MB budget),
+unexplained by the 12 KB of code and to look at in the next batch.
