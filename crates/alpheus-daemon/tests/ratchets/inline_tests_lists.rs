@@ -5,7 +5,7 @@
 pub const OVER: &[(&str, usize)] = &[
     ("crates/alpheus-base/src/log.rs", 88),
     ("crates/alpheus-base/src/sys.rs", 82),
-    ("crates/alpheus-base/src/state_file.rs", 389),
+    ("crates/alpheus-base/src/state_file.rs", 367),
     ("crates/alpheus-center/src/app/action.rs", 109),
     ("crates/alpheus-center/src/app/keymap.rs", 108),
     ("crates/alpheus-center/src/app/mouse.rs", 261),
