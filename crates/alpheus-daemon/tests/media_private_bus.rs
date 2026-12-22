@@ -8,11 +8,11 @@ mod common;
 use alpheus_common::theme::Mode;
 use alpheus_daemon::config::MediaConfig;
 use alpheus_daemon::features::media::{Control, MAX_PLAYERS, MediaView};
-use alpheus_daemon::link::{LinkOutput, SessionLink};
 use alpheus_daemon::session_bus::bus::{Call, Incoming, SessionBus, refusal};
 use alpheus_daemon::session_bus::codec;
+use alpheus_daemon::session_bus::conn::{BusOutput, SessionConn};
 use alpheus_daemon::session_bus::mpris::Mpris;
-use alpheus_daemon::session_bus::router::{Role, Tray, TrayOutput};
+use alpheus_daemon::session_bus::router::Role;
 use common::mpris::{FakePlayer, Spec, metadata};
 use common::portal::FakePortal;
 use common::sni::FakeWatcher;
@@ -394,7 +394,7 @@ fn a_stranger_broadcasting_on_the_mpris_object_changes_nothing() {
 }
 
 /// Pumps `tray` as the bar's loop does until `done` holds or `within` passes; every non-empty output.
-fn pump_tray(tray: &mut Tray, within: Duration, done: impl Fn(&Tray) -> bool) -> Vec<TrayOutput> {
+fn pump_tray(tray: &mut SessionConn, within: Duration, done: impl Fn(&SessionConn) -> bool) -> Vec<BusOutput> {
     let end = Instant::now() + within;
     let mut outs = Vec::new();
     loop {
@@ -405,7 +405,7 @@ fn pump_tray(tray: &mut Tray, within: Duration, done: impl Fn(&Tray) -> bool) ->
         if tray.has_deferred() {
             out.merge(tray.take_deferred());
         }
-        if out != TrayOutput::default() {
+        if out != BusOutput::default() {
             outs.push(out);
         }
         if done(&*tray) || Instant::now() >= end {
@@ -415,7 +415,7 @@ fn pump_tray(tray: &mut Tray, within: Duration, done: impl Fn(&Tray) -> bool) ->
     }
 }
 
-fn media_loaded(t: &Tray) -> bool {
+fn media_loaded(t: &SessionConn) -> bool {
     t.media().is_some_and(|m| m.view().is_some()) && t.next_deadline().is_none()
 }
 
@@ -424,7 +424,7 @@ fn media_loaded(t: &Tray) -> bool {
 fn the_tray_carries_the_media_module_on_its_connection() {
     let bus = PrivateBus::start("media-tray");
     let tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
-    let mut tray = Tray::start(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
+    let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
     tray.start_media(&MediaConfig::default());
     tray.start_media(&MediaConfig::default()); // a second call is a no-op
     let outs = pump_tray(&mut tray, Duration::from_secs(5), media_loaded);
@@ -436,7 +436,7 @@ fn the_tray_carries_the_media_module_on_its_connection() {
     assert_eq!(tray.next_deadline(), None, "nothing pending: no timer");
     // The player's own signals reach the consumer through the tray's routing, and the bar hears of it.
     tidewave.set("PlaybackStatus", common::mpris::text("Paused"));
-    let paused = |t: &Tray| t.media().is_some_and(|m| m.view() == shown(false, "Harbor Lights"));
+    let paused = |t: &SessionConn| t.media().is_some_and(|m| m.view() == shown(false, "Harbor Lights"));
     let outs = pump_tray(&mut tray, Duration::from_secs(5), paused);
     assert!(outs.iter().any(|o| o.media == Some(shown(false, "Harbor Lights"))), "{outs:?}");
 }
@@ -448,15 +448,15 @@ fn the_trays_watcher_changing_hands_leaves_the_players_alone() {
     let bus = PrivateBus::start("media-watcher");
     let other = FakeWatcher::start(&bus);
     let tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
-    let mut tray = Tray::start(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
+    let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
     tray.start_media(&MediaConfig::default());
-    pump_tray(&mut tray, Duration::from_secs(5), |t| matches!(t.role(), Role::HostOnly { .. }) && media_loaded(t));
-    assert!(matches!(tray.role(), Role::HostOnly { .. }) && media_loaded(&tray));
+    pump_tray(&mut tray, Duration::from_secs(5), |t| matches!(t.role(), Some(Role::HostOnly { .. })) && media_loaded(t));
+    assert!(matches!(tray.role(), Some(Role::HostOnly { .. })) && media_loaded(&tray));
     let before = tidewave.calls();
     other.kill();
-    let mut outs = pump_tray(&mut tray, Duration::from_secs(5), |t| *t.role() == Role::Watcher && t.next_deadline().is_none());
+    let mut outs = pump_tray(&mut tray, Duration::from_secs(5), |t| t.role() == Some(&Role::Watcher) && t.next_deadline().is_none());
     outs.extend(pump_tray(&mut tray, Duration::from_millis(300), |_| false));
-    assert_eq!(*tray.role(), Role::Watcher, "the takeover still happens: {outs:?}");
+    assert_eq!(tray.role(), Some(&Role::Watcher), "the takeover still happens: {outs:?}");
     assert_eq!(tray.media().map(|m| m.players().len()), Some(1));
     assert_eq!(tidewave.calls(), before, "nothing re-read");
     assert!(outs.iter().all(|o| o.media.is_none()), "the bar's media text untouched: {outs:?}");
@@ -468,7 +468,7 @@ fn the_trays_watcher_changing_hands_leaves_the_players_alone() {
 fn a_dead_session_bus_takes_the_media_module_away() {
     let mut bus = PrivateBus::start("media-bus-dies");
     let _tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
-    let mut tray = Tray::start(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
+    let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
     tray.start_media(&MediaConfig::default());
     pump_tray(&mut tray, Duration::from_secs(5), media_loaded);
     bus.kill();
@@ -476,11 +476,11 @@ fn a_dead_session_bus_takes_the_media_module_away() {
     let closed = outs.iter().find(|o| o.bus_closed).expect("bus_closed");
     assert_eq!(closed.media, Some(None), "the module goes with the bus");
     assert_eq!(tray.next_deadline(), None, "nothing left pending");
-    assert_eq!(tray.on_readable(), TrayOutput::default(), "a read afterwards does nothing");
+    assert_eq!(tray.on_readable(), BusOutput::default(), "a read afterwards does nothing");
 }
 
 /// Pumps `link` until `done` holds or `within` passes; every non-empty output.
-fn pump_link(link: &mut SessionLink, within: Duration, done: impl Fn(&SessionLink) -> bool) -> Vec<LinkOutput> {
+fn pump_link(link: &mut SessionConn, within: Duration, done: impl Fn(&SessionConn) -> bool) -> Vec<BusOutput> {
     let end = Instant::now() + within;
     let mut outs = Vec::new();
     while !done(&*link) && Instant::now() < end {
@@ -488,7 +488,7 @@ fn pump_link(link: &mut SessionLink, within: Duration, done: impl Fn(&SessionLin
         if link.next_deadline().is_some_and(|d| d <= Instant::now()) {
             out.merge(link.on_deadline(Instant::now()));
         }
-        if out != LinkOutput::default() {
+        if out != BusOutput::default() {
             outs.push(out);
         }
         thread::sleep(Duration::from_millis(5));
@@ -502,14 +502,14 @@ fn one_link_serves_the_players_and_the_portal() {
     let bus = PrivateBus::start("media-link-both");
     let portal = FakePortal::start(&bus, 2);
     let tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
-    let mut link = SessionLink::new(SessionBus::at(&bus.address).unwrap());
+    let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
     // The bar's order at startup: the media module opens the link, the portal joins it.
     link.start_media(&MediaConfig::default());
     link.start_appearance();
     let outs = pump_link(&mut link, Duration::from_secs(5), |l| {
         l.pending() == 0 && l.portal().is_some() && l.media().is_some_and(|m| m.view().is_some())
     });
-    assert!(outs.iter().any(|o| o.mode == Some(Mode::Light)), "{outs:?}");
+    assert!(outs.iter().any(|o| o.appearance == Some(Mode::Light)), "{outs:?}");
     assert!(outs.iter().any(|o| o.media == Some(shown(true, "Harbor Lights"))), "{outs:?}");
     assert_eq!(portal.calls().len(), 1, "one ReadOne");
     assert_eq!(tidewave.calls(), [GET_ALL, IDENTITY]);
@@ -526,12 +526,12 @@ fn a_link_for_the_players_alone_never_asks_the_portal() {
     let bus = PrivateBus::start("media-link-alone");
     let portal = FakePortal::start(&bus, 2);
     let _tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
-    let mut link = SessionLink::new(SessionBus::at(&bus.address).unwrap());
+    let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
     link.start_media(&MediaConfig::default());
     pump_link(&mut link, Duration::from_secs(5), |l| l.pending() == 0 && l.media().is_some_and(|m| m.view().is_some()));
     portal.set(1);
     let outs = pump_link(&mut link, Duration::from_millis(300), |_| false);
-    assert!(outs.iter().all(|o| o.mode.is_none()), "no rule for the portal: {outs:?}");
+    assert!(outs.iter().all(|o| o.appearance.is_none()), "no rule for the portal: {outs:?}");
     assert_eq!((portal.calls().len(), link.portal(), link.follows_portal()), (0, None, false));
 }
 
@@ -540,12 +540,12 @@ fn a_link_for_the_players_alone_never_asks_the_portal() {
 fn a_dead_bus_closes_the_link_and_hides_the_media() {
     let mut bus = PrivateBus::start("media-link-dies");
     let _tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
-    let mut link = SessionLink::new(SessionBus::at(&bus.address).unwrap());
+    let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
     link.start_media(&MediaConfig::default());
     pump_link(&mut link, Duration::from_secs(5), |l| l.pending() == 0 && l.media().is_some_and(|m| m.view().is_some()));
     bus.kill();
     let outs = pump_link(&mut link, Duration::from_secs(5), |_| false);
-    let closed = outs.iter().find(|o| o.closed).expect("closed");
+    let closed = outs.iter().find(|o| o.bus_closed).expect("closed");
     assert_eq!(closed.media, Some(None));
     assert_eq!((link.pending(), link.next_deadline()), (0, None));
 }

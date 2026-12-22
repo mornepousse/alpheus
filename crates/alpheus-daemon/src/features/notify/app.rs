@@ -13,11 +13,10 @@
 use crate::config::ModuleId;
 use crate::features::dnd::dnd_end_unix;
 use crate::features::notify::{Center, NotifyView};
-use crate::features::tray::notifications_of;
-use crate::link::{Host, LinkOutput, LinkUser, host};
 use crate::log::write as log;
+use crate::session_bus::conn::BusOutput;
 use crate::session_bus::notifications::{Notifications, minute_now};
-use crate::session_bus::router::TrayOutput;
+use crate::startup::bus::{BusUser, Host};
 use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request};
@@ -37,35 +36,26 @@ pub fn bell_lines(before: Option<NotifyView>, after: NotifyView) -> Vec<&'static
 }
 
 impl App {
-    /// The notifications server, once, at startup (`wanted`: in `modules`). It goes on the tray's
-    /// connection when the tray runs; otherwise on the bar's link, opened here or joined. Without the
-    /// module: nothing, no RequestName.
+    /// The notifications server, once, at startup (`wanted`: in `modules`), on the session bus:
+    /// opened here or joined. Without the module: nothing, no RequestName.
     pub(crate) fn start_notifications(&mut self, wanted: bool) {
-        match host(wanted, self.buses()) {
+        match self.bus.host(wanted) {
             Host::Nothing => {}
             Host::NoBus => {
                 log("notifications: no session bus");
                 self.bell_without_server();
             }
-            Host::OnTray => {
-                if let Some(tray) = self.tray.conn_mut() {
-                    tray.start_notifications(&self.bar.config.notifications, self.dnd.on());
-                }
-                log("notifications: on the tray's session bus");
-                // Its RequestName is pending (the tray's deadline timer), its first view deferred.
-                self.tray_output(TrayOutput::default());
-            }
-            Host::OnLink | Host::OwnBus => {
-                if self.link.session.is_none() && !self.open_link(LinkUser::Notifications) {
+            Host::OnBus | Host::OwnBus => {
+                if self.bus.conn().is_none() && !self.open_bus(BusUser::Notifications) {
                     self.bell_without_server();
                     return;
                 }
-                if let Some(link) = self.link.session.as_mut() {
-                    link.start_notifications(&self.bar.config.notifications, self.dnd.on());
+                if let Some(conn) = self.bus.conn_mut() {
+                    conn.start_notifications(&self.bar.config.notifications, self.dnd.on());
                 }
-                log("notifications: on the bar's session bus");
-                // Its first view waits in the link (`has_ready`): `link_sync` routes it from an idle.
-                self.link_output(LinkOutput::default());
+                log("notifications: on the session bus");
+                // Its RequestName is pending (the deadline timer), its first view deferred.
+                self.bus_output(BusOutput::default());
             }
         }
     }
@@ -76,10 +66,9 @@ impl App {
         self.notify_view(NotifyView { unread: 0, dnd: self.dnd.on(), serving: false });
     }
 
-    /// The server, wherever it lives (`notifications_of` is a free function of the two places, so a
-    /// caller that already borrows other fields of `App` can call it too).
+    /// The server (`BusApp::notifications`, for a caller that already borrows other fields of `App`).
     pub(crate) fn notifications(&self) -> Option<&Notifications> {
-        notifications_of(self.tray.conn(), self.link.session.as_ref())
+        self.bus.notifications()
     }
 
     /// The bell's new view: repainted when the bar shows a change, one line per changed state.

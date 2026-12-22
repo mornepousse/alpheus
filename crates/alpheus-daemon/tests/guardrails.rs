@@ -849,10 +849,10 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
     assert!(dispatch < drain, "drained after the dispatch returns, never inside it: {run}");
 }
 
-/// The settle rounds (link.rs, session_bus/router.rs) stop after `SETTLE_ROUNDS`, and
+/// The settle rounds (session_bus/conn.rs) stop after `SETTLE_ROUNDS`, and
 /// what the last round's flush drained waits in the bus's `ready`, which no fd event announces (the
-/// socket was read already). After every callback, `link_sync` and `tray_sync` route it from one
-/// idle read. libdbus's flush reads only when its write has to wait, so no private bus builds that
+/// socket was read already). After every callback, `bus_sync` routes it from one idle read.
+/// libdbus's flush reads only when its write has to wait, so no private bus builds that
 /// state on demand: the wiring is checked in the source.
 #[test]
 fn answers_left_by_the_settle_rounds_are_routed_from_an_idle() {
@@ -860,17 +860,16 @@ fn answers_left_by_the_settle_rounds_are_routed_from_an_idle() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (link, bridge) = (src("link.rs"), src("features/tray/bridge/mod.rs"));
-    for (body, ready, read) in [
-        (function_body(&link, "pub(crate) fn link_sync("), "SessionLink::has_ready", "app.link_readable()"),
-        (function_body(&bridge, "fn tray_sync("), "Tray::has_ready", "app.tray_readable()"),
-    ] {
-        let (at, idle) = (body.find(ready), body.find("insert_idle"));
-        assert!(at.is_some() && idle.is_some(), "{ready} must queue an idle: {body}");
-        assert!(body[idle.unwrap_or(0)..].contains(read), "the idle must read: {read}: {body}");
-    }
-    let mpris_do = function_body(&bridge, "pub(crate) fn mpris_do(");
-    assert!(mpris_do.contains("self.link_sync()") && mpris_do.contains("self.tray_sync()"), "mpris_do ends in the syncs: {mpris_do}");
+    let bus = src("startup/bus/mod.rs");
+    let body = function_body(&bus, "pub(crate) fn bus_sync(");
+    let (at, idle) = (body.find("SessionConn::has_ready"), body.find("insert_idle"));
+    assert!(at.is_some() && idle.is_some(), "has_ready must queue an idle: {body}");
+    assert!(body[idle.unwrap_or(0)..].contains("app.bus_readable()"), "the idle must read: {body}");
+    let mpris_do = function_body(&bus, "pub(crate) fn mpris_do(");
+    assert!(mpris_do.contains("self.bus_sync()"), "mpris_do ends in the sync: {mpris_do}");
+    let bridge = src("features/tray/bridge/mod.rs");
+    let tray_sync = function_body(&bridge, "pub(crate) fn tray_sync(");
+    assert!(tray_sync.contains("self.bus_sync()"), "tray_sync runs the bus's sync: {tray_sync}");
 }
 
 /// Three small orderings no fake Wayland surface can exercise. `menu_repaint` finds its bar by the popup's parent SURFACE
@@ -1121,15 +1120,10 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("startup/mod.rs", "thread::Builder", 1),
         // The launcher's listening socket (its fd: the one thing at rest) and one watch per connection being read.
         ("shell/socket/glue/mod.rs", "Generic::new", 2),
-        // The tray's session-bus fd (only inserted when "tray" is in modules and a
-        // session bus answers — an unused module costs nothing at runtime, but the call itself is
-        // still in the source).
-        ("startup/mod.rs", "Generic::new", 1),
         // The media popup's tick, the power menu's question, the tray's calls, the privacy off-delay and the tooltip's, in `MediaApp`, `PowerApp`, `TrayApp`, `PrivacyApp` and `HoverApp`: each armed only while pending.
         ("features/media/media_app.rs", "Timer::", 1),
         ("features/power/power_app.rs", "Timer::", 1),
         ("features/privacy/privacy_app.rs", "Timer::", 1),
-        ("features/tray/app/mod.rs", "Timer::", 1),
         ("wayland/hover_app/mod.rs", "Timer::", 1),
         // The camera scan's debounce (see "A burst of camera triggers is scanned at most one second after its first" in
         // `docs/decisions.md`), built in `Camera::new`: armed only for 300 ms after a device open, close, creation or removal.
@@ -1156,9 +1150,9 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // second sample (300 ms after the open) or a force-kill question (3 s) is pending, disarmed
         // by `launcher_close` and `launcher_fail`.
         ("features/processes/app/mod.rs", "Timer::", 1),
-        // The bar's session link's timer, built in `LinkState::new`: armed only while one of its
-        // calls is pending — the portal's ReadOne, an MPRIS listing or read (2 s at most each).
-        ("link.rs", "Timer::", 1),
+        // The session bus's timer, built in `BusApp::new`: armed only while one of its calls is
+        // pending — the tray's, the portal's ReadOne, an MPRIS listing or read (2 s at most each).
+        ("startup/bus/mod.rs", "Timer::", 1),
         // The displays' one DeadlineTimer: the hotplug debounce (500 ms after a
         // change of screens), the watchdog (5 s, while a configuration waits for its answer) or the
         // trial (15 s), armed only while one of them is pending.
@@ -1187,11 +1181,11 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // Bluetooth detail is open or a call is in flight, removed with it; readable only when BlueZ
         // answers or calls the agent.
         ("features/quick/bt_app.rs", "Generic::new", 1),
-        // The bar's own session link: only when the tray module is off
-        // and mode = "auto" or the media module needs the session bus, ONE connection for both;
-        // readable only when the portal or a player speaks. Its deadline timer, above, is
-        // armed only while one of its calls is pending.
-        ("link.rs", "Generic::new", 1),
+        // The session bus: ONE connection for the tray, the portal, the media module, the
+        // notifications server and the failed-units count, opened by whichever needs it first;
+        // readable only when the bus speaks. Its deadline timer, above, is armed only while one of
+        // its calls is pending.
+        ("startup/bus/mod.rs", "Generic::new", 1),
         // The scan: started at open, ends once its catalog is delivered.
         ("features/launcher/scan/mod.rs", "thread::Builder", 1),
         // Quick Look's loader (owner's decision, 2026-12-16; "Quick Look loads off the loop" in `docs/decisions.md`): one short-lived thread, behind its running flag.
@@ -1686,7 +1680,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "appearance/mod.rs",
     "state_file.rs",
     "features/notify/app.rs",
-    "link.rs",
+    "startup/bus/mod.rs",
     "features/failed/app/mod.rs",
     "background.rs",
     "painter/",
@@ -2342,7 +2336,7 @@ fn the_startup_theme_is_resolved_again_after_the_watch_and_the_portal() {
     let at = |needle: &str| prod.find(needle).unwrap_or_else(|| panic!("{needle} not found in startup.rs"));
     let last = at("state.theme_changed();");
     assert_eq!(prod.matches("state.theme_changed();").count(), 1);
-    for before in ["crate::watch::start(", "start_tray(state, handle)", "state.follow_portal_if_auto();", "state.publish_mode();"] {
+    for before in ["crate::watch::start(", "state.start_tray(want.tray)", "state.follow_portal_if_auto();", "state.publish_mode();"] {
         assert!(at(before) < last, "{before} must come before the startup re-resolve");
     }
 }

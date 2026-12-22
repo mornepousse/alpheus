@@ -95,7 +95,6 @@ pub const OUT_OF_ORDER: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/pipewire/sound.rs", 2),
     ("crates/alpheus-daemon/src/segments/mod.rs", 8),
     ("crates/alpheus-daemon/src/session_bus/bus/mod.rs", 2),
-    ("crates/alpheus-daemon/src/session_bus/router.rs", 1),
     ("crates/alpheus-daemon/src/sources/dbus/dbusrs_bus/mod.rs", 6),
     ("crates/alpheus-daemon/src/sources/dbus/signal.rs", 8),
     ("crates/alpheus-daemon/src/sources/dbus/uplink/mod.rs", 1),

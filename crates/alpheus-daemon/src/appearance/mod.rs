@@ -21,11 +21,11 @@
 //! See: docs/features/themes.md (the mode and how it is followed), docs/features/hooks.md,
 //! docs/decisions.md ("A closed session bus is never reconnected").
 
-use crate::link::{Host, LinkOutput, LinkUser, host};
 use crate::log::write as log;
 use crate::session_bus::bus::{Call, CallError, CallId, Outbox};
 use crate::session_bus::codec::Reply;
-use crate::session_bus::router::TrayOutput;
+use crate::session_bus::conn::BusOutput;
+use crate::startup::bus::{BusUser, Host};
 use crate::state_file;
 use crate::wayland::App;
 use alpheus_common::theme::Mode;
@@ -203,35 +203,28 @@ pub fn repaint_needed(setting: ModeSetting, before: Option<Mode>, after: Mode) -
 }
 
 impl App {
-    /// With `mode = "auto"`, follows the portal once. It goes on the tray's connection when the tray
-    /// runs; otherwise on the bar's link, opened here or joined (the media module may have opened it).
-    /// Called after `start_tray` and `start_media` at startup, and in `theme_changed` right after the
-    /// new settings are stored. Either way one connection serves everything.
+    /// With `mode = "auto"`, follows the portal once, on the session bus: opened here or joined (the
+    /// tray or the media module may have opened it). Called after `start_tray` and `start_media`
+    /// at startup, and in `theme_changed` right after the new settings are stored. One connection
+    /// serves everything.
     pub(crate) fn follow_portal_if_auto(&mut self) {
-        match host(portal_wanted(self.theme.settings.mode, self.theme.portal_tried), self.buses()) {
+        match self.bus.host(portal_wanted(self.theme.settings.mode, self.theme.portal_tried)) {
             Host::Nothing => return,
-            Host::OnTray => {
-                if let Some(tray) = self.tray.conn_mut() {
-                    tray.start_appearance();
-                }
-                // Its ReadOne is pending: the tray's deadline timer is armed for it.
-                self.tray_output(TrayOutput::default());
-            }
             Host::NoBus => log("appearance: no session bus; dark"),
-            Host::OnLink | Host::OwnBus => {
-                if self.link.session.is_some() || self.open_link(LinkUser::Appearance) {
-                    if let Some(link) = self.link.session.as_mut() {
-                        link.start_appearance();
+            Host::OnBus | Host::OwnBus => {
+                if self.bus.conn().is_some() || self.open_bus(BusUser::Appearance) {
+                    if let Some(conn) = self.bus.conn_mut() {
+                        conn.start_appearance();
                     }
-                    // Its ReadOne is pending: the link's deadline timer is armed for it.
-                    self.link_output(LinkOutput::default());
+                    // Its ReadOne is pending: the deadline timer is armed for it.
+                    self.bus_output(BusOutput::default());
                 }
             }
         }
         self.theme.portal_tried = true;
     }
 
-    /// The portal's word, from either connection: re-resolved and repainted only when
+    /// The portal's word: re-resolved and repainted only when
     /// the mode in effect changes.
     pub(crate) fn portal_said(&mut self, mode: Mode) {
         let repaint = repaint_needed(self.theme.settings.mode, self.theme.portal_mode, mode);

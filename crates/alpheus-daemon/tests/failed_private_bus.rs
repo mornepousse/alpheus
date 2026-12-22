@@ -5,9 +5,8 @@
 
 mod common;
 
-use alpheus_daemon::link::{LinkOutput, SessionLink};
 use alpheus_daemon::session_bus::bus::SessionBus;
-use alpheus_daemon::session_bus::router::{Tray, TrayOutput};
+use alpheus_daemon::session_bus::conn::{BusOutput, SessionConn};
 use common::{FakeSystemd, PrivateBus};
 use std::path::PathBuf;
 use std::thread;
@@ -15,11 +14,11 @@ use std::time::{Duration, Instant};
 
 /// Pumps `link` as the bar's loop does (readable, then any due deadline) for `within`, collecting
 /// the user counts it reports, until `done` holds on them.
-fn pump(link: &mut SessionLink, within: Duration, seen: &mut Vec<Option<u32>>, done: impl Fn(&[Option<u32>]) -> bool) {
+fn pump(link: &mut SessionConn, within: Duration, seen: &mut Vec<Option<u32>>, done: impl Fn(&[Option<u32>]) -> bool) {
     let end = Instant::now() + within;
     while !done(seen) && Instant::now() < end {
         let mut out = link.on_readable();
-        if out == LinkOutput::default() && link.next_deadline().is_some_and(|d| d <= Instant::now()) {
+        if out == BusOutput::default() && link.next_deadline().is_some_and(|d| d <= Instant::now()) {
             out = link.on_deadline(Instant::now());
         }
         seen.extend(out.user_units);
@@ -27,8 +26,8 @@ fn pump(link: &mut SessionLink, within: Duration, seen: &mut Vec<Option<u32>>, d
     }
 }
 
-fn link_on(bus: &PrivateBus, subscribe: bool) -> SessionLink {
-    let mut link = SessionLink::new(SessionBus::at(&bus.address).unwrap());
+fn link_on(bus: &PrivateBus, subscribe: bool) -> SessionConn {
+    let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
     link.start_failed(subscribe);
     link
 }
@@ -131,13 +130,13 @@ fn no_user_manager_is_unknown_until_it_arrives() {
 fn on_the_tray_s_connection_too() {
     let bus = PrivateBus::start("failed-tray");
     let systemd = FakeSystemd::serve(&bus, 1);
-    let mut tray = Tray::start(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
+    let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
     tray.start_failed(true);
     let mut seen = Vec::new();
     let mut pump = |seen: &mut Vec<Option<u32>>, n: usize| {
         let end = Instant::now() + Duration::from_secs(5);
         while seen.len() < n && Instant::now() < end {
-            let mut out: TrayOutput = tray.on_readable();
+            let mut out: BusOutput = tray.on_readable();
             if tray.next_deadline().is_some_and(|d| d <= Instant::now()) {
                 out.merge(tray.on_deadline(Instant::now()));
             }

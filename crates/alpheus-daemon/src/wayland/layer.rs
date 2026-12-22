@@ -58,9 +58,9 @@ impl CompositorHandler for App {
         if !self.tray.clear_frame_of(surface) {
             return;
         }
-        let Some(tray) = self.tray.conn_mut() else { return };
-        let out = tray.on_frame();
-        self.tray_output(out);
+        let Some(conn) = self.bus.conn_mut() else { return };
+        let out = conn.on_frame();
+        self.bus_output(out);
     }
     fn surface_enter(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
     fn surface_leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}

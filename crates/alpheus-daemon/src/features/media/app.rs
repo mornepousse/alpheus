@@ -12,7 +12,6 @@
 use crate::actions::Button;
 use crate::features::media::popup::{MediaAction, MediaPopup};
 use crate::features::media::{self, MediaView, Players};
-use crate::features::tray::mpris_of;
 use crate::keys::Key;
 use crate::log::write as log;
 use crate::session_bus::mpris::Mpris;
@@ -50,7 +49,7 @@ impl App {
         // The bar shows the module only for a shown player, so this guard is reached only by a race
         // (the player stops between the draw and the click); no test covers it, and without it an
         // empty framed popup would open.
-        let Some(mpris) = mpris_of(self.tray.conn(), self.link.session.as_ref()) else { return };
+        let Some(mpris) = self.bus.media() else { return };
         let players = Mpris::players(mpris);
         if players.shown().next().is_none() {
             return;
@@ -64,8 +63,8 @@ impl App {
     pub(crate) fn media_with(&mut self, f: impl FnOnce(&mut MediaPopup, &Players) -> MediaAction) -> MediaAction {
         // Taking the three fields out of `self` at once lets the borrow checker see that the popup
         // (changed) and the players (only read) are different things.
-        let App { tray, link, popup, .. } = self;
-        let Some(mpris) = mpris_of(tray.conn(), link.session.as_ref()) else { return MediaAction::Nothing };
+        let App { bus, popup, .. } = self;
+        let Some(mpris) = bus.media() else { return MediaAction::Nothing };
         match popup.body_mut() {
             Some(PopupBody::Media(p)) => f(p, mpris.players()),
             _ => MediaAction::Nothing,
@@ -121,8 +120,8 @@ impl App {
         let now = Instant::now();
         let rows = {
             // As in `media_with`: the popup is changed (`fit`), the players only read.
-            let App { tray, link, popup, .. } = &mut *self;
-            match (mpris_of(tray.conn(), link.session.as_ref()), popup.body_mut()) {
+            let App { bus, popup, .. } = &mut *self;
+            match (bus.media(), popup.body_mut()) {
                 (Some(mpris), Some(body)) => match body {
                     PopupBody::Media(p) if mpris.players().shown().next().is_some() => {
                         let players = mpris.players();
@@ -151,7 +150,7 @@ impl App {
         // How long until the next redraw, if one is due: needs a connection, an active player and
         // a position it knows.
         let mut due = None;
-        if let Some(mpris) = mpris_of(self.tray.conn(), self.link.session.as_ref())
+        if let Some(mpris) = self.bus.media()
             && let Some(player) = mpris.players().active()
         {
             due = media::popup::player_tick(open, player, now);

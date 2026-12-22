@@ -1,0 +1,353 @@
+//! The session bus on the daemon: the one connection every client rides (`BusApp`), the rule that
+//! decides who opens it, and the one fan-out (`bus_output`) that tells the features what it
+//! delivered, in the order of `BUS_ORDER`.
+//!
+//! Never:
+//! - open a second connection, or reconnect once it closed: whoever needs the bus first opens it
+//!   and the others join (`one_connection_at_most_whoever_asks_first`);
+//! - reorder `BUS_ORDER` without the reason: it is the contract
+//!   (`bus_order_is_the_documented_order`);
+//! - arm the timer except while a call is pending, or queue the same idle callback twice;
+//! - add a thread.
+//!
+//! See: docs/ARCHITECTURE.md ("One session bus owner"), docs/decisions.md ("A closed session bus is
+//! never reconnected", "One session bus, one fan-out").
+
+mod order;
+
+use crate::deadline::DeadlineTimer;
+use crate::features::tray::{tray_icons_redraw, tray_menu_closed, tray_menu_gone_with_bus, tray_menu_open};
+use crate::log::write as log;
+use crate::session_bus::bus::SessionBus;
+use crate::session_bus::conn::{BusOutput, SessionConn};
+use crate::session_bus::mpris::Mpris;
+use crate::session_bus::notifications::Notifications;
+use crate::wayland::App;
+pub(crate) use order::{BUS_ORDER, BusStep};
+use smithay_client_toolkit::reexports::calloop::generic::Generic;
+use smithay_client_toolkit::reexports::calloop::{Interest, Mode as Trigger, PostAction};
+use std::path::PathBuf;
+use std::time::Instant;
+
+/// Where a session-bus client (the tray, the portal's follower, the media module, the
+/// notifications server, the failed-units count) lives, decided purely.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Host {
+    /// Not wanted (for the portal: not `auto`, or already tried).
+    Nothing,
+    /// The connection is open: joined.
+    OnBus,
+    /// Wanted and no connection was tried: this client opens it.
+    OwnBus,
+    /// The connection was tried and failed, or closed: no second attempt.
+    NoBus,
+}
+
+pub(crate) fn host(wanted: bool, running: bool, tried: bool) -> Host {
+    if !wanted {
+        Host::Nothing
+    } else if running {
+        Host::OnBus
+    } else if tried {
+        Host::NoBus
+    } else {
+        Host::OwnBus
+    }
+}
+
+/// Who opens the connection: its failure lines are that client's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BusUser {
+    Tray,
+    Appearance,
+    Media,
+    Notifications,
+    Failed,
+}
+
+/// A failure line of `open_bus`: the appearance's says the mode falls back to dark; the media
+/// module simply is not there.
+fn open_failed(who: BusUser, what: &str) -> String {
+    match who {
+        BusUser::Tray => format!("tray: {what}"),
+        BusUser::Appearance => format!("appearance: {what}; dark"),
+        BusUser::Media => format!("media: {what}"),
+        BusUser::Notifications => format!("notifications: {what}"),
+        BusUser::Failed => format!("failed: {what}"),
+    }
+}
+
+/// `SessionBus::session()` itself found nothing to connect to: the one case that is really "no
+/// session bus".
+fn no_session_bus(e: &(dyn std::error::Error + 'static)) -> String {
+    format!("no session bus ({})", crate::log::error_word(e))
+}
+
+/// The connection succeeded, but duplicating its fd for the event loop failed: a different step
+/// than `no_session_bus`, and a line of its own, so the log says which of the two failed.
+fn watch_fd_failed(e: &(dyn std::error::Error + 'static)) -> String {
+    format!("connected, but could not watch the session bus's fd ({})", crate::log::error_word(e))
+}
+
+/// The session bus as `App` holds it: the connection, its timer and its bookkeeping.
+pub(crate) struct BusApp {
+    /// None before the first client opens it, after a failed attempt, and once the bus closed
+    /// (never reconnected).
+    conn: Option<SessionConn>,
+    /// Armed only while one of the connection's calls is pending (2 s); never at rest.
+    timer: DeadlineTimer,
+    /// `open_bus` already ran, successfully or not: never a second connection nor a second attempt.
+    tried: bool,
+    /// An idle callback is queued to route what a void call's flush drained (`take_deferred`).
+    deferred_queued: bool,
+    /// An idle callback is queued to route what waits in the bus's `ready` with no fd event to
+    /// announce it: answers a flush drained, or that the settle rounds left after a burst.
+    ready_queued: bool,
+}
+
+impl BusApp {
+    /// No connection, nothing armed. Written out (not derived) so the guardrail that lists every
+    /// timer still counts this one.
+    pub(crate) fn new() -> BusApp {
+        BusApp { conn: None, timer: DeadlineTimer::new(), tried: false, deferred_queued: false, ready_queued: false }
+    }
+
+    pub(crate) fn conn(&self) -> Option<&SessionConn> {
+        self.conn.as_ref()
+    }
+
+    pub(crate) fn conn_mut(&mut self) -> Option<&mut SessionConn> {
+        self.conn.as_mut()
+    }
+
+    pub(crate) fn media(&self) -> Option<&Mpris> {
+        self.conn.as_ref().and_then(SessionConn::media)
+    }
+
+    pub(crate) fn notifications(&self) -> Option<&Notifications> {
+        self.conn.as_ref().and_then(SessionConn::notifications)
+    }
+
+    pub(crate) fn host(&self, wanted: bool) -> Host {
+        host(wanted, self.conn.is_some(), self.tried)
+    }
+
+    /// The session bus closed: logged once per client that lost it, the connection dropped and
+    /// never reconnected (docs/decisions.md, "A closed session bus is never reconnected").
+    fn close(&mut self) {
+        let Some(conn) = self.conn.take() else { return };
+        if conn.tray().is_some() {
+            log("tray: the session bus closed; the tray stays empty");
+        }
+        if conn.follows_portal() {
+            log("appearance: the session bus closed; the mode stays as it is");
+        }
+        if conn.media().is_some() {
+            log("media: the session bus closed");
+        }
+        if conn.notifications().is_some() {
+            log("notifications: the session bus closed");
+        }
+        if conn.failed().is_some() {
+            log("failed: the session bus closed");
+        }
+    }
+}
+
+impl App {
+    /// Opens the session bus, once whatever happens (`bus.tried`), for `who` (its failure lines are
+    /// that client's). Its fd goes in the loop, level-triggered, and the source removes itself once
+    /// the connection is gone (bus closed). The tray's watcher and host start separately.
+    pub(crate) fn open_bus(&mut self, who: BusUser) -> bool {
+        self.bus.tried = true;
+        let Some(handle) = self.loop_handle.clone() else { return false };
+        let bus = match SessionBus::session() {
+            Ok(b) => b,
+            Err(e) => {
+                log(&open_failed(who, &no_session_bus(&e)));
+                return false;
+            }
+        };
+        let mut conn = SessionConn::new(bus);
+        let fd = match conn.watch_fd() {
+            Ok(fd) => fd,
+            Err(e) => {
+                log(&open_failed(who, &watch_fd_failed(&e)));
+                return false;
+            }
+        };
+        let inserted = handle.insert_source(Generic::new(fd, Interest::READ, Trigger::Level), |_, _, app: &mut App| {
+            app.bus_readable();
+            Ok(if app.bus.conn.is_some() { PostAction::Continue } else { PostAction::Remove })
+        });
+        if inserted.is_err() {
+            log(&open_failed(who, "event loop refused the session bus source"));
+            return false;
+        }
+        self.bus.conn = Some(conn);
+        true
+    }
+
+    /// The tray module, once, at startup (`wanted`: in `modules`): the first client, so it opens
+    /// the bus. No session bus: the line, the tray stays empty, never retried.
+    pub(crate) fn start_tray(&mut self, wanted: bool) {
+        match self.bus.host(wanted) {
+            Host::Nothing | Host::NoBus => {}
+            Host::OnBus | Host::OwnBus => {
+                if self.bus.conn().is_none() && !self.open_bus(BusUser::Tray) {
+                    return;
+                }
+                if let Some(conn) = self.bus.conn_mut() {
+                    conn.start_tray(PathBuf::from("/proc"));
+                }
+                log("tray: on the session bus");
+                // The startup calls are pending: the deadline timer is armed for them.
+                self.bus_output(BusOutput::default());
+            }
+        }
+    }
+
+    /// The media module, once, at startup (`wanted`: in `modules`).
+    pub(crate) fn start_media(&mut self, wanted: bool) {
+        match self.bus.host(wanted) {
+            Host::Nothing => {}
+            Host::NoBus => log("media: no session bus"),
+            Host::OnBus | Host::OwnBus => {
+                if self.bus.conn().is_none() && !self.open_bus(BusUser::Media) {
+                    return;
+                }
+                if let Some(conn) = self.bus.conn_mut() {
+                    conn.start_media(&self.bar.config.media);
+                }
+                log("media: on the session bus");
+                // Its ListNames is pending: the deadline timer is armed for it.
+                self.bus_output(BusOutput::default());
+            }
+        }
+    }
+
+    /// The session bus's fd is readable (calloop callback).
+    pub(crate) fn bus_readable(&mut self) {
+        let Some(conn) = self.bus.conn.as_mut() else { return };
+        let out = conn.on_readable();
+        self.bus_output(out);
+    }
+
+    /// The deadline timer fired (calloop callback; the timer's source is dropped by the loop).
+    pub(crate) fn bus_deadline(app: &mut App, now: Instant) {
+        app.bus.timer.fired();
+        let Some(conn) = app.bus.conn.as_mut() else { return };
+        let out = conn.on_deadline(now);
+        app.bus_output(out);
+    }
+
+    /// Runs `f` on the media consumer with its connection's outbox. This is the one path for every
+    /// media call: a click's control, and the popup's `Seeked` rule, position reads and pin. With
+    /// no media module, nothing happens. Nothing is routed from inside this call: what the flush
+    /// drained is kept for the idle callback that `bus_sync` queues.
+    pub(crate) fn mpris_do(&mut self, f: impl FnOnce(&mut Mpris, &mut SessionBus)) {
+        let Some(conn) = self.bus.conn.as_mut().filter(|c| c.media().is_some()) else { return };
+        conn.media_do(f);
+        self.bus_sync();
+    }
+
+    /// Runs `f` on the notification server. This is the one path for every change the bar makes to
+    /// it: the bubbles' timer and clicks, the panel, the verbs and do-not-disturb. The server's
+    /// signals leave at once; its view and bubbles come back through an idle callback queued by
+    /// `bus_sync`, never from inside this call. With no server, nothing happens.
+    pub(crate) fn notify_do(&mut self, f: impl FnOnce(&mut Notifications)) {
+        let Some(conn) = self.bus.conn.as_mut().filter(|c| c.notifications().is_some()) else { return };
+        conn.notifications_do(f);
+        self.bus_sync();
+    }
+
+    /// Runs after every bus callback. It queues an idle callback for the answers the connection
+    /// kept (`has_deferred`) and for the answers left waiting with no fd event to announce them
+    /// (`has_ready`: a burst past the settle rounds); it syncs the deadline timer with the pending
+    /// calls (none pending, no timer).
+    pub(crate) fn bus_sync(&mut self) {
+        let has_deferred = self.bus.conn.as_ref().is_some_and(SessionConn::has_deferred);
+        if let Some(handle) = &self.loop_handle
+            && claim(&mut self.bus.deferred_queued, has_deferred)
+        {
+            handle.insert_idle(|app| {
+                app.bus.deferred_queued = false;
+                let Some(conn) = app.bus.conn.as_mut() else { return };
+                let out = conn.take_deferred();
+                app.bus_output(out);
+            });
+        }
+        // The answers left in `ready` after a burst past the settle rounds: the socket was read
+        // already, so no fd event will come for them, and an idle callback reads them instead.
+        let has_ready = self.bus.conn.as_ref().is_some_and(SessionConn::has_ready);
+        if let Some(handle) = &self.loop_handle
+            && claim(&mut self.bus.ready_queued, has_ready)
+        {
+            handle.insert_idle(|app| {
+                app.bus.ready_queued = false;
+                app.bus_readable();
+            });
+        }
+        let deadline = self.bus.conn.as_ref().and_then(SessionConn::next_deadline);
+        self.bus.timer.sync_opt(self.loop_handle.as_ref(), deadline, App::bus_deadline);
+    }
+
+    /// What the bus delivered, told to the features in the order of `BUS_ORDER`.
+    pub(crate) fn bus_output(&mut self, mut out: BusOutput) {
+        for step in BUS_ORDER {
+            if step.wanted(&out, self.menu.target.is_some()) {
+                self.bus_step(step, &mut out);
+            }
+        }
+    }
+
+    fn bus_step(&mut self, step: BusStep, out: &mut BusOutput) {
+        match step {
+            BusStep::Closed => self.bus.close(),
+            BusStep::Portal => {
+                if let Some(mode) = out.appearance {
+                    self.portal_said(mode);
+                }
+            }
+            BusStep::Media => {
+                if let Some(view) = out.media.take() {
+                    self.media_view(view);
+                }
+            }
+            BusStep::Notifications => {
+                if let Some(view) = out.notifications {
+                    self.notify_view(view);
+                }
+            }
+            BusStep::UserUnits => {
+                if let Some(count) = out.user_units {
+                    self.failed_user(count);
+                }
+            }
+            BusStep::Bubbles => self.bubbles_sync(),
+            BusStep::TrayIcons => tray_icons_redraw(self),
+            BusStep::MenuGone => tray_menu_gone_with_bus(self),
+            BusStep::MenuClosed => tray_menu_closed(self, out.menu_path_changed),
+            BusStep::MenuOpen => {
+                if let Some(key) = out.open_menu.take() {
+                    tray_menu_open(self, &key);
+                }
+            }
+            BusStep::MenuChanged => self.menu_layout_changed(),
+            BusStep::MediaPopup => self.media_popup_refresh(),
+            BusStep::Panel => self.panel_refresh(),
+            BusStep::Sync => self.tray_sync(),
+        }
+    }
+}
+
+/// Whether to queue an idle callback: when there is something and none is queued already. True
+/// marks it queued.
+fn claim(queued: &mut bool, has: bool) -> bool {
+    let claim = has && !*queued;
+    *queued |= claim;
+    claim
+}
+
+#[cfg(test)]
+mod tests;

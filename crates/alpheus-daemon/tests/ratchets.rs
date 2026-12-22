@@ -57,13 +57,13 @@ use app_methods_by_file::{APP_METHODS_BY_FILE, app_methods_by_file as per_file, 
 /// Fields of `App` that are not a feature's object.
 const APP_FIELDS: usize = 36;
 /// Methods in the `impl App` blocks.
-const APP_METHODS: usize = 399;
+const APP_METHODS: usize = 397;
 /// `pub mod` and `pub(crate) mod` items at the top level of the features' `mod.rs` files.
 const FEATURE_PUB_MODS: usize = 74;
 /// Paths `crate::features::<f>::<m>` into a submodule `<m>` of another feature, in production code.
-const DEEP_PATHS: usize = 98;
+const DEEP_PATHS: usize = 97;
 /// `.rs` files at the root of the daemon's `src/`.
-const ROOT_FILES: usize = 20;
+const ROOT_FILES: usize = 19;
 
 fn daemon() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()

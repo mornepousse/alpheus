@@ -20,7 +20,6 @@ use crate::deadline::DeadlineTimer;
 use crate::features::notify::BubbleCtx;
 use crate::features::notify::CloseReason;
 use crate::features::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
-use crate::features::tray::notifications_of;
 use crate::log::write as log;
 use crate::session_bus::notifications::Notifications;
 use crate::state::Feed;
@@ -280,8 +279,7 @@ impl App {
     /// shows up later past its time. None while nothing expires (sticky critical bubbles, no bubble,
     /// the name not held).
     pub(crate) fn bubble_timer_sync(&mut self) {
-        let deadline =
-            notifications_of(self.tray.conn(), self.link.session.as_ref()).filter(|n| n.held()).and_then(|n| n.center().next_expiry());
+        let deadline = self.bus.notifications().filter(|n| n.held()).and_then(|n| n.center().next_expiry());
         self.bubbles.timer.sync_opt(self.loop_handle.as_ref(), deadline, App::bubble_expire);
     }
 

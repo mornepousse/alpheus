@@ -18,7 +18,6 @@ use crate::features::media::MediaAction;
 use crate::features::media::Players;
 use crate::features::notify::Center;
 use crate::features::notify::panel::{self, Panel, PanelAction};
-use crate::features::tray::{mpris_of, notifications_of};
 use crate::keys::Key;
 use crate::log::write as log;
 use crate::session_bus::mpris::Mpris;
@@ -48,9 +47,9 @@ impl App {
         let room = popup_room(&self.surfaces[i], &self.outputs, self.bar.config.height).1.saturating_sub(1);
         let now = Instant::now();
         let built = {
-            let App { tray, link, .. } = &*self;
-            let players = mpris_of(tray.conn(), link.session.as_ref()).map(Mpris::players);
-            notifications_of(tray.conn(), link.session.as_ref()).map(|n| {
+            let App { bus, .. } = &*self;
+            let players = bus.media().map(Mpris::players);
+            bus.notifications().map(|n| {
                 let mut p = Panel::new(n.center(), players, room);
                 panel::scroll_into_view(&mut p, n.center(), players);
                 let rows = panel::rows(n.center(), players, &p, now, crate::session_bus::notifications::minute_now());
@@ -67,9 +66,9 @@ impl App {
     /// `f` on the open panel, the notifications center and the players; Nothing when the panel or the
     /// consumer is missing.
     pub(crate) fn panel_with(&mut self, f: impl FnOnce(&mut Panel, &Center, Option<&Players>) -> PanelAction) -> PanelAction {
-        let App { tray, link, popup, .. } = self;
-        let players = mpris_of(tray.conn(), link.session.as_ref()).map(Mpris::players);
-        match (notifications_of(tray.conn(), link.session.as_ref()), popup.body_mut()) {
+        let App { bus, popup, .. } = self;
+        let players = bus.media().map(Mpris::players);
+        match (bus.notifications(), popup.body_mut()) {
             (Some(n), Some(PopupBody::Panel(p))) => f(p, n.center(), players),
             _ => PanelAction::Nothing,
         }
@@ -123,14 +122,14 @@ impl App {
         if !self.popup.panel().is_some() {
             return;
         }
-        if notifications_of(self.tray.conn(), self.link.session.as_ref()).is_some_and(|n| n.center().view(n.held()).unread > 0) {
+        if self.bus.notifications().is_some_and(|n| n.center().view(n.held()).unread > 0) {
             self.notify_do(|n| n.center_mut().mark_read());
         }
         let now = Instant::now();
         let built = {
-            let App { tray, link, popup, .. } = &mut *self;
-            let players = mpris_of(tray.conn(), link.session.as_ref()).map(Mpris::players);
-            match (notifications_of(tray.conn(), link.session.as_ref()), popup.body_mut()) {
+            let App { bus, popup, .. } = &mut *self;
+            let players = bus.media().map(Mpris::players);
+            match (bus.notifications(), popup.body_mut()) {
                 (Some(n), Some(PopupBody::Panel(p))) => {
                     panel::scroll_into_view(p, n.center(), players);
                     let before = p.entries;

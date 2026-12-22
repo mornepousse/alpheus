@@ -25,7 +25,6 @@ pub mod grid;
 pub mod icons;
 pub mod inotify;
 pub mod layout;
-pub mod link;
 pub mod list;
 pub mod lock;
 pub mod log;

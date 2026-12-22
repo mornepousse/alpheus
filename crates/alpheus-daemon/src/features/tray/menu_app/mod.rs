@@ -9,9 +9,9 @@ use crate::actions::Button;
 use crate::log::write as log;
 use crate::session_bus::ItemKey;
 use crate::session_bus::codec::Layout;
+use crate::session_bus::conn::SessionConn;
 use crate::session_bus::hover::HoverKey;
 use crate::session_bus::menu::{Menu, MenuAction};
-use crate::session_bus::router::Tray;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::{App, position_by};
@@ -69,7 +69,7 @@ impl App {
         if matches!(self.popup.body(), Some(PopupBody::Menu(_))) {
             self.popup_close(PopupClose::Replaced);
         }
-        let opened = self.tray.conn_mut().is_some_and(|tray| tray.open_menu(&key));
+        let opened = self.bus.conn_mut().is_some_and(|conn| conn.open_menu(&key));
         // `open_menu` has just sent calls of its own (AddMatch, AboutToShow), each with its own 2 s
         // deadline, so the timer is synced now and not only at the next bus event.
         self.tray_sync();
@@ -92,9 +92,9 @@ impl App {
         if menu_shown {
             // The three fields are taken out of `self` together so that the borrow checker sees
             // that the tray, the popup and the menu state are different things.
-            let App { tray, popup, menu, .. } = self;
+            let App { bus, popup, menu, .. } = self;
             let submenu_wanted = &mut menu.submenu_wanted;
-            let (Some(layout), Some(m)) = (layout_of(tray.conn()), menu_of(popup.body_mut())) else {
+            let (Some(layout), Some(m)) = (layout_of(bus.conn()), menu_of(popup.body_mut())) else {
                 return;
             };
             m.relayout(layout);
@@ -134,7 +134,7 @@ impl App {
             return;
         };
         let (max_columns, max_rows) = popup_room(&self.surfaces[i], &self.outputs, self.bar.config.height);
-        let Some(layout) = layout_of(self.tray.conn()) else { return };
+        let Some(layout) = layout_of(self.bus.conn()) else { return };
         let mut m = Menu::new();
         // Selects the first entry before the popup ever shows. See docs/decisions.md, "A tray menu
         // opens with its first entry selected".
@@ -154,8 +154,8 @@ impl App {
         let Some(parent) = self.popup.parent() else { return };
         let Some(i) = position_by(&self.surfaces, |s| s.layer.wl_surface(), parent) else { return };
         let (max_columns, max_rows) = popup_room(&self.surfaces[i], &self.outputs, self.bar.config.height);
-        let App { tray, popup, .. } = self;
-        let (Some(layout), Some(m)) = (layout_of(tray.conn()), menu_of(popup.body_mut())) else {
+        let App { bus, popup, .. } = self;
+        let (Some(layout), Some(m)) = (layout_of(bus.conn()), menu_of(popup.body_mut())) else {
             return;
         };
         let (columns, rows) = m.size(layout, max_columns, max_rows);
@@ -181,21 +181,21 @@ impl App {
             MenuAction::Redraw => self.menu_repaint(),
             MenuAction::Close => self.popup_close(PopupClose::Escape),
             MenuAction::Click(id) => {
-                if let Some(tray) = self.tray.conn_mut() {
-                    tray.menu_click(id, timestamp);
+                if let Some(conn) = self.bus.conn_mut() {
+                    conn.menu_click(id, timestamp);
                 }
                 self.tray_sync();
                 self.popup_close(PopupClose::Activated);
             }
             MenuAction::Submenu(id) => {
-                if let Some(tray) = self.tray.conn_mut() {
-                    tray.menu_submenu(id);
+                if let Some(conn) = self.bus.conn_mut() {
+                    conn.menu_submenu(id);
                 }
                 // Syncs the deadline timer for the AboutToShow and GetLayout calls just sent.
                 self.tray_sync();
-                let App { tray, popup, menu, .. } = self;
+                let App { bus, popup, menu, .. } = self;
                 let submenu_wanted = &mut menu.submenu_wanted;
-                let (Some(layout), Some(m)) = (layout_of(tray.conn()), menu_of(popup.body_mut())) else {
+                let (Some(layout), Some(m)) = (layout_of(bus.conn()), menu_of(popup.body_mut())) else {
                     return;
                 };
                 if m.enter(id, layout) {
@@ -222,8 +222,8 @@ impl App {
         self.menu.submenu_wanted = None;
         self.menu.asked_at = None;
         if had_one {
-            if let Some(tray) = self.tray.conn_mut() {
-                tray.close_menu();
+            if let Some(conn) = self.bus.conn_mut() {
+                conn.close_menu();
             }
             log("tray: menu session closed");
         }
@@ -233,10 +233,9 @@ impl App {
 }
 
 /// The layout of the tray's menu session, if there is a tray, a session, and a layout read.
-fn layout_of(tray: Option<&Tray>) -> Option<&Layout> {
+fn layout_of(conn: Option<&SessionConn>) -> Option<&Layout> {
     // Each `?` ends the function with None at the first step that is missing.
-    let tray = tray?;
-    let session = tray.menu()?;
+    let session = conn?.menu()?;
     session.layout()
 }
 

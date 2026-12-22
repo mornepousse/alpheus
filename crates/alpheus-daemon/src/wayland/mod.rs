@@ -238,8 +238,8 @@ pub struct App {
     /// (features/tray/app/mod.rs); no connection without the module, without a session bus, or once
     /// the bus closed (never reconnected).
     pub(crate) tray: crate::features::tray::TrayApp,
-    /// The bar's own session link, its timer and its bookkeeping (link.rs).
-    pub(crate) link: crate::link::LinkState,
+    /// The one session-bus connection, its timer and its bookkeeping (startup/bus.rs).
+    pub(crate) bus: crate::startup::bus::BusApp,
     /// Do-not-disturb: its model, loaded at startup and changed only by `dnd_apply`, and the timer
     /// of its end (features/dnd/app/mod.rs).
     pub(crate) dnd: crate::features::dnd::DndApp,
@@ -485,7 +485,7 @@ impl App {
             loop_handle: None,
             qh: qh.clone(),
             tray: crate::features::tray::TrayApp::new(),
-            link: crate::link::LinkState::new(),
+            bus: crate::startup::bus::BusApp::new(),
             dnd: crate::features::dnd::DndApp::new(),
             hwheel: Wheel::default(),
             last_press: None,

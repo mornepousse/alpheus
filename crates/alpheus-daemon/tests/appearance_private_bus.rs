@@ -8,10 +8,9 @@ use alpheus_common::theme::Mode;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::presets::preset;
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, effective_mode, resolve};
-use alpheus_daemon::link::{LinkOutput, SessionLink};
 use alpheus_daemon::session_bus::PORTAL_NAME;
 use alpheus_daemon::session_bus::bus::{SessionBus, TIMEOUT};
-use alpheus_daemon::session_bus::router::Tray;
+use alpheus_daemon::session_bus::conn::{BusOutput, SessionConn};
 use common::portal::FakePortal;
 use common::{Peer, PrivateBus};
 use std::path::PathBuf;
@@ -23,7 +22,7 @@ use std::time::{Duration, Instant};
 fn with_the_tray_the_portal_follows_on_its_connection() {
     let bus = PrivateBus::start("appearance-tray");
     let portal = FakePortal::start(&bus, 1);
-    let mut tray = Tray::start(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
+    let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
     tray.start_appearance();
     let mut seen = Vec::new();
     let mut pump = |seen: &mut Vec<Mode>, n: usize| {
@@ -47,15 +46,15 @@ fn with_the_tray_the_portal_follows_on_its_connection() {
 
 /// Pumps `link` as the bar's loop does (readable, then any due deadline) until `done` holds or
 /// `within` passes; every non-empty output, in order.
-fn pump(link: &mut SessionLink, within: Duration, done: impl Fn(&SessionLink) -> bool) -> Vec<LinkOutput> {
+fn pump(link: &mut SessionConn, within: Duration, done: impl Fn(&SessionConn) -> bool) -> Vec<BusOutput> {
     let end = Instant::now() + within;
     let mut outs = Vec::new();
     while !done(link) && Instant::now() < end {
         let mut out = link.on_readable();
-        if out == LinkOutput::default() && link.next_deadline().is_some_and(|d| d <= Instant::now()) {
+        if out == BusOutput::default() && link.next_deadline().is_some_and(|d| d <= Instant::now()) {
             out = link.on_deadline(Instant::now());
         }
-        if out != LinkOutput::default() {
+        if out != BusOutput::default() {
             outs.push(out);
         }
         thread::sleep(Duration::from_millis(5));
@@ -64,8 +63,8 @@ fn pump(link: &mut SessionLink, within: Duration, done: impl Fn(&SessionLink) ->
 }
 
 /// The bar's link following the portal alone (mode auto, tray off, no media module).
-fn portal_link(bus: SessionBus) -> SessionLink {
-    let mut link = SessionLink::new(bus);
+fn portal_link(bus: SessionBus) -> SessionConn {
+    let mut link = SessionConn::new(bus);
     link.start_appearance();
     link
 }
@@ -84,11 +83,11 @@ fn read_one_then_setting_changed_turns_the_palette_light() {
     let portal = FakePortal::start(&bus, 1);
     let mut link = portal_link(SessionBus::at(&bus.address).unwrap());
     let outs = pump(&mut link, Duration::from_secs(5), |l| l.pending() == 0);
-    assert_eq!(outs, [LinkOutput { mode: Some(Mode::Dark), ..LinkOutput::default() }]);
+    assert_eq!(outs, [BusOutput { appearance: Some(Mode::Dark), ..BusOutput::default() }]);
     assert_eq!(palette(link.portal()), preset("catppuccin").unwrap().dark);
     portal.set(2);
     let outs = pump(&mut link, Duration::from_secs(5), |l| l.portal() == Some(Mode::Light));
-    assert_eq!(outs, [LinkOutput { mode: Some(Mode::Light), ..LinkOutput::default() }]);
+    assert_eq!(outs, [BusOutput { appearance: Some(Mode::Light), ..BusOutput::default() }]);
     assert_eq!(palette(link.portal()), preset("catppuccin").unwrap().light.unwrap(), "the palette turns light");
     assert_eq!(
         portal.calls(),
@@ -105,7 +104,7 @@ fn a_nested_variant_reads_the_same() {
     let _portal = FakePortal::start_nested(&bus, 2);
     let mut link = portal_link(SessionBus::at(&bus.address).unwrap());
     let outs = pump(&mut link, Duration::from_secs(5), |l| l.pending() == 0);
-    assert_eq!(outs, [LinkOutput { mode: Some(Mode::Light), ..LinkOutput::default() }]);
+    assert_eq!(outs, [BusOutput { appearance: Some(Mode::Light), ..BusOutput::default() }]);
 }
 
 #[test]

@@ -683,9 +683,9 @@ fn an_icon_pixmap_value_is_available_though_never_read() {
 
 // ---- The watcher and the router ----
 
-use alpheus_daemon::session_bus::ItemKey;
-use alpheus_daemon::session_bus::host::Item;
-use alpheus_daemon::session_bus::router::{Role, Tray, TrayOutput};
+use alpheus_daemon::session_bus::conn::{BusOutput, SessionConn};
+use alpheus_daemon::session_bus::router::Role;
+use alpheus_daemon::session_bus::{ItemKey, host::Item};
 use std::collections::HashSet;
 use std::os::fd::AsRawFd;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -694,8 +694,8 @@ use std::sync::{Arc, Mutex};
 /// The router on a thread of its own, pumped like the bar's loop pumps it: a poll on its fd, bounded
 /// by its next deadline; every non-empty output kept for the test.
 struct Pump {
-    tray: Arc<Mutex<Tray>>,
-    outputs: Arc<Mutex<Vec<TrayOutput>>>,
+    tray: Arc<Mutex<SessionConn>>,
+    outputs: Arc<Mutex<Vec<BusOutput>>>,
     /// Every item owner `items()` has ever held, even one gone again by the time a test gets to
     /// look: a self-item added and then removed once its own Gets come
     /// back as errors is a transient `ready()`/`items().is_empty()` alone cannot see.
@@ -706,7 +706,7 @@ struct Pump {
 
 impl Pump {
     fn start(bus: &PrivateBus) -> Pump {
-        let mut tray = Tray::start(SessionBus::at(&bus.address).unwrap(), std::path::PathBuf::from("/proc"));
+        let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), std::path::PathBuf::from("/proc"));
         let fd = tray.watch_fd().unwrap();
         let tray = Arc::new(Mutex::new(tray));
         let outputs = Arc::new(Mutex::new(Vec::new()));
@@ -728,7 +728,7 @@ impl Pump {
                 // Snapshotted every iteration, whatever `out` is: a transient item (added, then
                 // removed once its own Gets error out) must still be caught here.
                 seen.lock().unwrap().extend(tray.items().iter().map(|i| i.key.owner.clone()));
-                if out != TrayOutput::default() {
+                if out != BusOutput::default() {
                     let closed = out.bus_closed;
                     o.lock().unwrap().push(out);
                     if closed {
@@ -740,7 +740,7 @@ impl Pump {
         Pump { tray, outputs, seen_owners, stop, thread: Some(thread) }
     }
 
-    fn with<R>(&self, f: impl FnOnce(&mut Tray) -> R) -> R {
+    fn with<R>(&self, f: impl FnOnce(&mut SessionConn) -> R) -> R {
         f(&mut self.tray.lock().unwrap())
     }
 
@@ -751,7 +751,7 @@ impl Pump {
     }
 
     /// Waits until `cond` holds (5 s at most), or panics with `what`.
-    fn until(&self, what: &str, cond: impl Fn(&Tray) -> bool) {
+    fn until(&self, what: &str, cond: impl Fn(&SessionConn) -> bool) {
         let end = Instant::now() + Duration::from_secs(5);
         while !self.with(|t| cond(t)) {
             assert!(Instant::now() < end, "never: {what}");
@@ -777,8 +777,8 @@ impl Drop for Pump {
     }
 }
 
-fn ready_count(n: usize) -> impl Fn(&Tray) -> bool {
-    move |t: &Tray| t.items().iter().filter(|i| i.is_ready()).count() == n
+fn ready_count(n: usize) -> impl Fn(&SessionConn) -> bool {
+    move |t: &SessionConn| t.items().iter().filter(|i| i.is_ready()).count() == n
 }
 
 fn item_key(owner: &str, path: &str) -> ItemKey {
@@ -790,7 +790,7 @@ fn item_key(owner: &str, path: &str) -> ItemKey {
 fn the_watcher_serves_what_real_clients_check() {
     let bus = PrivateBus::start("router-serves");
     let pump = Pump::start(&bus);
-    pump.until("the watcher's name is ours", |t| *t.role() == Role::Watcher);
+    pump.until("the watcher's name is ours", |t| t.role() == Some(&Role::Watcher));
     let peer = Peer::connect(&bus);
     let is_host = property(&peer, WATCHER_NAME, WATCHER_PATH, WATCHER_INTERFACE, "IsStatusNotifierHostRegistered").unwrap();
     assert!(is_host.read1::<Variant<bool>>().unwrap().0);
@@ -846,7 +846,7 @@ fn the_watcher_serves_what_real_clients_check() {
 fn chromium_registers_only_when_a_host_is_registered() {
     let bus = PrivateBus::start("router-chromium");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let lumen = FakeItem::start(&bus, Spec::chromium());
     pump.until("Lumen shown", ready_count(1));
     let item = &pump.ready()[0];
@@ -864,7 +864,7 @@ fn chromium_registers_only_when_a_host_is_registered() {
 fn registration_forms_and_duplicates_over_the_wire() {
     let bus = PrivateBus::start("router-forms");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let nimbus = FakeItem::start(&bus, Spec::kde(1));
     let quill = FakeItem::start(&bus, Spec::ayatana());
     let ferry = FakeItem::start(&bus, Spec::combined());
@@ -904,7 +904,7 @@ fn registration_forms_and_duplicates_over_the_wire() {
 fn a_steam_like_item_without_properties_is_shown() {
     let bus = PrivateBus::start("router-steam");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let _steam = FakeItem::start(&bus, Spec::steam());
     pump.until("Steam shown", ready_count(1));
     let item = &pump.ready()[0];
@@ -917,7 +917,7 @@ fn a_steam_like_item_without_properties_is_shown() {
 fn an_item_leaving_is_removed_and_unregistered() {
     let bus = PrivateBus::start("router-leaving");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let peer = Peer::connect(&bus);
     add_match(&peer, &format!("type='signal',interface='{WATCHER_INTERFACE}'"));
     let nimbus = FakeItem::start(&bus, Spec::kde(1));
@@ -937,7 +937,7 @@ fn host_only_when_the_name_is_taken_then_takeover() {
     let other = FakeWatcher::start(&bus);
     let nimbus = FakeItem::start(&bus, Spec::kde(1));
     let pump = Pump::start(&bus);
-    pump.until("host only", |t| matches!(t.role(), Role::HostOnly { watcher } if *watcher == other.unique));
+    pump.until("host only", |t| matches!(t.role(), Some(Role::HostOnly { watcher }) if *watcher == other.unique));
     pump.until("Nimbus, from the other watcher's list", ready_count(1));
     let quill = FakeItem::start(&bus, Spec::ayatana());
     pump.until("Quill, from the other watcher's signal", ready_count(2));
@@ -955,7 +955,7 @@ fn host_only_when_the_name_is_taken_then_takeover() {
         ask(&peer, &host, WATCHER_PATH, WATCHER_INTERFACE, "RegisterStatusNotifierItem", |m| m.append1(":1.99"), Duration::from_secs(2));
     assert_eq!(refused.unwrap_err(), "org.freedesktop.DBus.Error.UnknownMethod", "not serving while host only");
     other.kill();
-    pump.until("takeover", |t| *t.role() == Role::Watcher);
+    pump.until("takeover", |t| t.role() == Some(&Role::Watcher));
     assert_eq!(owner(&peer), host, "the name is ours now");
     // Before either re-registers: both of the other watcher's items survive the takeover by
     // themselves (items already known stay; see "The tray owns the watcher when it can, and is a host of another's otherwise" in `docs/decisions.md`), never only once applications re-register.
@@ -973,7 +973,7 @@ fn host_only_follows_a_watcher_replacing_another() {
     let bus = PrivateBus::start("router-replaced");
     let first = FakeWatcher::start(&bus);
     let pump = Pump::start(&bus);
-    pump.until("host only on the first", |t| matches!(t.role(), Role::HostOnly { watcher } if *watcher == first.unique));
+    pump.until("host only on the first", |t| matches!(t.role(), Some(Role::HostOnly { watcher }) if *watcher == first.unique));
     let listed = FakeItem::start(&bus, Spec { registration: Registration::Never, ..Spec::kde(3) });
     let signalled = FakeItem::start(&bus, Spec { registration: Registration::Never, ..Spec::kde(4) });
     // A second watcher takes the name straight from the first (which allows it): one NameOwnerChanged
@@ -983,7 +983,7 @@ fn host_only_follows_a_watcher_replacing_another() {
         .unwrap()
         .append2(WATCHER_NAME, 2u32 | 4); // REPLACE_EXISTING | DO_NOT_QUEUE
     assert_eq!(second.call(take).unwrap().read1::<u32>().unwrap(), 1, "the second watcher owns the name");
-    pump.until("host only on the second", |t| matches!(t.role(), Role::HostOnly { watcher } if *watcher == second.name));
+    pump.until("host only on the second", |t| matches!(t.role(), Some(Role::HostOnly { watcher }) if *watcher == second.name));
     // The second watcher, by hand: we register as a host on it and read its list.
     let entry = "org.kde.StatusNotifierItem-4242-3/StatusNotifierItem";
     let (mut host, mut list) = (false, false);
@@ -1034,7 +1034,7 @@ fn an_item_started_before_the_bar_is_found_by_the_inventory() {
 fn a_burst_of_signals_gives_one_reread_and_one_redraw() {
     let bus = PrivateBus::start("router-burst");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let nimbus = FakeItem::start(&bus, Spec::kde(1));
     pump.until("shown", ready_count(1));
     let reads = |f: &FakeItem| f.calls().iter().filter(|c| c.ends_with("Get(org.kde.StatusNotifierItem, IconName)")).count();
@@ -1058,7 +1058,7 @@ fn the_17th_fake_of_one_process_is_dropped_and_a_hostile_title_is_cut() {
     // One process id for every fake here: the per-process cap (16) bites; host.rs pins the global 64.
     let bus = PrivateBus::start("router-bounds");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let hostile = FakeItem::start(&bus, Spec::hostile());
     let mut fakes: Vec<FakeItem> = (0..15).map(|_| FakeItem::start(&bus, Spec::qt())).collect();
     pump.until("16 items", ready_count(16));
@@ -1076,7 +1076,7 @@ fn the_17th_fake_of_one_process_is_dropped_and_a_hostile_title_is_cut() {
 fn a_silent_item_gets_its_letter_after_2_s() {
     let bus = PrivateBus::start("router-silent");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let started = Instant::now();
     let _silent = FakeItem::start(&bus, Spec::silent());
     pump.until("registered", |t| t.items().len() == 1);
@@ -1094,7 +1094,7 @@ fn a_silent_item_gets_its_letter_after_2_s() {
 fn nothing_outside_the_allowlist_reaches_a_fake_app() {
     let bus = PrivateBus::start("router-allowlist");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let fakes =
         [Spec::kde(1), Spec::qt(), Spec::chromium(), Spec::steam(), Spec::ayatana(), Spec::combined()].map(|s| FakeItem::start(&bus, s));
     pump.until("all shown", ready_count(fakes.len()));
@@ -1132,7 +1132,7 @@ fn a_registration_naming_our_own_unique_name_is_refused() {
     // (a hostile or buggy RegisterStatusNotifierItem naming the daemon's own unique name).
     let bus = PrivateBus::start("router-self-registration");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let peer = Peer::connect(&bus);
     let owner = Message::new_method_call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner")
         .unwrap()
@@ -1194,7 +1194,7 @@ fn a_watcher_naming_us_in_its_list_or_signal_is_never_treated_as_an_item() {
     let bus = PrivateBus::start("router-watcher-names-us");
     let first = FakeWatcher::start(&bus);
     let pump = Pump::start(&bus);
-    pump.until("host only on the first", |t| matches!(t.role(), Role::HostOnly { watcher } if *watcher == first.unique));
+    pump.until("host only on the first", |t| matches!(t.role(), Some(Role::HostOnly { watcher }) if *watcher == first.unique));
     let end = Instant::now() + Duration::from_secs(3);
     while first.hosts().is_empty() {
         assert!(Instant::now() < end, "never registered as a host on the first watcher");
@@ -1211,7 +1211,7 @@ fn a_watcher_naming_us_in_its_list_or_signal_is_never_treated_as_an_item() {
         .unwrap()
         .append2(WATCHER_NAME, 2u32 | 4); // REPLACE_EXISTING | DO_NOT_QUEUE
     assert_eq!(second.call(take).unwrap().read1::<u32>().unwrap(), 1, "the second watcher owns the name");
-    pump.until("host only on the second", |t| matches!(t.role(), Role::HostOnly { watcher } if *watcher == second.name));
+    pump.until("host only on the second", |t| matches!(t.role(), Some(Role::HostOnly { watcher }) if *watcher == second.name));
     let listed_entry = "org.kde.StatusNotifierItem-4242-5/StatusNotifierItem";
     let (mut host, mut list) = (false, false);
     let end = Instant::now() + Duration::from_secs(3);
@@ -1274,7 +1274,7 @@ fn menu_labels(pump: &Pump) -> Vec<String> {
 fn menu_round_trip_with_a_fake_app() {
     let bus = PrivateBus::start("menu-round-trip");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let nimbus = FakeItem::start(&bus, Spec::kde(1));
     pump.until("shown", ready_count(1));
     let key = item_key(&nimbus.unique, "/StatusNotifierItem");
@@ -1304,7 +1304,7 @@ fn menu_round_trip_with_a_fake_app() {
 fn an_electron_like_lazy_menu_fills_after_about_to_show() {
     let bus = PrivateBus::start("menu-lazy");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let lumen = FakeItem::start(&bus, Spec::chromium());
     pump.until("shown", ready_count(1));
     assert!(pump.with(|t| t.open_menu(&item_key(&lumen.unique, "/StatusNotifierItem"))));
@@ -1317,7 +1317,7 @@ fn an_electron_like_lazy_menu_fills_after_about_to_show() {
 fn a_501_entry_menu_is_cut_to_500() {
     let bus = PrivateBus::start("menu-huge");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let hostile = FakeItem::start(&bus, Spec::hostile());
     pump.until("shown", ready_count(1));
     assert!(pump.with(|t| t.open_menu(&item_key(&hostile.unique, "/StatusNotifierItem"))));
@@ -1331,7 +1331,7 @@ fn a_501_entry_menu_is_cut_to_500() {
 fn the_menu_closes_when_its_app_leaves() {
     let bus = PrivateBus::start("menu-leaves");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let nimbus = FakeItem::start(&bus, Spec::kde(1));
     let kettle = FakeItem::start(&bus, Spec::qt());
     pump.until("shown", ready_count(2));
@@ -1358,7 +1358,7 @@ use alpheus_daemon::session_bus::Gesture;
 fn steam_left_click_opens_the_menu_over_the_wire() {
     let bus = PrivateBus::start("tray-steam");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let steam = FakeItem::start(&bus, Spec::steam());
     pump.until("shown (its process id answered too)", ready_count(1));
     let key = item_key(&steam.unique, "/org/ayatana/NotificationItem/steam");
@@ -1382,7 +1382,7 @@ fn steam_left_click_opens_the_menu_over_the_wire() {
 fn a_qt_item_without_a_menu_gets_context_menu_over_the_wire() {
     let bus = PrivateBus::start("tray-qt-no-menu");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let kettle = FakeItem::start(&bus, Spec::qt_without_menu());
     pump.until("shown (its process id answered too)", ready_count(1));
     let key = item_key(&kettle.unique, "/StatusNotifierItem");
@@ -1402,7 +1402,7 @@ fn a_qt_item_without_a_menu_gets_context_menu_over_the_wire() {
 fn a_menu_gained_after_registration_is_found_on_a_duplicate_registration() {
     let bus = PrivateBus::start("tray-menu-gained");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let mut spec = Spec::qt_without_menu();
     spec.menu = Some(FakeMenu::sample());
     let kettle = FakeItem::start(&bus, spec);
@@ -1423,7 +1423,7 @@ fn a_menu_gained_after_registration_is_found_on_a_duplicate_registration() {
 fn a_duplicate_registration_closes_the_open_menu_if_its_path_changed() {
     let bus = PrivateBus::start("tray-menu-path-changed");
     let pump = Pump::start(&bus);
-    pump.until("watcher", |t| *t.role() == Role::Watcher);
+    pump.until("watcher", |t| t.role() == Some(&Role::Watcher));
     let kettle = FakeItem::start(&bus, Spec::qt());
     pump.until("shown (its process id answered too)", ready_count(1));
     let key = item_key(&kettle.unique, "/StatusNotifierItem");
@@ -1436,7 +1436,7 @@ fn a_duplicate_registration_closes_the_open_menu_if_its_path_changed() {
 }
 
 /// Serves the tray from this thread (its fd polled, 20 ms at most) until `cond`, 5 s at most.
-fn serve_until(tray: &mut Tray, fd: &std::os::fd::OwnedFd, what: &str, cond: impl Fn(&Tray) -> bool) {
+fn serve_until(tray: &mut SessionConn, fd: &std::os::fd::OwnedFd, what: &str, cond: impl Fn(&SessionConn) -> bool) {
     let end = Instant::now() + Duration::from_secs(5);
     while !cond(tray) {
         assert!(Instant::now() < end, "never: {what}");
@@ -1453,9 +1453,9 @@ fn serve_until(tray: &mut Tray, fd: &std::os::fd::OwnedFd, what: &str, cond: imp
 #[ignore = "private dbus-daemon (nix develop)"]
 fn an_answer_waiting_when_the_deadline_fires_is_delivered_not_timed_out() {
     let bus = PrivateBus::start("tray-deadline-reads-first");
-    let mut tray = Tray::start(SessionBus::at(&bus.address).unwrap(), std::path::PathBuf::from("/proc"));
+    let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), std::path::PathBuf::from("/proc"));
     let fd = tray.watch_fd().unwrap();
-    serve_until(&mut tray, &fd, "watcher", |t| *t.role() == Role::Watcher);
+    serve_until(&mut tray, &fd, "watcher", |t| t.role() == Some(&Role::Watcher));
     thread::scope(|scope| {
         // The item registers (and waits for the watcher's reply) from a thread; this one serves.
         let starter = scope.spawn(|| FakeItem::start(&bus, Spec::kde(1)));
@@ -1475,9 +1475,9 @@ fn an_answer_waiting_when_the_deadline_fires_is_delivered_not_timed_out() {
 #[ignore = "private dbus-daemon (nix develop)"]
 fn a_burst_of_timeouts_is_one_wake_up() {
     let bus = PrivateBus::start("tray-deadline-burst");
-    let mut tray = Tray::start(SessionBus::at(&bus.address).unwrap(), std::path::PathBuf::from("/proc"));
+    let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), std::path::PathBuf::from("/proc"));
     let fd = tray.watch_fd().unwrap();
-    serve_until(&mut tray, &fd, "watcher", |t| *t.role() == Role::Watcher);
+    serve_until(&mut tray, &fd, "watcher", |t| t.role() == Some(&Role::Watcher));
     thread::scope(|scope| {
         let first = scope.spawn(|| FakeItem::start(&bus, Spec::silent()));
         serve_until(&mut tray, &fd, "first registered", |t| t.items().len() == 1);
@@ -1503,9 +1503,9 @@ fn a_burst_of_timeouts_is_one_wake_up() {
 #[ignore = "private dbus-daemon (nix develop)"]
 fn a_gesture_whose_flush_finds_the_bus_dead_reports_it_at_once() {
     let mut bus = PrivateBus::start("tray-gesture-dead-bus");
-    let mut tray = Tray::start(SessionBus::at(&bus.address).unwrap(), std::path::PathBuf::from("/proc"));
+    let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), std::path::PathBuf::from("/proc"));
     let fd = tray.watch_fd().unwrap();
-    serve_until(&mut tray, &fd, "watcher", |t| *t.role() == Role::Watcher);
+    serve_until(&mut tray, &fd, "watcher", |t| t.role() == Some(&Role::Watcher));
     let key = thread::scope(|scope| {
         let starter = scope.spawn(|| FakeItem::start(&bus, Spec::kde(1)));
         serve_until(&mut tray, &fd, "shown", ready_count(1));

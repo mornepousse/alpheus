@@ -42,7 +42,7 @@ pub const APP_FREE_FNS_BY_FILE: &[(&str, usize)] = &[
     ("src/shell/popup/open.rs", 2),
     ("src/shell/popup/verb/mod.rs", 1),
     ("src/shell/socket/glue/mod.rs", 4),
-    ("src/startup/mod.rs", 4),
+    ("src/startup/mod.rs", 3),
     ("src/watch/mod.rs", 1),
     ("src/wayland/pointer.rs", 5),
 ];

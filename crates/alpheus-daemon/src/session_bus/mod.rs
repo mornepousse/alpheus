@@ -14,6 +14,7 @@
 
 pub mod bus;
 pub mod codec;
+pub mod conn;
 pub mod host;
 pub mod hover;
 pub mod icons;
@@ -21,6 +22,7 @@ pub mod menu;
 pub mod menu_session;
 pub mod mpris;
 pub mod notifications;
+pub mod output;
 pub mod router;
 pub mod watcher;
 

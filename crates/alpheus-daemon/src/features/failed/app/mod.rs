@@ -6,13 +6,13 @@
 //! See: docs/features/failed.md, docs/decisions.md ("The failed-units count is asked for one property,
 //!   never the whole interface")
 
-use crate::link::{Host, LinkOutput, LinkUser, host};
 use crate::log::write as log;
 use crate::session_bus::bus::SessionBus;
 use crate::session_bus::bus::{Call, CallError, CallId, Outbox, Property};
 use crate::session_bus::codec::{Reply, Signal};
-use crate::session_bus::router::TrayOutput;
+use crate::session_bus::conn::BusOutput;
 use crate::session_bus::{SYSTEMD_NAME, SYSTEMD_OWNER_RULE, SYSTEMD_PATH, SYSTEMD_PROPERTIES_RULE};
+use crate::startup::bus::{BusUser, Host};
 use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply as IpcReply, Request};
@@ -270,42 +270,33 @@ impl UserUnits {
 }
 
 impl App {
-    /// Starts the user manager's count, once, at startup (`wanted`: a module asks for it). It goes on
-    /// the tray's connection when the tray runs; otherwise on the bar's link, opened here or joined.
-    /// Without a module asking for it: nothing, no rule, no call.
+    /// Starts the user manager's count, once, at startup (`wanted`: a module asks for it), on the
+    /// session bus: opened here or joined. Without a module asking for it: nothing, no rule, no
+    /// call.
     pub(crate) fn start_failed(&mut self, wanted: bool) {
         let subscribe = self.bar.config.failed.subscribe;
-        // `host` says where the client lives: on the tray's connection, on the bar's link (already
-        // open or opened here), or nowhere (not wanted, or no session bus).
-        match host(wanted, self.buses()) {
+        match self.bus.host(wanted) {
             Host::Nothing => self.failed_user_never(),
             Host::NoBus => {
                 log("failed: no session bus");
                 self.failed_user_never();
             }
-            Host::OnTray => {
-                if let Some(tray) = self.tray.conn_mut() {
-                    tray.start_failed(subscribe);
-                }
-                log("failed: the user manager on the tray's session bus");
-                // Its owner question is pending: the tray's deadline timer is armed for it.
-                self.tray_output(TrayOutput::default());
-            }
-            Host::OnLink | Host::OwnBus => {
-                if self.link.session.is_none() && !self.open_link(LinkUser::Failed) {
+            Host::OnBus | Host::OwnBus => {
+                if self.bus.conn().is_none() && !self.open_bus(BusUser::Failed) {
                     self.failed_user_never();
                     return;
                 }
-                if let Some(link) = self.link.session.as_mut() {
-                    link.start_failed(subscribe);
+                if let Some(conn) = self.bus.conn_mut() {
+                    conn.start_failed(subscribe);
                 }
-                log("failed: the user manager on the bar's session bus");
-                self.link_output(LinkOutput::default());
+                log("failed: the user manager on the session bus");
+                // Its owner question is pending: the deadline timer is armed for it.
+                self.bus_output(BusOutput::default());
             }
         }
     }
 
-    /// Takes the user manager's count, from either connection: it goes to the hooks, to the bar
+    /// Takes the user manager's count: it goes to the hooks, to the bar
     /// (which repaints only when the count changed) and to the notice.
     pub(crate) fn failed_user(&mut self, count: Option<u32>) {
         self.failed_user_settled();
@@ -329,25 +320,12 @@ impl App {
         self.failed_user_settled();
     }
 
-    /// Runs `f` on the user manager's count wherever it lives, flushed; what the flush drained comes
-    /// back through the tray's deferred idle or the link's `has_ready`, never re-entrantly. With no
-    /// client of the count, nothing.
+    /// Runs `f` on the user manager's count, flushed; what the flush drained comes back through
+    /// the bus's deferred idle, never re-entrantly. With no client of the count, nothing.
     fn failed_do(&mut self, f: impl FnOnce(&mut UserUnits, &mut SessionBus)) {
-        // The client lives on the tray's connection if the tray has one.
-        if let Some(tray) = self.tray.conn_mut()
-            && tray.failed().is_some()
-        {
-            tray.failed_do(f);
-            self.tray_sync();
-            return;
-        }
-        // Else on the bar's link, if it has one.
-        let Some(link) = self.link.session.as_mut() else { return };
-        if link.failed().is_none() {
-            return;
-        }
-        link.failed_do(f);
-        self.link_sync();
+        let Some(conn) = self.bus.conn_mut().filter(|c| c.failed().is_some()) else { return };
+        conn.failed_do(f);
+        self.bus_sync();
     }
 
     /// The system count was just read (`Msg::UnitsRead`): the user manager's once more.

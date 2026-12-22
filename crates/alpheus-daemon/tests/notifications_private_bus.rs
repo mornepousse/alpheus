@@ -8,11 +8,11 @@ mod common;
 use alpheus_common::theme::Mode;
 use alpheus_daemon::config::{MediaConfig, NotificationsConfig};
 use alpheus_daemon::features::notify::{Center, CloseReason, Effect, NotifyView, Urgency};
-use alpheus_daemon::link::{LinkOutput, SessionLink};
 use alpheus_daemon::session_bus::bus::{Incoming, SessionBus, refusal};
 use alpheus_daemon::session_bus::codec;
+use alpheus_daemon::session_bus::conn::{BusOutput, SessionConn};
 use alpheus_daemon::session_bus::notifications::{self, Notifications};
-use alpheus_daemon::session_bus::router::{Role, Tray, TrayOutput};
+use alpheus_daemon::session_bus::router::Role;
 use alpheus_daemon::session_bus::{WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH};
 use common::PrivateBus;
 use common::mpris::{FakePlayer, Spec as PlayerSpec};
@@ -529,8 +529,8 @@ fn the_bus_dying_leaves_no_bubble_no_timer_and_nothing_spins() {
 
 /// The tray with the notifications server, pumped; every non-empty output kept.
 struct TrayDriver {
-    tray: Tray,
-    outs: Vec<TrayOutput>,
+    tray: SessionConn,
+    outs: Vec<BusOutput>,
 }
 
 impl Pumped for TrayDriver {
@@ -555,7 +555,7 @@ impl Pumped for TrayDriver {
             out.merge(self.tray.take_deferred());
         }
         let closed = out.bus_closed;
-        if out != TrayOutput::default() {
+        if out != BusOutput::default() {
             self.outs.push(out);
         }
         !closed
@@ -563,7 +563,7 @@ impl Pumped for TrayDriver {
 }
 
 fn tray_with_notifications(bus: &PrivateBus) -> Pump<TrayDriver> {
-    let mut tray = Tray::start(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
+    let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
     tray.start_notifications(&quick(), false);
     tray.start_notifications(&quick(), false); // a second call is a no-op
     Pump::start(TrayDriver { tray, outs: Vec::new() })
@@ -585,7 +585,7 @@ fn the_trays_watcher_still_serves_while_notifications_are_queued() {
     let mako = FakeMako::start(&bus);
     let pump = tray_with_notifications(&bus);
     pump.until("the watcher's name ours, every startup call answered", |t| {
-        *t.tray.role() == Role::Watcher && t.tray.next_deadline().is_none()
+        t.tray.role() == Some(&Role::Watcher) && t.tray.next_deadline().is_none()
     });
     let client = FakeClient::connect(&bus);
     let me = client.owner(WATCHER_NAME).unwrap();
@@ -609,7 +609,7 @@ fn the_trays_watcher_still_serves_while_notifications_are_queued() {
 fn the_watcher_and_notifications_interleave_on_one_connection() {
     let bus = PrivateBus::start("notify-tray-interleaved");
     let pump = tray_with_notifications(&bus);
-    pump.until("both names ours", |t| *t.tray.role() == Role::Watcher && t.tray.notifications().is_some_and(|n| n.held()));
+    pump.until("both names ours", |t| t.tray.role() == Some(&Role::Watcher) && t.tray.notifications().is_some_and(|n| n.held()));
     let client = FakeClient::connect(&bus);
     let get = |p: &str| {
         Message::new_method_call(WATCHER_NAME, WATCHER_PATH, "org.freedesktop.DBus.Properties", "Get")
@@ -682,7 +682,7 @@ fn a_dead_bus_takes_the_notifications_away_with_the_tray() {
 }
 
 /// A bubble expiring on the tray's connection (the pump is its timer) is broadcast
-/// as NotificationClosed(id, 1): `Tray::notifications_do` sends what `act` made.
+/// as NotificationClosed(id, 1): `SessionConn::notifications_do` sends what `act` made.
 #[test]
 #[ignore = "private dbus-daemon (nix develop)"]
 fn a_bubble_expiring_on_the_tray_is_heard_with_reason_1() {
@@ -736,12 +736,12 @@ impl NameRequests {
 fn start_notifications_requests_the_name_once_even_called_twice() {
     let bus = PrivateBus::start("notify-one-request");
     let requests = NameRequests::watch(&bus);
-    let mut tray = Tray::start(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
+    let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
     tray.start_notifications(&quick(), false);
     tray.start_notifications(&quick(), false);
     let link_bus = SessionBus::at(&bus.address).unwrap();
     let link_name = link_bus.unique_name().to_string();
-    let mut link = SessionLink::new(link_bus);
+    let mut link = SessionConn::new(link_bus);
     link.start_notifications(&quick(), false);
     link.start_notifications(&quick(), false);
     let seen = requests.seen(QUIET);
@@ -756,8 +756,8 @@ fn start_notifications_requests_the_name_once_even_called_twice() {
 // ---- On the bar's own link ----
 
 struct LinkDriver {
-    link: SessionLink,
-    outs: Vec<LinkOutput>,
+    link: SessionConn,
+    outs: Vec<BusOutput>,
 }
 
 impl Pumped for LinkDriver {
@@ -782,8 +782,8 @@ impl Pumped for LinkDriver {
         if self.link.has_ready() {
             out.merge(self.link.on_readable());
         }
-        let closed = out.closed;
-        if out != LinkOutput::default() {
+        let closed = out.bus_closed;
+        if out != BusOutput::default() {
             self.outs.push(out);
         }
         !closed
@@ -798,7 +798,7 @@ fn one_link_serves_the_players_the_portal_and_the_notifications() {
     let bus = PrivateBus::start("notify-link-all");
     let _portal = FakePortal::start(&bus, 2);
     let _tidewave = FakePlayer::start(&bus, PlayerSpec::playing("tidewave", "Harbor Lights"));
-    let mut link = SessionLink::new(SessionBus::at(&bus.address).unwrap());
+    let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
     // The bar's order at startup: media, notifications, then the portal joins.
     link.start_media(&MediaConfig::default());
     link.start_notifications(&quick(), false);
@@ -819,14 +819,14 @@ fn one_link_serves_the_players_the_portal_and_the_notifications() {
         l.outs.iter().any(|o| o.notifications.is_some_and(|v| v.serving)) && l.outs.iter().any(|o| o.bubbles)
     });
     pump.with(|l| {
-        assert!(l.outs.iter().any(|o| o.mode == Some(Mode::Light)), "the portal followed on the same link");
+        assert!(l.outs.iter().any(|o| o.appearance == Some(Mode::Light)), "the portal followed on the same link");
         l.link.notifications_do(|n| {
             n.act(|c| {
                 c.set_dnd(true);
                 Vec::new()
             });
         });
-        assert!(l.link.has_ready(), "the change waits for an idle read");
+        assert!(l.link.has_deferred(), "the change waits for an idle read");
         let out = l.link.on_readable();
         assert_eq!(out.notifications.map(|v| v.dnd), Some(true));
         assert_eq!(l.link.on_readable().notifications, None, "delivered once: the deferred output was taken");
@@ -839,7 +839,7 @@ fn one_link_serves_the_players_the_portal_and_the_notifications() {
 fn a_link_without_the_module_never_asks_for_the_name() {
     let bus = PrivateBus::start("notify-link-none");
     let _tidewave = FakePlayer::start(&bus, PlayerSpec::playing("tidewave", "Harbor Lights"));
-    let mut link = SessionLink::new(SessionBus::at(&bus.address).unwrap());
+    let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
     link.start_media(&MediaConfig::default());
     let pump = Pump::start(LinkDriver { link, outs: Vec::new() });
     pump.until("the player read", |l| l.link.pending() == 0 && l.link.media().is_some_and(|m| m.view().is_some()));
@@ -853,7 +853,7 @@ fn a_link_without_the_module_never_asks_for_the_name() {
 #[ignore = "private dbus-daemon (nix develop)"]
 fn a_dead_bus_closes_the_link_and_dims_the_bell() {
     let mut bus = PrivateBus::start("notify-link-dies");
-    let mut link = SessionLink::new(SessionBus::at(&bus.address).unwrap());
+    let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
     link.start_notifications(&quick(), false);
     let pump = Pump::start(LinkDriver { link, outs: Vec::new() });
     pump.until("serving", |l| l.link.notifications().is_some_and(|n| n.held()));
@@ -862,9 +862,9 @@ fn a_dead_bus_closes_the_link_and_dims_the_bell() {
     pump.until("a bubble", |l| l.link.notifications().is_some_and(|n| !n.center().bubbles().is_empty()));
     drop(client);
     bus.kill();
-    pump.until("closed", |l| l.outs.iter().any(|o| o.closed));
+    pump.until("closed", |l| l.outs.iter().any(|o| o.bus_closed));
     pump.with(|l| {
-        let closed = l.outs.iter().find(|o| o.closed).unwrap();
+        let closed = l.outs.iter().find(|o| o.bus_closed).unwrap();
         assert_eq!(closed.notifications.map(|v| v.serving), Some(false));
         assert!(closed.bubbles);
         assert_eq!((l.link.pending(), l.link.next_deadline()), (0, None));
@@ -879,7 +879,7 @@ fn a_dead_bus_closes_the_link_and_dims_the_bell() {
 fn a_link_queued_behind_mako_serves_once_the_name_is_handed_over() {
     let bus = PrivateBus::start("notify-link-mako");
     let mako = FakeMako::start(&bus);
-    let mut link = SessionLink::new(SessionBus::at(&bus.address).unwrap());
+    let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
     link.start_notifications(&quick(), false);
     let pump = Pump::start(LinkDriver { link, outs: Vec::new() });
     pump.until("queued, the bell dim", |l| l.link.pending() == 0 && l.outs.iter().any(|o| o.notifications.is_some_and(|v| !v.serving)));

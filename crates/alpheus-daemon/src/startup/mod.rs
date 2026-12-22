@@ -46,8 +46,6 @@ use crate::modules::{Needs, needs_of};
 use crate::nonblocking::NonBlocking;
 use crate::painter::Fonts;
 use crate::pipewire::Scope;
-use crate::session_bus::bus::SessionBus;
-use crate::session_bus::router::{Tray, TrayOutput};
 use crate::shell::overlay::CloseReason;
 use crate::shell::socket::Server;
 use crate::shell::socket::glue::{launcher_socket_outcome, watch_launcher_socket};
@@ -63,9 +61,8 @@ use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, ThemeSource, e
 // `Scheme`: calloop's `Mode` is already in scope.
 use alpheus_common::theme::{Mode as Scheme, Roles};
 use alpheus_common::{paths, shutdown};
-use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
-use smithay_client_toolkit::reexports::calloop::{EventLoop, Interest, LoopHandle, Mode, PostAction, RegistrationToken, channel};
+use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle, RegistrationToken, channel};
 use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 use smithay_client_toolkit::reexports::client::globals::registry_queue_init;
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
@@ -220,56 +217,6 @@ impl App {
             self.quick_refresh();
         }
     }
-}
-
-/// `SessionBus::session()` itself found nothing to connect to: the
-/// one case that is really "no session bus".
-fn no_session_bus(e: &(dyn std::error::Error + 'static)) -> String {
-    format!("tray: no session bus ({})", crate::log::error_word(e))
-}
-
-/// The connection succeeded, but duplicating its fd for the event loop
-/// failed: a different step than `no_session_bus`, and a line of its own, so
-/// the log says which of the two failed (2026-10-06).
-fn watch_fd_failed(e: &(dyn std::error::Error + 'static)) -> String {
-    format!("tray: connected, but could not watch the session bus's fd ({})", crate::log::error_word(e))
-}
-
-/// Connects the tray to the session bus (blocking, once: a local socket)
-/// and puts its fd in the loop — no thread. No session
-/// bus: one log line, the tray stays empty, never retried.
-fn start_tray(state: &mut App, handle: &LoopHandle<'static, App>) {
-    let bus = match SessionBus::session() {
-        Ok(b) => b,
-        Err(e) => {
-            log(&no_session_bus(&e));
-            return;
-        }
-    };
-    let mut tray = Tray::start(bus, PathBuf::from("/proc"));
-    let fd = match tray.watch_fd() {
-        Ok(fd) => fd,
-        Err(e) => {
-            log(&watch_fd_failed(&e));
-            return;
-        }
-    };
-    // Level-triggered: whatever libdbus has not read yet wakes the loop again.
-    // Once the bus has closed (`tray_output` dropped the tray), the source
-    // removes itself: a dead socket must not keep the loop spinning.
-    let source = Generic::new(fd, Interest::READ, Mode::Level);
-    let inserted = handle.insert_source(source, |_, _, app: &mut App| {
-        app.tray_readable();
-        Ok(if app.tray.conn().is_some() { PostAction::Continue } else { PostAction::Remove })
-    });
-    if inserted.is_err() {
-        log("tray: event loop refused the session bus source");
-        return;
-    }
-    log("tray: on the session bus");
-    state.tray.connect(tray);
-    // The startup calls are pending: the deadline timer is armed for them.
-    state.tray_output(TrayOutput::default());
 }
 
 /// The Wayland connection closed gently (EPIPE on write, ECONNRESET on read
@@ -619,10 +566,9 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
     if plan.privacy {
         crate::features::privacy::camera_app::start(state, handle, &plan.camera_roots.0, &plan.camera_roots.1);
     }
-    if want.tray {
-        start_tray(state, handle);
-    }
-    // The media module: on the tray's connection, or on the bar's link, which the portal joins next.
+    // The tray, the first client of the one session bus; the others join it.
+    state.start_tray(want.tray);
+    // The media module, on the session bus, which the portal joins next.
     state.start_media(want.media);
     // The user manager's failed-units count, on the same connection.
     if want.failed && state.bar.config.failed.user_units {
@@ -630,8 +576,8 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
     } else {
         state.failed_user_never();
     }
-    // The notifications server: do-not-disturb as it was left, then the name requested on the
-    // tray's connection or on the bar's link (shared with the media module and the portal).
+    // The notifications server: do-not-disturb as it was left, then the name requested on
+    // the session bus (shared with the media module and the portal).
     if want.notifications {
         state.dnd_load(alpheus_common::local_time::unix_secs());
     }
@@ -644,7 +590,7 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
         .map(|f| f(&paths::runtime_dir().join("alpheus")));
     // The mode file for the TUI: $XDG_RUNTIME_DIR/alpheus/mode, nothing when unset.
     state.theme.mode_runtime = alpheus_common::theme::mode_file::runtime_from(|k| std::env::var_os(k));
-    // mode = "auto": the portal on the tray's connection, or on the bar's link (shared with the media
+    // mode = "auto": the portal on the session bus (shared with the media
     // module) when the tray is off. Never a second connection, never a retry.
     state.follow_portal_if_auto();
     // Written now, once the mode is known: dark until the portal answers (then rewritten).
@@ -787,6 +733,7 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
     (dispatch_failure, session_ended)
 }
 
+pub(crate) mod bus;
 mod feed;
 mod shield;
 mod stop;

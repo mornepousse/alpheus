@@ -239,7 +239,7 @@ impl App {
         // cleared together in `popup_close`). Should that ever break, the tooltip closes rather
         // than the daemon panicking. `self.tray` can be None: the session bus just closed,
         // taking every item with it.
-        let tray = self.tray.conn();
+        let tray = self.bus.conn();
         if hover::owner_gone(self.menu.tooltip_owner.as_ref(), |key| tray.is_some_and(|t| t.item(key).is_some())) {
             self.popup_close(PopupClose::ItemGone);
         }
@@ -287,7 +287,7 @@ impl App {
             return;
         }
         let text = match &key {
-            HoverKey::Tray(k) => app.tray.conn().and_then(|t| t.item(k)).and_then(|i| i.tooltip_text()).map(str::to_owned),
+            HoverKey::Tray(k) => app.bus.conn().and_then(|t| t.item(k)).and_then(|i| i.tooltip_text()).map(str::to_owned),
             // Taken now, never refreshed while shown.
             HoverKey::Module(m) => crate::tooltips::module(&app.bar, *m),
         };
