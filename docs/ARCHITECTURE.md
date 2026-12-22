@@ -215,10 +215,16 @@ them, never in a sweep.
   leaves: `DndApp` (`set`, `apply`, `verb`, `sharing_follow`, `load`, `check_clock`), `OutputsApp` (`done`,
   `event`, `tick`, `verb_guarded`), `Notice::deliver`, `ConfigErrorsApp` and `ShieldApp` (`start`, `readable`,
   `switch`, `allow`, `list`, `mail`, `tick`, `verb`, `picked`, `ask`, ...) answer their own small `Out`, which the
-  root maps in `startup/route/outs.rs` and `startup/route/shield.rs` (arms of at most five lines). Shield's `Ctx`
-  carries what it reads (flag watched, panel open, the instant); its `Out`s (`Publish`, `Timer`, `Notice`, `Hooks`,
-  `Auto`, `Spawn`, `QuickListed`, `QuickAllowDone`, `Picker`, ...) are carried out in order. Not leaves yet:
-  the clipboard and voice (see the plan's L1b note).
+  root maps in `startup/route/outs.rs` and `startup/route/shield.rs` (arms of at most five lines). Batch L1c:
+  the dispatch sites (the socket's `Route`, the `Mail` match, the timers, the popups) call the leaf's field and
+  hand its answer to the feature's one `map_<feature>` (`map_dnd`, `map_displays`, `map_config_errors`,
+  `map_shield`); the pass-through entry methods are gone (`ratchets.rs`, `the_route_holds_one_mapper_per_leaf`).
+  A timer's callback is a non-capturing closure given to the leaf's `sync` (`fn(&mut D, Instant)`). Shield takes
+  what it reads as explicit arguments (flag watched, panel open, the instant), no `Ctx`, and answers one `Out`,
+  a small fixed struct whose `steps()` come in a fixed order, with no `Vec` per event; the root runs each step
+  under its own guard, and a worker that cannot start is told to the loop as a failed report, never run inside
+  the step. The failed-units feature keeps nine bus-orchestration methods in the route (a figure that only goes
+  down). Not leaves yet: the clipboard and voice (see the plan's L1b note).
 - No Wayland handler knows which surface it was called for. `wayland/layer.rs`, `outputs.rs`,
   `pointer.rs` and `seat.rs` ask five overlay kinds "yours?" in turn (`owns_box`, `owns_surface`, `owns`).
 - The notification server has no handle of its own. `notifications()` resolves it through the
@@ -226,7 +232,7 @@ them, never in a sweep.
 - A feature asks for the keyboard (`keyboard_acquire` and `keyboard_release`, 16 call sites),
   paints a popup (`popup_paint`, from 10 features) and closes the other overlays at the top of its
   opener. Each of these is a command; the target derives them.
-- `App` has 395 methods and 134 free functions over `App` (`APP_METHODS`, `APP_FREE_FNS`); the
+- `App` has 348 methods and 131 free functions over `App` (`APP_METHODS`, `APP_FREE_FNS`); the
   figures are in `ratchets/`.
 - Features still name `App` in their `app.rs`, and the methods that must stay on `App` live there
   (`battery_deliver` is one). That is the old rule at work; the target removes it, feature by feature.
