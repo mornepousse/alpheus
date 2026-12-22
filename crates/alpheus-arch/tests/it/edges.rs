@@ -48,6 +48,7 @@ const CRATES: &[(&str, Layer)] = &[
 const ALLOWED: &[(&str, &str)] = &[
     ("alpheus-paint", "alpheus-common"),
     ("alpheus-surface", "alpheus-common"),
+    ("alpheus-surface", "alpheus-base"),
     ("alpheus-surface", "alpheus-paint"),
     ("alpheus-base", "alpheus-common"),
     ("alpheus-daemon", "alpheus-keyring-prompt"),
@@ -152,7 +153,7 @@ fn the_rule_bites() {
     let canary = [
         package("alpheus-common", &[]),
         package("alpheus-paint", &["alpheus-common"]),
-        package("alpheus-surface", &["alpheus-common", "alpheus-paint"]),
+        package("alpheus-surface", &["alpheus-common", "alpheus-paint", "alpheus-base"]),
         package("alpheus-base", &["alpheus-common"]),
         package("alpheus-daemon", &["alpheus-keyring-prompt", "alpheus-launch"]),
         package("alpheus-keyring-prompt", &[]),
