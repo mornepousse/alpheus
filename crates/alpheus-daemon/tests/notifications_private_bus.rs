@@ -800,6 +800,7 @@ fn one_link_serves_the_players_the_portal_and_the_notifications() {
     let _tidewave = FakePlayer::start(&bus, PlayerSpec::playing("tidewave", "Harbor Lights"));
     let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
     // The bar's order at startup: media, notifications, then the portal joins.
+    link.set_media_view(alpheus_daemon::features::media::view);
     link.start_media(&MediaConfig::default());
     link.start_notifications(Center::new(&quick(), false));
     link.start_notifications(Center::new(&quick(), false)); // a second call is a no-op
@@ -840,6 +841,7 @@ fn a_link_without_the_module_never_asks_for_the_name() {
     let bus = PrivateBus::start("notify-link-none");
     let _tidewave = FakePlayer::start(&bus, PlayerSpec::playing("tidewave", "Harbor Lights"));
     let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
+    link.set_media_view(alpheus_daemon::features::media::view);
     link.start_media(&MediaConfig::default());
     let pump = Pump::start(LinkDriver { link, outs: Vec::new() });
     pump.until("the player read", |l| l.link.pending() == 0 && l.link.media().is_some_and(|m| m.view().is_some()));
