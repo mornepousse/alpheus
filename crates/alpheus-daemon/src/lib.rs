@@ -29,7 +29,6 @@ pub mod list;
 pub mod lock;
 pub use alpheus_base::log;
 pub mod modules;
-pub mod nonblocking;
 pub mod painter;
 pub mod pipewire;
 pub mod placement;
