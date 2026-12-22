@@ -586,5 +586,5 @@ fn the_removed_voice_options_are_unknown() {
         let (said, any) = (parse_args(&args(old)).unwrap_err(), parse_args(&args(&["--no-such-option"])).unwrap_err());
         assert_eq!(said.replace(old[0], "--no-such-option"), any, "{old:?}");
     }
-    assert!(!USAGE.contains("--read ") && !USAGE.contains("--dictate"));
+    assert!(!USAGE.contains("--read") && !USAGE.contains("--dictate"));
 }
