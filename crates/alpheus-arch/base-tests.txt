@@ -6250,7 +6250,7 @@ test	alpheus-daemon	tests/guardrails.rs	the_manager_is_bound_only_when_enabled	9
 test	alpheus-daemon	tests/guardrails.rs	the_mango_and_sway_backends_have_no_panicking_path	ea1c9ce3fb159d22
 test	alpheus-daemon	tests/guardrails.rs	the_media_files_have_no_panicking_path	5848ea05385f1ec2
 test	alpheus-daemon	tests/guardrails.rs	the_notification_rules_log_nothing	0e6d8ea1671acfe2
-test	alpheus-daemon	tests/guardrails.rs	the_notification_server_has_no_panicking_path	befbd3738b3cdcde
+test	alpheus-daemon	tests/guardrails.rs	the_notification_server_has_no_panicking_path	a71d3d95bef713e5
 test	alpheus-daemon	tests/guardrails.rs	the_only_stream_is_pw_dump_monitor	0c0b6e7cf9e66a63
 test	alpheus-daemon	tests/guardrails.rs	the_only_system_executor_is_wrapped_in_non_blocking	15382adf60bfb509
 test	alpheus-daemon	tests/guardrails.rs	the_osd_and_the_bubbles_are_created_on_the_overlay_layer	20b55c7b7ec036c3
@@ -6279,7 +6279,7 @@ test	alpheus-daemon	tests/guardrails.rs	the_shutdown_ends_the_recording_before_a
 test	alpheus-daemon	tests/guardrails.rs	the_shutdown_is_wired_through_one_path	be5d59e753bea855
 test	alpheus-daemon	tests/guardrails.rs	the_shutdown_scan_is_not_fooled	3fbb772e86e02527
 test	alpheus-daemon	tests/guardrails.rs	the_startup_theme_is_resolved_again_after_the_watch_and_the_portal	3b36284a7eb6f23c
-test	alpheus-daemon	tests/guardrails.rs	the_theme_and_camera_watches_only_read	8671ad6e4b94608d
+test	alpheus-daemon	tests/guardrails.rs	the_theme_and_camera_watches_only_read	ae95896d4c49a105
 test	alpheus-daemon	tests/guardrails.rs	the_timer_has_no_panicking_path	1ee04f2fd214a1b3
 test	alpheus-daemon	tests/guardrails.rs	the_timer_is_wired_through_one_path	bfc641d16dbfa6b2
 test	alpheus-daemon	tests/guardrails.rs	the_timer_popup_closing_drops_its_tick_and_sees_the_end	37b2f31459e7c425
@@ -6292,7 +6292,7 @@ test	alpheus-daemon	tests/guardrails.rs	the_user_manager_is_asked_for_one_proper
 test	alpheus-daemon	tests/guardrails.rs	the_vpn_logs_name_no_profile	1ef9715a65275c32
 test	alpheus-daemon	tests/guardrails.rs	the_vpn_tap_follows_the_panel	edd1c75451d5198f
 test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_hooks_are_guarded	0a4761a9de7b39cf
-test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_logs_fixed_words_only	74eb40042306917f
+test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_logs_fixed_words_only	22c540bec07ffb36
 test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing	3d4f059f25ec583a
 test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_spawns_nothing_but_then	313e614e2ab5b11c
 test	alpheus-daemon	tests/guardrails.rs	tooltips_name_no_private_field	2ed887be6c92497b
