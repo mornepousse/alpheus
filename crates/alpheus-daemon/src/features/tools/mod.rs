@@ -5,7 +5,7 @@
 mod app;
 mod binds;
 mod catalog;
-pub(crate) use alpheus_config::tools as config;
+use alpheus_config::tools as config;
 mod diag;
 mod join;
 mod nav;
