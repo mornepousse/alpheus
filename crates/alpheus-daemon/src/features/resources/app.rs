@@ -92,7 +92,7 @@ impl App {
             return;
         }
         let monitor = !self.bar.config.actions.resources.is_empty();
-        let rows = self.popup.resources_open(monitor, &self.bar.resources, &self.bar.config.resources);
+        let rows = self.resources.open(monitor, &self.bar.resources, &self.bar.config.resources);
         self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Resources, Input::Grab, rows));
     }
 
@@ -114,7 +114,7 @@ impl App {
     /// The open popup repainted with the bar's current figures (`Popups::draw` commits nothing when
     /// its rows did not change).
     fn resources_refresh(&mut self) {
-        if let Some(rows) = self.popup.resources_rows(&self.bar.resources, &self.bar.config.resources) {
+        if let Some(rows) = self.resources.rows(&self.bar.resources, &self.bar.config.resources) {
             self.popup_paint(rows);
         }
     }

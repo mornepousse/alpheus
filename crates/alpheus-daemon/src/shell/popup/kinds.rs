@@ -18,7 +18,10 @@ impl App {
         match p {
             ModulePopup::Calendar => {
                 let weeks = self.bar.config.clock.week_numbers;
-                self.popup.calendar_toggle(anchor, || Calendar::new(&LocalTime::now().0, locale_first_day(), weeks));
+                let out = self
+                    .calendar
+                    .toggle(self.popup.calendar_shown(), anchor, || Calendar::new(&LocalTime::now().0, locale_first_day(), weeks));
+                self.popup.calendar_out(out);
             }
             ModulePopup::Quick => self.quick_toggle(Some(anchor), Focus::of(target)),
             ModulePopup::Media => self.media_toggle(anchor),
@@ -33,8 +36,8 @@ impl App {
     /// `popup_close`, once the body of `p` is dropped, whatever the reason: its timers and taps go.
     pub(super) fn module_closed(&mut self, p: ModulePopup) {
         match p {
-            ModulePopup::Calendar => self.popup.calendar_closed(),
-            ModulePopup::Resources => self.popup.resources_closed(),
+            ModulePopup::Calendar => self.calendar.closed(),
+            ModulePopup::Resources => self.resources.closed(),
             ModulePopup::Privacy => {}
             ModulePopup::Quick => self.quick_closed(),
             ModulePopup::Media | ModulePopup::Panel => self.media_closed(),

@@ -306,6 +306,10 @@ pub struct App {
     /// The power menu's timer, armed only while it is open and the reboot or power-off question
     /// (3 s) is pending, and when `alpheus-launch --power` opened it (features/power/power_app.rs).
     pub(crate) power: crate::features::power::PowerApp,
+    /// The calendar popup's month, held from its open to its close (features/calendar/app.rs).
+    pub(crate) calendar: crate::features::calendar::CalendarApp,
+    /// The resources popup's rows, held while it is open (features/resources/app.rs).
+    pub(crate) resources: crate::features::resources::ResourcesApp,
     /// The Tools menu's question timer and reader schedule (features/tools/app/mod.rs); nothing armed or
     /// running while the menu is closed.
     pub(crate) tools: crate::features::tools::ToolsApp,
@@ -379,9 +383,14 @@ pub(crate) fn bar_background<'a>(bar: &Bar, output: &str, settings: &ThemeSettin
     bar.background(output, settings.opacity, grid)
 }
 
-/// The globals and feature objects that are optional or follow the configuration, bound together
-/// before the `App` literal (the order of the binds is the order they have always had).
-struct Optionals {
+/// The globals the bar needs and the ones that are optional, and the feature objects that follow
+/// the configuration, bound together before the `App` literal (the order of the binds is the order
+/// they have always had: the core first).
+struct Bindings {
+    compositor: CompositorState,
+    layers: LayerShell,
+    shm: Shm,
+    pool: SlotPool,
     viewporter: Option<WpViewporter>,
     screencopy: Option<crate::features::captures::screencopy::Screencopy>,
     displays: Option<crate::features::displays::app::OutputsApp>,
@@ -393,8 +402,9 @@ struct Optionals {
     xdg: Option<XdgShell>,
 }
 
-impl Optionals {
-    fn bind(globals: &GlobalList, qh: &QueueHandle<App>, bar: &Bar) -> Optionals {
+impl Bindings {
+    fn bind(globals: &GlobalList, qh: &QueueHandle<App>, bar: &Bar) -> Result<Bindings, String> {
+        let (compositor, layers, shm, pool) = bind_core(globals, qh)?;
         // Optional: without it, the launcher has no click-outside scrim (logged at open).
         let viewporter = globals.bind::<WpViewporter, _, _>(qh, 1..=1, ()).ok();
         // Bound only as a global: nothing is allocated until a capture is asked for.
@@ -414,7 +424,21 @@ impl Optionals {
         // Optional: without it, no popup (menus, tooltips, calendar); the bar is unaffected.
         let xdg =
             XdgShell::bind(globals, qh).map_err(|e| log(&format!("popups unavailable: {word}", word = crate::log::error_word(&e)))).ok();
-        Optionals { viewporter, screencopy, displays, clipboard, timer, failed_notice, hooks, shield, xdg }
+        Ok(Bindings {
+            compositor,
+            layers,
+            shm,
+            pool,
+            viewporter,
+            screencopy,
+            displays,
+            clipboard,
+            timer,
+            failed_notice,
+            hooks,
+            shield,
+            xdg,
+        })
     }
 }
 
@@ -447,17 +471,15 @@ impl App {
         fonts: Fonts,
         exec: Arc<dyn Executor>,
     ) -> Result<App, String> {
-        let (compositor, layers, shm, pool) = bind_core(globals, qh)?;
-        let Optionals { viewporter, screencopy, displays, clipboard, timer, failed_notice, hooks, shield, xdg } =
-            Optionals::bind(globals, qh, &bar);
+        let o = Bindings::bind(globals, qh, &bar)?;
         Ok(App {
             registry: RegistryState::new(globals),
             outputs: OutputState::new(globals, qh),
             seats: SeatState::new(globals, qh),
-            shm,
-            compositor,
-            layers,
-            pool,
+            shm: o.shm,
+            compositor: o.compositor,
+            layers: o.layers,
+            pool: o.pool,
             surfaces: Vec::new(),
             pointer: None,
             wheel: Wheel::default(),
@@ -478,10 +500,10 @@ impl App {
             pending_restore: Vec::new(),
             seat: None,
             data_devices: DataDeviceManagerState::bind(globals, qh).ok(),
-            viewporter,
-            screencopy,
-            displays,
-            clipboard,
+            viewporter: o.viewporter,
+            screencopy: o.screencopy,
+            displays: o.displays,
+            clipboard: o.clipboard,
             loop_handle: None,
             qh: qh.clone(),
             tray: crate::features::tray::TrayApp::new(),
@@ -498,20 +520,22 @@ impl App {
             wallpaper: crate::features::wallpaper::app::Wallpaper::default(),
             center: crate::features::center::Center::new(),
             mail: None,
-            popup: crate::shell::popup::Popups::new(xdg, exclusive_during_grab(globals)),
+            popup: crate::shell::popup::Popups::new(o.xdg, exclusive_during_grab(globals)),
             hover: hover_app::HoverApp::new(),
             media: crate::features::media::MediaApp::new(),
             bubbles: crate::features::notify::bubbles_surface::BubbleSurface::new(),
-            failed_notice,
-            hooks,
-            shield,
+            failed_notice: o.failed_notice,
+            hooks: o.hooks,
+            shield: o.shield,
             osd: crate::features::osd::surface::OsdSurface::new(),
             quick: crate::features::quick::app::QuickApp::new(),
             units_tap: None,
             power: crate::features::power::PowerApp::new(),
+            calendar: crate::features::calendar::CalendarApp::default(),
+            resources: crate::features::resources::ResourcesApp::default(),
             tools: crate::features::tools::ToolsApp::new(),
             processes: crate::features::processes::ProcessesApp::new(),
-            timer,
+            timer: o.timer,
             privacy: crate::features::privacy::PrivacyApp::new(),
             camera: crate::features::privacy::camera_app::Camera::new(),
             menu: Default::default(),

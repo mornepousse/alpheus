@@ -1,6 +1,6 @@
 //! The calendar popup as a leaf: it holds the month on screen, answers a press, a key and the
 //! wheel with a `CalendarOut`, and never names `App` or the host: the root maps the answer
-//! (`Popups::calendar`, shell/popup/kinds.rs).
+//! (`App::calendar`, shell/popup/kinds.rs).
 //!
 //! Never:
 //! - read the locale at start or keep anything while closed: the locale is read at each open (see

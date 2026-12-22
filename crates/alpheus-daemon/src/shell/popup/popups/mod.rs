@@ -8,13 +8,10 @@
 mod paint;
 
 use super::*;
-use crate::config::ResourcesConfig;
-use crate::features::calendar::{Calendar, CalendarApp, CalendarOut};
-use crate::features::resources::{ResourcesAction, ResourcesApp};
+use crate::features::calendar::CalendarOut;
 use crate::grid::Grid;
 use crate::list::Boxed;
 use crate::shell::host::{OpenAsk, PopupKind};
-use crate::system::Resources;
 use crate::wayland::Surface;
 use smithay_client_toolkit::output::OutputState;
 
@@ -41,10 +38,6 @@ pub(crate) struct Popups {
     prepared: Option<open::Prepared>,
     /// The asks of the loop pass (`shell/host`): what is shown stays with its owners.
     host: crate::shell::host::Host,
-    /// The leaves of two module popups, held here: `App` has no room for a field (its ratchet).
-    /// Each is reached only through the routing methods below, which map its `Out`.
-    calendar: CalendarApp,
-    resources: ResourcesApp,
 }
 
 impl Popups {
@@ -59,8 +52,6 @@ impl Popups {
             recently_closed: None,
             prepared: None,
             host: Default::default(),
-            calendar: CalendarApp::default(),
-            resources: ResourcesApp::default(),
         }
     }
 
@@ -161,65 +152,19 @@ impl Popups {
         self.open.as_ref().is_some_and(|o| o.popup == *popup)
     }
 
-    /// A press on the clock: the calendar's open, or its close when it is shown. `make` builds the
-    /// calendar (the locale is read at an open only).
-    pub(crate) fn calendar_toggle(&mut self, anchor: Anchor, make: impl FnOnce() -> Calendar) {
-        let shown = matches!(self.body(), Some(PopupBody::Calendar));
-        let out = self.calendar.toggle(shown, anchor, make);
-        self.calendar_out(out);
-    }
-
-    pub(crate) fn calendar_key(&mut self, k: Key) {
-        let out = self.calendar.key(k);
-        self.calendar_out(out);
-    }
-
-    pub(crate) fn calendar_pointer(&mut self, kind: PopupPointer) {
-        let out = self.calendar.pointer(kind);
-        self.calendar_out(out);
-    }
-
-    /// The host opened the calendar (answered `Opened`).
-    pub(crate) fn calendar_opened(&self) {
-        self.calendar.opened();
-    }
-
-    /// The calendar went or was refused.
-    pub(crate) fn calendar_closed(&mut self) {
-        self.calendar.closed();
+    /// Whether the open popup is the calendar.
+    pub(crate) fn calendar_shown(&self) -> bool {
+        matches!(self.body(), Some(PopupBody::Calendar))
     }
 
     /// What the calendar answered: the host's ask, close or repaint (the one `match`).
-    fn calendar_out(&mut self, out: CalendarOut) {
+    pub(crate) fn calendar_out(&mut self, out: CalendarOut) {
         match out {
             CalendarOut::Nothing => {}
             CalendarOut::Open { anchor, rows } => self.host.ask_open(OpenAsk::popup(anchor, PopupBody::Calendar, Input::Grab, rows)),
             CalendarOut::Close(why) => self.host.close_popup(PopupKind::CALENDAR, why),
             CalendarOut::Repaint(rows) => self.host.repaint(PopupKind::CALENDAR, rows),
         }
-    }
-
-    /// The resources popup made for an open, and its first rows.
-    pub(crate) fn resources_open(&mut self, monitor: bool, r: &Resources, c: &ResourcesConfig) -> Boxed {
-        self.resources.open(monitor, r, c)
-    }
-
-    pub(crate) fn resources_key(&mut self, k: Key) -> ResourcesAction {
-        self.resources.key(k)
-    }
-
-    pub(crate) fn resources_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer, c: &ResourcesConfig) -> ResourcesAction {
-        self.resources.pointer(cell, kind, c)
-    }
-
-    /// The open resources popup's rows with the current figures.
-    pub(crate) fn resources_rows(&self, r: &Resources, c: &ResourcesConfig) -> Option<Boxed> {
-        self.resources.rows(r, c)
-    }
-
-    /// The resources popup went or was refused.
-    pub(crate) fn resources_closed(&mut self) {
-        self.resources.closed();
     }
 
     /// Whether the open popup is the media popup.

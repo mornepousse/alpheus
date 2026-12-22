@@ -51,7 +51,7 @@ impl App {
             let _ = guarded("host answer", || match answer {
                 Answer::Opened(Asked::Popup(PopupKind::Menu)) => log("menu shown"),
                 Answer::Opened(Asked::Popup(PopupKind::Tooltip)) => log("tooltip shown"),
-                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Calendar))) => self.popup.calendar_opened(),
+                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Calendar))) => self.calendar.opened(),
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Quick))) => {
                     if let Some(resumed) = self.quick.opened(&mut self.popup) {
                         let _ = guarded("host quick action", || self.quick_action(resumed));

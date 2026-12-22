@@ -438,7 +438,7 @@ pub const FEATURE_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/tools/app/mod.rs", 1),
     ("crates/alpheus-daemon/src/state.rs", 1),
     ("crates/alpheus-daemon/src/system.rs", 1),
-    ("crates/alpheus-daemon/src/wayland/mod.rs", 31),
+    ("crates/alpheus-daemon/src/wayland/mod.rs", 33),
 ];
 
 /// Types whose fields must stay public (workspace path, count, why): a wire shape read whole by
