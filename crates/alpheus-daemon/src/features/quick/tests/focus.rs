@@ -99,7 +99,7 @@ fn battery_focus_selects_the_battery_row_without_detail() {
     let q = panel_opened_on(&w, Focus::Battery);
     assert_eq!(q.selected, Row::Battery);
     assert!(!q.battery.open, "the row, no detail");
-    assert_eq!(Focus::of(&Target::Module(ModuleId::Battery)), Focus::Battery);
+    assert_eq!(focus_of(&Target::Module(ModuleId::Battery)), Focus::Battery);
 }
 
 #[test]

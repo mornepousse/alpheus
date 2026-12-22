@@ -77,7 +77,7 @@ pub(crate) const RUNNING_TAG: &str = "…";
 pub(crate) const FAILED_TAG: &str = "failed";
 
 mod types;
-pub use types::{Backlight, Due, Focus, Live, Question, QuickAction, WifiNews, live, live_with};
+pub use types::{Backlight, Due, Focus, Live, Question, QuickAction, WifiNews, focus_of, live, live_with};
 
 /// A slider's move: by a step, or to a level.
 #[derive(Debug, Clone, Copy)]

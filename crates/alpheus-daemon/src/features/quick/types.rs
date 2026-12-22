@@ -8,17 +8,15 @@ use super::*;
 
 pub use crate::vocab::Focus;
 
-impl Focus {
-    /// The section a left click on `target` opens.
-    pub fn of(target: &Target) -> Focus {
-        match target {
-            Target::Module(ModuleId::Volume) => Focus::Sound,
-            Target::Module(ModuleId::Network) => Focus::Wifi,
-            Target::Module(ModuleId::Bluetooth) => Focus::Bluetooth,
-            Target::Module(ModuleId::Shield) => Focus::Shield,
-            Target::Module(ModuleId::Battery) => Focus::Battery,
-            _ => Focus::Top,
-        }
+/// The section a left click on `target` opens.
+pub fn focus_of(target: &Target) -> Focus {
+    match target {
+        Target::Module(ModuleId::Volume) => Focus::Sound,
+        Target::Module(ModuleId::Network) => Focus::Wifi,
+        Target::Module(ModuleId::Bluetooth) => Focus::Bluetooth,
+        Target::Module(ModuleId::Shield) => Focus::Shield,
+        Target::Module(ModuleId::Battery) => Focus::Battery,
+        _ => Focus::Top,
     }
 }
 

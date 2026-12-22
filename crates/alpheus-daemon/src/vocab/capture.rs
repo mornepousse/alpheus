@@ -1,8 +1,13 @@
-//! What is captured right now: the three indicators of the privacy module.
+//! What is captured right now: the three indicators of the privacy module, and their glyphs.
 //!
 //! See: docs/features/privacy.md
 
 use super::Indicator;
+
+// The glyphs are Material Design icons of the Nerd Font: microphone, camera and monitor_screenshot.
+pub const MIC: char = '\u{f036c}';
+pub const CAMERA: char = '\u{f0100}';
+pub const SCREEN: char = '\u{f0379}';
 
 /// What is captured right now, as the graph says.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -15,10 +20,5 @@ pub struct Capture {
 impl Capture {
     pub fn is_empty(&self) -> bool {
         !self.mic.active() && !self.camera.active() && !self.screen.active()
-    }
-
-    /// The same capture without the ignored app names, compared whole and without regard to case.
-    pub fn without(&self, ignore: &[String]) -> Capture {
-        Capture { mic: self.mic.without(ignore), camera: self.camera.without(ignore), screen: self.screen.without(ignore) }
     }
 }

@@ -4,7 +4,7 @@ use super::*;
 
 #[test]
 fn a_click_on_the_shield_module_asks_for_the_shield_focus() {
-    assert_eq!(Focus::of(&Target::Module(ModuleId::Shield)), Focus::Shield);
+    assert_eq!(focus_of(&Target::Module(ModuleId::Shield)), Focus::Shield);
 }
 
 // ---- the Shield row ----

@@ -4,7 +4,26 @@
 //! See: docs/features/bar.md.
 
 use super::*;
+use crate::painter::Fonts;
 use crate::wayland::pick_buffer;
+use alpheus_common::theme::Roles;
+
+/// What painting a popup reads of the rest of `App`: the fonts (their glyph caches change), the
+/// roles, the bar's row height and its band offset (`placement::band_offset`). A borrow made at the
+/// call (`Popups::split`), never kept. It names a paint type, so it is the popup host's and not
+/// the vocabulary's, which names no paint crate.
+pub(crate) struct PaintCtx<'a> {
+    fonts: &'a mut Fonts,
+    roles: &'a Roles,
+    height: u32,
+    band: (u32, u32),
+}
+
+impl<'a> PaintCtx<'a> {
+    pub(crate) fn new(fonts: &'a mut Fonts, roles: &'a Roles, height: u32, band: (u32, u32)) -> Self {
+        PaintCtx { fonts, roles, height, band }
+    }
+}
 
 impl Popups {
     /// The host and what it paints with, out of one `&mut App`: different fields, so both borrow.

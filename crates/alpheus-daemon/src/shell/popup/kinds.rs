@@ -8,7 +8,7 @@
 
 use super::*;
 use crate::features::calendar::{Calendar, locale_first_day};
-use crate::features::quick::Focus;
+use crate::features::quick::focus_of;
 use alpheus_base::clock::LocalTime;
 
 impl App {
@@ -24,7 +24,7 @@ impl App {
                 self.popup.calendar_out(out);
             }
             ModulePopup::Quick => {
-                let out = self.quick_toggle(Some(anchor), Focus::of(target));
+                let out = self.quick_toggle(Some(anchor), focus_of(target));
                 self.map_quick(out);
             }
             ModulePopup::Media => self.media_toggle(anchor),

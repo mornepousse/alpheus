@@ -593,7 +593,7 @@ impl App {
         let popup = match actions::bound(&self.bar, &anchor.output, &target, b) {
             Some(Bound::Popup(p)) => p,
             Some(_) => return None,
-            None => ModulePopup::of(&target, b, quick)?,
+            None => actions::module_popup_of(&target, b, quick)?,
         };
         Some((popup, anchor, target))
     }

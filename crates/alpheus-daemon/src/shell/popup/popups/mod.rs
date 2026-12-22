@@ -15,8 +15,6 @@ use crate::shell::host::{OpenAsk, PopupKind};
 use crate::wayland::Surface;
 use smithay_client_toolkit::output::OutputState;
 
-pub(crate) use crate::vocab::PaintCtx;
-
 /// The popup host: nothing resident at rest (`open` is None, the keyboard unbound).
 pub(crate) struct Popups {
     /// The open popup (menu, tooltip, calendar...); None at rest.

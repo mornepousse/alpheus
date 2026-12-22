@@ -39,13 +39,12 @@
 //! docs/decisions.md ("A tray menu is shown only once its layout has arrived", "A submenu opens in
 //! the same popup").
 
-use crate::actions::{Button, Wheel};
+use crate::actions::{Button, Wheel, module_popup_of};
 use crate::features::notify::Panel;
 use crate::features::quick::Quick;
 use crate::grid::Target;
 use crate::keys::{self, Key, Mods};
 use crate::list::Boxed;
-use crate::modules::ModuleRow as _;
 #[cfg(test)]
 use crate::painter::Frame;
 use crate::painter::{FrameInk, GridPaint};
@@ -202,16 +201,6 @@ pub enum PopupBody {
     Resources,
     /// The timer popup.
     Timer,
-}
-
-impl ModulePopup {
-    /// The popup a press of `b` on `target` toggles: a left press on its module's zone. `quick`:
-    /// the quick module is in `modules` (without it, those three modules keep their own clicks).
-    pub fn of(target: &Target, b: Button, quick: bool) -> Option<ModulePopup> {
-        let (Target::Module(m), Button::Left) = (target, b) else { return None };
-        let spec = m.spec();
-        spec.popup.filter(|_| quick || !spec.popup_needs_quick)
-    }
 }
 
 impl PopupBody {

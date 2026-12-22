@@ -134,8 +134,16 @@ fn open_center(bar: &Bar) -> Option<Action> {
     Some(Action::Run(set.iter().map(|a| substitute(a, &[("{tab}", "home")])).collect()))
 }
 
+/// The popup a press of `b` on `target` toggles: a left press on its module's zone. `quick`:
+/// the quick module is in `modules` (without it, those three modules keep their own clicks).
+pub fn module_popup_of(target: &Target, b: Button, quick: bool) -> Option<ModulePopup> {
+    let (Target::Module(m), Button::Left) = (target, b) else { return None };
+    let spec = m.spec();
+    spec.popup.filter(|_| quick || !spec.popup_needs_quick)
+}
+
 /// Whether a left click on `m` opens its popup rather than its tab: it has one, and the quick panel
-/// is there when the popup needs it (`ModulePopup::of`).
+/// is there when the popup needs it (`module_popup_of`).
 fn popup_applies(bar: &Bar, m: ModuleId) -> bool {
     let spec = m.spec();
     spec.popup.is_some() && (!spec.popup_needs_quick || bar.config.modules.contains(&ModuleId::Quick))

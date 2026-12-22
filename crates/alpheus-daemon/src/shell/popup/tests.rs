@@ -90,18 +90,18 @@ fn only_a_left_press_on_the_clock_toggles_its_popup() {
 
     use crate::grid::Target;
     let clock = Target::Module(ModuleId::Clock);
-    assert_eq!(ModulePopup::of(&clock, Button::Left, false), Some(ModulePopup::Calendar));
+    assert_eq!(module_popup_of(&clock, Button::Left, false), Some(ModulePopup::Calendar));
     for b in [Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
-        assert_eq!(ModulePopup::of(&clock, b, false), None, "{b:?}");
+        assert_eq!(module_popup_of(&clock, b, false), None, "{b:?}");
     }
-    assert_eq!(ModulePopup::of(&Target::Module(ModuleId::Volume), Button::Left, false), None);
+    assert_eq!(module_popup_of(&Target::Module(ModuleId::Volume), Button::Left, false), None);
     assert_eq!(PopupBody::Tooltip("x".into()).module_popup(), None, "a tooltip belongs to no module");
     // The media module's left press toggles its own popup; its middle button and
     // wheel are controls, never a popup.
     let media = Target::Module(ModuleId::Media);
-    assert_eq!(ModulePopup::of(&media, Button::Left, false), Some(ModulePopup::Media));
+    assert_eq!(module_popup_of(&media, Button::Left, false), Some(ModulePopup::Media));
     for b in [Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
-        assert_eq!(ModulePopup::of(&media, b, false), None, "{b:?}");
+        assert_eq!(module_popup_of(&media, b, false), None, "{b:?}");
     }
     let body = PopupBody::Media;
     assert_eq!(body.module_popup(), Some(ModulePopup::Media), "a second press on the module only closes it");
@@ -116,9 +116,9 @@ fn a_left_press_on_volume_network_or_bluetooth_toggles_the_quick_panel() {
     use crate::grid::Target;
     for m in [ModuleId::Volume, ModuleId::Network, ModuleId::Bluetooth, ModuleId::Shield, ModuleId::Battery] {
         let t = Target::Module(m);
-        assert_eq!(ModulePopup::of(&t, Button::Left, true), Some(ModulePopup::Quick), "{m:?}");
-        assert_eq!(ModulePopup::of(&t, Button::Left, false), None, "{m:?}: without the module, today's click");
-        assert_eq!(ModulePopup::of(&t, Button::Right, true), None, "{m:?}");
+        assert_eq!(module_popup_of(&t, Button::Left, true), Some(ModulePopup::Quick), "{m:?}");
+        assert_eq!(module_popup_of(&t, Button::Left, false), None, "{m:?}: without the module, today's click");
+        assert_eq!(module_popup_of(&t, Button::Right, true), None, "{m:?}");
     }
 }
 
@@ -131,9 +131,9 @@ fn a_left_press_on_the_power_button_toggles_its_menu() {
     use crate::grid::Target;
     let power = Target::Module(ModuleId::Power);
     for quick in [false, true] {
-        assert_eq!(ModulePopup::of(&power, Button::Left, quick), Some(ModulePopup::Power), "quick: {quick}");
+        assert_eq!(module_popup_of(&power, Button::Left, quick), Some(ModulePopup::Power), "quick: {quick}");
         for b in [Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
-            assert_eq!(ModulePopup::of(&power, b, quick), None, "{b:?}");
+            assert_eq!(module_popup_of(&power, b, quick), None, "{b:?}");
         }
     }
     let body = PopupBody::Power;
@@ -149,9 +149,9 @@ fn a_left_press_on_the_privacy_module_toggles_its_popup() {
     use crate::grid::Target;
     let privacy = Target::Module(ModuleId::Privacy);
     for quick in [false, true] {
-        assert_eq!(ModulePopup::of(&privacy, Button::Left, quick), Some(ModulePopup::Privacy), "quick: {quick}");
+        assert_eq!(module_popup_of(&privacy, Button::Left, quick), Some(ModulePopup::Privacy), "quick: {quick}");
         for b in [Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
-            assert_eq!(ModulePopup::of(&privacy, b, quick), None, "{b:?}");
+            assert_eq!(module_popup_of(&privacy, b, quick), None, "{b:?}");
         }
     }
     assert_eq!(PopupBody::Privacy.module_popup(), Some(ModulePopup::Privacy), "a second press only closes it");
@@ -166,9 +166,9 @@ fn a_left_press_on_the_timer_chip_toggles_its_popup() {
     use crate::grid::Target;
     let timer = Target::Module(ModuleId::Timer);
     for quick in [false, true] {
-        assert_eq!(ModulePopup::of(&timer, Button::Left, quick), Some(ModulePopup::Timer), "quick: {quick}");
+        assert_eq!(module_popup_of(&timer, Button::Left, quick), Some(ModulePopup::Timer), "quick: {quick}");
         for b in [Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
-            assert_eq!(ModulePopup::of(&timer, b, quick), None, "{b:?}");
+            assert_eq!(module_popup_of(&timer, b, quick), None, "{b:?}");
         }
     }
 }

@@ -61,7 +61,7 @@ pub(super) fn resolve(bar: &Bar, output: &str, grid: Option<&Grid>, verb: PopupV
     let quick = bar.config.modules.contains(&ModuleId::Quick);
     let click = match actions::bound(bar, output, &target, Button::Left) {
         Some(b) => Click::Bound(b),
-        None => match ModulePopup::of(&target, Button::Left, quick) {
+        None => match module_popup_of(&target, Button::Left, quick) {
             Some(p) => Click::Popup(p),
             None => Click::Action(actions::action(bar, output, &target, Button::Left)),
         },

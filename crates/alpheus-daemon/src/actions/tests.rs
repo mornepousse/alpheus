@@ -1,6 +1,7 @@
 use super::*;
 use crate::compositor::example;
 use crate::features::battery::{Battery, Charge, PowerState};
+use crate::features::quick::focus_of;
 use crate::state::Msg;
 use crate::system::*;
 use alpheus_common::exec::ExecError;
@@ -272,8 +273,8 @@ fn resources_left_opens_the_popup_right_runs_the_monitor() {
     for other in [Button::Middle, Button::WheelUp, Button::WheelDown] {
         assert_eq!(command(&b, "eDP-1", &r, other), None, "{other:?}");
     }
-    assert_eq!(ModulePopup::of(&r, Button::Left, false), Some(ModulePopup::Resources));
-    assert_eq!(ModulePopup::of(&r, Button::Right, false), None);
+    assert_eq!(module_popup_of(&r, Button::Left, false), Some(ModulePopup::Resources));
+    assert_eq!(module_popup_of(&r, Button::Right, false), None);
 }
 
 /// A left or right click on the failed count opens the Diagnostics tab through `open_tab`;
@@ -287,7 +288,7 @@ fn a_left_click_opens_the_diag_tab() {
     for other in [Button::Middle, Button::WheelUp, Button::WheelDown] {
         assert_eq!(command(&b, "eDP-1", &t, other), None, "{other:?}");
     }
-    assert_eq!(ModulePopup::of(&t, Button::Left, true), None, "no popup");
+    assert_eq!(module_popup_of(&t, Button::Left, true), None, "no popup");
 }
 
 /// With `[actions] open_tab` empty (the default) a click on a module's tab asks the managed window;
@@ -488,8 +489,8 @@ fn empty_bindings_change_no_click_byte_for_byte() {
                 for bt in BUTTONS {
                     assert_eq!(command(&a, output, &z.target, bt), command(&b, output, &z.target, bt), "{z:?} {bt:?}");
                     assert_eq!(
-                        ModulePopup::of(&z.target, bt, quick),
-                        ModulePopup::of(&z.target, bt, b.config.modules.contains(&ModuleId::Quick)),
+                        module_popup_of(&z.target, bt, quick),
+                        module_popup_of(&z.target, bt, b.config.modules.contains(&ModuleId::Quick)),
                         "{z:?} {bt:?}"
                     );
                     assert_eq!(bound(&b, output, &z.target, bt), None, "{z:?} {bt:?}");
@@ -509,8 +510,8 @@ fn a_passive_zone_takes_no_click_of_its_own() {
             let t = Target::Passive(m);
             for bt in BUTTONS {
                 assert_eq!(command(&b, "DP-1", &t, bt), None, "{m:?} {bt:?}");
-                assert_eq!(ModulePopup::of(&t, bt, true), None, "{m:?} {bt:?}");
-                assert_eq!(ModulePopup::of(&t, bt, false), None, "{m:?} {bt:?}");
+                assert_eq!(module_popup_of(&t, bt, true), None, "{m:?} {bt:?}");
+                assert_eq!(module_popup_of(&t, bt, false), None, "{m:?} {bt:?}");
                 assert!(!toggles_launcher(&t, bt) && !opens_tools(&t, bt) && !toggles_dnd(&t, bt) && !timer_middle(&t, bt), "{m:?} {bt:?}");
                 assert_eq!(media_control(&t, bt), None, "{m:?} {bt:?}");
                 assert_eq!(bound(&b, "DP-1", &t, bt), None, "no binding: nothing");
@@ -598,8 +599,8 @@ fn bindings_still_win_over_the_rule() {
 fn quick_cell_left_opens_the_whole_panel() {
     use crate::features::quick::Focus;
     let t = Target::Module(ModuleId::Quick);
-    assert_eq!(Focus::of(&t), Focus::Top);
-    assert_eq!(ModulePopup::of(&t, Button::Left, true), Some(ModulePopup::Quick));
+    assert_eq!(focus_of(&t), Focus::Top);
+    assert_eq!(module_popup_of(&t, Button::Left, true), Some(ModulePopup::Quick));
     assert_eq!(action(&full(), "eDP-1", &t, Button::Left), None, "the popup's, no command");
 }
 
@@ -619,15 +620,15 @@ fn quick_cell_right_opens_the_center_without_a_tab() {
 fn battery_left_click_with_quick_opens_the_panel_on_battery() {
     use crate::features::quick::Focus;
     let t = Target::Module(ModuleId::Battery);
-    assert_eq!(ModulePopup::of(&t, Button::Left, true), Some(ModulePopup::Quick));
-    assert_eq!(Focus::of(&t), Focus::Battery);
+    assert_eq!(module_popup_of(&t, Button::Left, true), Some(ModulePopup::Quick));
+    assert_eq!(focus_of(&t), Focus::Battery);
     assert_eq!(action(&full(), "eDP-1", &t, Button::Left), None);
 }
 
 #[test]
 fn battery_left_click_without_quick_opens_the_power_tab() {
     let t = Target::Module(ModuleId::Battery);
-    assert_eq!(ModulePopup::of(&t, Button::Left, false), None);
+    assert_eq!(module_popup_of(&t, Button::Left, false), None);
     assert_eq!(action(&without_quick(full()), "eDP-1", &t, Button::Left), center("power"));
 }
 
