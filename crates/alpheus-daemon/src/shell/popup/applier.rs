@@ -50,7 +50,7 @@ impl App {
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Calendar))) => calendar_opened(&self.popup),
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Quick))) => {
                     if let Some(resumed) = self.quick.opened(&mut self.popup) {
-                        self.quick_action(resumed);
+                        let _ = guarded("host quick action", || self.quick_action(resumed));
                         self.quick_bt_sync();
                         self.shield_panel_sync();
                         self.quick.synced(&self.popup);

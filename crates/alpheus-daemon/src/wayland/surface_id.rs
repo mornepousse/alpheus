@@ -57,7 +57,7 @@ impl App {
             SurfaceId::Bubbles => self.bubbles.owns(surface),
             SurfaceId::Osd => self.osd.owns(surface),
             SurfaceId::Popup => self.popup.owns(surface),
-            SurfaceId::Bar(_) => false, // found by `index`, below
+            SurfaceId::Bar(_) => false, // found by `bar_index`, below
         };
         identify(owns, || bar_index(&self.surfaces, surface))
     }
