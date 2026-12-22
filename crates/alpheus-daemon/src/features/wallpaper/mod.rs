@@ -10,10 +10,11 @@ pub mod job;
 pub(crate) mod surface;
 
 pub(crate) use app::Out;
-pub(crate) mod config;
-pub use config::{FILE_PLACEHOLDER, WallpaperConfig, parse_color, validate};
+mod config;
+pub(crate) use config::{FILE_PLACEHOLDER, parse_color, validate};
 
 pub use alpheus_base::state_file::is_plain_name;
+use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 /// At most this many names listed: the level's bound (about 100 KB of names).
@@ -30,6 +31,33 @@ pub fn resolve_dir(dir: &str, home: Option<&Path>) -> Option<PathBuf> {
         None => PathBuf::from(dir),
     };
     (path.is_absolute() && path.to_str().is_some()).then_some(path)
+}
+
+/// `[wallpaper]`: all off by default (`dir` empty: the feature is absent).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct WallpaperConfig {
+    /// The folder; a leading `~/` is the home. Absolute after expansion.
+    pub dir: String,
+    /// Run after a successful set: `{file}` at most once, a whole element, never the program.
+    pub then: Vec<String>,
+    /// Keep the last choice's name and apply it again when the daemon starts.
+    pub remember: bool,
+    /// The solid colour under (or instead of) the image, `#rrggbb`.
+    pub color: String,
+}
+
+impl Default for WallpaperConfig {
+    fn default() -> Self {
+        WallpaperConfig { dir: String::new(), then: Vec::new(), remember: true, color: "#000000".into() }
+    }
+}
+
+impl WallpaperConfig {
+    /// Whether the feature exists: a folder.
+    pub fn enabled(&self) -> bool {
+        !self.dir.is_empty()
+    }
 }
 
 /// Whether `name` ends in `.<extension>` of EXTENSIONS (any case), with something before the dot.

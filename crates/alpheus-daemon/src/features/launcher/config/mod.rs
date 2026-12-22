@@ -11,8 +11,8 @@ mod symbols;
 #[cfg(test)]
 mod tests;
 
-use crate::features::tools::config::ToolsConfig;
-use crate::features::wallpaper::config::{WallpaperConfig, validate as validate_wallpaper};
+use crate::features::tools::ToolsConfig;
+use crate::features::wallpaper::{WallpaperConfig, validate as validate_wallpaper};
 use alpheus_common::config::terminals::Terminals;
 use alpheus_config::config::with_line;
 use serde::Deserialize;
@@ -183,7 +183,7 @@ impl LauncherConfig {
     /// - recent_files ≤ RECENT_MAX, query_history ≤ QUERIES_MAX, file_actions: `FilesConfig::checked`;
     /// - sources: `check_sources`;
     /// - tools: `ToolsConfig::checked` on the whole file, (its notes go to `notes`);
-    /// - wallpaper: `wallpaper::config::validate`.
+    /// - wallpaper: `wallpaper::validate`.
     pub fn from_text(s: &str) -> Result<LauncherConfig, String> {
         let mut r: Raw = toml::from_str(s).map_err(|e| with_line(s, &e))?;
         let mut notes = Vec::new();
