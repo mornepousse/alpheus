@@ -39,6 +39,21 @@ pub(crate) fn refresh(a: &mut impl Applier) {
     }
 }
 
+/// `refresh`, then `route` hands the answers to their owners and returns the ones nobody reads at
+/// once; while the owners left new asks, again, `MAX_ROUNDS` rounds at most. The answers no owner
+/// reads, all rounds.
+pub(crate) fn settle<A: Applier>(a: &mut A, mut route: impl FnMut(&mut A) -> Vec<Answer>) -> Vec<Answer> {
+    let mut rest = Vec::new();
+    for _ in 0..MAX_ROUNDS {
+        refresh(a);
+        rest.extend(route(a));
+        if !a.host().has_asks() {
+            break;
+        }
+    }
+    rest
+}
+
 /// One step, every owner call guarded. A close that panics is that owner's fail path and the pass
 /// goes on; a `Prepare` that panics refuses the ask (nothing was torn down); an `Open` that panics
 /// refuses it too and drops what it may have half made; a keyboard or a paint that panics costs

@@ -505,6 +505,36 @@ fn a_tooltip_never_replaces_an_ask_of_another_kind() {
     assert_eq!(answered(&f)[0], (Asked::Popup(PopupKind::Tooltip), Some(Refusal::Superseded(Asked::Popup(CALENDAR)))));
 }
 
+/// The answers of a pass may leave new asks (the panel's resume repaints or closes): they are
+/// applied in the same pass, a few rounds at most.
+#[test]
+fn the_asks_an_answer_leaves_are_applied_in_the_same_pass() {
+    let mut f = Fake::new();
+    f.popup_ask(QUICK);
+    let mut routed = 0;
+    let rest = settle(&mut f, |f| {
+        routed += 1;
+        let answers = f.host.take_answers();
+        if matches!(answers.first(), Some(Answer::Opened(_))) {
+            f.host.repaint(rows(7)); // what `quick_opened`'s resume does
+        }
+        answers
+    });
+    assert_eq!(rest.len(), 1, "the answers come back once");
+    assert_eq!(routed, 2, "a second round for the repaint");
+    assert_eq!(f.painted(), 1, "painted in this pass: {:?}", f.log);
+    // A router that asks again forever is cut.
+    let mut f = Fake::new();
+    f.popup_ask(QUICK);
+    let mut rounds = 0;
+    settle(&mut f, |f| {
+        rounds += 1;
+        f.host.repaint(rows(rounds));
+        f.host.take_answers()
+    });
+    assert_eq!(rounds, MAX_ROUNDS, "bounded");
+}
+
 #[test]
 fn a_tooltip_never_closes_an_overlay() {
     for overlay in [OverlayKind::Launcher, OverlayKind::Notes] {

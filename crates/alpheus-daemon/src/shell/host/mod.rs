@@ -28,7 +28,7 @@ mod step;
 mod tests;
 mod wanted;
 
-pub(crate) use apply::{Applier, refresh};
+pub(crate) use apply::{Applier, refresh, settle};
 pub(crate) use ask::OpenAsk;
 pub(crate) use facts::Facts;
 pub(crate) use kind::PopupKind;
@@ -38,6 +38,10 @@ use wanted::Wanted;
 
 /// Steps one refresh may run: a seatbelt, worst case an ask and a close is seven.
 pub(crate) const MAX_STEPS: usize = 8;
+
+/// Rounds of refresh and answers one pass may run: the answers' owners may ask again (a resumed panel
+/// repaints or closes), and that is applied in the pass, not the next.
+pub(crate) const MAX_ROUNDS: usize = 3;
 
 /// The surfaces that take the screen alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -149,6 +153,11 @@ impl Host {
     /// Asks to paint the open popup: the last rows of the pass are painted, once.
     pub(crate) fn repaint(&mut self, rows: Boxed) {
         self.rows = Some(rows);
+    }
+
+    /// Whether an ask, a close or a repaint waits for the next refresh.
+    pub(crate) fn has_asks(&self) -> bool {
+        self.open.is_some() || self.close.is_some() || self.rows.is_some()
     }
 
     /// The answers since the last call, in order.

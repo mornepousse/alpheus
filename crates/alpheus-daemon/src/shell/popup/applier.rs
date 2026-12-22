@@ -39,6 +39,11 @@ impl App {
         rest
     }
 
+    /// The refresh that ends a pass, its answers routed, and again while the owners asked anew.
+    pub(crate) fn settle_host(&mut self) -> Vec<Answer> {
+        crate::shell::host::settle(self, App::route_answers)
+    }
+
     /// One answer to its owner; the answer itself when no owner reads it.
     fn route_answer(&mut self, answer: Answer) -> Option<Answer> {
         match answer {
@@ -59,8 +64,7 @@ impl App {
     // facade:
     pub(crate) fn ask_open_now(&mut self, ask: OpenAsk) -> bool {
         self.popup.host_mut().ask_open(ask);
-        crate::shell::host::refresh(self);
-        self.route_answers().iter().any(|a| matches!(a, Answer::Opened(_)))
+        self.settle_host().iter().any(|a| matches!(a, Answer::Opened(_)))
     }
 }
 

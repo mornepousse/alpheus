@@ -59,3 +59,14 @@ fn a_superseded_quick_ask_closes_unless_a_panel_took_its_place() {
     assert!(refused.contains("Refusal::Superseded(Asked::Popup(PopupKind::Module(ModulePopup::Quick)))"), "{refused}");
     assert!(refused.contains("self.quick_closed()"), "{refused}");
 }
+
+/// The loop pass ends with the host settled and its answers routed, again while they asked anew:
+/// no ask an answer left waits for the next event.
+#[test]
+fn the_loop_settles_the_host_with_its_answers() {
+    let startup = src("startup/mod.rs");
+    let body = function_body(&startup, "fn main_loop(");
+    assert!(body.contains("state.settle_host()") && !body.contains("host::refresh("), "{body}");
+    let applier = src("shell/popup/applier.rs");
+    assert!(function_body(&applier, "pub(crate) fn settle_host(").contains("settle(self, App::route_answers)"));
+}
