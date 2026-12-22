@@ -12,6 +12,8 @@ mod store;
 mod surface;
 mod switch;
 mod tabs;
+#[cfg(test)]
+mod tests;
 mod text;
 mod view;
 

@@ -4,10 +4,11 @@
 //! See: docs/features/notes.md
 
 use crate::deadline::DeadlineTimer;
-use crate::features::notes::keys::NoteKey;
+use crate::features::notes::keys::{self, NoteKey};
 use crate::features::notes::model::{Notes, NotesOutcome};
 use crate::features::notes::store::{self, Loaded};
 use crate::features::notes::switch;
+use crate::keys::Mods;
 use crate::log::write as log;
 use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::overlay::CloseReason;
@@ -19,6 +20,7 @@ use alpheus_common::paths;
 use alpheus_common::scope::has_program;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::QueueHandle;
+use smithay_client_toolkit::seat::keyboard::KeyEvent;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -66,6 +68,30 @@ impl NotesApp {
         NotesApp { open: None, timer: DeadlineTimer::default(), unsaved: None }
     }
 
+    /// Whether the save's timer is armed.
+    #[cfg(test)]
+    pub(super) fn is_armed(&self) -> bool {
+        self.timer.is_armed()
+    }
+
+    /// A key: translated with the compositor's modifiers, applied, the save's clock started at the
+    /// first edit; a held Copy, Cut, Paste or Escape does not repeat. What the glue does next is the
+    /// answer (`App::notes_outcome`); nothing when the pad is closed.
+    pub(crate) fn key(&mut self, event: KeyEvent, repeat: bool, mods: Mods) -> NotesOutcome {
+        let Some(open) = self.open.as_mut() else { return NotesOutcome::Nothing };
+        let Some(key) = keys::translate(event.keysym, event.utf8.as_deref(), mods, event.raw_code) else {
+            // A key the pad does not map answers the close question `no`; a modifier alone is half a chord.
+            let cancelled = !event.keysym.is_modifier_key() && open.model.cancel_confirm();
+            return if cancelled { NotesOutcome::Redraw } else { NotesOutcome::Nothing };
+        };
+        if repeat && repeat_ignored(key) {
+            return NotesOutcome::Nothing;
+        }
+        let outcome = open.model.key(key);
+        open.stamp_dirty();
+        outcome
+    }
+
     /// Writes the pad if it is edited and may be written; a failure is one log line and `not
     /// saved`, tried again after the next edit or at the close.
     pub(super) fn save(&mut self) {
@@ -87,7 +113,7 @@ impl NotesApp {
     }
 
     /// The save timer: armed `SAVE_AFTER` after the first unsaved edit, only while the pad is open.
-    pub(super) fn sync_timer(&mut self, handle: Option<&LoopHandle<'static, App>>) {
+    pub(crate) fn sync_timer(&mut self, handle: Option<&LoopHandle<'static, App>>) {
         let deadline = store::save_deadline(self.open.is_some(), self.open.as_ref().and_then(|o| o.dirty_since));
         self.timer.sync_opt(handle, deadline, notes_save_fire);
     }
@@ -323,7 +349,7 @@ impl App {
     }
 
     /// Applies what a key (or the copy's result) asked.
-    pub(super) fn notes_outcome(&mut self, o: NotesOutcome) {
+    pub(crate) fn notes_outcome(&mut self, o: NotesOutcome) {
         match o {
             NotesOutcome::Redraw => self.notes_redraw(),
             NotesOutcome::Close => self.notes_close(CloseReason::Escape),

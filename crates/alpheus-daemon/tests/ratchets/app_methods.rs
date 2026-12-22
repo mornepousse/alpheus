@@ -22,7 +22,7 @@ pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/features/media/app.rs", 8),
     ("src/features/notes/app.rs", 7),
     ("src/features/notes/paste.rs", 3),
-    ("src/features/notes/surface.rs", 10),
+    ("src/features/notes/surface.rs", 9),
     ("src/features/notify/app.rs", 6),
     ("src/features/notify/bubbles_surface.rs", 8),
     ("src/features/notify/panel_app.rs", 6),

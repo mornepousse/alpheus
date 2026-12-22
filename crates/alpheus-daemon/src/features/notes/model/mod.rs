@@ -43,7 +43,7 @@ impl Refusal {
 
 /// What the glue does after a key.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) enum NotesOutcome {
+pub(crate) enum NotesOutcome {
     Nothing,
     Redraw,
     Close,

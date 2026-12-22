@@ -6,8 +6,7 @@
 use crate::actions::{self, Button};
 use crate::features::launcher::ScanEnv;
 use crate::features::launcher::read_config;
-use crate::features::notes::app::{Fingerprint, NotesApp, repeat_ignored};
-use crate::features::notes::keys;
+use crate::features::notes::app::{Fingerprint, NotesApp};
 use crate::features::notes::model::{Notes, NotesOutcome};
 use crate::features::notes::switch::{self, Opened};
 use crate::features::notes::tabs::{self, TabMove};
@@ -27,7 +26,6 @@ use smithay_client_toolkit::data_device_manager::data_device::DataDevice;
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
-use smithay_client_toolkit::seat::keyboard::KeyEvent;
 use smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEvent, PointerEventKind};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{KeyboardInteractivity, Layer, LayerSurface};
@@ -291,27 +289,6 @@ impl App {
     /// Re-renders after a model change. Never resizes.
     pub(super) fn notes_redraw(&mut self) {
         self.notes.draw(&mut self.fonts, &self.roles, self.bar.config.height);
-    }
-
-    /// A key: translated with the App's modifiers, applied, the save's clock started at the first
-    /// edit; a held Copy, Cut, Paste or Escape does not repeat.
-    pub(crate) fn notes_key(&mut self, event: KeyEvent) {
-        let repeat = self.popup.keyboard().repeat();
-        let Some(open) = self.notes.open.as_mut() else { return };
-        let Some(key) = keys::translate(event.keysym, event.utf8.as_deref(), self.popup.keyboard().mods(), event.raw_code) else {
-            // A key the pad does not map answers the close question `no`; a modifier alone is half a chord.
-            if !event.keysym.is_modifier_key() && open.model.cancel_confirm() {
-                self.notes_redraw();
-            }
-            return;
-        };
-        if repeat && repeat_ignored(key) {
-            return;
-        }
-        let outcome = open.model.key(key);
-        open.stamp_dirty();
-        self.notes.sync_timer(self.loop_handle.as_ref());
-        self.notes_outcome(outcome);
     }
 
     /// Pointer events on the pad's surfaces; false: not ours.

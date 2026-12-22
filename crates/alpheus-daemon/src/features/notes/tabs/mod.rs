@@ -159,7 +159,7 @@ pub(super) fn tab_at(spans: &[Span], column: u16) -> Option<usize> {
 
 /// What a tab key asks for. `Jump` carries the 1-based position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum TabMove {
+pub(crate) enum TabMove {
     New,
     Close,
     Next,
