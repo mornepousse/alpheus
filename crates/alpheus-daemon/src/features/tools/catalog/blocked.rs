@@ -34,8 +34,6 @@ pub enum Blocked {
     Off(&'static str),
     /// The program named (its file name) is not on the `$PATH`.
     Missing(String),
-    /// `[voice] tts` or `stt` is unset.
-    Voice,
     /// `[wallpaper]` names no folder.
     Folder,
     /// `[clipboard] enabled` is false.
@@ -56,7 +54,6 @@ impl Blocked {
         match self {
             Blocked::Off(key) => Cow::Owned(format!("off · [captures] {key}")),
             Blocked::Missing(program) => Cow::Owned(format!("needs {program}")),
-            Blocked::Voice => Cow::Borrowed("set up in Voice"),
             Blocked::Folder => Cow::Borrowed("set a folder · Settings"),
             Blocked::ClipboardOff => Cow::Borrowed("off · Settings"),
             Blocked::NoProtocol => Cow::Borrowed("no clipboard protocol"),
@@ -67,7 +64,6 @@ impl Blocked {
     /// None: Enter says the reason.
     pub fn tab(&self) -> Option<&'static str> {
         match self {
-            Blocked::Voice => Some("tab.voice"),
             Blocked::Folder | Blocked::ClipboardOff => Some("tab.settings"),
             Blocked::Off(_) | Blocked::Missing(_) | Blocked::NoProtocol => None,
         }

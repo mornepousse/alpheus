@@ -251,8 +251,7 @@ impl KeyboardHandler for App {
                 self.pick_guarded("focus", |app| app.pick.close(Lost::FocusLeft.pick()));
             }
             // The bars, the popup and the small surfaces take the keyboard's focus without closing anything.
-            Some(SurfaceId::Wallpaper | SurfaceId::Voice | SurfaceId::Bubbles | SurfaceId::Osd | SurfaceId::Popup | SurfaceId::Bar(_))
-            | None => {}
+            Some(SurfaceId::Wallpaper | SurfaceId::Bubbles | SurfaceId::Osd | SurfaceId::Popup | SurfaceId::Bar(_)) | None => {}
         }
         self.keyboard_release_deferred();
     }

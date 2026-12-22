@@ -33,7 +33,7 @@ fn home_frame() {
     let (rows, _) = draw(&ready_app(), 80, 24);
     assert!(rows[0].contains(" 1 Home ") && rows[0].contains(" 5 Power "));
     assert!(
-        rows[0].contains(" 7 Theme ") && rows[0].contains(" 8 Diag ") && rows[0].contains(" 9 Voice") && rows[0].contains(" 4 BT "),
+        rows[0].contains(" 7 Theme ") && rows[0].contains(" 8 Diag ") && rows[0].contains(" 9 Prefs") && rows[0].contains(" 4 BT "),
         "nine tabs in 80 columns: {:?}",
         rows[0]
     );
@@ -60,7 +60,9 @@ fn proportional_slider_bar() {
 fn clickable_regions() {
     let (_, hits) = draw(&ready_app(), 80, 24);
     let sound = hits.find(Target::Tab(Tab::Sound)).unwrap();
-    assert_eq!((sound.y, sound.width), (0, 8), "the nine tabs of the 80-column bar lose their trailing space");
+    assert_eq!((sound.y, sound.width), (0, 9), "the short titles of the 80-column bar keep their trailing space");
+    let full = draw(&ready_app(), 100, 24).1.find(Target::Tab(Tab::Sound)).unwrap();
+    assert_eq!(full.width, 8, "the nine full titles of a 100-column bar lose it");
     let wide = draw(&ready_app(), 120, 24).1.find(Target::Tab(Tab::Sound)).unwrap();
     assert_eq!(wide.width, 9, "with room they keep it");
     assert_eq!(hits.find(Target::Slider { item: 0 }), Some(Rect::new(23, 2, 24, 1)));
@@ -428,7 +430,7 @@ fn full_help_fits_in_80x26() {
     let all = rows.join("\n");
     assert!(all.contains("Help — Esc to close"), "{all}");
     assert!(all.contains("Mouse") && all.contains("click, drag, scroll"), "last row cut off:\n{all}");
-    assert!(all.contains("Tabs 1 to 10") && all.contains("1, 2, 3, 4, 5, 6, 7, 8, 9, 0"), "{all}");
+    assert!(all.contains("Tabs 1 to 9") && all.contains("1, 2, 3, 4, 5, 6, 7, 8, 9"), "{all}");
     assert!(!all.contains("Tab Sound"), "the nine tabs fit on one line");
 }
 
@@ -436,7 +438,7 @@ fn full_help_fits_in_80x26() {
 #[test]
 fn help_has_no_tab_line_when_every_tab_key_is_unbound() {
     let mut bindings = BTreeMap::new();
-    for n in 1..=10 {
+    for n in 1..=9 {
         bindings.insert(format!("tab_{n}"), Vec::new());
     }
     let mut a = ready_app();

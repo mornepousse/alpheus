@@ -236,8 +236,6 @@ fn panel_context() -> crate::features::tools::Context<'static> {
         record: crate::features::tools::Program::Ready,
         wallpaper: false,
         binds: true,
-        tts: false,
-        stt: false,
     }
 }
 

@@ -23,9 +23,9 @@ expression: "draw(&a, 100, 30).0.join(\"\\n\")"
                          Ink                                                                        
   󰃤 Diagnostics 8        High contrast                                                              
                      Mode             Auto   Dark   Light   saved                                   
-  󰔊 Voice       9    Module colours   None   Icons   Full   Pills                                   
+  󰒓 Settings    9    Module colours   None   Icons   Full   Pills                                   
                      Style  Plain     Flat   Underline   Powerline   Powerline round  theme.toml    
-  󰒓 Settings    0           Band      Floating   Ghost   Gradient   Stripe   Halo   Fade   Raised   
+                            Band      Floating   Ghost   Gradient   Stripe   Halo   Fade   Raised   
                                       Capsules   Rails   Wells   Chips   Dots   Brackets            
                                       Dividers                                                      
                             Split     Islands   Float islands   Wings   Tab   Notch                 

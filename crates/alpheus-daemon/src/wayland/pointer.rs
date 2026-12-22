@@ -38,10 +38,6 @@ impl PointerHandler for App {
                     continue;
                 }
                 SurfaceId::Wallpaper => continue, // no input region
-                SurfaceId::Voice => {
-                    crate::features::voice::surface::pointer(self, conn, ev);
-                    continue;
-                }
                 SurfaceId::Bubbles => {
                     self.bubbles_pointer(conn, ev);
                     continue;

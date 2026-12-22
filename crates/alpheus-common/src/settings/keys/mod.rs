@@ -215,7 +215,6 @@ pub const KEYS: &[Key] = {
         row("timer.short_break", Automations, "Pomodoro short break", slider(1.0, 180.0, 1.0), L),
         row("timer.long_break", Automations, "Pomodoro long break", slider(1.0, 180.0, 1.0), L),
         row("timer.rounds", Automations, "Pomodoro rounds", slider(1.0, 12.0, 1.0), L),
-        row("voice.max_seconds", Automations, "Dictation limit", slider(5.0, 300.0, 5.0), L),
         row("theme.opacity", Appearance, "Opacity", slider(0.3, 1.0, 0.05), L),
         row("theme.theme", Appearance, "Theme", Text { max: 32 }, L),
         row("theme.mode", Appearance, "Mode", Chooser(&["auto", "dark", "light"]), L),

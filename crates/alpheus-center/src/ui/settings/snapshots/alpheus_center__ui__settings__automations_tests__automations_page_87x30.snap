@@ -23,10 +23,10 @@ expression: "draw(&a, 87, 30).0.join(\"\\n\")"
                        Pomodoro work                 ░░░░░░░░░░ 1  inactive            
   󰃤 Diagnostics 8      Pomodoro short break          ░░░░░░░░░░ 1  inactive            
                        Pomodoro long break           ░░░░░░░░░░ 1  inactive            
-  󰔊 Voice       9      Pomodoro rounds               ░░░░░░░░░░ 1  inactive            
-                       Dictation limit               ░░░░░░░░░░ 5  inactive            
- ▌󰒓 Settings    0      [ Reset this page ]                                             
+ ▌󰒓 Settings    9      Pomodoro rounds               ░░░░░░░░░░ 1  inactive            
+                       [ Reset this page ]                                             
                        [ Show as TOML ]                                                
+                                                                                       
                                                                                        
                                                                                        
   ● ready                                                                              

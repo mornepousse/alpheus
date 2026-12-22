@@ -6,7 +6,7 @@ fn row(path: &str, origin: Origin, value: &str, file_value: Option<&str>, note: 
 }
 
 fn body(rows: Vec<Row>) -> SettingsBody {
-    SettingsBody { rows, shield: true, stt: false }
+    SettingsBody { rows, shield: true }
 }
 
 #[test]
@@ -19,10 +19,10 @@ fn a_body_round_trips_with_every_origin() {
         row("modules", Origin::Saved, "[\"clock\", \"power\"]", None, Some("restarts the bar")),
     ]);
     let text = encode(&b).unwrap();
-    assert!(text.starts_with("shield yes\nstt no\nheight\tsaved\t26\t24\n"), "{text}");
+    assert!(text.starts_with("shield yes\nheight\tsaved\t26\t24\n"), "{text}");
     assert_eq!(decode(&text), Ok(b));
-    for flags in [(false, false), (true, true), (false, true)] {
-        let b = SettingsBody { rows: vec![], shield: flags.0, stt: flags.1 };
+    for shield in [false, true] {
+        let b = SettingsBody { rows: vec![], shield };
         assert_eq!(decode(&encode(&b).unwrap()), Ok(b));
     }
     let full = body(KEYS.iter().map(|k| row(k.path, Origin::Default, "1", None, None)).collect());
@@ -47,33 +47,31 @@ fn a_value_with_a_tab_cannot_add_a_field() {
         assert!(encode(&body(vec![row("height", Origin::Saved, "1", None, Some(bad))])).is_err(), "{bad:?}");
     }
     assert!(encode(&body(vec![row("height", Origin::Saved, "", None, None)])).is_err(), "an empty value");
-    assert!(decode("shield no\nstt no\nheight\tsaved\t1\t2\tnote\textra\n").is_err(), "a sixth field");
+    assert!(decode("shield no\nheight\tsaved\t1\t2\tnote\textra\n").is_err(), "a sixth field");
 }
 
 #[test]
 fn an_unknown_key_line_is_refused() {
-    let ok = "shield no\nstt no\nheight\tsaved\t26\n";
+    let ok = "shield no\nheight\tsaved\t26\n";
     assert!(decode(ok).is_ok());
     for bad in [
-        "shield no\nstt no\nnope\tsaved\t26\n",
-        "shield no\nstt no\nheight\tsomewhere\t26\n",
-        "shield no\nstt no\nheight\tsaved\n",
-        "shield no\nstt no\nheight\tsaved\t\n",
-        "shield no\nstt no\n\nheight\tsaved\t26\n",
-        "stt no\nshield no\nheight\tsaved\t26\n",
-        "shield no\nheight\tsaved\t26\n",
-        "shield maybe\nstt no\n",
+        "shield no\nnope\tsaved\t26\n",
+        "shield no\nheight\tsomewhere\t26\n",
+        "shield no\nheight\tsaved\n",
+        "shield no\nheight\tsaved\t\n",
+        "shield no\n\nheight\tsaved\t26\n",
+        "shield maybe\n",
         "height\tsaved\t26\n",
         "",
     ] {
         assert!(decode(bad).is_err(), "{bad:?}");
     }
-    assert!(decode(&format!("shield no\nstt no\nheight\tsaved\t{}\n", "9".repeat(MAX_LINE))).is_err(), "a line over its cap");
+    assert!(decode(&format!("shield no\nheight\tsaved\t{}\n", "9".repeat(MAX_LINE))).is_err(), "a line over its cap");
 }
 
 #[test]
 fn at_most_one_line_per_key() {
-    assert!(decode("shield no\nstt no\nheight\tsaved\t26\nheight\tfile\t24\n").is_err());
+    assert!(decode("shield no\nheight\tsaved\t26\nheight\tfile\t24\n").is_err());
     let twice = body(vec![row("height", Origin::Saved, "1", None, None), row("height", Origin::Saved, "2", None, None)]);
     assert!(encode(&twice).is_err());
 }

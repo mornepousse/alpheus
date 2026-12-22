@@ -144,18 +144,13 @@ fn the_frame_deadline_is_armed_only_while_a_frame_is_awaited() {
 /// still the parent of), in `record/mod.rs` only. No capture or wallpaper file sends a signal of its own,
 /// names a process by a pattern or reads another process; only the tools, the recorder and the control center's managed terminal, started free in
 /// `center/run.rs` (`center_signals_only_the_terminal_it_started`), start one: the owner's go, 2026-11-27 and 2026-12-01.
-/// The voice feature joins by the spec the owner approved on 2026-12-15: dictation's recorder, interrupted once
-/// (`features/voice/app/dictate/mod.rs`), and its children started watched there and in `read.rs`.
 #[test]
 fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         let code = production_code_without_comments(&t);
         if code.contains(".interrupt()") {
-            assert!(
-                ["features/captures/record/mod.rs", "features/voice/app/dictate/mod.rs"].contains(&name.as_str()),
-                "a watched child interrupted outside a recorder"
-            );
+            assert!(name == "features/captures/record/mod.rs", "a watched child interrupted outside a recorder");
         }
         // The free start (no signal at its launcher's end): the power off command's and the managed
         // control-center window's; this crate's executor wrapper only forwards it.
@@ -173,24 +168,15 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
                     "features/captures/tools/mod.rs",
                     "features/captures/record/mod.rs",
                     "alpheus-base/nonblocking.rs",
-                    "features/voice/app/dictate/mod.rs",
-                    "features/voice/app/read/mod.rs",
                     "features/launcher/files/show/mod.rs"
                 ]
                 .contains(&name.as_str()),
                 "a watched child in {name}"
             );
         }
-        // A fed engine: the reading's, and this crate's executor wrapper that only forwards it.
-        if code.contains("spawn_fed(") {
-            assert!(["alpheus-base/nonblocking.rs", "features/voice/app/read/mod.rs"].contains(&name.as_str()), "a fed child in {name}");
-        }
-        if code.contains("spawn_watched_with_input(") {
-            assert!(
-                ["alpheus-base/nonblocking.rs", "features/voice/app/dictate/mod.rs", "features/voice/app/read/mod.rs"]
-                    .contains(&name.as_str()),
-                "a watched child with input in {name}"
-            );
+        // A fed child, or a watched one with input: nobody starts one; this crate's executor wrapper only forwards it.
+        if code.contains("spawn_fed(") || code.contains("spawn_watched_with_input(") {
+            assert_eq!(name, "alpheus-base/nonblocking.rs", "a fed child in {name}");
         }
         if name.starts_with("features/captures/") || name.starts_with("features/wallpaper/") || name == "alpheus-config/wallpaper.rs" {
             for p in ["kill(", "SIGINT", "SIGTERM", "SIGKILL", "pkill", "killall", "pgrep", "pidof", "/proc/"] {
@@ -200,8 +186,6 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
     }
     let record = production_code_without_comments(&captures_file("features/captures/record/mod.rs"));
     assert_eq!(record.matches(".interrupt()").count(), 2, "the stop and the shutdown");
-    let dictate = production_code_without_comments(&captures_file("features/voice/app/dictate/mod.rs"));
-    assert_eq!(dictate.matches(".interrupt()").count(), 1, "the dictation's stop of its own recorder");
     assert!(function_body(&record, "pub fn stop(").contains("self.child.interrupt()"));
     let end = function_body(&record, "pub fn end_at_shutdown(");
     let interrupt = end.find("self.child.interrupt()").expect("the shutdown interrupts the recorder");

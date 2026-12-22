@@ -306,18 +306,3 @@ fn a_picked_value_the_copy_command_refuses_is_a_copy_failure() {
     assert_eq!(run(&fake, Work::Text("#000000".into()), &delivery(pick_job(), &[], &run_dir, &dir)), Finish::CopyFailed);
     assert!(fake.calls().is_empty());
 }
-
-/// A read capture prepares the tool's image like a recognition and copies nothing.
-#[test]
-fn a_read_capture_never_copies() {
-    let dir = TempPath::dir("deliver-read");
-    let run = dir.join("run");
-    let fake = FakeExecutor::new();
-    let copy = wl_copy();
-    let shots = dir.join("shots");
-    let mut d = delivery(Job { scope: Scope::Area, goal: Goal::Read }, &copy, &run, &shots);
-    d.tool_input = Some("input.png");
-    assert_eq!(deliver(&fake, PNG, &d), Finish::Prepared);
-    assert_eq!(std::fs::read(run.join("input.png")).unwrap(), PNG, "the tool's input is written");
-    assert!(fake.calls().is_empty(), "nothing is run, nothing copied");
-}

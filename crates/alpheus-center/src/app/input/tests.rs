@@ -40,8 +40,6 @@ fn tabs() {
     press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);
     assert_eq!(a.tab, Tab::Settings, "Shift+Tab from Home: the last tab");
     press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);
-    assert_eq!(a.tab, Tab::Voice);
-    press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);
     assert_eq!(a.tab, Tab::Diagnostics);
     press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);
     assert_eq!(a.tab, Tab::Appearance);

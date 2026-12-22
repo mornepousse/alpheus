@@ -34,10 +34,10 @@ fn placeholder(k: &Key) -> String {
     }
 }
 
-/// Every key at its placeholder, the default origin, `[shield]` and `[voice] stt` configured.
+/// Every key at its placeholder, the default origin, `[shield]` configured.
 pub fn body() -> SettingsBody {
     let rows = KEYS.iter().map(|k| Row { key: k, origin: Origin::Default, value: placeholder(k), file_value: None, note: None });
-    SettingsBody { rows: rows.collect(), shield: true, stt: true }
+    SettingsBody { rows: rows.collect(), shield: true }
 }
 
 /// Sets what the daemon says of `path`.

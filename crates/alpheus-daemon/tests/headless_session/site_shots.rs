@@ -179,31 +179,6 @@ fn site_shots_notes() {
     drop(typing);
 }
 
-/// The reading pill, the second sentence playing at ×1.5.
-#[test]
-#[ignore = "headless sway and grim (nix develop); a tool for the site"]
-fn site_shots_voice() {
-    let Some(dir) = shots("voice") else { return };
-    let sway = stage("site-voice");
-    tools_script(
-        &sway,
-        "fed-engine",
-        "d=$2\nk=0\nwhile IFS= read -r line; do\n printf 'RIFF' > \"$d/$k.wav\"\n printf '%s\\n' \"$d/$k.wav\"\n k=$((k+1))\ndone",
-    );
-    // The first sentence ends at once, the second plays long enough for the picture.
-    tools_script(&sway, "stub-play", "case \"$1\" in *0.wav) exit 0;; esac\nexec sleep 20");
-    let voice = "[voice]\ntts = [\"fed-engine\", \"--dir\", \"{dir}\"]\nplayer = [\"stub-play\", \"{file}\", \"{speed}\"]\nspeed = 1.5\n";
-    let options = DaemonOptions { backend: Backend::Sway, bar_toml: Some(voice), ..DaemonOptions::default() };
-    let d = start_daemon_with(&sway, &options);
-    ready(&d);
-    let _selection = clip_copy(&sway, "A text to read aloud. It has three sentences. This is the third.", false);
-    assert_eq!(launcher(&sway, &Request::Read(alpheus_common::launcher_ipc::ReadVerb::Selection)), Reply::Done);
-    thread::sleep(Duration::from_millis(2000));
-    grab(&sway, &dir, "voice");
-    assert_eq!(launcher(&sway, &Request::Read(alpheus_common::launcher_ipc::ReadVerb::Stop)), Reply::Done);
-    assert!(wait_until(|| d.count("voice: pill gone") == 1), "{:?}", d.log());
-}
-
 /// The quick panel on its Wi-Fi detail (the fake NetworkManager's three invented networks).
 #[test]
 #[ignore = "headless sway, grim, dbus-daemon and wtype (nix develop); a tool for the site"]

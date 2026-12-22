@@ -2,7 +2,7 @@
 source: crates/alpheus-center/src/ui/displays/tests.rs
 expression: "night_screen(held(), 80, 24)"
 ---
-  1 Home 2 Sound 3 Net 4 BT 5 Power 6 Displays 7 Theme 8 Diag 9 Voice 0 Prefs   
+  1 Home  2 Sound  3 Net  4 BT  5 Power  6 Displays  7 Theme  8 Diag  9 Prefs   
                                                                                 
  ▶ Profiles   [ Laptop seul ]  [ Bureau ]  [ + Save current ]                   
                                                                                 

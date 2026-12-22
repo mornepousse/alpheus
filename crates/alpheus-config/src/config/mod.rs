@@ -129,15 +129,6 @@
 //! # shield = { trusted_wifi = ["Home"] }                    # Shield on any other Wi-Fi; needs [shield]; exact, case-sensitive names, [] allowed
 //! # headset_pause = true                                    # pause when a Bluetooth headset leaves, resume within 10 minutes of its return
 //! # night_light = { latitude = 48.85, longitude = 2.35, temperature = 4000 }   # or { from = "21:00", to = "07:00" }, or {}; not with [quick] night_light
-//! [voice]                                                  # read aloud and dictation; each half off while its engine's argv is absent
-//! # tts = ["my-tts", "--out", "{out}"]                      # the sentence on standard input; {out} once, {speed} at most once; absent or []: read aloud off
-//! player = ["pw-play", "{file}"]                            # {file} once, {speed} at most once ({speed} in tts or here, not both)
-//! speed = 1.0                                               # the starting speed, 0.5 to 3.0
-//! # lexicon = "~/.config/alpheus/lexicon.txt"               # one `word = replacement` per line; absolute
-//! # stt = ["whisper-cli", "-m", "/path/model.bin", "-f", "{file}"]   # {file} once; the text on its standard output; absent or []: dictation off
-//! record = ["pw-record", "--rate", "16000", "--channels", "1", "{out}"]   # {out} once
-//! type = ["wtype", "-"]                                     # the text on standard input; []: always copy
-//! max_seconds = 60                                          # a recording is stopped there, 5 to 300
 //! [network]                                                # the captive portal's login page
 //! # portal = ["xdg-open"]                                  # the opener's argv, the URL appended; []: no bubble and no Log in… row
 //! [hooks]                                                   # a command run on an event, its data in ALPHEUS_* variables (none set: nothing runs)
@@ -172,8 +163,6 @@ pub use battery::{BatteryConfig, BatteryVisibility};
 mod network;
 pub use network::NetworkConfig;
 pub use network::check_network;
-mod voice;
-pub use voice::{Feed, Speed, SpeedAt, VoiceArg, VoiceConfig, VoiceEntry};
 mod needs;
 pub use assemble::{Raw, finish, get_key, set_key};
 pub use needs::Needs;
@@ -343,7 +332,6 @@ pub struct BarConfig {
     pub shield: ShieldConfig,
     pub captures: CapturesConfig,
     pub auto: AutoConfig,
-    pub voice: VoiceConfig,
     pub network: NetworkConfig,
     /// `[bindings.<module>]`: the buttons bound to a command or a verb; empty: today's clicks.
     pub bindings: BTreeMap<ModuleId, ButtonBindings>,
@@ -380,7 +368,6 @@ impl Default for BarConfig {
             shield: ShieldConfig::default(),
             captures: CapturesConfig::default(),
             auto: AutoConfig::default(),
-            voice: VoiceConfig::default(),
             network: NetworkConfig::default(),
             bindings: BTreeMap::new(),
             tooltips: true,

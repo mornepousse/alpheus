@@ -20,7 +20,6 @@ use crate::deadline::DeadlineTimer;
 use crate::features::launcher::read_config;
 use crate::features::notify::Posting;
 use crate::features::notify::{Incoming, Urgency};
-use crate::features::voice::Source;
 use crate::startup::Mail;
 use crate::wayland::App;
 use alpheus_base::clock::LocalTime;
@@ -95,7 +94,7 @@ enum Child {
 fn tool_of(goal: Goal) -> Option<Tool> {
     match goal {
         Goal::Annotate => Some(Tool::Annotate),
-        Goal::Ocr | Goal::Read => Some(Tool::Ocr),
+        Goal::Ocr => Some(Tool::Ocr),
         Goal::Copy | Goal::Save | Goal::Record => None,
     }
 }
@@ -278,10 +277,6 @@ impl App {
             Step::Copy(colour) => self.capture_copy_value(colour),
             Step::RunTool => self.capture_run_tool(),
             Step::CopyText(text) => self.capture_deliver(Work::Recognised(text)),
-            Step::Read(text) => {
-                let stamp = self.voice.area_stamp();
-                crate::features::voice::read_text(self, Source::Area(stamp), text);
-            }
             Step::Record(area) => self.capture_record(area),
             // The frame is in hand where the first two come (`capture_frame`), the tool's file where
             // the third does (`capture_tool_ended`): handled there.

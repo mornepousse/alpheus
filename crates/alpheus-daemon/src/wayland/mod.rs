@@ -30,7 +30,6 @@
 
 use crate::actions::{self, Action, Bound, Button, Wheel};
 use crate::features::clipboard::app as clip;
-use crate::features::clipboard::device::Wants;
 use crate::features::launcher::OpenLauncher;
 use crate::grid::{Grid, Target};
 use crate::painter::{self, Background, BarGeometry, BarPaint, Fonts, Rect};
@@ -281,8 +280,6 @@ pub struct App {
     pub(crate) battery: crate::features::battery::BatteryApp,
     /// The automatic behaviours of `[auto]` (features/auto/app/mod.rs).
     pub(crate) auto: crate::features::auto::AutoApp,
-    /// Read aloud and dictation of `[voice]` (features/voice/app/mod.rs).
-    pub(crate) voice: crate::features::voice::VoiceApp,
     /// The settings the control center saved, and where each value came from (features/settings/).
     pub(crate) settings: crate::features::settings::SettingsApp,
     /// The captive-portal bubble and its click (features/portal/app/mod.rs).
@@ -416,7 +413,7 @@ impl Bindings {
             .contains(&ModuleId::Displays)
             .then(|| crate::features::displays::app::OutputsApp::bind(globals, qh, &bar.config.displays))
             .flatten();
-        let clipboard = Wants::of(&bar.config).any().then(|| clip::ClipboardApp::bind(globals, qh, Wants::of(&bar.config))).flatten();
+        let clipboard = bar.config.clipboard.enabled.then(|| clip::ClipboardApp::bind(globals, qh)).flatten();
         let timer = crate::features::timer::app::TimerApp::new(&bar.config);
         let failed_notice = crate::features::failed::notice_wanted(&bar.config).then(crate::features::failed::Notice::default);
         let hooks = crate::features::hooks::app::HooksApp::new(&bar.config.hooks);
@@ -486,7 +483,6 @@ impl App {
             wheel: Wheel::default(),
             battery: crate::features::battery::BatteryApp::new(&bar.config),
             auto: crate::features::auto::AutoApp::bound(&bar.config, globals, qh),
-            voice: crate::features::voice::VoiceApp::new(&bar.config.voice),
             settings: Default::default(),
             portal: crate::features::portal::PortalApp::new(&bar.config),
             config_errors: crate::features::config_errors::ConfigErrorsApp::default(),

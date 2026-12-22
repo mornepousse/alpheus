@@ -80,7 +80,7 @@ impl App {
             Update::Volume(_) | Update::Brightness(_) | Update::Network(_) | Update::Bluetooth(_) | Update::Paired(_)
             | Update::Dnd(_) | Update::KeepAwake(_) | Update::Kbd(_) | Update::NightQuick(_) | Update::Profiles(_)
             | Update::Audio(_) | Update::Battery(_) | Update::Shield(_) | Update::NightAuto(_) | Update::Airplane(_)
-            | Update::Vpn(_) | Update::Wifi(_) | Update::Portal(_) | Update::Voice(_) => {}
+            | Update::Vpn(_) | Update::Wifi(_) | Update::Portal(_) => {}
         }
     }
 
@@ -135,9 +135,7 @@ impl App {
             | Op::RevertDisplays
             | Op::NightSet(_)
             | Op::FailedRefresh
-            | Op::VoiceSet(_)
-            | Op::Settings(_)
-            | Op::VoiceSample => {
+            | Op::Settings(_) => {
                 return None;
             }
             Op::SetDefault(id) => {

@@ -1,7 +1,6 @@
 //! The Automations page's rows: the table's keys of the page, as `generic` makes them, with the
 //! night light's group (its own fields, `night.rs`) and the rows whose feature is off for a reason
-//! the person can read: the module they work through is not in `modules`, or no `[shield]` /
-//! `[voice] stt`.
+//! the person can read: the module they work through is not in `modules`, or no `[shield]`.
 //!
 //! Never:
 //! - hide a row but Trusted Wi-Fi (`generic`): a dim row says why;

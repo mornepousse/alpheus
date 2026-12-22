@@ -200,11 +200,10 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
         Route::Displays | Route::Shield => state.leaf_verb(&request, conn),
         // The failed-units count's verb: answered here, nothing of the launcher's.
         Route::Failed => reply_guarded(conn, &state.failed_verb(&request)),
-        // The captures', wallpaper's, voice's and managed window's verbs: answered here, each its
+        // The captures', wallpaper's and managed window's verbs: answered here, each its
         // own guard inside, never the launcher's.
         Route::Capture => reply_guarded(conn, &state.capture_verb(&request)),
         Route::Wallpaper => reply_guarded(conn, &state.wallpaper_verb(&request)),
-        Route::Voice => reply_guarded(conn, &crate::features::voice::request(state, &request)),
         Route::Center => reply_guarded(conn, &state.center_verb(&request)),
         // The control center's battery, night light and portal verbs: each from its feature.
         Route::Battery => reply_guarded(conn, &crate::features::battery::battery_request(state, &request)),
@@ -326,7 +325,6 @@ enum Route {
     Failed,
     Capture,
     Wallpaper,
-    Voice,
     Center,
     Settings,
     Launcher,
@@ -352,7 +350,6 @@ fn route(request: &Request) -> Route {
         Request::Settings(_) => Route::Settings,
         Request::Capture(_) => Route::Capture,
         Request::Wallpaper(_) => Route::Wallpaper,
-        Request::Read(_) | Request::Dictate(_) | Request::VoiceSettings | Request::VoiceSet(_) => Route::Voice,
         Request::Toggle
         | Request::Close
         | Request::Calc

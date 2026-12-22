@@ -34,7 +34,6 @@ pub mod power;
 pub mod settings;
 pub mod shield;
 pub mod sound;
-pub mod voice;
 
 pub use airplane::{AirplaneMode, SysAirplane};
 pub use battery::{BatteryLimit, DaemonBattery};
@@ -55,7 +54,6 @@ pub use power::{KeepAwake, Power, PowerAction, SessionCommands, SessionPower};
 pub use settings::{DaemonSettings, SettingsControl, Verdict};
 pub use shield::{DaemonShield, Shield};
 pub use sound::{AudioNode, AudioStatus, NodeRef, Sound, Volume, WpctlSound};
-pub use voice::{DaemonVoice, VoiceControl};
 
 /// Failure of a backend, displayed as-is in the relevant tab.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -154,7 +152,6 @@ pub struct Backends {
     pub battery: Arc<dyn BatteryLimit>,
     pub night_light: Arc<dyn NightLight>,
     pub shield: Arc<dyn Shield>,
-    pub voice: Arc<dyn VoiceControl>,
     pub settings: Arc<dyn SettingsControl>,
     pub portal: Arc<dyn Portal>,
     pub diagnostics: Arc<dyn Diagnostics>,
@@ -184,7 +181,6 @@ impl Backends {
             battery: Arc::new(DaemonBattery::new(crate::launcher_ipc::socket_path(&runtime_dir))),
             night_light: Arc::new(DaemonNightLight::new(crate::launcher_ipc::socket_path(&runtime_dir))),
             shield: Arc::new(DaemonShield::new(crate::launcher_ipc::socket_path(&runtime_dir))),
-            voice: Arc::new(DaemonVoice::new(crate::launcher_ipc::socket_path(&runtime_dir))),
             settings: Arc::new(DaemonSettings::new(crate::launcher_ipc::socket_path(&runtime_dir))),
             portal: Arc::new(DaemonPortal::new(crate::launcher_ipc::socket_path(&runtime_dir))),
             diagnostics: Arc::new(SystemdTools::new(exec)),

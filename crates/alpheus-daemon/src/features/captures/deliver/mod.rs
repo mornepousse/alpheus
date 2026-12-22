@@ -171,7 +171,7 @@ pub fn deliver(exec: &dyn Executor, png: &[u8], d: &Delivery) -> Finish {
     match d.job.goal {
         Goal::Copy => copy(exec, png, d),
         Goal::Save => save(png, d),
-        Goal::Annotate | Goal::Ocr | Goal::Read => prepare(png, d),
+        Goal::Annotate | Goal::Ocr => prepare(png, d),
         // A recording never reaches the worker: nothing to deliver.
         Goal::Record => Finish::CaptureFailed,
     }

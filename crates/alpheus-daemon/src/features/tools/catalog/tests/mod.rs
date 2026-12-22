@@ -1,6 +1,6 @@
 use super::*;
 use crate::features::launcher::LauncherConfig;
-use alpheus_common::launcher_ipc::{CaptureVerb, DictateVerb, PopupVerb, ReadVerb, Request};
+use alpheus_common::launcher_ipc::{CaptureVerb, PopupVerb};
 
 fn tools(text: &str) -> ToolsConfig {
     LauncherConfig::from_text(text).unwrap().tools
@@ -31,8 +31,6 @@ fn all() -> Context<'static> {
         record: Program::Ready,
         wallpaper: true,
         binds: true,
-        tts: true,
-        stt: true,
     }
 }
 
@@ -119,15 +117,12 @@ fn the_table_is_the_specs() {
             "tab.displays",
             "tab.appearance",
             "tab.diagnostics",
-            "tab.voice",
             "tab.settings",
             "notes",
             "timer",
             "clipboard",
             "emoji",
             "notifications",
-            "voice.read",
-            "voice.dictate",
             "wallpaper.pick",
             "capture.full",
             "capture.area",
@@ -180,15 +175,12 @@ fn the_table_is_the_specs() {
             "Displays",
             "Appearance",
             "Diagnostics",
-            "Voice",
             "Settings",
             "Notes",
             "Timer",
             "Clipboard",
             "Emoji",
             "Notifications",
-            "Read selection",
-            "Dictate",
             "Wallpaper",
             "Screenshot",
             "Area",
@@ -222,8 +214,8 @@ fn the_table_is_the_specs() {
     let [quick, control, utilities, captures, system, session, diagnostics] = BUILTIN_CATEGORIES;
     assert_eq!(captures, "Captures");
     let mut expected = vec![quick; 10];
-    expected.extend([control; 7]);
-    expected.extend([utilities; 8]);
+    expected.extend([control; 6]);
+    expected.extend([utilities; 6]);
     expected.extend([captures; 9]);
     expected.extend([system; 3]);
     expected.extend([session; 3]);
@@ -233,7 +225,7 @@ fn the_table_is_the_specs() {
     let orders: Vec<(&str, u16)> = BUILTIN_CATEGORIES.into_iter().zip(BUILTIN_ORDERS).collect();
     assert_eq!(orders, [(quick, 10), (control, 20), (utilities, 30), (captures, 40), (system, 80), (session, 90), (diagnostics, 70)]);
     let slugs: Vec<&str> = BUILTINS.iter().filter_map(|b| b.tab_slug()).collect();
-    assert_eq!(slugs, ["home", "power", "displays", "appearance", "diagnostics", "voice", "settings"]);
+    assert_eq!(slugs, ["home", "power", "displays", "appearance", "diagnostics", "settings"]);
     assert!(BUILTINS.iter().all(|b| b.glyph != ' ' && !b.glyph.is_ascii()), "every built-in has a Nerd Font glyph");
     // The verbs they replay.
     let action = |id: &str| BUILTINS.iter().find(|b| b.id == id).unwrap().action;
@@ -291,7 +283,6 @@ fn shown_follows_the_context() {
             "tab.power",
             "tab.displays",
             "tab.appearance",
-            "tab.voice",
             "tab.settings",
             "notes",
             "emoji",
@@ -299,14 +290,12 @@ fn shown_follows_the_context() {
             "reload",
             "diag.usb_events"
         ],
-        "the six tabs (not diagnostics), notes, emoji, the kill list, Reload and the USB events"
+        "the five tabs (not diagnostics), notes, emoji, the kill list, Reload and the USB events"
     );
     type Flip = (fn(&mut Context), &'static [&'static str]);
-    let flips: [Flip; 19] = [
+    let flips: [Flip; 17] = [
         (|c| c.quick = true, &["quick", "quick.sound", "quick.wifi", "quick.bluetooth", "quick.vpn"]),
         (|c| c.notifications = true, &["dnd", "notifications"]),
-        (|c| c.tts = true, &["voice.read"]),
-        (|c| c.stt = true, &["voice.dictate"]),
         (|c| c.timer = true, &["timer"]),
         (|c| c.keep_awake = true, &["keep_awake"]),
         (|c| c.night_light = true, &["night_light"]),
@@ -355,7 +344,7 @@ fn shown_follows_the_context() {
         flip_off(&mut off, rows);
         assert_eq!(before.len() - ids_shown(&off).len(), rows.len());
     }
-    assert_eq!(ids_shown(&all()).len(), 49, "the table's 51, less the two Record rows hidden while recording");
+    assert_eq!(ids_shown(&all()).len(), 46, "the table's 48, less the two Record rows hidden while recording");
 }
 
 /// `all()` with the flag behind `rows` turned off.
@@ -378,8 +367,6 @@ fn flip_off(c: &mut Context, rows: &[&str]) {
         "wallpaper.pick" => c.wallpaper = false,
         "capture.full" => c.captures = false,
         "tools.binds" => c.binds = false,
-        "voice.read" => c.tts = false,
-        "voice.dictate" => c.stt = false,
         other => panic!("{other}"),
     }
 }
@@ -421,11 +408,11 @@ fn the_tools_menu_has_one_entry_per_setting() {
 #[test]
 fn hide_and_builtins_false() {
     let (cat, notes) = build("", &all());
-    assert_eq!(builtin_ids(&cat).len(), 49);
+    assert_eq!(builtin_ids(&cat).len(), 46);
     assert!(notes.is_empty());
     let (cat, _) = build("[tools]\nhide = [\"tab.power\", \"notes\"]\n", &all());
     let ids = builtin_ids(&cat);
-    assert_eq!(ids.len(), 47);
+    assert_eq!(ids.len(), 44);
     assert!(!ids.contains(&"tab.power") && !ids.contains(&"notes"));
     let (cat, _) = build("[tools]\nbuiltins = false\nroot = [\"notes\"]\n[[tools.entry]]\nname = \"Mine\"\nrun = [\"x\"]\n", &all());
     assert!(builtin_ids(&cat).is_empty(), "no built-in, not even a root one");
@@ -968,7 +955,7 @@ fn quick_sound_description_says_volume() {
     assert_eq!(b.description, "Set the volume in quick settings");
 }
 
-// The rows that reach what a key reaches: the notification history, the Voice tab, read and dictate.
+// The rows that reach what a key reaches: the notification history.
 
 fn builtin(id: &str) -> &'static Builtin {
     BUILTINS.iter().find(|b| b.id == id).unwrap_or_else(|| panic!("no built-in {id}"))
@@ -983,39 +970,8 @@ fn notifications_entry_follows_the_module() {
     let b = builtin("notifications");
     assert_eq!((b.label, b.description), ("Notifications", "Open the notification history"));
     assert_eq!(b.action, BuiltinAction::Popup(PopupVerb::Notifications));
-    assert_eq!(b.action.request(), Some(Request::Popup(PopupVerb::Notifications)));
     assert!(!shows("notifications", &Context::default()));
     assert!(shows("notifications", &Context { notifications: true, ..Context::default() }));
-}
-
-#[test]
-fn voice_tab_entry_is_always_shown() {
-    let b = builtin("tab.voice");
-    assert_eq!((b.label, b.description), ("Voice", "Open the control center's Voice tab"));
-    assert_eq!(b.tab_slug(), Some("voice"));
-    for (tts, stt) in [(false, false), (true, false), (false, true), (true, true)] {
-        assert!(shows("tab.voice", &Context { tts, stt, ..Context::default() }), "{tts} {stt}");
-    }
-}
-
-#[test]
-fn read_and_dictate_follow_tts_and_stt() {
-    for (tts, stt) in [(false, false), (true, false), (false, true), (true, true)] {
-        let c = Context { tts, stt, ..Context::default() };
-        assert_eq!(shows("voice.read", &c), tts, "read with tts {tts}, stt {stt}");
-        assert_eq!(shows("voice.dictate", &c), stt, "dictate with tts {tts}, stt {stt}");
-    }
-    assert_eq!((builtin("voice.read").label, builtin("voice.read").description), ("Read selection", "Read the selected text aloud"));
-    assert_eq!((builtin("voice.dictate").label, builtin("voice.dictate").description), ("Dictate", "Turn your speech into text"));
-}
-
-#[test]
-fn voice_entries_replay_their_verbs() {
-    assert_eq!(builtin("voice.read").action.request(), Some(Request::Read(ReadVerb::Selection)));
-    assert_eq!(builtin("voice.dictate").action.request(), Some(Request::Dictate(DictateVerb::Toggle)));
-    // The other built-ins replay no wire request from here.
-    assert_eq!(builtin("notes").action.request(), None);
-    assert_eq!(builtin("tab.home").action.request(), None);
 }
 
 #[test]

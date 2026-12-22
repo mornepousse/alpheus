@@ -86,16 +86,14 @@ mod tests {
     fn an_older_daemon_is_told_by_its_unknown_word_or_request() {
         for older in [
             "malformed request: unknown request \"battery\"",
-            "malformed request: unknown request \"voice-settings\"",
+            "malformed request: unknown request \"night-light\"",
             "malformed request: unknown shield word \"devices\"",
-            "malformed request: unknown read word \"sample\"",
             "malformed request: unknown request \"shield\"",
         ] {
             assert!(is_older_refusal(older), "{older}");
         }
         for ordinary in [
             "not yet",
-            "malformed request: voice speed is not a number: \"3x\"",
             "malformed request: shield device id out of range: \"99\"",
             "no such blocked device",
             "unknown request \"battery\"",

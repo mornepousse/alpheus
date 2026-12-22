@@ -55,11 +55,11 @@ fn settings_slug_and_aliases_open_the_tab() {
     for name in ["settings", "prefs", "Preferences"] {
         assert_eq!(Tab::from_slug(name), Some(Tab::Settings), "{name}");
     }
-    assert_eq!(Tab::Settings.index(), 9);
-    assert_eq!(crate::app::tab::digit(Tab::Settings.index()), Some("0"));
+    assert_eq!(Tab::Settings.index(), 8);
+    assert_eq!(crate::app::tab::digit(Tab::Settings.index()), Some("9"));
     let mut a = crate::app::testing::ready_app();
-    key_(&mut a, KeyCode::Char('0'));
-    assert_eq!(a.tab, Tab::Settings, "key 0 opens it");
+    key_(&mut a, KeyCode::Char('9'));
+    assert_eq!(a.tab, Tab::Settings, "key 9 opens it");
 }
 
 #[test]
@@ -124,14 +124,12 @@ fn a_page_shows_the_rows_of_its_keys_in_the_tables_order() {
     let paths: Vec<&str> = a.settings.rows.iter().map(|r| r.key.path).collect();
     let want: Vec<&str> = alpheus_common::settings::keys::on_page(Page::Bar).map(|k| k.path).collect();
     assert_eq!(paths, want);
-    // Trusted Wi-Fi is hidden without a configured `[shield]`; the dictation limit is dim without `stt`.
+    // Trusted Wi-Fi is hidden without a configured `[shield]`.
     let mut b = body();
-    (b.shield, b.stt) = (false, false);
+    b.shield = false;
     let mut a = app(b);
     a.settings.set_page(Page::Automations);
     assert!(a.settings.rows.iter().all(|r| r.key.path != "auto.shield.trusted_wifi"));
-    let dictation = a.settings.rows.iter().find(|r| r.key.path == "voice.max_seconds").unwrap();
-    assert!(dictation.dim.is_some());
 }
 
 #[test]

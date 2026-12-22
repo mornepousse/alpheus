@@ -172,7 +172,7 @@ fn mode_word(arg: &str, it: &mut Words) -> Result<Option<Invocation>, String> {
         "--binds" => Invocation::Binds,
         "--kill" => Invocation::Kill,
         "--power" => Invocation::Power,
-        "--shield" | "--capture" | "--wallpaper" | "--read" | "--dictate" => verb_option(arg, it)?,
+        "--shield" | "--capture" | "--wallpaper" => verb_option(arg, it)?,
         "-h" | "--help" => Invocation::Help,
         _ => return Ok(None),
     }))

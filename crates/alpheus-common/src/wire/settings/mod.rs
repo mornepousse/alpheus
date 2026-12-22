@@ -61,8 +61,6 @@ pub struct SettingsBody {
     pub rows: Vec<Row>,
     /// A `[shield]` is configured (the trusted Wi-Fi row is shown only then).
     pub shield: bool,
-    /// `[voice] stt` is set (the dictation row is live only then).
-    pub stt: bool,
 }
 
 /// A field of a line: no control character at all.
@@ -75,7 +73,7 @@ fn clean(field: &str, what: &str) -> Result<(), String> {
 
 pub fn encode(b: &SettingsBody) -> Result<String, String> {
     let yes = |v: bool| if v { "yes" } else { "no" };
-    let mut out = format!("shield {}\nstt {}\n", yes(b.shield), yes(b.stt));
+    let mut out = format!("shield {}\n", yes(b.shield));
     let mut seen: Vec<&str> = Vec::with_capacity(b.rows.len());
     for r in &b.rows {
         if seen.contains(&r.key.path) {
@@ -129,7 +127,7 @@ pub fn decode(body: &str) -> Result<SettingsBody, String> {
         let line = lines.next().ok_or_else(|| format!("{name} is missing"))??;
         yes_no(line.strip_prefix(name).and_then(|r| r.strip_prefix(' ')).ok_or_else(|| format!("{name} is missing"))?)
     };
-    let (shield, stt) = (flag("shield")?, flag("stt")?);
+    let shield = flag("shield")?;
     let mut rows: Vec<Row> = Vec::new();
     for line in lines {
         let row = decode_row(line?)?;
@@ -138,7 +136,7 @@ pub fn decode(body: &str) -> Result<SettingsBody, String> {
         }
         rows.push(row);
     }
-    Ok(SettingsBody { rows, shield, stt })
+    Ok(SettingsBody { rows, shield })
 }
 
 fn decode_row(line: &str) -> Result<Row, String> {

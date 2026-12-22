@@ -37,7 +37,6 @@ impl CompositorHandler for App {
                 let out = guarded("scale", || self.wallpaper.scale_changed(surface, f, &self.shm));
                 out.into_iter().for_each(|out| self.map_wallpaper(out));
             }
-            SurfaceId::Voice => crate::features::voice::surface::scale(self, f),
             SurfaceId::Bubbles => {
                 let (bubbles, mut ctx) = crate::features::notify::BubbleCtx::split(self);
                 bubbles.scale_changed(surface, f, &mut ctx);
@@ -103,7 +102,6 @@ impl LayerShellHandler for App {
             SurfaceId::Wallpaper => return guarded("closed", || self.wallpaper.closed(surface)).unwrap_or_default(),
             SurfaceId::Bubbles => return self.bubbles.layer_closed(self.loop_handle.as_ref()),
             SurfaceId::Osd => return self.osd.layer_closed(self.loop_handle.as_ref()),
-            SurfaceId::Voice => return crate::features::voice::surface::closed(self),
             SurfaceId::Popup => return, // a popup is never a layer surface
             SurfaceId::Bar(i) => i,
         };
@@ -175,7 +173,6 @@ impl LayerShellHandler for App {
                 return bubbles.configured(c.new_size, &mut ctx);
             }
             SurfaceId::Osd => return self.osd.configured(c.new_size, &mut self.fonts, &self.roles, self.bar.config.height),
-            SurfaceId::Voice => return crate::features::voice::surface::configured(self, c.new_size),
             SurfaceId::Popup => return, // a popup is never a layer surface
             SurfaceId::Bar(i) => i,
         };

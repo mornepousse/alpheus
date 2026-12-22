@@ -35,18 +35,12 @@ pub(super) fn entry_dim(modules: Vec<String>, path: &str, text: &str) -> Option<
 }
 
 /// One row per key of `page`, in the table's order, for the keys the daemon sent: Trusted Wi-Fi
-/// only with a configured `[shield]`, Dictation limit dim without `[voice] stt`.
+/// only with a configured `[shield]`.
 pub(super) fn generic(body: &SettingsBody, page: Page) -> Vec<RowView> {
     body.rows
         .iter()
         .filter(|r| r.key.page == page)
         .filter(|r| r.key.path != "auto.shield.trusted_wifi" || body.shield)
-        .map(|r| {
-            let mut v = row_view(r.key, r);
-            if r.key.path == "voice.max_seconds" && !body.stt {
-                v.dim = Some("[voice] stt is not set in bar.toml");
-            }
-            v
-        })
+        .map(|r| row_view(r.key, r))
         .collect()
 }

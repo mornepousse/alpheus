@@ -878,7 +878,5 @@ mod small_features;
 mod startup_tray;
 #[path = "memory/tools.rs"]
 mod tools;
-#[path = "memory/voice.rs"]
-mod voice;
 #[path = "memory/wallpaper.rs"]
 mod wallpaper;

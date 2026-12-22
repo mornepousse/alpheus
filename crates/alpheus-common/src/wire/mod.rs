@@ -1,5 +1,5 @@
-//! The bodies of the control center's feature replies (`battery`, `night-light`, `shield-devices`,
-//! `voice`), between the daemon and the center, beside `displays::wire`. Line-based, std only.
+//! The bodies of the control center's feature replies (`battery`, `night-light`, `shield-devices`),
+//! between the daemon and the center, beside `displays::wire`. Line-based, std only.
 //! Every size is checked as it is read: the body, each line, the number of fields; an unknown
 //! field, a field twice, a count past its cap or a value out of its range is refused, never
 //! guessed at.
@@ -17,7 +17,6 @@ pub mod battery;
 pub mod night;
 pub mod settings;
 pub mod shield;
-pub mod voice;
 
 /// The longest line of a body, in bytes.
 pub const MAX_LINE: usize = 4096;

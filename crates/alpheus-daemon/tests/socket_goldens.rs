@@ -1,7 +1,7 @@
 //! The socket goldens (harness §3.1): every `Request` verb sent, as `alpheus-launch` encodes it,
 //! to a daemon in the isolated harness, and the reply's wire bytes compared with
 //! `crates/alpheus-arch/golden/socket/<Verb>.txt`. Two scenarios: `bare` (no bar.toml: the
-//! default modules) and `on` (a shorter list, the displays, shield and voice left off: their
+//! default modules) and `on` (a shorter list, the displays and shield left off: their
 //! refusals). Each opening
 //! verb is followed by `close`, and the closed launcher's `close` is a case of its own.
 //! `ALPHEUS_GOLDEN=record ALPHEUS_ORCHESTRATOR=1` writes the files instead; a recording runs each
@@ -13,8 +13,8 @@ mod common;
 mod io;
 
 use alpheus_common::launcher_ipc::{
-    CaptureVerb, CenterAsk, DictateVerb, DmenuFlags, DndEnd, DndVerb, NightSet, OsdVerb, PopupVerb, QuickVerb, ReadVerb, Request,
-    SettingsVerb, ShieldVerb, TimerVerb, VoiceSet, WallpaperVerb, encode_request, socket_path,
+    CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, NightSet, OsdVerb, PopupVerb, QuickVerb, Request, SettingsVerb, ShieldVerb,
+    TimerVerb, WallpaperVerb, encode_request, socket_path,
 };
 use common::*;
 use std::collections::BTreeMap;
@@ -86,15 +86,11 @@ fn later_cases() -> Vec<(&'static str, Request)> {
         ("ShieldDevices", Request::ShieldDevices),
         ("ShieldAllowId", Request::ShieldAllowId(1)),
         ("Wallpaper", Request::Wallpaper(WallpaperVerb::Next)),
-        ("Read", Request::Read(ReadVerb::Stop)),
-        ("Dictate", Request::Dictate(DictateVerb::Cancel)),
         ("Center", Request::Center(CenterAsk::default())),
         ("Battery", Request::Battery),
         ("BatteryAsk", Request::BatteryAsk(true)),
         ("NightLight", Request::NightLight),
         ("NightLightSet", Request::NightLightSet(NightSet::Off)),
-        ("VoiceSettings", Request::VoiceSettings),
-        ("VoiceSet", Request::VoiceSet(VoiceSet::Speed(1))),
         ("PortalLogin", Request::PortalLogin),
         ("Settings", Request::Settings(SettingsVerb::List)),
         ("Settings", Request::Settings(SettingsVerb::Check { key: "bar.no_such_key".into(), value: "1".into() })),

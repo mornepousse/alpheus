@@ -214,7 +214,7 @@ pub(crate) fn body_of(s: &SettingsApp, config: &BarConfig) -> SettingsBody {
         .chain(launcher::rows(s))
         .chain(theme::rows(s))
         .collect();
-    SettingsBody { rows, shield: config.shield.configured(), stt: !config.voice.stt.is_empty() }
+    SettingsBody { rows, shield: config.shield.configured() }
 }
 
 #[cfg(test)]

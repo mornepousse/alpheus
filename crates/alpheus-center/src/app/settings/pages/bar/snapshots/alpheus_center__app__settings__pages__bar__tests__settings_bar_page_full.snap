@@ -23,9 +23,9 @@ expression: "draw(&a, 100, 44).0.join(\"\\n\")"
                          [ ] network                                                                
   󰃤 Diagnostics 8        [ ] bluetooth                                                              
                          [ ] battery                                                                
-  󰔊 Voice       9        [ ] resources                                                              
+ ▌󰒓 Settings    9        [ ] resources                                                              
                          [ ] tray                                                                   
- ▌󰒓 Settings    0        [ ] notifications                                                          
+                         [ ] notifications                                                          
                          [ ] timer                                                                  
                          [ ] power                                                                  
                          ── features without a cell ──                                              

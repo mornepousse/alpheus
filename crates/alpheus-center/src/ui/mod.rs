@@ -37,7 +37,6 @@ mod settings;
 pub mod shape;
 mod sound;
 mod tabs;
-mod voice;
 
 pub use hit::{HitMap, Target};
 
@@ -176,7 +175,6 @@ pub(crate) fn shortcut_pairs(app: &App) -> Vec<(String, &'static str)> {
             Tab::Diagnostics => diagnostics::hints(&mut pairs, app, km),
             Tab::Appearance => appearance::hints(&mut pairs, app, km),
             Tab::Displays => displays::hints(&mut pairs, app, km),
-            Tab::Voice => voice::hints(&mut pairs, km),
             Tab::Settings => settings::hints(&mut pairs, app, km),
         }
         // Generic keys last: a bar too narrow for every pair drops Back, then Palette, then Help

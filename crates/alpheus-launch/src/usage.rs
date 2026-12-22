@@ -8,7 +8,7 @@ Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [-
                       | --timer start DURATION|pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup
                       | --timer shutdown DURATION | --timer shutdown-cancel | --notes
                       | --clipboard | --clipboard-clear | --tools | --binds | --kill | --power | --shield on|off|toggle|status|allow | --capture full|area|area-save|pick|annotate|ocr|record|record-area|stop
-                      | --wallpaper next | --read selection|area|pause|faster|slower|next|stop|sample | --dictate [cancel] | --help]
+                      | --wallpaper next | --help]
 
   (no option), --toggle   open the launcher, or close it if it is open
   --close                 close the launcher
@@ -61,13 +61,6 @@ Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [-
                           colour picker, annotate an area, text of an area, record the screen or an area, stop recording
   --capture select        debug: run the area selector alone; nothing is captured
   --wallpaper next        apply the next image of [wallpaper] dir in launcher.toml (after the last one applied), for a timer
-  --read selection        read the newer of the selection and the clipboard aloud (stops a reading in progress)
-  --read area             pick an area, recognise its text ([captures] ocr), read it aloud
-  --read pause|faster|slower|next|stop
-                          control the reading in progress
-  --read sample           read the [voice] sample sentence with the chosen speed and voice
-  --dictate               start recording; again: stop, transcribe, type the text at the cursor (or copy it)
-  --dictate cancel        stop recording and throw it away
   -h, --help              show this help
 
 Exit codes: 0 done or chosen (--osd: also when there is nothing to show; --quick: also without the quick module), 1 menu cancelled,

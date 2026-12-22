@@ -81,8 +81,6 @@ pub enum Goal {
     Annotate,
     /// Handed to `[captures] ocr`; the text it prints is copied.
     Ocr,
-    /// Handed to `[captures] ocr`; the text it prints is read aloud, never copied (voice).
-    Read,
     /// Recorded by `[captures] record`, which alpheus starts and stops.
     Record,
 }
@@ -171,15 +169,6 @@ pub fn plan(verb: alpheus_common::launcher_ipc::CaptureVerb, has_screencopy: boo
     Plan::Capture(Job { scope, goal })
 }
 
-/// The plan of `--read area`: the recognition's, its text read aloud instead of copied.
-pub fn plan_read(has_screencopy: bool, tools: Tools) -> Plan {
-    match (has_screencopy, tools.ocr) {
-        (false, _) => Plan::Refuse(Refusal::NoScreencopy),
-        (true, false) => Plan::Refuse(Refusal::NoTool),
-        (true, true) => Plan::Capture(Job { scope: Scope::Area, goal: Goal::Read }),
-    }
-}
-
 /// What the external tool of an annotation or a text recognition came to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ToolEnd {
@@ -258,13 +247,13 @@ pub fn notice(finish: &Finish, job: Job) -> Option<Notice> {
         Finish::CaptureFailed => ("Capture failed".to_string(), true),
         Finish::CopyFailed => ("Copy failed".to_string(), true),
         Finish::SaveFailed => ("Save failed".to_string(), true),
-        Finish::ToolFailed if matches!(job.goal, Goal::Ocr | Goal::Read) => ("Text recognition failed".to_string(), true),
+        Finish::ToolFailed if job.goal == Goal::Ocr => ("Text recognition failed".to_string(), true),
         Finish::ToolFailed => ("Annotation failed".to_string(), true),
         Finish::RecordFailed => ("Recording failed".to_string(), true),
     };
     let summary = match (job.scope, job.goal) {
         (Scope::Pick, _) => "Colour picker",
-        (_, Goal::Ocr | Goal::Read) => "Text from area",
+        (_, Goal::Ocr) => "Text from area",
         (_, Goal::Record) => "Screen recording",
         _ => "Screenshot",
     };
@@ -316,8 +305,6 @@ pub enum Step {
     CopyAnnotated,
     /// Hand the recognised text to the worker, which copies it.
     CopyText(String),
-    /// Hand the recognised text to voice, which reads it (empty: nothing to read).
-    Read(String),
     /// Start the recorder on the output, or on this area of it (logical pixels); the flow is at rest
     /// again (a recording runs beside the captures, never in their slot).
     Record(Option<Rect>),
@@ -491,7 +478,7 @@ impl Flow {
             return self.end(finish);
         }
         match self.job.map(|j| j.goal) {
-            Some(Goal::Annotate | Goal::Ocr | Goal::Read) => {
+            Some(Goal::Annotate | Goal::Ocr) => {
                 self.stage = Stage::Tool;
                 Step::RunTool
             }
@@ -512,17 +499,9 @@ impl Flow {
                 self.stage = Stage::Encoding;
                 Step::CopyAnnotated
             }
-            ToolEnd::Text(text) if self.job.is_some_and(|j| j.goal == Goal::Read) => {
-                self.finished();
-                Step::Read(text)
-            }
             ToolEnd::Text(text) => {
                 self.stage = Stage::Encoding;
                 Step::CopyText(text)
-            }
-            ToolEnd::Cancelled if self.job.is_some_and(|j| j.goal == Goal::Read) => {
-                self.finished();
-                Step::Read(String::new())
             }
             ToolEnd::Cancelled => self.end(Finish::Cancelled),
             ToolEnd::Failed => self.end(Finish::ToolFailed),
