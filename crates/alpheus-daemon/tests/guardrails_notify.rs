@@ -62,7 +62,10 @@ fn the_bubbles_are_synced_from_the_root_pass() {
         assert_eq!(pass.matches(needed).count(), 1, "the pass holds `{needed}` once: {pass}");
     }
     let main_loop = function_body(&root, "fn main_loop(");
-    assert!(main_loop.contains("notify_refresh("), "the loop runs the pass: {main_loop}");
+    let first = main_loop.find("notify_refresh(").expect("the loop runs the pass");
+    let settle = main_loop.find("settle(").expect("the loop settles");
+    let last = main_loop.rfind("notify_refresh(").expect("the loop runs the pass");
+    assert!(first < settle && settle < last, "the pass runs before the settle and again after it: {main_loop}");
 }
 
 /// A click on a notice with an owner is routed by the root's one match: the timer's warning to its

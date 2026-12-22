@@ -718,13 +718,31 @@ fn notify_refresh(state: &mut App) {
     });
 }
 
+/// The idle rounds in a row that skip the wait, so a callback that keeps queueing itself cannot
+/// spin the loop.
+const MAX_IDLE_SPINS: u8 = 8;
+
+/// How long the next dispatch may wait: not at all while an idle callback is queued (calloop runs
+/// only the idles queued before its `dispatch_idles`, and a blocking `dispatch(None)` would leave
+/// one queued by the last pass until the next event), at most `MAX_IDLE_SPINS` times in a row.
+fn dispatch_timeout(idle_queued: bool, spins: &mut u8) -> Option<Duration> {
+    if idle_queued && *spins < MAX_IDLE_SPINS {
+        *spins += 1;
+        Some(Duration::ZERO)
+    } else {
+        *spins = 0;
+        None
+    }
+}
+
 /// Dispatches until a stop or a restart is asked, or the loop fails: whether it failed, and whether
 /// the session ended.
 fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &QueueHandle<App>) -> (bool, bool) {
     let mut dispatch_failure = false;
     let mut session_ended = false;
+    let mut spins = 0;
     while keeps_running(state.stop, &state.settings) {
-        if let Err(e) = event_loop.dispatch(None, state) {
+        if let Err(e) = event_loop.dispatch(dispatch_timeout(state.bus.idle_queued(), &mut spins), state) {
             if end_of_session(&e) {
                 log(&format!("end of session: {word}", word = crate::log::error_word(&e)));
                 session_ended = true;
@@ -749,6 +767,9 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
         notify_refresh(state);
         // The asks of the pass, the keyboard's request, the paint; then the answers owners read themselves.
         drop(crate::shell::host::settle(state, App::route_answers));
+        // What the settle itself changed (a panel it opened, a bubble it acted on): one more pass,
+        // not the next event's.
+        notify_refresh(state);
         // Outside the dispatch: a released keyboard's last reference (`retired`).
         state.popup.drain_retired();
         // After the whole batch (so any `output_destroyed` paired with a

@@ -691,3 +691,16 @@ fn settings_hands_bar_toml_s_own_warning() {
     assert!(own.starts_with("bar.toml invalid: unknown field `modles`") && own.ends_with(", line 2"), "{own}");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// An idle callback queued outside a dispatch is run by the next one, so the loop does not block
+/// while one waits; a callback that keeps queueing itself is bounded; nothing queued, it blocks.
+#[test]
+fn the_loop_does_not_block_while_an_idle_waits() {
+    let mut spins = 0;
+    assert_eq!(dispatch_timeout(false, &mut spins), None, "nothing queued: wait for the next event");
+    for _ in 0..MAX_IDLE_SPINS {
+        assert_eq!(dispatch_timeout(true, &mut spins), Some(Duration::ZERO), "an idle waits: no blocking");
+    }
+    assert_eq!(dispatch_timeout(true, &mut spins), None, "bounded: the bound ends the spinning");
+    assert_eq!(dispatch_timeout(true, &mut spins), Some(Duration::ZERO), "and the count starts again");
+}

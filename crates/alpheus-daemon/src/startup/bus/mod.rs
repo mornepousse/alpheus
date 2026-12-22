@@ -113,6 +113,12 @@ impl BusApp {
         BusApp { conn: None, timer: DeadlineTimer::new(), tried: false, deferred_queued: false, ready_queued: false }
     }
 
+    /// Whether an idle callback waits for the loop (a deferred or a ready routing): the loop does
+    /// not block on its next dispatch then.
+    pub(crate) fn idle_queued(&self) -> bool {
+        self.deferred_queued || self.ready_queued
+    }
+
     pub(crate) fn conn(&self) -> Option<&SessionConn> {
         self.conn.as_ref()
     }
