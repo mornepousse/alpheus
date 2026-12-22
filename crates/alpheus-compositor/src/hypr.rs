@@ -140,10 +140,10 @@ pub mod fake {
     use std::sync::{Arc, Mutex};
     use std::time::{Duration, Instant};
 
-    pub const MONITORS: &str = include_str!("../../tests/fixtures/hypr-monitors.json");
-    pub const WORKSPACES: &str = include_str!("../../tests/fixtures/hypr-workspaces.json");
-    pub const CLIENTS: &str = include_str!("../../tests/fixtures/hypr-clients.json");
-    pub const ACTIVE: &str = include_str!("../../tests/fixtures/hypr-activewindow.json");
+    pub const MONITORS: &str = include_str!("../tests/fixtures/hypr-monitors.json");
+    pub const WORKSPACES: &str = include_str!("../tests/fixtures/hypr-workspaces.json");
+    pub const CLIENTS: &str = include_str!("../tests/fixtures/hypr-clients.json");
+    pub const ACTIVE: &str = include_str!("../tests/fixtures/hypr-activewindow.json");
 
     pub struct FakeHyprland {
         pub directory: PathBuf,

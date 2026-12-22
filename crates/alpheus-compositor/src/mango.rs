@@ -143,8 +143,8 @@ pub mod fake {
     use std::sync::{Arc, Mutex};
     use std::time::{Duration, Instant};
 
-    pub const MONITORS: &str = include_str!("../../tests/fixtures/mango-all-monitors.json");
-    pub const CLIENTS: &str = include_str!("../../tests/fixtures/mango-all-clients.json");
+    pub const MONITORS: &str = include_str!("../tests/fixtures/mango-all-monitors.json");
+    pub const CLIENTS: &str = include_str!("../tests/fixtures/mango-all-clients.json");
 
     pub struct FakeMango {
         pub socket: PathBuf,
@@ -237,7 +237,7 @@ mod tests {
 
     const DELAY: Duration = Duration::from_secs(5);
     const QUIET: Duration = Duration::from_millis(300);
-    const ERROR: &str = include_str!("../../tests/fixtures/mango-error.json");
+    const ERROR: &str = include_str!("../tests/fixtures/mango-error.json");
 
     /// The states published and, apart, the session's own result. The session reports through a
     /// channel: a mutant that never ends it fails on a timeout instead of hanging the run on a
