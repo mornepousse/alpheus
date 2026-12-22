@@ -22,7 +22,7 @@ use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUr
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-pub use crate::vocab::NotifyView;
+pub use crate::vocab::{Action, Incoming, NotifyView, Urgency};
 
 /// Bytes kept of each field, cut on a character boundary.
 pub const MAX_APP: usize = 64;
@@ -53,48 +53,6 @@ pub const CHAT: char = '\u{f0369}'; // md-message_text
 pub const NETWORK: char = '\u{f0317}'; // md-lan
 pub const DEVICE: char = '\u{f0fb0}'; // md-devices
 pub const DOWNLOAD: char = '\u{f01da}'; // md-download
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Urgency {
-    Low,
-    Normal,
-    Critical,
-}
-
-impl Urgency {
-    /// The `urgency` hint (a byte, or any integer a client sends instead), clamped to 0..=2.
-    pub fn from_level(n: i64) -> Urgency {
-        match n {
-            ..=0 => Urgency::Low,
-            1 => Urgency::Normal,
-            _ => Urgency::Critical,
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Action {
-    pub key: String,
-    pub label: String,
-}
-
-/// What the codec decodes from a Notify call (already capped and cleaned by the `*_text` cleaners).
-#[derive(Debug, Clone, PartialEq)]
-pub struct Incoming {
-    pub app_name: String,
-    pub replaces_id: u32,
-    pub summary: String,
-    pub body: String,
-    pub actions: Vec<Action>,
-    pub urgency: Urgency,
-    pub expire_ms: i32,
-    pub desktop_entry: Option<String>,
-    pub category: Option<String>,
-    pub transient: bool,
-    pub resident: bool,
-    /// `x-canonical-private-synchronous`.
-    pub tag: Option<String>,
-}
 
 /// One notification, as the bubbles and the panel show it.
 #[derive(Debug, Clone, PartialEq, Eq)]

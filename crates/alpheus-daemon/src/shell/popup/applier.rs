@@ -124,7 +124,7 @@ impl Applier for App {
     }
 
     fn facts(&self) -> Facts {
-        let popup = self.popup.body().map(|b| (PopupKind::of(b), self.popup.grabbing()));
+        let popup = self.popup.body().map(|b| (crate::shell::host::popup_kind(b), self.popup.grabbing()));
         Facts::new(popup, self.launcher_is_open(), self.notes_is_open(), self.select.is_open(), self.pick.is_open())
     }
 

@@ -8,6 +8,7 @@
 //! See: docs/ARCHITECTURE.md
 
 mod battery;
+mod incoming;
 mod indicators;
 mod media;
 mod notify;
@@ -17,10 +18,11 @@ mod shield;
 mod timer;
 
 pub use battery::{BATTERY_FULL, Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
+pub use incoming::{Action, Incoming, Urgency};
 pub use indicators::{CAMERA, Capture, Indicator, MAX_NAMES, MIC, OFF_DELAY, Privacy, RECORDER, SCREEN};
 pub use media::{Control, MediaView};
 pub use notify::NotifyView;
-pub use popup::{Anchor, ModulePopup, PaintCtx, Placement};
+pub use popup::{Anchor, ModulePopup, OverlayKind, PaintCtx, Placement, PopupKind};
 pub use quick::{Focus, SOURCE};
 pub use shield::{ShieldAsk, ShieldView};
 pub use timer::{ChipLook, DONE, TIMER, TimerChip};

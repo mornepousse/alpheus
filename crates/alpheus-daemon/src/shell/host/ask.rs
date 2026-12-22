@@ -20,7 +20,7 @@ impl OpenAsk {
     /// The ask of a popup: its kind from the body, its size and first paint from `rows`.
     pub(crate) fn popup(anchor: Anchor, body: PopupBody, input: Input, rows: Boxed) -> OpenAsk {
         let (columns, height) = rows.cells();
-        let ask = PopupAsk::new(PopupKind::of(&body), anchor, (columns, height), input, body);
+        let ask = PopupAsk::new(popup_kind(&body), anchor, (columns, height), input, body);
         OpenAsk::Popup(ask.painted(rows))
     }
 
