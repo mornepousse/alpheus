@@ -28,6 +28,27 @@ pub fn object_fields(wayland_mod: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// The type names of the feature objects `App` holds: the last segment of each
+/// `crate::features::<feature>::...::<Type>` path in the types of its object fields.
+pub fn object_types(wayland_mod: &str) -> Vec<String> {
+    let code = production_code_without_comments(wayland_mod);
+    let mut lines = code.lines().skip_while(|l| *l != "pub struct App {");
+    lines.next();
+    let mut out = Vec::new();
+    for line in lines.take_while(|l| *l != "}").filter(|l| l.starts_with("    ") && !l.starts_with("     ")) {
+        let Some((_, ty)) = line.split_once(':') else { continue };
+        for (at, _) in ty.match_indices("crate::features::") {
+            let path: String = ty[at..].chars().take_while(|c| c.is_alphanumeric() || *c == '_' || *c == ':').collect();
+            if let Some(last) = path.rsplit("::").next().filter(|l| l.starts_with(char::is_uppercase)) {
+                out.push(last.to_string());
+            }
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
 fn is_ident(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'_'
 }
@@ -102,7 +123,8 @@ pub fn accesses(text: &str, own: &str, fields: &[(String, String)]) -> usize {
         .match_indices("App")
         .map(|(at, _)| at)
         .filter(|at| {
-            !code[..*at].chars().next_back().is_some_and(|c| is_ident(c as u8) || !c.is_ascii()) && !b.get(at + 3).is_some_and(|c| is_ident(*c))
+            !code[..*at].chars().next_back().is_some_and(|c| is_ident(c as u8) || !c.is_ascii())
+                && !b.get(at + 3).is_some_and(|c| is_ident(*c))
         })
         .collect();
     let mut receivers: Vec<&str> = vec!["app"];
@@ -129,6 +151,59 @@ pub fn accesses(text: &str, own: &str, fields: &[(String, String)]) -> usize {
     count += destructured(&code, "let App").into_iter().filter(|n| foreign(n)).count();
     count += destructured(&impl_app_blocks(&code), "let Self").into_iter().filter(|n| foreign(n)).count();
     count
+}
+
+/// The methods of the `impl App`, `impl <path>::App` and `impl <Trait> for App` blocks of `text`
+/// whose return type holds a `&` and one of the `objects`: an accessor that hands a feature's
+/// object out of `App` (`fn dnd_mut(&mut self) -> &mut DndApp`). The signature may span lines.
+pub fn accessors(text: &str, objects: &[String]) -> Vec<String> {
+    let code = production_code_without_comments(text);
+    let blocks = impl_blocks_of_app(&code);
+    let mut out = Vec::new();
+    let mut lines = blocks.lines();
+    while let Some(line) = lines.next() {
+        let item = line.trim_start();
+        let item = item
+            .strip_prefix("pub(crate) ")
+            .or_else(|| item.strip_prefix("pub(super) "))
+            .or_else(|| item.strip_prefix("pub "))
+            .unwrap_or(item);
+        let Some(rest) = item.strip_prefix("fn ") else { continue };
+        let mut signature = rest.to_string();
+        while !signature.contains('{') && !signature.contains(';') {
+            let Some(next) = lines.next() else { break };
+            signature.push(' ');
+            signature.push_str(next.trim());
+        }
+        let signature = signature.split(['{', ';']).next().unwrap_or("");
+        let Some((_, ret)) = signature.split_once("->") else { continue };
+        let holds = |w: &str| {
+            ret.match_indices(w).any(|(at, _)| {
+                !ret[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_')
+                    && !ret[at + w.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_')
+            })
+        };
+        if ret.contains('&') && objects.iter().any(|o| holds(o)) {
+            out.push(rest.split('(').next().unwrap_or(rest).trim().to_string());
+        }
+    }
+    out
+}
+
+/// The text of the blocks of `code` whose head names `App` as the implementing type.
+fn impl_blocks_of_app(code: &str) -> String {
+    let (mut out, mut inside) = (String::new(), false);
+    for line in code.lines() {
+        if !line.starts_with(' ') && !line.is_empty() {
+            let head = line.strip_prefix("impl ").and_then(|r| r.strip_suffix(" {")).map(|h| h.rsplit(" for ").next().unwrap_or(h));
+            inside = head.is_some_and(|h| h == "App" || h.ends_with("::App"));
+        }
+        if inside {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    out
 }
 
 /// Per feature `(name, accesses, deep paths)`, sorted, those with neither left out.
@@ -215,7 +290,11 @@ fn a_receiver_typed_app_is_an_app() {
     let f = |text: &str| accesses(text, "other", &fields);
     assert_eq!(f("fn a(state: &mut App) { state.quick.x(); }\n"), 1);
     assert_eq!(f("fn a(s: &'a mut crate::wayland::App) { s.quick.x(); s.tray.y(); }\n"), 2);
-    assert_eq!(f("fn a(s: &App) { s.quick.x(); }\nfn b(o: &Other) { o.quick.x(); }\n"), 1, "a receiver is an App by the name the file types as one");
+    assert_eq!(
+        f("fn a(s: &App) { s.quick.x(); }\nfn b(o: &Other) { o.quick.x(); }\n"),
+        1,
+        "a receiver is an App by the name the file types as one"
+    );
     assert_eq!(f("fn a(x: Option<&mut App>, st: &Bar) { st.quick.x(); x.quick.y(); }\n"), 0, "only a whole App type");
     assert_eq!(f("fn a(st: &Bar) { st.quick.x(); }\n"), 0);
 }
@@ -228,7 +307,11 @@ fn a_destructured_field_is_an_access() {
     assert_eq!(f("fn a(&mut self) {\n    let App { popup, quick, ref mut tray, .. } = self;\n}\n", "tray"), 1);
     assert_eq!(f("fn a(a: &mut App) {\n    let App {\n        quick,\n        ..\n    } = a;\n}\n", "other"), 1);
     assert_eq!(f("impl App {\n    fn a(&mut self) {\n        let Self { quick, .. } = self;\n    }\n}\n", "other"), 1);
-    assert_eq!(f("impl Other {\n    fn a(&mut self) {\n        let Self { quick, .. } = self;\n    }\n}\nstruct App;\n", "other"), 0, "Self is App only in impl App");
+    assert_eq!(
+        f("impl Other {\n    fn a(&mut self) {\n        let Self { quick, .. } = self;\n    }\n}\nstruct App;\n", "other"),
+        0,
+        "Self is App only in impl App"
+    );
     assert_eq!(f("let MyApp { quick } = x; struct App;\n", "other"), 0);
 }
 
@@ -242,4 +325,55 @@ fn a_rise_a_fall_and_a_stale_row_all_fail() {
     assert!(said[2].contains("c: 1 accesses") && said[2].contains("over 0"));
     assert!(said[3].contains("d: 0 accesses") && said[3].contains("under 1"));
     assert!(said[4].contains("d: 0 deep"));
+}
+
+#[test]
+fn the_object_types_of_app_are_read_by_their_last_segment() {
+    let text = "pub struct App {\n    pub(crate) n: u8,\n    pub(crate) quick: crate::features::quick::app::QuickApp,\n    f: Option<crate::features::failed::Notice>,\n}\n";
+    assert_eq!(object_types(text), ["Notice", "QuickApp"]);
+}
+
+#[test]
+fn an_accessor_of_a_feature_object_on_app_is_found() {
+    let objects = ["DndApp".to_string(), "Notice".to_string()];
+    let found = |t: &str| accessors(t, &objects);
+    assert_eq!(found("impl App {\n    pub(crate) fn dnd_mut(&mut self) -> &mut DndApp {\n        &mut self.dnd\n    }\n}\n"), ["dnd_mut"]);
+    assert_eq!(found("impl crate::wayland::App {\n    fn n(&self) -> Option<&Notice> {\n        None\n    }\n}\n"), ["n"]);
+    assert_eq!(found("impl Trait for App {\n    fn d(\n        &mut self,\n    ) -> &mut DndApp {\n        x\n    }\n}\n"), ["d"]);
+    assert!(
+        found("impl App {\n    fn by_value(&self) -> DndApp {\n        x\n    }\n    fn other(&self) -> &Bar {\n        x\n    }\n}\n")
+            .is_empty()
+    );
+    assert!(found("impl Other {\n    fn d(&mut self) -> &mut DndApp {\n        x\n    }\n}\n").is_empty(), "only methods of App");
+}
+
+#[test]
+fn app_hands_out_no_feature_object() {
+    let src = std::fs::read_to_string(super::daemon().join("src/wayland/mod.rs")).unwrap();
+    let objects = object_types(&src);
+    assert!(objects.len() > 20, "App's object types were not found");
+    let mut said = Vec::new();
+    let mut total = 0;
+    for (rel, text) in super::production_files(Some("alpheus-daemon")) {
+        let names = accessors(&text, &objects);
+        total += names.len();
+        let path = rel.strip_prefix("crates/alpheus-daemon/").unwrap_or(&rel);
+        let row = lists::ACCESSORS_BY_FILE.iter().find(|(p, _)| *p == path).map_or(0, |(_, n)| *n);
+        if names.len() > row {
+            said.push(format!(
+                "{path}: {} accessors of a feature's object on App ({}), over {row}: keep the object behind its own methods, not a `&mut` handed out of App (I1b)",
+                names.len(),
+                names.join(", ")
+            ));
+        } else if names.len() < row {
+            said.push(format!("{path}: {} accessors on App, under {row}: lower the row of {path} to {}", names.len(), names.len()));
+        }
+    }
+    for (path, n) in lists::ACCESSORS_BY_FILE {
+        if !super::production_files(Some("alpheus-daemon")).iter().any(|(r, _)| r.ends_with(path)) {
+            said.push(format!("{path}: listed at {n} but the file is gone: remove the row"));
+        }
+    }
+    assert!(said.is_empty(), "\n{}", said.join("\n"));
+    assert_eq!(total, lists::ACCESSORS_BY_FILE.iter().map(|(_, n)| n).sum::<usize>());
 }

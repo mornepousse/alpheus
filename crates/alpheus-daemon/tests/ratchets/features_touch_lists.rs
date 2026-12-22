@@ -27,3 +27,7 @@ pub const TOUCHES_BY_FEATURE: &[(&str, usize, usize)] = &[
     ("wallpaper", 2, 2),
     ("wifi", 0, 4),
 ];
+
+/// Per file, the methods of `App` that return a `&` or `&mut` of a feature's object (daemon-relative
+/// path, count), sorted by path. A row only goes down, target none.
+pub const ACCESSORS_BY_FILE: &[(&str, usize)] = &[];
