@@ -28,7 +28,7 @@ use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, 
 use crate::sources::dbus::wifi::WifiTap;
 use crate::state::Msg;
 use crate::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
-use crate::wayland::{App, Surface};
+use crate::wayland::App;
 use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::path::Path;
@@ -211,7 +211,7 @@ impl App {
     }
 
     /// The bar a verb opens under: the focused output's, else the first configured one.
-    pub(crate) fn verb_bar(&self) -> Option<&Surface> {
+    pub(crate) fn verb_bar(&self) -> Option<&crate::wayland::Surface> {
         let (_, focused) = crate::features::notify::focused_output(&self.bar.compositor, &self.outputs);
         if let Some(name) = focused.as_deref()
             && let Some(bar) = self.surfaces.iter().find(|s| s.name == name && s.configured)
@@ -569,7 +569,7 @@ impl App {
             tap.set(VpnScope::Closed);
         }
         let at = self.quick.wifi_follow.as_ref().map(WifiFollow::deadline);
-        self.quick.timer.sync_opt(self.loop_handle.as_ref(), at, Self::quick_tick);
+        self.quick.timer.sync_opt(self.loop_handle.as_ref(), at, App::quick_tick);
     }
 
     /// A bar message before anyone else reads it: a sound message's sink list and a Wi-Fi state go to

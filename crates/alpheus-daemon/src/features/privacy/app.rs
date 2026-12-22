@@ -87,7 +87,7 @@ impl App {
     /// The timer follows the earliest pending off, and there is none without one.
     pub(crate) fn privacy_timer_sync(&mut self) {
         let at = self.bar.privacy.deadline();
-        self.privacy.sync_off(self.loop_handle.as_ref(), at, Self::privacy_tick);
+        self.privacy.sync_off(self.loop_handle.as_ref(), at, App::privacy_tick);
     }
 
     /// The timer fired (calloop callback; the loop dropped its source): what is due goes off. The
