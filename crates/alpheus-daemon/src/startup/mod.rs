@@ -634,7 +634,7 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
             sources::dbus::SessionOptions::of(&state.bar.config),
             state.bar.config.battery.charge_limit,
             state.battery.tap(),
-            move |s| sources::dbus::messages(s).into_iter().all(|m| tx.send(Mail::Bar(m)).is_ok()),
+            move |s| messages(s).into_iter().all(|m| tx.send(Mail::Bar(m)).is_ok()),
             move || tx_read.send(Mail::Bar(Msg::UnitsRead)).is_ok(),
         );
     }

@@ -9,7 +9,8 @@
 //! See: docs/ARCHITECTURE.md ("Sources: what feeds the loop", "Threads"), docs/features/bar.md.
 
 use super::*;
-use crate::features::battery::{self, Charging};
+use super::charge::Charging;
+use super::upower;
 use alpheus_sources::system::PanelScope;
 use tap::UnitsTap;
 use units::UnitsLink;
@@ -36,7 +37,7 @@ pub(super) fn read(bus: &mut dyn Bus, d: Domain, s: &mut SystemState, log_state:
             uplinked(bus, s)
         }),
         Domain::Bluetooth => bluez::read(bus).map(|v| s.bluetooth = Some(v)),
-        Domain::Battery => battery::read_limitable(bus).map(|(v, l)| {
+        Domain::Battery => upower::read_limitable(bus).map(|(v, l)| {
             s.battery = Some(v);
             s.charge = l;
         }),
@@ -407,7 +408,7 @@ impl Run<'_, '_> {
         }
         // The one activation (module doc): after the publish, so its wait never delays the others.
         if self.domains.contains(&Domain::Battery) {
-            battery::activate_if_absent(self.bus, &mut |m| log(m));
+            upower::activate_if_absent(self.bus, &mut |m| log(m));
             // The start rule: after the first publish, so the call never delays the bar's first state.
             let c = self.charged();
             if !self.publish() {
@@ -580,45 +581,4 @@ fn charged(charge: &mut Option<&mut Charging<'_>>, bus: &mut dyn Bus, s: &mut Sy
     let on_mains = s.battery.as_ref().and_then(|b| b.on_mains);
     s.charge_one_shot = c.turn(s.charge.as_ref(), on_mains);
     reread
-}
-
-/// The bar's messages for a published state, then the uplink's when it was read; None (the whole bus
-/// down): "–" for every module, no power profile, no Wi-Fi, no VPN, no failed-units count, no uplink.
-pub fn messages(s: Option<SystemState>) -> impl Iterator<Item = Msg> {
-    let (all, uplink) = match s {
-        Some(s) => (
-            [
-                Msg::Network(s.network),
-                Msg::Bluetooth(s.bluetooth),
-                // The keeper's one-shot flag rides with the battery: the read never sets it.
-                Msg::Battery(s.battery.map(|mut b| {
-                    if let Some(l) = b.limit.as_mut() {
-                        l.one_shot = s.charge_one_shot;
-                    }
-                    b
-                })),
-                Msg::Profile(s.power),
-                Msg::Wifi { open: Some(s.wifi_open), state: s.wifi },
-                Msg::Bt { open: Some(s.bt_open), state: s.bt },
-                Msg::Vpn { open: Some(s.vpn_open), state: s.vpn },
-                Msg::Units(s.units),
-            ],
-            // Last, and only when read (`[auto] shield`): no key, no message.
-            s.uplink.map(Msg::Uplink),
-        ),
-        None => (
-            [
-                Msg::Network(None),
-                Msg::Bluetooth(None),
-                Msg::Battery(None),
-                Msg::Profile(None),
-                Msg::Wifi { open: None, state: None },
-                Msg::Bt { open: None, state: None },
-                Msg::Vpn { open: None, state: None },
-                Msg::Units(None),
-            ],
-            None,
-        ),
-    };
-    all.into_iter().chain(uplink)
 }

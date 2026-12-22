@@ -4,7 +4,7 @@
 //! "UPower is the one service the daemon may start"); read a peripheral's serial or address.
 //! See: docs/features/bar.md (the battery module), docs/features/notifications.md (the alerts)
 
-use crate::features::battery::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
+use alpheus_vocab::vocab::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
 use crate::sources::dbus::props::Props;
 use crate::sources::dbus::{Bus, UPOWER, optional};
 use std::io;

@@ -31,6 +31,7 @@
 pub mod bluez;
 pub mod bt;
 pub mod bt_act;
+pub mod charge;
 pub mod dbusrs_bus;
 pub mod network;
 mod outage;
@@ -42,6 +43,7 @@ mod signal;
 pub mod tap;
 pub mod units;
 pub mod uplink;
+pub mod upower;
 pub mod vpn;
 pub mod wifi;
 
@@ -52,12 +54,13 @@ mod busctl_wire;
 pub mod fake;
 
 use super::{Backoff, STABLE_DURATION, SourceGuard, prefixed};
-use crate::features::battery::{ChargeAct, Charging, DbusChargeAct, Keeper, Limitable, PowerState};
 use crate::memory::release_memory;
-use crate::state::Msg;
+use alpheus_vocab::vocab::PowerState;
 use alpheus_base::log::write as log;
 use alpheus_sources::system::{BtScope, BtState, BtView, NetState, ProfileState, Saved, VpnScope, VpnState, WifiScope, WifiState};
 use bt::{BtReader, BtTap};
+use charge::{ChargeAct, Charging, DbusChargeAct, Keeper};
+use upower::Limitable;
 use props::{Objects, Props};
 use std::io;
 use std::marker::PhantomData;
@@ -74,7 +77,9 @@ use outage::{outage_of, tag, worth_logging};
 use run::run_supervised;
 #[cfg(test)]
 use session::{bt_into, wifi_into};
-pub use session::{messages, session};
+pub use session::session;
+#[cfg(test)]
+pub use crate::startup::messages;
 #[cfg(test)]
 use session::{read, read_all};
 use signal::under;
