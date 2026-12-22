@@ -4,7 +4,7 @@
 //! See: docs/features/bar.md.
 
 use super::*;
-use crate::shell::host::{OpenAsk, PopupAsk, PopupKind, Refusal};
+use crate::shell::host::{OpenAsk, PopupAsk, PopupKind};
 
 impl PointerHandler for App {
     fn pointer_frame(&mut self, conn: &Connection, qh: &QueueHandle<Self>, _: &wl_pointer::WlPointer, events: &[PointerEvent]) {
@@ -255,8 +255,9 @@ impl App {
     pub(crate) fn hover_fire(app: &mut App, now: Instant) {
         app.hover.fired();
         let Some((key, anchor)) = app.hover.fire(now) else { return };
-        // An overlay shown refuses it in the host, closing nothing.
-        if app.popup.is_open() {
+        // An overlay shown refuses it in the host, closing nothing; a popup shown or an ask waiting
+        // is not replaced by a tooltip at all.
+        if app.popup.is_open() || app.popup.host().current().is_some() {
             return;
         }
         let text = match &key {
@@ -288,10 +289,11 @@ impl App {
         app.menu.tooltip_owner = Some(key);
     }
 
-    /// The host refused the tooltip (an overlay is shown, no bar, no buffer): no popup to pair with.
-    pub(crate) fn tooltip_refused(&mut self, why: Refusal) {
-        // A later tooltip of the pass took its place, and its owner with it.
-        if why != Refusal::Superseded && !matches!(self.popup.body(), Some(PopupBody::Tooltip(_))) {
+    /// The host refused the tooltip (an overlay is shown, another ask outranks it, a later ask took
+    /// its place, no bar, no buffer): no popup to pair with, unless the tooltip that took its place
+    /// is the one shown.
+    pub(crate) fn tooltip_refused(&mut self) {
+        if !matches!(self.popup.body(), Some(PopupBody::Tooltip(_))) {
             self.menu.tooltip_owner = None;
         }
     }

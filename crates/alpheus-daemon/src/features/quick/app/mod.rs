@@ -23,7 +23,7 @@ use crate::keys::Key;
 use crate::log::write as log;
 use crate::rfkill::{self, Airplane};
 use crate::shell::debounce::toggle_is_debounced;
-use crate::shell::host::{OpenAsk, PopupAsk, PopupKind, Refusal};
+use crate::shell::host::{Asked, OpenAsk, PopupAsk, PopupKind, Refusal};
 use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
 use crate::sources::dbus::wifi::WifiTap;
 use crate::state::Msg;
@@ -281,10 +281,11 @@ impl App {
         self.quick.timer_sync(&self.popup, self.loop_handle.as_ref());
     }
 
-    /// The host refused the panel (answered `Refused`): the sound thread goes back. A later ask of
-    /// the same pass took its place when `Superseded`: that one owns the sound thread now.
+    /// The host refused the panel (answered `Refused`): the sound thread goes back, the taps and the
+    /// shield's listing with it. Only a later panel of the same pass takes the ask's place and owns
+    /// all of that now: anything else that superseded it leaves it to close here.
     pub(crate) fn quick_refused(&mut self, why: Refusal) {
-        if why == Refusal::Superseded {
+        if matches!(why, Refusal::Superseded(Asked::Popup(PopupKind::Module(ModulePopup::Quick)))) {
             return;
         }
         self.quick.opening = None;

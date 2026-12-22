@@ -373,7 +373,7 @@ fn two_asks_in_one_pass_refuse_the_first_superseded_with_its_body() {
     f.popup_ask(QUICK);
     f.popup_ask(CALENDAR);
     f.refresh();
-    assert_eq!(answered(&f), [(Asked::Popup(QUICK), Some(Refusal::Superseded)), (Asked::Popup(CALENDAR), None)]);
+    assert_eq!(answered(&f), [(Asked::Popup(QUICK), Some(Refusal::Superseded(Asked::Popup(CALENDAR)))), (Asked::Popup(CALENDAR), None)]);
     assert!(matches!(&f.answers[0], Answer::Refused { body: Some(PopupBody::Tooltip(id)), .. } if id == "0"), "the first body comes back");
     assert_eq!(f.world.popup(), Some((CALENDAR, true)));
     assert_eq!(f.log.iter().filter(|e| **e == Ev::Prepare).count(), 1, "only the second is prepared");
@@ -486,6 +486,23 @@ fn a_panic_in_the_keyboard_costs_that_request_only() {
     f.popup_ask(CALENDAR);
     f.refresh();
     assert!(f.world.popup().is_some(), "and the next ask opens");
+}
+
+#[test]
+fn a_tooltip_never_replaces_an_ask_of_another_kind() {
+    let mut f = Fake::new();
+    f.popup_ask(QUICK);
+    f.popup_ask(PopupKind::Tooltip);
+    f.refresh();
+    assert_eq!(f.world.popup().map(|(k, _)| k), Some(QUICK), "the panel opened, the tooltip did not take its place");
+    assert_eq!(answered(&f), [(Asked::Popup(PopupKind::Tooltip), Some(Refusal::Outranked)), (Asked::Popup(QUICK), None)]);
+    assert!(matches!(&f.answers[0], Answer::Refused { body: Some(_), .. }), "the tooltip's body comes back");
+    // The other way round, the tooltip waiting gives way.
+    let mut f = Fake::new();
+    f.popup_ask(PopupKind::Tooltip);
+    f.popup_ask(CALENDAR);
+    f.refresh();
+    assert_eq!(answered(&f)[0], (Asked::Popup(PopupKind::Tooltip), Some(Refusal::Superseded(Asked::Popup(CALENDAR)))));
 }
 
 #[test]

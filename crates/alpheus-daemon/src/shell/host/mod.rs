@@ -72,10 +72,14 @@ pub(crate) enum Why {
 /// Why an ask was refused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Refusal {
-    /// A later ask of the same pass took its place.
-    Superseded,
+    /// A later ask of the same pass took its place: the one that did.
+    Superseded(Asked),
+    /// A tooltip never replaces an ask of another kind waiting in the pass.
+    Outranked,
     /// A tooltip gives way to an overlay.
     Overlay,
+    /// The owner took the ask back at `Prepare` (a tooltip whose pointer left).
+    Withdrawn,
     /// `Prepare` failed (no shell, no configured bar, no pool, no positioner): nothing was closed.
     Unavailable,
     /// The surface could not be created after the close.
@@ -96,6 +100,16 @@ pub(crate) enum Answer {
     },
 }
 
+/// `ask` refused, with what is left of its body.
+fn refusal(ask: OpenAsk, why: Refusal) -> Answer {
+    let asked = ask.asked();
+    let body = match ask {
+        OpenAsk::Popup(p) => p.into_body(),
+        OpenAsk::Overlay(_) => None,
+    };
+    Answer::Refused { asked, why, body }
+}
+
 /// The asks of a loop pass, one slot each: the last open ask wins, a repaint replaces a repaint.
 #[derive(Default)]
 pub(crate) struct Host {
@@ -109,9 +123,15 @@ pub(crate) struct Host {
 }
 
 impl Host {
-    /// Asks to open. An earlier ask of the pass still waiting is refused, `Superseded`, with its body.
+    /// Asks to open. An earlier ask of the pass still waiting is refused, `Superseded`, with its body;
+    /// but a tooltip never takes the place of an ask that is not one: it is the tooltip that is
+    /// refused, `Outranked`.
     pub(crate) fn ask_open(&mut self, ask: OpenAsk) {
-        self.refuse(Refusal::Superseded);
+        if ask.is_tooltip() && self.open.as_ref().is_some_and(|waiting| !waiting.is_tooltip()) {
+            self.answers.push(refusal(ask, Refusal::Outranked));
+            return;
+        }
+        self.refuse(Refusal::Superseded(ask.asked()));
         self.prepared = matches!(ask, OpenAsk::Overlay(_));
         self.open = Some(ask);
     }
@@ -158,12 +178,7 @@ impl Host {
     /// Answers the waiting ask `Refused`, with what is left of its body.
     fn refuse(&mut self, why: Refusal) {
         let Some(ask) = self.open.take() else { return };
-        let asked = ask.asked();
-        let body = match ask {
-            OpenAsk::Popup(p) => p.into_body(),
-            OpenAsk::Overlay(_) => None,
-        };
-        self.answers.push(Answer::Refused { asked, why, body });
+        self.answers.push(refusal(ask, why));
     }
 
     /// Answers the waiting ask `Opened`.

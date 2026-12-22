@@ -47,7 +47,7 @@ impl App {
             Answer::Opened(Asked::Popup(PopupKind::Tooltip)) => log("tooltip shown"),
             Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Quick)), why, .. } => self.quick_refused(why),
             Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Calendar)), .. } => {}
-            Answer::Refused { asked: Asked::Popup(PopupKind::Tooltip), why, .. } => self.tooltip_refused(why),
+            Answer::Refused { asked: Asked::Popup(PopupKind::Tooltip), .. } => self.tooltip_refused(),
             other => return Some(other),
         }
         None
@@ -76,6 +76,11 @@ impl Applier for App {
 
     fn prepare(&mut self) -> Result<(), Refusal> {
         let Some(OpenAsk::Popup(p)) = self.popup.host().current() else { return Ok(()) };
+        // A tooltip is for the pointer that is still on its target: when it left since the ask, the
+        // ask is withdrawn (nothing was closed).
+        if p.kind() == PopupKind::Tooltip && self.hover.target().is_none() {
+            return Err(Refusal::Withdrawn);
+        }
         let (anchor, cells, input) = (p.anchor().clone(), p.cells(), p.input());
         let prepared = self.popup_prepare(&anchor, cells, input);
         let made = prepared.is_some();

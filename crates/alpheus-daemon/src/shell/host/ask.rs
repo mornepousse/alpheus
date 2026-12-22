@@ -16,4 +16,8 @@ impl OpenAsk {
             OpenAsk::Overlay(o) => Asked::Overlay(*o),
         }
     }
+
+    pub(crate) fn is_tooltip(&self) -> bool {
+        matches!(self, OpenAsk::Popup(p) if p.kind() == PopupKind::Tooltip)
+    }
 }

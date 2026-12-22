@@ -35,3 +35,27 @@ fn the_answers_owners_are_called_under_a_guard() {
     let body = function_body(&code, "pub(crate) fn route_answers(");
     assert!(body.contains("guarded(\"host answer\""), "{body}");
 }
+
+/// A tooltip is an ask of the lowest rank: `hover_fire` leaves a waiting ask alone, `Prepare`
+/// withdraws it when the pointer left, and its owner never outlives its ask.
+#[test]
+fn a_tooltip_asks_last_and_is_withdrawn_with_its_pointer() {
+    let pointer = src("wayland/pointer.rs");
+    let fire = function_body(&pointer, "pub(crate) fn hover_fire(");
+    assert!(fire.contains("app.popup.host().current().is_some()"), "a waiting ask is not replaced: {fire}");
+    let refused = function_body(&pointer, "pub(crate) fn tooltip_refused(");
+    assert!(refused.contains("tooltip_owner = None") && !refused.contains("Superseded"), "{refused}");
+    let applier = src("shell/popup/applier.rs");
+    let prepare = function_body(&applier, "fn prepare(");
+    assert!(prepare.contains("PopupKind::Tooltip") && prepare.contains("self.hover.target().is_none()"), "{prepare}");
+}
+
+/// A quick panel superseded by anything but another panel closes: no tap, sound scope or shield
+/// listing is left behind.
+#[test]
+fn a_superseded_quick_ask_closes_unless_a_panel_took_its_place() {
+    let quick = src("features/quick/app/mod.rs");
+    let refused = function_body(&quick, "pub(crate) fn quick_refused(");
+    assert!(refused.contains("Refusal::Superseded(Asked::Popup(PopupKind::Module(ModulePopup::Quick)))"), "{refused}");
+    assert!(refused.contains("self.quick_closed()"), "{refused}");
+}
