@@ -26,7 +26,7 @@ impl App {
         let (before, after) = (self.bar.media.is_some(), view.is_some());
         // The view never passes `on_bar_message`: the OSD's track pill reads it here.
         let m = Msg::Media(view);
-        self.osd_passive(&m);
+        self.osd_hear(&m);
         if self.bar.apply(m) {
             self.dirty = true;
         }

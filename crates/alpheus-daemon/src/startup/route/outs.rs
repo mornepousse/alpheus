@@ -14,6 +14,7 @@ use crate::features::dnd::{Out as DndOut, muted_bell, sharing_enabled};
 use crate::features::failed::{Notice, Out as FailedOut, UserUnits, start_plan};
 use crate::features::launcher::Out as LauncherOut;
 use crate::features::notify::{Out as NotifyOut, Posting, serving};
+use crate::features::osd::{Out as OsdOut, osd_expire};
 use crate::features::privacy::{Follow, Out as PrivacyOut};
 use crate::features::quick::Out as QuickOut;
 use crate::features::shield::ShieldApp;
@@ -300,5 +301,22 @@ impl App {
         if let DisplaysOut::Applied(names) = out {
             names.iter().for_each(|name| self.hooks_displays(name));
         }
+    }
+
+    /// A message that never passes the feed (the bell's view, the active player), told to the OSD.
+    pub(crate) fn osd_hear(&mut self, m: &Msg) {
+        let out = self.osd.heard(m, &self.bar.config, Instant::now());
+        self.map_osd(out);
+    }
+
+    /// What the OSD answered: the row follows on the surface, or the surface goes; the hide timer
+    /// follows the pill's deadline (none at rest).
+    pub(crate) fn map_osd(&mut self, out: OsdOut) {
+        match out {
+            OsdOut::Nothing => {}
+            OsdOut::Row { boxed, what } => self.osd_row(boxed, &what),
+            OsdOut::Drop(why) => self.osd.drop_surface(why),
+        }
+        self.osd.sync(self.loop_handle.as_ref(), osd_expire);
     }
 }

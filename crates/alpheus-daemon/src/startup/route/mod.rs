@@ -94,10 +94,8 @@ impl App {
             match (feeder, pass.msg.as_mut()) {
                 (Feeder::Quick, Some(m)) => pass.quick = self.quick_take(m),
                 (Feeder::Osd, Some(m)) => {
-                    let now = Instant::now();
-                    if let Some(pill) = self.osd.heard(m, &self.bar.config, now) {
-                        self.osd_show(pill, now);
-                    }
+                    let out = self.osd.heard(m, &self.bar.config, Instant::now());
+                    self.map_osd(out);
                 }
                 (Feeder::Hooks, Some(m)) => self.hooks.iter_mut().for_each(|h| h.on_message(m, &*self.exec)),
                 // A change redraws the bar and follows the popup; none still moves the off-delay's timer.

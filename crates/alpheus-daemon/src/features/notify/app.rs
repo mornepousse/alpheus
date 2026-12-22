@@ -78,7 +78,7 @@ impl App {
     pub(crate) fn notify_view(&mut self, view: NotifyView) {
         let before = self.bar.notifications;
         // The bell's view never passes `on_bar_message`: the OSD's do-not-disturb pill reads it here.
-        self.osd_passive(&Msg::Notifications(view));
+        self.osd_hear(&Msg::Notifications(view));
         if self.bar.apply(Msg::Notifications(view)) {
             self.dirty = true;
         }

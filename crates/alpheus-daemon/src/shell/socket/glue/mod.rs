@@ -170,7 +170,11 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
         }
         // The OSD's verb: a sysfs read and a pill, answered here like the
         // notifications verbs, before the launcher's guard.
-        Route::Osd => reply_guarded(conn, &state.osd_verb(&request)),
+        Route::Osd => {
+            let out = state.osd.verb(&request, &state.bar.config, std::time::Instant::now());
+            state.map_osd(out);
+            reply_guarded(conn, &Reply::Done);
+        }
         // The quick panel's verb: answered here like the OSD's.
         Route::Quick => reply_guarded(conn, &state.quick_verb(&request)),
         // A module's popup from a key: its left click's own path.

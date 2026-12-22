@@ -1,4 +1,4 @@
-//! The OSD's Wayland side: the pill's surface, its hide timer and the two ways a pill is shown.
+//! The OSD's Wayland side: the pill's surface and how a row reaches it (the leaf is `app/mod.rs`).
 //!
 //! Never:
 //! - take a click: the input region is empty, and if it cannot be made nothing is shown;
@@ -12,19 +12,15 @@
 //! show", "The pill follows the focused output only when its content changes", "The OSD logs once
 //! when its surface appears and once when it goes").
 
-use crate::backlight;
-use crate::config::{BarConfig, ModuleId, OsdKind};
-use crate::deadline::DeadlineTimer;
+use super::{OsdApp, Place, place};
 use crate::features::notify::focused_output;
-use crate::features::notify::{bubble_holds, bubble_moves, bubble_start_scale};
-use crate::features::osd::{self, Heard, Osd, Pill};
+use crate::features::notify::{bubble_holds, bubble_start_scale};
+use crate::features::osd::{Pill, rows};
 use crate::list::Boxed;
 use crate::log::write as log;
 use crate::painter::{Fonts, FrameInk, GridPaint};
 use crate::shell::popup::box_size;
-use crate::state::Msg;
 use crate::wayland::{App, pick_buffer};
-use alpheus_common::launcher_ipc::{OsdVerb, Reply, Request};
 use alpheus_common::theme::Roles;
 use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};
 use smithay_client_toolkit::compositor::Region;
@@ -38,76 +34,15 @@ use std::time::Instant;
 /// The layer surface's namespace: what the compositor's rules (blur, for example) can match.
 const NAMESPACE: &str = "alpheus-osd";
 
-/// The OSD's state, one field of `App`: the trigger memory, the surface while the pill shows and its
-/// hide timer.
-pub(crate) struct OsdSurface {
-    /// The OSD's trigger memory and the pill shown with its deadline (`mod.rs`): a few words at rest.
-    pub(crate) model: Osd,
-    /// The OSD's surface while the pill shows; None at rest.
-    pub(crate) open: Option<OpenOsd>,
-    /// The pill's hide timer: armed only while it shows.
-    pub(crate) timer: DeadlineTimer,
-}
-
-impl OsdSurface {
-    /// Nothing shown, nothing armed. Written out (not derived) so the guardrail that lists every
-    /// timer still counts this one.
-    pub(crate) fn new() -> OsdSurface {
-        OsdSurface { model: Osd::default(), open: None, timer: DeadlineTimer::new() }
-    }
-
-    /// A message of the bar, before the bar applies it: the pill it asks for, if any. A sound
-    /// message goes through the trigger rules (`osd::Watch`) and a passive kind's (Bluetooth, the
-    /// bell's view, the power profile, the compositor's keyboard layout, the active player) through
-    /// `osd::Kinds`; the pill shows when its kind is listed. Returns at once unless the module is
-    /// on and the message's kind is listed, so a kind not listed keeps no memory either.
-    pub(crate) fn heard(&mut self, m: &Msg, config: &BarConfig, now: Instant) -> Option<Pill> {
-        let kind = match m {
-            Msg::Sound(_) => return self.heard_sound(m, config, now),
-            Msg::Bluetooth(_) => OsdKind::Bluetooth,
-            Msg::Notifications(_) => OsdKind::Dnd,
-            Msg::Profile(_) => OsdKind::Profile,
-            Msg::Compositor(_) => OsdKind::Layout,
-            Msg::Media(_) => OsdKind::Track,
-            _ => return None,
-        };
-        if !osd_shows(config, kind) {
-            return None;
-        }
-        let kinds = &mut self.model.kinds;
-        match m {
-            Msg::Bluetooth(s) => kinds.bluetooth(s.as_ref(), now),
-            Msg::Notifications(view) => kinds.dnd(*view, now),
-            Msg::Profile(s) => kinds.profile(s.as_ref(), now),
-            Msg::Compositor(s) => kinds.layout(s.as_ref(), now),
-            Msg::Media(v) => kinds.track(v.as_ref(), now),
-            _ => None,
-        }
-    }
-
-    /// Every sound message: the trigger rules, then the pill when they say so and its kind is
-    /// listed. Nothing without the module, nor without a `volume` or `mic` kind.
-    fn heard_sound(&mut self, m: &Msg, config: &BarConfig, now: Instant) -> Option<Pill> {
-        let Msg::Sound(s) = m else { return None };
-        if !osd_shows(config, OsdKind::Volume) && !osd_shows(config, OsdKind::Mic) {
-            return None;
-        }
-        match self.model.sound(s.as_ref(), now) {
-            Heard::Baseline => {
-                log("osd: sound baseline");
-                None
-            }
-            Heard::Show(pill) => {
-                let kind = if matches!(pill, Pill::Mic(_)) { OsdKind::Mic } else { OsdKind::Volume };
-                osd_shows(config, kind).then_some(pill)
-            }
-            Heard::Quiet => None,
-        }
+impl OsdApp {
+    /// Where `boxed` goes on the surface shown now (`app::place` decides), `focused` the focused output's name.
+    pub(crate) fn placement(&self, boxed: &Boxed, focused: Option<&str>) -> Place {
+        place(self.open.as_ref().map(|o| (&o.boxed, o.output_name.as_deref())), boxed, focused)
     }
 
     /// A change on the open pill: counted; repainted only when its row differs. `height`: the
     /// bar's row height, which sizes the pill.
-    fn update(&mut self, boxed: Boxed, fonts: &mut Fonts, height: u32) {
+    pub(crate) fn update(&mut self, boxed: Boxed, fonts: &mut Fonts, height: u32) {
         let Some(open) = self.open.as_mut() else { return };
         open.shown = open.shown.saturating_add(1);
         if open.boxed == boxed {
@@ -173,7 +108,7 @@ impl OsdSurface {
     }
 
     /// Drops the surface, if there is one, and logs `why` and how many changes it showed.
-    fn drop_surface(&mut self, why: &str) {
+    pub(crate) fn drop_surface(&mut self, why: &str) {
         let Some(open) = self.open.take() else { return };
         let shown = open.shown;
         // Dropping the pill destroys its layer surface, its buffers and its pool together.
@@ -207,9 +142,9 @@ impl OsdSurface {
     /// The compositor closed the pill (its output going, or its own reasons): hidden, never
     /// reopened; the next change shows a new one.
     pub(crate) fn layer_closed(&mut self, handle: Option<&LoopHandle<'static, App>>) {
-        self.model.hide();
+        self.hidden();
         self.drop_surface("closed by the compositor");
-        self.sync_timer(handle);
+        self.sync(handle, osd_expire);
     }
 
     /// An output went away: the pill on it is hidden and dropped (it is transient: never moved).
@@ -221,9 +156,9 @@ impl OsdSurface {
         if !on_that_output {
             return;
         }
-        self.model.hide();
+        self.hidden();
         self.drop_surface("output gone");
-        self.sync_timer(handle);
+        self.sync(handle, osd_expire);
     }
 
     /// A scale change of the pill's surface: sized and drawn again at the new scale; false: not ours.
@@ -255,24 +190,7 @@ impl OsdSurface {
         }
         self.draw(fonts, roles, height);
     }
-
-    /// The hide timer follows the pill's deadline: armed only while it shows.
-    fn sync_timer(&mut self, handle: Option<&LoopHandle<'static, App>>) {
-        let deadline = self.model.deadline();
-        self.timer.sync_opt(handle, deadline, osd_expire);
-    }
 }
-
-/// Whether `osd` is in the bar's `modules`.
-fn osd_enabled(config: &BarConfig) -> bool {
-    config.modules.contains(&ModuleId::Osd)
-}
-
-/// Whether the module is on and `[osd] kinds` lists `kind`.
-fn osd_shows(config: &BarConfig, kind: OsdKind) -> bool {
-    osd_enabled(config) && config.osd.kinds.contains(&kind)
-}
-
 /// The pill's logical size at `scale`: its cells plus the frame's room (`popup::box_size`).
 /// `height`: the bar's row height.
 fn pill_size(fonts: &mut Fonts, height: u32, boxed: &Boxed, scale: i32) -> (u32, u32) {
@@ -286,18 +204,16 @@ fn pill_size(fonts: &mut Fonts, height: u32, boxed: &Boxed, scale: i32) -> (u32,
     (w.max(1), h.max(1))
 }
 
-/// The timer fired (calloop callback; its source is dropped). Expired at the real time, never
-/// before the deadline it was armed for; a later change moved the deadline: re-armed.
-fn osd_expire(app: &mut App, deadline: Instant) {
-    app.osd.timer.fired();
-    if app.osd.model.expire(Instant::now().max(deadline)) {
-        app.osd.drop_surface("timeout");
-    }
-    app.osd.sync_timer(app.loop_handle.as_ref());
+/// The timer fired (calloop callback; its source is dropped): the leaf expires the pill at the
+/// real time, never before the deadline it was armed for; a later change moved the deadline, which
+/// `map_osd`'s sync arms again.
+pub(crate) fn osd_expire(app: &mut App, deadline: Instant) {
+    let out = app.osd.expire(Instant::now().max(deadline));
+    app.map_osd(out);
 }
 
 /// Everything the shown pill holds; dropped whole when it hides.
-pub struct OpenOsd {
+pub(super) struct OpenOsd {
     layer: LayerSurface,
     /// Its own pool: dropped with the pill (a SlotPool never shrinks).
     pool: SlotPool,
@@ -317,75 +233,18 @@ pub struct OpenOsd {
 }
 
 impl App {
-    /// A passive kind's message (the bell's view, the active player) that never passes the root's
-    /// feed, told to the OSD: the pill, if its rules say so (`OsdSurface::heard`).
-    pub(crate) fn osd_passive(&mut self, m: &Msg) {
-        let now = Instant::now();
-        if let Some(pill) = self.osd.heard(m, &self.bar.config, now) {
-            self.osd_show(pill, now);
-        }
-    }
-
-    /// The one way to show something (sound and the brightness verb): the pill replaced, its
-    /// deadline `timeout_ms` from now, the surface created or updated, the timer re-armed.
-    pub(crate) fn osd_show(&mut self, pill: Pill, now: Instant) {
-        let timeout = osd::timeout(&self.bar.config.osd);
-        let what = osd::describe(&pill);
-        self.osd.model.show(pill, now, timeout);
-        self.osd_sync(&what);
-    }
-
-    /// `alpheus-launch --osd brightness` the backlight read once, then the pill.
-    /// Always Done: with the module off, `brightness` not in `[osd] kinds` or no backlight, nothing
-    /// shows (exit 0). Brightness is
-    /// shown on request only; see docs/decisions.md, "Brightness is shown on request, read once".
-    pub(crate) fn osd_verb(&mut self, request: &Request) -> Reply {
-        if !matches!(request, Request::Osd(OsdVerb::Brightness)) {
-            return Reply::Done;
-        }
-        if !osd_enabled(&self.bar.config) {
-            log("osd: brightness asked, but the osd module is not in modules");
-            return Reply::Done;
-        }
-        if !osd_shows(&self.bar.config, OsdKind::Brightness) {
-            log("osd: brightness asked, but brightness is not in osd.kinds");
-            return Reply::Done;
-        }
-        let cfg = &self.bar.config.osd;
-        match backlight::level(&cfg.backlight_dir, &cfg.backlight) {
-            Some(p) => self.osd_show(Pill::Brightness(p), Instant::now()),
-            None => log("osd: no backlight device, nothing shown"),
-        }
-        Reply::Done
-    }
-
-    /// The surface follows the model: none when nothing shows; created on the focused output, or
-    /// updated in place (moved only when its content changed and the focus moved); then the timer.
-    fn osd_sync(&mut self, what: &str) {
-        let boxed = match self.osd.model.shown() {
-            Some(pill) => osd::rows(pill, self.bar.config.osd.width),
-            None => {
-                self.osd.drop_surface("hidden");
-                self.osd.sync_timer(self.loop_handle.as_ref());
-                return;
-            }
-        };
-        // Whether the row differs from the one on the surface, and the name of the output the
-        // surface is on (None: the compositor's choice).
-        let (changed, on) = match self.osd.open.as_ref() {
-            Some(open) => (open.boxed != boxed, open.output_name.clone()),
-            None => (false, None),
-        };
+    /// The surface follows the leaf's row: updated in place, made on the focused output, or moved
+    /// (dropped, made again) when its content changed and the focus moved.
+    pub(crate) fn osd_row(&mut self, boxed: Boxed, what: &str) {
         let (_, focused) = focused_output(&self.bar.compositor, &self.outputs);
-        if self.osd.open.is_some() && bubble_moves(changed, focused.as_deref(), on.as_deref()) {
-            self.osd.drop_surface("focus moved");
+        match self.osd.placement(&boxed, focused.as_deref()) {
+            Place::Update => self.osd.update(boxed, &mut self.fonts, self.bar.config.height),
+            Place::Move => {
+                self.osd.drop_surface("focus moved");
+                self.osd_create(boxed, what);
+            }
+            Place::Create => self.osd_create(boxed, what),
         }
-        if self.osd.open.is_some() {
-            self.osd.update(boxed, &mut self.fonts, self.bar.config.height);
-        } else {
-            self.osd_create(boxed, what);
-        }
-        self.osd.sync_timer(self.loop_handle.as_ref());
     }
 
     /// Makes the surface for `boxed` and logs `what` it shows; nothing is made when the input region
@@ -447,7 +306,7 @@ impl App {
 
 /// The height, in logical px, of the OSD's one-row pill at `scale`: the voice pill sits above its place.
 pub(crate) fn pill_height(app: &mut App, scale: i32) -> u32 {
-    let one_row = osd::rows(&Pill::Brightness(0), app.bar.config.osd.width);
+    let one_row = rows(&Pill::Brightness(0), app.bar.config.osd.width);
     pill_size(&mut app.fonts, app.bar.config.height, &one_row, scale).1
 }
 
@@ -459,21 +318,11 @@ mod tests {
 
     #[test]
     fn a_closed_layer_hides_the_pill_and_arms_nothing() {
-        let mut osd = OsdSurface::new();
+        let mut osd = OsdApp::new();
         osd.model.show(Pill::Brightness(40), Instant::now(), Duration::from_secs(2));
         assert!(osd.model.shown().is_some());
         osd.layer_closed(None);
         assert!(osd.model.shown().is_none(), "hidden, never reopened");
         assert!(!osd.timer.is_armed(), "nothing armed once nothing shows");
-    }
-
-    #[test]
-    fn the_module_and_its_kinds_decide_whether_a_pill_shows() {
-        let mut config = BarConfig::default();
-        config.modules.retain(|m| *m != ModuleId::Osd);
-        assert!(!osd_shows(&config, OsdKind::Volume), "without the module nothing shows");
-        config.modules.push(ModuleId::Osd);
-        config.osd.kinds = vec![OsdKind::Mic];
-        assert!(osd_shows(&config, OsdKind::Mic) && !osd_shows(&config, OsdKind::Volume), "only the listed kinds");
     }
 }

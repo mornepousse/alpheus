@@ -569,8 +569,8 @@ pub fn brightness_percent(brightness: &str, max: &str) -> Option<u8> {
     u8::try_from(p).ok()
 }
 
-/// The pill's Wayland surface and its timer.
-pub mod surface;
+mod app;
+pub(crate) use app::{OsdApp, Out, osd_expire, pill_height};
 
 #[cfg(test)]
 mod tests;

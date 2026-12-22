@@ -673,7 +673,7 @@ fn shutting_down_closes_and_saves_the_pad() {
 fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
     let files = source_files();
     for (name, create) in [
-        ("features/osd/surface.rs", "fn osd_create("),
+        ("features/osd/app/surface.rs", "fn osd_create("),
         ("features/notify/bubbles_surface.rs", "fn bubbles_create("),
         // The capture selector: on Overlay too, or a fullscreen game on Hyprland would hide it.
         ("features/captures/select_app/mod.rs", "fn select_open("),
@@ -1144,9 +1144,9 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("features/timer/app/mod.rs", "Timer::", 2),
         // The notification bubbles' expiry, built in `BubbleSurface::new`: armed only while a live
         // bubble (shown, or hidden by do-not-disturb) has a finite timeout; the OSD's hide timer,
-        // built in `OsdSurface::new`: armed only while the pill shows.
+        // built in `OsdApp::new`: armed only while the pill shows.
         ("features/notify/bubbles_surface.rs", "Timer::", 1),
-        ("features/osd/surface.rs", "Timer::", 1),
+        ("features/osd/app/mod.rs", "Timer::", 1),
         // The Tools menu's confirmation timer, built in `ToolsApp::new`: armed only while a
         // confirm question is pending, disarmed by `launcher_close` and `launcher_fail`.
         ("features/tools/app/mod.rs", "Timer::", 1),
@@ -1668,7 +1668,8 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notify/mod.rs",
     "features/notify/text.rs",
     "features/osd/mod.rs",
-    "features/osd/surface.rs",
+    "features/osd/app/mod.rs",
+    "features/osd/app/surface.rs",
     "backlight.rs",
     "features/notify/bubbles.rs",
     "features/notify/bubbles_surface.rs",
@@ -2448,7 +2449,7 @@ fn the_notification_server_has_no_panicking_path() {
 
 /// The OSD's three files, each checked by the guardrails below; every entry must name a file
 /// (`unmatched_entries`), so a rename cannot take one out of the checks in silence.
-const OSD_FILES: &[&str] = &["features/osd/mod.rs", "features/osd/surface.rs", "backlight.rs"];
+const OSD_FILES: &[&str] = &["features/osd/mod.rs", "features/osd/app/mod.rs", "features/osd/app/surface.rs", "backlight.rs"];
 
 /// The OSD reads sysfs and shows, nothing else. Its three files
 /// write no file, create nothing, change no permission, make no raw system call (no `libc::`, no
@@ -2483,7 +2484,7 @@ fn the_osd_only_reads() {
             assert!(!prod.contains(never), "{never} in {name}: the OSD only reads");
         }
     }
-    assert_eq!(checked, 3, "features/osd/mod.rs, features/osd/surface.rs and backlight.rs");
+    assert_eq!(checked, 4, "features/osd/mod.rs, its app and surface and backlight.rs");
 }
 
 /// No panic in the OSD's production code: with its tests left out, each file has no `.expect(`, `.unwrap()` nor `panic!(`.
@@ -2566,11 +2567,13 @@ fn the_osd_logs_are_fixed_words() {
     }
     assert!(seen >= 8, "the OSD's log calls were found: {seen}");
     assert_placeholders_reached(&OSD_LOG_PLACEHOLDERS, &all, &["log("]);
-    let surface =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "features/osd/surface.rs").expect("surface.rs").1);
-    // `what` comes from `describe` alone, and travels by `osd_sync(&what)` to the surface's line.
-    assert_eq!(surface.matches("let what = ").count(), 1, "one place makes `what`");
-    assert!(surface.contains("let what = osd::describe(&pill);"), "`what` is describe's");
+    let surface = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/osd/app/surface.rs").expect("surface.rs").1,
+    );
+    // `what` comes from `describe` alone, and travels by `Out::Row` to the surface's line.
+    let app = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "features/osd/app/mod.rs").expect("app").1);
+    assert_eq!(app.matches("let what = ").count(), 1, "one place makes `what`");
+    assert!(app.contains("let what = describe(&pill);"), "`what` is describe's");
     // `place` is the output's connector name (the bubbles' target) or a literal, nothing else.
     assert_eq!(surface.matches("let place = ").count(), 1, "one place makes `place`");
     assert!(
@@ -2579,9 +2582,9 @@ fn the_osd_logs_are_fixed_words() {
     );
     assert_eq!(surface.matches("output_name) = focused_output(&self.bar.compositor").count(), 1, "`output_name` is the bubbles' target");
     assert_eq!(surface.matches("let (output, output_name) = ").count(), 1, "one place makes `output_name`");
-    for (i, _) in surface.match_indices("self.osd_sync(") {
-        let arg = &surface[i + "self.osd_sync(".len()..];
-        assert!(arg.starts_with("&what)"), "osd_sync takes describe's words only: {}", &arg[..arg.find(')').unwrap_or(0)]);
+    for (i, _) in surface.match_indices("self.osd_create(") {
+        let arg = &surface[i + "self.osd_create(".len()..];
+        assert!(arg.starts_with("boxed, what)"), "osd_create takes describe's words only: {}", &arg[..arg.find(')').unwrap_or(0)]);
     }
     for (i, _) in surface.match_indices(".drop_surface(") {
         let arg = &surface[i..];
