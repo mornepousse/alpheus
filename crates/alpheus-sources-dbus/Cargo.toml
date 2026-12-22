@@ -6,6 +6,11 @@ rust-version.workspace = true
 license.workspace = true
 description = "The system bus readers: NetworkManager, UPower, BlueZ, power profiles and systemd's units, and the battery charge-limit core."
 
+[features]
+# Test helpers (the recorded fake bus, busctl's JSON turned back into replies) for the tests of the
+# crates above; never in a binary.
+testing = ["dep:serde_json"]
+
 [dependencies]
 alpheus-base.workspace = true
 alpheus-common.workspace = true
@@ -15,6 +20,12 @@ alpheus-paint.workspace = true
 alpheus-sources.workspace = true
 dbus.workspace = true
 libc.workspace = true
+serde_json = { workspace = true, optional = true }
+
+[dev-dependencies]
+alpheus-base = { workspace = true, features = ["testing"] }
+alpheus-common = { workspace = true, features = ["testing"] }
+serde_json.workspace = true
 
 [lints]
 workspace = true

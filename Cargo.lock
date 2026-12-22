@@ -246,6 +246,7 @@ dependencies = [
  "alpheus-vocab",
  "dbus",
  "libc",
+ "serde_json",
 ]
 
 [[package]]
