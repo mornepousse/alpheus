@@ -20,7 +20,7 @@ impl App {
     /// Left press on the clock zone: toggles the calendar under it (a second click closes it).
     pub(crate) fn calendar_toggle(&mut self, _qh: &QueueHandle<App>, anchor: PopupAnchor) {
         if matches!(self.popup.body(), Some(PopupBody::Calendar(_))) {
-            self.popup.host_mut().close_popup(PopupClose::OutsideClick);
+            self.popup.host_mut().close_popup(PopupKind::CALENDAR, PopupClose::OutsideClick);
             return;
         }
         // The locale's first day, read at each open: never at startup, and nothing kept while
@@ -45,7 +45,7 @@ impl App {
         match k {
             Key::Left => self.calendar_scroll(-1),
             Key::Right => self.calendar_scroll(1),
-            Key::Escape => self.popup.host_mut().close_popup(PopupClose::Escape),
+            Key::Escape => self.popup.host_mut().close_popup(PopupKind::CALENDAR, PopupClose::Escape),
             _ => {}
         }
     }
@@ -69,7 +69,7 @@ impl App {
         }
         let rows = crate::list::padded(&c.render());
         let month = crate::shell::popup::calendar_month(c);
-        self.popup.host_mut().repaint(rows);
+        self.popup.host_mut().repaint(PopupKind::CALENDAR, rows);
         log(&format!("calendar shows {month}"));
     }
 }

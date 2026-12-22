@@ -412,13 +412,13 @@ fn repaint_twice_paints_once() {
     let mut f = Fake::new();
     f.popup_ask(QUICK);
     f.refresh();
-    f.host.repaint(rows(1));
-    f.host.repaint(rows(2));
+    f.host.repaint(QUICK, rows(1));
+    f.host.repaint(QUICK, rows(2));
     f.refresh();
     assert_eq!(f.painted(), 1);
     assert_eq!(f.log.last(), Some(&Ev::Paint(vec![2])), "the last rows of the pass");
     f.gone(POPUP);
-    f.host.repaint(rows(3));
+    f.host.repaint(QUICK, rows(3));
     f.refresh();
     assert_eq!(f.painted(), 1, "a gone popup is not painted");
 }
@@ -469,9 +469,9 @@ fn a_panic_in_the_paint_costs_that_paint_only() {
     f.popup_ask(QUICK);
     f.refresh();
     f.panic_at = Some("paint");
-    f.host.repaint(rows(1));
+    f.host.repaint(QUICK, rows(1));
     f.refresh();
-    f.host.repaint(rows(2));
+    f.host.repaint(QUICK, rows(2));
     f.refresh();
     assert_eq!(f.painted(), 1, "the next paint runs: {:?}", f.log);
 }
@@ -516,7 +516,7 @@ fn the_asks_an_answer_leaves_are_applied_in_the_same_pass() {
         routed += 1;
         let answers = f.host.take_answers();
         if matches!(answers.first(), Some(Answer::Opened(_))) {
-            f.host.repaint(rows(7)); // what `quick_opened`'s resume does
+            f.host.repaint(QUICK, rows(7)); // what `quick_opened`'s resume does
         }
         answers
     });
@@ -529,10 +529,29 @@ fn the_asks_an_answer_leaves_are_applied_in_the_same_pass() {
     let mut rounds = 0;
     settle(&mut f, |f| {
         rounds += 1;
-        f.host.repaint(rows(rounds));
+        f.host.repaint(QUICK, rows(rounds));
         f.host.take_answers()
     });
     assert_eq!(rounds, MAX_ROUNDS, "bounded");
+}
+
+/// A repaint or a close is for the kind of popup its owner meant: another kind shown by then is
+/// left alone (no quick rows painted into a menu, no menu closed for the panel).
+#[test]
+fn a_repaint_or_a_close_of_another_kind_is_dropped() {
+    let mut f = Fake::new();
+    f.popup_ask(PopupKind::Menu);
+    f.refresh();
+    f.host.repaint(QUICK, rows(1));
+    f.host.close_popup(QUICK, PopupClose::Escape);
+    f.refresh();
+    assert_eq!(f.painted(), 0, "no quick rows in a menu: {:?}", f.log);
+    assert!(f.world.popup().is_some(), "the menu stays");
+    f.host.close_popup(PopupKind::Menu, PopupClose::Escape);
+    f.host.repaint(PopupKind::Menu, rows(2));
+    f.refresh();
+    assert_eq!(f.painted(), 0, "closed first, so nothing to paint");
+    assert!(f.world.popup().is_none(), "its own kind closes it");
 }
 
 #[test]

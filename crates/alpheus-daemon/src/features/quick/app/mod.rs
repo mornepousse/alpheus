@@ -229,7 +229,7 @@ impl App {
     /// bar on the focused output, the keyboard taken without one.
     pub(crate) fn quick_toggle(&mut self, _qh: &QueueHandle<App>, anchor: Option<PopupAnchor>, focus: Focus) {
         if self.popup.quick().is_some() {
-            self.popup.host_mut().close_popup(if anchor.is_some() { PopupClose::OutsideClick } else { PopupClose::Verb });
+            self.popup.host_mut().close_popup(PopupKind::QUICK, if anchor.is_some() { PopupClose::OutsideClick } else { PopupClose::Verb });
             return;
         }
         if !self.quick_enabled() {
@@ -344,7 +344,7 @@ impl App {
         match action {
             QuickAction::Nothing => {}
             QuickAction::Redraw => self.quick_refresh(),
-            QuickAction::Close => self.popup.host_mut().close_popup(PopupClose::Escape),
+            QuickAction::Close => self.popup.host_mut().close_popup(PopupKind::QUICK, PopupClose::Escape),
             QuickAction::Run { argv, what } => run_each(self, &[(argv, what)]),
             QuickAction::RunEach(each) => run_each(self, &each),
             QuickAction::PortalLogin => crate::features::portal::login(self),
@@ -352,7 +352,7 @@ impl App {
             QuickAction::Center(ask) => self.quick_center(ask),
             QuickAction::RunAndClose { argv, what } => {
                 start(self, How::Scoped, &argv, &what);
-                self.popup.host_mut().close_popup(PopupClose::Activated);
+                self.popup.host_mut().close_popup(PopupKind::QUICK, PopupClose::Activated);
             }
             QuickAction::RunSecret { argv, what } => {
                 self.quick_send_secret(&argv, &what);
@@ -434,8 +434,8 @@ impl App {
             }
         };
         match rows {
-            Some(r) => self.popup.host_mut().repaint(r),
-            None => self.popup.host_mut().close_popup(PopupClose::ItemGone),
+            Some(r) => self.popup.host_mut().repaint(PopupKind::QUICK, r),
+            None => self.popup.host_mut().close_popup(PopupKind::QUICK, PopupClose::ItemGone),
         }
         self.quick.timer_sync(&self.popup, self.loop_handle.as_ref());
         self.quick.wifi_sync(&self.popup);

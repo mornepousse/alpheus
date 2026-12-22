@@ -11,6 +11,11 @@ pub(crate) enum PopupKind {
 }
 
 impl PopupKind {
+    /// The quick panel, which the owners name often.
+    pub(crate) const QUICK: PopupKind = PopupKind::Module(ModulePopup::Quick);
+    /// The calendar.
+    pub(crate) const CALENDAR: PopupKind = PopupKind::Module(ModulePopup::Calendar);
+
     /// The kind of a body.
     pub(crate) fn of(body: &PopupBody) -> PopupKind {
         match (body.module_popup(), body) {

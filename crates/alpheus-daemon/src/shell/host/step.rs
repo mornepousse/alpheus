@@ -37,8 +37,9 @@ impl Host {
     }
 
     fn close_step(&mut self, facts: &Facts) -> Option<Step> {
-        let (target, why) = self.close.take()?;
-        facts.shows(target).then_some(Step::Close { target, why })
+        let (target, why, kind) = self.close.take()?;
+        let meant = kind.is_none_or(|k| facts.popup().is_some_and(|(shown, _)| shown == k));
+        (facts.shows(target) && meant).then_some(Step::Close { target, why })
     }
 
     fn open_step(&mut self, facts: &Facts) -> Option<Step> {
@@ -74,8 +75,8 @@ impl Host {
 
     /// The last rows of the pass, if a popup is still there to paint them.
     fn paint_step(&mut self, facts: &Facts) -> Option<Step> {
-        let rows = self.rows.take()?;
-        facts.popup().is_some().then_some(Step::Paint(rows))
+        let (kind, rows) = self.rows.take()?;
+        facts.popup().is_some_and(|(shown, _)| shown == kind).then_some(Step::Paint(rows))
     }
 }
 

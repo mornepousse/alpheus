@@ -28,7 +28,9 @@ mod step;
 mod tests;
 mod wanted;
 
-pub(crate) use apply::{Applier, refresh, settle};
+#[cfg(test)]
+pub(crate) use apply::refresh;
+pub(crate) use apply::{Applier, settle};
 pub(crate) use ask::OpenAsk;
 pub(crate) use facts::Facts;
 pub(crate) use kind::PopupKind;
@@ -120,8 +122,10 @@ pub(crate) struct Host {
     open: Option<OpenAsk>,
     /// `Prepare` ran and succeeded for `open` (an overlay needs none).
     prepared: bool,
-    close: Option<(Shown, Why)>,
-    rows: Option<Boxed>,
+    /// What to close, and for a popup the kind the owner meant (None: whichever is shown).
+    close: Option<(Shown, Why, Option<PopupKind>)>,
+    /// The rows to paint, with the kind of popup they are for.
+    rows: Option<(PopupKind, Boxed)>,
     answers: Vec<Answer>,
     wanted: Wanted,
 }
@@ -142,17 +146,19 @@ impl Host {
 
     /// Asks to close what is shown of `what`; nothing happens if it is gone by then.
     pub(crate) fn ask_close(&mut self, what: Shown, why: Why) {
-        self.close = Some((what, why));
+        self.close = Some((what, why, None));
     }
 
-    /// Asks to close the popup shown, whichever it is.
-    pub(crate) fn close_popup(&mut self, why: PopupClose) {
-        self.ask_close(Shown::Popup, Why::Popup(why));
+    /// Asks to close the popup of `kind`: dropped when the popup shown by then is another kind
+    /// (a menu opened in between is not the owner's to close).
+    pub(crate) fn close_popup(&mut self, kind: PopupKind, why: PopupClose) {
+        self.close = Some((Shown::Popup, Why::Popup(why), Some(kind)));
     }
 
-    /// Asks to paint the open popup: the last rows of the pass are painted, once.
-    pub(crate) fn repaint(&mut self, rows: Boxed) {
-        self.rows = Some(rows);
+    /// Asks to paint the open popup of `kind`: the last rows of the pass are painted, once, and
+    /// dropped when the popup shown by then is another kind.
+    pub(crate) fn repaint(&mut self, kind: PopupKind, rows: Boxed) {
+        self.rows = Some((kind, rows));
     }
 
     /// Whether an ask, a close or a repaint waits for the next refresh.
@@ -196,7 +202,8 @@ impl Host {
         self.answers.push(Answer::Opened(ask.asked()));
         // The first rows the owner asked with are painted once the popup exists.
         if let OpenAsk::Popup(p) = ask {
-            self.rows = p.into_paint().or(self.rows.take());
+            let kind = p.kind();
+            self.rows = p.into_paint().map(|rows| (kind, rows)).or(self.rows.take());
         }
     }
 
