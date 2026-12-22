@@ -17,12 +17,12 @@ mod order;
 
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::{Incoming, NotifyService, Posting};
+use crate::features::notify::{Notifications, SessionConn};
 use crate::features::tray::{tray_icons_redraw, tray_menu_closed, tray_menu_gone_with_bus, tray_menu_open};
 use crate::session_bus::bus::SessionBus;
-use crate::session_bus::conn::{BusOutput, SessionConn};
+use crate::session_bus::conn::BusOutput;
 pub(crate) use crate::session_bus::hosting::{BusUser, Host, host};
 use crate::session_bus::mpris::Mpris;
-use crate::session_bus::notifications::Notifications;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 pub(crate) use order::{BUS_ORDER, BusStep};

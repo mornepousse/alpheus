@@ -30,7 +30,7 @@ use super::codec::{self, Reply, Signal};
 use super::host::Item;
 use super::menu_session::MenuSession;
 use super::mpris::{Mpris, ViewFn};
-use super::notifications::{self, Centre, Notifications};
+use super::notifications::{self, Centre, NoCentre, Notifications};
 pub use super::output::BusOutput;
 use super::router::{Role, Tray};
 use super::user_units::UserUnits;
@@ -47,7 +47,9 @@ use std::time::Instant;
 /// the rest waits for the next read: a bound, so a chatty application cannot spin the loop.
 const SETTLE_ROUNDS: usize = 8;
 
-pub struct SessionConn {
+/// `C` is the notifications server's centre: the daemon's, or none (`NoCentre`) for a connection
+/// that serves no notifications.
+pub struct SessionConn<C: Centre = NoCentre> {
     bus: SessionBus,
     /// The tray's watcher, host and menu on this connection; None unless asked.
     tray: Option<Tray>,
@@ -58,7 +60,7 @@ pub struct SessionConn {
     /// How the consumer builds the bar's view; the media feature's, set before `start_media`.
     media_view: ViewFn,
     /// The notifications server; None unless asked.
-    notifications: Option<Notifications>,
+    notifications: Option<Notifications<C>>,
     /// The user manager's failed-units count; None unless asked.
     failed: Option<UserUnits>,
     /// What answers drained by a flush made happen during a call that returns no `BusOutput`
@@ -67,9 +69,9 @@ pub struct SessionConn {
     deferred: BusOutput,
 }
 
-impl SessionConn {
+impl<C: Centre> SessionConn<C> {
     /// No client yet: the connection alone.
-    pub fn new(bus: SessionBus) -> SessionConn {
+    pub fn new(bus: SessionBus) -> SessionConn<C> {
         SessionConn {
             bus,
             tray: None,
@@ -83,7 +85,7 @@ impl SessionConn {
     }
 
     /// The connection with the tray on it (what the tray module's startup wants).
-    pub fn with_tray(bus: SessionBus, proc_root: PathBuf) -> SessionConn {
+    pub fn with_tray(bus: SessionBus, proc_root: PathBuf) -> SessionConn<C> {
         let mut conn = SessionConn::new(bus);
         conn.start_tray(proc_root);
         conn
@@ -131,7 +133,7 @@ impl SessionConn {
 
     /// Serves notifications: RequestName with flags 0 (queued behind another server, never
     /// replacing it). Once. The bell's first view waits in `deferred`.
-    pub fn start_notifications(&mut self, center: Box<dyn Centre>) {
+    pub fn start_notifications(&mut self, center: C) {
         if self.notifications.is_none() {
             self.notifications = Some(Notifications::start(&mut self.bus, center));
             let mut out = self.settled();
@@ -148,7 +150,7 @@ impl SessionConn {
         self.media.as_ref()
     }
 
-    pub fn notifications(&self) -> Option<&Notifications> {
+    pub fn notifications(&self) -> Option<&Notifications<C>> {
         self.notifications.as_ref()
     }
 
@@ -187,7 +189,7 @@ impl SessionConn {
     /// Runs `f` on the notifications server (an expiry, a click, the panel, a verb): its signals
     /// sent and flushed, its view and bubbles kept for `take_deferred`, never routed re-entrantly
     /// (`BusApp::notifications_do`, under `NotifyService`, is its one caller).
-    pub fn notifications_do(&mut self, f: impl FnOnce(&mut Notifications)) {
+    pub fn notifications_do(&mut self, f: impl FnOnce(&mut Notifications<C>)) {
         if let Some(n) = self.notifications.as_mut() {
             f(n);
             for m in n.take_effects() {

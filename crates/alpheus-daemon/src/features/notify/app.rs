@@ -11,11 +11,10 @@
 //! docs/decisions.md ("A battery alert is given only while the server serves").
 
 use crate::features::dnd::dnd_end_unix;
-use crate::features::notify::Centered;
+use crate::features::notify::Notifications;
 use crate::features::notify::{Center, NotifyView, Posting};
 use crate::session_bus::conn::BusOutput;
 use crate::session_bus::hosting::{BusUser, Host};
-use crate::session_bus::notifications::Notifications;
 use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
@@ -51,7 +50,7 @@ impl App {
                     return;
                 }
                 if let Some(conn) = self.bus.conn_mut() {
-                    conn.start_notifications(Box::new(Center::new(&self.bar.config.notifications, self.dnd.on())));
+                    conn.start_notifications(Center::new(&self.bar.config.notifications, self.dnd.on()));
                 }
                 log(if self.bus.carries_tray() {
                     "notifications: on the tray's session bus"

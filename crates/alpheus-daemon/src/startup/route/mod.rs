@@ -10,7 +10,6 @@
 
 use super::*;
 use crate::features::battery::Out;
-use crate::features::notify::Centered;
 use crate::features::notify::{CloseReason, NoticeOwner, Posting, serving};
 use crate::features::portal::{Order as PortalOrder, bubble};
 use crate::shell::guard::guarded;

@@ -96,7 +96,7 @@ impl<T: Pumped> Drop for Pump<T> {
 /// and every other refused, the effects sent after each call; the bubble timer is `pass`'s expiry.
 struct Driver {
     bus: SessionBus,
-    n: Notifications,
+    n: Notifications<Center>,
     views: Vec<NotifyView>,
     bubble_changes: usize,
 }
@@ -104,7 +104,7 @@ struct Driver {
 impl Driver {
     fn start(bus: &PrivateBus, cfg: &NotificationsConfig, dnd: bool) -> Driver {
         let mut session = SessionBus::at(&bus.address).unwrap();
-        let n = Notifications::start(&mut session, cfg, dnd);
+        let n = Notifications::start(&mut session, Center::new(cfg, dnd));
         session.flush();
         Driver { bus: session, n, views: Vec::new(), bubble_changes: 0 }
     }
@@ -529,7 +529,7 @@ fn the_bus_dying_leaves_no_bubble_no_timer_and_nothing_spins() {
 
 /// The tray with the notifications server, pumped; every non-empty output kept.
 struct TrayDriver {
-    tray: SessionConn,
+    tray: SessionConn<Center>,
     outs: Vec<BusOutput>,
 }
 
@@ -564,8 +564,8 @@ impl Pumped for TrayDriver {
 
 fn tray_with_notifications(bus: &PrivateBus) -> Pump<TrayDriver> {
     let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
-    tray.start_notifications(&quick(), false);
-    tray.start_notifications(&quick(), false); // a second call is a no-op
+    tray.start_notifications(Center::new(&quick(), false));
+    tray.start_notifications(Center::new(&quick(), false)); // a second call is a no-op
     Pump::start(TrayDriver { tray, outs: Vec::new() })
 }
 
@@ -737,13 +737,13 @@ fn start_notifications_requests_the_name_once_even_called_twice() {
     let bus = PrivateBus::start("notify-one-request");
     let requests = NameRequests::watch(&bus);
     let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
-    tray.start_notifications(&quick(), false);
-    tray.start_notifications(&quick(), false);
+    tray.start_notifications(Center::new(&quick(), false));
+    tray.start_notifications(Center::new(&quick(), false));
     let link_bus = SessionBus::at(&bus.address).unwrap();
     let link_name = link_bus.unique_name().to_string();
     let mut link = SessionConn::new(link_bus);
-    link.start_notifications(&quick(), false);
-    link.start_notifications(&quick(), false);
+    link.start_notifications(Center::new(&quick(), false));
+    link.start_notifications(Center::new(&quick(), false));
     let seen = requests.seen(QUIET);
     let asked = |name: &str| seen.iter().filter(|(_, n)| n == name).map(|(s, _)| s.clone()).collect::<Vec<_>>();
     let notifications = asked(NAME);
@@ -756,7 +756,7 @@ fn start_notifications_requests_the_name_once_even_called_twice() {
 // ---- On the bar's own link ----
 
 struct LinkDriver {
-    link: SessionConn,
+    link: SessionConn<Center>,
     outs: Vec<BusOutput>,
 }
 
@@ -801,8 +801,8 @@ fn one_link_serves_the_players_the_portal_and_the_notifications() {
     let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
     // The bar's order at startup: media, notifications, then the portal joins.
     link.start_media(&MediaConfig::default());
-    link.start_notifications(&quick(), false);
-    link.start_notifications(&quick(), false); // a second call is a no-op
+    link.start_notifications(Center::new(&quick(), false));
+    link.start_notifications(Center::new(&quick(), false)); // a second call is a no-op
     link.start_appearance();
     let pump = Pump::start(LinkDriver { link, outs: Vec::new() });
     pump.until("all three ready", |l| {
@@ -854,7 +854,7 @@ fn a_link_without_the_module_never_asks_for_the_name() {
 fn a_dead_bus_closes_the_link_and_dims_the_bell() {
     let mut bus = PrivateBus::start("notify-link-dies");
     let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
-    link.start_notifications(&quick(), false);
+    link.start_notifications(Center::new(&quick(), false));
     let pump = Pump::start(LinkDriver { link, outs: Vec::new() });
     pump.until("serving", |l| l.link.notifications().is_some_and(|n| n.held()));
     let client = FakeClient::connect(&bus);
@@ -880,7 +880,7 @@ fn a_link_queued_behind_mako_serves_once_the_name_is_handed_over() {
     let bus = PrivateBus::start("notify-link-mako");
     let mako = FakeMako::start(&bus);
     let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
-    link.start_notifications(&quick(), false);
+    link.start_notifications(Center::new(&quick(), false));
     let pump = Pump::start(LinkDriver { link, outs: Vec::new() });
     pump.until("queued, the bell dim", |l| l.link.pending() == 0 && l.outs.iter().any(|o| o.notifications.is_some_and(|v| !v.serving)));
     let client = FakeClient::connect(&bus);

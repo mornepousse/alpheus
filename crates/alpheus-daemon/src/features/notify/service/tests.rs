@@ -2,7 +2,7 @@
 //! owner, a late click. A server on a fake outbox; no bus, no clock, no daemon.
 
 use super::*;
-use crate::features::notify::Urgency;
+use crate::features::notify::{Center, Urgency};
 use crate::session_bus::bus::testing::FakeOutbox;
 use crate::session_bus::codec::Reply;
 use alpheus_config::config::NotificationsConfig;
@@ -26,7 +26,7 @@ fn note(summary: &str) -> Incoming {
 
 fn server(held: bool) -> Notifications {
     let mut out = FakeOutbox::default();
-    let mut n = Notifications::start(&mut out, &NotificationsConfig::default(), false);
+    let mut n = Notifications::start(&mut out, Center::new(&NotificationsConfig::default(), false));
     if held {
         n.answer(out.calls[0].0, Ok(Reply::RequestName(1)));
     }

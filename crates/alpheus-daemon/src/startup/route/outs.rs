@@ -14,7 +14,6 @@ use crate::features::displays::Out as DisplaysOut;
 use crate::features::dnd::{Out as DndOut, muted_bell, sharing_enabled};
 use crate::features::failed::{Notice, Out as FailedOut, UserUnits, start_plan};
 use crate::features::launcher::Out as LauncherOut;
-use crate::features::notify::Centered;
 use crate::features::notify::{Out as NotifyOut, Posting, serving};
 use crate::features::osd::{Out as OsdOut, osd_expire};
 use crate::features::privacy::RenderPopup;
@@ -38,7 +37,7 @@ use std::time::Instant;
 const MAX_CHAIN: usize = 8;
 
 /// The server's center is told do-not-disturb moved.
-fn tell_dnd(n: &mut crate::session_bus::notifications::Notifications, on: bool) {
+fn tell_dnd(n: &mut crate::features::notify::Notifications, on: bool) {
     n.act(|c| {
         c.set_dnd(on);
         Vec::new()

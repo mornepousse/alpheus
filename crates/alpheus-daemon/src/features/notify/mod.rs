@@ -17,9 +17,8 @@
 
 use crate::grid::text_width;
 use crate::icons;
-use crate::session_bus::notifications::{Centre, Notifications, Wire};
+use crate::session_bus::notifications::{Centre, Wire};
 use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUrgency};
-use std::any::Any;
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
@@ -711,18 +710,23 @@ impl Center {
 }
 
 /// What the wire says of an effect of the centre.
-fn wire(effects: Vec<Effect>) -> Vec<Wire> {
-    effects
-        .into_iter()
-        .map(|e| match e {
+impl From<Effect> for Wire {
+    fn from(e: Effect) -> Wire {
+        match e {
             Effect::Closed(id, reason) => Wire::Closed(id, reason as u32),
             Effect::Invoked(id, key) => Wire::Invoked(id, key),
-        })
-        .collect()
+        }
+    }
+}
+
+fn wire(effects: Vec<Effect>) -> Vec<Wire> {
+    effects.into_iter().map(Wire::from).collect()
 }
 
 /// The centre is what the server on the bus is given to decide with (`session_bus::notifications`).
 impl Centre for Center {
+    type Effect = Effect;
+
     fn notify(&mut self, n: Incoming, now: Instant, at: u32) -> (u32, Vec<Wire>) {
         let id = self.notify_from(n, now, at);
         (id, wire(self.take_effects()))
@@ -751,51 +755,13 @@ impl Centre for Center {
     fn next_expiry(&self) -> Option<Instant> {
         Center::next_expiry(self)
     }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
 }
 
-/// The server's centre as what it is: the daemon starts the server with a `Center` and no other.
-/// A mismatch (it cannot happen) reads and writes a detached one, never panics.
-pub(crate) trait Centered {
-    fn center(&self) -> &Center;
-    /// The centre, for a change that emits nothing; the view and the bubbles are re-checked.
-    fn center_mut(&mut self) -> &mut Center;
-    /// The bar acts on the centre (a click, the bubble timer, the panel, a verb): its effects become
-    /// signals while the name is held.
-    fn act(&mut self, f: impl FnOnce(&mut Center) -> Vec<Effect>);
-}
+/// The notifications server as the daemon runs it: with this feature's centre.
+pub(crate) type Notifications = crate::session_bus::notifications::Notifications<Center>;
 
-fn detached() -> &'static mut Center {
-    Box::leak(Box::new(Center::new(&NotificationsConfig::default(), false)))
-}
-
-impl Centered for Notifications {
-    fn center(&self) -> &Center {
-        match self.centre().as_any().downcast_ref::<Center>() {
-            Some(c) => c,
-            None => detached(),
-        }
-    }
-
-    fn center_mut(&mut self) -> &mut Center {
-        match self.centre_mut().as_any_mut().downcast_mut::<Center>() {
-            Some(c) => c,
-            None => detached(),
-        }
-    }
-
-    fn act(&mut self, f: impl FnOnce(&mut Center) -> Vec<Effect>) {
-        let effects = f(self.center_mut());
-        self.emit(wire(effects));
-    }
-}
+/// The session connection as the daemon runs it.
+pub(crate) type SessionConn = crate::session_bus::conn::SessionConn<Center>;
 
 pub mod app;
 pub(crate) use app::{Out, serving, verb};
@@ -823,4 +789,10 @@ fn identity_of(n: &Incoming) -> String {
         Some(d) if !d.is_empty() => d.to_string(),
         _ => n.app_name.clone(),
     }
+}
+
+/// The server on the bus with this centre.
+#[cfg(test)]
+mod server {
+    mod tests;
 }

@@ -6,11 +6,11 @@
 //! arrived")
 
 use crate::actions::Button;
+use crate::features::tray::{HoverKey, Menu, MenuAction};
 use crate::session_bus::ItemKey;
 use crate::session_bus::codec::Layout;
 use crate::session_bus::conn::SessionConn;
-use crate::features::tray::hover::HoverKey;
-use crate::features::tray::menu::{Menu, MenuAction};
+use crate::session_bus::notifications::Centre;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::{App, position_by};
@@ -233,7 +233,7 @@ impl App {
 }
 
 /// The layout of the tray's menu session, if there is a tray, a session, and a layout read.
-fn layout_of(conn: Option<&SessionConn>) -> Option<&Layout> {
+fn layout_of<C: Centre>(conn: Option<&SessionConn<C>>) -> Option<&Layout> {
     // Each `?` ends the function with None at the first step that is missing.
     let session = conn?.menu()?;
     session.layout()

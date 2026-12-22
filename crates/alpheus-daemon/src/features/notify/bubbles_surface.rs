@@ -17,11 +17,10 @@
 use crate::actions::{self, Button};
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::BubbleCtx;
-use crate::features::notify::Centered;
 use crate::features::notify::CloseReason;
 use crate::features::notify::NoticeOwner;
+use crate::features::notify::Notifications;
 use crate::features::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
-use crate::session_bus::notifications::Notifications;
 use crate::state::Feed;
 use crate::wayland::{App, pick_buffer};
 use alpheus_base::log::write as log;
@@ -529,10 +528,7 @@ mod tests {
         use crate::session_bus::bus::testing::FakeOutbox;
         use crate::session_bus::codec::Reply;
         let mut out = FakeOutbox::default();
-        let mut n = Notifications::start(
-            &mut out,
-            Box::new(crate::features::notify::Center::new(&alpheus_config::config::NotificationsConfig::default(), false)),
-        );
+        let mut n = Notifications::start(&mut out, crate::features::notify::Center::new(&Default::default(), false));
         if held {
             n.answer(out.calls[0].0, Ok(Reply::RequestName(1)));
         }

@@ -8,7 +8,6 @@
 use crate::actions::Button;
 use crate::grid::Target;
 use crate::painter;
-use crate::session_bus::conn::SessionConn;
 use crate::session_bus::{Gesture, ItemKey, icons};
 use crate::shell::popup::{Anchor as PopupAnchor, PopupBody, PopupClose};
 use crate::state::Msg;
@@ -24,7 +23,7 @@ impl App {
     /// they are read again once.
     pub(crate) fn tray_sync(&mut self) {
         self.bus_sync();
-        if self.tray.frame_asked() || !self.bus.conn().is_some_and(SessionConn::wants_frame) {
+        if self.tray.frame_asked() || !self.bus.conn().is_some_and(|c| c.wants_frame()) {
             return;
         }
         let Some(bar) = self.surfaces.iter().find(|s| eligible_for_frame(s.configured, !s.buffers.is_empty(), s.placing)) else {

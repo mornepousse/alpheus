@@ -17,7 +17,6 @@
 use crate::features::media::MediaAction;
 use crate::features::media::Players;
 use crate::features::notify::Center;
-use crate::features::notify::Centered;
 use crate::features::notify::Out as NotifyOut;
 use crate::features::notify::panel::{self, Panel, PanelAction};
 use crate::keys::Key;

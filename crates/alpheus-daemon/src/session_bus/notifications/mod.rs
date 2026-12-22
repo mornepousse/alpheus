@@ -30,7 +30,6 @@ use super::{NOTIFICATIONS_NAME, NOTIFICATIONS_PATH};
 use alpheus_base::clock::{LocalTime, local_minutes};
 use alpheus_base::log::write as log;
 use alpheus_vocab::vocab::{Incoming, NotifyView};
-use std::any::Any;
 use std::time::Instant;
 
 /// What the centre tells the wire to emit: `NotificationClosed(id, reason)` or `ActionInvoked(id, key)`.
@@ -41,8 +40,11 @@ pub enum Wire {
 }
 
 /// The consumer of the server: what decides about a notification, and what the wire asks of it. The
-/// daemon implements it with the notify feature's centre and gets it back with `as_any`.
-pub trait Centre: Any + Send {
+/// daemon implements it with the notify feature's centre; the server is generic over it, so the
+/// daemon reads its own type back (`Notifications::center`).
+pub trait Centre: Send {
+    /// What an act of the bar on the centre gives back (`Notifications::act`).
+    type Effect: Into<Wire>;
     /// A `Notify` call decoded: the id to reply with, and what the call closed (a flood's critical).
     fn notify(&mut self, n: Incoming, now: Instant, at: u32) -> (u32, Vec<Wire>);
     /// A `CloseNotification` call: what it closed (nothing when the id is not a peer's).
@@ -57,8 +59,42 @@ pub trait Centre: Any + Send {
     fn bubbles(&self) -> Vec<(u32, u32, bool)>;
     /// The earliest expiry (hidden bubbles included).
     fn next_expiry(&self) -> Option<Instant>;
-    fn as_any(&self) -> &dyn Any;
-    fn as_any_mut(&mut self) -> &mut dyn Any;
+}
+
+/// The centre of a connection that serves no notifications: it has no value, so such a connection
+/// cannot start the server.
+pub enum NoCentre {}
+
+impl Centre for NoCentre {
+    type Effect = Wire;
+
+    fn notify(&mut self, _: Incoming, _: Instant, _: u32) -> (u32, Vec<Wire>) {
+        match *self {}
+    }
+
+    fn close(&mut self, _: u32, _: Instant) -> Vec<Wire> {
+        match *self {}
+    }
+
+    fn hide_all(&mut self) {
+        match *self {}
+    }
+
+    fn view(&self, _: bool) -> NotifyView {
+        match *self {}
+    }
+
+    fn seen(&mut self) {
+        match *self {}
+    }
+
+    fn bubbles(&self) -> Vec<(u32, u32, bool)> {
+        match *self {}
+    }
+
+    fn next_expiry(&self) -> Option<Instant> {
+        match *self {}
+    }
 }
 
 /// Whether `call` is addressed to the Notifications object: the hosts route it here, before the
@@ -74,8 +110,8 @@ pub fn minute_now() -> u32 {
     local_minutes(&t)
 }
 
-pub struct Notifications {
-    center: Box<dyn Centre>,
+pub struct Notifications<C: Centre> {
+    center: C,
     /// The name is ours: calls are served and effects sent.
     held: bool,
     /// The RequestName in flight.
@@ -94,10 +130,10 @@ pub struct Notifications {
     bubbles_stale: bool,
 }
 
-impl Notifications {
+impl<C: Centre> Notifications<C> {
     /// Asks for the name (flags 0). No match rule: NameAcquired and NameLost are unicast from the
     /// bus driver. `center` decides about what comes in.
-    pub fn start(out: &mut impl Outbox, center: Box<dyn Centre>) -> Notifications {
+    pub fn start(out: &mut impl Outbox, center: C) -> Notifications<C> {
         let id = out.call(Call::RequestNotifications);
         Notifications {
             center,
@@ -202,9 +238,8 @@ impl Notifications {
         wanted.then_some(reply)
     }
 
-    /// The bar acted on the centre (a click, the bubble timer, the panel, a verb) and got these
-    /// effects: they become signals while the name is held.
-    pub fn emit(&mut self, effects: Vec<Wire>) {
+    /// What the centre closed or invoked: signals while the name is held.
+    fn emit(&mut self, effects: Vec<Wire>) {
         if self.held {
             self.effects.extend(effects.into_iter().filter_map(|e| match e {
                 Wire::Closed(id, reason) => bus::closed_signal(id, reason),
@@ -212,6 +247,13 @@ impl Notifications {
             }));
         }
         self.touched();
+    }
+
+    /// The bar acts on the centre (a click, the bubble timer, the panel, a verb): its effects become
+    /// signals while the name is held.
+    pub fn act(&mut self, f: impl FnOnce(&mut C) -> Vec<C::Effect>) {
+        let effects = f(&mut self.center);
+        self.emit(effects.into_iter().map(Into::into).collect());
     }
 
     /// The signals to broadcast, taken.
@@ -251,15 +293,14 @@ impl Notifications {
         true
     }
 
-    /// The centre, to be got back as what it is (`Centre::as_any`).
-    pub fn centre(&self) -> &dyn Centre {
-        &*self.center
+    pub fn center(&self) -> &C {
+        &self.center
     }
 
     /// The centre, for a change that emits nothing; the view and the bubbles are re-checked.
-    pub fn centre_mut(&mut self) -> &mut dyn Centre {
+    pub fn center_mut(&mut self) -> &mut C {
         self.touched();
-        &mut *self.center
+        &mut self.center
     }
 
     pub fn held(&self) -> bool {
