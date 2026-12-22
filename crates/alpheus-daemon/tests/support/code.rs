@@ -21,9 +21,9 @@ pub fn production_code(text: &str) -> String {
     let view = blanked(text);
     let mut out = String::with_capacity(text.len());
     let mut done = 0;
-    while let Some(i) = view[done..].find("#[cfg(test)]").map(|i| done + i) {
+    while let Some((i, len)) = test_marker(&view[done..]).map(|(i, len)| (done + i, len)) {
         out.push_str(&text[done..i]);
-        let marker_end = i + "#[cfg(test)]".len();
+        let marker_end = i + len;
         let after_marker = &view[marker_end..];
         let open = after_marker.find('{');
         let semi = after_marker.find(';');
@@ -75,6 +75,19 @@ pub fn production_code(text: &str) -> String {
     }
     out.push_str(&text[done..]);
     out
+}
+
+/// The first test marker of a blanked view, as (offset, length): `#[cfg(test)]`, or the attribute of
+/// a test helper that the crates above reach through a `testing` feature
+/// (`#[cfg(any(test, feature = "testing"))]`: `alpheus-compositor`'s example state and fake
+/// sessions). No binary enables that feature, so the item is a test item exactly as under
+/// `#[cfg(test)]`. Only these two spellings: any other `cfg` is production code. The feature's name
+/// is a literal, so it is looked for as the blanked view writes it.
+fn test_marker(view: &str) -> Option<(usize, usize)> {
+    let shared = blanked("#[cfg(any(test, feature = \"testing\"))]");
+    let plain = view.find("#[cfg(test)]").map(|i| (i, "#[cfg(test)]".len()));
+    let helper = view.find(shared.as_str()).map(|i| (i, shared.len()));
+    [plain, helper].into_iter().flatten().min()
 }
 
 /// Where the field that starts `after` ends, when it is one: the offset just past its comma, or of the
@@ -562,6 +575,23 @@ mod tests {
         assert!(!opens("char::from('r')", 12), "a char literal");
         assert!(!opens("r", 0), "an r at the very end of the file");
         assert!(!opens("r#", 0), "hashes with no quote");
+    }
+
+    /// A helper behind the `testing` feature is a test item, whatever follows it stays, and no other
+    /// `cfg` is taken for the marker: a feature gate alone, or the same text in a string, is
+    /// production code.
+    #[test]
+    fn an_item_behind_the_testing_feature_is_a_test_item_and_nothing_else_is() {
+        let text = "#[cfg(any(test, feature = \"testing\"))]\npub mod fake {\n    pub struct Fake {\n        pub socket: u8,\n    }\n}\npub struct Real {\n    pub field: u8,\n}\n";
+        let code = production_code(text);
+        assert!(!code.contains("Fake") && !code.contains("socket"), "the helper is gone: {code}");
+        assert!(code.contains("pub struct Real") && code.contains("pub field"), "the item after it stays: {code}");
+        let gated = "#[cfg(feature = \"testing\")]\npub struct Gated {\n    pub a: u8,\n}\n";
+        assert_eq!(production_code(gated), gated, "a feature gate alone is production code");
+        let other = "#[cfg(any(test, feature = \"fakes\"))]\npub struct Other;\n";
+        assert_eq!(production_code(other), other, "only the testing feature");
+        let quoted = "const M: &str = \"#[cfg(any(test, feature = \\\"testing\\\"))]\";\nfn real() {}\n";
+        assert_eq!(production_code(quoted), quoted, "the marker in a string strips nothing");
     }
 
     /// The composition's own pins. `production_code` is tested alone above; with the comments stripped
