@@ -1261,7 +1261,8 @@ pub mod cpu;
 pub mod drive;
 pub mod images;
 
-pub use alpheus_daemon::sources::dbus::busctl_wire;
+#[path = "../../../alpheus-sources-dbus/tests/support/busctl_wire.rs"]
+pub mod busctl_wire;
 
 #[path = "../support/sni.rs"]
 pub mod sni;

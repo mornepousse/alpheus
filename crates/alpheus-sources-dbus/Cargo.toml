@@ -7,7 +7,7 @@ license.workspace = true
 description = "The system bus readers: NetworkManager, UPower, BlueZ, power profiles and systemd's units, and the battery charge-limit core."
 
 [features]
-# Test helpers (the recorded fake bus, busctl's JSON turned back into replies) for the tests of the
+# Test helpers (the recorded fake bus, which reads busctl's JSON) for the tests of the
 # crates above; never in a binary.
 testing = ["dep:serde_json"]
 

@@ -46,9 +46,14 @@ pub mod upower;
 pub mod vpn;
 pub mod wifi;
 
-#[cfg(any(test, feature = "testing"))]
-pub mod busctl_wire;
-#[cfg(any(test, feature = "testing"))]
+#[cfg(test)]
+#[path = "../../tests/support/busctl_wire.rs"]
+mod busctl_wire;
+// The fake bus, for this crate's tests and, through the `testing` feature, for the tests of the
+// crates above. Declared once per case: the ratchets' file walker reads a `#[cfg(test)] mod` line.
+#[cfg(test)]
+pub mod fake;
+#[cfg(all(not(test), feature = "testing"))]
 pub mod fake;
 
 use alpheus_base::log::write as log;
