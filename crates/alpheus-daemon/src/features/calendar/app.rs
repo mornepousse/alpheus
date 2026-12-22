@@ -1,5 +1,5 @@
 //! The calendar popup as a leaf: it holds the month on screen, answers a press, a key and the
-//! wheel with a `CalendarOut`, and never names `App` or the host: the root maps the answer
+//! wheel with a `Out`, and never names `App` or the host: the root maps the answer
 //! (`App::calendar`, shell/popup/kinds.rs).
 //!
 //! Never:
@@ -17,7 +17,7 @@ use crate::shell::popup::{Anchor as PopupAnchor, PopupClose, PopupPointer};
 
 /// What the calendar asks of the root.
 #[must_use]
-pub(crate) enum CalendarOut {
+pub(crate) enum Out {
     Nothing,
     /// Open the popup under `anchor` with these rows.
     Open {
@@ -40,44 +40,44 @@ impl CalendarApp {
     /// Left press on the clock zone: the open of the calendar under it, or its close when it is
     /// `open` (a second click). `make` builds it: the locale's first day is read at each open, never at
     /// startup, and nothing is kept while closed.
-    pub(crate) fn toggle(&mut self, open: bool, anchor: PopupAnchor, make: impl FnOnce() -> Calendar) -> CalendarOut {
+    pub(crate) fn toggle(&mut self, open: bool, anchor: PopupAnchor, make: impl FnOnce() -> Calendar) -> Out {
         if open {
-            return CalendarOut::Close(PopupClose::OutsideClick);
+            return Out::Close(PopupClose::OutsideClick);
         }
         let calendar = make();
         let rows = crate::list::padded(&calendar.render());
         self.shown = Some(calendar);
-        CalendarOut::Open { anchor, rows }
+        Out::Open { anchor, rows }
     }
 
     /// ← and → change the month, Escape closes. Any other key does nothing.
-    pub(crate) fn key(&mut self, k: Key) -> CalendarOut {
+    pub(crate) fn key(&mut self, k: Key) -> Out {
         match k {
             Key::Left => self.scroll(-1),
             Key::Right => self.scroll(1),
-            Key::Escape => CalendarOut::Close(PopupClose::Escape),
-            _ => CalendarOut::Nothing,
+            Key::Escape => Out::Close(PopupClose::Escape),
+            _ => Out::Nothing,
         }
     }
 
     /// The wheel changes month.
-    pub(crate) fn pointer(&mut self, kind: PopupPointer) -> CalendarOut {
+    pub(crate) fn pointer(&mut self, kind: PopupPointer) -> Out {
         match kind {
             PopupPointer::Scroll(steps) => self.scroll(steps),
-            _ => CalendarOut::Nothing,
+            _ => Out::Nothing,
         }
     }
 
     /// The month `months` later (earlier when negative), and the rows for it. The popup's height
     /// follows the month's number of weeks, and the repaint places the popup again when the size
     /// changed. No move (a scroll of 0, the end of the range, no calendar): nothing to repaint.
-    fn scroll(&mut self, months: i32) -> CalendarOut {
-        let Some(c) = self.shown.as_mut() else { return CalendarOut::Nothing };
+    fn scroll(&mut self, months: i32) -> Out {
+        let Some(c) = self.shown.as_mut() else { return Out::Nothing };
         if !c.scroll(months) {
-            return CalendarOut::Nothing;
+            return Out::Nothing;
         }
         log(&format!("calendar shows {}", c.month_text()));
-        CalendarOut::Repaint(crate::list::padded(&c.render()))
+        Out::Repaint(crate::list::padded(&c.render()))
     }
 
     /// The host opened the calendar (answered `Opened`).
@@ -109,7 +109,7 @@ mod tests {
 
     fn open() -> CalendarApp {
         let mut c = CalendarApp::default();
-        assert!(matches!(c.toggle(false, anchor(), || Calendar::new(&today(), 1, false)), CalendarOut::Open { .. }));
+        assert!(matches!(c.toggle(false, anchor(), || Calendar::new(&today(), 1, false)), Out::Open { .. }));
         c
     }
 
@@ -119,10 +119,10 @@ mod tests {
         let mut last = "nothing";
         for k in keys {
             last = match c.key(*k) {
-                CalendarOut::Nothing => "nothing",
-                CalendarOut::Open { .. } => "open",
-                CalendarOut::Close(_) => "close",
-                CalendarOut::Repaint(_) => "repaint",
+                Out::Nothing => "nothing",
+                Out::Open { .. } => "open",
+                Out::Close(_) => "close",
+                Out::Repaint(_) => "repaint",
             };
         }
         (c.shown.as_ref().map(Calendar::month_text), last)
@@ -144,15 +144,15 @@ mod tests {
     fn a_second_press_closes_and_builds_nothing() {
         let mut c = CalendarApp::default();
         let out = c.toggle(true, anchor(), || unreachable!("the locale is read at an open only"));
-        assert!(matches!(out, CalendarOut::Close(PopupClose::OutsideClick)));
+        assert!(matches!(out, Out::Close(PopupClose::OutsideClick)));
     }
 
     #[test]
     fn the_wheel_scrolls_and_a_zero_scroll_repaints_nothing() {
         let mut c = open();
-        assert!(matches!(c.pointer(PopupPointer::Scroll(2)), CalendarOut::Repaint(_)));
-        assert!(matches!(c.pointer(PopupPointer::Scroll(0)), CalendarOut::Nothing));
-        assert!(matches!(c.pointer(PopupPointer::Leave), CalendarOut::Nothing));
+        assert!(matches!(c.pointer(PopupPointer::Scroll(2)), Out::Repaint(_)));
+        assert!(matches!(c.pointer(PopupPointer::Scroll(0)), Out::Nothing));
+        assert!(matches!(c.pointer(PopupPointer::Leave), Out::Nothing));
     }
 
     #[test]
@@ -160,6 +160,6 @@ mod tests {
         let mut c = open();
         c.closed();
         assert!(c.shown.is_none());
-        assert!(matches!(c.key(Key::Right), CalendarOut::Nothing), "a late key finds no month");
+        assert!(matches!(c.key(Key::Right), Out::Nothing), "a late key finds no month");
     }
 }

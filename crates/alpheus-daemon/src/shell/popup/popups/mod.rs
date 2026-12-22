@@ -8,7 +8,7 @@
 mod paint;
 
 use super::*;
-use crate::features::calendar::CalendarOut;
+use crate::features::calendar::Out as CalendarOut;
 use crate::grid::Grid;
 use crate::list::Boxed;
 use crate::shell::host::{OpenAsk, PopupKind};
