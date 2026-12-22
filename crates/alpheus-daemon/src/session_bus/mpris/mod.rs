@@ -20,10 +20,13 @@
 //! See: docs/features/media.md ("How it is built"), docs/features/notifications.md (the panel's
 //! card).
 
+pub mod players;
+
 use super::bus::{Call, CallError, CallId, Outbox};
-use super::codec::{Reply, Signal};
+use super::codec::{Reply, Signal, Value};
 use super::{MPRIS_OWNER_RULE, MPRIS_PROPERTIES_RULE, MPRIS_SEEKED_RULE};
-use crate::features::media::{self, Control, MAX_PLAYERS, MPRIS_PREFIX, MediaView, Need, Players, PositionSync, Status, Value};
+use alpheus_vocab::vocab::{Control, MediaView};
+use players::{MAX_PLAYERS, MPRIS_PREFIX, Need, Players, PositionSync, Status};
 use alpheus_config::config::MediaConfig;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -58,8 +61,23 @@ enum Ask {
     Position(String),
 }
 
+/// Builds the bar's view of the players (`title_max` columns at most): the media feature's, given
+/// by whoever starts the consumer, so the bus decides nothing about what is shown.
+pub type ViewFn = fn(&Players, u16) -> Option<MediaView>;
+
+/// No builder given: no view. Under `cfg(test)` the media feature's own, so the base tests of this
+/// file keep reading the view they were written against (the mover gives them `with_view`).
+#[cfg(not(test))]
+fn no_view(_: &Players, _: u16) -> Option<MediaView> {
+    None
+}
+
+#[cfg(test)]
+use crate::features::media::view as no_view;
+
 pub struct Mpris {
     players: Players,
+    view_with: ViewFn,
     asks: HashMap<CallId, Ask>,
     ignore: Vec<String>,
     title_max: u16,
@@ -97,6 +115,7 @@ impl Mpris {
         out.send(Call::AddMatch { rule: MPRIS_PROPERTIES_RULE.to_string() });
         let mut m = Mpris {
             players: Players::default(),
+            view_with: no_view,
             asks: HashMap::new(),
             ignore: cfg.ignore.clone(),
             title_max: cfg.title_max,
@@ -422,6 +441,12 @@ impl Mpris {
         })
     }
 
+    /// The builder of the bar's view (none until given: the view stays empty).
+    pub fn with_view(mut self, view: ViewFn) -> Mpris {
+        self.view_with = view;
+        self
+    }
+
     pub fn players(&self) -> &Players {
         &self.players
     }
@@ -429,7 +454,7 @@ impl Mpris {
     /// The bar's view, built now (it allocates: `truncate_title`). Never per redraw: the wiring
     /// keeps what `take_view_change` handed out.
     pub fn view(&self) -> Option<MediaView> {
-        media::view(&self.players, self.title_max)
+        (self.view_with)(&self.players, self.title_max)
     }
 
     /// The view when it differs from the one last taken (the bar repaints only then). Built only

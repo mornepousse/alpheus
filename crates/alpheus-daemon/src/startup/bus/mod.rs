@@ -272,6 +272,7 @@ impl App {
                     return;
                 }
                 if let Some(conn) = self.bus.conn_mut() {
+                    conn.set_media_view(crate::features::media::view);
                     conn.start_media(&self.bar.config.media);
                 }
                 log(if self.bus.carries_tray() { "media: on the tray's session bus" } else { "media: on the bar's session bus" });

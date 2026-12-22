@@ -28,7 +28,7 @@ use super::bus::{CallError, CallId, Incoming, Message, SessionBus, refusal};
 use super::codec::{self, Reply, Signal};
 use super::host::Item;
 use super::menu_session::MenuSession;
-use super::mpris::Mpris;
+use super::mpris::{Mpris, ViewFn};
 use super::notifications::{self, Notifications};
 pub use super::output::BusOutput;
 use super::router::{Role, Tray};
@@ -55,6 +55,8 @@ pub struct SessionConn {
     appearance: Option<Appearance>,
     /// The MPRIS consumer; None unless asked.
     media: Option<Mpris>,
+    /// How the consumer builds the bar's view; the media feature's, set before `start_media`.
+    media_view: ViewFn,
     /// The notifications server; None unless asked.
     notifications: Option<Notifications>,
     /// The user manager's failed-units count; None unless asked.
@@ -68,7 +70,7 @@ pub struct SessionConn {
 impl SessionConn {
     /// No client yet: the connection alone.
     pub fn new(bus: SessionBus) -> SessionConn {
-        SessionConn { bus, tray: None, appearance: None, media: None, notifications: None, failed: None, deferred: BusOutput::default() }
+        SessionConn { bus, tray: None, appearance: None, media: None, media_view: |_, _| None, notifications: None, failed: None, deferred: BusOutput::default() }
     }
 
     /// The connection with the tray on it (what the tray module's startup wants).
@@ -96,10 +98,15 @@ impl SessionConn {
         }
     }
 
+    /// The builder of the media module's view, for the consumer `start_media` starts.
+    pub fn set_media_view(&mut self, view: ViewFn) {
+        self.media_view = view;
+    }
+
     /// Follows the MPRIS players: two rules, then one ListNames. Once.
     pub fn start_media(&mut self, cfg: &MediaConfig) {
         if self.media.is_none() {
-            self.media = Some(Mpris::start(&mut self.bus, cfg));
+            self.media = Some(Mpris::start(&mut self.bus, cfg).with_view(self.media_view));
             self.settle_deferred();
         }
     }
