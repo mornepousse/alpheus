@@ -335,7 +335,7 @@ fn skin_tone_reads_each_value() {
 /// parser. Three texts, both readers, the same answer.
 #[test]
 fn the_daemon_and_common_read_the_same_terminals() {
-    use crate::features::launcher::config::LauncherConfig;
+    use crate::launcher::LauncherConfig;
     use alpheus_common::config::terminals::launcher_terminals;
     let launcher_texts =
         ["", "terminal = [\"kitty\"]\nterminal_hold = [\"kitty\", \"--hold\"]\n", "terminal = [\"alacritty\", \"-e\"]\nrows = 6\n"];

@@ -7,7 +7,7 @@
 
 mod actions;
 mod calc;
-pub mod config;
+pub use alpheus_config::launcher as config;
 pub mod desktop;
 pub mod files;
 pub mod history;

@@ -3,7 +3,6 @@
 //! lives in `OpenLauncher`, dropped whole on close.
 
 use crate::actions::{self, Button};
-use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::history;
 use crate::features::launcher::host::ScriptOwner;
 use crate::features::launcher::matching::Mode;
@@ -25,6 +24,7 @@ use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::paths;
+use alpheus_config::launcher::LauncherConfig;
 use alpheus_paint::overlay::cell_and_eighth_under_fitted;
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, plan_configure, plan_redraw, pool_size};
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};

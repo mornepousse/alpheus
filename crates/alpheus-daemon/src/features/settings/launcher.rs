@@ -4,9 +4,9 @@
 
 use super::SettingsApp;
 use super::file::inline;
-use crate::features::launcher::config::{LauncherConfig, SkinTone, config_path};
 use alpheus_common::settings::keys::{File, KEYS, Key};
 use alpheus_common::wire::settings::{Origin, Row};
+use alpheus_config::launcher::{LauncherConfig, SkinTone, config_path};
 use toml::Value;
 
 /// The words of the launcher's check when `value` for `key` would not pass over what is saved and

@@ -4,7 +4,6 @@
 
 use super::Setup;
 use crate::actions::{self, Action};
-use crate::features::launcher::config::{LauncherConfig, config_path};
 use crate::shell::run::spawner;
 use crate::state::Feed;
 use crate::wayland::App;
@@ -12,6 +11,7 @@ use alpheus_common::center_control;
 use alpheus_common::config::terminals::TermColors;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
+use alpheus_config::launcher::{LauncherConfig, config_path};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction};
 

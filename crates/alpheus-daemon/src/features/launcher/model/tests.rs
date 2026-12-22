@@ -1,7 +1,7 @@
 use super::*;
-use crate::features::launcher::config::SourceConfig;
 use crate::features::launcher::desktop::{DesktopAction, DesktopEntry};
 use crate::features::launcher::sources::SourceEntry;
+use alpheus_config::launcher::SourceConfig;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 

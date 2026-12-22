@@ -1,7 +1,7 @@
 use super::*;
-use crate::features::launcher::config::LauncherConfig;
 use crate::painter::row_y;
 use alpheus_common::launcher_ipc::{Reply, decode_reply};
+use alpheus_config::launcher::LauncherConfig;
 use std::ffi::OsString;
 use std::io::Read;
 

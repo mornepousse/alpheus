@@ -3,7 +3,6 @@
 use super::*;
 use crate::compositor::Toplevel;
 use crate::features::clipboard::history::ClipRow;
-use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::desktop::DesktopAction;
 use crate::features::launcher::history::History;
 use crate::features::launcher::matching::{Mode, Source};
@@ -18,6 +17,7 @@ use crate::features::tools::Clip;
 use crate::keys::Key;
 use crate::list::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;
+use alpheus_config::launcher::LauncherConfig;
 
 fn catalog() -> Catalog {
     let mut browser = app("browser.desktop", "Browser", Some("Web Browser"), "browser %u");

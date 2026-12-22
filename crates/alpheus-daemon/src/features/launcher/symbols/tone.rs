@@ -1,6 +1,6 @@
 //! The skin tone applied to a symbol at copy or type time: the stored symbol stays neutral.
 
-use crate::features::launcher::config::SkinTone;
+use alpheus_config::launcher::SkinTone;
 use std::borrow::Cow;
 
 /// `symbol` with `tone`'s modifier after its first character, a U+FE0F that directly follows that

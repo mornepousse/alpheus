@@ -139,10 +139,8 @@ pub enum Mail {
 /// start, and bar.toml's own warning again apart (said in a bubble, `features::config_errors`).
 pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig, Option<String>) {
     let (mut config, warning) = BarConfig::load(&directory.join("bar.toml"));
-    let (launcher, launcher_warning, _) = crate::features::launcher::config::LauncherConfig::load_over(
-        &crate::features::launcher::config::config_path(directory),
-        &toml::Table::new(),
-    );
+    let (launcher, launcher_warning, _) =
+        alpheus_config::launcher::LauncherConfig::load_over(&alpheus_config::launcher::config_path(directory), &toml::Table::new());
     let mut warnings: Vec<String> = warning.iter().cloned().chain(launcher_warning).collect();
     warnings.extend(resolve_shield(&mut config.shield, directory).into_iter().chain(std::mem::take(&mut config.notes)));
     (config, warnings, launcher.wallpaper, warning)
@@ -155,8 +153,8 @@ fn wallpaper_over_saved(directory: &Path, settings: &crate::features::settings::
     if settings.saved.launcher.is_empty() {
         return plain;
     }
-    let path = crate::features::launcher::config::config_path(directory);
-    let (launcher, _, stale) = crate::features::launcher::config::LauncherConfig::load_over(&path, &settings.saved.launcher);
+    let path = alpheus_config::launcher::config_path(directory);
+    let (launcher, _, stale) = alpheus_config::launcher::LauncherConfig::load_over(&path, &settings.saved.launcher);
     for s in &stale {
         log(&format!("settings: a saved setting was not applied: {}", s.key));
     }

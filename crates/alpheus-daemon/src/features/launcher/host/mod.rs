@@ -3,7 +3,6 @@
 //! `guarded`: a launcher error closes the launcher, never the bar.
 
 use crate::compositor::Toplevel;
-use crate::features::launcher::config::{LauncherConfig, config_path};
 use crate::features::launcher::files::recent::RecentPlan;
 use crate::features::launcher::history::History;
 use crate::features::launcher::model::{Launcher, Origin, Outcome};
@@ -24,6 +23,7 @@ use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{DmenuFlags, Reply, Request};
 use alpheus_common::paths;
 use alpheus_config::config::FontConfig;
+use alpheus_config::launcher::{LauncherConfig, config_path};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction};
 use smithay_client_toolkit::reexports::client::QueueHandle;

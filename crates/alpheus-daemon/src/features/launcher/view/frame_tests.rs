@@ -3,9 +3,9 @@
 
 use super::tests::{PINNED, TOOLS_CFG, every_builtin, launcher, panel_box, render_checked, typed};
 use super::*;
-use crate::features::launcher::config::LauncherConfig;
 use crate::list::Edge;
 use alpheus_common::theme::{Rgb, Roles};
+use alpheus_config::launcher::LauncherConfig;
 
 /// `l` drawn in `b` and painted at `scale` with `roles`, in a surface sized as the host
 /// sizes it (`surface::box_frame`, `surface::layout_size`): the pixels (r, g, b), the width, the

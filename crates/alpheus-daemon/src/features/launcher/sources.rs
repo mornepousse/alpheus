@@ -5,9 +5,9 @@
 //! See: docs/features/launcher.md and docs/decisions.md ("The launcher reads its command sources after the
 //! apps, on the same thread", "A command source is bounded and cannot stall the launcher").
 
-use crate::features::launcher::config::{LINE_MAX, LINE_PLACEHOLDER, SourceConfig};
 use alpheus_base::text::invisible;
 use alpheus_common::exec::{CaptureEnd, CaptureLimits, ExecError, Executor};
+use alpheus_config::launcher::{LINE_MAX, LINE_PLACEHOLDER, SourceConfig};
 use std::collections::HashSet;
 use std::time::Duration;
 
