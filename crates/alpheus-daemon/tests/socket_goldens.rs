@@ -198,38 +198,30 @@ fn all() -> BTreeMap<&'static str, String> {
     out
 }
 
-/// The exit codes of `alpheus-demon` (harness §3.1): a second instance on the same runtime
-/// directory, then `--version` and an unknown argument on a runtime directory of their own (the
-/// first one's lock held would answer for them), each in the harness's cleared environment.
+/// The exit code of `alpheus-demon` (harness §3.1) started a second time on the same runtime
+/// directory: the first one's lock answers. Only that case: the daemon reads no argument, so
+/// `--version` or an unknown flag would start a daemon like any other. The runtime is the
+/// harness's own, under the temporary folder, and the child runs in its own process group,
+/// killed whole if it is still running past `DELAY`.
 fn exit_codes(sway: &Sway) -> String {
-    let mut out = String::new();
-    let own = sway.runtime.join("exit-runtime");
-    std::fs::create_dir_all(&own).unwrap();
-    for (label, runtime, args) in [
-        ("second instance", &sway.runtime, &[][..]),
-        ("--version", &own, &["--version"][..]),
-        ("bad argument", &own, &["--no-such-flag"][..]),
-    ] {
-        let mut child = std::process::Command::new(daemon_binary())
-            .env_clear()
-            .env("XDG_RUNTIME_DIR", runtime)
-            .env("HOME", &sway.runtime)
-            .env("WAYLAND_DISPLAY", &sway.wayland)
-            .env("XDG_CONFIG_HOME", sway.runtime.join("config"))
-            .env("HYPRLAND_INSTANCE_SIGNATURE", SIGNATURE)
-            .args(args)
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-            .unwrap();
-        let code = wait_or_kill(&mut child);
-        out.push_str(&format!("# {label}\n< exit {code}\n"));
-    }
-    out
+    assert!(sway.runtime.starts_with(std::env::temp_dir()), "the harness's runtime is under the temporary folder");
+    let mut command = std::process::Command::new(daemon_binary());
+    command
+        .env_clear()
+        .env("XDG_RUNTIME_DIR", &sway.runtime)
+        .env("HOME", &sway.runtime)
+        .env("WAYLAND_DISPLAY", &sway.wayland)
+        .env("XDG_CONFIG_HOME", sway.runtime.join("config"))
+        .env("HYPRLAND_INSTANCE_SIGNATURE", SIGNATURE)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null());
+    let mut child = GroupChild::spawn(&mut command);
+    format!("# second instance\n< exit {}\n", wait_or_kill(&mut child))
 }
 
-/// The exit code within `DELAY`; past it the child, ours, is killed by its pid and `running` noted.
-fn wait_or_kill(child: &mut std::process::Child) -> String {
+/// The exit code within `DELAY`; past it `running` is noted, and dropping the child kills its
+/// whole group (ours, `process_group(0)`) and reaps it.
+fn wait_or_kill(child: &mut GroupChild) -> String {
     let t = std::time::Instant::now();
     while t.elapsed() < DELAY {
         if let Some(s) = child.try_wait().unwrap() {
@@ -237,8 +229,6 @@ fn wait_or_kill(child: &mut std::process::Child) -> String {
         }
         std::thread::sleep(Duration::from_millis(50));
     }
-    let _ = child.kill();
-    let _ = child.wait();
     "running".into()
 }
 

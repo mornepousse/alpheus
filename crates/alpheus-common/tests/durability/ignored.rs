@@ -8,7 +8,8 @@ use std::path::Path;
 const IGNORE: &str = concat!("#[ign", "ore");
 
 /// The `(crate, target)` of every target of `crates/` holding an `#[ignore` outside comments: a
-/// top-level `tests/<name>.rs` (with the files of its `tests/<name>/` folder), or `lib` when a file
+/// top-level `tests/<name>.rs` (with the files of its `tests/<name>/` folder), a `tests/<name>/main.rs`
+/// (with the rest of that folder), or `lib` when a file
 /// of `src` does.
 pub fn ignored_targets(crates: &Path) -> BTreeSet<(String, String)> {
     let holds = |p: &Path| std::fs::read_to_string(p).is_ok_and(|t| super::code::without_comments(&t).contains(IGNORE));
@@ -21,10 +22,12 @@ pub fn ignored_targets(crates: &Path) -> BTreeSet<(String, String)> {
         }
         for target in files_with(&dir.path().join("tests"), "rs") {
             let rel = target.strip_prefix(dir.path().join("tests")).expect("below tests/");
-            if rel.components().count() != 1 {
-                continue;
-            }
-            let stem = rel.file_stem().expect("a stem").to_string_lossy().into_owned();
+            // A target is `tests/<name>.rs` or cargo's folder layout, `tests/<name>/main.rs`.
+            let stem = match rel.components().count() {
+                1 => rel.file_stem().expect("a stem").to_string_lossy().into_owned(),
+                2 if rel.file_name().is_some_and(|n| n == "main.rs") => rel.parent().expect("a folder").to_string_lossy().into_owned(),
+                _ => continue,
+            };
             let own = files_with(&dir.path().join("tests").join(&stem), "rs");
             if holds(&target) || own.iter().any(|p| holds(p)) {
                 out.insert((name.clone(), stem));
