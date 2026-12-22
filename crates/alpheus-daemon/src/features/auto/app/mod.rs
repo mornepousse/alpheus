@@ -13,7 +13,6 @@ use crate::features::media::{Control, Players};
 use crate::features::notify::Posting;
 use crate::features::notify::{Incoming, Urgency};
 use crate::log::{exec_word, write as log};
-use crate::session_bus::mpris::Mpris;
 use crate::state::Msg;
 use crate::system::{ProfileState, SoundState};
 use crate::wayland::App;
@@ -80,6 +79,28 @@ impl AutoApp {
     /// No key is set: no message needs reading.
     pub(crate) fn idle(&self) -> bool {
         self.power.is_none() && self.shield.is_none() && self.headset.is_none()
+    }
+
+    /// A message of the bar, before the bar keeps it: fed to the machines, which answer with orders
+    /// (the root carries them out). `shield` is Shield's state; `read` lends the media consumer's
+    /// players to the closure it is given, and never runs it without a consumer.
+    pub(crate) fn on_message(
+        &mut self,
+        m: &Msg,
+        config: &BarConfig,
+        shield: Option<bool>,
+        read: impl FnOnce(&mut dyn FnMut(&Players)),
+    ) -> Vec<Order> {
+        if self.idle() {
+            return Vec::new();
+        }
+        let mut ctx = ctx_for(self, config, m);
+        ctx.shield = shield;
+        let mut orders = self.feed(m, &ctx);
+        if let (Msg::Sound(s), Some(headset)) = (m, self.headset.as_mut()) {
+            orders.extend(hear(headset, s.as_ref(), Instant::now(), read));
+        }
+        orders
     }
 
     /// What `m` makes the machines order: the uplink goes to Shield, the rest to the power saver.
@@ -157,11 +178,6 @@ fn hear(headset: &mut HeadsetPause, s: Option<&SoundState>, now: Instant, read: 
     player_orders(sent).collect()
 }
 
-/// Lends the consumer's players to `f`.
-fn read_players(mpris: &mut Mpris, f: &mut dyn FnMut(&Players)) {
-    f(mpris.players());
-}
-
 /// What smart audio asks of each player: a pause or a play to its unique name.
 fn player_orders(sent: Vec<(String, Control)>) -> impl Iterator<Item = Order> {
     sent.into_iter().map(|(unique, control)| Order::Player { unique, control })
@@ -184,24 +200,6 @@ fn power_orders(acts: PowerActs) -> Vec<Order> {
 }
 
 impl App {
-    /// A message of the bar (before the bar keeps it): fed to the machines, which answer with orders.
-    pub(crate) fn auto_feed(&mut self, m: &Msg) {
-        if self.auto.idle() {
-            return;
-        }
-        let mut ctx = ctx_for(&self.auto, &self.bar.config, m);
-        ctx.shield = self.shield.as_ref().and_then(|s| s.model.state());
-        let mut orders = self.auto.feed(m, &ctx);
-        if let Msg::Sound(s) = m
-            && let Some(mut headset) = self.auto.headset.take()
-        {
-            let sent = hear(&mut headset, s.as_ref(), Instant::now(), |f| self.mpris_do(|mpris, _| read_players(mpris, f)));
-            self.auto.headset = Some(headset);
-            orders.extend(sent);
-        }
-        self.auto_run(orders);
-    }
-
     /// Carries out what the machines ordered: the commands now, the bubbles through the server.
     pub(crate) fn auto_run(&mut self, orders: Vec<Order>) {
         let serving = self.notifications().is_some_and(|n| n.held());

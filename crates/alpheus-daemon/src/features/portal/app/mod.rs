@@ -7,17 +7,14 @@
 //!
 //! See: docs/features/bar.md (the network module).
 
-use super::{Order, Portal, bubble};
+use super::{Order, Portal};
 use crate::config::BarConfig;
-use crate::features::notify::CloseReason;
-use crate::features::notify::{NoticeOwner, Posting};
 use crate::log::{exec_word, write as log};
 use crate::shell::popup::PopupClose;
 use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
-use std::time::Instant;
 
 /// The portal's object on the `App`.
 pub(crate) struct PortalApp {
@@ -87,23 +84,6 @@ fn run(argv: &[String], exec: &dyn Executor) -> String {
 pub(crate) fn login(app: &mut App) {
     app.portal.open(&*app.exec);
     app.popup_close(PopupClose::Activated);
-}
-
-impl App {
-    /// A message of the bar, before the bar keeps it: the portal machine's orders, carried out.
-    pub(crate) fn portal_feed(&mut self, m: &Msg) {
-        let serving = self.notifications().is_some_and(|n| n.held());
-        for order in self.portal.feed(m, serving) {
-            match order {
-                Order::Bubble { wifi } => {
-                    // 0: a rule dropped it, nothing is kept.
-                    let id = self.bus.post(bubble(wifi), Posting::owned(NoticeOwner::Portal));
-                    self.portal.given(id);
-                }
-                Order::Close(id) => self.notify_act(|s| s.act(|c| c.close(id, CloseReason::Closed, Instant::now()))),
-            }
-        }
-    }
 }
 
 /// `portal login` (`shell/socket/glue/mod.rs`).

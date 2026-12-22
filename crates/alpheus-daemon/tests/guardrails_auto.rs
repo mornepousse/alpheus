@@ -142,26 +142,28 @@ fn shield_tells_the_automatic_machine_and_names_no_ssid() {
             assert!(!s.contains(never), "{never} in a Shield log statement: {s}");
         }
     }
-    assert!(code("features/auto/app/mod.rs").contains("ctx.shield = self.shield"), "the uplink is judged with Shield's state");
+    assert!(code("features/auto/app/mod.rs").contains("ctx.shield = shield"), "the uplink is judged with Shield's state");
+    assert!(
+        code("startup/route/mod.rs").contains("self.shield.as_ref().and_then(|s| s.model.state())"),
+        "the root reads Shield's state for the machine"
+    );
 }
 
 /// Smart audio reads the players through the media consumer and gives the machine back: `App` has no
-/// test harness, so the calls are pinned in the source. The machine is taken out of `self.auto` for the
-/// read, put back after it (or it would be off for good), and a player's order goes to `control_player`.
+/// test harness, so the calls are pinned in the source. The machine reads the players through the root's
+/// closure, never keeping them, and a player's order goes to `control_player`.
 #[test]
-fn smart_audio_gives_its_machine_back_and_controls_one_named_player() {
+fn smart_audio_reads_the_players_through_the_root_and_controls_one_named_player() {
     let files = source_files();
     let app = files.iter().find(|(p, _)| p == "features/auto/app/mod.rs").expect("features/auto/app/mod.rs");
     let code = production_code_without_comments(&app.1);
-    let (taken, back) = (code.find("self.auto.headset.take()"), code.find("self.auto.headset = Some(headset)"));
-    assert!(taken.is_some() && back.is_some() && taken < back, "the machine is taken, read with the players, then put back");
     assert!(code.contains("mpris.control_player(out, &unique, control)"), "one named player, never the active one");
-    // The players are read through the media consumer by the function the glue tests drive too.
-    assert!(
-        code.contains("hear(&mut headset, s.as_ref(), Instant::now(), |f| self.mpris_do(|mpris, _| read_players(mpris, f)))"),
-        "`auto_feed` reads the consumer's players through `read_players`, inside `mpris_do`"
-    );
-    assert!(code.contains("f(mpris.players())"), "`read_players` lends the consumer's players");
+    // The players are read through the media consumer, lent by the root's closure (`BusApp::read_players`).
+    assert!(code.contains("hear(headset, s.as_ref(), Instant::now(), read)"), "`on_message` reads the players through `hear`");
+    let bus = files.iter().find(|(p, _)| p == "startup/bus/mod.rs").expect("startup/bus/mod.rs");
+    assert!(production_code_without_comments(&bus.1).contains("f(media.players())"), "`read_players` lends the consumer's players");
+    let route = files.iter().find(|(p, _)| p == "startup/route/mod.rs").expect("startup/route/mod.rs");
+    assert!(production_code_without_comments(&route.1).contains("bus.read_players(read)"), "the root lends the players");
 }
 
 /// Every gamma-control token is named in `features/auto/gamma/mod.rs` only (see "Night light writes gamma,

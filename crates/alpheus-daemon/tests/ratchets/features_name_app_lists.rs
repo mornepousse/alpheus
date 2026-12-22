@@ -45,7 +45,7 @@ pub const APP_NAMED_BY_FILE: &[(&str, usize)] = &[
     ("src/features/notify/bubbles_surface.rs", 7),
     ("src/features/notify/panel_app.rs", 6),
     ("src/features/osd/surface.rs", 8),
-    ("src/features/portal/app/mod.rs", 5),
+    ("src/features/portal/app/mod.rs", 4),
     ("src/features/power/app.rs", 6),
     ("src/features/privacy/app.rs", 5),
     ("src/features/privacy/camera_app.rs", 8),

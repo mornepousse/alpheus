@@ -23,7 +23,6 @@ use crate::log::write as log;
 use crate::painter::{Fonts, FrameInk, GridPaint};
 use crate::shell::popup::box_size;
 use crate::state::Msg;
-use crate::system::SoundState;
 use crate::wayland::{App, pick_buffer};
 use alpheus_common::launcher_ipc::{OsdVerb, Reply, Request};
 use alpheus_common::theme::Roles;
@@ -55,6 +54,55 @@ impl OsdSurface {
     /// timer still counts this one.
     pub(crate) fn new() -> OsdSurface {
         OsdSurface { model: Osd::default(), open: None, timer: DeadlineTimer::new() }
+    }
+
+    /// A message of the bar, before the bar applies it: the pill it asks for, if any. A sound
+    /// message goes through the trigger rules (`osd::Watch`) and a passive kind's (Bluetooth, the
+    /// bell's view, the power profile, the compositor's keyboard layout, the active player) through
+    /// `osd::Kinds`; the pill shows when its kind is listed. Returns at once unless the module is
+    /// on and the message's kind is listed, so a kind not listed keeps no memory either.
+    pub(crate) fn heard(&mut self, m: &Msg, config: &BarConfig, now: Instant) -> Option<Pill> {
+        let kind = match m {
+            Msg::Sound(_) => return self.heard_sound(m, config, now),
+            Msg::Bluetooth(_) => OsdKind::Bluetooth,
+            Msg::Notifications(_) => OsdKind::Dnd,
+            Msg::Profile(_) => OsdKind::Profile,
+            Msg::Compositor(_) => OsdKind::Layout,
+            Msg::Media(_) => OsdKind::Track,
+            _ => return None,
+        };
+        if !osd_shows(config, kind) {
+            return None;
+        }
+        let kinds = &mut self.model.kinds;
+        match m {
+            Msg::Bluetooth(s) => kinds.bluetooth(s.as_ref(), now),
+            Msg::Notifications(view) => kinds.dnd(*view, now),
+            Msg::Profile(s) => kinds.profile(s.as_ref(), now),
+            Msg::Compositor(s) => kinds.layout(s.as_ref(), now),
+            Msg::Media(v) => kinds.track(v.as_ref(), now),
+            _ => None,
+        }
+    }
+
+    /// Every sound message: the trigger rules, then the pill when they say so and its kind is
+    /// listed. Nothing without the module, nor without a `volume` or `mic` kind.
+    fn heard_sound(&mut self, m: &Msg, config: &BarConfig, now: Instant) -> Option<Pill> {
+        let Msg::Sound(s) = m else { return None };
+        if !osd_shows(config, OsdKind::Volume) && !osd_shows(config, OsdKind::Mic) {
+            return None;
+        }
+        match self.model.sound(s.as_ref(), now) {
+            Heard::Baseline => {
+                log("osd: sound baseline");
+                None
+            }
+            Heard::Show(pill) => {
+                let kind = if matches!(pill, Pill::Mic(_)) { OsdKind::Mic } else { OsdKind::Volume };
+                osd_shows(config, kind).then_some(pill)
+            }
+            Heard::Quiet => None,
+        }
     }
 
     /// A change on the open pill: counted; repainted only when its row differs. `height`: the
@@ -269,52 +317,11 @@ pub struct OpenOsd {
 }
 
 impl App {
-    /// Every sound message, before the bar applies it (`App::on_bar_message`): the trigger
-    /// rules (`osd::Watch`), then the pill when they say so and its kind is listed. Nothing without
-    /// the module, nor without a `volume` or `mic` kind.
-    pub(crate) fn osd_sound(&mut self, s: Option<&SoundState>) {
-        if !osd_shows(&self.bar.config, OsdKind::Volume) && !osd_shows(&self.bar.config, OsdKind::Mic) {
-            return;
-        }
-        let now = Instant::now();
-        match self.osd.model.sound(s, now) {
-            Heard::Baseline => log("osd: sound baseline"),
-            Heard::Show(pill) => {
-                let kind = if matches!(pill, Pill::Mic(_)) { OsdKind::Mic } else { OsdKind::Volume };
-                if osd_shows(&self.bar.config, kind) {
-                    self.osd_show(pill, now);
-                }
-            }
-            Heard::Quiet => {}
-        }
-    }
-
-    /// A passive kind's message (Bluetooth, the bell's view, the power profile, the compositor's
-    /// keyboard layout, the active player), before the bar applies it: its trigger rules (`osd::Kinds`), then the pill. Returns at once unless the
-    /// module is on and the message's kind is listed, so a kind not listed keeps no memory either.
+    /// A passive kind's message (the bell's view, the active player) that never passes the root's
+    /// feed, told to the OSD: the pill, if its rules say so (`OsdSurface::heard`).
     pub(crate) fn osd_passive(&mut self, m: &Msg) {
-        let kind = match m {
-            Msg::Bluetooth(_) => OsdKind::Bluetooth,
-            Msg::Notifications(_) => OsdKind::Dnd,
-            Msg::Profile(_) => OsdKind::Profile,
-            Msg::Compositor(_) => OsdKind::Layout,
-            Msg::Media(_) => OsdKind::Track,
-            _ => return,
-        };
-        if !osd_shows(&self.bar.config, kind) {
-            return;
-        }
         let now = Instant::now();
-        let kinds = &mut self.osd.model.kinds;
-        let pill = match m {
-            Msg::Bluetooth(s) => kinds.bluetooth(s.as_ref(), now),
-            Msg::Notifications(view) => kinds.dnd(*view, now),
-            Msg::Profile(s) => kinds.profile(s.as_ref(), now),
-            Msg::Compositor(s) => kinds.layout(s.as_ref(), now),
-            Msg::Media(v) => kinds.track(v.as_ref(), now),
-            _ => None,
-        };
-        if let Some(pill) = pill {
+        if let Some(pill) = self.osd.heard(m, &self.bar.config, now) {
             self.osd_show(pill, now);
         }
     }

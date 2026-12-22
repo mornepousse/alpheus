@@ -332,9 +332,17 @@ impl App {
         self.bus_sync();
     }
 
-    /// The system count was just read (`Msg::UnitsRead`): the user manager's once more.
-    pub(crate) fn failed_units_read(&mut self) {
-        self.failed_do(|u, out| u.on_units_read(out));
+    /// What the failed-units count asks after the bar applied a message: the user manager read once
+    /// more when the system count was just read (`Msg::UnitsRead`), the notice settled and delivered
+    /// when the system count arrived (`Msg::Units`).
+    pub(crate) fn failed_after_bar(&mut self, read: bool, units: bool) {
+        if read {
+            self.failed_do(|u, out| u.on_units_read(out));
+        }
+        if units {
+            self.failed_notice.iter_mut().for_each(crate::features::failed::Notice::settle_system);
+            self.failed_deliver(false);
+        }
     }
 
     /// `alpheus-launch --failed-refresh` (and the diagnostics tab's refresh), answered before the
@@ -355,7 +363,7 @@ impl App {
         if let Some(tap) = &self.units_tap {
             tap.poke();
         } else {
-            self.failed_units_read();
+            self.failed_after_bar(true, false);
         }
     }
 }

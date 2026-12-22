@@ -98,6 +98,14 @@ impl BusApp {
         self.conn.as_ref()
     }
 
+    /// Lends the media consumer's players to `f`; with no consumer `f` never runs. A read: nothing is
+    /// sent, so no flush and no sync follow (`App::mpris_do` is the path of a call).
+    pub(crate) fn read_players(&self, f: &mut dyn FnMut(&crate::features::media::Players)) {
+        if let Some(media) = self.conn.as_ref().and_then(SessionConn::media) {
+            f(media.players());
+        }
+    }
+
     pub(crate) fn conn_mut(&mut self) -> Option<&mut SessionConn> {
         self.conn.as_mut()
     }

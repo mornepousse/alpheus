@@ -3,7 +3,7 @@
 /// Per feature: accesses to another feature's object through `App`, and deep paths into another
 /// feature. Sorted by feature. A figure only goes down, target 0.
 pub const TOUCHES_BY_FEATURE: &[(&str, usize, usize)] = &[
-    ("auto", 13, 0),
+    ("auto", 12, 0),
     ("captures", 2, 0),
     ("center", 1, 2),
     ("clipboard", 6, 1),

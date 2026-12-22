@@ -59,6 +59,11 @@ fn hear_msg(auto: &mut AutoApp, mpris: &mut Mpris, out: &mut FakeOutbox, exec: &
     }
 }
 
+/// Lends the consumer's players to `f`, as the root's closure does.
+fn read_players(mpris: &mut Mpris, f: &mut dyn FnMut(&Players)) {
+    f(mpris.players());
+}
+
 fn controls(out: &FakeOutbox) -> Vec<(String, Control)> {
     out.sent
         .iter()

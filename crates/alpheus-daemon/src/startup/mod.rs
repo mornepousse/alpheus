@@ -187,48 +187,6 @@ pub fn describe(settings: &ThemeSettings, mode: Scheme) -> String {
 
 use crate::log::write as log;
 
-impl App {
-    /// One message from a source thread, in the order the readers need: the quick panel takes a
-    /// sound message's sink list first, the OSD reads every sound message (and a passive kind's) before the
-    /// bar keeps it (its trigger rules compare it with the last one), the privacy
-    /// indicators read sound and compositor messages first; then the bar's own
-    /// handling, and the panel refreshes if it took something.
-    pub(crate) fn on_bar_message(&mut self, mut m: Msg) {
-        let quick = self.quick_take(&mut m);
-        if let Msg::Sound(s) = &m {
-            self.osd_sound(s.as_ref());
-        }
-        self.osd_passive(&m);
-        // Hooks first: a sound or compositor source going down must be known when the privacy
-        // indicators it clears reach `hooks_capture`.
-        self.hooks_msg(&m);
-        self.privacy_feed(&m);
-        // A power reading: the laptop's battery against `[battery] warn`; an alert goes through the service.
-        if let Msg::Battery(Some(state)) = &m {
-            let serving = self.notifications().is_some_and(|n| n.held());
-            if let crate::features::battery::Out::Notice(n) = self.battery.on_reading(Some(state.laptop), serving) {
-                self.bus.post(*n, crate::features::notify::Posting::PLAIN);
-            }
-        }
-        self.auto_feed(&m);
-        self.portal_feed(&m);
-        note_compositor_message(self, &m);
-        // The system count was read: the user manager's again (its own link, `failed/app/mod.rs`).
-        if matches!(m, Msg::UnitsRead) {
-            self.failed_units_read();
-        }
-        let units = matches!(m, Msg::Units(_));
-        on_message(self, m, || LocalTime::now().0);
-        if units {
-            self.failed_notice.iter_mut().for_each(crate::features::failed::Notice::settle_system);
-            self.failed_deliver(false);
-        }
-        if quick {
-            self.quick_refresh();
-        }
-    }
-}
-
 /// The Wayland connection closed gently (EPIPE on write, ECONNRESET on read
 /// — the socket closing), rather than with a real protocol error. That is
 /// what BOTH a clean end of session (log out, compositor restart — the
@@ -763,6 +721,7 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
 
 pub(crate) mod bus;
 mod feed;
+pub(crate) mod route;
 mod shield;
 mod stop;
 pub use stop::exec_self;

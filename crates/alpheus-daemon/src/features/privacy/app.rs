@@ -7,7 +7,6 @@
 use crate::keys::Key;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose};
-use crate::state::Msg;
 use crate::wayland::App;
 use std::time::Instant;
 
@@ -52,18 +51,6 @@ impl App {
         }
         let rows = self.bar.privacy.render();
         self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Privacy, Input::Grab, rows));
-    }
-
-    /// A sound or compositor message, read before the bar keeps it. A change
-    /// redraws the bar and follows the popup and the off-delay's timer. A message that changes
-    /// nothing shown can still start an off-delay, which moves only the deadline; the timer follows
-    /// it all the same, or the glyph would stay lit until the next message.
-    pub(crate) fn privacy_feed(&mut self, m: &Msg) {
-        if self.bar.privacy_at(m, Instant::now()) {
-            self.privacy_changed();
-        } else {
-            self.privacy_timer_sync();
-        }
     }
 
     /// What is shown changed (a message, a scan or the off-delay): the bar is redrawn after this

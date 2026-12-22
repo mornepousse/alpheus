@@ -42,6 +42,38 @@ impl HooksApp {
         // The spawner is chosen once, at start, as the launcher does.
         Some(HooksApp { model, spawner: spawner(&paths::runtime_dir()) })
     }
+
+    /// A source's message, read before the bar keeps it: the model works out the edges it makes,
+    /// and each one is run.
+    pub(crate) fn on_message(&mut self, m: &Msg, exec: &dyn Executor) {
+        for e in self.model.on_msg(m) {
+            self.fire(e, exec);
+        }
+    }
+
+    /// Runs `e`'s hook if the model says it fires now, and writes the one log line for it.
+    pub(crate) fn fire(&mut self, e: Event, exec: &dyn Executor) {
+        let spawner = self.spawner;
+        let now = Instant::now();
+        if e.id() != HookId::Started && self.model.quiet_over(now) {
+            log("hooks: quiet window over");
+        }
+        match self.model.fire(e, now) {
+            Verdict::Run(f) => {
+                // `$PATH` is read at each run (a few lookups on a path that is rate-limited), so a
+                // program installed after the start is found.
+                let dirs = path_dirs(std::env::var_os("PATH").as_deref());
+                let key = f.id.key();
+                match hook_spawn(exec, spawner, &dirs, &f) {
+                    Ok(Spawned::Ran) => log(&format!("hook: {key}")),
+                    Ok(Spawned::FellBack) => log(&format!("hook: {key} detached (systemd-run not found)")),
+                    Err(why) => log(&format!("hook: {key} failed ({})", why.word())),
+                }
+            }
+            Verdict::Throttled(id) => log(&format!("hook: {} throttled", id.key())),
+            Verdict::Dropped => {}
+        }
+    }
 }
 
 /// Why a hook could not be started.
@@ -132,19 +164,17 @@ pub(crate) fn start_lines(model: &Hooks, modules: &[ModuleId], osd: &OsdConfig, 
 }
 
 impl App {
-    /// A source's message: the model works out the edges it makes, and each one is run.
+    /// A source's message that never passes the root's feed (`failed_user`'s count), told to the hooks.
     pub(crate) fn hooks_msg(&mut self, m: &Msg) {
         let Some(h) = self.hooks.as_mut() else { return };
-        for e in h.model.on_msg(m) {
-            self.hooks_event(e);
-        }
+        h.on_message(m, &*self.exec);
     }
 
     /// `settled`: the mode is a chosen one or the portal has spoken (an `auto` fallback seeds nothing).
     pub(crate) fn hooks_mode(&mut self, mode: Mode, settled: bool) {
         let Some(h) = self.hooks.as_mut() else { return };
         if let Some(e) = h.model.on_mode(mode, settled) {
-            self.hooks_event(e);
+            h.fire(e, &*self.exec);
         }
     }
 
@@ -152,60 +182,35 @@ impl App {
     pub(crate) fn hooks_capture(&mut self) {
         let Some(h) = self.hooks.as_mut() else { return };
         for e in h.model.on_capture(self.bar.privacy.shown()) {
-            self.hooks_event(e);
+            h.fire(e, &*self.exec);
         }
     }
 
     /// Do-not-disturb turned on or off, by any path.
     pub(crate) fn hooks_dnd(&mut self, on: bool) {
-        let Some(_) = self.hooks.as_ref() else { return };
-        self.hooks_event(Event::Dnd(on));
+        let Some(h) = self.hooks.as_mut() else { return };
+        h.fire(Event::Dnd(on), &*self.exec);
     }
 
     /// The daemon started its sources: the start-up lines, then the `started` hook.
     pub(crate) fn hooks_started(&mut self) {
-        let Some(h) = self.hooks.as_ref() else { return };
+        let Some(h) = self.hooks.as_mut() else { return };
         for line in start_lines(&h.model, &self.bar.config.modules, &self.bar.config.osd, self.shield.is_some()) {
             log(&line);
         }
-        self.hooks_event(Event::Started);
+        h.fire(Event::Started, &*self.exec);
     }
 
     /// Shield mode changed (a known state turning into the other known one: `shield_readable`).
     pub(crate) fn hooks_shield(&mut self, on: bool) {
-        let Some(_) = self.hooks.as_ref() else { return };
-        self.hooks_event(Event::Shield(on));
+        let Some(h) = self.hooks.as_mut() else { return };
+        h.fire(Event::Shield(on), &*self.exec);
     }
 
     /// A profile the compositor accepted (the name is cleaned for the variable).
     pub(crate) fn hooks_displays(&mut self, profile: &str) {
-        let Some(_) = self.hooks.as_ref() else { return };
-        self.hooks_event(Event::Displays(profile.to_string()));
-    }
-
-    /// Runs `e`'s hook if the model says it fires now, and writes the one log line for it.
-    fn hooks_event(&mut self, e: Event) {
         let Some(h) = self.hooks.as_mut() else { return };
-        let spawner = h.spawner;
-        let now = Instant::now();
-        if e.id() != HookId::Started && h.model.quiet_over(now) {
-            log("hooks: quiet window over");
-        }
-        match h.model.fire(e, now) {
-            Verdict::Run(f) => {
-                // `$PATH` is read at each run (a few lookups on a path that is rate-limited), so a
-                // program installed after the start is found.
-                let dirs = path_dirs(std::env::var_os("PATH").as_deref());
-                let key = f.id.key();
-                match hook_spawn(&*self.exec, spawner, &dirs, &f) {
-                    Ok(Spawned::Ran) => log(&format!("hook: {key}")),
-                    Ok(Spawned::FellBack) => log(&format!("hook: {key} detached (systemd-run not found)")),
-                    Err(why) => log(&format!("hook: {key} failed ({})", why.word())),
-                }
-            }
-            Verdict::Throttled(id) => log(&format!("hook: {} throttled", id.key())),
-            Verdict::Dropped => {}
-        }
+        h.fire(Event::Displays(profile.to_string()), &*self.exec);
     }
 }
 

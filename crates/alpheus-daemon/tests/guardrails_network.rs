@@ -136,9 +136,10 @@ fn a_leaking_line_would_be_seen() {
 fn the_portal_is_fed_from_three_places_and_spawns_only_on_a_click() {
     let files = source_files();
     let code = |name: &str| production_code_without_comments(&files.iter().find(|(n, _)| n == name).unwrap_or_else(|| panic!("{name}")).1);
-    let startup = code("startup/mod.rs");
-    let (auto, portal) = (startup.find("self.auto_feed(&m)"), startup.find("self.portal_feed(&m)"));
-    assert!(matches!((auto, portal), (Some(a), Some(p)) if a < p), "on_bar_message feeds the portal after auto");
+    let route = code("startup/route/mod.rs");
+    let order = &route[route.find("const FEED_ORDER").expect("FEED_ORDER")..];
+    let (auto, portal) = (order.find("Feeder::Auto,"), order.find("Feeder::Portal,"));
+    assert!(matches!((auto, portal), (Some(a), Some(p)) if a < p), "the feed order puts the portal after auto");
     let view = code("features/notify/app.rs");
     let body = &view[view.find("fn notify_view(").expect("notify_view")..];
     let edge = body.find("view.serving && !before.is_some_and(|b| b.serving)").expect("the serving edge");

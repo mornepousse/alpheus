@@ -3808,7 +3808,7 @@ fn the_privacy_module_has_no_panicking_path() {
 
 /// Every change of what the privacy graph shows ends in
 /// `privacy_changed`, which hands the screen's edge to do-not-disturb after the timer sync
-/// (`privacy_tick` and `privacy_feed` both reach it).
+/// (`privacy_tick` and the privacy feeder both reach it).
 #[test]
 fn privacy_changed_follows_sharing_for_dnd() {
     let files = source_files();
@@ -3848,21 +3848,16 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
     // Each message: a change follows `privacy_changed`; anything else still re-syncs the timer, since
     // an indicator going off changes nothing shown yet, only the deadline (without it, the glyph
     // stays lit until the next message).
-    let feed = function_body(&app, "pub(crate) fn privacy_feed(");
-    let (at, changed, other, synced) = (
-        feed.find("self.bar.privacy_at(m, Instant::now())"),
-        feed.find("self.privacy_changed()"),
-        feed.find("else"),
-        feed.find("self.privacy_timer_sync()"),
-    );
+    let route = src("startup/route/mod.rs");
+    let feed = function_body(&route, "pub(crate) fn on_bar_message(");
+    let (at, changed, synced) =
+        (feed.find("self.bar.privacy_at(m, Instant::now())"), feed.find("self.privacy_changed()"), feed.find("self.privacy_timer_sync()"));
     assert!(
-        matches!((at, changed, other, synced), (Some(a), Some(c), Some(e), Some(s)) if a < c && c < e && e < s),
+        matches!((at, changed, synced), (Some(a), Some(c), Some(s)) if a < c && c < s),
         "privacy_at, privacy_changed, else privacy_timer_sync: {feed}"
     );
-    // The mail callback feeds it before the bar keeps the message (as the OSD reads sound first).
-    let startup = src("startup/mod.rs");
-    let (fed, kept) = (startup.find("self.privacy_feed(&m)"), startup.find("on_message(self, m,"));
-    assert!(matches!((fed, kept), (Some(f), Some(k)) if f < k), "privacy_feed, then on_message");
+    // The feed order reads it before the bar keeps the message (as the OSD reads sound first).
+    assert!(feeder_before_bar(&route, "Privacy"), "the privacy feeder, then the bar");
 }
 
 /// A tick applies the reading before it repaints, and repaints only
@@ -4006,17 +4001,24 @@ fn the_bluetooth_row_reuses_the_modules_glyphs() {
     assert!(quick_bt.contains("segments::{BLUETOOTH, BLUETOOTH_CONNECTED}"), "quick/bt.rs takes the module's glyphs");
 }
 
-/// The alerts' production code cannot panic, and `on_bar_message` feeds them before the bar keeps the message.
+/// Whether `FEED_ORDER` lists `Feeder::<name>` before `Feeder::Bar` (the order itself is pinned by
+/// `route::feed_order_is_the_documented_order`; this reads the constant's text).
+fn feeder_before_bar(route: &str, name: &str) -> bool {
+    let order = &route[route.find("const FEED_ORDER").expect("FEED_ORDER")..];
+    matches!((order.find(&format!("Feeder::{name},")), order.find("Feeder::Bar,")), (Some(f), Some(b)) if f < b)
+}
+
+/// The alerts' production code cannot panic, and the feed order puts them before the bar keeps the message.
 #[test]
 fn on_bar_message_feeds_the_battery_alerts() {
     let files = source_files();
     let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
     // The order is read from the code alone; the no-panic scan below reads both views, as every word
     // list does.
-    let startup = production_code_without_comments(raw("startup/mod.rs"));
-    let body = function_body(&startup, "pub(crate) fn on_bar_message(");
-    let (fed, kept) = (body.find("self.battery.on_reading(Some("), body.find("on_message("));
-    assert!(matches!((fed, kept), (Some(f), Some(k)) if f < k), "the battery's reading, then on_message: {body}");
+    let route = production_code_without_comments(raw("startup/route/mod.rs"));
+    let body = function_body(&route, "pub(crate) fn on_bar_message(");
+    assert!(body.contains("self.battery.on_reading(Some("), "the battery's reading is a feeder: {body}");
+    assert!(feeder_before_bar(&route, "Battery"), "the battery is fed before the bar keeps the message");
     for text in ["alert.rs", "app/mod.rs"].map(|f| production_code(raw(&format!("features/battery/{f}")))) {
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!text.contains(p), "{p} in the battery alerts");
@@ -4058,11 +4060,14 @@ fn spawn_with_env_only_runs_hooks() {
 #[test]
 fn hooks_read_a_message_before_the_privacy_feed() {
     let files = source_files();
-    let t = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup/mod.rs").expect("startup/mod.rs").1);
-    let body = function_body(&t, "pub(crate) fn on_bar_message(");
-    let hooks = body.find("self.hooks_msg(&m)").expect("hooks_msg");
-    let privacy = body.find("self.privacy_feed(&m)").expect("privacy_feed");
-    assert!(hooks < privacy, "{body}");
+    let t = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "startup/route/mod.rs").expect("startup/route/mod.rs").1,
+    );
+    let order = &t[t.find("const FEED_ORDER").expect("FEED_ORDER")..];
+    let hooks = order.find("Feeder::Hooks,").expect("the hooks feeder");
+    let privacy = order.find("Feeder::Privacy,").expect("the privacy feeder");
+    assert!(hooks < privacy, "{order}");
+    assert!(function_body(&t, "pub(crate) fn on_bar_message(").contains("on_message("), "the hooks feeder runs the model");
 }
 
 /// Every `log(` call of `code`, from `log(` to its closing parenthesis (strings aware, so a `)` or
@@ -4148,7 +4153,7 @@ fn the_hooks_are_fed_where_state_changes() {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
     for (file, signature, call) in [
-        ("startup/mod.rs", "fn on_bar_message(", "hooks_msg("),
+        ("startup/route/mod.rs", "fn on_bar_message(", "h.on_message("),
         ("features/dnd/app/mod.rs", "fn dnd_apply(", "hooks_dnd("),
         ("appearance/mod.rs", "fn publish_mode(", "hooks_mode("),
         ("features/privacy/app.rs", "fn privacy_changed(", "hooks_capture("),
