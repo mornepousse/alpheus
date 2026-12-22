@@ -169,3 +169,5 @@ Honest: none of this is visible to the user of the shell. It is paid for by main
 - A shared ask type beyond `PopupAsk`, `Incoming`, `HookEvent`: a line in `docs/decisions.md` first.
 - A guardrail test failing because a file moved: update its path, never loosen it.
 - A visible, doubtful behaviour change: list it, ask the owner before the batch ends.
+
+**B1c done (review fixes).** I1a now counts `Self` inside an `impl App` or `impl X for App` (outside glue lines); the two `Self::` swaps are back to `App::`, so the honest I1a figure is 378 occurrences in 72 files (not 375: the swaps hid two, quick is 20 and privacy 5). `settle` compares `Wanted::of(&facts)` with the host's request when not dirty (`a_change_without_touch_still_gets_the_keyboard_request`, red without the check); the launcher's, the notepad's, the selector's and the picker's deferred draws run before `settle`; the quick arm of `route_answers` guards `quick_action` on its own. Gates: fmt, clippy, workspace tests green; no headless run (only an order and a check changed).
