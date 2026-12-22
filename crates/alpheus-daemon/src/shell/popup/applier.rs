@@ -22,6 +22,12 @@ fn popup_why(why: Why) -> PopupClose {
     }
 }
 
+/// Whether a refused ask of `m` leaves nothing to undo: the notification panel builds nothing
+/// before it opens, and an ask of its own kind that replaced it holds the state now.
+fn nothing_to_undo(why: Refusal, m: ModulePopup) -> bool {
+    m == ModulePopup::Panel || matches!(why, Refusal::Superseded(Asked::Popup(PopupKind::Module(by))) if by == m)
+}
+
 /// An overlay's close reason, whoever asked.
 fn overlay_why(why: Why) -> CloseReason {
     match why {
@@ -45,7 +51,7 @@ impl App {
             let _ = guarded("host answer", || match answer {
                 Answer::Opened(Asked::Popup(PopupKind::Menu)) => log("menu shown"),
                 Answer::Opened(Asked::Popup(PopupKind::Tooltip)) => log("tooltip shown"),
-                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Calendar))) => self.calendar.opened(),
+                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Calendar))) => self.popup.calendar_opened(),
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Quick))) => {
                     if let Some(resumed) = self.quick.opened(&mut self.popup) {
                         let _ = guarded("host quick action", || self.quick_action(resumed));
@@ -69,9 +75,6 @@ impl App {
                 }
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Power))) => {
                     self.power.opened(self.popup.opened_by_verb(), Instant::now());
-                    if let Some(line) = self.power.opened_line() {
-                        log(&line);
-                    }
                 }
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Privacy))) => log("privacy popup shown"),
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Resources))) => resources_opened(&self.bar.config.resources),
@@ -86,11 +89,7 @@ impl App {
                         self.quick_closed();
                     }
                 }
-                Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Calendar)), .. } => self.calendar.closed(),
-                Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Resources)), .. } => self.resources.closed(),
-                Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Power)), .. } => self.power_closed(),
-                Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Timer)), .. } => self.timer_closed(),
-                Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Media)), .. } => self.media.closed(),
+                Answer::Refused { asked: Asked::Popup(PopupKind::Module(m)), why, .. } if !nothing_to_undo(why, m) => self.module_closed(m),
                 Answer::Refused { asked: Asked::Popup(PopupKind::Tooltip), .. } => self.menu.tooltip_refused(&self.popup),
                 // A menu a later ask replaced is that ask's to end; the others leave nothing started.
                 Answer::Refused { asked: Asked::Popup(PopupKind::Menu), why, .. } if !matches!(why, Refusal::Superseded(_)) => {

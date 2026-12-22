@@ -55,7 +55,7 @@ pub(crate) struct TimerApp {
     /// The popup's countdown row, in minutes: kept for the session, never saved.
     pub(crate) minutes: u32,
     /// The popup's own state, from the ask to the close (`rows`, `closed`): nothing while closed.
-    pub(crate) popup: Option<TimerPopup>,
+    popup: Option<TimerPopup>,
     /// When a `--timer popup` verb opened the popup. A second one within 250 ms is ignored: some
     /// compositors fire a key bind twice.
     pub(crate) verb_opened: Option<Instant>,

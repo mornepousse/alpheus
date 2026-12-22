@@ -2823,7 +2823,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let close = function_body(&popup, "pub fn popup_close(");
     // A slider level still waiting for its window is sent before the panel's body goes:
     // the arm's flush runs before the take, its `closed` once the body is dropped.
-    let (flush, take) = (close.find("Some(ModulePopup::Quick) => self.quick_flush()"), close.find("self.popup.take()"));
+    let (flush, take) = (close.find("self.quick_flush()"), close.find("self.popup.take()"));
     assert!(matches!((flush, take), (Some(f), Some(t)) if f < t), "popup_close flushes the sliders first: {close}");
     let (dropped, closed) = (close.find("drop(open)"), close.find("self.module_closed(p)"));
     assert!(matches!((dropped, closed), (Some(d), Some(c)) if d < c), "popup_close must let the quick panel go: {close}");
@@ -3750,9 +3750,11 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     // A held Enter acts once: the menu's key hook hands the keyboard's own repeat
     // flag to the model, never a constant.
     let key_arm = function_body(&popup, "pub(crate) fn popup_key(");
-    assert!(key_arm.contains("PopupBody::Power(_) => self.power_key(k),"), "{key_arm}");
-    let key = function_body(&power_app, "pub(crate) fn power_key(");
-    assert!(key.contains("self.popup.keyboard().repeat()") && key.contains("p.key(k, repeat, now)"), "the repeat reaches the model: {key}");
+    assert!(key_arm.contains("PopupBody::Power =>") && key_arm.contains("self.power.key(k, repeat, now)"), "{key_arm}");
+    assert!(key_arm.contains("self.popup.keyboard().repeat()"), "the keyboard's own flag, never a constant: {key_arm}");
+    let leaf = src("features/power/power_app.rs");
+    let key = function_body(&leaf, "pub(crate) fn key(");
+    assert!(key.contains("p.key(k, repeat, now)"), "the repeat reaches the model: {key}");
 }
 
 /// Whatever closes the timer popup, `TimerApp::sync` drops the one-second tick and an end it showed is seen (read in the source).
@@ -3766,8 +3768,11 @@ fn the_timer_popup_closing_drops_its_tick_and_sees_the_end() {
     let closed_arms = function_body(&src("shell/popup/kinds.rs"), "fn module_closed(").to_string();
     assert!(closed_arms.contains("Timer => self.timer_closed(),"), "popup_close must run the timer's closed hook: {closed_arms}");
     let closed = function_body(&app, "pub(crate) fn timer_closed(");
-    let (seen, sync) = (closed.find("seen_at_close("), closed.find("self.timer.sync("));
+    let (seen, sync) = (closed.find("self.timer.closed()"), closed.find("self.timer.sync("));
     assert!(closed.contains("self.timer_do("), "an end the popup showed is seen: {closed}");
+    let state = src("features/timer/app/state.rs");
+    let leaf = function_body(&state, "pub(crate) fn closed(");
+    assert!(leaf.contains("seen_at_close("), "the leaf names the end to see: {leaf}");
     assert!(matches!((seen, sync), (Some(a), Some(b)) if a < b), "seen first, then the deadline without the seconds: {closed}");
 }
 
@@ -3840,10 +3845,7 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
     assert!(sync.contains("self.bar.privacy.deadline()") && sync.contains("self.privacy.sync_off("), "{sync}");
     assert!(["privacy_timer", "self.privacy."].iter().all(|w| !function_body(&popup, "pub fn popup_close(").contains(w)));
     let closed_arms = function_body(&src("shell/popup/kinds.rs"), "fn module_closed(").to_string();
-    assert!(
-        closed_arms.contains("Calendar | ModulePopup::Privacy | ModulePopup::Resources => {}"),
-        "closing the popup never touches it: {closed_arms}"
-    );
+    assert!(closed_arms.contains("ModulePopup::Privacy => {}"), "closing the popup never touches it: {closed_arms}");
     assert!(!function_body(&popup, "pub fn popup_close(").contains("privacy"), "no flush for it");
     // Each message: a change follows `privacy_changed`; anything else still re-syncs the timer, since
     // an indicator going off changes nothing shown yet, only the deadline (without it, the glyph

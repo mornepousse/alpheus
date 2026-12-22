@@ -10,8 +10,8 @@
 
 use crate::actions::Button;
 use crate::deadline::DeadlineTimer;
-use crate::features::media::popup::{self, MediaAction, MediaPopup, next_deadline};
 use crate::features::media::Players;
+use crate::features::media::popup::{self, MediaAction, MediaPopup, next_deadline};
 use crate::keys::Key;
 use crate::list::Boxed;
 use crate::shell::popup::PopupPointer;

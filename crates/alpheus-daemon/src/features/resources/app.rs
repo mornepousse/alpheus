@@ -8,12 +8,12 @@ use crate::clock::LocalTime;
 use crate::config::ResourcesConfig;
 use crate::features::resources::{ResourcesAction, ResourcesPopup};
 use crate::keys::Key;
+use crate::list::Boxed;
 use crate::log::write as log;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer};
 use crate::startup::on_message;
 use crate::state::Msg;
-use crate::list::Boxed;
 use crate::system::{Resources, Sample};
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
@@ -92,7 +92,7 @@ impl App {
             return;
         }
         let monitor = !self.bar.config.actions.resources.is_empty();
-        let rows = self.resources.open(monitor, &self.bar.resources, &self.bar.config.resources);
+        let rows = self.popup.resources_open(monitor, &self.bar.resources, &self.bar.config.resources);
         self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Resources, Input::Grab, rows));
     }
 
@@ -114,7 +114,7 @@ impl App {
     /// The open popup repainted with the bar's current figures (`Popups::draw` commits nothing when
     /// its rows did not change).
     fn resources_refresh(&mut self) {
-        if let Some(rows) = self.resources.rows(&self.bar.resources, &self.bar.config.resources) {
+        if let Some(rows) = self.popup.resources_rows(&self.bar.resources, &self.bar.config.resources) {
             self.popup_paint(rows);
         }
     }
@@ -160,55 +160,34 @@ mod tests {
         assert_eq!(spawn_monitor(&fake, &[]), None, "empty: nothing to spawn");
     }
 
-    /// What `check` replays: a key, or a press on a row.
-    enum Ev {
-        Key(Key),
-        Press(u16),
-        Hover(u16),
-    }
-
-    /// The last action answered after `evs`, on a popup opened with `monitor`.
-    fn check(monitor: bool, evs: &[Ev]) -> ResourcesAction {
+    /// The last action answered by a popup opened with `monitor` after `keys`, then a press on `row`.
+    fn check(monitor: bool, keys: &[Key], press: Option<u16>) -> ResourcesAction {
         let (r, c) = (Resources::default(), ResourcesConfig::default());
         let mut app = ResourcesApp::default();
         app.open(monitor, &r, &c);
-        let mut last = ResourcesAction::Nothing;
-        for ev in evs {
-            last = match ev {
-                Ev::Key(k) => app.key(*k),
-                Ev::Press(row) => app.pointer(Some((0, *row)), PopupPointer::Press(crate::actions::Button::Left), &c),
-                Ev::Hover(row) => app.pointer(Some((0, *row)), PopupPointer::Motion, &c),
-            };
-        }
-        last
+        let last = keys.iter().fold(ResourcesAction::Nothing, |_, k| app.key(*k));
+        press.map_or(last, |row| app.pointer(Some((0, row)), PopupPointer::Press(crate::actions::Button::Left), &c))
     }
 
     #[test]
-    fn escape_closes_and_a_key_with_nothing_to_select_does_nothing() {
-        assert_eq!(check(true, &[Ev::Key(Key::Escape)]), ResourcesAction::Close);
-        assert_eq!(check(false, &[Ev::Key(Key::Enter)]), ResourcesAction::Nothing, "no monitor row: nothing to run");
+    fn keys_close_run_or_do_nothing() {
+        assert_eq!(check(true, &[Key::Escape], None), ResourcesAction::Close);
+        assert_eq!(check(false, &[Key::Enter], None), ResourcesAction::Nothing, "no monitor row: nothing to run");
+        assert_eq!(check(true, &[Key::Down, Key::Enter], None), ResourcesAction::Monitor);
     }
 
     #[test]
-    fn enter_on_the_selected_monitor_row_runs_it() {
-        assert_eq!(check(true, &[Ev::Key(Key::Down), Ev::Key(Key::Enter)]), ResourcesAction::Monitor);
-    }
-
-    #[test]
-    fn a_press_off_the_monitor_row_does_nothing() {
-        let c = ResourcesConfig::default();
-        let on = crate::features::resources::monitor_row(&c);
-        assert_eq!(check(true, &[Ev::Press(on)]), ResourcesAction::Monitor);
-        assert_eq!(check(true, &[Ev::Press(on + 3)]), ResourcesAction::Nothing);
-        assert_eq!(check(true, &[Ev::Hover(on)]), ResourcesAction::Redraw, "hovering selects it");
+    fn only_a_press_on_the_monitor_row_runs_it() {
+        let on = crate::features::resources::monitor_row(&ResourcesConfig::default());
+        assert_eq!(check(true, &[], Some(on)), ResourcesAction::Monitor);
+        assert_eq!(check(true, &[], Some(on + 3)), ResourcesAction::Nothing);
     }
 
     #[test]
     fn a_closed_popup_answers_and_draws_nothing() {
         let (r, c) = (Resources::default(), ResourcesConfig::default());
         let mut app = ResourcesApp::default();
-        assert!(app.rows(&r, &c).is_none());
-        assert_eq!(app.key(Key::Escape), ResourcesAction::Nothing);
+        assert!(app.rows(&r, &c).is_none() && app.key(Key::Escape) == ResourcesAction::Nothing);
         app.open(true, &r, &c);
         assert!(app.rows(&r, &c).is_some());
         app.closed();

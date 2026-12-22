@@ -32,7 +32,6 @@ fn a_popup_close_is_flush_then_drop_then_closed() {
     let code = production_code_without_comments(&std::fs::read_to_string(&path).unwrap());
     let body = function_body(&code, "fn popup_close(");
     let at = |needle: &str| body.find(needle).unwrap_or_else(|| panic!("popup_close lost `{needle}`: {body}"));
-    let order =
-        [at("Some(ModulePopup::Quick) => self.quick_flush()"), at("self.popup.take()"), at("drop(open)"), at("self.module_closed(p)")];
+    let order = [at("self.quick_flush()"), at("self.popup.take()"), at("drop(open)"), at("self.module_closed(p)")];
     assert!(order.windows(2).all(|w| w[0] < w[1]), "flush, take, drop, closed must come in that order: {order:?}");
 }

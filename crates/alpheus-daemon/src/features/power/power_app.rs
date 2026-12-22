@@ -77,11 +77,6 @@ impl PowerApp {
         self.menu.as_ref().and_then(Power::deadline)
     }
 
-    /// The log line of the open menu (what it lists).
-    pub(crate) fn opened_line(&self) -> Option<String> {
-        self.menu.as_ref().map(|m| format!("power menu shown ({})", m.describe()))
-    }
-
     /// Arms the timer at the menu's deadline, removes it without one.
     pub(crate) fn sync_deadline<D: 'static>(
         &mut self,
@@ -100,6 +95,9 @@ impl PowerApp {
     /// The menu opened: by the verb (`Some(now)`) or by a click, which has no verb press to repeat.
     pub(crate) fn opened(&mut self, by_verb: bool, now: Instant) {
         self.verb_opened = by_verb.then_some(now);
+        if let Some(menu) = &self.menu {
+            log(&format!("power menu shown ({})", menu.describe()));
+        }
     }
 
     pub(crate) fn verb_opened(&self) -> Option<Instant> {
@@ -159,7 +157,6 @@ mod tests {
         assert_eq!(p.key(Key::Escape, false, now), PowerAction::Nothing, "no menu: nothing");
         assert!(p.rows().is_none() && p.deadline().is_none());
         assert!(p.open(&BarConfig::default()).is_some());
-        assert!(p.opened_line().is_some_and(|l| l.starts_with("power menu shown (")));
         assert_eq!(p.key(Key::Escape, false, now), PowerAction::Close);
         let l: EventLoop<'static, ()> = EventLoop::try_new().unwrap();
         p.closed(Some(&l.handle()), noop);

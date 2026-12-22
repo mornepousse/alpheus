@@ -19,7 +19,10 @@ use crate::shell::popup::{Anchor as PopupAnchor, PopupClose, PopupPointer};
 pub(crate) enum CalendarOut {
     Nothing,
     /// Open the popup under `anchor` with these rows.
-    Open { anchor: PopupAnchor, rows: Boxed },
+    Open {
+        anchor: PopupAnchor,
+        rows: Boxed,
+    },
     /// Close it.
     Close(PopupClose),
     /// Paint these rows (another month).

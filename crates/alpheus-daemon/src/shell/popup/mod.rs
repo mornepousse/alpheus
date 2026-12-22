@@ -469,10 +469,7 @@ impl App {
                 self.menu_action(action, self.popup.keyboard().time());
             }
             PopupBody::Tooltip(_) => {}
-            PopupBody::Calendar => {
-                let out = self.calendar.key(k);
-                self.popup.calendar(out);
-            }
+            PopupBody::Calendar => self.popup.calendar_key(k),
             PopupBody::Media => {
                 let action = self.media.key(self.bus.media().map(|m| m.players()), k);
                 self.media_action(action);
@@ -486,7 +483,7 @@ impl App {
             }
             PopupBody::Privacy => self.privacy_key(k),
             PopupBody::Resources => {
-                let action = self.resources.key(k);
+                let action = self.popup.resources_key(k);
                 self.resources_action(action);
             }
             PopupBody::Timer => {
@@ -534,10 +531,7 @@ impl App {
                     self.popup_close(PopupClose::HoverEnded);
                 }
             }
-            PopupBody::Calendar => {
-                let out = self.calendar.pointer(kind);
-                self.popup.calendar(out);
-            }
+            PopupBody::Calendar => self.popup.calendar_pointer(kind),
             PopupBody::Media => {
                 let action = self.media.pointer(self.bus.media().map(|m| m.players()), cell, kind);
                 self.media_action(action);
@@ -550,7 +544,7 @@ impl App {
             }
             PopupBody::Privacy => {}
             PopupBody::Resources => {
-                let action = self.resources.pointer(cell, kind, &self.bar.config.resources);
+                let action = self.popup.resources_pointer(cell, kind, &self.bar.config.resources);
                 self.resources_action(action);
             }
             PopupBody::Timer => {

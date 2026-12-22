@@ -46,7 +46,9 @@ fn power_countdown_closed_popup_disarms_the_timer() {
     let (due, sync) = (tick.find(".due("), tick.rfind("app.power_timer_sync()"));
     assert!(matches!((due, sync), (Some(d), Some(s)) if d < s), "the timer re-synced after every tick: {tick}");
     let sync = function_body(&power_app, "pub(crate) fn power_timer_sync(");
-    assert!(sync.contains("p.deadline()") && sync.contains("_ => None"), "no menu, no deadline: {sync}");
+    assert!(sync.contains("self.power.deadline()"), "the menu's own deadline: {sync}");
+    let deadline = function_body(&power_object, "pub(crate) fn deadline(");
+    assert!(deadline.contains("self.menu.as_ref().and_then(Power::deadline)"), "no menu, no deadline: {deadline}");
     let app = function_body(&wayland, "pub struct App {");
     for word in ["Countdown", "counting"] {
         assert!(!app.contains(word), "a field of App holds {word}: the countdown belongs to the menu");
