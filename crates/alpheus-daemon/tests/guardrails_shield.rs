@@ -24,8 +24,11 @@ fn relative_path(p: &Path) -> String {
 }
 
 /// The files of Shield mode whose guardrails read them all.
-const SHIELD_FILES: [&str; 5] = [
+const SHIELD_FILES: [&str; 8] = [
     "features/shield/app/mod.rs",
+    "features/shield/app/leaf.rs",
+    "features/shield/app/ctx.rs",
+    "features/shield/app/out.rs",
     "features/shield/mod.rs",
     "features/shield/run/mod.rs",
     "features/shield/usb/mod.rs",
@@ -171,17 +174,17 @@ fn a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands() {
     assert_eq!(body.matches("exec.capture(").count(), 1);
     // A failed switch and a deadline are judged after one look at the flag.
     let app = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "features/shield/app/mod.rs").expect("features/shield/app/mod.rs").1,
+        &files.iter().find(|(p, _)| relative_path(p) == "features/shield/app/leaf.rs").expect("features/shield/app/leaf.rs").1,
     );
-    let mail = function_body(&app, "fn shield_mail(");
+    let mail = function_body(&app, "fn mail(");
     assert!(
-        mail.find("self.shield_readable()").expect("a read in shield_mail") < mail.find("model.done(").expect("model.done"),
-        "shield_mail reads the flag before it judges a failed switch"
+        mail.find("self.readable(ctx)").expect("a read in mail") < mail.find("model.done(").expect("model.done"),
+        "mail reads the flag before it judges a failed switch"
     );
-    let tick = function_body(&app, "fn shield_tick(");
+    let tick = function_body(&app, "fn tick(");
     assert!(
-        tick.find("shield_readable()").expect("a read in shield_tick") < tick.find("model.expired(").expect("expired"),
-        "shield_tick reads the flag before it judges the deadline, watched or not"
+        tick.find("self.readable(ctx)").expect("a read in tick") < tick.find("model.expired(").expect("expired"),
+        "tick reads the flag before it judges the deadline, watched or not"
     );
     assert!(!tick.contains("flag_is_watched"), "the deadline's read does not depend on the watch");
     let startup =
