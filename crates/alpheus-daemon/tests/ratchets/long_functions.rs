@@ -10,8 +10,8 @@ pub const SLACK: usize = 10;
 /// Production functions over the ceiling (workspace path, function name, lines).
 pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/features/captures/pick_app/mod.rs", "paint", 66),
-    ("crates/alpheus-daemon/src/compositor/hypr.rs", "apply", 66),
-    ("crates/alpheus-daemon/src/compositor/mango.rs", "state", 81),
+    ("crates/alpheus-compositor/src/compositor/hypr.rs", "apply", 66),
+    ("crates/alpheus-compositor/src/compositor/mango.rs", "state", 81),
     ("crates/alpheus-daemon/src/features/hooks/mod.rs", "env", 66),
     ("crates/alpheus-daemon/src/features/launcher/calc/mod.rs", "lex_number", 64),
     ("crates/alpheus-daemon/src/features/launcher/desktop/mod.rs", "parse", 70),
@@ -41,7 +41,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/session_bus/watcher.rs", "handle", 72),
     ("crates/alpheus-daemon/src/sources/dbus/mod.rs", "start", 76),
     ("crates/alpheus-daemon/src/sources/dbus/run.rs", "run_supervised", 79),
-    ("crates/alpheus-daemon/src/sources/mod.rs", "supervise", 67),
+    ("crates/alpheus-sources/src/supervise.rs", "supervise", 67),
     ("crates/alpheus-daemon/src/wayland/mod.rs", "new", 82),
     ("crates/alpheus-daemon/src/wayland/layer.rs", "closed", 65),
 ];
