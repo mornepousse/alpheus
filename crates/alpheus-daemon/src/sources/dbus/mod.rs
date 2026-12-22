@@ -46,10 +46,9 @@ pub mod upower;
 pub mod vpn;
 pub mod wifi;
 
-#[cfg(test)]
-#[path = "../../../tests/support/busctl_wire.rs"]
-mod busctl_wire;
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
+pub mod busctl_wire;
+#[cfg(any(test, feature = "testing"))]
 pub mod fake;
 
 use alpheus_base::log::write as log;

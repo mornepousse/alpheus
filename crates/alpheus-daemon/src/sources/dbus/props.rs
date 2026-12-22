@@ -96,7 +96,7 @@ impl Props {
 /// An ObjectManager's objects: path → interface → properties.
 pub type Objects = BTreeMap<String, BTreeMap<String, Props>>;
 
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub mod busctl {
     //! The JSON printed by `busctl --system --json=short call …`, as recorded
     //! in tests/fixtures/dbus-*.json.
