@@ -16,6 +16,7 @@ alpheus-surface = { path = "crates/alpheus-surface" }
 alpheus-card = { path = "crates/alpheus-card" }
 alpheus-base = { path = "crates/alpheus-base" }
 alpheus-config = { path = "crates/alpheus-config" }
+alpheus-vocab = { path = "crates/alpheus-vocab" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"

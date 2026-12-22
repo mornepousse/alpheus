@@ -116,6 +116,7 @@ dependencies = [
  "alpheus-launch",
  "alpheus-paint",
  "alpheus-surface",
+ "alpheus-vocab",
  "cosmic-text",
  "dbus",
  "insta",
@@ -216,6 +217,10 @@ dependencies = [
  "smithay-client-toolkit",
  "xkeysym",
 ]
+
+[[package]]
+name = "alpheus-vocab"
+version = "0.4.11"
 
 [[package]]
 name = "alpheus-wifi-qr"
