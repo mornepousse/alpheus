@@ -5,6 +5,7 @@
 pub const OVER: &[(&str, usize)] = &[
     ("crates/alpheus-base/src/log.rs", 88),
     ("crates/alpheus-base/src/sys.rs", 82),
+    ("crates/alpheus-base/src/state_file.rs", 389),
     ("crates/alpheus-center/src/app/action.rs", 110),
     ("crates/alpheus-center/src/app/keymap.rs", 108),
     ("crates/alpheus-center/src/app/mouse.rs", 261),
@@ -71,7 +72,6 @@ pub const OVER: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/sources/mango.rs", 279),
     ("crates/alpheus-daemon/src/sources/sway/mod.rs", 127),
     ("crates/alpheus-daemon/src/state.rs", 322),
-    ("crates/alpheus-daemon/src/state_file.rs", 389),
     ("crates/alpheus-lock/src/auth.rs", 378),
     ("crates/alpheus-lock/src/field.rs", 263),
     ("crates/alpheus-lock/src/instance.rs", 154),
