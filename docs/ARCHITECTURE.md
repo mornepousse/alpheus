@@ -232,8 +232,8 @@ them, never in a sweep.
 - A feature asks for the keyboard (`keyboard_acquire` and `keyboard_release`, 16 call sites),
   paints a popup (`popup_paint`, from 10 features) and closes the other overlays at the top of its
   opener. Each of these is a command; the target derives them.
-- `App` has 341 methods and 131 free functions over `App` (`APP_METHODS`, `APP_FREE_FNS`); the
-  figures are in `ratchets/`. By file the rows add to 347 (259 under `features/`, 88 in the root: the
+- `App` has 327 methods and 131 free functions over `App` (`APP_METHODS`, `APP_FREE_FNS`); the
+  figures are in `ratchets/`. By file the rows add to 333 (243 under `features/`, 90 in the root: the
   mappers of `startup/route/`, the dispatch, the Wayland glue); the target is about 60 in all. The
   projection from here is 150 to 200: what is left in `features/` are the methods that need
   more than two other objects, and they leave only when their leaf takes its reads as arguments.
@@ -241,7 +241,10 @@ them, never in a sweep.
   feature's state in a `map_` body; `map_displays` 1, `map_dnd` 1, `map_shield` 2 are left).
   The OSD is a leaf (`osd/app/mod.rs`, `OsdApp` and its `Out`; its Wayland glue is the child module
   `surface.rs`, so the fields are private); the wallpaper's backdrop events and the pad's key are the
-  leaves' (`wallpaper::Out`, `NotesApp::key`); what stays glue and why is in the plan's L2a note.
+  leaves' (`wallpaper::Out`, `NotesApp::key`); the area selector and the colour picker are leaves too
+  (`SelectSurface` and `PickSurface` answer `SelectOut` and `PickOut`; `map_select` and `map_pick`
+  route; the surfaces' creation stays glue); what stays glue and why is in the plan's L2a and L2b notes.
+  The bell's view and the active player still reach the OSD through `osd_hear`, a counted transition.
 - Features still name `App` in their `app.rs`, and the methods that must stay on `App` live there
   (`battery_deliver` is one). That is the old rule at work; the target removes it, feature by feature.
 
