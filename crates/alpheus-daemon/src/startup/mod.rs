@@ -764,8 +764,7 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
         }
         after_dispatch(state);
         after_dispatch_windows(state);
-        // The asks of the pass, the keyboard's request, the paint; then the answers owners read themselves.
-        drop(crate::shell::host::settle(state, App::route_answers));
+        // The deferred draws first: a draw that panics has its fail path seen by this pass's keyboard request.
         // A launcher draw that found both buffers busy, done now if one was released.
         state.launcher_guarded("deferred draw", |app| {
             if app.launcher.as_ref().is_some_and(|o| o.redraw_due()) {
@@ -775,6 +774,8 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
         state.notes_guarded("deferred draw", |app| app.notes.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
         state.select_guarded("deferred draw", |app| app.select.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
         state.pick_guarded("deferred draw", |app| app.pick_after_dispatch());
+        // The asks of the pass, the keyboard's request, the paint; then the answers owners read themselves.
+        drop(crate::shell::host::settle(state, App::route_answers));
         // Outside the dispatch: a released keyboard's last reference (`retired`).
         state.popup.drain_retired();
         // After the whole batch (so any `output_destroyed` paired with a
