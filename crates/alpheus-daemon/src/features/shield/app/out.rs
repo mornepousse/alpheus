@@ -45,15 +45,11 @@ impl Out {
     }
 
     pub(crate) fn spawned(job: Job, generation: u64, argv: Vec<String>) -> Out {
-        let mut out = Out::default();
-        out.spawn[0] = Some((job, generation, argv));
-        out
+        Out { spawn: [Some((job, generation, argv)), None], ..Out::default() }
     }
 
     pub(crate) fn noticed(kind: NoticeKind) -> Out {
-        let mut out = Out::default();
-        out.notices[0] = Some(kind);
-        out
+        Out { notices: [Some(kind), None, None], ..Out::default() }
     }
 
     pub(crate) fn with_quick(quick: QuickOut) -> Out {

@@ -473,10 +473,7 @@ fn the_displays_timer_is_synced_once_the_loop_exists() {
     let prod = production_code(&text);
     let set = "state.loop_handle = Some(handle.clone());";
     let at = prod.find(set).unwrap_or_else(|| panic!("{set} not found in startup.rs"));
-    assert!(
-        prod[at + set.len()..].trim_start().starts_with("state.map_displays("),
-        "the displays timer synced right after the loop handle"
-    );
+    assert!(prod[at + set.len()..].trim_start().starts_with("state.map_displays("), "displays synced after the loop handle");
 }
 
 /// The daemon stopping sends a trial's state from before while the app (its

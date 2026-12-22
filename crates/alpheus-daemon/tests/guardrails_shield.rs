@@ -27,8 +27,8 @@ fn relative_path(p: &Path) -> String {
 const SHIELD_FILES: [&str; 8] = [
     "features/shield/app/mod.rs",
     "features/shield/app/leaf.rs",
-    "features/shield/app/ctx.rs",
     "features/shield/app/out.rs",
+    "features/shield/app/step.rs",
     "features/shield/mod.rs",
     "features/shield/run/mod.rs",
     "features/shield/usb/mod.rs",
@@ -178,12 +178,12 @@ fn a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands() {
     );
     let mail = function_body(&app, "fn mail(");
     assert!(
-        mail.find("self.readable(ctx)").expect("a read in mail") < mail.find("model.done(").expect("model.done"),
+        mail.find("self.readable(quick_open, now)").expect("a read in mail") < mail.find("model.done(").expect("model.done"),
         "mail reads the flag before it judges a failed switch"
     );
     let tick = function_body(&app, "fn tick(");
     assert!(
-        tick.find("self.readable(ctx)").expect("a read in tick") < tick.find("model.expired(").expect("expired"),
+        tick.find("self.readable(quick_open, now)").expect("a read in tick") < tick.find("model.expired(").expect("expired"),
         "tick reads the flag before it judges the deadline, watched or not"
     );
     assert!(!tick.contains("flag_is_watched"), "the deadline's read does not depend on the watch");
