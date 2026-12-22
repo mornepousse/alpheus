@@ -75,11 +75,6 @@ impl VoiceArg {
     pub fn as_os(&self) -> &OsStr {
         OsStr::new(&self.0)
     }
-
-    #[cfg(test)]
-    pub fn for_test(value: &str) -> VoiceArg {
-        VoiceArg(value.to_string())
-    }
 }
 
 /// `[voice]`: both halves are off while their engine's argv is absent (`docs/configuration.md`).
