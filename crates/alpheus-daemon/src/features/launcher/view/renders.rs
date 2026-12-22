@@ -5,7 +5,7 @@
 use super::frame_tests::painted;
 use super::tests::{PINNED, panel_box, typed};
 use crate::keys::Key;
-use crate::painter::doc_renders::write_png;
+use crate::painter::testing::write_png;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::presets::preset;
 use alpheus_config::config::{DEFAULT_HEIGHT, FontConfig};

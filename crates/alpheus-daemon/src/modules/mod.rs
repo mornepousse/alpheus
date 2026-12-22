@@ -26,11 +26,11 @@ use crate::tooltips;
 use alpheus_config::config::{ModuleId, OsdConfig};
 use alpheus_vocab::vocab::ModulePopup;
 
-pub(crate) use alpheus_config::config::Needs;
+pub use alpheus_config::config::Needs;
 
 /// `Needs::of`: the needs are the config tree's type, which knows no module's row, so the sum over
 /// `MODULES` is this trait's.
-pub(crate) trait NeedsOf {
+pub trait NeedsOf {
     /// What `modules` ask for together.
     fn of(modules: &[ModuleId]) -> Needs;
 }
@@ -44,7 +44,7 @@ impl NeedsOf for Needs {
 /// What `modules` ask for, with the OSD's kinds when `osd` is among them: each kind brings the source
 /// it reads (`OsdKind::needs`), and kinds without the module bring nothing. See docs/decisions.md,
 /// "An OSD kind is opt-in and brings the source it reads".
-pub(crate) fn needs_of(modules: &[ModuleId], osd: &OsdConfig) -> Needs {
+pub fn needs_of(modules: &[ModuleId], osd: &OsdConfig) -> Needs {
     let needs = Needs::of(modules);
     if !modules.contains(&ModuleId::Osd) {
         return needs;
@@ -53,7 +53,7 @@ pub(crate) fn needs_of(modules: &[ModuleId], osd: &OsdConfig) -> Needs {
 }
 
 /// One module's facts.
-pub(crate) struct ModuleSpec {
+pub struct ModuleSpec {
     /// The module itself; equals the row's index. Read by the tests that pin the row to `ModuleId`.
     #[cfg_attr(not(test), allow(dead_code))]
     pub id: ModuleId,
@@ -84,7 +84,7 @@ pub(crate) struct ModuleSpec {
 
 /// `ModuleId::spec`: the id is the config tree's type, the table is here, so the lookup is this
 /// trait's.
-pub(crate) trait ModuleRow {
+pub trait ModuleRow {
     /// The module's row of `MODULES`.
     fn spec(self) -> &'static ModuleSpec;
 }

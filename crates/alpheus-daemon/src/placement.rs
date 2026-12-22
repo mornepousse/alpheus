@@ -133,13 +133,13 @@ fn tab_inset(output_width: Option<u32>) -> u32 {
 
 /// Logical px a style's band sits inside its surface from the top, left and right: `halo`'s glow
 /// room, 0 elsewhere. Placement, painter, opaque region and pointer all read it.
-pub(crate) fn band_inset(style: BarStyle) -> u32 {
+pub fn band_inset(style: BarStyle) -> u32 {
     if style.parts().surface == Surface::Halo { HALO_INSET } else { 0 }
 }
 
 /// Logical px a style's band sits inside its surface from the top: `halo`'s glow room, and the
 /// notch's margin (its surface starts at the output's top edge). 0 elsewhere.
-pub(crate) fn band_top(style: BarStyle) -> u32 {
+pub fn band_top(style: BarStyle) -> u32 {
     match style.parts().shape {
         Shape::Notch => FLOAT_MARGIN,
         _ => band_inset(style),
@@ -148,7 +148,7 @@ pub(crate) fn band_top(style: BarStyle) -> u32 {
 
 /// A style's band offset inside its surface, logical px: from the left (and right), and from the
 /// top (`band_inset`, `band_top`). The popups' anchors move by it.
-pub(crate) fn band_offset(style: BarStyle) -> (u32, u32) {
+pub fn band_offset(style: BarStyle) -> (u32, u32) {
     (band_inset(style), band_top(style))
 }
 

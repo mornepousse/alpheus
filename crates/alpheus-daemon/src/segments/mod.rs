@@ -73,7 +73,7 @@ pub const DEVICE_MAX: u16 = 16;
 /// A module's icon: its fixed hue when `module_colors` is `icons` or `full`,
 /// `base` otherwise. Only for a module in its normal state: warn, error and the dimmed states
 /// never go through here.
-pub(crate) fn icon_style(mc: ModuleColors, hue: Hue, base: Style) -> Style {
+pub fn icon_style(mc: ModuleColors, hue: Hue, base: Style) -> Style {
     if mc == ModuleColors::None { base } else { Style::hue(hue) }
 }
 
@@ -115,7 +115,7 @@ pub(crate) fn launcher() -> Segment {
 /// The power button: ⏻ alone, one click zone; none when its menu would have no row (`[quick]`'s
 /// lock, logout, reboot and poweroff all empty or hidden by `[power] builtins = false`, and no
 /// `[[power.entry]]`).
-pub(crate) fn power(c: &BarConfig) -> Option<Segment> {
+pub fn power(c: &BarConfig) -> Option<Segment> {
     any_power_rows(c).then(|| module_segment(ModuleId::Power, vec![piece(POWER.to_string(), Style::NORMAL)]))
 }
 
@@ -151,7 +151,7 @@ pub(crate) fn privacy(p: &CaptureView) -> Option<Segment> {
 
 /// Whether the menu has any row: the ⏻ button, `--power` and the Tools built-in exist only then.
 /// `!rows(c).is_empty()` without building the list (the bar asks at every layout).
-pub(crate) fn any_power_rows(c: &BarConfig) -> bool {
+pub fn any_power_rows(c: &BarConfig) -> bool {
     (c.power.builtins && c.quick.any_session_command()) || !c.power.entry.is_empty()
 }
 
@@ -287,7 +287,7 @@ pub const HOT: i16 = 85;
 
 /// A byte rate, at most five cells: `0B`..`999B`, then `K`, `M`, `G` (1024 steps, one decimal under
 /// 10, none above), the number capped at 9999 (`9999G`).
-pub(crate) fn rate(bytes_per_s: u64) -> String {
+pub fn rate(bytes_per_s: u64) -> String {
     if bytes_per_s < 1000 {
         return format!("{bytes_per_s}B");
     }

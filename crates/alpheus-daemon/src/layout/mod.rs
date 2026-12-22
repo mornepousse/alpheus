@@ -93,22 +93,22 @@ fn spacing(style: BarStyle) -> Spacing {
     }
 }
 
-pub(crate) struct Piece {
-    pub(crate) text: String,
-    pub(crate) style: Style,
-    pub(crate) target: Option<Target>,
+pub struct Piece {
+    pub text: String,
+    pub style: Style,
+    pub target: Option<Target>,
 }
 
-pub(crate) struct Segment {
-    pub(crate) module: ModuleId,
-    pub(crate) pieces: Vec<Piece>,
-    pub(crate) elastic: bool,
+pub struct Segment {
+    pub module: ModuleId,
+    pub pieces: Vec<Piece>,
+    pub elastic: bool,
     /// Click zone covering the whole segment (system modules); `None`: only
     /// the pieces' own zones (workspaces), or none (title, clock).
-    pub(crate) target: Option<Target>,
+    pub target: Option<Target>,
     /// The block styles give this segment's block no hue (the neutral fill): a state wins over the
     /// hue (a paused media).
-    pub(crate) withhold_hue: bool,
+    pub withhold_hue: bool,
 }
 
 impl Segment {
@@ -188,7 +188,7 @@ pub(crate) fn window(state: &Feed<CompositorState>, mc: ModuleColors) -> Option<
 }
 
 /// The clock is a click zone only when a left click opens the calendar (`[clock] calendar`).
-pub(crate) fn bar_clock(bar: &Bar) -> Segment {
+pub fn bar_clock(bar: &Bar) -> Segment {
     let pieces = match &bar.clock {
         None => vec![piece("…", Style::MUTED)],
         Some(h) => {

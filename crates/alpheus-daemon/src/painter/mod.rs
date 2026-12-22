@@ -49,6 +49,8 @@ mod style_tests;
 #[cfg(test)]
 mod surface_tests;
 mod surfaces;
+#[cfg(any(test, feature = "testing"))]
+pub mod testing;
 
 use crate::background;
 pub use crate::background::{Background, BarGeometry, Rect, opaque_rects};

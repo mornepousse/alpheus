@@ -4,6 +4,7 @@
 //! are the others'.
 
 use super::shape_tests::fonts;
+use super::testing::write_png;
 use super::*;
 use crate::placement::Placement;
 use crate::state::{Bar, Msg};
@@ -103,15 +104,6 @@ fn render(p: &mut Fonts, style: BarStyle, module_colors: ModuleColors) -> (u32, 
         }
     }
     (ow, oh, rgb)
-}
-
-pub(crate) fn write_png(path: &Path, w: u32, h: u32, rgb: &[u8]) {
-    let file = std::io::BufWriter::new(std::fs::File::create(path).expect("create the image"));
-    let mut encoder = png::Encoder::new(file, w, h);
-    encoder.set_color(png::ColorType::Rgb);
-    encoder.set_depth(png::BitDepth::Eight);
-    encoder.set_compression(png::Compression::High);
-    encoder.write_header().expect("png header").write_image_data(rgb).expect("png data");
 }
 
 #[test]

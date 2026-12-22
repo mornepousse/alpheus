@@ -189,7 +189,7 @@ pub(crate) fn timer(bar: &Bar) -> Option<String> {
 
 /// The text a rest of the pointer on `m` shows: its own line, then what its secondary clicks do;
 /// nothing when the module has nothing to say of itself (a feed still waiting).
-pub(crate) fn module(bar: &Bar, m: ModuleId) -> Option<String> {
+pub fn module(bar: &Bar, m: ModuleId) -> Option<String> {
     let text = (m.spec().tooltip?)(bar)?;
     Some(match clicks(bar, m) {
         Some(c) => format!("{text}{JOIN}{c}"),
