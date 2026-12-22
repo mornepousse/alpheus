@@ -3392,20 +3392,20 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
     assert!(!glue.contains("Command::new") && !glue.contains("thread::"), "no process, no thread");
 }
 
-/// The module tooltips (`tooltips/mod.rs`, and the battery's in `features/battery/chip/mod.rs`) tell what the bar
+/// The module tooltips (`tooltips/mod.rs`, and the battery's in `segments/battery/mod.rs`) tell what the bar
 /// already draws, nothing more
 /// (docs/decisions.md, "A tooltip spells out only what the bar draws"): no field holding a network's name, a sink or source label, the sink list, the window
 /// list, a notification's sender, app name or summary, a device label or a window's app id is read
 /// there. Like every pure file, they log nothing and have no panicking path. A peripheral's `name`
 /// cannot be told from the other `name`s by a word search: the unit test
-/// `the_battery_tooltip_names_kinds_never_devices` (`features/battery/chip/tests.rs`) guards `Peripheral.name`.
-/// `chip/mod.rs` indexes its eleven glyphs by a clamped percentage, so the index check reads only its
+/// `the_battery_tooltip_names_kinds_never_devices` (`segments/battery/tests.rs`) guards `Peripheral.name`.
+/// `segments/battery/mod.rs` indexes its eleven glyphs by a clamped percentage, so the index check reads only its
 /// `tooltip` and `kind`.
 #[test]
 fn tooltips_name_no_private_field() {
     let files = source_files();
     let read = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    for name in ["tooltips/mod.rs", "features/battery/chip/mod.rs"] {
+    for name in ["tooltips/mod.rs", "segments/battery/mod.rs"] {
         let production = production_code(read(name));
         let words = "ssid sink_name source_name sinks toplevels identity bus_name class app_name summary sender label";
         for word in words.split(' ') {
