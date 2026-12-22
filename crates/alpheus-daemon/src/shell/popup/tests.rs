@@ -351,3 +351,17 @@ fn a_popup_reads_shift_enter_as_enter() {
     let ctrl = Mods { ctrl: true, ..Mods::default() };
     assert_eq!(popup_key_of(&event(46, key::c, "\u{3}"), ctrl, false), None);
 }
+
+/// A refused ask undoes what its leaf built, except for the panel (nothing built) and when an ask of
+/// the same kind replaced it (that one holds the state now).
+#[test]
+fn a_refusal_undoes_the_leafs_state_unless_its_own_kind_replaced_it() {
+    use super::applier::nothing_to_undo;
+    use crate::shell::host::{Asked, PopupKind, Refusal};
+    let asked = |m| Asked::Popup(PopupKind::Module(m));
+    assert!(nothing_to_undo(Refusal::Superseded(asked(ModulePopup::Timer)), ModulePopup::Timer), "the same kind holds the state");
+    assert!(!nothing_to_undo(Refusal::Superseded(asked(ModulePopup::Power)), ModulePopup::Timer), "another kind: undo");
+    assert!(!nothing_to_undo(Refusal::Superseded(Asked::Popup(PopupKind::Menu)), ModulePopup::Timer));
+    assert!(!nothing_to_undo(Refusal::Unavailable, ModulePopup::Calendar), "a failed prepare: undo");
+    assert!(nothing_to_undo(Refusal::Unavailable, ModulePopup::Panel), "the panel builds nothing before it opens");
+}

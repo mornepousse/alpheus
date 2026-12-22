@@ -24,7 +24,7 @@ fn popup_why(why: Why) -> PopupClose {
 
 /// Whether a refused ask of `m` leaves nothing to undo: the notification panel builds nothing
 /// before it opens, and an ask of its own kind that replaced it holds the state now.
-fn nothing_to_undo(why: Refusal, m: ModulePopup) -> bool {
+pub(super) fn nothing_to_undo(why: Refusal, m: ModulePopup) -> bool {
     m == ModulePopup::Panel || matches!(why, Refusal::Superseded(Asked::Popup(PopupKind::Module(by))) if by == m)
 }
 
