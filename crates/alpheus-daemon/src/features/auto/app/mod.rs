@@ -210,14 +210,17 @@ impl App {
             orders,
             serving,
             &mut |on| {
-                let started = match self.shield.as_mut().map(|s| s.switch(on)) {
-                    Some(Ok(out)) => {
-                        self.map_shield(out);
-                        Ok(())
+                let mut started = Err(crate::features::shield::ERR_NOT_CONFIGURED);
+                self.with_shield(|s| match s.switch(on) {
+                    Ok(out) => {
+                        started = Ok(());
+                        out
                     }
-                    Some(Err(why)) => Err(why),
-                    None => Err(crate::features::shield::ERR_NOT_CONFIGURED),
-                };
+                    Err(why) => {
+                        started = Err(why);
+                        Default::default()
+                    }
+                });
                 shield_started(&mut self.auto, started);
             },
             &mut |unique, control| players.push((unique.to_string(), control)),

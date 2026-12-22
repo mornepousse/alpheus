@@ -164,8 +164,13 @@ pub(super) fn activate(app: &mut App, a: Activation) {
                 // The Shield picker: a chosen position runs `allow`, the client hears Done
                 // (or why not); typed text and every other answer run nothing.
                 ScriptOwner::Shield(ids) => {
-                    let (answer, out) = crate::features::shield::ShieldApp::picked_by(app.shield.as_mut(), &ids, reply, Instant::now());
-                    app.map_shield(out);
+                    let mut answered = None;
+                    app.with_shield(|s| {
+                        let (answer, out) = s.picked(&ids, reply, Instant::now());
+                        answered = Some(answer);
+                        out
+                    });
+                    let answer = answered.unwrap_or_else(crate::features::shield::ShieldApp::picked_off);
                     if let Some(p) = pending {
                         p.reply(&answer);
                     }

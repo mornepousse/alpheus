@@ -102,9 +102,11 @@ impl App {
             // The one path: persisted, given to the server, then (notify_act) the bubbles and
             // this panel follow.
             PanelAction::ToggleDnd => {
-                let on = !self.dnd.on();
-                let out = self.dnd.set(on);
-                self.map_dnd(out);
+                let mut on = false;
+                self.with_dnd(|d| {
+                    on = !d.on();
+                    d.set(on)
+                });
                 log(&format!("panel: do not disturb {}", if on { "on" } else { "off" }));
             }
             PanelAction::Clear => {

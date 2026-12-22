@@ -110,16 +110,6 @@ impl App {
         self.bus.post(n, Posting::PLAIN);
     }
 
-    /// The server hears an on/off change of do-not-disturb (the quick row, the bell, a verb).
-    pub(crate) fn notify_set_dnd(&mut self, on: bool) {
-        self.notify_act(move |n| {
-            n.act(|c| {
-                c.set_dnd(on);
-                Vec::new()
-            });
-        });
-    }
-
     /// Clear all: every notification goes (their NotificationClosed sent while the name is held).
     pub(crate) fn clear_notifications(&mut self) {
         self.notify_act(|n| n.act(Center::clear));
@@ -135,13 +125,11 @@ impl App {
         }
         match request {
             Request::Dnd(verb) => {
-                let out = self.dnd.verb(*verb, None);
-                self.map_dnd(out);
+                self.with_dnd(|d| d.verb(*verb, None));
             }
             Request::DndOn(end) => match dnd_end_unix(*end, alpheus_common::local_time::unix_secs()) {
                 Ok(t) => {
-                    let out = self.dnd.verb(DndVerb::On, Some(t));
-                    self.map_dnd(out);
+                    self.with_dnd(|d| d.verb(DndVerb::On, Some(t)));
                 }
                 Err(msg) => return Reply::Error(msg),
             },

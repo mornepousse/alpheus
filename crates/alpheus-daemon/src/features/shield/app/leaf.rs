@@ -243,12 +243,9 @@ impl ShieldApp {
         }
     }
 
-    /// The picker's answer for a Shield that may not exist (the mode went off with the picker open).
-    pub(crate) fn picked_by(shield: Option<&mut ShieldApp>, ids: &[(u32, String)], reply: Reply, now: Instant) -> (Reply, Out) {
-        match shield {
-            Some(sh) => sh.picked(ids, reply, now),
-            None => (refused(ERR_OFF), Out::default()),
-        }
+    /// The picker's answer when there is no Shield (the mode went off with the picker open).
+    pub(crate) fn picked_off() -> Reply {
+        refused(ERR_OFF)
     }
 
     /// The picker's answer: a chosen position runs `allow` for that device (the client hears Done, or

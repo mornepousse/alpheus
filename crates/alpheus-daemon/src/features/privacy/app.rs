@@ -68,8 +68,8 @@ impl App {
         }
         self.privacy_timer_sync();
         let sharing = self.bar.privacy.shown().screen.active();
-        let out = self.dnd.sharing_follow(crate::features::dnd::sharing_enabled(&self.bar.config), sharing);
-        self.map_dnd(out);
+        let enabled = crate::features::dnd::sharing_enabled(&self.bar.config);
+        self.with_dnd(|d| d.sharing_follow(enabled, sharing));
         self.hooks_capture();
     }
 

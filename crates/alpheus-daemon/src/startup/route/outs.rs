@@ -20,7 +20,22 @@ use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply, Request};
 
+/// The server's center is told do-not-disturb moved.
+fn tell_dnd(n: &mut crate::session_bus::notifications::Notifications, on: bool) {
+    n.act(|c| {
+        c.set_dnd(on);
+        Vec::new()
+    });
+}
+
 impl App {
+    /// Lends the do-not-disturb leaf to `f` and maps its answer: how another feature asks it without
+    /// naming the leaf's field.
+    pub(crate) fn with_dnd(&mut self, f: impl FnOnce(&mut crate::features::dnd::DndApp) -> DndOut) {
+        let out = f(&mut self.dnd);
+        self.map_dnd(out);
+    }
+
     /// What the configuration errors answered: a bubble goes through the service.
     pub(crate) fn map_config_errors(&mut self, out: ConfigOut) {
         if let ConfigOut::Notice(n) = out {
@@ -44,7 +59,8 @@ impl App {
             }
             DndOut::Changed { edge } => {
                 if let Some(on) = edge {
-                    self.notify_set_dnd(on);
+                    // The server hears an on/off change (the quick row, the bell, a verb).
+                    self.notify_act(move |n| tell_dnd(n, on));
                     self.hooks_dnd(on);
                 }
                 if muted_bell(self.notifications().is_some(), self.bar.notifications.is_some()) {

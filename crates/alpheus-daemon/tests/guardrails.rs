@@ -3824,7 +3824,7 @@ fn privacy_changed_follows_sharing_for_dnd() {
         &files.iter().find(|(p, _)| relative_path(p) == "features/privacy/app.rs").expect("features/privacy/app.rs").1,
     );
     let changed = function_body(&app, "pub(crate) fn privacy_changed(");
-    let (sync, follow) = (changed.find("self.privacy_timer_sync()"), changed.find("self.dnd.sharing_follow("));
+    let (sync, follow) = (changed.find("self.privacy_timer_sync()"), changed.find("d.sharing_follow("));
     assert!(matches!((sync, follow), (Some(s), Some(f)) if s < f), "dnd.sharing_follow after the timer sync: {changed}");
 }
 
