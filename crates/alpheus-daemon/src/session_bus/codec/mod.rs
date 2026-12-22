@@ -26,7 +26,7 @@ use crate::features::notify::{self, Action, Incoming, Urgency};
 use crate::sources::dbus::BUS_DRIVER;
 use crate::sources::dbus::dbusrs_bus::sig;
 /// Moved to `text` (shared with the sound model); kept here for the codec and its callers.
-pub use crate::text::{clean, invisible};
+pub use alpheus_base::text::{clean, invisible};
 use dbus::Message;
 use dbus::arg::{ArgType, Iter};
 use dbus::message::MessageType;

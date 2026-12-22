@@ -16,7 +16,7 @@
 //! fully dim", "Media titles are cut by display width, never inside a cluster").
 
 use crate::grid::char_width;
-use crate::text::clean;
+use alpheus_base::text::clean;
 use std::time::Instant;
 use unicode_normalization::UnicodeNormalization;
 

@@ -8,7 +8,7 @@
 //! events) and the bind mode (the `mode` events: none before the first).
 
 use super::{CompositorState, MAX_NESTING, Toplevel, Window, Workspace, too_deep};
-use crate::text::clean;
+use alpheus_base::text::clean;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 
@@ -532,7 +532,7 @@ mod tests {
         assert_eq!(e.workspaces[0].windows, MAX_WINDOWS as u16, "counted among the windows kept");
         let long = tree_with(|v| node(v, "fixture-a").unwrap()["name"] = format!("{}\u{7}{}", "x".repeat(100), "y".repeat(900)).into());
         let title = state(WORKSPACES, &long).unwrap().window.unwrap().title;
-        assert_eq!(title.chars().count(), crate::text::MAX_TEXT);
+        assert_eq!(title.chars().count(), alpheus_base::text::MAX_TEXT);
         assert!(!title.contains('\u{7}'));
     }
 
@@ -678,7 +678,7 @@ mod tests {
         let name = format!("{}\\u0007{}", "x".repeat(100), "y".repeat(900));
         m.input_event(format!(r#"{{"change":"xkb_layout","input":{{"type":"keyboard","xkb_active_layout_name":"{name}"}}}}"#).as_bytes());
         let layout = keys(&mut m).0.unwrap();
-        assert_eq!(layout.chars().count(), crate::text::MAX_TEXT, "cleaned and capped");
+        assert_eq!(layout.chars().count(), alpheus_base::text::MAX_TEXT, "cleaned and capped");
         assert!(!layout.contains('\u{7}'));
     }
 

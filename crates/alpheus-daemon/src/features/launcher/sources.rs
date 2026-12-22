@@ -6,7 +6,7 @@
 //! apps, on the same thread", "A command source is bounded and cannot stall the launcher").
 
 use crate::features::launcher::config::{LINE_MAX, LINE_PLACEHOLDER, SourceConfig};
-use crate::text::invisible;
+use alpheus_base::text::invisible;
 use alpheus_common::exec::{CaptureEnd, CaptureLimits, ExecError, Executor};
 use std::collections::HashSet;
 use std::time::Duration;

@@ -25,7 +25,7 @@ use crate::keys::Key;
 use crate::list;
 use crate::session;
 use crate::system::{AccessPoint, SavedWifi, Security, WifiDevice, WifiScope, WifiState};
-use crate::text;
+use alpheus_base::text;
 use alpheus_common::backends::WifiSecurity;
 use alpheus_common::backends::network::{EnterKind, EnterView, enter_kind};
 use alpheus_common::quick_argv::{WifiEnter, wifi_enter_argv};

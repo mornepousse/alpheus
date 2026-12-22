@@ -20,7 +20,7 @@ use crate::config::ModuleId;
 use crate::grid::{Grid, Style, Target, text_width, truncate};
 use crate::session_bus::ItemKey;
 use crate::shell::popup::Anchor;
-use crate::text::clean;
+use alpheus_base::text::clean;
 use std::time::{Duration, Instant};
 
 pub const TOOLTIP_DELAY: Duration = Duration::from_millis(500);
@@ -398,9 +398,9 @@ mod tests {
         let hostile = format!("\u{1b}[31mEvil\n\u{202e}eltit\u{7}\u{200b}{}", "x".repeat(10_000));
         let row = super::tooltip_row(&hostile, u16::MAX);
         let text = row.text();
-        assert!(!text.chars().any(|c| c.is_control() || crate::text::invisible(c)), "drawn clean: {:?}", &text[..40]);
+        assert!(!text.chars().any(|c| c.is_control() || alpheus_base::text::invisible(c)), "drawn clean: {:?}", &text[..40]);
         assert!(text.starts_with("[31mEvil eltit"), "the line kept, its controls gone: {:?}", &text[..40]);
-        assert!(text.chars().count() <= crate::text::MAX_TEXT, "capped whatever the room: {}", text.chars().count());
+        assert!(text.chars().count() <= alpheus_base::text::MAX_TEXT, "capped whatever the room: {}", text.chars().count());
         assert!(super::tooltip_row(&hostile, 30).width() <= 28, "and cut to the room");
     }
 

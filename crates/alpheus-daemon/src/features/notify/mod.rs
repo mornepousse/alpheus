@@ -18,7 +18,7 @@
 use crate::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUrgency};
 use crate::grid::text_width;
 use crate::icons;
-use crate::text::invisible;
+use alpheus_base::text::invisible;
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 

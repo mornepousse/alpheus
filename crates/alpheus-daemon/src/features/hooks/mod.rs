@@ -18,7 +18,7 @@ use crate::features::privacy::Capture;
 use crate::modules::{Needs, needs_of};
 use crate::state::{Failed, Msg};
 use crate::system::{BtState, Link, NetState, Profile, ProfileState};
-use crate::text;
+use alpheus_base::text;
 use alpheus_common::theme::Mode;
 use std::time::{Duration, Instant};
 

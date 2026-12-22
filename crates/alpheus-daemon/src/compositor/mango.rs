@@ -6,7 +6,7 @@
 //! (`keyboardlayout`, `keymode`, per monitor) reach the state only with `Model::new(true)`.
 
 use super::{CompositorState, MAX_NESTING, Toplevel, Window, Workspace, too_deep};
-use crate::text::clean;
+use alpheus_base::text::clean;
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
@@ -334,7 +334,7 @@ mod tests {
         assert_ne!(monitors, MONITORS);
         let (layout, _) = keyboard(&monitors);
         let expected = clean(&format!("{}\u{7}{}", "x".repeat(10), "y".repeat(1990)));
-        assert_eq!(expected.chars().count(), crate::text::MAX_TEXT);
+        assert_eq!(expected.chars().count(), alpheus_base::text::MAX_TEXT);
         assert!(expected.starts_with("xxxxxxxxxxy"), "the control character removed: {expected}");
         assert_eq!(layout, Some(expected));
     }
@@ -611,7 +611,7 @@ mod tests {
         let title = format!("{}\u{202e}{}", "x".repeat(100), "y".repeat(900));
         let line = format!(r#"{{"clients":[{{"id":1,"title":"{title}","appid":"a\u0007b","tags":[1],"is_focused":true}}]}}"#);
         let e = model(MONITORS, &line).state();
-        assert_eq!(e.toplevels[0].title.chars().count(), crate::text::MAX_TEXT);
+        assert_eq!(e.toplevels[0].title.chars().count(), alpheus_base::text::MAX_TEXT);
         assert!(!e.toplevels[0].title.contains('\u{202e}'));
         assert_eq!(e.toplevels[0].class, "ab", "a control character removed");
         let two_tags = MONITORS.replace("\"tag_num\": 10", "\"tag_num\": 2");

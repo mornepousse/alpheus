@@ -42,7 +42,6 @@ pub mod startup;
 pub mod state;
 pub mod state_file;
 pub mod system;
-pub mod text;
 pub mod tooltips;
 pub mod watch;
 pub mod wayland;

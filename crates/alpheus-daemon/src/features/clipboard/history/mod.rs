@@ -210,7 +210,7 @@ fn fold(s: &str) -> String {
     for c in s.chars() {
         if c.is_whitespace() {
             space = true;
-        } else if !c.is_control() && !crate::text::invisible(c) {
+        } else if !c.is_control() && !alpheus_base::text::invisible(c) {
             if space && !out.is_empty() {
                 out.push(' ');
             }

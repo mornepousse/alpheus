@@ -153,9 +153,9 @@ pub fn list(dir: &Path, cap: usize) -> std::io::Result<Listing> {
 }
 
 /// Whether `c` would not draw as itself on one line: a control character, a line or paragraph
-/// separator, or one of the invisible formatting characters (`crate::text::invisible`).
+/// separator, or one of the invisible formatting characters (`alpheus_base::text::invisible`).
 fn drawn_otherwise(c: char) -> bool {
-    c.is_control() || matches!(c, '\u{2028}' | '\u{2029}') || crate::text::invisible(c)
+    c.is_control() || matches!(c, '\u{2028}' | '\u{2029}') || alpheus_base::text::invisible(c)
 }
 
 /// `argv` with the element exactly `{file}` replaced by `file`, whole: a name with spaces or a

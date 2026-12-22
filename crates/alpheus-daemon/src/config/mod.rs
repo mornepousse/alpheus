@@ -581,7 +581,7 @@ fn check_notifications(n: &NotificationsConfig) -> Result<(), String> {
         if app.is_empty() {
             return Err(format!("notifications.rules[{at}]: app empty"));
         }
-        if app.len() > NOTIFY_RULE_APP_MAX || app.chars().any(|c| c.is_control() || crate::text::invisible(c)) {
+        if app.len() > NOTIFY_RULE_APP_MAX || app.chars().any(|c| c.is_control() || alpheus_base::text::invisible(c)) {
             return Err(format!("notifications.rules[{at}]: app too long (over {NOTIFY_RULE_APP_MAX} bytes) or with control characters"));
         }
         if r.action.is_none() && r.urgency.is_none() {
