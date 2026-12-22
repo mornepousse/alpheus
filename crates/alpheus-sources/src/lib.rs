@@ -5,3 +5,5 @@ pub mod resources;
 pub mod sound;
 pub mod supervise;
 pub mod system;
+pub mod tray;
+pub mod uplink;

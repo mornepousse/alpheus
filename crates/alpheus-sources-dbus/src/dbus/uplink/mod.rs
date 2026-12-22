@@ -13,17 +13,6 @@
 use super::{Bus, NM, network, optional, wifi};
 use std::io;
 
-/// What carries the machine, as automatic Shield judges it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Uplink {
-    /// No activated Wi-Fi or Ethernet connection (a VPN alone included), or no NetworkManager.
-    Offline,
-    /// A cable. `id`: the number ending the active connection's path.
-    Ethernet { id: u32 },
-    /// A Wi-Fi, which decides when a cable is up too. `trusted`: its SSID is in the user's list.
-    Wifi { id: u32, trusted: bool },
-}
-
 /// `[auto] shield`'s trusted SSIDs. Its `Debug` shows nothing of them: the list rides in the session's
 /// state, which is formatted, and a name never reaches a log or a dump.
 #[derive(Clone, Default, PartialEq, Eq)]

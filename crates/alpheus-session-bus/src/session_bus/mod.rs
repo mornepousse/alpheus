@@ -84,32 +84,6 @@ pub use alpheus_base::text::MAX_TEXT;
 pub const MAX_MENU_ENTRIES: usize = 500;
 pub const MAX_MENU_DEPTH: usize = 8;
 
-/// An item: its owner's unique name (":1.N", never a well-known name) and its object path.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct ItemKey {
-    pub owner: String,
-    pub path: String,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Status {
-    #[default]
-    Active,
-    Passive,
-    NeedsAttention,
-}
-
-impl Status {
-    /// "Passive" | "NeedsAttention" | anything else → Active.
-    pub fn parse(s: &str) -> Status {
-        match s {
-            "Passive" => Status::Passive,
-            "NeedsAttention" => Status::NeedsAttention,
-            _ => Status::Active,
-        }
-    }
-}
-
 /// The item properties the host reads, one `Get` each (never `GetAll`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Prop {
@@ -181,31 +155,6 @@ pub enum PropValue {
     Status(Status),
     Path(String),
     Bool(bool),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Orientation {
-    Vertical,
-    Horizontal,
-}
-
-impl Orientation {
-    /// "vertical" | "horizontal" (SNI `Scroll`).
-    pub fn name(self) -> &'static str {
-        match self {
-            Orientation::Vertical => "vertical",
-            Orientation::Horizontal => "horizontal",
-        }
-    }
-}
-
-/// What the pointer did on a tray icon.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Gesture {
-    Left,
-    Right,
-    Middle,
-    Scroll { delta: i32, orientation: Orientation },
 }
 
 #[cfg(test)]
