@@ -362,10 +362,17 @@ callbacks (an output, a capability): they have no chain to replace.
   client that needs it (`startup/bus/`, `open_bus`), never reconnected. Media, notifications,
   portal and failed units are clients; the tray is a client too (`router::Tray` holds no
   connection). One `bus_output` does the fan-out, in the order of `BUS_ORDER`.
-- `NotifyService` (`features/notify/service.rs`) owns the notification server, the held name and
-  the bubble and panel facts. A leaf returns `Out::Notice(Box<Incoming>)`; the root calls
-  `notify.post`. `held()` is passed to leaves as `serving: bool`. A notice that wants its click
-  back carries a `NoticeOwner`, and the click comes back as a `NoticeClick`.
+- `NotifyService` (`features/notify/service/`) is the one door a notice goes through. It holds no
+  connection and no `App`: `post` and `act` take the `BusApp` handle, and run on the server that
+  `SessionConn` keeps (the server answers the bus, so it stays with its connection; the service
+  owns the `changed` flag and the live notice of each `NoticeOwner`). A leaf returns
+  `Out::Notice(Box<Incoming>)` (battery does); a feature that is not a leaf yet calls the one-line
+  router `App::notify_post`. Every post or act sets `changed`, and the loop of `main_loop` syncs the
+  bubbles and the panel once per pass when it is set (I9). A notice that wants its click back is
+  posted with a `NoticeOwner` (`Timer`, `Portal`); the click comes back as a `NoticeClick` and the
+  root's match in `notify_activate` routes it to its owner. The service lives in `BubbleSurface`
+  (`bubbles.service()`), not in a field of its own: `App`'s field and constructor ratchets allow no
+  new field.
 
 #### The feed orders
 
@@ -450,7 +457,7 @@ batch X)" means the rule is written and its test comes with that batch.
    **I8b. An owner's call from the refresh is guarded: a panic closes that feature, never the bar.**
    `host::a_panicking_owner_closes_itself_only`. (enforced)
 9. **I9. Only `NotifyService` posts a bubble, and a posted bubble is synced once per pass.**
-   `notify::one_sync_per_pass`, `guardrails_notify`. (target, batch N)
+   `service::one_sync_per_pass`, `guardrails_notify`. (enforced, batch N2)
 10. **I10. A Wayland object dropped by the host is retired, never dropped inside a dispatch.**
     `a_released_keyboard_is_retired_then_dropped_after_the_dispatch`. (enforced)
 11. **I11. A refresh settles within its step bound.** `host::an_ask_that_cannot_settle_is_refused_at_the_bound` and

@@ -149,14 +149,15 @@ Files in `crates/alpheus-daemon/src/features/notify/`, and the parts of other fi
 - `panel.rs` and `panel_app.rs`: the panel's pure rows, selection and keys, and its wiring.
 - Elsewhere: `session_bus/notifications/mod.rs` (the server's D-Bus side), `session_bus/codec/mod.rs` (decoding
   the calls and calling the cleaners), `state_file.rs` (the do-not-disturb file), `segments/mod.rs` (the
-  bell), `features/quick/dnd.rs` (the duration detail), `features/tray/bridge/mod.rs` (`notify_do`, the one way the daemon
-  reaches the server), `startup/mod.rs` (the clock tick that re-checks a timed end).
+  bell), `features/quick/dnd.rs` (the duration detail), `features/notify/service/` (`NotifyService`, the one door a notice goes
+  through to the server), `startup/mod.rs` (the clock tick that re-checks a timed end).
 
 **Where the server lives.** It uses the one session connection (opened for it if nothing
 else has), so it adds no connection of its own, and no thread.
 
-**One path each.** Every change the daemon makes to the server goes through `notify_do` (and, with the
-bubbles and the panel following, `notify_act`); every do-not-disturb change goes through `dnd_apply`; the
+**One path each.** Every notice and every change the daemon makes to the server goes through `NotifyService`
+(`post`, `act`; the routers `notify_post` and `notify_act` on `App` while the posting features are not leaves),
+which marks the pass `changed`, and the root's loop then syncs the bubbles and the panel once; every do-not-disturb change goes through `dnd_apply`; the
 bubbles' surface is changed only by `bubbles_sync`.
 
 **One timer each.** The bubbles' timer is armed for the earliest finite expiry of a live bubble, shown or
