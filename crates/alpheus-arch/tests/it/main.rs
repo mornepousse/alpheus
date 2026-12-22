@@ -1,0 +1,9 @@
+//! The judge's checks (the harness design, agent-rules §3.3,
+//! split-in-place §a.4). Each reads the workspace as text or as `cargo metadata`, never links it,
+//! and each has a canary: a synthetic input it must flag.
+
+mod edges;
+mod rules;
+mod source;
+mod tripwires;
+mod vocab;

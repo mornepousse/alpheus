@@ -1,0 +1,472 @@
+# The rule rows of harness §4: one per implicit rule of the inventories. A judge file.
+# `pins`: `test:<path>::<name>` (a #[test] fn) or `suite:<path>` (a file of tests). A gap is
+# `missing` with `until` (the wave by which it is pinned) < `moves` (the first wave moving its code).
+
+[[rule]]
+id = "R-01"
+text = "A panic in a guarded callback never reaches the bar; the payload is never logged (core §0.1, §15)"
+pins = [
+    "test:crates/alpheus-daemon/src/shell/guard.rs::a_panic_inside_guarded_returns_none_and_is_logged",
+    "test:crates/alpheus-daemon/tests/panic_hook.rs::the_installed_hook_logs_the_place_never_the_payload",
+    "test:crates/alpheus-daemon/src/shell/guard.rs::the_release_profile_unwinds_so_guarded_can_catch",
+]
+
+[[rule]]
+id = "R-02"
+text = "Surface ownership is decided before any guard: a panicking overlay never makes a bar look handled (core §0.2)"
+missing = ["a_panicking_overlay_never_makes_a_bar_look_handled"]
+until = "B"
+moves = "C"
+why = "needs fake surfaces over the shell's dispatch"
+
+[[rule]]
+id = "R-03"
+text = "A released wl_keyboard is retired and dropped after the dispatch (core §0.3, ovl 0.5)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails.rs::a_released_keyboard_is_retired_then_dropped_after_the_dispatch",
+    "test:crates/alpheus-surface/src/retired/tests.rs::a_retired_object_goes_after_the_dispatch_once_no_one_else_holds_it",
+]
+
+[[rule]]
+id = "R-04"
+text = "`closed` marks restore after the batch, once per output until a configure (core §0.4, §8)"
+pins = [
+    "test:crates/alpheus-daemon/src/wayland/tests.rs::should_restore_once_bounds_repeated_closures",
+    "test:crates/alpheus-daemon/src/wayland/tests.rs::pending_restores_empty_when_none_of_the_marked_outputs_survived",
+    "test:crates/alpheus-daemon/src/wayland/tests.rs::pending_restores_empty_when_nothing_marked",
+    "test:crates/alpheus-daemon/src/wayland/tests.rs::pending_restores_keeps_only_still_known_outputs",
+    "test:crates/alpheus-daemon/src/wayland/tests.rs::pending_restores_preserves_the_marked_order",
+]
+
+[[rule]]
+id = "R-05"
+text = "Nothing resident, nothing at rest (core §0.5)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails.rs::nothing_resident_while_the_launcher_is_closed",
+    "test:crates/alpheus-daemon/tests/memory/startup_tray.rs::at_rest_no_wakeups",
+    "test:crates/alpheus-daemon/tests/memory/startup_tray.rs::at_rest_no_wakeups_after_a_launcher_cycle",
+]
+
+[[rule]]
+id = "R-06"
+text = "Signals blocked before threads; the panic hook first (core §1)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails.rs::the_panic_hook_is_installed_before_anything_else",
+    "test:crates/alpheus-common/src/shutdown.rs::blocked_signal_awaited_by_the_watchdog_thread",
+    "test:crates/alpheus-daemon/src/startup/tests.rs::exec_self_unblocks_the_signals_first",
+]
+missing = ["boot_order_is_the_documented_order"]
+until = "A"
+moves = "B"
+why = "the boot order lives in main and startup, read by text once their files settle"
+
+[[rule]]
+id = "R-07"
+text = "One daemon: lock then socket; a stale file is replaced (core §1.4-5)"
+pins = [
+    "test:crates/alpheus-daemon/tests/headless_session.rs::only_one_daemon_at_a_time",
+    "test:crates/alpheus-daemon/tests/launcher_socket.rs::a_stale_file_is_replaced",
+    "test:crates/alpheus-daemon/tests/launcher_socket.rs::a_stale_socket_left_by_a_dead_listener_is_replaced",
+]
+
+[[rule]]
+id = "R-08"
+text = "The launcher socket is watched before `started` hooks fire (core §1.14)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails.rs::hooks_start_after_the_launcher_socket_watch",
+]
+
+[[rule]]
+id = "R-09"
+text = "The loop does not block while an idle waits; bounded spins (core §2.1)"
+pins = [
+    "test:crates/alpheus-daemon/src/startup/tests.rs::the_loop_does_not_block_while_an_idle_waits",
+]
+
+[[rule]]
+id = "R-10"
+text = "End of session is exit 0, a dispatch failure exit 1 (core §2.2)"
+pins = [
+    "test:crates/alpheus-daemon/src/startup/tests.rs::end_of_session_traverses_calloop_nesting",
+    "test:crates/alpheus-daemon/src/startup/tests.rs::exit_code_dispatch_failure_returns_1",
+    "test:crates/alpheus-daemon/tests/headless_session.rs::compositor_crash_is_an_end_of_session_exit_code_0",
+]
+
+[[rule]]
+id = "R-11"
+text = "A callback never draws; one redraw per pass; the OSD once (core §2.3)"
+pins = [
+    "test:crates/alpheus-daemon/src/startup/tests.rs::a_burst_of_messages_redraws_only_once",
+    "test:crates/alpheus-daemon/src/startup/tests.rs::the_osd_is_drawn_once_per_pass_with_or_without_a_bar_redraw",
+]
+
+[[rule]]
+id = "R-12"
+text = "Windows are fed once per pass (core §2.4)"
+pins = [
+    "test:crates/alpheus-daemon/src/startup/tests.rs::a_burst_of_compositor_messages_feeds_the_launcher_once",
+]
+
+[[rule]]
+id = "R-13"
+text = "Clock skew: timed DND and focus timer are re-checked by wall clock (core §3)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails.rs::the_clock_rechecks_a_timed_dnd",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::the_dnd_tick_fires_before_checking",
+]
+missing = ["a_compositor_message_also_applies_the_clock"]
+until = "C"
+moves = "D"
+why = "the clock pass lives on App until the root's passes are cut"
+
+[[rule]]
+id = "R-14"
+text = "Shutdown order and grace (core §4-5)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails.rs::the_shutdown_ends_the_recording_before_anything_goes",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::the_displays_are_restored_before_the_app_is_dropped",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::the_clipboard_shutdown_wipes_pins_too",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::shutting_down_closes_and_saves_the_pad",
+]
+missing = ["shutdown_order_is_the_documented_order"]
+until = "A"
+moves = "B"
+why = "the shutdown sequence is read by text once its file settles"
+
+[[rule]]
+id = "R-15"
+text = "A restart keeps the pid; a stop wins over a pending restart (core §4)"
+pins = [
+    "test:crates/alpheus-daemon/tests/headless_settings.rs::a_restart_applies_the_saved_modules_once_with_the_same_pid",
+]
+
+[[rule]]
+id = "R-16"
+text = "`bar.toml` is never watched; an invalid file gives defaults and one warning (core §6)"
+pins = [
+    "suite:crates/alpheus-daemon/tests/config_errors.rs",
+]
+missing = ["no_watch_names_bar_toml"]
+until = "A"
+moves = "B"
+why = "a zero-tolerance text scan over the watch, written with the config crate's cut"
+
+[[rule]]
+id = "R-17"
+text = "A bad theme keeps the previous colours; the theme is resolved last at start (core §6)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails.rs::the_startup_theme_is_resolved_again_after_the_watch_and_the_portal",
+]
+
+[[rule]]
+id = "R-18"
+text = "The session bus is never reconnected; one owner; client start order (core §11)"
+pins = [
+    "test:crates/alpheus-daemon/tests/headless_session/tray.rs::a_closed_session_bus_empties_the_tray_once",
+]
+missing = ["the_session_bus_is_opened_in_one_place"]
+until = "A"
+moves = "B"
+why = "a text scan over the bus clients, written before wave B moves them"
+
+[[rule]]
+id = "R-19"
+text = "`FEED_ORDER`, `BUS_ORDER` and their reasons (core §11, bar I1)"
+pins = [
+    "test:crates/alpheus-daemon/src/startup/route/tests.rs::feed_order_is_the_documented_order",
+    "test:crates/alpheus-daemon/src/startup/bus/tests.rs::bus_order_is_the_documented_order",
+]
+missing = ["a_feeder_sees_the_previous_value"]
+until = "0"
+moves = "A"
+why = "the feeders run inside App's pass (pub(crate)); a test needs the daemon's own tests, written by the orchestrator before wave A"
+
+[[rule]]
+id = "R-20"
+text = "\"Own server serves\" gates the battery alerts (bar I2)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails.rs::a_new_server_gets_the_last_battery_reading",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::on_bar_message_feeds_the_battery_alerts",
+]
+
+[[rule]]
+id = "R-21"
+text = "Socket limits, uid check, 2 s deadline, 200 ms reply, accept-error resume, `malloc_trim` (core §12)"
+pins = [
+    "suite:crates/alpheus-daemon/tests/launcher_socket.rs",
+    "test:crates/alpheus-daemon/src/shell/socket/mod.rs::only_the_same_uid_is_allowed",
+    "test:crates/alpheus-daemon/tests/launcher_socket.rs::bind_makes_an_owner_only_socket_removed_on_drop",
+    "test:crates/alpheus-daemon/src/shell/socket/glue/tests.rs::only_a_large_dmenu_request_releases_memory_once_consumed",
+]
+
+[[rule]]
+id = "R-22"
+text = "Every verb is answered before the launcher's guard; no catch-all arm (core §12)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails.rs::adding_a_request_variant_must_update_this_exhaustive_match",
+    "test:crates/alpheus-arch/tests/it/tripwires.rs::every_request_is_classified",
+]
+missing = ["route_has_no_catch_all"]
+until = "A"
+moves = "B"
+why = "a text scan of the router's match, written when the router settles"
+
+[[rule]]
+id = "R-23"
+text = "Press ordering: a press after a race-closed popup only closes; the launcher button toggles unless this press closed it (bar I3, core §9)"
+pins = [
+    "test:crates/alpheus-daemon/src/wayland/tests.rs::a_press_right_after_a_race_closed_popup_only_closes_too",
+    "test:crates/alpheus-daemon/src/wayland/tests.rs::a_press_on_a_module_right_after_its_popup_was_done_does_not_reopen_it",
+    "test:crates/alpheus-daemon/src/wayland/tests.rs::a_launcher_button_click_toggles_unless_this_press_just_closed_it",
+    "test:crates/alpheus-daemon/src/wayland/tests.rs::closes_only_with_the_opening_button_or_a_right_click",
+]
+
+[[rule]]
+id = "R-24"
+text = "Wheel semantics: a half notch never carries into a popup (bar I9)"
+pins = [
+    "suite:crates/alpheus-daemon/src/actions/tests.rs",
+]
+missing = ["a_half_notch_never_carries_into_a_popup"]
+until = "A"
+moves = "B"
+why = "the wheel's carry lives in the pointer glue"
+
+[[rule]]
+id = "R-25"
+text = "The launcher keeps its keyboard after closing; a keymap change releases it; a dead key does not reach the next open (core §9, ovl 0.5)"
+pins = [
+    "test:crates/alpheus-daemon/tests/memory/small_features.rs::a_keymap_change_releases_the_kept_launcher_keyboard",
+    "test:crates/alpheus-daemon/tests/headless_session/launcher.rs::a_dead_key_left_pending_does_not_reach_the_next_open",
+    "test:crates/alpheus-daemon/tests/memory/small_features.rs::at_rest_no_wakeups_with_the_launcher_keyboard_kept",
+    "test:crates/alpheus-daemon/tests/guardrails_host.rs::a_keyboard_the_seat_removes_is_logged_lost_not_released",
+]
+
+[[rule]]
+id = "R-26"
+text = "Host: prepare before close, answers once, exclusion, bounded, rests (core §10)"
+pins = [
+    "suite:crates/alpheus-daemon/src/shell/host/tests.rs",
+    "test:crates/alpheus-daemon/src/shell/host/tests.rs::a_refused_prepare_closes_nothing",
+    "test:crates/alpheus-daemon/src/shell/host/tests.rs::closing_what_is_gone_is_a_no_op",
+]
+
+[[rule]]
+id = "R-27"
+text = "Pool before close; scrims before the box; overlays on the overlay layer (core §10)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails_host.rs::an_overlay_makes_its_pool_before_it_closes_anything",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::scrims_are_created_before_the_box_so_it_stacks_above_them",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::the_osd_and_the_bubbles_are_created_on_the_overlay_layer",
+]
+
+[[rule]]
+id = "R-28"
+text = "Toggle debounce 250 ms, still answered `Done` (ovl 0.1)"
+pins = [
+    "test:crates/alpheus-daemon/src/features/launcher/host/tests.rs::a_toggle_within_the_debounce_window_is_ignored_but_still_acked",
+]
+
+[[rule]]
+id = "R-29"
+text = "Confirmation delay 0.4 to 3 s; a held key never acts twice (ovl 0.2-0.3)"
+pins = [
+    "test:crates/alpheus-daemon/src/features/tools/nav/tests/mod.rs::a_held_enter_does_nothing_in_tools",
+    "test:crates/alpheus-daemon/src/features/launcher/model/tools/tests.rs::a_held_letter_space_or_slash_runs_and_types_nothing",
+]
+
+[[rule]]
+id = "R-30"
+text = "A stale scan delivery is dropped once the open has its own (ovl §1.3)"
+pins = [
+    "test:crates/alpheus-daemon/src/features/launcher/host/tests.rs::a_stale_files_delivery_is_dropped_once_the_open_has_its_own",
+]
+
+[[rule]]
+id = "R-31"
+text = "Clipboard privacy: a password prompt silences history five seconds; a sensitive offer is never requested (ovl §5)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails.rs::clipboard_logs_only_fixed_words",
+    "test:crates/alpheus-daemon/src/features/clipboard/offer/tests.rs::quiet_window_rules",
+    "test:crates/alpheus-daemon/src/features/clipboard/device/tests.rs::an_offer_that_arrives_in_the_password_quiet_window_is_never_held",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::the_clipboard_sensitive_hint_type_is_never_received",
+    "test:crates/alpheus-daemon/src/features/clipboard/offer/tests.rs::sensitive_hint_wins_over_text",
+]
+
+[[rule]]
+id = "R-32"
+text = "Capture order and generation: the frame is asked only after the selectors sync; a late frame of an earlier generation is dropped unread (ovl §7)"
+pins = [
+    "test:crates/alpheus-daemon/tests/memory/shield_kill.rs::at_rest_no_wakeups_after_a_screen_capture",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::a_frame_is_asked_only_after_the_selectors_removal_is_settled",
+    "test:crates/alpheus-daemon/src/features/captures/tests.rs::a_selection_waits_for_the_compositor_before_the_frame_is_asked",
+    "test:crates/alpheus-daemon/src/features/captures/tests.rs::a_late_frame_from_an_old_generation_is_ignored",
+]
+
+[[rule]]
+id = "R-33"
+text = "Signals checked at the last moment; only the recorder alpheus started is signalled; pidfd then start time (ovl §3, §7, §9)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails_captures.rs::the_recording_signal_reaches_only_the_recorder_alpheus_started",
+    "test:crates/alpheus-arch/tests/it/rules/pinned.rs::a_signal_is_sent_by_one_file",
+    "test:crates/alpheus-daemon/src/features/processes/tests.rs::an_excluded_pid_is_refused_even_when_asked_for",
+    "test:crates/alpheus-daemon/src/features/processes/tests.rs::a_matching_start_time_sends_the_signal",
+    "test:crates/alpheus-daemon/src/features/processes/tests.rs::a_pid_that_is_gone_is_never_signalled",
+    "test:crates/alpheus-arch/tests/it/rules/pinned.rs::a_test_proc_dir_is_under_the_temp_dir",
+]
+
+[[rule]]
+id = "R-34"
+text = "Compositor reads only; sockets opened only in sources (core §13)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails.rs::compositor_requests_are_read_only",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::mango_writes_only_its_request_lines",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::sway_writes_only_its_messages",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::compositor_sockets_opened_only_in_sources",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::the_daemon_only_reads_from_the_compositor",
+]
+
+[[rule]]
+id = "R-35"
+text = "D-Bus confined and read-only; broadcast only (core §14)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails.rs::d_bus_is_confined_to_sources_and_read_only",
+    "test:crates/alpheus-daemon/src/sources/dbus/dbusrs_bus/tests.rs::start_service_by_name_names_upower_alone",
+]
+
+[[rule]]
+id = "R-36"
+text = "Protocol names confined (`outputs`, `screencopy`, `data_control`, no `dpms`) (core §7)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails.rs::outputs_protocol_only_in_wlr_rs",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::screencopy_only_in_screencopy_rs",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::data_control_only_in_control_rs",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::output_power_management_never_appears",
+]
+
+[[rule]]
+id = "R-37"
+text = "Log words are fixed; harness lines frozen (core §16)"
+pins = [
+    "test:crates/alpheus-daemon/tests/guardrails.rs::no_log_line_names_a_program_an_error_text_or_a_panic_payload",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::eprint_forbidden_outside_tests",
+    "test:crates/alpheus-arch/tests/it/tripwires.rs::every_log_word_is_golden",
+    "test:crates/alpheus-arch/tests/it/rules/pinned.rs::the_harness_lines_exist",
+]
+
+[[rule]]
+id = "R-38"
+text = "State files are hostile, atomic, never through a link (ovl 0.12)"
+pins = [
+    "suite:crates/alpheus-daemon/src/state_file.rs",
+]
+
+[[rule]]
+id = "R-39"
+text = "Memory shaping: arenas, 128 KiB threshold, pool shrink, caps (core §17)"
+pins = [
+    "test:crates/alpheus-daemon/tests/memory/startup_tray.rs::startup_pss_per_source",
+    "test:crates/alpheus-daemon/tests/memory/startup_tray.rs::pss_under_budget_and_stable",
+    "test:crates/alpheus-daemon/tests/screencopy_headless.rs::a_capture_cycle_gives_its_memory_back",
+]
+
+[[rule]]
+id = "R-40"
+text = "Hyprland: no exclusive keyboard on a grab; press-bind debounce (core §9-10); every dialect has a fixture"
+pins = [
+    "test:crates/alpheus-daemon/src/features/launcher/host/tests.rs::a_repeated_binds_inside_the_debounce_is_ignored",
+]
+missing = ["every_dialect_row_has_a_fixture"]
+until = "A"
+moves = "B"
+why = "a scan over `Kind::ALL` and the fixtures folder"
+
+[[rule]]
+id = "R-41"
+text = "Decisions \"awaiting confirmation\" (Tools menu, timer, resources) behave as recorded"
+pins = [
+    "suite:crates/alpheus-daemon/tests/headless_session/tools.rs",
+    "suite:crates/alpheus-daemon/tests/headless_session/timer.rs",
+]
+
+[[rule]]
+id = "R-42"
+text = "A tooltip stays shown while its module updates (Waybar regression class, WS)"
+missing = ["a_tooltip_stays_shown_while_its_module_updates"]
+until = "A"
+moves = "B"
+why = "needs the hover state and a module update in one fake pass"
+
+[[rule]]
+id = "R-43"
+text = "A hostile tray item or menu is capped (`RegisterStatusNotifierItem` size, dbusmenu depth) (WS)"
+pins = [
+    "suite:crates/alpheus-daemon/tests/tray_private_bus.rs",
+]
+missing = ["a_hostile_tray_item_is_capped"]
+until = "A"
+moves = "B"
+why = "the caps need a hostile item on the private bus"
+
+[[rule]]
+id = "R-44"
+text = "A bus service that vanishes and returns is handled by each bus client (WS fakes)"
+pins = [
+    "suite:crates/alpheus-daemon/tests/tray_private_bus.rs",
+    "suite:crates/alpheus-daemon/tests/media_private_bus.rs",
+]
+missing = ["a_vanished_notifications_or_units_service_is_followed_again"]
+until = "A"
+moves = "B"
+why = "notifications and failed units have no vanish-and-return case yet"
+
+[[rule]]
+id = "R-45"
+text = "Baselines and graces (bar I4): hooks seed and 3 s window; OSD first-state baseline and 1 s per-stream grace; failed per-manager seeds; a first reading or a reconnect is never an event"
+pins = [
+    "test:crates/alpheus-daemon/src/features/hooks/tests.rs::the_first_value_of_each_event_is_a_seed_and_never_fires",
+    "test:crates/alpheus-daemon/src/features/osd/tests.rs::the_first_state_is_the_baseline_and_a_restart_takes_a_new_one",
+    "test:crates/alpheus-daemon/src/features/osd/app/tests.rs::a_listed_kind_shows_after_its_baseline_and_grace",
+    "test:crates/alpheus-daemon/src/features/failed/tests.rs::a_notice_waits_until_both_managers_answered_once",
+    "test:crates/alpheus-daemon/src/features/hooks/tests.rs::a_source_down_is_not_a_state",
+]
+
+[[rule]]
+id = "R-46"
+text = "Surface lifecycle across output churn (bar I5): remove by identity, popup closed before its bar, restyle holds paint until the configure, a second configure always ends the hold"
+pins = [
+    "test:crates/alpheus-daemon/src/wayland/tests.rs::only_the_answer_to_the_previous_placement_keeps_holding",
+    "test:crates/alpheus-daemon/src/wayland/tests.rs::should_restore_once_bounds_repeated_closures",
+    "test:crates/alpheus-daemon/src/wayland/tests.rs::pending_restores_keeps_only_still_known_outputs",
+]
+
+[[rule]]
+id = "R-47"
+text = "One acting connection, one timeout each (bar I7): Bluetooth calls 30 s, Wi-Fi attempt 20 s and 60 s, a Wi-Fi attempt outlives the panel, a VPN attempt lives in the panel only, a late answer is forgotten"
+pins = [
+    "test:crates/alpheus-daemon/src/features/quick/bt/tests.rs::each_call_has_a_30_second_deadline_suspended_while_a_code_shows",
+    "test:crates/alpheus-daemon/src/features/quick/bt/tests.rs::an_answer_to_another_call_leaves_the_running_action_alone",
+    "test:crates/alpheus-daemon/src/features/wifi/tests.rs::a_failed_device_state_a_20_s_silence_and_networkmanager_gone_each_end_the_attempt",
+    "test:crates/alpheus-daemon/src/features/quick/app/tests.rs::closing_the_panel_keeps_the_detail_read_while_an_attempt_is_followed",
+    "test:crates/alpheus-daemon/src/features/quick/app/tests.rs::a_panel_reopened_on_the_wifi_takes_the_attempt_back_and_opens_the_detail",
+]
+
+[[rule]]
+id = "R-48"
+text = "The scheduled shutdown command is released, never killed, and never started under a lock: dropping it releases; a non-zero exit (not a signal) is one critical notice"
+pins = [
+    "test:crates/alpheus-daemon/src/features/timer/app/tests.rs::a_power_off_still_running_is_released_never_killed_when_dropped",
+    "test:crates/alpheus-daemon/src/features/timer/app/tests.rs::a_power_off_nobody_can_hear_is_released_and_not_kept",
+    "test:crates/alpheus-daemon/src/features/timer/app/tests.rs::only_a_non_zero_exit_is_a_failed_power_off",
+    "test:crates/alpheus-daemon/src/features/timer/app/tests.rs::a_locked_session_is_never_warned_or_powered_off_until_it_unlocks",
+]
+
+[[rule]]
+id = "R-49"
+text = "A source that is down shows `–`, then backs off; consumers keep the last value or stay silent (bar X7, core §13)"
+pins = [
+    "test:crates/alpheus-daemon/src/sources/tests.rs::outage_dash_then_backoff_with_growing_delay",
+    "test:crates/alpheus-daemon/src/segments/tests.rs::volume_hidden_while_waiting_or_without_sink_dash_when_down",
+    "test:crates/alpheus-daemon/src/sources/sound.rs::pw_dump_exit_dash_then_restart",
+    "test:crates/alpheus-daemon/src/sources/dbus/tests.rs::an_outage_blanks_only_what_it_covers_during_the_backoff",
+]

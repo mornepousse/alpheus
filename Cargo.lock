@@ -45,6 +45,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-arch"
+version = "0.4.11"
+dependencies = [
+ "serde",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
 name = "alpheus-card"
 version = "0.4.11"
 dependencies = [
