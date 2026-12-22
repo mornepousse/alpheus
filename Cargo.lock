@@ -93,12 +93,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-config"
+version = "0.4.11"
+dependencies = [
+ "alpheus-base",
+ "alpheus-common",
+ "serde",
+ "toml",
+]
+
+[[package]]
 name = "alpheus-daemon"
 version = "0.4.11"
 dependencies = [
  "alpheus-base",
  "alpheus-card",
  "alpheus-common",
+ "alpheus-config",
  "alpheus-keyring-prompt",
  "alpheus-launch",
  "alpheus-paint",
