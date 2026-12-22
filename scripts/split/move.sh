@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # scripts/split/move.sh <crate> <rewrite.map> <path>...
+# scripts/split/move.sh <crate> <rewrite.map> <feature path>:<path>...
 #
 # One scripted move of split-in-place §d.1: `git mv` of each top-level module of the daemon's
 # `src/` (`log.rs`, `config/`) into `crates/<crate>/src/`, its `mod` line moved from the daemon's
@@ -7,6 +8,10 @@
 # moves (`scripts/split/maps/`), rewritten (`rewrite.pl`), the manifests' dependencies added, and
 # `cargo fmt` and `cargo check`. A move that `cargo check` refuses is a knot, not a pure move:
 # reset it and hand it to an agent with the compiler's first errors.
+#
+# `<feature path>:<path>` moves a module from inside a feature (`features/tools/config:tools`): the
+# `mod` line of its parent becomes a `use` of the crate's module under the same name and with the
+# same visibility, so every path through the feature still holds.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -32,6 +37,18 @@ move_module() {
     printf 'pub mod %s;\n' "$name" >> "crates/$crate/src/lib.rs"
 }
 
+# <from>:<to>: git mv, and the parent's `mod` line becomes `use <crate>::<to> as <name>;`.
+move_sub() {
+    local from=${1%%:*} to=${1##*:} name new parent mod
+    name=$(basename "$from" .rs); new=$(basename "$to" .rs)
+    parent="$daemon/src/$(dirname "$from")/mod.rs"
+    mod="^((pub(\([a-z]+\))? )?)mod $name;$"
+    git mv "$daemon/src/$from" "crates/$crate/src/$to"
+    grep -qE "$mod" "$parent" || { echo "move: no mod $name in $parent" >&2; exit 1; }
+    sed -i -E "s/$mod/\1use ${crate//-/_}::$new as $name;/" "$parent"
+    printf 'pub mod %s;\n' "$new" >> "crates/$crate/src/lib.rs"
+}
+
 split_crates() { # the crates the split created: every crate named on the right of a map
     cat scripts/split/maps/*.map | sed -n -E 's/.*=> *(alpheus_[a-z_]+)::.*/\1/p' | sort -u | tr _ -
 }
@@ -48,8 +65,10 @@ add_deps() { # every split crate a crate's code names becomes its dependency
     done
 }
 
-for p in "$@"; do move_module "$p"; done
-cp "$map" "scripts/split/maps/$(printf '%02d' "$(ls scripts/split/maps | wc -l)")-$crate-$(basename "$1" .rs).map"
+for p in "$@"; do
+    case $p in *:*) move_sub "$p" ;; *) move_module "$p" ;; esac
+done
+cp "$map" "scripts/split/maps/$(printf '%02d' "$(ls scripts/split/maps | wc -l)")-$crate-$(basename "${1##*:}" .rs).map"
 for c in alpheus-daemon $(split_crates); do
     perl scripts/split/rewrite.pl "${c//-/_}" scripts/split/maps/*.map -- $(find "crates/$c/src" "crates/$c/tests" -name '*.rs' 2>/dev/null)
 done
