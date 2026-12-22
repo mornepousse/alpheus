@@ -161,7 +161,6 @@ use crate::features::battery::BatteryConfig;
 use crate::features::portal::{NetworkConfig, check_network};
 use crate::features::voice::VoiceConfig;
 use crate::grid::text_width;
-use crate::modules::Needs;
 use crate::system::DISKS;
 use alpheus_base::clock;
 use serde::Deserialize;
@@ -171,6 +170,8 @@ use std::path::{Path, PathBuf};
 use toml::de::DeTable;
 
 mod assemble;
+mod needs;
+pub(crate) use needs::Needs;
 pub(crate) use assemble::{Raw, finish, get_key, set_key};
 mod bindings;
 pub use bindings::*;
