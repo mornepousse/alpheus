@@ -38,6 +38,10 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
   connection, its codec, the tray's watcher and host, MPRIS, the notification server's wire; the
   daemon still names it `session_bus`. It names `PROPERTIES`, `BUS_DRIVER` and `dbusrs_bus::sig` of
   `alpheus-sources-dbus`, nothing else; `bus::testing` is behind its `testing` feature.
+- `crates/alpheus-bar`: what the bar paints (wave B of the split): `state`, `modules/`, `layout/`,
+  `segments/`, `actions/`, `tooltips/`, `placement`, `painter/`, `background`, `grid`, `icons`,
+  `list/`, with their tests and snapshots; no feature, no Wayland. The painter's PNG writer is
+  behind its `testing` feature.
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.
 - `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): layer-shell through
