@@ -1,0 +1,12 @@
+# bare
+> alpheus-launcher/1 popup clock\n
+< done\n
+# bare
+> alpheus-launcher/1 popup media\n
+< error the media module is not on the bar\n
+# on
+> alpheus-launcher/1 popup clock\n
+< done\n
+# on
+> alpheus-launcher/1 popup media\n
+< error the media module is not on the bar\n

@@ -1,0 +1,18 @@
+# bare
+> alpheus-launcher/1 timer start 1500\n
+< done\n
+# bare
+> alpheus-launcher/1 timer pause\n
+< done\n
+# bare
+> alpheus-launcher/1 timer stop\n
+< done\n
+# on
+> alpheus-launcher/1 timer start 1500\n
+< done\n
+# on
+> alpheus-launcher/1 timer pause\n
+< done\n
+# on
+> alpheus-launcher/1 timer stop\n
+< done\n

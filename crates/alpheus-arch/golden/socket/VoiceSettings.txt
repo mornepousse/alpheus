@@ -1,0 +1,6 @@
+# bare
+> alpheus-launcher/1 voice-settings\n
+< voice 9\nreads no\n
+# on
+> alpheus-launcher/1 voice-settings\n
+< voice 9\nreads no\n
