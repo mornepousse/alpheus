@@ -146,7 +146,11 @@ fn a_panel_that_waits_for_nothing_reads_nothing_and_a_fresh_view_is_published() 
 fn an_answer_that_asks_a_step_twice_asks_it_once_in_the_fixed_order() {
     let answer = Out::followed(Some(Edge::On)).then(Out::noticed(NoticeKind::On)).then(Out::followed(None)).then(Out::tracked());
     assert_eq!(kinds(answer), ["notice on", "publish", "timer", "auto"], "one publish, one timer, one auto");
-    assert_eq!(kinds(Out::tracked().then(Out::noticed(NoticeKind::Off))), ["notice off", "publish", "timer"], "a later answer does not unask the view");
+    assert_eq!(
+        kinds(Out::tracked().then(Out::noticed(NoticeKind::Off))),
+        ["notice off", "publish", "timer"],
+        "a later answer does not unask the view"
+    );
     let edge = |out: Out| out.steps().find_map(|s| if let Step::Auto(e) = s { Some(e) } else { None });
     assert_eq!(edge(Out::followed(Some(Edge::Off)).then(Out::followed(None))), Some(Some(Edge::Off)), "a later 'no edge' keeps the edge");
     assert_eq!(edge(Out::followed(None).then(Out::followed(Some(Edge::On)))), Some(Some(Edge::On)), "a later edge replaces 'no edge'");
