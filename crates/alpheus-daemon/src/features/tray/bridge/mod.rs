@@ -8,11 +8,11 @@
 use crate::actions::Button;
 use crate::grid::Target;
 use crate::painter;
-use crate::session_bus::{Gesture, ItemKey, icons};
 use crate::shell::popup::{Anchor as PopupAnchor, PopupBody, PopupClose};
 use crate::state::Msg;
 use crate::wayland::{App, eligible_for_frame};
 use alpheus_base::log::write as log;
+use alpheus_session_bus::session_bus::{Gesture, ItemKey, icons};
 
 use smithay_client_toolkit::compositor::FrameCallbackData;
 use smithay_client_toolkit::shell::WaylandSurface;

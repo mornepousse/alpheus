@@ -35,7 +35,7 @@ pub mod painter;
 pub mod placement;
 pub mod segments;
 pub mod session;
-pub mod session_bus;
+pub use alpheus_session_bus::session_bus;
 pub mod shell;
 pub mod sources;
 pub mod startup;

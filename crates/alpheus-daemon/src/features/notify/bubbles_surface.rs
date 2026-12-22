@@ -308,7 +308,7 @@ impl App {
 fn stack_of(server: Option<&Notifications>, width: u16) -> Vec<BubbleBox> {
     server
         .filter(|n| n.held())
-        .map(|n| bubbles::stack(&n.center().bubbles(), width, crate::session_bus::notifications::minute_now()))
+        .map(|n| bubbles::stack(&n.center().bubbles(), width, alpheus_session_bus::session_bus::notifications::minute_now()))
         .unwrap_or_default()
 }
 
@@ -525,8 +525,8 @@ mod tests {
 
     fn served(held: bool) -> Notifications {
         use crate::features::notify::{Incoming, Urgency};
-        use crate::session_bus::bus::testing::FakeOutbox;
-        use crate::session_bus::codec::Reply;
+        use alpheus_session_bus::session_bus::bus::testing::FakeOutbox;
+        use alpheus_session_bus::session_bus::codec::Reply;
         let mut out = FakeOutbox::default();
         let mut n = Notifications::start(&mut out, crate::features::notify::Center::new(&Default::default(), false));
         if held {
@@ -547,7 +547,7 @@ mod tests {
             tag: None,
         };
         n.act(|c| {
-            c.notify(note, Instant::now(), crate::session_bus::notifications::minute_now());
+            c.notify(note, Instant::now(), alpheus_session_bus::session_bus::notifications::minute_now());
             c.take_effects()
         });
         n

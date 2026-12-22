@@ -19,11 +19,11 @@
 //! pixels), docs/features/bar.md ("How it is built").
 
 use crate::features::privacy::Privacy;
-use crate::session_bus::icons::TrayIcon;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_compositor::compositor::CompositorState;
 use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_session_bus::session_bus::icons::TrayIcon;
 use alpheus_sources::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
 use alpheus_vocab::vocab::{MediaView, NotifyView, PowerState, ShieldView, TimerChip};
 use std::time::{Duration, Instant};
@@ -608,8 +608,8 @@ mod tests {
 
     #[test]
     fn tray_message_redraws_only_on_change() {
-        use crate::session_bus::icons::{Icon, TrayIcon};
-        use crate::session_bus::{ItemKey, Status};
+        use alpheus_session_bus::session_bus::icons::{Icon, TrayIcon};
+        use alpheus_session_bus::session_bus::{ItemKey, Status};
         let icon = |c: char, status| TrayIcon {
             key: ItemKey { owner: ":1.7".into(), path: "/StatusNotifierItem".into() },
             icon: Icon::Letter(c),

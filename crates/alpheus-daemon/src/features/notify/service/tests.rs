@@ -3,9 +3,9 @@
 
 use super::*;
 use crate::features::notify::{Center, Urgency};
-use crate::session_bus::bus::testing::FakeOutbox;
-use crate::session_bus::codec::Reply;
 use alpheus_config::config::NotificationsConfig;
+use alpheus_session_bus::session_bus::bus::testing::FakeOutbox;
+use alpheus_session_bus::session_bus::codec::Reply;
 
 fn note(summary: &str) -> Incoming {
     Incoming {

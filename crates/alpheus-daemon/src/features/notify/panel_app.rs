@@ -20,11 +20,11 @@ use crate::features::notify::Center;
 use crate::features::notify::Out as NotifyOut;
 use crate::features::notify::panel::{self, Panel, PanelAction};
 use crate::keys::Key;
-use crate::session_bus::mpris::Mpris;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
+use alpheus_session_bus::session_bus::mpris::Mpris;
 use std::time::Instant;
 
 /// The panel is open (answered `Opened`): the log says its entries and whether the card heads it.
@@ -53,7 +53,7 @@ impl App {
             bus.notifications().map(|n| {
                 let mut p = Panel::new(n.center(), players, room);
                 panel::scroll_into_view(&mut p, n.center(), players);
-                let rows = panel::rows(n.center(), players, &p, now, crate::session_bus::notifications::minute_now());
+                let rows = panel::rows(n.center(), players, &p, now, alpheus_session_bus::session_bus::notifications::minute_now());
                 let card = panel::items(n.center(), players).first() == Some(&panel::Item::Card);
                 (p, rows, card)
             })
@@ -131,7 +131,11 @@ impl App {
                     panel::scroll_into_view(p, n.center(), players);
                     let before = p.entries;
                     p.entries = n.center().history().count();
-                    Some((panel::rows(n.center(), players, p, now, crate::session_bus::notifications::minute_now()), before, p.entries))
+                    Some((
+                        panel::rows(n.center(), players, p, now, alpheus_session_bus::session_bus::notifications::minute_now()),
+                        before,
+                        p.entries,
+                    ))
                 }
                 _ => None,
             }

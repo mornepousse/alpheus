@@ -21,26 +21,26 @@
 //! See: docs/features/themes.md (the mode and how it is followed), docs/features/hooks.md,
 //! docs/decisions.md ("A closed session bus is never reconnected").
 
-pub use crate::session_bus::appearance::SETTING_RULE;
-use crate::session_bus::conn::BusOutput;
-use crate::session_bus::hosting::{BusUser, Host};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_base::state_file;
 use alpheus_common::theme::Mode;
 use alpheus_common::theme::mode_file::{MODE_DIR, MODE_FILE, mode_text};
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, effective_mode};
+pub use alpheus_session_bus::session_bus::appearance::SETTING_RULE;
+use alpheus_session_bus::session_bus::conn::BusOutput;
+use alpheus_session_bus::session_bus::hosting::{BusUser, Host};
 use std::io;
 use std::path::Path;
 
 #[cfg(test)]
-use crate::session_bus::appearance::Appearance;
+use alpheus_session_bus::session_bus::appearance::Appearance;
 #[cfg(test)]
-use crate::session_bus::bus::{Call, CallError, CallId, Outbox};
+use alpheus_session_bus::session_bus::bus::{Call, CallError, CallId, Outbox};
 #[cfg(test)]
-use crate::session_bus::codec::Reply;
+use alpheus_session_bus::session_bus::codec::Reply;
 #[cfg(test)]
-use crate::session_bus::{APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE};
+use alpheus_session_bus::session_bus::{APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE};
 
 /// The theme's state, one field of `App`: theme.toml as read, the portal's word, the config
 /// directory's watch and the mode file for the TUI. The roles stay a field of their own.

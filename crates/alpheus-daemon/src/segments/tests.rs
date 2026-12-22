@@ -5,12 +5,12 @@ use crate::features::privacy::{Capture, Indicator};
 use crate::grid::Grid;
 use crate::layout::lay_out;
 use crate::modules::ModuleRow as _;
-use crate::session_bus::ItemKey;
-use crate::session_bus::icons::{DISCORD, STEAM, TELEGRAM};
 use crate::state::{Bar, Msg};
 use alpheus_base::clock::LocalTime;
 use alpheus_compositor::compositor::example;
 use alpheus_config::config::{BarConfig, KeyboardConfig, ResourceItem, ResourcesConfig};
+use alpheus_session_bus::session_bus::ItemKey;
+use alpheus_session_bus::session_bus::icons::{DISCORD, STEAM, TELEGRAM};
 use alpheus_sources::system::{BtDevice, NetRate, Reach, Resources, Sample, Volume};
 
 // The segments under `module_colors = "none"` (no module takes its hue), shadowing the real ones: the

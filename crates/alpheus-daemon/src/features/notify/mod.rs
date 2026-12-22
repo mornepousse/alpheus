@@ -17,14 +17,16 @@
 
 use crate::grid::text_width;
 use crate::icons;
-use crate::session_bus::notifications::{Centre, Wire};
 use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUrgency};
+use alpheus_session_bus::session_bus::notifications::{Centre, Wire};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 pub use alpheus_vocab::vocab::{Action, Incoming, NotifyView, Urgency};
 
-pub use crate::session_bus::codec::clamp::{MAX_ACTIONS, MAX_APP, MAX_BODY, MAX_HINT, MAX_KEY, MAX_LABEL, MAX_SUMMARY, RAW_MAX};
+pub use alpheus_session_bus::session_bus::codec::clamp::{
+    MAX_ACTIONS, MAX_APP, MAX_BODY, MAX_HINT, MAX_KEY, MAX_LABEL, MAX_SUMMARY, RAW_MAX,
+};
 /// An identical notification arriving within this long of the last one is merged into it; the
 /// window slides with each merge.
 pub const MERGE_WINDOW: Duration = Duration::from_secs(1);
@@ -758,10 +760,10 @@ impl Centre for Center {
 }
 
 /// The notifications server as the daemon runs it: with this feature's centre.
-pub(crate) type Notifications = crate::session_bus::notifications::Notifications<Center>;
+pub(crate) type Notifications = alpheus_session_bus::session_bus::notifications::Notifications<Center>;
 
 /// The session connection as the daemon runs it.
-pub(crate) type SessionConn = crate::session_bus::conn::SessionConn<Center>;
+pub(crate) type SessionConn = alpheus_session_bus::session_bus::conn::SessionConn<Center>;
 
 pub mod app;
 pub(crate) use app::{Out, serving, verb};

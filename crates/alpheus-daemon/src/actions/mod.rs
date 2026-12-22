@@ -28,12 +28,12 @@
 use crate::grid::{Grid, Target};
 use crate::modules::ModuleRow as _;
 use crate::painter::column_under;
-use crate::session_bus::{Gesture, Orientation};
 use crate::state::{Bar, Feed};
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_compositor::compositor::Workspace;
 use alpheus_config::config::{Binding, ModuleId, Verb};
+use alpheus_session_bus::session_bus::{Gesture, Orientation};
 use alpheus_vocab::vocab::Control;
 use alpheus_vocab::vocab::ModulePopup;
 

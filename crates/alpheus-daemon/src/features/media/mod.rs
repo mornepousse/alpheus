@@ -19,10 +19,12 @@ use crate::grid::char_width;
 use std::time::Instant;
 use unicode_normalization::UnicodeNormalization;
 
-pub use crate::session_bus::codec::Value;
-use crate::session_bus::mpris::players::track::clean_text;
-pub use crate::session_bus::mpris::players::track::{MAX_ARTISTS, MAX_RATE, Track};
-pub use crate::session_bus::mpris::players::{Applied, Caps, MAX_PLAYERS, MPRIS_PREFIX, Need, Player, Players, PositionSync, Status};
+pub use alpheus_session_bus::session_bus::codec::Value;
+use alpheus_session_bus::session_bus::mpris::players::track::clean_text;
+pub use alpheus_session_bus::session_bus::mpris::players::track::{MAX_ARTISTS, MAX_RATE, Track};
+pub use alpheus_session_bus::session_bus::mpris::players::{
+    Applied, Caps, MAX_PLAYERS, MPRIS_PREFIX, Need, Player, Players, PositionSync, Status,
+};
 pub use alpheus_vocab::vocab::{Control, MediaView};
 
 /// Zero-width joiner: it glues the characters on either side of it into one emoji, so a cut may
