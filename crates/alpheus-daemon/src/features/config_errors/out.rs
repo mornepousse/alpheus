@@ -3,6 +3,7 @@
 use crate::features::notify::Incoming;
 
 /// What the root does with an answer: say a bubble (through the service) or nothing.
+#[must_use]
 #[derive(Debug)]
 pub(crate) enum Out {
     Nothing,

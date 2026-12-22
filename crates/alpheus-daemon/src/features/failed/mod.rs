@@ -43,6 +43,7 @@ pub struct Notice {
 }
 
 /// What the notice answered: a bubble for the service, or nothing.
+#[must_use]
 #[derive(Debug)]
 pub(crate) enum Out {
     Nothing,

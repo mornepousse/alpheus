@@ -12,6 +12,7 @@ type Spawn = (Job, u64, Vec<String>);
 type Picker = (Vec<String>, Vec<(u32, String)>, Pending);
 
 /// What the root does after a transition.
+#[must_use]
 #[derive(Default)]
 pub(crate) struct Out {
     /// At most two workers (a verb that switches and reads).

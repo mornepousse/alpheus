@@ -117,6 +117,7 @@ impl App {
 }
 
 /// What a notifications verb asks of the root (`map_notify_verb`, startup/route/outs.rs).
+#[must_use]
 #[derive(Debug, PartialEq)]
 pub(crate) enum VerbOut {
     /// Answered by the leaf: a refusal, or a request that is not its own.

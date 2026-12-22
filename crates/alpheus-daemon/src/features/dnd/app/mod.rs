@@ -26,6 +26,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 /// What the root does with a change (`dnd_out`).
+#[must_use]
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Out {
     Nothing,

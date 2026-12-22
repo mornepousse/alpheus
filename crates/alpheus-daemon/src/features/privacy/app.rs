@@ -32,6 +32,7 @@ pub(crate) fn after_change(shown_empty: bool, open: bool) -> Follow {
 }
 
 /// What a change of what is shown asks of the root (`map_privacy`, startup/route/outs.rs).
+#[must_use]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Out {
     /// The bar is redrawn after the pass, the open popup follows, the timer is synced, do-not-disturb

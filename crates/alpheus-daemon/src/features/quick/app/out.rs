@@ -10,6 +10,7 @@ use crate::features::quick::ShieldAsk;
 use crate::features::shield::ShieldView;
 
 /// The ask of one entry. `Nothing` at rest.
+#[must_use]
 #[derive(Default)]
 pub(crate) enum Out {
     #[default]

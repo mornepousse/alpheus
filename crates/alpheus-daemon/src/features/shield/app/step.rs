@@ -7,6 +7,7 @@ use crate::features::shield::{Edge, Job, NoticeKind};
 use crate::shell::socket::Pending;
 
 /// What the open quick panel is told.
+#[must_use]
 pub(crate) enum QuickOut {
     /// A read's result for the open detail.
     Listed(Result<Vec<UsbDevice>, ()>),

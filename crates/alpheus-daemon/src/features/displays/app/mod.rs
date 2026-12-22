@@ -45,6 +45,7 @@ const MAX_LOGGED_NAME: usize = 64;
 const RELEASE_AFTER: usize = 8 * 1024;
 
 /// What the root does with an answer: tell the hooks the profiles the compositor accepted.
+#[must_use]
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Out {
     Nothing,

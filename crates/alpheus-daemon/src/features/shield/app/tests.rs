@@ -110,7 +110,7 @@ fn a_flag_edge_answers_the_notice_the_hooks_and_the_follow_ups_in_order() {
 fn a_switch_needs_a_known_state_and_spawns_one_worker() {
     let (mut sh, _dir) = shield_with("shield-leaf-switch", true, false);
     assert_eq!(sh.switch(false).err(), Some(ERR_UNKNOWN), "the flag was not read yet");
-    sh.start();
+    let _ = sh.start();
     assert_eq!(sh.switch(true).err(), Some(ERR_SAME), "already on");
     assert_eq!(kinds(sh.switch(false).unwrap()), ["spawn", "publish", "timer"]);
     assert_eq!(sh.switch(false).err(), Some(ERR_BUSY), "one at a time");

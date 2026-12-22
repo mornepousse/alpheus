@@ -20,6 +20,7 @@ use alpheus_common::wire::battery::{BatteryBody, encode};
 use std::sync::Arc;
 
 /// What a reading asks of the root.
+#[must_use]
 pub(crate) enum Out {
     Nothing,
     /// An alert to give through the notification service.

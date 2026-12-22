@@ -481,11 +481,8 @@ impl App {
                 return;
             }
         };
-        if let Some(why) = due.wifi_failed {
-            log(&format!("quick: wifi connection failed ({why})"));
-        }
-        if let Some(why) = due.vpn_failed {
-            log(&format!("quick: vpn connection failed ({why})"));
+        for (what, why) in [("wifi", &due.wifi_failed), ("vpn", &due.vpn_failed)] {
+            why.iter().for_each(|why| log(&format!("quick: {what} connection failed ({why})")));
         }
         // A Bluetooth call's deadline: its pairing cancelled, its answer forgotten, `failed`.
         for line in &due.bt_logs {
@@ -494,7 +491,8 @@ impl App {
         app.bt_run(std::mem::take(&mut due.bt_orders));
         for a in &due.run {
             let QuickAction::Run { argv, what } = a else {
-                app.quick_action(a.clone());
+                let out = app.quick_action(a.clone());
+                app.map_quick(out);
                 continue;
             };
             app.quick_spawn(argv, what);
@@ -632,7 +630,8 @@ fn quick_take_wifi(app: &mut App, open: Option<u64>, state: Option<WifiState>) {
         if let Some(why) = news.failed {
             log(&format!("quick: wifi connection failed ({why})"));
         }
-        app.quick_action(news.action);
+        let out = app.quick_action(news.action);
+        app.map_quick(out);
     }
 }
 
@@ -651,7 +650,8 @@ fn quick_take_bt(app: &mut App, open: Option<u64>, view: Option<BtView>) {
         _ => None,
     };
     if let Some(action) = action {
-        app.quick_action(action);
+        let out = app.quick_action(action);
+        app.map_quick(out);
     }
 }
 
@@ -668,7 +668,8 @@ fn quick_take_vpn(app: &mut App, open: Option<u64>, state: Option<VpnState>) {
         if let Some(why) = news.failed {
             log(&format!("quick: vpn connection failed ({why})"));
         }
-        app.quick_action(news.action);
+        let out = app.quick_action(news.action);
+        app.map_quick(out);
     }
 }
 

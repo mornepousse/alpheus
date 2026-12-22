@@ -9,6 +9,7 @@ use crate::shell::socket::Pending;
 use alpheus_common::launcher_ipc::Reply;
 
 /// The answer of a launcher entry. `Nothing` at rest.
+#[must_use]
 #[derive(Default)]
 pub(crate) enum Out {
     #[default]

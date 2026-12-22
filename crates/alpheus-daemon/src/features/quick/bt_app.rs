@@ -219,7 +219,8 @@ impl App {
     /// `call`'s answer to the open panel: its line logged, its action taken.
     fn bt_answer(&mut self, call: &ActCall, result: Result<(), ActError>, now: Instant) {
         let action = self.bt_result(call, result, now);
-        self.quick_action(action);
+        let out = self.quick_action(action);
+        self.map_quick(out);
     }
 
     /// `call`'s answer given to the open panel, its line logged; the action is the caller's to take.
@@ -279,7 +280,8 @@ impl App {
                 }
             }
             for action in later {
-                self.quick_action(action);
+                let out = self.quick_action(action);
+                self.map_quick(out);
             }
         }
         self.quick_bt_sync();
@@ -312,7 +314,8 @@ impl App {
     /// the panel's action, whose answer can no longer come, ends silently (`Gone`).
     pub(crate) fn bt_drop(&mut self) {
         let action = self.bt_let_go();
-        self.quick_action(action);
+        let out = self.quick_action(action);
+        self.map_quick(out);
     }
 
     /// `bt_drop` but for its action, the caller's to take (`bt_readable` takes it after its batch).

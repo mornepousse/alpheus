@@ -16,6 +16,7 @@ use crate::log::write as log;
 use crate::shell::popup::{Anchor as PopupAnchor, PopupClose, PopupPointer};
 
 /// What the calendar asks of the root.
+#[must_use]
 pub(crate) enum CalendarOut {
     Nothing,
     /// Open the popup under `anchor` with these rows.
