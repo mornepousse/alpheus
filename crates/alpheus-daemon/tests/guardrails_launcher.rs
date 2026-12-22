@@ -64,7 +64,7 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
-        for p in ["log(", "log::write", "crate::log"] {
+        for p in ["log(", "log::write", "alpheus_base::log"] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
@@ -181,7 +181,7 @@ fn the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing() {
         for p in [".expect(", ".unwrap()", "panic!(", "unreachable!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
-        for p in ["log(", "log::write", "crate::log"] {
+        for p in ["log(", "log::write", "alpheus_base::log"] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
         for line in production_code_without_comments(&file(name)).lines() {
@@ -464,7 +464,7 @@ fn the_query_history_logs_a_fixed_word() {
         }
     }
     let q = production_code(&file("features/launcher/queries/mod.rs"));
-    assert!(!q.contains("log(") && !q.contains("crate::log"), "queries.rs logs nothing");
+    assert!(!q.contains("log(") && !q.contains("alpheus_base::log"), "queries.rs logs nothing");
     // Nothing in the record and forget paths formats, prints or logs anything but the fixed word:
     // the query is a local there, and a `{}` or `{q}` would carry it out.
     let run = production_code_without_comments(&file("features/launcher/run/mod.rs"));

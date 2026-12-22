@@ -24,6 +24,36 @@ pub fn files_under(dir: &Path) -> Vec<(PathBuf, String)> {
         .collect()
 }
 
+/// The crate that took the daemon's root leaves (`log`, `sys`, `clock`, `text`, `nonblocking`): the
+/// guards that read every file of the daemon still read these, named `alpheus-base/<path>`.
+#[allow(dead_code)]
+pub const BASE: &str = "alpheus-base";
+
+/// Every `.rs` file of the daemon's `src/`, then every one of `alpheus-base/src/`, with its text:
+/// what a guard over "every file of the daemon" reads. A missing or empty `alpheus-base` fails.
+#[allow(dead_code)]
+pub fn daemon_files() -> Vec<(PathBuf, String)> {
+    let daemon = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut found = files_under(&daemon.join("src"));
+    assert!(found.len() > 10);
+    let base = files_under(&daemon.join("..").join(BASE).join("src"));
+    assert!(base.len() >= 5, "the files moved to {BASE} were found: {}", base.len());
+    found.extend(base);
+    found
+}
+
+/// The name of one of `daemon_files()`: its path under the daemon's `src/` (`sources/hypr.rs`), or
+/// `alpheus-base/<path under its src/>` (`alpheus-base/log.rs`). Any other path panics.
+#[allow(dead_code)]
+pub fn daemon_path(p: &Path) -> String {
+    let daemon = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if let Ok(rel) = p.strip_prefix(daemon.join("src")) {
+        return rel.to_string_lossy().into_owned();
+    }
+    let rel = p.strip_prefix(daemon.join("..").join(BASE).join("src")).expect("path outside the daemon's src/ and alpheus-base's");
+    format!("{BASE}/{}", rel.to_string_lossy())
+}
+
 /// The `.rs` files under `folder` that a guard's file list neither names nor excludes, named
 /// relative to the nearest ancestor of `folder` called `src` (`launcher/tools/app/mod.rs` for
 /// `src/launcher/tools/app.rs`, as the lists write them), else relative to `folder`'s parent. A list entry names one file, or every file under it when it ends in `/`; so does an
@@ -96,17 +126,14 @@ pub fn unmatched_entries<'a>(list: &[&'a str], names: &[String]) -> Vec<&'a str>
         .collect()
 }
 
-/// Every production file of the daemon's `src/` with its path under it (the `tests.rs` files, the
-/// moved-out `#[cfg(test)] mod tests;` bodies, gone).
+/// Every production file of the daemon's `src/` with its path under it, and of `alpheus-base` as
+/// `alpheus-base/<path>` (the `tests.rs` files, the moved-out `#[cfg(test)] mod tests;` bodies, gone).
 #[allow(dead_code)]
 pub fn production_sources() -> Vec<(String, String)> {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let files = files_under(&src);
-    assert!(files.len() > 10);
-    files
+    daemon_files()
         .into_iter()
         .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
-        .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), t))
+        .map(|(p, t)| (daemon_path(&p), t))
         .collect()
 }
 

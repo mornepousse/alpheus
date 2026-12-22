@@ -33,12 +33,10 @@ fn a_notes_click_starts_the_save_clock() {
     assert!(tab < body.find("view::hit(").expect("a left press asks the text cells"), "the tab row is asked before the text");
 }
 
-/// Every `.rs` file under `src/`, `tests.rs` included: for the scans of raw
+/// Every `.rs` file under `src/` (and of `alpheus-base`, named `alpheus-base/<path>`), `tests.rs` included: for the scans of raw
 /// text, which must also see test code (no real call, no forbidden word).
 fn all_source_files() -> Vec<(PathBuf, String)> {
-    let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
-    assert!(f.len() > 10);
-    f
+    files::daemon_files()
 }
 
 /// The production files: `all_source_files()` without the `tests.rs` files
@@ -47,14 +45,13 @@ fn source_files() -> Vec<(PathBuf, String)> {
     all_source_files().into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
 }
 
-/// Path of `p` relative to `src/` (e.g. `sources/hypr.rs`, or
+/// Path of `p` relative to `src/` (and of `alpheus-base`, named `alpheus-base/<path>`) (e.g. `sources/hypr.rs`, or
 /// `sources/hypr/mod.rs` if `sources::hypr` ever becomes a directory):
 /// unlike the last two path components, this form stays correct no matter
 /// how deeply nested — a plain `components().rev().take(2)` would lose the
 /// `sources/` prefix as soon as a module gained a subdirectory.
 fn relative_path(p: &Path) -> String {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    p.strip_prefix(&root).expect("path outside src/").to_string_lossy().into_owned()
+    files::daemon_path(p)
 }
 
 /// Quick notes: the pad's pure files run on each key and must never panic, slice a string by range
@@ -95,7 +92,7 @@ fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
     for name in NOTES_PURE {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log"] {
+        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log"] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
         for code in production_code_without_comments(t).lines() {

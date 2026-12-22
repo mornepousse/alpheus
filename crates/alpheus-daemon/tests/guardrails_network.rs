@@ -2,22 +2,18 @@
 //! a fixed word, and the three places that feed it are where they must be. Separate from
 //! `guardrails.rs`, which sits at its ceiling; the scanners are the same (`support/code.rs`).
 
-use std::path::Path;
-
 #[path = "support/code.rs"]
 mod code;
 use code::production_code_without_comments;
 #[path = "support/files.rs"]
 mod files;
-use files::files_under;
 
-/// Every production file of `src/` with its path under it (the `tests.rs` files gone).
+/// Every production file of `src/` (and of `alpheus-base`, named `alpheus-base/<path>`) with its path under it (the `tests.rs` files gone).
 fn source_files() -> Vec<(String, String)> {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    files_under(&src)
+    files::daemon_files()
         .into_iter()
         .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
-        .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), t))
+        .map(|(p, t)| (files::daemon_path(&p), t))
         .collect()
 }
 

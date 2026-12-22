@@ -8,19 +8,17 @@ mod code;
 use code::{call_texts, function_body, log_calls, panicking_index, production_code, production_code_without_comments};
 #[path = "support/files.rs"]
 mod files;
-use files::{files_under, listed};
+use files::listed;
 
-/// The production files of `src/` (the moved-out `tests.rs` bodies left out), as `guardrails.rs` reads them.
+/// The production files of `src/` (and of `alpheus-base`, named `alpheus-base/<path>`) (the moved-out `tests.rs` bodies left out), as `guardrails.rs` reads them.
 fn source_files() -> Vec<(PathBuf, String)> {
-    let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
-    assert!(f.len() > 10);
+    let f = files::daemon_files();
     f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
 }
 
-/// Path of `p` relative to `src/`.
+/// Path of `p` relative to `src/` (and of `alpheus-base`, named `alpheus-base/<path>`).
 fn relative_path(p: &Path) -> String {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    p.strip_prefix(&root).expect("path outside src/").to_string_lossy().into_owned()
+    files::daemon_path(p)
 }
 
 /// The files of Shield mode whose guardrails read them all.
@@ -73,7 +71,7 @@ fn the_shield_logs_name_nothing() {
     let mut calls: Vec<(String, String)> = Vec::new();
     for name in listed("features/shield", &[], SHIELD_FILES) {
         calls.extend(log_calls(&src(name)).into_iter().map(|c| (name.to_string(), c.to_string())));
-        // The worker's line goes through `crate::log::write(` rather than the `log` alias.
+        // The worker's line goes through `alpheus_base::log::write(` rather than the `log` alias.
         calls.extend(call_texts(&src(name), &["log::write("]).into_iter().map(|c| (name.to_string(), c)));
     }
     for name in [
