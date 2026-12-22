@@ -21,6 +21,14 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Changed
 
+- **Setting a wallpaper no longer stalls the bar** (22). The decode thread makes the shared-memory
+  frame and draws into it; the loop only attaches it. The loop thread's 6 ms burst of a set is gone
+  and the peak holds one 4K frame less ([wallpaper](docs/features/wallpaper.md)).
+- **A bug in one bar reader no longer stops the bar from updating** (22). Each reader of a bar
+  message and each step of a session-bus message runs under its own guard: a panic skips that
+  reader or step only.
+- **`alpheus-lock` no longer links libdbus** (22). It depends on `alpheus-surface` and
+  `alpheus-paint`, not on the daemon's library ([lock](docs/features/lock.md)).
 - **The control center's Bluetooth tab follows the quick panel** (21). It now unblocks a blocked radio
   (`rfkill unblock bluetooth`, then power on) and treats an already-connected device as connected,
   like the quick panel; the rules are decided once in `alpheus-common`
@@ -61,6 +69,14 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Fixed
 
+- **A lock with a bad `[font]` falls back to the default** (22). A size of 0, an infinite one or
+  10^9 made the lock's painter assert or allocate without end once the session was locked, leaving
+  you on a TTY; the same check as the bar's now runs first ([lock](docs/features/lock.md)).
+- **The notifications panel's Do not disturb row always toggles** (22), like the quick panel's row,
+  and a Shield or Do not disturb ask from the quick panel is no longer lost
+  ([notifications](docs/features/notifications.md)).
+- **A selector or picker whose buffer fails no longer closes other surfaces** (22). The launcher, the
+  notepad and a popup stay open: the buffer is made before anything is closed.
 - **The lock refuses to lock without its PAM service** (21). With no `alpheus-lock` file in
   `/etc/pam.d`, `/usr/lib/pam.d` or `/usr/etc/pam.d`, PAM answers with its `other` service, which
   denies every password on Fedora and NixOS: the session locked and never unlocked. `alpheus-lock`
