@@ -148,6 +148,7 @@ impl App {
 }
 
 mod outs;
+mod shield;
 
 #[cfg(test)]
 mod tests;

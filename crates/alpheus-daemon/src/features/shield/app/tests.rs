@@ -3,6 +3,9 @@
 
 use super::*;
 use crate::watch::Watches;
+use crate::features::quick::shield::ShieldAsk;
+use crate::features::shield::{ERR_BUSY, ERR_SAME, ERR_UNKNOWN, Edge, Job};
+use crate::features::shield::{NoticeKind, ShieldView};
 use alpheus_common::temp_path::TempPath;
 
 #[test]
@@ -32,18 +35,6 @@ fn a_shield_notice_comes_from_alpheus_at_normal_urgency() {
 }
 
 #[test]
-fn the_flag_counts_as_watched_only_when_the_theme_watch_armed_its_target() {
-    assert!(!flag_is_watched(None), "no theme watch at all");
-    let theme = TempPath::dir("shield-app-watched-theme");
-    let without = Watches::start(theme.as_ref(), None).unwrap();
-    assert!(!flag_is_watched(Some(&without)), "a watch with no flag target");
-    let flags = TempPath::dir("shield-app-watched-flag");
-    let flag = flags.as_ref().join("on");
-    let with = Watches::start(theme.as_ref(), Some(flag.as_path())).unwrap();
-    assert!(flag_is_watched(Some(&with)), "a watch whose flag target armed");
-}
-
-#[test]
 fn a_click_on_the_row_switches_to_the_other_state_and_does_nothing_when_unknown() {
     let view = |state| Some(ShieldView { state, switching: false, failed_until: None, can_list: true, can_allow: true });
     assert_eq!(toggle_target(view(Some(true))), Some(false));
@@ -53,19 +44,104 @@ fn a_click_on_the_row_switches_to_the_other_state_and_does_nothing_when_unknown(
 }
 
 #[test]
-fn a_worker_starts_only_when_the_loops_mail_channel_exists() {
-    use alpheus_common::exec::fake::FakeExecutor;
-    let exec: std::sync::Arc<dyn alpheus_common::exec::Executor> = std::sync::Arc::new(FakeExecutor::new());
-    assert!(!start_worker(None, exec.clone(), Job::List, 0, vec!["usbguard".into()]), "no channel, no worker");
-    let (tx, _rx) = smithay_client_toolkit::reexports::calloop::channel::channel::<Mail>();
-    assert!(start_worker(Some(tx), exec, Job::List, 0, vec!["usbguard".into()]));
-}
-
-#[test]
 fn the_panels_close_forgets_the_listing() {
     let c = ShieldConfig { flag: "/var/lib/test-shield/on".into(), on: vec!["x".into()], off: vec!["x".into()], ..Default::default() };
     let mut shield = ShieldApp::new(&c).unwrap();
     shield.listing = Some(Err(Reason::TimedOut));
     shield.forget_listing();
     assert!(shield.listing.is_none());
+}
+
+/// The words of what a transition answered, in order.
+fn kinds(outs: &[Out]) -> Vec<&'static str> {
+    outs.iter()
+        .map(|o| match o {
+            Out::Publish => "publish",
+            Out::Timer => "timer",
+            Out::Notice(NoticeKind::On) => "notice on",
+            Out::Notice(NoticeKind::Off) => "notice off",
+            Out::Notice(_) => "notice",
+            Out::Hooks(true) => "hooks on",
+            Out::Hooks(false) => "hooks off",
+            Out::Auto(_) => "auto",
+            Out::AutoRefused => "auto refused",
+            Out::Spawn(Job::List, ..) => "spawn list",
+            Out::Spawn(..) => "spawn",
+            Out::QuickListed(_) => "quick listed",
+            Out::QuickAllowDone { .. } => "quick allow done",
+            Out::QuickAllowRefused(_) => "quick allow refused",
+            Out::Picker { .. } => "picker",
+        })
+        .collect()
+}
+
+/// A configured Shield over a flag file in its own directory; `on` is the flag's first state.
+fn shield_with(name: &str, on: bool, blocked: bool) -> (ShieldApp, TempPath) {
+    let dir = TempPath::dir(name);
+    let flag = dir.as_ref().join("flag");
+    if on {
+        std::fs::write(&flag, "").unwrap();
+    }
+    let blocked = Some(if blocked { vec!["usbguard".to_string()] } else { Vec::new() });
+    let c = ShieldConfig {
+        flag: flag.to_string_lossy().into_owned(),
+        on: vec!["x".into()],
+        off: vec!["x".into()],
+        blocked,
+        ..Default::default()
+    };
+    (ShieldApp::new(&c).unwrap(), dir)
+}
+
+fn ctx(watched: bool) -> Ctx {
+    Ctx { watched, quick_open: false, now: Instant::now() }
+}
+
+#[test]
+fn a_flag_edge_answers_the_notice_the_hooks_and_the_follow_ups_in_order() {
+    let (mut sh, dir) = shield_with("shield-leaf-edge", true, false);
+    assert_eq!(kinds(&sh.start()), ["publish", "auto"]);
+    std::fs::remove_file(dir.as_ref().join("flag")).unwrap();
+    let (edge, outs) = sh.readable(ctx(true));
+    assert_eq!(edge, Some(Edge::Off));
+    assert_eq!(kinds(&outs), ["notice off", "hooks off", "publish", "timer", "auto"]);
+    let (edge, outs) = sh.readable(ctx(true));
+    assert_eq!(edge, None, "no change, no edge");
+    assert_eq!(kinds(&outs), ["publish", "timer", "auto"]);
+}
+
+#[test]
+fn a_switch_needs_a_known_state_and_spawns_one_worker() {
+    let (mut sh, _dir) = shield_with("shield-leaf-switch", true, false);
+    assert_eq!(sh.switch(false).err(), Some(ERR_UNKNOWN), "the flag was not read yet");
+    sh.start();
+    assert_eq!(sh.switch(true).err(), Some(ERR_SAME), "already on");
+    assert_eq!(kinds(&sh.switch(false).unwrap()), ["spawn", "publish", "timer"]);
+    assert_eq!(sh.switch(false).err(), Some(ERR_BUSY), "one at a time");
+}
+
+#[test]
+fn a_read_of_the_blocked_devices_is_one_worker_whoever_asks() {
+    let (mut sh, _dir) = shield_with("shield-leaf-list", true, false);
+    assert!(sh.list(ListFor::Detail).is_empty(), "no command to read them");
+    let (mut sh, _dir) = shield_with("shield-leaf-list2", true, true);
+    assert_eq!(kinds(&sh.list(ListFor::Detail)), ["spawn list"]);
+    assert!(sh.list(ListFor::Verb).is_empty(), "the second asker joins the read in flight");
+}
+
+#[test]
+fn a_refused_allow_from_the_panel_clears_its_tag_only() {
+    let (mut sh, _dir) = shield_with("shield-leaf-ask", true, true);
+    let outs = sh.ask(ShieldAsk::Allow(7), None, Instant::now());
+    assert_eq!(kinds(&outs), ["quick allow refused"], "no allow command configured");
+    assert!(sh.ask(ShieldAsk::Toggle, None, Instant::now()).is_empty(), "no view: the row does nothing");
+}
+
+#[test]
+fn a_panel_that_waits_for_nothing_reads_nothing_and_a_fresh_view_is_published() {
+    let (mut sh, _dir) = shield_with("shield-leaf-panel", true, true);
+    assert!(sh.panel_wants_read(false).is_empty());
+    assert_eq!(kinds(&sh.panel_wants_read(true)), ["spawn list"]);
+    assert_eq!(kinds(&sh.before_panel(ctx(true))), ["publish"]);
+    assert_eq!(kinds(&sh.failed_due(Instant::now())), ["publish"]);
 }
