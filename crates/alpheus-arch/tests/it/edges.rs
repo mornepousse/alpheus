@@ -62,6 +62,7 @@ const ALLOWED: &[(&str, &str)] = &[
     ("alpheus-surface", "alpheus-paint"),
     ("alpheus-base", "alpheus-common"),
     ("alpheus-sources-dbus", "alpheus-sources"),
+    ("alpheus-session-bus", "alpheus-sources"),
     ("alpheus-session-bus", "alpheus-sources-dbus"),
     ("alpheus-daemon", "alpheus-keyring-prompt"),
     ("alpheus-daemon", "alpheus-launch"),
@@ -181,7 +182,7 @@ fn the_rule_bites() {
         package("alpheus-sources", &["dbus"]),
         package("alpheus-sources-dbus", &["alpheus-sources", "dbus"]),
         package("alpheus-compositor", &["alpheus-sources-dbus"]),
-        package("alpheus-session-bus", &["alpheus-sources-dbus", "dbus"]),
+        package("alpheus-session-bus", &["alpheus-sources", "alpheus-sources-dbus", "dbus"]),
     ];
     // root -> root, model -> root, a confined crate outside its allowance, an unclassified crate;
     // then `dbus` in a source crate that is not a bus crate, and a source crate over a bus crate.

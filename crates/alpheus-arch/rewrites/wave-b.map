@@ -73,3 +73,6 @@ tray.start_media(&MediaConfig::default()); => tray.set_media_view(view); tray.st
 link.start_media(&MediaConfig::default()); => link.set_media_view(view); link.start_media(&MediaConfig::default());
 link.start_media(&MediaConfig::default()); => link.set_media_view(alpheus_daemon::features::media::view); link.start_media(&MediaConfig::default());
 PopupBody::Menu(Menu::new()) => PopupBody::Menu(MenuBody(Menu::new()))
+use crate::session_bus::ItemKey; => use alpheus_sources::tray::ItemKey;
+crate::session_bus::icons::{Icon, TrayIcon} => alpheus_sources::tray::{Icon, TrayIcon}
+crate::session_bus::{ItemKey, Status} => alpheus_sources::tray::{ItemKey, Status}
