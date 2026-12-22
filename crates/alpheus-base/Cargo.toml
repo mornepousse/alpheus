@@ -10,5 +10,8 @@ description = "The daemon's plain helpers: nothing that names a feature, a surfa
 alpheus-common.workspace = true
 libc.workspace = true
 
+[dev-dependencies]
+alpheus-common = { workspace = true, features = ["testing"] }
+
 [lints]
 workspace = true
