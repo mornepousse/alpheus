@@ -720,9 +720,13 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
         state.notes_guarded("deferred draw", |app| app.notes.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
         state.select_guarded("deferred draw", |app| app.select.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
         state.pick_guarded("deferred draw", |app| app.pick_after_dispatch());
-        // Every notice and change of the pass, synced once: the bubbles, then the panel.
+        // Every notice and change of the pass, synced once: what the server kept is routed now (an
+        // idle queued after the dispatch would wait for the next event), then the bubbles and the panel.
         crate::shell::guard::guarded("notify refresh", || {
             if state.bubbles.service().take_changed() {
+                if let Some(out) = state.bus.conn_mut().map(|c| c.take_deferred()) {
+                    state.bus_output(out);
+                }
                 state.bus_sync();
                 state.bubbles_sync();
                 state.panel_refresh();
