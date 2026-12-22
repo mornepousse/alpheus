@@ -191,6 +191,8 @@ mod timer;
 pub use timer::*;
 
 mod module;
+mod stale;
+pub use stale::Stale;
 pub use module::ModuleId;
 
 pub use alpheus_common::config::font::FontConfig;
