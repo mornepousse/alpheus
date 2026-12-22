@@ -72,12 +72,12 @@ pub struct VoiceEntry {
 pub struct VoiceArg(String);
 
 impl VoiceArg {
-    pub(crate) fn as_os(&self) -> &OsStr {
+    pub fn as_os(&self) -> &OsStr {
         OsStr::new(&self.0)
     }
 
     #[cfg(test)]
-    pub(crate) fn for_test(value: &str) -> VoiceArg {
+    pub fn for_test(value: &str) -> VoiceArg {
         VoiceArg(value.to_string())
     }
 }

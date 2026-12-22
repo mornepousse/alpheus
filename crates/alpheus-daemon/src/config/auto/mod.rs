@@ -125,7 +125,7 @@ impl AutoConfig {
     }
 
     /// The sources the keys ask for; the night light needs none, it is Wayland only.
-    pub(crate) fn needs(&self) -> Needs {
+    pub fn needs(&self) -> Needs {
         let mut needs = Needs::NONE;
         if self.power_saver.is_some() {
             needs = needs.or(Needs::BATTERY).or(Needs::POWER_PROFILE);

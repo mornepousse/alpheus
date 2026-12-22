@@ -18,7 +18,7 @@ impl Default for NetworkConfig {
 }
 
 /// The table after the refusals of `[network]`: a blank program, a NUL in an argument.
-pub(crate) fn check_network(n: NetworkConfig) -> Result<NetworkConfig, String> {
+pub fn check_network(n: NetworkConfig) -> Result<NetworkConfig, String> {
     if n.portal.first().is_some_and(|p| p.trim().is_empty()) {
         return Err("network.portal: the program is blank".into());
     }

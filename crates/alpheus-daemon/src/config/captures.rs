@@ -83,7 +83,7 @@ pub(super) fn check_captures(c: &CapturesConfig) -> Result<(), String> {
 /// A tool's placeholders: each a whole argument, never the program, never inside a longer argument,
 /// and named between its `(least, most)` times. An empty command (the tool off) has none to check.
 /// The message names the key and the placeholder, never the command.
-pub(crate) fn check_placeholders(key: &str, command: &[String], placeholders: &[(&str, usize, usize)]) -> Result<(), String> {
+pub fn check_placeholders(key: &str, command: &[String], placeholders: &[(&str, usize, usize)]) -> Result<(), String> {
     let Some(program) = command.first() else { return Ok(()) };
     for (placeholder, least, most) in placeholders {
         if program == placeholder {

@@ -32,7 +32,7 @@ fn read_at<'de, T: Deserialize<'de>>(text: &str, value: toml::Spanned<toml::de::
 /// first in the keys' alphabetical order (the table is a sorted map).
 macro_rules! raw {
     ($($key:ident: $ty:ty = $default:expr,)*) => {
-        pub(crate) struct Raw { $(pub(super) $key: $ty,)* }
+        pub struct Raw { $(pub(super) $key: $ty,)* }
 
         impl Raw {
             pub(super) fn from_table(text: &str) -> Result<Raw, String> {
@@ -96,7 +96,7 @@ pub(super) fn with_trimmed_apps(n: &NotificationsConfig) -> NotificationsConfig 
 
 impl Raw {
     /// The raw sections of a configuration already checked once: the candidate a change starts from.
-    pub(crate) fn from_config(c: &BarConfig) -> Raw {
+    pub fn from_config(c: &BarConfig) -> Raw {
         Raw {
             modules: Some(c.modules.clone()),
             height: c.height,
@@ -131,7 +131,7 @@ impl Raw {
 }
 
 /// Every check of `bar.toml`, then the configuration they allow.
-pub(crate) fn finish(mut b: Raw) -> Result<BarConfig, String> {
+pub fn finish(mut b: Raw) -> Result<BarConfig, String> {
     let modules = b.modules.take().unwrap_or_else(ModuleId::defaults);
     check_no_duplicate_modules(&modules)?;
     check_bar_basics(&b)?;
@@ -308,7 +308,7 @@ macro_rules! bar_keys {
      plain { $($path:literal => $($f:ident).+),* $(,)? }
      special { $($spath:literal => ($get:expr, $set:expr)),* $(,)? }) => {
         /// The value the key has in `c`, in the widget's own words; None for a key that is not a bar key.
-        pub(crate) fn get_key($c: &BarConfig, path: &str) -> Option<toml::Value> {
+        pub fn get_key($c: &BarConfig, path: &str) -> Option<toml::Value> {
             Some(match path {
                 $($path => $c.$($f).+.shown(),)*
                 $($spath => $get,)*
@@ -318,7 +318,7 @@ macro_rules! bar_keys {
 
         /// Puts `value` in the key's place of the candidate, read as the file reads it; the checks
         /// are `finish`'s.
-        pub(crate) fn set_key($r: &mut Raw, path: &str, $v: toml::Value) -> Result<(), String> {
+        pub fn set_key($r: &mut Raw, path: &str, $v: toml::Value) -> Result<(), String> {
             match path {
                 $($path => $r.$($f).+ = read($v)?,)*
                 $($spath => $set?,)*

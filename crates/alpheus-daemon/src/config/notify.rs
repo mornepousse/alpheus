@@ -128,7 +128,7 @@ impl OsdKind {
 
     /// The source the kind reads, started for it when `osd` is in `modules` (`modules::needs_of`).
     /// Brightness is read on request and do-not-disturb comes from the notifications module: none.
-    pub(crate) fn needs(self) -> Needs {
+    pub fn needs(self) -> Needs {
         match self {
             OsdKind::Volume | OsdKind::Mic => Needs::SOUND.or(Needs::OSD_SCOPE),
             OsdKind::Bluetooth => Needs::BLUETOOTH,
