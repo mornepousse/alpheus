@@ -48,6 +48,7 @@ dependencies = [
 name = "alpheus-arch"
 version = "0.4.11"
 dependencies = [
+ "insta",
  "serde",
  "serde_json",
  "toml",

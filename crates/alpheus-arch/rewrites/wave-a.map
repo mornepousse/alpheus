@@ -15,6 +15,7 @@ Focus::of( => focus_of(
 ModulePopup::of( => module_popup_of(
 crate::features::battery::chip( => battery::chip(
 crate::features::battery::tooltip => segments::battery::tooltip
+crate::vocab => alpheus_vocab::vocab
 crate::features::privacy::Indicator{ => crate::vocab::Indicator{
 crate::features::privacy::Capture{ => crate::vocab::Capture{
 crate::features::media::MediaView; => crate::vocab::MediaView;
