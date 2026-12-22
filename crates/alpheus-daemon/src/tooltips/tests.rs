@@ -1,10 +1,10 @@
 use super::*;
-use crate::compositor::{CompositorState, Window};
 use crate::features::notify::NotifyView;
 use crate::modules::MODULES;
 use crate::state::{Failed, Feed};
 use crate::system::{BtDevice, BtState, GpuBusy, Link, NetRate, NetState, Reach, Sample, SoundState, Volume};
 use alpheus_base::clock::LocalTime;
+use alpheus_compositor::compositor::{CompositorState, Window};
 use alpheus_config::config::{BarConfig, ModuleId, ResourceItem};
 
 fn bar() -> Bar {

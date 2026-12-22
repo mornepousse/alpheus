@@ -15,7 +15,6 @@
 //! when it first shows").
 
 use crate::actions::{self, Button};
-use crate::compositor::CompositorState as CompositorFeed;
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::BubbleCtx;
 use crate::features::notify::CloseReason;
@@ -25,6 +24,7 @@ use crate::session_bus::notifications::Notifications;
 use crate::state::Feed;
 use crate::wayland::{App, pick_buffer};
 use alpheus_base::log::write as log;
+use alpheus_compositor::compositor::CompositorState as CompositorFeed;
 use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};
 use smithay_client_toolkit::output::OutputState;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;

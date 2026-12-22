@@ -1,6 +1,6 @@
 use super::*;
 
-use crate::compositor::Toplevel;
+use alpheus_compositor::compositor::Toplevel;
 
 use crate::keys::Key;
 

@@ -18,12 +18,12 @@
 //! See: docs/ARCHITECTURE.md ("The core"), docs/tour.md (one message from the source to the
 //! pixels), docs/features/bar.md ("How it is built").
 
-use crate::compositor::CompositorState;
 use crate::features::privacy::Privacy;
 use crate::session_bus::icons::TrayIcon;
 use crate::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_compositor::compositor::CompositorState;
 use alpheus_config::config::{BarConfig, ModuleId};
 use alpheus_vocab::vocab::{MediaView, NotifyView, PowerState, ShieldView, TimerChip};
 use std::time::{Duration, Instant};
@@ -306,9 +306,9 @@ impl Bar {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::compositor::example;
     use crate::system::*;
     use alpheus_common::backends::Volume;
+    use alpheus_compositor::compositor::example;
 
     /// The system manager's count is kept (and says when it changed); the word that it
     /// was read again is no state and no redraw.

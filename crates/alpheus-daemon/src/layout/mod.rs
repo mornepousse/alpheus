@@ -26,7 +26,6 @@
 //! See: docs/features/bar.md ("On a narrow screen"), docs/features/themes.md (the six styles and
 //! their blocks), docs/ARCHITECTURE.md ("The core").
 
-use crate::compositor::{CompositorState, Workspace};
 use crate::grid::{Grid, Hue, Style, Target, text_width, truncate};
 pub use crate::grid::{Group, GroupKind};
 use crate::modules::ModuleRow as _;
@@ -34,6 +33,7 @@ use crate::state::{Bar, Feed};
 use crate::{icons, segments};
 use alpheus_base::clock;
 use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape};
+use alpheus_compositor::compositor::{CompositorState, Workspace};
 use alpheus_config::config::ModuleId;
 
 /// Order of disappearance when space runs short: resources, media, title, the keyboard layout

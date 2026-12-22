@@ -17,17 +17,17 @@
 //! ("Sources: what feeds the loop").
 
 pub mod dbus;
-pub mod hypr;
-pub mod mango;
-pub mod niri;
-pub mod peer;
+pub use alpheus_compositor::hypr;
+pub use alpheus_compositor::mango;
+pub use alpheus_compositor::niri;
+pub use alpheus_compositor::peer;
 pub mod resources;
 pub mod sound;
 mod supervise;
-pub mod sway;
+pub use alpheus_compositor::sway;
 
-use crate::compositor::CompositorState;
 use alpheus_base::log::write as log;
+use alpheus_compositor::compositor::CompositorState;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 // The tests of this folder reach these through `super::*`.

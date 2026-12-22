@@ -5,10 +5,10 @@
 //! See: docs/features/privacy.md, docs/decisions.md ("Every stream that records the microphone
 //!   lights it")
 
-#[cfg(test)]
-use crate::compositor::hypr::CAST_HOLD;
 use crate::grid::{Grid, Hue, Style, text_width};
 use crate::list::{self, Boxed};
+#[cfg(test)]
+use alpheus_compositor::compositor::hypr::CAST_HOLD;
 use std::borrow::Cow;
 use std::time::{Duration, Instant};
 

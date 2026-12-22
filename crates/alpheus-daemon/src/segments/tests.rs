@@ -1,5 +1,4 @@
 use super::*;
-use crate::compositor::example;
 use crate::features::battery::{Battery, BatteryConfig, Charge, Peripheral, PeripheralKind, PowerState};
 use crate::features::notify::NotifyView;
 use crate::features::privacy::{Capture, Indicator};
@@ -11,6 +10,7 @@ use crate::session_bus::icons::{DISCORD, STEAM, TELEGRAM};
 use crate::state::{Bar, Msg};
 use crate::system::{BtDevice, NetRate, Reach, Resources, Sample, Volume};
 use alpheus_base::clock::LocalTime;
+use alpheus_compositor::compositor::example;
 use alpheus_config::config::{BarConfig, KeyboardConfig, ResourceItem, ResourcesConfig};
 
 // The segments under `module_colors = "none"` (no module takes its hue), shadowing the real ones: the

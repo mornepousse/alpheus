@@ -1,5 +1,4 @@
 use super::*;
-use crate::compositor::{Window, example};
 use crate::features::battery::{Battery, BatteryConfig, BatteryVisibility, Charge, Peripheral, PeripheralKind, PowerState};
 use crate::features::media::MediaView;
 use crate::features::notify::NotifyView;
@@ -8,6 +7,7 @@ use crate::state::Msg;
 use crate::system::{Link, NetState, Reach, SoundState, Volume};
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_compositor::compositor::{Window, example};
 use alpheus_config::config::{BarConfig, ModuleId};
 
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };

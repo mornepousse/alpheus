@@ -2,7 +2,6 @@
 //! selection and the visible results, what Enter and Ctrl+Enter activate. Wayland feeds it keys and
 //! applies the `Outcome`; nothing here touches the session.
 
-use crate::compositor::Toplevel;
 use crate::features::clipboard::history::{ClipRow, MAX_PINS};
 use crate::features::launcher::calc::{Calc, evaluate, looks_like_math};
 use crate::features::launcher::files::RecentFile;
@@ -23,6 +22,7 @@ use crate::keys::Key;
 use crate::list;
 use crate::session;
 use alpheus_common::launcher_ipc::{DmenuFlags, wipe};
+use alpheus_compositor::compositor::Toplevel;
 use alpheus_config::launcher::LauncherConfig;
 use std::path::PathBuf;
 use std::time::Instant;

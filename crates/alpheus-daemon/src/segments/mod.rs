@@ -20,7 +20,6 @@
 //! See: docs/features/bar.md (what each module draws), docs/features/themes.md (the hues and what
 //! `module_colors` does), docs/decisions.md ("A source that is down is not a state").
 
-use crate::compositor::CompositorState;
 use crate::features::privacy::Privacy;
 use crate::grid::{Hue, Style, Target, truncate};
 use crate::layout::{Piece, Segment, piece};
@@ -30,6 +29,7 @@ use crate::session_bus::icons::{Icon, TrayIcon};
 use crate::state::{Failed, Feed};
 use crate::system::{BtState, Link, NetState, Reach, Resources, SoundState};
 use alpheus_common::theme::settings::ModuleColors;
+use alpheus_compositor::compositor::CompositorState;
 use alpheus_config::config::{BarConfig, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
 use alpheus_vocab::vocab::{CAMERA, ChipLook, MIC, MediaView, NotifyView, SCREEN, TimerChip};
 

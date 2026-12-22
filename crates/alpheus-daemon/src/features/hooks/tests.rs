@@ -177,7 +177,7 @@ fn sound_up_message() -> Msg {
 
 /// The compositor source is up (it sends a state).
 fn compositor_up_message() -> Msg {
-    Msg::Compositor(Some(crate::compositor::CompositorState::default()))
+    Msg::Compositor(Some(alpheus_compositor::compositor::CompositorState::default()))
 }
 
 #[test]

@@ -1,7 +1,6 @@
 //! The launcher's modes drawn as the command panel, on anonymised fixtures.
 
 use super::*;
-use crate::compositor::Toplevel;
 use crate::features::clipboard::history::ClipRow;
 use crate::features::launcher::desktop::DesktopAction;
 use crate::features::launcher::history::History;
@@ -17,6 +16,7 @@ use crate::features::tools::Clip;
 use crate::keys::Key;
 use crate::list::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;
+use alpheus_compositor::compositor::Toplevel;
 use alpheus_config::launcher::LauncherConfig;
 
 fn catalog() -> Catalog {
