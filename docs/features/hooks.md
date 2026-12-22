@@ -119,12 +119,12 @@ fires (needs <modules>)`; and `hooks: quiet window over` once, when the first ev
 window is handed to the hooks. Never a command, an argument, a variable's value or a name.
 
 **The path of one change.** A source's message reaches `on_bar_message` (`startup/mod.rs`), which calls
-`hooks_msg` before anything else uses it, so a source going down is known before the privacy
-indicators it clears are read. `hooks_msg` gives the message to `Hooks::on_msg`, which returns the
+the hooks first (`FEED_ORDER`), so a source going down is known before the privacy
+indicators it clears are read; the hooks' `on_message` gives the message to `Hooks::on_msg`, which returns the
 edges; each goes to `hooks_event`, which asks `Hooks::fire` for a verdict, then calls `hook_spawn`
-and writes the log line. The other events come in their own way: `hooks_dnd` from `dnd_apply`,
+and writes the log line. The other events come in their own way: `hooks_dnd` from `dnd_changed` (the root's mapper of `DndApp`'s answer),
 `hooks_mode` from `publish_mode`, `hooks_capture` from `privacy_changed`, `hooks_shield` from
-`shield_readable`, `hooks_displays` from the displays controller's answer, and `hooks_started` from
+`shield_out` (the root's mapper of `ShieldApp`'s answers), `hooks_displays` from the displays controller's answer, and `hooks_started` from
 `startup::run`, after the launcher's socket is watched so a `started` hook can call
 `alpheus-launch`.
 

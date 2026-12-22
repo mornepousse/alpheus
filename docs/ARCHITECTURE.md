@@ -211,6 +211,14 @@ them, never in a sweep.
   the OSD answer from their own object (`on_reading`, `on_message`, `heard`, `privacy_at`) and the root maps the
   answer in an arm; `quick_take`, the portal's mapper and `failed_after_bar` stay `App` methods, since they
   need the panel, the bus and the notice together.
+- Batch L1b: do-not-disturb, the displays, the failed-units notice, the configuration errors and Shield mode are
+  leaves: `DndApp` (`set`, `apply`, `verb`, `sharing_follow`, `load`, `check_clock`), `OutputsApp` (`done`,
+  `event`, `tick`, `verb_guarded`), `Notice::deliver`, `ConfigErrorsApp` and `ShieldApp` (`start`, `readable`,
+  `switch`, `allow`, `list`, `mail`, `tick`, `verb`, `picked`, `ask`, ...) answer their own small `Out`, which the
+  root maps in `startup/route/outs.rs` and `startup/route/shield.rs` (arms of at most five lines). Shield's `Ctx`
+  carries what it reads (flag watched, panel open, the instant); its `Out`s (`Publish`, `Timer`, `Notice`, `Hooks`,
+  `Auto`, `Spawn`, `QuickListed`, `QuickAllowDone`, `Picker`, ...) are carried out in order. Not leaves yet:
+  the clipboard and voice (see the plan's L1b note).
 - No Wayland handler knows which surface it was called for. `wayland/layer.rs`, `outputs.rs`,
   `pointer.rs` and `seat.rs` ask five overlay kinds "yours?" in turn (`owns_box`, `owns_surface`, `owns`).
 - The notification server has no handle of its own. `notifications()` resolves it through the
@@ -557,7 +565,7 @@ Each move updates its row. "Moved" means the feature lives in `features/`; it do
 | [Control center](features/control-center.md) (its terminal window) | `features/center/` (`mod.rs` the pure press, `run.rs` the terminal's start and end, `app.rs` the glue) | yes |
 | [Displays](features/displays.md) | `features/displays/` (`wlr/mod.rs` the one file that speaks the protocol, `model.rs` and `control.rs` the pure parts, `app.rs` the glue) | yes |
 | [Failed units](features/failed.md) | `features/failed/`, `sources/dbus/units.rs` | yes |
-| Configuration errors (said on screen once) | `features/config_errors/` (`mod.rs` the pure once-only rules, `app.rs` the glue to the notification server) | yes |
+| Configuration errors (said on screen once) | `features/config_errors/` (`mod.rs` the once-only rules, `out.rs` its answer; the root posts the bubble) | yes |
 | [Hooks](features/hooks.md) | `features/hooks/` | yes |
 | [Keyboard](features/keyboard.md) | `segments/mod.rs`, `compositor/`, `sources/mango.rs`, `sources/sway/mod.rs` | no |
 | [Launcher](features/launcher.md) | `features/launcher/` (`files/mod.rs` and `files/` the recent files and Quick Look, `actions/mod.rs` the action list, `queries/mod.rs` the query history, `symbols/mod.rs` and `symbols/` the `:` tables, pure) | yes |
@@ -698,7 +706,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   `org.freedesktop.Notifications` server, the bubbles (`bubbles_surface.rs`), the panel under the
   bell and the battery alerts; the server itself is `session_bus/notifications/mod.rs`. It never
   panics on a client's text and never logs it.
-  **Architecture invariant:** `every_dnd_change_goes_through_dnd_apply`,
+  **Architecture invariant:** `every_dnd_change_goes_through_dnd_apply` (`DndApp::apply`),
   `the_notification_server_has_no_panicking_path`, `the_notification_rules_log_nothing`.
 - **`features/config_errors/`**. Says a configuration error on screen once: `bar.toml` ignored at startup
   (a bubble held until alpheus serves the notifications) and a bar click whose program cannot start (one

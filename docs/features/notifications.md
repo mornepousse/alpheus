@@ -133,7 +133,7 @@ Files in `crates/alpheus-daemon/src/features/notify/`, and the parts of other fi
   see) and `Center`: ids, tags and revisions, `notify`, `close`, `invoke`, `expire`, `next_expiry`,
   `bubbles`, `history`, the token buckets, the rules and the unread count. The tests are in `tests.rs`.
 - `app.rs`: the wiring on the daemon's state. `start_notifications` picks where the server lives,
-  `notify_view` gives the bell its view, `dnd_apply` is the one path for every do-not-disturb change,
+  `notify_view` gives the bell its view, `DndApp::apply` (`features/dnd/app`) is the one path for every do-not-disturb change, its answer mapped by `dnd_out` in `startup/route/outs.rs`,
   `notifications_verb` answers the two verbs, and `failed_deliver` and
   `shield_notice` hand a notice to the server only while it serves.
 - `dnd.rs`: do-not-disturb as a pure model (`Dnd`, the three forms of the state file).
