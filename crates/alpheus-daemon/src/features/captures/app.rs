@@ -659,8 +659,8 @@ impl App {
     /// shown at once (the glyph stays for the off-delay) but sets a pending off: the timer follows it
     /// all the same, or the glyph would stay lit until the next message.
     fn capture_privacy(&mut self, recording: bool) {
-        if self.bar.privacy.set_recording(recording, Instant::now()) {
-            let out = self.bar.privacy.changed(self.popup.privacy_shown());
+        if self.privacy.machine.set_recording(recording, Instant::now()) {
+            let out = self.privacy_publish();
             self.map_privacy(out);
         } else {
             self.privacy_timer_sync();

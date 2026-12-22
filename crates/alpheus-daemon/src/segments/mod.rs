@@ -20,10 +20,9 @@
 //! See: docs/features/bar.md (what each module draws), docs/features/themes.md (the hues and what
 //! `module_colors` does), docs/decisions.md ("A source that is down is not a state").
 
-use crate::features::privacy::Privacy;
 use crate::grid::{Hue, Style, Target, truncate};
+use crate::icons::POWER;
 use crate::layout::{Piece, Segment, piece};
-use crate::session::POWER;
 use crate::state::{Failed, Feed};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_compositor::compositor::CompositorState;
@@ -31,7 +30,7 @@ use alpheus_config::config::{BarConfig, KeyboardConfig, ModuleId, Passive, Resou
 use alpheus_session_bus::session_bus::Status;
 use alpheus_session_bus::session_bus::icons::{Icon, TrayIcon};
 use alpheus_sources::system::{BtState, Link, NetState, Reach, Resources, SoundState};
-use alpheus_vocab::vocab::{CAMERA, ChipLook, MIC, MediaView, NotifyView, SCREEN, TimerChip};
+use alpheus_vocab::vocab::{CAMERA, CaptureView, ChipLook, MIC, MediaView, NotifyView, SCREEN, TimerChip};
 
 // Material Design glyphs of the Nerd Font, checked by name in the post table
 // of JetBrainsMonoNerdFontMono-Regular.ttf (3.4.0).
@@ -128,9 +127,9 @@ pub(crate) fn quick(c: &alpheus_config::config::QuickConfig) -> Option<Segment> 
 /// The privacy indicators: a glyph per held device, joined by one space, each in
 /// its own hue (orange, green, red) whatever `module_colors` says; the microphone dim while the
 /// default source is muted. None when nothing is shown. One click zone, no block hue.
-pub(crate) fn privacy(p: &Privacy) -> Option<Segment> {
-    let shown = p.shown();
-    let mic = if p.mic_muted() { Style::MUTED } else { Style::hue(Hue::Orange) };
+pub(crate) fn privacy(p: &CaptureView) -> Option<Segment> {
+    let shown = &p.shown;
+    let mic = if p.mic_muted { Style::MUTED } else { Style::hue(Hue::Orange) };
     let mut pieces: Vec<Piece> = Vec::new();
     for (on, glyph, style) in [
         (shown.mic.active(), MIC, mic),
@@ -153,7 +152,7 @@ pub(crate) fn privacy(p: &Privacy) -> Option<Segment> {
 /// Whether the menu has any row: the ⏻ button, `--power` and the Tools built-in exist only then.
 /// `!rows(c).is_empty()` without building the list (the bar asks at every layout).
 pub(crate) fn any_power_rows(c: &BarConfig) -> bool {
-    (c.power.builtins && crate::session::any_configured(&c.quick)) || !c.power.entry.is_empty()
+    (c.power.builtins && c.quick.any_session_command()) || !c.power.entry.is_empty()
 }
 
 /// The failed units: `󰀦 N` in the error role, whatever `module_colors` says,

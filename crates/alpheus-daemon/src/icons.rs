@@ -63,6 +63,8 @@ const TABLE: [(&str, char); 40] = [
 
 /// Unknown applications: md-application.
 pub const GENERIC: char = '\u{f08c6}';
+/// The power button's glyph, and the power-off entry's (the power symbol).
+pub const POWER: char = '\u{23fb}';
 /// A recent file (md-file-outline) and folder (md-folder) of the launcher.
 pub const FILE_ICON: char = '\u{f0224}';
 pub const FOLDER_ICON: char = '\u{f024b}';

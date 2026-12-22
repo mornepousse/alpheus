@@ -63,6 +63,12 @@ impl QuickConfig {
     pub fn dnd_until_hm(&self) -> (u32, u32) {
         alpheus_common::local_time::parse_clock(&self.dnd_until).unwrap_or((8, 0))
     }
+
+    /// Whether any session entry (lock, logout, reboot, power off) has a command: the power button
+    /// and the panel's session buttons exist only then.
+    pub fn any_session_command(&self) -> bool {
+        [&self.lock, &self.logout, &self.reboot, &self.poweroff].iter().any(|c| !c.is_empty())
+    }
 }
 
 impl Default for QuickConfig {

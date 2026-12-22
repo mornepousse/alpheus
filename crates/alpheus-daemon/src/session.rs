@@ -20,7 +20,7 @@ use std::time::{Duration, Instant};
 pub const LOCK: char = '\u{f033e}';
 pub const LOGOUT: char = '\u{f0343}';
 pub const REBOOT: char = '\u{f0709}';
-pub const POWER: char = '\u{23fb}';
+pub use crate::icons::POWER;
 /// How long "Reboot? ⏎" waits for its second activation.
 pub const CONFIRM: Duration = Duration::from_secs(3);
 /// The second activation counts only this long after the question showed (2026-10-11): a
@@ -108,7 +108,7 @@ pub fn configured(c: &QuickConfig) -> Vec<Session> {
 /// Whether any entry has a command: `!configured(c).is_empty()` without building the list (the bar
 /// asks at every layout).
 pub fn any_configured(c: &QuickConfig) -> bool {
-    Session::ALL.iter().any(|s| !s.command(c).is_empty())
+    c.any_session_command()
 }
 
 /// The quick panel's buttons: `configured`, none when `[power] builtins` is false (the menu hides

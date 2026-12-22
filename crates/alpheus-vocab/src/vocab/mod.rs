@@ -18,7 +18,7 @@ mod shield;
 mod timer;
 
 pub use battery::{BATTERY_FULL, Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
-pub use capture::{CAMERA, Capture, MIC, SCREEN};
+pub use capture::{CAMERA, Capture, CaptureView, MIC, SCREEN};
 pub use indicator::{Indicator, MAX_NAMES};
 pub use media::{Control, MediaView};
 pub use notify::{Action, Incoming, NotifyView, Urgency};

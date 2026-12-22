@@ -65,16 +65,23 @@ impl App {
             self.popup_close(PopupClose::OutsideClick);
             return;
         }
-        if self.bar.privacy.shown().is_empty() {
+        if self.bar.privacy.shown.is_empty() {
             return;
         }
-        let rows = self.bar.privacy.render();
+        let rows = self.privacy.machine.render();
         self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Privacy, Input::Grab, rows));
+    }
+
+    /// The machine changed what is shown: the bar's view follows it (the bar is redrawn after the
+    /// pass), and the answer says what the popup and the root do next.
+    pub(crate) fn privacy_publish(&mut self) -> Out {
+        self.bar.privacy = self.privacy.view();
+        self.privacy.machine.changed(self.popup.privacy_shown())
     }
 
     /// The timer follows the earliest pending off, and there is none without one.
     pub(crate) fn privacy_timer_sync(&mut self) {
-        let at = self.bar.privacy.deadline();
+        let at = self.privacy.machine.deadline();
         self.privacy.sync_off(self.loop_handle.as_ref(), at, App::privacy_tick);
     }
 
@@ -82,8 +89,8 @@ impl App {
     /// dropped source is forgotten first, so that the sync afterwards arms a new one.
     pub(crate) fn privacy_tick(app: &mut App, now: Instant) {
         app.privacy.fired();
-        if app.bar.privacy.due(now) {
-            let out = app.bar.privacy.changed(app.popup.privacy_shown());
+        if app.privacy.machine.due(now) {
+            let out = app.privacy_publish();
             app.map_privacy(out);
         } else {
             app.privacy_timer_sync();

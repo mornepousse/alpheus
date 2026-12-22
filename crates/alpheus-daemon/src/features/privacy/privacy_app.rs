@@ -6,18 +6,50 @@
 //!
 //! See: docs/features/privacy.md
 
+use super::Privacy;
 use crate::deadline::DeadlineTimer;
+use crate::state::Msg;
+use alpheus_vocab::vocab::CaptureView;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-/// The privacy module's state on the daemon: the off-delay's timer.
+/// The privacy module's state on the daemon: the machine (holds, delays, ignore list) and the
+/// off-delay's timer. The bar holds only the view of it (`Bar.privacy`), set after each change.
 pub(crate) struct PrivacyApp {
+    pub(crate) machine: Privacy,
     off_delay: DeadlineTimer,
 }
 
 impl PrivacyApp {
     pub(crate) fn new() -> PrivacyApp {
-        PrivacyApp { off_delay: DeadlineTimer::new() }
+        PrivacyApp { machine: Privacy::new(Vec::new()), off_delay: DeadlineTimer::new() }
+    }
+
+    /// The same, ignoring the apps `[privacy] ignore` names.
+    pub(crate) fn ignoring(mut self, ignore: Vec<String>) -> PrivacyApp {
+        self.machine = Privacy::new(ignore);
+        self
+    }
+
+    /// Feeds the machine from a sound or compositor message, at `now`; called before the bar
+    /// applies it. True when what is shown changed. With `enabled` false (no `privacy` module)
+    /// nothing is read or kept. A compositor that is down counts as not casting.
+    pub(crate) fn feed(&mut self, m: &Msg, enabled: bool, now: Instant) -> bool {
+        if !enabled {
+            return false;
+        }
+        match m {
+            Msg::Sound(None) => self.machine.set_sound(None, false, now),
+            Msg::Sound(Some(s)) => self.machine.set_sound(s.capture.as_ref(), s.source.map(|v| v.muted).unwrap_or(false), now),
+            Msg::Compositor(Some(c)) => self.machine.set_casting(c.casting, c.cast_hold, now),
+            Msg::Compositor(None) => self.machine.set_casting(false, Duration::ZERO, now),
+            _ => false,
+        }
+    }
+
+    /// What the bar paints of the machine now.
+    pub(crate) fn view(&self) -> CaptureView {
+        CaptureView { shown: self.machine.shown().clone(), mic_muted: self.machine.mic_muted() }
     }
 
     /// Arms the timer at the earliest pending off, removes it when there is none.

@@ -18,15 +18,13 @@
 //! See: docs/ARCHITECTURE.md ("The core"), docs/tour.md (one message from the source to the
 //! pixels), docs/features/bar.md ("How it is built").
 
-use crate::features::privacy::Privacy;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_compositor::compositor::CompositorState;
 use alpheus_config::config::{BarConfig, ModuleId};
 use alpheus_session_bus::session_bus::icons::TrayIcon;
 use alpheus_sources::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
-use alpheus_vocab::vocab::{MediaView, NotifyView, PowerState, ShieldView, TimerChip};
-use std::time::{Duration, Instant};
+use alpheus_vocab::vocab::{CaptureView, MediaView, NotifyView, PowerState, ShieldView, TimerChip};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Feed<T> {
@@ -117,8 +115,8 @@ pub struct Bar {
     pub notifications: Option<NotifyView>,
     /// The timer's chip; None until the wiring sends one (and when `[timer] idle = "hidden"` at rest).
     pub timer: Option<TimerChip>,
-    /// The privacy indicators fed by `privacy_at`; empty without the module.
-    pub privacy: Privacy,
+    /// What the privacy indicators show, set by the daemon when its machine changes; empty without the module.
+    pub privacy: CaptureView,
     /// How much of each module takes its hue: the theme's setting, written by the wiring
     /// at start and on every theme reload. `None` until then: no module takes its hue.
     pub module_colors: ModuleColors,
@@ -214,10 +212,9 @@ impl Bar {
     }
 
     pub fn new(config: BarConfig) -> Bar {
-        let privacy = Privacy::new(config.privacy.ignore.clone());
         Bar {
             config,
-            privacy,
+            privacy: CaptureView::default(),
             compositor: Feed::Waiting,
             clock: None,
             sound: Feed::Waiting,
@@ -235,21 +232,6 @@ impl Bar {
             style: BarStyle::Flat,
             shield: None,
             hover: None,
-        }
-    }
-
-    /// Feeds the privacy indicators from a sound or compositor message, at `now`; called before `apply`. True when what they show changed. Nothing is
-    /// read or kept without the `privacy` module. A compositor that is down counts as not casting.
-    pub fn privacy_at(&mut self, m: &Msg, now: Instant) -> bool {
-        if !self.config.modules.contains(&ModuleId::Privacy) {
-            return false;
-        }
-        match m {
-            Msg::Sound(None) => self.privacy.set_sound(None, false, now),
-            Msg::Sound(Some(s)) => self.privacy.set_sound(s.capture.as_ref(), s.source.map(|v| v.muted).unwrap_or(false), now),
-            Msg::Compositor(Some(c)) => self.privacy.set_casting(c.casting, c.cast_hold, now),
-            Msg::Compositor(None) => self.privacy.set_casting(false, Duration::ZERO, now),
-            _ => false,
         }
     }
 

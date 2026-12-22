@@ -120,7 +120,7 @@ impl App {
         self.dirty = true;
         match follow {
             Follow::Refresh => {
-                let rows = self.bar.privacy.render();
+                let rows = self.privacy.machine.render();
                 self.popup_paint(rows);
             }
             Follow::Close => self.popup_close(PopupClose::NothingCaptured),
