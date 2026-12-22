@@ -146,7 +146,7 @@ fn full_bar() -> alpheus_daemon::state::Bar {
     b.apply(Msg::Battery(Some(PowerState { laptop: Some(Battery { percent: 60, charge: Charge::Discharging }), ..Default::default() })));
     b.apply(Msg::Resources(Sample { cpu: Some(12), memory: Some(61), temperature: Some(60), ..Sample::default() }));
     let mic = Capture { mic: Indicator { names: vec!["firefox".into()], unnamed: false }, ..Capture::default() };
-    b.privacy_at(&Msg::Sound(Some(SoundState { capture: Some(mic), ..SoundState::default() })), std::time::Instant::now());
+    b.privacy = alpheus_daemon::segments::CaptureView::new(mic, false);
     b
 }
 

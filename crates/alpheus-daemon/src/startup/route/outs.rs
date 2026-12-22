@@ -16,7 +16,6 @@ use crate::features::failed::{Notice, Out as FailedOut, UserUnits, start_plan};
 use crate::features::launcher::Out as LauncherOut;
 use crate::features::notify::{Out as NotifyOut, Posting, serving};
 use crate::features::osd::{Out as OsdOut, osd_expire};
-use crate::features::privacy::RenderPopup;
 use crate::features::privacy::{Follow, Out as PrivacyOut};
 use crate::features::quick::Out as QuickOut;
 use crate::features::shield::ShieldApp;
@@ -120,7 +119,7 @@ impl App {
         self.dirty = true;
         match follow {
             Follow::Refresh => {
-                let rows = self.privacy.machine.render();
+                let rows = self.privacy.render();
                 self.popup_paint(rows);
             }
             Follow::Close => self.popup_close(PopupClose::NothingCaptured),

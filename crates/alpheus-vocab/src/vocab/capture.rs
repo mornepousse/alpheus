@@ -22,11 +22,3 @@ impl Capture {
         !self.mic.active() && !self.camera.active() && !self.screen.active()
     }
 }
-
-/// What the bar paints of the privacy indicators: what is shown and whether the default source is
-/// muted. The machine that merges, holds and delays lives in the daemon; the bar holds only this.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct CaptureView {
-    pub shown: Capture,
-    pub mic_muted: bool,
-}

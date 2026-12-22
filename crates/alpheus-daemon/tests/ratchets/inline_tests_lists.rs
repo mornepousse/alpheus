@@ -70,7 +70,7 @@ pub const OVER: &[(&str, usize)] = &[
     ("crates/alpheus-compositor/src/hypr.rs", 175),
     ("crates/alpheus-compositor/src/mango.rs", 279),
     ("crates/alpheus-compositor/src/sway/mod.rs", 127),
-    ("crates/alpheus-daemon/src/state.rs", 322),
+    ("crates/alpheus-daemon/src/state.rs", 264),
     ("crates/alpheus-lock/src/auth.rs", 378),
     ("crates/alpheus-lock/src/field.rs", 263),
     ("crates/alpheus-lock/src/instance.rs", 154),

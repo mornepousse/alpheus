@@ -13,7 +13,6 @@ use crate::features::battery::Out;
 use crate::features::notify::{CloseReason, NoticeOwner, Posting, serving};
 use crate::features::portal::{Order as PortalOrder, bubble};
 use crate::shell::guard::guarded;
-use alpheus_config::config::ModuleId;
 use std::time::Instant;
 
 /// One reader of a bar message. The order is `FEED_ORDER`.
@@ -100,15 +99,13 @@ impl App {
                 }
                 (Feeder::Hooks, Some(m)) => self.hooks.iter_mut().for_each(|h| h.on_message(m, &*self.exec)),
                 // A change redraws the bar and follows the popup; none still moves the off-delay's timer.
-                (Feeder::Privacy, Some(m)) => {
-                    match self.privacy.feed(m, self.bar.config.modules.contains(&ModuleId::Privacy), Instant::now()) {
-                        true => {
-                            let out = self.privacy_publish();
-                            self.map_privacy(out);
-                        }
-                        false => self.privacy_timer_sync(),
+                (Feeder::Privacy, Some(m)) => match self.privacy.feed(m, &self.bar.config, Instant::now()) {
+                    true => {
+                        let out = self.privacy.publish(&mut self.bar.privacy, self.popup.privacy_shown());
+                        self.map_privacy(out);
                     }
-                }
+                    false => self.privacy_timer_sync(),
+                },
                 // A power reading: the laptop's battery against `[battery] warn`; an alert goes through the service.
                 (Feeder::Battery, Some(Msg::Battery(Some(state)))) => {
                     let serving = serving(self.notifications());

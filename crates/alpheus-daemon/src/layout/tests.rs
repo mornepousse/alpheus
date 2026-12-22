@@ -625,10 +625,7 @@ fn blocks_sit_on_one_side_of_the_split_even_with_a_truncated_title() {
 
 fn with_mic(mut b: Bar) -> Bar {
     let held = Indicator { names: vec!["firefox".into()], unnamed: false };
-    b.privacy_at(
-        &Msg::Sound(Some(SoundState { capture: Some(Capture { mic: held, ..Capture::default() }), ..SoundState::default() })),
-        std::time::Instant::now(),
-    );
+    b.privacy = segments::CaptureView::new(Capture { mic: held, ..Capture::default() }, false);
     b
 }
 

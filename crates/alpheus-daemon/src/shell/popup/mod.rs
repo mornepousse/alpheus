@@ -422,7 +422,9 @@ impl App {
                 let action = self.menu_with(|m, layout| m.key(k, layout));
                 self.menu_action(action, self.popup.keyboard().time());
             }
-            PopupBody::Tooltip(_) => {}
+            // The privacy popup selects nothing: Escape closes it, and every other key does nothing.
+            PopupBody::Privacy if k == Key::Escape => self.popup_close(PopupClose::Escape),
+            PopupBody::Tooltip(_) | PopupBody::Privacy => {}
             PopupBody::Calendar => {
                 let out = self.calendar.key(k);
                 self.popup.calendar_out(out);
@@ -441,7 +443,6 @@ impl App {
                 let action = self.power.key(k, repeat, now);
                 self.power_action(action);
             }
-            PopupBody::Privacy => self.privacy_key(k),
             PopupBody::Resources => {
                 let action = self.resources.key(k);
                 self.resources_action(action);

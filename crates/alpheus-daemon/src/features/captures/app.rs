@@ -655,18 +655,6 @@ impl App {
         }
     }
 
-    /// The privacy indicator's screen glyph follows alpheus's own recording. Its end changes nothing
-    /// shown at once (the glyph stays for the off-delay) but sets a pending off: the timer follows it
-    /// all the same, or the glyph would stay lit until the next message.
-    fn capture_privacy(&mut self, recording: bool) {
-        if self.privacy.machine.set_recording(recording, Instant::now()) {
-            let out = self.privacy_publish();
-            self.map_privacy(out);
-        } else {
-            self.privacy_timer_sync();
-        }
-    }
-
     /// The daemon stops (`startup/mod.rs`, before the executor's commands are killed): a tool still open
     /// is closed with its files; a recording gets SIGINT and at most `STOP_LIMIT` to finish its
     /// file, and its ending is logged, never notified (docs/decisions.md, "Recording is the external

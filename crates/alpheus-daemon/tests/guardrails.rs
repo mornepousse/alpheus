@@ -110,7 +110,7 @@ fn full_bar() -> Bar {
     b.apply(Msg::Notifications(NotifyView { unread: 2, dnd: false, serving: true }));
     // A shown microphone, so the privacy module has a zone.
     let mic = Capture { mic: Indicator { names: vec!["firefox".into()], unnamed: false }, ..Capture::default() };
-    b.privacy_at(&Msg::Sound(Some(SoundState { capture: Some(mic), ..SoundState::default() })), Instant::now());
+    b.privacy = alpheus_daemon::segments::CaptureView::new(mic, false);
     b
 }
 
@@ -3809,7 +3809,7 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (app, popup) = (src("features/privacy/app.rs"), src("shell/popup/mod.rs"));
+    let (app, model, popup) = (src("features/privacy/app.rs"), src("features/privacy/privacy_app.rs"), src("shell/popup/mod.rs"));
     let tick = function_body(&app, "pub(crate) fn privacy_tick(");
     let (fired, due) = (tick.find(".fired()"), tick.find(".due("));
     assert!(matches!((fired, due), (Some(f), Some(d)) if f < d), "the dropped source forgotten first: {tick}");
@@ -3818,7 +3818,10 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
     assert!(changed.contains("self.privacy_timer_sync()"), "the timer follows every change: {changed}");
     assert!(changed.contains("self.dirty = true"), "the bar's redraw flag, drawn after the pass: {changed}");
     let sync = function_body(&app, "pub(crate) fn privacy_timer_sync(");
-    assert!(sync.contains("self.bar.privacy.deadline()") && sync.contains("self.privacy.sync_off("), "{sync}");
+    assert!(
+        sync.contains("self.privacy.sync_off(") && function_body(&model, "pub(crate) fn sync_off<").contains("self.machine.deadline()"),
+        "{sync}"
+    );
     assert!(["privacy_timer", "self.privacy."].iter().all(|w| !function_body(&popup, "pub fn popup_close(").contains(w)));
     let closed_arms = function_body(&src("shell/popup/kinds.rs"), "fn module_closed(").to_string();
     assert!(closed_arms.contains("ModulePopup::Privacy => {}"), "closing the popup never touches it: {closed_arms}");
@@ -3828,11 +3831,18 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
     // stays lit until the next message).
     let route = src("startup/route/mod.rs");
     let feed = function_body(&route, "pub(crate) fn on_bar_message(");
-    let (at, changed, synced) =
-        (feed.find("self.bar.privacy_at(m, Instant::now())"), feed.find("self.map_privacy(out)"), feed.find("self.privacy_timer_sync()"));
+    let at = feed.find("self.privacy.feed(m, &self.bar.config, Instant::now())");
+    let view = feed.find("self.privacy.publish(&mut self.bar.privacy, self.popup.privacy_shown())");
+    let (changed, synced) = (feed.find("self.map_privacy(out)"), feed.find("self.privacy_timer_sync()"));
     assert!(
-        matches!((at, changed, synced), (Some(a), Some(c), Some(s)) if a < c && c < s),
-        "privacy_at, map_privacy, else privacy_timer_sync: {feed}"
+        matches!((at, view, changed, synced), (Some(a), Some(v), Some(c), Some(s)) if a < v && v < c && c < s),
+        "feed, publish, map_privacy, else privacy_timer_sync: {feed}"
+    );
+    // The bar paints the machine's view, set where a change is published: before `map_privacy` in the tick too.
+    assert!(function_body(&model, "pub(crate) fn publish(").contains("*view = self.view()"));
+    assert!(
+        matches!((tick.find("app.privacy.publish(&mut app.bar.privacy,"), tick.find("app.map_privacy(out)")), (Some(v), Some(c)) if v < c),
+        "{tick}"
     );
     // The feed order reads it before the bar keeps the message (as the OSD reads sound first).
     assert!(feeder_before_bar(&route, "Privacy"), "the privacy feeder, then the bar");
@@ -5230,7 +5240,8 @@ fn a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it
     assert!(over.contains("LIVE.store(false") && over.contains("self.capture_privacy(false)"));
     assert_eq!(app.matches("LIVE.store(true").count(), 1, "lit in one place, once the recorder runs");
     // The end only sets a pending off: the off-delay's timer must follow it, as `privacy_feed` does.
-    let privacy = function_body(&app, "fn capture_privacy(");
+    let wiring = production_code_without_comments(&captures_file("features/privacy/app.rs"));
+    let privacy = function_body(&wiring, "fn capture_privacy(");
     assert!(privacy.contains("self.map_privacy(out)") && privacy.contains("self.privacy_timer_sync()"), "{privacy}");
     assert!(function_body(&app, "fn capture_watch(").contains("Generic::new(fd, Interest::READ, Mode::Level)"));
     let ready = function_body(&app, "fn capture_child_ready(");

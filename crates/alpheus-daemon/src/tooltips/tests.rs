@@ -314,7 +314,8 @@ fn media_privacy_shield_and_the_timer_say_what_they_are_and_their_clicks() {
 #[test]
 fn a_capture_reads_in_progress_and_names_no_app() {
     let mut b = bar();
-    b.privacy.set_recording(true, std::time::Instant::now());
+    let screen = alpheus_vocab::vocab::Indicator { names: Vec::new(), unnamed: true };
+    b.privacy = segments::CaptureView::new(alpheus_vocab::vocab::Capture { screen, ..Default::default() }, false);
     let text = module(&b, ModuleId::Privacy).expect("a capture shows");
     assert!(text.starts_with("Capture in progress"), "{text}");
     assert!(text.ends_with("middle: mute microphone"), "{text}");

@@ -278,11 +278,9 @@ fn media_takes_the_purple_by_module_colours_and_paused_stays_dim() {
     }
 }
 
-fn shown(mic: bool, camera: bool, screen: bool) -> Privacy {
+fn shown(mic: bool, camera: bool, screen: bool) -> CaptureView {
     let held = |on: bool| Indicator { names: Vec::new(), unnamed: on };
-    let mut p = Privacy::new(Vec::new());
-    p.set_sound(Some(&Capture { mic: held(mic), camera: held(camera), screen: held(screen) }), false, std::time::Instant::now());
-    p
+    CaptureView::new(Capture { mic: held(mic), camera: held(camera), screen: held(screen) }, false)
 }
 
 /// The styles of the cells `glyphs` sit on in a whole bar's grid, under `mc` (the layout is where
@@ -313,23 +311,14 @@ fn the_privacy_segment_shows_each_active_glyph_in_its_hue() {
 
 #[test]
 fn the_muted_microphone_is_dim_and_only_it() {
-    let mut p = shown(true, true, false);
-    p.set_sound(
-        Some(&Capture {
-            mic: Indicator { names: Vec::new(), unnamed: true },
-            camera: Indicator { names: Vec::new(), unnamed: true },
-            screen: Indicator::default(),
-        }),
-        true,
-        std::time::Instant::now(),
-    );
+    let p = CaptureView::new(shown(true, true, false).shown().clone(), true);
     assert!(p.mic_muted());
     assert_eq!(draw(&privacy(&p).unwrap()), ("\u{f036c} \u{f0100}".into(), "mgg".into()));
 }
 
 #[test]
 fn the_privacy_segment_is_hidden_when_nothing_is_shown() {
-    assert!(privacy(&Privacy::new(Vec::new())).is_none());
+    assert!(privacy(&CaptureView::default()).is_none());
     assert!(privacy(&shown(false, false, false)).is_none());
 }
 

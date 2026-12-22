@@ -175,7 +175,7 @@ impl App {
     /// The privacy indicators changed.
     pub(crate) fn hooks_capture(&mut self) {
         let Some(h) = self.hooks.as_mut() else { return };
-        for e in h.model.on_capture(&self.bar.privacy.shown) {
+        for e in h.model.on_capture(self.bar.privacy.shown()) {
             h.fire(e, &*self.exec);
         }
     }

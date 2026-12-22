@@ -30,7 +30,7 @@ use alpheus_config::config::{BarConfig, KeyboardConfig, ModuleId, Passive, Resou
 use alpheus_session_bus::session_bus::Status;
 use alpheus_session_bus::session_bus::icons::{Icon, TrayIcon};
 use alpheus_sources::system::{BtState, Link, NetState, Reach, Resources, SoundState};
-use alpheus_vocab::vocab::{CAMERA, CaptureView, ChipLook, MIC, MediaView, NotifyView, SCREEN, TimerChip};
+use alpheus_vocab::vocab::{CAMERA, ChipLook, MIC, MediaView, NotifyView, SCREEN, TimerChip};
 
 // Material Design glyphs of the Nerd Font, checked by name in the post table
 // of JetBrainsMonoNerdFontMono-Regular.ttf (3.4.0).
@@ -128,8 +128,8 @@ pub(crate) fn quick(c: &alpheus_config::config::QuickConfig) -> Option<Segment> 
 /// its own hue (orange, green, red) whatever `module_colors` says; the microphone dim while the
 /// default source is muted. None when nothing is shown. One click zone, no block hue.
 pub(crate) fn privacy(p: &CaptureView) -> Option<Segment> {
-    let shown = &p.shown;
-    let mic = if p.mic_muted { Style::MUTED } else { Style::hue(Hue::Orange) };
+    let shown = p.shown();
+    let mic = if p.mic_muted() { Style::MUTED } else { Style::hue(Hue::Orange) };
     let mut pieces: Vec<Piece> = Vec::new();
     for (on, glyph, style) in [
         (shown.mic.active(), MIC, mic),
@@ -455,6 +455,8 @@ pub(crate) fn tray(icons: &[TrayIcon], config: &TrayConfig) -> Option<Segment> {
     Some(Segment { module: ModuleId::Tray, pieces, elastic: false, target: None, withhold_hue: false })
 }
 
+mod capture_view;
+pub use capture_view::CaptureView;
 pub(crate) mod battery;
 #[cfg(test)]
 mod tests;

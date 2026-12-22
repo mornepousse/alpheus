@@ -164,7 +164,7 @@ pub(crate) fn media(bar: &Bar) -> Option<String> {
 
 /// That something is captured, never by which app: the glyphs already say what.
 pub(crate) fn privacy(bar: &Bar) -> Option<String> {
-    (!bar.privacy.shown.is_empty()).then(|| "Capture in progress".to_string())
+    (!bar.privacy.shown().is_empty()).then(|| "Capture in progress".to_string())
 }
 
 /// Shield mode, while its glyph is drawn.

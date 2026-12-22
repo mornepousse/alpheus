@@ -18,13 +18,14 @@
 //! See: docs/ARCHITECTURE.md ("The core"), docs/tour.md (one message from the source to the
 //! pixels), docs/features/bar.md ("How it is built").
 
+use crate::segments::CaptureView;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_compositor::compositor::CompositorState;
 use alpheus_config::config::{BarConfig, ModuleId};
 use alpheus_session_bus::session_bus::icons::TrayIcon;
 use alpheus_sources::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
-use alpheus_vocab::vocab::{CaptureView, MediaView, NotifyView, PowerState, ShieldView, TimerChip};
+use alpheus_vocab::vocab::{MediaView, NotifyView, PowerState, ShieldView, TimerChip};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Feed<T> {
@@ -327,64 +328,6 @@ mod tests {
         let s = SoundState { sink: Some(Volume { percent: 84, muted: false }), sinks: Some(sinks), ..SoundState::default() };
         assert!(b.apply(Msg::Sound(Some(s))));
         assert!(matches!(&b.sound, Feed::Ready(s) if s.sinks.is_none()), "{:?}", b.sound);
-    }
-
-    // ---- privacy ----
-
-    fn holding_the_mic() -> SoundState {
-        let mic = alpheus_vocab::vocab::Indicator { names: vec!["firefox".into()], unnamed: false };
-        SoundState { capture: Some(alpheus_vocab::vocab::Capture { mic, ..Default::default() }), ..SoundState::default() }
-    }
-
-    #[test]
-    fn privacy_at_feeds_the_bar_only_with_the_module() {
-        let now = Instant::now();
-        let mut b = Bar::new(BarConfig::default());
-        assert!(b.config.modules.contains(&ModuleId::Privacy));
-        assert!(b.privacy_at(&Msg::Sound(Some(holding_the_mic())), now), "the microphone lights");
-        assert!(b.privacy.shown().mic.active());
-        assert!(!b.privacy_at(&Msg::Sound(Some(holding_the_mic())), now), "same capture: nothing changed");
-        let mut muted = holding_the_mic();
-        muted.source = Some(Volume { percent: 40, muted: true });
-        assert!(b.privacy_at(&Msg::Sound(Some(muted)), now), "the mute flip changes what is drawn");
-        assert!(b.privacy.mic_muted());
-        assert!(b.privacy_at(&Msg::Sound(None), now), "the source down: no capture");
-        assert!(!b.privacy.mic_muted());
-        // The off-delay keeps it shown for now; it goes once due.
-        assert!(b.privacy.deadline().is_some());
-
-        let mut config = BarConfig::default();
-        config.modules.retain(|m| *m != ModuleId::Privacy);
-        let mut off = Bar::new(config);
-        assert!(!off.privacy_at(&Msg::Sound(Some(holding_the_mic())), now));
-        assert!(!off.privacy.shown().mic.active() && off.privacy.deadline().is_none(), "nothing kept");
-    }
-
-    #[test]
-    fn privacy_at_reads_the_compositor_casting_even_when_the_bar_draws_the_same() {
-        let now = Instant::now();
-        let mut b = Bar::new(BarConfig::default());
-        let mut e = example();
-        assert!(!b.privacy_at(&Msg::Compositor(Some(e.clone())), now), "not casting");
-        e.casting = true;
-        assert!(b.privacy_at(&Msg::Compositor(Some(e.clone())), now), "the screen lights");
-        assert!(b.privacy.shown().screen.active());
-        e.casting = false;
-        e.cast_hold = Duration::ZERO;
-        b.privacy_at(&Msg::Compositor(Some(e)), now);
-        assert!(b.privacy.shown().screen.active(), "the off-delay still applies");
-        b.privacy_at(&Msg::Compositor(None), now);
-        assert!(b.privacy.deadline().is_some());
-        assert!(b.privacy.due(now + crate::features::privacy::OFF_DELAY));
-        assert!(!b.privacy.shown().screen.active());
-    }
-
-    #[test]
-    fn privacy_at_ignores_every_other_message() {
-        let mut b = Bar::new(BarConfig::default());
-        assert!(!b.privacy_at(&Msg::Clock(H), Instant::now()));
-        assert!(!b.privacy_at(&Msg::Network(None), Instant::now()));
-        assert!(!b.privacy.shown().mic.active());
     }
 
     #[test]
