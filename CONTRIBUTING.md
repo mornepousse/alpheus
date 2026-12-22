@@ -104,23 +104,38 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   (`docs: the bar page in the house layout`, `fix(tui): Dvorak navigation keys
   off by default`), and a body that says why. A
   move or rename is its own commit and changes nothing else.
-- **When code is tidied.** A new feature is born in `crates/alpheus-daemon/src/features/`. Real work
-  on a feature (it has a spec and a plan) starts by moving the feature there, then the work
-  begins. A small fix tidies only the functions it changes and moves nothing. A move and a change
-  are never in one commit. The layout is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+- **When code is tidied.** A new feature is born as a leaf crate (below). A small fix tidies only
+  the functions it changes and moves nothing. A move and a change are never in one commit. The
+  layout is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+- **Moves are scripted.** The daemon is being split into crates in waves
+  ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "Target: the daemon split into crates"). A move
+  is the orchestrator running `scripts/split/move.sh` (a `git mv` and a rewrite map of paths,
+  checked by `cargo check`), committed as `refactor(<crate>): move X (scripted)`. Its commit is
+  the script's output and nothing else, and a commit that changes code moves nothing;
+  `tests_are_kept` in `alpheus-arch` checks that a move kept every test. A move that does not
+  compile after its map is a knot, cut by hand in a commit of its own.
 - **Ratchets.** `crates/alpheus-daemon/tests/ratchets.rs` counts what makes the daemon costly to
   read: `App`'s fields, methods and free functions, the files at the daemon's root and the
   functions over 60 lines. Each figure only goes down: a count that rises fails, and one that
   falls asks for its constant to be lowered. The `App` counts are reported, not targeted. The
   ratchet that leads is the leaf rule: outside a short, shrinking list of Wayland-glue files, no
   file under `features/` names `App` or another feature's state (target; see
-  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "The ratchets").
-- **A new feature is a leaf.** It never names `App` and never touches another feature's state. It
-  takes explicit arguments and returns its own small `Out`, which the root maps in one `match`.
-  Nothing new goes on `App`: no field, no method, no free function over `App`. A popup or overlay
+  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "The ratchets"). As the daemon is split, a
+  crate's manifest replaces most of them, and the table there says until which wave each lives.
+  A ratchet changes only in a judge commit ("Files and who may edit them").
+- **A new feature is a leaf crate.** It is `crates/alpheus-<name>`, at layer L5, and depends only
+  on the layers below it (the edge test of `alpheus-arch` fails otherwise). It never names `App`,
+  never touches another feature's state and never touches `App`: its manifest cannot name
+  `alpheus-daemon`. It takes explicit arguments and returns its own small `Out`, which the root
+  maps in one mapper of `startup/route/`. The root holds one field of the leaf's type, its
+  Wayland glue and that mapper, and nothing else new goes on `App`: no method, no free function
+  over `App`. Its crate is created by the orchestrator (the `alpheus-arch` table line is a judge
+  edit). Until wave A has made `alpheus-config` and `alpheus-vocab`, a leaf crate has nothing to
+  name its configuration and its `Out` with: ask the orchestrator where a new feature goes. A popup or overlay
   is asked of the host and answered by event; the keyboard, the repaint and the overlay
   exclusion are derived by the refresh pass, not commanded. The rules and invariants are in
-  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "The target and its rules".
+  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "The leaf contract" and "The target and its
+  rules".
 - **Restructuring.** When a plan moves code toward that target, the owner's rule applies: tests
   run at the end of a batch (clippy, workspace tests, fmt), not at each step, and a move needs no
   mutation proof. New design logic is still tested first and mutated once, at the end of its
@@ -133,6 +148,33 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
 - **Style.** [`docs/STYLE.md`](docs/STYLE.md) says how code and comments are
   written: the order of a file, short functions, short headers, comments that say why, names,
   early returns, no `unwrap` outside a documented invariant, a reason on every `unsafe`.
+
+## Files and who may edit them
+
+Every file of the repository is in one of four classes (the agents' rules,
+[`docs/superpowers/specs/2026-12-23-agent-rules.md`](docs/superpowers/specs/2026-12-23-agent-rules.md),
+§1, give the full paths).
+
+| Class | What it is | Paths |
+|---|---|---|
+| **Judge** | what decides whether a change is right | `crates/alpheus-arch/`; every crate's `tests/`; `tests/`; every `tests.rs` and `tests/` module that exists at the base commit, and every `#[test]` function there, inline ones included; snapshots (`*.snap`, `*.api`); `deny.toml`, `rust-toolchain*`, `rustfmt.toml`, `clippy.toml`; any `build.rs`; the test-shaping keys of a `Cargo.toml` (`autotests`, `[[test]]`, `[lib] test`, `[workspace] members`, `[features]`, ...) and the `[workspace.lints]` and `[profile.*]` tables |
+| **Spec** | what says what to build | `docs/`, every `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`, `scripts/split/`, plans and progress notes |
+| **Tool** | what runs the work | `.claude/`, `.githooks/`, another agent's worktree, `flake.nix`, `flake.lock` |
+| **Code** | everything else | `crates/*/src/`, and the dependency lines of a crate's `Cargo.toml` |
+
+Who edits which:
+
+- The **orchestrator** (the main session, with the owner) may edit every class. It alone writes
+  judge and spec commits and runs the scripted moves.
+- An **implementer** edits code, and the new tests of its task (a test created on the branch since
+  its base is code). It changes a base test only through a judge commit that names the test and
+  the reason. Its task is one knot of a wave, and it takes two or three at a time.
+- A **reviewer** edits nothing in the implementer's worktree.
+
+A test that exists at the base is kept by content, not by path: `tests_are_kept` finds every base
+`#[test]` function anywhere in the workspace, with the same body once the move's rewrite map is
+applied, so a moved test is still protected. For agents, a hook blocks every judge, spec and tool
+file; the human contributor follows the same split by review.
 
 ## Removing a key, a name or a format
 
