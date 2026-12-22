@@ -83,7 +83,13 @@ what two of them share goes to vocab), with one exception the orchestrator decid
 `alpheus-sources-dbus` and `alpheus-session-bus`, may name `alpheus-sources` and `alpheus-compositor` (the
 readings' types of `system.rs`, `supervise`, the normalised model); each such edge gets its row in the edge
 test's `ALLOWED` when the bus crate exists. `alpheus-sources-dbus` exists and has its row over
-`alpheus-sources` (it does not name `alpheus-compositor`, so that row is not written: a row with no edge fails). `alpheus-sources` and `alpheus-compositor` do not name each other:
+`alpheus-sources` (it does not name `alpheus-compositor`, so that row is not written: a row with no edge fails).
+A second exception, the orchestrator's decision when `session_bus/` was cut: `alpheus-session-bus` may name
+`alpheus-sources-dbus`, one way only and with one `ALLOWED` row. Reason: that crate holds the D-Bus plumbing
+both buses share, and a third crate for three names would cost more than the edge. The session bus names
+exactly three of its `pub` items, each by a plain path: `dbus::PROPERTIES`, `dbus::BUS_DRIVER` and
+`dbus::dbusrs_bus::sig`; a fourth name is a finding. It names neither `alpheus-sources` nor
+`alpheus-compositor`, so it has no other row. `alpheus-sources` and `alpheus-compositor` do not name each other:
 measured at the move, no file of either imports the other. Programs outside the daemon (`alpheus`, `alpheus-lock`, `alpheus-polkit`,
 `alpheus-card`, `alpheus-keyring-prompt`, `alpheus-pinentry`, `alpheus-launch`, `alpheus-center`, `alpheus-wifi-qr`)
 are classified too, as L6 or L5, so that an unclassified crate fails (§a.4).
@@ -119,7 +125,7 @@ cut is listed in §a.3.
 | L3 | **`alpheus-compositor`** | `compositor/` (the normalised model), the four sessions `sources/{hypr,niri,mango,sway}` and `sources/peer` (the socket's peer lookup) | ~3.5 k | base, vocab (as moved it names base only) |
 | L3 | **`alpheus-sources`** | the other threads and parsers: `system.rs`, resources, backlight, sound and the PipeWire graph, `sources/supervise.rs`, `watch/` parsers | ~3 k | base, common, vocab, config, and paint (`sound.rs` calls `memory::release_memory`) |
 | L3 | **`alpheus-sources-dbus`** | `sources/dbus/` (the system bus readers) **and the battery charge-limit core** it names today (`ChargeAct`, `Charging`, `DbusChargeAct`, `Keeper`, `Limitable`: `sources/dbus/mod.rs:55`) | ~3.5 k | `dbus` (only here and below), base, vocab, config, and `alpheus-sources` and `alpheus-compositor` (orchestrator's decision at wave B, an `ALLOWED` row each) |
-| L3 | **`alpheus-session-bus`** | `session_bus/` (codec, MPRIS, tray watcher, notification server wire) | ~6.4 k | `dbus`, base, vocab, and `alpheus-sources` and `alpheus-compositor` (the same decision) |
+| L3 | **`alpheus-session-bus`** | `session_bus/` (codec, MPRIS, tray watcher, notification server wire) | ~6.4 k | `dbus`, base, common, config, vocab, and `alpheus-sources-dbus` for `PROPERTIES`, `BUS_DRIVER` and `dbusrs_bus::sig` (the orchestrator's decision, §a.2) |
 | L4 | **`alpheus-bar`** | `state`, `modules`, `layout`, `segments`, `actions`, `tooltips`, `placement`, `bar_pointer` geometry, `painter`, `background` | ~9 k | paint, surface, config, vocab, compositor, session-bus, sources-dbus (for `Uplink`: moved to vocab at wave A if the build says so) |
 | L4 | **`alpheus-launcher-kit`** | `ScanEnv`, `Mode`, `Origin`, rows, query history: what the modes share (`LauncherConfig` is already in `alpheus-config`) | ~2.5 k | base, config, vocab |
 | L5 | `alpheus-battery` | `features/battery/` (model, alert, chip, panel row; the charge-limit core went down to `-sources-dbus`) | 1.2 k | sources-dbus, bar, vocab, config |
