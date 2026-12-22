@@ -64,7 +64,7 @@ impl App {
                     log("media popup shown");
                 }
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Panel))) => {
-                    self.notify_do(|n| n.center_mut().mark_read());
+                    self.notify_act(|n| n.center_mut().mark_read());
                     self.mpris_do(|m, out| m.popup_opened(out));
                     self.media_timer_sync();
                     panel_opened(&self.popup);

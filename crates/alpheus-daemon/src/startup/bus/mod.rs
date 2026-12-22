@@ -16,6 +16,7 @@
 mod order;
 
 use crate::deadline::DeadlineTimer;
+use crate::features::notify::{Incoming, Posting};
 use crate::features::tray::{tray_icons_redraw, tray_menu_closed, tray_menu_gone_with_bus, tray_menu_open};
 use crate::log::write as log;
 use crate::session_bus::bus::SessionBus;
@@ -128,6 +129,14 @@ impl BusApp {
         self.conn.as_ref().and_then(SessionConn::notifications)
     }
 
+    /// Runs `f` on the notification server with the connection's outbox; false (and nothing run)
+    /// with no server. What the flush drained is kept for `take_deferred`, never routed here.
+    pub(crate) fn notifications_do(&mut self, f: impl FnOnce(&mut Notifications)) -> bool {
+        let Some(conn) = self.conn.as_mut().filter(|c| c.notifications().is_some()) else { return false };
+        conn.notifications_do(f);
+        true
+    }
+
     pub(crate) fn host(&self, wanted: bool) -> Host {
         host(wanted, self.conn.is_some(), self.tried)
     }
@@ -162,6 +171,12 @@ impl BusApp {
 }
 
 impl App {
+    /// A notice for the server, through the service (the one door): its id, 0 when it was dropped
+    /// or the name is not held. A one-line router while the posting features are not leaves yet.
+    pub(crate) fn notify_post(&mut self, n: Incoming, how: Posting) -> u32 {
+        self.bubbles.service().post(&mut self.bus, n, how)
+    }
+
     /// Opens the session bus, once whatever happens (`bus.tried`), for `who` (its failure lines are
     /// that client's). Its fd goes in the loop, level-triggered, and the source removes itself once
     /// the connection is gone (bus closed). The tray's watcher and host start separately.
@@ -255,16 +270,6 @@ impl App {
     pub(crate) fn mpris_do(&mut self, f: impl FnOnce(&mut Mpris, &mut SessionBus)) {
         let Some(conn) = self.bus.conn.as_mut().filter(|c| c.media().is_some()) else { return };
         conn.media_do(f);
-        self.bus_sync();
-    }
-
-    /// Runs `f` on the notification server. This is the one path for every change the bar makes to
-    /// it: the bubbles' timer and clicks, the panel, the verbs and do-not-disturb. The server's
-    /// signals leave at once; its view and bubbles come back through an idle callback queued by
-    /// `bus_sync`, never from inside this call. With no server, nothing happens.
-    pub(crate) fn notify_do(&mut self, f: impl FnOnce(&mut Notifications)) {
-        let Some(conn) = self.bus.conn.as_mut().filter(|c| c.notifications().is_some()) else { return };
-        conn.notifications_do(f);
         self.bus_sync();
     }
 

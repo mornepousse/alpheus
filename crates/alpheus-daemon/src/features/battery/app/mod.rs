@@ -10,8 +10,8 @@ use crate::features::battery::PowerState;
 use crate::features::battery::alert::{Alert, BatteryAlerts, alert_notification, alerts_wanted};
 use crate::features::battery::charge::tap_for;
 use crate::features::battery::panel::battery_body;
+use crate::features::notify::{Incoming, Posting};
 use crate::log::write as log;
-use crate::session_bus::notifications::minute_now;
 use crate::sources::dbus::ChargeTap;
 use crate::state::Feed;
 use crate::state::Msg;
@@ -19,7 +19,13 @@ use crate::wayland::App;
 use alpheus_common::launcher_ipc::{NOT_YET, Reply, Request};
 use alpheus_common::wire::battery::{BatteryBody, encode};
 use std::sync::Arc;
-use std::time::Instant;
+
+/// What a reading asks of the root.
+pub(crate) enum Out {
+    Nothing,
+    /// An alert to give through the notification service.
+    Notice(Box<Incoming>),
+}
 
 /// What the battery keeps on the daemon: the low-battery alerts and the charge limit's tap.
 pub(crate) struct BatteryApp {
@@ -45,8 +51,15 @@ impl BatteryApp {
         self.charge_tap.clone()
     }
 
-    /// A reading (None: the last one again). `serving`: someone can show an alert.
-    pub(super) fn alert(&mut self, reading: Option<Option<Battery>>, serving: bool) -> Option<Alert> {
+    /// A reading (None: the last one again): what the root must do. `serving`: someone can show an alert.
+    pub(crate) fn on_reading(&mut self, reading: Option<Option<Battery>>, serving: bool) -> Out {
+        let Some(alert) = self.alert(reading, serving) else { return Out::Nothing };
+        log(&format!("battery: alert at {} %", alert.threshold));
+        // Boxed: the notice is moved to the root's match by pointer; it was heap-allocated before.
+        Out::Notice(Box::new(alert_notification(alert)))
+    }
+
+    fn alert(&mut self, reading: Option<Option<Battery>>, serving: bool) -> Option<Alert> {
         let alerts = self.alerts.as_mut()?;
         // No new reading (the outer None): the last one again.
         let laptop = reading.unwrap_or_else(|| alerts.last());
@@ -72,17 +85,12 @@ impl App {
     /// counts as given only while this daemon holds the name; before that it stays armed.
     pub(crate) fn battery_deliver(&mut self, reading: Option<Option<Battery>>) {
         let serving = self.notifications().is_some_and(|n| n.held());
-        let Some(alert) = self.battery.alert(reading, serving) else { return };
-        let n = alert_notification(alert);
-        // The closure runs on the notification server (`Notifications`); `act` gives it the model
-        // and turns what it answers into signals while the name is held.
-        self.notify_act(move |s| {
-            s.act(|c| {
-                c.notify(n, Instant::now(), minute_now());
-                c.take_effects()
-            });
-        });
-        log(&format!("battery: alert at {} %", alert.threshold));
+        match self.battery.on_reading(reading, serving) {
+            Out::Nothing => {}
+            Out::Notice(n) => {
+                self.notify_post(*n, Posting::PLAIN);
+            }
+        }
     }
 }
 

@@ -146,7 +146,11 @@ fn the_portal_is_fed_from_three_places_and_spawns_only_on_a_click() {
     let open = edge + body[edge..].find('{').expect("the edge's block");
     let close = open + block_len(&body[open..]);
     assert!(fed > open && fed < close, "the feed sits inside the serving edge's block");
-    assert!(code("features/notify/bubbles_surface.rs").contains("self.portal.clicked(id, &*self.exec)"), "a click reaches the portal");
+    assert!(
+        code("features/notify/bubbles_surface.rs")
+            .contains("NoticeOwner::Portal, id, _)) if invoked => self.portal.clicked(id, &*self.exec)"),
+        "a click reaches the portal"
+    );
     let app = code("features/portal/app/mod.rs");
     let feed = &app[app.find("fn feed(").unwrap()..app.find("fn given(").unwrap()];
     assert!(!feed.contains("spawn") && !feed.contains("run("), "a state opens nothing");

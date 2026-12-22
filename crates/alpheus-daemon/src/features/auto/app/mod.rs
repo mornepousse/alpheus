@@ -10,10 +10,10 @@ use crate::config::BarConfig;
 use crate::features::auto::{AutoShield, HeadsetPause, Order, PowerActs, PowerSaver};
 use crate::features::battery::Battery;
 use crate::features::media::{Control, Players};
+use crate::features::notify::Posting;
 use crate::features::notify::{Incoming, Urgency};
 use crate::log::{exec_word, write as log};
 use crate::session_bus::mpris::Mpris;
-use crate::session_bus::notifications::minute_now;
 use crate::state::Msg;
 use crate::system::{ProfileState, SoundState};
 use crate::wayland::App;
@@ -221,13 +221,7 @@ impl App {
             self.mpris_do(|mpris, out| mpris.control_player(out, &unique, control));
         }
         for n in bubbles {
-            // The closure runs on the notification server (`Notifications`), as the battery's alerts do.
-            self.notify_act(move |s| {
-                s.act(|c| {
-                    c.notify(n, Instant::now(), minute_now());
-                    c.take_effects()
-                });
-            });
+            self.notify_post(n, Posting::PLAIN);
         }
     }
 }

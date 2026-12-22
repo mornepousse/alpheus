@@ -776,11 +776,13 @@ pub mod bubbles_surface;
 pub mod panel;
 pub mod panel_app;
 pub(crate) use panel_app::panel_opened;
+mod service;
 mod text;
 pub(crate) use bubble_ctx::BubbleCtx;
 pub use bubbles::{BATTERY_TAG, FAILED_TAG, holds as bubble_holds, moves as bubble_moves, start_scale as bubble_start_scale};
 pub(crate) use bubbles_surface::{BubbleSurface, focused_output};
 pub(crate) use panel::Panel;
+pub(crate) use service::{NoticeOwner, NotifyService, Posting};
 pub use text::{action, app_label, app_text, body_text, cap_bytes, glyph_for, hint_text, strip_markup, summary_text};
 
 #[cfg(test)]

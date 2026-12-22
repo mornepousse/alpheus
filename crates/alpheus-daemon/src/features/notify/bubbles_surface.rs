@@ -20,6 +20,7 @@ use crate::deadline::DeadlineTimer;
 use crate::features::notify::BubbleCtx;
 use crate::features::notify::CloseReason;
 use crate::features::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
+use crate::features::notify::{NoticeOwner, NotifyService};
 use crate::log::write as log;
 use crate::session_bus::notifications::Notifications;
 use crate::state::Feed;
@@ -67,13 +68,20 @@ pub(crate) struct BubbleSurface {
     pub(crate) timer: DeadlineTimer,
     /// What the compositor closing the bubbles' surface left behind: opened again once per stack.
     pub(crate) closes: Closes,
+    /// The door a notice goes through, and the one sync of a pass (`service`).
+    service: NotifyService,
 }
 
 impl BubbleSurface {
+    /// The notification service, kept beside the bubbles it syncs.
+    pub(crate) fn service(&mut self) -> &mut NotifyService {
+        &mut self.service
+    }
+
     /// Nothing shown, nothing armed. Written out (not derived) so the guardrail that lists every
     /// timer still counts this one.
     pub(crate) fn new() -> BubbleSurface {
-        BubbleSurface { open: None, timer: DeadlineTimer::new(), closes: Closes::default() }
+        BubbleSurface { open: None, timer: DeadlineTimer::new(), closes: Closes::default(), service: NotifyService::new() }
     }
 }
 
@@ -138,19 +146,16 @@ impl Closes {
 }
 
 impl App {
-    /// The one path for a change made on the App's side (a bubble clicked or expired, do-not-disturb,
-    /// Clear all; the panel): `notify_do` (signals sent, the view and bubbles deferred to the
-    /// host's next output), then the bubbles and the open panel follow.
+    /// A change on the bar's side (a click, an expiry, do-not-disturb, Clear all), through the
+    /// service: the bubbles and the panel follow in the pass's one sync (`notify_refresh`).
     pub(crate) fn notify_act(&mut self, f: impl FnOnce(&mut Notifications)) {
-        self.notify_do(f);
-        self.bubbles_sync();
-        self.panel_refresh();
+        self.bubbles.service().act(&mut self.bus, f);
     }
 
     /// A left click on bubble (`id`, `revision`), or Enter on a live entry in the panel: the `default`
     /// action (`Center::invoke` emits `Invoked`, then closes a non-resident notification itself,
     /// `Closed(id, 2)`); without one, dismissed. A late click on a replaced or closed notification
-    /// does nothing.
+    /// does nothing. The bubbles and the panel follow in the pass's one sync (`notify_refresh`).
     pub(crate) fn notify_activate(&mut self, id: u32, revision: u32) {
         let now = Instant::now();
         let mut invoked = false;
@@ -158,7 +163,7 @@ impl App {
         let open_tab = self.bar.config.actions.open_tab.clone();
         // Read before the click: invoking a peer's `default` action removes its entry.
         let own = self.notifications().is_some_and(|n| n.center().is_own(id));
-        let warning = self.timer.warning_clicked(id, own);
+        let owner = self.bubbles.service().clicked(id, own);
         self.notify_act(|n| {
             let what = bubbles::activation(bubbles::find(n.center(), id), revision);
             invoked = what.invokes();
@@ -170,14 +175,16 @@ impl App {
                 Activation::Stale => Vec::new(),
             });
         });
-        // The scheduled shutdown's warning is answered by this click: its Cancel.
-        if warning {
-            self.shutdown_notice_clicked();
+        // The owner's answer: the shutdown's warning by any click (its Cancel), the portal's page
+        // only when the click ran the `default` action.
+        match owner.map(|c| (c.owner(), c.id(), c.own())) {
+            Some((NoticeOwner::Timer, id, own)) if self.timer.warning_clicked(id, own) => self.shutdown_notice_clicked(),
+            Some((NoticeOwner::Portal, id, _)) if invoked => self.portal.clicked(id, &*self.exec),
+            Some(_) | None => {}
         }
-        // The portal's login page opens only when the click ran the bubble's `default` action: a late
-        // click on a replaced or closed notification does nothing.
+        // Only when the click ran the bubble's `default` action: a late click on a replaced or
+        // closed notification does nothing.
         if invoked {
-            self.portal.clicked(id, &*self.exec);
             self.run_action(tab);
         }
     }

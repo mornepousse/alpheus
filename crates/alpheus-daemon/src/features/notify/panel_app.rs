@@ -123,7 +123,7 @@ impl App {
             return;
         }
         if self.bus.notifications().is_some_and(|n| n.center().view(n.held()).unread > 0) {
-            self.notify_do(|n| n.center_mut().mark_read());
+            self.notify_act(|n| n.center_mut().mark_read());
         }
         let now = Instant::now();
         let built = {

@@ -720,6 +720,14 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
         state.notes_guarded("deferred draw", |app| app.notes.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
         state.select_guarded("deferred draw", |app| app.select.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
         state.pick_guarded("deferred draw", |app| app.pick_after_dispatch());
+        // Every notice and change of the pass, synced once: the bubbles, then the panel.
+        crate::shell::guard::guarded("notify refresh", || {
+            if state.bubbles.service().take_changed() {
+                state.bus_sync();
+                state.bubbles_sync();
+                state.panel_refresh();
+            }
+        });
         // The asks of the pass, the keyboard's request, the paint; then the answers owners read themselves.
         drop(crate::shell::host::settle(state, App::route_answers));
         // Outside the dispatch: a released keyboard's last reference (`retired`).

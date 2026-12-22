@@ -19,10 +19,10 @@ use super::{Finish, Flow, GRAB_LIMIT, Goal, Job, PickAnswer, Plan, Rect, Refusal
 use crate::clock::LocalTime;
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::read_config;
+use crate::features::notify::Posting;
 use crate::features::notify::{Incoming, Urgency};
 use crate::features::voice::Source;
 use crate::log::write as log;
-use crate::session_bus::notifications::minute_now;
 use crate::startup::Mail;
 use crate::wayland::App;
 use alpheus_common::exec::Watched;
@@ -705,7 +705,7 @@ impl App {
     /// The notice, through alpheus's own server only while it serves: app `alpheus`, critical for a
     /// failure. Under do-not-disturb it goes to the history like every notice.
     fn capture_notify(&mut self, n: super::Notice) {
-        if !self.notifications().is_some_and(|s| s.held()) {
+        if !self.notifications().is_some_and(|n| n.held()) {
             log("capture: no notification (not serving)");
             return;
         }
@@ -723,12 +723,7 @@ impl App {
             resident: false,
             tag: None,
         };
-        self.notify_act(move |s| {
-            s.act(|c| {
-                c.notify(incoming, Instant::now(), minute_now());
-                c.take_effects()
-            });
-        });
+        self.notify_post(incoming, Posting::PLAIN);
     }
 }
 

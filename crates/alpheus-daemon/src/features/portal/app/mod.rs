@@ -10,8 +10,8 @@
 use super::{Order, Portal, bubble};
 use crate::config::BarConfig;
 use crate::features::notify::CloseReason;
+use crate::features::notify::{NoticeOwner, Posting};
 use crate::log::{exec_word, write as log};
-use crate::session_bus::notifications::minute_now;
 use crate::shell::popup::PopupClose;
 use crate::state::Msg;
 use crate::wayland::App;
@@ -94,20 +94,13 @@ impl App {
     pub(crate) fn portal_feed(&mut self, m: &Msg) {
         let serving = self.notifications().is_some_and(|n| n.held());
         for order in self.portal.feed(m, serving) {
-            let now = Instant::now();
             match order {
                 Order::Bubble { wifi } => {
                     // 0: a rule dropped it, nothing is kept.
-                    let mut id = 0;
-                    self.notify_act(|s| {
-                        s.act(|c| {
-                            id = c.notify(bubble(wifi), now, minute_now());
-                            c.take_effects()
-                        });
-                    });
+                    let id = self.notify_post(bubble(wifi), Posting::owned(NoticeOwner::Portal));
                     self.portal.given(id);
                 }
-                Order::Close(id) => self.notify_act(|s| s.act(|c| c.close(id, CloseReason::Closed, now))),
+                Order::Close(id) => self.notify_act(|s| s.act(|c| c.close(id, CloseReason::Closed, Instant::now()))),
             }
         }
     }

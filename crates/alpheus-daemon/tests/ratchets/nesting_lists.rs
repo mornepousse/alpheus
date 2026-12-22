@@ -31,7 +31,6 @@ pub const DEEP: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/media/mod.rs::apply", 5),
     ("crates/alpheus-daemon/src/features/notes/surface.rs::notes_pointer", 6),
     ("crates/alpheus-daemon/src/features/notify/mod.rs::arm", 5),
-    ("crates/alpheus-daemon/src/features/portal/app/mod.rs::portal_feed", 5),
     ("crates/alpheus-daemon/src/features/quick/bt_app.rs::bt_readable", 6),
     ("crates/alpheus-daemon/src/features/quick/spawn.rs::log_spawn", 5),
     ("crates/alpheus-daemon/src/features/shield/usb/mod.rs::tokens", 6),

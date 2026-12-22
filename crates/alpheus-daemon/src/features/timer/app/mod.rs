@@ -24,6 +24,7 @@ use crate::actions::Button;
 use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::CloseReason;
+use crate::features::notify::{NoticeOwner, Posting};
 use crate::features::quick::app::verb_debounced;
 use crate::features::timer::lockscreen;
 use crate::features::timer::popup::{TimerAction, TimerPopup};
@@ -32,7 +33,6 @@ use crate::features::timer::{Change, End, Lengths, Timer as Model, chip_with_shu
 use crate::grid::Target;
 use crate::keys::Key;
 use crate::log::write as log;
-use crate::session_bus::notifications::minute_now;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer};
 use crate::state::Msg;
@@ -411,18 +411,10 @@ impl App {
     fn timer_end(&mut self, end: End) {
         let Some(n) = incoming(end, &self.timer.lengths) else { return };
         // `serving`: the notification server exists and owns its D-Bus name.
-        let serving = self.notifications().is_some_and(|s| s.held());
+        let serving = self.notifications().is_some_and(|n| n.held());
         let fx = effects(serving, self.dnd.on(), &self.bar.config.timer.sound);
         if fx.notify {
-            // The nested closures hand the server a small job to run: it sends the notice, then
-            // returns the centre's effects (`take_effects`: a notification closed, an action
-            // invoked), which `act` turns into D-Bus signals.
-            self.notify_act(move |s| {
-                s.act(|c| {
-                    c.notify(n, Instant::now(), minute_now());
-                    c.take_effects()
-                });
-            });
+            self.notify_post(n, Posting::PLAIN);
         } else if !serving && self.bar.config.modules.contains(&ModuleId::Notifications) {
             log("timer: no notification (not serving)");
         }
@@ -583,18 +575,12 @@ impl App {
     /// to know its click. With no server serving the chip still shows the last minute, and one log
     /// line says the warning was not shown.
     fn shutdown_warn(&mut self) {
-        let serving = self.notifications().is_some_and(|s| s.held());
+        let serving = self.notifications().is_some_and(|n| n.held());
         if !serving {
             log("timer: shutdown warning not shown (not serving)");
             return;
         }
-        let mut id = 0;
-        self.notify_act(|s| {
-            s.act(|c| {
-                id = c.notify_exempt(shutdown::warning(), Instant::now(), minute_now());
-                c.take_effects()
-            });
-        });
+        let id = self.notify_post(shutdown::warning(), Posting::exempt(Some(NoticeOwner::Timer)));
         self.timer.warn_id = (id != 0).then_some(id);
     }
 
@@ -617,16 +603,11 @@ impl App {
     /// rules like the warning (a drop or a mute must never hide it). With no server serving, one log
     /// line says it was not shown.
     fn shutdown_failed(&mut self) {
-        if !self.notifications().is_some_and(|s| s.held()) {
+        if !self.notifications().is_some_and(|n| n.held()) {
             log("timer: shutdown failure not shown (not serving)");
             return;
         }
-        self.notify_act(|s| {
-            s.act(|c| {
-                c.notify_exempt(shutdown::failure(), Instant::now(), minute_now());
-                c.take_effects()
-            });
-        });
+        self.notify_post(shutdown::failure(), Posting::exempt(None));
     }
 
     /// Closes the warning notice when it is shown (the shutdown was cancelled or went), unless a peer holds its id.

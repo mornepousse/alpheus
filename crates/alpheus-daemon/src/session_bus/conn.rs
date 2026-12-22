@@ -170,7 +170,7 @@ impl SessionConn {
 
     /// Runs `f` on the notifications server (an expiry, a click, the panel, a verb): its signals
     /// sent and flushed, its view and bubbles kept for `take_deferred`, never routed re-entrantly
-    /// (`App::notify_do` is its one caller).
+    /// (`BusApp::notifications_do`, under `NotifyService`, is its one caller).
     pub fn notifications_do(&mut self, f: impl FnOnce(&mut Notifications)) {
         if let Some(n) = self.notifications.as_mut() {
             f(n);

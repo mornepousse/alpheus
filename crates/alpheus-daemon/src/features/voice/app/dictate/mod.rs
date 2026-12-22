@@ -13,9 +13,9 @@ use super::super::dictation::{Copy, DAct, Dictation, Ends, Phase};
 use super::super::files::{DICTATION_TXT, DICTATION_WAV};
 use super::super::{Note, VoiceConfig};
 use super::{Running, Who};
+use crate::features::notify::Posting;
 use crate::features::notify::{Incoming, Urgency};
 use crate::log::write as log;
-use crate::session_bus::notifications::minute_now;
 use crate::state_file::{PrivateRead, read_private, remove_private, write_private};
 use crate::wayland::App;
 use alpheus_common::exec::{Executor, Watched, WatchedInput};
@@ -360,7 +360,7 @@ pub(super) fn failed(app: &mut App) {
 
 /// A critical notice in fixed words, through alpheus's own server only while it serves.
 pub(super) fn notify_critical(app: &mut App, summary: &'static str, body: &'static str) {
-    if !app.notifications().is_some_and(|s| s.held()) {
+    if !app.notifications().is_some_and(|n| n.held()) {
         return;
     }
     let incoming = Incoming {
@@ -377,12 +377,7 @@ pub(super) fn notify_critical(app: &mut App, summary: &'static str, body: &'stat
         resident: false,
         tag: None,
     };
-    app.notify_act(move |s| {
-        s.act(|c| {
-            c.notify(incoming, Instant::now(), minute_now());
-            c.take_effects()
-        });
-    });
+    app.notify_post(incoming, Posting::PLAIN);
 }
 
 fn remove_files(dir: &Path) {
