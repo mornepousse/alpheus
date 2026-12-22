@@ -70,3 +70,11 @@ fn the_loop_settles_the_host_with_its_answers() {
     let applier = src("shell/popup/applier.rs");
     assert!(function_body(&applier, "pub(crate) fn settle_host(").contains("settle(self, App::route_answers)"));
 }
+
+/// A keyboard the seat removes is told as lost; "released" is the host's own release.
+#[test]
+fn a_keyboard_the_seat_removes_is_logged_lost_not_released() {
+    let keyboard = src("shell/popup/keyboard.rs");
+    let lost = function_body(&keyboard, "pub(crate) fn lost(");
+    assert!(lost.contains("\"keyboard lost (") && !lost.contains("keyboard released"), "{lost}");
+}

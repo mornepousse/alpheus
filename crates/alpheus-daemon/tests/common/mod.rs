@@ -877,6 +877,19 @@ impl Daemon {
         self.log.lock().unwrap().iter().filter(|l| l.contains(pattern)).count()
     }
 
+    /// Waits for at least `n` lines of the keyboard going, whichever way: released by a close, or
+    /// lost with its seat (a virtual keyboard that goes first, as `wtype`'s does).
+    pub fn wait_for_keyboard_gone(&self, n: usize, timeout: Duration) -> bool {
+        let t = Instant::now();
+        while t.elapsed() < timeout {
+            if self.count("keyboard released") + self.count("keyboard lost") >= n {
+                return true;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        false
+    }
+
     /// Waits for at least `n` log lines containing `pattern`.
     pub fn wait_for_count(&self, pattern: &str, n: usize, timeout: Duration) -> bool {
         let t = Instant::now();

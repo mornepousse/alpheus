@@ -179,7 +179,7 @@ fn bluetooth_at_rest_no_wakeups_after_the_panel_closes() {
     assert!(d.wait_for("popup closed (escape)", DELAY), "{:?}", d.log());
     assert!(bt_calls(&bluez, "UnregisterAgent "), "{:?} {:?}", bluez.calls(), d.log());
     assert!(wait_until(|| connections_of(&bus, d.pid()) == 1), "the acting connection gone: {:?}", d.log());
-    assert!(d.wait_for_count("keyboard released", 1, DELAY), "{:?}", d.log());
+    assert!(d.wait_for_keyboard_gone(1, DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_secs(1)); // the close settles
     let calls = bluez.calls().len();
     bluez.add_nearby(4, "Speaker-X", -60);

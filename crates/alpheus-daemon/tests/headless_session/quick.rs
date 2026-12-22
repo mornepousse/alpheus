@@ -461,7 +461,7 @@ fn quick_wifi_a_new_secured_network_takes_its_password_on_stdin_only_then_fails_
     assert!(wait_for_call(&sway, "nmcli", &delete), "{:?} {:?}", recorded(&sway, "nmcli"), d.log());
     keys(&sway, &["Escape", "Escape"]);
     assert!(d.wait_for("popup closed (escape)", DELAY), "{:?}", d.log());
-    assert!(d.wait_for_count("keyboard released", 1, DELAY), "{:?}", d.log());
+    assert!(d.wait_for_keyboard_gone(1, DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_secs(1)); // the close settles (wtype's keyboard going, the D-Bus thread's last word)
     assert_at_rest(&d, "closed: the failed mark's timer went with the panel");
 }
@@ -732,7 +732,7 @@ fn quick_vpn_a_failed_activation_is_logged_and_the_rest_stays_quiet() {
     assert_eq!(d.count("quick: vpn connection failed"), 1, "{:?}", d.log());
     assert!(no_vpn_name_logged(&d), "{:?}", d.log());
     close_the_panel(&sway, &d);
-    assert!(d.wait_for_count("keyboard released", 1, DELAY), "{:?}", d.log());
+    assert!(d.wait_for_keyboard_gone(1, DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_secs(1)); // the close settles (wtype's keyboard going, the D-Bus thread's last word)
     assert_at_rest(&d, "closed: the failed mark's timer went with the panel");
 }
