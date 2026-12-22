@@ -120,6 +120,7 @@ One Cargo workspace; the table names all fourteen:
 | `alpheus-wifi-qr` | the [Wi-Fi QR card](features/network.md) (binary `alpheus-wifi-qr`): the connected network's profile and password read through `nmcli`, encoded with `qrcodegen`, drawn over `alpheus-card`; started per use | D-Bus, the daemon, ratatui; `qrcodegen` is in its tree alone |
 | `alpheus-polkit` | the [polkit agent](features/polkit.md)'s resident: dbus-rs on the system bus, one `poll`, no Wayland, no font, no thread; it starts `alpheus-polkit-prompt` per request | Wayland, fonts |
 | `alpheus-lock` | the [lock screen](features/lock.md) (binary `alpheus-lock`): `ext-session-lock-v1`, PAM in forked authentication children, drawing through `alpheus-paint` and `alpheus-surface` (the grid, keys and timers it shares with the bar; the lock does not depend on `alpheus-daemon`, `the_lock_depends_on_no_daemon`) | ratatui, D-Bus, the daemon |
+| `alpheus-arch` | the judge, dev-only: tests over the workspace's sources, manifests and test set (coverage tripwires, rule rows, the edge test); no code of its own runs in a session | any runtime crate; it reads the others as text |
 
 `crates/alpheus-common/tests/boundaries.rs` enforces these boundaries from `Cargo.lock`. The control
 center re-exports the shared modules (`alpheus::backends`, `config`, `diagnostics`, `displays`,
