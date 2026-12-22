@@ -4,7 +4,7 @@
 //! See: docs/ARCHITECTURE.md ("The core").
 
 use super::*;
-use crate::features::captures::Lost;
+use crate::features::captures::{Lost, SelectOut};
 use crate::features::launcher::launcher_configured;
 use crate::shell::guard::guarded;
 
@@ -25,10 +25,13 @@ impl CompositorHandler for App {
                 self.notes_guarded("scale", |app| app.notes.rescale(surface, f, &mut app.fonts, &app.roles, app.bar.config.height));
             }
             SurfaceId::Select => {
-                self.select_guarded("scale", |app| app.select.scale(f, &mut app.fonts, &app.roles, app.bar.config.height));
+                self.select_guarded("scale", |app| {
+                    app.select.scale(f, &mut app.fonts, &app.roles, app.bar.config.height);
+                    SelectOut::Nothing
+                });
             }
             SurfaceId::Pick => {
-                self.pick_guarded("scale", |app| app.pick_scale(f));
+                self.pick_guarded("scale", |app| app.pick.scale(f, &mut app.fonts, &app.roles, app.bar.config.height));
             }
             SurfaceId::Wallpaper => {
                 let out = guarded("scale", || self.wallpaper.scale_changed(surface, f, &self.shm));
@@ -90,11 +93,11 @@ impl LayerShellHandler for App {
                 return;
             }
             SurfaceId::Select => {
-                self.select_guarded("closed", |app| app.select_close(Lost::LayerClosed.select()));
+                self.select_guarded("closed", |app| app.select.close(Lost::LayerClosed.select()));
                 return;
             }
             SurfaceId::Pick => {
-                self.pick_guarded("closed", |app| app.pick_close(Lost::LayerClosed.pick()));
+                self.pick_guarded("closed", |app| app.pick.close(Lost::LayerClosed.pick()));
                 return;
             }
             SurfaceId::Wallpaper => return guarded("closed", || self.wallpaper.closed(surface)).unwrap_or_default(),
@@ -155,11 +158,12 @@ impl LayerShellHandler for App {
             SurfaceId::Select => {
                 self.select_guarded("configure", |app| {
                     app.select.configured(c.new_size, &mut app.fonts, &app.roles, app.bar.config.height);
+                    SelectOut::Nothing
                 });
                 return;
             }
             SurfaceId::Pick => {
-                self.pick_guarded("configure", |app| app.pick_configured(c.new_size));
+                self.pick_guarded("configure", |app| app.pick.configured(c.new_size, &mut app.fonts, &app.roles, app.bar.config.height));
                 return;
             }
             SurfaceId::Wallpaper => {

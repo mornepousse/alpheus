@@ -3,6 +3,10 @@
 //! No Wayland: the buffers are plain byte vectors.
 
 use super::*;
+use crate::features::captures::select::SelState;
+use crate::painter::Fonts;
+use alpheus_common::theme::Roles;
+use smithay_client_toolkit::seat::pointer::PointerEventKind;
 
 const ACCENT: Rgb = Rgb(10, 20, 30);
 
@@ -144,4 +148,51 @@ fn only_the_users_gestures_are_a_silent_cancel() {
     for taken in [SelectClose::OutputGone, SelectClose::Error] {
         assert_eq!(taken.answer(), SelectorAnswer::Failed, "{taken:?}");
     }
+}
+
+/// The model's state decides what the leaf does: a selection in progress is a redraw, its two ends
+/// are the closes `Done` and `Cancelled`.
+#[test]
+fn the_models_state_is_a_redraw_or_a_close() {
+    let r = Rect { x: 1, y: 2, width: 3, height: 4 };
+    assert_eq!(select_surface::verdict(SelState::Selecting), None);
+    assert_eq!(select_surface::verdict(SelState::Done(r)), Some(SelectClose::Done(r)));
+    assert_eq!(select_surface::verdict(SelState::Cancelled), Some(SelectClose::Cancelled));
+}
+
+/// With no selector open, every entry of the leaf answers nothing: a late event does no harm and
+/// tells the capture nothing.
+#[test]
+fn a_closed_selector_answers_nothing_to_any_entry() {
+    let (mut fonts, roles) = (loaded_fonts(), Roles::default());
+    let mut s = SelectSurface::default();
+    let nothing = |out: SelectOut| matches!(out, SelectOut::Nothing);
+    assert!(nothing(s.close(SelectClose::Cancelled)));
+    assert!(nothing(s.key(Keysym::Escape, Mods::default(), &mut fonts, &roles, 24)));
+    assert!(nothing(s.key_released(Keysym::space, &mut fonts, &roles, 24)));
+    let press = PointerEventKind::Press { time: 0, button: 0x110, serial: 0 };
+    assert!(nothing(s.pointer(&press, (1.0, 1.0), &mut fonts, &roles, 24)));
+}
+
+/// Only the release of Space is an input: it ends the move the press began.
+#[test]
+fn only_the_release_of_space_is_an_input() {
+    assert_eq!(released_input(Keysym::space), Some(SelInput::Key(SelKey::SpaceUp, Mods::default())));
+    for other in [Keysym::Return, Keysym::Escape, Keysym::Left, Keysym::a] {
+        assert_eq!(released_input(other), None, "{other:?}");
+    }
+}
+
+/// A key the selector has no use for, or a release other than Space's, is no input.
+#[test]
+fn a_key_with_no_use_is_nothing() {
+    let (mut fonts, roles) = (loaded_fonts(), Roles::default());
+    let mut s = SelectSurface::default();
+    assert!(matches!(s.key(Keysym::a, Mods::default(), &mut fonts, &roles, 24), SelectOut::Nothing));
+    assert!(matches!(s.key_released(Keysym::Return, &mut fonts, &roles, 24), SelectOut::Nothing));
+}
+
+/// The fonts the entries take; they draw nothing here (no surface is open).
+fn loaded_fonts() -> Fonts {
+    Fonts::load(&crate::config::FontConfig::default(), 24).expect("a monospace font (nix develop)").0
 }

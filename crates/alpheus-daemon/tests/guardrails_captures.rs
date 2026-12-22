@@ -57,11 +57,15 @@ fn the_picker_frame_is_kept_only_while_the_picker_is_open() {
         }
     }
     let pick = production_code_without_comments(&captures_file("features/captures/pick_app/mod.rs"));
-    let close = function_body(&pick, "pub(crate) fn pick_close(");
-    let dropped = close.find("drop(open)").expect("the picker, its frame with it, is dropped");
-    let released = close.find("release_memory()").expect("the pages are given back");
-    let answered = close.find("capture_picked(").expect("the capture is told");
-    assert!(dropped < released && released < answered, "dropped, given back, then answered");
+    // The leaf drops the picker and says its answer; the root's mapper gives the pages back, then tells the capture.
+    let closed = function_body(&pick, "fn closed(");
+    assert!(closed.contains("drop(self)"), "the picker, its frame with it, is dropped");
+    let outs = production_code_without_comments(&captures_file("startup/route/outs.rs"));
+    let mapped = function_body(&outs, "pub(crate) fn map_pick(");
+    let closed_arm = mapped.find("PickOut::Closed").expect("a close is mapped");
+    let released = mapped[closed_arm..].find("release_memory()").expect("the pages are given back");
+    let answered = mapped[closed_arm..].find("capture_picked(").expect("the capture is told");
+    assert!(released < answered, "given back, then answered");
     let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     let picked = function_body(&app, "pub(crate) fn capture_picked(");
     for p in ["capture_grab", "capture_output", "Step::Grab"] {
@@ -88,12 +92,17 @@ fn a_capture_notice_is_told_its_scope() {
 #[test]
 fn a_picker_never_outlives_its_capture() {
     let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
-    assert!(function_body(&app, "fn capture_reset(").contains("self.pick_discard()"), "the reset drops the picker");
+    assert!(function_body(&app, "fn capture_reset(").contains("self.pick.discard()"), "the reset drops the picker");
     let pick = production_code_without_comments(&captures_file("features/captures/pick_app/mod.rs"));
-    let discard = function_body(&pick, "pub(crate) fn pick_discard(");
-    assert!(discard.contains("self.pick.take()") && discard.contains("release_memory()"), "{discard}");
-    for p in ["capture_picked", "capture_guarded", "flow"] {
-        assert!(!discard.contains(p), "the discard reaches {p}: the reset would re-enter the flow");
+    // The leaf's discard says `Dropped`, the mapper gives the pages back: neither reaches the flow.
+    let outs = production_code_without_comments(&captures_file("startup/route/outs.rs"));
+    let mapped = function_body(&outs, "pub(crate) fn map_pick(");
+    let dropped = &mapped[mapped.find("PickOut::Dropped").expect("a discard is mapped")..];
+    assert!(dropped.contains("release_memory()"), "{dropped}");
+    for (name, discard) in [("the mapper", dropped), ("the leaf", function_body(&pick, "fn discarded("))] {
+        for p in ["capture_picked", "capture_guarded", "flow"] {
+            assert!(!discard.contains(p), "{name}'s discard reaches {p}: the reset would re-enter the flow");
+        }
     }
     let open = function_body(&pick, "pub(crate) fn pick_open(");
     // The host closes an open picker (every overlay shown, itself included) before it answers the ask.

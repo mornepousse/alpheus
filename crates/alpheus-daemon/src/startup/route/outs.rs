@@ -8,6 +8,7 @@
 //! See: docs/ARCHITECTURE.md ("Leaves"), docs/decisions.md ("The quiet features are leaves").
 
 use crate::features::auto::{Ask, Order, carry_out};
+use crate::features::captures::{PickOut, SelectOut};
 use crate::features::config_errors::Out as ConfigOut;
 use crate::features::displays::Out as DisplaysOut;
 use crate::features::dnd::{Out as DndOut, muted_bell, sharing_enabled};
@@ -319,6 +320,33 @@ impl App {
             OsdOut::Drop(why) => self.osd.drop_surface(why),
         }
         self.osd.sync(self.loop_handle.as_ref(), osd_expire);
+    }
+
+    /// What the selector answered: once it is gone the host is told, the memory it held goes back,
+    /// and the capture that opened it gets the answer.
+    pub(crate) fn map_select(&mut self, out: SelectOut) {
+        if let SelectOut::Finished { output, answer, capture } = out {
+            self.popup.host_mut().touch();
+            crate::memory::release_memory();
+            self.select_finished(output, answer, capture);
+        }
+    }
+
+    /// What the picker answered: once it is gone the host is told and the memory goes back; its
+    /// answer, if it has one, goes to the capture that opened it.
+    pub(crate) fn map_pick(&mut self, out: PickOut) {
+        match out {
+            PickOut::Nothing => {}
+            PickOut::Closed { answer, capture } => {
+                self.popup.host_mut().touch();
+                crate::memory::release_memory();
+                self.capture_picked(capture, answer);
+            }
+            PickOut::Dropped => {
+                self.popup.host_mut().touch();
+                crate::memory::release_memory();
+            }
+        }
     }
 
     /// What the wallpaper answered: the decode thread it asks for is started (and each start that

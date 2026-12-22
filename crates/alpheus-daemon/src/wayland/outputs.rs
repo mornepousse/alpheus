@@ -49,16 +49,8 @@ impl OutputHandler for App {
             }
         });
         self.notes_guarded("output", |app| app.notes_output_gone(&output));
-        self.select_guarded("output", |app| {
-            if let Some(why) = app.select.closes_on(Lost::OutputGone, &output) {
-                app.select_close(why);
-            }
-        });
-        self.pick_guarded("output", |app| {
-            if let Some(why) = app.pick.closes_on(Lost::OutputGone, &output) {
-                app.pick_close(why);
-            }
-        });
+        self.select_guarded("output", |app| app.select.lose(Lost::OutputGone, &output));
+        self.pick_guarded("output", |app| app.pick.lose(Lost::OutputGone, &output));
         let _ = guarded("output gone", || self.wallpaper.output_gone(&output));
         self.bubbles.output_gone(&output, self.loop_handle.as_ref());
         self.osd.output_gone(&output, self.loop_handle.as_ref());

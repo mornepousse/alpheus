@@ -31,9 +31,9 @@ pub(super) fn shut_down(mut core: Core, launcher_server: Option<Rc<Server>>) {
     // The quick notepad saves what was typed (even after a failed autosave) and goes, guarded too.
     core.state.notes_guarded("shutdown", |app| app.notes_close(CloseReason::Close));
     // A selection in progress is cancelled: the daemon is stopping.
-    core.state.select_guarded("shutdown", |app| app.select_close(crate::features::captures::select_app::SelectClose::Cancelled));
+    core.state.select_guarded("shutdown", |app| app.select.close(crate::features::captures::select_app::SelectClose::Cancelled));
     // A pick in progress likewise: nothing is copied.
-    core.state.pick_guarded("shutdown", |app| app.pick_close(crate::features::captures::pick_app::PickClose::Cancelled));
+    core.state.pick_guarded("shutdown", |app| app.pick.close(crate::features::captures::pick_app::PickClose::Cancelled));
     // A tool still open is closed; a recording gets SIGINT and at most two seconds to finish its file,
     // then its notice: before the executor kills its commands, and before the app goes.
     core.state.capture_shutdown();

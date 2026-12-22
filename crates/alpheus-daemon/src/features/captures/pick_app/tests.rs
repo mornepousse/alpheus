@@ -3,6 +3,8 @@
 //! the buffers are plain byte vectors.
 
 use super::*;
+use crate::features::captures::pick::PickState;
+use alpheus_common::theme::Roles;
 use smithay_client_toolkit::seat::pointer::PointerEventKind;
 
 const ACCENT: Rgb = Rgb(10, 20, 30);
@@ -146,4 +148,34 @@ fn the_lens_follows_the_frames_pixel_not_the_logical_one() {
     assert_ne!(draw_key(&shot, Some((10.2, 5.0))), draw_key(&shot, Some((10.7, 5.0))), "pixel 20, then 21");
     assert_eq!(draw_key(&shot, Some((10.6, 5.0))), draw_key(&shot, Some((10.7, 5.0))), "both on pixel 21: no redraw");
     assert_eq!(draw_key(&shot, None), None);
+}
+
+/// The model's state decides what the leaf does: picking goes on with a redraw; a pick reads the
+/// frame's colour at the position it was made; Esc and a right click are the close `Cancelled`.
+#[test]
+fn the_models_state_is_a_redraw_or_a_close() {
+    let colour = |at: (f64, f64)| Rgb(at.0 as u8, at.1 as u8, 9);
+    assert_eq!(pick_surface::verdict(PickState::Picking, colour), None);
+    assert_eq!(pick_surface::verdict(PickState::Picked((3.0, 4.0)), colour), Some(PickClose::Picked(Rgb(3, 4, 9))));
+    assert_eq!(pick_surface::verdict(PickState::Cancelled, colour), Some(PickClose::Cancelled));
+}
+
+/// With no picker open, every entry of the leaf answers nothing, and a discard has nothing to say.
+#[test]
+fn a_closed_picker_answers_nothing_to_any_entry() {
+    let (mut fonts, roles) = (loaded_fonts(), Roles::default());
+    let mut p = PickSurface::default();
+    let nothing = |out: PickOut| matches!(out, PickOut::Nothing);
+    assert!(nothing(p.close(PickClose::Cancelled)));
+    assert!(nothing(p.discard()));
+    assert!(nothing(p.key(Keysym::Escape, &mut fonts, &roles, 24)));
+    assert!(nothing(p.configured((10, 10), &mut fonts, &roles, 24)));
+    assert!(nothing(p.scale(2, &mut fonts, &roles, 24)));
+    assert!(nothing(p.after_dispatch(&mut fonts, &roles, 24)));
+    assert!(nothing(p.repaint(&mut fonts, &roles, 24)));
+}
+
+/// The fonts the entries take; they draw nothing here (no surface is open).
+fn loaded_fonts() -> Fonts {
+    Fonts::load(&crate::config::FontConfig::default(), 24).expect("a monospace font (nix develop)").0
 }

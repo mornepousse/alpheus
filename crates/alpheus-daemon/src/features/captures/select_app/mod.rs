@@ -5,7 +5,7 @@
 //! geometry, an output name or a key in a log line; keep a timer or a thread.
 //! See: docs/features/captures.md
 
-use super::select::{SelInput, SelKey, SelState};
+use super::select::{SelInput, SelKey};
 use super::{Rect, SelectorAnswer};
 use crate::actions::{self, Button};
 use crate::compositor::CompositorState;
@@ -19,8 +19,8 @@ use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, pool_size};
 use smithay_client_toolkit::output::OutputState;
 use smithay_client_toolkit::reexports::client::protocol::wl_output;
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
-use smithay_client_toolkit::seat::keyboard::{KeyEvent, Keysym};
-use smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEvent, PointerEventKind};
+use smithay_client_toolkit::seat::keyboard::Keysym;
+use smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEventKind, ThemedPointer};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer};
 use smithay_client_toolkit::shm::slot::SlotPool;
@@ -29,7 +29,7 @@ use xkeysym::key;
 mod open_select;
 mod select_surface;
 use open_select::OpenSelect;
-pub(crate) use select_surface::SelectSurface;
+pub(crate) use select_surface::{SelectOut, SelectSurface};
 
 const NAMESPACE: &str = "alpheus-selector";
 /// Opacity of the dim, out of 255: a quarter.
@@ -150,6 +150,11 @@ pub(crate) fn sel_key(sym: Keysym) -> Option<SelKey> {
     }
 }
 
+/// The model's input for a key release: only Space's matters, the move it held ends.
+pub(crate) fn released_input(sym: Keysym) -> Option<SelInput> {
+    (sel_key(sym) == Some(SelKey::SpaceDown)).then(|| SelInput::Key(SelKey::SpaceUp, Mods::default()))
+}
+
 /// The model's input for a pointer event on the surface; None for events it has no use for.
 /// A press of the right button is an Escape: the selector's gesture to cancel.
 pub(crate) fn pointer_input(kind: &PointerEventKind, position: (f64, f64)) -> Option<SelInput> {
@@ -235,39 +240,29 @@ impl App {
         let qh = self.qh.clone();
         self.select_guarded("verb", |app| {
             if app.select.is_open() {
-                app.select_close(SelectClose::Cancelled);
+                app.select.close(SelectClose::Cancelled)
             } else {
                 app.select_open(&qh, None);
+                SelectOut::Nothing
             }
         });
     }
 
-    /// Runs a selector entry point; a panic closes it, the bar goes on.
-    pub(crate) fn select_guarded<R>(&mut self, what: &str, f: impl FnOnce(&mut App) -> R) -> Option<R> {
-        let r = guarded(what, || f(self));
-        if r.is_none() {
-            let _ = guarded("close", || self.select_close(SelectClose::Error));
-        }
-        r
-    }
-
-    /// Drops the surface, gives the keyboard back and the memory the frames held, then tells
-    /// `select_finished` what came of it (`SelectClose::answer`): an area, a cancel or a failure.
-    pub(crate) fn select_close(&mut self, reason: SelectClose) {
-        let Some(open) = self.select.take() else { return };
-        self.popup.host_mut().touch();
-        let (output, capture) = open.closing();
-        drop(open);
-        log(&format!("capture: selector closed ({})", reason.text()));
-        crate::memory::release_memory();
-        self.select_finished(output, reason.answer(), capture);
+    /// Runs a selector entry point and maps what it answers; a panic closes the selector, the bar
+    /// goes on.
+    pub(crate) fn select_guarded(&mut self, what: &str, f: impl FnOnce(&mut App) -> SelectOut) {
+        let out = match guarded(what, || f(self)) {
+            Some(out) => out,
+            None => guarded("close", || self.select.close(SelectClose::Error)).unwrap_or(SelectOut::Nothing),
+        };
+        self.map_select(out);
     }
 
     /// The selector's answer, said in fixed words, then handed to the capture flow with the
     /// generation of the capture that opened it. The debug verb's selector, even one a capture's
     /// replaces, answers nobody; an earlier capture's, left open by a reset, carries its own
     /// generation, so its close is never taken for the new capture's cancel.
-    fn select_finished(&mut self, output: Option<wl_output::WlOutput>, answer: SelectorAnswer, capture: Option<u64>) {
+    pub(crate) fn select_finished(&mut self, output: Option<wl_output::WlOutput>, answer: SelectorAnswer, capture: Option<u64>) {
         match answer {
             SelectorAnswer::Area(_) => log("capture: area selected"),
             SelectorAnswer::Cancelled | SelectorAnswer::Failed => log("capture: nothing selected"),
@@ -276,47 +271,14 @@ impl App {
             self.capture_selected(output, generation, answer);
         }
     }
+}
 
-    /// A key press or repeat while the selector is open.
-    pub(crate) fn select_key(&mut self, event: KeyEvent) {
-        let Some(key) = sel_key(event.keysym) else { return };
-        let mods = self.popup.keyboard().mods();
-        self.select_input(SelInput::Key(key, mods));
-    }
-
-    /// A key release: only Space's matters, the move it held ends.
-    pub(crate) fn select_key_released(&mut self, event: KeyEvent) {
-        if sel_key(event.keysym) == Some(SelKey::SpaceDown) {
-            self.select_input(SelInput::Key(SelKey::SpaceUp, Mods::default()));
-        }
-    }
-
-    /// Feeds the model, closes on its answer, else redraws.
-    fn select_input(&mut self, input: SelInput) {
-        let height = self.bar.config.height;
-        let App { select, fonts, roles, .. } = self;
-        let Some(open) = select.get_mut() else { return };
-        match open.apply(input) {
-            SelState::Selecting => open.draw(fonts, roles, height),
-            SelState::Done(rect) => self.select_close(SelectClose::Done(rect)),
-            SelState::Cancelled => self.select_close(SelectClose::Cancelled),
-        }
-    }
-
-    /// Pointer events on the selector's surface; false: not ours.
-    pub(crate) fn select_pointer(&mut self, conn: &Connection, ev: &PointerEvent) -> bool {
-        if !self.select.owns(&ev.surface) {
-            return false;
-        }
-        if matches!(ev.kind, PointerEventKind::Enter { .. })
-            && let Some(p) = &self.pointer
-        {
-            let _ = p.set_cursor(conn, CursorIcon::Crosshair);
-        }
-        if let Some(input) = pointer_input(&ev.kind, ev.position) {
-            self.select_input(input);
-        }
-        true
+/// The crosshair on the pointer entering a capture overlay (the selector's and the picker's).
+pub(crate) fn crosshair(pointer: Option<&ThemedPointer>, conn: &Connection, kind: &PointerEventKind) {
+    if matches!(kind, PointerEventKind::Enter { .. })
+        && let Some(p) = pointer
+    {
+        let _ = p.set_cursor(conn, CursorIcon::Crosshair);
     }
 }
 

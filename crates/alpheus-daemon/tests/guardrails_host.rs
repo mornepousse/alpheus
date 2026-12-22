@@ -111,8 +111,8 @@ fn what_is_shown_is_told_to_the_host_where_it_changes() {
         ("features/launcher/host/mod.rs", "fn launcher_fail("),
         ("features/notes/app.rs", "pub(crate) fn notes_close("),
         ("features/notes/app.rs", "fn notes_fail("),
-        ("features/captures/select_app/mod.rs", "pub(crate) fn select_close("),
-        ("features/captures/pick_app/mod.rs", "pub(crate) fn pick_close("),
+        ("startup/route/outs.rs", "pub(crate) fn map_select("),
+        ("startup/route/outs.rs", "pub(crate) fn map_pick("),
     ] {
         let code = src(file);
         let body = function_body(&code, anchor);

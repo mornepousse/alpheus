@@ -157,11 +157,11 @@ impl Applier for App {
             }
             Shown::Overlay(OverlayKind::Select) => {
                 let reason = if overlay_why(why) == CloseReason::Replaced { SelectClose::Replaced } else { SelectClose::Cancelled };
-                self.select_guarded("popup", |app| app.select_close(reason));
+                self.select_guarded("popup", |app| app.select.close(reason));
             }
             Shown::Overlay(OverlayKind::Pick) => {
                 let reason = if overlay_why(why) == CloseReason::Replaced { PickClose::Replaced } else { PickClose::Cancelled };
-                self.pick_guarded("popup", |app| app.pick_close(reason));
+                self.pick_guarded("popup", |app| app.pick.close(reason));
             }
         }
     }

@@ -23,6 +23,7 @@
 //! directory), docs/features/shield.md ("Without a watch"), docs/decisions.md ("The Shield flag is
 //! watched in the theme watch's inotify instance").
 
+use crate::features::captures::SelectOut;
 use crate::inotify::{Events, Inotify};
 use crate::log::write as log;
 use crate::placement::Placement;
@@ -611,8 +612,11 @@ impl App {
             app.launcher_redraw();
         });
         let _ = self.notes_guarded("theme", |app| app.notes.repaint(&mut app.fonts, &app.roles, app.bar.config.height));
-        let _ = self.select_guarded("theme", |app| app.select.repaint(&mut app.fonts, &app.roles, app.bar.config.height));
-        let _ = self.pick_guarded("theme", App::pick_repaint);
+        self.select_guarded("theme", |app| {
+            app.select.repaint(&mut app.fonts, &app.roles, app.bar.config.height);
+            SelectOut::Nothing
+        });
+        self.pick_guarded("theme", |app| app.pick.repaint(&mut app.fonts, &app.roles, app.bar.config.height));
     }
 }
 

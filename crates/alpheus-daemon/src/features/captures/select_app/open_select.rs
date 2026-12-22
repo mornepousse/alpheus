@@ -6,7 +6,7 @@
 
 use super::super::Rect;
 use super::super::select::{SelInput, SelState, Selection, label_origin};
-use super::{BORDER, lay_over, paint_dim};
+use super::{BORDER, SelectClose, SelectOut, lay_over, paint_dim};
 use crate::grid::{Grid, Style, text_width};
 use crate::list;
 use crate::log::write as log;
@@ -72,9 +72,13 @@ impl OpenSelect {
         }
     }
 
-    /// The output it covers, and the capture it answers: what its close hands on.
-    pub(super) fn closing(&self) -> (Option<wl_output::WlOutput>, Option<u64>) {
-        (self.output.clone(), self.capture)
+    /// Dropped, and what came of it (`SelectClose::answer`): an area, a cancel or a failure, for the
+    /// capture it answers.
+    pub(super) fn closed(self, reason: SelectClose) -> SelectOut {
+        let (output, capture) = (self.output.clone(), self.capture);
+        drop(self);
+        log(&format!("capture: selector closed ({})", reason.text()));
+        SelectOut::Finished { output, answer: reason.answer(), capture }
     }
 
     pub(super) fn owns(&self, surface: &wl_surface::WlSurface) -> bool {

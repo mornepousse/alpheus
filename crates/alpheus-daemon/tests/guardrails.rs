@@ -5081,13 +5081,14 @@ fn the_picker_model_is_pure_and_cannot_panic() {
 #[test]
 fn a_pick_always_ends() {
     let pick = production_code_without_comments(&captures_file("features/captures/pick_app/mod.rs"));
-    let draw = function_body(&pick, "fn pick_draw(");
-    assert!(draw.contains("self.pick_close(PickClose::Error)"), "{draw}");
-    let paint = function_body(&pick, "fn pick_paint(");
+    let surface = production_code_without_comments(&captures_file("features/captures/pick_app/pick_surface.rs"));
+    let draw = function_body(&surface, "fn draw(");
+    assert!(draw.contains("self.close(PickClose::Error)"), "{draw}");
+    let paint = function_body(&pick, "fn paint(");
     let failed = paint.find("Pick::Failed =>").expect("the buffer failure is handled");
     assert!(paint[failed..].trim_start_matches("Pick::Failed =>").trim_start().starts_with("return Painted::Failed"), "{paint}");
-    let guard = function_body(&pick, "pub(crate) fn pick_guarded<R>(");
-    let close = guard.find("self.pick_close(PickClose::Error)").expect("a panic closes the picker");
+    let guard = function_body(&pick, "pub(crate) fn pick_guarded(");
+    let close = guard.find("self.pick.close(PickClose::Error)").expect("a panic closes the picker");
     let answer = guard.find("self.capture_picked(generation, PickAnswer::Failed)").expect("and answers the flow");
     assert!(close < answer, "{guard}");
 }
@@ -5098,7 +5099,7 @@ fn a_pick_always_ends() {
 #[test]
 fn a_picker_buffer_is_recorded_before_its_attach() {
     let pick = production_code_without_comments(&captures_file("features/captures/pick_app/mod.rs"));
-    let paint = function_body(&pick, "fn pick_paint(");
+    let paint = function_body(&pick, "fn paint(");
     let recorded = paint.find("overlays.push((mark, drawn))").expect("the buffer's overlay is recorded");
     let attach = paint.find(".attach_to(").expect("the buffer is attached");
     assert!(recorded < attach, "recorded before the attach");

@@ -61,12 +61,15 @@ impl App {
         // The capture selector is never open with the launcher, the pad or a popup (it closes them
         // as it opens): it takes the keys first, whatever `key_to` says.
         if self.select.is_open() {
-            self.select_guarded("key", move |app| app.select_key(event));
+            self.select_guarded("key", move |app| {
+                let mods = app.popup.keyboard().mods();
+                app.select.key(event.keysym, mods, &mut app.fonts, &app.roles, app.bar.config.height)
+            });
             return;
         }
         // The colour picker likewise.
         if self.pick.is_open() {
-            self.pick_guarded("key", move |app| app.pick_key(event));
+            self.pick_guarded("key", move |app| app.pick.key(event.keysym, &mut app.fonts, &app.roles, app.bar.config.height));
             return;
         }
         match key_to(self.launcher_is_open(), self.notes_is_open(), self.popup.grabbing()) {
@@ -242,10 +245,10 @@ impl KeyboardHandler for App {
                 self.notes_guarded("focus", |app| app.notes_close(crate::shell::overlay::CloseReason::FocusLost));
             }
             Some(SurfaceId::Select) => {
-                self.select_guarded("focus", |app| app.select_close(Lost::FocusLeft.select()));
+                self.select_guarded("focus", |app| app.select.close(Lost::FocusLeft.select()));
             }
             Some(SurfaceId::Pick) => {
-                self.pick_guarded("focus", |app| app.pick_close(Lost::FocusLeft.pick()));
+                self.pick_guarded("focus", |app| app.pick.close(Lost::FocusLeft.pick()));
             }
             // The bars, the popup and the small surfaces take the keyboard's focus without closing anything.
             Some(SurfaceId::Wallpaper | SurfaceId::Voice | SurfaceId::Bubbles | SurfaceId::Osd | SurfaceId::Popup | SurfaceId::Bar(_))
@@ -270,7 +273,7 @@ impl KeyboardHandler for App {
     fn release_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: KeyEvent) {
         self.popup.keyboard_mut().keys_down.released(event.raw_code);
         if self.select.is_open() {
-            self.select_guarded("key", move |app| app.select_key_released(event));
+            self.select_guarded("key", move |app| app.select.key_released(event.keysym, &mut app.fonts, &app.roles, app.bar.config.height));
         }
         self.keyboard_release_deferred();
     }

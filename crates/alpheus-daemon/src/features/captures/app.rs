@@ -216,7 +216,8 @@ impl App {
             drop(run.child);
             run.files.remove();
         }
-        self.pick_discard();
+        let out = self.pick.discard();
+        self.map_pick(out);
         self.capture.output = None;
         self.capture.area = None;
         if let Some(pending) = self.capture.pending.take() {

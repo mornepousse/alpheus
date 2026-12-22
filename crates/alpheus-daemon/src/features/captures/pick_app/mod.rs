@@ -8,7 +8,7 @@
 //! it succeeded")
 
 use super::PickAnswer;
-use super::pick::{DEFAULT_FORMAT, LENS, PickInput, PickState, Picker, Shot, ZOOM, lens_origin, value_text};
+use super::pick::{DEFAULT_FORMAT, LENS, PickInput, Picker, Shot, ZOOM, lens_origin, value_text};
 use super::screencopy::Frame;
 use super::select::LABEL_GAP;
 use super::select_app::{fill_rect, guarded, lay_over};
@@ -22,18 +22,17 @@ use crate::shell::popup::box_size;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, pool_size};
-use smithay_client_toolkit::reexports::client::Connection;
 use smithay_client_toolkit::reexports::client::protocol::wl_buffer;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::{self, Transform};
-use smithay_client_toolkit::seat::keyboard::{KeyEvent, Keysym};
-use smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEvent, PointerEventKind};
+use smithay_client_toolkit::seat::keyboard::Keysym;
+use smithay_client_toolkit::seat::pointer::PointerEventKind;
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerSurface};
 use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
 use xkeysym::key;
 
 mod pick_surface;
-pub(crate) use pick_surface::PickSurface;
+pub(crate) use pick_surface::{PickOut, PickSurface};
 
 const NAMESPACE: &str = "alpheus-picker";
 /// Logical px thickness of the lens's and the swatch's frames.
@@ -292,126 +291,56 @@ impl App {
         log("capture: picker opened");
     }
 
-    /// Runs a picker entry point; a panic closes it (a failure of its capture), the bar goes on.
-    pub(crate) fn pick_guarded<R>(&mut self, what: &str, f: impl FnOnce(&mut App) -> R) -> Option<R> {
-        let r = guarded(what, || f(self));
-        if r.is_none() {
-            let _ = guarded("close", || self.pick_close(PickClose::Error));
-            // The close may itself have failed after taking the picker: the flow is answered anyway
-            // (it ignores the answer once the capture has ended), so a pick never waits for ever.
-            let generation = self.capture.generation();
-            self.capture_picked(generation, PickAnswer::Failed);
+    /// Runs a picker entry point and maps what it answers; a panic closes it (a failure of its
+    /// capture), the bar goes on.
+    pub(crate) fn pick_guarded(&mut self, what: &str, f: impl FnOnce(&mut App) -> PickOut) {
+        if let Some(out) = guarded(what, || f(self)) {
+            self.map_pick(out);
+            return;
         }
-        r
+        let closed = guarded("close", || self.pick.close(PickClose::Error));
+        self.map_pick(closed.unwrap_or(PickOut::Nothing));
+        // The close may itself have failed after taking the picker: the flow is answered anyway
+        // (it ignores the answer once the capture has ended), so a pick never waits for ever.
+        let generation = self.capture.generation();
+        self.capture_picked(generation, PickAnswer::Failed);
     }
+}
 
-    /// Drops the surface and the frame, gives the keyboard back and the memory they held, then tells
-    /// the capture what came of it (`PickClose::answer`): a colour, a cancel or a failure.
-    pub(crate) fn pick_close(&mut self, reason: PickClose) {
-        let Some(open) = self.pick.take() else { return };
-        self.popup.host_mut().touch();
-        let capture = open.capture;
-        drop(open);
+impl OpenPick {
+    /// Dropped, and what came of it (`PickClose::answer`): a colour, a cancel or a failure, for the
+    /// capture it answers.
+    fn closed(self, reason: PickClose) -> PickOut {
+        let capture = self.capture;
+        drop(self);
         log(&format!("capture: picker closed ({})", reason.text()));
-        crate::memory::release_memory();
-        self.capture_picked(capture, reason.answer());
+        PickOut::Closed { answer: reason.answer(), capture }
     }
 
-    /// Drops an open picker and its frame without telling the capture: for the capture's own reset,
-    /// which must not re-enter the flow it is resetting.
-    pub(crate) fn pick_discard(&mut self) {
-        let Some(open) = self.pick.take() else { return };
-        self.popup.host_mut().touch();
-        drop(open);
+    /// Dropped without an answer: the capture's own reset must not re-enter the flow.
+    fn discarded(self) -> PickOut {
+        drop(self);
         log("capture: picker closed (reset)");
-        crate::memory::release_memory();
+        PickOut::Dropped
     }
 
-    /// A key press or repeat while the picker is open.
-    pub(crate) fn pick_key(&mut self, event: KeyEvent) {
-        if let Some(input) = pick_key(event.keysym) {
-            self.pick_input(input);
-        }
+    /// A draw that waited for a buffer can be done once one is free.
+    fn redraw_due(&self) -> bool {
+        self.waiting && any_buffer_free(&self.buffers)
     }
 
-    /// Feeds the model, closes on its answer, else redraws.
-    fn pick_input(&mut self, input: PickInput) {
-        let Some(open) = self.pick.get_mut() else { return };
-        match open.picker.apply(input) {
-            PickState::Picking => self.pick_draw(),
-            PickState::Picked(at) => {
-                let colour = open.shot.colour_at(at);
-                self.pick_close(PickClose::Picked(colour));
-            }
-            PickState::Cancelled => self.pick_close(PickClose::Cancelled),
-        }
-    }
-
-    /// Pointer events on the picker's surface; false: not ours.
-    pub(crate) fn pick_pointer(&mut self, conn: &Connection, ev: &PointerEvent) -> bool {
-        let Some(open) = self.pick.get() else { return false };
-        if open.layer.wl_surface() != &ev.surface {
-            return false;
-        }
-        if matches!(ev.kind, PointerEventKind::Enter { .. })
-            && let Some(p) = &self.pointer
-        {
-            let _ = p.set_cursor(conn, CursorIcon::Crosshair);
-        }
-        if let Some(input) = pick_pointer_input(&ev.kind, ev.position) {
-            self.pick_input(input);
-        }
-        true
-    }
-
-    /// A configure for the picker's surface (the caller checked `PickSurface::owns`).
-    pub(crate) fn pick_configured(&mut self, size: (u32, u32)) {
-        let Some(open) = self.pick.get_mut() else { return };
-        open.size = (if size.0 == 0 { open.size.0 } else { size.0 }, if size.1 == 0 { open.size.1 } else { size.1 });
-        open.configured = true;
-        open.last = None;
-        self.pick_draw();
-    }
-
-    /// Scale change of the surface (the caller checked `PickSurface::owns`).
-    pub(crate) fn pick_scale(&mut self, factor: i32) {
-        let Some(open) = self.pick.get_mut() else { return };
-        if open.scale != factor {
-            open.scale = factor;
-            open.last = None;
-            self.pick_draw();
-        }
-    }
-
-    /// Once per pass of the loop: a draw that waited for a buffer is done once one is free.
-    pub(crate) fn pick_after_dispatch(&mut self) {
-        if self.pick.get().is_some_and(|o| o.waiting && any_buffer_free(&o.buffers)) {
-            self.pick_draw();
-        }
-    }
-
-    /// The surface redrawn even if nothing changed (a new theme).
-    pub(crate) fn pick_repaint(&mut self) {
-        if let Some(open) = self.pick.get_mut() {
-            open.last = None;
-        }
-        self.pick_draw();
-    }
-
-    /// Draws the picker; one that cannot get a buffer is closed as a failure, so its capture ends
-    /// rather than wait for a draw that never comes.
-    fn pick_draw(&mut self) {
-        if self.pick_paint() == Painted::Failed {
+    /// Paints the next frame; false when no buffer could be made (the picker then ends as a failure).
+    fn drawn(&mut self, fonts: &mut Fonts, roles: &Roles, height: u32) -> bool {
+        let done = self.paint(fonts, roles, height) != Painted::Failed;
+        if !done {
             log("capture: picker could not draw");
-            self.pick_close(PickClose::Error);
         }
+        done
     }
 
     /// Paints and commits the next frame of the picker; `Failed` when no buffer could be made.
-    fn pick_paint(&mut self) -> Painted {
-        let height = self.bar.config.height;
-        let App { pick, fonts, roles, .. } = self;
-        let Some(open) = pick.get_mut() else { return Painted::Done };
+    fn paint(&mut self, fonts: &mut Fonts, roles: &Roles, height: u32) -> Painted {
+        let open = self;
         if !open.configured {
             return Painted::Done;
         }

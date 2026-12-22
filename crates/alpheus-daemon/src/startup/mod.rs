@@ -37,6 +37,7 @@
 
 use crate::clock::{self, LocalTime};
 use crate::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
+use crate::features::captures::SelectOut;
 use crate::features::launcher::sources::Entries;
 use crate::features::launcher::{launcher_scan_mail, scan::Catalog};
 use crate::features::tools::{Counts, StateJob};
@@ -711,8 +712,11 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
             }
         });
         state.notes_guarded("deferred draw", |app| app.notes.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
-        state.select_guarded("deferred draw", |app| app.select.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
-        state.pick_guarded("deferred draw", |app| app.pick_after_dispatch());
+        state.select_guarded("deferred draw", |app| {
+            app.select.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height);
+            SelectOut::Nothing
+        });
+        state.pick_guarded("deferred draw", |app| app.pick.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
         state.notify_pass();
         // The asks of the pass, the keyboard's request, the paint; then the answers owners read themselves.
         drop(crate::shell::host::settle(state, App::route_answers));

@@ -4,6 +4,7 @@
 //! See: docs/features/bar.md.
 
 use super::*;
+use crate::features::captures::crosshair;
 use crate::shell::host::{OpenAsk, PopupAsk, PopupKind};
 
 impl PointerHandler for App {
@@ -23,11 +24,17 @@ impl PointerHandler for App {
                     continue;
                 }
                 SurfaceId::Select => {
-                    self.select_guarded("pointer", |app| app.select_pointer(conn, ev));
+                    self.select_guarded("pointer", |app| {
+                        crosshair(app.pointer.as_ref(), conn, &ev.kind);
+                        app.select.pointer(&ev.kind, ev.position, &mut app.fonts, &app.roles, app.bar.config.height)
+                    });
                     continue;
                 }
                 SurfaceId::Pick => {
-                    self.pick_guarded("pointer", |app| app.pick_pointer(conn, ev));
+                    self.pick_guarded("pointer", |app| {
+                        crosshair(app.pointer.as_ref(), conn, &ev.kind);
+                        app.pick.pointer(&ev.kind, ev.position, &mut app.fonts, &app.roles, app.bar.config.height)
+                    });
                     continue;
                 }
                 SurfaceId::Wallpaper => continue, // no input region

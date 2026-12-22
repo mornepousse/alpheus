@@ -4,12 +4,39 @@
 //! Never: draw or hold a frame when none is open.
 //! See: docs/features/captures.md
 
-use super::SelectClose;
+use super::super::select::{SelInput, SelState};
 use super::open_select::OpenSelect;
-use crate::features::captures::Lost;
+use super::{SelectClose, pointer_input, released_input, sel_key};
+use crate::features::captures::{Lost, SelectorAnswer};
+use crate::keys::Mods;
 use crate::painter::Fonts;
 use alpheus_common::theme::Roles;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
+use smithay_client_toolkit::seat::keyboard::Keysym;
+use smithay_client_toolkit::seat::pointer::PointerEventKind;
+
+/// What the selector answers to an input or a close: nothing for the root to do, or its end.
+#[must_use]
+pub(crate) enum SelectOut {
+    Nothing,
+    /// The selector is gone (its surface and frames dropped): the root tells the host, gives the
+    /// memory back and hands the answer to the capture that opened it (`capture`; None: the debug
+    /// verb's, which answers nobody).
+    Finished {
+        output: Option<wl_output::WlOutput>,
+        answer: SelectorAnswer,
+        capture: Option<u64>,
+    },
+}
+
+/// The close the model's state asks for; None while the selection goes on (a redraw).
+pub(super) fn verdict(state: SelState) -> Option<SelectClose> {
+    match state {
+        SelState::Selecting => None,
+        SelState::Done(rect) => Some(SelectClose::Done(rect)),
+        SelState::Cancelled => Some(SelectClose::Cancelled),
+    }
+}
 
 /// The open selector, if any.
 #[derive(Default)]
@@ -38,16 +65,65 @@ impl SelectSurface {
         self.covers(output).then(|| lost.select())
     }
 
-    pub(super) fn get_mut(&mut self) -> Option<&mut OpenSelect> {
-        self.open.as_mut()
+    /// The close for a loss on `output`, made: nothing unless it is the one the selector covers.
+    pub(crate) fn lose(&mut self, lost: Lost, output: &wl_output::WlOutput) -> SelectOut {
+        match self.closes_on(lost, output) {
+            Some(why) => self.close(why),
+            None => SelectOut::Nothing,
+        }
+    }
+
+    /// A key press or repeat while the selector is open.
+    pub(crate) fn key(&mut self, sym: Keysym, mods: Mods, fonts: &mut Fonts, roles: &Roles, height: u32) -> SelectOut {
+        match sel_key(sym) {
+            Some(key) => self.input(SelInput::Key(key, mods), fonts, roles, height),
+            None => SelectOut::Nothing,
+        }
+    }
+
+    /// A key release: only Space's matters, the move it held ends.
+    pub(crate) fn key_released(&mut self, sym: Keysym, fonts: &mut Fonts, roles: &Roles, height: u32) -> SelectOut {
+        match released_input(sym) {
+            Some(input) => self.input(input, fonts, roles, height),
+            None => SelectOut::Nothing,
+        }
+    }
+
+    /// A pointer event on the selector's surface (the caller checked `owns`).
+    pub(crate) fn pointer(
+        &mut self,
+        kind: &PointerEventKind,
+        position: (f64, f64),
+        fonts: &mut Fonts,
+        roles: &Roles,
+        height: u32,
+    ) -> SelectOut {
+        match pointer_input(kind, position) {
+            Some(input) => self.input(input, fonts, roles, height),
+            None => SelectOut::Nothing,
+        }
+    }
+
+    /// Feeds the model, closes on its answer, else redraws.
+    fn input(&mut self, input: SelInput, fonts: &mut Fonts, roles: &Roles, height: u32) -> SelectOut {
+        let Some(open) = self.open.as_mut() else { return SelectOut::Nothing };
+        match verdict(open.apply(input)) {
+            None => {
+                open.draw(fonts, roles, height);
+                SelectOut::Nothing
+            }
+            Some(reason) => self.close(reason),
+        }
+    }
+
+    /// Drops the surface and the frames, then says what came of it (`SelectClose::answer`): an
+    /// area, a cancel or a failure. Nothing when none is open.
+    pub(crate) fn close(&mut self, reason: SelectClose) -> SelectOut {
+        self.open.take().map_or(SelectOut::Nothing, |open| open.closed(reason))
     }
 
     pub(super) fn set(&mut self, open: OpenSelect) {
         self.open = Some(open);
-    }
-
-    pub(super) fn take(&mut self) -> Option<OpenSelect> {
-        self.open.take()
     }
 
     /// A configure for the surface (the caller checked `owns`).
