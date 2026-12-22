@@ -12,9 +12,9 @@ mod settings;
 mod split;
 pub(crate) mod surface;
 
+pub use crate::config::{Feed, Speed, SpeedAt, VoiceArg, VoiceConfig, VoiceEntry};
 use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb};
 pub(crate) use app::{Source, VoiceApp, read_text, request};
-pub use crate::config::{Feed, Speed, SpeedAt, VoiceArg, VoiceConfig, VoiceEntry};
 pub use files::remove_stale;
 pub use lexicon::{Lexicon, LexiconError, load as load_lexicon};
 pub use split::{MAX_PIECE, cut, sentences};

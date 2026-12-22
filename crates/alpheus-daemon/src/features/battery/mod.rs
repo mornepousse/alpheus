@@ -7,6 +7,7 @@ mod charge;
 mod chip;
 mod panel;
 
+pub use crate::config::{BatteryConfig, BatteryVisibility};
 pub(crate) use app::{BatteryApp, Out, battery_request};
 #[cfg(test)]
 pub(crate) use bus::DISPLAY_DEVICE;
@@ -15,7 +16,6 @@ pub(crate) use bus::{PATH as UPOWER_PATH, activate_if_absent, read_limitable};
 pub use charge::{ChargeAct, DbusChargeAct};
 pub(crate) use charge::{Charging, Keeper};
 pub(crate) use chip::{BATTERY_FULL, charge_style, chip, tooltip};
-pub use crate::config::{BatteryConfig, BatteryVisibility};
 pub(crate) use panel::{BatteryDetail, draw_row, shows as row_shows};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

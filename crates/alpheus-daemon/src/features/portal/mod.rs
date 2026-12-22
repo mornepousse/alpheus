@@ -16,8 +16,8 @@ mod app;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use app::{PortalApp, login, portal_request};
 pub use crate::config::NetworkConfig;
+pub(crate) use app::{PortalApp, login, portal_request};
 
 /// The address opened when NetworkManager reported no usable check URI.
 pub const FALLBACK_URL: &str = "http://nmcheck.gnome.org/check_network_status.txt";

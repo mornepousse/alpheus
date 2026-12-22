@@ -175,8 +175,8 @@ pub(crate) use network::check_network;
 mod voice;
 pub use voice::{Feed, Speed, SpeedAt, VoiceArg, VoiceConfig, VoiceEntry};
 mod needs;
-pub(crate) use needs::Needs;
 pub(crate) use assemble::{Raw, finish, get_key, set_key};
+pub(crate) use needs::Needs;
 mod bindings;
 pub use bindings::*;
 mod resources;
@@ -192,8 +192,8 @@ pub use timer::*;
 
 mod module;
 mod stale;
-pub use stale::Stale;
 pub use module::ModuleId;
+pub use stale::Stale;
 
 pub use alpheus_common::config::font::FontConfig;
 
