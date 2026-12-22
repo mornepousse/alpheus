@@ -513,7 +513,7 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
             resources::Roots {
                 root: "/".into(),
                 home: std::env::var_os("HOME").filter(|h| !h.is_empty()).map(PathBuf::from),
-                statfs: crate::sys::statvfs,
+                statfs: alpheus_base::sys::statvfs,
             },
             &plan.resources_config,
         );

@@ -9,8 +9,8 @@ use crate::features::clipboard::offer::{
     AfterRead, MARKER, Pick, ReadBuffer, SENSITIVE, Step, TEXT_TYPES, Verdict, after_read, own_offer_types, step, verdict,
 };
 use crate::features::voice::Source;
-use crate::sys::set_nonblocking;
 use crate::wayland::{App, Binder};
+use alpheus_base::sys::set_nonblocking;
 use alpheus_common::launcher_ipc::wipe;
 use smithay_client_toolkit::data_device_manager::ReadPipe;
 use smithay_client_toolkit::reexports::calloop::{PostAction, RegistrationToken};

@@ -41,7 +41,6 @@ pub mod sources;
 pub mod startup;
 pub mod state;
 pub mod state_file;
-pub mod sys;
 pub mod system;
 pub mod text;
 pub mod tooltips;
