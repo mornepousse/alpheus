@@ -770,7 +770,7 @@ impl Center {
 }
 
 pub mod app;
-pub(crate) use app::{VerbOut, verb};
+pub(crate) use app::{Out, serving, verb};
 mod bubble_ctx;
 mod bubbles;
 pub mod bubbles_surface;

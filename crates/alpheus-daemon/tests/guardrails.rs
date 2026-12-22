@@ -3797,11 +3797,20 @@ fn the_asks_reach_their_leaf_and_the_answer_comes_back() {
         &files.iter().find(|(p, _)| relative_path(p) == "startup/route/outs.rs").expect("startup/route/outs.rs").1,
     );
     let auto = function_body(&outs, "pub(crate) fn map_auto(");
-    let (switch, mapped, back) = (auto.find("s.switch(on)"), auto.find("self.map_shield(out)"), auto.find("self.auto.shield_started("));
-    assert!(matches!((switch, mapped, back), (Some(a), Some(b), Some(c)) if a < b && b < c), "switch, map, then back to auto: {auto}");
+    assert!(
+        matches!((auto.find("ask_shield("), auto.find("self.map_shield(out)")), (Some(a), Some(b)) if a < b),
+        "the Shield switch is asked, then its answer mapped: {auto}"
+    );
+    let route = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "startup/route/shield.rs").expect("startup/route/shield.rs").1,
+    );
+    let ask = function_body(&route, "pub(crate) fn ask_shield(");
+    let (switch, back) = (ask.find("s.switch(on)"), ask.find("auto.shield_started(Err(e))"));
+    assert!(matches!((switch, back), (Some(a), Some(b)) if a < b), "switch, then the refusal back to auto: {ask}");
     assert!(auto.contains("self.mpris_do(") && auto.contains("self.bus.post("), "the players and the bubbles: {auto}");
-    let verb = function_body(&outs, "pub(crate) fn map_notify_verb(");
+    let verb = function_body(&outs, "pub(crate) fn map_notify(");
     assert!(verb.contains("self.dnd.verb(") && verb.contains("self.map_dnd(out)"), "do-not-disturb moves and is mapped: {verb}");
+    assert!(verb.contains("self.dnd.toggle()"), "the panel's row and the quick row share one toggle: {verb}");
     assert!(verb.contains("self.clear_notifications()"), "Clear all goes through the server: {verb}");
 }
 

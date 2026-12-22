@@ -11,7 +11,7 @@ use crate::features::shield::ShieldView;
 
 /// The ask of one entry. `Nothing` at rest.
 #[must_use]
-#[derive(Default)]
+#[derive(Debug, Default, PartialEq)]
 pub(crate) enum Out {
     #[default]
     Nothing,
@@ -28,4 +28,15 @@ pub(crate) enum Out {
     ToggleDnd,
     /// The open panel is repainted, for whoever changed what it shows.
     Refresh,
+    /// The shown panel wants a read of the blocked devices: Shield is asked for it.
+    ReadWanted,
+}
+
+impl Out {
+    /// What follows a Shield row's ask, made on the view `before`, once Shield answered and the
+    /// view is `now` (the repaint of a view that moved is Shield's own `Publish`): the panel is
+    /// repainted when the ask did not move the view.
+    pub(crate) fn after_shield(before: Option<ShieldView>, now: Option<ShieldView>) -> Out {
+        if before == now { Out::Refresh } else { Out::Nothing }
+    }
 }

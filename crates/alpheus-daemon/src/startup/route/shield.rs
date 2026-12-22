@@ -7,13 +7,23 @@
 //!
 //! See: docs/features/shield.md, docs/ARCHITECTURE.md ("Leaves").
 
+use crate::features::auto::AutoApp;
 use crate::features::quick::Out as QuickOut;
-use crate::features::shield::{Edge, Job, Out as ShieldOut, ShieldMail, Step, spawn_job};
+use crate::features::shield::{ERR_NOT_CONFIGURED, Edge, Job, Out as ShieldOut, ShieldApp, ShieldMail, Step, spawn_job};
 use crate::shell::guard::guarded;
 use crate::shell::popup::PopupBody;
 use crate::startup::Mail;
 use crate::wayland::App;
 use std::time::Instant;
+
+/// Auto's order to switch Shield, asked of Shield (`None`: Shield is not configured): its `Out` goes
+/// to `map_shield`, a refusal goes back to the machine as a command that could not start (a busy slot
+/// is judged again later, any other refusal is not tried again on that connection). The one path of
+/// `map_auto` and of the tests that drive the machine against the real model.
+pub(crate) fn ask_shield(shield: Option<&mut ShieldApp>, auto: &mut AutoApp, on: bool) -> Option<ShieldOut> {
+    let answer = shield.map_or(Err(ERR_NOT_CONFIGURED), |s| s.switch(on));
+    answer.map_err(|e| auto.shield_started(Err(e))).ok()
+}
 
 impl App {
     /// Carries out what a Shield transition answered: the steps of its `Out` in their fixed order,

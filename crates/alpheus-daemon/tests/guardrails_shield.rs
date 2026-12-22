@@ -234,10 +234,10 @@ fn the_asks_of_the_panel_and_the_launcher_reach_shield_through_the_root() {
     let quick = function_body(&outs, "pub(crate) fn map_quick(");
     let at = |needle: &str| quick.find(needle).unwrap_or_else(|| panic!("{needle} in map_quick: {quick}"));
     assert!(at("before_panel(") < at("self.quick_open("), "the view is fresh before the panel is built: {quick}");
-    assert!(at("s.ask(") < at("if self.bar.shield == before"), "the row's repaint reads the view after the ask: {quick}");
+    assert!(at("s.ask(") < at("QuickOut::after_shield("), "the row's repaint is decided on the view read after the ask: {quick}");
     assert!(
-        at("s.ask(") < at("failed_due(") && at("QuickOut::Refresh") < at("panel_wants_read("),
-        "the read the panel wants comes last: {quick}"
+        at("s.ask(") < at("failed_due(") && at("panel_wants_read(") < at("self.quick.then("),
+        "the read the panel wants is said by the chain's end, `QuickApp::then`: {quick}"
     );
     let launcher = function_body(&outs, "pub(crate) fn map_launcher(");
     let (picked, reply) = (launcher.find("s.picked("), launcher.find("p.reply("));

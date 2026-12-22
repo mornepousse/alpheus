@@ -10,6 +10,7 @@
 //! See: docs/features/notifications.md, and
 //! docs/decisions.md ("A battery alert is given only while the server serves").
 
+use crate::config::{BarConfig, ModuleId};
 use crate::features::dnd::dnd_end_unix;
 use crate::features::notify::{Center, NotifyView, Posting};
 use crate::log::write as log;
@@ -116,32 +117,43 @@ impl App {
     }
 }
 
-/// What a notifications verb asks of the root (`map_notify_verb`, startup/route/outs.rs).
+/// What the notifications module asks of the root (`map_notify`, startup/route/outs.rs): the answer
+/// of a verb (the socket, the tools menu, the quick panel's detail) and the panel's own row.
 #[must_use]
 #[derive(Debug, PartialEq)]
-pub(crate) enum VerbOut {
+pub(crate) enum Out {
     /// Answered by the leaf: a refusal, or a request that is not its own.
     Reply(Reply),
     /// Do-not-disturb to change, with the end `dnd_end_unix` allowed.
     Dnd(DndVerb, Option<u64>),
     /// Every notification goes.
     Clear,
+    /// The do-not-disturb row of a panel was used (`who` names it in the log): the other state,
+    /// whatever the module list says, the user being at the panel.
+    DndToggle(&'static str),
+}
+
+/// Whether this daemon holds the notification name (`None`: no server): what a bubble given by
+/// another feature needs to know before it is posted.
+pub(crate) fn serving(server: Option<&Notifications>) -> bool {
+    server.is_some_and(|n| n.held())
 }
 
 /// `alpheus-launch --dnd …` / `--clear-notifications` (`shell/socket/glue/mod.rs`,
 /// `watch_connection`, the quick panel's row and the tools menu give it to the root's
-/// `map_notify_verb`). `listed` is whether the `notifications` module is in `modules`; `now` the Unix time.
-pub(crate) fn verb(request: &Request, listed: bool, now: u64) -> VerbOut {
-    if !listed {
-        return VerbOut::Reply(Reply::Error("the notifications module is not in modules".into()));
+/// `map_notify`). The leaf reads the configuration it is given: a refusal when the `notifications`
+/// module is not in `modules`; `now` is the Unix time.
+pub(crate) fn verb(request: &Request, config: &BarConfig, now: u64) -> Out {
+    if !config.modules.contains(&ModuleId::Notifications) {
+        return Out::Reply(Reply::Error("the notifications module is not in modules".into()));
     }
     match request {
-        Request::Dnd(verb) => VerbOut::Dnd(*verb, None),
+        Request::Dnd(verb) => Out::Dnd(*verb, None),
         Request::DndOn(end) => match dnd_end_unix(*end, now) {
-            Ok(t) => VerbOut::Dnd(DndVerb::On, Some(t)),
-            Err(msg) => VerbOut::Reply(Reply::Error(msg)),
+            Ok(t) => Out::Dnd(DndVerb::On, Some(t)),
+            Err(msg) => Out::Reply(Reply::Error(msg)),
         },
-        Request::ClearNotifications => VerbOut::Clear,
+        Request::ClearNotifications => Out::Clear,
         Request::Toggle
         | Request::Close
         | Request::Calc
@@ -178,7 +190,7 @@ pub(crate) fn verb(request: &Request, listed: bool, now: u64) -> VerbOut {
         | Request::VoiceSettings
         | Request::VoiceSet(_)
         | Request::PortalLogin
-        | Request::Settings(_) => VerbOut::Reply(Reply::Done),
+        | Request::Settings(_) => Out::Reply(Reply::Done),
     }
 }
 
@@ -187,15 +199,26 @@ mod tests {
     //! Tests of the pure helpers of `app.rs`: the bell's log lines. No clock and no daemon.
     use super::*;
 
+    /// A configuration with the `notifications` module listed or not.
+    fn listed(on: bool) -> BarConfig {
+        let mut config = BarConfig::default();
+        config.modules.retain(|m| *m != ModuleId::Notifications);
+        if on {
+            config.modules.push(ModuleId::Notifications);
+        }
+        config
+    }
+
     #[test]
     fn a_verb_names_what_the_root_does() {
         use alpheus_common::launcher_ipc::DndEnd;
-        assert_eq!(verb(&Request::Dnd(DndVerb::Toggle), true, 1000), VerbOut::Dnd(DndVerb::Toggle, None));
-        assert_eq!(verb(&Request::DndOn(DndEnd::For(60)), true, 1000), VerbOut::Dnd(DndVerb::On, Some(1060)));
-        assert!(matches!(verb(&Request::DndOn(DndEnd::For(0)), true, 1000), VerbOut::Reply(Reply::Error(_))), "a bad end is refused");
-        assert_eq!(verb(&Request::ClearNotifications, true, 1000), VerbOut::Clear);
-        assert_eq!(verb(&Request::Toggle, true, 1000), VerbOut::Reply(Reply::Done), "not a verb of this module");
-        assert!(matches!(verb(&Request::Dnd(DndVerb::Off), false, 1000), VerbOut::Reply(Reply::Error(_))), "without the module");
+        assert_eq!(verb(&Request::Dnd(DndVerb::Toggle), &listed(true), 1000), Out::Dnd(DndVerb::Toggle, None));
+        assert_eq!(verb(&Request::DndOn(DndEnd::For(60)), &listed(true), 1000), Out::Dnd(DndVerb::On, Some(1060)));
+        assert!(matches!(verb(&Request::DndOn(DndEnd::For(0)), &listed(true), 1000), Out::Reply(Reply::Error(_))), "a bad end is refused");
+        assert_eq!(verb(&Request::ClearNotifications, &listed(true), 1000), Out::Clear);
+        assert_eq!(verb(&Request::Toggle, &listed(true), 1000), Out::Reply(Reply::Done), "not a verb of this module");
+        assert!(matches!(verb(&Request::Dnd(DndVerb::Off), &listed(false), 1000), Out::Reply(Reply::Error(_))), "without the module");
+        assert!(matches!(verb(&Request::ClearNotifications, &listed(false), 1000), Out::Reply(Reply::Error(_))), "Clear all too");
     }
 
     #[test]

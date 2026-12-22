@@ -225,3 +225,30 @@ fn what_shield_tells_the_panel_says_whether_to_repaint() {
     assert!(!p.told(None, QuickOut::AllowRefused(9), now), "a refusal at once repaints through the ask's own path");
     assert!(p.allowing.is_none());
 }
+
+/// `fit` wants a read of the blocked devices only when the view changed under an open detail: the
+/// mode came on (or the list was lost), never for a view that did not move.
+#[test]
+fn fit_wants_a_read_only_when_the_view_changes() {
+    let (off, on, unknown) = (view(Some(false), true, true), view(Some(true), true, true), view(None, true, true));
+    let check = |name: &str, views: &[&ShieldView], expected: &[bool]| {
+        let mut p = ShieldPanel::default();
+        p.open_detail(&off);
+        p.read_wanted = false;
+        let wanted: Vec<bool> = views
+            .iter()
+            .map(|v| {
+                p.fit(Some(v));
+                std::mem::take(&mut p.read_wanted)
+            })
+            .collect();
+        assert_eq!(wanted, expected, "{name}");
+    };
+    check("on, then the same view", &[&on, &on, &on], &[true, false, false]);
+    check("off stays off", &[&off, &off], &[false, false]);
+    check("on, off, on again", &[&on, &off, &on], &[true, false, true]);
+    check("unknown reads nothing", &[&unknown], &[false]);
+    let mut closed = ShieldPanel::default();
+    closed.fit(Some(&on));
+    assert!(!closed.read_wanted, "no detail open: no read");
+}

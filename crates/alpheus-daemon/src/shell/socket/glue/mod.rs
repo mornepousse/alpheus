@@ -3,6 +3,7 @@
 //! guard (`socket.rs` keeps the socket itself, pure of calloop). Started by `startup::run`.
 
 use crate::features::displays::OutputsApp;
+use crate::features::notify::verb as notify_verb;
 use crate::features::shield::ShieldApp;
 use crate::log::write as log;
 use crate::shell::guard::guarded;
@@ -163,12 +164,15 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
     match route(&request) {
         // The notifications verbs are answered here, before the launcher's guard: a
         // panic in there closes the launcher, and these are not the launcher's.
-        Route::Notifications => reply_guarded(conn, &state.map_notify_verb(&request)),
+        Route::Notifications => {
+            let out = notify_verb(&request, &state.bar.config, alpheus_common::local_time::unix_secs());
+            reply_guarded(conn, &state.map_notify(out));
+        }
         // The OSD's verb: a sysfs read and a pill, answered here like the
         // notifications verbs, before the launcher's guard.
         Route::Osd => reply_guarded(conn, &state.osd_verb(&request)),
         // The quick panel's verb: answered here like the OSD's.
-        Route::Quick => reply_guarded(conn, &state.map_quick_verb(&request)),
+        Route::Quick => reply_guarded(conn, &state.quick_verb(&request)),
         // A module's popup from a key: its left click's own path.
         Route::Popup => {
             let Request::Popup(verb) = request else { return };

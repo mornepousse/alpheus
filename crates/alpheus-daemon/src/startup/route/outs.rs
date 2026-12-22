@@ -7,22 +7,22 @@
 //!
 //! See: docs/ARCHITECTURE.md ("Leaves"), docs/decisions.md ("The quiet features are leaves").
 
-use crate::config::ModuleId;
 use crate::features::auto::{Ask, Order, carry_out};
 use crate::features::config_errors::Out as ConfigOut;
 use crate::features::displays::Out as DisplaysOut;
 use crate::features::dnd::{Out as DndOut, muted_bell, sharing_enabled};
 use crate::features::failed::{Notice, Out as FailedOut, UserUnits, start_plan};
 use crate::features::launcher::Out as LauncherOut;
-use crate::features::notify::{Posting, VerbOut, verb as notify_verb};
+use crate::features::notify::{Out as NotifyOut, Posting, serving};
 use crate::features::privacy::{Follow, Out as PrivacyOut};
 use crate::features::quick::Out as QuickOut;
-use crate::features::shield::{ERR_NOT_CONFIGURED, ShieldApp};
+use crate::features::shield::ShieldApp;
 use crate::log::write as log;
 use crate::session_bus::bus::SessionBus;
 use crate::session_bus::conn::BusOutput;
 use crate::session_bus::hosting::BusUser;
 use crate::shell::popup::PopupClose;
+use crate::startup::route::ask_shield;
 use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply, Request};
@@ -37,51 +37,54 @@ fn tell_dnd(n: &mut crate::session_bus::notifications::Notifications, on: bool) 
 }
 
 impl App {
-    /// `alpheus-launch --quick` and the tools menu's entries: the panel's verb, then what it asked of
-    /// the others (`map_quick`). The reply is Done in every case.
-    pub(crate) fn map_quick_verb(&mut self, request: &Request) -> Reply {
-        let out = self.quick_verb(request);
-        self.map_quick(out);
-        Reply::Done
-    }
-
     /// What the quick panel asked of the others, in its `Out`'s order: Shield's view made fresh before
-    /// a panel is built, then the open's second half; the Shield row's ask (a repaint when it did not
-    /// move the view), the `failed` that ended, the listing that goes; do-not-disturb's row; a repaint;
-    /// and, last, the read of the blocked devices the panel wants (said once).
+    /// a panel is built, then the open's second half; the Shield row's ask, the `failed` that ended,
+    /// the listing that goes; do-not-disturb's row; a repaint; and, last, the read of the blocked
+    /// devices the panel wants. Each arm answers what follows it (`QuickApp::then` ends the chain).
     pub(crate) fn map_quick(&mut self, out: QuickOut) {
         let now = Instant::now();
-        match out {
-            QuickOut::Nothing => {}
-            QuickOut::Open { watched, panel_open, open } => {
-                let fresh = self.shield.as_mut().map(|s| s.before_panel(watched, panel_open, now));
-                fresh.into_iter().for_each(|said| self.map_shield(said));
-                let next = self.quick_open(open);
-                self.map_quick(next);
-            }
-            QuickOut::Shield(ask, before) => {
-                let said = self.shield.as_mut().map(|s| s.ask(ask, before, now));
-                said.into_iter().for_each(|said| self.map_shield(said));
-                if self.bar.shield == before {
-                    self.quick_refresh();
+        let mut out = out;
+        loop {
+            let next = match out {
+                QuickOut::Nothing => QuickOut::Nothing,
+                QuickOut::Open { watched, panel_open, open } => {
+                    let fresh = self.shield.as_mut().map(|s| s.before_panel(watched, panel_open, now));
+                    fresh.into_iter().for_each(|said| self.map_shield(said));
+                    self.quick_open(open)
                 }
+                QuickOut::Shield(ask, before) => {
+                    let said = self.shield.as_mut().map(|s| s.ask(ask, before, now));
+                    said.into_iter().for_each(|said| self.map_shield(said));
+                    QuickOut::after_shield(before, self.bar.shield)
+                }
+                QuickOut::FailedDue => {
+                    let said = self.shield.as_mut().map(|s| s.failed_due(now));
+                    said.into_iter().for_each(|said| self.map_shield(said));
+                    QuickOut::Nothing
+                }
+                QuickOut::Forget => {
+                    self.shield.iter_mut().for_each(|s| s.forget_listing());
+                    QuickOut::Nothing
+                }
+                QuickOut::ToggleDnd => {
+                    drop(self.map_notify(NotifyOut::DndToggle("quick")));
+                    QuickOut::Nothing
+                }
+                QuickOut::Refresh => {
+                    self.quick_refresh();
+                    QuickOut::Nothing
+                }
+                QuickOut::ReadWanted => {
+                    let said = self.shield.as_mut().map(|s| s.panel_wants_read(true));
+                    said.into_iter().for_each(|said| self.map_shield(said));
+                    QuickOut::Nothing
+                }
+            };
+            out = self.quick.then(next, &mut self.popup);
+            if out == QuickOut::Nothing {
+                break;
             }
-            QuickOut::FailedDue => {
-                let said = self.shield.as_mut().map(|s| s.failed_due(now));
-                said.into_iter().for_each(|said| self.map_shield(said));
-            }
-            QuickOut::Forget => self.shield.iter_mut().for_each(|s| s.forget_listing()),
-            QuickOut::ToggleDnd => {
-                let (on, said) = self.dnd.toggle();
-                self.map_dnd(said);
-                log(&format!("quick: do not disturb {}", if on { "on" } else { "off" }));
-            }
-            QuickOut::Refresh => self.quick_refresh(),
         }
-        // The read of the blocked devices the panel wants, said once, after whatever changed it.
-        let wanted = self.quick.read_wanted(&mut self.popup);
-        let said = self.shield.as_mut().filter(|_| wanted).map(|s| s.panel_wants_read(wanted));
-        said.into_iter().for_each(|said| self.map_shield(said));
     }
 
     /// What the launcher answered: the Shield picker's chosen device goes to Shield, the answer to the
@@ -118,33 +121,33 @@ impl App {
     /// Shield switches (asked of Shield; its answer goes back to the machine as the command's start
     /// or its refusal), the players' controls and the bubbles through the server.
     pub(crate) fn map_auto(&mut self, orders: Vec<Order>) {
-        let serving = self.notifications().is_some_and(|n| n.held());
+        let serving = serving(self.notifications());
         let exec = self.exec.clone();
         for ask in carry_out(&*exec, orders, serving) {
             match ask {
                 Ask::Bubble(n) => drop(self.bus.post(n, Posting::PLAIN)),
-                Ask::Shield(on) => {
-                    let answer = self.shield.as_mut().map_or(Err(ERR_NOT_CONFIGURED), |s| s.switch(on));
-                    let started = answer.map(|out| self.map_shield(out));
-                    self.auto.shield_started(started);
-                }
+                Ask::Shield(on) => ask_shield(self.shield.as_mut(), &mut self.auto, on).into_iter().for_each(|out| self.map_shield(out)),
                 Ask::Player { unique, control } => self.mpris_do(|mpris, out| mpris.control_player(out, &unique, control)),
             }
         }
     }
 
-    /// What a notifications verb asked: do-not-disturb moves through its leaf and the answer is
-    /// mapped (`map_dnd`), Clear all goes through the server, a refusal is the reply. The socket,
-    /// the quick panel's row and the tools menu are the entries.
-    pub(crate) fn map_notify_verb(&mut self, request: &Request) -> Reply {
-        let listed = self.bar.config.modules.contains(&ModuleId::Notifications);
-        match notify_verb(request, listed, alpheus_common::local_time::unix_secs()) {
-            VerbOut::Reply(reply) => return reply,
-            VerbOut::Dnd(verb, until) => {
+    /// What the notifications module asked: do-not-disturb moves through its leaf and the answer is
+    /// mapped (`map_dnd`), Clear all goes through the server, a refusal is the reply (`Done` else).
+    /// The entries are the socket, the tools menu, the quick panel's detail and the panel's row.
+    pub(crate) fn map_notify(&mut self, out: NotifyOut) -> Reply {
+        match out {
+            NotifyOut::Reply(reply) => return reply,
+            NotifyOut::Dnd(verb, until) => {
                 let out = self.dnd.verb(verb, until);
                 self.map_dnd(out);
             }
-            VerbOut::Clear => self.clear_notifications(),
+            NotifyOut::Clear => self.clear_notifications(),
+            NotifyOut::DndToggle(who) => {
+                let (on, out) = self.dnd.toggle();
+                self.map_dnd(out);
+                log(&format!("{who}: do not disturb {}", if on { "on" } else { "off" }));
+            }
         }
         Reply::Done
     }
@@ -276,7 +279,7 @@ impl App {
     /// total seen once more; else the total changed, `Msg::Units` or the user manager's). Counts as
     /// given only while this daemon holds the name; before that it stays armed.
     pub(crate) fn failed_deliver(&mut self, again: bool) {
-        let serving = self.notifications().is_some_and(|n| n.held());
+        let serving = serving(self.notifications());
         let Some(notice) = self.failed_notice.as_mut() else { return };
         if let FailedOut::Notice(n) = notice.deliver(again, crate::features::failed::total(&self.bar.failed), serving) {
             self.bus.post(*n, Posting::PLAIN);

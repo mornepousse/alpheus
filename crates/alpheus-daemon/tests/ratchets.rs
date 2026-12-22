@@ -54,12 +54,14 @@ mod features_name_app;
 mod features_name_startup;
 #[path = "ratchets/features_touch.rs"]
 mod features_touch;
+#[path = "ratchets/map_routing.rs"]
+mod map_routing;
 use app_methods_by_file::{APP_METHODS_BY_FILE, app_methods_by_file as per_file, daemon_sources, differences};
 
 /// Fields of `App` that are not a feature's object.
 const APP_FIELDS: usize = 36;
 /// Methods in the `impl App` blocks.
-const APP_METHODS: usize = 349;
+const APP_METHODS: usize = 348;
 /// `pub mod` and `pub(crate) mod` items at the top level of the features' `mod.rs` files.
 const FEATURE_PUB_MODS: usize = 73;
 /// Paths `crate::features::<f>::<m>` into a submodule `<m>` of another feature, in production code.

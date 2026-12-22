@@ -10,7 +10,7 @@
 
 use super::*;
 use crate::features::battery::Out;
-use crate::features::notify::{CloseReason, NoticeOwner, Posting};
+use crate::features::notify::{CloseReason, NoticeOwner, Posting, serving};
 use crate::features::portal::{Order as PortalOrder, bubble};
 use crate::shell::guard::guarded;
 use std::time::Instant;
@@ -110,7 +110,7 @@ impl App {
                 },
                 // A power reading: the laptop's battery against `[battery] warn`; an alert goes through the service.
                 (Feeder::Battery, Some(Msg::Battery(Some(state)))) => {
-                    let serving = self.notifications().is_some_and(|n| n.held());
+                    let serving = serving(self.notifications());
                     if let Out::Notice(n) = self.battery.on_reading(Some(state.laptop), serving) {
                         self.bus.post(*n, Posting::PLAIN);
                     }
@@ -136,7 +136,7 @@ impl App {
     /// A message of the bar, before the bar keeps it: the portal machine's orders, mapped here. Also
     /// the notification server taking its name (`notify_view`), which the portal reads as a message.
     pub(crate) fn portal_feed(&mut self, m: &Msg) {
-        let serving = self.notifications().is_some_and(|n| n.held());
+        let serving = serving(self.notifications());
         for order in self.portal.feed(m, serving) {
             match order {
                 // 0: a rule dropped the bubble, nothing is kept.
@@ -152,6 +152,7 @@ impl App {
 
 mod outs;
 mod shield;
+pub(crate) use shield::ask_shield;
 
 #[cfg(test)]
 mod tests;

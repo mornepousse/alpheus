@@ -619,3 +619,27 @@ fn the_opened_answer_takes_the_ask_in_flight_once() {
     quick.opened(&mut popups);
     assert!(quick.verb_opened.is_none(), "a click's open has no verb press to repeat");
 }
+
+/// The Shield row's ask repaints the panel when it did not move the view (a view that moved is
+/// repainted by Shield's own `Publish`, so a second repaint would only draw twice).
+#[test]
+fn a_shield_ask_repaints_only_when_the_view_did_not_move() {
+    use crate::features::shield::ShieldView;
+    let view = |state| Some(ShieldView { state, switching: false, failed_until: None, can_list: true, can_allow: true });
+    let check = |name: &str, before, now, expected: Out| assert_eq!(Out::after_shield(before, now), expected, "{name}");
+    check("same view", view(Some(true)), view(Some(true)), Out::Refresh);
+    check("no Shield at all", None, None, Out::Refresh);
+    check("the mode came on", view(Some(false)), view(Some(true)), Out::Nothing);
+    check("the view appeared", None, view(Some(true)), Out::Nothing);
+}
+
+/// The chain of a mapped `Out` goes on while an arm asks something; the read of the blocked devices
+/// is only said once an arm asked nothing, so an ask is never swallowed by the read.
+#[test]
+fn the_chain_keeps_an_ask_and_ends_with_nothing_without_a_panel() {
+    let quick = QuickApp::new();
+    let mut popup = Popups::new(None, false);
+    assert_eq!(quick.then(Out::Refresh, &mut popup), Out::Refresh);
+    assert_eq!(quick.then(Out::ToggleDnd, &mut popup), Out::ToggleDnd);
+    assert_eq!(quick.then(Out::Nothing, &mut popup), Out::Nothing, "no panel, no read");
+}

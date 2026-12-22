@@ -23,6 +23,7 @@ use crate::deadline::DeadlineTimer;
 use crate::features::launcher::Launcher;
 use crate::features::launcher::LauncherConfig;
 use crate::features::launcher::scan::ScanEnv;
+use crate::features::notify::verb as notify_verb;
 use crate::features::quick::Toggle;
 use crate::features::timer::shutdown::ShutdownChoice;
 use crate::features::tools;
@@ -40,6 +41,7 @@ use crate::startup::Mail;
 use crate::wayland::App;
 use alpheus_common::exec::ExecError;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request, TimerVerb};
+use alpheus_common::local_time::unix_secs;
 use alpheus_common::paths;
 use alpheus_common::scope::has_program;
 use smithay_client_toolkit::reexports::client::QueueHandle;
@@ -449,7 +451,7 @@ impl App {
     /// `alpheus-launch --tools`: the Tools menu alone.
     pub(crate) fn launcher_open_tools(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         let config = crate::features::launcher::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
-        let now = alpheus_common::local_time::unix_secs();
+        let now = unix_secs();
         let history = crate::features::launcher::load_history(&config, now);
         let (catalog, folder) = self.tools_catalog(&config, true);
         let mut model = Launcher::for_tools(config, catalog, history, now);
@@ -469,7 +471,7 @@ impl App {
     /// from here.
     pub(crate) fn launcher_open_binds(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         let config = crate::features::launcher::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
-        let now = alpheus_common::local_time::unix_secs();
+        let now = unix_secs();
         let history = crate::features::launcher::load_history(&config, now);
         let (catalog, _folder) = self.tools_catalog(&config, true);
         let model = Launcher::for_tools(config, catalog, history, now);
@@ -607,8 +609,8 @@ impl App {
         let id = b.id;
         log(&format!("tools: built-in {id}"));
         let reply = match b.action {
-            BuiltinAction::Quick(verb) => Some(self.map_quick_verb(&Request::Quick(verb))),
-            BuiltinAction::Dnd => Some(self.map_notify_verb(&Request::Dnd(DndVerb::Toggle))),
+            BuiltinAction::Quick(verb) => Some(self.quick_verb(&Request::Quick(verb))),
+            BuiltinAction::Dnd => Some(self.map_notify(notify_verb(&Request::Dnd(DndVerb::Toggle), &self.bar.config, unix_secs()))),
             BuiltinAction::Toggle(_) if drives_native_night(b, self.auto.night_present()) => {
                 let reply = night_reply(crate::features::auto::night_row_now(&self.auto));
                 crate::features::auto::night_toggle_now(self);

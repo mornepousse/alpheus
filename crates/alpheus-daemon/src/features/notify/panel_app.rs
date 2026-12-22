@@ -17,6 +17,7 @@
 use crate::features::media::MediaAction;
 use crate::features::media::Players;
 use crate::features::notify::Center;
+use crate::features::notify::Out as NotifyOut;
 use crate::features::notify::panel::{self, Panel, PanelAction};
 use crate::keys::Key;
 use crate::log::write as log;
@@ -24,7 +25,6 @@ use crate::session_bus::mpris::Mpris;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
 use crate::wayland::App;
-use alpheus_common::launcher_ipc::{DndVerb, Request};
 use std::time::Instant;
 
 /// The panel is open (answered `Opened`): the log says its entries and whether the card heads it.
@@ -100,13 +100,9 @@ impl App {
                 self.notify_act(|n| n.center_mut().remove(id));
                 log("panel: entry removed");
             }
-            // The one path: persisted, given to the server, then (notify_act) the bubbles and
-            // this panel follow.
-            PanelAction::ToggleDnd => {
-                self.map_notify_verb(&Request::Dnd(DndVerb::Toggle));
-                let on = self.notifications().is_some_and(|n| n.center().dnd());
-                log(&format!("panel: do not disturb {}", if on { "on" } else { "off" }));
-            }
+            // The one path of the row: the quick row's, `DndApp::toggle`, then (notify_act) the bubbles
+            // and this panel follow.
+            PanelAction::ToggleDnd => drop(self.map_notify(NotifyOut::DndToggle("panel"))),
             PanelAction::Clear => {
                 self.clear_notifications();
                 log("panel: cleared");

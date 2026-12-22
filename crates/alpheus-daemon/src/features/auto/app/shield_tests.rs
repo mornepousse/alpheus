@@ -6,8 +6,9 @@ use super::*;
 use crate::config::ShieldConfig;
 use crate::features::shield::app::ShieldApp;
 use crate::features::shield::run::run_job;
-use crate::features::shield::{Edge, Finish, Job, ShieldMail, read_flag};
+use crate::features::shield::{Edge, Finish, ShieldMail, Step, read_flag};
 use crate::sources::dbus::Uplink;
+use crate::startup::route::ask_shield;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, Captured};
 use alpheus_common::temp_path::TempPath;
@@ -57,15 +58,16 @@ impl Rig {
         self.run(orders);
     }
 
-    /// What `map_auto` does: the orders through `carry_out`, a Shield order through `begin_switch`
-    /// and the runner (its report waits for `reported`).
+    /// What `map_auto` does: the orders through `carry_out`, a Shield order through `ask_shield` (the
+    /// root's own path) and the runner for the worker it spawns (its report waits for `reported`).
     fn run(&mut self, orders: Vec<Order>) {
         let Rig { auto, shield, exec, mail, .. } = self;
         for on in carry_out(exec, orders, true).into_iter().filter_map(|ask| if let Ask::Shield(on) = ask { Some(on) } else { None }) {
-            let started = shield.begin_switch(on).map(|(target, generation, argv)| {
-                mail.push(run_job(exec, Job::Switch(target), generation, &argv));
-            });
-            auto.shield_started(started);
+            for step in ask_shield(Some(shield), auto, on).into_iter().flat_map(|out| out.steps()) {
+                if let Step::Spawn(job, generation, argv) = step {
+                    mail.push(run_job(exec, job, generation, &argv));
+                }
+            }
         }
     }
 

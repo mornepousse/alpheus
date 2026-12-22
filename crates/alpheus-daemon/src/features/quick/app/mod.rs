@@ -17,6 +17,7 @@ use super::taken::{
 use crate::backlight::{self, Reread};
 use crate::config::{ModuleId, OsdConfig, QuickConfig};
 use crate::deadline::DeadlineTimer;
+use crate::features::notify::verb as notify_verb;
 use crate::features::power::{PowerAction, PowerEntry, app::countdown_log};
 use crate::features::quick::dnd::{dnd_request, dnd_word};
 use crate::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle};
@@ -111,6 +112,15 @@ impl QuickApp {
     pub(crate) fn synced(&self, popup: &Popups) {
         self.wifi_sync(popup);
         self.vpn_sync(popup);
+    }
+
+    /// What the root carries out after `next`: `next` itself while it asks something; once it asks
+    /// nothing, the read of the blocked devices the panel wants (said once, after whatever changed it).
+    pub(crate) fn then(&self, next: Out, popup: &mut Popups) -> Out {
+        if next != Out::Nothing {
+            return next;
+        }
+        if self.read_wanted(popup) { Out::ReadWanted } else { Out::Nothing }
     }
 
     /// The shown panel wants a read of the blocked devices (it opened on the detail, or the mode came
@@ -313,16 +323,16 @@ impl App {
     /// `alpheus-launch --quick [sound]`, answered before the launcher's guard
     /// (`shell/socket/glue/mod.rs`, `watch_connection`): toggles the panel on the focused output, the keyboard without a grab;
     /// a verb within TOGGLE_DEBOUNCE of the verb's own open is ignored. Done, also
-    /// without the module (nothing opens).
-    pub(crate) fn quick_verb(&mut self, request: &Request) -> Out {
-        let Request::Quick(verb) = request else { return Out::Nothing };
+    /// without the module (nothing opens); what the panel asks of the others goes to `map_quick`.
+    pub(crate) fn quick_verb(&mut self, request: &Request) -> Reply {
+        let Request::Quick(verb) = request else { return Reply::Done };
         if !self.quick_enabled() {
             log("quick: asked, but the quick module is not in modules");
-            return Out::Nothing;
+            return Reply::Done;
         }
         if self.popup.quick().is_some() && verb_debounced(self.quick.verb_opened, Instant::now()) {
             log("quick: toggle debounced");
-            return Out::Nothing;
+            return Reply::Done;
         }
         let focus = match verb {
             QuickVerb::Top => Focus::Top,
@@ -334,7 +344,9 @@ impl App {
             QuickVerb::Dnd => Focus::Dnd,
             QuickVerb::Battery => Focus::Battery,
         };
-        self.quick_toggle(None, focus)
+        let out = self.quick_toggle(None, focus);
+        self.map_quick(out);
+        Reply::Done
     }
 
     /// `f` on the open panel and what it reads; Nothing when the panel is not open.
@@ -400,7 +412,7 @@ impl App {
             QuickAction::Dnd(c) => {
                 let until = self.bar.config.quick.dnd_until_hm();
                 match dnd_request(c, until, alpheus_common::local_time::unix_secs() as i64) {
-                    Some(r) => match self.map_notify_verb(&r) {
+                    Some(r) => match self.map_notify(notify_verb(&r, &self.bar.config, alpheus_common::local_time::unix_secs())) {
                         Reply::Error(m) => log(&format!("quick: do not disturb refused ({m})")),
                         _ => log(&format!("quick: do not disturb {}", dnd_word(c, until))),
                     },
@@ -674,6 +686,7 @@ fn quick_take_vpn(app: &mut App, open: Option<u64>, state: Option<VpnState>) {
 }
 
 /// What the panel's open still needs once Shield's view is fresh (`quick_open`, run by the root).
+#[derive(Debug, PartialEq)]
 pub(crate) struct Open {
     anchor: PopupAnchor,
     input: Input,
