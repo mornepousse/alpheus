@@ -1,32 +1,12 @@
 //! The quick panel's no-panic guardrail, read from the daemon's sources. Separate from `guardrails.rs`,
 //! which sits at its ceiling; the scanners are the same (`support/code.rs`, `support/files.rs`).
 
-use std::path::Path;
-
 #[path = "support/code.rs"]
 mod code;
 use code::production_code;
 #[path = "support/files.rs"]
 mod files;
-use files::{assert_listed, files_under, listed};
-
-/// Every production file of `src/` with its path under it (the `tests.rs` files gone).
-fn source_files() -> Vec<(String, String)> {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let files = files_under(&src);
-    assert!(files.len() > 10);
-    files
-        .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
-        .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), t))
-        .collect()
-}
-
-/// Files that left the daemon for `alpheus-common/src`, labelled `alpheus-common/<name>`; an unreadable one fails.
-fn common_sources(names: &[&str]) -> Vec<(String, String)> {
-    let read = |n: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n));
-    names.iter().map(|n| (format!("alpheus-common/{n}"), read(n).unwrap_or_else(|e| panic!("{n}: {e}")))).collect()
-}
+use files::{assert_listed, common_sources, listed, production_sources as source_files};
 
 /// No panic in the panel's production code.
 #[test]

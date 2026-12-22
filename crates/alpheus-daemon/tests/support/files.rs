@@ -96,6 +96,28 @@ pub fn unmatched_entries<'a>(list: &[&'a str], names: &[String]) -> Vec<&'a str>
         .collect()
 }
 
+/// Every production file of the daemon's `src/` with its path under it (the `tests.rs` files, the
+/// moved-out `#[cfg(test)] mod tests;` bodies, gone).
+#[allow(dead_code)]
+pub fn production_sources() -> Vec<(String, String)> {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let files = files_under(&src);
+    assert!(files.len() > 10);
+    files
+        .into_iter()
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
+        .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), t))
+        .collect()
+}
+
+/// Files that left the daemon for `alpheus-common/src`, labelled `alpheus-common/<name>`; an
+/// unreadable one fails.
+#[allow(dead_code)]
+pub fn common_sources(names: &[&str]) -> Vec<(String, String)> {
+    let read = |n: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n));
+    names.iter().map(|n| (format!("alpheus-common/{n}"), read(n).unwrap_or_else(|e| panic!("{n}: {e}")))).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
