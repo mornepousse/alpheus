@@ -172,6 +172,16 @@ impl BusApp {
     }
 }
 
+/// Runs `each` on every step of `order` the output wants, in order, each under its own panic guard:
+/// one step's panic loses that client's update, never the others' nor the bar's.
+fn through(order: &[BusStep], out: &mut BusOutput, menu_open: bool, mut each: impl FnMut(BusStep, &mut BusOutput)) {
+    for &step in order {
+        if step.wanted(out, menu_open) {
+            crate::shell::guard::guarded("bus step", || each(step, out));
+        }
+    }
+}
+
 impl App {
     /// The pass of a loop iteration, run twice (before and after the settle): every notice, act and
     /// bus output of the iteration, synced once. What the server kept is routed now (an idle queued
@@ -329,12 +339,8 @@ impl App {
 
     /// What the bus delivered, told to the features in the order of `BUS_ORDER`.
     pub(crate) fn bus_output(&mut self, mut out: BusOutput) {
-        for step in BUS_ORDER {
-            if step.wanted(&out, self.menu.target.is_some()) {
-                // One step's panic loses that client's update, never the others' nor the bar.
-                crate::shell::guard::guarded("bus step", || self.bus_step(step, &mut out));
-            }
-        }
+        let menu_open = self.menu.target.is_some();
+        through(&BUS_ORDER, &mut out, menu_open, |step, out| self.bus_step(step, out));
     }
 
     fn bus_step(&mut self, step: BusStep, out: &mut BusOutput) {

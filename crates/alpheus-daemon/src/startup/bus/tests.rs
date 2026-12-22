@@ -107,3 +107,19 @@ fn watch_fd_failing_says_which_step_broke_not_no_session_bus() {
     assert!(watch.contains("fd"), "names the step that failed: {watch:?}");
     assert!(!connect.contains("boom") && !watch.contains("boom"), "an error's text can quote a path: {connect:?} {watch:?}");
 }
+
+/// A step that panics loses its own update, never the next steps' nor the bar's.
+#[test]
+fn a_panicking_step_skips_only_itself() {
+    let mut out = BusOutput::default();
+    let mut ran = Vec::new();
+    through(&BUS_ORDER, &mut out, true, |step, _| {
+        if step == BusStep::Panel {
+            panic!("a step's bug");
+        }
+        ran.push(step);
+    });
+    let expected: Vec<BusStep> = BUS_ORDER.into_iter().filter(|s| s.wanted(&BusOutput::default(), true) && *s != BusStep::Panel).collect();
+    assert_eq!(ran, expected);
+    assert!(ran.contains(&BusStep::Sync), "the steps after the panic still run");
+}
