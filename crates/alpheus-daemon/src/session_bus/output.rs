@@ -7,8 +7,7 @@
 //! See: docs/ARCHITECTURE.md ("One session bus owner").
 
 use super::ItemKey;
-use crate::features::media::MediaView;
-use crate::features::notify::NotifyView;
+use alpheus_vocab::vocab::{MediaView, NotifyView};
 use alpheus_common::theme::Mode;
 
 /// What the wiring must do after a callback of the connection.

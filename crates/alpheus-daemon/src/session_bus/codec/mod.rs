@@ -21,8 +21,7 @@ use super::{
     MPRIS_PATH, MPRIS_PLAYER_INTERFACE, NOTIFICATIONS_INTERFACE, NOTIFICATIONS_PATH, PORTAL_PATH, PROPERTIES_INTERFACE, Prop, PropSet,
     PropValue, SETTINGS_INTERFACE, SYSTEMD_MANAGER, SYSTEMD_PATH, Status, WATCHER_INTERFACE,
 };
-use crate::features::media::Value;
-use crate::features::notify::{self, Action, Incoming, Urgency};
+use alpheus_vocab::vocab::{Action, Incoming, Urgency};
 use crate::sources::dbus::BUS_DRIVER;
 use crate::sources::dbus::dbusrs_bus::sig;
 /// Moved to `text` (shared with the sound model); kept here for the codec and its callers.
@@ -334,10 +333,10 @@ fn notify_call(it: &mut Iter<'_>) -> Option<Incoming> {
         return None;
     }
     Some(Incoming {
-        app_name: notify::app_text(app),
+        app_name: clamp::app_text(app),
         replaces_id,
-        summary: notify::summary_text(summary),
-        body: notify::body_text(body),
+        summary: clamp::summary_text(summary),
+        body: clamp::body_text(body),
         actions,
         urgency: h.urgency,
         expire_ms,
@@ -350,7 +349,7 @@ fn notify_call(it: &mut Iter<'_>) -> Option<Incoming> {
 }
 
 /// Notify's `as` at `it`, read as (key, label) pairs: at most MAX_ACTION_PAIRS pairs read, each
-/// through `notify::action` (a refused key or one already kept: skipped), at most MAX_ACTIONS kept;
+/// through `clamp::action` (a refused key or one already kept: skipped), at most MAX_ACTIONS kept;
 /// a last key without its label dropped.
 fn actions(it: &mut Iter<'_>) -> Option<Vec<Action>> {
     let mut a = it.recurse(ArgType::Array)?;
@@ -361,12 +360,12 @@ fn actions(it: &mut Iter<'_>) -> Option<Vec<Action>> {
             break;
         }
         let Some(label) = a.get::<&str>() else { break };
-        if let Some(action) = notify::action(key, label)
+        if let Some(action) = clamp::action(key, label)
             && !out.iter().any(|x| x.key == action.key)
         {
             out.push(action);
         }
-        if out.len() == notify::MAX_ACTIONS || !a.next() {
+        if out.len() == clamp::MAX_ACTIONS || !a.next() {
             break;
         }
     }
@@ -398,9 +397,9 @@ fn hints(it: &mut Iter<'_>) -> Option<Hints> {
                 "urgency" => h.urgency = integer(&mut v).map_or(h.urgency, Urgency::from_level),
                 "transient" => h.transient = flag(&mut v).unwrap_or(h.transient),
                 "resident" => h.resident = flag(&mut v).unwrap_or(h.resident),
-                "category" => h.category = v.get::<&str>().and_then(notify::hint_text),
-                "desktop-entry" => h.desktop_entry = v.get::<&str>().and_then(notify::hint_text),
-                "x-canonical-private-synchronous" => h.tag = v.get::<&str>().and_then(notify::hint_text),
+                "category" => h.category = v.get::<&str>().and_then(clamp::hint_text),
+                "desktop-entry" => h.desktop_entry = v.get::<&str>().and_then(clamp::hint_text),
+                "x-canonical-private-synchronous" => h.tag = v.get::<&str>().and_then(clamp::hint_text),
                 _ => {}
             }
         }
@@ -446,10 +445,13 @@ pub fn label(s: &str) -> String {
     clean(&out)
 }
 
+pub mod clamp;
 mod menu;
 pub use menu::{Layout, MenuNode, MenuProps, Toggle};
 use menu::{MENU_PROPERTY_NAMES, layout, menu_props};
 mod signal;
+mod value;
+pub use value::Value;
 use signal::color_scheme;
 pub use signal::{Signal, signal};
 

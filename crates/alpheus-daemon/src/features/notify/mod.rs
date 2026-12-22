@@ -17,25 +17,13 @@
 
 use crate::grid::text_width;
 use crate::icons;
-use alpheus_base::text::invisible;
 use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUrgency};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 pub use alpheus_vocab::vocab::{Action, Incoming, NotifyView, Urgency};
 
-/// Bytes kept of each field, cut on a character boundary.
-pub const MAX_APP: usize = 64;
-pub const MAX_SUMMARY: usize = 256;
-pub const MAX_BODY: usize = 1024;
-/// Actions kept; bytes of a label; bytes of a key (sent back as is: a longer one is refused, never cut).
-pub const MAX_ACTIONS: usize = 6;
-pub const MAX_LABEL: usize = 64;
-pub const MAX_KEY: usize = 64;
-/// Bytes kept of a string hint: desktop-entry, category, the synchronous tag.
-pub const MAX_HINT: usize = 128;
-/// Bytes of a raw field looked at before any cleaning: the rest of a hostile body is never read.
-pub const RAW_MAX: usize = 16 * 1024;
+pub use crate::session_bus::codec::clamp::{MAX_ACTIONS, MAX_APP, MAX_BODY, MAX_HINT, MAX_KEY, MAX_LABEL, MAX_SUMMARY, RAW_MAX};
 /// An identical notification arriving within this long of the last one is merged into it; the
 /// window slides with each merge.
 pub const MERGE_WINDOW: Duration = Duration::from_secs(1);

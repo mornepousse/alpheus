@@ -65,18 +65,7 @@ impl Status {
     }
 }
 
-/// A decoded D-Bus variant, built by `session_bus/codec/mod.rs`, so that this file never names `dbus`.
-/// An integer of any D-Bus width is an `Int`; a type this file has no use for is `Other`.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Value {
-    Str(String),
-    StrList(Vec<String>),
-    Int(i64),
-    Float(f64),
-    Bool(bool),
-    Map(Vec<(String, Value)>),
-    Other,
-}
+pub use crate::session_bus::codec::Value;
 
 /// What a player says about the track it plays. Every text is cleaned and capped, and a blank one
 /// is `None` (or left out of `artists`).
