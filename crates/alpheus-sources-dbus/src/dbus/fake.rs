@@ -28,23 +28,23 @@ use std::io;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-const NM_ROOT: &str = include_str!("../../../tests/fixtures/dbus-nm-root.json");
+const NM_ROOT: &str = include_str!("../../tests/fixtures/dbus-nm-root.json");
 const NM_ACTIVE: [(u32, &str); 4] = [
-    (10, include_str!("../../../tests/fixtures/dbus-nm-active-10.json")),
-    (9, include_str!("../../../tests/fixtures/dbus-nm-active-9.json")),
-    (3, include_str!("../../../tests/fixtures/dbus-nm-active-3.json")),
-    (2, include_str!("../../../tests/fixtures/dbus-nm-active-2.json")),
+    (10, include_str!("../../tests/fixtures/dbus-nm-active-10.json")),
+    (9, include_str!("../../tests/fixtures/dbus-nm-active-9.json")),
+    (3, include_str!("../../tests/fixtures/dbus-nm-active-3.json")),
+    (2, include_str!("../../tests/fixtures/dbus-nm-active-2.json")),
 ];
 const UPOWER_DEVICES: [(&str, &str); 4] = [
-    ("DisplayDevice", include_str!("../../../tests/fixtures/dbus-upower-display.json")),
-    ("battery_BAT0", include_str!("../../../tests/fixtures/dbus-upower-bat0.json")),
-    ("battery_hidpp_battery_1", include_str!("../../../tests/fixtures/dbus-upower-mouse.json")),
-    ("line_power_AC", include_str!("../../../tests/fixtures/dbus-upower-ac.json")),
+    ("DisplayDevice", include_str!("../../tests/fixtures/dbus-upower-display.json")),
+    ("battery_BAT0", include_str!("../../tests/fixtures/dbus-upower-bat0.json")),
+    ("battery_hidpp_battery_1", include_str!("../../tests/fixtures/dbus-upower-mouse.json")),
+    ("line_power_AC", include_str!("../../tests/fixtures/dbus-upower-ac.json")),
 ];
-const UPOWER_LIST: &str = include_str!("../../../tests/fixtures/dbus-upower-devices.json");
-const BLUEZ_OBJECTS: &str = include_str!("../../../tests/fixtures/dbus-bluez-objects.json");
+const UPOWER_LIST: &str = include_str!("../../tests/fixtures/dbus-upower-devices.json");
+const BLUEZ_OBJECTS: &str = include_str!("../../tests/fixtures/dbus-bluez-objects.json");
 /// Fictional: power-profiles-daemon's shape, made-up drivers and version.
-const POWER_PROFILES_JSON: &str = include_str!("../../../tests/fixtures/dbus-powerprofiles.json");
+const POWER_PROFILES_JSON: &str = include_str!("../../tests/fixtures/dbus-powerprofiles.json");
 
 /// Unique names of the recorded services: what `owner` (GetNameOwner) answers.
 pub const NM_OWNER: &str = ":1.10";

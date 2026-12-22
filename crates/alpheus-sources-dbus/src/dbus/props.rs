@@ -177,7 +177,7 @@ mod tests {
 
     #[test]
     fn an_array_of_dictionaries_reads_as_dicts() {
-        let p = busctl::get_all(include_str!("../../../tests/fixtures/dbus-powerprofiles.json"));
+        let p = busctl::get_all(include_str!("../../tests/fixtures/dbus-powerprofiles.json"));
         let names: Vec<&str> = p.dicts("Profiles").iter().filter_map(|d| d.str("Profile")).collect();
         assert_eq!(names, ["power-saver", "balanced", "performance"]);
         assert_eq!(p.str("ActiveProfile"), Some("balanced"));
@@ -186,10 +186,10 @@ mod tests {
 
     #[test]
     fn recorded_objects_and_paths() {
-        let o = busctl::objects(include_str!("../../../tests/fixtures/dbus-bluez-objects.json"));
+        let o = busctl::objects(include_str!("../../tests/fixtures/dbus-bluez-objects.json"));
         assert_eq!(o["/org/bluez/hci0"]["org.bluez.Adapter1"].bool("Powered"), Some(true));
         assert_eq!(o["/org/bluez/hci0/dev_AA_BB_CC_DD_EE_02"]["org.bluez.Device1"].str("Alias"), Some("CasqueBT"));
-        let d = busctl::paths(include_str!("../../../tests/fixtures/dbus-upower-devices.json"));
+        let d = busctl::paths(include_str!("../../tests/fixtures/dbus-upower-devices.json"));
         assert_eq!(d.len(), 6);
         assert_eq!(d[5], "/org/freedesktop/UPower/devices/battery_hidpp_battery_1");
     }

@@ -13,22 +13,22 @@ fn recorded(json: &str) -> Message {
 #[test]
 fn every_recorded_reply_decodes_like_busctl() {
     const GET_ALL: [&str; 9] = [
-        include_str!("../../../../tests/fixtures/dbus-nm-root.json"),
-        include_str!("../../../../tests/fixtures/dbus-nm-active-10.json"),
-        include_str!("../../../../tests/fixtures/dbus-nm-active-9.json"),
-        include_str!("../../../../tests/fixtures/dbus-nm-active-3.json"),
-        include_str!("../../../../tests/fixtures/dbus-nm-active-2.json"),
-        include_str!("../../../../tests/fixtures/dbus-upower-display.json"),
-        include_str!("../../../../tests/fixtures/dbus-upower-bat0.json"),
-        include_str!("../../../../tests/fixtures/dbus-upower-mouse.json"),
-        include_str!("../../../../tests/fixtures/dbus-upower-ac.json"),
+        include_str!("../../../tests/fixtures/dbus-nm-root.json"),
+        include_str!("../../../tests/fixtures/dbus-nm-active-10.json"),
+        include_str!("../../../tests/fixtures/dbus-nm-active-9.json"),
+        include_str!("../../../tests/fixtures/dbus-nm-active-3.json"),
+        include_str!("../../../tests/fixtures/dbus-nm-active-2.json"),
+        include_str!("../../../tests/fixtures/dbus-upower-display.json"),
+        include_str!("../../../tests/fixtures/dbus-upower-bat0.json"),
+        include_str!("../../../tests/fixtures/dbus-upower-mouse.json"),
+        include_str!("../../../tests/fixtures/dbus-upower-ac.json"),
     ];
     for json in GET_ALL {
         assert_eq!(get_all_reply(&recorded(json)).unwrap(), busctl::get_all(json), "{json}");
     }
-    let devices = include_str!("../../../../tests/fixtures/dbus-upower-devices.json");
+    let devices = include_str!("../../../tests/fixtures/dbus-upower-devices.json");
     assert_eq!(paths_reply(&recorded(devices)).unwrap(), busctl::paths(devices));
-    let bluez = include_str!("../../../../tests/fixtures/dbus-bluez-objects.json");
+    let bluez = include_str!("../../../tests/fixtures/dbus-bluez-objects.json");
     let mut expected = busctl::objects(bluez);
     for interfaces in expected.values_mut() {
         interfaces.retain(|i, _| [bluez::ADAPTER, bluez::DEVICE, bluez::BATTERY].contains(&i.as_str()));
@@ -38,7 +38,7 @@ fn every_recorded_reply_decodes_like_busctl() {
 
 #[test]
 fn an_array_of_dictionaries_decodes_like_busctl_and_is_capped() {
-    let json = include_str!("../../../../tests/fixtures/dbus-powerprofiles.json");
+    let json = include_str!("../../../tests/fixtures/dbus-powerprofiles.json");
     let p = get_all_reply(&recorded(json)).unwrap();
     assert_eq!(p, busctl::get_all(json));
     let names: Vec<&str> = p.dicts("Profiles").iter().filter_map(|d| d.str("Profile")).collect();

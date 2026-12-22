@@ -1,8 +1,8 @@
 //! busctl's JSON (`busctl --json=short`, tests/fixtures/dbus-*.json) turned
 //! back into D-Bus message arguments, for the tests only: a recorded reply
 //! marshalled again, as the service sent it. Shared by the unit tests of
-//! `src/sources/dbus/dbusrs_bus/mod.rs` and by the private bus's recorded
-//! workstation (`tests/common`).
+//! `dbusrs_bus/mod.rs` and, through the `testing` feature, by the private bus's
+//! recorded workstation (the daemon's `tests/common`).
 
 use dbus::Message;
 use dbus::arg::IterAppend;
