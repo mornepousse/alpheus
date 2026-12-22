@@ -7631,7 +7631,7 @@ count	alpheus-common test:durability	63	0
 count	alpheus-compositor lib:alpheus_compositor	108	0
 count	alpheus-config lib:alpheus_config	159	0
 count	alpheus-daemon bin:alpheus-demon	0	0
-count	alpheus-daemon lib:alpheus_daemon	3570	6
+count	alpheus-daemon lib:alpheus_daemon	3368	6
 count	alpheus-daemon test:appearance_private_bus	7	7
 count	alpheus-daemon test:bluetooth_private_bus	19	19
 count	alpheus-daemon test:calendar_locale	2	2
@@ -7720,6 +7720,7 @@ count	alpheus-polkit bin:alpheus-polkit	0	0
 count	alpheus-polkit lib:alpheus_polkit	38	0
 count	alpheus-polkit-prompt bin:alpheus-polkit-prompt	0	0
 count	alpheus-polkit-prompt lib:alpheus_polkit_prompt	43	0
+count	alpheus-session-bus lib:alpheus_session_bus	202	0
 count	alpheus-sources lib:alpheus_sources	121	0
 count	alpheus-sources-dbus lib:alpheus_sources_dbus	272	0
 count	alpheus-surface lib:alpheus_surface	36	0
@@ -7728,7 +7729,7 @@ count	alpheus-wifi-qr bin:alpheus-wifi-qr	0	0
 count	alpheus-wifi-qr lib:alpheus_wifi_qr	39	0
 toml	Cargo.toml	profile	{ release = { codegen-units = 1, lto = true, strip = true } }
 toml	Cargo.toml	workspace.lints	{ clippy = { cast_lossless = "warn", dbg_macro = "warn", explicit_iter_loop = "warn", implicit_clone = "warn", manual_let_else = "warn", match_same_arms = "warn", self_named_module_files = "deny", semicolon_if_nothing_returned = "warn", todo = "warn", undocumented_unsafe_blocks = "warn", uninlined_format_args = "warn", unnested_or_patterns = "warn" }, rust = { unsafe_op_in_unsafe_fn = "warn", unused_qualifications = "warn" } }
-toml	Cargo.toml	workspace.members	["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab", "crates/alpheus-compositor", "crates/alpheus-sources", "crates/alpheus-sources-dbus"]
+toml	Cargo.toml	workspace.members	["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab", "crates/alpheus-compositor", "crates/alpheus-sources", "crates/alpheus-sources-dbus", "crates/alpheus-session-bus"]
 toml	crates/alpheus-base/Cargo.toml	features	{ testing = [] }
 toml	crates/alpheus-common/Cargo.toml	features	{ testing = [] }
 toml	crates/alpheus-compositor/Cargo.toml	features	{ testing = [] }
@@ -7739,5 +7740,6 @@ toml	crates/alpheus-lock/Cargo.toml	features	{ default = [], fake-auth = [] }
 toml	crates/alpheus-pinentry/Cargo.toml	bin[0]	{ name = "alpheus-pinentry", path = "src/main.rs" }
 toml	crates/alpheus-polkit-prompt/Cargo.toml	bin[0]	{ name = "alpheus-polkit-prompt", path = "src/main.rs" }
 toml	crates/alpheus-polkit/Cargo.toml	bin[0]	{ name = "alpheus-polkit", path = "src/main.rs" }
+toml	crates/alpheus-session-bus/Cargo.toml	features	{ testing = [] }
 toml	crates/alpheus-sources-dbus/Cargo.toml	features	{ testing = ["dep:serde_json"] }
 toml	crates/alpheus-wifi-qr/Cargo.toml	bin[0]	{ name = "alpheus-wifi-qr", path = "src/main.rs" }

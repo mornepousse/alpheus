@@ -1406,10 +1406,10 @@ const DBUS_FILES: [&str; 7] = [
     "alpheus-sources-dbus/dbus/dbusrs_bus/mod.rs",
     "alpheus-sources-dbus/dbus/bt_act/mod.rs",
     "alpheus-sources-dbus/dbus/charge/act/mod.rs",
-    "session_bus/bus/mod.rs",
-    "session_bus/codec/mod.rs",
-    "session_bus/watcher.rs",
-    "session_bus/router.rs",
+    "alpheus-session-bus/session_bus/bus/mod.rs",
+    "alpheus-session-bus/session_bus/codec/mod.rs",
+    "alpheus-session-bus/session_bus/watcher.rs",
+    "alpheus-session-bus/session_bus/router.rs",
 ];
 
 /// Bluetooth's acting connection: the
@@ -1515,9 +1515,9 @@ fn tray_d_bus_is_confined_and_allowlisted() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         if uses_crate(&t, "dbus_crossroads") {
-            assert_eq!(name, "session_bus/watcher.rs", "dbus-crossroads used in {name}");
+            assert_eq!(name, "alpheus-session-bus/session_bus/watcher.rs", "dbus-crossroads used in {name}");
         }
-        if !name.starts_with("session_bus/") {
+        if !name.starts_with("alpheus-session-bus/session_bus/") {
             continue;
         }
         tray_files += 1;
@@ -1551,7 +1551,7 @@ fn tray_d_bus_is_confined_and_allowlisted() {
         }
     }
     assert!(tray_files >= 2, "the tray's sources were not found");
-    assert_eq!(built, ["session_bus/bus/mod.rs"], "every tray call is built by bus::message, from a Call");
+    assert_eq!(built, ["alpheus-session-bus/session_bus/bus/mod.rs"], "every tray call is built by bus::message, from a Call");
     let names: Vec<&str> = TrayMethod::ALL.iter().map(|m| m.name()).collect();
     assert_eq!(
         names,
@@ -1641,7 +1641,11 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
     assert_eq!(sub.destination().as_deref(), Some(":1.9"), "to its unique name, never the well-known one");
     assert!(!sub.get_auto_start());
     assert_eq!(SYSTEMD_NAME, "org.freedesktop.systemd1");
-    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "session_bus/user_units/mod.rs").expect("app/mod.rs").1;
+    let file = source_files()
+        .into_iter()
+        .find(|(p, _)| relative_path(p) == "alpheus-session-bus/session_bus/user_units/mod.rs")
+        .expect("app/mod.rs")
+        .1;
     let prod = production_code(&file);
     assert!(!uses_crate(&prod, "dbus"), "failed/app.rs goes through the tray's typed calls and codec");
     assert!(!prod.contains("method_call(") && !prod.contains("get_all") && !prod.contains("GetAll"), "one Get, built by bus::message");
@@ -1668,7 +1672,7 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
 /// Every entry must name something that exists (a file, or a folder ending in `/`): a misspelt
 /// entry would otherwise skip its file without a word (`unmatched_entries`).
 const NO_THREAD_NOR_COMMAND: &[&str] = &[
-    "session_bus/",
+    "alpheus-session-bus/session_bus/",
     "features/tray/",
     "features/media/mod.rs",
     "features/notify/mod.rs",
@@ -1692,7 +1696,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-base/state_file.rs",
     "features/notify/app.rs",
     "startup/bus/mod.rs",
-    "session_bus/user_units/mod.rs",
+    "alpheus-session-bus/session_bus/user_units/mod.rs",
     "features/shield/app/",
     "background.rs",
     "painter/",
@@ -2422,7 +2426,7 @@ fn the_notification_server_has_no_panicking_path() {
         [
             "features/notify/mod.rs",
             "features/notify/text.rs",
-            "session_bus/notifications/mod.rs",
+            "alpheus-session-bus/session_bus/notifications/mod.rs",
             "features/notify/app.rs",
             "features/dnd/mod.rs",
             "features/dnd/app/mod.rs",
@@ -2438,16 +2442,16 @@ fn the_notification_server_has_no_panicking_path() {
             "features/battery/alert.rs",
             "features/battery/app/mod.rs",
             "alpheus-base/state_file.rs",
-            "session_bus/codec/mod.rs",
-            "session_bus/codec/menu.rs",
-            "session_bus/codec/signal.rs",
+            "alpheus-session-bus/session_bus/codec/mod.rs",
+            "alpheus-session-bus/session_bus/codec/menu.rs",
+            "alpheus-session-bus/session_bus/codec/signal.rs",
         ],
     ) {
         let t = text(name);
         assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");
     }
     assert!(!common_sources(&["dnd_file.rs"]).iter().any(|(_, t)| panics(&production_code(t))), "a panic in dnd_file.rs");
-    let bus = text("session_bus/bus/mod.rs");
+    let bus = text("alpheus-session-bus/session_bus/bus/mod.rs");
     let start = bus.find("pub fn notify_reply").expect("the notification builders in bus.rs");
     let end = bus.find("pub fn session_address").expect("the builders end before session_address");
     assert!(!panics(&bus[start..end]), "a panicking call in bus.rs's notification builders");
@@ -4584,8 +4588,16 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ),
         ("features/displays/app/mod.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("alpheus-sources/pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
-        ("session_bus/codec/mod.rs", "{what}: {e}", "a `CallError::BadReply` whose text only `CallError::word` reaches the log from"),
-        ("session_bus/bus/mod.rs", "tray call {method:?} to {destination} {path}: {e}", "a panic message: the hook never prints one"),
+        (
+            "alpheus-session-bus/session_bus/codec/mod.rs",
+            "{what}: {e}",
+            "a `CallError::BadReply` whose text only `CallError::word` reaches the log from",
+        ),
+        (
+            "alpheus-session-bus/session_bus/bus/mod.rs",
+            "tray call {method:?} to {destination} {path}: {e}",
+            "a panic message: the hook never prints one",
+        ),
         (
             "watch/mod.rs",
             "theme: {e}; theme files read at startup only",

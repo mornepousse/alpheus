@@ -24,7 +24,7 @@ const STRAYS: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/launcher/matching/symbol_timing.rs", 1),
     ("crates/alpheus-daemon/src/features/launcher/view/renders.rs", 1),
     ("crates/alpheus-daemon/src/painter/doc_renders.rs", 1),
-    ("crates/alpheus-daemon/src/session_bus/host/mod.rs", 10),
+    ("crates/alpheus-session-bus/src/session_bus/host/mod.rs", 10),
 ];
 
 /// Whether a file is a test file by its name or place.

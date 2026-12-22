@@ -1,3 +1,8 @@
+"{what}: {e}", "a `CallError::BadReply` whose text only `CallError::word` reaches the log from"), => "{what}: {e}", "a `CallError::BadReply` whose text only `CallError::word` reaches the log from",),
+"tray call {method:?} to {destination} {path}: {e}", "a panic message: the hook never prints one"), => "tray call {method:?} to {destination} {path}: {e}", "a panic message: the hook never prints one",),
+"session_bus/ => "alpheus-session-bus/session_bus/
+crates/alpheus-daemon/src/session_bus/ => crates/alpheus-session-bus/src/session_bus/
+crate::session_bus => alpheus_session_bus::session_bus
 "sources/dbus/bluetooth/bt.rs"] { => "alpheus-sources-dbus/dbus/bluetooth/bt.rs", ] {
 ["features/quick/app/mod.rs", "features/quick/bt_app.rs", "sources/dbus/bt_act/mod.rs"] => ["alpheus-sources-dbus/dbus/bt_act/mod.rs", "features/quick/app/mod.rs", "features/quick/bt_app.rs"]
 "sources/dbus/ => "alpheus-sources-dbus/dbus/
