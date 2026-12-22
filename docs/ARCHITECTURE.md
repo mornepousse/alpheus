@@ -110,7 +110,7 @@ One Cargo workspace; the table names all fourteen:
 |---|---|---|
 | `alpheus-common` | the shared foundation: the [executor](GLOSSARY.md#executor) (`exec`), configuration, theme model, the control center's backends (sound, network, Bluetooth, brightness, energy, power, displays, diagnostics), compositor detection and the launcher's wire protocol (which also carries the Displays tab's verbs) | ratatui, Wayland |
 | `alpheus-paint` | the painting core of the bar and the daemon's overlays: the fonts and their capped glyph caches, the pixel primitives, the corner masks, the frame of a boxed surface, and the overlay pieces (cell grid, box size, hit test, the scrim) | ratatui, D-Bus |
-| `alpheus-surface` | what a layer-shell surface of alpheus shares, for the bar and the lock: the keys a surface understands (`keys.rs`), the [deadline timer](GLOSSARY.md#deadline-timer) (`deadline.rs`) and the retired Wayland objects (`retired.rs`) | ratatui, D-Bus |
+| `alpheus-surface` | what a layer-shell surface of alpheus shares, for the bar and the lock: the cell grid and its painting (`grid/`), the keys a surface understands (`keys/`), the [deadline timer](GLOSSARY.md#deadline-timer) (`deadline.rs`) and the retired Wayland objects (`retired.rs`) | ratatui, D-Bus |
 | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`), a library: ratatui, no terminal handling, no Wayland | Wayland |
 | `alpheus` | the control center program, the terminal version (re-exports `alpheus-center`); without a TTY it asks the daemon for its managed terminal window (the `center` verb). It carries no Wayland and no painting | D-Bus, Wayland, fonts |
 | `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: bar, launcher, notifications, OSD, tray, quick settings, privacy indicators, Shield mode, displays (the screens' layout through `zwlr_output_manager_v1`, profiles on hotplug) and the [wallpaper](features/wallpaper.md): one background layer surface per output (`features/wallpaper/surface.rs`), the image decoded once on a short-lived `alpheus-wallpaper` thread (`features/wallpaper/decode/mod.rs`, scheduled by `job/mod.rs`) that mails one frame per distinct buffer size | ratatui |
@@ -191,7 +191,7 @@ src/
   sources/    the machinery the threads and D-Bus share
 ```
 
-The bar's drawing (`grid.rs`, `painter/`, `background.rs`, `layout/`) is still at the root: there
+The bar's drawing (`painter/`, `background.rs`, `layout/`, and `grid.rs`, which names the zones' targets over the cell grid of `alpheus-surface`) is still at the root: there
 is no `draw/` folder. `lib.rs` and `main.rs` stay at the root. Files move as real work touches
 them, never in a sweep.
 
@@ -200,8 +200,8 @@ them, never in a sweep.
 | What the old text said | What the code does | Fixed by |
 |---|---|---|
 | The layout has a `draw/` folder | It does not exist; bar drawing is at the root. `layout` is a folder, not `layout.rs` | Create it or drop it from the layout, decided in batch L4 |
-| One field per feature | 36 of the 67 `App` fields are not feature objects. The launcher is three loose fields | `App` keeps Wayland handles, `host`, `notify`, `bus` and one object per feature; the launcher is one object (batch L3) |
-| A feature does not reach into its host | Features call `popup_*`, `launcher_guarded` and `notify_act` freely: 39 two-way pairs through `App` methods, 16 listed in `PAIRS`, 18 of them between features | The leading rule and its ratchet (below); `PAIRS` goes with the pairs |
+| One field per feature | 36 `App` fields are not feature objects (`APP_FIELDS`). The launcher is three loose fields | `App` keeps Wayland handles, `host`, `notify`, `bus` and one object per feature; the launcher is one object (batch L3) |
+| A feature does not reach into its host | Features call `popup_*`, `launcher_guarded` and `notify_act` freely: two-way pairs through `App` methods, 15 of them listed in `PAIRS` | The leading rule and its ratchet (below); `PAIRS` goes with the pairs |
 | One owner for the session bus | Was two (the tray's `Tray` and `link.rs`, each with its own fan-out). **Fixed in batch N1:** `SessionConn` (`session_bus/conn.rs`) owns the one connection, the tray is a client of it, and `bus_output` (`startup/bus/`) is the one fan-out | Done |
 | `shell/` is never a feature's state | `shell/popup` holds the popup's state: `PopupBody` has the state of the menu, the tooltip, the notification panel and the quick panel, plus the keyboard; the calendar, resources, power, timer and media panels are leaves (batch L1a: their state is `CalendarApp`, `ResourcesApp`, `PowerApp`, `TimerApp` and `MediaApp`'s, `PopupBody` names them by a unit variant; each has its own field on `App`, called through the popup routing in `shell/popup/mod.rs` and `kinds.rs`, as the owner decided on 2026-12-23). The `POPUPS` table is gone: `module_toggle` and `module_closed` in `kinds.rs` are `match`es on the kind | `shell/host/` holds the host's state by design; the notification and quick panels' state goes back to their features (L1b, L3) |
 
@@ -225,14 +225,16 @@ them, never in a sweep.
   under its own guard, and a worker that cannot start is told to the loop as a failed report, never run inside
   the step. The failed-units feature keeps nine bus-orchestration methods in the route (a figure that only goes
   down). Not leaves yet: the clipboard and voice (see the plan's L1b note).
-- No Wayland handler knows which surface it was called for. `wayland/layer.rs`, `outputs.rs`,
-  `pointer.rs` and `seat.rs` ask five overlay kinds "yours?" in turn (`owns_box`, `owns_surface`, `owns`).
+- The Wayland handlers route by `surface_id` (`wayland/surface_id.rs`, I7): one lookup over each
+  owner's `owns*`, then one exhaustive `match SurfaceId` in `layer.rs`, `pointer.rs` and the keyboard's
+  `leave`. `seat.rs` and `outputs.rs` still ask the owners directly.
 - The notification server has no handle of its own. `notifications()` resolves it through the
-  tray or the link, and `notify_act` has 21 call sites in 9 features, each needing all of `App`.
-- A feature asks for the keyboard (`keyboard_acquire` and `keyboard_release`, 16 call sites),
-  paints a popup (`popup_paint`, from 10 features) and closes the other overlays at the top of its
-  opener. Each of these is a command; the target derives them.
-- `App` has 327 methods and 131 free functions over `App` (`APP_METHODS`, `APP_FREE_FNS`); the
+  tray's connection (`SessionConn`), and `notify_act` has 11 call sites in 7 files, each needing all of `App`.
+- The keyboard request is derived by the host (`Step::Keyboard`, `keyboard_acquire` has two call
+  sites: `seat.rs` and the host's applier). A feature still paints a popup (`popup_paint`: 8 call
+  sites in `timer`, `resources`, `power`, `tray`, `notify`, `media`, the route and the applier) and
+  the host closes the other overlays when an ask needs it; the target hands these back as an `Out`.
+- `App` has 327 methods and its free functions are listed too (`APP_METHODS`, `APP_FREE_FNS`); the
   figures are in `ratchets/`. By file the rows add to 333 (243 under `features/`, 90 in the root: the
   mappers of `startup/route/`, the dispatch, the Wayland glue); the target is about 60 in all. The
   projection from here is 150 to 200: what is left in `features/` are the methods that need
@@ -352,15 +354,15 @@ others" lines at the top of each opener, and the keyboard commands.
   the launcher, the notepad, the selector or the picker. A grabbing popup closes the launcher or
   the notepad and replaces another popup. A tooltip is refused while the launcher or the notepad
   is open, and closes nothing. An overlay closes any popup and any other overlay.
-- **A bounded loop.** `refresh_host` runs at most `MAX_STEPS` (8) steps, with a `debug_assert!` at
-  the bound. In release it logs a fixed word and then runs only closes and releases, so a grab is
+- **A bounded loop.** `refresh` runs at most `MAX_STEPS` (8) steps, with a `debug_assert!` at
+  the bound. In release it logs a fixed word, refuses the ask, lets go of what `prepare` made, and then runs only closes and releases, so a grab is
   never left behind.
 - **Facades.** One remains: `ask_open_now`, for a caller that must know at once whether its overlay
   opened (the launcher's reply to a waiting client, the notepad, the selector, the picker): ask,
   settle, return the result. It is marked `// facade:` and counted. The popups ask and are answered
   in `route_answers`, one `match` on what was asked.
-- **The host rests.** `settle` returns at once unless something asked, closed, repainted or
-  changed what is shown (`Host::touch`: `Popups::install` and `take`, the overlays' closes and fail
+- **The host rests.** `settle` returns at once unless something asked, closed, repainted,
+  changed what is shown or left the keyboard out of step with the facts (`Host::touch`: `Popups::install` and `take`, the overlays' closes and fail
   paths, and `ask_open_now` after an overlay's answer). A quiet pass touches none of the host's
   code; a ratchet reads the touch sites in the source.
 - **Panic guards.** Every call into an owner from the refresh runs under its guard (`guarded`,
@@ -444,7 +446,7 @@ batch X)" means the rule is written and its test comes with that batch.
    `QueueHandle<App>` parameter), in a listed file. `features_name_app_only_in_glue`, a text
    ratchet over a shrinking list that counts every occurrence of the words `App` and `wayland`
    (not lines, so a second `App` on a line costs too; the methods of an `impl App` block are held
-   per file by `app_gets_no_new_method`): 375 occurrences in 72 files outside the glue, 28 files
+   per file by `app_gets_no_new_method`): 345 occurrences in 67 files outside the glue, 20 files
    hold glue; launcher 58, voice 52, quick 35, settings 22, clipboard 20 and notify 20 heaviest. (enforced; each
    leaf batch shrinks the list) `app_is_never_renamed` makes the count sound: no `use ... as`, no
    `type X = ...App`, anywhere in the daemon (a wall, zero today).
@@ -456,7 +458,7 @@ batch X)" means the rule is written and its test comes with that batch.
    feature fields such as `timer` or `media` are also names of local fields and would give false
    positives); and a foreign field named in `let App { a, b, .. } = ...` (or `let Self { .. }`
    inside an `impl App`). `features_touch_no_foreign_state`, counted per feature, only down, target
-   0: 66 accesses and 37 deep paths today (launcher 17, quick 14, tools 13, notify 6),
+   0: 66 accesses and 36 deep paths today (launcher 17, quick 14, tools 13, notify 6),
    the launcher, quick, tools and notify heaviest. A call to another feature's lender
    (`.with_<feature>(..)`) counts as one access to that feature; the counter stays as a guard.
    The lenders were a **transition**, not a shape: a caller returns an `Out` naming the request and
@@ -473,7 +475,7 @@ batch X)" means the rule is written and its test comes with that batch.
 3. **I3. The keyboard is bound only while something wants it or a key is down**, except the
    launcher's kept keyboard. The host derives the request; `Keyboard` keeps, defers and composes.
    `host::every_sequence_keeps_the_invariants`, `host::the_launchers_close_keeps_the_keyboard_and_a_popups_releases_it`,
-   `keyboard::a_key_down_defers_the_release` and the launcher's memory test. (enforced)
+   `keyboard::a_deferred_release_runs_only_when_one_was_asked`, `keyboard::a_wanted_keyboard_cancels_a_deferred_release` and the launcher's memory test. (enforced)
 4. **I4. A close runs the owner's flush with the state, then drops, then the owner's `closed`.**
    `host::every_sequence_keeps_the_invariants` (the host's order) and
    `guardrails_popup::a_popup_close_is_flush_then_drop_then_closed` (the real close). (enforced)
@@ -491,7 +493,7 @@ batch X)" means the rule is written and its test comes with that batch.
    `startup/bus/tests.rs`); neither parses this page.
    **I8b. An owner's call from the refresh is guarded: a panic closes that feature, never the bar.**
    `host::a_panicking_owner_closes_itself_only`. The same holds for a feeder of `FEED_ORDER` and a step of
-   `BUS_ORDER`: `route::a_panicking_feeder_skips_only_itself`. (enforced)
+   `BUS_ORDER`: `route::a_panicking_feeder_skips_only_itself` and `bus::a_panicking_step_skips_only_itself`. (enforced)
 9. **I9. Only `NotifyService` posts a bubble, and a posted bubble is synced once per pass.**
    `service::one_sync_per_pass`, `guardrails_notify`; the posting features reach the service through `bus.post`, so it is partly enforced: of 21 sites, 1 is a leaf (`Out::Notice`, battery), 11 post and 9 act through the bus. (partly enforced, batch N2)
 10. **I10. A Wayland object dropped by the host is retired, never dropped inside a dispatch.**
@@ -511,11 +513,12 @@ Their figures only go down; a rise fails. `ratchets.rs` and `ratchets/` hold the
 | `features_name_app_only_in_glue` (`ratchets/features_name_app.rs`) | files under `features/` that name `App`, `crate::wayland` or `QueueHandle<App>`, outside the glue list | **leads**: enforces I1a; it sees `QueueHandle<App>` and `Dispatch` uses, which `PAIRS` cannot |
 | `features_touch_no_foreign_state` (`ratchets/features_touch.rs`) | per feature, accesses to another feature's object through `App` (`app.<other>.`, `self.<other>.`, a name typed `App`, a `let App { .. }` field) and `crate::features::<other>::` paths beyond its front door | **leads**: enforces I1b; only down, target 0; with `app_hands_out_no_feature_object` (accessors) and `app_is_never_renamed` (no alias of `App`) |
 | `ratchets/feature_paths.rs` | `pub mod` items at the top of features' `mod.rs`, and deep paths `crate::features::<f>::<m>` into another feature | leads: keeps submodules private |
-| `ratchets/feature_pairs.rs` (`PAIRS`) | pairs of features that use each other, by `crate::features::` path | transitional: sees 16 of the 39 pairs; goes when the pairs do |
+| `ratchets/feature_pairs.rs` (`PAIRS`) | pairs of features that use each other, by `crate::features::` path | transitional: lists the 15 pairs that remain; goes when the pairs do |
 | `ratchets/app_methods.rs` (`APP_METHODS_BY_FILE`) | methods on `App`, file by file | **reported only**: a symptom, never a goal; a leaf batch lowers its rows |
-| `ratchets/features_name_startup.rs` (`NAMED_BY_FILE`) | `crate::startup` named in a feature's production code (the dependency runs down) | **leads**: only down, target 0; 7 files, 1 each (`Mail`, `on_message`, `clock_source`) |
+| `ratchets/features_name_startup.rs` (`NAMED_BY_FILE`) | `crate::startup` named in a feature's production code (the dependency runs down) | **leads**: only down, target 0; 6 files, 1 each (`Mail`, `on_message`, `clock_source`) |
 | `ratchets/app_free_fns.rs` (`APP_FREE_FNS_BY_FILE`) | free functions over `App` | reported only; a new one is a failure |
-| `ratchets/map_routing.rs` (`DECISIONS_BY_MAPPER`) | `if`, `while`, `match` on a feature's state (`self.`, `app.` in the head) in a `map_` body of `startup/route/` | **leads**: the mappers route, the leaf decides; only down, target 0 |
+| `ratchets/map_routing.rs` (`DECISIONS_BY_MAPPER`) | `if`, `while`, `match` on a feature's state (`self.`, `app.` in the head) in a `map_` body of `startup/route/` | **leads**: the mappers route, the leaf decides; only down, target 0. Known hole: a decision on a local bound from state (`let s = self.x; if s ..`) or a condition on a second line is not seen |
+| `app_gets_no_new_trait` (`ratchets.rs`, `APP_TRAITS`) | the traits `App` implements: a new local trait would hide methods from `APP_METHODS` | **leads**: a trait outside the list fails; the list is the root's seams and the toolkit's and Wayland's handlers |
 | `APP_FIELDS` | fields of `App` | reported only; a new field is a failure |
 | long functions, nesting, inline tests, type files, folder width, visibility, names, test layout | what makes code costly to read (see [`STYLE.md`](STYLE.md), "What is checked") | lead, over every crate |
 
@@ -572,13 +575,22 @@ what makes code costly to read: functions over 60 lines or nested over 4 blocks,
 files, a bare `pub` field or feature item, a name like `helper`. See [`STYLE.md`](STYLE.md), "What is
 checked". Their figures only go down.
 
+#### Where the restructuring stopped (2026-12-23)
+
+Done: the host (`shell/host/`) with its step bound, guards and tests; the leaves listed under "Where
+each feature stands"; the one session-bus fan-out; the ratchets above, including the trait and the
+mapper ones. Waiting in the plan (`docs/superpowers/plans/2026-12-22-features-as-leaves.md`): the
+captures' flow behind a `Children` handle (designed in the notes, not built), the clipboard, voice,
+L3 (the launcher as one object, the notification and quick panels' state back to their features) and L4 (the `draw/` folder or its removal). A new
+feature must be a leaf from its first commit: its object, its `Out`, one mapper in `startup/route/`.
+
 #### Where each feature stands
 
-Each move updates its row. "Moved" means the feature lives in `features/`; it does not mean it is a leaf yet. No feature is one today: the leaf batches (pilot, B1, N, L1 to L4) convert them, and a column for it is added when the first one lands.
+Each move updates its row. "Moved" means the feature lives in `features/`; it does not mean it is a leaf yet. Leaves today (an `Out` answered through a mapper of `startup/route/`, or its own object): battery, auto, privacy, hooks, dnd, displays, config errors, Shield, the OSD, the wallpaper, the calendar, resources, power, timer and media popups, and the area selector and colour picker; the launcher, quick settings, notifications, the notepad's key and the failed-units notice are partly converted; the clipboard, voice, tray, tools, settings and Wi-Fi are not. A new feature must be a leaf.
 
 | Feature | Where it is | Moved |
 |---|---|---|
-| Battery (the model, a feature of the bar and the panel) | `features/battery/` (`mod.rs` the model, `config.rs`, `bus.rs` the UPower reader, `charge/mod.rs` and `charge/act/mod.rs` the charge limit, `alert.rs` the low-battery alerts, `app.rs` the object that holds the alerts and the charge tap and feeds them, `chip/mod.rs` the bar's chip and tooltip, `panel.rs` the quick settings row) | yes |
+| Battery (the model, a feature of the bar and the panel) | `features/battery/` (`mod.rs` the model, `config.rs`, `bus.rs` the UPower reader, `charge/mod.rs` and `charge/act/mod.rs` the charge limit, `alert.rs` the low-battery alerts, `app/mod.rs` the object that holds the alerts and the charge tap and feeds them, `chip/mod.rs` the bar's chip and tooltip, `panel/mod.rs` the quick settings row) | yes |
 | [Automatic behaviours](features/auto.md) | `features/auto/` (`config.rs` the `[auto]` table; `power.rs`, `shield.rs`, `headset/mod.rs`, `night.rs` the pure machines; `gamma/mod.rs` the one file that speaks `zwlr_gamma_control_v1`; `app.rs` the glue, `AutoApp`) | yes |
 | [Bar](features/bar.md) | `segments/mod.rs`, `modules/mod.rs`, `layout.rs`, `grid.rs`, `painter/mod.rs`, `background.rs`, `state.rs` | no |
 | [Calendar](features/calendar.md) | `features/calendar/` | yes |
@@ -606,7 +618,7 @@ Each move updates its row. "Moved" means the feature lives in `features/`; it do
 | [Timer](features/timer.md) | `features/timer/` | yes |
 | [Tools menu](features/tools-menu.md) | `features/tools/` | yes |
 | [Tray](features/tray.md) | `features/tray/` (`app/mod.rs`, `bridge/mod.rs`, `menu_app/mod.rs`), `session_bus/` | yes |
-| [Wallpaper](features/wallpaper.md) | `features/wallpaper/` (`mod.rs` the pure picker, `decode.rs` and `job/mod.rs` the pure parts, `surface.rs` a backdrop, `app.rs` the glue); `state_file.rs` stays at the root, shared by several features | yes |
+| [Wallpaper](features/wallpaper.md) | `features/wallpaper/` (`mod.rs` the pure picker, `decode/mod.rs` and `job/mod.rs` the pure parts, `surface.rs` a backdrop, `app/mod.rs` the leaf); `state_file.rs` stays at the root, shared by several features | yes |
 | [Wi-Fi](features/quick-settings.md) (the quick panel's list) | `features/wifi/` (`mod.rs` the list, `attempt.rs` the connection attempt, `follow.rs` the attempt that outlives the panel, `rows.rs` the rows and the `share` tag), `alpheus-wifi-qr` for the QR card, `sources/dbus/wifi/mod.rs` | yes |
 
 ### The core
