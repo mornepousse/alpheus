@@ -40,7 +40,6 @@
 //! the same popup").
 
 use crate::actions::{Button, Wheel};
-use crate::features::media::MediaPopup;
 use crate::features::notify::Panel;
 use crate::features::quick::Quick;
 use crate::grid::Target;
@@ -206,7 +205,7 @@ pub enum PopupBody {
     /// One row of text.
     Tooltip(String),
     /// The media module's popup (title, time, buttons, players).
-    Media(MediaPopup),
+    Media,
     /// The notifications panel under the bell (the media card, the history, DND, Clear all).
     Panel(Panel),
     /// The quick settings panel, boxed: it is several times the other bodies' size.
@@ -259,7 +258,7 @@ impl PopupBody {
     pub fn module_popup(&self) -> Option<ModulePopup> {
         match self {
             PopupBody::Calendar => Some(ModulePopup::Calendar),
-            PopupBody::Media(_) => Some(ModulePopup::Media),
+            PopupBody::Media => Some(ModulePopup::Media),
             PopupBody::Panel(_) => Some(ModulePopup::Panel),
             PopupBody::Quick(_) => Some(ModulePopup::Quick),
             PopupBody::Power => Some(ModulePopup::Power),
@@ -474,7 +473,10 @@ impl App {
                 let out = self.calendar.key(k);
                 self.popup.calendar(out);
             }
-            PopupBody::Media(_) => self.media_key(k),
+            PopupBody::Media => {
+                let action = self.media.key(self.bus.media().map(|m| m.players()), k);
+                self.media_action(action);
+            }
             PopupBody::Panel(_) => self.panel_key(k),
             PopupBody::Quick(_) => self.quick_key(k),
             PopupBody::Power => {
@@ -536,7 +538,10 @@ impl App {
                 let out = self.calendar.pointer(kind);
                 self.popup.calendar(out);
             }
-            PopupBody::Media(_) => self.media_pointer(cell, kind),
+            PopupBody::Media => {
+                let action = self.media.pointer(self.bus.media().map(|m| m.players()), cell, kind);
+                self.media_action(action);
+            }
             PopupBody::Panel(_) => self.panel_pointer(cell, kind),
             PopupBody::Quick(_) => self.quick_pointer(cell, kind),
             PopupBody::Power => {

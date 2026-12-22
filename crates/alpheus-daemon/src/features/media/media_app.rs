@@ -1,5 +1,6 @@
-//! The media popup's redraw tick on the daemon: one timer, armed only while the popup is open (or
-//! the panel shows its card) and the active player plays, up to the track's end.
+//! The media module as a leaf: the popup's state, and its redraw tick: one timer, armed only while
+//! the popup is open (or the panel shows its card) and the active player plays, up to the track's
+//! end. A key or a press answers a `MediaAction`; the players are handed in, never read from the bus.
 //!
 //! Never: arm the tick at rest, or for a paused player (`sync_tick` takes `due` from
 //! `popup::player_tick`, which says None for both); move an armed tick that is still ahead.
@@ -7,19 +8,68 @@
 //! See: docs/features/media.md, docs/decisions.md ("The media popup computes the position, and
 //! reads it only while open")
 
+use crate::actions::Button;
 use crate::deadline::DeadlineTimer;
-use crate::features::media::popup::next_deadline;
+use crate::features::media::popup::{self, MediaAction, MediaPopup, next_deadline};
+use crate::features::media::Players;
+use crate::keys::Key;
+use crate::list::Boxed;
+use crate::shell::popup::PopupPointer;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::{Duration, Instant};
 
 /// The media module's state on the daemon: its tick.
 pub(crate) struct MediaApp {
+    /// The popup's selection, from the ask to the close: nothing while closed.
+    popup: Option<MediaPopup>,
     tick: DeadlineTimer,
 }
 
 impl MediaApp {
     pub(crate) fn new() -> MediaApp {
-        MediaApp { tick: DeadlineTimer::new() }
+        MediaApp { popup: None, tick: DeadlineTimer::new() }
+    }
+
+    /// The popup made for an open, and its first rows; None without a shown player (the module is
+    /// shown only for one, so this is a race: the player stopped between the draw and the click).
+    pub(crate) fn open(&mut self, players: &Players, now: Instant) -> Option<Boxed> {
+        players.shown().next()?;
+        let popup = MediaPopup::new(players);
+        let rows = popup::rows(players, &popup, now, popup::WIDTH);
+        self.popup = Some(popup);
+        Some(rows)
+    }
+
+    /// ↑ ↓ ← →, Enter, Escape. Nothing without a popup or the players.
+    pub(crate) fn key(&mut self, players: Option<&Players>, k: Key) -> MediaAction {
+        match (self.popup.as_mut(), players) {
+            (Some(p), Some(players)) => popup::key(p, players, k),
+            _ => MediaAction::Nothing,
+        }
+    }
+
+    /// A left press on a button or a player does what Enter does; the pointer over one selects it.
+    pub(crate) fn pointer(&mut self, players: Option<&Players>, cell: Option<(u16, u16)>, kind: PopupPointer) -> MediaAction {
+        let (Some(p), Some(players), Some(c)) = (self.popup.as_mut(), players, cell) else { return MediaAction::Nothing };
+        match kind {
+            PopupPointer::Press(Button::Left) => popup::press(p, players, c, popup::WIDTH),
+            PopupPointer::Motion => popup::hover(p, players, c, popup::WIDTH),
+            _ => MediaAction::Nothing,
+        }
+    }
+
+    /// The popup's rows for the players as they are now (the selection follows them); None when
+    /// no player is shown any more, or no popup is held: the popup is to close.
+    pub(crate) fn rows(&mut self, players: Option<&Players>, now: Instant) -> Option<Boxed> {
+        let (p, players) = (self.popup.as_mut()?, players?);
+        players.shown().next()?;
+        p.fit(players);
+        Some(popup::rows(players, p, now, popup::WIDTH))
+    }
+
+    /// The popup went or was refused: its selection is dropped.
+    pub(crate) fn closed(&mut self) {
+        self.popup = None;
     }
 
     /// Arms the tick `due` from `now` (None: none is due, so the tick is removed); one armed and

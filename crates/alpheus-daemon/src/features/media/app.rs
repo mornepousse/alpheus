@@ -9,14 +9,12 @@
 //! See: docs/features/media.md, and
 //! docs/decisions.md ("The media popup computes the position, and reads it only while open").
 
-use crate::actions::Button;
-use crate::features::media::popup::{MediaAction, MediaPopup};
-use crate::features::media::{self, MediaView, Players};
-use crate::keys::Key;
+use crate::features::media::popup::MediaAction;
+use crate::features::media::{self, MediaView};
 use crate::log::write as log;
 use crate::session_bus::mpris::Mpris;
 use crate::shell::host::OpenAsk;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose};
 use crate::state::Msg;
 use crate::wayland::App;
 use std::time::Instant;
@@ -51,24 +49,8 @@ impl App {
         // empty framed popup would open.
         let Some(mpris) = self.bus.media() else { return };
         let players = Mpris::players(mpris);
-        if players.shown().next().is_none() {
-            return;
-        }
-        let popup = MediaPopup::new(players);
-        let rows = media::popup::rows(players, &popup, now, media::popup::WIDTH);
-        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Media(popup), Input::Grab, rows));
-    }
-
-    /// `f` on the open media popup and the players; Nothing when either is missing.
-    pub(crate) fn media_with(&mut self, f: impl FnOnce(&mut MediaPopup, &Players) -> MediaAction) -> MediaAction {
-        // Taking the three fields out of `self` at once lets the borrow checker see that the popup
-        // (changed) and the players (only read) are different things.
-        let App { bus, popup, .. } = self;
-        let Some(mpris) = bus.media() else { return MediaAction::Nothing };
-        match popup.body_mut() {
-            Some(PopupBody::Media(p)) => f(p, mpris.players()),
-            _ => MediaAction::Nothing,
-        }
+        let Some(rows) = self.media.open(players, now) else { return };
+        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Media, Input::Grab, rows));
     }
 
     /// Carries out what a key or a press asked of the popup.
@@ -117,22 +99,7 @@ impl App {
             self.media_timer_sync();
             return;
         }
-        let now = Instant::now();
-        let rows = {
-            // As in `media_with`: the popup is changed (`fit`), the players only read.
-            let App { bus, popup, .. } = &mut *self;
-            match (bus.media(), popup.body_mut()) {
-                (Some(mpris), Some(body)) => match body {
-                    PopupBody::Media(p) if mpris.players().shown().next().is_some() => {
-                        let players = mpris.players();
-                        p.fit(players);
-                        Some(media::popup::rows(players, p, now, media::popup::WIDTH))
-                    }
-                    _ => None,
-                },
-                _ => None,
-            }
-        };
+        let rows = self.media.rows(self.bus.media().map(|m| m.players()), Instant::now());
         let Some(rows) = rows else {
             self.popup_close(PopupClose::PlayerGone);
             return;
@@ -165,28 +132,11 @@ impl App {
         app.panel_refresh();
     }
 
-    /// ↑ ↓ ← →, Enter, Escape.
-    pub(crate) fn media_key(&mut self, k: Key) {
-        let action = self.media_with(|p, players| media::popup::key(p, players, k));
-        self.media_action(action);
-    }
-
-    /// A left press on a button or a player does what Enter does; the pointer over one selects it.
-    pub(crate) fn media_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
-        let action = match (kind, cell) {
-            (PopupPointer::Press(Button::Left), Some(c)) => {
-                self.media_with(|p, players| media::popup::press(p, players, c, media::popup::WIDTH))
-            }
-            (PopupPointer::Motion, Some(c)) => self.media_with(|p, players| media::popup::hover(p, players, c, media::popup::WIDTH)),
-            _ => return,
-        };
-        self.media_action(action);
-    }
-
     /// The media popup or the panel (its card follows the same Seeked rule and tick) went, whatever
     /// closed it (`popup_close`): the Seeked rule goes and the tick with it — `media_timer_sync` sees
     /// no popup now.
     pub(crate) fn media_closed(&mut self) {
+        self.media.closed();
         self.mpris_do(|m, out| m.popup_closed(out));
         self.media_timer_sync();
     }

@@ -151,7 +151,7 @@ impl Popups {
 
     /// Whether the open popup is the media popup.
     pub(crate) fn media_shown(&self) -> bool {
-        matches!(self.body(), Some(PopupBody::Media(_)))
+        matches!(self.body(), Some(PopupBody::Media))
     }
 
     /// Whether the open popup is the power menu.

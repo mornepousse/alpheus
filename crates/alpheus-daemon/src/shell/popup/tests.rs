@@ -44,7 +44,6 @@ fn the_power_menu_reads_the_top_rows_digits_by_position() {
 #[test]
 fn every_module_body_names_its_popup_and_the_others_none() {
     use crate::config::{NotificationsConfig, QuickConfig};
-    use crate::features::media::Players;
     use crate::features::notify::Center;
     use crate::features::quick::Live;
     let config = QuickConfig::default();
@@ -66,7 +65,7 @@ fn every_module_body_names_its_popup_and_the_others_none() {
     let center = Center::new(&NotificationsConfig::default(), false);
     let bodies = [
         (PopupBody::Calendar, Some(ModulePopup::Calendar)),
-        (PopupBody::Media(MediaPopup::new(&Players::default())), Some(ModulePopup::Media)),
+        (PopupBody::Media, Some(ModulePopup::Media)),
         (PopupBody::Panel(Panel::new(&center, None, 40)), Some(ModulePopup::Panel)),
         (
             PopupBody::Quick(Box::new(Quick::new(crate::features::quick::Focus::Top, &live, Vec::new(), None, [None; 2], 40))),
@@ -102,7 +101,7 @@ fn only_a_left_press_on_the_clock_toggles_its_popup() {
     for b in [Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
         assert_eq!(ModulePopup::of(&media, b, false), None, "{b:?}");
     }
-    let body = PopupBody::Media(MediaPopup { selected: 0, button: 1, chosen: None });
+    let body = PopupBody::Media;
     assert_eq!(body.module_popup(), Some(ModulePopup::Media), "a second press on the module only closes it");
 }
 

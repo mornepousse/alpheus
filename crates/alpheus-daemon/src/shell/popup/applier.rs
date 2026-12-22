@@ -90,6 +90,7 @@ impl App {
                 Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Resources)), .. } => self.resources.closed(),
                 Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Power)), .. } => self.power_closed(),
                 Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Timer)), .. } => self.timer_closed(),
+                Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Media)), .. } => self.media.closed(),
                 Answer::Refused { asked: Asked::Popup(PopupKind::Tooltip), .. } => self.menu.tooltip_refused(&self.popup),
                 // A menu a later ask replaced is that ask's to end; the others leave nothing started.
                 Answer::Refused { asked: Asked::Popup(PopupKind::Menu), why, .. } if !matches!(why, Refusal::Superseded(_)) => {
