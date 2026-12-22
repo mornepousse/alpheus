@@ -162,7 +162,10 @@ fn smart_audio_reads_the_players_through_the_root_and_controls_one_named_player(
     let files = source_files();
     let app = files.iter().find(|(p, _)| p == "features/auto/app/mod.rs").expect("features/auto/app/mod.rs");
     let code = production_code_without_comments(&app.1);
-    assert!(code.contains("mpris.control_player(out, &unique, control)"), "one named player, never the active one");
+    // A player's order is carried out by the root's mapper (`map_auto`), by the player's unique name.
+    let outs = files.iter().find(|(p, _)| p == "startup/route/outs.rs").expect("startup/route/outs.rs");
+    let mapped = production_code_without_comments(&outs.1);
+    assert!(mapped.contains("mpris.control_player(out, &unique, control)"), "one named player, never the active one");
     // The players are read through the media consumer, lent by the root's closure (`BusApp::read_players`).
     assert!(code.contains("hear(headset, s.as_ref(), Instant::now(), read)"), "`on_message` reads the players through `hear`");
     let bus = files.iter().find(|(p, _)| p == "startup/bus/mod.rs").expect("startup/bus/mod.rs");
