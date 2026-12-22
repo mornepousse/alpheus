@@ -1,7 +1,8 @@
 use super::*;
-use crate::features::media::{Status, Value};
 use crate::session_bus::bus::Method;
 use crate::session_bus::bus::testing::FakeOutbox;
+use crate::session_bus::codec::Value;
+use crate::session_bus::mpris::players::Status;
 use std::cell::RefCell;
 
 thread_local! {
@@ -20,9 +21,16 @@ fn lines(pattern: &str) -> usize {
 const TIDEWAVE: &str = "org.mpris.MediaPlayer2.tidewave";
 const LANTERN: &str = "org.mpris.MediaPlayer2.lanternfm";
 
+/// The bar's view as these tests need one: the active player's state and its title, whole. The
+/// media feature's own view is tested there.
+fn shown(players: &Players, _: u16) -> Option<MediaView> {
+    let p = players.active()?;
+    Some(MediaView { playing: p.status == Status::Playing, title: p.track.title.clone().unwrap_or_default() })
+}
+
 fn started() -> (FakeOutbox, Mpris) {
     let mut out = FakeOutbox::default();
-    let m = Mpris::start_logged(&mut out, &MediaConfig::default(), note);
+    let m = Mpris::start_logged(&mut out, &MediaConfig::default(), note).with_view(shown);
     (out, m)
 }
 

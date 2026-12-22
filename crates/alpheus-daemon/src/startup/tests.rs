@@ -1,6 +1,7 @@
+use super::feed::messages;
 use super::*;
 use crate::features::battery::PowerState;
-use crate::sources::dbus::{Domain, SystemState, messages};
+use crate::sources::dbus::{Domain, SystemState};
 use alpheus_compositor::compositor::example;
 use alpheus_config::config::{ModuleId, OsdKind, ResourcesConfig};
 use alpheus_sources::system::*;

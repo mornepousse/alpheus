@@ -102,86 +102,12 @@ fn an_outage_is_an_error() {
     assert_eq!(read(&mut bus, &[]).unwrap_err().kind(), io::ErrorKind::Other, "a timeout is not an access point gone");
 }
 
-mod session {
-    use super::*;
-    use crate::sources::dbus::fake::signal;
-    use crate::sources::dbus::tap::UnitsTap;
-    use crate::sources::dbus::{Domain, DomainLog, PROPERTIES, SessionOptions, SystemState, messages, session};
-    use crate::state::Msg;
-    use std::collections::VecDeque;
-
-    /// A session over the network domain until the script ends, every publication accepted.
-    fn over(bus: &mut FakeBus, trusted: Option<&[String]>) -> Vec<SystemState> {
-        let mut seen = Vec::new();
-        let (wifi, bt, vpn) = (bus.tap.clone(), bus.bt_tap.clone(), bus.vpn_tap.clone());
-        let log = &mut DomainLog::default();
-        let opts = SessionOptions { trusted: trusted.map(Trusted::new), ..SessionOptions::default() };
-        let _ = session(
-            bus,
-            &[Domain::Network],
-            log,
-            &wifi,
-            &bt,
-            &vpn,
-            &UnitsTap::default(),
-            opts,
-            &mut |s| {
-                seen.push(s);
-                true
-            },
-            &mut || true,
-            None,
-        );
-        seen
-    }
-
-    fn cafe(bus: &mut FakeBus) {
-        bus.props_mut(&format!("{AP}/10"), ACCESS_POINT).0.insert("Ssid".into(), Prop::Bytes(b"Cafe-Libre".to_vec()));
-    }
-
-    #[test]
-    fn no_trusted_list_no_read() {
-        let mut bus = on("Maison-Test");
-        bus.script = VecDeque::from([(signal(PATH, PROPERTIES, "PropertiesChanged", None), cafe as fn(&mut FakeBus))]);
-        let states = over(&mut bus, None);
-        assert!(!states.is_empty());
-        assert!(states.iter().all(|s| s.uplink.is_none()), "nothing read, nothing published");
-        assert!(states.into_iter().flat_map(|s| messages(Some(s))).all(|m| !matches!(m, Msg::Uplink(_))), "no Msg::Uplink without the key");
-        assert!(bus.calls.iter().all(|c| !c.contains("AccessPoint")), "the access point is never read: {:?}", bus.calls);
-    }
-
-    #[test]
-    fn the_uplink_is_read_at_the_start_and_at_each_network_signal() {
-        let mut bus = on("Maison-Test");
-        bus.script = VecDeque::from([(signal(PATH, PROPERTIES, "PropertiesChanged", None), cafe as fn(&mut FakeBus))]);
-        let trusted = names(&["Maison-Test"]);
-        let states = over(&mut bus, Some(&trusted));
-        let read: Vec<_> = states.iter().map(|s| s.uplink).collect();
-        assert_eq!(read, [Some(Uplink::Wifi { id: 9, trusted: true }), Some(Uplink::Wifi { id: 9, trusted: false })]);
-        let last = messages(states.last().cloned()).last();
-        assert_eq!(last, Some(Msg::Uplink(Uplink::Wifi { id: 9, trusted: false })), "the uplink rides last");
-    }
-
-    #[test]
-    fn an_unreadable_access_point_publishes_no_uplink() {
-        let mut bus = on("Maison-Test");
-        bus.props.remove(&(format!("{AP}/10"), ACCESS_POINT.to_string()));
-        let trusted = names(&["Maison-Test"]);
-        let states = over(&mut bus, Some(&trusted));
-        assert!(states.iter().all(|s| s.uplink.is_none()));
-        assert!(
-            states.into_iter().flat_map(|s| messages(Some(s))).all(|m| !matches!(m, Msg::Uplink(_))),
-            "no message, the machine keeps the last verdict"
-        );
-    }
-}
-
 #[test]
 fn the_options_carry_the_list_only_with_the_key() {
     use alpheus_config::config::BarConfig;
 
-    use crate::features::auto::ShieldAuto;
     use crate::sources::dbus::{SessionOptions, Trusted};
+    use alpheus_config::config::ShieldAuto;
     let mut config = BarConfig::default();
     assert!(SessionOptions::of(&config).trusted.is_none(), "no key, no list, no read");
     config.auto.shield = Some(ShieldAuto { trusted_wifi: names(&[]) });

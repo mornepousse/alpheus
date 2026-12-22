@@ -4,8 +4,7 @@ use super::fake::{
 use super::props::Prop;
 use super::wifi::WifiChange;
 use super::*;
-use crate::features::battery::DISPLAY_DEVICE;
-use crate::state::Msg;
+use crate::sources::dbus::upower::DISPLAY_DEVICE;
 use alpheus_sources::system::*;
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -13,10 +12,6 @@ use std::time::Duration;
 
 fn workstation_network() -> NetState {
     NetState::Online { link: Link::Ethernet, vpns: 2, reach: Reach::Full, connectivity: 4 }
-}
-
-fn messages(s: Option<SystemState>) -> Vec<Msg> {
-    super::messages(s).collect()
 }
 
 fn wifi_primary(b: &mut FakeBus) {
@@ -640,17 +635,6 @@ fn a_device_connecting_in_the_detail_reaches_the_bar_and_the_panel() {
 }
 
 #[test]
-fn messages_has_eight_and_the_panels_are_none_when_down() {
-    assert_eq!(messages(None).len(), 8);
-    assert_eq!(messages(None)[5], Msg::Bt { open: None, state: None });
-    assert_eq!(messages(None)[6], Msg::Vpn { open: None, state: None });
-    let bt = SystemState { bt: Some(BtView::default()), bt_open: 4, ..SystemState::default() };
-    assert_eq!(messages(Some(bt))[5], Msg::Bt { open: Some(4), state: Some(BtView::default()) });
-    let vpn = SystemState { vpn: Some(VpnState::default()), vpn_open: 3, ..SystemState::default() };
-    assert_eq!(messages(Some(vpn))[6], Msg::Vpn { open: Some(3), state: Some(VpnState::default()) });
-}
-
-#[test]
 fn a_bluetooth_outage_resends_no_bt_view() {
     let shown = SystemState { bt: Some(BtView::default()), bt_open: 2, ..SystemState::default() };
     for (domain, expected) in [(Domain::Bluetooth, SystemState { bt: None, ..shown.clone() }), (Domain::Battery, shown.clone())] {
@@ -670,44 +654,6 @@ fn a_bluetooth_outage_resends_no_bt_view() {
         );
         assert_eq!(sends.borrow()[1], Some(expected), "{domain:?} down");
     }
-}
-
-#[test]
-fn messages_for_the_bar() {
-    assert_eq!(
-        messages(None),
-        [
-            Msg::Network(None),
-            Msg::Bluetooth(None),
-            Msg::Battery(None),
-            Msg::Profile(None),
-            Msg::Wifi { open: None, state: None },
-            Msg::Bt { open: None, state: None },
-            Msg::Vpn { open: None, state: None },
-            Msg::Units(None)
-        ],
-        "bus down: \"–\" everywhere"
-    );
-    let s = SystemState {
-        network: Some(NetState::Offline),
-        bluetooth: None,
-        battery: Some(PowerState::default()),
-        power: Some(ProfileState::default()),
-        ..SystemState::default()
-    };
-    assert_eq!(
-        messages(Some(s)),
-        [
-            Msg::Network(Some(NetState::Offline)),
-            Msg::Bluetooth(None),
-            Msg::Battery(Some(PowerState::default())),
-            Msg::Profile(Some(ProfileState::default())),
-            Msg::Wifi { open: Some(0), state: None },
-            Msg::Bt { open: Some(0), state: None },
-            Msg::Vpn { open: Some(0), state: None },
-            Msg::Units(None)
-        ]
-    );
 }
 
 #[test]
@@ -1442,7 +1388,7 @@ fn a_refused_activation_is_not_retried_and_leaves_the_session_alone() {
 
 #[test]
 fn the_activation_is_logged_with_fixed_words() {
-    use crate::features::battery::activate_if_absent;
+    use crate::sources::dbus::upower::activate_if_absent;
     let mut bus = FakeBus::workstation();
     bus.owners.remove(UPOWER);
     let mut lines = Vec::new();

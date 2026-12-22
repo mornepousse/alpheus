@@ -52,15 +52,14 @@ mod busctl_wire;
 #[cfg(test)]
 pub mod fake;
 
+use alpheus_base::log::write as log;
 use alpheus_paint::memory::release_memory;
 use alpheus_sources::supervise::{Backoff, STABLE_DURATION, SourceGuard, prefixed};
-use alpheus_vocab::vocab::PowerState;
-use alpheus_base::log::write as log;
 use alpheus_sources::system::{BtScope, BtState, BtView, NetState, ProfileState, Saved, VpnScope, VpnState, WifiScope, WifiState};
+use alpheus_vocab::vocab::PowerState;
 pub use bluetooth::{bluez, bt};
 use bt::{BtReader, BtTap};
 use charge::{ChargeAct, Charging, DbusChargeAct, Keeper};
-use upower::Limitable;
 use props::{Objects, Props};
 use std::io;
 use std::marker::PhantomData;
@@ -69,17 +68,16 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use units::UnitsOptions;
 pub use uplink::{Trusted, Uplink};
+use upower::Limitable;
 use vpn::{VpnReader, VpnTap};
 use wifi::{WifiReader, WifiTap};
 
 pub use outage::{DomainLog, Outage, is_service_gone, optional, service_gone};
 use outage::{outage_of, tag, worth_logging};
 use run::run_supervised;
-#[cfg(test)]
-use session::{bt_into, wifi_into};
 pub use session::session;
 #[cfg(test)]
-pub use crate::startup::messages;
+use session::{bt_into, wifi_into};
 #[cfg(test)]
 use session::{read, read_all};
 use signal::under;

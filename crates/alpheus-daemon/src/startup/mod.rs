@@ -743,4 +743,6 @@ pub use feed::*;
 pub(crate) use shield::resolve_shield;
 pub use wanted::*;
 #[cfg(test)]
+mod feed_tests;
+#[cfg(test)]
 mod tests;

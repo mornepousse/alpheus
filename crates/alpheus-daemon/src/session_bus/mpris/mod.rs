@@ -25,9 +25,9 @@ pub mod players;
 use super::bus::{Call, CallError, CallId, Outbox};
 use super::codec::{Reply, Signal, Value};
 use super::{MPRIS_OWNER_RULE, MPRIS_PROPERTIES_RULE, MPRIS_SEEKED_RULE};
+use alpheus_config::config::MediaConfig;
 use alpheus_vocab::vocab::{Control, MediaView};
 use players::{MAX_PLAYERS, MPRIS_PREFIX, Need, Players, PositionSync, Status};
-use alpheus_config::config::MediaConfig;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::time::Instant;
@@ -67,13 +67,9 @@ pub type ViewFn = fn(&Players, u16) -> Option<MediaView>;
 
 /// No builder given: no view. Under `cfg(test)` the media feature's own, so the base tests of this
 /// file keep reading the view they were written against (the mover gives them `with_view`).
-#[cfg(not(test))]
 fn no_view(_: &Players, _: u16) -> Option<MediaView> {
     None
 }
-
-#[cfg(test)]
-use crate::features::media::view as no_view;
 
 pub struct Mpris {
     players: Players,

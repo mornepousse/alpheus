@@ -1,7 +1,8 @@
 use super::*;
 use crate::features::battery::{Battery, Charge, PowerState};
 use crate::features::notify::NotifyView;
-use crate::sources::dbus::{SystemState, Uplink, messages};
+use crate::sources::dbus::{SystemState, Uplink};
+use crate::startup::messages;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;

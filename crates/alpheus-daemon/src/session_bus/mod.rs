@@ -244,7 +244,7 @@ mod tests {
             )
         );
         assert_eq!(MPRIS_SEEKED_RULE, format!("type='signal',interface='{MPRIS_PLAYER_INTERFACE}',member='Seeked',path='{MPRIS_PATH}'"));
-        assert_eq!(format!("{MPRIS_INTERFACE}."), crate::features::media::MPRIS_PREFIX, "the namespace is the prefix without its dot");
+        assert_eq!(format!("{MPRIS_INTERFACE}."), mpris::players::MPRIS_PREFIX, "the namespace is the prefix without its dot");
     }
 
     /// The server's identity: one name, object and interface; what it

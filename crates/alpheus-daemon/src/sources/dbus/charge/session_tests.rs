@@ -4,8 +4,7 @@ use super::*;
 use crate::sources::dbus::SessionOptions;
 use crate::sources::dbus::fake::{FakeBus, FakeChargeAct, Step, UPOWER_OWNER, signal, with_names};
 use crate::sources::dbus::props::Prop;
-use crate::sources::dbus::{Domain, DomainLog, LOGIN1_MANAGER, PROPERTIES, Signal, SystemState, UPOWER, UnitsTap, messages, session};
-use crate::state::Msg;
+use crate::sources::dbus::{Domain, DomainLog, LOGIN1_MANAGER, PROPERTIES, Signal, SystemState, UPOWER, UnitsTap, session};
 use std::cell::RefCell;
 use std::io;
 
@@ -103,15 +102,9 @@ fn limited(s: &SystemState) -> Option<bool> {
     s.battery.as_ref().and_then(|b| b.limit).map(|l| l.limited)
 }
 
+/// The keeper's one-shot flag, as it rides with a battery that has a limit.
 fn one_shot(s: &SystemState) -> bool {
-    messages(Some(s.clone()))
-        .into_iter()
-        .find_map(|m| match m {
-            Msg::Battery(b) => b,
-            _ => None,
-        })
-        .and_then(|b| b.limit)
-        .is_some_and(|l| l.one_shot)
+    s.charge_one_shot && s.battery.as_ref().is_some_and(|b| b.limit.is_some())
 }
 
 fn sent(act: &FakeChargeAct) -> Vec<(String, Vec<String>, bool)> {
@@ -241,7 +234,7 @@ fn a_failed_reread_after_a_refused_full_charge_still_clears_the_one_shot() {
     let steps: &[Step] = &[
         (Signal::poke(), ask_full),
         (Signal::poke(), |b| {
-            b.failing.insert(crate::features::battery::DISPLAY_DEVICE.into());
+            b.failing.insert(crate::sources::dbus::upower::DISPLAY_DEVICE.into());
         }),
     ];
     let (seen, end) = run_charging_to_its_end(&mut bus, Some(true), &act, steps);
