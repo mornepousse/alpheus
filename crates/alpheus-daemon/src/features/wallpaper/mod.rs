@@ -13,6 +13,7 @@ pub(crate) use app::Out;
 
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
+pub use crate::state_file::is_plain_name;
 
 /// At most this many names listed: the level's bound (about 100 KB of names).
 pub const MAX_FILES: usize = 2000;
@@ -104,12 +105,6 @@ pub fn is_image_name(name: &str) -> bool {
         Some((stem, ext)) => !stem.is_empty() && EXTENSIONS.iter().any(|e| e.eq_ignore_ascii_case(ext)),
         None => false,
     }
-}
-
-/// Whether `name` names an entry of the folder itself: not empty, no `/`, no NUL, not `.` or `..`.
-/// A remembered or chosen name passes this before it is joined to the folder.
-pub fn is_plain_name(name: &str) -> bool {
-    !name.is_empty() && name != "." && name != ".." && !name.contains(['/', '\0'])
 }
 
 /// The folder's images by name, sorted; `cut` when there were more than the cap.

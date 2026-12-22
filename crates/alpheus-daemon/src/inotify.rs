@@ -23,11 +23,11 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 /// `struct inotify_event`'s fixed part: wd, mask, cookie, len, 4 bytes each.
-pub(crate) const HEADER: usize = 16;
+pub const HEADER: usize = 16;
 
 /// One inotify record.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Event<'a> {
+pub struct Event<'a> {
     pub wd: i32,
     pub mask: u32,
     /// The entry's name without its NUL padding; empty for an event on the watched directory itself.
@@ -35,7 +35,7 @@ pub(crate) struct Event<'a> {
 }
 
 /// The records of a read(2) buffer, in order; a truncated tail is dropped (never a panic).
-pub(crate) struct Events<'a>(pub(crate) &'a [u8]);
+pub struct Events<'a>(pub &'a [u8]);
 
 impl<'a> Iterator for Events<'a> {
     type Item = Event<'a>;
@@ -52,13 +52,13 @@ impl<'a> Iterator for Events<'a> {
 }
 
 /// An inotify instance.
-pub(crate) struct Inotify {
+pub struct Inotify {
     fd: OwnedFd,
 }
 
 impl Inotify {
     /// A new instance. Err: one line for the log.
-    pub(crate) fn new() -> Result<Inotify, String> {
+    pub fn new() -> Result<Inotify, String> {
         // SAFETY: inotify_init1 only takes flags; it returns a new descriptor or -1.
         let raw = unsafe { libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC) };
         if raw < 0 {
@@ -69,12 +69,12 @@ impl Inotify {
     }
 
     /// A duplicate of the inotify fd for the event loop (the same instance: reading either drains both).
-    pub(crate) fn watch_fd(&self) -> io::Result<OwnedFd> {
+    pub fn watch_fd(&self) -> io::Result<OwnedFd> {
         self.fd.try_clone()
     }
 
     /// Watches `path` with `mask`; the watch descriptor.
-    pub(crate) fn add(&self, path: &Path, mask: u32) -> io::Result<i32> {
+    pub fn add(&self, path: &Path, mask: u32) -> io::Result<i32> {
         let c = CString::new(path.as_os_str().as_bytes()).map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))?;
         // SAFETY: a NUL-terminated path that lives through the call, and this instance's own fd.
         let wd = unsafe { libc::inotify_add_watch(self.fd.as_raw_fd(), c.as_ptr(), mask) };
@@ -82,13 +82,13 @@ impl Inotify {
     }
 
     /// Drops this instance's watch `wd`; EINVAL (the kernel already dropped it, IN_IGNORED) is harmless.
-    pub(crate) fn rm(&self, wd: i32) {
+    pub fn rm(&self, wd: i32) {
         // SAFETY: removes a watch of this instance by number; nothing is read or written through it.
         unsafe { libc::inotify_rm_watch(self.fd.as_raw_fd(), wd) };
     }
 
     /// Reads every queued chunk of records (until EAGAIN) and hands each to `f` (see `Events`).
-    pub(crate) fn drain(&self, mut f: impl FnMut(&[u8])) {
+    pub fn drain(&self, mut f: impl FnMut(&[u8])) {
         let mut buf = [0u8; 4096];
         loop {
             // SAFETY: read(2) writes at most `buf.len()` bytes into a buffer this function owns.
