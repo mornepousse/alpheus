@@ -69,6 +69,18 @@ pub const POWER: char = '\u{23fb}';
 pub const FILE_ICON: char = '\u{f0224}';
 pub const FOLDER_ICON: char = '\u{f024b}';
 
+// The glyphs of the pill and of the timer, drawn by the painter: Material Design glyphs of the
+// Nerd Font, checked by name in the post table of JetBrainsMonoNerdFontMono-Regular.ttf (3.4.0).
+// `\u{f036c}` is the character with that code; the comment is the icon's name.
+pub const MIC_ON: char = '\u{f036c}'; // md-microphone
+pub const MIC_OFF: char = '\u{f036d}'; // md-microphone_off
+pub const BRIGHTNESS: char = '\u{f00e0}'; // md-brightness_7 (a sun)
+pub const WORK: char = '\u{f051f}'; // md-timer_sand
+pub const BREAK: char = '\u{f0176}'; // md-coffee
+pub const STOPWATCH: char = '\u{f13ab}'; // md-timer
+pub const PLUS: char = '\u{f0415}'; // md-plus
+pub const STOP: char = '\u{f04db}'; // md-stop
+
 /// The table's glyph for `class` (substring of the lowercased class, first match wins); None when
 /// nothing matches, so a notification can fall back to its category, then a letter.
 pub fn find(class: &str) -> Option<char> {

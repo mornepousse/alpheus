@@ -30,11 +30,8 @@ use std::time::{Duration, Instant};
 pub const GRACE: Duration = Duration::from_secs(1);
 /// Cells the percentage takes: "100%", " 64%", "255%".
 pub const PERCENT_CELLS: u16 = 4;
-// Material Design glyphs of the Nerd Font, checked by name in the post table of
-// JetBrainsMonoNerdFontMono-Regular.ttf (3.4.0). `\u{f036c}` is the character with that code.
-pub const MIC_ON: char = '\u{f036c}'; // md-microphone
-pub const MIC_OFF: char = '\u{f036d}'; // md-microphone_off
-pub const BRIGHTNESS: char = '\u{f00e0}'; // md-brightness_7 (a sun)
+// The pill's glyphs are the bar's (`icons.rs`): the painter draws them.
+pub use crate::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 
 /// What the pill says. One at a time: a newer one replaces it.
 #[derive(Debug, Clone, PartialEq, Eq)]

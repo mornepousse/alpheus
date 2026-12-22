@@ -18,8 +18,7 @@ use crate::segments::{PAUSE, PLAY, SKIP_NEXT};
 pub const WIDTH: u16 = 26;
 /// Content row 0 is the status and row 1 a separator, so the actions start at row 2.
 pub const FIRST_ITEM_ROW: u16 = 2;
-pub const PLUS: char = '\u{f0415}'; // md-plus
-pub const STOP: char = '\u{f04db}'; // md-stop
+pub use crate::icons::{PLUS, STOP};
 
 /// The longest countdown the popup's Timer row can be set to, in minutes (the shortest is 1).
 const MINUTES_MAX: u32 = 180;
