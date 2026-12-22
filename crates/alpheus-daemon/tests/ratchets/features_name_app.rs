@@ -30,15 +30,23 @@ fn count_word(line: &str, word: &str) -> usize {
 /// `QueueHandle<` or `Dispatch<`; the `use` lines of a file that has a glue line are glue too.
 pub fn naming(text: &str) -> (usize, usize) {
     let code = production_code_without_comments(text);
-    let names = |l: &str| count_word(l, "App") + count_word(l, "wayland");
     let glue = |l: &str| l.contains("QueueHandle<") || l.contains("Dispatch<");
-    let has_glue = code.lines().any(|l| names(l) > 0 && glue(l));
+    let has_glue = code.lines().any(|l| count_word(l, "App") + count_word(l, "wayland") > 0 && glue(l));
     let (mut in_glue, mut other) = (0, 0);
-    for line in code.lines().filter(|l| names(l) > 0) {
+    // Inside `impl App {` and `impl X for App {` (closed by a `}` in column 0), `Self` is `App`.
+    let mut in_app_impl = false;
+    for line in code.lines() {
+        if line.starts_with("impl") {
+            in_app_impl = count_word(line, "App") > 0;
+        } else if line.starts_with('}') {
+            in_app_impl = false;
+        }
+        let me = if in_app_impl { count_word(line, "Self") } else { 0 };
+        let n = count_word(line, "App") + count_word(line, "wayland");
         if glue(line) || (has_glue && line.trim_start().starts_with("use ")) {
-            in_glue += names(line);
+            in_glue += n;
         } else {
-            other += names(line);
+            other += n + me;
         }
     }
     (in_glue, other)
@@ -111,6 +119,12 @@ fn a_dispatch_impl_and_a_queue_handle_are_glue_and_other_names_are_not() {
     let text = "use crate::wayland::App;\nimpl Dispatch<X, ()> for App {\n}\nfn bind(qh: &QueueHandle<App>) {}\nfn f(app: &mut App) {}\nstruct QuickApp;\n";
     assert_eq!(naming(text), (4, 1));
     assert_eq!(naming("use crate::wayland::App;\nfn f(app: &mut App) {}\n"), (0, 3));
+}
+
+#[test]
+fn self_in_an_app_impl_names_app() {
+    assert_eq!(naming("impl App {\n    fn f(&self) { Self::g(); }\n}\nimpl Other {\n    fn f() { Self::g(); }\n}\n"), (0, 2));
+    assert_eq!(naming("impl Dispatch<X, ()> for App {\n    fn f(qh: &QueueHandle<Self>) {}\n    fn g() { Self::h() }\n}\n"), (1, 1));
 }
 
 #[test]
