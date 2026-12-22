@@ -1686,6 +1686,10 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notify/app.rs",
     "startup/bus/mod.rs",
     "features/failed/app/mod.rs",
+    "features/shield/app/mod.rs",
+    "features/shield/app/leaf.rs",
+    "features/shield/app/ctx.rs",
+    "features/shield/app/out.rs",
     "background.rs",
     "painter/",
     "placement.rs",
@@ -1785,7 +1789,6 @@ const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("features/timer/app/mod.rs", "spawns the alarm sound and the poweroff command through the executor"),
     ("features/timer/steps.rs", "spawns the alarm sound and the poweroff command through the executor (`spawn_sound`, `spawn_poweroff`)"),
     ("features/notes/app.rs", "runs the copy program through the executor (copy_call)"),
-    ("features/shield/app/mod.rs", "hands the shield's jobs to its worker (shield_spawn)"),
     ("features/shield/run/mod.rs", "the shield's worker thread and its executor calls"),
     ("features/power/app.rs", "runs the session command of a power entry (spawn_session)"),
     ("features/resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
@@ -2354,7 +2357,7 @@ fn the_startup_theme_is_resolved_again_after_the_watch_and_the_portal() {
 /// (a suspended laptop's monotonic timer is late).
 #[test]
 fn the_dnd_tick_fires_before_checking() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/dnd/app/mod.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/route/outs.rs")).unwrap();
     let start = text.find("fn dnd_tick(").expect("dnd_tick");
     let body = &text[start..];
     let body = &body[..body.find("\n    }\n").expect("the end of dnd_tick")];
@@ -2371,13 +2374,13 @@ fn the_clock_rechecks_a_timed_dnd() {
     assert!(text[start..end].contains("dnd_check_clock()"), "the clock tick must call dnd_check_clock()");
 }
 
-/// One path for every do-not-disturb change: only `DndApp::change` and `load` set the model, and
-/// only `dnd_apply` and `dnd_load` call them.
+/// One path for every do-not-disturb change: only `DndApp::change` and `set_model` set the model, and
+/// only `apply` and `load` call them.
 #[test]
 fn every_dnd_change_goes_through_dnd_apply() {
     for (p, t) in source_files() {
         let (name, prod) = (relative_path(&p), production_code_without_comments(&t));
-        let outside = name != "features/dnd/app/mod.rs" && (prod.contains(".dnd.change(") || prod.contains(".dnd.load("));
+        let outside = name != "features/dnd/app/mod.rs" && (prod.contains(".dnd.change(") || prod.contains(".dnd.set_model("));
         assert!(!outside && !prod.contains("state.dnd ="), "the model changed outside the dnd feature: {name}");
     }
     let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/dnd/app/mod.rs")).unwrap();
@@ -2388,14 +2391,14 @@ fn every_dnd_change_goes_through_dnd_apply() {
         }
         if line.contains("replace(&mut self.model") || line.contains("self.model =") {
             sets += 1;
-            assert!(owner == "change" || owner == "load", "the model set in `{owner}`");
+            assert!(owner == "change" || owner == "set_model", "the model set in `{owner}`");
         }
-        if line.contains(".dnd.change(") || line.contains(".dnd.load(") {
+        if line.contains("self.change(") || line.contains("self.set_model(") {
             calls += 1;
-            assert!(owner == "dnd_apply" || owner == "dnd_load", "the model changed in `{owner}`");
+            assert!(owner == "apply" || owner == "load", "the model changed in `{owner}`");
         }
     }
-    assert_eq!((sets, calls), (2, 2), "change and load set the model, dnd_apply and dnd_load call them");
+    assert_eq!((sets, calls), (2, 2), "change and set_model set the model, apply and load call them");
 }
 
 /// No panic in the notification server's production code: its model,
@@ -2819,7 +2822,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, quick_app, dnd_app) = (src("shell/popup/mod.rs"), src("features/quick/app/mod.rs"), src("features/dnd/app/mod.rs"));
+    let (popup, quick_app, dnd_app) = (src("shell/popup/mod.rs"), src("features/quick/app/mod.rs"), src("startup/route/outs.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     // A slider level still waiting for its window is sent before the panel's body goes:
     // the arm's flush runs before the take, its `closed` once the body is dropped.
@@ -2882,7 +2885,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     assert!(toggle.contains("self.resume(") && opened.contains("self.quick_action(resumed)") && resume.contains("resumed("), "{toggle}");
     let follow = function_body(&quick_app, "fn quick_follow(");
     assert!(follow.contains("self.quick.wifi_sync(&self.popup)") && follow.contains("self.quick.timer_sync("), "{follow}");
-    let dnd = function_body(&dnd_app, "pub(crate) fn dnd_apply(");
+    let dnd = function_body(&dnd_app, "fn dnd_changed(");
     assert!(dnd.contains("self.quick_refresh()"), "the panel's DND row follows the bell, the verb and the panel: {dnd}");
 }
 
@@ -4156,11 +4159,11 @@ fn the_hooks_are_fed_where_state_changes() {
     };
     for (file, signature, call) in [
         ("startup/route/mod.rs", "fn on_bar_message(", "h.on_message("),
-        ("features/dnd/app/mod.rs", "fn dnd_apply(", "hooks_dnd("),
+        ("startup/route/outs.rs", "fn dnd_changed(", "hooks_dnd("),
         ("appearance/mod.rs", "fn publish_mode(", "hooks_mode("),
         ("features/privacy/app.rs", "fn privacy_changed(", "hooks_capture("),
         ("startup/mod.rs", "pub fn run(", "hooks_started("),
-        ("features/shield/app/mod.rs", "fn shield_readable(", "hooks_shield("),
+        ("startup/route/shield.rs", "fn shield_out(", "hooks_shield("),
     ] {
         let t = text(file);
         assert!(function_body(&t, signature).contains(call), "{signature} in {file} must call {call}");
@@ -4173,7 +4176,7 @@ fn the_hooks_are_fed_where_state_changes() {
         assert!(first.starts_with("let Some("), "a hooks_ entry point must start with `let Some(`: {first:.60}");
         checked += 1;
     }
-    assert_eq!(checked, 7);
+    assert_eq!(checked, 6); // `hooks_msg` retired with its last caller (the failed leaf)
 }
 
 /// The capture selector's model is pure: no log, no panicking path, no slicing by range (a

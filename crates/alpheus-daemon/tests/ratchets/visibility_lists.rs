@@ -7,7 +7,7 @@ pub const FACE_PUB: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/calendar/mod.rs", 15),
     ("crates/alpheus-daemon/src/features/captures/mod.rs", 36),
     ("crates/alpheus-daemon/src/features/center/mod.rs", 4),
-    ("crates/alpheus-daemon/src/features/config_errors/mod.rs", 4),
+    ("crates/alpheus-daemon/src/features/config_errors/mod.rs", 2),
     ("crates/alpheus-daemon/src/features/dnd/mod.rs", 7),
     ("crates/alpheus-daemon/src/features/failed/mod.rs", 8),
     ("crates/alpheus-daemon/src/features/hooks/mod.rs", 29),

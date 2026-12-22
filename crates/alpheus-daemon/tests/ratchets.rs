@@ -61,9 +61,9 @@ const APP_FIELDS: usize = 36;
 /// Methods in the `impl App` blocks.
 const APP_METHODS: usize = 379;
 /// `pub mod` and `pub(crate) mod` items at the top level of the features' `mod.rs` files.
-const FEATURE_PUB_MODS: usize = 74;
+const FEATURE_PUB_MODS: usize = 73;
 /// Paths `crate::features::<f>::<m>` into a submodule `<m>` of another feature, in production code.
-const DEEP_PATHS: usize = 97;
+const DEEP_PATHS: usize = 96;
 /// `.rs` files at the root of the daemon's `src/`.
 const ROOT_FILES: usize = 19;
 

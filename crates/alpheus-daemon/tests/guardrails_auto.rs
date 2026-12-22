@@ -127,15 +127,17 @@ fn another_way_to_log_would_be_seen() {
 fn shield_tells_the_automatic_machine_and_names_no_ssid() {
     let files = source_files();
     let code = |name: &str| production_code_without_comments(&files.iter().find(|(p, _)| p == name).unwrap_or_else(|| panic!("{name}")).1);
-    let shield = code("features/shield/app/mod.rs");
-    assert_eq!(shield.matches("tell_auto(self").count(), 3, "start, the flag's reading, a command's report");
+    let (leaf, root) = (code("features/shield/app/leaf.rs"), code("startup/route/shield.rs"));
+    let shield = format!("{leaf}{}", code("features/shield/app/mod.rs"));
+    assert_eq!(leaf.matches("Out::Auto(").count(), 3, "start, the flag's reading, a command's report");
+    assert!(root.contains("Out::Auto(edge) => self.shield_tell_auto(edge)"), "the root tells the machine what the leaf answered");
     // A command's report frees the slot (`.done(`) before the machine is told: told earlier, a switch
     // that met the held slot would be judged against the same held slot again.
-    let mail = &shield[shield.find("fn shield_mail").expect("shield_mail")..];
+    let mail = &leaf[leaf.find("fn mail(").expect("mail")..];
     let mail = &mail[..mail.find("\n    }\n").expect("its end")];
-    let (done, told) = (mail.find(".done(").expect("the report is handled"), mail.find("tell_auto(self, None)").expect("then told"));
-    assert!(done < told, "tell_auto comes after `.done(` in shield_mail");
-    assert!(shield.contains("self.auto.shield_refused()"), "a failed switch is not retried on that connection");
+    let (done, told) = (mail.find(".done(").expect("the report is handled"), mail.find("Out::Auto(None)").expect("then told"));
+    assert!(done < told, "Out::Auto comes after `.done(` in mail");
+    assert!(root.contains("self.auto.shield_refused()"), "a failed switch is not retried on that connection");
     assert!(!shield.to_lowercase().contains("ssid"), "Shield's wiring never touches an SSID");
     for s in log_statements(&shield) {
         for never in ["auto", "uplink", "trusted", "ssid"] {
