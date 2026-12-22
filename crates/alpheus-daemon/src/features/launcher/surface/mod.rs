@@ -511,14 +511,16 @@ impl App {
     /// Applies an Outcome: Activate → run::perform (Err → model.show_message + redraw;
     /// Ok(Done::Reply) → that reply (Chosen or Index; a password's text wiped once sent) + close;
     /// Ok(Done::Close) → close Activated).
-    pub fn launcher_outcome(&mut self, o: Outcome) {
-        self.launcher_outcome_inner(o);
+    /// What the root maps (`map_launcher`) is the answer.
+    pub(crate) fn launcher_outcome(&mut self, o: Outcome) -> Out {
+        let out = self.launcher_outcome_inner(o);
         // A question asked, answered or cancelled by this outcome: the timers follow it.
         self.tools_timer_sync();
         self.processes_timer_sync();
+        out
     }
 
-    fn launcher_outcome_inner(&mut self, o: Outcome) {
+    fn launcher_outcome_inner(&mut self, o: Outcome) -> Out {
         match o {
             Outcome::Nothing => {}
             Outcome::Redraw | Outcome::BackToAll | Outcome::Asked => self.launcher_redraw(),
@@ -552,29 +554,33 @@ impl App {
             // A history row's Enter: the entry becomes the clipboard again (the daemon's own
             // source), never run as a launch. A failure shows in the box, which stays open.
             Outcome::Activate(Activation::Clip { id }) => outcome::clip_to_selection(self, id),
-            Outcome::Activate(a) => activate(self, a),
+            Outcome::Activate(a) => return activate(self, a),
         }
+        Out::Nothing
     }
 
     /// Binds the keyboard (with repeat on the event loop) while open; a seat
     /// without a keyboard yet is retried when the capability appears.
-    pub(crate) fn launcher_key(&mut self, event: KeyEvent) {
-        let Some(open) = self.launcher.as_mut() else { return };
-        let Some(key) = keys::translate(event.keysym, event.utf8.as_deref(), self.popup.keyboard().mods(), event.raw_code) else { return };
+    pub(crate) fn launcher_key(&mut self, event: KeyEvent) -> Out {
+        let Some(open) = self.launcher.as_mut() else { return Out::Nothing };
+        let Some(key) = keys::translate(event.keysym, event.utf8.as_deref(), self.popup.keyboard().mods(), event.raw_code) else {
+            return Out::Nothing;
+        };
         // The Clear question's clock: read once, by this key only (the model resets it).
         open.model.set_now(Instant::now());
         let outcome = open.model.key_repeat(key, self.popup.keyboard().repeat());
-        self.launcher_outcome(outcome);
+        self.launcher_outcome(outcome)
     }
 
-    /// Pointer events on the launcher's surfaces; false: not ours (the bar's).
-    pub(crate) fn launcher_pointer(&mut self, conn: &Connection, ev: &PointerEvent) -> bool {
+    /// Pointer events on the launcher's surfaces; nothing for a surface that is not ours (the bar's).
+    pub(crate) fn launcher_pointer(&mut self, conn: &Connection, ev: &PointerEvent) -> Out {
         let height = self.bar.config.height;
-        let Some(open) = self.launcher.as_ref() else { return false };
+        let Some(open) = self.launcher.as_ref() else { return Out::Nothing };
         let on_box = open.box_layer.wl_surface() == &ev.surface;
         if !on_box && !open.scrims.iter().any(|s| s.layer.wl_surface() == &ev.surface) {
-            return false;
+            return Out::Nothing;
         }
+        let mut out = Out::Nothing;
         match &ev.kind {
             PointerEventKind::Enter { .. } => {
                 if let Some(p) = &self.pointer {
@@ -588,13 +594,13 @@ impl App {
                     Some(b) => self.launcher.as_mut().map_or(Outcome::Nothing, |o| o.press(ev.position, b, &mut self.fonts, height)),
                     None => Outcome::Nothing,
                 };
-                self.launcher_outcome(outcome);
+                out = self.launcher_outcome(outcome);
             }
             PointerEventKind::Axis { vertical, .. } if on_box => {
                 if let Some(b) = self.wheel.add(vertical.absolute, vertical.discrete, vertical.value120) {
                     let rows = if b == Button::WheelUp { -1 } else { 1 };
                     let outcome = self.launcher.as_mut().map_or(Outcome::Nothing, |o| o.model.scroll(rows));
-                    self.launcher_outcome(outcome);
+                    out = self.launcher_outcome(outcome);
                 }
                 if vertical.stop {
                     self.wheel.stop();
@@ -602,13 +608,15 @@ impl App {
             }
             _ => {}
         }
-        true
+        out
     }
 }
 
 mod draw;
 pub(crate) use draw::launcher_configured;
 mod open;
+mod out;
 mod outcome;
+pub(crate) use out::Out;
 #[cfg(test)]
 mod tests;

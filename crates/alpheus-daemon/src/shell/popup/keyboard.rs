@@ -71,7 +71,8 @@ impl App {
         }
         match key_to(self.launcher_is_open(), self.notes_is_open(), self.popup.grabbing()) {
             KeyTo::Launcher => {
-                self.launcher_guarded("key", move |app| app.launcher_key(event));
+                let out = self.launcher_guarded("key", move |app| app.launcher_key(event));
+                out.into_iter().for_each(|out| self.map_launcher(out));
             }
             KeyTo::Notes => {
                 self.notes_guarded("key", move |app| app.notes_key(event));

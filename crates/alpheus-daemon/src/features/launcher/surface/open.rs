@@ -136,10 +136,10 @@ fn prepare_builtin(app: &mut App, a: &Activation) -> Option<Option<Vec<String>>>
 
 /// Runs an activation: a failure shows in the box, which stays open; a success replies, closes or
 /// replays the built-in's verb once the box is gone.
-pub(super) fn activate(app: &mut App, a: Activation) {
-    let Some(prepared) = prepare_builtin(app, &a) else { return };
+pub(super) fn activate(app: &mut App, a: Activation) -> Out {
+    let Some(prepared) = prepare_builtin(app, &a) else { return Out::Nothing };
     let App { launcher, exec, .. } = app;
-    let Some(open) = launcher.as_mut() else { return };
+    let Some(open) = launcher.as_mut() else { return Out::Nothing };
     // Cloned out: `perform` needs `&mut open.model`, which the
     // single source of truth (`Launcher::path_dirs`)
     // would otherwise keep borrowed immutably for `ctx`.
@@ -161,19 +161,10 @@ pub(super) fn activate(app: &mut App, a: Activation) {
             let (pending, owner, password) = (open.reply.take(), std::mem::take(&mut open.owner), open.model.password);
             match owner {
                 ScriptOwner::Client => outcome::reply_to_client(pending, &mut reply, password),
-                // The Shield picker: a chosen position runs `allow`, the client hears Done
-                // (or why not); typed text and every other answer run nothing.
+                // The Shield picker: the root asks Shield for the chosen position once the box is gone.
                 ScriptOwner::Shield(ids) => {
-                    let mut answered = None;
-                    app.with_shield(|s| {
-                        let (answer, out) = s.picked(&ids, reply, Instant::now());
-                        answered = Some(answer);
-                        out
-                    });
-                    let answer = answered.unwrap_or_else(crate::features::shield::ShieldApp::picked_off);
-                    if let Some(p) = pending {
-                        p.reply(&answer);
-                    }
+                    app.launcher_close(CloseReason::Activated);
+                    return Out::ShieldPicked { ids, reply, pending };
                 }
             }
             app.launcher_close(CloseReason::Activated);
@@ -195,4 +186,5 @@ pub(super) fn activate(app: &mut App, a: Activation) {
             app.run_builtin_choice(i, &choice, &wallpaper);
         }
     }
+    Out::Nothing
 }

@@ -13,9 +13,10 @@ use crate::features::config_errors::Out as ConfigOut;
 use crate::features::displays::Out as DisplaysOut;
 use crate::features::dnd::{Out as DndOut, muted_bell, sharing_enabled};
 use crate::features::failed::{Notice, Out as FailedOut, UserUnits, start_plan};
+use crate::features::launcher::Out as LauncherOut;
 use crate::features::notify::{Posting, VerbOut, verb as notify_verb};
 use crate::features::privacy::{Follow, Out as PrivacyOut};
-use crate::features::shield::ERR_NOT_CONFIGURED;
+use crate::features::shield::{ERR_NOT_CONFIGURED, ShieldApp};
 use crate::log::write as log;
 use crate::session_bus::bus::SessionBus;
 use crate::session_bus::conn::BusOutput;
@@ -24,6 +25,7 @@ use crate::shell::popup::PopupClose;
 use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply, Request};
+use std::time::Instant;
 
 /// The server's center is told do-not-disturb moved.
 fn tell_dnd(n: &mut crate::session_bus::notifications::Notifications, on: bool) {
@@ -39,6 +41,16 @@ impl App {
     pub(crate) fn with_dnd(&mut self, f: impl FnOnce(&mut crate::features::dnd::DndApp) -> DndOut) {
         let out = f(&mut self.dnd);
         self.map_dnd(out);
+    }
+
+    /// What the launcher answered: the Shield picker's chosen device goes to Shield, the answer to the
+    /// waiting client, once the box is closed.
+    pub(crate) fn map_launcher(&mut self, out: LauncherOut) {
+        let LauncherOut::ShieldPicked { ids, reply, pending } = out else { return };
+        let picked = self.shield.as_mut().map(|s| s.picked(&ids, reply, Instant::now()));
+        let (answer, out) = picked.unwrap_or_else(|| (ShieldApp::picked_off(), Default::default()));
+        self.map_shield(out);
+        pending.into_iter().for_each(|p| p.reply(&answer));
     }
 
     /// What a change of what is shown asked: the bar is redrawn after this pass, the open popup is
