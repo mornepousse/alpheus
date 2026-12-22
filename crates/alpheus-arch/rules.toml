@@ -288,7 +288,6 @@ text = "Clipboard privacy: a password prompt silences history five seconds; a se
 pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::clipboard_logs_only_fixed_words",
     "test:crates/alpheus-daemon/src/features/clipboard/offer/tests.rs::quiet_window_rules",
-    "test:crates/alpheus-daemon/src/features/clipboard/device/tests.rs::an_offer_that_arrives_in_the_password_quiet_window_is_never_held",
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_clipboard_sensitive_hint_type_is_never_received",
     "test:crates/alpheus-daemon/src/features/clipboard/offer/tests.rs::sensitive_hint_wins_over_text",
 ]

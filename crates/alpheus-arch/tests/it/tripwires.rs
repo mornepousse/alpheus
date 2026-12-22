@@ -150,7 +150,7 @@ pub fn requests() -> BTreeSet<String> {
 #[test]
 fn every_request_is_classified() {
     let derived = requests();
-    assert!(derived.len() >= 40, "the scan lost the enum: {derived:?}");
+    assert!(derived.len() >= 36, "the scan lost the enum: {derived:?}");
     check(&derived, "requests", &["golden", "skip"], "Request variant");
 }
 

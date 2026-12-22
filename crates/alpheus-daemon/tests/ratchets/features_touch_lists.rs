@@ -5,7 +5,7 @@
 /// `with_<feature>` lender counts as an access (L1e): the lenders only moved the touch.
 pub const TOUCHES_BY_FEATURE: &[(&str, usize, usize)] = &[
     ("auto", 0, 0),
-    ("captures", 2, 0),
+    ("captures", 1, 0),
     ("center", 1, 0),
     ("clipboard", 0, 1),
     ("dnd", 0, 0),
@@ -20,11 +20,10 @@ pub const TOUCHES_BY_FEATURE: &[(&str, usize, usize)] = &[
     ("privacy", 0, 0),
     ("processes", 1, 0),
     ("quick", 14, 2),
-    ("settings", 3, 1),
+    ("settings", 2, 1),
     ("shield", 0, 0),
     ("timer", 1, 1),
     ("tools", 13, 5),
-    ("voice", 3, 2),
     ("wallpaper", 2, 0),
     ("wifi", 0, 4),
 ];
