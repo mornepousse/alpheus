@@ -15,7 +15,7 @@ use super::{all_production_files, blanked, production_code_without_comments};
 
 #[path = "visibility_lists.rs"]
 mod lists;
-use lists::{BARE_PUB, FACE_PUB, PUB_FIELDS, WIRE_FIELDS};
+use lists::{BARE_PUB, FACE_PUB, FEATURE_FIELDS, PUB_FIELDS, WIRE_FIELDS};
 
 /// A file has no such field or item (none allowed).
 const CEILING: usize = 0;
@@ -24,8 +24,18 @@ const SLACK: usize = 0;
 /// Where the feature rule applies.
 const FEATURES: &str = "crates/alpheus-daemon/src/features/";
 
-/// The non-private fields of the brace structs in a text.
+/// The non-private fields of the brace structs in a text, but the ones typed `crate::features::..`
+/// (a feature's object held by `App`: `feature_fields` counts those; owner's decision, 2026-12-23).
 pub fn pub_fields(text: &str) -> usize {
+    fields_of(text, false)
+}
+
+/// The non-private fields typed `crate::features::..`, `Option<..>` and the like included.
+pub fn feature_fields(text: &str) -> usize {
+    fields_of(text, true)
+}
+
+fn fields_of(text: &str, features: bool) -> usize {
     let view = blanked(&production_code_without_comments(text));
     let b = view.as_bytes();
     let mut total = 0;
@@ -35,13 +45,14 @@ pub fn pub_fields(text: &str) -> usize {
         }
         let Some(end) = view[at..].find(['{', ';', '(']).map(|i| at + i).filter(|i| b[*i] == b'{') else { continue };
         let close = close_of(b, end);
-        total += fields_in(&b[end + 1..close]);
+        total += fields_in(&b[end + 1..close], features);
     }
     total
 }
 
-/// The `pub name:`, `pub(crate) name:` ... at the first level of a struct body.
-fn fields_in(body: &[u8]) -> usize {
+/// The `pub name:`, `pub(crate) name:` ... at the first level of a struct body, those typed
+/// `crate::features::..` when `features`, the others when not.
+fn fields_in(body: &[u8], features: bool) -> usize {
     let (mut depth, mut count) = (0usize, 0);
     for (i, c) in body.iter().enumerate() {
         match c {
@@ -57,12 +68,30 @@ fn fields_in(body: &[u8]) -> usize {
                 }
                 let name = &name[name.iter().take_while(|c| c.is_ascii_whitespace()).count()..];
                 let len = name.iter().take_while(|n| is_ident(**n)).count();
-                count += usize::from(len > 0 && name[len..].starts_with(b":") && !name[len..].starts_with(b"::"));
+                let named = len > 0 && name[len..].starts_with(b":") && !name[len..].starts_with(b"::");
+                count += usize::from(named && of_feature(&name[len + 1..]) == features);
             }
             _ => {}
         }
     }
     count
+}
+
+/// Whether a field's type (the text after its colon, up to the comma that ends it) names a feature.
+fn of_feature(after_colon: &[u8]) -> bool {
+    let mut depth = 0usize;
+    let end = after_colon
+        .iter()
+        .position(|c| {
+            match c {
+                b'{' | b'(' | b'[' | b'<' => depth += 1,
+                b'}' | b')' | b']' | b'>' => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+            *c == b',' && depth == 0
+        })
+        .unwrap_or(after_colon.len());
+    after_colon[..end].windows(17).any(|w| w == b"crate::features::")
 }
 
 /// The lines that open a bare `pub` item.
@@ -122,6 +151,31 @@ fn no_struct_gets_a_new_public_field() {
 fn the_public_field_list_holds_no_stale_entry() {
     let (_, stale) = compare(&measured(|_, t| pub_fields(t)), PUB_FIELDS, WIRE_FIELDS, CEILING, SLACK, "");
     assert!(stale.is_empty(), "\n{}", stale.join("\n"));
+}
+
+#[test]
+fn no_struct_gets_a_new_feature_field() {
+    let (over, _) = compare(
+        &measured(|_, t| feature_fields(t)),
+        FEATURE_FIELDS,
+        &[],
+        CEILING,
+        SLACK,
+        "a feature's object has one field on `App` and no more; this figure only goes down, at the end of the restructuring",
+    );
+    assert!(over.is_empty(), "\n{}", over.join("\n"));
+}
+
+#[test]
+fn the_feature_field_list_holds_no_stale_entry() {
+    let (_, stale) = compare(&measured(|_, t| feature_fields(t)), FEATURE_FIELDS, &[], CEILING, SLACK, "");
+    assert!(stale.is_empty(), "\n{}", stale.join("\n"));
+}
+
+#[test]
+fn a_field_typed_by_a_feature_is_counted_apart() {
+    let text = "struct A {\n    pub a: u8,\n    pub(crate) b: Option<crate::features::x::Y>,\n    pub c: Vec<(u8, u8)>,\n    d: crate::features::z::Z,\n    pub(crate) e: crate::features::q::Q,\n}\n";
+    assert_eq!((pub_fields(text), feature_fields(text)), (2, 2));
 }
 
 #[test]

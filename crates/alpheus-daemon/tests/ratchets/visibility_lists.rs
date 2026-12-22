@@ -175,7 +175,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/launcher/surface/open.rs", 4),
     ("crates/alpheus-daemon/src/features/launcher/symbols/mod.rs", 9),
     ("crates/alpheus-daemon/src/features/launcher/symbols/rank/mod.rs", 3),
-    ("crates/alpheus-daemon/src/features/tools/app/mod.rs", 18),
+    ("crates/alpheus-daemon/src/features/tools/app/mod.rs", 17),
     ("crates/alpheus-daemon/src/features/tools/app/binds_disk.rs", 1),
     ("crates/alpheus-daemon/src/features/tools/binds/mod.rs", 21),
     ("crates/alpheus-daemon/src/features/tools/catalog/mod.rs", 55),
@@ -216,7 +216,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/quick/mod.rs", 34),
     ("crates/alpheus-daemon/src/features/quick/rows.rs", 4),
     ("crates/alpheus-daemon/src/features/quick/shield/mod.rs", 8),
-    ("crates/alpheus-daemon/src/features/quick/types.rs", 28),
+    ("crates/alpheus-daemon/src/features/quick/types.rs", 27),
     ("crates/alpheus-daemon/src/features/quick/vpn/mod.rs", 15),
     ("crates/alpheus-daemon/src/features/resources/mod.rs", 2),
     ("crates/alpheus-daemon/src/features/settings/apply/bar/mod.rs", 4),
@@ -271,11 +271,11 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/sources/resources/mod.rs", 5),
     ("crates/alpheus-daemon/src/sources/resources/net.rs", 2),
     ("crates/alpheus-daemon/src/startup/wanted.rs", 7),
-    ("crates/alpheus-daemon/src/state.rs", 21),
+    ("crates/alpheus-daemon/src/state.rs", 20),
     ("crates/alpheus-daemon/src/sys.rs", 3),
-    ("crates/alpheus-daemon/src/system.rs", 71),
+    ("crates/alpheus-daemon/src/system.rs", 70),
     ("crates/alpheus-daemon/src/watch/mod.rs", 10),
-    ("crates/alpheus-daemon/src/wayland/mod.rs", 70),
+    ("crates/alpheus-daemon/src/wayland/mod.rs", 39),
     ("crates/alpheus-keyring-prompt/src/app/mod.rs", 5),
     ("crates/alpheus-keyring-prompt/src/prompter/mod.rs", 2),
     ("crates/alpheus-keyring-prompt/src/props/mod.rs", 7),
@@ -428,6 +428,17 @@ pub const BARE_PUB: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/wifi/attempt.rs", 8),
     ("crates/alpheus-daemon/src/features/wifi/follow.rs", 7),
     ("crates/alpheus-daemon/src/features/wifi/rows.rs", 7),
+];
+
+/// Files whose non-private fields typed `crate::features::..` (a feature's object held by `App`)
+/// are counted apart from `PUB_FIELDS`: the owner's decision of 2026-12-23. The figure only goes
+/// down, at the end of the restructuring, when a feature is reached through one field on `App`.
+pub const FEATURE_FIELDS: &[(&str, usize)] = &[
+    ("crates/alpheus-daemon/src/features/quick/types.rs", 1),
+    ("crates/alpheus-daemon/src/features/tools/app/mod.rs", 1),
+    ("crates/alpheus-daemon/src/state.rs", 1),
+    ("crates/alpheus-daemon/src/system.rs", 1),
+    ("crates/alpheus-daemon/src/wayland/mod.rs", 31),
 ];
 
 /// Types whose fields must stay public (workspace path, count, why): a wire shape read whole by
