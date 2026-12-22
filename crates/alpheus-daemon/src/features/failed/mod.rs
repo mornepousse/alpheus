@@ -10,9 +10,6 @@ use crate::features::notify::{Incoming, Urgency, action};
 use crate::state::Failed;
 use alpheus_config::config::{BarConfig, ModuleId};
 
-#[cfg(test)]
-pub(crate) use crate::state::failed_total as total;
-
 /// When to send `[failed] notify`'s notice: once when the total rises above the last total
 /// notified; a total of 0 re-arms it. Like the battery alerts, a notice counts as given only while
 /// the server is serving, and the latest total is kept to be offered again when it starts.

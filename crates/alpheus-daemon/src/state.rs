@@ -350,8 +350,8 @@ mod tests {
     // ---- privacy ----
 
     fn holding_the_mic() -> SoundState {
-        let mic = crate::features::privacy::Indicator { names: vec!["firefox".into()], unnamed: false };
-        SoundState { capture: Some(crate::features::privacy::Capture { mic, ..Default::default() }), ..SoundState::default() }
+        let mic = crate::vocab::Indicator { names: vec!["firefox".into()], unnamed: false };
+        SoundState { capture: Some(crate::vocab::Capture { mic, ..Default::default() }), ..SoundState::default() }
     }
 
     #[test]
@@ -563,7 +563,7 @@ mod tests {
 
     #[test]
     fn media_message_redraws_only_on_change() {
-        use crate::features::media::MediaView;
+        use crate::vocab::MediaView;
         let song = |playing| Some(MediaView { playing, title: "Bohemian Rhapsody".into() });
         let mut b = Bar::new(BarConfig::default());
         assert_eq!(b.media, None, "nothing at start");
@@ -578,7 +578,7 @@ mod tests {
 
     #[test]
     fn a_timer_message_redraws_only_on_change() {
-        use crate::features::timer::{ChipLook, DONE, TIMER, TimerChip};
+        use crate::vocab::{ChipLook, DONE, TIMER, TimerChip};
         let chip = |text: Option<&str>| Some(TimerChip { glyph: TIMER, text: text.map(str::to_string), look: ChipLook::Running });
         let mut b = Bar::new(BarConfig::default());
         assert_eq!(b.timer, None, "nothing at start");
@@ -595,7 +595,7 @@ mod tests {
 
     #[test]
     fn notifications_message_redraws_only_on_change() {
-        use crate::features::notify::NotifyView;
+        use crate::vocab::NotifyView;
         let v = |unread| NotifyView { unread, dnd: false, serving: true };
         let mut b = Bar::new(BarConfig::default());
         assert_eq!(b.notifications, None, "nothing heard at start: no bell");

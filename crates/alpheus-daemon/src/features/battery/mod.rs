@@ -6,8 +6,6 @@ mod bus;
 mod charge;
 mod panel;
 
-#[cfg(test)]
-pub(crate) use crate::segments::battery::{chip, tooltip};
 pub use alpheus_config::config::{BatteryConfig, BatteryVisibility};
 pub(crate) use app::{BatteryApp, Out, battery_request};
 #[cfg(test)]

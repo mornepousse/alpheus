@@ -2,6 +2,7 @@
 //! and what it says. No bus, no clock, no daemon.
 
 use super::*;
+use crate::state::failed_total as total;
 use alpheus_config::config::{BarConfig, FailedConfig};
 
 /// The two managers' counts, each possibly unknown.

@@ -137,9 +137,6 @@ pub fn rows(c: &BarConfig) -> Vec<PowerRow> {
     fixed.chain(user).collect()
 }
 
-#[cfg(test)]
-pub(crate) use crate::segments::any_power_rows as any_rows;
-
 /// What a key, the pointer or the timer asks of the wiring (`app.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PowerAction {

@@ -172,7 +172,7 @@ fn waiting_feeds_have_no_tooltip() {
     let b = bar();
     for (name, f) in [
         ("clock", clock as fn(&Bar) -> Option<String>),
-        ("battery", crate::features::battery::tooltip),
+        ("battery", segments::battery::tooltip),
         ("volume", volume),
         ("network", network),
         ("bluetooth", bluetooth),
