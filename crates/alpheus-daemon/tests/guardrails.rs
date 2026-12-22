@@ -5149,16 +5149,18 @@ fn the_wallpaper_spawns_nothing_but_then() {
 #[test]
 fn the_wallpaper_hooks_are_guarded() {
     let app = production_code_without_comments(&captures_file("features/wallpaper/app/mod.rs"));
-    for hook in [
-        "pub(crate) fn wallpaper_output_added(",
-        "pub(crate) fn wallpaper_output_gone(",
-        "pub(crate) fn wallpaper_configured(",
-        "pub(crate) fn wallpaper_scale(",
-        "pub(crate) fn wallpaper_closed(",
-        "pub(crate) fn wallpaper_mail(",
-        "pub(crate) fn wallpaper_verb(",
-    ] {
+    for hook in ["pub(crate) fn wallpaper_output_added(", "pub(crate) fn wallpaper_verb("] {
         assert!(function_body(&app, hook).contains("self.wallpaper_guarded("), "{hook} runs guarded");
+    }
+    // The events the leaf answers by `Out` reach it from their host, each under its own guard.
+    for (file, call) in [
+        ("wayland/outputs.rs", "guarded(\"output gone\", || self.wallpaper.output_gone("),
+        ("wayland/layer.rs", "guarded(\"configure\", || self.wallpaper.configured("),
+        ("wayland/layer.rs", "guarded(\"scale\", || self.wallpaper.scale_changed("),
+        ("wayland/layer.rs", "guarded(\"closed\", || self.wallpaper.closed("),
+        ("startup/mod.rs", "guarded(\"mail\", || state.wallpaper.mail("),
+    ] {
+        assert!(production_code_without_comments(&captures_file(file)).contains(call), "{file}: {call} runs guarded");
     }
 }
 

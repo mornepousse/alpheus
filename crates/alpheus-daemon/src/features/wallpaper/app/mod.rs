@@ -38,6 +38,22 @@ pub enum WallpaperMail {
     Done { generation: u64, outcome: Result<(), Refused> },
 }
 
+/// What the leaf asks of the root after an event: the decode thread to start, if any.
+#[must_use]
+#[derive(Debug, PartialEq)]
+pub(crate) enum Out {
+    Nothing,
+    /// The scheduler handed this generation and intent back: `App::wallpaper_run` starts it
+    /// (the thread and its `wl_shm` clone are the glue's).
+    Run(u64, Intent),
+}
+
+impl From<Option<(u64, Intent)>> for Out {
+    fn from(next: Option<(u64, Intent)>) -> Out {
+        next.map_or(Out::Nothing, |(generation, intent)| Out::Run(generation, intent))
+    }
+}
+
 /// The wallpaper on the daemon's state: whether the feature is on, the colour, a backdrop per output.
 #[derive(Default)]
 pub(crate) struct Wallpaper {
@@ -62,7 +78,7 @@ pub(crate) struct Wallpaper {
 
 impl Wallpaper {
     /// An output went: its backdrop with it.
-    fn output_gone(&mut self, output: &WlOutput) {
+    pub(crate) fn output_gone(&mut self, output: &WlOutput) {
         self.backdrops.retain(|b| b.output != *output);
     }
 
@@ -72,7 +88,7 @@ impl Wallpaper {
     }
 
     /// The compositor closed a backdrop: dropped, never recreated until its output comes again.
-    fn closed(&mut self, surface: &WlSurface) {
+    pub(crate) fn closed(&mut self, surface: &WlSurface) {
         self.backdrops.retain(|b| b.layer.wl_surface() != surface);
         log("wallpaper: surface closed");
     }
@@ -92,32 +108,61 @@ impl Wallpaper {
 
     /// A backdrop's configure: the logical size kept (0 means the client's choice, which a surface
     /// anchored on every edge never gets) and the colour painted again unless a frame of that size
-    /// is on screen. True when the sizes lacking a frame are to be asked again.
-    fn configured(&mut self, surface: &WlSurface, size: (u32, u32), shm: &Shm) -> bool {
-        let Some(i) = self.backdrops.iter().position(|b| b.layer.wl_surface() == surface) else { return false };
+    /// is on screen; then the sizes lacking a frame are asked again.
+    pub(crate) fn configured(&mut self, surface: &WlSurface, size: (u32, u32), shm: &Shm) -> Out {
+        let Some(i) = self.backdrops.iter().position(|b| b.layer.wl_surface() == surface) else { return Out::Nothing };
         let b = &mut self.backdrops[i];
         if size.0 == 0 || size.1 == 0 || (b.logical == Some(size) && b.shown.is_some()) {
-            return false;
+            return Out::Nothing;
         }
         b.logical = Some(size);
         self.paint_color(i, shm);
-        true
+        self.refresh()
     }
 
     /// A backdrop's scale changed: the buffer size with it, so the colour again (a frame of the old
-    /// size is gone; the next set for that size paints it). True when the sizes are to be asked again.
-    fn scale_changed(&mut self, surface: &WlSurface, scale: i32, shm: &Shm) -> bool {
-        let Some(i) = self.backdrops.iter().position(|b| b.layer.wl_surface() == surface) else { return false };
+    /// size is gone; the next set for that size paints it), then the sizes asked again.
+    pub(crate) fn scale_changed(&mut self, surface: &WlSurface, scale: i32, shm: &Shm) -> Out {
+        let Some(i) = self.backdrops.iter().position(|b| b.layer.wl_surface() == surface) else { return Out::Nothing };
         let b = &mut self.backdrops[i];
         if b.scale == scale.max(1) {
-            return false;
+            return Out::Nothing;
         }
         b.scale = scale.max(1);
-        let known = b.logical.is_some();
-        if known {
-            self.paint_color(i, shm);
+        if b.logical.is_none() {
+            return Out::Nothing;
         }
-        known
+        self.paint_color(i, shm);
+        self.refresh()
+    }
+
+    /// After a configure or a scale change: a set that waited for a backdrop starts, or the name
+    /// shown is asked again for the sizes that lack it.
+    pub(crate) fn refresh(&mut self) -> Out {
+        let intent = match self.waiting.take() {
+            Some(intent) => intent,
+            None => {
+                let last = self.last.clone();
+                if !refresh_wanted(last.as_deref(), &self.views(), self.job.busy()) {
+                    return Out::Nothing;
+                }
+                // Without a name yet the refresh reads it when it starts, behind the set running.
+                Intent { name: last.unwrap_or_default(), purpose: Purpose::Refresh }
+            }
+        };
+        self.job.ask(intent).into()
+    }
+
+    /// A mail of the decode thread, on the loop's thread: a frame is shown, an ending leads to the
+    /// next thread to start.
+    pub(crate) fn mail(&mut self, mail: WallpaperMail, shm: &Shm, exec: &dyn Executor) -> Out {
+        match mail {
+            WallpaperMail::Frame { generation, size, frame } => {
+                self.frame(generation, size, frame.as_ref());
+                Out::Nothing
+            }
+            WallpaperMail::Done { generation, outcome } => self.finish(generation, outcome, shm, exec).into(),
+        }
     }
 
     /// A frame of the decode thread of `generation`, for a buffer size: shown on the backdrops of
@@ -471,26 +516,8 @@ impl App {
         }
     }
 
-    /// After a configure or a scale change: a set that waited for a backdrop starts, or the name
-    /// shown is asked again for the sizes that lack it.
-    fn wallpaper_refresh(&mut self) {
-        let intent = match self.wallpaper.waiting.take() {
-            Some(intent) => intent,
-            None => {
-                let last = self.wallpaper.last.clone();
-                if !refresh_wanted(last.as_deref(), &self.wallpaper.views(), self.wallpaper.job.busy()) {
-                    return;
-                }
-                // Without a name yet the refresh reads it when it starts, behind the set running.
-                Intent { name: last.unwrap_or_default(), purpose: Purpose::Refresh }
-            }
-        };
-        let started = self.wallpaper.job.ask(intent);
-        self.wallpaper_run(started);
-    }
-
     /// Starts what the scheduler handed back, and what each start that ends at once hands back.
-    fn wallpaper_run(&mut self, mut next: Option<(u64, Intent)>) {
+    pub(crate) fn wallpaper_run(&mut self, mut next: Option<(u64, Intent)>) {
         while let Some((generation, intent)) = next.take() {
             // A panic in the start is caught: the job ends that generation, or it would stay
             // running for good and every later set would queue behind it.
@@ -543,17 +570,6 @@ impl App {
         self.wallpaper.painting = name;
         None
     }
-
-    /// A mail of the decode thread, on the loop's thread.
-    pub(crate) fn wallpaper_mail(&mut self, mail: WallpaperMail) {
-        self.wallpaper_guarded("mail", |app| match mail {
-            WallpaperMail::Frame { generation, size, frame } => app.wallpaper.frame(generation, size, frame.as_ref()),
-            WallpaperMail::Done { generation, outcome } => {
-                let next = app.wallpaper.finish(generation, outcome, &app.shm, app.exec.as_ref());
-                app.wallpaper_run(next);
-            }
-        });
-    }
 }
 
 impl App {
@@ -568,30 +584,6 @@ impl App {
         }
         let scale = self.outputs.info(output).map_or(1, |i| i.scale_factor);
         self.wallpaper.backdrops.push(Backdrop::new(&self.compositor, &self.layers, self.viewporter.as_ref(), output, scale, qh));
-    }
-
-    pub(crate) fn wallpaper_output_gone(&mut self, output: &WlOutput) {
-        self.wallpaper_guarded("output gone", |app| app.wallpaper.output_gone(output));
-    }
-
-    pub(crate) fn wallpaper_configured(&mut self, surface: &WlSurface, size: (u32, u32)) {
-        self.wallpaper_guarded("configure", |app| {
-            if app.wallpaper.configured(surface, size, &app.shm) {
-                app.wallpaper_refresh();
-            }
-        });
-    }
-
-    pub(crate) fn wallpaper_scale(&mut self, surface: &WlSurface, scale: i32) {
-        self.wallpaper_guarded("scale", |app| {
-            if app.wallpaper.scale_changed(surface, scale, &app.shm) {
-                app.wallpaper_refresh();
-            }
-        });
-    }
-
-    pub(crate) fn wallpaper_closed(&mut self, surface: &WlSurface) {
-        self.wallpaper_guarded("closed", |app| app.wallpaper.closed(surface));
     }
 }
 

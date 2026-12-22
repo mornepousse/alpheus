@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::features::captures::Lost;
+use crate::shell::guard::guarded;
 
 impl OutputHandler for App {
     fn output_state(&mut self) -> &mut OutputState {
@@ -58,7 +59,7 @@ impl OutputHandler for App {
                 app.pick_close(why);
             }
         });
-        self.wallpaper_output_gone(&output);
+        let _ = guarded("output gone", || self.wallpaper.output_gone(&output));
         self.bubbles.output_gone(&output, self.loop_handle.as_ref());
         self.osd.output_gone(&output, self.loop_handle.as_ref());
         crate::features::voice::surface::output_gone(self, &output);

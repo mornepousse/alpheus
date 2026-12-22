@@ -369,3 +369,37 @@ fn a_view_reports_the_shown_size_and_name() {
     assert_eq!(view.shown, Some(((3840, 2160), "a.png")));
     assert_eq!(view_of(None, &None).shown, None, "the colour: no frame");
 }
+
+fn set(name: &str) -> Intent {
+    Intent { name: name.into(), purpose: Purpose::Set { run_then: true, remember: true } }
+}
+
+/// What `refresh` answers for a leaf with these facts, as the generation and name it starts.
+fn refreshed(w: &mut Wallpaper) -> Option<(u64, String)> {
+    match w.refresh() {
+        Out::Nothing => None,
+        Out::Run(generation, intent) => Some((generation, intent.name.to_string())),
+    }
+}
+
+#[test]
+fn a_set_that_waited_for_a_backdrop_starts_at_the_refresh() {
+    let mut w = Wallpaper { waiting: Some(set("a.png")), ..Wallpaper::default() };
+    assert_eq!(refreshed(&mut w), Some((1, "a.png".to_string())));
+    assert!(w.waiting.is_none(), "taken: it starts once");
+    assert_eq!(refreshed(&mut w), None, "nothing waits and no backdrop lacks a frame: nothing starts");
+}
+
+#[test]
+fn a_set_behind_a_running_one_waits_for_its_end() {
+    let mut w = Wallpaper::default();
+    assert_eq!(w.job.ask(set("a.png")), Some((1, set("a.png"))));
+    w.waiting = Some(set("b.png"));
+    assert_eq!(refreshed(&mut w), None, "queued behind the running thread, not started twice");
+    assert_eq!(Out::from(w.job.ended(1).1), Out::Run(2, set("b.png")), "the ending hands the queued one back");
+}
+
+#[test]
+fn no_next_thread_is_no_answer() {
+    assert_eq!(Out::from(None), Out::Nothing);
+}

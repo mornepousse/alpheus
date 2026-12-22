@@ -18,6 +18,7 @@ use crate::features::osd::{Out as OsdOut, osd_expire};
 use crate::features::privacy::{Follow, Out as PrivacyOut};
 use crate::features::quick::Out as QuickOut;
 use crate::features::shield::ShieldApp;
+use crate::features::wallpaper::Out as WallpaperOut;
 use crate::log::write as log;
 use crate::session_bus::bus::SessionBus;
 use crate::session_bus::conn::BusOutput;
@@ -318,5 +319,14 @@ impl App {
             OsdOut::Drop(why) => self.osd.drop_surface(why),
         }
         self.osd.sync(self.loop_handle.as_ref(), osd_expire);
+    }
+
+    /// What the wallpaper answered: the decode thread it asks for is started (and each start that
+    /// ends at once hands back the next).
+    pub(crate) fn map_wallpaper(&mut self, out: WallpaperOut) {
+        match out {
+            WallpaperOut::Nothing => {}
+            WallpaperOut::Run(generation, intent) => self.wallpaper_run(Some((generation, intent))),
+        }
     }
 }

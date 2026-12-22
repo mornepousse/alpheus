@@ -9,6 +9,8 @@ pub mod decode;
 pub mod job;
 pub(crate) mod surface;
 
+pub(crate) use app::Out;
+
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 

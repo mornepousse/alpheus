@@ -6,6 +6,7 @@
 use super::*;
 use crate::features::captures::Lost;
 use crate::features::launcher::launcher_configured;
+use crate::shell::guard::guarded;
 
 impl CompositorHandler for App {
     fn scale_factor_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface, f: i32) {
@@ -29,7 +30,10 @@ impl CompositorHandler for App {
             SurfaceId::Pick => {
                 self.pick_guarded("scale", |app| app.pick_scale(f));
             }
-            SurfaceId::Wallpaper => self.wallpaper_scale(surface, f),
+            SurfaceId::Wallpaper => {
+                let out = guarded("scale", || self.wallpaper.scale_changed(surface, f, &self.shm));
+                out.into_iter().for_each(|out| self.map_wallpaper(out));
+            }
             SurfaceId::Voice => crate::features::voice::surface::scale(self, f),
             SurfaceId::Bubbles => {
                 let (bubbles, mut ctx) = crate::features::notify::BubbleCtx::split(self);
@@ -93,7 +97,7 @@ impl LayerShellHandler for App {
                 self.pick_guarded("closed", |app| app.pick_close(Lost::LayerClosed.pick()));
                 return;
             }
-            SurfaceId::Wallpaper => return self.wallpaper_closed(surface),
+            SurfaceId::Wallpaper => return guarded("closed", || self.wallpaper.closed(surface)).unwrap_or_default(),
             SurfaceId::Bubbles => return self.bubbles.layer_closed(self.loop_handle.as_ref()),
             SurfaceId::Osd => return self.osd.layer_closed(self.loop_handle.as_ref()),
             SurfaceId::Voice => return crate::features::voice::surface::closed(self),
@@ -158,7 +162,10 @@ impl LayerShellHandler for App {
                 self.pick_guarded("configure", |app| app.pick_configured(c.new_size));
                 return;
             }
-            SurfaceId::Wallpaper => return self.wallpaper_configured(surface, c.new_size),
+            SurfaceId::Wallpaper => {
+                let out = guarded("configure", || self.wallpaper.configured(surface, c.new_size, &self.shm));
+                return out.into_iter().for_each(|out| self.map_wallpaper(out));
+            }
             SurfaceId::Bubbles => {
                 let (bubbles, mut ctx) = crate::features::notify::BubbleCtx::split(self);
                 return bubbles.configured(c.new_size, &mut ctx);

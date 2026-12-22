@@ -495,7 +495,10 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
             out.into_iter().for_each(|out| state.map_shield(out));
         }
         channel::Event::Msg(Mail::Capture(m)) => state.capture_mail(m),
-        channel::Event::Msg(Mail::Wallpaper(m)) => state.wallpaper_mail(m),
+        channel::Event::Msg(Mail::Wallpaper(m)) => {
+            let out = crate::shell::guard::guarded("mail", || state.wallpaper.mail(m, &state.shm, state.exec.as_ref()));
+            out.into_iter().for_each(|out| state.map_wallpaper(out));
+        }
         channel::Event::Msg(Mail::Stop) | channel::Event::Closed => state.stop = true,
     });
     if mail.is_err() {
