@@ -3,3 +3,5 @@ crate::sys => alpheus_base::sys
 crate::clock => alpheus_base::clock
 crate::text => alpheus_base::text
 crate::nonblocking => alpheus_base::nonblocking
+crate::inotify => alpheus_base::inotify
+crate::state_file => alpheus_base::state_file
