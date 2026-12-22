@@ -31,6 +31,9 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
   in its `tests/fixtures/`; its fakes and example state are behind its `testing` feature.
 - `crates/alpheus-sources`: the readers below the buses (wave B of the split): `system`,
   `resources`, `backlight`, `sound`, `pipewire/`, and `supervise`, the supervision of a source thread.
+- `crates/alpheus-sources-dbus`: the system bus readers and the battery's charge-limit core, under
+  `dbus/` (wave B of the split); the daemon still names them `sources::dbus`. Its recorded answers
+  are in its `tests/fixtures/`; its fake bus is behind its `testing` feature.
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.
 - `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): layer-shell through

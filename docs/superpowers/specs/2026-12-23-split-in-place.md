@@ -82,7 +82,8 @@ is forbidden (so the bar and the launcher-kit never name each other, and the L3 
 what two of them share goes to vocab), with one exception the orchestrator decided at wave B: the two bus crates,
 `alpheus-sources-dbus` and `alpheus-session-bus`, may name `alpheus-sources` and `alpheus-compositor` (the
 readings' types of `system.rs`, `supervise`, the normalised model); each such edge gets its row in the edge
-test's `ALLOWED` when the bus crate exists. `alpheus-sources` and `alpheus-compositor` do not name each other:
+test's `ALLOWED` when the bus crate exists. `alpheus-sources-dbus` exists and has its row over
+`alpheus-sources` (it does not name `alpheus-compositor`, so that row is not written: a row with no edge fails). `alpheus-sources` and `alpheus-compositor` do not name each other:
 measured at the move, no file of either imports the other. Programs outside the daemon (`alpheus`, `alpheus-lock`, `alpheus-polkit`,
 `alpheus-card`, `alpheus-keyring-prompt`, `alpheus-pinentry`, `alpheus-launch`, `alpheus-center`, `alpheus-wifi-qr`)
 are classified too, as L6 or L5, so that an unclassified crate fails (§a.4).

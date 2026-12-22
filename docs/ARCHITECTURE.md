@@ -116,6 +116,7 @@ One Cargo workspace; the table names all twenty:
 | `alpheus-vocab` | the data that crosses from one crate to another and that neither side defines (wave A of the split): the views the bar paints, the battery state, the privacy indicators, the notification ask, the popup kinds and placement (`vocab/`); types, constants and accessors of at most five lines | logic, I/O, features, surfaces, buses, paint types |
 | `alpheus-compositor` | the normalised compositor model (`compositor/`), the four sessions that read a compositor's socket (`hypr.rs`, `niri.rs`, `mango.rs`, `sway/`) and the socket's peer lookup (`peer/`), moved by wave B of the split; the example state and the fake sessions sit behind its `testing` feature, which only tests enable | features, surfaces, buses, the vocabulary |
 | `alpheus-sources` | the readers below the buses, moved by wave B of the split: the readings' types (`system.rs`), the resources reader (`resources/`), the backlight (`backlight.rs`), the sound thread (`sound.rs`) and the PipeWire graph (`pipewire/`), and the supervision of a source thread (`supervise.rs`) | features, surfaces, buses, the compositor |
+| `alpheus-sources-dbus` | the system bus readers, moved by wave B of the split (`dbus/`, the daemon's `sources::dbus`): NetworkManager, UPower, BlueZ, power profiles, systemd's units, and the battery's charge-limit core. It may name `alpheus-sources`; `dbus` is linked here, in the daemon (which still holds `session_bus/`) and in the keyring and polkit programs, nowhere else |
 | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`), a library: ratatui, no terminal handling, no Wayland | Wayland |
 | `alpheus` | the control center program, the terminal version (re-exports `alpheus-center`); without a TTY it asks the daemon for its managed terminal window (the `center` verb). It carries no Wayland and no painting | D-Bus, Wayland, fonts |
 | `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: bar, launcher, notifications, OSD, tray, quick settings, privacy indicators, Shield mode, displays (the screens' layout through `zwlr_output_manager_v1`, profiles on hotplug) and the [wallpaper](features/wallpaper.md): one background layer surface per output (`features/wallpaper/surface.rs`), the image decoded once on a short-lived `alpheus-wallpaper` thread (`features/wallpaper/decode/mod.rs`, scheduled by `job/mod.rs`) that mails one frame per distinct buffer size | ratatui |
@@ -155,9 +156,10 @@ the rest of the daemon is one crate, laid out as "The daemon's codemap" says, an
 `alpheus-vocab` holds the views and asks the bar's model names (`PaintCtx` stays with the popup
 host, since it names a paint type; the privacy merge stays in its feature, named by `state.rs`
 until the bar stops feeding it);
-`alpheus-arch` runs its edge test over today's twenty crates. Wave B has begun too: `alpheus-compositor`
+`alpheus-arch` runs its edge test over today's crates. Wave B has begun too: `alpheus-compositor`
 holds `compositor/`, the four sessions and `peer`, and `alpheus-sources` holds `system`, `resources`,
-`backlight`, `sound`, `pipewire/` and `supervise`; the daemon's `sources/mod.rs` keeps `start`,
+`backlight`, `sound`, `pipewire/` and `supervise`, and `alpheus-sources-dbus` holds `sources/dbus/` as its
+`dbus/` (a path written `sources/dbus/…` below is read there); the daemon's `sources/mod.rs` keeps `start`,
 `describe` and `mango_path`, and re-exports the moved modules under their old paths. Everything else here
 is the target. Waves A to F make it true one by one; each wave updates this section in its docs
 commit, moving a line from "target" to "today". A line of this section that the code contradicts
@@ -167,7 +169,7 @@ after its wave is a finding.
 |---|---|---|
 | 0 | `alpheus-arch` (the judge), the harness's goldens, the hook | built |
 | A | `alpheus-base`, `alpheus-config`, `alpheus-vocab` | in progress: the base moves done, the knots left |
-| B | `alpheus-compositor`, `alpheus-sources`, `alpheus-sources-dbus`, `alpheus-session-bus`, `alpheus-bar` | in progress: `alpheus-compositor` and `alpheus-sources` made; the two buses and the bar left |
+| B | `alpheus-compositor`, `alpheus-sources`, `alpheus-sources-dbus`, `alpheus-session-bus`, `alpheus-bar` | in progress: `alpheus-compositor`, `alpheus-sources` and `alpheus-sources-dbus` made; `session_bus/` (it still names `PROPERTIES`, `BUS_DRIVER` and `sig` of the system bus crate) and the bar left |
 | C | the 13 leaves that name no other feature: calendar, resources, power, displays, media, privacy, tray, dnd, battery, osd, hooks, portal, config errors | target |
 | D | notify (with failed), shield (with auto), timer, quick (with Wi-Fi) | target |
 | E | clipboard, captures | target |
