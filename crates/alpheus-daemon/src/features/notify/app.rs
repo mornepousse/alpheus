@@ -93,9 +93,8 @@ impl App {
             self.portal_feed(&Msg::Notifications(view));
             // An invalid bar.toml, said once: the name is never held at the start, so this is the
             // first moment it can be, and a later reacquisition finds it said.
-            if let Some(n) = self.config_errors.take_bar_notice(view.serving) {
-                self.bus.post(n, Posting::PLAIN);
-            }
+            let out = self.config_errors.take_bar_notice(view.serving);
+            self.config_errors_out(out);
         }
     }
 
