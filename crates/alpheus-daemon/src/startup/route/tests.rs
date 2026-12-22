@@ -1,4 +1,6 @@
+use super::outs::chain;
 use super::*;
+use crate::features::quick::Out as QuickOut;
 
 /// The order of the readers of a bar message (`FEED_ORDER`), written out a second time on purpose:
 /// a reorder fails here.
@@ -32,4 +34,21 @@ fn a_panicking_feeder_skips_only_itself() {
     });
     let expected: Vec<Feeder> = FEED_ORDER.into_iter().filter(|f| *f != Feeder::Hooks).collect();
     assert_eq!(ran, expected);
+}
+
+/// A chain that never ends is cut at the bound, not looped.
+#[test]
+fn a_quick_chain_that_never_ends_is_cut_at_the_bound() {
+    let mut links = 0;
+    chain(QuickOut::Refresh, |_| {
+        links += 1;
+        QuickOut::Refresh
+    });
+    assert_eq!(links, 8);
+    let mut ends = 0;
+    chain(QuickOut::Refresh, |_| {
+        ends += 1;
+        QuickOut::Nothing
+    });
+    assert_eq!(ends, 1, "a chain that ends stops at once");
 }

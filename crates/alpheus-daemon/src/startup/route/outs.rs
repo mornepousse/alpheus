@@ -31,12 +31,27 @@ use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use std::time::Instant;
 
+/// Most links of a quick panel's chain of answers: each arm answers what follows it, and a chain
+/// that never reaches `Nothing` is a bug, cut here instead of looping the bar.
+const MAX_CHAIN: usize = 8;
+
 /// The server's center is told do-not-disturb moved.
 fn tell_dnd(n: &mut crate::session_bus::notifications::Notifications, on: bool) {
     n.act(|c| {
         c.set_dnd(on);
         Vec::new()
     });
+}
+
+/// Runs `each` on `out`, then on what it answered, until `Nothing` or `MAX_CHAIN` links.
+pub(super) fn chain(mut out: QuickOut, mut each: impl FnMut(QuickOut) -> QuickOut) {
+    for _ in 0..MAX_CHAIN {
+        out = each(out);
+        if out == QuickOut::Nothing {
+            return;
+        }
+    }
+    log("quick: chain bound");
 }
 
 impl App {
@@ -46,8 +61,7 @@ impl App {
     /// devices the panel wants. Each arm answers what follows it (`QuickApp::then` ends the chain).
     pub(crate) fn map_quick(&mut self, out: QuickOut) {
         let now = Instant::now();
-        let mut out = out;
-        loop {
+        chain(out, |out| {
             let next = match out {
                 QuickOut::Nothing => QuickOut::Nothing,
                 QuickOut::Open { watched, panel_open, open } => {
@@ -83,11 +97,8 @@ impl App {
                     QuickOut::Nothing
                 }
             };
-            out = self.quick.then(next, &mut self.popup);
-            if out == QuickOut::Nothing {
-                break;
-            }
-        }
+            self.quick.then(next, &mut self.popup)
+        });
     }
 
     /// What the launcher answered: the Shield picker's chosen device goes to Shield, the answer to the
