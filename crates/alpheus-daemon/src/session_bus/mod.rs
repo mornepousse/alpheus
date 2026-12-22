@@ -12,6 +12,7 @@
 //!
 //! See: docs/features/tray.md, docs/ARCHITECTURE.md ("Sources: what feeds the loop", "Threads").
 
+pub mod appearance;
 pub mod bus;
 pub mod codec;
 pub mod conn;
@@ -25,6 +26,7 @@ pub mod mpris;
 pub mod notifications;
 pub mod output;
 pub mod router;
+pub mod user_units;
 pub mod watcher;
 
 pub const ITEM_INTERFACE: &str = "org.kde.StatusNotifierItem";

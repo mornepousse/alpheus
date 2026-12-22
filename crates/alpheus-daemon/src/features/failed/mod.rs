@@ -114,8 +114,7 @@ pub fn incoming(n: u32) -> Incoming {
     }
 }
 
-pub mod app;
-pub(crate) use app::UserUnits;
+pub(crate) use crate::session_bus::user_units::UserUnits;
 
 #[cfg(test)]
 mod tests;

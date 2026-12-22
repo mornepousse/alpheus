@@ -33,8 +33,8 @@ use super::notifications::{self, Notifications};
 pub use super::output::BusOutput;
 use super::router::{Role, Tray};
 use super::{Gesture, ItemKey};
-use crate::appearance::Appearance;
-use crate::features::failed::app::UserUnits;
+use super::appearance::Appearance;
+use super::user_units::UserUnits;
 use alpheus_common::theme::Mode;
 use alpheus_config::config::{MediaConfig, NotificationsConfig};
 
