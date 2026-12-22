@@ -77,12 +77,15 @@ fn receiver_typed_app(before: &str) -> Option<&str> {
     (start < name.len()).then(|| &name[start..])
 }
 
-/// The text of the `impl App {` blocks of `code`: from the line to the closing brace at column 0.
+/// The text of the `impl App {`, `impl <path>::App {` and `impl <Trait> for App {` blocks of `code`: from the line to the closing brace at column 0.
 fn impl_app_blocks(code: &str) -> String {
     let (mut out, mut inside) = (String::new(), false);
     for line in code.lines() {
         if !line.starts_with(' ') && !line.is_empty() {
-            inside = line.strip_prefix("impl ").and_then(|r| r.strip_suffix(" {")).is_some_and(|h| h == "App" || h.ends_with("::App"));
+            inside = line.strip_prefix("impl ").and_then(|r| r.strip_suffix(" {")).is_some_and(|h| {
+                let ty = h.rsplit_once(" for ").map_or(h, |(_, ty)| ty);
+                ty == "App" || ty.ends_with("::App")
+            });
         }
         if inside {
             out.push_str(line);
@@ -114,8 +117,8 @@ fn destructured<'a>(text: &'a str, head: &str) -> Vec<&'a str> {
 
 /// The accesses of `text` to the object of a feature other than `own`: `<receiver>.<field>` with
 /// `<field>` a whole identifier, and a field bound by `let App { <field>, .. } = ...`. The
-/// receivers are `app`; `self` in a file that names `App` (elsewhere `self` is not the `App`); any
-/// name the file types as an `App` (`state: &mut App`); `Self` patterns count inside `impl App`.
+/// receivers are `app`; any name the file types as an `App` (`state: &mut App`); `self` and `Self`
+/// patterns count only inside the `impl App` blocks (elsewhere `self` is a feature's own object).
 pub fn accesses(text: &str, own: &str, fields: &[(String, String)]) -> usize {
     let code = production_code_without_comments(text);
     let b = code.as_bytes();
@@ -128,30 +131,34 @@ pub fn accesses(text: &str, own: &str, fields: &[(String, String)]) -> usize {
         })
         .collect();
     let mut receivers: Vec<&str> = vec!["app"];
-    if !app_words.is_empty() {
-        receivers.push("self");
-    }
     receivers.extend(app_words.iter().filter_map(|at| receiver_typed_app(&code[..*at])));
     receivers.sort_unstable();
     receivers.dedup();
     let foreign = |name: &str| fields.iter().any(|(f, feature)| f == name && feature != own);
+    let in_app = impl_app_blocks(&code);
     let mut count = 0;
     for (field, _) in fields.iter().filter(|(_, f)| f != own) {
         for receiver in &receivers {
-            let needle = format!("{receiver}.{field}");
-            for (at, _) in code.match_indices(&needle) {
-                let before_ok = at == 0 || !is_ident(b[at - 1]);
-                let end = at + needle.len();
-                if before_ok && !b.get(end).is_some_and(|c| is_ident(*c)) {
-                    count += 1;
-                }
-            }
+            count += receiver_uses(&code, &format!("{receiver}.{field}"));
         }
+        count += receiver_uses(&in_app, &format!("self.{field}"));
     }
     count += lender_calls(&code, own, fields);
     count += destructured(&code, "let App").into_iter().filter(|n| foreign(n)).count();
-    count += destructured(&impl_app_blocks(&code), "let Self").into_iter().filter(|n| foreign(n)).count();
+    count += destructured(&in_app, "let Self").into_iter().filter(|n| foreign(n)).count();
     count
+}
+
+/// The occurrences of `needle` (`<receiver>.<field>`) in `code` as a whole path: not the tail of
+/// a longer identifier, not the head of a longer field name.
+fn receiver_uses(code: &str, needle: &str) -> usize {
+    let b = code.as_bytes();
+    code.match_indices(needle)
+        .filter(|(at, _)| {
+            let end = at + needle.len();
+            (*at == 0 || !is_ident(b[at - 1])) && !b.get(end).is_some_and(|c| is_ident(*c))
+        })
+        .count()
 }
 
 /// The calls of `text` to a lender of another feature, `.with_<feature>(`: `App::with_dnd(|d| ..)`
@@ -207,7 +214,10 @@ fn impl_blocks_of_app(code: &str) -> String {
     for line in code.lines() {
         if !line.starts_with(' ') && !line.is_empty() {
             let head = line.strip_prefix("impl ").and_then(|r| r.strip_suffix(" {")).map(|h| h.rsplit(" for ").next().unwrap_or(h));
-            inside = head.is_some_and(|h| h == "App" || h.ends_with("::App"));
+            inside = head.is_some_and(|h| {
+                let ty = h.rsplit_once(" for ").map_or(h, |(_, ty)| ty);
+                ty == "App" || ty.ends_with("::App")
+            });
         }
         if inside {
             out.push_str(line);
@@ -288,11 +298,20 @@ fn the_object_fields_of_app_are_read_with_their_feature() {
 #[test]
 fn only_another_feature_s_field_is_an_access() {
     let fields = [("quick".to_string(), "quick".to_string()), ("tray".to_string(), "tray".to_string())];
-    let text = "fn f(app: &mut App) {\n    app.quick.open();\n    self.tray.x();\n    app.quickly.y();\n    myapp.quick.z();\n    let _ = app.tray;\n}\n// app.quick.w()\n";
-    assert_eq!(accesses(text, "tray", &fields), 1);
+    let text = "fn f(app: &mut App) {\n    app.quick.open();\n    app.quickly.y();\n    myapp.quick.z();\n    let _ = app.tray;\n}\nimpl App {\n    fn g(&self) {\n        self.tray.x();\n    }\n}\nimpl Trait for App {\n    fn h(&self) {\n        self.quick.v();\n    }\n}\nimpl Mine {\n    fn k(&self) {\n        self.tray.own();\n    }\n}\n// app.quick.w()\n";
+    assert_eq!(accesses(text, "tray", &fields), 2);
     assert_eq!(accesses(text, "quick", &fields), 2);
-    assert_eq!(accesses(text, "other", &fields), 3);
-    assert_eq!(accesses(&text.replace("App", "Bar"), "other", &fields), 2, "`self` is the App only in a file that names it");
+    assert_eq!(accesses(text, "other", &fields), 4);
+    assert_eq!(accesses(&text.replace("App", "Bar"), "other", &fields), 2, "`self` is the App only inside an `impl App` block");
+}
+
+#[test]
+fn a_feature_s_own_self_is_not_the_app() {
+    let fields = [("power".to_string(), "power".to_string())];
+    let own = "use crate::wayland::App;\nimpl AutoApp {\n    fn f(&self) {\n        self.power.x();\n    }\n}\n";
+    assert_eq!(accesses(own, "auto", &fields), 0, "a file that names `App` keeps its own `self`");
+    let app = "impl App {\n    fn f(&self) {\n        self.power.x();\n    }\n}\n";
+    assert_eq!(accesses(app, "auto", &fields), 1);
 }
 
 #[test]
