@@ -207,8 +207,10 @@ them, never in a sweep.
 
 #### What else is true today
 
-- `on_bar_message` feeds about ten features in an order a comment defends. The order is not a
-  constant and has no test.
+- `on_bar_message` feeds ten readers in `FEED_ORDER` (batch N3). Of them battery, auto, privacy, hooks and
+  the OSD answer from their own object (`on_reading`, `on_message`, `heard`, `privacy_at`) and the root maps the
+  answer in an arm; `quick_take`, the portal's mapper and `failed_after_bar` stay `App` methods, since they
+  need the panel, the bus and the notice together.
 - No Wayland handler knows which surface it was called for. `wayland/layer.rs`, `outputs.rs`,
   `pointer.rs` and `seat.rs` ask five overlay kinds "yours?" in turn (`owns_box`, `owns_surface`, `owns`).
 - The notification server has no handle of its own. `notifications()` resolves it through the
@@ -382,17 +384,17 @@ callbacks (an output, a capability): they have no chain to replace.
 Two fan-outs carry an order, and each order is one commented constant with a test (I8). Each
 position says why it is there, or says "order kept as found, reason not recorded".
 
-**`FEED_ORDER`, the `Mail::Bar` fan-out** (`startup/route.rs`, batch N3; today a comment in `on_bar_message`):
+**`FEED_ORDER`, the `Mail::Bar` fan-out** (`startup/route/mod.rs`, batch N3; `on_bar_message` loops over it, each feeder under its own panic guard, and maps the answer of the feature in one `match` arm):
 
 | Position | Why |
 |---|---|
-| Quick | takes a sound message's sink list first |
+| Quick | takes a sound message's sink list (and a Wi-Fi, Bluetooth or VPN state) first: the bar never keeps them |
 | Osd | reads every sound message (and a passive kind's) before the bar keeps it: its trigger rules compare it with the last one |
 | Hooks | a sound or compositor source going down must be known when the privacy indicators it clears reach `hooks_capture` |
 | Privacy | reads sound and compositor messages after the hooks |
 | Battery, Auto, Portal, Compositor | order kept as found, reason not recorded |
 | Bar | the bar's own handling, after the feeders |
-| Failed | settles the system count after the bar applied `Msg::Units` |
+| Failed | settles the system count after the bar applied `Msg::Units`; the user manager's read for `Msg::UnitsRead` runs here too (it used to run before the bar, which does nothing with that message) |
 
 The quick panel refreshes at the end if it took something.
 
@@ -455,10 +457,11 @@ batch X)" means the rule is written and its test comes with that batch.
    handlers' exhaustive matches are the compiler's). (enforced)
 8. **I8. A `Mail::Bar` message reaches the feeders in the order of `FEED_ORDER`, and a
    session-bus message in the order of `BUS_ORDER`.** `route::feed_order_is_the_documented_order`
-   (target, batch N3) and `bus::bus_order_is_the_documented_order` (enforced, batch N1; `startup/bus/tests.rs`); neither
-   parses this page.
+   (enforced, batch N3; `startup/route/tests.rs`) and `bus::bus_order_is_the_documented_order` (enforced, batch N1;
+   `startup/bus/tests.rs`); neither parses this page.
    **I8b. An owner's call from the refresh is guarded: a panic closes that feature, never the bar.**
-   `host::a_panicking_owner_closes_itself_only`. (enforced)
+   `host::a_panicking_owner_closes_itself_only`. The same holds for a feeder of `FEED_ORDER` and a step of
+   `BUS_ORDER`: `route::a_panicking_feeder_skips_only_itself`. (enforced)
 9. **I9. Only `NotifyService` posts a bubble, and a posted bubble is synced once per pass.**
    `service::one_sync_per_pass`, `guardrails_notify`; the posting features reach the service through `bus.post`, so it is partly enforced: of 21 sites, 1 is a leaf (`Out::Notice`, battery), 11 post and 9 act through the bus. (partly enforced, batch N2)
 10. **I10. A Wayland object dropped by the host is retired, never dropped inside a dispatch.**
