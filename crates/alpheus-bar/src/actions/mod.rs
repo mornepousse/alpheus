@@ -33,7 +33,7 @@ use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_compositor::compositor::Workspace;
 use alpheus_config::config::{Binding, ModuleId, Verb};
-use alpheus_session_bus::session_bus::{Gesture, Orientation};
+use alpheus_sources::tray::{Gesture, Orientation};
 use alpheus_vocab::vocab::Control;
 use alpheus_vocab::vocab::ModulePopup;
 

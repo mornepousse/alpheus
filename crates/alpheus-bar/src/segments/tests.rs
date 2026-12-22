@@ -6,9 +6,9 @@ use crate::state::{Bar, Msg};
 use alpheus_base::clock::LocalTime;
 use alpheus_compositor::compositor::example;
 use alpheus_config::config::{BarConfig, BatteryConfig, KeyboardConfig, ResourceItem, ResourcesConfig};
-use alpheus_session_bus::session_bus::ItemKey;
-use alpheus_session_bus::session_bus::icons::{DISCORD, STEAM, TELEGRAM};
 use alpheus_sources::system::{BtDevice, NetRate, Reach, Resources, Sample, Volume};
+use alpheus_sources::tray::ItemKey;
+use alpheus_sources::tray::{DISCORD, STEAM, TELEGRAM};
 use alpheus_vocab::vocab::{Battery, Capture, Charge, Indicator, NotifyView, Peripheral, PeripheralKind, PowerState};
 
 // The segments under `module_colors = "none"` (no module takes its hue), shadowing the real ones: the

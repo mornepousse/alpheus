@@ -27,9 +27,9 @@ use crate::state::{Failed, Feed};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_compositor::compositor::CompositorState;
 use alpheus_config::config::{BarConfig, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
-use alpheus_session_bus::session_bus::Status;
-use alpheus_session_bus::session_bus::icons::{Icon, TrayIcon};
 use alpheus_sources::system::{BtState, Link, NetState, Reach, Resources, SoundState};
+use alpheus_sources::tray::Status;
+use alpheus_sources::tray::{Icon, TrayIcon};
 use alpheus_vocab::vocab::{CAMERA, ChipLook, MIC, MediaView, NotifyView, SCREEN, TimerChip};
 
 // Material Design glyphs of the Nerd Font, checked by name in the post table

@@ -23,8 +23,8 @@ use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_compositor::compositor::CompositorState;
 use alpheus_config::config::{BarConfig, ModuleId};
-use alpheus_session_bus::session_bus::icons::TrayIcon;
 use alpheus_sources::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
+use alpheus_sources::tray::TrayIcon;
 use alpheus_vocab::vocab::{MediaView, NotifyView, PowerState, ShieldView, TimerChip};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,7 +74,7 @@ pub enum Msg {
     Units(Option<u32>),
     /// The Wi-Fi uplink, only with `[auto] shield` (`sources::dbus::uplink`): read by the automatic
     /// behaviours before the bar keeps anything, never drawn.
-    Uplink(alpheus_sources_dbus::dbus::Uplink),
+    Uplink(alpheus_sources::uplink::Uplink),
     /// The failed-units count was just read, whatever it said (sent outside the published state: a
     /// second read of the same count changes nothing the bar draws). No redraw: it asks the user
     /// manager's count again (the user's own link, `failed/app/mod.rs`).
@@ -533,8 +533,8 @@ mod tests {
 
     #[test]
     fn tray_message_redraws_only_on_change() {
-        use alpheus_session_bus::session_bus::icons::{Icon, TrayIcon};
-        use alpheus_session_bus::session_bus::{ItemKey, Status};
+        use alpheus_sources::tray::{Icon, TrayIcon};
+        use alpheus_sources::tray::{ItemKey, Status};
         let icon = |c: char, status| TrayIcon {
             key: ItemKey { owner: ":1.7".into(), path: "/StatusNotifierItem".into() },
             icon: Icon::Letter(c),
