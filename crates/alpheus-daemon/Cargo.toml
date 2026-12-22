@@ -12,6 +12,7 @@ name = "alpheus-demon"
 path = "src/main.rs"
 
 [dependencies]
+alpheus-bar.workspace = true
 alpheus-session-bus.workspace = true
 alpheus-sources-dbus.workspace = true
 alpheus-sources.workspace = true

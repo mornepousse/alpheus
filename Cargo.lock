@@ -55,6 +55,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-bar"
+version = "0.4.11"
+dependencies = [
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-compositor",
+ "alpheus-config",
+ "alpheus-paint",
+ "alpheus-session-bus",
+ "alpheus-sources",
+ "alpheus-sources-dbus",
+ "alpheus-surface",
+ "alpheus-vocab",
+ "cosmic-text",
+]
+
+[[package]]
 name = "alpheus-base"
 version = "0.4.11"
 dependencies = [
@@ -119,6 +136,7 @@ dependencies = [
 name = "alpheus-daemon"
 version = "0.4.11"
 dependencies = [
+ "alpheus-bar",
  "alpheus-base",
  "alpheus-card",
  "alpheus-common",
