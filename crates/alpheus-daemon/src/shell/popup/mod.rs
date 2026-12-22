@@ -40,7 +40,6 @@
 //! the same popup").
 
 use crate::actions::{Button, Wheel};
-use crate::features::calendar::{Calendar, calendar_key, calendar_pointer};
 use crate::features::media::MediaPopup;
 use crate::features::notify::Panel;
 use crate::features::power::Power;
@@ -205,7 +204,8 @@ pub enum Input {
 /// (`ModulePopup`); dropped whole on close.
 pub enum PopupBody {
     Menu(Menu),
-    Calendar(Calendar),
+    /// The calendar: its month is `CalendarApp`'s.
+    Calendar,
     /// One row of text.
     Tooltip(String),
     /// The media module's popup (title, time, buttons, players).
@@ -261,7 +261,7 @@ impl PopupBody {
     /// The module whose click opened this popup, if any.
     pub fn module_popup(&self) -> Option<ModulePopup> {
         match self {
-            PopupBody::Calendar(_) => Some(ModulePopup::Calendar),
+            PopupBody::Calendar => Some(ModulePopup::Calendar),
             PopupBody::Media(_) => Some(ModulePopup::Media),
             PopupBody::Panel(_) => Some(ModulePopup::Panel),
             PopupBody::Quick(_) => Some(ModulePopup::Quick),
@@ -399,11 +399,6 @@ pub(crate) struct Keyboard {
     time: u32,
 }
 
-/// "2026-10": the shown month, for the log.
-pub(crate) fn calendar_month(c: &Calendar) -> String {
-    format!("{}-{:02}", c.shown.year, c.shown.month)
-}
-
 impl App {
     /// The configured bar surface of `output`, by name.
     pub(super) fn bar_surface(&self, output: &str) -> Option<usize> {
@@ -480,7 +475,10 @@ impl App {
                 self.menu_action(action, self.popup.keyboard().time());
             }
             PopupBody::Tooltip(_) => {}
-            PopupBody::Calendar(_) => calendar_key(&mut self.popup, k),
+            PopupBody::Calendar => {
+                let out = self.calendar.key(k);
+                self.popup.calendar(out);
+            }
             PopupBody::Media(_) => self.media_key(k),
             PopupBody::Panel(_) => self.panel_key(k),
             PopupBody::Quick(_) => self.quick_key(k),
@@ -529,7 +527,10 @@ impl App {
                     self.popup_close(PopupClose::HoverEnded);
                 }
             }
-            PopupBody::Calendar(_) => calendar_pointer(&mut self.popup, kind),
+            PopupBody::Calendar => {
+                let out = self.calendar.pointer(kind);
+                self.popup.calendar(out);
+            }
             PopupBody::Media(_) => self.media_pointer(cell, kind),
             PopupBody::Panel(_) => self.panel_pointer(cell, kind),
             PopupBody::Quick(_) => self.quick_pointer(cell, kind),

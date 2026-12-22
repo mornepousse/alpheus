@@ -7,7 +7,9 @@
 //! the kind (the compiler lists them), and the module's `popup` in `modules/mod.rs`.
 
 use super::*;
-use crate::features::calendar::calendar_toggle;
+use crate::features::calendar::{Calendar, CalendarOut, locale_first_day};
+use crate::clock::LocalTime;
+use crate::shell::host::{OpenAsk, PopupKind};
 use crate::features::quick::Focus;
 
 impl App {
@@ -15,7 +17,11 @@ impl App {
     /// it when it is open. `target` is the zone pressed (the quick panel's section).
     pub(crate) fn module_toggle(&mut self, p: ModulePopup, anchor: Anchor, target: &Target) {
         match p {
-            ModulePopup::Calendar => calendar_toggle(&mut self.popup, anchor, self.bar.config.clock.week_numbers),
+            ModulePopup::Calendar => {
+                let (open, weeks) = (matches!(self.popup.body(), Some(PopupBody::Calendar)), self.bar.config.clock.week_numbers);
+                let out = self.calendar.toggle(open, anchor, || Calendar::new(&LocalTime::now().0, locale_first_day(), weeks));
+                self.popup.calendar(out);
+            }
             ModulePopup::Quick => self.quick_toggle(Some(anchor), Focus::of(target)),
             ModulePopup::Media => self.media_toggle(anchor),
             ModulePopup::Panel => self.panel_toggle(anchor),
@@ -29,11 +35,24 @@ impl App {
     /// `popup_close`, once the body of `p` is dropped, whatever the reason: its timers and taps go.
     pub(super) fn module_closed(&mut self, p: ModulePopup) {
         match p {
-            ModulePopup::Calendar | ModulePopup::Privacy | ModulePopup::Resources => {}
+            ModulePopup::Calendar => self.calendar.closed(),
+            ModulePopup::Privacy | ModulePopup::Resources => {}
             ModulePopup::Quick => self.quick_closed(),
             ModulePopup::Media | ModulePopup::Panel => self.media_closed(),
             ModulePopup::Power => self.power_closed(),
             ModulePopup::Timer => self.timer_closed(),
+        }
+    }
+}
+
+impl Popups {
+    /// What the calendar answered: the host's ask, close or repaint (the root's one `match`).
+    pub(crate) fn calendar(&mut self, out: CalendarOut) {
+        match out {
+            CalendarOut::Nothing => {}
+            CalendarOut::Open { anchor, rows } => self.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Calendar, Input::Grab, rows)),
+            CalendarOut::Close(why) => self.host_mut().close_popup(PopupKind::CALENDAR, why),
+            CalendarOut::Repaint(rows) => self.host_mut().repaint(PopupKind::CALENDAR, rows),
         }
     }
 }

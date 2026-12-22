@@ -214,6 +214,11 @@ pub struct Calendar {
 }
 
 impl Calendar {
+    /// "2026-10": the shown month, for the log.
+    pub(crate) fn month_text(&self) -> String {
+        format!("{}-{:02}", self.shown.year, self.shown.month)
+    }
+
     /// A calendar open on today's month. `first_day` is taken modulo 7, so any value is safe.
     pub fn new(today: &LocalTime, first_day: u8, week_numbers: bool) -> Calendar {
         Calendar { shown: Month::of(today), today: (today.year, today.month, today.day), first_day: first_day % 7, week_numbers }
@@ -309,7 +314,7 @@ impl Calendar {
 
 pub mod app;
 
-pub(crate) use app::{calendar_key, calendar_opened, calendar_pointer, calendar_toggle};
+pub(crate) use app::{CalendarApp, CalendarOut};
 
 #[cfg(test)]
 mod tests {

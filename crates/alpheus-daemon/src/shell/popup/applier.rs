@@ -5,7 +5,6 @@
 //! `notes_guarded`, `select_guarded`, `pick_guarded`, and `apply::refresh` around a close).
 
 use super::*;
-use crate::features::calendar::calendar_opened;
 use crate::features::captures::{PickClose, SelectClose};
 use crate::features::notify::panel_opened;
 use crate::features::power::power_opened;
@@ -47,7 +46,7 @@ impl App {
             let _ = guarded("host answer", || match answer {
                 Answer::Opened(Asked::Popup(PopupKind::Menu)) => log("menu shown"),
                 Answer::Opened(Asked::Popup(PopupKind::Tooltip)) => log("tooltip shown"),
-                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Calendar))) => calendar_opened(&self.popup),
+                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Calendar))) => self.calendar.opened(),
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Quick))) => {
                     if let Some(resumed) = self.quick.opened(&mut self.popup) {
                         let _ = guarded("host quick action", || self.quick_action(resumed));
@@ -86,6 +85,7 @@ impl App {
                         self.quick_closed();
                     }
                 }
+                Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Calendar)), .. } => self.calendar.closed(),
                 Answer::Refused { asked: Asked::Popup(PopupKind::Tooltip), .. } => self.menu.tooltip_refused(&self.popup),
                 // A menu a later ask replaced is that ask's to end; the others leave nothing started.
                 Answer::Refused { asked: Asked::Popup(PopupKind::Menu), why, .. } if !matches!(why, Refusal::Superseded(_)) => {
