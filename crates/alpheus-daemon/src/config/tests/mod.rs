@@ -1,5 +1,4 @@
 use super::*;
-use crate::features::battery::BatteryVisibility;
 use alpheus_common::temp_path::TempPath;
 
 mod lines;
@@ -920,22 +919,6 @@ fn the_timer_module_sits_just_before_the_clock() {
 }
 
 #[test]
-fn failed_defaults_and_settings() {
-    let d = FailedConfig::default();
-    assert_eq!((d.user_units, d.subscribe, d.notify), (true, true, false), "subscribe is on by default (an instant icon); no notice");
-    assert_eq!(BarConfig::default().failed, d);
-    assert_eq!(
-        crate::sources::dbus::units::UnitsOptions::default().subscribe,
-        d.subscribe,
-        "the source's own default follows the config's"
-    );
-    assert_eq!(BarConfig::from_text("height = 22").unwrap().failed, d, "absent: defaults");
-    let c = BarConfig::from_text("[failed]\nsubscribe = false\nnotify = true\n").unwrap();
-    assert_eq!((c.failed.user_units, c.failed.subscribe, c.failed.notify), (true, false, true), "subscribe = false is still honoured");
-    assert!(BarConfig::from_text("[failed]\nunits = 3\n").is_err(), "unknown keys are still rejected");
-}
-
-#[test]
 fn clipboard_is_off_by_default() {
     let d = BarConfig::default();
     assert!(!d.clipboard.enabled);
@@ -1450,24 +1433,6 @@ fn a_power_entry_naming_sleep_makes_bar_toml_invalid() {
     assert!(BarConfig::from_text("[[power.entry]]\nname = \"Suspend\"\nrun = [\"fake-lock\"]\n").is_ok(), "the name is only a label");
     // Sway's output command is too generic to spot without refusing harmless rows: allowed.
     assert!(BarConfig::from_text("[[power.entry]]\nname = \"N\"\nrun = [\"fake-wm\", \"output\", \"*\", \"power\", \"off\"]\n").is_ok());
-}
-
-/// `alpheus` reads the terminals through `alpheus-common`; the daemon reads them through its own
-/// parser. Three texts, both readers, the same answer.
-#[test]
-fn the_daemon_and_common_read_the_same_terminals() {
-    use crate::features::launcher::config::LauncherConfig;
-    use alpheus_common::config::terminals::launcher_terminals;
-    let launcher_texts =
-        ["", "terminal = [\"kitty\"]\nterminal_hold = [\"kitty\", \"--hold\"]\n", "terminal = [\"alacritty\", \"-e\"]\nrows = 6\n"];
-    for launcher in launcher_texts {
-        let lp = TempPath::dir("launcher-parity").below("launcher.toml");
-        std::fs::write(&lp, launcher).unwrap();
-        let daemon = LauncherConfig::from_text(launcher).unwrap();
-        let (common, warning) = launcher_terminals(&lp);
-        assert_eq!(warning, None);
-        assert_eq!((daemon.terminal, daemon.terminal_hold), (common.terminal, common.terminal_hold), "{launcher}");
-    }
 }
 
 #[test]

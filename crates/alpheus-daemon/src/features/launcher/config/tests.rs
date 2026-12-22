@@ -1,5 +1,6 @@
 use super::*;
 use crate::features::launcher::testing::TempDir;
+use alpheus_common::temp_path::TempPath;
 
 /// The configuration reference's `launcher.toml` block (the one holding the Tools menu's keys)
 /// is valid as written: the test reads docs/configuration.md itself, so the example cannot drift.
@@ -328,4 +329,22 @@ fn skin_tone_reads_each_value() {
     let e = LauncherConfig::from_text("skin_tone = \"tan\"").unwrap_err();
     assert!(e.contains("skin_tone"), "{e}");
     assert!(!e.contains("tan"), "the bad value is not echoed: {e}");
+}
+
+/// `alpheus` reads the terminals through `alpheus-common`; the daemon reads them through its own
+/// parser. Three texts, both readers, the same answer.
+#[test]
+fn the_daemon_and_common_read_the_same_terminals() {
+    use crate::features::launcher::config::LauncherConfig;
+    use alpheus_common::config::terminals::launcher_terminals;
+    let launcher_texts =
+        ["", "terminal = [\"kitty\"]\nterminal_hold = [\"kitty\", \"--hold\"]\n", "terminal = [\"alacritty\", \"-e\"]\nrows = 6\n"];
+    for launcher in launcher_texts {
+        let lp = TempPath::dir("launcher-parity").below("launcher.toml");
+        std::fs::write(&lp, launcher).unwrap();
+        let daemon = LauncherConfig::from_text(launcher).unwrap();
+        let (common, warning) = launcher_terminals(&lp);
+        assert_eq!(warning, None);
+        assert_eq!((daemon.terminal, daemon.terminal_hold), (common.terminal, common.terminal_hold), "{launcher}");
+    }
 }

@@ -1,6 +1,6 @@
 use super::*;
 use crate::config::BarConfig;
-use crate::modules::Needs;
+use crate::config::Needs;
 
 const SHIELD: &str = "[shield]\nflag = \"/run/x\"\non = [\"a\"]\noff = [\"b\"]\n";
 
