@@ -66,8 +66,8 @@ mod tests {
     use std::cell::RefCell;
     use std::time::Instant;
 
-    const INITIAL: &str = include_str!("../../tests/fixtures/pw-dump-initial.json");
-    const DELTAS: &str = include_str!("../../tests/fixtures/pw-dump-deltas.json");
+    const INITIAL: &str = include_str!("../tests/fixtures/pw-dump-initial.json");
+    const DELTAS: &str = include_str!("../tests/fixtures/pw-dump-deltas.json");
 
     #[test]
     fn session_reads_pw_dump_through_the_executor() {
