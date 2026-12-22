@@ -1683,7 +1683,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "list/mod.rs",
     "watch/mod.rs",
     "appearance/mod.rs",
-    "state_file.rs",
+    "alpheus-base/state_file.rs",
     "features/notify/app.rs",
     "startup/bus/mod.rs",
     "features/failed/app/mod.rs",
@@ -2310,7 +2310,7 @@ fn the_daemon_paints_with_roles_never_the_legacy_palette() {
 }
 
 /// The config directory and the video devices are only watched,
-/// never written by the daemon; inotify lives in inotify.rs (the wrapper), watch/mod.rs (the theme) and
+/// never written by the daemon; inotify lives in alpheus-base/inotify.rs (the wrapper), watch/mod.rs (the theme) and
 /// privacy/camera.rs (the cameras) alone.
 #[test]
 fn the_theme_and_camera_watches_only_read() {
@@ -2319,7 +2319,7 @@ fn the_theme_and_camera_watches_only_read() {
         let name = relative_path(&p);
         let prod = production_code(&t);
         // privacy/camera.rs holds the second inotify instance, on /dev's video nodes.
-        if name == "watch/mod.rs" || name == "features/privacy/camera.rs" || name == "inotify.rs" {
+        if name == "watch/mod.rs" || name == "features/privacy/camera.rs" || name == "alpheus-base/inotify.rs" {
             found |= name == "watch/mod.rs";
             for never in
                 ["fs::write", "create_dir", "OpenOptions", "remove_file", "remove_dir", "fs::rename", "set_permissions", "File::create"]
@@ -2328,7 +2328,7 @@ fn the_theme_and_camera_watches_only_read() {
             }
         } else {
             for raw in ["inotify_", "Inotify::new", "inotify::"] {
-                assert!(!prod.contains(raw), "inotify ({raw}) outside inotify.rs, watch.rs and privacy/camera.rs: {name}");
+                assert!(!prod.contains(raw), "inotify ({raw}) outside alpheus-base/inotify.rs, watch.rs and privacy/camera.rs: {name}");
             }
         }
     }
@@ -2431,7 +2431,7 @@ fn the_notification_server_has_no_panicking_path() {
             "features/notify/service/changed.rs",
             "features/battery/alert.rs",
             "features/battery/app/mod.rs",
-            "state_file.rs",
+            "alpheus-base/state_file.rs",
             "session_bus/codec/mod.rs",
             "session_bus/codec/menu.rs",
             "session_bus/codec/signal.rs",
@@ -3431,7 +3431,8 @@ fn tooltips_name_no_private_field() {
 /// The wallpaper picker's pure files: no panicking path (a file name or the folder may sit in a
 /// message), no log (a name, the folder or an argv never reaches one), no slicing by range.
 /// Production code only; the setter and the glue are pinned by their own test.
-const WALLPAPER_PURE: &[&str] = &["features/wallpaper/mod.rs", "features/wallpaper/decode/mod.rs", "features/wallpaper/job/mod.rs"];
+const WALLPAPER_PURE: &[&str] =
+    &["features/wallpaper/mod.rs", "features/wallpaper/config.rs", "features/wallpaper/decode/mod.rs", "features/wallpaper/job/mod.rs"];
 
 #[test]
 fn the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing() {
@@ -5183,12 +5184,12 @@ fn the_wallpaper_logs_fixed_words_only() {
             let literal = arg.len() >= 2 && arg.starts_with('"') && arg.ends_with('"') && !arg[1..arg.len() - 1].contains('"');
             assert!(literal && !arg.contains('{'), "a log call in {name} that is not a fixed word: {call}");
         }
-        // The pure file builds its config errors with `format!` (keys, never values); the setter and
-        // the glue have no text to build at all.
+        // The config file builds its config errors with `format!` (keys, never values); the picker,
+        // the setter and the glue have no text to build at all.
         for p in ["eprintln!(", "println!(", "dbg!(", "log::write("] {
             assert!(!code.contains(p), "{p} in {name}");
         }
-        if name.starts_with("features/wallpaper/") && name != "features/wallpaper/mod.rs" {
+        if name != "features/wallpaper/config.rs" {
             assert!(!code.contains("format!("), "format! in {name}");
         }
         for p in [".expect(", ".unwrap()", "panic!("] {
