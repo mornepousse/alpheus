@@ -393,12 +393,25 @@ batch X)" means the rule is written and its test comes with that batch.
 
 1. **I1a. A feature never names `App`**, except in its Wayland glue (a `Dispatch` impl, a
    `QueueHandle<App>` parameter), in a listed file. `features_name_app_only_in_glue`, a text
-   ratchet over a shrinking list: 342 lines in 73 files name `App` outside the glue, 28 files hold
-   glue. (enforced; each leaf batch shrinks the list)
-   **I1b. A feature never touches another feature's state**: no `app.<other>.` or `self.<other>.`
-   access to another feature's field, no `crate::features::<other>::` path beyond its front door.
-   `features_touch_no_foreign_state`, counted per feature, only down, target 0: 107 accesses and 40 deep paths
-   today, the launcher, notify, tools and auto heaviest. (enforced)
+   ratchet over a shrinking list that counts every occurrence of the words `App` and `wayland`
+   (not lines, so a second `App` on a line costs too; the methods of an `impl App` block are held
+   per file by `app_gets_no_new_method`): 382 occurrences in 73 files outside the glue, 28 files
+   hold glue; launcher 58, voice 52, quick 33, settings 22 and notify 21 heaviest. (enforced; each
+   leaf batch shrinks the list) `app_is_never_renamed` makes the count sound: no `use ... as`, no
+   `type X = ...App`, anywhere in the daemon (a wall, zero today).
+   **I1b. A feature never touches another feature's state**: no access to another feature's
+   field of `App`, no `crate::features::<other>::` path beyond its front door. An access is
+   `<receiver>.<field>` for the receivers `app`, `self` (in a file naming `App`), and any name the
+   file types `: &App` or `: &mut App` (chosen over "any `.field.` on a non-local value" because
+   feature fields such as `timer` or `media` are also names of local fields and would give false
+   positives); and a foreign field named in `let App { a, b, .. } = ...` (or `let Self { .. }`
+   inside an `impl App`). `features_touch_no_foreign_state`, counted per feature, only down, target
+   0: 122 accesses and 40 deep paths today (quick 17, notify 18, launcher 25, tools 13, auto 13),
+   the launcher, notify, tools, quick and auto heaviest. `app_hands_out_no_feature_object` counts
+   the methods of `App` (any impl block, any file) that return a `&` or `&mut` of a feature's
+   object type: zero today, a per-file list that only goes down. Known gaps: a receiver bound by
+   `let s = &mut *app;`, a destructuring in a parameter pattern, a free function returning a
+   feature's object from `&mut App`. (enforced)
 2. **I2. At most one overlay is shown; a grabbing popup is never shown with one; a tooltip is
    refused, and closes nothing, while the launcher or the notepad is open.**
    `host::every_sequence_keeps_the_invariants` (over every sequence of up to four ops) and
@@ -441,7 +454,7 @@ Their figures only go down; a rise fails. `ratchets.rs` and `ratchets/` hold the
 | Ratchet | What it counts | Role |
 |---|---|---|
 | `features_name_app_only_in_glue` (`ratchets/features_name_app.rs`) | files under `features/` that name `App`, `crate::wayland` or `QueueHandle<App>`, outside the glue list | **leads**: enforces I1a; it sees `QueueHandle<App>` and `Dispatch` uses, which `PAIRS` cannot |
-| `features_touch_no_foreign_state` (`ratchets/features_touch.rs`) | per feature, accesses to another feature's object through `App` (`app.<other>.`, `self.<other>.`) and `crate::features::<other>::` paths beyond its front door | **leads**: enforces I1b; only down, target 0 |
+| `features_touch_no_foreign_state` (`ratchets/features_touch.rs`) | per feature, accesses to another feature's object through `App` (`app.<other>.`, `self.<other>.`, a name typed `App`, a `let App { .. }` field) and `crate::features::<other>::` paths beyond its front door | **leads**: enforces I1b; only down, target 0; with `app_hands_out_no_feature_object` (accessors) and `app_is_never_renamed` (no alias of `App`) |
 | `ratchets/feature_paths.rs` | `pub mod` items at the top of features' `mod.rs`, and deep paths `crate::features::<f>::<m>` into another feature | leads: keeps submodules private |
 | `ratchets/feature_pairs.rs` (`PAIRS`) | pairs of features that use each other, by `crate::features::` path | transitional: sees 16 of the 39 pairs; goes when the pairs do |
 | `ratchets/app_methods.rs` (`APP_METHODS_BY_FILE`) | methods on `App`, file by file | **reported only**: a symptom, never a goal; a leaf batch lowers its rows |
