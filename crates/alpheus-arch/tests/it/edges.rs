@@ -8,7 +8,7 @@ use std::process::Command;
 use crate::source::root;
 
 /// L0 .. L6 of split-in-place §a.1.
-#[allow(dead_code, reason = "Config, Vocab, Source and Leaf get their first crate in wave A")]
+#[allow(dead_code, reason = "Vocab, Source and Leaf get their first crate in waves A to C")]
 #[derive(Clone, Copy, PartialEq, PartialOrd, Debug)]
 enum Layer {
     Base,
@@ -20,12 +20,14 @@ enum Layer {
     Root,
 }
 
-/// Today's crates. `Config`, `Vocab`, `Source` and `Leaf` have none yet: the waves create them.
+/// Today's crates. `Vocab`, `Source` and `Leaf` have none yet: the waves create them.
 /// The card and the control center's library are kits under their programs, so `Model`.
 const CRATES: &[(&str, Layer)] = &[
     ("alpheus-common", Layer::Base),
     ("alpheus-paint", Layer::Base),
     ("alpheus-surface", Layer::Base),
+    ("alpheus-base", Layer::Base),
+    ("alpheus-config", Layer::Config),
     ("alpheus-card", Layer::Model),
     ("alpheus-center", Layer::Model),
     ("alpheus", Layer::Root),
@@ -47,6 +49,7 @@ const ALLOWED: &[(&str, &str)] = &[
     ("alpheus-paint", "alpheus-common"),
     ("alpheus-surface", "alpheus-common"),
     ("alpheus-surface", "alpheus-paint"),
+    ("alpheus-base", "alpheus-common"),
     ("alpheus-daemon", "alpheus-keyring-prompt"),
     ("alpheus-daemon", "alpheus-launch"),
 ];
@@ -150,6 +153,7 @@ fn the_rule_bites() {
         package("alpheus-common", &[]),
         package("alpheus-paint", &["alpheus-common"]),
         package("alpheus-surface", &["alpheus-common", "alpheus-paint"]),
+        package("alpheus-base", &["alpheus-common"]),
         package("alpheus-daemon", &["alpheus-keyring-prompt", "alpheus-launch"]),
         package("alpheus-keyring-prompt", &[]),
         package("alpheus-launch", &["alpheus-lock"]),

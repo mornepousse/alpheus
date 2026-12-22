@@ -7888,7 +7888,8 @@ count	alpheus-common lib:alpheus_common	661	0
 count	alpheus-common test:boundaries	15	0
 count	alpheus-common test:durability	63	0
 count	alpheus-daemon bin:alpheus-demon	0	0
-count	alpheus-daemon lib:alpheus_daemon	4459	6
+count	alpheus-base lib:alpheus_base	14	0
+count	alpheus-daemon lib:alpheus_daemon	4445	6
 count	alpheus-daemon test:appearance_private_bus	7	7
 count	alpheus-daemon test:bluetooth_private_bus	19	19
 count	alpheus-daemon test:calendar_locale	2	2
@@ -7979,7 +7980,7 @@ count	alpheus-wifi-qr bin:alpheus-wifi-qr	0	0
 count	alpheus-wifi-qr lib:alpheus_wifi_qr	39	0
 toml	Cargo.toml	profile	{ release = { codegen-units = 1, lto = true, strip = true } }
 toml	Cargo.toml	workspace.lints	{ clippy = { cast_lossless = "warn", dbg_macro = "warn", explicit_iter_loop = "warn", implicit_clone = "warn", manual_let_else = "warn", match_same_arms = "warn", self_named_module_files = "deny", semicolon_if_nothing_returned = "warn", todo = "warn", undocumented_unsafe_blocks = "warn", uninlined_format_args = "warn", unnested_or_patterns = "warn" }, rust = { unsafe_op_in_unsafe_fn = "warn", unused_qualifications = "warn" } }
-toml	Cargo.toml	workspace.members	["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch"]
+toml	Cargo.toml	workspace.members	["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/alpheus-base", "crates/alpheus-config"]
 toml	crates/alpheus-common/Cargo.toml	features	{ testing = [] }
 toml	crates/alpheus-daemon/Cargo.toml	bin[0]	{ name = "alpheus-demon", path = "src/main.rs" }
 toml	crates/alpheus-keyring-prompt/Cargo.toml	bin[0]	{ name = "alpheus-keyring-prompt", path = "src/main.rs" }
