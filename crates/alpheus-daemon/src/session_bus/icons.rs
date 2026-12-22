@@ -14,7 +14,7 @@
 
 use super::host::Item;
 use super::{ItemKey, Status};
-use crate::grid::text_width;
+use alpheus_base::width::text_width;
 use std::collections::BTreeMap;
 
 // Codepoints verified in Nerd Fonts 3.4.
@@ -249,7 +249,7 @@ pub(crate) mod testing {
 mod tests {
     use super::testing::{Answers, Fake, items};
     use super::*;
-    use crate::grid::text_width;
+    use alpheus_base::width::text_width;
     use crate::session_bus::Prop;
 
     fn no_overrides() -> BTreeMap<String, String> {
