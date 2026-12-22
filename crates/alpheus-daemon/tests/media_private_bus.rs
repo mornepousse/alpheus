@@ -7,7 +7,7 @@ mod common;
 
 use alpheus_common::theme::Mode;
 use alpheus_daemon::config::MediaConfig;
-use alpheus_daemon::features::media::{Control, MAX_PLAYERS, MediaView};
+use alpheus_daemon::features::media::{Control, MAX_PLAYERS, MediaView, view};
 use alpheus_daemon::session_bus::bus::{Call, Incoming, SessionBus, refusal};
 use alpheus_daemon::session_bus::codec;
 use alpheus_daemon::session_bus::conn::{BusOutput, SessionConn};
@@ -60,7 +60,7 @@ impl Driver {
 
     fn with(bus: &PrivateBus, cfg: &MediaConfig) -> Driver {
         let mut session = SessionBus::at(&bus.address).unwrap();
-        let mpris = Mpris::start_logged(&mut session, cfg, note);
+        let mpris = Mpris::start_logged(&mut session, cfg, note).with_view(view);
         session.flush();
         Driver { bus: session, mpris, views: Vec::new() }
     }
@@ -425,6 +425,7 @@ fn the_tray_carries_the_media_module_on_its_connection() {
     let bus = PrivateBus::start("media-tray");
     let tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
     let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
+    tray.set_media_view(view);
     tray.start_media(&MediaConfig::default());
     tray.start_media(&MediaConfig::default()); // a second call is a no-op
     let outs = pump_tray(&mut tray, Duration::from_secs(5), media_loaded);
@@ -449,6 +450,7 @@ fn the_trays_watcher_changing_hands_leaves_the_players_alone() {
     let other = FakeWatcher::start(&bus);
     let tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
     let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
+    tray.set_media_view(view);
     tray.start_media(&MediaConfig::default());
     pump_tray(&mut tray, Duration::from_secs(5), |t| matches!(t.role(), Some(Role::HostOnly { .. })) && media_loaded(t));
     assert!(matches!(tray.role(), Some(Role::HostOnly { .. })) && media_loaded(&tray));
@@ -469,6 +471,7 @@ fn a_dead_session_bus_takes_the_media_module_away() {
     let mut bus = PrivateBus::start("media-bus-dies");
     let _tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
     let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
+    tray.set_media_view(view);
     tray.start_media(&MediaConfig::default());
     pump_tray(&mut tray, Duration::from_secs(5), media_loaded);
     bus.kill();
@@ -504,6 +507,7 @@ fn one_link_serves_the_players_and_the_portal() {
     let tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
     let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
     // The bar's order at startup: the media module opens the link, the portal joins it.
+    link.set_media_view(view);
     link.start_media(&MediaConfig::default());
     link.start_appearance();
     let outs = pump_link(&mut link, Duration::from_secs(5), |l| {
