@@ -91,6 +91,22 @@ fn start_worker(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::watch::Watches;
+    use alpheus_common::temp_path::TempPath;
+
+    #[test]
+    fn the_flag_counts_as_watched_only_when_the_theme_watch_armed_its_target() {
+        // The dispatch sites read `watch.is_some_and(|w| w.shield_armed())`: derived from the live watch.
+        let watched = |w: Option<&Watches>| w.is_some_and(|w| w.shield_armed());
+        assert!(!watched(None), "no theme watch at all");
+        let theme = TempPath::dir("shield-app-watched-theme");
+        let without = Watches::start(theme.as_ref(), None).unwrap();
+        assert!(!watched(Some(&without)), "a watch with no flag target");
+        let flags = TempPath::dir("shield-app-watched-flag");
+        let flag = flags.as_ref().join("on");
+        let with = Watches::start(theme.as_ref(), Some(flag.as_path())).unwrap();
+        assert!(watched(Some(&with)), "a watch whose flag target armed");
+    }
 
     #[test]
     fn a_worker_starts_only_when_the_loops_mail_channel_exists() {
