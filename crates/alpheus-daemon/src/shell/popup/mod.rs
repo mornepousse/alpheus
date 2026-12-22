@@ -42,7 +42,6 @@
 use crate::actions::{Button, Wheel};
 use crate::features::media::MediaPopup;
 use crate::features::notify::Panel;
-use crate::features::power::Power;
 use crate::features::quick::Quick;
 use crate::features::timer::TimerPopup;
 use crate::grid::Target;
@@ -214,7 +213,7 @@ pub enum PopupBody {
     /// The quick settings panel, boxed: it is several times the other bodies' size.
     Quick(Box<Quick>),
     /// The ⏻ power menu.
-    Power(Power),
+    Power,
     /// The privacy popup: its rows are drawn from `Bar.privacy`, nothing kept here.
     Privacy,
     /// The resources popup: figures and graphs per item, `Monitor…`.
@@ -264,7 +263,7 @@ impl PopupBody {
             PopupBody::Media(_) => Some(ModulePopup::Media),
             PopupBody::Panel(_) => Some(ModulePopup::Panel),
             PopupBody::Quick(_) => Some(ModulePopup::Quick),
-            PopupBody::Power(_) => Some(ModulePopup::Power),
+            PopupBody::Power => Some(ModulePopup::Power),
             PopupBody::Privacy => Some(ModulePopup::Privacy),
             PopupBody::Resources => Some(ModulePopup::Resources),
             PopupBody::Timer(_) => Some(ModulePopup::Timer),
@@ -481,7 +480,11 @@ impl App {
             PopupBody::Media(_) => self.media_key(k),
             PopupBody::Panel(_) => self.panel_key(k),
             PopupBody::Quick(_) => self.quick_key(k),
-            PopupBody::Power(_) => self.power_key(k),
+            PopupBody::Power => {
+                let (repeat, now) = (self.popup.keyboard().repeat(), Instant::now());
+                let action = self.power.key(k, repeat, now);
+                self.power_action(action);
+            }
             PopupBody::Privacy => self.privacy_key(k),
             PopupBody::Resources => {
                 let action = self.resources.key(k);
@@ -536,7 +539,10 @@ impl App {
             PopupBody::Media(_) => self.media_pointer(cell, kind),
             PopupBody::Panel(_) => self.panel_pointer(cell, kind),
             PopupBody::Quick(_) => self.quick_pointer(cell, kind),
-            PopupBody::Power(_) => self.power_pointer(cell, kind),
+            PopupBody::Power => {
+                let action = self.power.pointer(cell, kind, Instant::now());
+                self.power_action(action);
+            }
             PopupBody::Privacy => {}
             PopupBody::Resources => {
                 let action = self.resources.pointer(cell, kind, &self.bar.config.resources);

@@ -1,16 +1,26 @@
-//! The power menu's state on the daemon: its question timer and when the verb opened it.
+//! The power menu as a leaf: the menu itself, its question timer and when the verb opened it. It
+//! answers a key, a press or a tick with a `PowerAction`; the root maps it (`App::power_action`).
 //!
 //! Never: leave the timer armed once the menu is gone (`closed`), or arm it without a deadline of
 //! the menu's own (the question's end, the countdown's next second).
 //!
 //! See: docs/features/power.md, docs/decisions.md ("The power menu has its own timer")
 
+use crate::config::BarConfig;
 use crate::deadline::DeadlineTimer;
+use crate::features::power::app::{countdown_log, pointer};
+use crate::features::power::{Power, PowerAction};
+use crate::keys::Key;
+use crate::list::Boxed;
+use crate::log::write as log;
+use crate::shell::popup::PopupPointer;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::Instant;
 
 /// The power menu's timer and its verb's open time.
 pub(crate) struct PowerApp {
+    /// The open menu (made at the ask, dropped at the close): nothing while closed.
+    menu: Option<Power>,
     timer: DeadlineTimer,
     /// When `alpheus-launch --power` opened the menu (its re-fired press is ignored); None for a click.
     verb_opened: Option<Instant>,
@@ -18,7 +28,58 @@ pub(crate) struct PowerApp {
 
 impl PowerApp {
     pub(crate) fn new() -> PowerApp {
-        PowerApp { timer: DeadlineTimer::new(), verb_opened: None }
+        PowerApp { menu: None, timer: DeadlineTimer::new(), verb_opened: None }
+    }
+
+    /// The menu made for an open, and its first rows; None when no row is configured.
+    pub(crate) fn open(&mut self, config: &BarConfig) -> Option<Boxed> {
+        let menu = Power::new(config)?;
+        let rows = menu.render();
+        self.menu = Some(menu);
+        Some(rows)
+    }
+
+    /// `f` on the open menu, logging a countdown that starts or is cancelled (`countdown_log`);
+    /// Nothing when none is open.
+    fn with(&mut self, f: impl FnOnce(&mut Power) -> PowerAction) -> PowerAction {
+        let Some(p) = self.menu.as_mut() else { return PowerAction::Nothing };
+        let before = p.counting.map(|c| c.entry);
+        let action = f(p);
+        if let Some(line) = countdown_log(before, p.counting.map(|c| c.entry), action) {
+            log(&line);
+        }
+        action
+    }
+
+    /// ↑ ↓ Tab Shift+Tab, Enter, Space, Escape; `repeat` tells the model a key is held, which it
+    /// follows only to move.
+    pub(crate) fn key(&mut self, k: Key, repeat: bool, now: Instant) -> PowerAction {
+        self.with(|p| p.key(k, repeat, now))
+    }
+
+    /// One entry per row: hovering selects, a left press activates.
+    pub(crate) fn pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer, now: Instant) -> PowerAction {
+        self.with(|p| pointer(p, cell, kind, now))
+    }
+
+    /// The question's 3 s are up, or the countdown's next second (or end) came.
+    pub(crate) fn due(&mut self, now: Instant) -> PowerAction {
+        self.with(|p| p.due(now))
+    }
+
+    /// The open menu's rows; None when none is open.
+    pub(crate) fn rows(&self) -> Option<Boxed> {
+        self.menu.as_ref().map(Power::render)
+    }
+
+    /// The menu's next deadline (the question's end, the countdown's next second).
+    pub(crate) fn deadline(&self) -> Option<Instant> {
+        self.menu.as_ref().and_then(Power::deadline)
+    }
+
+    /// The log line of the open menu (what it lists).
+    pub(crate) fn opened_line(&self) -> Option<String> {
+        self.menu.as_ref().map(|m| format!("power menu shown ({})", m.describe()))
     }
 
     /// Arms the timer at the menu's deadline, removes it without one.
@@ -48,6 +109,7 @@ impl PowerApp {
     /// The menu went, whatever closed it: the verb's debounce is forgotten and the timer goes.
     pub(crate) fn closed<D: 'static>(&mut self, handle: Option<&LoopHandle<'static, D>>, fire: fn(&mut D, Instant)) {
         self.verb_opened = None;
+        self.menu = None;
         self.timer.sync_opt(handle, None, fire);
     }
 }
@@ -88,5 +150,27 @@ mod tests {
         assert_eq!(p.verb_opened(), Some(now));
         p.opened(false, now);
         assert_eq!(p.verb_opened(), None, "a click's menu has no verb press to repeat");
+    }
+
+    /// The menu alone, no host: what a key answers once it is open, and that a closed one answers nothing.
+    #[test]
+    fn the_menu_answers_keys_while_open_and_nothing_after() {
+        let (mut p, now) = (PowerApp::new(), Instant::now());
+        assert_eq!(p.key(Key::Escape, false, now), PowerAction::Nothing, "no menu: nothing");
+        assert!(p.rows().is_none() && p.deadline().is_none());
+        assert!(p.open(&BarConfig::default()).is_some());
+        assert!(p.opened_line().is_some_and(|l| l.starts_with("power menu shown (")));
+        assert_eq!(p.key(Key::Escape, false, now), PowerAction::Close);
+        let l: EventLoop<'static, ()> = EventLoop::try_new().unwrap();
+        p.closed(Some(&l.handle()), noop);
+        assert!(p.rows().is_none() && p.key(Key::Escape, false, now) == PowerAction::Nothing, "dropped with the popup");
+    }
+
+    #[test]
+    fn a_menu_with_no_row_does_not_open() {
+        let quick = crate::config::QuickConfig { lock: vec![], logout: vec![], reboot: vec![], poweroff: vec![], ..Default::default() };
+        let mut p = PowerApp::new();
+        assert!(p.open(&BarConfig { quick, ..BarConfig::default() }).is_none());
+        assert!(p.rows().is_none());
     }
 }

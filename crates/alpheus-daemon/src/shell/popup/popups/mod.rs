@@ -156,7 +156,7 @@ impl Popups {
 
     /// Whether the open popup is the power menu.
     pub(crate) fn power_shown(&self) -> bool {
-        matches!(self.body(), Some(PopupBody::Power(_)))
+        matches!(self.body(), Some(PopupBody::Power))
     }
 
     /// Whether the open popup is the privacy list.

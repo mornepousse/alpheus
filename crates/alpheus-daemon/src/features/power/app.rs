@@ -9,11 +9,10 @@ use crate::config::BarConfig;
 use crate::features::launcher::ScanEnv;
 use crate::features::power::{Power, PowerAction, PowerEntry};
 use crate::features::quick::app::verb_debounced;
-use crate::keys::Key;
 use crate::log::write as log;
 use crate::shell::host::{OpenAsk, PopupKind};
 use crate::shell::overlay::CloseReason;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer, Popups};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer};
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
@@ -21,13 +20,6 @@ use alpheus_common::paths;
 use alpheus_common::scope;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
-
-/// The power menu is open (answered `Opened`): the log says what it lists.
-pub(crate) fn power_opened(popup: &Popups) {
-    if let Some(PopupBody::Power(menu)) = popup.body() {
-        log(&format!("power menu shown ({})", menu.describe()));
-    }
-}
 
 /// What `--power` answers when the menu has nothing to show (no `[quick]` session command shown
 /// and no `[[power.entry]]`).
@@ -98,21 +90,6 @@ pub(crate) fn pointer(menu: &mut Power, cell: Option<(u16, u16)>, kind: PopupPoi
 }
 
 impl App {
-    /// ↑ ↓ Tab Shift+Tab, Enter, Space, Escape; the keyboard's `repeat` flag tells the model a key
-    /// is held, which it follows only to move.
-    pub(crate) fn power_key(&mut self, k: Key) {
-        let (repeat, now) = (self.popup.keyboard().repeat(), Instant::now());
-        let action = self.power_with(|p| p.key(k, repeat, now));
-        self.power_action(action);
-    }
-
-    /// One entry per row: hovering selects, a left press activates.
-    pub(crate) fn power_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
-        let now = Instant::now();
-        let action = self.power_with(|p| pointer(p, cell, kind, now));
-        self.power_action(action);
-    }
-
     /// `alpheus-launch --power`, answered before the launcher's guard (`shell/socket/glue/mod.rs`):
     /// toggles the menu under the bar's right end on the focused output, the keyboard taken without
     /// a grab. An open launcher is closed first; a verb within the debounce of the verb's own open
@@ -159,27 +136,11 @@ impl App {
             self.popup_close(PopupClose::OutsideClick);
             return;
         }
-        let Some(menu) = Power::new(&self.bar.config) else { return };
-        let rows = menu.render();
-        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Power(menu), input, rows));
+        let Some(rows) = self.power.open(&self.bar.config) else { return };
+        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Power, input, rows));
     }
 
-    /// Runs `f` on the open menu and gives its answer, logging a countdown that starts or is
-    /// cancelled (`countdown_log`); Nothing when the open popup is not the power menu.
-    pub(crate) fn power_with(&mut self, f: impl FnOnce(&mut Power) -> PowerAction) -> PowerAction {
-        match self.popup.body_mut() {
-            Some(PopupBody::Power(p)) => {
-                let before = p.counting.map(|c| c.entry);
-                let action = f(p);
-                if let Some(line) = countdown_log(before, p.counting.map(|c| c.entry), action) {
-                    log(&line);
-                }
-                action
-            }
-            _ => PowerAction::Nothing,
-        }
-    }
-
+    /// What the menu answered (the root's one `match`).
     pub(crate) fn power_action(&mut self, action: PowerAction) {
         match action {
             PowerAction::Nothing => {}
@@ -205,10 +166,7 @@ impl App {
     /// The open menu repainted (`Popups::draw` commits nothing when its rows did not change), its
     /// timer re-synced.
     fn power_refresh(&mut self) {
-        let rows = match self.popup.body() {
-            Some(PopupBody::Power(p)) => p.render(),
-            _ => return,
-        };
+        let Some(rows) = self.power.rows() else { return };
         self.popup_paint(rows);
         self.power_timer_sync();
     }
@@ -216,10 +174,7 @@ impl App {
     /// The timer follows the menu's deadline (the question's end, the countdown's next second), and
     /// is disarmed without one, so a menu with neither has no timer.
     pub(crate) fn power_timer_sync(&mut self) {
-        let at = match self.popup.body() {
-            Some(PopupBody::Power(p)) => p.deadline(),
-            _ => None,
-        };
+        let at = self.power.deadline();
         self.power.sync_deadline(self.loop_handle.as_ref(), at, App::power_tick);
     }
 
@@ -229,7 +184,7 @@ impl App {
     /// once the menu is gone (its row ran) the sync finds no deadline and arms nothing.
     pub(crate) fn power_tick(app: &mut App, now: Instant) {
         app.power.fired();
-        let action = app.power_with(|p| p.due(now));
+        let action = app.power.due(now);
         app.power_action(action);
         // After a Redraw `power_refresh` has synced already; this second sync finds the same
         // deadline armed and returns (`sync` of `DeadlineTimer`): harmless, kept for the other answers.

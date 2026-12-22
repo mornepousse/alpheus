@@ -7,7 +7,6 @@
 use super::*;
 use crate::features::captures::{PickClose, SelectClose};
 use crate::features::notify::panel_opened;
-use crate::features::power::power_opened;
 use crate::features::resources::resources_opened;
 use crate::features::timer::Change;
 use crate::log::write as log;
@@ -70,7 +69,9 @@ impl App {
                 }
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Power))) => {
                     self.power.opened(self.popup.opened_by_verb(), Instant::now());
-                    power_opened(&self.popup);
+                    if let Some(line) = self.power.opened_line() {
+                        log(&line);
+                    }
                 }
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Privacy))) => log("privacy popup shown"),
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Resources))) => resources_opened(&self.bar.config.resources),
@@ -87,6 +88,7 @@ impl App {
                 }
                 Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Calendar)), .. } => self.calendar.closed(),
                 Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Resources)), .. } => self.resources.closed(),
+                Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Power)), .. } => self.power_closed(),
                 Answer::Refused { asked: Asked::Popup(PopupKind::Tooltip), .. } => self.menu.tooltip_refused(&self.popup),
                 // A menu a later ask replaced is that ask's to end; the others leave nothing started.
                 Answer::Refused { asked: Asked::Popup(PopupKind::Menu), why, .. } if !matches!(why, Refusal::Superseded(_)) => {
