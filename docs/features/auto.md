@@ -161,7 +161,7 @@ shares the network domain's read: an error in it blanks the network module until
 any other error of that service does.
 
 With `headset_pause`: the sound source (already the volume module's) and the media consumer
-(`Needs::MEDIA`, MPRIS on the tray's connection or the bar's link, as without the media module); a
+(`Needs::MEDIA`, MPRIS on the session bus, as without the media module); a
 sound message reads the players only when the default's Bluetooth address moved, and compares one node name otherwise, no timer, no thread. A pause or a play
 is one D-Bus message sent without a reply. A headset that switches between A2DP and HFP can pause
 and then resume the player (the output leaves and returns inside the window), two messages and no more.

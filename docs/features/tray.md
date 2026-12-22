@@ -76,13 +76,12 @@ descriptor is a source of the bar's own event loop. It adds no thread. The piece
 dbusmenu session; `router.rs`: `Tray`, which owns them all). This page is about the two files that
 connect that to the bar, in `crates/alpheus-daemon/src/tray/`:
 
-- `bridge/mod.rs`: `tray_output` applies what a callback reported (the icons redrawn through
-  `Msg::Tray`, the bus closing, a menu closed, asked for or changed); `tray_sync` runs after every
-  callback, queues the answers the tray kept, keeps the deadline timer and asks for one frame
-  callback; `tray_gesture_at` sends a click or wheel step to the item under the pointer;
-  `mpris_do`, `notify_do`, `mpris_of` and `notifications_of` reach the media and notification
-  consumers, which live on the tray's connection or, without the tray, on the bar's own link
-  (`link.rs`).
+- `bridge/mod.rs`: the tray's steps of the session bus's fan-out (the icons redrawn through
+  `Msg::Tray`, a menu closed, asked for or changed; `bus_output` in `startup/bus/` runs them in
+  the order of `BUS_ORDER`); `tray_sync` runs after every tray callback (the bus's idle callbacks
+  and timer, and one frame callback); `tray_gesture_at` sends a click or wheel step to the item
+  under the pointer. The tray is a client of the one session connection (`session_bus/conn.rs`),
+  which also carries the media, notification, portal and failed-units clients.
 - `menu_app/mod.rs`: `menu_requested` asks for a menu, `menu_layout_changed` opens its popup on the
   first layout and patches it afterwards, `menu_action` carries out what the user did, and
   `menu_end` closes the session. `TrayMenu` is the state between those calls, one field of `App`.
@@ -99,7 +98,7 @@ is always asked at depth 1 with an explicit list of properties, so icon pictures
 **The path of one click.** The bar's click handler finds the icon's zone and calls
 `tray_gesture_at`. It remembers the icon, its cells and the button (`menu.last_icon`) and hands
 the gesture to `Tray::gesture`, which sends the call. If the answer is a failed `Activate`, the
-router reports `open_menu`; `tray_output` takes the remembered press and calls `menu_requested`,
+router reports `open_menu`; `bus_output` takes the remembered press and calls `menu_requested`,
 which sends `AboutToShow(0)` and then `GetLayout`. When the layout arrives, `menu_layout_changed`
 builds the menu, opens the popup with `Input::Grab` and paints it. A click on an entry reaches
 `menu_action`, which sends the `Event` and closes the popup (`Activated`), and `menu_end` removes

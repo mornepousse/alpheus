@@ -76,8 +76,8 @@ The counts come from two places, joined in one total.
   owner, and `Subscribe` once per owner when `subscribe` is on). It reaches the loop as
   `Msg::Units`. After each successful read the thread also sends `Msg::UnitsRead`, which carries no
   count: it only tells the loop that the system count was read.
-- **The user manager's count** is read on the loop, as one more client of the session bus link (the
-  tray's connection, else the link the portal, media or notifications already opened, else one it
+- **The user manager's count** is read on the loop, as one more client of the session bus (the
+  one connection the tray, the portal, media or notifications already opened, else one it
   opens). `features/failed/app/mod.rs` holds `UserUnits`, which asks for the owner's name, reads the property,
   subscribes if wanted, and follows `NameOwnerChanged` and `PropertiesChanged`.
 - `features/failed/mod.rs` is the pure part: `total` (the sum), `Notice` (when the notice goes), `incoming`

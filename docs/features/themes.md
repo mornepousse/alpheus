@@ -342,8 +342,7 @@ In the daemon:
   files are read at startup only. Nothing here writes to the directory.
 - `appearance.rs`: the desktop's light or dark preference. With `mode = "auto"` the portal's
   `color-scheme` is read once (a 2 s deadline, auto-start off) and then followed through one match
-  rule narrowed to that key. It rides the tray's session-bus connection when the tray module is on,
-  otherwise the bar's own session link, which it may share with the media module: either way there is
+  rule narrowed to that key. It rides the one session-bus connection, shared with the tray and the media module: there is
   one connection. It also writes the mode file.
 - `placement.rs`: where a bar's layer surface sits, per style. The floating family moves it 6 px
   off the output's top, left and right edges, makes the surface taller by its shadow (4 px, 6 under

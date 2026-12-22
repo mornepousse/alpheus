@@ -152,7 +152,7 @@ Files in `crates/alpheus-daemon/src/features/notify/`, and the parts of other fi
   bell), `features/quick/dnd.rs` (the duration detail), `features/tray/bridge/mod.rs` (`notify_do`, the one way the daemon
   reaches the server), `startup/mod.rs` (the clock tick that re-checks a timed end).
 
-**Where the server lives.** It uses the tray's connection or the bar's link (opened for it if nothing
+**Where the server lives.** It uses the one session connection (opened for it if nothing
 else has), so it adds no connection of its own, and no thread.
 
 **One path each.** Every change the daemon makes to the server goes through `notify_do` (and, with the

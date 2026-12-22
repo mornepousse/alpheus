@@ -92,9 +92,8 @@ Three files in `crates/alpheus-daemon/src/features/media/`, and the bus side in
   `media_timer_sync` and `media_tick` keep the tick; `media_closed` runs whatever closes the popup.
 - `session_bus/mpris/mod.rs` talks to the bus: it lists the players at start, follows
   `NameOwnerChanged` and `PropertiesChanged`, asks for what is missing, and sends the controls.
-  `App::mpris_do` is the one way from `App` to it. It lives on the tray's session connection when
-  the tray runs, else on the bar's own session link (`link.rs`), which is one connection shared with
-  the portal and the notification server. The bar's view reaches the bar as `Msg::Media`. The
+  `App::mpris_do` is the one way from `App` to it. It lives on the one session connection (`session_bus/conn.rs`), shared with
+  the tray, the portal and the notification server. The bar's view reaches the bar as `Msg::Media`. The
   segment is `segments::media`; a middle click or the wheel become a `Control` in
   `actions::media_control`.
 

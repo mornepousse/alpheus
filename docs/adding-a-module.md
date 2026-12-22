@@ -35,7 +35,7 @@ feature" and "The target and its rules".
 > a `POPUPS` row, `keyboard_acquire` or `notify_act`, read them as the old way: write the leaf
 > method and its `Out` variant, and the root's arm. Until the first leaf lands (the pilot, then
 > the batches of the plan), the nearest model is the battery's pure part (`BatteryApp::alert`)
-> and `LinkOutput`.
+> and `BusOutput`.
 
 The feature's submodules are private; `mod.rs` re-exports what others need. A new module is
 declared in `src/features/mod.rs`. The root holds the feature's object in one `App` field, typed with its

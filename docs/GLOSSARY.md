@@ -147,7 +147,7 @@ The warm tint of the screen at night, applied by the daemon through the composit
 
 ### Out
 
-A leaf's small typed outcome (`battery::Out`, `shield::Out`; `LinkOutput` is the existing example),
+A leaf's small typed outcome (`battery::Out`, `shield::Out`; `BusOutput` is the existing example),
 returned by value and mapped by the root in one `match`. It may embed the three shared types: `PopupAsk`,
 `Incoming` and `HookEvent`.
 

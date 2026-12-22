@@ -202,7 +202,7 @@ them, never in a sweep.
 | The layout has a `draw/` folder | It does not exist; bar drawing is at the root. `layout` is a folder, not `layout.rs` | Create it or drop it from the layout, decided in batch L4 |
 | One field per feature | 36 of the 67 `App` fields are not feature objects. The launcher is three loose fields | `App` keeps Wayland handles, `host`, `notify`, `bus` and one object per feature; the launcher is one object (batch L3) |
 | A feature does not reach into its host | Features call `popup_*`, `launcher_guarded` and `notify_act` freely: 39 two-way pairs through `App` methods, 16 listed in `PAIRS`, 18 of them between features | The leading rule and its ratchet (below); `PAIRS` goes with the pairs |
-| One owner for the session bus | Two: `startup/router.rs` (`tray_output`) and `link.rs` (`link_output`), with the same fan-out | One `SessionBus` (batch N) |
+| One owner for the session bus | Was two (the tray's `Tray` and `link.rs`, each with its own fan-out). **Fixed in batch N1:** `SessionConn` (`session_bus/conn.rs`) owns the one connection, the tray is a client of it, and `bus_output` (`startup/bus/`) is the one fan-out | Done |
 | `shell/` is never a feature's state | `shell/popup` holds the popup's state: `PopupBody` has the state of eight panels, plus the keyboard (the `POPUPS` table is gone: `module_toggle` and `module_closed` in `kinds.rs` are `match`es on the kind) | `shell/host/` holds the host's state by design; each panel's state goes back to its feature (pilot, B1, L1 to L4) |
 
 #### What else is true today
@@ -357,9 +357,11 @@ callbacks (an output, a capability): they have no chain to replace.
 
 #### One session bus owner, one notification service
 
-- `SessionBus` owns the session connection: opened once, at the first client that needs it, never
-  reconnected. Media, notifications, portal and failed units are clients; the tray is a client
-  too. One `bus_output` does the fan-out.
+- `SessionConn` (`session_bus/conn.rs`; `session_bus::bus::SessionBus` is the wire type it wraps)
+  owns the session connection, whether or not the tray module is on: opened once, at the first
+  client that needs it (`startup/bus/`, `open_bus`), never reconnected. Media, notifications,
+  portal and failed units are clients; the tray is a client too (`router::Tray` holds no
+  connection). One `bus_output` does the fan-out, in the order of `BUS_ORDER`.
 - `NotifyService` (`features/notify/service.rs`) owns the notification server, the held name and
   the bubble and panel facts. A leaf returns `Out::Notice(Box<Incoming>)`; the root calls
   `notify.post`. `held()` is passed to leaves as `serving: bool`. A notice that wants its click
@@ -384,12 +386,15 @@ position says why it is there, or says "order kept as found, reason not recorded
 
 The quick panel refreshes at the end if it took something.
 
-**`BUS_ORDER`, the session-bus fan-out** (batch N1; today `tray_output` and `link_output` repeat it, and they differ: `tray_output` handles a closed bus after the portal mode, `link_output` first):
-bus closed, portal mode, media view, notifications view, user units, then the bubble sync,
-then the popup and panel refreshes. Only two reasons are recorded: the bubble sync follows the
-notification view, and in the tray a menu close comes before a menu open (a close and an open can
-arrive in one batch, and an open handled first would let the old request's close end the new
-one). The others: order kept as found, reason not recorded.
+**`BUS_ORDER`, the session-bus fan-out** (`startup/bus/order.rs`, batch N1): bus closed, portal mode, media view,
+notifications view, user units, then the bubble sync, then the tray's icons, the menu's end with
+the bus, a menu closed, a menu opened, a menu changed, and the media popup and panel refreshes,
+then the sync (timer, idle callbacks, the tray's frame request). Only three reasons are recorded:
+a closed bus is dropped first so every later step sees it gone (the two old fan-outs disagreed;
+the link's order was kept); the bubble sync follows the notification view; and a menu close comes
+before a menu open (a close and an open can arrive in one batch, and an open handled first would
+let the old request's close end the new one). The others: order kept as found, reason not
+recorded.
 
 The constants, once they exist, are the contract; this page does not parse into a test.
 
@@ -440,7 +445,7 @@ batch X)" means the rule is written and its test comes with that batch.
    handlers' exhaustive matches are the compiler's). (enforced)
 8. **I8. A `Mail::Bar` message reaches the feeders in the order of `FEED_ORDER`, and a
    session-bus message in the order of `BUS_ORDER`.** `route::feed_order_is_the_documented_order`
-   (target, batch N3) and `bus::bus_order_is_the_documented_order` (target, batch N1); neither
+   (target, batch N3) and `bus::bus_order_is_the_documented_order` (enforced, batch N1; `startup/bus/tests.rs`); neither
    parses this page.
    **I8b. An owner's call from the refresh is guarded: a panic closes that feature, never the bar.**
    `host::a_panicking_owner_closes_itself_only`. (enforced)
@@ -600,8 +605,7 @@ Each move updates its row. "Moved" means the feature lives in `features/`; it do
   (`every_click_on_a_full_bar_stays_on_the_allowlist`) and the only system executor is built inside
   `NonBlocking` (`the_only_system_executor_is_wrapped_in_non_blocking`).
 - **Small shared files.** `clock.rs`, `inotify.rs` and `watch/mod.rs` (the one inotify wrapper and the
-  theme's hot reload), `state_file.rs` (the hardened writer of small state files), `link.rs` (the
-  bar's own session-bus connection when the tray is off), `memory.rs`, `sys.rs` (the one `poll`
+  theme's hot reload), `state_file.rs` (the hardened writer of small state files), `memory.rs`, `sys.rs` (the one `poll`
   wrapper), `lock.rs`, `log.rs`, `text.rs`, `icons.rs`, `backlight.rs`, `session.rs`.
   **Architecture invariant:** inotify lives in `inotify.rs`, `watch/mod.rs` and `features/privacy/camera.rs`
   alone, and only watches (`the_theme_and_camera_watches_only_read`).
@@ -630,16 +634,16 @@ Each move updates its row. "Moved" means the feature lives in `features/`; it do
   graph in `graph.rs`; `tap.rs` is the `SoundTap` the quick panel shares with the sound thread).
   The rest of the daemon sees only these models.
 - **`session_bus/` and `tray/`.** The tray and every other session-bus feature on a second,
-  non-blocking dbus-rs connection driven by the loop: `router.rs` (`Tray`) owns the connection; the
-  status-notifier watcher and host, the dbusmenu menus and the MPRIS and notification codecs live
+  non-blocking dbus-rs connection driven by the loop: `conn.rs` (`SessionConn`) owns the one connection and the clients (media, notifications, portal, failed units, the tray); the
+  status-notifier watcher (`router.rs`, `Tray`) and host, the dbusmenu menus and the MPRIS and notification codecs live
   here; `features/tray/bridge/mod.rs` and `features/tray/menu_app/mod.rs` connect it to the bar. No thread.
   **Architecture invariant:** the tray's D-Bus is confined and allowlisted
   (`tray_d_bus_is_confined_and_allowlisted`), the portal is read through exactly two members
   (`the_portal_is_read_through_exactly_two_members`), and the files of the tray, the popups and
   the calendar start no thread and no command (`the_tray_spawns_no_thread`, despite its name: it
   checks every file on the `NO_THREAD_NOR_COMMAND` list, which spans several features).
-- **`appearance/mod.rs`.** The desktop's light or dark preference, from the portal, on the tray's
-  connection or `link.rs`.
+- **`appearance/mod.rs`.** The desktop's light or dark preference, from the portal, on the one
+  session-bus connection.
 
 ### Features
 
