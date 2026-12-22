@@ -150,7 +150,7 @@ impl LayerShellHandler for App {
             }
             SurfaceId::Select => {
                 self.select_guarded("configure", |app| {
-                    app.select.configured(c.new_size, &mut app.fonts, &app.roles, app.bar.config.height)
+                    app.select.configured(c.new_size, &mut app.fonts, &app.roles, app.bar.config.height);
                 });
                 return;
             }

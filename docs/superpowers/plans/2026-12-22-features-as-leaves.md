@@ -58,6 +58,8 @@ Worktree `.worktrees/leaf-p`. The pilot proves the design's hardest parts on a n
 
 **Ratchets hardened (after P4).** I1a counts occurrences of `App` and `wayland`, not lines (342 lines to 382 occurrences, 73 files; launcher 58, voice 52, quick 33); `app_is_never_renamed` (no alias, zero); I1b sees `let App { .. }` destructuring and names typed `App` (107 to 122 accesses: quick 7 to 17, notify 15 to 18, media 2 to 4; deep paths 40); `app_hands_out_no_feature_object` (accessors, zero). The new baselines are the ones to shrink in B1 onward. Open gaps: a receiver rebound by `let s = &mut *app;`, a parameter destructuring pattern, a free function returning a feature's object.
 
+**B1a done (lookup and overlays; B1b left).** `wayland/surface_id.rs`: `SurfaceId`, `identify` (pure, tested) and `App::surface_id`; the chains of `scale_factor_changed`, `closed`, `configure`, `pointer_frame` and the keyboard's `leave` are one `match` each (layer.rs 193 to 184 lines with the restore comment untouched; pointer.rs 291 to 317 with `bar_event` split out; `wayland/small.rs` deleted, 91 lines). `App::index` became `bar_index` over the slice, `Surface::apply_configure` took the bar's configure. The notepad, the selector and the picker ask `OpenAsk::Overlay` after their pool; `notes_clear_the_way` and the other hand-written close chains are gone, and `an_overlay_makes_its_pool_before_it_closes_anything` covers the four overlays. Figures: `APP_METHODS` 413 (one in, `index` out), `APP_FREE_FNS` 141 to 137, I1a 382 occurrences in 73 files and I1b 122 accesses and 40 deep paths (all unchanged). `tests/common/mod.rs` lost its fake NetworkManager to `network_manager.rs` (ceiling 2133 to 1791). Left for B1b: the six `module_*` arms and the tray menu, the `POPUPS` table, the calendar and quick answers, the facades; the overlays still open themselves after the host's answer (the pad's and the capture overlays' layer surfaces are the residual of Open, as the launcher's).
+
 ### Task P3 (about 60k): the end of the pilot
 
 - [ ] **Gates at the end of the batch:** clippy, workspace tests, fmt, doc; the headless suite once (`nice -n 19`), `pgrep` after.
@@ -91,8 +93,8 @@ The orchestrator stops and reports to the owner, in French: (1) what the pilot s
 
 Worktree `.worktrees/leaf-b1`; one agent, about 200k. Starts after the owner's go.
 
-- [ ] `surface_id(&WlSurface) -> Option<SurfaceId>` over the existing `owns*`; the handlers of `wayland/{layer,outputs,pointer,seat}.rs` become translate, lookup, one exhaustive `match`. Tests: `surface_id_agrees_with_owns`, `every_surface_id_has_an_arm`.
-- [ ] The six other module popups (media, notify panel, power, privacy, resources, timer) and the tray menu: ask and answer; their `POPUPS` rows become `match kind` arms; the table is deleted. Notes, select and pick open through the host (their "close the others" lines go).
+- [x] `surface_id(&WlSurface) -> Option<SurfaceId>` over the existing `owns*`; the handlers of `wayland/{layer,outputs,pointer,seat}.rs` become translate, lookup, one exhaustive `match`. Tests: `surface_id_agrees_with_owns`, `every_surface_id_has_an_arm` (B1a; `outputs.rs` and `seat.rs` hold no surface chain, the keyboard's `leave` did).
+- [ ] The six other module popups (media, notify panel, power, privacy, resources, timer) and the tray menu: ask and answer; their `POPUPS` rows become `match kind` arms; the table is deleted. Notes, select and pick open through the host (their "close the others" lines go) (done in B1a: the notepad, the selector and the picker).
 - [ ] Facades down to the ones a socket verb needs. Gates at the end; headless once. Review shared with Batch N.
 
 ## Batch N: the session bus, the notification service, the routing table
