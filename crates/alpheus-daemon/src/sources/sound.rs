@@ -16,12 +16,12 @@
 //! See: docs/features/bar.md (the sound module), docs/features/privacy.md (the graph),
 //! docs/features/quick-settings.md (the sinks and the headset row), docs/features/osd.md.
 
-use crate::memory::release_memory;
 use crate::pipewire::{self, Scope, SoundTap};
 use crate::sources::spawn_source;
 use crate::system::SoundState;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};
+use alpheus_paint::memory::release_memory;
 use std::io;
 use std::sync::Arc;
 
