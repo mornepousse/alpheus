@@ -16,7 +16,7 @@ pub const APP_FREE_FNS_BY_FILE: &[(&str, usize)] = &[
     ("src/features/launcher/surface/open.rs", 4),
     ("src/features/launcher/surface/outcome.rs", 6),
     ("src/features/notes/app.rs", 1),
-    ("src/features/notes/surface.rs", 2),
+    ("src/features/notes/surface.rs", 1),
     ("src/features/osd/surface.rs", 2),
     ("src/features/portal/app/mod.rs", 2),
     ("src/features/privacy/camera_app.rs", 1),

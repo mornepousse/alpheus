@@ -19,15 +19,15 @@ fn src(name: &str) -> String {
 /// others itself: the host does.
 #[test]
 fn an_overlay_makes_its_pool_before_it_closes_anything() {
-    for (file, open, kind) in [
-        ("features/launcher/surface/mod.rs", "pub fn launcher_open(", "OverlayKind::Launcher"),
-        ("features/notes/surface.rs", "fn notes_open(", "OverlayKind::Notes"),
-        ("features/captures/select_app/mod.rs", "pub(crate) fn select_open(", "OverlayKind::Select"),
-        ("features/captures/pick_app/mod.rs", "pub(crate) fn pick_open(", "OverlayKind::Pick"),
+    for (file, open, pool_call, kind) in [
+        ("features/launcher/surface/mod.rs", "pub fn launcher_open(", "SlotPool::new(", "OverlayKind::Launcher"),
+        ("features/notes/surface.rs", "fn notes_open(", "notes_pool(", "OverlayKind::Notes"),
+        ("features/captures/select_app/mod.rs", "pub(crate) fn select_open(", "SlotPool::new(", "OverlayKind::Select"),
+        ("features/captures/pick_app/mod.rs", "pub(crate) fn pick_open(", "SlotPool::new(", "OverlayKind::Pick"),
     ] {
         let code = src(file);
         let body = function_body(&code, open);
-        let (pool, ask) = (body.find("SlotPool::new("), body.find("self.ask_open_now("));
+        let (pool, ask) = (body.find(pool_call), body.find("self.ask_open_now("));
         assert!(matches!((pool, ask), (Some(p), Some(a)) if p < a), "{file}: the pool before the ask: {body}");
         assert!(body.contains(&format!("OpenAsk::Overlay({kind})")), "{file}: asks as {kind}: {body}");
         for closing in ["_close(", "popup_close("] {

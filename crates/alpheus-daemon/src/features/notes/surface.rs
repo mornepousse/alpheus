@@ -31,6 +31,7 @@ use smithay_client_toolkit::seat::keyboard::KeyEvent;
 use smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEvent, PointerEventKind};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{KeyboardInteractivity, Layer, LayerSurface};
+use smithay_client_toolkit::shm::Shm;
 use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
 use std::path::PathBuf;
 use std::time::Instant;
@@ -189,20 +190,8 @@ impl App {
     /// `"notes shown on <output> (<w>×<h> px) in <µs> µs"` at the first commit.
     pub(super) fn notes_open(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         let (named, output_name, scale, output_size) = notes_target_output(self);
-        let row_height = self.bar.config.height * scale as u32;
-        let advance = self.fonts.advance(scale);
-        let (columns, rows) = output_cells(output_size.0, output_size.1, advance, row_height, scale);
-        let layout = view::layout(columns, rows);
-        let size = notes_layout_size(&layout, advance, row_height, scale, &self.fonts.frame(scale));
-        let outputs = self.outputs.outputs().count();
-        let pool = match SlotPool::new(notes_pool_bytes(size, scale, outputs).max(4096), &self.shm) {
-            Ok(p) => p,
-            Err(e) => {
-                log(&format!("notes: no shared buffer ({word}), not opened", word = crate::log::error_word(&e)));
-                crate::memory::release_memory();
-                return;
-            }
-        };
+        let (layout, size) = notes_geometry(&mut self.fonts, self.bar.config.height, scale, output_size);
+        let Some(pool) = notes_pool(&self.shm, size, scale, self.outputs.outputs().count()) else { return };
         // The pool is made: a refusal closes nothing. The host closes what this must not share the screen with.
         if !self.ask_open_now(OpenAsk::Overlay(OverlayKind::Notes)) {
             log("notes: not opened");
@@ -404,6 +393,28 @@ impl App {
             open.scrims.retain(|s| s.output != *output);
         }
     }
+}
+
+/// The box's shared-memory pool; None (logged, the memory given back) when there is none.
+fn notes_pool(shm: &Shm, size: (u32, u32), scale: i32, outputs: usize) -> Option<SlotPool> {
+    match SlotPool::new(notes_pool_bytes(size, scale, outputs).max(4096), shm) {
+        Ok(p) => Some(p),
+        Err(e) => {
+            log(&format!("notes: no shared buffer ({word}), not opened", word = crate::log::error_word(&e)));
+            crate::memory::release_memory();
+            None
+        }
+    }
+}
+
+/// The box's layout and size on an output of `output_size` at `scale`.
+fn notes_geometry(fonts: &mut Fonts, height: u32, scale: i32, output_size: (u32, u32)) -> (NotesLayout, (u32, u32)) {
+    let row_height = height * scale as u32;
+    let advance = fonts.advance(scale);
+    let (columns, rows) = output_cells(output_size.0, output_size.1, advance, row_height, scale);
+    let layout = view::layout(columns, rows);
+    let size = notes_layout_size(&layout, advance, row_height, scale, &fonts.frame(scale));
+    (layout, size)
 }
 
 /// The output the box opens on (the focused one by name among the bar's outputs, else the

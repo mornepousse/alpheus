@@ -83,7 +83,7 @@ fn a_capture_notice_is_told_its_scope() {
 
 /// A picker never outlives its capture, nor is replaced while open: a capture reset (a panic in the
 /// capture's glue) drops an open picker and its frame without answering the flow it is resetting,
-/// and a picker opened over another closes the old one first (its answer is the old capture's,
+/// and a picker opened over another has the old one closed first, by the host (its answer is the old capture's,
 /// which the flow ignores).
 #[test]
 fn a_picker_never_outlives_its_capture() {
@@ -96,9 +96,10 @@ fn a_picker_never_outlives_its_capture() {
         assert!(!discard.contains(p), "the discard reaches {p}: the reset would re-enter the flow");
     }
     let open = function_body(&pick, "pub(crate) fn pick_open(");
-    let closed = open.find("self.pick_close(PickClose::Replaced)").expect("an open picker is closed first");
+    // The host closes an open picker (every overlay shown, itself included) before it answers the ask.
+    let asked = open.find("self.ask_open_now(OpenAsk::Overlay(OverlayKind::Pick))").expect("an open picker is closed first, by the host");
     let set = open.find("self.pick.set(").expect("the new picker is set");
-    assert!(closed < set);
+    assert!(asked < set);
 }
 
 /// A capture that ends gives its frame up and disarms the deadline, and an answer carries the

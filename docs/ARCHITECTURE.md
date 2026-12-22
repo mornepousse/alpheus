@@ -398,7 +398,7 @@ batch X)" means the rule is written and its test comes with that batch.
    `QueueHandle<App>` parameter), in a listed file. `features_name_app_only_in_glue`, a text
    ratchet over a shrinking list that counts every occurrence of the words `App` and `wayland`
    (not lines, so a second `App` on a line costs too; the methods of an `impl App` block are held
-   per file by `app_gets_no_new_method`): 382 occurrences in 73 files outside the glue, 28 files
+   per file by `app_gets_no_new_method`): 381 occurrences in 73 files outside the glue, 28 files
    hold glue; launcher 58, voice 52, quick 33, settings 22 and notify 21 heaviest. (enforced; each
    leaf batch shrinks the list) `app_is_never_renamed` makes the count sound: no `use ... as`, no
    `type X = ...App`, anywhere in the daemon (a wall, zero today).
@@ -409,7 +409,7 @@ batch X)" means the rule is written and its test comes with that batch.
    feature fields such as `timer` or `media` are also names of local fields and would give false
    positives); and a foreign field named in `let App { a, b, .. } = ...` (or `let Self { .. }`
    inside an `impl App`). `features_touch_no_foreign_state`, counted per feature, only down, target
-   0: 122 accesses and 40 deep paths today (quick 17, notify 18, launcher 25, tools 13, auto 13),
+   0: 122 accesses and 38 deep paths today (quick 17, notify 18, launcher 25, tools 13, auto 13),
    the launcher, notify, tools, quick and auto heaviest. `app_hands_out_no_feature_object` counts
    the methods of `App` (any impl block, any file) that return a `&` or `&mut` of a feature's
    object type: zero today, a per-file list that only goes down. Known gaps: a receiver bound by
