@@ -168,7 +168,7 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
         // notifications verbs, before the launcher's guard.
         Route::Osd => reply_guarded(conn, &state.osd_verb(&request)),
         // The quick panel's verb: answered here like the OSD's.
-        Route::Quick => reply_guarded(conn, &state.quick_verb(&request)),
+        Route::Quick => reply_guarded(conn, &state.map_quick_verb(&request)),
         // A module's popup from a key: its left click's own path.
         Route::Popup => {
             let Request::Popup(verb) = request else { return };

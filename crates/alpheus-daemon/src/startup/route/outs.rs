@@ -16,6 +16,7 @@ use crate::features::failed::{Notice, Out as FailedOut, UserUnits, start_plan};
 use crate::features::launcher::Out as LauncherOut;
 use crate::features::notify::{Posting, VerbOut, verb as notify_verb};
 use crate::features::privacy::{Follow, Out as PrivacyOut};
+use crate::features::quick::Out as QuickOut;
 use crate::features::shield::{ERR_NOT_CONFIGURED, ShieldApp};
 use crate::log::write as log;
 use crate::session_bus::bus::SessionBus;
@@ -36,11 +37,51 @@ fn tell_dnd(n: &mut crate::session_bus::notifications::Notifications, on: bool) 
 }
 
 impl App {
-    /// Lends the do-not-disturb leaf to `f` and maps its answer: how another feature asks it without
-    /// naming the leaf's field.
-    pub(crate) fn with_dnd(&mut self, f: impl FnOnce(&mut crate::features::dnd::DndApp) -> DndOut) {
-        let out = f(&mut self.dnd);
-        self.map_dnd(out);
+    /// `alpheus-launch --quick` and the tools menu's entries: the panel's verb, then what it asked of
+    /// the others (`map_quick`). The reply is Done in every case.
+    pub(crate) fn map_quick_verb(&mut self, request: &Request) -> Reply {
+        let out = self.quick_verb(request);
+        self.map_quick(out);
+        Reply::Done
+    }
+
+    /// What the quick panel asked of the others, in its `Out`'s order: Shield's view made fresh before
+    /// a panel is built, then the open's second half; the Shield row's ask (a repaint when it did not
+    /// move the view), the `failed` that ended, the listing that goes; do-not-disturb's row; a repaint;
+    /// and, last, the read of the blocked devices the panel wants (said once).
+    pub(crate) fn map_quick(&mut self, out: QuickOut) {
+        let now = Instant::now();
+        match out {
+            QuickOut::Nothing => {}
+            QuickOut::Open { watched, panel_open, open } => {
+                let fresh = self.shield.as_mut().map(|s| s.before_panel(watched, panel_open, now));
+                fresh.into_iter().for_each(|said| self.map_shield(said));
+                let next = self.quick_open(open);
+                self.map_quick(next);
+            }
+            QuickOut::Shield(ask, before) => {
+                let said = self.shield.as_mut().map(|s| s.ask(ask, before, now));
+                said.into_iter().for_each(|said| self.map_shield(said));
+                if self.bar.shield == before {
+                    self.quick_refresh();
+                }
+            }
+            QuickOut::FailedDue => {
+                let said = self.shield.as_mut().map(|s| s.failed_due(now));
+                said.into_iter().for_each(|said| self.map_shield(said));
+            }
+            QuickOut::Forget => self.shield.iter_mut().for_each(|s| s.forget_listing()),
+            QuickOut::ToggleDnd => {
+                let (on, said) = self.dnd.toggle();
+                self.map_dnd(said);
+                log(&format!("quick: do not disturb {}", if on { "on" } else { "off" }));
+            }
+            QuickOut::Refresh => self.quick_refresh(),
+        }
+        // The read of the blocked devices the panel wants, said once, after whatever changed it.
+        let wanted = self.quick.read_wanted(&mut self.popup);
+        let said = self.shield.as_mut().filter(|_| wanted).map(|s| s.panel_wants_read(wanted));
+        said.into_iter().for_each(|said| self.map_shield(said));
     }
 
     /// What the launcher answered: the Shield picker's chosen device goes to Shield, the answer to the

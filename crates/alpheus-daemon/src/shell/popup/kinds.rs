@@ -23,7 +23,10 @@ impl App {
                     .toggle(self.popup.calendar_shown(), anchor, || Calendar::new(&LocalTime::now().0, locale_first_day(), weeks));
                 self.popup.calendar_out(out);
             }
-            ModulePopup::Quick => self.quick_toggle(Some(anchor), Focus::of(target)),
+            ModulePopup::Quick => {
+                let out = self.quick_toggle(Some(anchor), Focus::of(target));
+                self.map_quick(out);
+            }
             ModulePopup::Media => self.media_toggle(anchor),
             ModulePopup::Panel => self.panel_toggle(anchor),
             ModulePopup::Power => self.power_toggle(anchor, Input::Grab),
@@ -39,7 +42,10 @@ impl App {
             ModulePopup::Calendar => self.calendar.closed(),
             ModulePopup::Resources => self.resources.closed(),
             ModulePopup::Privacy => {}
-            ModulePopup::Quick => self.quick_closed(),
+            ModulePopup::Quick => {
+                let out = self.quick_closed();
+                self.map_quick(out);
+            }
             ModulePopup::Media | ModulePopup::Panel => self.media_closed(),
             ModulePopup::Power => self.power_closed(),
             ModulePopup::Timer => self.timer_closed(),

@@ -131,6 +131,14 @@ fn a_user_change_answers_its_edge_once() {
 }
 
 #[test]
+fn a_toggle_flips_the_state_and_says_which_way_it_went() {
+    let mut d = in_scratch("toggle");
+    assert_eq!(d.toggle(), (true, Out::Changed { edge: Some(true) }));
+    assert_eq!(d.toggle(), (false, Out::Changed { edge: Some(false) }));
+    let _ = std::fs::remove_dir_all(&d.dir);
+}
+
+#[test]
 fn a_timed_end_by_the_clock_goes_off_and_a_calm_clock_asks_the_timer_once() {
     check(
         "clock",

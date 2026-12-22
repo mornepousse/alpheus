@@ -218,3 +218,52 @@ fn literals_and_rest(call: &str) -> (Vec<String>, String) {
     }
     (quoted, rest)
 }
+
+/// What the quick panel and the launcher ask of Shield travels as an `Out` the root maps, in the order
+/// the old lenders ran: Shield's view fresh before the panel is built, the Shield row's repaint only
+/// when the view did not move, the read the panel wants last; the Shield picker's box closed before
+/// Shield is asked, and Shield asked before the client hears. `App` has no test harness, so the order
+/// is pinned in the source.
+#[test]
+fn the_asks_of_the_panel_and_the_launcher_reach_shield_through_the_root() {
+    let files = source_files();
+    let src = |name: &str| {
+        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
+    };
+    let outs = src("startup/route/outs.rs");
+    let quick = function_body(&outs, "pub(crate) fn map_quick(");
+    let at = |needle: &str| quick.find(needle).unwrap_or_else(|| panic!("{needle} in map_quick: {quick}"));
+    assert!(at("before_panel(") < at("self.quick_open("), "the view is fresh before the panel is built: {quick}");
+    assert!(at("s.ask(") < at("if self.bar.shield == before"), "the row's repaint reads the view after the ask: {quick}");
+    assert!(
+        at("s.ask(") < at("failed_due(") && at("QuickOut::Refresh") < at("panel_wants_read("),
+        "the read the panel wants comes last: {quick}"
+    );
+    let launcher = function_body(&outs, "pub(crate) fn map_launcher(");
+    let (picked, reply) = (launcher.find("s.picked("), launcher.find("p.reply("));
+    assert!(matches!((picked, reply), (Some(p), Some(r)) if p < r), "Shield is asked before the client hears: {launcher}");
+    let open = src("features/launcher/surface/open.rs");
+    let arm = &open[open.find("ScriptOwner::Shield(ids)").expect("the picker's arm")..];
+    let arm = &arm[..arm.find("Out::ShieldPicked").expect("the ask")];
+    assert!(arm.contains("launcher_close("), "the box is closed before the root asks Shield: {arm}");
+    let app = src("features/quick/app/mod.rs");
+    for (f, out) in [
+        ("pub(crate) fn quick_closed(", "Out::Forget"),
+        ("pub(crate) fn quick_tick(", "Out::FailedDue"),
+        ("pub(crate) fn quick_toggle(", "Out::Open {"),
+    ] {
+        assert!(function_body(&app, f).contains(out), "{f} asks `{out}` of the root");
+    }
+    let action = function_body(&app, "pub(crate) fn quick_action(");
+    assert!(action.contains("return Out::ToggleDnd") && action.contains("return Out::Shield(ask, self.bar.shield)"), "{action}");
+    let (quick_app, launcher_app) = (src("features/quick/app/mod.rs"), src("features/launcher/surface/open.rs"));
+    for (name, code) in [("quick/app/mod.rs", &quick_app), ("launcher/surface/open.rs", &launcher_app)] {
+        assert!(
+            !code.contains("self.shield.")
+                && !code.contains("app.shield.")
+                && !code.contains("with_shield(")
+                && !code.contains("with_dnd("),
+            "{name} asks Shield or do-not-disturb itself"
+        );
+    }
+}

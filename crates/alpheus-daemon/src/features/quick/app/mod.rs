@@ -6,6 +6,9 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A Wi-Fi attempt on a new network outlives
 //!   the quick panel")
 
+mod out;
+pub(crate) use out::Out;
+
 use super::spawn::{How, quick_spawn_secret, start};
 use super::taken::{
     bluez_left, open_current, opened_sound, panel_bt, panel_live, panel_vpn, panel_wifi, taken_bt, taken_headset, taken_sinks, taken_vpn,
@@ -111,7 +114,7 @@ impl QuickApp {
     }
 
     /// The shown panel wants a read of the blocked devices (it opened on the detail, or the mode came
-    /// on): said once. The root asks Shield for it (`with_shield`).
+    /// on): said once. The root asks Shield for it (`map_quick`).
     pub(crate) fn read_wanted(&self, popup: &mut Popups) -> bool {
         match popup.body_mut() {
             Some(PopupBody::Quick(q)) => std::mem::take(&mut q.shield.read_wanted),
@@ -120,7 +123,7 @@ impl QuickApp {
     }
 
     /// The host refused the panel (answered `Refused`): whether the sound thread, the taps and the
-    /// shield's listing go back (the caller runs `quick_closed`). Only a later panel of the same
+    /// shield's listing go back (the caller runs `quick_closed` and maps its `Out`). Only a later panel of the same
     /// pass takes the ask's place and owns all of that now: anything else that superseded it
     /// leaves it to close.
     pub(crate) fn refused(&mut self, why: Refusal) -> bool {
@@ -241,14 +244,14 @@ impl App {
     }
 
     /// ↑ ↓ ← →, Space, Enter, Escape, Home, End; the repeat tells a held key.
-    pub(crate) fn quick_key(&mut self, k: Key) {
+    pub(crate) fn quick_key(&mut self, k: Key) -> Out {
         let (repeat, now) = (self.popup.keyboard().repeat(), Instant::now());
         let action = self.quick_with(|q, live| q.key(live, k, repeat, now));
-        self.quick_action(action);
+        self.quick_action(action)
     }
 
     /// A press acts on its row; the wheel steps a slider or moves the window.
-    pub(crate) fn quick_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
+    pub(crate) fn quick_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) -> Out {
         let now = Instant::now();
         let action = match (kind, cell) {
             (PopupPointer::Press(b), Some(c)) => self.quick_with(|q, live| q.press(live, c, b, now)),
@@ -256,19 +259,19 @@ impl App {
             (PopupPointer::Scroll(steps), _) => self.quick_with(|q, live| q.scroll(live, cell, steps, now)),
             _ => QuickAction::Nothing,
         };
-        self.quick_action(action);
+        self.quick_action(action)
     }
 
     /// Toggles the panel: open, it closes (a second click, or the verb again). `anchor`: the clicked
     /// module's cells, the keyboard taken with a grab; None (the verb): under the right end of the
     /// bar on the focused output, the keyboard taken without one.
-    pub(crate) fn quick_toggle(&mut self, anchor: Option<PopupAnchor>, focus: Focus) {
+    pub(crate) fn quick_toggle(&mut self, anchor: Option<PopupAnchor>, focus: Focus) -> Out {
         if self.popup.quick().is_some() {
             self.popup.host_mut().close_popup(PopupKind::QUICK, if anchor.is_some() { PopupClose::OutsideClick } else { PopupClose::Verb });
-            return;
+            return Out::Nothing;
         }
         if !self.quick_enabled() {
-            return;
+            return Out::Nothing;
         }
         let (anchor, input) = match anchor {
             Some(a) => (a, Input::Grab),
@@ -276,45 +279,50 @@ impl App {
                 Some(a) => (a, Input::Keys),
                 None => {
                     log("quick: no bar to open under");
-                    return;
+                    return Out::Nothing;
                 }
             },
         };
         // `let ... else` takes the value out of the `Some`, or runs the block, which must leave the
         // function: no bar of that name, so no panel.
-        let Some(i) = self.surfaces.iter().position(|s| s.name == anchor.output) else { return };
+        let Some(i) = self.surfaces.iter().position(|s| s.name == anchor.output) else { return Out::Nothing };
         let room = popup_room(&self.surfaces[i], &self.outputs, self.bar.config.height).1.saturating_sub(1);
         // From here the sound thread publishes the list (Scope::Panel): every way out below, and
-        // every close, goes back through `quick_closed`.
+        // every close, goes back through `quick_closed`. Shield's view is made fresh first (the root
+        // maps `before_panel`), then the root runs the rest (`quick_open`).
         let (sinks, headset) = quick_open_sound(self);
         let watched = self.theme.watch.as_ref().is_some_and(|w| w.shield_armed());
-        let open = self.popup.quick().is_some();
-        self.with_shield(|s| s.before_panel(watched, open, Instant::now()));
+        Out::Open { watched, panel_open: self.popup.quick().is_some(), open: Open { anchor, input, focus, sinks, headset, room } }
+    }
+
+    /// The open's second half, once Shield's view is fresh: the panel built and asked of the host, or
+    /// nothing to show and everything it started gone back.
+    pub(crate) fn quick_open(&mut self, Open { anchor, input, focus, sinks, headset, room }: Open) -> Out {
         let built = quick_build(self, focus, sinks, headset, room);
         let Some((q, rows, what)) = built else {
-            self.quick_closed();
             log("quick: nothing to show");
-            return;
+            return self.quick_closed();
         };
         let (columns, height) = rows.cells();
         self.quick.opening = Some((input == Input::Keys, what));
         let ask = PopupAsk::new(PopupKind::Module(ModulePopup::Quick), anchor, (columns, height), input, PopupBody::Quick(Box::new(q)));
         self.popup.host_mut().ask_open(OpenAsk::Popup(ask.painted(rows)));
+        Out::Nothing
     }
 
     /// `alpheus-launch --quick [sound]`, answered before the launcher's guard
     /// (`shell/socket/glue/mod.rs`, `watch_connection`): toggles the panel on the focused output, the keyboard without a grab;
     /// a verb within TOGGLE_DEBOUNCE of the verb's own open is ignored. Done, also
     /// without the module (nothing opens).
-    pub(crate) fn quick_verb(&mut self, request: &Request) -> Reply {
-        let Request::Quick(verb) = request else { return Reply::Done };
+    pub(crate) fn quick_verb(&mut self, request: &Request) -> Out {
+        let Request::Quick(verb) = request else { return Out::Nothing };
         if !self.quick_enabled() {
             log("quick: asked, but the quick module is not in modules");
-            return Reply::Done;
+            return Out::Nothing;
         }
         if self.popup.quick().is_some() && verb_debounced(self.quick.verb_opened, Instant::now()) {
             log("quick: toggle debounced");
-            return Reply::Done;
+            return Out::Nothing;
         }
         let focus = match verb {
             QuickVerb::Top => Focus::Top,
@@ -326,8 +334,7 @@ impl App {
             QuickVerb::Dnd => Focus::Dnd,
             QuickVerb::Battery => Focus::Battery,
         };
-        self.quick_toggle(None, focus);
-        Reply::Done
+        self.quick_toggle(None, focus)
     }
 
     /// `f` on the open panel and what it reads; Nothing when the panel is not open.
@@ -348,8 +355,9 @@ impl App {
     }
 
     /// Carries out what the model asked for: a command spawned, a repaint, the panel closed, or the
-    /// hand-off to the Bluetooth, do-not-disturb and Shield wiring. The one place an action is done.
-    pub(crate) fn quick_action(&mut self, action: QuickAction) {
+    /// hand-off to the Bluetooth wiring; the asks of do-not-disturb and Shield come back as an `Out`
+    /// (the root maps it). The one place an action is done.
+    pub(crate) fn quick_action(&mut self, action: QuickAction) -> Out {
         match action {
             QuickAction::Nothing => {}
             QuickAction::Redraw => self.quick_refresh(),
@@ -364,7 +372,13 @@ impl App {
                 self.popup.host_mut().close_popup(PopupKind::QUICK, PopupClose::Activated);
             }
             QuickAction::RunSecret { argv, what } => {
-                self.quick_send_secret(&argv, &what);
+                // The open password field handed to nmcli (`quick_spawn_secret`), then the panel repainted.
+                let App { popup, exec, .. } = &mut *self;
+                if let Some(PopupBody::Quick(q)) = popup.body_mut()
+                    && let Some(line) = quick_spawn_secret(exec.as_ref(), q, &argv, &what)
+                {
+                    log(&line);
+                }
                 self.quick_refresh();
             }
             // The acting connection (bt_app.rs), opened for a call when BlueZ has an adapter.
@@ -373,23 +387,10 @@ impl App {
                 self.quick_refresh();
             }
             // The one path (`notify/app.rs`): persisted, given to the server; it repaints this panel.
-            QuickAction::ToggleDnd => {
-                let mut on = false;
-                self.with_dnd(|d| {
-                    on = !d.on();
-                    d.set(on)
-                });
-                log(&format!("quick: do not disturb {}", if on { "on" } else { "off" }));
-            }
+            QuickAction::ToggleDnd => return Out::ToggleDnd,
             // Shield mode (shield/app/mod.rs): a switch repaints through its publish (the row says `…`); an
-            // allow or a refusal changes only the panel's own state, repainted here: one paint either way.
-            QuickAction::Shield(ask) => {
-                let before = self.bar.shield;
-                self.with_shield(|s| s.ask(ask, before, Instant::now()));
-                if self.bar.shield == before {
-                    self.quick_refresh();
-                }
-            }
+            // allow or a refusal changes only the panel's own state, repainted by the root: one paint either way.
+            QuickAction::Shield(ask) => return Out::Shield(ask, self.bar.shield),
             QuickAction::ChargeLimit(full) => {
                 if self.battery.ask_charge_limit(full) {
                     log("quick: charge limit asked");
@@ -408,6 +409,7 @@ impl App {
                 self.quick_refresh();
             }
         }
+        Out::Nothing
     }
 
     /// Spawns `argv` through the daemon's executor, never waiting: `spawn_logged`.
@@ -415,19 +417,11 @@ impl App {
         start(self, How::Bare, argv, what);
     }
 
-    /// The open password field handed to nmcli (`quick_spawn_secret`), then the panel repainted.
-    fn quick_send_secret(&mut self, argv: &[String], what: &str) {
-        let App { popup, exec, .. } = self;
-        let Some(PopupBody::Quick(q)) = popup.body_mut() else { return };
-        if let Some(line) = quick_spawn_secret(exec.as_ref(), q, argv, what) {
-            log(&line);
-        }
-    }
-
     /// After anything that may change what the panel shows (a key, a press, a sound or profile
     /// message, a do-not-disturb change, a re-read): fitted, rebuilt and painted (`Popups::draw`
     /// commits nothing when the rows did not change), the timer re-synced. Nothing left to show:
-    /// the panel closes.
+    /// the panel closes. The read of the blocked devices the panel then wants is asked of Shield by
+    /// `map_quick` (`Out::refresh`); a repaint that cannot start one calls this alone.
     pub(crate) fn quick_refresh(&mut self) {
         if !self.popup.quick().is_some() {
             return;
@@ -453,8 +447,6 @@ impl App {
         self.quick.wifi_sync(&self.popup);
         self.quick_bt_sync();
         self.quick.vpn_sync(&self.popup);
-        let wanted = self.quick.read_wanted(&mut self.popup);
-        self.with_shield(|s| s.panel_wants_read(wanted));
     }
 
     /// The follower's `outcome` (`followed`), logged; the tap and the timer then
@@ -518,7 +510,7 @@ impl App {
         // One entry per toggle: Some(its state, read now) when its re-read is due, else None.
         let states = Toggle::ALL.map(|t| due.toggles[t.index()].then(|| toggle_state(&app.bar.config.quick, t)));
         if due.shield_failed {
-            app.with_shield(|s| s.failed_due(now));
+            app.map_quick(Out::FailedDue);
         }
         if let Some(PopupBody::Quick(q)) = app.popup.body_mut() {
             if let Some(level) = level {
@@ -562,7 +554,7 @@ impl App {
     /// The panel went, whatever closed it (`popup_close`), or never opened: the sound thread back
     /// to its own scope, the timer gone, unless an attempt is still followed (then the Wi-Fi stays
     /// read and the timer stays on that attempt's deadline alone).
-    pub(crate) fn quick_closed(&mut self) {
+    pub(crate) fn quick_closed(&mut self) -> Out {
         self.quick.verb_opened = None;
         if let Some(tap) = &self.quick.sound_tap {
             tap.close();
@@ -575,18 +567,14 @@ impl App {
             tap.set(BtScope::Closed);
         }
         self.quick.bt_close(self.loop_handle.as_ref());
-        // Nothing of the blocked devices outlives the panel.
-        // (no answer to map: the listing goes)
-        self.with_shield(|s| {
-            s.forget_listing();
-            Default::default()
-        });
         // Nothing of the VPNs outlives the panel either (no follower: its attempt goes with it).
         if let Some(tap) = &self.quick.vpn_tap {
             tap.set(VpnScope::Closed);
         }
         let at = self.quick.wifi_follow.as_ref().map(WifiFollow::deadline);
         self.quick.timer.sync_opt(self.loop_handle.as_ref(), at, App::quick_tick);
+        // Nothing of the blocked devices outlives the panel: the root has Shield forget its listing.
+        Out::Forget
     }
 
     /// A bar message before anyone else reads it: a sound message's sink list and a Wi-Fi state go to
@@ -682,6 +670,16 @@ fn quick_take_vpn(app: &mut App, open: Option<u64>, state: Option<VpnState>) {
         }
         app.quick_action(news.action);
     }
+}
+
+/// What the panel's open still needs once Shield's view is fresh (`quick_open`, run by the root).
+pub(crate) struct Open {
+    anchor: PopupAnchor,
+    input: Input,
+    focus: Focus,
+    sinks: Vec<Sink>,
+    headset: Option<Headset>,
+    room: u16,
 }
 
 /// The sound thread's list of sinks and the headset, taken at the open; both empty with no tap.

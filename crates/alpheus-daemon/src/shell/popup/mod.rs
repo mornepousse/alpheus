@@ -478,7 +478,10 @@ impl App {
                 self.media_action(action);
             }
             PopupBody::Panel(_) => self.panel_key(k),
-            PopupBody::Quick(_) => self.quick_key(k),
+            PopupBody::Quick(_) => {
+                let out = self.quick_key(k);
+                self.map_quick(out);
+            }
             PopupBody::Power => {
                 let (repeat, now) = (self.popup.keyboard().repeat(), Instant::now());
                 let action = self.power.key(k, repeat, now);
@@ -543,7 +546,10 @@ impl App {
                 self.media_action(action);
             }
             PopupBody::Panel(_) => self.panel_pointer(cell, kind),
-            PopupBody::Quick(_) => self.quick_pointer(cell, kind),
+            PopupBody::Quick(_) => {
+                let out = self.quick_pointer(cell, kind);
+                self.map_quick(out);
+            }
             PopupBody::Power => {
                 let action = self.power.pointer(cell, kind, Instant::now());
                 self.power_action(action);

@@ -54,10 +54,9 @@ impl App {
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Calendar))) => self.calendar.opened(),
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Quick))) => {
                     if let Some(resumed) = self.quick.opened(&mut self.popup) {
-                        let _ = guarded("host quick action", || self.quick_action(resumed));
+                        let out = guarded("host quick action", || self.quick_action(resumed)).unwrap_or_default();
                         self.quick_bt_sync();
-                        let wanted = self.quick.read_wanted(&mut self.popup);
-                        self.with_shield(|s| s.panel_wants_read(wanted));
+                        self.map_quick(out);
                         self.quick.synced(&self.popup);
                         // A `failed` shown at open expires after its 4 s: the timer follows the view.
                         self.quick.timer_sync(&self.popup, self.loop_handle.as_ref());
@@ -87,7 +86,8 @@ impl App {
                 }
                 Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Quick)), why, .. } => {
                     if self.quick.refused(why) {
-                        self.quick_closed();
+                        let out = self.quick_closed();
+                        self.map_quick(out);
                     }
                 }
                 Answer::Refused { asked: Asked::Popup(PopupKind::Module(m)), why, .. } if !nothing_to_undo(why, m) => self.module_closed(m),

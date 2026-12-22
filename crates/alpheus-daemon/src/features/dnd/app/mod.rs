@@ -162,6 +162,13 @@ impl DndApp {
         self.apply(Dnd::user(on), "")
     }
 
+    /// The quick row's switch: the other state, as `set` takes it; which way it went is said for the
+    /// panel's log line.
+    pub(crate) fn toggle(&mut self) -> (bool, Out) {
+        let on = !self.on();
+        (on, self.set(on))
+    }
+
     /// The one path for every do-not-disturb change: the state kept, logged (`why` names a
     /// non-user cause), persisted ($XDG_STATE_HOME/alpheus/dnd). The root gives the change to the
     /// server and the hooks, shows it on the muted bell without a server, and moves the end's timer

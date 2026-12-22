@@ -7,6 +7,7 @@
 //!
 //! See: docs/features/shield.md, docs/ARCHITECTURE.md ("Leaves").
 
+use crate::features::quick::Out as QuickOut;
 use crate::features::shield::{Edge, Job, Out as ShieldOut, ShieldMail, Step, spawn_job};
 use crate::shell::guard::guarded;
 use crate::shell::popup::PopupBody;
@@ -15,14 +16,6 @@ use crate::wayland::App;
 use std::time::Instant;
 
 impl App {
-    /// Lends the Shield leaf to `f` (nothing runs without one) and maps its answer: how another
-    /// feature asks Shield without naming the leaf's field.
-    pub(crate) fn with_shield(&mut self, f: impl FnOnce(&mut crate::features::shield::ShieldApp) -> ShieldOut) {
-        if let Some(out) = self.shield.as_mut().map(f) {
-            self.map_shield(out);
-        }
-    }
-
     /// Carries out what a Shield transition answered: the steps of its `Out` in their fixed order,
     /// each under its own guard (a panic loses that step, never the others). A worker that could not
     /// start is told to the loop as a failed report, never run inside this call.
@@ -39,7 +32,7 @@ impl App {
                     if let Some(PopupBody::Quick(p)) = self.popup.body_mut()
                         && p.shield.told(view, q, now)
                     {
-                        self.quick_refresh();
+                        self.map_quick(QuickOut::Refresh);
                     }
                 }
                 Step::AutoRefused => self.auto.shield_refused(),
@@ -50,7 +43,7 @@ impl App {
                     // An open panel shows the row and the detail: repainted, and its reads follow the mode.
                     if let Some(view) = view {
                         (self.bar.shield, self.dirty) = (Some(view), true);
-                        self.quick_refresh();
+                        self.map_quick(QuickOut::Refresh);
                     }
                 }
                 Step::Timer => {
