@@ -2,10 +2,10 @@
 //! `float-islands`' layout.
 
 use super::*;
-use crate::clock::LocalTime;
 use crate::compositor::example;
 use crate::config::BarConfig;
 use crate::state::Msg;
+use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::BarStyle;
 
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };

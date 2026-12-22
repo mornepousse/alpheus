@@ -998,7 +998,7 @@ fn fixture_bar() -> crate::state::Bar {
     use crate::state::{Bar, Msg};
     let mut b = Bar::new(crate::config::BarConfig::default());
     b.apply(Msg::Compositor(Some(crate::compositor::example())));
-    b.apply(Msg::Clock(crate::clock::LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 }));
+    b.apply(Msg::Clock(alpheus_base::clock::LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 }));
     b.module_colors = ModuleColors::Full;
     b
 }

@@ -156,7 +156,6 @@
 //! See: docs/configuration.md (every key, its default and its bounds, written from this file),
 //! docs/features/*.md ("Configuration" of each feature), docs/cli.md (when each file is read).
 
-use crate::clock;
 use crate::features::auto::AutoConfig;
 use crate::features::battery::BatteryConfig;
 use crate::features::portal::{NetworkConfig, check_network};
@@ -164,6 +163,7 @@ use crate::features::voice::VoiceConfig;
 use crate::grid::text_width;
 use crate::modules::Needs;
 use crate::system::DISKS;
+use alpheus_base::clock;
 use serde::Deserialize;
 use serde::de::IntoDeserializer;
 use std::collections::BTreeMap;

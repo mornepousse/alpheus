@@ -31,7 +31,8 @@ use crate::config::ModuleId;
 use crate::grid::{Grid, Hue, Style, Target, text_width, truncate};
 pub use crate::grid::{Group, GroupKind};
 use crate::state::{Bar, Feed};
-use crate::{clock, icons, segments};
+use crate::{icons, segments};
+use alpheus_base::clock;
 use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape};
 
 /// Order of disappearance when space runs short: resources, media, title, the keyboard layout

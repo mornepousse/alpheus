@@ -9,8 +9,8 @@
 //! and docs/decisions.md ("The calendar is written in English, like the clock", "The calendar's
 //! first day comes from the locale, read at each open", "Calendar week numbers are ISO 8601").
 
-use crate::clock::{LocalTime, MONTHS, SHORT_DAYS};
 use crate::grid::{Grid, Style, text_width};
+use alpheus_base::clock::{LocalTime, MONTHS, SHORT_DAYS};
 use std::ffi::CStr;
 
 /// Monday, with 0 = Sunday: the first day of the week when the locale says nothing usable (C or

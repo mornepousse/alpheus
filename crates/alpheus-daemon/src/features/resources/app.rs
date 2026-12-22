@@ -4,7 +4,6 @@
 //!   panic.
 //! See: docs/features/resources.md, docs/decisions.md ("The resources popup has no timer of its own")
 
-use crate::clock::LocalTime;
 use crate::config::ResourcesConfig;
 use crate::features::resources::{ResourcesAction, ResourcesPopup};
 use crate::keys::Key;
@@ -15,6 +14,7 @@ use crate::startup::on_message;
 use crate::state::Msg;
 use crate::system::{Resources, Sample};
 use crate::wayland::App;
+use alpheus_base::clock::LocalTime;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
 

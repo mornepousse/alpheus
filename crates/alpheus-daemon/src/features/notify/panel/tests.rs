@@ -348,7 +348,7 @@ fn an_entry_without_a_summary_shows_its_first_body_line() {
 /// Past midnight, yesterday's entries show their date, today's their time.
 #[test]
 fn entries_from_another_day_show_their_date() {
-    use crate::clock::{DAY_MINUTES, days_from_civil};
+    use alpheus_base::clock::{DAY_MINUTES, days_from_civil};
     let day = |d| u32::try_from(days_from_civil(2026, 10, d)).unwrap() * DAY_MINUTES;
     let t0 = Instant::now();
     let mut c = Center::new(&NotificationsConfig::default(), false);
