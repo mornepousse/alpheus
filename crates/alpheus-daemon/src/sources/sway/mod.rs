@@ -218,7 +218,7 @@ pub fn session(socket: &Path, keyboard: bool, publish: &mut dyn FnMut(Compositor
 }
 
 #[cfg(any(test, feature = "testing"))]
-pub(crate) mod fake {
+pub mod fake {
     //! Fake sway: an i3-ipc socket in a temporary directory. Every message received is recorded
     //! with its connection's number; the answers are scripted (`Script`); the subscribed connection
     //! is kept for `push` (events) and `close_events`. Never a real sway socket.

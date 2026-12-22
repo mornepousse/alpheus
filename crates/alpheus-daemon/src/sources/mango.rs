@@ -130,7 +130,7 @@ pub fn session(socket: &Path, keyboard: bool, publish: &mut dyn FnMut(Compositor
 }
 
 #[cfg(any(test, feature = "testing"))]
-pub(crate) mod fake {
+pub mod fake {
     //! Fake Mango: a socket in a temporary directory; each connection's request line recorded, the
     //! first snapshot the test gives written back at once, the connection kept for `push` and
     //! `close`. Never a real Mango socket.

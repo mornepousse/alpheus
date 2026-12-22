@@ -17,7 +17,7 @@
 //! docs/features/quick-settings.md (the sinks and the headset row), docs/features/osd.md.
 
 use crate::pipewire::{self, Scope, SoundTap};
-use crate::sources::spawn_source;
+use crate::sources::supervise::spawn_source;
 use crate::system::SoundState;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};
@@ -60,7 +60,7 @@ pub fn start(exec: Arc<dyn Executor>, scope: Scope, tap: Arc<SoundTap>, send: im
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sources::supervise;
+    use crate::sources::supervise::supervise;
     use crate::system::Volume;
     use alpheus_common::exec::fake::FakeExecutor;
     use std::cell::RefCell;

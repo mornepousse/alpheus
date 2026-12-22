@@ -131,7 +131,7 @@ pub fn session(directory: &Path, publish: &mut dyn FnMut(CompositorState) -> boo
 }
 
 #[cfg(any(test, feature = "testing"))]
-pub(crate) mod fake {
+pub mod fake {
     //! Fake Hyprland: both sockets in a temporary directory, state served
     //! from the fixtures, requests received logged.
     use std::io::{Read, Write};

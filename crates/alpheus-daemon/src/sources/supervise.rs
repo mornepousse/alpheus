@@ -120,10 +120,10 @@ pub fn supervise<T>(
 /// held by the main thread and the guard thread, stays alive as long as the
 /// daemon runs; without this guard, the bar would stay frozen on its last
 /// state instead of showing the outage.
-pub(crate) struct SourceGuard<'a, T, F: Fn(Option<T>) -> bool> {
-    pub(crate) name: &'static str,
-    pub(crate) send: &'a F,
-    pub(crate) value: PhantomData<fn(T)>,
+pub struct SourceGuard<'a, T, F: Fn(Option<T>) -> bool> {
+    pub name: &'static str,
+    pub send: &'a F,
+    pub value: PhantomData<fn(T)>,
 }
 
 impl<T, F: Fn(Option<T>) -> bool> Drop for SourceGuard<'_, T, F> {
@@ -138,7 +138,7 @@ impl<T, F: Fn(Option<T>) -> bool> Drop for SourceGuard<'_, T, F> {
 /// Prefixes a source's log line with its name, e.g. `prefixed("compositor", "source down: refused")`
 /// reads "compositor source down: refused": a single source can appear several times in the log
 /// (compositor, sound, network…), so every line it writes must say which one it came from.
-pub(crate) fn prefixed(name: &str, m: &str) -> String {
+pub fn prefixed(name: &str, m: &str) -> String {
     format!("{name} {m}")
 }
 

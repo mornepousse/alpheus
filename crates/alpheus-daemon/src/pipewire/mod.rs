@@ -5,9 +5,6 @@
 //! sink's and source's volume and label, and the default sink's and source's
 //! names.
 
-// The tests name the limits through the feature that re-exports them; the move rewrites them.
-#[cfg(test)]
-use crate::features::privacy;
 use crate::system::{DeviceName, Headset, HeadsetMode, Sink, SoundState, Volume};
 use alpheus_base::log::write as log;
 use alpheus_base::text::clean;

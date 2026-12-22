@@ -1,7 +1,7 @@
 //! Tests of `peer_pid`, on a socket this test listens on itself: never the session's compositor.
 
 use super::*;
-use crate::features::launcher::testing::TempDir;
+use alpheus_base::testing::TempDir;
 use std::os::unix::net::UnixListener;
 
 #[test]
