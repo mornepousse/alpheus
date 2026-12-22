@@ -53,7 +53,11 @@ impl App {
                 if let Some(conn) = self.bus.conn_mut() {
                     conn.start_notifications(&self.bar.config.notifications, self.dnd.on());
                 }
-                log("notifications: on the session bus");
+                log(if self.bus.carries_tray() {
+                    "notifications: on the tray's session bus"
+                } else {
+                    "notifications: on the bar's session bus"
+                });
                 // Its RequestName is pending (the deadline timer), its first view deferred.
                 self.bus_output(BusOutput::default());
             }

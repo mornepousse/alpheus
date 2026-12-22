@@ -132,6 +132,12 @@ impl BusApp {
         host(wanted, self.conn.is_some(), self.tried)
     }
 
+    /// Whether the tray module carries the connection: the clients' log lines say "the tray's
+    /// session bus" then, "the bar's" otherwise (the words the headless suite reads).
+    pub(crate) fn carries_tray(&self) -> bool {
+        self.conn.as_ref().is_some_and(|c| c.tray().is_some())
+    }
+
     /// The session bus closed: logged once per client that lost it, the connection dropped and
     /// never reconnected (docs/decisions.md, "A closed session bus is never reconnected").
     fn close(&mut self) {
@@ -139,7 +145,8 @@ impl BusApp {
         if conn.tray().is_some() {
             log("tray: the session bus closed; the tray stays empty");
         }
-        if conn.follows_portal() {
+        // With the tray, the portal says nothing of the close (it never did).
+        if conn.follows_portal() && conn.tray().is_none() {
             log("appearance: the session bus closed; the mode stays as it is");
         }
         if conn.media().is_some() {
@@ -219,7 +226,7 @@ impl App {
                 if let Some(conn) = self.bus.conn_mut() {
                     conn.start_media(&self.bar.config.media);
                 }
-                log("media: on the session bus");
+                log(if self.bus.carries_tray() { "media: on the tray's session bus" } else { "media: on the bar's session bus" });
                 // Its ListNames is pending: the deadline timer is armed for it.
                 self.bus_output(BusOutput::default());
             }

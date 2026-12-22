@@ -289,7 +289,11 @@ impl App {
                 if let Some(conn) = self.bus.conn_mut() {
                     conn.start_failed(subscribe);
                 }
-                log("failed: the user manager on the session bus");
+                log(if self.bus.carries_tray() {
+                    "failed: the user manager on the tray's session bus"
+                } else {
+                    "failed: the user manager on the bar's session bus"
+                });
                 // Its owner question is pending: the deadline timer is armed for it.
                 self.bus_output(BusOutput::default());
             }
