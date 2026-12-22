@@ -5,7 +5,7 @@
 mod app;
 mod binds;
 mod catalog;
-pub(crate) mod config;
+mod config;
 mod diag;
 mod join;
 mod nav;
@@ -22,7 +22,7 @@ pub(crate) use catalog::Program;
 pub use catalog::{BUILTINS, BuiltinAction, Catalog, Context};
 pub(crate) use catalog::{Choices, Clip, Entry, EntryKind, FOLDER};
 pub use config::BuiltinCommands;
-pub(crate) use config::{CHOICE_MAX, CHOICE_PLACEHOLDER, EntryConfig, TEXT_PLACEHOLDER, TOOL_NAME_MAX};
+pub(crate) use config::{CHOICE_MAX, CHOICE_PLACEHOLDER, EntryConfig, TEXT_PLACEHOLDER, TOOL_NAME_MAX, ToolsConfig};
 pub use diag::Subnet;
 pub(crate) use join::clipboard_state;
 pub(crate) use nav::{Counts, Job, Level, RowId, StateJob, Step, ToolAction, ToolRow, ToolsState, Trail};

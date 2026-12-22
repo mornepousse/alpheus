@@ -3,38 +3,18 @@
 use crate::config::check_placeholders;
 use alpheus_common::launcher_ipc::MAX_VOICE_NAME;
 use alpheus_common::wire::voice::{MAX_VOICES, name_ok};
-use serde::{Deserialize, Deserializer};
-use std::ffi::OsStr;
+use serde::Deserialize;
 
-/// A speed in hundredths (`150` is ×1.5), 50 to 300 once checked.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Speed(pub u16);
+mod speed;
+mod voice_arg;
 
-impl Speed {
-    /// One step of ±0.25, clamped to 0.5..=3.0.
-    pub fn step(self, faster: bool) -> Speed {
-        let n = if faster { self.0.saturating_add(25) } else { self.0.saturating_sub(25) };
-        Speed(n.clamp(50, 300))
-    }
+pub use speed::Speed;
+pub use voice_arg::VoiceArg;
 
-    /// The decimal written for `{speed}`: `1.5`, `1.25`, `1.0`.
-    pub fn text(self) -> String {
-        let (whole, hundredths) = (self.0 / 100, self.0 % 100);
-        match hundredths {
-            0 => format!("{whole}.0"),
-            h if h % 10 == 0 => format!("{whole}.{}", h / 10),
-            h => format!("{whole}.{h:02}"),
-        }
-    }
-}
-
-/// Read as a float; bounds are `VoiceConfig::checked`'s, so a wrong value names its key.
-impl<'de> Deserialize<'de> for Speed {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Speed, D::Error> {
-        let f = f64::deserialize(d)?;
-        Ok(Speed((f * 100.0).round().clamp(0.0, f64::from(u16::MAX)) as u16))
-    }
-}
+/// The longest `value` of a `[voice] voices` entry, in bytes.
+const MAX_VOICE_VALUE: usize = 4096;
+/// The longest `[voice] sample`, in bytes.
+const MAX_SAMPLE: usize = 512;
 
 /// Where `{speed}` is written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,11 +32,6 @@ pub enum Feed {
     Lines,
 }
 
-/// The longest `value` of a `[voice] voices` entry, in bytes.
-const MAX_VOICE_VALUE: usize = 4096;
-/// The longest `[voice] sample`, in bytes.
-const MAX_SAMPLE: usize = 512;
-
 /// One voice the engine offers: the name the page shows and the value `{voice}` is replaced by.
 /// The value never leaves the daemon (not on the socket, not in a log).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -64,17 +39,6 @@ const MAX_SAMPLE: usize = 512;
 pub struct VoiceEntry {
     pub name: String,
     pub value: String,
-}
-
-/// The value of `{voice}`, whole: built only by `VoiceConfig::voice_arg` from an entry, so no text of a
-/// reading, a request or a state file can reach an argv through it (`tests/guardrails_voice.rs`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct VoiceArg(String);
-
-impl VoiceArg {
-    pub fn as_os(&self) -> &OsStr {
-        OsStr::new(&self.0)
-    }
 }
 
 /// `[voice]`: both halves are off while their engine's argv is absent (`docs/configuration.md`).
