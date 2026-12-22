@@ -12,7 +12,7 @@ use crate::session_bus::codec::Layout;
 use crate::session_bus::conn::SessionConn;
 use crate::session_bus::notifications::Centre;
 use crate::shell::host::OpenAsk;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, Popups, popup_room};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, MenuBody, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::{App, position_by};
 use alpheus_base::log::write as log;
 use smithay_client_toolkit::shell::WaylandSurface;
@@ -144,7 +144,7 @@ impl App {
         // figure `Menu::render` uses for its height.
         m.set_rows(usize::from(rows.saturating_sub(2)));
         let grid = m.render(layout, columns, rows);
-        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Menu(m), Input::Grab, grid));
+        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Menu(MenuBody(m)), Input::Grab, grid));
     }
 
     /// Draws the menu again at its current level, resizing the popup when its size changed.
@@ -242,7 +242,7 @@ fn layout_of<C: Centre>(conn: Option<&SessionConn<C>>) -> Option<&Layout> {
 /// The menu in the open popup, if the popup is a menu.
 fn menu_of(body: Option<&mut PopupBody>) -> Option<&mut Menu> {
     match body? {
-        PopupBody::Menu(menu) => Some(menu),
+        PopupBody::Menu(menu) => Some(&mut menu.0),
         _ => None,
     }
 }

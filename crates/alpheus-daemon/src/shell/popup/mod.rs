@@ -179,10 +179,14 @@ pub enum Input {
     Keys,
 }
 
+/// The tray menu an open popup holds. The view (`Menu`) is the tray feature's and no wider than
+/// the crate; this is the name a `pub` body may carry.
+pub struct MenuBody(pub(crate) Menu);
+
 /// What a popup shows: a tray item's menu, its hover tooltip, or one of the module popups
 /// (`ModulePopup`); dropped whole on close.
 pub enum PopupBody {
-    Menu(Menu),
+    Menu(MenuBody),
     /// The calendar: its month is `CalendarApp`'s.
     Calendar,
     /// One row of text.
@@ -457,7 +461,7 @@ impl App {
     fn menu_with(&mut self, f: impl FnOnce(&mut Menu, &Layout) -> MenuAction) -> MenuAction {
         let App { bus, popup, .. } = self;
         match (bus.conn().and_then(|c| c.menu()).and_then(MenuSession::layout), popup.body_mut()) {
-            (Some(layout), Some(PopupBody::Menu(m))) => f(m, layout),
+            (Some(layout), Some(PopupBody::Menu(m))) => f(&mut m.0, layout),
             _ => MenuAction::Nothing,
         }
     }

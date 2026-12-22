@@ -76,7 +76,7 @@ fn every_module_body_names_its_popup_and_the_others_none() {
         (PopupBody::Privacy, Some(ModulePopup::Privacy)),
         (PopupBody::Resources, Some(ModulePopup::Resources)),
         (PopupBody::Timer, Some(ModulePopup::Timer)),
-        (PopupBody::Menu(Menu::new()), None),
+        (PopupBody::Menu(MenuBody(Menu::new())), None),
         (PopupBody::Tooltip("x".into()), None),
     ];
     for (body, popup) in bodies {

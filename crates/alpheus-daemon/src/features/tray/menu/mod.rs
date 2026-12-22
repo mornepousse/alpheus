@@ -23,7 +23,7 @@ use crate::session_bus::codec::{Layout, MenuNode, Toggle};
 
 /// What a menu interaction asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MenuAction {
+pub(crate) enum MenuAction {
     Nothing,
     Redraw,
     Close,
@@ -34,7 +34,7 @@ pub enum MenuAction {
 }
 
 /// Most cells a menu takes across (labels truncated beyond).
-pub const MENU_MAX_COLUMNS: u16 = 48;
+pub(crate) const MENU_MAX_COLUMNS: u16 = 48;
 /// Fewest cells across: a menu of one short label still reads as a menu.
 const MENU_MIN_COLUMNS: u16 = 12;
 /// The layout's root (dbusmenu id 0).
@@ -58,7 +58,7 @@ const ROOT_LEVEL: Level = Level { parent: ROOT, selected: None, top: 0 };
 
 /// The open menu's view state: a stack of levels (drill-down), each with its selection.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Menu {
+pub(crate) struct Menu {
     levels: Vec<Level>,
     /// Content rows (the header row included), from `set_rows`.
     rows: usize,
@@ -89,7 +89,7 @@ fn level_alive(parent: i32, host: &[&MenuNode], layout: &Layout) -> bool {
 }
 
 impl Menu {
-    pub fn new() -> Menu {
+    pub(crate) fn new() -> Menu {
         Menu { levels: vec![ROOT_LEVEL], rows: usize::MAX }
     }
 
@@ -109,7 +109,7 @@ impl Menu {
 
     /// The current level's selected entry, if any (the wiring checks it still
     /// matches a submenu fetch before grafting a reply that may have arrived late).
-    pub fn selected(&self) -> Option<i32> {
+    pub(crate) fn selected(&self) -> Option<i32> {
         self.level().selected
     }
 
@@ -124,7 +124,7 @@ impl Menu {
     }
 
     /// The visible entries of the current level (hidden ones skipped), in order.
-    pub fn entries<'a>(&self, layout: &'a Layout) -> Vec<&'a MenuNode> {
+    pub(crate) fn entries<'a>(&self, layout: &'a Layout) -> Vec<&'a MenuNode> {
         entries_of(self.level().parent, layout)
     }
 
@@ -173,7 +173,7 @@ impl Menu {
     /// ↑ ↓ (and Ctrl+P/N, PageUp/PageDown, Home/End) move over enabled non-separator entries; Enter runs
     /// (Click) or enters a submenu (Submenu); → enters a submenu; ← goes back one level (at the root:
     /// Nothing); Escape → Close; anything else → Nothing.
-    pub fn key(&mut self, k: Key, layout: &Layout) -> MenuAction {
+    pub(crate) fn key(&mut self, k: Key, layout: &Layout) -> MenuAction {
         let page = i32::try_from(self.entry_rows()).unwrap_or(i32::MAX);
         match k {
             Key::Up | Key::CtrlP => self.step(-1, layout),
@@ -222,7 +222,7 @@ impl Menu {
 
     /// Pointer over content row `row` (frame excluded): selects it if selectable. Hovering the
     /// header (a submenu's `◂ parent` row) selects nothing.
-    pub fn hover(&mut self, row: u16, layout: &Layout) -> MenuAction {
+    pub(crate) fn hover(&mut self, row: u16, layout: &Layout) -> MenuAction {
         let entries = self.entries(layout);
         match self.entry_at(row, &entries) {
             Some(i) if selectable(entries[i]) && self.selected_index(&entries) != Some(i) => {
@@ -235,7 +235,7 @@ impl Menu {
 
     /// Left press on content row `row`: Click, Submenu, back a level (the header row; there is none
     /// at the root, so row 0 there is the first entry), or Nothing (separator, disabled).
-    pub fn press(&mut self, row: u16, layout: &Layout) -> MenuAction {
+    pub(crate) fn press(&mut self, row: u16, layout: &Layout) -> MenuAction {
         if row == 0 && self.header() == 1 {
             return self.back();
         }
@@ -250,7 +250,7 @@ impl Menu {
     }
 
     /// Wheel inside the menu: moves the selection.
-    pub fn scroll(&mut self, steps: i32, layout: &Layout) -> MenuAction {
+    pub(crate) fn scroll(&mut self, steps: i32, layout: &Layout) -> MenuAction {
         self.step(steps, layout)
     }
 
@@ -259,7 +259,7 @@ impl Menu {
     /// level (`level_alive`): a stale asynchronous `enter` reaching the menu after the user went
     /// back (or into a different submenu) must not push a level for an id that is no longer, or
     /// never was, an entry here.
-    pub fn enter(&mut self, id: i32, layout: &Layout) -> bool {
+    pub(crate) fn enter(&mut self, id: i32, layout: &Layout) -> bool {
         if self.levels.iter().any(|l| l.parent == id) {
             return false;
         }
@@ -275,7 +275,7 @@ impl Menu {
     /// After a layout change: selection kept by entry id, levels whose parent vanished popped.
     /// A level stays alive by the same `level_alive` predicate `enter` uses to push one, checked
     /// outward from the root so a level is never kept once the one above it was already popped.
-    pub fn relayout(&mut self, layout: &Layout) {
+    pub(crate) fn relayout(&mut self, layout: &Layout) {
         let mut alive = 1; // the root level is never popped
         while alive < self.levels.len() {
             let host = entries_of(self.levels[alive - 1].parent, layout);
@@ -301,7 +301,7 @@ impl Menu {
     /// Box size in cells for the current level, within the output's cells, counting the one-cell ring
     /// (a row each side, a column each side) that `render` hands to `list::boxed` and the painter's pixel
     /// frame replaces.
-    pub fn size(&self, layout: &Layout, max_columns: u16, max_rows: u16) -> (u16, u16) {
+    pub(crate) fn size(&self, layout: &Layout, max_columns: u16, max_rows: u16) -> (u16, u16) {
         let entries = self.entries(layout);
         let toggles = if entries.iter().any(|e| e.props.toggle.is_some()) { 2 } else { 0 };
         let entry_width = entries
@@ -330,7 +330,7 @@ impl Menu {
     }
 
     /// `rows`: the content rows, header included (size's height − the ring's 2).
-    pub fn set_rows(&mut self, rows: usize) {
+    pub(crate) fn set_rows(&mut self, rows: usize) {
         self.rows = rows.max(1);
     }
 
@@ -347,7 +347,7 @@ impl Menu {
     /// a toggle and its state is 1; label NORMAL or MUTED when disabled; "▸" right for submenus;
     /// separators drawn as lines; selection SELECTED, toggles ACCENT2), and at the right end of the first and last
     /// entry rows a ▴ / ▾ when more lie above / below.
-    pub fn render(&self, layout: &Layout, columns: u16, rows: u16) -> Boxed {
+    pub(crate) fn render(&self, layout: &Layout, columns: u16, rows: u16) -> Boxed {
         let entries = self.entries(layout);
         let selected = self.selected_index(&entries);
         let toggles = entries.iter().any(|e| e.props.toggle.is_some());
