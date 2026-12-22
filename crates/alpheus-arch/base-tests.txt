@@ -6292,9 +6292,9 @@ test	alpheus-daemon	tests/guardrails.rs	the_user_manager_is_asked_for_one_proper
 test	alpheus-daemon	tests/guardrails.rs	the_vpn_logs_name_no_profile	1ef9715a65275c32
 test	alpheus-daemon	tests/guardrails.rs	the_vpn_tap_follows_the_panel	edd1c75451d5198f
 test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_hooks_are_guarded	0a4761a9de7b39cf
-test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_logs_fixed_words_only	22c540bec07ffb36
+test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_logs_fixed_words_only	5316a231f94c64b2
 test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing	3d4f059f25ec583a
-test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_spawns_nothing_but_then	313e614e2ab5b11c
+test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_spawns_nothing_but_then	5472871b887ab46f
 test	alpheus-daemon	tests/guardrails.rs	tooltips_name_no_private_field	2ed887be6c92497b
 test	alpheus-daemon	tests/guardrails.rs	tray_d_bus_is_confined_and_allowlisted	0aedea1e67f8dc86
 test	alpheus-daemon	tests/guardrails.rs	uses_crate_tells_the_crate_from_a_module_path	e1409dec0e97689d
@@ -6316,7 +6316,7 @@ test	alpheus-daemon	tests/guardrails_captures.rs	the_capture_logs_fixed_words_on
 test	alpheus-daemon	tests/guardrails_captures.rs	the_frame_deadline_is_armed_only_while_a_frame_is_awaited	eb01c528b5686efd
 test	alpheus-daemon	tests/guardrails_captures.rs	the_picker_frame_is_kept_only_while_the_picker_is_open	a12a368457cb2a61
 test	alpheus-daemon	tests/guardrails_captures.rs	the_picker_logs_fixed_words_only	b6fa8e9c36ba6ec3
-test	alpheus-daemon	tests/guardrails_captures.rs	the_recording_signal_reaches_only_the_recorder_alpheus_started	0cb62faa9994ae9f
+test	alpheus-daemon	tests/guardrails_captures.rs	the_recording_signal_reaches_only_the_recorder_alpheus_started	408b94999e4f46d6
 test	alpheus-daemon	tests/guardrails_captures.rs	the_selector_log_guardrail_helper_bites	b7d87ad31c1d4558
 test	alpheus-daemon	tests/guardrails_captures.rs	the_selector_logs_fixed_words_only	6910cd22d709e98f
 test	alpheus-daemon	tests/guardrails_center.rs	a_default_bar_click_only_asks_the_window_for_a_tab	c1edd2013e9c7662
@@ -6410,7 +6410,7 @@ test	alpheus-daemon	tests/guardrails_secret.rs	keep_dumpable_stays_in_its_homes	
 test	alpheus-daemon	tests/guardrails_secret.rs	the_wifi_password_goes_to_stdin_only_and_is_wiped_after	26fe7b6ede6e7018
 test	alpheus-daemon	tests/guardrails_settings.rs	apps_never_logged	50358e7c4bb64bc5
 test	alpheus-daemon	tests/guardrails_settings.rs	every_settable_key_is_documented_with_its_page	21a2963c42b1bcfe
-test	alpheus-daemon	tests/guardrails_settings.rs	launcher_config_is_loaded_only_through_the_overlay	c30d7239210dd1c9
+test	alpheus-daemon	tests/guardrails_settings.rs	launcher_config_is_loaded_only_through_the_overlay	0a8391f3eab8c570
 test	alpheus-daemon	tests/guardrails_settings.rs	no_log_line_in_settings_formats_a_value	1067d72c5c6da3c8
 test	alpheus-daemon	tests/guardrails_settings.rs	settings_logs_are_fixed_words_a_key_name_or_a_count	9350d7c568a63097
 test	alpheus-daemon	tests/guardrails_settings.rs	the_file_is_read_through_the_table_of_keys	f9587848fd94e2b3
@@ -8001,6 +8001,7 @@ count	alpheus-wifi-qr lib:alpheus_wifi_qr	39	0
 toml	Cargo.toml	profile	{ release = { codegen-units = 1, lto = true, strip = true } }
 toml	Cargo.toml	workspace.lints	{ clippy = { cast_lossless = "warn", dbg_macro = "warn", explicit_iter_loop = "warn", implicit_clone = "warn", manual_let_else = "warn", match_same_arms = "warn", self_named_module_files = "deny", semicolon_if_nothing_returned = "warn", todo = "warn", undocumented_unsafe_blocks = "warn", uninlined_format_args = "warn", unnested_or_patterns = "warn" }, rust = { unsafe_op_in_unsafe_fn = "warn", unused_qualifications = "warn" } }
 toml	Cargo.toml	workspace.members	["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/alpheus-base", "crates/alpheus-config"]
+toml	crates/alpheus-base/Cargo.toml	features	{ testing = [] }
 toml	crates/alpheus-common/Cargo.toml	features	{ testing = [] }
 toml	crates/alpheus-daemon/Cargo.toml	bin[0]	{ name = "alpheus-demon", path = "src/main.rs" }
 toml	crates/alpheus-keyring-prompt/Cargo.toml	bin[0]	{ name = "alpheus-keyring-prompt", path = "src/main.rs" }
