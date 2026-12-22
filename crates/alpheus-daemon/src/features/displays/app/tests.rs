@@ -407,3 +407,17 @@ fn a_client_that_hung_up_mid_try_is_dropped_unanswered() {
     assert!(!client.waiting(), "its connection is closed, not kept until the answer");
     assert!(!client.answer(Reply::Done), "the late answer goes nowhere");
 }
+
+/// Pushes each name as `execute` does, hands them over, and compares what the root hears.
+fn check(names: &[&str], expected: &[Out]) {
+    let mut applied: Vec<String> = names.iter().map(|n| n.to_string()).collect();
+    let first = taken(&mut applied);
+    let second = taken(&mut applied);
+    assert_eq!([first, second], expected);
+}
+
+#[test]
+fn accepted_profiles_are_handed_over_once() {
+    check(&["desk"], &[Out::Applied(vec!["desk".into()]), Out::Nothing]);
+    check(&[], &[Out::Nothing, Out::Nothing]);
+}

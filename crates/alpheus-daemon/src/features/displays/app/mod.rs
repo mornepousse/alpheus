@@ -8,15 +8,14 @@
 //! See: docs/features/displays.md, docs/decisions.md ("The displays are changed by the daemon, and its
 //! trial lives there")
 
-use crate::config::{DisplaysConfig, ModuleId};
+use crate::config::DisplaysConfig;
 use crate::deadline::DeadlineTimer;
 use crate::features::displays::control::{Action, Controller, Event, ReplyTo};
 use crate::features::displays::model::{Head, Target, to_output};
 use crate::features::displays::wlr::Wlr;
 use crate::log::write as log;
 use crate::shell::guard::guarded;
-use crate::shell::socket::glue::reply_guarded;
-use crate::shell::socket::{Conn, Pending};
+use crate::shell::socket::Pending;
 use crate::wayland::App;
 use alpheus_common::displays::profiles::{self, Profile};
 use alpheus_common::displays::wire::{ERROR_NO_MANAGER, ERROR_NO_TRIAL, ERROR_OFF, Snapshot, Status, decode_desired, encode_snapshot};
@@ -45,6 +44,21 @@ const MAX_LOGGED_NAME: usize = 64;
 /// A displays.toml parsed past this many bytes hands its parse's peak back to the system.
 const RELEASE_AFTER: usize = 8 * 1024;
 
+/// What the root does with an answer: tell the hooks the profiles the compositor accepted.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Out {
+    Nothing,
+    Applied(Vec<String>),
+}
+
+/// The profiles accepted so far, handed over once.
+fn taken(applied: &mut Vec<String>) -> Out {
+    match applied.is_empty() {
+        true => Out::Nothing,
+        false => Out::Applied(std::mem::take(applied)),
+    }
+}
+
 /// The output manager, its controller and their timer; on the app only with `displays` in
 /// `modules` and a compositor that has the manager.
 pub(crate) struct OutputsApp {
@@ -59,7 +73,7 @@ pub(crate) struct OutputsApp {
     invalid: InvalidFile,
     /// The TUI's try waiting for the compositor's answer.
     client: TryClient,
-    /// The profiles the compositor accepted, waiting for `displays_applied` to hand them to the hooks.
+    /// The profiles the compositor accepted, waiting for `applied` to hand them to the hooks.
     applied: Vec<String>,
 }
 
@@ -82,6 +96,85 @@ impl OutputsApp {
     /// `[displays] auto` changed (the control center): judged at the next hotplug.
     pub(crate) fn set_auto(&mut self, auto: bool) {
         self.controller.set_auto(auto);
+    }
+
+    /// A manager `done`: the heads, their DisplayLink flag set, to the controller.
+    pub(crate) fn done(&mut self, mut heads: Vec<Head>, qh: &QueueHandle<App>, now: Instant) -> Out {
+        let (links, drm_dir) = (&mut self.links, &self.drm_dir);
+        links.mark(&mut heads, |name| is_displaylink(drm_dir, name));
+        self.event(Event::Done(heads), qh, now)
+    }
+
+    /// One event to the controller, its actions run; the profiles the compositor accepted since the
+    /// last answer come back for the hooks.
+    pub(crate) fn event(&mut self, e: Event, qh: &QueueHandle<App>, now: Instant) -> Out {
+        let actions = self.controller.on_event(e, now);
+        self.run(actions, qh, now);
+        self.applied()
+    }
+
+    /// The controller's deadline passed (the timer's source is dropped): displays.toml is read now.
+    pub(crate) fn tick(&mut self, qh: &QueueHandle<App>, now: Instant) -> Out {
+        self.timer.fired();
+        let path = self.profiles_path.clone();
+        let read = Cell::new(None);
+        let actions = self.controller.tick(
+            &|| {
+                let (profiles, invalid) = read_profiles(&path);
+                read.set(Some(invalid));
+                profiles
+            },
+            now,
+        );
+        if let Some(invalid) = read.get()
+            && self.invalid.note(invalid)
+        {
+            log(LOG_INVALID_FILE);
+        }
+        self.run(actions, qh, now);
+        self.applied()
+    }
+
+    /// The try's client hung up, or answered: true once nobody waits.
+    pub(crate) fn client_check(&mut self) -> bool {
+        self.client.check()
+    }
+
+    /// The try's client waits for the compositor, watched for a hang-up.
+    pub(crate) fn wait(&mut self, pending: Pending, handle: Option<&LoopHandle<'static, App>>) {
+        self.client.wait(pending, handle);
+    }
+
+    /// A displays verb behind the error boundary of the other verbs; its reply, or None for a try
+    /// whose client waits for the compositor.
+    pub(crate) fn verb_guarded(&mut self, request: &Request, qh: &QueueHandle<App>) -> (Option<Reply>, Out) {
+        let reply = verb_guarded(|| self.verb(request, qh));
+        (reply, self.applied())
+    }
+
+    /// The timer on the controller's next deadline; none at rest.
+    pub(crate) fn sync<D: 'static>(&mut self, handle: Option<&LoopHandle<'static, D>>, tick: fn(&mut D, Instant)) {
+        self.timer.sync_opt(handle, self.controller.next_deadline(), tick);
+    }
+
+    /// The daemon stops: a trial, open or flying, gets its state from before sent back (the
+    /// shutdown's flush carries it; no answer is waited for).
+    pub(crate) fn shutdown(&mut self, qh: &QueueHandle<App>, now: Instant) {
+        let actions = self.controller.shutdown(now);
+        self.run(actions, qh, now);
+    }
+
+    /// The compositor stopped the manager: the waiting client is told, the manager dropped, the
+    /// timer removed.
+    pub(crate) fn gone<D: 'static>(mut self, handle: Option<&LoopHandle<'static, D>>, tick: fn(&mut D, Instant)) {
+        self.client.answer(Reply::Error(ERROR_NO_MANAGER.into()));
+        self.wlr.abandon(None);
+        self.timer.sync_opt(handle, None, tick);
+    }
+
+    /// The profiles the compositor accepted since the last call.
+    fn applied(&mut self) -> Out {
+        taken(&mut self.applied)
     }
 
     /// Runs the controller's actions; a configuration that cannot be built is answered as
@@ -274,84 +367,6 @@ fn profile_line(name: &str) -> String {
     format!("displays: profile \"{name}\" does not resolve")
 }
 
-impl App {
-    /// A manager `done`: the heads, their DisplayLink flag set, to the controller.
-    pub(crate) fn displays_done(&mut self, mut heads: Vec<Head>) {
-        let Some(d) = self.displays.as_mut() else { return };
-        let (links, drm_dir) = (&mut d.links, &d.drm_dir);
-        links.mark(&mut heads, |name| is_displaylink(drm_dir, name));
-        self.displays_event(Event::Done(heads));
-        self.displays_applied();
-    }
-
-    /// The profiles the compositor accepted since the last call go to the hooks.
-    fn displays_applied(&mut self) {
-        let Some(d) = self.displays.as_mut() else { return };
-        for name in std::mem::take(&mut d.applied) {
-            self.hooks_displays(&name);
-        }
-    }
-
-    /// One event to the controller, its actions run, the timer following.
-    pub(crate) fn displays_event(&mut self, e: Event) {
-        let now = Instant::now();
-        let Some(d) = self.displays.as_mut() else { return };
-        let actions = d.controller.on_event(e, now);
-        d.run(actions, &self.qh, now);
-        self.displays_sync();
-        self.displays_applied();
-    }
-
-    /// The timer on the controller's next deadline; none at rest.
-    pub(crate) fn displays_sync(&mut self) {
-        if let Some(d) = self.displays.as_mut() {
-            let next = d.controller.next_deadline();
-            d.timer.sync_opt(self.loop_handle.as_ref(), next, displays_tick);
-        }
-    }
-
-    /// A displays verb from the launcher socket (`shell/socket/glue/mod.rs`).
-    pub(crate) fn displays_verb(&mut self, request: &Request, conn: Conn) {
-        let module_on = self.bar.config.modules.contains(&ModuleId::Displays);
-        let (qh, handle) = (self.qh.clone(), self.loop_handle.clone());
-        let reply = match self.displays.as_mut() {
-            Some(d) => verb_guarded(|| d.verb(request, &qh)),
-            None => Some(unavailable(module_on)),
-        };
-        match (reply, self.displays.as_mut()) {
-            (Some(reply), _) => reply_guarded(conn, &reply),
-            (None, Some(d)) => d.client.wait(conn.into_pending(), handle.as_ref()),
-            (None, None) => reply_guarded(conn, &unavailable(module_on)),
-        }
-        self.displays_sync();
-        self.displays_applied();
-    }
-
-    /// The try's client watch fired: true once nobody waits (the watch is removed). `is_none_or` is
-    /// true when there are no displays at all, so a watch left behind removes itself.
-    fn displays_client_check(&mut self) -> bool {
-        self.displays.as_mut().is_none_or(|d| d.client.check())
-    }
-
-    /// The daemon stops: a trial, open or flying, gets its state from before sent back (the
-    /// shutdown's flush carries it; no answer is waited for).
-    pub(crate) fn displays_shutdown(&mut self) {
-        let now = Instant::now();
-        let Some(d) = self.displays.as_mut() else { return };
-        let actions = d.controller.shutdown(now);
-        d.run(actions, &self.qh, now);
-    }
-
-    /// The compositor stopped the manager: the timer goes, then everything else.
-    pub(crate) fn displays_gone(&mut self) {
-        if let Some(mut d) = self.displays.take() {
-            d.client.answer(Reply::Error(ERROR_NO_MANAGER.into()));
-            d.wlr.abandon(None);
-            d.timer.sync_opt(self.loop_handle.as_ref(), None, displays_tick);
-        }
-    }
-}
-
 /// displays.toml's profiles, and a fingerprint of the file when it is invalid or unreadable
 /// (None when absent or valid). At most `MAX_FILE` bytes of a regular file are read; the open
 /// never blocks (a FIFO is opened non-blocking, then refused).
@@ -391,30 +406,6 @@ fn read_regular(path: &Path) -> std::io::Result<String> {
     let mut text = String::new();
     file.take(MAX_FILE).read_to_string(&mut text)?;
     Ok(text)
-}
-
-/// The controller's deadline passed (the timer's source is dropped).
-fn displays_tick(app: &mut App, now: Instant) {
-    let Some(d) = app.displays.as_mut() else { return };
-    d.timer.fired();
-    let path = d.profiles_path.clone();
-    let read = Cell::new(None);
-    let actions = d.controller.tick(
-        &|| {
-            let (profiles, invalid) = read_profiles(&path);
-            read.set(Some(invalid));
-            profiles
-        },
-        now,
-    );
-    if let Some(invalid) = read.get()
-        && d.invalid.note(invalid)
-    {
-        log(LOG_INVALID_FILE);
-    }
-    d.run(actions, &app.qh, now);
-    app.displays_sync();
-    app.displays_applied();
 }
 
 /// The fingerprint of the invalid displays.toml last logged: one line per change of the file.

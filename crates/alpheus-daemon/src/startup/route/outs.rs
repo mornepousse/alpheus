@@ -17,7 +17,13 @@ use crate::session_bus::bus::SessionBus;
 use crate::session_bus::conn::BusOutput;
 use crate::session_bus::hosting::{BusUser, Host};
 use crate::state::Msg;
+use crate::features::displays::app::{OutputsApp, Out as DisplaysOut, unavailable};
+use crate::features::displays::control::Event;
+use crate::features::displays::model::Head;
+use crate::shell::socket::Conn;
+use crate::shell::socket::glue::reply_guarded;
 use crate::wayland::App;
+use smithay_client_toolkit::reexports::client::QueueHandle;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request};
 use std::time::Instant;
 
@@ -207,6 +213,79 @@ impl App {
         let Some(notice) = self.failed_notice.as_mut() else { return };
         if let FailedOut::Notice(n) = notice.deliver(again, crate::features::failed::total(&self.bar.failed), serving) {
             self.bus.post(*n, Posting::PLAIN);
+        }
+    }
+
+    /// A manager `done`: the heads to the controller.
+    pub(crate) fn displays_done(&mut self, heads: Vec<Head>) {
+        self.displays_with(|d, qh, now| d.done(heads, qh, now));
+    }
+
+    /// One event to the controller (a configuration's answer).
+    pub(crate) fn displays_event(&mut self, e: Event) {
+        self.displays_with(|d, qh, now| d.event(e, qh, now));
+    }
+
+    /// The controller's deadline passed (the timer's source is dropped).
+    fn displays_tick(app: &mut App, now: Instant) {
+        app.displays_with(|d, qh, _| d.tick(qh, now));
+    }
+
+    /// Runs a step of the output manager, the timer following, then what it answered.
+    fn displays_with(&mut self, step: impl FnOnce(&mut OutputsApp, &QueueHandle<App>, Instant) -> DisplaysOut) {
+        let Some(d) = self.displays.as_mut() else { return };
+        let out = step(d, &self.qh, Instant::now());
+        self.displays_sync();
+        self.displays_out(out);
+    }
+
+    /// What the output manager answered: the profiles the compositor accepted go to the hooks.
+    fn displays_out(&mut self, out: DisplaysOut) {
+        if let DisplaysOut::Applied(names) = out {
+            names.iter().for_each(|name| self.hooks_displays(name));
+        }
+    }
+
+    /// The timer on the controller's next deadline; none at rest.
+    pub(crate) fn displays_sync(&mut self) {
+        if let Some(d) = self.displays.as_mut() {
+            d.sync(self.loop_handle.as_ref(), App::displays_tick);
+        }
+    }
+
+    /// A displays verb from the launcher socket (`shell/socket/glue/mod.rs`).
+    pub(crate) fn displays_verb(&mut self, request: &Request, conn: Conn) {
+        let module_on = self.bar.config.modules.contains(&ModuleId::Displays);
+        let handle = self.loop_handle.clone();
+        let (reply, out) = match self.displays.as_mut() {
+            Some(d) => d.verb_guarded(request, &self.qh),
+            None => (Some(unavailable(module_on)), DisplaysOut::Nothing),
+        };
+        match (reply, self.displays.as_mut()) {
+            (Some(reply), _) => reply_guarded(conn, &reply),
+            (None, Some(d)) => d.wait(conn.into_pending(), handle.as_ref()),
+            (None, None) => reply_guarded(conn, &unavailable(module_on)),
+        }
+        self.displays_sync();
+        self.displays_out(out);
+    }
+
+    /// The try's client watch fired: true once nobody waits (the watch is removed). True when there
+    /// are no displays at all, so a watch left behind removes itself.
+    pub(crate) fn displays_client_check(&mut self) -> bool {
+        self.displays.as_mut().is_none_or(|d| d.client_check())
+    }
+
+    /// The daemon stops.
+    pub(crate) fn displays_shutdown(&mut self) {
+        let Some(d) = self.displays.as_mut() else { return };
+        d.shutdown(&self.qh, Instant::now());
+    }
+
+    /// The compositor stopped the manager: the timer goes, then everything else.
+    pub(crate) fn displays_gone(&mut self) {
+        if let Some(d) = self.displays.take() {
+            d.gone(self.loop_handle.as_ref(), App::displays_tick);
         }
     }
 }
