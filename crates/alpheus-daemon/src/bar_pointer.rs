@@ -12,6 +12,7 @@ use crate::grid::Group;
 use crate::painter::column_under;
 use crate::placement::{band_inset, band_top};
 use crate::wayland::App;
+use crate::wayland::bar_index;
 use alpheus_common::theme::settings::{BarStyle, Decoration, Shape};
 use smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface;
 use smithay_client_toolkit::seat::pointer::PointerEvent;
@@ -68,7 +69,7 @@ impl App {
     /// hovered block of `dividers`, and repaints the bar when it changed.
     pub(crate) fn bar_pointer(&mut self, surface: &WlSurface, ev: &PointerEvent) -> Option<(usize, PointerEvent)> {
         use smithay_client_toolkit::seat::pointer::PointerEventKind::Leave;
-        let i = self.index(surface)?;
+        let i = bar_index(&self.surfaces, surface)?;
         let (x, y) = ev.position;
         // Off the band (halo's glow, a floating band's shadow rows): no event for the bar, but the
         // hovered block of `dividers` is let go, as on a leave.

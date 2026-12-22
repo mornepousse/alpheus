@@ -9,47 +9,73 @@ use crate::shell::host::{OpenAsk, PopupAsk, PopupKind};
 impl PointerHandler for App {
     fn pointer_frame(&mut self, conn: &Connection, qh: &QueueHandle<Self>, _: &wl_pointer::WlPointer, events: &[PointerEvent]) {
         for ev in events {
-            if self.launcher_guarded("pointer", |app| app.launcher_pointer(conn, ev)).unwrap_or(true) {
-                continue;
-            }
-            if self.notes_guarded("pointer", |app| app.notes_pointer(conn, ev)).unwrap_or(true) {
-                continue;
-            }
-            if self.select_guarded("pointer", |app| app.select_pointer(conn, ev)).unwrap_or(true) {
-                continue;
-            }
-            if self.pick_guarded("pointer", |app| app.pick_pointer(conn, ev)).unwrap_or(true) {
-                continue;
-            }
-            if small::pointer(self, conn, ev) {
-                continue;
-            }
-            if self.popup.owns(&ev.surface) {
-                popup_surface_pointer(self, conn, ev);
-                continue;
+            // Ownership decided first, outside any guard (`surface_id`): a panic inside an owner consumes
+            // its own event, never a bar's.
+            let Some(id) = self.surface_id(&ev.surface) else { continue };
+            match id {
+                SurfaceId::Launcher => {
+                    self.launcher_guarded("pointer", |app| app.launcher_pointer(conn, ev));
+                    continue;
+                }
+                SurfaceId::Notes => {
+                    self.notes_guarded("pointer", |app| app.notes_pointer(conn, ev));
+                    continue;
+                }
+                SurfaceId::Select => {
+                    self.select_guarded("pointer", |app| app.select_pointer(conn, ev));
+                    continue;
+                }
+                SurfaceId::Pick => {
+                    self.pick_guarded("pointer", |app| app.pick_pointer(conn, ev));
+                    continue;
+                }
+                SurfaceId::Wallpaper => continue, // no input region
+                SurfaceId::Voice => {
+                    crate::features::voice::surface::pointer(self, conn, ev);
+                    continue;
+                }
+                SurfaceId::Bubbles => {
+                    self.bubbles_pointer(conn, ev);
+                    continue;
+                }
+                SurfaceId::Osd => {
+                    // Its input region is empty: an event here is a bug, never the bar's.
+                    log("osd: a pointer event reached the pill");
+                    continue;
+                }
+                SurfaceId::Popup => {
+                    popup_surface_pointer(self, conn, ev);
+                    continue;
+                }
+                SurfaceId::Bar(_) => {}
             }
             let Some((i, ev)) = self.bar_pointer(&ev.surface, ev) else { continue };
-            match &ev.kind {
-                PointerEventKind::Enter { .. } => {
-                    if let Some(p) = &self.pointer {
-                        let _ = p.set_cursor(conn, CursorIcon::Default);
-                    }
-                    self.hover_moved(i, ev.position.0);
-                }
-                PointerEventKind::Motion { .. } => self.hover_moved(i, ev.position.0),
-                PointerEventKind::Press { button, serial, time } => {
-                    bar_press(self, qh, i, &ev, *button, *serial, *time);
-                }
-                PointerEventKind::Axis { horizontal, vertical, .. } => bar_axis(self, qh, i, &ev, horizontal, vertical),
-                PointerEventKind::Leave { .. } => {
-                    self.wheel.stop();
-                    self.hwheel.stop();
-                    let c = self.hover.cancel();
-                    self.hover_apply(c);
-                }
-                _ => {}
-            }
+            bar_event(self, conn, qh, i, &ev);
         }
+    }
+}
+
+/// A pointer event on bar `i` (`ev` is the band-relative event).
+fn bar_event(app: &mut App, conn: &Connection, qh: &QueueHandle<App>, i: usize, ev: &PointerEvent) {
+    match &ev.kind {
+        PointerEventKind::Enter { .. } => {
+            if let Some(p) = &app.pointer {
+                let _ = p.set_cursor(conn, CursorIcon::Default);
+            }
+            app.hover_moved(i, ev.position.0);
+        }
+        PointerEventKind::Motion { .. } => app.hover_moved(i, ev.position.0),
+        PointerEventKind::Press { button, serial, time } => {
+            bar_press(app, qh, i, ev, *button, *serial, *time);
+        }
+        PointerEventKind::Axis { horizontal, vertical, .. } => bar_axis(app, qh, i, ev, horizontal, vertical),
+        PointerEventKind::Leave { .. } => {
+            app.wheel.stop();
+            app.hwheel.stop();
+            let c = app.hover.cancel();
+            app.hover_apply(c);
+        }
+        _ => {}
     }
 }
 
@@ -229,7 +255,7 @@ impl App {
     pub(crate) fn hover_target_moved(&self) -> bool {
         let Some((key, anchor)) = self.hover.target() else { return false };
         let Some(surface) = self.hover.surface() else { return false };
-        let Some(i) = self.index(surface) else { return true }; // the bar surface itself is gone
+        let Some(i) = bar_index(&self.surfaces, surface) else { return true }; // the bar surface itself is gone
         let Some(columns) = self.surfaces[i].last.as_ref().map(Grid::width) else { return true };
         let grid = self.bar.grid(&self.surfaces[i].name, columns);
         hover::zone_moved(&grid, key, anchor)
@@ -241,7 +267,7 @@ impl App {
     pub(super) fn hover_module_moved(&mut self) {
         let Some((key @ HoverRef::Module(_), anchor)) = self.hover.target() else { return };
         let Some(surface) = self.hover.surface() else { return };
-        let moved = match self.index(surface).and_then(|i| self.surfaces[i].last.as_ref()) {
+        let moved = match bar_index(&self.surfaces, surface).and_then(|i| self.surfaces[i].last.as_ref()) {
             Some(grid) => hover::zone_moved(grid, key, anchor),
             None => true,
         };

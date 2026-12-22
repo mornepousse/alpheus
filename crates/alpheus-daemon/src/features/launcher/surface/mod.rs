@@ -249,15 +249,9 @@ impl OpenLauncher {
         true
     }
 
-    /// Whether `surface` is the box: checked outside any guard (`scale_factor_changed`,
-    /// wayland/layer.rs, decides which side handles the event before any launcher code, panicking
-    /// or not, ever runs).
-    pub(crate) fn owns_box(&self, surface: &wl_surface::WlSurface) -> bool {
-        self.box_layer.wl_surface() == surface
-    }
-
     /// Whether `surface` is the box OR one of its scrims (both receive `configure` and `closed`):
-    /// same reasoning as `owns_box`.
+    /// checked outside any guard (`App::surface_id`, wayland/surface_id.rs, decides which side
+    /// handles the event before any launcher code, panicking or not, ever runs).
     pub(crate) fn owns_surface(&self, surface: &wl_surface::WlSurface) -> bool {
         let is_scrim = self.scrims.iter().any(|s| s.layer.wl_surface() == surface);
         self.box_layer.wl_surface() == surface || is_scrim
@@ -288,7 +282,7 @@ impl OpenLauncher {
     }
 
     /// Scale change of the box: the new scale kept and the layout refitted (`resize`). True: a frame
-    /// is due. The caller (`scale_factor_changed`, wayland/layer.rs) checks `owns_box` first.
+    /// is due. The caller (`scale_factor_changed`, wayland/layer.rs) looks the surface up first.
     pub(crate) fn rescale(&mut self, surface: &wl_surface::WlSurface, factor: i32, fonts: &mut Fonts, height: u32) -> bool {
         if self.box_layer.wl_surface() != surface {
             return false;

@@ -5,7 +5,7 @@
 //! `alpheus-launch --read …` and `--dictate`. It takes no keyboard.
 //!
 //! `sync` is the one place that creates, redraws or drops the surface, from `VoiceApp::view`; the
-//! voice feature calls it after each step. The rest are the hooks `wayland/small.rs` and
+//! voice feature calls it after each step. The rest are the hooks `wayland/layer.rs` and
 //! `wayland/outputs.rs` route to, one per Wayland event.
 //!
 //! Never:

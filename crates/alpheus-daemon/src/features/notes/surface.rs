@@ -430,12 +430,6 @@ fn notes_target_output(app: &App) -> (Option<wl_output::WlOutput>, Option<String
 }
 
 impl NotesApp {
-    /// Whether `surface` is the open pad's box: checked outside any guard.
-    pub(crate) fn owns_box(&self, surface: &wl_surface::WlSurface) -> bool {
-        let is_box = self.open.as_ref().is_some_and(|o| o.box_layer.wl_surface() == surface);
-        owns_surface(self.open.is_some(), is_box, false)
-    }
-
     /// Whether `surface` is the open pad's box or one of its scrims: checked outside any guard.
     pub(crate) fn owns_surface(&self, surface: &wl_surface::WlSurface) -> bool {
         let Some(open) = self.open.as_ref() else { return false };
@@ -557,7 +551,7 @@ impl NotesApp {
         true
     }
 
-    /// Scale change of the box (the caller checked `owns_box`).
+    /// Scale change of the box (the caller looked the surface up).
     pub(crate) fn rescale(&mut self, surface: &wl_surface::WlSurface, factor: i32, fonts: &mut Fonts, roles: &Roles, height: u32) -> bool {
         let Some(open) = self.open.as_mut() else { return false };
         if open.box_layer.wl_surface() != surface {

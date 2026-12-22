@@ -47,7 +47,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/sources/mod.rs", "supervise", 67),
     ("crates/alpheus-daemon/src/features/tray/menu_app/mod.rs", "menu_layout_changed", 67),
     ("crates/alpheus-daemon/src/wayland/mod.rs", "new", 82),
-    ("crates/alpheus-daemon/src/wayland/layer.rs", "closed", 66),
+    ("crates/alpheus-daemon/src/wayland/layer.rs", "closed", 65),
 ];
 
 /// Functions over the ceiling whose body is one `match` or one array whose arms are data (workspace

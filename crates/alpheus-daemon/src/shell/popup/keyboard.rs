@@ -5,7 +5,8 @@
 //! See: docs/decisions.md ("The launcher keeps its keyboard after a close").
 
 use super::*;
-use crate::features::captures::{At, Lost};
+use crate::features::captures::Lost;
+use crate::wayland::SurfaceId;
 
 impl App {
     /// Whether the keyboard is needed: the launcher, the quick notepad, or a grabbing popup.
@@ -226,17 +227,23 @@ impl KeyboardHandler for App {
         // A leave ends every repeat (SCTK): no key counts as down any more.
         self.popup.keyboard_mut().keys_down.clear();
         self.popup.keyboard_mut().focus = None;
-        if self.launcher.as_ref().is_some_and(|o| o.owns_box(surface)) {
-            self.launcher_guarded("focus", |app| app.launcher_close(crate::shell::overlay::CloseReason::FocusLost));
-        }
-        if self.notes.owns_box(surface) {
-            self.notes_guarded("focus", |app| app.notes_close(crate::shell::overlay::CloseReason::FocusLost));
-        }
-        if let Some(why) = self.select.closes_on(Lost::FocusLeft, At::Surface(surface)) {
-            self.select_guarded("focus", |app| app.select_close(why));
-        }
-        if let Some(why) = self.pick.closes_on(Lost::FocusLeft, At::Surface(surface)) {
-            self.pick_guarded("focus", |app| app.pick_close(why));
+        // Ownership decided first, outside any guard (`surface_id`).
+        match self.surface_id(surface) {
+            Some(SurfaceId::Launcher) => {
+                self.launcher_guarded("focus", |app| app.launcher_close(crate::shell::overlay::CloseReason::FocusLost));
+            }
+            Some(SurfaceId::Notes) => {
+                self.notes_guarded("focus", |app| app.notes_close(crate::shell::overlay::CloseReason::FocusLost));
+            }
+            Some(SurfaceId::Select) => {
+                self.select_guarded("focus", |app| app.select_close(Lost::FocusLeft.select()));
+            }
+            Some(SurfaceId::Pick) => {
+                self.pick_guarded("focus", |app| app.pick_close(Lost::FocusLeft.pick()));
+            }
+            // The bars, the popup and the small surfaces take the keyboard's focus without closing anything.
+            Some(SurfaceId::Wallpaper | SurfaceId::Voice | SurfaceId::Bubbles | SurfaceId::Osd | SurfaceId::Popup | SurfaceId::Bar(_))
+            | None => {}
         }
         self.keyboard_release_deferred();
     }

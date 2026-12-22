@@ -6,7 +6,7 @@
 
 use super::SelectClose;
 use super::open_select::OpenSelect;
-use crate::features::captures::{At, Lost};
+use crate::features::captures::Lost;
 use crate::painter::Fonts;
 use alpheus_common::theme::Roles;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
@@ -32,14 +32,10 @@ impl SelectSurface {
         self.open.as_ref().is_some_and(|o| o.covers(output))
     }
 
-    /// The reason the open selector closes with when `lost` happened `at` its surface or output;
-    /// None when it is not its own (or none is open).
-    pub(crate) fn closes_on(&self, lost: Lost, at: At<'_>) -> Option<SelectClose> {
-        let ours = match at {
-            At::Surface(surface) => self.owns(surface),
-            At::Output(output) => self.covers(output),
-        };
-        ours.then(|| lost.select())
+    /// The reason the open selector closes with when `lost` happened on `output`; None when it is not
+    /// the one it covers (or none is open).
+    pub(crate) fn closes_on(&self, lost: Lost, output: &wl_output::WlOutput) -> Option<SelectClose> {
+        self.covers(output).then(|| lost.select())
     }
 
     pub(super) fn get_mut(&mut self) -> Option<&mut OpenSelect> {

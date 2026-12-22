@@ -5,6 +5,25 @@
 
 use super::*;
 
+impl Surface {
+    /// The compositor's configure, noted: the size, the end of a style switch's hold, the first one
+    /// seen. True when it was this surface's first.
+    pub(super) fn apply_configure(&mut self, size: (u32, u32)) -> bool {
+        let first = !self.configured;
+        // Any configure but the answer to an earlier placement ends a style switch's hold: paint
+        // again, at the new size.
+        let held = self.placing;
+        self.placing = still_placing(self.placing, size.1, self.placed_from, self.answered);
+        self.answered = self.answered.saturating_add(1);
+        if (held && !self.placing) || self.width != size.0 {
+            self.last = None;
+        }
+        self.width = size.0;
+        self.configured = true;
+        first
+    }
+}
+
 impl App {
     pub(super) fn place(&mut self, qh: &QueueHandle<Self>, output: wl_output::WlOutput) {
         let info = self.outputs.info(&output);

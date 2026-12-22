@@ -57,9 +57,10 @@ pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/shell/popup/open.rs", 3),
     ("src/startup/mod.rs", 1),
     ("src/watch/mod.rs", 3),
-    ("src/wayland/mod.rs", 9),
+    ("src/wayland/mod.rs", 8),
     ("src/wayland/placing.rs", 3),
     ("src/wayland/pointer.rs", 6),
+    ("src/wayland/surface_id.rs", 1),
     ("src/wayland/surfaces.rs", 4),
 ];
 

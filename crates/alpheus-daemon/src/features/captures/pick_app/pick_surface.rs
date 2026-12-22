@@ -5,7 +5,7 @@
 //! See: docs/features/captures.md
 
 use super::{OpenPick, PickClose};
-use crate::features::captures::{At, Lost};
+use crate::features::captures::Lost;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::shell::WaylandSurface;
 
@@ -30,14 +30,10 @@ impl PickSurface {
         self.open.as_ref().is_some_and(|o| o.output.as_ref() == Some(output))
     }
 
-    /// The reason the open picker closes with when `lost` happened `at` its surface or output;
-    /// None when it is not its own (or none is open).
-    pub(crate) fn closes_on(&self, lost: Lost, at: At<'_>) -> Option<PickClose> {
-        let ours = match at {
-            At::Surface(surface) => self.owns(surface),
-            At::Output(output) => self.covers(output),
-        };
-        ours.then(|| lost.pick())
+    /// The reason the open picker closes with when `lost` happened on `output`; None when it is not
+    /// the one it covers (or none is open).
+    pub(crate) fn closes_on(&self, lost: Lost, output: &wl_output::WlOutput) -> Option<PickClose> {
+        self.covers(output).then(|| lost.pick())
     }
 
     pub(super) fn get(&self) -> Option<&OpenPick> {

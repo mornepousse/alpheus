@@ -20,7 +20,7 @@ pub mod select_app;
 pub mod tools;
 
 use alpheus_common::theme::Rgb;
-pub(crate) use lost::{At, Lost};
+pub(crate) use lost::Lost;
 pub(crate) use pick_app::PickClose;
 pub(crate) use select_app::SelectClose;
 

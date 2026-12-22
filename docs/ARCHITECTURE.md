@@ -343,10 +343,13 @@ an answer joins the tail.
 
 #### The surface lookup
 
-`App::surface_id(&WlSurface) -> Option<SurfaceId>` asks each owner's existing `owns*` once. A
-Wayland handler translates its callback, looks the surface up and runs one exhaustive
-`match SurfaceId`. A new surface kind that forgets a handler fails to compile. There is no stored
-registry: it would be a second copy of what each owner knows.
+`App::surface_id(&WlSurface) -> Option<SurfaceId>` (`wayland/surface_id.rs`) asks each owner's
+existing `owns*` in turn (the bars last: the only scan). The handlers of `wayland/layer.rs`
+(scale, closed, configure), `wayland/pointer.rs` and the keyboard's `leave` translate their
+callback, look the surface up before any guard and run one exhaustive `match SurfaceId`. A new
+surface kind that forgets a handler fails to compile. There is no stored registry: it would be a
+second copy of what each owner knows. `wayland/outputs.rs` and `seat.rs` are not surface
+callbacks (an output, a capability): they have no chain to replace.
 
 #### One session bus owner, one notification service
 
@@ -429,8 +432,8 @@ batch X)" means the rule is written and its test comes with that batch.
 6. **I6. Closing a gone target changes nothing.** `host::closing_what_is_gone_is_a_no_op`.
    (enforced)
 7. **I7. `surface_id` names the owner each `owns*` names, and a handler routes by one exhaustive
-   `match SurfaceId`.** `surfaces::surface_id_agrees_with_owns`, `layer::every_surface_id_has_an_arm`.
-   (target, batch B1)
+   `match SurfaceId`.** `surface_id::surface_id_agrees_with_owns`, `surface_id::every_surface_id_has_an_arm` (the
+   handlers' exhaustive matches are the compiler's). (enforced)
 8. **I8. A `Mail::Bar` message reaches the feeders in the order of `FEED_ORDER`, and a
    session-bus message in the order of `BUS_ORDER`.** `route::feed_order_is_the_documented_order`
    (target, batch N3) and `bus::bus_order_is_the_documented_order` (target, batch N1); neither

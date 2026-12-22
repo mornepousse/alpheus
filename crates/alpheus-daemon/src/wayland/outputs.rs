@@ -5,7 +5,7 @@
 //! See: docs/ARCHITECTURE.md.
 
 use super::*;
-use crate::features::captures::{At, Lost};
+use crate::features::captures::Lost;
 
 impl OutputHandler for App {
     fn output_state(&mut self) -> &mut OutputState {
@@ -49,12 +49,12 @@ impl OutputHandler for App {
         });
         self.notes_guarded("output", |app| app.notes_output_gone(&output));
         self.select_guarded("output", |app| {
-            if let Some(why) = app.select.closes_on(Lost::OutputGone, At::Output(&output)) {
+            if let Some(why) = app.select.closes_on(Lost::OutputGone, &output) {
                 app.select_close(why);
             }
         });
         self.pick_guarded("output", |app| {
-            if let Some(why) = app.pick.closes_on(Lost::OutputGone, At::Output(&output)) {
+            if let Some(why) = app.pick.closes_on(Lost::OutputGone, &output) {
                 app.pick_close(why);
             }
         });

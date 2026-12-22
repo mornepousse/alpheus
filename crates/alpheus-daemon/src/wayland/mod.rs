@@ -123,7 +123,7 @@ fn still_placing(placing: bool, height: u32, previous: u32, answered: u8) -> boo
 /// which `update_output` can change after the fact, or which two bars could briefly share) is
 /// unit-testable without a live Wayland connection: a `wl_surface::WlSurface`, like
 /// `wl_output::WlOutput`, cannot be built outside one (see `should_restore`'s own comment) — tests
-/// stand in with plain integers instead, same idiom. Shared by `index`, `popup_close`'s and
+/// stand in with plain integers instead, same idiom. Shared by `bar_index`, `popup_close`'s and
 /// `hover_fire`'s own parent lookups (shell/popup/mod.rs).
 pub(crate) fn position_by<T, U: PartialEq>(items: &[T], key: impl Fn(&T) -> &U, target: &U) -> Option<usize> {
     items.iter().position(|i| key(i) == target)
@@ -166,6 +166,11 @@ pub(crate) struct Surface {
     opaque: Vec<Rect>,
     /// The last attempt to send the opaque region failed: retried on every frame, logged once (`first_failure`).
     opaque_failing: bool,
+}
+
+/// The bar among `surfaces` that holds `surface`, by identity.
+pub(crate) fn bar_index(surfaces: &[Surface], surface: &wl_surface::WlSurface) -> Option<usize> {
+    position_by(surfaces, |s| s.layer.wl_surface(), surface)
 }
 
 impl Surface {
@@ -516,10 +521,6 @@ impl App {
         })
     }
 
-    pub(crate) fn index(&self, surface: &wl_surface::WlSurface) -> Option<usize> {
-        position_by(&self.surfaces, |s| s.layer.wl_surface(), surface)
-    }
-
     pub fn redraw_all(&mut self) {
         for i in 0..self.surfaces.len() {
             self.draw(i);
@@ -696,12 +697,13 @@ mod placing;
 mod pointer;
 mod restore;
 mod seat;
-mod small;
+mod surface_id;
 mod surfaces;
 pub(crate) use binder::Binder;
 pub(crate) use buffers::*;
 pub(crate) use clicks::closed_by_done;
 use clicks::*;
 use restore::{pending_restores, should_restore_once};
+pub(crate) use surface_id::SurfaceId;
 #[cfg(test)]
 mod tests;

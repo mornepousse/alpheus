@@ -1,12 +1,11 @@
 //! What the compositor took from an open capture overlay (selector or picker), and the reason each
-//! loss closes it with: the shared handlers (layers, keyboard, outputs) say what happened and where,
-//! the overlays decide whether it is theirs and why they close.
+//! loss closes it with: the shared handlers (layers, keyboard, outputs) say what happened,
+//! and the lookup of the surface (`wayland/surface_id.rs`) says whose it is.
 //!
 //! Never: close anything here; read a clock, a file or the environment; log.
 //! See: docs/features/captures.md
 
 use super::{PickClose, SelectClose};
-use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 
 /// What happened to the overlay's surface or output.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,13 +16,6 @@ pub(crate) enum Lost {
     FocusLeft,
     /// An output was destroyed.
     OutputGone,
-}
-
-/// Where it happened: the surface or the output the event names.
-#[derive(Clone, Copy)]
-pub(crate) enum At<'a> {
-    Surface(&'a wl_surface::WlSurface),
-    Output(&'a wl_output::WlOutput),
 }
 
 impl Lost {

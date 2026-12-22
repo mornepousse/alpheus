@@ -4,51 +4,52 @@
 //! See: docs/ARCHITECTURE.md ("The core").
 
 use super::*;
-use crate::features::captures::{At, Lost};
+use crate::features::captures::Lost;
 use crate::features::launcher::launcher_configured;
 
 impl CompositorHandler for App {
     fn scale_factor_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface, f: i32) {
-        // Ownership decided first, outside any guard: a panic inside `OpenLauncher::rescale` must never make a
-        // BAR surface's own scale change look handled.
-        if self.launcher.as_ref().is_some_and(|o| o.owns_box(surface)) {
-            self.launcher_guarded("scale", |app| {
-                if app.launcher.as_mut().is_some_and(|o| o.rescale(surface, f, &mut app.fonts, app.bar.config.height)) {
-                    app.launcher_redraw();
+        // Ownership decided first, outside any guard (`surface_id`): a panic inside `OpenLauncher::rescale` must never
+        // make a BAR surface's own scale change look handled. A scrim's change reaches `rescale`, which ignores it.
+        let Some(id) = self.surface_id(surface) else { return };
+        match id {
+            SurfaceId::Launcher => {
+                self.launcher_guarded("scale", |app| {
+                    if app.launcher.as_mut().is_some_and(|o| o.rescale(surface, f, &mut app.fonts, app.bar.config.height)) {
+                        app.launcher_redraw();
+                    }
+                });
+            }
+            SurfaceId::Notes => {
+                self.notes_guarded("scale", |app| app.notes.rescale(surface, f, &mut app.fonts, &app.roles, app.bar.config.height));
+            }
+            SurfaceId::Select => {
+                self.select_guarded("scale", |app| app.select.scale(f, &mut app.fonts, &app.roles, app.bar.config.height));
+            }
+            SurfaceId::Pick => {
+                self.pick_guarded("scale", |app| app.pick_scale(f));
+            }
+            SurfaceId::Wallpaper => self.wallpaper_scale(surface, f),
+            SurfaceId::Voice => crate::features::voice::surface::scale(self, f),
+            SurfaceId::Bubbles => {
+                let (bubbles, mut ctx) = crate::features::notify::BubbleCtx::split(self);
+                bubbles.scale_changed(surface, f, &mut ctx);
+            }
+            SurfaceId::Osd => {
+                self.osd.rescale(surface, f, &mut self.fonts, self.bar.config.height);
+            }
+            SurfaceId::Popup => {
+                let (popups, mut ctx) = PaintCtx::split(self);
+                popups.rescale(surface, f, &mut ctx);
+            }
+            SurfaceId::Bar(i) => {
+                if self.surfaces[i].scale != f {
+                    self.surfaces[i].scale = f;
+                    self.surfaces[i].last = None;
+                    self.draw(i);
+                    self.hover_module_moved();
                 }
-            });
-            return;
-        }
-        if self.notes.owns_box(surface) {
-            self.notes_guarded("scale", |app| app.notes.rescale(surface, f, &mut app.fonts, &app.roles, app.bar.config.height));
-            return;
-        }
-        if self.select.owns(surface) {
-            self.select_guarded("scale", |app| app.select.scale(f, &mut app.fonts, &app.roles, app.bar.config.height));
-            return;
-        }
-        if self.pick.owns(surface) {
-            self.pick_guarded("scale", |app| app.pick_scale(f));
-            return;
-        }
-        if self.wallpaper.owns(surface) {
-            self.wallpaper_scale(surface, f);
-            return;
-        }
-        if small::scale(self, surface, f) {
-            return;
-        }
-        let (popups, mut ctx) = PaintCtx::split(self);
-        if popups.rescale(surface, f, &mut ctx) {
-            return;
-        }
-        if let Some(i) = self.index(surface)
-            && self.surfaces[i].scale != f
-        {
-            self.surfaces[i].scale = f;
-            self.surfaces[i].last = None;
-            self.draw(i);
-            self.hover_module_moved();
+            }
         }
     }
     fn transform_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: wl_output::Transform) {}
@@ -67,37 +68,38 @@ impl CompositorHandler for App {
 
 impl LayerShellHandler for App {
     fn closed(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface) {
-        // Ownership decided first, outside any guard: same reasoning as `scale_factor_changed`. Checked
-        // before the bar's own restore logic below even gets a chance to
-        // read: a launcher surface never goes through it.
-        if self.launcher.as_ref().is_some_and(|o| o.owns_surface(layer.wl_surface())) {
-            self.launcher_guarded("closed", |app| {
-                if app.launcher.as_mut().is_some_and(|o| o.layer_closed(layer.wl_surface())) {
-                    app.launcher_close(CloseReason::OutputGone);
-                }
-            });
-            return; // a launcher surface: the bar's restore logic is not involved
-        }
-        if self.notes.owns_surface(layer.wl_surface()) {
-            self.notes_guarded("closed", |app| app.notes_layer_closed(layer.wl_surface()));
-            return; // the pad's surface: the bar's restore logic is not involved
-        }
-        let at = At::Surface(layer.wl_surface());
-        if let Some(why) = self.select.closes_on(Lost::LayerClosed, at) {
-            self.select_guarded("closed", |app| app.select_close(why));
-            return; // the selector's surface: the bar's restore logic is not involved
-        }
-        if let Some(why) = self.pick.closes_on(Lost::LayerClosed, at) {
-            self.pick_guarded("closed", |app| app.pick_close(why));
-            return; // the picker's surface: the bar's restore logic is not involved
-        }
-        if self.wallpaper.owns(layer.wl_surface()) {
-            self.wallpaper_closed(layer.wl_surface());
-            return; // a backdrop: the bar's restore logic is not involved
-        }
-        if small::closed(self, layer) {
-            return; // the bubbles' or the pill's surface: the bar's restore logic is not involved
-        }
+        // Ownership decided first, outside any guard: same reasoning as `scale_factor_changed`. Only a
+        // bar surface reaches the restore logic below; every other kind is handled in its own arm.
+        let surface = layer.wl_surface();
+        let Some(id) = self.surface_id(surface) else { return };
+        let i = match id {
+            SurfaceId::Launcher => {
+                self.launcher_guarded("closed", |app| {
+                    if app.launcher.as_mut().is_some_and(|o| o.layer_closed(surface)) {
+                        app.launcher_close(CloseReason::OutputGone);
+                    }
+                });
+                return;
+            }
+            SurfaceId::Notes => {
+                self.notes_guarded("closed", |app| app.notes_layer_closed(surface));
+                return;
+            }
+            SurfaceId::Select => {
+                self.select_guarded("closed", |app| app.select_close(Lost::LayerClosed.select()));
+                return;
+            }
+            SurfaceId::Pick => {
+                self.pick_guarded("closed", |app| app.pick_close(Lost::LayerClosed.pick()));
+                return;
+            }
+            SurfaceId::Wallpaper => return self.wallpaper_closed(surface),
+            SurfaceId::Bubbles => return self.bubbles.layer_closed(self.loop_handle.as_ref()),
+            SurfaceId::Osd => return self.osd.layer_closed(self.loop_handle.as_ref()),
+            SurfaceId::Voice => return crate::features::voice::surface::closed(self),
+            SurfaceId::Popup => return, // a popup is never a layer surface
+            SurfaceId::Bar(i) => i,
+        };
         // The compositor closed the surface. Usually (screen unplugged),
         // `output_destroyed` follows: we forget this bar, the others carry
         // on, never a stop here. But if the output still exists (see
@@ -124,62 +126,51 @@ impl LayerShellHandler for App {
         // check, a compositor that closed the surface in a loop within one
         // batch (a bug, a protocol violation) could mark the same output
         // more than once before `restore_pending` ever runs.
-        if let Some(i) = self.index(layer.wl_surface()) {
-            let output = self.remove(i);
-            let already_pending = self.pending_restore.contains(&output);
-            if !already_pending && should_restore_once(&output, &self.awaiting_configure, self.outputs.outputs()) {
-                self.pending_restore.push(output);
-            }
+        let output = self.remove(i);
+        let already_pending = self.pending_restore.contains(&output);
+        if !already_pending && should_restore_once(&output, &self.awaiting_configure, self.outputs.outputs()) {
+            self.pending_restore.push(output);
         }
     }
 
     fn configure(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface, c: LayerSurfaceConfigure, _: u32) {
         // Ownership decided first, outside any guard: same reasoning as `scale_factor_changed`.
-        if self.launcher.as_ref().is_some_and(|o| o.owns_surface(layer.wl_surface())) {
-            self.launcher_guarded("configure", |app| launcher_configured(app, layer.wl_surface(), c.new_size));
-            return;
-        }
-        if self.notes.owns_surface(layer.wl_surface()) {
-            self.notes_guarded("configure", |app| {
-                app.notes.configured(layer.wl_surface(), c.new_size, &mut app.fonts, &app.roles, app.bar.config.height)
-            });
-            return;
-        }
-        if self.select.owns(layer.wl_surface()) {
-            self.select_guarded("configure", |app| app.select.configured(c.new_size, &mut app.fonts, &app.roles, app.bar.config.height));
-            return;
-        }
-        if self.pick.owns(layer.wl_surface()) {
-            self.pick_guarded("configure", |app| app.pick_configured(c.new_size));
-            return;
-        }
-        if self.wallpaper.owns(layer.wl_surface()) {
-            self.wallpaper_configured(layer.wl_surface(), c.new_size);
-            return;
-        }
-        if small::configured(self, layer, c.new_size) {
-            return;
-        }
-        let Some(i) = self.index(layer.wl_surface()) else { return };
-        // First configure of THIS surface: the restore (if there was one
-        // pending) succeeded, the output can again be restored in the
-        // future if the compositor closes its surface again.
-        let first_configure = !self.surfaces[i].configured;
-        // Any configure but the answer to an earlier placement ends a style switch's hold: paint
-        // again, at the new size.
-        let s = &mut self.surfaces[i];
-        let held = s.placing;
-        s.placing = still_placing(s.placing, c.new_size.1, s.placed_from, s.answered);
-        s.answered = s.answered.saturating_add(1);
-        if held && !s.placing {
-            s.last = None;
-        }
-        if self.surfaces[i].width != c.new_size.0 {
-            self.surfaces[i].last = None;
-        }
-        self.surfaces[i].width = c.new_size.0;
-        self.surfaces[i].configured = true;
-        if first_configure {
+        let surface = layer.wl_surface();
+        let Some(id) = self.surface_id(surface) else { return };
+        let i = match id {
+            SurfaceId::Launcher => {
+                self.launcher_guarded("configure", |app| launcher_configured(app, surface, c.new_size));
+                return;
+            }
+            SurfaceId::Notes => {
+                self.notes_guarded("configure", |app| {
+                    app.notes.configured(surface, c.new_size, &mut app.fonts, &app.roles, app.bar.config.height)
+                });
+                return;
+            }
+            SurfaceId::Select => {
+                self.select_guarded("configure", |app| {
+                    app.select.configured(c.new_size, &mut app.fonts, &app.roles, app.bar.config.height)
+                });
+                return;
+            }
+            SurfaceId::Pick => {
+                self.pick_guarded("configure", |app| app.pick_configured(c.new_size));
+                return;
+            }
+            SurfaceId::Wallpaper => return self.wallpaper_configured(surface, c.new_size),
+            SurfaceId::Bubbles => {
+                let (bubbles, mut ctx) = crate::features::notify::BubbleCtx::split(self);
+                return bubbles.configured(c.new_size, &mut ctx);
+            }
+            SurfaceId::Osd => return self.osd.configured(c.new_size, &mut self.fonts, &self.roles, self.bar.config.height),
+            SurfaceId::Voice => return crate::features::voice::surface::configured(self, c.new_size),
+            SurfaceId::Popup => return, // a popup is never a layer surface
+            SurfaceId::Bar(i) => i,
+        };
+        if self.surfaces[i].apply_configure(c.new_size) {
+            // First configure of THIS surface: the restore (if there was one pending) succeeded, the
+            // output can again be restored in the future if the compositor closes its surface again.
             let output = self.surfaces[i].output.clone();
             self.awaiting_configure.retain(|s| *s != output);
         }
