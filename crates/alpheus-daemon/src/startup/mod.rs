@@ -547,7 +547,8 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
     // The notifications server: do-not-disturb as it was left, then the name requested on
     // the session bus (shared with the media module and the portal).
     if want.notifications {
-        state.dnd_load(alpheus_common::local_time::unix_secs());
+        let out = state.dnd.load(alpheus_common::local_time::unix_secs());
+        state.dnd_out(out);
     }
     // The focus timer as it was left (nothing without `timer` in `modules`): its chip, even idle,
     // and its deadline; with the loop handle made, whatever `notifications` is.

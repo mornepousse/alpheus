@@ -34,7 +34,7 @@ fn on_follows_the_model_through_a_timed_end() {
 #[test]
 fn load_sets_the_model_without_a_before() {
     let mut d = DndApp::new();
-    d.load(UNTIMED);
+    d.set_model(UNTIMED);
     assert!(d.on());
     assert_eq!(d.model(), UNTIMED);
 }
@@ -45,16 +45,16 @@ fn the_end_timer_is_armed_only_while_a_timed_state_is_on() {
     let mut d = DndApp::new();
     d.sync_end(Some(&l.handle()), 1_000, noop);
     assert!(!d.is_armed(), "off: nothing armed");
-    d.load(UNTIMED);
+    d.set_model(UNTIMED);
     d.sync_end(Some(&l.handle()), 1_000, noop);
     assert!(!d.is_armed(), "on with no end: nothing armed");
-    d.load(timed(1_060));
+    d.set_model(timed(1_060));
     d.sync_end(Some(&l.handle()), 1_000, noop);
     assert!(d.is_armed(), "a timed state arms it");
     d.fired();
     assert!(!d.is_armed(), "fired: gone until synced again");
     d.sync_end(Some(&l.handle()), 1_000, noop);
-    d.load(Dnd::default());
+    d.set_model(Dnd::default());
     d.sync_end(Some(&l.handle()), 1_000, noop);
     assert!(!d.is_armed(), "turned off: removed");
 }
@@ -105,4 +105,53 @@ fn the_log_names_the_cause_before_the_end() {
     assert_eq!(dnd_line(timed(600), "", 0), "notifications: do not disturb on (ends in 10 min)");
     assert_eq!(dnd_line(timed(600), "odd cause", 0), "notifications: do not disturb on (odd cause)", "a cause is never swallowed");
     assert_eq!(dnd_line(Dnd::user(true), "", 0), "notifications: do not disturb on");
+}
+
+/// A state in its own directory, so no test writes the user's saved state.
+fn in_scratch(name: &str) -> DndApp {
+    let dir = std::env::temp_dir().join(format!("alpheus-dnd-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    DndApp::in_dir(dir)
+}
+
+/// Runs `events` on a fresh state and compares what each answered.
+fn check(name: &str, events: impl FnOnce(&mut DndApp) -> Vec<Out>, expected: Vec<Out>) {
+    let mut d = in_scratch(name);
+    assert_eq!(events(&mut d), expected);
+    let _ = std::fs::remove_dir_all(&d.dir);
+}
+
+#[test]
+fn a_user_change_answers_its_edge_once() {
+    check(
+        "user",
+        |d| vec![d.set(true), d.set(true), d.set(false)],
+        vec![Out::Changed { edge: Some(true) }, Out::Nothing, Out::Changed { edge: Some(false) }],
+    );
+}
+
+#[test]
+fn a_timed_end_by_the_clock_goes_off_and_a_calm_clock_asks_the_timer_once() {
+    check(
+        "clock",
+        |d| {
+            let first = d.apply(timed(100), "");
+            vec![first, d.check_clock(false, 50), d.check_clock(false, 100)]
+        },
+        vec![Out::Changed { edge: Some(true) }, Out::Timer, Out::Changed { edge: Some(false) }],
+    );
+}
+
+#[test]
+fn sharing_does_nothing_unless_enabled() {
+    check("sharing", |d| vec![d.sharing_follow(false, true), d.sharing_follow(false, false)], vec![Out::Nothing, Out::Nothing]);
+}
+
+#[test]
+fn sharing_turns_it_on_and_off_with_the_capture() {
+    check(
+        "sharing-on",
+        |d| vec![d.sharing_follow(true, true), d.sharing_follow(true, true), d.sharing_follow(true, false)],
+        vec![Out::Changed { edge: Some(true) }, Out::Nothing, Out::Changed { edge: Some(false) }],
+    );
 }

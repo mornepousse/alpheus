@@ -9,10 +9,7 @@
 //! constant").
 
 use super::*;
-use crate::actions::Button;
-use crate::config::ModuleId;
 use crate::features::battery::Out;
-use crate::features::config_errors::Out as ConfigOut;
 use crate::features::notify::{CloseReason, NoticeOwner, Posting};
 use crate::features::portal::{Order as PortalOrder, bubble};
 use crate::shell::guard::guarded;
@@ -150,23 +147,7 @@ impl App {
     }
 }
 
-impl App {
-    /// A bar click's command run, its failure said in a bubble once per module and button
-    /// (`ConfigErrorsApp::click_result`).
-    pub(crate) fn config_errors_click(&mut self, module: ModuleId, button: Button, argv: &[String]) {
-        let result = crate::actions::run(self.exec.as_ref(), argv);
-        let serving = self.notifications().is_some_and(|n| n.held());
-        let out = self.config_errors.click_result(module, button, result, serving);
-        self.config_errors_out(out);
-    }
-
-    /// What the configuration errors answered: a bubble goes through the service.
-    pub(crate) fn config_errors_out(&mut self, out: ConfigOut) {
-        if let ConfigOut::Notice(n) = out {
-            self.bus.post(*n, Posting::PLAIN);
-        }
-    }
-}
+mod outs;
 
 #[cfg(test)]
 mod tests;

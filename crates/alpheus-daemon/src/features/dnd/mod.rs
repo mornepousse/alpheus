@@ -85,8 +85,8 @@ impl Dnd {
 
 mod app;
 pub(crate) use app::DndApp;
+pub(crate) use app::Out;
 pub(crate) use app::dnd_end_unix;
-#[cfg(test)]
 pub(crate) use app::sharing_enabled;
 
 #[cfg(test)]

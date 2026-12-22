@@ -138,9 +138,9 @@ impl App {
             return Reply::Error("the notifications module is not in modules".into());
         }
         match request {
-            Request::Dnd(verb) => self.dnd_apply(self.dnd.model().after_verb(*verb, None), ""),
+            Request::Dnd(verb) => self.dnd_verb(*verb, None),
             Request::DndOn(end) => match dnd_end_unix(*end, alpheus_common::local_time::unix_secs()) {
-                Ok(t) => self.dnd_apply(self.dnd.model().after_verb(DndVerb::On, Some(t)), ""),
+                Ok(t) => self.dnd_verb(DndVerb::On, Some(t)),
                 Err(msg) => return Reply::Error(msg),
             },
             Request::ClearNotifications => self.clear_notifications(),

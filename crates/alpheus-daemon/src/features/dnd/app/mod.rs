@@ -1,10 +1,10 @@
 //! Do-not-disturb on the daemon's state: the one object that holds it (`DndApp`), the one path
-//! that changes it (`dnd_apply`), its end's timer and the follow of a screen capture.
+//! that changes it (`DndApp::apply`), its end's timer and the follow of a screen capture.
 //!
 //! Never:
 //! - hold the state twice: `App` has this one object, and `on()` is read from its model;
-//! - set the model anywhere but `DndApp::change` and `DndApp::load`, called by `dnd_apply` and
-//!   `dnd_load` (a guardrail, `every_dnd_change_goes_through_dnd_apply`);
+//! - set the model anywhere but `DndApp::change` and `DndApp::set_model`, called by `apply` and
+//!   `load` (a guardrail, `every_dnd_change_goes_through_dnd_apply`);
 //! - arm the timer except while a timed do-not-disturb is on (`DndApp::sync_end`);
 //! - start a thread or run a command (a guardrail, `the_tray_spawns_no_thread`, covers this file);
 //! - panic (a guardrail, `the_notification_server_has_no_panicking_path`, covers this file).
@@ -18,12 +18,23 @@ use crate::deadline::DeadlineTimer;
 use crate::features::dnd::Dnd;
 use crate::log::write as log;
 use crate::state_file;
-use crate::wayland::App;
 use alpheus_common::dnd_file::{parse_saved, saved_text};
-use alpheus_common::launcher_ipc::{DND_MAX_SECS, DND_MIN_SECS, DndEnd};
+use alpheus_common::launcher_ipc::{DND_MAX_SECS, DND_MIN_SECS, DndEnd, DndVerb};
 use alpheus_common::paths;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
+
+/// What the root does with a change (`dnd_out`).
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Out {
+    Nothing,
+    /// Only the end's timer follows the model.
+    Timer,
+    /// The model changed: the server and the hooks hear `edge` (the new `on`) when on or off
+    /// changed, the muted bell and the quick row follow, the timer moves.
+    Changed { edge: Option<bool> },
+}
 
 /// The slack past the longest `--for` that an `--until` may reach: a local `HH:MM` tomorrow is at
 /// most 24 h away, and a clock change an hour either way.
@@ -35,11 +46,17 @@ pub(crate) struct DndApp {
     model: Dnd,
     timer: DeadlineTimer,
     sharing_seen: bool,
+    /// Where the state is saved (`$XDG_STATE_HOME/alpheus`); a test gives its own.
+    dir: PathBuf,
 }
 
 impl DndApp {
     pub(crate) fn new() -> DndApp {
-        DndApp { model: Dnd::default(), timer: DeadlineTimer::new(), sharing_seen: false }
+        DndApp::in_dir(paths::state_dir())
+    }
+
+    fn in_dir(dir: PathBuf) -> DndApp {
+        DndApp { model: Dnd::default(), timer: DeadlineTimer::new(), sharing_seen: false, dir }
     }
 
     /// Whether do-not-disturb is on: the model's word, never a copy of it.
@@ -58,7 +75,7 @@ impl DndApp {
     }
 
     /// The state as it was left (startup).
-    fn load(&mut self, loaded: Dnd) {
+    fn set_model(&mut self, loaded: Dnd) {
         self.model = loaded;
     }
 
@@ -74,7 +91,7 @@ impl DndApp {
     }
 
     /// The end's timer: armed at the end while a timed do-not-disturb is on, removed otherwise.
-    fn sync_end<D: 'static>(&mut self, handle: Option<&LoopHandle<'static, D>>, now: u64, tick: fn(&mut D, Instant)) {
+    pub(crate) fn sync_end<D: 'static>(&mut self, handle: Option<&LoopHandle<'static, D>>, now: u64, tick: fn(&mut D, Instant)) {
         // The end is a Unix time; it becomes an `Instant` (the event loop's own clock) by adding
         // the wait to the current instant. `and_then` skips the step when there is no end, and
         // `checked_add` gives None instead of overflowing.
@@ -83,7 +100,7 @@ impl DndApp {
     }
 
     /// Called first by the timer's callback: calloop dropped the source.
-    fn fired(&mut self) {
+    pub(crate) fn fired(&mut self) {
         self.timer.fired();
     }
 
@@ -130,109 +147,85 @@ pub(crate) fn sharing_enabled(cfg: &BarConfig) -> bool {
     cfg.notifications.dnd_while_sharing && cfg.modules.contains(&ModuleId::Privacy) && cfg.modules.contains(&ModuleId::Notifications)
 }
 
-impl App {
+impl DndApp {
     /// Every user path (the bell's middle click, the panel's row, the quick row): untimed, and the
     /// user's choice wins over a capture (docs/decisions.md, "The user's choice wins over a capture").
-    pub(crate) fn set_dnd(&mut self, on: bool) {
-        self.dnd_apply(Dnd::user(on), "");
+    pub(crate) fn set(&mut self, on: bool) -> Out {
+        self.apply(Dnd::user(on), "")
     }
 
     /// The one path for every do-not-disturb change: the state kept, logged (`why` names a
-    /// non-user cause), persisted ($XDG_STATE_HOME/alpheus/dnd), given to the server when on or off
-    /// changes, shown by the muted bell without a server, and the end's timer moved. Nothing when it
-    /// does not change.
-    pub(crate) fn dnd_apply(&mut self, next: Dnd, why: &str) {
-        let Some(before) = self.dnd.change(next) else {
-            return;
+    /// non-user cause), persisted ($XDG_STATE_HOME/alpheus/dnd). The root gives the change to the
+    /// server and the hooks, shows it on the muted bell without a server, and moves the end's timer
+    /// (`Out::Changed`). Nothing when it does not change.
+    pub(crate) fn apply(&mut self, next: Dnd, why: &str) -> Out {
+        let Some(before) = self.change(next) else {
+            return Out::Nothing;
         };
         // Saved before the line is logged, so whoever waits for the line finds the file written.
-        if let Err(e) = state_file::save_dnd(&paths::state_dir(), next.saved().map(saved_text).as_deref()) {
+        if let Err(e) = state_file::save_dnd(&self.dir, next.saved().map(saved_text).as_deref()) {
             log(&format!("notifications: do not disturb could not be saved ({word})", word = crate::log::error_word(&e)));
         }
         // Logged whether a server runs or not (no session bus, mako holding the name): the bell's own
         // line needs a server.
         log(&dnd_line(next, why, alpheus_common::local_time::unix_secs()));
-        if before.on != next.on {
-            let on = next.on;
-            self.notify_act(move |n| {
-                n.act(|c| {
-                    c.set_dnd(on);
-                    Vec::new()
-                });
-            });
-            self.hooks_dnd(on);
-        }
-        // No server: the muted bell shows the change itself.
-        if self.notifications().is_none() && self.bar.notifications.is_some() {
-            self.bell_without_server();
-        }
-        // The quick panel's row follows, whichever of the paths changed it.
-        self.quick_refresh();
-        self.dnd_timer_sync();
+        Out::Changed { edge: (before.on != next.on).then_some(next.on) }
     }
 
-    /// The option is on and both modules it needs are.
-    fn dnd_sharing_enabled(&self) -> bool {
-        sharing_enabled(&self.bar.config)
+    /// A launcher verb (`alpheus-launch --dnd ...`): `until` is the end `dnd_end_unix` allowed.
+    pub(crate) fn verb(&mut self, verb: DndVerb, until: Option<u64>) -> Out {
+        self.apply(self.model.after_verb(verb, until), "")
     }
 
     /// `[notifications] dnd_while_sharing`: on a capture's start or end (an edge, never a level),
     /// do-not-disturb follows through `Dnd::after_sharing`, which keeps the user's choice (docs/decisions.md,
-    /// "The user's choice wins over a capture").
-    /// Nothing without the option, the `privacy` module or the `notifications` module (the state is
-    /// loaded and served only with it).
-    pub(crate) fn dnd_sharing_follow(&mut self) {
-        if !self.dnd_sharing_enabled() {
-            return;
+    /// "The user's choice wins over a capture"). `enabled` is `sharing_enabled(config)`; `sharing` is
+    /// whether a screen capture shows now. Nothing without the option, the `privacy` module or the
+    /// `notifications` module (the state is loaded and served only with it).
+    pub(crate) fn sharing_follow(&mut self, enabled: bool, sharing: bool) -> Out {
+        if !enabled {
+            return Out::Nothing;
         }
-        let Some(now) = self.dnd.sharing_edge(self.bar.privacy.shown().screen.active()) else {
-            return;
+        let Some(now) = self.sharing_edge(sharing) else {
+            return Out::Nothing;
         };
         let why = if now { "screen shared" } else { "screen sharing ended" };
-        self.dnd_apply(self.dnd.model().after_sharing(now), why);
+        self.apply(self.model.after_sharing(now), why)
     }
 
     /// The state as it was left (startup, with the loop handle made): an end already passed, or a
     /// capture's turning on, reads as off, and the file is rewritten (or removed) to say so.
-    pub(crate) fn dnd_load(&mut self, now: u64) {
-        let dir = paths::state_dir();
-        let read = state_file::read_dnd(&dir).map(|t| parse_saved(&t));
+    pub(crate) fn load(&mut self, now: u64) -> Out {
+        let dir = &self.dir;
+        let read = state_file::read_dnd(dir).map(|t| parse_saved(&t));
         let loaded = Dnd::loaded(read, now);
         if loaded.saved() != read
-            && let Err(e) = state_file::save_dnd(&dir, loaded.saved().map(saved_text).as_deref())
+            && let Err(e) = state_file::save_dnd(dir, loaded.saved().map(saved_text).as_deref())
         {
             log(&format!("notifications: do not disturb could not be saved ({word})", word = crate::log::error_word(&e)));
         }
-        self.dnd.load(loaded);
-        self.dnd_timer_sync();
+        self.set_model(loaded);
+        Out::Timer
     }
 
-    /// The end's timer, moved to the model's end.
-    fn dnd_timer_sync(&mut self) {
-        self.dnd.sync_end(self.loop_handle.as_ref(), alpheus_common::local_time::unix_secs(), App::dnd_tick);
-    }
-
-    /// The timer fired: calloop dropped it (`fired` first), then the wall clock decides.
-    fn dnd_tick(app: &mut App, _: Instant) {
-        app.dnd.fired();
-        app.dnd_check_clock();
-    }
-
-    /// Whether the wall clock has reached the end: do-not-disturb goes off (or, during a share with
-    /// the option on, hands over to sharing); if not yet (the monotonic timer is early, or a far end
-    /// was clamped) the timer is armed for the rest. Called by the timer and by every clock tick. See
-    /// docs/decisions.md, "A timed do-not-disturb ends on the wall clock".
-    pub(crate) fn dnd_check_clock(&mut self) {
-        let model = self.dnd.model();
+    /// Whether the wall clock (`now`, Unix seconds) has reached the end: do-not-disturb goes off (or,
+    /// during a share with the option on (`enabled`), hands over to sharing); if not yet (the
+    /// monotonic timer is early, or a far end was clamped) the timer is armed for the rest. Called
+    /// by the timer and by every clock tick. See docs/decisions.md, "A timed do-not-disturb ends on
+    /// the wall clock".
+    pub(crate) fn check_clock(&mut self, enabled: bool, now: u64) -> Out {
+        let model = self.model;
         if model.until.is_none() {
-            return;
+            return Out::Nothing;
         }
-        let sharing = self.dnd_sharing_enabled() && self.dnd.sharing_seen();
-        let next = model.expired(alpheus_common::local_time::unix_secs(), sharing);
+        let sharing = enabled && self.sharing_seen();
+        let next = model.expired(now, sharing);
         if next != model {
-            self.dnd_apply(next, if sharing { "screen shared" } else { "timer ended" });
-        } else if !self.dnd.is_armed() {
-            self.dnd_timer_sync();
+            self.apply(next, if sharing { "screen shared" } else { "timer ended" })
+        } else if !self.is_armed() {
+            Out::Timer
+        } else {
+            Out::Nothing
         }
     }
 }
