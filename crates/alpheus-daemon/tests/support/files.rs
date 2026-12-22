@@ -24,34 +24,38 @@ pub fn files_under(dir: &Path) -> Vec<(PathBuf, String)> {
         .collect()
 }
 
-/// The crate that took the daemon's root leaves (`log`, `sys`, `clock`, `text`, `nonblocking`): the
-/// guards that read every file of the daemon still read these, named `alpheus-base/<path>`.
+/// The crates that took modules of the daemon (`alpheus-base`: `log`, `sys`, `clock`, `text`,
+/// `nonblocking`, `inotify`, `state_file`; `alpheus-config`: the config tree): the guards that read
+/// every file of the daemon still read these, named `<crate>/<path>` (`alpheus-config/config/mod.rs`).
 #[allow(dead_code)]
-pub const BASE: &str = "alpheus-base";
+pub const MOVED: &[&str] = &["alpheus-base", "alpheus-config"];
 
-/// Every `.rs` file of the daemon's `src/`, then every one of `alpheus-base/src/`, with its text:
-/// what a guard over "every file of the daemon" reads. A missing or empty `alpheus-base` fails.
+/// Every `.rs` file of the daemon's `src/`, then every one of each `MOVED` crate's `src/`, with its
+/// text: what a guard over "every file of the daemon" reads. A missing or near-empty crate fails.
 #[allow(dead_code)]
 pub fn daemon_files() -> Vec<(PathBuf, String)> {
     let daemon = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut found = files_under(&daemon.join("src"));
     assert!(found.len() > 10);
-    let base = files_under(&daemon.join("..").join(BASE).join("src"));
-    assert!(base.len() >= 5, "the files moved to {BASE} were found: {}", base.len());
-    found.extend(base);
+    for krate in MOVED {
+        let moved = files_under(&daemon.join("..").join(krate).join("src"));
+        assert!(moved.len() >= 5, "the files moved to {krate} were found: {}", moved.len());
+        found.extend(moved);
+    }
     found
 }
 
 /// The name of one of `daemon_files()`: its path under the daemon's `src/` (`sources/hypr.rs`), or
-/// `alpheus-base/<path under its src/>` (`alpheus-base/log.rs`). Any other path panics.
+/// `<crate>/<path under its src/>` (`alpheus-base/log.rs`). Any other path panics.
 #[allow(dead_code)]
 pub fn daemon_path(p: &Path) -> String {
     let daemon = Path::new(env!("CARGO_MANIFEST_DIR"));
     if let Ok(rel) = p.strip_prefix(daemon.join("src")) {
         return rel.to_string_lossy().into_owned();
     }
-    let rel = p.strip_prefix(daemon.join("..").join(BASE).join("src")).expect("path outside the daemon's src/ and alpheus-base's");
-    format!("{BASE}/{}", rel.to_string_lossy())
+    let moved = MOVED.iter().find_map(|krate| Some((krate, p.strip_prefix(daemon.join("..").join(krate).join("src")).ok()?)));
+    let (krate, rel) = moved.expect("path outside the daemon's src/ and the moved crates'");
+    format!("{krate}/{}", rel.to_string_lossy())
 }
 
 /// The `.rs` files under `folder` that a guard's file list neither names nor excludes, named
