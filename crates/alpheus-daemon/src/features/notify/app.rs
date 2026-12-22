@@ -15,8 +15,8 @@ use crate::features::dnd::dnd_end_unix;
 use crate::features::notify::{Center, NotifyView, Posting};
 use crate::log::write as log;
 use crate::session_bus::conn::BusOutput;
-use crate::session_bus::notifications::Notifications;
 use crate::session_bus::hosting::{BusUser, Host};
+use crate::session_bus::notifications::Notifications;
 use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request};
@@ -89,7 +89,6 @@ impl App {
         if view.serving && !before.is_some_and(|b| b.serving) {
             // A shutdown warning held back for want of a server goes out now, before its minute.
             self.shutdown_check_clock();
-            self.battery_deliver(None);
             self.failed_deliver(true);
             self.portal_feed(&Msg::Notifications(view));
             // An invalid bar.toml, said once: the name is never held at the start, so this is the

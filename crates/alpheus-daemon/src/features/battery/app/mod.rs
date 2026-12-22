@@ -10,11 +10,10 @@ use crate::features::battery::PowerState;
 use crate::features::battery::alert::{Alert, BatteryAlerts, alert_notification, alerts_wanted};
 use crate::features::battery::charge::tap_for;
 use crate::features::battery::panel::battery_body;
-use crate::features::notify::{Incoming, Posting};
+use crate::features::notify::Incoming;
 use crate::log::write as log;
 use crate::sources::dbus::ChargeTap;
 use crate::state::Feed;
-use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{NOT_YET, Reply, Request};
 use alpheus_common::wire::battery::{BatteryBody, encode};
@@ -70,27 +69,6 @@ impl BatteryApp {
     /// (false: no tap, the key is not `true`).
     pub(crate) fn ask_charge_limit(&self, full: bool) -> bool {
         self.charge_tap.as_deref().inspect(|t| t.ask(full)).is_some()
-    }
-}
-
-impl App {
-    /// A power reading (before the bar keeps it): the laptop's battery against `[battery] warn`.
-    pub(crate) fn battery_feed(&mut self, m: &Msg) {
-        if let Msg::Battery(Some(state)) = m {
-            self.battery_deliver(Some(state.laptop));
-        }
-    }
-
-    /// Feeds a reading (None: the last one again, when the server just started serving). An alert
-    /// counts as given only while this daemon holds the name; before that it stays armed.
-    pub(crate) fn battery_deliver(&mut self, reading: Option<Option<Battery>>) {
-        let serving = self.notifications().is_some_and(|n| n.held());
-        match self.battery.on_reading(reading, serving) {
-            Out::Nothing => {}
-            Out::Notice(n) => {
-                self.bus.post(*n, Posting::PLAIN);
-            }
-        }
     }
 }
 

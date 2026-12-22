@@ -6,7 +6,7 @@ pub const APP_NAMED_BY_FILE: &[(&str, usize)] = &[
     ("src/features/auto/app/mod.rs", 3),
     ("src/features/auto/app/night/mod.rs", 4),
     ("src/features/auto/gamma/mod.rs", 2),
-    ("src/features/battery/app/mod.rs", 4),
+    ("src/features/battery/app/mod.rs", 3),
     ("src/features/captures/app.rs", 7),
     ("src/features/captures/pick_app/mod.rs", 5),
     ("src/features/captures/screencopy.rs", 2),

@@ -21,10 +21,10 @@ use crate::features::tray::{tray_icons_redraw, tray_menu_closed, tray_menu_gone_
 use crate::log::write as log;
 use crate::session_bus::bus::SessionBus;
 use crate::session_bus::conn::{BusOutput, SessionConn};
+pub(crate) use crate::session_bus::hosting::{BusUser, Host, host};
 use crate::session_bus::mpris::Mpris;
 use crate::session_bus::notifications::Notifications;
 use crate::wayland::App;
-pub(crate) use crate::session_bus::hosting::{BusUser, Host, host};
 pub(crate) use order::{BUS_ORDER, BusStep};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode as Trigger, PostAction};
@@ -78,7 +78,14 @@ impl BusApp {
     /// No connection, nothing armed. Written out (not derived) so the guardrail that lists every
     /// timer still counts this one.
     pub(crate) fn new() -> BusApp {
-        BusApp { conn: None, timer: DeadlineTimer::new(), tried: false, deferred_queued: false, ready_queued: false, notify: NotifyService::new() }
+        BusApp {
+            conn: None,
+            timer: DeadlineTimer::new(),
+            tried: false,
+            deferred_queued: false,
+            ready_queued: false,
+            notify: NotifyService::new(),
+        }
     }
 
     /// Whether an idle callback waits for the loop (a deferred or a ready routing): the loop does
@@ -336,8 +343,15 @@ impl App {
                 }
             }
             BusStep::Notifications => {
-                if let Some(view) = out.notifications {
-                    self.notify_view(view);
+                let Some(view) = out.notifications else { return };
+                let was_serving = self.bar.notifications.is_some_and(|b| b.serving);
+                self.notify_view(view);
+                // The name was just acquired: a battery alert held back for want of a server goes out now.
+                if view.serving
+                    && !was_serving
+                    && let crate::features::battery::Out::Notice(n) = self.battery.on_reading(None, true)
+                {
+                    self.bus.post(*n, Posting::PLAIN);
                 }
             }
             BusStep::UserUnits => {

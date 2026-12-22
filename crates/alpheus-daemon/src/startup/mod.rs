@@ -203,7 +203,13 @@ impl App {
         // indicators it clears reach `hooks_capture`.
         self.hooks_msg(&m);
         self.privacy_feed(&m);
-        self.battery_feed(&m);
+        // A power reading: the laptop's battery against `[battery] warn`; an alert goes through the service.
+        if let Msg::Battery(Some(state)) = &m {
+            let serving = self.notifications().is_some_and(|n| n.held());
+            if let crate::features::battery::Out::Notice(n) = self.battery.on_reading(Some(state.laptop), serving) {
+                self.bus.post(*n, crate::features::notify::Posting::PLAIN);
+            }
+        }
         self.auto_feed(&m);
         self.portal_feed(&m);
         note_compositor_message(self, &m);

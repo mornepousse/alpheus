@@ -8,7 +8,7 @@ mod chip;
 mod config;
 mod panel;
 
-pub(crate) use app::{BatteryApp, battery_request};
+pub(crate) use app::{BatteryApp, Out, battery_request};
 #[cfg(test)]
 pub(crate) use bus::DISPLAY_DEVICE;
 pub use bus::Limitable;

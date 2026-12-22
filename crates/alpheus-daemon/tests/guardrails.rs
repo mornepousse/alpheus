@@ -4015,8 +4015,8 @@ fn on_bar_message_feeds_the_battery_alerts() {
     // list does.
     let startup = production_code_without_comments(raw("startup/mod.rs"));
     let body = function_body(&startup, "pub(crate) fn on_bar_message(");
-    let (fed, kept) = (body.find("self.battery_feed(&m)"), body.find("on_message("));
-    assert!(matches!((fed, kept), (Some(f), Some(k)) if f < k), "battery_feed, then on_message: {body}");
+    let (fed, kept) = (body.find("self.battery.on_reading(Some("), body.find("on_message("));
+    assert!(matches!((fed, kept), (Some(f), Some(k)) if f < k), "the battery's reading, then on_message: {body}");
     for text in ["alert.rs", "app/mod.rs"].map(|f| production_code(raw(&format!("features/battery/{f}")))) {
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!text.contains(p), "{p} in the battery alerts");
@@ -4028,11 +4028,11 @@ fn on_bar_message_feeds_the_battery_alerts() {
 #[test]
 fn a_new_server_gets_the_last_battery_reading() {
     let files = source_files();
-    let app = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "features/notify/app.rs").expect("features/notify/app.rs").1,
+    let bus = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "startup/bus/mod.rs").expect("startup/bus/mod.rs").1,
     );
-    let view = function_body(&app, "pub(crate) fn notify_view(");
-    assert!(view.contains("view.serving") && view.contains("self.battery_deliver(None)"), "{view}");
+    let step = function_body(&bus, "fn bus_step(").split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(step.contains("view.serving && !was_serving") && step.contains("self.battery.on_reading(None, true)"), "{step}");
 }
 
 /// `spawn_with_env(` starts a user's command with the event's variables; only the
