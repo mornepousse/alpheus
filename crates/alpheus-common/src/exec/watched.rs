@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use super::capture::readable;
 use super::system::signal_group_and_pid;
-use super::{ExecError, MAX_INPUT, Watched, WatchedInput};
+use super::{ExecError, Watched};
 
 /// The standard output of a watched program: the file (created owner-only when missing, emptied
 /// first, never through a link), else nowhere.
@@ -23,29 +23,6 @@ pub(super) fn watched_stdout(stdout: Option<&std::path::Path>) -> Result<Stdio, 
         .open(path)
         .map_err(|e| ExecError::Io(e.to_string()))?;
     Ok(Stdio::from(file))
-}
-
-/// The standard input of a watched program, and the bytes to write to its pipe once it runs:
-/// refused (nothing started) past one page, or for a file that cannot be opened read-only, never
-/// through a link. The caller makes the file 0600 in a private directory (a text that must not be
-/// readable by others): this opens, it does not check.
-pub(super) fn watched_stdin(input: Option<WatchedInput<'_>>) -> Result<(Stdio, Option<&[u8]>), ExecError> {
-    match input {
-        None => Ok((Stdio::null(), None)),
-        Some(WatchedInput::Bytes(bytes)) if bytes.len() > MAX_INPUT => {
-            Err(ExecError::Io(format!("standard input of {} bytes refused (at most {MAX_INPUT})", bytes.len())))
-        }
-        Some(WatchedInput::Bytes(bytes)) => Ok((Stdio::piped(), Some(bytes))),
-        Some(WatchedInput::File(path)) => {
-            use std::os::unix::fs::OpenOptionsExt;
-            let file = std::fs::OpenOptions::new()
-                .read(true)
-                .custom_flags(libc::O_NOFOLLOW)
-                .open(path)
-                .map_err(|e| ExecError::Io(e.to_string()))?;
-            Ok((Stdio::from(file), None))
-        }
-    }
 }
 
 /// A pidfd for our child `pid` (Linux 5.3 or later), None when the kernel cannot give one.

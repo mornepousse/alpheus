@@ -33,7 +33,7 @@ pub const OVER: &[(&str, usize)] = &[
     ("crates/alpheus-common/src/displays/geometry.rs", 219),
     ("crates/alpheus-common/src/displays/mod.rs", 140),
     ("crates/alpheus-common/src/displays/wire.rs", 184),
-    ("crates/alpheus-common/src/exec/fake.rs", 249),
+    ("crates/alpheus-common/src/exec/fake.rs", 193),
     ("crates/alpheus-common/src/radios/kbd_backlight.rs", 137),
     ("crates/alpheus-common/src/radios/rfkill.rs", 98),
     ("crates/alpheus-common/src/scope.rs", 120),
