@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// Paths the disk item can follow (`[resources] disk_mounts` holds at most this many).
+pub const DISKS: usize = 4;
+
 /// Longest `[resources] disk_interval`, in seconds (five minutes).
 pub const DISK_INTERVAL_MAX: u64 = 300;
 

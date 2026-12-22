@@ -385,8 +385,7 @@ pub struct NetRate {
     pub up: u64,
 }
 
-/// Paths the disk item can follow (`[resources] disk_mounts` holds at most this many).
-pub const DISKS: usize = 4;
+pub use crate::config::DISKS;
 
 /// GPU usage, percent: the busy share the driver reports (amdgpu), or one minus the idle share
 /// (`idle_based`, Intel's estimate, labelled `active` in the popup).

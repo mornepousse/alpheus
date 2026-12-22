@@ -161,7 +161,6 @@ use crate::features::battery::BatteryConfig;
 use crate::features::portal::{NetworkConfig, check_network};
 use crate::features::voice::VoiceConfig;
 use crate::grid::text_width;
-use crate::system::DISKS;
 use alpheus_base::clock;
 use serde::Deserialize;
 use serde::de::IntoDeserializer;
