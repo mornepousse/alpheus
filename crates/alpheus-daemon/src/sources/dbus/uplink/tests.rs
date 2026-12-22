@@ -178,9 +178,10 @@ mod session {
 
 #[test]
 fn the_options_carry_the_list_only_with_the_key() {
+    use alpheus_config::config::BarConfig;
+
     use crate::features::auto::ShieldAuto;
     use crate::sources::dbus::{SessionOptions, Trusted};
-    use alpheus_config::config::BarConfig;
     let mut config = BarConfig::default();
     assert!(SessionOptions::of(&config).trusted.is_none(), "no key, no list, no read");
     config.auto.shield = Some(ShieldAuto { trusted_wifi: names(&[]) });

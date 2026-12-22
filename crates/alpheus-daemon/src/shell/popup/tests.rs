@@ -43,9 +43,10 @@ fn the_power_menu_reads_the_top_rows_digits_by_position() {
 /// Which hooks run at a close hang on this map: every module body names its popup.
 #[test]
 fn every_module_body_names_its_popup_and_the_others_none() {
+    use alpheus_config::config::{NotificationsConfig, QuickConfig};
+
     use crate::features::notify::Center;
     use crate::features::quick::Live;
-    use alpheus_config::config::{NotificationsConfig, QuickConfig};
     let config = QuickConfig::default();
     let live = Live {
         sound: None,
@@ -85,8 +86,9 @@ fn every_module_body_names_its_popup_and_the_others_none() {
 
 #[test]
 fn only_a_left_press_on_the_clock_toggles_its_popup() {
-    use crate::grid::Target;
     use alpheus_config::config::ModuleId;
+
+    use crate::grid::Target;
     let clock = Target::Module(ModuleId::Clock);
     assert_eq!(ModulePopup::of(&clock, Button::Left, false), Some(ModulePopup::Calendar));
     for b in [Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
@@ -109,8 +111,9 @@ fn only_a_left_press_on_the_clock_toggles_its_popup() {
 /// toggles the panel (one popup for them all); the right press is the TUI tab's.
 #[test]
 fn a_left_press_on_volume_network_or_bluetooth_toggles_the_quick_panel() {
-    use crate::grid::Target;
     use alpheus_config::config::ModuleId;
+
+    use crate::grid::Target;
     for m in [ModuleId::Volume, ModuleId::Network, ModuleId::Bluetooth, ModuleId::Shield, ModuleId::Battery] {
         let t = Target::Module(m);
         assert_eq!(ModulePopup::of(&t, Button::Left, true), Some(ModulePopup::Quick), "{m:?}");
@@ -123,8 +126,9 @@ fn a_left_press_on_volume_network_or_bluetooth_toggles_the_quick_panel() {
 /// module; the other buttons do nothing; a second press on it only closes the menu.
 #[test]
 fn a_left_press_on_the_power_button_toggles_its_menu() {
-    use crate::grid::Target;
     use alpheus_config::config::ModuleId;
+
+    use crate::grid::Target;
     let power = Target::Module(ModuleId::Power);
     for quick in [false, true] {
         assert_eq!(ModulePopup::of(&power, Button::Left, quick), Some(ModulePopup::Power), "quick: {quick}");
@@ -140,8 +144,9 @@ fn a_left_press_on_the_power_button_toggles_its_menu() {
 /// mutes the source (actions.rs), the other buttons do nothing here.
 #[test]
 fn a_left_press_on_the_privacy_module_toggles_its_popup() {
-    use crate::grid::Target;
     use alpheus_config::config::ModuleId;
+
+    use crate::grid::Target;
     let privacy = Target::Module(ModuleId::Privacy);
     for quick in [false, true] {
         assert_eq!(ModulePopup::of(&privacy, Button::Left, quick), Some(ModulePopup::Privacy), "quick: {quick}");
@@ -156,8 +161,9 @@ fn a_left_press_on_the_privacy_module_toggles_its_popup() {
 /// module; the middle click is the chip's own (pause or resume), the others do nothing.
 #[test]
 fn a_left_press_on_the_timer_chip_toggles_its_popup() {
-    use crate::grid::Target;
     use alpheus_config::config::ModuleId;
+
+    use crate::grid::Target;
     let timer = Target::Module(ModuleId::Timer);
     for quick in [false, true] {
         assert_eq!(ModulePopup::of(&timer, Button::Left, quick), Some(ModulePopup::Timer), "quick: {quick}");

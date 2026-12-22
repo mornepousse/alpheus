@@ -520,8 +520,9 @@ fn the_warning_minute_is_still_sampled_every_few_seconds() {
 
 #[test]
 fn a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off() {
-    use crate::features::notify::{Center, Incoming};
     use alpheus_config::config::NotificationsConfig;
+
+    use crate::features::notify::{Center, Incoming};
     use std::time::Instant;
     let now = Instant::now();
     let mut c = Center::new(&NotificationsConfig { history: 0, ..NotificationsConfig::default() }, false);

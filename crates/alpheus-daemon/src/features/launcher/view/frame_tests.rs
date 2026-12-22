@@ -30,9 +30,10 @@ pub(super) fn painted_with(
     roles: &Roles,
     text: bool,
 ) -> (Vec<Rgb>, u32, u32, crate::painter::Frame) {
+    use alpheus_config::config::DEFAULT_HEIGHT;
+
     use crate::features::launcher::surface::{box_frame, layout_size};
     use crate::painter::GridPaint;
-    use alpheus_config::config::DEFAULT_HEIGHT;
     let mut rows = render_checked(l, b);
     if !text {
         let blank = |r: &Grid| {
@@ -89,8 +90,9 @@ fn the_panel_s_content_is_as_far_from_the_frame_on_every_side() {
 /// the frame the box was sized with is the one it is painted and hit with after `/`.
 #[test]
 fn every_launcher_box_measures_its_frame_to_shapes() {
-    use crate::features::launcher::surface::box_frame;
     use alpheus_config::config::{DEFAULT_HEIGHT, FontConfig};
+
+    use crate::features::launcher::surface::box_frame;
     let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     let mut apps = launcher();
     let config = LauncherConfig::from_text(TOOLS_CFG).unwrap();

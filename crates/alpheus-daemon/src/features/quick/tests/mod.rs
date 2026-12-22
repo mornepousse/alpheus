@@ -1375,8 +1375,9 @@ fn without_the_gamma_global_and_without_a_command_the_row_is_absent() {
 
 #[test]
 fn live_asks_for_the_login_row_and_the_check_by_the_network_state() {
-    use crate::system::{Link, NetState, Reach};
     use alpheus_config::config::BarConfig;
+
+    use crate::system::{Link, NetState, Reach};
     let online = |reach: Reach, connectivity| Feed::Ready(NetState::Online { link: Link::Ethernet, vpns: 0, reach, connectivity });
     let read = |net: Feed<NetState>, portal: &[&str]| {
         let mut config = BarConfig::default();
