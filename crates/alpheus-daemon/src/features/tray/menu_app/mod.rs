@@ -12,7 +12,7 @@ use crate::session_bus::codec::Layout;
 use crate::session_bus::hover::HoverKey;
 use crate::session_bus::menu::{Menu, MenuAction};
 use crate::session_bus::router::Tray;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, popup_room};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::{App, position_by};
 use smithay_client_toolkit::shell::WaylandSurface;
 use std::time::Instant;
@@ -273,3 +273,14 @@ fn submenu_still_selected(wanted: Option<i32>, selected: Option<i32>) -> bool {
 
 #[cfg(test)]
 mod tests;
+
+impl TrayMenu {
+    /// The host refused the tooltip (an overlay is shown, another ask outranks it, a later ask took
+    /// its place, no bar, no buffer): no popup to pair with, unless the tooltip that took its place
+    /// is the one shown.
+    pub(crate) fn tooltip_refused(&mut self, popup: &Popups) {
+        if !matches!(popup.body(), Some(PopupBody::Tooltip(_))) {
+            self.tooltip_owner = None;
+        }
+    }
+}

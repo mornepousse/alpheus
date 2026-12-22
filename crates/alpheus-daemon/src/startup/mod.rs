@@ -765,7 +765,7 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
         after_dispatch(state);
         after_dispatch_windows(state);
         // The asks of the pass, the keyboard's request, the paint; then the answers owners read themselves.
-        drop(state.settle_host());
+        drop(crate::shell::host::settle(state, App::route_answers));
         // A launcher draw that found both buffers busy, done now if one was released.
         state.launcher_guarded("deferred draw", |app| {
             if app.launcher.as_ref().is_some_and(|o| o.redraw_due()) {

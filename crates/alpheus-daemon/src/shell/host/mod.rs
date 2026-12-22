@@ -23,9 +23,11 @@ mod ask;
 mod facts;
 mod kind;
 mod popup_ask;
+mod refusal;
 mod step;
 #[cfg(test)]
 mod tests;
+mod types;
 mod wanted;
 
 #[cfg(test)]
@@ -35,7 +37,9 @@ pub(crate) use ask::OpenAsk;
 pub(crate) use facts::Facts;
 pub(crate) use kind::PopupKind;
 pub(crate) use popup_ask::PopupAsk;
+pub(crate) use refusal::Refusal;
 pub(crate) use step::Step;
+pub(crate) use types::{Answer, Asked, OverlayKind, Shown, Why};
 use wanted::Wanted;
 
 /// Steps one refresh may run: a seatbelt, worst case an ask and a close is seven.
@@ -44,67 +48,6 @@ pub(crate) const MAX_STEPS: usize = 8;
 /// Rounds of refresh and answers one pass may run: the answers' owners may ask again (a resumed panel
 /// repaints or closes), and that is applied in the pass, not the next.
 pub(crate) const MAX_ROUNDS: usize = 3;
-
-/// The surfaces that take the screen alone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum OverlayKind {
-    Launcher,
-    Notes,
-    Select,
-    Pick,
-}
-
-/// What an ask is for, in an answer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Asked {
-    Popup(PopupKind),
-    Overlay(OverlayKind),
-}
-
-/// A surface the host can close.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Shown {
-    Popup,
-    Overlay(OverlayKind),
-}
-
-/// The reason of a close, in the owner's own vocabulary.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Why {
-    Popup(PopupClose),
-    Overlay(CloseReason),
-}
-
-/// Why an ask was refused.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Refusal {
-    /// A later ask of the same pass took its place: the one that did.
-    Superseded(Asked),
-    /// A tooltip never replaces an ask of another kind waiting in the pass.
-    Outranked,
-    /// A tooltip gives way to an overlay.
-    Overlay,
-    /// The owner took the ask back at `Prepare` (a tooltip whose pointer left).
-    Withdrawn,
-    /// `Prepare` failed (no shell, no configured bar, no pool, no positioner): nothing was closed.
-    Unavailable,
-    /// The surface could not be created after the close.
-    Failed,
-    /// The refresh hit its step bound.
-    Bound,
-}
-
-/// The one answer to an ask.
-pub(crate) enum Answer {
-    Opened(Asked),
-    /// A popup's body comes back (an overlay has none): the owner drops it or reuses it.
-    Refused {
-        asked: Asked,
-        why: Refusal,
-        #[cfg_attr(not(test), expect(dead_code, reason = "the owners drop the body of a refusal; the tests read it"))]
-        body: Option<PopupBody>,
-    },
-}
 
 /// `ask` refused, with what is left of its body.
 fn refusal(ask: OpenAsk, why: Refusal) -> Answer {
@@ -145,6 +88,7 @@ impl Host {
     }
 
     /// Asks to close what is shown of `what`; nothing happens if it is gone by then.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the tests close overlays by it; the owners close a popup by its kind"))]
     pub(crate) fn ask_close(&mut self, what: Shown, why: Why) {
         self.close = Some((what, why, None));
     }

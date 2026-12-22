@@ -5,6 +5,7 @@
 //! `notes_guarded`, `select_guarded`, `pick_guarded`, and `apply::refresh` around a close).
 
 use super::*;
+use crate::features::calendar::calendar_opened;
 use crate::features::captures::{PickClose, SelectClose};
 use crate::log::write as log;
 use crate::shell::guard::guarded;
@@ -34,28 +35,23 @@ impl App {
     pub(crate) fn route_answers(&mut self) -> Vec<Answer> {
         let mut rest = Vec::new();
         for answer in self.popup.host_mut().take_answers() {
-            rest.extend(guarded("host answer", || self.route_answer(answer)).flatten());
+            let mut left = None;
+            let _ = guarded("host answer", || match answer {
+                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Quick))) => self.quick_opened(),
+                Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Calendar))) => calendar_opened(&self.popup),
+                Answer::Opened(Asked::Popup(PopupKind::Tooltip)) => log("tooltip shown"),
+                Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Quick)), why, .. } => {
+                    if self.quick.refused(why) {
+                        self.quick_closed();
+                    }
+                }
+                Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Calendar)), .. } => {}
+                Answer::Refused { asked: Asked::Popup(PopupKind::Tooltip), .. } => self.menu.tooltip_refused(&self.popup),
+                other => left = Some(other),
+            });
+            rest.extend(left);
         }
         rest
-    }
-
-    /// The refresh that ends a pass, its answers routed, and again while the owners asked anew.
-    pub(crate) fn settle_host(&mut self) -> Vec<Answer> {
-        crate::shell::host::settle(self, App::route_answers)
-    }
-
-    /// One answer to its owner; the answer itself when no owner reads it.
-    fn route_answer(&mut self, answer: Answer) -> Option<Answer> {
-        match answer {
-            Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Quick))) => self.quick_opened(),
-            Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Calendar))) => self.calendar_opened(),
-            Answer::Opened(Asked::Popup(PopupKind::Tooltip)) => log("tooltip shown"),
-            Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Quick)), why, .. } => self.quick_refused(why),
-            Answer::Refused { asked: Asked::Popup(PopupKind::Module(ModulePopup::Calendar)), .. } => {}
-            Answer::Refused { asked: Asked::Popup(PopupKind::Tooltip), .. } => self.tooltip_refused(),
-            other => return Some(other),
-        }
-        None
     }
 
     /// The facade of the callers that need the answer at once (`// facade:`): asks, refreshes, and
@@ -64,7 +60,7 @@ impl App {
     // facade:
     pub(crate) fn ask_open_now(&mut self, ask: OpenAsk) -> bool {
         self.popup.host_mut().ask_open(ask);
-        self.settle_host().iter().any(|a| matches!(a, Answer::Opened(_)))
+        crate::shell::host::settle(self, App::route_answers).iter().any(|a| matches!(a, Answer::Opened(_)))
     }
 }
 
@@ -92,6 +88,10 @@ impl Applier for App {
         if made { Ok(()) } else { Err(Refusal::Unavailable) }
     }
 
+    fn unprepare(&mut self) {
+        let _ = self.popup.take_prepared();
+    }
+
     fn close(&mut self, target: Shown, why: Why) {
         match target {
             Shown::Popup => self.popup_close(popup_why(why)),
@@ -116,8 +116,14 @@ impl Applier for App {
         // An overlay's own guard already ran its fail path; a popup that panicked mid-close is
         // dropped whole. The keyboard follows the facts, in the next step.
         if target == Shown::Popup {
+            // A panic in the owner's flush leaves its body shown: the owner still hears `closed`
+            // (the quick panel's taps and sound scope), itself guarded.
+            let kind = self.popup.body().and_then(PopupBody::module_popup);
             let _ = self.popup.take();
             self.menu.tooltip_owner = None;
+            if let Some(m) = kind {
+                let _ = guarded("host closed", || self.module_closed(m));
+            }
         }
     }
 

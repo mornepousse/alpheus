@@ -12,7 +12,7 @@ use crate::features::calendar::{Calendar, locale_first_day};
 use crate::keys::Key;
 use crate::log::write as log;
 use crate::shell::host::{OpenAsk, PopupAsk, PopupKind};
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer, Popups};
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 
@@ -31,13 +31,6 @@ impl App {
         let ask =
             PopupAsk::new(PopupKind::Module(ModulePopup::Calendar), anchor, (columns, height), Input::Grab, PopupBody::Calendar(calendar));
         self.popup.host_mut().ask_open(OpenAsk::Popup(ask.painted(rows)));
-    }
-
-    /// The host opened the calendar (answered `Opened`): its first rows are painted.
-    pub(crate) fn calendar_opened(&mut self) {
-        if let Some(PopupBody::Calendar(c)) = self.popup.body() {
-            log(&format!("calendar shown {month}", month = crate::shell::popup::calendar_month(c)));
-        }
     }
 
     /// ← and → change the month, Escape closes. Any other key does nothing.
@@ -71,5 +64,12 @@ impl App {
         let month = crate::shell::popup::calendar_month(c);
         self.popup.host_mut().repaint(PopupKind::CALENDAR, rows);
         log(&format!("calendar shows {month}"));
+    }
+}
+
+/// The host opened the calendar (answered `Opened`): its first rows are painted.
+pub(crate) fn calendar_opened(popup: &Popups) {
+    if let Some(PopupBody::Calendar(c)) = popup.body() {
+        log(&format!("calendar shown {month}", month = crate::shell::popup::calendar_month(c)));
     }
 }

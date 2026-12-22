@@ -43,7 +43,8 @@ fn a_tooltip_asks_last_and_is_withdrawn_with_its_pointer() {
     let pointer = src("wayland/pointer.rs");
     let fire = function_body(&pointer, "pub(crate) fn hover_fire(");
     assert!(fire.contains("app.popup.host().current().is_some()"), "a waiting ask is not replaced: {fire}");
-    let refused = function_body(&pointer, "pub(crate) fn tooltip_refused(");
+    let menu = src("features/tray/menu_app/mod.rs");
+    let refused = function_body(&menu, "pub(crate) fn tooltip_refused(");
     assert!(refused.contains("tooltip_owner = None") && !refused.contains("Superseded"), "{refused}");
     let applier = src("shell/popup/applier.rs");
     let prepare = function_body(&applier, "fn prepare(");
@@ -55,9 +56,11 @@ fn a_tooltip_asks_last_and_is_withdrawn_with_its_pointer() {
 #[test]
 fn a_superseded_quick_ask_closes_unless_a_panel_took_its_place() {
     let quick = src("features/quick/app/mod.rs");
-    let refused = function_body(&quick, "pub(crate) fn quick_refused(");
+    let refused = function_body(&quick, "pub(crate) fn refused(");
     assert!(refused.contains("Refusal::Superseded(Asked::Popup(PopupKind::Module(ModulePopup::Quick)))"), "{refused}");
-    assert!(refused.contains("self.quick_closed()"), "{refused}");
+    let applier = src("shell/popup/applier.rs");
+    let routed = function_body(&applier, "pub(crate) fn route_answers(");
+    assert!(routed.contains("self.quick.refused(why)") && routed.contains("self.quick_closed()"), "{routed}");
 }
 
 /// The loop pass ends with the host settled and its answers routed, again while they asked anew:
@@ -66,9 +69,9 @@ fn a_superseded_quick_ask_closes_unless_a_panel_took_its_place() {
 fn the_loop_settles_the_host_with_its_answers() {
     let startup = src("startup/mod.rs");
     let body = function_body(&startup, "fn main_loop(");
-    assert!(body.contains("state.settle_host()") && !body.contains("host::refresh("), "{body}");
+    assert!(body.contains("host::settle(state, App::route_answers)") && !body.contains("host::refresh("), "{body}");
     let applier = src("shell/popup/applier.rs");
-    assert!(function_body(&applier, "pub(crate) fn settle_host(").contains("settle(self, App::route_answers)"));
+    assert!(function_body(&applier, "pub(crate) fn ask_open_now(").contains("host::settle(self, App::route_answers)"));
 }
 
 /// A keyboard the seat removes is told as lost; "released" is the host's own release.
@@ -77,4 +80,14 @@ fn a_keyboard_the_seat_removes_is_logged_lost_not_released() {
     let keyboard = src("shell/popup/keyboard.rs");
     let lost = function_body(&keyboard, "pub(crate) fn lost(");
     assert!(lost.contains("\"keyboard lost (") && !lost.contains("keyboard released"), "{lost}");
+}
+
+/// A close whose owner's flush panicked still tells the owner `closed`: the panel's taps and sound
+/// scope go back whatever happened.
+#[test]
+fn a_failed_close_still_tells_the_owner_closed() {
+    let applier = src("shell/popup/applier.rs");
+    let fail = function_body(&applier, "fn fail(");
+    let (taken, closed) = (fail.find("self.popup.take()"), fail.find("self.module_closed("));
+    assert!(matches!((taken, closed), (Some(t), Some(c)) if t < c), "{fail}");
 }

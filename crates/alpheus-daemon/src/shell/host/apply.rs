@@ -16,6 +16,8 @@ pub(crate) trait Applier {
     fn close(&mut self, target: Shown, why: Why);
     /// After a panic in `close`: the owner is dropped by its own fail path, never called again.
     fn fail(&mut self, target: Shown);
+    /// Lets go of what `prepare` made, for an ask that will not open (a pass cut by the step bound).
+    fn unprepare(&mut self) {}
     /// The surface of `host().current()`, from what `prepare` made.
     fn open(&mut self) -> Result<(), Refusal>;
     fn keyboard(&mut self, wanted: bool);
@@ -33,9 +35,10 @@ pub(crate) fn refresh(a: &mut impl Applier) {
     }
     let facts = a.facts();
     if a.host().next_step(&facts).is_some() {
-        debug_assert!(false, "the host did not settle");
         log("host: step bound");
         a.host().abandon();
+        a.unprepare();
+        debug_assert!(false, "the host did not settle");
     }
 }
 

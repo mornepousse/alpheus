@@ -15,6 +15,8 @@ const NOTES: Shown = Shown::Overlay(OverlayKind::Notes);
 enum Ev {
     Prepare,
     PrepareFailed,
+    /// The pass was cut and what `Prepare` made let go.
+    Unprepared,
     /// `prepared`: the popup ask this close serves was prepared (None: an explicit close, or no popup ask).
     Flush {
         target: Shown,
@@ -642,6 +644,9 @@ fn an_ask_that_cannot_settle_is_refused_at_the_bound() {
             Ok(())
         }
         fn close(&mut self, _: Shown, _: Why) {}
+        fn unprepare(&mut self) {
+            self.0.log.push(Ev::Unprepared);
+        }
         fn fail(&mut self, _: Shown) {}
         fn open(&mut self) -> Result<(), Refusal> {
             Ok(())
@@ -657,6 +662,7 @@ fn an_ask_that_cannot_settle_is_refused_at_the_bound() {
     if outcome.is_ok() {
         assert_eq!(answered_of(&mut s.0), [(Asked::Popup(QUICK), Some(Refusal::Bound))]);
     }
+    assert!(s.0.log.contains(&Ev::Unprepared), "what Prepare made is let go when the pass is cut: {:?}", s.0.log);
 }
 
 fn answered_of(f: &mut Fake) -> Vec<(Asked, Option<Refusal>)> {

@@ -409,8 +409,7 @@ impl App {
                 return;
             }
         };
-        // Prepared: the one fallible part is made, so a refusal below closes nothing. The host then
-        // closes what it must not share the screen with, before this one opens.
+        // The pool is made: a refusal closes nothing. The host closes what this must not share the screen with.
         if !self.ask_open_now(OpenAsk::Overlay(OverlayKind::Launcher)) {
             return launcher_refused(reply);
         }

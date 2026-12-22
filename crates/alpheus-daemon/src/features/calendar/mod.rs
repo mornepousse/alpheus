@@ -309,6 +309,8 @@ impl Calendar {
 
 pub mod app;
 
+pub(crate) use app::calendar_opened;
+
 #[cfg(test)]
 mod tests {
     //! Tests of the calendar's model: the grid of each month with Monday or Sunday first, the week

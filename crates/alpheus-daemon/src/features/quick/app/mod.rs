@@ -96,6 +96,18 @@ impl QuickApp {
 }
 
 impl QuickApp {
+    /// The host refused the panel (answered `Refused`): whether the sound thread, the taps and the
+    /// shield's listing go back (the caller runs `quick_closed`). Only a later panel of the same
+    /// pass takes the ask's place and owns all of that now: anything else that superseded it
+    /// leaves it to close.
+    pub(crate) fn refused(&mut self, why: Refusal) -> bool {
+        if matches!(why, Refusal::Superseded(Asked::Popup(PopupKind::Module(ModulePopup::Quick)))) {
+            return false;
+        }
+        self.opening = None;
+        true
+    }
+
     /// The timer follows the panel's earliest pending re-read, question or Wi-Fi deadline; with the
     /// panel closed, only a followed attempt's; none when nothing is pending.
     pub(crate) fn timer_sync(&mut self, popup: &Popups, handle: Option<&LoopHandle<'static, App>>) {
@@ -279,17 +291,6 @@ impl App {
         self.shield_panel_sync();
         // A `failed` shown at open expires after its 4 s (the panel's timer follows the view).
         self.quick.timer_sync(&self.popup, self.loop_handle.as_ref());
-    }
-
-    /// The host refused the panel (answered `Refused`): the sound thread goes back, the taps and the
-    /// shield's listing with it. Only a later panel of the same pass takes the ask's place and owns
-    /// all of that now: anything else that superseded it leaves it to close here.
-    pub(crate) fn quick_refused(&mut self, why: Refusal) {
-        if matches!(why, Refusal::Superseded(Asked::Popup(PopupKind::Module(ModulePopup::Quick)))) {
-            return;
-        }
-        self.quick.opening = None;
-        self.quick_closed();
     }
 
     /// `alpheus-launch --quick [sound]`, answered before the launcher's guard

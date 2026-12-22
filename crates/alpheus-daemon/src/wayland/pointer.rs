@@ -288,13 +288,4 @@ impl App {
         // Paired with the popup, cleared if the host refuses it (`tooltip_refused`).
         app.menu.tooltip_owner = Some(key);
     }
-
-    /// The host refused the tooltip (an overlay is shown, another ask outranks it, a later ask took
-    /// its place, no bar, no buffer): no popup to pair with, unless the tooltip that took its place
-    /// is the one shown.
-    pub(crate) fn tooltip_refused(&mut self) {
-        if !matches!(self.popup.body(), Some(PopupBody::Tooltip(_))) {
-            self.menu.tooltip_owner = None;
-        }
-    }
 }

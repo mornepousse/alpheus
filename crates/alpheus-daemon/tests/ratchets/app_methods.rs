@@ -11,7 +11,7 @@ pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/bar_pointer.rs", 1),
     ("src/features/auto/app/mod.rs", 2),
     ("src/features/battery/app/mod.rs", 2),
-    ("src/features/calendar/app.rs", 5),
+    ("src/features/calendar/app.rs", 4),
     ("src/features/captures/app.rs", 30),
     ("src/features/captures/pick_app/mod.rs", 13),
     ("src/features/captures/screencopy.rs", 1),
@@ -39,7 +39,7 @@ pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/features/privacy/app.rs", 7),
     ("src/features/privacy/camera_app.rs", 2),
     ("src/features/processes/app/mod.rs", 6),
-    ("src/features/quick/app/mod.rs", 19),
+    ("src/features/quick/app/mod.rs", 18),
     ("src/features/quick/bt_app.rs", 7),
     ("src/features/quick/more.rs", 1),
     ("src/features/resources/app.rs", 8),
@@ -59,7 +59,7 @@ pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/watch/mod.rs", 3),
     ("src/wayland/mod.rs", 9),
     ("src/wayland/placing.rs", 3),
-    ("src/wayland/pointer.rs", 7),
+    ("src/wayland/pointer.rs", 6),
     ("src/wayland/surfaces.rs", 4),
 ];
 
