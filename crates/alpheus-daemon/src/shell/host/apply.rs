@@ -51,7 +51,9 @@ pub(crate) fn refresh(a: &mut impl Applier) {
 pub(crate) fn settle<A: Applier>(a: &mut A, mut route: impl FnMut(&mut A) -> Vec<Answer>) -> Vec<Answer> {
     let mut rest = Vec::new();
     for _ in 0..MAX_ROUNDS {
-        if !a.host().take_dirty() {
+        // Not dirty is rest, unless an owner changed who wants the keyboard without `touch`.
+        let facts = a.facts();
+        if !a.host().take_dirty() && !a.host().keyboard_stale(&facts) {
             break;
         }
         refresh(a);

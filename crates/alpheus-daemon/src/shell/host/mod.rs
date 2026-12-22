@@ -86,7 +86,6 @@ impl Host {
             self.answers.push(refusal(ask, Refusal::Outranked));
             return;
         }
-        self.dirty = true;
         self.refuse(Refusal::Superseded(ask.asked()));
         self.prepared = matches!(ask, OpenAsk::Overlay(_));
         self.open = Some(ask);
@@ -121,6 +120,12 @@ impl Host {
     /// Whether anything asked or changed since the last time it was taken; clears it.
     pub(crate) fn take_dirty(&mut self) -> bool {
         std::mem::take(&mut self.dirty)
+    }
+
+    /// Whether who wants the keyboard is not what the host last asked for: the safety net of an
+    /// owner that changed what is shown without `touch`. Five bools, no allocation.
+    pub(crate) fn keyboard_stale(&self, facts: &Facts) -> bool {
+        Wanted::of(facts) != self.wanted
     }
 
     /// What a refresh itself changed is settled in it: only what the owners do after it counts.

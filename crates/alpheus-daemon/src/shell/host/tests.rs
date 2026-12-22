@@ -672,11 +672,11 @@ fn answered_of(f: &mut Fake) -> Vec<(Asked, Option<Refusal>)> {
 }
 
 /// A pass that asked nothing and changed no surface runs no step and routes nothing: the host's
-/// code is not even entered (the memory cost of touching its pages every pass).
+/// code is not even entered (the memory cost of touching its pages every pass). Only a keyboard
+/// that disagrees with the facts wakes it (`a_change_without_touch_...`).
 #[test]
 fn a_pass_with_nothing_asked_runs_no_step_and_routes_nothing() {
     let mut f = Fake::new();
-    f.world.set_overlay(OverlayKind::Launcher, true); // shown, but nobody said so
     let mut routed = 0;
     let rest = settle(&mut f, |f| {
         routed += 1;
@@ -701,6 +701,16 @@ fn a_touched_host_follows_the_facts_once_then_rests() {
     f.log.clear();
     settle(&mut f, |f| f.host.take_answers());
     assert!(f.log.is_empty(), "untouched, it rests: {:?}", f.log);
+}
+
+/// A change of what is shown that nobody told the host of (no `touch`) still gets its keyboard
+/// request: the host compares what it asked for with what the facts want.
+#[test]
+fn a_change_without_touch_still_gets_the_keyboard_request() {
+    let mut f = Fake::new();
+    f.world.set_overlay(OverlayKind::Launcher, true);
+    settle(&mut f, |f| f.host.take_answers());
+    assert_eq!(f.log, [Ev::Keyboard(true)]);
 }
 
 /// An ask, a close and a repaint each wake the host; the refresh's own work does not keep it awake.
