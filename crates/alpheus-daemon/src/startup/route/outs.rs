@@ -8,23 +8,20 @@
 use crate::actions::Button;
 use crate::config::ModuleId;
 use crate::features::config_errors::Out as ConfigOut;
+use crate::features::displays::{Event, Head, Out as DisplaysOut, OutputsApp, unavailable};
 use crate::features::dnd::{Out as DndOut, sharing_enabled};
+use crate::features::failed::{Notice, Out as FailedOut, UserUnits};
 use crate::features::notify::Posting;
-use crate::features::failed::app::UserUnits;
-use crate::features::failed::{Notice, Out as FailedOut};
 use crate::log::write as log;
 use crate::session_bus::bus::SessionBus;
 use crate::session_bus::conn::BusOutput;
 use crate::session_bus::hosting::{BusUser, Host};
-use crate::state::Msg;
-use crate::features::displays::app::{OutputsApp, Out as DisplaysOut, unavailable};
-use crate::features::displays::control::Event;
-use crate::features::displays::model::Head;
 use crate::shell::socket::Conn;
 use crate::shell::socket::glue::reply_guarded;
+use crate::state::Msg;
 use crate::wayland::App;
-use smithay_client_toolkit::reexports::client::QueueHandle;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request};
+use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::time::Instant;
 
 impl App {

@@ -6,9 +6,8 @@
 //!
 //! See: docs/features/shield.md, docs/ARCHITECTURE.md ("Leaves").
 
-use crate::features::shield::app::{Ctx, Out, ShieldApp};
-use crate::features::shield::run::spawn_job;
-use crate::features::shield::{ERR_NOT_CONFIGURED, ERR_OFF, Edge, Job, ShieldMail};
+use crate::features::quick::ShieldAsk;
+use crate::features::shield::{Ctx, ERR_NOT_CONFIGURED, ERR_OFF, Edge, Job, Out, ShieldApp, ShieldMail, UsbDevice, spawn_job};
 use crate::log::write as log;
 use crate::shell::popup::PopupBody;
 use crate::shell::socket::Conn;
@@ -23,7 +22,7 @@ impl App {
     /// Shield is not configured.
     fn shield_step<R>(&mut self, step: impl FnOnce(&mut ShieldApp, Ctx) -> (R, Vec<Out>)) -> Option<R> {
         let watched = flag_is_watched(self.theme.watch.as_ref());
-        let ctx = Ctx { watched, quick_open: self.popup.quick().is_some(), now: Instant::now() };
+        let ctx = Ctx::new(watched, self.popup.quick().is_some(), Instant::now());
         let (r, outs) = step(self.shield.as_mut()?, ctx);
         self.shield_out(outs);
         Some(r)
@@ -70,7 +69,7 @@ impl App {
 
     /// The picker's answer (`launcher/surface/open.rs`): a chosen device is allowed.
     pub(crate) fn shield_picked(&mut self, ids: &[(u32, String)], reply: Reply) -> Reply {
-        let answer = self.shield_step(|sh, ctx| sh.picked(ids, reply, ctx.now));
+        let answer = self.shield_step(|sh, ctx| sh.picked(ids, reply, ctx.now()));
         answer.unwrap_or_else(|| {
             log(&format!("shield: not started ({ERR_OFF})"));
             Reply::Error(ERR_OFF.into())
@@ -78,9 +77,9 @@ impl App {
     }
 
     /// What the quick panel's Shield row asks (`quick_action` in `quick/app/mod.rs`).
-    pub(crate) fn shield_ask(&mut self, ask: crate::features::quick::shield::ShieldAsk) {
+    pub(crate) fn shield_ask(&mut self, ask: ShieldAsk) {
         let view = self.bar.shield;
-        self.shield_step(|sh, ctx| ((), sh.ask(ask, view, ctx.now)));
+        self.shield_step(|sh, ctx| ((), sh.ask(ask, view, ctx.now())));
     }
 
     /// Before a panel is built.
@@ -127,8 +126,15 @@ impl App {
                 Out::Spawn(job, generation, argv) => self.shield_spawn(job, generation, argv),
                 Out::QuickListed(result) => self.shield_panel_listed(result),
                 Out::QuickAllowDone { id, failed } => self.shield_panel_allow_done(id, failed),
-                Out::QuickAllowRefused(id) => self.shield_panel_allow_refused(id),
-                Out::Picker { lines, ids, pending } => self.shield_open_picker(lines, ids, pending),
+                Out::QuickAllowRefused(id) => {
+                    if let Some(PopupBody::Quick(q)) = self.popup.body_mut() {
+                        q.shield.allow_done(id, false, Instant::now());
+                    }
+                }
+                Out::Picker { lines, ids, pending } => {
+                    let qh = self.qh.clone();
+                    self.launcher_open_picker(&qh, lines, ids, pending);
+                }
             }
         }
     }
@@ -158,7 +164,7 @@ impl App {
     }
 
     /// A read's result for the open detail (dropped when it waits for none).
-    fn shield_panel_listed(&mut self, result: Result<Vec<crate::features::shield::usb::UsbDevice>, ()>) {
+    fn shield_panel_listed(&mut self, result: Result<Vec<UsbDevice>, ()>) {
         let Some(view) = self.bar.shield else { return };
         if let Some(PopupBody::Quick(q)) = self.popup.body_mut() {
             q.shield.set_listing(&view, result);
@@ -175,19 +181,6 @@ impl App {
             }
         }
         self.quick_refresh();
-    }
-
-    /// The panel's `allow` was refused at once: its tag goes.
-    fn shield_panel_allow_refused(&mut self, id: u32) {
-        if let Some(PopupBody::Quick(q)) = self.popup.body_mut() {
-            q.shield.allow_done(id, false, Instant::now());
-        }
-    }
-
-    /// The picker of blocked devices opens for the waiting client.
-    fn shield_open_picker(&mut self, lines: Vec<String>, ids: Vec<(u32, String)>, pending: crate::shell::socket::Pending) {
-        let qh = self.qh.clone();
-        self.launcher_open_picker(&qh, lines, ids, pending);
     }
 }
 

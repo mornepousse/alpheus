@@ -103,6 +103,9 @@ fn check(turns: &[(bool, Option<u32>, bool)], expected: &[Option<&str>]) {
 
 #[test]
 fn a_rise_is_said_once_and_a_server_that_starts_late_says_the_last_total() {
-    check(&[(false, Some(2), true), (false, Some(2), true), (false, Some(3), true)], &[Some("2 units failed"), None, Some("3 units failed")]);
+    check(
+        &[(false, Some(2), true), (false, Some(2), true), (false, Some(3), true)],
+        &[Some("2 units failed"), None, Some("3 units failed")],
+    );
     check(&[(false, Some(1), false), (true, None, true)], &[None, Some("1 unit failed")]);
 }

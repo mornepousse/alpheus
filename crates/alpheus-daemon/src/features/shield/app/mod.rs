@@ -120,10 +120,13 @@ pub(crate) fn incoming(kind: &NoticeKind, config: &ShieldConfig) -> crate::featu
     }
 }
 
+mod ctx;
 mod leaf;
+mod out;
+pub(crate) use ctx::Ctx;
 #[cfg(test)]
 pub(crate) use leaf::toggle_target;
-pub(crate) use leaf::{Ctx, Out};
+pub(crate) use out::Out;
 
 #[cfg(test)]
 mod tests;

@@ -7,13 +7,12 @@
 //!
 //! See: docs/features/shield.md, docs/decisions.md ("The quiet features are leaves").
 
-use super::{ListFor, ShieldApp, Waiter};
-use crate::features::quick::shield::ShieldAsk;
-use crate::features::shield::usb::{Parsed, UsbDevice, allow_argv};
+use super::{Ctx, ListFor, Out, ShieldApp, Waiter};
+use crate::features::quick::ShieldAsk;
+use crate::features::shield::usb::{Parsed, allow_argv};
 use crate::features::shield::{
-    DevicesPlan, ERR_BUSY, ERR_NO_ALLOW, ERR_OFF, ERR_UNKNOWN, Edge, Finish, Job, NoticeKind, Reason, RunOutcome,
-    ShieldMail, ShieldView, VerbPlan, device_name, devices_body, picked, picker, plan_allow_id, plan_devices, plan_verb, read_flag,
-    status_text,
+    DevicesPlan, ERR_BUSY, ERR_NO_ALLOW, ERR_OFF, ERR_UNKNOWN, Edge, Finish, Job, NoticeKind, Reason, RunOutcome, ShieldMail, ShieldView,
+    VerbPlan, device_name, devices_body, picked, picker, plan_allow_id, plan_devices, plan_verb, read_flag, status_text,
 };
 use crate::log::write as log;
 use crate::shell::socket::glue::reply_guarded;
@@ -22,49 +21,6 @@ use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::wire::shield::{DEVICES_SHOWN, encode};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::Instant;
-
-/// What a transition reads of the rest of the daemon.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Ctx {
-    /// The flag's directory is watched (else it is read again after each command, at each panel
-    /// open and at a switch's deadline, never on a timer).
-    pub(crate) watched: bool,
-    /// The quick panel is open: a listing is kept for it and shown in it.
-    pub(crate) quick_open: bool,
-    pub(crate) now: Instant,
-}
-
-/// What the root does after a transition, in order.
-pub(crate) enum Out {
-    /// `Bar.shield` follows the model.
-    Publish,
-    /// The timer follows the model.
-    Timer,
-    Notice(NoticeKind),
-    /// The flag's edge: the hooks hear it (true: on).
-    Hooks(bool),
-    /// Automatic Shield hears what the flag did and runs what it orders.
-    Auto(Option<Edge>),
-    /// A switch failed: automatic Shield is told.
-    AutoRefused,
-    /// One worker for one job; its report comes back as `Mail::Shield`.
-    Spawn(Job, u64, Vec<String>),
-    /// A read's result for the open quick panel's detail.
-    QuickListed(Result<Vec<UsbDevice>, ()>),
-    /// An `allow` ended (`failed`: it did not): the panel's tag goes.
-    QuickAllowDone {
-        id: u32,
-        failed: bool,
-    },
-    /// The panel's `allow` was refused at once: the tag goes, nothing is read again.
-    QuickAllowRefused(u32),
-    /// The picker of blocked devices opens for `pending`.
-    Picker {
-        lines: Vec<String>,
-        ids: Vec<(u32, String)>,
-        pending: Pending,
-    },
-}
 
 impl ShieldApp {
     /// Reads the flag once and seeds the model (no notice, no hook), once the watch is armed.
@@ -80,7 +36,7 @@ impl ShieldApp {
     /// The flag's directory reported a change (or the queue overflowed), or a re-read is due: one
     /// reading, an edge logged and announced, the attempt it ends settled, the view refreshed.
     pub(crate) fn readable(&mut self, ctx: Ctx) -> (Option<Edge>, Vec<Out>) {
-        let (edge, finish) = self.model.flag(read_flag(self.flag()), ctx.now);
+        let (edge, finish) = self.model.flag(read_flag(self.flag()), ctx.now());
         if self.model.first_unknown() {
             log("shield: the flag cannot be read");
         }
@@ -140,9 +96,9 @@ impl ShieldApp {
         if matches!(job, Job::Switch(_)) && *outcome != RunOutcome::Exited(Some(0)) {
             outs.extend(self.readable(ctx).1);
         }
-        let finish = self.model.done(m, ctx.now);
+        let finish = self.model.done(m, ctx.now());
         outs.extend(finish.into_iter().flat_map(|f| self.finish(f, ctx)));
-        if acted && !ctx.watched {
+        if acted && !ctx.watched() {
             outs.extend(self.readable(ctx).1);
         }
         // The command ended: its slot is free, so a switch that met it can be judged again.
@@ -156,7 +112,7 @@ impl ShieldApp {
     pub(crate) fn tick(&mut self, ctx: Ctx) -> Vec<Out> {
         self.timer.fired();
         let mut outs = self.readable(ctx).1;
-        outs.extend(self.model.expired(ctx.now).into_iter().flat_map(|f| self.finish(f, ctx)));
+        outs.extend(self.model.expired(ctx.now()).into_iter().flat_map(|f| self.finish(f, ctx)));
         outs.extend([Out::Publish, Out::Timer]);
         outs
     }
@@ -190,7 +146,7 @@ impl ShieldApp {
                 self.askers.clear();
                 self.known.clear();
                 let mut outs = self.answer_waiting(Err(why));
-                if ctx.quick_open {
+                if ctx.quick_open() {
                     outs.push(Out::QuickListed(Err(())));
                     self.listing = Some(Err(why));
                 }
@@ -207,7 +163,7 @@ impl ShieldApp {
         self.known = parsed.devices.iter().take(DEVICES_SHOWN).map(|d| (d.id, d.name.clone())).collect();
         let mut outs = self.answer_waiting(Ok(&parsed));
         // Kept only for an open panel (the allow's device name; nothing resident while closed).
-        if ctx.quick_open {
+        if ctx.quick_open() {
             outs.push(Out::QuickListed(Ok(parsed.devices.clone())));
             self.listing = Some(Ok(parsed));
         }
@@ -233,7 +189,7 @@ impl ShieldApp {
     /// connection kept while the blocked devices are read (`status`, `allow`).
     pub(crate) fn verb(&mut self, request: &Request, conn: Conn, ctx: Ctx) -> Vec<Out> {
         // Degraded (no watch): the flag is read again now, so the verb acts on the truth.
-        let mut outs = if ctx.watched { Vec::new() } else { self.readable(ctx).1 };
+        let mut outs = if ctx.watched() { Vec::new() } else { self.readable(ctx).1 };
         let context = self.verb_ctx();
         match request {
             Request::Shield(verb) => match plan_verb(*verb, &context) {
@@ -249,7 +205,7 @@ impl ShieldApp {
             Request::ShieldAllowId(id) => {
                 let known: Vec<u32> = self.known.iter().map(|(id, _)| *id).collect();
                 let name = self.known.iter().find(|(known, _)| known == id).map_or_else(|| "?".into(), |(_, name)| name.clone());
-                let started = plan_allow_id(&context, &known, *id).and_then(|()| self.allow(*id, name, ctx.now));
+                let started = plan_allow_id(&context, &known, *id).and_then(|()| self.allow(*id, name, ctx.now()));
                 reply_started(conn, started, &mut outs);
             }
             _ => reply_guarded(conn, &Reply::Error("not a shield request".into())),
@@ -304,7 +260,7 @@ impl ShieldApp {
     /// Before a panel is built: the view is fresh (a stale `failed` never shows) and, with no watch
     /// on the flag, the flag is read again (degraded mode: at each panel open).
     pub(crate) fn before_panel(&mut self, ctx: Ctx) -> Vec<Out> {
-        if ctx.watched { vec![Out::Publish] } else { self.readable(ctx).1 }
+        if ctx.watched() { vec![Out::Publish] } else { self.readable(ctx).1 }
     }
 
     /// The panel wants a read of the blocked devices (it opened on the detail, or the mode came on).

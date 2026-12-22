@@ -155,3 +155,8 @@ fn sharing_turns_it_on_and_off_with_the_capture() {
         vec![Out::Changed { edge: Some(true) }, Out::Nothing, Out::Changed { edge: Some(false) }],
     );
 }
+
+#[test]
+fn a_timer_set_on_an_already_on_state_is_a_change_without_an_edge() {
+    check("no-edge", |d| vec![d.set(true), d.apply(timed(100), "")], vec![Out::Changed { edge: Some(true) }, Out::Changed { edge: None }]);
+}

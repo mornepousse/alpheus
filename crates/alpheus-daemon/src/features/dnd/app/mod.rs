@@ -33,7 +33,9 @@ pub(crate) enum Out {
     Timer,
     /// The model changed: the server and the hooks hear `edge` (the new `on`) when on or off
     /// changed, the muted bell and the quick row follow, the timer moves.
-    Changed { edge: Option<bool> },
+    Changed {
+        edge: Option<bool>,
+    },
 }
 
 /// The slack past the longest `--for` that an `--until` may reach: a local `HH:MM` tomorrow is at

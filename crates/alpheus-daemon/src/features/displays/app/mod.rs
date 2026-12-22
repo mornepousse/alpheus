@@ -65,7 +65,7 @@ pub(crate) struct OutputsApp {
     controller: Controller,
     pub(crate) wlr: Wlr,
     /// The controller's next deadline, armed only while there is one.
-    timer: DeadlineTimer,
+    wake: DeadlineTimer,
     drm_dir: PathBuf,
     /// displays.toml, read only when the debounce ends with `auto` on.
     profiles_path: PathBuf,
@@ -83,7 +83,7 @@ impl OutputsApp {
         Some(OutputsApp {
             controller: Controller::new(config.auto),
             wlr: Wlr::bind(globals, qh)?,
-            timer: DeadlineTimer::new(),
+            wake: DeadlineTimer::new(),
             drm_dir: config.drm_dir.clone(),
             profiles_path: paths::config_dir().join("displays.toml"),
             links: DisplayLinks::default(),
@@ -115,7 +115,7 @@ impl OutputsApp {
 
     /// The controller's deadline passed (the timer's source is dropped): displays.toml is read now.
     pub(crate) fn tick(&mut self, qh: &QueueHandle<App>, now: Instant) -> Out {
-        self.timer.fired();
+        self.wake.fired();
         let path = self.profiles_path.clone();
         let read = Cell::new(None);
         let actions = self.controller.tick(
@@ -154,7 +154,7 @@ impl OutputsApp {
 
     /// The timer on the controller's next deadline; none at rest.
     pub(crate) fn sync<D: 'static>(&mut self, handle: Option<&LoopHandle<'static, D>>, tick: fn(&mut D, Instant)) {
-        self.timer.sync_opt(handle, self.controller.next_deadline(), tick);
+        self.wake.sync_opt(handle, self.controller.next_deadline(), tick);
     }
 
     /// The daemon stops: a trial, open or flying, gets its state from before sent back (the
@@ -169,7 +169,7 @@ impl OutputsApp {
     pub(crate) fn gone<D: 'static>(mut self, handle: Option<&LoopHandle<'static, D>>, tick: fn(&mut D, Instant)) {
         self.client.answer(Reply::Error(ERROR_NO_MANAGER.into()));
         self.wlr.abandon(None);
-        self.timer.sync_opt(handle, None, tick);
+        self.wake.sync_opt(handle, None, tick);
     }
 
     /// The profiles the compositor accepted since the last call.

@@ -7,7 +7,8 @@
 
 use crate::config::ShieldConfig;
 use crate::features::quick::FAILED_SHOWN;
-use crate::features::shield::usb::{Parsed, UsbDevice};
+use crate::features::shield::usb::Parsed;
+pub(crate) use crate::features::shield::usb::UsbDevice;
 use alpheus_common::launcher_ipc::{MAX_SHIELD_BODY, Reply, ShieldVerb};
 use alpheus_common::wire::shield::{BlockedDevice, DEVICES_SHOWN, ShieldBody};
 use std::path::Path;
@@ -642,6 +643,8 @@ fn reason_of(outcome: RunOutcome, switch: bool) -> Reason {
 pub mod app;
 pub mod run;
 pub mod usb;
+pub(crate) use app::{Ctx, Out, ShieldApp};
+pub(crate) use run::spawn_job;
 
 #[cfg(test)]
 mod tests;

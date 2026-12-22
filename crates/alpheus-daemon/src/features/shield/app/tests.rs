@@ -2,10 +2,10 @@
 //! and `flag_is_watched`, `toggle_target` and `start_worker` answer as their docs say.
 
 use super::*;
-use crate::watch::Watches;
-use crate::features::quick::shield::ShieldAsk;
+use crate::features::quick::ShieldAsk;
 use crate::features::shield::{ERR_BUSY, ERR_SAME, ERR_UNKNOWN, Edge, Job};
 use crate::features::shield::{NoticeKind, ShieldView};
+use crate::watch::Watches;
 use alpheus_common::temp_path::TempPath;
 
 #[test]
@@ -94,7 +94,7 @@ fn shield_with(name: &str, on: bool, blocked: bool) -> (ShieldApp, TempPath) {
 }
 
 fn ctx(watched: bool) -> Ctx {
-    Ctx { watched, quick_open: false, now: Instant::now() }
+    Ctx::new(watched, false, Instant::now())
 }
 
 #[test]

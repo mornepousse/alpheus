@@ -11,18 +11,8 @@ use crate::actions::Button;
 use crate::config::ModuleId;
 use crate::features::notify::{Incoming, Urgency};
 
-/// What the root does with an answer: say a bubble (through the service) or nothing.
-#[derive(Debug)]
-pub(crate) enum Out {
-    Nothing,
-    Notice(Box<Incoming>),
-}
-
-impl Out {
-    fn say(n: Incoming) -> Out {
-        Out::Notice(Box::new(n))
-    }
-}
+mod out;
+pub(crate) use out::Out;
 
 /// What is still to be said, and what was.
 #[derive(Debug, Default)]

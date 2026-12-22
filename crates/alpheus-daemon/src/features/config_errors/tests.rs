@@ -26,7 +26,10 @@ fn kept_while_not_served() {
     let mut c = ConfigErrorsApp::new(Some("bar.toml invalid: duplicate key, line 2".into()));
     assert!(check(c.take_bar_notice(false)).is_none(), "no server: kept");
     assert!(check(c.take_bar_notice(false)).is_none());
-    assert_eq!(check(c.take_bar_notice(true)).map(|n| n.body).as_deref(), Some("duplicate key, line 2\nFix it, then Reload the bar (Tools)"));
+    assert_eq!(
+        check(c.take_bar_notice(true)).map(|n| n.body).as_deref(),
+        Some("duplicate key, line 2\nFix it, then Reload the bar (Tools)")
+    );
 }
 
 #[test]

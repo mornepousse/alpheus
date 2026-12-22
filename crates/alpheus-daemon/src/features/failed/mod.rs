@@ -126,6 +126,7 @@ pub fn incoming(n: u32) -> Incoming {
 }
 
 pub mod app;
+pub(crate) use app::UserUnits;
 
 #[cfg(test)]
 mod tests;
