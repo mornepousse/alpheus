@@ -146,7 +146,7 @@ pub(crate) fn eligible_for_frame(configured: bool, has_buffer: bool, placing: bo
 pub(super) fn new_buffer(pool: &mut SlotPool, width: u32, height: u32) -> Result<Buffer, &'static str> {
     pool.create_buffer(width as i32, height as i32, width as i32 * 4, wl_shm::Format::Argb8888)
         .map(|(buffer, _)| buffer)
-        .map_err(|e| crate::log::error_word(&e))
+        .map_err(|e| alpheus_base::log::error_word(&e))
 }
 
 /// Which of `buffers` to paint a `w` × `h` physical frame into, allocating

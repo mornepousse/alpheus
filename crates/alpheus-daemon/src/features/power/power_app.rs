@@ -12,8 +12,8 @@ use crate::features::power::app::{countdown_log, pointer};
 use crate::features::power::{Power, PowerAction};
 use crate::keys::Key;
 use crate::list::Boxed;
-use crate::log::write as log;
 use crate::shell::popup::PopupPointer;
+use alpheus_base::log::write as log;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::Instant;
 

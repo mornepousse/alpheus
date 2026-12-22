@@ -9,8 +9,8 @@
 //! See: docs/decisions.md ("Night light writes gamma, from one file"), docs/features/auto.md
 
 use super::night::{DAY_KELVIN, ramp_entry, whitepoint};
-use crate::log::write as log;
 use crate::wayland::{App, Binder};
+use alpheus_base::log::write as log;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput;
 use smithay_client_toolkit::reexports::client::{Connection, Dispatch, Proxy, QueueHandle};
 use smithay_client_toolkit::reexports::protocols_wlr::gamma_control::v1::client::{

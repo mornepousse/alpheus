@@ -36,7 +36,7 @@ use crate::state::{Bar, Feed};
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::CenterAsk;
 
-use crate::log::write as log;
+use alpheus_base::log::write as log;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Button {
@@ -297,7 +297,7 @@ fn run_logged(exec: &dyn Executor, argv: &[String], log: &mut dyn FnMut(&str)) -
     let Some((prog, args)) = argv.split_first() else { return Ok(()) };
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     exec.spawn(prog, &args).map_err(|e| {
-        let word = crate::log::exec_word(&e);
+        let word = alpheus_base::log::exec_word(&e);
         log(&format!("action: could not start ({word})"));
         word
     })

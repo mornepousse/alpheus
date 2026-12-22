@@ -8,10 +8,10 @@
 
 use crate::features::notify::BubbleSurface;
 use crate::features::notify::bubbles::{self, BubbleBox};
-use crate::log::write as log;
 use crate::painter::{Fonts, FrameInk, GridPaint};
 use crate::shell::popup::box_size;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use alpheus_common::theme::Roles;
 use smithay_client_toolkit::compositor::{CompositorState, Region};
 use smithay_client_toolkit::shell::WaylandSurface;
@@ -68,7 +68,7 @@ impl<'a> BubbleCtx<'a> {
                 // Copied by the request: the region may be destroyed (dropped) right after.
                 layer.set_input_region(Some(region.wl_region()));
             }
-            Err(e) => log(&format!("bubbles: input region: {word}", word = crate::log::error_word(&e))),
+            Err(e) => log(&format!("bubbles: input region: {word}", word = alpheus_base::log::error_word(&e))),
         }
     }
 

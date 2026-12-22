@@ -27,7 +27,7 @@ pub mod inotify;
 pub mod layout;
 pub mod list;
 pub mod lock;
-pub mod log;
+pub use alpheus_base::log;
 pub mod modules;
 pub mod nonblocking;
 pub mod painter;

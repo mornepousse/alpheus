@@ -11,10 +11,10 @@ use crate::features::battery::alert::{Alert, BatteryAlerts, alert_notification, 
 use crate::features::battery::charge::tap_for;
 use crate::features::battery::panel::battery_body;
 use crate::features::notify::Incoming;
-use crate::log::write as log;
 use crate::sources::dbus::ChargeTap;
 use crate::state::Feed;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{NOT_YET, Reply, Request};
 use alpheus_common::wire::battery::{BatteryBody, encode};
 use std::sync::Arc;

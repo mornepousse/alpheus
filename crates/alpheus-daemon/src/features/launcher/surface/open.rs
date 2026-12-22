@@ -8,7 +8,7 @@ use super::*;
 /// The pool could not be allocated: logged, the client told, then the model and the arena freed in
 /// the order `pool_failure_order` pins.
 pub(super) fn launcher_pool_failed(e: &smithay_client_toolkit::shm::CreatePoolError, reply: Option<Pending>, model: Launcher) {
-    log(&format!("launcher: no shared buffer ({word}), not opened", word = crate::log::error_word(e)));
+    log(&format!("launcher: no shared buffer ({word}), not opened", word = alpheus_base::log::error_word(e)));
     let message = format!("the launcher could not open: {e}");
     pool_failure_order(
         || {

@@ -9,11 +9,11 @@ use crate::config::BarConfig;
 use crate::features::launcher::ScanEnv;
 use crate::features::power::{Power, PowerAction, PowerEntry};
 use crate::features::quick::app::verb_debounced;
-use crate::log::write as log;
 use crate::shell::host::{OpenAsk, PopupKind};
 use crate::shell::overlay::CloseReason;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer};
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
@@ -61,7 +61,7 @@ pub(crate) fn spawn_session(
     argv.first()?;
     Some(match scope::spawn_scoped(exec, runtime_dir, path_dirs, argv) {
         Ok(()) => format!("power: {}", entry.word()),
-        Err(e) => format!("power: {} could not start ({})", entry.word(), crate::log::exec_word(&e)),
+        Err(e) => format!("power: {} could not start ({})", entry.word(), alpheus_base::log::exec_word(&e)),
     })
 }
 

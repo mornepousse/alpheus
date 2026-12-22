@@ -25,11 +25,11 @@
 
 use crate::features::captures::SelectOut;
 use crate::inotify::{Events, Inotify};
-use crate::log::write as log;
 use crate::placement::Placement;
 use crate::shell::popup::PaintCtx;
 use crate::startup::describe;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use alpheus_common::paths;
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{
@@ -374,7 +374,7 @@ fn arm_with(fd: &Inotify, dir: &Path, mask: u32, keep: Option<i32>, between: imp
                 return Err(ArmError { reason: "no parent directory to wait in".into() });
             };
             between();
-            let parent_wd = fd.add(parent, PARENT_MASK).map_err(|e| ArmError { reason: crate::log::kind_word(e.kind()).into() })?;
+            let parent_wd = fd.add(parent, PARENT_MASK).map_err(|e| ArmError { reason: alpheus_base::log::kind_word(e.kind()).into() })?;
             // The directory may have appeared between the two calls, before the parent could tell:
             // looked for once more now that the parent is watched, so its creation is never missed. Once
             // found (or refused), the parent's watch is dropped, unless its descriptor is the other
@@ -393,11 +393,11 @@ fn arm_with(fd: &Inotify, dir: &Path, mask: u32, keep: Option<i32>, between: imp
                 // Anything else cannot be waited out: an error, never a silent wait in the parent.
                 Err(e) => {
                     drop_parent();
-                    Err(ArmError { reason: crate::log::kind_word(e.kind()).into() })
+                    Err(ArmError { reason: alpheus_base::log::kind_word(e.kind()).into() })
                 }
             }
         }
-        Err(e) => Err(ArmError { reason: crate::log::kind_word(e.kind()).into() }),
+        Err(e) => Err(ArmError { reason: alpheus_base::log::kind_word(e.kind()).into() }),
     }
 }
 
@@ -440,7 +440,10 @@ fn attach(handle: &LoopHandle<'static, App>, w: Watches) -> Option<Watches> {
     let fd = match w.watch_fd() {
         Ok(fd) => fd,
         Err(e) => {
-            log(&format!("theme: could not watch the inotify fd ({}); theme files read at startup only", crate::log::kind_word(e.kind())));
+            log(&format!(
+                "theme: could not watch the inotify fd ({}); theme files read at startup only",
+                alpheus_base::log::kind_word(e.kind())
+            ));
             return None;
         }
     };

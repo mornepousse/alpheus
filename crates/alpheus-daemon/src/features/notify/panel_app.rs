@@ -20,11 +20,11 @@ use crate::features::notify::Center;
 use crate::features::notify::Out as NotifyOut;
 use crate::features::notify::panel::{self, Panel, PanelAction};
 use crate::keys::Key;
-use crate::log::write as log;
 use crate::session_bus::mpris::Mpris;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use std::time::Instant;
 
 /// The panel is open (answered `Opened`): the log says its entries and whether the card heads it.

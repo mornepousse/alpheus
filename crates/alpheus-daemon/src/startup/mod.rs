@@ -186,7 +186,7 @@ pub fn describe(settings: &ThemeSettings, mode: Scheme) -> String {
     format!("{source}, {mode}{auto}")
 }
 
-use crate::log::write as log;
+use alpheus_base::log::write as log;
 
 /// The Wayland connection closed gently (EPIPE on write, ECONNRESET on read
 /// — the socket closing), rather than with a real protocol error. That is
@@ -224,14 +224,14 @@ pub enum Ending {
 
 pub fn run() -> Ending {
     // First: a panic anywhere, any thread, logs its place, never its message (private text).
-    crate::log::install_panic_hook();
+    alpheus_base::log::install_panic_hook();
     limit_malloc_arenas();
     // Block signals BEFORE any thread: all of them inherit the mask; only
     // the guard thread receives them (sigwait).
     let signals = match shutdown::block_signals() {
         Ok(s) => s,
         Err(e) => {
-            log(&format!("signals: {word}", word = crate::log::error_word(&e)));
+            log(&format!("signals: {word}", word = alpheus_base::log::error_word(&e)));
             return Ending::Exit(1);
         }
     };
@@ -269,7 +269,7 @@ pub fn run() -> Ending {
     if let Some(server) = &launcher_server {
         match watch_launcher_socket(&core.handle, server, core.qh.clone()) {
             Ok(()) => log("launcher socket ready"),
-            Err(e) => log(&format!("launcher socket: {word} — the bar runs without a launcher", word = crate::log::error_word(&e))),
+            Err(e) => log(&format!("launcher socket: {word} — the bar runs without a launcher", word = alpheus_base::log::error_word(&e))),
         }
     }
     // After the socket watch: a `started` hook may call `alpheus-launch`.
@@ -398,14 +398,14 @@ fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel:
     let conn = match Connection::connect_to_env() {
         Ok(c) => c,
         Err(e) => {
-            log(&format!("no Wayland session: {word}", word = crate::log::error_word(&e)));
+            log(&format!("no Wayland session: {word}", word = alpheus_base::log::error_word(&e)));
             return None;
         }
     };
     let (globals, file) = match registry_queue_init::<App>(&conn) {
         Ok(x) => x,
         Err(e) => {
-            log(&format!("Wayland registry: {word}", word = crate::log::error_word(&e)));
+            log(&format!("Wayland registry: {word}", word = alpheus_base::log::error_word(&e)));
             return None;
         }
     };
@@ -427,7 +427,7 @@ fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel:
     let event_loop: EventLoop<'static, App> = match EventLoop::try_new() {
         Ok(b) => b,
         Err(e) => {
-            log(&format!("event loop: {word}", word = crate::log::error_word(&e)));
+            log(&format!("event loop: {word}", word = alpheus_base::log::error_word(&e)));
             return None;
         }
     };
@@ -603,19 +603,19 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
         if state.quick_enabled() && want.dbus.contains(&Domain::Network) {
             match sources::dbus::wifi::WifiTap::new() {
                 Ok(t) => state.quick.wifi_tap = Some(Arc::new(t)),
-                Err(e) => log(&format!("quick: no Wi-Fi tap ({word})", word = crate::log::error_word(&e))),
+                Err(e) => log(&format!("quick: no Wi-Fi tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
             // The VPN row and detail: read on the network domain, with the Wi-Fi's.
             match sources::dbus::vpn::VpnTap::new() {
                 Ok(t) => state.quick.vpn_tap = Some(Arc::new(t)),
-                Err(e) => log(&format!("quick: no VPN tap ({word})", word = crate::log::error_word(&e))),
+                Err(e) => log(&format!("quick: no VPN tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
         }
         // The Bluetooth row and detail, the same way as the Wi-Fi tap above.
         if state.quick_enabled() && want.dbus.contains(&Domain::Bluetooth) {
             match sources::dbus::bt::BtTap::new() {
                 Ok(t) => state.quick.bt_tap = Some(Arc::new(t)),
-                Err(e) => log(&format!("quick: no Bluetooth tap ({word})", word = crate::log::error_word(&e))),
+                Err(e) => log(&format!("quick: no Bluetooth tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
         }
         // The battery detail's button: the keeper's tap, only with `charge_limit = true` and the panel.
@@ -624,7 +624,7 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
         if want.dbus.contains(&Domain::Units) {
             match sources::dbus::UnitsTap::new() {
                 Ok(t) => state.units_tap = Some(Arc::new(t)),
-                Err(e) => log(&format!("failed: no units tap ({word})", word = crate::log::error_word(&e))),
+                Err(e) => log(&format!("failed: no units tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
         }
         let tx_read = tx.clone();
@@ -694,10 +694,10 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
     while keeps_running(state.stop, &state.settings) {
         if let Err(e) = event_loop.dispatch(dispatch_timeout(state.bus.idle_queued(), &mut spins), state) {
             if end_of_session(&e) {
-                log(&format!("end of session: {word}", word = crate::log::error_word(&e)));
+                log(&format!("end of session: {word}", word = alpheus_base::log::error_word(&e)));
                 session_ended = true;
             } else {
-                log(&format!("loop: {word}", word = crate::log::error_word(&e)));
+                log(&format!("loop: {word}", word = alpheus_base::log::error_word(&e)));
                 dispatch_failure = true;
             }
             break;

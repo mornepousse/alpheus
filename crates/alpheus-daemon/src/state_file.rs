@@ -179,7 +179,7 @@ pub fn read_private(dir: &Path, name: &str, cap: u64) -> PrivateRead {
 pub fn read_dnd(state_dir: &Path) -> Option<String> {
     use std::io::Read;
     if let Err(e) = dir_is_ours(state_dir) {
-        crate::log::write(&format!("notifications: do-not-disturb read as off: {word}", word = crate::log::error_word(&e)));
+        alpheus_base::log::write(&format!("notifications: do-not-disturb read as off: {word}", word = alpheus_base::log::error_word(&e)));
         return None;
     }
     let path = state_dir.join(DND_FILE);
@@ -222,7 +222,7 @@ const TIMER_READ_CAP: u64 = 256;
 pub fn read_timer(state_dir: &Path) -> Option<String> {
     use std::io::Read;
     if dir_is_ours(state_dir).is_err() {
-        crate::log::write("timer: state directory refused, read as idle");
+        alpheus_base::log::write("timer: state directory refused, read as idle");
         return None;
     }
     let path = state_dir.join(TIMER_FILE);

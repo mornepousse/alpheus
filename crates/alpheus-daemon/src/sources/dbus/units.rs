@@ -24,7 +24,7 @@
 //! when it is off").
 
 use super::{Bus, SYSTEMD1};
-use crate::log::write as log;
+use alpheus_base::log::write as log;
 use std::io;
 use std::time::{Duration, Instant};
 

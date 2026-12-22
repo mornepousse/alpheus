@@ -1,8 +1,8 @@
 //! The refresh: the steps of the host run through an `Applier`, every owner call guarded.
 
 use super::*;
-use crate::log::write as log;
 use crate::shell::guard::guarded;
+use alpheus_base::log::write as log;
 
 /// What the root does for each step. The owners' own calls sit behind it; a close, the one step that
 /// runs several of them, is guarded here.

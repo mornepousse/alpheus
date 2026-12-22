@@ -10,9 +10,9 @@
 
 use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::files::RecentFile;
-use crate::log::write as log;
 use crate::shell::run::{SYSTEMD_RUN, Spawner, wrap};
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor, Watched};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode, PostAction, RegistrationToken};

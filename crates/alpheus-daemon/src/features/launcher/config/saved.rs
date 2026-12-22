@@ -78,7 +78,7 @@ impl LauncherConfig {
 fn file_table(path: &Path) -> (Table, Option<String>) {
     match std::fs::read_to_string(path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Table::new(), None),
-        Err(e) => (Table::new(), Some(format!("launcher.toml unreadable: {}", crate::log::kind_word(e.kind())))),
+        Err(e) => (Table::new(), Some(format!("launcher.toml unreadable: {}", alpheus_base::log::kind_word(e.kind())))),
         Ok(text) => match LauncherConfig::from_text(&text) {
             Ok(_) => (toml::from_str(&text).unwrap_or_default(), None),
             Err(m) => (Table::new(), Some(format!("launcher.toml invalid: {m}"))),

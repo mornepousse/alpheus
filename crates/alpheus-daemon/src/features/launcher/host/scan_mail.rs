@@ -6,9 +6,9 @@ use crate::features::launcher::files::preview::{Job, Loaded, PreviewEnv, Started
 use crate::features::launcher::model::Launcher;
 use crate::features::launcher::scan::{self, Catalog, ScanEnv, SourcePlan};
 use crate::features::launcher::sources::Entries;
-use crate::log::write as log;
 use crate::startup::Mail;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use smithay_client_toolkit::reexports::calloop::channel;
 use std::io;
 

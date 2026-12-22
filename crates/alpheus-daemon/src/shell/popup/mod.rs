@@ -45,7 +45,6 @@ use crate::features::quick::Quick;
 use crate::grid::Target;
 use crate::keys::{self, Key, Mods};
 use crate::list::Boxed;
-use crate::log::write as log;
 #[cfg(test)]
 use crate::painter::Frame;
 use crate::painter::{FrameInk, GridPaint};
@@ -53,6 +52,7 @@ use crate::session_bus::codec::Layout;
 use crate::session_bus::menu::{Menu, MenuAction};
 use crate::session_bus::menu_session::MenuSession;
 use crate::wayland::{App, position_by};
+use alpheus_base::log::write as log;
 use alpheus_paint::overlay;
 pub use alpheus_paint::overlay::{box_size, cell_under_fitted};
 use held::{KeysDown, Release, release_decision};

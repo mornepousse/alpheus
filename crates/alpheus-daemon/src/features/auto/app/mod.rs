@@ -11,9 +11,9 @@ use crate::features::auto::{AutoShield, HeadsetPause, Order, PowerActs, PowerSav
 use crate::features::battery::Battery;
 use crate::features::media::{Control, Players};
 use crate::features::notify::{Incoming, Urgency};
-use crate::log::{exec_word, write as log};
 use crate::state::Msg;
 use crate::system::{ProfileState, SoundState};
+use alpheus_base::log::{exec_word, write as log};
 use alpheus_common::exec::Executor;
 use std::time::Instant;
 

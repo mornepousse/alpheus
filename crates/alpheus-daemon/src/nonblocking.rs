@@ -20,7 +20,7 @@
 //! See: docs/ARCHITECTURE.md ("The foundation and the client"), docs/features/hooks.md,
 //! docs/features/launcher.md (the scan thread), docs/features/shield.md (the worker).
 
-use crate::log::write as log;
+use alpheus_base::log::write as log;
 use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream, Watched};
 
 pub const REFUSED: &str = "Executor::run refused: it blocks, and the daemon must never block its event loop";

@@ -17,9 +17,9 @@ use crate::features::shield::{
     ShieldMail, ShieldView, VerbPlan, device_name, devices_body, picked, picker, plan_allow_id, plan_devices, plan_verb, read_flag,
     status_text,
 };
-use crate::log::write as log;
 use crate::shell::socket::glue::reply_guarded;
 use crate::shell::socket::{Conn, Pending};
+use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::wire::shield::{DEVICES_SHOWN, encode};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;

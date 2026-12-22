@@ -6,7 +6,6 @@
 //! arrived")
 
 use crate::actions::Button;
-use crate::log::write as log;
 use crate::session_bus::ItemKey;
 use crate::session_bus::codec::Layout;
 use crate::session_bus::conn::SessionConn;
@@ -15,6 +14,7 @@ use crate::session_bus::menu::{Menu, MenuAction};
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::{App, position_by};
+use alpheus_base::log::write as log;
 use smithay_client_toolkit::shell::WaylandSurface;
 use std::time::Instant;
 

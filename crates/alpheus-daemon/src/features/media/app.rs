@@ -11,12 +11,12 @@
 
 use crate::features::media::popup::MediaAction;
 use crate::features::media::{self, MediaView};
-use crate::log::write as log;
 use crate::session_bus::mpris::Mpris;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose};
 use crate::state::Msg;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use std::time::Instant;
 
 impl App {

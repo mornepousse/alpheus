@@ -21,10 +21,10 @@ use crate::features::notify::BubbleCtx;
 use crate::features::notify::CloseReason;
 use crate::features::notify::NoticeOwner;
 use crate::features::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
-use crate::log::write as log;
 use crate::session_bus::notifications::Notifications;
 use crate::state::Feed;
 use crate::wayland::{App, pick_buffer};
+use alpheus_base::log::write as log;
 use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};
 use smithay_client_toolkit::output::OutputState;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
@@ -222,7 +222,7 @@ impl App {
         let pool = match SlotPool::new((2 * bytes).max(4096), &self.shm) {
             Ok(p) => p,
             Err(e) => {
-                log(&format!("bubbles: no shared buffer ({word}), not shown", word = crate::log::error_word(&e)));
+                log(&format!("bubbles: no shared buffer ({word}), not shown", word = alpheus_base::log::error_word(&e)));
                 return;
             }
         };

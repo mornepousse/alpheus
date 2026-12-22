@@ -9,10 +9,10 @@ use crate::features::captures::{PickClose, SelectClose};
 use crate::features::notify::panel_opened;
 use crate::features::resources::resources_opened;
 use crate::features::timer::Change;
-use crate::log::write as log;
 use crate::shell::guard::guarded;
 use crate::shell::host::{Answer, Applier, Asked, Facts, Host, OpenAsk, OverlayKind, PopupKind, Refusal, Shown, Why};
 use crate::shell::overlay::CloseReason;
+use alpheus_base::log::write as log;
 
 /// A popup's close reason, whoever asked.
 fn popup_why(why: Why) -> PopupClose {

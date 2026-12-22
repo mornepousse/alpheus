@@ -24,7 +24,6 @@ use crate::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction, T
 use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
-use crate::log::write as log;
 use crate::rfkill::{self, Airplane};
 use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::host::{Asked, OpenAsk, PopupAsk, PopupKind, Refusal};
@@ -33,6 +32,7 @@ use crate::sources::dbus::wifi::WifiTap;
 use crate::state::Msg;
 use crate::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::path::Path;

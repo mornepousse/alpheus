@@ -13,8 +13,8 @@ use crate::features::launcher::sources::run_argv;
 use crate::features::tools::ToolAction;
 use crate::features::tools::{BUILTINS, BuiltinAction, Choices, EntryKind};
 use crate::features::tools::{CHOICE_PLACEHOLDER, EntryConfig, TEXT_PLACEHOLDER};
-use crate::log::write as log;
 use crate::shell::run::{RunContext, failure, focus_argv, launch, spawn};
+use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::scope::has_program;
@@ -98,7 +98,7 @@ fn remember(l: &mut Launcher, ctx: &RunContext, key: &str) {
     let Some(path) = ctx.history_path else { return };
     l.history.record(key, l.now);
     if let Err(e) = l.history.save(path) {
-        log(&format!("launcher history not saved ({})", crate::log::error_word(&e)));
+        log(&format!("launcher history not saved ({})", alpheus_base::log::error_word(&e)));
     }
 }
 
@@ -178,7 +178,7 @@ pub fn type_recorded(exec: &dyn Executor, (argv, text, record): (&[String], &str
     let (mut h, _) = History::load(path, limit, now);
     h.record(record, now);
     if let Err(e) = h.save(path) {
-        log(&format!("launcher history not saved ({})", crate::log::error_word(&e)));
+        log(&format!("launcher history not saved ({})", alpheus_base::log::error_word(&e)));
     }
 }
 

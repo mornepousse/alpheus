@@ -58,7 +58,7 @@ pub(super) fn run_supervised(
         let down = match &r {
             Err(e) => {
                 if first || succeeded {
-                    log(&format!("source down: {}", if panicked { "panic" } else { crate::log::error_word(e) }));
+                    log(&format!("source down: {}", if panicked { "panic" } else { alpheus_base::log::error_word(e) }));
                 }
                 match outage_of(e) {
                     // Never the Wi-Fi last read on NetworkManager's own outage:

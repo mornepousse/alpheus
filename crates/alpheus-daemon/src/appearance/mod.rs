@@ -21,13 +21,13 @@
 //! See: docs/features/themes.md (the mode and how it is followed), docs/features/hooks.md,
 //! docs/decisions.md ("A closed session bus is never reconnected").
 
-use crate::log::write as log;
 use crate::session_bus::bus::{Call, CallError, CallId, Outbox};
 use crate::session_bus::codec::Reply;
 use crate::session_bus::conn::BusOutput;
 use crate::session_bus::hosting::{BusUser, Host};
 use crate::state_file;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use alpheus_common::theme::Mode;
 use alpheus_common::theme::mode_file::{MODE_DIR, MODE_FILE, mode_text};
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, effective_mode, portal_mode};
@@ -183,7 +183,7 @@ pub fn publish(
             *last_error = None;
         }
         Err(e) => {
-            let text = format!("appearance: cannot write the mode file ({})", crate::log::kind_word(e.kind()));
+            let text = format!("appearance: cannot write the mode file ({})", alpheus_base::log::kind_word(e.kind()));
             if last_error.as_deref() != Some(text.as_str()) {
                 say(&text);
                 *last_error = Some(text);

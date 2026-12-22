@@ -87,7 +87,7 @@ pub struct Mpris {
 
 impl Mpris {
     pub fn start(out: &mut impl Outbox, cfg: &MediaConfig) -> Mpris {
-        Mpris::start_logged(out, cfg, crate::log::write)
+        Mpris::start_logged(out, cfg, alpheus_base::log::write)
     }
 
     /// The two rules first, sent with no reply (nothing pending for them), so no arrival slips

@@ -22,8 +22,8 @@ use super::{
     DEFAULT_ITEM_PATH, Gesture, ITEM_INTERFACE, ITEM_NAME_PREFIXES, ItemKey, MAX_ITEMS, MAX_ITEMS_PER_OWNER, Prop, PropSet, PropValue,
     Status,
 };
-use crate::log::write as log;
 use crate::text::clean;
+use alpheus_base::log::write as log;
 use std::collections::HashMap;
 use std::path::PathBuf;
 

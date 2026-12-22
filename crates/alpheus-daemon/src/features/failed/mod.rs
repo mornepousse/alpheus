@@ -57,7 +57,7 @@ impl Notice {
     pub(crate) fn deliver(&mut self, again: bool, total: Option<u32>, serving: bool) -> Out {
         let total = if again { self.last } else { total };
         let Some(n) = self.feed(total, serving) else { return Out::Nothing };
-        crate::log::write("failed: notice");
+        alpheus_base::log::write("failed: notice");
         Out::Notice(Box::new(incoming(n)))
     }
 
@@ -139,7 +139,7 @@ pub(crate) fn start_plan(host: crate::session_bus::hosting::Host) -> bool {
     match host {
         Host::Nothing => false,
         Host::NoBus => {
-            crate::log::write("failed: no session bus");
+            alpheus_base::log::write("failed: no session bus");
             false
         }
         Host::OnBus | Host::OwnBus => true,

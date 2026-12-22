@@ -7,8 +7,8 @@
 
 use crate::features::privacy::Indicator;
 use crate::inotify::{Event, Events, Inotify};
-use crate::log::write as log;
 use crate::pipewire::drawable;
+use alpheus_base::log::write as log;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;
@@ -205,12 +205,13 @@ impl CameraWatch {
     /// line's words (never its path nor the OS message).
     pub fn start(dev_dir: &Path) -> Result<CameraWatch, String> {
         let fd = Inotify::new()?;
-        let dev_wd =
-            fd.add(dev_dir, DIR_MASK).map_err(|e| format!("cannot watch the device directory ({})", crate::log::kind_word(e.kind())))?;
+        let dev_wd = fd
+            .add(dev_dir, DIR_MASK)
+            .map_err(|e| format!("cannot watch the device directory ({})", alpheus_base::log::kind_word(e.kind())))?;
         let mut w =
             CameraWatch { fd, dev_dir: dev_dir.to_path_buf(), dev_wd, nodes: HashMap::new(), pending: HashSet::new(), limit_logged: false };
         let entries =
-            fs::read_dir(dev_dir).map_err(|e| format!("cannot list the device directory ({})", crate::log::kind_word(e.kind())))?;
+            fs::read_dir(dev_dir).map_err(|e| format!("cannot list the device directory ({})", alpheus_base::log::kind_word(e.kind())))?;
         for entry in entries.flatten() {
             let file_name = entry.file_name();
             let Some(name) = file_name.to_str() else {
@@ -280,7 +281,7 @@ impl CameraWatch {
                 let refused = matches!(e.raw_os_error(), Some(libc::EACCES | libc::EPERM));
                 // A name already pending was reported (or is an expected refusal) the first time.
                 if self.pending.insert(name.to_string()) && !refused {
-                    log(&format!("privacy: camera devices not watched ({word})", word = crate::log::error_word(&e)));
+                    log(&format!("privacy: camera devices not watched ({word})", word = alpheus_base::log::error_word(&e)));
                 }
             }
         }

@@ -23,7 +23,7 @@ fn popup_pool(app: &App, p: &Placement, scale: i32) -> Option<SlotPool> {
     match SlotPool::new(bytes.max(4096), &app.shm) {
         Ok(pool) => Some(pool),
         Err(e) => {
-            log(&format!("popup: no shared buffer ({word})", word = crate::log::error_word(&e)));
+            log(&format!("popup: no shared buffer ({word})", word = alpheus_base::log::error_word(&e)));
             None
         }
     }
@@ -52,7 +52,7 @@ fn create_popup(
     let popup = match Popup::from_surface(None, positioner, qh, surface, xdg) {
         Ok(popup) => popup,
         Err(e) => {
-            log(&format!("popup: {word}", word = crate::log::error_word(&e)));
+            log(&format!("popup: {word}", word = alpheus_base::log::error_word(&e)));
             // Only what was set: on Hyprland nothing was (`exclusive_during_grab`), and a
             // needless commit on the bar is a needless roundtrip of its own.
             if exclusive {

@@ -40,9 +40,9 @@
 //! (`[resources]`), docs/measurements.md (what a reading costs on the loop).
 
 use crate::config::{GpuMetric, ResourceItem, ResourcesConfig};
-use crate::log::write as log;
 use crate::sys::FsBlocks;
 use crate::system::{DISKS, GpuBusy, NetRate, Sample};
+use alpheus_base::log::write as log;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};

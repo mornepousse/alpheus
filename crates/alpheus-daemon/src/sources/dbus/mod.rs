@@ -53,10 +53,10 @@ pub mod fake;
 
 use super::{Backoff, STABLE_DURATION, SourceGuard, prefixed};
 use crate::features::battery::{ChargeAct, Charging, DbusChargeAct, Keeper, Limitable, PowerState};
-use crate::log::write as log;
 use crate::memory::release_memory;
 use crate::state::Msg;
 use crate::system::{BtScope, BtState, BtView, NetState, ProfileState, Saved, VpnScope, VpnState, WifiScope, WifiState};
+use alpheus_base::log::write as log;
 use bt::{BtReader, BtTap};
 use props::{Objects, Props};
 use std::io;
@@ -335,7 +335,7 @@ pub fn start(
         run_supervised(run, &send, std::thread::sleep, Instant::now, |m| log(&prefixed("D-Bus", m)));
     });
     if let Err(e) = result {
-        log(&format!("D-Bus thread: {word}", word = crate::log::error_word(&e)));
+        log(&format!("D-Bus thread: {word}", word = alpheus_base::log::error_word(&e)));
     }
 }
 

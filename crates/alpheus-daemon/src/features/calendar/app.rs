@@ -12,8 +12,8 @@
 use crate::features::calendar::Calendar;
 use crate::keys::Key;
 use crate::list::Boxed;
-use crate::log::write as log;
 use crate::shell::popup::{Anchor as PopupAnchor, PopupClose, PopupPointer};
+use alpheus_base::log::write as log;
 
 /// What the calendar asks of the root.
 #[must_use]

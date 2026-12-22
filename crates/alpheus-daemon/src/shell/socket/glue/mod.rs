@@ -5,10 +5,10 @@
 use crate::features::displays::OutputsApp;
 use crate::features::notify::verb as notify_verb;
 use crate::features::shield::ShieldApp;
-use crate::log::write as log;
 use crate::shell::guard::guarded;
 use crate::shell::socket::{Conn, MAX_CONNECTIONS, Progress, REQUEST_DEADLINE, Server};
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
@@ -30,7 +30,7 @@ const RELEASE_AFTER: usize = 1 << 20;
 pub(crate) fn launcher_socket_outcome<T, E: std::error::Error + 'static>(r: Result<T, E>) -> (Option<T>, Option<String>) {
     match r {
         Ok(v) => (Some(v), None),
-        Err(e) => (None, Some(format!("launcher socket: {} — the bar runs without a launcher", crate::log::error_word(&e)))),
+        Err(e) => (None, Some(format!("launcher socket: {} — the bar runs without a launcher", alpheus_base::log::error_word(&e)))),
     }
 }
 
@@ -90,7 +90,7 @@ fn drain_listener<C>(
                     log(&format!(
                         "launcher socket: accept: {word} — paused, retried every {} s",
                         ACCEPT_PAUSE.as_secs(),
-                        word = crate::log::error_word(&e)
+                        word = alpheus_base::log::error_word(&e)
                     ));
                 }
                 return PostAction::Disable;
@@ -146,14 +146,14 @@ fn resume_listener_later(state: &App, listener: Option<RegistrationToken>) {
     let h = handle.clone();
     let timer = handle.insert_source(Timer::from_duration(ACCEPT_PAUSE), move |_, _, _: &mut App| {
         if let Err(e) = h.enable(&token) {
-            log(&format!("launcher socket: not resumed: {word}", word = crate::log::error_word(&e)));
+            log(&format!("launcher socket: not resumed: {word}", word = alpheus_base::log::error_word(&e)));
         }
         TimeoutAction::Drop
     });
     if let Err(e) = timer {
         log(&format!(
             "launcher socket: resume timer: {} — the launcher stays off until the bar restarts",
-            crate::log::error_word(&e.error)
+            alpheus_base::log::error_word(&e.error)
         ));
     }
 }
@@ -243,7 +243,7 @@ fn watch_connection(state: &mut App, conn: Conn, qh: &QueueHandle<App>, inflight
     let fd = match conn.fd().try_clone_to_owned() {
         Ok(fd) => fd,
         Err(e) => {
-            log(&format!("launcher socket: {word}", word = crate::log::error_word(&e)));
+            log(&format!("launcher socket: {word}", word = alpheus_base::log::error_word(&e)));
             return;
         }
     };
@@ -271,7 +271,7 @@ fn watch_connection(state: &mut App, conn: Conn, qh: &QueueHandle<App>, inflight
         Ok(PostAction::Remove)
     });
     if let Err(e) = read {
-        log(&format!("launcher socket: {}", crate::log::error_word(&e.error)));
+        log(&format!("launcher socket: {}", alpheus_base::log::error_word(&e.error)));
         untrack_connection(inflight);
         return;
     }
@@ -290,7 +290,7 @@ fn watch_connection(state: &mut App, conn: Conn, qh: &QueueHandle<App>, inflight
     });
     match timer {
         Ok(t) => deadline.set(Some(t)),
-        Err(e) => log(&format!("launcher socket: deadline timer: {}", crate::log::error_word(&e.error))),
+        Err(e) => log(&format!("launcher socket: deadline timer: {}", alpheus_base::log::error_word(&e.error))),
     }
 }
 

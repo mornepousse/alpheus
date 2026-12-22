@@ -14,7 +14,6 @@ use crate::features::launcher::view::{self, BoxLayout, Click};
 use crate::features::tools::ToolAction;
 use crate::keys;
 use crate::list::Boxed;
-use crate::log::write as log;
 use crate::painter::{self, Fonts, Frame, GridPaint};
 use crate::shell::host::{OpenAsk, OverlayKind};
 use crate::shell::overlay::CloseReason;
@@ -23,6 +22,7 @@ use crate::shell::run::{RunContext, Spawner, spawner};
 use crate::shell::socket::Pending;
 use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
+use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::paths;
 use alpheus_paint::overlay::cell_and_eighth_under_fitted;
@@ -320,7 +320,7 @@ impl OpenLauncher {
         if let Some(s) = scrims.iter_mut().find(|s| s.layer.wl_surface() == surface)
             && let Err(e) = s.show(pool, size)
         {
-            log(&format!("scrim buffer: {word}", word = crate::log::error_word(&e)));
+            log(&format!("scrim buffer: {word}", word = alpheus_base::log::error_word(&e)));
         }
         false
     }

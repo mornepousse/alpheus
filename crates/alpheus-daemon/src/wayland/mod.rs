@@ -74,7 +74,7 @@ use smithay_client_toolkit::{
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use crate::log::write as log;
+use alpheus_base::log::write as log;
 
 /// Text logged for an output: its Wayland name if known, otherwise a
 /// readable fallback with its protocol id — a `wl_output` older than
@@ -422,8 +422,9 @@ impl Bindings {
         let hooks = crate::features::hooks::app::HooksApp::new(&bar.config.hooks);
         let shield = crate::features::shield::app::ShieldApp::new(&bar.config.shield);
         // Optional: without it, no popup (menus, tooltips, calendar); the bar is unaffected.
-        let xdg =
-            XdgShell::bind(globals, qh).map_err(|e| log(&format!("popups unavailable: {word}", word = crate::log::error_word(&e)))).ok();
+        let xdg = XdgShell::bind(globals, qh)
+            .map_err(|e| log(&format!("popups unavailable: {word}", word = alpheus_base::log::error_word(&e))))
+            .ok();
         Ok(Bindings {
             compositor,
             layers,
@@ -454,10 +455,10 @@ fn exclusive_during_grab(globals: &GlobalList) -> bool {
 /// The globals the bar cannot draw without: the compositor, layer-shell, shared memory and its
 /// first pool; an error names the one that is missing.
 fn bind_core(globals: &GlobalList, qh: &QueueHandle<App>) -> Result<(CompositorState, LayerShell, Shm, SlotPool), String> {
-    let compositor = CompositorState::bind(globals, qh).map_err(|e| format!("wl_compositor: {}", crate::log::error_word(&e)))?;
-    let layers = LayerShell::bind(globals, qh).map_err(|e| format!("layer-shell unavailable: {}", crate::log::error_word(&e)))?;
-    let shm = Shm::bind(globals, qh).map_err(|e| format!("wl_shm: {}", crate::log::error_word(&e)))?;
-    let pool = SlotPool::new(64 * 1024, &shm).map_err(|e| format!("shared buffer: {}", crate::log::error_word(&e)))?;
+    let compositor = CompositorState::bind(globals, qh).map_err(|e| format!("wl_compositor: {}", alpheus_base::log::error_word(&e)))?;
+    let layers = LayerShell::bind(globals, qh).map_err(|e| format!("layer-shell unavailable: {}", alpheus_base::log::error_word(&e)))?;
+    let shm = Shm::bind(globals, qh).map_err(|e| format!("wl_shm: {}", alpheus_base::log::error_word(&e)))?;
+    let pool = SlotPool::new(64 * 1024, &shm).map_err(|e| format!("shared buffer: {}", alpheus_base::log::error_word(&e)))?;
     Ok((compositor, layers, shm, pool))
 }
 

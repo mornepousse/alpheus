@@ -8,8 +8,8 @@ use crate::features::clipboard::device::{
 use crate::features::clipboard::history::History;
 use crate::features::clipboard::offer::{PasswordQuiet, Step, verdict};
 use crate::features::launcher::model::ClipEdit;
-use crate::log::write as log;
 use crate::wayland::{App, Binder};
+use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use smithay_client_toolkit::reexports::calloop::PostAction;
 use smithay_client_toolkit::reexports::client::QueueHandle;

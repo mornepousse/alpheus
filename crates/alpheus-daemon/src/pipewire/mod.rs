@@ -6,9 +6,9 @@
 //! names.
 
 use crate::features::privacy::{self, GraphLink, GraphNode};
-use crate::log::write as log;
 use crate::system::{DeviceName, Headset, HeadsetMode, Sink, SoundState, Volume};
 use crate::text::clean;
+use alpheus_base::log::write as log;
 use std::collections::HashMap;
 use std::io::{self, Read};
 use std::sync::{Mutex, MutexGuard, PoisonError};

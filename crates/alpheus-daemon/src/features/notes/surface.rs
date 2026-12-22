@@ -12,13 +12,13 @@ use crate::features::notes::switch::{self, Opened};
 use crate::features::notes::tabs::{self, TabMove};
 use crate::features::notes::view::{self, NotesLayout};
 use crate::list::Boxed;
-use crate::log::write as log;
 use crate::painter::{self, Fonts, Frame, FrameInk, GridPaint};
 use crate::shell::host::{OpenAsk, OverlayKind};
 use crate::shell::overlay::{CloseReason, owns_surface};
 use crate::shell::popup::{box_size, cell_under_fitted};
 use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
+use alpheus_base::log::write as log;
 use alpheus_common::paths;
 use alpheus_common::theme::Roles;
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, plan_configure, plan_redraw, pool_size};
@@ -377,7 +377,7 @@ fn notes_pool(shm: &Shm, size: (u32, u32), scale: i32, outputs: usize) -> Option
     match SlotPool::new(notes_pool_bytes(size, scale, outputs).max(4096), shm) {
         Ok(p) => Some(p),
         Err(e) => {
-            log(&format!("notes: no shared buffer ({word}), not opened", word = crate::log::error_word(&e)));
+            log(&format!("notes: no shared buffer ({word}), not opened", word = alpheus_base::log::error_word(&e)));
             crate::memory::release_memory();
             None
         }
@@ -527,7 +527,7 @@ impl NotesApp {
         let OpenNotes { scrims, pool, .. } = open;
         let Some(s) = scrims.iter_mut().find(|s| s.layer.wl_surface() == surface) else { return false };
         if let Err(e) = s.show(pool, size) {
-            log(&format!("scrim buffer: {word}", word = crate::log::error_word(&e)));
+            log(&format!("scrim buffer: {word}", word = alpheus_base::log::error_word(&e)));
         }
         true
     }
