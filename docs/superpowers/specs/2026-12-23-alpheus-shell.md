@@ -1,3 +1,5 @@
+> **Superseded 2026-12-23 by `2026-12-23-split-in-place.md`** (split in place, no second daemon); kept as the record of what was weighed.
+
 # alpheus-shell: a clean daemon beside the old one
 
 Date: 2026-12-23. Status: design for the owner's review; nothing is built. Branch `docs/shell-design`
