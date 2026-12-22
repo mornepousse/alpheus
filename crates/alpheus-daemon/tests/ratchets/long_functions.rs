@@ -27,7 +27,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/features/launcher/view/panel/mod.rs", "render_sheet", 90),
     ("crates/alpheus-daemon/src/features/launcher/view/panel/mod.rs", "draw_card", 84),
     ("crates/alpheus-daemon/src/features/launcher/view/panel/launcher/mod.rs", "item", 85),
-    ("crates/alpheus-daemon/src/layout/mod.rs", "lay_out_capped", 66),
+    ("crates/alpheus-bar/src/layout/mod.rs", "lay_out_capped", 66),
     ("crates/alpheus-daemon/src/features/notify/mod.rs", "take_in", 78),
     ("crates/alpheus-surface/src/paint/grid_paint.rs", "paint_boxed", 68),
     ("crates/alpheus-surface/src/paint/shapes.rs", "paint_shapes", 71),

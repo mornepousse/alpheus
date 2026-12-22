@@ -33,6 +33,7 @@ const CRATES: &[(&str, Layer)] = &[
     ("alpheus-sources", Layer::Source),
     ("alpheus-sources-dbus", Layer::Source),
     ("alpheus-session-bus", Layer::Source),
+    ("alpheus-bar", Layer::Model),
     ("alpheus-card", Layer::Model),
     ("alpheus-center", Layer::Model),
     ("alpheus", Layer::Root),
@@ -88,7 +89,8 @@ const CONFINED: &[(&str, &[&str])] = &[
             "alpheus-wifi-qr",
         ],
     ),
-    ("cosmic-text", &["alpheus-daemon", "alpheus-paint", "alpheus-surface"]),
+    // The bar's painter shapes its text itself (`alpheus-bar/painter`).
+    ("cosmic-text", &["alpheus-bar", "alpheus-daemon", "alpheus-paint", "alpheus-surface"]),
     ("nucleo-matcher", &["alpheus-daemon"]),
 ];
 

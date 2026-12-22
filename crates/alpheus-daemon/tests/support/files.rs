@@ -29,7 +29,7 @@ pub fn files_under(dir: &Path) -> Vec<(PathBuf, String)> {
 /// and launcher configs; `alpheus-vocab`: the words shared with the other crates; `alpheus-compositor`: the normalised model,
 /// the four sessions and `peer`; `alpheus-sources`: `system`, `backlight`, `pipewire`, `resources`,
 /// `sound` and `supervise`; `alpheus-sources-dbus`: the system bus readers and the charge-limit core,
-/// under `dbus/`; `alpheus-session-bus`: the session bus, under `session_bus/`): the guards that read
+/// under `dbus/`; `alpheus-session-bus`: the session bus, under `session_bus/`; `alpheus-bar`: what the bar paints, `state` to `painter`): the guards that read
 /// every file of the daemon still read these, named `<crate>/<path>` (`alpheus-config/config/mod.rs`).
 #[allow(dead_code)]
 pub const MOVED: &[&str] = &[
@@ -40,6 +40,7 @@ pub const MOVED: &[&str] = &[
     "alpheus-sources",
     "alpheus-sources-dbus",
     "alpheus-session-bus",
+    "alpheus-bar",
 ];
 
 /// Every `.rs` file of the daemon's `src/`, then every one of each `MOVED` crate's `src/`, with its

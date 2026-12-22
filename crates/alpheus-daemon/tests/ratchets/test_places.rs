@@ -23,7 +23,7 @@ const STRAYS: &[(&str, usize)] = &[
     ("crates/alpheus-common/src/launcher_ipc/decode.rs", 1),
     ("crates/alpheus-daemon/src/features/launcher/matching/symbol_timing.rs", 1),
     ("crates/alpheus-daemon/src/features/launcher/view/renders.rs", 1),
-    ("crates/alpheus-daemon/src/painter/doc_renders.rs", 1),
+    ("crates/alpheus-bar/src/painter/doc_renders.rs", 1),
     ("crates/alpheus-session-bus/src/session_bus/host/mod.rs", 10),
 ];
 

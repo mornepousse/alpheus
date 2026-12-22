@@ -1690,7 +1690,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "shell/popup/keyboard.rs",
     "shell/popup/open.rs",
     "features/calendar/mod.rs",
-    "list/mod.rs",
+    "alpheus-bar/list/mod.rs",
     "watch/mod.rs",
     "appearance/mod.rs",
     "alpheus-base/state_file.rs",
@@ -1698,9 +1698,9 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "startup/bus/mod.rs",
     "alpheus-session-bus/session_bus/user_units/mod.rs",
     "features/shield/app/",
-    "background.rs",
-    "painter/",
-    "placement.rs",
+    "alpheus-bar/background.rs",
+    "alpheus-bar/painter/",
+    "alpheus-bar/placement.rs",
     "alpheus-base/text.rs",
     "features/quick/mod.rs",
     "features/quick/rows.rs",
@@ -3387,7 +3387,7 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
 fn tooltips_name_no_private_field() {
     let files = source_files();
     let read = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    for name in ["tooltips/mod.rs", "segments/battery/mod.rs"] {
+    for name in ["alpheus-bar/tooltips/mod.rs", "alpheus-bar/segments/battery/mod.rs"] {
         let production = production_code(read(name));
         let words = "ssid sink_name source_name sinks toplevels identity bus_name class app_name summary sender label";
         for word in words.split(' ') {
@@ -3397,7 +3397,7 @@ fn tooltips_name_no_private_field() {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
         let code = production_code_without_comments(read(name));
-        let code = if name == "tooltips/mod.rs" {
+        let code = if name == "alpheus-bar/tooltips/mod.rs" {
             code
         } else {
             function_body(&code, "fn tooltip(").to_string() + function_body(&code, "fn kind(")

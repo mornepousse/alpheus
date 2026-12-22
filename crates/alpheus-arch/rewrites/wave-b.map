@@ -1,3 +1,17 @@
+["tooltips/mod.rs", "features/battery/chip/mod.rs"] => ["alpheus-bar/tooltips/mod.rs", "alpheus-bar/features/battery/chip/mod.rs"]
+name == "tooltips/mod.rs" => name == "alpheus-bar/tooltips/mod.rs"
+crate::state => alpheus_bar::state
+crate::modules => alpheus_bar::modules
+crate::layout => alpheus_bar::layout
+crate::segments => alpheus_bar::segments
+crate::actions => alpheus_bar::actions
+crate::tooltips => alpheus_bar::tooltips
+crate::placement => alpheus_bar::placement
+crate::painter => alpheus_bar::painter
+crate::background => alpheus_bar::background
+crate::grid => alpheus_bar::grid
+crate::icons => alpheus_bar::icons
+crate::list => alpheus_bar::list
 use crate::features::media::Control; => use crate::vocab::Control;
 crate::features::notify::NotifyView { => crate::vocab::NotifyView {
 use crate::features::shield::ShieldView; => use crate::vocab::ShieldView;

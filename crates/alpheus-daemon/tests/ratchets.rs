@@ -67,7 +67,7 @@ const FEATURE_PUB_MODS: usize = 69;
 /// Paths `crate::features::<f>::<m>` into a submodule `<m>` of another feature, in production code.
 const DEEP_PATHS: usize = 71;
 /// `.rs` files at the root of the daemon's `src/`.
-const ROOT_FILES: usize = 10;
+const ROOT_FILES: usize = 5;
 
 fn daemon() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
