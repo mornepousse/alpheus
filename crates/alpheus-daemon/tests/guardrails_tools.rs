@@ -141,7 +141,7 @@ fn every_builtin_argv_stays_on_the_allowlist() {
 const TOOLS_PURE: [&str; 13] = [
     "features/tools/mod.rs",
     "features/tools/app/binds_disk.rs",
-    "features/tools/config/mod.rs",
+    "alpheus-config/tools/mod.rs",
     "features/tools/catalog/mod.rs",
     "features/tools/catalog/blocked.rs",
     "features/tools/nav/mod.rs",

@@ -1759,7 +1759,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notes/paste.rs",
     "features/notes/switch/mod.rs",
     "features/clipboard/",
-    "features/tools/config/mod.rs",
+    "alpheus-config/tools/mod.rs",
     "features/tools/catalog/mod.rs",
     "features/tools/catalog/blocked.rs",
     "features/tools/nav/",
@@ -3432,7 +3432,7 @@ fn tooltips_name_no_private_field() {
 /// message), no log (a name, the folder or an argv never reaches one), no slicing by range.
 /// Production code only; the setter and the glue are pinned by their own test.
 const WALLPAPER_PURE: &[&str] =
-    &["features/wallpaper/mod.rs", "features/wallpaper/config.rs", "features/wallpaper/decode/mod.rs", "features/wallpaper/job/mod.rs"];
+    &["features/wallpaper/mod.rs", "alpheus-config/wallpaper.rs", "features/wallpaper/decode/mod.rs", "features/wallpaper/job/mod.rs"];
 
 #[test]
 fn the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing() {
@@ -5117,7 +5117,7 @@ fn the_wallpaper_spawns_nothing_but_then() {
     let mut launches = Vec::new();
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !(name.starts_with("features/wallpaper/") || name == "features/wallpaper/mod.rs") {
+        if !(name.starts_with("features/wallpaper/") || name == "alpheus-config/wallpaper.rs") {
             continue;
         }
         let code = production_code_without_comments(&t);
@@ -5174,7 +5174,7 @@ fn the_wallpaper_logs_fixed_words_only() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !(name.starts_with("features/wallpaper/") || name == "features/wallpaper/mod.rs") {
+        if !(name.starts_with("features/wallpaper/") || name == "alpheus-config/wallpaper.rs") {
             continue;
         }
         let code = production_code_without_comments(&t);
@@ -5189,7 +5189,7 @@ fn the_wallpaper_logs_fixed_words_only() {
         for p in ["eprintln!(", "println!(", "dbg!(", "log::write("] {
             assert!(!code.contains(p), "{p} in {name}");
         }
-        if name != "features/wallpaper/config.rs" {
+        if name != "alpheus-config/wallpaper.rs" {
             assert!(!code.contains("format!("), "format! in {name}");
         }
         for p in [".expect(", ".unwrap()", "panic!("] {

@@ -192,7 +192,7 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
                 "a watched child with input in {name}"
             );
         }
-        if name.starts_with("features/captures/") || name.starts_with("features/wallpaper/") || name == "features/wallpaper/mod.rs" {
+        if name.starts_with("features/captures/") || name.starts_with("features/wallpaper/") || name == "alpheus-config/wallpaper.rs" {
             for p in ["kill(", "SIGINT", "SIGTERM", "SIGKILL", "pkill", "killall", "pgrep", "pidof", "/proc/"] {
                 assert!(!code.contains(p), "{p} in {name}");
             }
