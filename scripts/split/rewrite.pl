@@ -5,7 +5,8 @@
 # or `alpheus_daemon::<m>`, rewrites that path in the files, written out (`crate::log::write`) or
 # inside a grouped import (`use crate::{log, sys}` loses `log`, and gains `use alpheus_base::log;`).
 # A `crate::` line is skipped in the crate it points to (its own code keeps `crate::`) and in a
-# `tests/` folder, where `crate::` is only text inside a fixture.
+# `tests/` folder, where `crate::` is only text inside a fixture; and `<crate_ident>::` in the
+# crate's own `src/` becomes `crate::` (a file that an earlier move rewrote has come in).
 use strict;
 use warnings;
 
@@ -62,6 +63,8 @@ for my $file (@files) {
     my $text = do { local $/; <$fh> };
     close $fh;
     my $orig = $text;
+    # A path an earlier move wrote to this crate, in a file that has now come into it, is `crate::` again.
+    $text =~ s{(?<![\$\w])\Q$self\E::}{crate::}g if $file =~ m{(^|/)crates/[^/]+/src/};
     for my $r (@rules) {
         my ($old, $new) = @$r;
         next if $old =~ /^crate::/ && ($new =~ /^\Q$self\E::/ || $file =~ m{(^|/)crates/[^/]+/tests/});
