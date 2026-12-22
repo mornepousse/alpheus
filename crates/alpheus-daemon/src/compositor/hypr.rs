@@ -5,9 +5,14 @@
 //! urgency from `urgent>>` events alone.
 
 use super::{CompositorState, Toplevel, Window, Workspace};
-use crate::features::privacy::CAST_HOLD;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
+
+/// A compositor's screencast release counts only after this hold: Hyprland sends a short blip for a
+/// screenshot. See docs/decisions.md, "A compositor's screencast release counts
+/// after a one-second hold".
+pub const CAST_HOLD: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {

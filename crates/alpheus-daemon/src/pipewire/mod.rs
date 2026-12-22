@@ -5,7 +5,9 @@
 //! sink's and source's volume and label, and the default sink's and source's
 //! names.
 
-use crate::features::privacy::{self, GraphLink, GraphNode};
+// The tests name the limits through the feature that re-exports them; the move rewrites them.
+#[cfg(test)]
+use crate::features::privacy;
 use crate::system::{DeviceName, Headset, HeadsetMode, Sink, SoundState, Volume};
 use alpheus_base::log::write as log;
 use alpheus_base::text::clean;
@@ -14,15 +16,19 @@ use std::io::{self, Read};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 mod bt;
+pub(crate) mod capture;
 mod follow;
 mod graph;
+mod nodes;
 mod sound;
 mod tap;
 mod wire;
 
 use bt::BtDevice;
 pub use bt::{MAX_BT_DEVICES, MAX_PROFILES};
+pub use capture::{capture, hold, kept};
 pub use follow::{follow, follow_tapped};
+pub use nodes::{GraphLink, GraphNode};
 pub(crate) use sound::drawable;
 use sound::{Kind, Named, Node};
 pub use sound::{LABEL_MAX, MAX_SINKS, to_volume};

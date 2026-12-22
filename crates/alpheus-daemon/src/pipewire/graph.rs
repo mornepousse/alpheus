@@ -1,6 +1,8 @@
 //! The capture graph the privacy rules read, kept only by a model built for privacy.
 
+use super::capture::{MAX_LINKS, MAX_NODES};
 use super::*;
+use alpheus_vocab::vocab::Capture;
 
 /// A boolean property as pw-dump prints it: `true` or `"true"`.
 pub(super) fn flag(v: &Option<String>) -> bool {
@@ -59,7 +61,7 @@ impl Model {
                 return;
             };
             let active = info.state.as_deref().map(|s| s == "active").or(last.map(|l| l.active)).unwrap_or(false);
-            if last.is_none() && self.links.len() >= privacy::MAX_LINKS {
+            if last.is_none() && self.links.len() >= MAX_LINKS {
                 self.bound(true);
                 return;
             }
@@ -69,7 +71,7 @@ impl Model {
         // A node re-dumped with no state keeps the last one, as a link does.
         let running = info.state.as_deref().map(|s| s == "running").or_else(|| self.graph.get(&id).map(|n| n.running)).unwrap_or(false);
         let node = match info.props.media_class.as_deref() {
-            Some(class) if privacy::kept(class) => graph_node(class, running, &info.props),
+            Some(class) if kept(class) => graph_node(class, running, &info.props),
             Some(_) => {
                 self.graph.remove(&id);
                 return;
@@ -82,7 +84,7 @@ impl Model {
                 return;
             }
         };
-        if !self.graph.contains_key(&id) && self.graph.len() >= privacy::MAX_NODES {
+        if !self.graph.contains_key(&id) && self.graph.len() >= MAX_NODES {
             self.bound(false);
             return;
         }
@@ -105,8 +107,8 @@ impl Model {
         Some(if links { "privacy: graph bounded (links over 4096)" } else { "privacy: graph bounded (nodes over 1024)" })
     }
 
-    pub(super) fn held(&self) -> privacy::Capture {
-        privacy::capture(&self.graph, &self.links)
+    pub(super) fn held(&self) -> Capture {
+        capture(&self.graph, &self.links)
     }
 
     /// Nodes and links kept for privacy (tests).

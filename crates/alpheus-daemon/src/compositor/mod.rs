@@ -126,7 +126,7 @@ impl CompositorState {
 
 /// Reference state for tests: three screens, an urgent workspace with six
 /// windows, a named workspace.
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub(crate) fn example() -> CompositorState {
     let w = |name: &str, reference: &str, output: &str, windows: u16, urgent: bool, visible: bool, focused: bool| Workspace {
         name: name.into(),

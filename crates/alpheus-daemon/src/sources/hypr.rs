@@ -130,7 +130,7 @@ pub fn session(directory: &Path, publish: &mut dyn FnMut(CompositorState) -> boo
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub(crate) mod fake {
     //! Fake Hyprland: both sockets in a temporary directory, state served
     //! from the fixtures, requests received logged.

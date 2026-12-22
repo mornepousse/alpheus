@@ -14,12 +14,11 @@
 //! See: docs/features/osd.md ("Brightness"), docs/features/quick-settings.md (the brightness row),
 //! docs/configuration.md (`[osd] backlight`, `backlight_dir`).
 
-use crate::features::osd;
 use alpheus_common::theme::settings::read_capped;
 use std::path::{Path, PathBuf};
 
 use alpheus_common::radios::MAX_ENTRIES;
-use alpheus_common::radios::plain;
+use alpheus_common::radios::{parse_level, plain};
 
 /// The device directory: `wanted` when given (and only it), else the first entry in sorted order
 /// that is a directory (sysfs lists symlinks to the devices).
@@ -44,6 +43,20 @@ pub fn named_level(dir: &Path, wanted: &str) -> Option<(String, u8)> {
     named_reading(dir, wanted).map(|(name, level, _)| (name, level))
 }
 
+/// The backlight's level in percent from its `brightness` and `max_brightness` texts; None when
+/// either is not a small number, or the maximum is 0.
+pub fn brightness_percent(brightness: &str, max: &str) -> Option<u8> {
+    // `?` after a call that gives None ends the function with None: a text that is not a number.
+    let (b, m) = (parse_level(brightness)?, parse_level(max)?);
+    if m == 0 {
+        return None;
+    }
+    // A level above the maximum counts as the maximum. Adding half of `m` before dividing rounds
+    // to the nearest percent instead of down. The result is at most 100, so it always fits a `u8`.
+    let p = (u64::from(b.min(m)) * 100 + u64::from(m) / 2) / u64::from(m);
+    u8::try_from(p).ok()
+}
+
 /// `named_level` with the percent one step of the device's own scale is worth (its quantum): 1 for a
 /// maximum of 100 or more, 10 for a maximum of 10. A device that cannot show every percent reads back
 /// a level a little off the one that was set.
@@ -52,7 +65,7 @@ pub fn named_reading(dir: &Path, wanted: &str) -> Option<(String, u8, u8)> {
     let name = d.file_name()?.to_str()?.to_string();
     let brightness = read_capped(&d.join("brightness")).ok()?;
     let max = read_capped(&d.join("max_brightness")).ok()?;
-    let level = osd::brightness_percent(&brightness, &max)?;
+    let level = brightness_percent(&brightness, &max)?;
     let steps = max.trim().parse::<u32>().ok().filter(|m| *m > 0)?;
     Some((name, level, u8::try_from(100u32.div_ceil(steps)).unwrap_or(1).max(1)))
 }

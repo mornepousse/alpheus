@@ -12,6 +12,7 @@
 //! percent", "Brightness is shown on request, read once", "An OSD kind is opt-in and brings the
 //! source it reads").
 
+pub use crate::backlight::brightness_percent;
 use crate::compositor::CompositorState;
 use crate::features::media::{MediaView, truncate_title};
 use crate::features::notify::NotifyView;
@@ -553,20 +554,6 @@ pub fn describe(pill: &Pill) -> String {
         Pill::Layout(_) => "layout changed".into(),
         Pill::Track(_) => "track changed".into(),
     }
-}
-
-/// The backlight's level in percent from its `brightness` and `max_brightness` texts; None when
-/// either is not a small number, or the maximum is 0.
-pub fn brightness_percent(brightness: &str, max: &str) -> Option<u8> {
-    // `?` after a call that gives None ends the function with None: a text that is not a number.
-    let (b, m) = (parse_level(brightness)?, parse_level(max)?);
-    if m == 0 {
-        return None;
-    }
-    // A level above the maximum counts as the maximum. Adding half of `m` before dividing rounds
-    // to the nearest percent instead of down. The result is at most 100, so it always fits a `u8`.
-    let p = (u64::from(b.min(m)) * 100 + u64::from(m) / 2) / u64::from(m);
-    u8::try_from(p).ok()
 }
 
 mod app;
