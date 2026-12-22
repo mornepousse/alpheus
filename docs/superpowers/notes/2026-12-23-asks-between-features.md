@@ -120,3 +120,70 @@ reached through its routing methods. Options, none chosen:
 
 Effect on L4's end state ("one object per feature"): 2 and 3 give it, 4 gives it at a cost of
 reading the fields, 1 and 5 do not.
+
+## (d) The capture flow's `Host` child/fd handle (design only, batch L2b)
+
+Nothing here is built. L2b made `select_app` and `pick_app` leaves; the flow in `captures/app.rs`
+(742 lines, 30 `App` methods) is not, for the one reason (b) gave: it starts children and
+watches their fds. Where the flow touches the outside today:
+
+- `capture_run_tool` and `capture_record` spawn a process (`Tool`, the recorder) and keep it;
+- `capture_watch(fd, Child)` registers a calloop `Generic` source on the child's exit fd, with a
+  callback `|_, _, app: &mut App| app.capture_child_ready(child)`; `capture_unwatch` removes it;
+- `capture_grab` asks the compositor for a frame (`qh`, the screencopy manager, `shm`, the mail
+  sender for the worker thread) and `capture_timer_sync` keeps one deadline timer.
+
+A leaf cannot own those: the source's callback needs `&mut App`, which is the root. The cut is a
+small handle the root owns and lends by argument, never a field of the leaf and never a kit:
+
+```rust
+/// Children and the fds that report them: the only thing in the daemon that starts a process and
+/// registers its fd, so a leaf asks and never touches the loop.
+pub(crate) struct Children {
+    loop_handle: Option<LoopHandle<'static, App>>,
+    live: Vec<(ChildId, RegistrationToken)>,       // at most 2: a tool and a recorder
+}
+pub(crate) struct ChildId(u32);                    // the leaf's name for it: a generation, not a pid
+
+impl Children {
+    /// Watches `fd`; when it is readable the loop gives `ChildId` back through `Mail::Child`.
+    pub(crate) fn watch(&mut self, id: ChildId, fd: OwnedFd) -> bool;
+    pub(crate) fn unwatch(&mut self, id: ChildId);
+}
+```
+
+How a leaf asks and is answered, in the template's shape (an `Out` names the request, the root
+delivers, the answer comes back as an input):
+
+```rust
+// the leaf (CaptureApp), no handle, no App:
+pub(crate) enum Out { Nothing, Spawn(Argv, ChildId), Watch(OwnedFd, ChildId), Kill(ChildId),
+                      Notice(Notice), Privacy(bool), Frame(GrabAsk), Timer(Option<Instant>) }
+fn step(&mut self, step: Step, now: Instant) -> Out;           // pure: Step is already a value
+fn child_ended(&mut self, id: ChildId, exit: Option<i32>, now: Instant) -> Out;
+
+// the root (startup/route/outs.rs), one arm per request:
+Out::Watch(fd, id) => if !self.children.watch(id, fd) { out = self.capture.child_lost(id) },
+Out::Spawn(argv, id) => { let c = self.exec.spawn(argv); ... self.capture.child_started(id, c) }
+```
+
+`watch`'s source callback stays `move |_, _, app| app.capture_child_ready(id)`: a Dispatch-like glue
+(on the glue list), which calls `app.capture.child_ended(id, exit, now)` and maps the `Out`. The
+child itself (`Child`, the `Tool`/recorder handle with its process group) stays held by the leaf as
+a plain value: it is not Wayland and not the loop, only the `exit_fd` leaves it. So the handle
+owns two things, the loop handle and the tokens, and nothing about what a capture is.
+
+Two other asks remain root-only and are not part of this handle: the screencopy `Frame` request
+(needs `qh`, the manager and `shm`: `Out::Frame(GrabAsk)` is answered by a glue method, which
+returns the result as `Step::Frame`), and the deadline timer (`Timer::sync_opt`, the pattern of
+the other leaves).
+
+**Cost.** Memory: one struct of a `LoopHandle` clone (a few words) and at most two tokens,
+about 64 bytes; no allocation per capture beyond what the flow does today. Wake-ups: none new:
+the sources and the one deadline exist today, registered the same way, removed the same way; at
+rest, no source is registered. Threads: none (the worker thread's mail is unchanged). Order and
+log words are unchanged. Tokens (agent): about 90 for the flow (the 30 methods, the two child
+paths, `capture_privacy` as `Out::Privacy`, the tests moved), plus 15 for `Children` and its
+test with a fake fd (`pipe2`, no process); about 105 in all, one batch. Rule held: no kit, no
+free function over `&mut App`; the stop case (b.2) lifts only if the handle is the one place
+that registers a child's fd.
