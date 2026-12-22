@@ -11,12 +11,12 @@ use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer};
 use crate::startup::on_message;
 use crate::state::Msg;
-use crate::system::{Resources, Sample};
 use crate::wayland::App;
 use alpheus_base::clock::LocalTime;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
 use alpheus_config::config::ResourcesConfig;
+use alpheus_sources::system::{Resources, Sample};
 
 /// Runs `argv` (`[actions] resources`, as written), never waiting for it, and returns the log line
 /// to write: "resources: monitor", or `"resources: monitor could not start (<kind word>)"`. The line

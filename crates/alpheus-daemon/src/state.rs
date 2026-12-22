@@ -20,11 +20,11 @@
 
 use crate::features::privacy::Privacy;
 use crate::session_bus::icons::TrayIcon;
-use crate::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_compositor::compositor::CompositorState;
 use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_sources::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
 use alpheus_vocab::vocab::{MediaView, NotifyView, PowerState, ShieldView, TimerChip};
 use std::time::{Duration, Instant};
 
@@ -179,7 +179,7 @@ fn update<T: PartialEq>(slot: &mut Feed<T>, v: Option<T>) -> bool {
 /// What the bar draws of the sound: the sink's volume, or the source's state ("…", "–"); None
 /// without the volume module (the OSD alone keeps pw-dump running): nothing drawn, nothing to
 /// compare.
-fn sound_drawing(f: &Feed<SoundState>, drawn: bool) -> Option<Feed<Option<crate::system::Volume>>> {
+fn sound_drawing(f: &Feed<SoundState>, drawn: bool) -> Option<Feed<Option<alpheus_sources::system::Volume>>> {
     if !drawn {
         return None;
     }
@@ -306,9 +306,9 @@ impl Bar {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::system::*;
     use alpheus_common::backends::Volume;
     use alpheus_compositor::compositor::example;
+    use alpheus_sources::system::*;
 
     /// The system manager's count is kept (and says when it changed); the word that it
     /// was read again is no state and no redraw.

@@ -43,7 +43,6 @@ use crate::features::wallpaper::WallpaperConfig;
 use crate::lock;
 use crate::modules::{Needs, needs_of};
 use crate::painter::Fonts;
-use crate::pipewire::Scope;
 use crate::shell::overlay::CloseReason;
 use crate::shell::socket::Server;
 use crate::shell::socket::glue::{launcher_socket_outcome, watch_launcher_socket};
@@ -59,6 +58,7 @@ use alpheus_common::launcher_ipc;
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, ThemeSource, effective_mode, resolve_dir};
 use alpheus_config::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
+use alpheus_sources::pipewire::Scope;
 // `Scheme`: calloop's `Mode` is already in scope.
 use alpheus_common::theme::{Mode as Scheme, Roles};
 use alpheus_common::{paths, shutdown};
@@ -590,7 +590,7 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
     if want.sound {
         let tx = tx.clone();
         // Shared with the quick panel: the loop keeps a clone (`App::quick.sound_tap`).
-        let tap = Arc::new(crate::pipewire::SoundTap::new(plan.privacy));
+        let tap = Arc::new(alpheus_sources::pipewire::SoundTap::new(plan.privacy));
         state.quick.sound_tap = Some(tap.clone());
         sources::sound::start(exec.clone(), plan.scope, tap, move |s| tx.send(Mail::Bar(Msg::Sound(s))).is_ok());
     }

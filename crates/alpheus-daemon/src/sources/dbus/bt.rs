@@ -22,10 +22,10 @@ use super::bluez::{ADAPTER, DEVICE};
 use super::props::Props;
 pub use super::tap::BtTap;
 use super::{BLUEZ, Bus, under};
-use crate::pipewire::drawable;
-use crate::system::{BtAdapter, BtEntry, BtKind, BtScope, BtView};
 use alpheus_base::log::write as log;
 use alpheus_common::backends::bluetooth::adapter_blocked;
+use alpheus_sources::pipewire::drawable;
+use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtScope, BtView};
 use std::collections::BTreeMap;
 use std::io;
 
@@ -560,7 +560,7 @@ mod tests {
         let (_, v) = detail(&mut bus);
         let first = &v.nearby[0].label;
         assert!(first.starts_with("ClavierBT"), "{first:?}");
-        assert!(first.len() <= crate::pipewire::LABEL_MAX);
+        assert!(first.len() <= alpheus_sources::pipewire::LABEL_MAX);
         assert!(!first.chars().any(char::is_control));
         assert_eq!(v.nearby[1].label, "?");
     }

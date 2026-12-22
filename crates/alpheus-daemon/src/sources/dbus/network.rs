@@ -10,7 +10,7 @@
 //! See: docs/features/bar.md (the network module), docs/features/quick-settings.md.
 
 use super::{Bus, NM, optional};
-use crate::system::{Link, NetState, Reach};
+use alpheus_sources::system::{Link, NetState, Reach};
 use std::io;
 
 pub const PATH: &str = "/org/freedesktop/NetworkManager";

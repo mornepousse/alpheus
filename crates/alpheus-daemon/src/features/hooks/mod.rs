@@ -16,10 +16,10 @@ use crate::features::battery::{Battery, Charge, PowerState};
 use crate::features::privacy::Capture;
 use crate::modules::{Needs, needs_of};
 use crate::state::{Failed, Msg};
-use crate::system::{BtState, Link, NetState, Profile, ProfileState};
 use alpheus_base::text;
 use alpheus_common::theme::Mode;
 use alpheus_config::config::{HooksConfig, ModuleId, OsdConfig};
+use alpheus_sources::system::{BtState, Link, NetState, Profile, ProfileState};
 use std::time::{Duration, Instant};
 
 /// How many events there are: the length of `HookId::ALL`.

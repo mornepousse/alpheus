@@ -16,7 +16,7 @@ use crate::list::{self, Boxed};
 use crate::rfkill::Airplane;
 use crate::segments::SHIELD;
 use crate::session::Session;
-use crate::system::{HeadsetMode, Volume};
+use alpheus_sources::system::{HeadsetMode, Volume};
 
 /// The panel's cells: `WIDTH + 2` wide, the lines in the window, the separators for the painter.
 pub fn rows(live: &Live, q: &Quick) -> Boxed {

@@ -1,7 +1,7 @@
 use super::*;
-use crate::system::{Link, NetState, Reach};
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{ExecError, Output};
+use alpheus_sources::system::{Link, NetState, Reach};
 
 const URL: &str = "http://check.example/test";
 

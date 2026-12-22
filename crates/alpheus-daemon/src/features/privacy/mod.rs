@@ -12,8 +12,8 @@ use alpheus_compositor::compositor::hypr::CAST_HOLD;
 use std::borrow::Cow;
 use std::time::{Duration, Instant};
 
-pub use crate::pipewire::capture::{MAX_LINKS, MAX_NODES};
-pub use crate::pipewire::{GraphLink, GraphNode, capture, hold, kept};
+pub use alpheus_sources::pipewire::capture::{MAX_LINKS, MAX_NODES};
+pub use alpheus_sources::pipewire::{GraphLink, GraphNode, capture, hold, kept};
 pub use alpheus_vocab::vocab::{CAMERA, Capture, Indicator, MAX_NAMES, MIC, SCREEN};
 
 /// An indicator going off stays shown this long, so that a stream that renegotiates

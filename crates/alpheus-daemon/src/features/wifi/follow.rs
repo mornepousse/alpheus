@@ -11,9 +11,9 @@ use super::*;
 use crate::features::quick::spawn_logged;
 use crate::features::quick::{Quick, QuickAction};
 use crate::sources::dbus::wifi::WifiTap;
-use crate::system::{WifiScope, WifiState};
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
+use alpheus_sources::system::{WifiScope, WifiState};
 use std::time::Instant;
 
 /// An attempt on a not-saved network that outlives the panel: followed until it ends, so a failed

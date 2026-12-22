@@ -21,9 +21,9 @@ use super::dbusrs_bus::WIFI_RULES;
 use super::props::Props;
 pub use super::tap::WifiTap;
 use super::{Bus, NM, is_service_gone, network, optional};
-use crate::system::{AccessPoint, Saved, SavedWifi, Security, WifiDevice, WifiScope, WifiState};
 use alpheus_base::log::write as log;
 use alpheus_common::backends::network::valid_uuid;
+use alpheus_sources::system::{AccessPoint, Saved, SavedWifi, Security, WifiDevice, WifiScope, WifiState};
 use std::collections::BTreeMap;
 use std::io;
 

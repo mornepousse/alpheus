@@ -20,7 +20,7 @@ use super::vpn::VpnTap;
 use super::wifi::{self, WifiTap};
 use super::{BLUEZ, Bus, NM, POWER_PROFILES, SYSTEMD1, Signal, UPOWER, power, service_gone, under, units};
 use crate::features::battery::{Battery, Charge, ChargeAct, ChargeLimit, Limitable, Peripheral, PeripheralKind, PowerState};
-use crate::system::{Saved, SavedWifi};
+use alpheus_sources::system::{Saved, SavedWifi};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io;
 use std::sync::{Arc, Mutex, PoisonError};

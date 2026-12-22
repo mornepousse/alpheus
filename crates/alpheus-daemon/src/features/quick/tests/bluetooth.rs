@@ -35,7 +35,7 @@ fn focus_bluetooth_opens_the_detail() {
 fn the_bluetooth_detail_follows_its_view() {
     use crate::features::quick::bt::BtOrder;
     use crate::sources::dbus::bt_act::ActCall;
-    use crate::system::{BtAdapter, BtEntry, BtKind, BtView};
+    use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtView};
     let mut w = World::full();
     w.bluetooth = Some(BtState::On { devices: vec![] });
     let adapter = "/org/bluez/hci0";
@@ -71,7 +71,7 @@ fn the_bluetooth_detail_follows_its_view() {
 
 /// A Bluetooth view with ClavierBT paired, and Keyboard-Test nearby.
 fn clavier_view() -> BtView {
-    use crate::system::{BtAdapter, BtEntry, BtKind};
+    use alpheus_sources::system::{BtAdapter, BtEntry, BtKind};
     let entry = |n: u8, label: &str, paired: bool| BtEntry {
         path: format!("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_{n:02X}"),
         label: label.into(),

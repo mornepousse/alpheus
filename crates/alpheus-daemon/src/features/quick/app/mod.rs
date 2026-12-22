@@ -14,7 +14,6 @@ use super::taken::{
     bluez_left, open_current, opened_sound, panel_bt, panel_live, panel_vpn, panel_wifi, taken_bt, taken_headset, taken_sinks, taken_vpn,
     taken_wifi,
 };
-use crate::backlight::{self, Reread};
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::verb as notify_verb;
 use crate::features::power::{PowerAction, PowerEntry, app::countdown_log};
@@ -29,11 +28,12 @@ use crate::shell::host::{Asked, OpenAsk, PopupAsk, PopupKind, Refusal};
 use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
 use crate::sources::dbus::wifi::WifiTap;
 use crate::state::Msg;
-use crate::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
 use alpheus_config::config::{ModuleId, OsdConfig, QuickConfig};
+use alpheus_sources::backlight::{self, Reread};
+use alpheus_sources::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::path::Path;
 use std::sync::Arc;
@@ -53,7 +53,7 @@ pub(crate) struct QuickApp {
     pub(crate) timer: DeadlineTimer,
     /// Shared with the sound thread (`pipewire::SoundTap`): the panel reads the sinks at open and
     /// asks for them while open. None without a sound source.
-    pub(crate) sound_tap: Option<Arc<crate::pipewire::SoundTap>>,
+    pub(crate) sound_tap: Option<Arc<alpheus_sources::pipewire::SoundTap>>,
     /// Shared with the D-Bus thread (`sources::dbus::wifi::WifiTap`): what the open quick panel
     /// shows of the Wi-Fi. None without the quick module or the network domain.
     pub(crate) wifi_tap: Option<Arc<WifiTap>>,

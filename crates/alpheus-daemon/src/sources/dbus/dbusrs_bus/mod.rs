@@ -26,7 +26,7 @@ use super::tap::Wake;
 use super::{BUS_DRIVER, BUS_DRIVER_PATH, Bus, Domain, OBJECT_MANAGER, PROPERTIES, Signal, UPOWER, bluez, network};
 use super::{units, vpn, wifi};
 use crate::features::battery::UPOWER_PATH;
-use crate::system::Saved;
+use alpheus_sources::system::Saved;
 use dbus::Message;
 use dbus::arg::{ArgType, Iter};
 use dbus::channel::{BusType, Channel};

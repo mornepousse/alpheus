@@ -1,5 +1,5 @@
 use super::*;
-use crate::system::VpnProfile;
+use alpheus_sources::system::VpnProfile;
 
 use crate::sources::dbus::fake::{FakeBus, NM_OWNER};
 use crate::sources::dbus::props::{Prop, Props};

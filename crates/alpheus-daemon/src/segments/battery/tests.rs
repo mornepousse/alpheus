@@ -3,8 +3,8 @@
 use super::*;
 use crate::features::battery::{BatteryConfig, BatteryVisibility, Peripheral};
 use crate::layout::lay_out;
-use crate::system::{BtDevice, BtState};
 use alpheus_config::config::BarConfig;
+use alpheus_sources::system::{BtDevice, BtState};
 
 // The chip under `module_colors = "none"` (no module takes its hue), shadowing the real one.
 fn battery(f: &Feed<PowerState>, c: &BatteryConfig) -> Option<Segment> {

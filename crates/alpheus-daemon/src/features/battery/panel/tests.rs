@@ -5,8 +5,8 @@ use crate::actions::Button;
 use crate::features::battery::{Battery, Charge, PowerState};
 use crate::features::quick::{Focus, Line, QuickAction, Row, lines, shown};
 use crate::keys::Key;
-use crate::system::ProfileState;
 use alpheus_config::config::QuickConfig;
+use alpheus_sources::system::ProfileState;
 
 fn limit(limited: bool, end: Option<u8>, one_shot: bool) -> ChargeLimit {
     ChargeLimit { limited, start: Some(75), end, health: Some(87), cycles: Some(277), one_shot }
@@ -36,7 +36,7 @@ fn live<'a>(power: Option<&'a PowerState>, profile: &'a ProfileState, config: &'
 }
 
 fn profile() -> ProfileState {
-    ProfileState { active: Some(crate::system::Profile::Balanced), offered: crate::system::Profile::ALL.to_vec() }
+    ProfileState { active: Some(alpheus_sources::system::Profile::Balanced), offered: alpheus_sources::system::Profile::ALL.to_vec() }
 }
 
 #[test]

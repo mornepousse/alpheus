@@ -337,8 +337,8 @@ pub(crate) mod tests {
     use crate::features::quick::{self, Focus};
     use crate::sources::dbus::bt_act::AgentId;
     use crate::state::{Bar, Msg};
-    use crate::system::{BtAdapter, BtEntry, BtKind, BtState, BtView};
     use alpheus_config::config::BarConfig;
+    use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtState, BtView};
     use std::time::Instant;
 
     pub(crate) const HCI0: &str = "/org/bluez/hci0";

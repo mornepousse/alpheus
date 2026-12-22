@@ -1,0 +1,3 @@
+crate::system => alpheus_sources::system
+crate::backlight => alpheus_sources::backlight
+crate::pipewire => alpheus_sources::pipewire

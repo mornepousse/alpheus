@@ -6,7 +6,7 @@ use super::wifi::WifiChange;
 use super::*;
 use crate::features::battery::DISPLAY_DEVICE;
 use crate::state::Msg;
-use crate::system::*;
+use alpheus_sources::system::*;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::time::Duration;

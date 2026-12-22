@@ -4,8 +4,8 @@
 
 use super::*;
 use crate::grid::Hue;
-use crate::system::{DISKS, GpuBusy, HISTORY, NetRate, Sample};
 use alpheus_config::config::ResourceItem::{Cpu, Disk, Gpu, Memory, Net, Temperature};
+use alpheus_sources::system::{DISKS, GpuBusy, HISTORY, NetRate, Sample};
 use std::path::{Path, PathBuf};
 
 /// The text of each row, without its trailing blanks.

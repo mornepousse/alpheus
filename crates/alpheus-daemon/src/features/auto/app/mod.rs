@@ -5,16 +5,16 @@
 //! command through a shell; log a name, an address or a percentage other than the battery's.
 //! See: docs/features/auto.md
 
-use crate::backlight::named_reading;
 use crate::features::auto::{AutoShield, HeadsetPause, Order, PowerActs, PowerSaver};
 use crate::features::battery::Battery;
 use crate::features::media::{Control, Players};
 use crate::features::notify::{Incoming, Urgency};
 use crate::state::Msg;
-use crate::system::{ProfileState, SoundState};
 use alpheus_base::log::{exec_word, write as log};
 use alpheus_common::exec::Executor;
 use alpheus_config::config::BarConfig;
+use alpheus_sources::backlight::named_reading;
+use alpheus_sources::system::{ProfileState, SoundState};
 use std::time::Instant;
 
 mod night;

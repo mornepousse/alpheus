@@ -19,9 +19,9 @@
 use crate::modules::ModuleRow as _;
 use crate::segments;
 use crate::state::{Bar, Feed};
-use crate::system::{BtState, Link, NetState, Reach, SoundState};
 use alpheus_base::clock;
 use alpheus_config::config::{Binding, ModuleId, ResourceItem, Verb};
+use alpheus_sources::system::{BtState, Link, NetState, Reach, SoundState};
 
 /// The parts of a tooltip joined as one line.
 pub(crate) const JOIN: &str = " · ";

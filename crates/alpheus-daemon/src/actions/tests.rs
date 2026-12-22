@@ -2,12 +2,12 @@ use super::*;
 use crate::features::battery::{Battery, Charge, PowerState};
 use crate::features::quick::focus_of;
 use crate::state::Msg;
-use crate::system::*;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_compositor::compositor::example;
 use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_sources::system::*;
 
 #[test]
 fn only_the_timer_chips_middle_button_is_the_timers() {

@@ -6,9 +6,9 @@ use crate::session_bus::bus::testing::FakeOutbox;
 use crate::session_bus::bus::{Call, CallId};
 use crate::session_bus::codec::{Reply, Signal};
 use crate::session_bus::mpris::Mpris;
-use crate::system::{DeviceName, SoundState};
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_config::config::MediaConfig;
+use alpheus_sources::system::{DeviceName, SoundState};
 use std::time::Duration;
 
 const HEADSET: &str = "bluez_output.00_11_22_33_44_55.1";

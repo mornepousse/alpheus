@@ -10,7 +10,7 @@
 
 use super::*;
 use crate::features::battery::{self, Charging};
-use crate::system::PanelScope;
+use alpheus_sources::system::PanelScope;
 use tap::UnitsTap;
 use units::UnitsLink;
 

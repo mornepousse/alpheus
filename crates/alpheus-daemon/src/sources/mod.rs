@@ -21,10 +21,10 @@ pub use alpheus_compositor::hypr;
 pub use alpheus_compositor::mango;
 pub use alpheus_compositor::niri;
 pub use alpheus_compositor::peer;
-pub mod resources;
-pub mod sound;
-mod supervise;
 pub use alpheus_compositor::sway;
+pub use alpheus_sources::resources;
+pub use alpheus_sources::sound;
+use alpheus_sources::supervise;
 
 use alpheus_base::log::write as log;
 use alpheus_compositor::compositor::CompositorState;

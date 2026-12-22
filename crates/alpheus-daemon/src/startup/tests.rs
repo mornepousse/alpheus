@@ -1,9 +1,9 @@
 use super::*;
 use crate::features::battery::PowerState;
 use crate::sources::dbus::{Domain, SystemState, messages};
-use crate::system::*;
 use alpheus_compositor::compositor::example;
 use alpheus_config::config::{ModuleId, OsdKind, ResourcesConfig};
+use alpheus_sources::system::*;
 
 const BEFORE: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
 const AFTER: LocalTime = LocalTime { minute: 47, ..BEFORE };

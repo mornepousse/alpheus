@@ -11,9 +11,9 @@ use crate::keys::Key;
 use crate::list::{self, Boxed, Graph, Row, Series};
 use crate::segments::{CPU, DOWNLOAD, GPU, HARDDISK, HOT, MEMORY, THERMOMETER, UPLOAD, icon_style, rate};
 use crate::shell::popup::PopupPointer;
-use crate::system::{DISKS, HISTORY, History, Resources, Sample};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::config::{ResourceItem, ResourcesConfig};
+use alpheus_sources::system::{DISKS, HISTORY, History, Resources, Sample};
 use std::path::Path;
 
 /// A row's cells, its pad cell at each end included: 40 cells; the column positions

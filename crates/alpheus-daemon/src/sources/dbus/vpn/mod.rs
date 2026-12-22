@@ -15,10 +15,10 @@ use super::props::Props;
 pub use super::tap::VpnTap;
 use super::wifi::MAX_SAVED;
 use super::{Bus, NM, is_service_gone, network, optional};
-use crate::system::{ActiveVpn, Saved, VpnKind, VpnProfile, VpnScope, VpnState};
 use alpheus_base::log::write as log;
 use alpheus_base::text;
 use alpheus_common::backends::network::valid_uuid;
+use alpheus_sources::system::{ActiveVpn, Saved, VpnKind, VpnProfile, VpnScope, VpnState};
 use std::collections::BTreeMap;
 use std::io;
 

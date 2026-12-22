@@ -10,7 +10,7 @@
 use crate::features::notify::action;
 use crate::features::notify::{Incoming, Urgency};
 use crate::state::Feed;
-use crate::system::{Link, NetState, Reach};
+use alpheus_sources::system::{Link, NetState, Reach};
 
 mod app;
 #[cfg(test)]

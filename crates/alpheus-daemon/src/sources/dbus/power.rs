@@ -11,7 +11,7 @@
 //! (`power_profile`).
 
 use super::{Bus, POWER_PROFILES};
-use crate::system::{Profile, ProfileState};
+use alpheus_sources::system::{Profile, ProfileState};
 use std::io;
 
 pub const PATH: &str = "/net/hadess/PowerProfiles";

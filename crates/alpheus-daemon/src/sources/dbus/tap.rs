@@ -16,7 +16,7 @@
 //! See: docs/features/quick-settings.md ("The reads on the D-Bus thread"), docs/decisions.md ("The
 //! quick panel reads the sink list through a shared tap").
 
-use crate::system::PanelScope;
+use alpheus_sources::system::PanelScope;
 use std::io::{self, Read, Write};
 use std::os::fd::{AsRawFd, RawFd};
 use std::os::unix::net::UnixStream;

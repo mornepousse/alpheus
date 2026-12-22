@@ -2,7 +2,7 @@
 //! backlight's level. No Wayland, no file, no clock: each test passes the time it wants.
 
 use super::*;
-use crate::system::BtDevice;
+use alpheus_sources::system::BtDevice;
 
 const OUT: &str = "alsa_output.desk";
 const IN: &str = "alsa_input.desk";
@@ -212,7 +212,7 @@ fn the_card_survives_a_default_named_before_its_node_or_its_volume() {
     for (order, deltas) in [("named first", [meta, bare, full]), ("volume last", [bare, meta, full])] {
         let mut seen = Vec::new();
         let text = format!("{INITIAL}{}\n{}\n{}\n", deltas[0], deltas[1], deltas[2]);
-        let _ = crate::pipewire::follow(text.as_bytes(), crate::pipewire::Scope::Osd, &mut |s| {
+        let _ = alpheus_sources::pipewire::follow(text.as_bytes(), alpheus_sources::pipewire::Scope::Osd, &mut |s| {
             seen.push(s);
             true
         });

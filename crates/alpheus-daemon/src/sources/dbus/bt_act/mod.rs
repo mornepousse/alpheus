@@ -23,7 +23,7 @@
 //! Bluetooth acting connection opens with one blocking connect and asks for BlueZ's owner itself").
 
 use super::{BLUEZ, BUS_DRIVER, BUS_DRIVER_PATH, PROPERTIES};
-use crate::pipewire::drawable;
+use alpheus_sources::pipewire::drawable;
 use dbus::Message;
 use dbus::arg::Variant;
 use dbus::channel::{BusType, Channel};

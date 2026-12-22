@@ -7,8 +7,8 @@ use crate::features::quick::Line;
 use crate::features::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::grid::{Grid, Style, text_width};
 use crate::keys::Key;
-use crate::system::{ActiveVpn, VpnProfile};
 use alpheus_config::config::QuickConfig;
+use alpheus_sources::system::{ActiveVpn, VpnProfile};
 use std::time::Duration;
 
 const S: Duration = Duration::from_secs(1);

@@ -11,7 +11,7 @@
 //! ("How it talks to BlueZ").
 
 use super::{BLUEZ, Bus};
-use crate::system::{BtDevice, BtState};
+use alpheus_sources::system::{BtDevice, BtState};
 use std::io;
 
 pub const ADAPTER: &str = "org.bluez.Adapter1";

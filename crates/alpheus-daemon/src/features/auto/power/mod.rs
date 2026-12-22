@@ -7,7 +7,7 @@
 
 use crate::features::battery::{Battery, Charge};
 use crate::features::quick::BRIGHTNESS_MIN;
-use crate::system::{Profile, ProfileState};
+use alpheus_sources::system::{Profile, ProfileState};
 
 /// What a battery reading makes the glue do.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

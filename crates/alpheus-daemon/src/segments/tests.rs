@@ -8,10 +8,10 @@ use crate::modules::ModuleRow as _;
 use crate::session_bus::ItemKey;
 use crate::session_bus::icons::{DISCORD, STEAM, TELEGRAM};
 use crate::state::{Bar, Msg};
-use crate::system::{BtDevice, NetRate, Reach, Resources, Sample, Volume};
 use alpheus_base::clock::LocalTime;
 use alpheus_compositor::compositor::example;
 use alpheus_config::config::{BarConfig, KeyboardConfig, ResourceItem, ResourcesConfig};
+use alpheus_sources::system::{BtDevice, NetRate, Reach, Resources, Sample, Volume};
 
 // The segments under `module_colors = "none"` (no module takes its hue), shadowing the real ones: the
 // tests of the modules' own shapes stay as they were; the hue tests call `super::…` with a setting.
@@ -833,7 +833,7 @@ fn the_bar_shows_the_fullest_disk() {
     let s = Sample { disks: [Some(40), Some(87), None, None], ..Sample::default() };
     let (t, _) = items(&resources_with(s), &[ResourceItem::Disk], ModuleColors::None).unwrap();
     assert_eq!(t, "\u{f02ca} 87%");
-    let s = Sample { cpu: Some(12), disks: [None; crate::system::DISKS], ..Sample::default() };
+    let s = Sample { cpu: Some(12), disks: [None; alpheus_sources::system::DISKS], ..Sample::default() };
     let (t, _) = items(&resources_with(s), &[ResourceItem::Cpu, ResourceItem::Disk], ModuleColors::None).unwrap();
     assert_eq!(t, "\u{f061a} 12%", "no reading, no disk figure");
 }
@@ -859,7 +859,7 @@ fn the_gpu_errs_from_85() {
 
 #[test]
 fn the_bar_shows_gpu_usage_then_both() {
-    use crate::system::GpuBusy;
+    use alpheus_sources::system::GpuBusy;
     let busy = Some(GpuBusy { percent: 23, idle_based: false });
     let s = Sample { gpu_busy: busy, ..Sample::default() };
     let (t, _) = items(&resources_with(s), &[ResourceItem::Gpu], ModuleColors::None).unwrap();

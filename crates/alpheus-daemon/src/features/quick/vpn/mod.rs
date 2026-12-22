@@ -13,8 +13,8 @@ pub use crate::features::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
 use crate::session;
-use crate::system::{VpnKind, VpnProfile, VpnScope, VpnState};
 use alpheus_config::config::QuickConfig;
+use alpheus_sources::system::{VpnKind, VpnProfile, VpnScope, VpnState};
 use std::time::Instant;
 
 /// The most profiles the detail lists.

@@ -4,7 +4,7 @@
 use super::*;
 use crate::features::quick::{WIDTH, argv};
 use crate::session::{self, CONFIRM, CONFIRM_AFTER};
-use crate::system::BtDevice;
+use alpheus_sources::system::BtDevice;
 
 const ADAPTER: &str = "/org/bluez/hci0";
 

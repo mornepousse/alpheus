@@ -9,10 +9,10 @@ use crate::features::wifi::{Attempt, Pick, Wifi};
 use crate::keys::Key;
 use crate::shell::run;
 use crate::state::Bar;
-use crate::system::{BtView, Headset, Sink, SoundState, Volume, VpnState, WifiState};
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_config::config::{BarConfig, QuickConfig};
+use alpheus_sources::system::{BtView, Headset, Sink, SoundState, Volume, VpnState, WifiState};
 
 /// Closing the panel lets the D-Bus thread go back to reading nothing, unless
 /// an attempt on a new network is still followed: then the detail's reading stays, so a failed
@@ -244,7 +244,7 @@ fn an_empty_model_at_open_leaves_the_bar_alone() {
 /// Bureau-Test (WPA2) and Cafe-Libre, Labo-Test (open) around, the device disconnected, no
 /// profile saved (fictional networks).
 fn wifi_around() -> WifiState {
-    use crate::system::{AccessPoint, Security, WifiDevice};
+    use alpheus_sources::system::{AccessPoint, Security, WifiDevice};
     let ap = |s: &str, security| AccessPoint { ssid: s.as_bytes().to_vec(), strength: 60, security };
     WifiState {
         enabled: true,
@@ -339,7 +339,7 @@ fn an_nmcli_never_started_ends_the_attempt_at_once() {
 
 /// A Bluetooth headset on its Hi-Fi profile.
 fn a_bluetooth_headset() -> Option<Headset> {
-    Some(Headset { device: 61, label: "CasqueBT".into(), active: crate::system::HeadsetMode::HiFi, hifi: 1, mic: 3 })
+    Some(Headset { device: 61, label: "CasqueBT".into(), active: alpheus_sources::system::HeadsetMode::HiFi, hifi: 1, mic: 3 })
 }
 
 /// The headset goes to the open panel, never the bar.
@@ -368,7 +368,7 @@ fn the_headset_goes_to_the_panel_never_the_bar() {
 }
 
 use crate::features::quick::bt_app::tests::{HCI0, bar_bt_on, bt_view};
-use crate::system::BtScope;
+use alpheus_sources::system::BtScope;
 
 /// A Bluetooth view goes to the open panel; the message left for the
 /// bar carries nothing.
@@ -458,7 +458,7 @@ fn a_do_not_disturb_choice_becomes_the_request_the_command_line_sends() {
 }
 
 fn vpn_around() -> VpnState {
-    use crate::system::{VpnKind, VpnProfile, VpnState};
+    use alpheus_sources::system::{VpnKind, VpnProfile, VpnState};
     VpnState {
         profiles: vec![VpnProfile {
             uuid: "00000000-0000-4000-8000-000000000001".into(),
