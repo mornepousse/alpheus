@@ -147,7 +147,8 @@ words. Code leaves it by scripted moves, folder by folder; the compiler then hol
 because a crate's `Cargo.toml` names only crates below it.
 
 **What is true today, and what is the target.** Wave A has begun: `alpheus-base` holds the
-daemon's `log`, `sys`, `clock`, `text` and `nonblocking`, and `alpheus-config` exists, still empty;
+daemon's `log`, `state_file`, `sys`, `inotify`, `clock`, `text` and `nonblocking`, and `alpheus-config`
+holds `config/`, the launcher's, the tools' and the wallpaper's configuration;
 the rest of the daemon is one crate, laid out as "The daemon's codemap" says, and the judge crate
 `alpheus-vocab` holds the views and asks the bar's model names (`PaintCtx` stays with the popup
 host, since it names a paint type; the privacy merge stays in its feature, named by `state.rs`
@@ -166,6 +167,20 @@ after its wave is a finding.
 | D | notify (with failed), shield (with auto), timer, quick (with Wi-Fi) | target |
 | E | clipboard, captures | target |
 | F | `alpheus-launcher-kit`, the launcher, wallpaper, tools, notes; the close-out | target |
+
+**The debt wave A leaves**, listed by its review, each with the wave that pays it:
+
+- the daemon's `lib.rs` still re-exports what moved, so the old paths compile: `pub use
+  alpheus_config::config` and `pub use alpheus_base::{clock, log, state_file}`, and
+  `features/launcher/mod.rs` keeps `pub use alpheus_config::launcher as config`. These shims go in
+  wave F (the close-out), when the callers name the crates themselves;
+- the bar still names a feature: `state.rs` and `segments/mod.rs` import
+  `features::privacy::Privacy`. The cut is wave B's, when `alpheus-bar` is made and the merge is
+  fed to it;
+- the battery chip sits in `segments/battery`, in the bar, and not with the battery leaf: it moves
+  with `segments/` to `alpheus-bar` in wave B, and is the battery leaf's to take or leave in wave C;
+- `alpheus-base` names `alpheus-common` (and `unicode-normalization`, `unicode-width` for `text`
+  and `width`), not std and libc alone as first planned: `nonblocking` wraps common's executor.
 
 Each wave ends in a tag, one review of its whole diff and a **real-use stop**: the owner runs the
 daemon built at the wave's end on his session and says go before the next wave starts. No agent
@@ -599,8 +614,11 @@ batch X)" means the rule is written and its test comes with that batch.
    `QueueHandle<App>` parameter), in a listed file. `features_name_app_only_in_glue`, a text
    ratchet over a shrinking list that counts every occurrence of the words `App` and `wayland`
    (not lines, so a second `App` on a line costs too; the methods of an `impl App` block are held
-   per file by `app_gets_no_new_method`): 345 occurrences in 67 files outside the glue, 20 files
-   hold glue; launcher 58, quick 35, settings 22, clipboard 20 and notify 20 heaviest. (enforced; each
+   per file by `app_gets_no_new_method`): 282 occurrences in 63 files outside the glue, 20 files
+   hold glue; launcher 58, quick 35, settings 22, notify 20 and captures 16 heaviest (measured on
+   2026-12-23, after voice went; the ratchet's list is the code's count to the unit, so its sum is
+   the figure: `awk -F'[(,)]' '/APP_NAMED_BY_FILE/{a=1;next} /^\];/{a=0} a&&NF>2{s+=$3;n++} END{print s, n}'
+   crates/alpheus-daemon/tests/ratchets/features_name_app_lists.rs`). (enforced; each
    leaf batch shrinks the list) `app_is_never_renamed` makes the count sound: no `use ... as`, no
    `type X = ...App`, anywhere in the daemon (a wall, zero today).
    **I1b. A feature never touches another feature's state**: no access to another feature's
