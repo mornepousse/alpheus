@@ -1,5 +1,5 @@
 use super::*;
-use crate::features::launcher::LauncherConfig;
+use crate::features::launcher::config::LauncherConfig;
 
 fn parse(text: &str) -> Result<LauncherConfig, String> {
     LauncherConfig::from_text(text)

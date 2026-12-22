@@ -1,5 +1,5 @@
 use super::*;
-use crate::features::launcher::testing::TempDir;
+use alpheus_base::testing::TempDir;
 use alpheus_common::temp_path::TempPath;
 
 /// The configuration reference's `launcher.toml` block (the one holding the Tools menu's keys)
