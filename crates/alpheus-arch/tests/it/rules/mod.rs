@@ -104,8 +104,10 @@ pub fn pin_fault(pin: &str, index: &Index, suites: &[(String, String, String)]) 
     };
     let Some(found) = index.get(name) else { return Some(format!("{pin}: no #[test] fn {name} in the workspace")) };
     let here: Vec<&Located> = found.iter().filter(|l| l.path == path).collect();
-    let candidates: Vec<&Located> = if here.is_empty() { found.iter().collect() } else { here };
-    let runs = candidates.iter().any(|l| !l.ignored || runs_ignored(l, name, suites));
+    if here.is_empty() {
+        return Some(format!("{pin}: no #[test] fn {name} in {path}"));
+    }
+    let runs = here.iter().any(|l| !l.ignored || runs_ignored(l, name, suites));
     (!runs).then(|| format!("{pin}: ignored and in no suite of tests/ignored.sh"))
 }
 
@@ -186,7 +188,13 @@ fn the_rule_checks_bite() {
     let suites = ignored_suites("table() {\n\tcat <<'TABLE'\nx heavy debug - - -\nTABLE\n}");
     assert_eq!(suites, [("x".into(), "heavy".into(), "-".into())]);
     assert!(pin_fault("test:crates/x/src/a.rs::real", &index, &suites).is_none());
-    for bad in ["test:crates/x/src/a.rs::helper", "test:crates/x/src/a.rs::ghost", "test:crates/x/src/a.rs::off", "real"] {
+    for bad in [
+        "test:crates/x/src/a.rs::helper",
+        "test:crates/x/src/a.rs::ghost",
+        "test:crates/x/src/a.rs::off",
+        "real",
+        "test:crates/x/src/b.rs::real",
+    ] {
         assert!(pin_fault(bad, &index, &suites).is_some(), "{bad}");
     }
     let heavy = Located { path: "crates/x/tests/heavy/main.rs".into(), ignored: true };
