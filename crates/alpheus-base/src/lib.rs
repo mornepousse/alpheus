@@ -5,5 +5,7 @@ pub mod log;
 pub mod nonblocking;
 pub mod state_file;
 pub mod sys;
+#[cfg(any(test, feature = "testing"))]
+pub mod testing;
 pub mod text;
 pub mod width;

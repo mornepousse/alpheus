@@ -13,6 +13,7 @@ serde.workspace = true
 toml.workspace = true
 
 [dev-dependencies]
+alpheus-base = { workspace = true, features = ["testing"] }
 alpheus-common = { workspace = true, features = ["testing"] }
 
 [lints]

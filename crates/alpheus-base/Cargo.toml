@@ -6,6 +6,10 @@ rust-version.workspace = true
 license.workspace = true
 description = "The daemon's plain helpers: nothing that names a feature, a surface, a bus or a protocol."
 
+[features]
+# Test helpers (testing::TempDir) for the tests of the crates above; never in a binary.
+testing = []
+
 [dependencies]
 alpheus-common.workspace = true
 libc.workspace = true
