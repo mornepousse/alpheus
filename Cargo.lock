@@ -54,6 +54,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-base"
+version = "0.4.11"
+dependencies = [
+ "alpheus-common",
+ "libc",
+]
+
+[[package]]
 name = "alpheus-card"
 version = "0.4.11"
 dependencies = [
@@ -88,6 +96,7 @@ dependencies = [
 name = "alpheus-daemon"
 version = "0.4.11"
 dependencies = [
+ "alpheus-base",
  "alpheus-card",
  "alpheus-common",
  "alpheus-keyring-prompt",

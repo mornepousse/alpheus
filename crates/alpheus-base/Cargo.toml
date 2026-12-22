@@ -1,0 +1,14 @@
+[package]
+name = "alpheus-base"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The daemon's plain helpers: nothing that names a feature, a surface, a bus or a protocol."
+
+[dependencies]
+alpheus-common.workspace = true
+libc.workspace = true
+
+[lints]
+workspace = true

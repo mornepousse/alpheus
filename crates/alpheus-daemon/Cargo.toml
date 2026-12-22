@@ -12,6 +12,7 @@ name = "alpheus-demon"
 path = "src/main.rs"
 
 [dependencies]
+alpheus-base.workspace = true
 alpheus-common.workspace = true
 alpheus-paint.workspace = true
 alpheus-surface.workspace = true
