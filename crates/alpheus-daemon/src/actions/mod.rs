@@ -29,6 +29,7 @@ use crate::compositor::Workspace;
 use crate::config::{Binding, ModuleId, Verb};
 use crate::features::media::Control;
 use crate::grid::{Grid, Target};
+use crate::modules::ModuleRow as _;
 use crate::painter::column_under;
 use crate::session_bus::{Gesture, Orientation};
 use crate::shell::popup::ModulePopup;

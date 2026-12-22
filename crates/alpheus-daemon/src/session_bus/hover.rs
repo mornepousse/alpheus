@@ -18,6 +18,7 @@
 
 use crate::config::ModuleId;
 use crate::grid::{Grid, Style, Target, text_width, truncate};
+use crate::modules::ModuleRow as _;
 use crate::session_bus::ItemKey;
 use crate::shell::popup::Anchor;
 use alpheus_base::text::clean;

@@ -30,6 +30,7 @@ use crate::compositor::{CompositorState, Workspace};
 use crate::config::ModuleId;
 use crate::grid::{Grid, Hue, Style, Target, text_width, truncate};
 pub use crate::grid::{Group, GroupKind};
+use crate::modules::ModuleRow as _;
 use crate::state::{Bar, Feed};
 use crate::{icons, segments};
 use alpheus_base::clock;

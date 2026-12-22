@@ -6,6 +6,7 @@ use crate::features::notify::NotifyView;
 use crate::features::privacy::{Capture, Indicator};
 use crate::grid::Grid;
 use crate::layout::lay_out;
+use crate::modules::ModuleRow as _;
 use crate::session_bus::ItemKey;
 use crate::session_bus::icons::{DISCORD, STEAM, TELEGRAM};
 use crate::state::{Bar, Msg};

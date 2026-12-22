@@ -45,6 +45,7 @@ use crate::features::quick::Quick;
 use crate::grid::Target;
 use crate::keys::{self, Key, Mods};
 use crate::list::Boxed;
+use crate::modules::ModuleRow as _;
 #[cfg(test)]
 use crate::painter::Frame;
 use crate::painter::{FrameInk, GridPaint};

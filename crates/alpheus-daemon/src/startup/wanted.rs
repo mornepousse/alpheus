@@ -4,6 +4,7 @@
 //! See: docs/ARCHITECTURE.md ("The core").
 
 use super::*;
+use crate::modules::NeedsOf as _;
 
 /// The sources this bar.toml needs: a module that isn't shown costs nothing
 /// (no thread, no child process, no timer).

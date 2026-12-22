@@ -29,9 +29,15 @@ use crate::tooltips;
 
 pub(crate) use crate::config::Needs;
 
-impl Needs {
+/// `Needs::of`: the needs are the config tree's type, which knows no module's row, so the sum over
+/// `MODULES` is this trait's.
+pub(crate) trait NeedsOf {
     /// What `modules` ask for together.
-    pub(crate) fn of(modules: &[ModuleId]) -> Needs {
+    fn of(modules: &[ModuleId]) -> Needs;
+}
+
+impl NeedsOf for Needs {
+    fn of(modules: &[ModuleId]) -> Needs {
         modules.iter().fold(Needs::NONE, |n, m| n.or(m.spec().needs))
     }
 }
@@ -77,8 +83,15 @@ pub(crate) struct ModuleSpec {
     pub tooltip: Option<fn(&Bar) -> Option<String>>,
 }
 
-impl ModuleId {
-    pub(crate) const fn spec(self) -> &'static ModuleSpec {
+/// `ModuleId::spec`: the id is the config tree's type, the table is here, so the lookup is this
+/// trait's.
+pub(crate) trait ModuleRow {
+    /// The module's row of `MODULES`.
+    fn spec(self) -> &'static ModuleSpec;
+}
+
+impl ModuleRow for ModuleId {
+    fn spec(self) -> &'static ModuleSpec {
         &MODULES[self as usize]
     }
 }
