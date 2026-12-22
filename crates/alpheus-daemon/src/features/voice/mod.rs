@@ -3,7 +3,6 @@
 
 mod app;
 mod argv;
-mod config;
 mod dictation;
 mod files;
 mod lexicon;
@@ -13,60 +12,13 @@ mod settings;
 mod split;
 pub(crate) mod surface;
 
+pub use crate::config::{Feed, Speed, SpeedAt, VoiceArg, VoiceConfig, VoiceEntry};
 use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb};
 pub(crate) use app::{Source, VoiceApp, read_text, request};
-pub use config::{VoiceArg, VoiceConfig, VoiceEntry};
 pub use files::remove_stale;
 pub use lexicon::{Lexicon, LexiconError, load as load_lexicon};
-use serde::{Deserialize, Deserializer};
 pub use split::{MAX_PIECE, cut, sentences};
 use std::time::{Duration, Instant};
-
-/// A speed in hundredths (`150` is ×1.5), 50 to 300 once checked.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Speed(pub u16);
-
-impl Speed {
-    /// One step of ±0.25, clamped to 0.5..=3.0.
-    pub fn step(self, faster: bool) -> Speed {
-        let n = if faster { self.0.saturating_add(25) } else { self.0.saturating_sub(25) };
-        Speed(n.clamp(50, 300))
-    }
-
-    /// The decimal written for `{speed}`: `1.5`, `1.25`, `1.0`.
-    pub fn text(self) -> String {
-        let (whole, hundredths) = (self.0 / 100, self.0 % 100);
-        match hundredths {
-            0 => format!("{whole}.0"),
-            h if h % 10 == 0 => format!("{whole}.{}", h / 10),
-            h => format!("{whole}.{h:02}"),
-        }
-    }
-}
-
-/// Read as a float; bounds are `VoiceConfig::checked`'s, so a wrong value names its key.
-impl<'de> Deserialize<'de> for Speed {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Speed, D::Error> {
-        let f = f64::deserialize(d)?;
-        Ok(Speed((f * 100.0).round().clamp(0.0, f64::from(u16::MAX)) as u16))
-    }
-}
-
-/// Where `{speed}` is written.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SpeedAt {
-    Engine,
-    Player,
-    Nowhere,
-}
-
-/// How the engine is run: one run per sentence (`{out}`), or one engine per reading fed a sentence
-/// a line at a time (`{dir}`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Feed {
-    PerSentence,
-    Lines,
-}
 
 /// What the read key does: start a reading, replace the one going with a newer selection, or stop it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

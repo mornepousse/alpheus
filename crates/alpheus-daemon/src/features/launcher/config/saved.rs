@@ -4,7 +4,7 @@
 //! The saved values are held by the daemon (`SettingsApp.saved.launcher`): no settings file is read here.
 
 use super::LauncherConfig;
-use crate::features::settings::Stale;
+use crate::config::Stale;
 use alpheus_common::settings::keys::{File, KEYS};
 use std::path::Path;
 use toml::{Table, Value};

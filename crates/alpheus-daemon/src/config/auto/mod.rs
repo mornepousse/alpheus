@@ -1,7 +1,7 @@
 //! `[auto]`: which automatic behaviours are on. Every key is absent by default.
 
+use crate::config::Needs;
 use crate::config::{QuickConfig, ShieldConfig};
-use crate::modules::Needs;
 use serde::Deserialize;
 
 /// `[auto]`, as the bar keeps it (`checked`).

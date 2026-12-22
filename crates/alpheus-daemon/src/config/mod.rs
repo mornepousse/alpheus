@@ -156,13 +156,7 @@
 //! See: docs/configuration.md (every key, its default and its bounds, written from this file),
 //! docs/features/*.md ("Configuration" of each feature), docs/cli.md (when each file is read).
 
-use crate::features::auto::AutoConfig;
-use crate::features::battery::BatteryConfig;
-use crate::features::portal::{NetworkConfig, check_network};
-use crate::features::voice::VoiceConfig;
 use crate::grid::text_width;
-use crate::modules::Needs;
-use crate::system::DISKS;
 use alpheus_base::clock;
 use serde::Deserialize;
 use serde::de::IntoDeserializer;
@@ -171,7 +165,18 @@ use std::path::{Path, PathBuf};
 use toml::de::DeTable;
 
 mod assemble;
+mod auto;
+pub use auto::{AutoConfig, NightLightConfig, Place, ShieldAuto};
+mod battery;
+pub use battery::{BatteryConfig, BatteryVisibility};
+mod network;
+pub use network::NetworkConfig;
+pub(crate) use network::check_network;
+mod voice;
+pub use voice::{Feed, Speed, SpeedAt, VoiceArg, VoiceConfig, VoiceEntry};
+mod needs;
 pub(crate) use assemble::{Raw, finish, get_key, set_key};
+pub(crate) use needs::Needs;
 mod bindings;
 pub use bindings::*;
 mod resources;
@@ -185,82 +190,10 @@ pub use quick::*;
 mod timer;
 pub use timer::*;
 
-/// The bar's modules, left to right by default: `[bar] modules` both orders the bar and
-/// says which daemon features run at all, so the OSD, the quick panel and the screens are named
-/// here although they draw no segment. An unknown name is an error when the file is read.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum ModuleId {
-    /// The launcher's button (opens the launcher on a left click).
-    Launcher,
-    Workspaces,
-    Window,
-    /// The keyboard layout and the compositor's bind mode, display only. Opt-in: not in the
-    /// default `modules` (`ModuleId::defaults`).
-    Keyboard,
-    Media,
-    /// The privacy indicators: who holds the microphone, the camera or the screen.
-    Privacy,
-    /// Shield mode: a green glyph drawn only while the mode is on; its row and
-    /// detail live in the quick panel.
-    Shield,
-    /// The failed-units count: `󰀦 N` when a unit of the system or the user
-    /// manager is in the failed state; nothing at 0. A left click opens the control center's Diagnostics tab.
-    Failed,
-    Volume,
-    Network,
-    Bluetooth,
-    Battery,
-    Resources,
-    Tray,
-    Notifications,
-    /// The on-screen display: volume, microphone and brightness in a pill at the bottom
-    /// of the focused output. No segment in the bar.
-    Osd,
-    /// The quick settings panel: opened by a left click on the volume, network or
-    /// Bluetooth module, or `alpheus-launch --quick`. No segment in the bar.
-    Quick,
-    /// The screens: read and changed through the output management protocol, the
-    /// matching profile applied on hotplug. No segment in the bar.
-    Displays,
-    /// The focus timer: a chip with a countdown, a Pomodoro or a stopwatch, a popup
-    /// under it and `alpheus-launch --timer`. One dim glyph at rest unless `[timer] idle = "hidden"`.
-    Timer,
-    Clock,
-    /// The power button: ⏻ at the bar's end, a left click opens its menu with
-    /// `[quick]`'s lock, logout, reboot and poweroff. No segment when all four are empty.
-    Power,
-}
-
-impl ModuleId {
-    /// Every module, in `modules::MODULES`' order (the default bar, left to right).
-    pub const ALL: [ModuleId; crate::modules::COUNT] = {
-        let mut all = [ModuleId::Launcher; crate::modules::COUNT];
-        let mut i = 0;
-        while i < all.len() {
-            all[i] = crate::modules::MODULES[i].id;
-            i += 1;
-        }
-        all
-    };
-
-    /// Name in bar.toml.
-    pub fn name(self) -> &'static str {
-        self.spec().name
-    }
-
-    /// The modules of a `bar.toml` without `modules`: every one in `ALL`'s order but the opt-in
-    /// keyboard, which a user names (it makes the compositor source read the layout).
-    pub fn defaults() -> Vec<ModuleId> {
-        ModuleId::ALL.into_iter().filter(|m| *m != ModuleId::Keyboard).collect()
-    }
-
-    /// Whether `[bindings.<module>]` may name it: every module that draws a segment, except the
-    /// workspaces and the tray, whose zones are per item, and the quick button, which has the one rule.
-    pub fn bindable(self) -> bool {
-        !matches!(self, ModuleId::Workspaces | ModuleId::Tray | ModuleId::Osd | ModuleId::Quick | ModuleId::Displays)
-    }
-}
+mod module;
+mod stale;
+pub use module::ModuleId;
+pub use stale::Stale;
 
 pub use alpheus_common::config::font::FontConfig;
 

@@ -3,15 +3,8 @@
 //! passes (a bound moved, a module gone) is dropped alone and reported by key.
 
 use super::file::Saved;
-use crate::config::{BarConfig, Raw, finish, set_key};
+use crate::config::{BarConfig, Raw, Stale, finish, set_key};
 use alpheus_common::settings::keys::{File, KEYS};
-
-/// A saved value that was not applied, and the words of the check that refused it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Stale {
-    pub key: &'static str,
-    pub words: String,
-}
 
 /// `base` with the saved bar keys laid over it, and the keys that did not pass. The launcher's and
 /// the theme's keys are laid over their own files by their own readers.

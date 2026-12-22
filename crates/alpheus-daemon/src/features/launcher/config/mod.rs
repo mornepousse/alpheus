@@ -12,8 +12,8 @@ mod symbols;
 mod tests;
 
 use crate::config::with_line;
-use crate::features::tools::ToolsConfig;
-use crate::features::wallpaper::{self, WallpaperConfig};
+use crate::features::tools::config::ToolsConfig;
+use crate::features::wallpaper::config::{WallpaperConfig, validate as validate_wallpaper};
 use alpheus_common::config::terminals::Terminals;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -183,7 +183,7 @@ impl LauncherConfig {
     /// - recent_files ≤ RECENT_MAX, query_history ≤ QUERIES_MAX, file_actions: `FilesConfig::checked`;
     /// - sources: `check_sources`;
     /// - tools: `ToolsConfig::checked` on the whole file, (its notes go to `notes`);
-    /// - wallpaper: `wallpaper::validate`.
+    /// - wallpaper: `wallpaper::config::validate`.
     pub fn from_text(s: &str) -> Result<LauncherConfig, String> {
         let mut r: Raw = toml::from_str(s).map_err(|e| with_line(s, &e))?;
         let mut notes = Vec::new();
@@ -214,7 +214,7 @@ impl LauncherConfig {
         check_sources(&r.sources)?;
         // Everything the file holds is checked, then the bounds cut.
         let tools = r.tools.checked(&mut |n| notes.push(n.to_string()))?;
-        wallpaper::validate(&r.wallpaper)?;
+        validate_wallpaper(&r.wallpaper)?;
         Ok(LauncherConfig {
             terminal: r.terminal,
             terminal_hold: r.terminal_hold,

@@ -32,9 +32,10 @@ pub mod overlay;
 mod tests;
 mod theme;
 
+pub use crate::config::Stale;
 pub(crate) use app::request as settings_request;
 pub use file::{ReadFile, Saved, parse, print, read, write};
-pub use overlay::{Stale, overlay};
+pub use overlay::overlay;
 
 /// How a change reached what is running.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
