@@ -24,19 +24,19 @@
 //! See: docs/features/media.md, docs/features/notifications.md, docs/features/themes.md,
 //! docs/features/failed.md, docs/features/tray.md, docs/ARCHITECTURE.md ("Threads").
 
+use super::appearance::Appearance;
 use super::bus::{CallError, CallId, Incoming, Message, SessionBus, refusal};
 use super::codec::{self, Reply, Signal};
 use super::host::Item;
 use super::menu_session::MenuSession;
 use super::mpris::{Mpris, ViewFn};
-use super::notifications::{self, Notifications};
+use super::notifications::{self, Centre, Notifications};
 pub use super::output::BusOutput;
 use super::router::{Role, Tray};
-use super::{Gesture, ItemKey};
-use super::appearance::Appearance;
 use super::user_units::UserUnits;
+use super::{Gesture, ItemKey};
 use alpheus_common::theme::Mode;
-use alpheus_config::config::{MediaConfig, NotificationsConfig};
+use alpheus_config::config::MediaConfig;
 
 use std::io;
 use std::os::fd::OwnedFd;
@@ -70,7 +70,16 @@ pub struct SessionConn {
 impl SessionConn {
     /// No client yet: the connection alone.
     pub fn new(bus: SessionBus) -> SessionConn {
-        SessionConn { bus, tray: None, appearance: None, media: None, media_view: |_, _| None, notifications: None, failed: None, deferred: BusOutput::default() }
+        SessionConn {
+            bus,
+            tray: None,
+            appearance: None,
+            media: None,
+            media_view: |_, _| None,
+            notifications: None,
+            failed: None,
+            deferred: BusOutput::default(),
+        }
     }
 
     /// The connection with the tray on it (what the tray module's startup wants).
@@ -122,9 +131,9 @@ impl SessionConn {
 
     /// Serves notifications: RequestName with flags 0 (queued behind another server, never
     /// replacing it). Once. The bell's first view waits in `deferred`.
-    pub fn start_notifications(&mut self, cfg: &NotificationsConfig, dnd: bool) {
+    pub fn start_notifications(&mut self, center: Box<dyn Centre>) {
         if self.notifications.is_none() {
-            self.notifications = Some(Notifications::start(&mut self.bus, cfg, dnd));
+            self.notifications = Some(Notifications::start(&mut self.bus, center));
             let mut out = self.settled();
             out.merge(self.notifications_output(false));
             self.deferred.merge(out);

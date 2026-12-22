@@ -7,9 +7,11 @@
 //! refused (UnknownMethod) and nothing is ingested.
 //!
 //! Calls are decoded raw by the codec (`codec::inbound`, image-data skipped unread) and answered by
-//! the builders in bus.rs. The model is `notify::Center`; its effects become the two broadcast
-//! signals, sent by the host after each call or action. This file never names the dbus crate, and
-//! never names a function `method_call`: the guardrails count that substring.
+//! the builders in bus.rs. The model is the consumer's (`Centre`, the notify feature's centre): it
+//! answers what the wire needs (the id, what closed, what was invoked) and its `Wire` effects
+//! become the two broadcast signals, sent by the host after each call or action. This file never
+//! names the dbus crate, and never names a function `method_call`: the guardrails count that
+//! substring.
 //!
 //! Never:
 //! - replace another server: the name is asked with flags 0, so alpheus queues behind mako and
@@ -25,11 +27,39 @@
 use super::bus::{self, Call, CallError, CallId, Message, Outbox, refusal};
 use super::codec::{self, Inbound, Reply, Signal};
 use super::{NOTIFICATIONS_NAME, NOTIFICATIONS_PATH};
-use crate::features::notify::{Center, Effect, NotifyView};
 use alpheus_base::clock::{LocalTime, local_minutes};
 use alpheus_base::log::write as log;
-use alpheus_config::config::NotificationsConfig;
+use alpheus_vocab::vocab::{Incoming, NotifyView};
+use std::any::Any;
 use std::time::Instant;
+
+/// What the centre tells the wire to emit: `NotificationClosed(id, reason)` or `ActionInvoked(id, key)`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Wire {
+    Closed(u32, u32),
+    Invoked(u32, String),
+}
+
+/// The consumer of the server: what decides about a notification, and what the wire asks of it. The
+/// daemon implements it with the notify feature's centre and gets it back with `as_any`.
+pub trait Centre: Any + Send {
+    /// A `Notify` call decoded: the id to reply with, and what the call closed (a flood's critical).
+    fn notify(&mut self, n: Incoming, now: Instant, at: u32) -> (u32, Vec<Wire>);
+    /// A `CloseNotification` call: what it closed (nothing when the id is not a peer's).
+    fn close(&mut self, id: u32, now: Instant) -> Vec<Wire>;
+    /// The name is gone: no bubble, no timer.
+    fn hide_all(&mut self);
+    /// The bell's view, `serving` being whether the name is held.
+    fn view(&self, serving: bool) -> NotifyView;
+    /// The bubbles timed now have shown: they keep their expiry when pushed back.
+    fn seen(&mut self);
+    /// (id, revision, critical) of the bubbles to show.
+    fn bubbles(&self) -> Vec<(u32, u32, bool)>;
+    /// The earliest expiry (hidden bubbles included).
+    fn next_expiry(&self) -> Option<Instant>;
+    fn as_any(&self) -> &dyn Any;
+    fn as_any_mut(&mut self) -> &mut dyn Any;
+}
 
 /// Whether `call` is addressed to the Notifications object: the hosts route it here, before the
 /// watcher, whether the name is held or not.
@@ -45,7 +75,7 @@ pub fn minute_now() -> u32 {
 }
 
 pub struct Notifications {
-    center: Center,
+    center: Box<dyn Centre>,
     /// The name is ours: calls are served and effects sent.
     held: bool,
     /// The RequestName in flight.
@@ -66,11 +96,11 @@ pub struct Notifications {
 
 impl Notifications {
     /// Asks for the name (flags 0). No match rule: NameAcquired and NameLost are unicast from the
-    /// bus driver.
-    pub fn start(out: &mut impl Outbox, cfg: &NotificationsConfig, dnd: bool) -> Notifications {
+    /// bus driver. `center` decides about what comes in.
+    pub fn start(out: &mut impl Outbox, center: Box<dyn Centre>) -> Notifications {
         let id = out.call(Call::RequestNotifications);
         Notifications {
-            center: Center::new(cfg, dnd),
+            center,
             held: false,
             request: Some(id),
             effects: Vec::new(),
@@ -155,14 +185,13 @@ impl Notifications {
         }
         let reply = match codec::inbound(call) {
             Inbound::Notify(n) => {
-                let id = self.center.notify_from(n, now, minute());
                 // A critical demoted by a flood ends like any bubble: NotificationClosed (1).
-                let effects = self.center.take_effects();
+                let (id, effects) = self.center.notify(n, now, minute());
                 self.emit(effects);
                 bus::notify_reply(call, id)
             }
             Inbound::Close(id) => {
-                let effects = self.center.close_from(id, now);
+                let effects = self.center.close(id, now);
                 self.emit(effects);
                 bus::empty_reply(call)
             }
@@ -173,18 +202,13 @@ impl Notifications {
         wanted.then_some(reply)
     }
 
-    /// The bar acts on the centre (a click, the bubble timer, the panel, a verb): its effects become
-    /// signals while the name is held.
-    pub fn act(&mut self, f: impl FnOnce(&mut Center) -> Vec<Effect>) {
-        let effects = f(&mut self.center);
-        self.emit(effects);
-    }
-
-    fn emit(&mut self, effects: Vec<Effect>) {
+    /// The bar acted on the centre (a click, the bubble timer, the panel, a verb) and got these
+    /// effects: they become signals while the name is held.
+    pub fn emit(&mut self, effects: Vec<Wire>) {
         if self.held {
             self.effects.extend(effects.into_iter().filter_map(|e| match e {
-                Effect::Closed(id, reason) => bus::closed_signal(id, reason as u32),
-                Effect::Invoked(id, key) => bus::invoked_signal(id, &key),
+                Wire::Closed(id, reason) => bus::closed_signal(id, reason),
+                Wire::Invoked(id, key) => bus::invoked_signal(id, &key),
             }));
         }
         self.touched();
@@ -217,7 +241,7 @@ impl Notifications {
             return false;
         }
         self.center.seen();
-        let now: Vec<(u32, u32, bool)> = self.center.bubbles().iter().map(|s| (s.entry.id, s.entry.revision, s.critical)).collect();
+        let now = self.center.bubbles();
         let expiry = self.center.next_expiry();
         if now == self.bubbles && expiry == self.expiry {
             return false;
@@ -227,14 +251,15 @@ impl Notifications {
         true
     }
 
-    pub fn center(&self) -> &Center {
-        &self.center
+    /// The centre, to be got back as what it is (`Centre::as_any`).
+    pub fn centre(&self) -> &dyn Centre {
+        &*self.center
     }
 
     /// The centre, for a change that emits nothing; the view and the bubbles are re-checked.
-    pub fn center_mut(&mut self) -> &mut Center {
+    pub fn centre_mut(&mut self) -> &mut dyn Centre {
         self.touched();
-        &mut self.center
+        &mut *self.center
     }
 
     pub fn held(&self) -> bool {

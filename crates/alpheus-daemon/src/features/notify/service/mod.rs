@@ -15,6 +15,7 @@
 //!
 //! See: docs/ARCHITECTURE.md ("One session bus owner, one notification service", I9).
 
+use crate::features::notify::Centered;
 use crate::features::notify::Incoming;
 use crate::session_bus::conn::SessionConn;
 use crate::session_bus::notifications::{Notifications, minute_now};

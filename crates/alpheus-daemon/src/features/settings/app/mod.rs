@@ -17,6 +17,7 @@ use super::class::restarts;
 use super::file::{Saved, inline, print, write};
 use super::{SettingsApp, overlay};
 use super::{launcher, theme};
+use crate::features::notify::Centered;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply, SettingsVerb};
 use alpheus_common::settings::keys::{self, File, KEYS, Key, Page};

@@ -5,6 +5,7 @@
 //!
 //! Never: log a value (a rule names an app).
 
+use crate::features::notify::Centered;
 use crate::features::settings::Applied;
 use crate::wayland::App;
 use alpheus_common::settings::keys::Key;

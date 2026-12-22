@@ -21,6 +21,7 @@ use super::steps::{
     shutdown_refusal, shutdown_step, spawn_poweroff, spawn_sound, step, warning_waits,
 };
 use crate::deadline::DeadlineTimer;
+use crate::features::notify::Centered;
 use crate::features::notify::CloseReason;
 use crate::features::notify::{NoticeOwner, Posting};
 use crate::features::quick::app::verb_debounced;

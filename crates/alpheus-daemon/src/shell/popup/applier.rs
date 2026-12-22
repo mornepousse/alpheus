@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::features::captures::{PickClose, SelectClose};
+use crate::features::notify::Centered;
 use crate::features::notify::panel_opened;
 use crate::features::resources::resources_opened;
 use crate::features::timer::Change;

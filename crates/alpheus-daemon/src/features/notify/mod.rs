@@ -17,7 +17,9 @@
 
 use crate::grid::text_width;
 use crate::icons;
+use crate::session_bus::notifications::{Centre, Notifications, Wire};
 use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUrgency};
+use std::any::Any;
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
@@ -705,6 +707,93 @@ impl Center {
         // `try_from` fails only above `u16::MAX`, which the history (200 entries at most) cannot
         // reach; the count would then saturate.
         NotifyView { unread: u16::try_from(unread).unwrap_or(u16::MAX), dnd: self.dnd, serving }
+    }
+}
+
+/// What the wire says of an effect of the centre.
+fn wire(effects: Vec<Effect>) -> Vec<Wire> {
+    effects
+        .into_iter()
+        .map(|e| match e {
+            Effect::Closed(id, reason) => Wire::Closed(id, reason as u32),
+            Effect::Invoked(id, key) => Wire::Invoked(id, key),
+        })
+        .collect()
+}
+
+/// The centre is what the server on the bus is given to decide with (`session_bus::notifications`).
+impl Centre for Center {
+    fn notify(&mut self, n: Incoming, now: Instant, at: u32) -> (u32, Vec<Wire>) {
+        let id = self.notify_from(n, now, at);
+        (id, wire(self.take_effects()))
+    }
+
+    fn close(&mut self, id: u32, now: Instant) -> Vec<Wire> {
+        wire(self.close_from(id, now))
+    }
+
+    fn hide_all(&mut self) {
+        Center::hide_all(self);
+    }
+
+    fn view(&self, serving: bool) -> NotifyView {
+        Center::view(self, serving)
+    }
+
+    fn seen(&mut self) {
+        Center::seen(self);
+    }
+
+    fn bubbles(&self) -> Vec<(u32, u32, bool)> {
+        Center::bubbles(self).iter().map(|s| (s.entry.id, s.entry.revision, s.critical)).collect()
+    }
+
+    fn next_expiry(&self) -> Option<Instant> {
+        Center::next_expiry(self)
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+}
+
+/// The server's centre as what it is: the daemon starts the server with a `Center` and no other.
+/// A mismatch (it cannot happen) reads and writes a detached one, never panics.
+pub(crate) trait Centered {
+    fn center(&self) -> &Center;
+    /// The centre, for a change that emits nothing; the view and the bubbles are re-checked.
+    fn center_mut(&mut self) -> &mut Center;
+    /// The bar acts on the centre (a click, the bubble timer, the panel, a verb): its effects become
+    /// signals while the name is held.
+    fn act(&mut self, f: impl FnOnce(&mut Center) -> Vec<Effect>);
+}
+
+fn detached() -> &'static mut Center {
+    Box::leak(Box::new(Center::new(&NotificationsConfig::default(), false)))
+}
+
+impl Centered for Notifications {
+    fn center(&self) -> &Center {
+        match self.centre().as_any().downcast_ref::<Center>() {
+            Some(c) => c,
+            None => detached(),
+        }
+    }
+
+    fn center_mut(&mut self) -> &mut Center {
+        match self.centre_mut().as_any_mut().downcast_mut::<Center>() {
+            Some(c) => c,
+            None => detached(),
+        }
+    }
+
+    fn act(&mut self, f: impl FnOnce(&mut Center) -> Vec<Effect>) {
+        let effects = f(self.center_mut());
+        self.emit(wire(effects));
     }
 }
 
