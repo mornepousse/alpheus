@@ -34,13 +34,6 @@ pub const TIMER_FILE: &str = "timer";
 /// The wallpaper picker's last choice: one name of `[wallpaper] dir`, re-applied at the daemon's start.
 pub const WALLPAPER_FILE: &str = "wallpaper";
 
-/// What the control center's Voice page chose: `speed=150` and `voice=<name>` lines
-/// (`features/voice/settings/mod.rs` parses and prints them).
-pub const VOICE_FILE: &str = "voice";
-
-/// Bytes of the voice file read: two short lines.
-const VOICE_READ_CAP: u64 = 256;
-
 /// Bytes of the wallpaper file read: a name, far under it.
 const WALLPAPER_READ_CAP: u64 = 4096;
 
@@ -268,22 +261,6 @@ pub fn read_wallpaper(state_dir: &Path) -> Option<String> {
 pub fn save_wallpaper(state_dir: &Path, name: &str) -> io::Result<()> {
     plain(name)?;
     write_private(state_dir, WALLPAPER_FILE, format!("{name}\n").as_bytes())
-}
-
-/// The voice file's bytes through `read_private` (at most `VOICE_READ_CAP`): a longer file is
-/// `TooLarge`, which the caller reads as nothing. Never logs; the caller says a refused file once.
-pub fn read_voice(state_dir: &Path) -> PrivateRead {
-    read_private(state_dir, VOICE_FILE, VOICE_READ_CAP)
-}
-
-/// Saves the voice file's text.
-pub fn save_voice(state_dir: &Path, text: &str) -> io::Result<()> {
-    write_private(state_dir, VOICE_FILE, text.as_bytes())
-}
-
-/// Removes the voice file; absent is Ok.
-pub fn remove_voice(state_dir: &Path) -> io::Result<()> {
-    remove_private(state_dir, VOICE_FILE)
 }
 
 #[cfg(test)]
@@ -560,28 +537,6 @@ mod tests {
         assert_eq!(read_wallpaper(&state_dir), None, "a path is never read back");
         write_private(&state_dir, WALLPAPER_FILE, &[b'a'; 5000]).unwrap();
         assert_eq!(read_wallpaper(&state_dir), None, "too long");
-        let _ = std::fs::remove_dir_all(state_dir.parent().unwrap());
-    }
-
-    #[test]
-    fn read_voice_refuses_what_is_not_ours() {
-        let state_dir = scratch("voice-file").join("alpheus");
-        assert_eq!(read_voice(&state_dir), PrivateRead::Absent);
-        save_voice(&state_dir, "speed=150\n").unwrap();
-        assert_eq!(mode(&state_dir.join(VOICE_FILE)), 0o600);
-        assert_eq!(read_voice(&state_dir), PrivateRead::Bytes(b"speed=150\n".to_vec()));
-        save_voice(&state_dir, &"a".repeat(257)).unwrap();
-        assert!(matches!(read_voice(&state_dir), PrivateRead::TooLarge(_)), "257 bytes");
-        remove_voice(&state_dir).unwrap();
-        remove_voice(&state_dir).unwrap();
-        assert_eq!(read_voice(&state_dir), PrivateRead::Absent, "removed, and removing nothing is Ok");
-        std::fs::create_dir(state_dir.join(VOICE_FILE)).unwrap();
-        assert_eq!(read_voice(&state_dir), PrivateRead::NotOurs, "a directory");
-        std::fs::remove_dir(state_dir.join(VOICE_FILE)).unwrap();
-        let elsewhere = state_dir.join("elsewhere");
-        std::fs::write(&elsewhere, "speed=150\n").unwrap();
-        std::os::unix::fs::symlink(&elsewhere, state_dir.join(VOICE_FILE)).unwrap();
-        assert_eq!(read_voice(&state_dir), PrivateRead::NotOurs, "a link");
         let _ = std::fs::remove_dir_all(state_dir.parent().unwrap());
     }
 

@@ -5718,7 +5718,6 @@ test	alpheus-daemon	src/state_file.rs	do_not_disturb_is_an_empty_file_saved_and_
 test	alpheus-daemon	src/state_file.rs	only_a_plain_file_name_is_accepted	8080e08213d864ea
 test	alpheus-daemon	src/state_file.rs	read_dnd_returns_the_text_capped	c46e53c1136ca6f2
 test	alpheus-daemon	src/state_file.rs	read_private_reads_caps_and_refuses	aec3dbb63c2a4181
-test	alpheus-daemon	src/state_file.rs	read_voice_refuses_what_is_not_ours	a02f556d84511e82
 test	alpheus-daemon	src/state_file.rs	removing_a_missing_file_or_directory_is_fine	3c3a6452275e4d5f
 test	alpheus-daemon	src/state_file.rs	rename_over_replaces_only_a_file_of_ours	9b284cbdb7c90f58
 test	alpheus-daemon	src/state_file.rs	save_dnd_writes_or_removes	2725696f26e9f87a
@@ -7665,7 +7664,6 @@ count	alpheus-daemon test:guardrails_shield	30	0
 count	alpheus-daemon test:guardrails_surface	27	0
 count	alpheus-daemon test:guardrails_tools	31	0
 count	alpheus-daemon test:guardrails_vm	1	0
-count	alpheus-daemon test:guardrails_voice	41	0
 count	alpheus-daemon test:guardrails_wifi_qr	35	0
 count	alpheus-daemon test:guardrails_words	28	0
 count	alpheus-daemon test:headless_session	405	396
