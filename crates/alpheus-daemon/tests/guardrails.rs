@@ -1401,7 +1401,7 @@ fn d_bus_is_confined_to_sources_and_read_only() {
 const DBUS_FILES: [&str; 7] = [
     "sources/dbus/dbusrs_bus/mod.rs",
     "sources/dbus/bt_act/mod.rs",
-    "features/battery/charge/act/mod.rs",
+    "sources/dbus/charge/act/mod.rs",
     "session_bus/bus/mod.rs",
     "session_bus/codec/mod.rs",
     "session_bus/watcher.rs",
@@ -1635,7 +1635,7 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
     assert_eq!(sub.destination().as_deref(), Some(":1.9"), "to its unique name, never the well-known one");
     assert!(!sub.get_auto_start());
     assert_eq!(SYSTEMD_NAME, "org.freedesktop.systemd1");
-    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "features/failed/app/mod.rs").expect("app/mod.rs").1;
+    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "session_bus/user_units/mod.rs").expect("app/mod.rs").1;
     let prod = production_code(&file);
     assert!(!uses_crate(&prod, "dbus"), "failed/app.rs goes through the tray's typed calls and codec");
     assert!(!prod.contains("method_call(") && !prod.contains("get_all") && !prod.contains("GetAll"), "one Get, built by bus::message");
@@ -1686,7 +1686,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-base/state_file.rs",
     "features/notify/app.rs",
     "startup/bus/mod.rs",
-    "features/failed/app/mod.rs",
+    "session_bus/user_units/mod.rs",
     "features/shield/app/",
     "background.rs",
     "painter/",
@@ -1728,7 +1728,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/privacy/camera.rs",
     "features/privacy/camera_app.rs",
     "features/privacy/privacy_app.rs",
-    "sources/dbus/bt.rs",
+    "sources/dbus/bluetooth/bt.rs",
     "sources/dbus/bt_act/mod.rs",
     "features/quick/bt_app.rs",
     "features/displays/",
@@ -2736,7 +2736,7 @@ fn only_bt_app_and_bt_act_name_btact() {
 fn the_bluetooth_logs_name_no_device() {
     let files = source_files();
     let mut lines = 0;
-    for name in ["features/quick/bt/mod.rs", "features/quick/bt_app.rs", "sources/dbus/bt_act/mod.rs", "sources/dbus/bt.rs"] {
+    for name in ["features/quick/bt/mod.rs", "features/quick/bt_app.rs", "sources/dbus/bt_act/mod.rs", "sources/dbus/bluetooth/bt.rs"] {
         let prod =
             production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
         for line in prod.lines().filter(|l| l.contains("log(") || l.contains("\"quick: ")) {
@@ -3669,7 +3669,7 @@ fn the_clipboard_sensitive_hint_type_is_never_received() {
 #[test]
 fn the_bluetooth_d_bus_files_have_no_panicking_path() {
     let files = source_files();
-    for name in ["sources/dbus/bt.rs", "sources/dbus/bt_act/mod.rs"] {
+    for name in ["sources/dbus/bluetooth/bt.rs", "sources/dbus/bt_act/mod.rs"] {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {

@@ -37,7 +37,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/features/resources/mod.rs", "figure", 66),
     ("crates/alpheus-daemon/src/features/resources/mod.rs", "render", 66),
     ("crates/alpheus-daemon/src/session_bus/codec/signal.rs", "signal", 76),
-    ("crates/alpheus-daemon/src/session_bus/menu/mod.rs", "render", 75),
+    ("crates/alpheus-daemon/src/features/tray/menu/mod.rs", "render", 75),
     ("crates/alpheus-daemon/src/session_bus/watcher.rs", "handle", 72),
     ("crates/alpheus-daemon/src/sources/dbus/mod.rs", "start", 76),
     ("crates/alpheus-daemon/src/sources/dbus/run.rs", "run_supervised", 79),

@@ -19,3 +19,13 @@ privacy::Capture::default() => crate::vocab::Capture::default()
 "sources/resources/" => "alpheus-sources/resources/"
 "compositor/ => "alpheus-compositor/compositor/
 "unreadable {what} response: {e}", "an io::Error of the source thread: logged as `error_word`"), => "unreadable {what} response: {e}", "an io::Error of the source thread: logged as `error_word`",),
+"features/battery/charge/act/mod.rs" => "sources/dbus/charge/act/mod.rs"
+"features/battery/charge/mod.rs" => "sources/dbus/charge/mod.rs"
+"features/failed/app/mod.rs" => "session_bus/user_units/mod.rs"
+"sources/dbus/bt.rs" => "sources/dbus/bluetooth/bt.rs"
+crate::features::battery::DISPLAY_DEVICE => crate::sources::dbus::upower::DISPLAY_DEVICE
+use crate::features::battery::activate_if_absent; => use crate::sources::dbus::upower::activate_if_absent;
+use crate::features::auto::ShieldAuto; use crate::sources::dbus::{SessionOptions, Trusted}; => use crate::sources::dbus::{SessionOptions, Trusted}; use crate::config::ShieldAuto;
+crate::features::media::MPRIS_PREFIX => mpris::players::MPRIS_PREFIX
+start_notifications(&quick(), false) => start_notifications(Center::new(&quick(), false))
+let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc")); => let mut tray: SessionConn = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
