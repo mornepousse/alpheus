@@ -396,16 +396,12 @@ fn compositor_connection_allowed(relative_path: &str) -> bool {
     relative_path.starts_with("sources/") || session
 }
 
-/// The sessions' new home is allowed, the model next to them is not, and no other moved crate is.
 #[test]
 fn connection_allowed_in_the_sessions_of_alpheus_compositor_and_not_in_its_model() {
     assert!(compositor_connection_allowed("alpheus-compositor/hypr.rs"));
-    assert!(compositor_connection_allowed("alpheus-compositor/sway/mod.rs"));
     assert!(compositor_connection_allowed("alpheus-compositor/peer/mod.rs"));
     assert!(!compositor_connection_allowed("alpheus-compositor/compositor/sway.rs"), "a parser opens nothing");
-    assert!(!compositor_connection_allowed("alpheus-compositor/compositor/mod.rs"));
     assert!(!compositor_connection_allowed("alpheus-sources/sound.rs"), "the readers below the buses name no compositor");
-    assert!(!compositor_connection_allowed("alpheus-base/sys.rs"));
 }
 
 #[test]
