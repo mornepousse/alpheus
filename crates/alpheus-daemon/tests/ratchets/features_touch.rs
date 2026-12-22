@@ -1,6 +1,6 @@
 //! I1b: a feature never touches another feature's state. Per feature, two figures that only go
-//! down, target 0: the accesses `app.<field>` or `self.<field>` to the object another feature has
-//! on `App`, and the `crate::features::<other>::<module>` paths beyond its front door (the
+//! down, target 0: the accesses to the object another feature has on `App` (`app.<field>`,
+//! `self.<field>`, `<name>.<field>` for a name typed `App`, a field named in `let App { .. }`), and the `crate::features::<other>::<module>` paths beyond its front door (the
 //! submodules of its `mod.rs`). See docs/ARCHITECTURE.md, "Invariants".
 
 use super::feature_paths::deep_paths;
@@ -32,20 +32,91 @@ fn is_ident(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'_'
 }
 
-/// The accesses of `text` to the object of a feature other than `own`: `app.<field>`, or
-/// `self.<field>` in a file that names `App` (elsewhere `self` is not the `App`), with `<field>` a
-/// whole identifier.
+/// The name of the parameter or binding a type annotation ending just before `before` gives to
+/// an `App`: `app: &mut App`, `a: &'a App`, `s: &mut crate::wayland::App`. `None` when the `App`
+/// is not the whole type (`Option<&mut App>`, `Rc<App>`).
+fn receiver_typed_app(before: &str) -> Option<&str> {
+    let ident = |c: char| c.is_alphanumeric() || c == '_';
+    let mut s = before.trim_end_matches(|c: char| ident(c) || c == ':');
+    loop {
+        let t = s.trim_end();
+        if let Some(rest) = t.strip_suffix('&') {
+            s = rest;
+        } else if t.strip_suffix("mut").is_some_and(|r| !r.ends_with(ident)) {
+            s = &t[..t.len() - 3];
+        } else if t.trim_end_matches(ident).strip_suffix('\'').is_some() {
+            s = &t[..t.trim_end_matches(ident).len() - 1];
+        } else {
+            s = t;
+            break;
+        }
+    }
+    let name = s.strip_suffix(':')?.trim_end();
+    let start = name.trim_end_matches(ident).len();
+    (start < name.len()).then(|| &name[start..])
+}
+
+/// The text of the `impl App {` blocks of `code`: from the line to the closing brace at column 0.
+fn impl_app_blocks(code: &str) -> String {
+    let (mut out, mut inside) = (String::new(), false);
+    for line in code.lines() {
+        if !line.starts_with(' ') && !line.is_empty() {
+            inside = line.strip_prefix("impl ").and_then(|r| r.strip_suffix(" {")).is_some_and(|h| h == "App" || h.ends_with("::App"));
+        }
+        if inside {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    out
+}
+
+/// The field names a destructuring pattern `<head> { a, b: x, .. }` of `text` binds, for each
+/// occurrence of `head` (`let App`, `let Self`).
+fn destructured<'a>(text: &'a str, head: &str) -> Vec<&'a str> {
+    let mut names = Vec::new();
+    for (at, _) in text.match_indices(head) {
+        let rest = &text[at + head.len()..];
+        if !rest.trim_start().starts_with('{') || text[..at].chars().next_back().is_some_and(|c| is_ident(c as u8)) {
+            continue;
+        }
+        let body = rest.trim_start()[1..].split('}').next().unwrap_or("");
+        for item in body.split(',') {
+            let item = item.trim();
+            let item = item.strip_prefix("ref ").unwrap_or(item);
+            let item = item.strip_prefix("mut ").unwrap_or(item);
+            names.push(item.split(':').next().unwrap_or("").trim());
+        }
+    }
+    names
+}
+
+/// The accesses of `text` to the object of a feature other than `own`: `<receiver>.<field>` with
+/// `<field>` a whole identifier, and a field bound by `let App { <field>, .. } = ...`. The
+/// receivers are `app`; `self` in a file that names `App` (elsewhere `self` is not the `App`); any
+/// name the file types as an `App` (`state: &mut App`); `Self` patterns count inside `impl App`.
 pub fn accesses(text: &str, own: &str, fields: &[(String, String)]) -> usize {
     let code = production_code_without_comments(text);
     let b = code.as_bytes();
-    let on_app = code.match_indices("App").any(|(at, _)| {
-        !code[..at].chars().next_back().is_some_and(|c| is_ident(c as u8) || !c.is_ascii()) && !b.get(at + 3).is_some_and(|c| is_ident(*c))
-    });
-    let receivers: &[&str] = if on_app { &["app.", "self."] } else { &["app."] };
+    let app_words: Vec<usize> = code
+        .match_indices("App")
+        .map(|(at, _)| at)
+        .filter(|at| {
+            !code[..*at].chars().next_back().is_some_and(|c| is_ident(c as u8) || !c.is_ascii()) && !b.get(at + 3).is_some_and(|c| is_ident(*c))
+        })
+        .collect();
+    let mut receivers: Vec<&str> = vec!["app"];
+    if !app_words.is_empty() {
+        receivers.push("self");
+    }
+    receivers.extend(app_words.iter().filter_map(|at| receiver_typed_app(&code[..*at])));
+    receivers.sort_unstable();
+    receivers.dedup();
+    let foreign = |name: &str| fields.iter().any(|(f, feature)| f == name && feature != own);
     let mut count = 0;
     for (field, _) in fields.iter().filter(|(_, f)| f != own) {
-        for receiver in receivers {
-            let needle = format!("{receiver}{field}");
+        for receiver in &receivers {
+            let needle = format!("{receiver}.{field}");
             for (at, _) in code.match_indices(&needle) {
                 let before_ok = at == 0 || !is_ident(b[at - 1]);
                 let end = at + needle.len();
@@ -55,6 +126,8 @@ pub fn accesses(text: &str, own: &str, fields: &[(String, String)]) -> usize {
             }
         }
     }
+    count += destructured(&code, "let App").into_iter().filter(|n| foreign(n)).count();
+    count += destructured(&impl_app_blocks(&code), "let Self").into_iter().filter(|n| foreign(n)).count();
     count
 }
 
@@ -134,6 +207,29 @@ fn only_another_feature_s_field_is_an_access() {
     assert_eq!(accesses(text, "quick", &fields), 2);
     assert_eq!(accesses(text, "other", &fields), 3);
     assert_eq!(accesses(&text.replace("App", "Bar"), "other", &fields), 2, "`self` is the App only in a file that names it");
+}
+
+#[test]
+fn a_receiver_typed_app_is_an_app() {
+    let fields = [("quick".to_string(), "quick".to_string()), ("tray".to_string(), "tray".to_string())];
+    let f = |text: &str| accesses(text, "other", &fields);
+    assert_eq!(f("fn a(state: &mut App) { state.quick.x(); }\n"), 1);
+    assert_eq!(f("fn a(s: &'a mut crate::wayland::App) { s.quick.x(); s.tray.y(); }\n"), 2);
+    assert_eq!(f("fn a(s: &App) { s.quick.x(); }\nfn b(o: &Other) { o.quick.x(); }\n"), 1, "a receiver is an App by the name the file types as one");
+    assert_eq!(f("fn a(x: Option<&mut App>, st: &Bar) { st.quick.x(); x.quick.y(); }\n"), 0, "only a whole App type");
+    assert_eq!(f("fn a(st: &Bar) { st.quick.x(); }\n"), 0);
+}
+
+#[test]
+fn a_destructured_field_is_an_access() {
+    let fields = [("quick".to_string(), "quick".to_string()), ("tray".to_string(), "tray".to_string())];
+    let f = |text: &str, own: &str| accesses(text, own, &fields);
+    assert_eq!(f("fn a(&mut self) {\n    let App { popup, quick, tray: t, .. } = self;\n}\n", "other"), 2);
+    assert_eq!(f("fn a(&mut self) {\n    let App { popup, quick, ref mut tray, .. } = self;\n}\n", "tray"), 1);
+    assert_eq!(f("fn a(a: &mut App) {\n    let App {\n        quick,\n        ..\n    } = a;\n}\n", "other"), 1);
+    assert_eq!(f("impl App {\n    fn a(&mut self) {\n        let Self { quick, .. } = self;\n    }\n}\n", "other"), 1);
+    assert_eq!(f("impl Other {\n    fn a(&mut self) {\n        let Self { quick, .. } = self;\n    }\n}\nstruct App;\n", "other"), 0, "Self is App only in impl App");
+    assert_eq!(f("let MyApp { quick } = x; struct App;\n", "other"), 0);
 }
 
 #[test]
