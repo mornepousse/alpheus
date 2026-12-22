@@ -36,12 +36,22 @@ pub(crate) fn refresh(a: &mut impl Applier) {
         a.host().settled(&step, done);
     }
     let facts = a.facts();
-    if a.host().next_step(&facts).is_some() {
-        log("host: step bound");
-        a.host().abandon();
-        a.unprepare();
-        debug_assert!(false, "the host did not settle");
+    let Some(first) = a.host().next_step(&facts) else { return };
+    log("host: step bound");
+    a.host().abandon();
+    a.unprepare();
+    // Only closes and releases still run, so a grab is never left behind.
+    let mut step = Some(first);
+    for _ in 0..MAX_STEPS {
+        let Some(mut s) = step.take() else { break };
+        if matches!(s, Step::Close { .. } | Step::Keyboard(false)) {
+            let done = run(a, &mut s);
+            a.host().settled(&s, done);
+        }
+        let facts = a.facts();
+        step = a.host().next_step(&facts);
     }
+    debug_assert!(false, "the host did not settle");
 }
 
 /// `refresh`, then `route` hands the answers to their owners and returns the ones nobody reads at

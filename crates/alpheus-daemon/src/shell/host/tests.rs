@@ -644,7 +644,9 @@ fn an_ask_that_cannot_settle_is_refused_at_the_bound() {
         fn prepare(&mut self) -> Result<(), Refusal> {
             Ok(())
         }
-        fn close(&mut self, _: Shown, _: Why) {}
+        fn close(&mut self, target: Shown, _: Why) {
+            self.0.log.push(Ev::Closed(target));
+        }
         fn unprepare(&mut self) {
             self.0.log.push(Ev::Unprepared);
         }
@@ -664,6 +666,9 @@ fn an_ask_that_cannot_settle_is_refused_at_the_bound() {
         assert_eq!(answered_of(&mut s.0), [(Asked::Popup(QUICK), Some(Refusal::Bound))]);
     }
     assert!(s.0.log.contains(&Ev::Unprepared), "what Prepare made is let go when the pass is cut: {:?}", s.0.log);
+    // The close the bound cut off still runs: a grab is never left behind.
+    let cut = s.0.log.iter().position(|e| *e == Ev::Unprepared).unwrap();
+    assert!(s.0.log[cut..].iter().any(|e| matches!(e, Ev::Closed(_))), "the pending close runs after the abandon: {:?}", s.0.log);
 }
 
 fn answered_of(f: &mut Fake) -> Vec<(Asked, Option<Refusal>)> {
