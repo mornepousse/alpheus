@@ -20,7 +20,7 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[("crates/alpheus-daemon/src/painte
 const TEST_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/tests/guardrails.rs", 5275),
     ("crates/alpheus-daemon/tests/common/mod.rs", 1791),
-    ("crates/alpheus-daemon/src/sources/dbus/tests.rs", 1743),
+    ("crates/alpheus-sources-dbus/src/dbus/tests.rs", 1743),
     ("crates/alpheus-daemon/tests/tray_private_bus.rs", 1518),
 ];
 

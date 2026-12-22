@@ -26,7 +26,7 @@ fn file(name: &str) -> String {
 /// a blocking call, never another method.
 #[test]
 fn the_charge_limit_connection_sends_only_enable_charge_threshold() {
-    let text = file("sources/dbus/charge/act/mod.rs");
+    let text = file("alpheus-sources-dbus/dbus/charge/act/mod.rs");
     // The counts are of calls, so they are read from the code alone; the forbidden names below keep
     // the comments, as every word list does.
     let code = production_code_without_comments(&text);
@@ -64,7 +64,7 @@ fn enable_charge_threshold_is_sent_from_charge_act_alone() {
     let mut found = 0;
     for (name, t) in source_files() {
         let prod = production_code(&t);
-        if name == "sources/dbus/charge/act/mod.rs" {
+        if name == "alpheus-sources-dbus/dbus/charge/act/mod.rs" {
             found += prod.matches("EnableChargeThreshold").count();
         } else {
             assert!(!prod.contains("EnableChargeThreshold"), "EnableChargeThreshold in {name}");
@@ -75,7 +75,7 @@ fn enable_charge_threshold_is_sent_from_charge_act_alone() {
 
 #[test]
 fn the_charge_limit_d_bus_files_have_no_panicking_path() {
-    for name in ["sources/dbus/charge/mod.rs", "sources/dbus/charge/act/mod.rs"] {
+    for name in ["alpheus-sources-dbus/dbus/charge/mod.rs", "alpheus-sources-dbus/dbus/charge/act/mod.rs"] {
         let production = production_code(&file(name));
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
@@ -87,7 +87,7 @@ fn the_charge_limit_d_bus_files_have_no_panicking_path() {
 /// none either.
 #[test]
 fn the_charge_limit_starts_no_thread_timer_or_command() {
-    for name in ["sources/dbus/charge/mod.rs", "sources/dbus/charge/act/mod.rs"] {
+    for name in ["alpheus-sources-dbus/dbus/charge/mod.rs", "alpheus-sources-dbus/dbus/charge/act/mod.rs"] {
         let prod = production_code(&file(name));
         for never in ["thread::", "Timer::", "Command::new", "spawn(", "Instant::now", "sleep("] {
             assert!(!prod.contains(never), "{never} in {name}");
@@ -100,9 +100,9 @@ fn the_charge_limit_starts_no_thread_timer_or_command() {
 fn the_charge_limit_logs_fixed_words() {
     let mut lines = 0;
     for name in [
-        "sources/dbus/charge/mod.rs",
-        "sources/dbus/charge/act/mod.rs",
-        "sources/dbus/session.rs",
+        "alpheus-sources-dbus/dbus/charge/mod.rs",
+        "alpheus-sources-dbus/dbus/charge/act/mod.rs",
+        "alpheus-sources-dbus/dbus/session.rs",
         "features/battery/panel/mod.rs",
         "features/battery/app/mod.rs",
         "features/quick/app/mod.rs",
@@ -111,7 +111,7 @@ fn the_charge_limit_logs_fixed_words() {
         // session.rs and the two app.rs have other domains' lines: only the charge limit's are pinned.
         for line in prod.lines().filter(|l| {
             (l.contains("log(") || l.contains("log::write("))
-                && (!matches!(name, "sources/dbus/session.rs" | "features/quick/app/mod.rs" | "features/battery/app/mod.rs")
+                && (!matches!(name, "alpheus-sources-dbus/dbus/session.rs" | "features/quick/app/mod.rs" | "features/battery/app/mod.rs")
                     || l.contains("charge limit"))
         }) {
             lines += 1;
@@ -127,7 +127,7 @@ fn the_charge_limit_logs_fixed_words() {
 /// the bus's poll, only in the branch the key opens (`start`).
 #[test]
 fn the_acting_connection_is_made_and_polled_only_with_the_key() {
-    let prod = production_code_without_comments(&file("sources/dbus/mod.rs"));
+    let prod = production_code_without_comments(&file("alpheus-sources-dbus/dbus/mod.rs"));
     let start = &prod[prod.find("pub fn start(").expect("start")..];
     let made = start.find("DbusChargeAct::new()").expect("the acting connection is made in start");
     let key = start.find("charge_limit.filter(").expect("gated by the key");

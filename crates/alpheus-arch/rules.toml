@@ -330,7 +330,7 @@ id = "R-35"
 text = "D-Bus confined and read-only; broadcast only (core §14)"
 pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::d_bus_is_confined_to_sources_and_read_only",
-    "test:crates/alpheus-daemon/src/sources/dbus/dbusrs_bus/tests.rs::start_service_by_name_names_upower_alone",
+    "test:crates/alpheus-sources-dbus/src/dbus/dbusrs_bus/tests.rs::start_service_by_name_names_upower_alone",
 ]
 
 [[rule]]
@@ -467,5 +467,5 @@ pins = [
     "test:crates/alpheus-daemon/src/sources/tests.rs::outage_dash_then_backoff_with_growing_delay",
     "test:crates/alpheus-daemon/src/segments/tests.rs::volume_hidden_while_waiting_or_without_sink_dash_when_down",
     "test:crates/alpheus-sources/src/sound.rs::pw_dump_exit_dash_then_restart",
-    "test:crates/alpheus-daemon/src/sources/dbus/tests.rs::an_outage_blanks_only_what_it_covers_during_the_backoff",
+    "test:crates/alpheus-sources-dbus/src/dbus/tests.rs::an_outage_blanks_only_what_it_covers_during_the_backoff",
 ]

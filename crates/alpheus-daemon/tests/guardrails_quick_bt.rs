@@ -3,11 +3,26 @@
 //!
 //! See: docs/features/quick-settings.md.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[path = "support/code.rs"]
 mod code;
 use code::{function_body, production_code_without_comments};
+
+#[path = "support/files.rs"]
+mod files;
+
+/// The production files of the daemon and of the crates cut from it, as `guardrails.rs` reads them.
+fn source_files() -> Vec<(PathBuf, String)> {
+    files::daemon_files()
+        .into_iter()
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
+        .collect()
+}
+
+fn relative_path(p: &Path) -> String {
+    files::daemon_path(p)
+}
 
 fn src(name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(name);
@@ -81,4 +96,38 @@ fn the_connection_leaves_the_loop_in_one_place_and_a_let_go_sends_nothing() {
     let (close, forget) = (function_body(&code, "pub(crate) fn bt_close("), function_body(&code, "pub(crate) fn bt_forget("));
     assert!(close.contains("self.bt_unwatch(") && close.contains(".close()"), "closed in order: {close}");
     assert!(forget.contains("self.bt_unwatch(") && !forget.contains(".close()"), "no UnregisterAgent to a gone owner: {forget}");
+}
+
+/// A log line never names a device (BlueZ paths embed the address), and
+/// the glue formats nothing with Debug but an `io::ErrorKind` (an `ActCall`, an `AgentRequest` or a
+/// `BtEvent` carries an object path). The code alone, so a commented example of a line that would
+/// leak is not read as one.
+#[test]
+fn the_bluetooth_logs_name_no_device() {
+    let files = source_files();
+    let mut lines = 0;
+    for name in [
+        "features/quick/bt/mod.rs",
+        "features/quick/bt_app.rs",
+        "alpheus-sources-dbus/dbus/bt_act/mod.rs",
+        "alpheus-sources-dbus/dbus/bluetooth/bt.rs",
+    ] {
+        let prod =
+            production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
+        for line in prod.lines().filter(|l| l.contains("log(") || l.contains("\"quick: ")) {
+            lines += 1;
+            for word in ["path", "device", "label", "alias", "name", "address"] {
+                let braced = format!("{{{word}"); // {path}, {path:?}
+                let token = line.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|t| t == word);
+                assert!(!line.contains(&braced) && !token, "{name}: a log line may name a device (`{word}`): {line}");
+            }
+        }
+    }
+    assert!(lines >= 3, "the log lines were not found: the check is hollow");
+    let bt_app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/bt_app.rs").expect("features/quick/bt_app.rs").1,
+    );
+    for line in bt_app.lines().filter(|l| l.contains(":?") || l.contains(":#?")) {
+        assert!(line.contains(".kind()"), "bt_app.rs: Debug of anything but an io::ErrorKind: {line}");
+    }
 }

@@ -1,3 +1,12 @@
+"sources/dbus/bluetooth/bt.rs"] { => "alpheus-sources-dbus/dbus/bluetooth/bt.rs", ] {
+["features/quick/app/mod.rs", "features/quick/bt_app.rs", "sources/dbus/bt_act/mod.rs"] => ["alpheus-sources-dbus/dbus/bt_act/mod.rs", "features/quick/app/mod.rs", "features/quick/bt_app.rs"]
+"sources/dbus/ => "alpheus-sources-dbus/dbus/
+crates/alpheus-daemon/src/sources/dbus/ => crates/alpheus-sources-dbus/src/dbus/
+use crate::sources::dbus::bt_act::ActCall; use crate::system::{BtAdapter, BtEntry, BtKind, BtView}; => use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtView}; use alpheus_sources_dbus::dbus::bt_act::ActCall;
+crate::sources::dbus => alpheus_sources_dbus::dbus
+crate::sources::dbus => crate::dbus
+"../../../../tests/fixtures/dbus- => "../../../tests/fixtures/dbus-
+"../../../tests/fixtures/dbus- => "../../tests/fixtures/dbus-
 crate::compositor => alpheus_compositor::compositor
 crate::system => alpheus_sources::system
 crate::backlight => alpheus_sources::backlight
