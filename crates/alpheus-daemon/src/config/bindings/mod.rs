@@ -175,7 +175,6 @@ pub(super) fn check_bindings(b: &BTreeMap<ModuleId, ButtonBindings>, modules: &[
         if !m.bindable() {
             return Err(format!("bindings.{}: this module takes no binding", m.name()));
         }
-        let spec = m.spec();
         for (button, binding) in buttons.buttons() {
             let key = format!("bindings.{}.{button}", m.name());
             match binding {
@@ -196,15 +195,15 @@ pub(super) fn check_bindings(b: &BTreeMap<ModuleId, ButtonBindings>, modules: &[
                     if sleeps(argv) {
                         return Err(format!("{key}: a binding never puts the machine to sleep"));
                     }
-                    let tab = usize::from(spec.tab.is_some());
+                    let tab = usize::from(m.has_tab());
                     check_placeholders(&key, argv, &[("{tab}", 0, tab), ("{output}", 0, 1)])?;
                 }
                 Some(Binding::Verb(verb)) => {
                     let missing = match verb {
-                        Verb::Popup if spec.popup.is_none() => Some("this module has no popup"),
-                        Verb::Popup if spec.popup_needs_quick && !has(ModuleId::Quick) => Some("its popup needs \"quick\" in modules"),
+                        Verb::Popup if !m.has_popup() => Some("this module has no popup"),
+                        Verb::Popup if m.popup_needs_quick() && !has(ModuleId::Quick) => Some("its popup needs \"quick\" in modules"),
                         Verb::Quick if !has(ModuleId::Quick) => Some("needs \"quick\" in modules"),
-                        Verb::OpenTab if spec.tab.is_none() => Some("this module has no control center tab"),
+                        Verb::OpenTab if !m.has_tab() => Some("this module has no control center tab"),
                         Verb::Dnd if !has(ModuleId::Notifications) => Some("needs \"notifications\" in modules"),
                         Verb::None | Verb::Launcher | Verb::Mute | Verb::Popup | Verb::Quick | Verb::OpenTab | Verb::Dnd => None,
                     };

@@ -49,9 +49,11 @@ pub(crate) fn needs_of(modules: &[ModuleId], osd: &OsdConfig) -> Needs {
 
 /// One module's facts.
 pub(crate) struct ModuleSpec {
-    /// The module itself; equals the row's index.
+    /// The module itself; equals the row's index. Read by the tests that pin the row to `ModuleId`.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub id: ModuleId,
-    /// Name in bar.toml.
+    /// Name in bar.toml; `ModuleId::name` is what the code reads, a test pins the two.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub name: &'static str,
     /// The block the module belongs to. Media is a block of its own; the bell joins the status block.
     pub group: GroupKind,
@@ -97,7 +99,7 @@ const fn row(id: ModuleId, name: &'static str, group: GroupKind) -> ModuleSpec {
     }
 }
 
-pub(crate) const COUNT: usize = 21;
+pub(crate) const COUNT: usize = ModuleId::ALL.len();
 
 pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     ModuleSpec {
@@ -250,5 +252,7 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     },
 ];
 
+#[cfg(test)]
+mod facts_tests;
 #[cfg(test)]
 mod tests;
