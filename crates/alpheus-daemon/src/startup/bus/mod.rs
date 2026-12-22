@@ -308,7 +308,8 @@ impl App {
     pub(crate) fn bus_output(&mut self, mut out: BusOutput) {
         for step in BUS_ORDER {
             if step.wanted(&out, self.menu.target.is_some()) {
-                self.bus_step(step, &mut out);
+                // One step's panic loses that client's update, never the others' nor the bar.
+                crate::shell::guard::guarded("bus step", || self.bus_step(step, &mut out));
             }
         }
     }
@@ -336,7 +337,7 @@ impl App {
                     self.failed_user(count);
                 }
             }
-            BusStep::Bubbles => self.bubbles_sync(),
+            BusStep::Bubbles => self.bubbles.service().mark_bubbles(),
             BusStep::TrayIcons => tray_icons_redraw(self),
             BusStep::MenuGone => tray_menu_gone_with_bus(self),
             BusStep::MenuClosed => tray_menu_closed(self, out.menu_path_changed),
@@ -347,7 +348,7 @@ impl App {
             }
             BusStep::MenuChanged => self.menu_layout_changed(),
             BusStep::MediaPopup => self.media_popup_refresh(),
-            BusStep::Panel => self.panel_refresh(),
+            BusStep::Panel => self.bubbles.service().mark_panel(),
             BusStep::Sync => self.tray_sync(),
         }
     }

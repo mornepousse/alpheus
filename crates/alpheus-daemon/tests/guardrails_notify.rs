@@ -47,20 +47,22 @@ fn only_the_notify_service_posts_a_bubble() {
     assert!(posting.is_empty(), "these files post or act on the server themselves: {posting:?}");
 }
 
-/// The bubbles and the panel are synced from the root's pass (in `main_loop`, once per iteration),
-/// never by a feature after its own change: only the bus fan-out, the bubbles' own surface code and
-/// the pass call `bubbles_sync`.
+/// The bubbles and the panel are synced from the root's pass (`notify_refresh`, run by `main_loop`),
+/// never by a feature after its own change, and not by the bus fan-out either (its steps only mark
+/// the service changed): only the bubbles' own surface code and the pass call `bubbles_sync`.
 #[test]
 fn the_bubbles_are_synced_from_the_root_pass() {
-    let syncing = files_naming(&["bubbles_sync()"], &["features/notify/bubbles_surface.rs", "startup/bus/mod.rs", "startup/mod.rs"]);
+    let syncing = files_naming(&["bubbles_sync()"], &["features/notify/bubbles_surface.rs", "startup/mod.rs"]);
     assert!(syncing.is_empty(), "these files sync the bubbles themselves: {syncing:?}");
     let files = source_files();
     let root =
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup/mod.rs").expect("startup/mod.rs").1);
-    let main_loop = function_body(&root, "fn main_loop(");
-    for needed in ["take_changed()", "bubbles_sync()", "panel_refresh()"] {
-        assert_eq!(main_loop.matches(needed).count(), 1, "the loop's pass holds `{needed}` once: {main_loop}");
+    let pass = function_body(&root, "fn notify_refresh(");
+    for needed in ["notify::refresh(", "bubbles_sync()", "panel_refresh()"] {
+        assert_eq!(pass.matches(needed).count(), 1, "the pass holds `{needed}` once: {pass}");
     }
+    let main_loop = function_body(&root, "fn main_loop(");
+    assert!(main_loop.contains("notify_refresh("), "the loop runs the pass: {main_loop}");
 }
 
 /// A click on a notice with an owner is routed by the root's one match: the timer's warning to its

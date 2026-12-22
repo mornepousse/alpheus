@@ -692,6 +692,32 @@ fn ending(dispatch_failure: bool, restart: bool, stopped: bool) -> Ending {
     if restart && !dispatch_failure && !stopped { Ending::Restart } else { Ending::Exit(exit_code(dispatch_failure)) }
 }
 
+/// Every notice, act and bus output of the pass, synced once: what the server kept is routed now (an
+/// idle queued after the dispatch would wait for the next event), then the bubbles and the panel are
+/// synced from what was marked (`NotifyService::refresh`). Guarded: a panic loses this pass's sync, not the bar.
+fn notify_refresh(state: &mut App) {
+    crate::shell::guard::guarded("notify refresh", || {
+        crate::features::notify::refresh(
+            state,
+            |app| app.bubbles.service(),
+            |app| {
+                if let Some(out) = app.bus.conn_mut().map(|c| c.take_deferred()) {
+                    app.bus_output(out);
+                }
+            },
+            |app, changed| {
+                app.bus_sync();
+                if changed.bubbles {
+                    app.bubbles_sync();
+                }
+                if changed.panel {
+                    app.panel_refresh();
+                }
+            },
+        );
+    });
+}
+
 /// Dispatches until a stop or a restart is asked, or the loop fails: whether it failed, and whether
 /// the session ended.
 fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &QueueHandle<App>) -> (bool, bool) {
@@ -720,18 +746,7 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
         state.notes_guarded("deferred draw", |app| app.notes.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
         state.select_guarded("deferred draw", |app| app.select.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
         state.pick_guarded("deferred draw", |app| app.pick_after_dispatch());
-        // Every notice and change of the pass, synced once: what the server kept is routed now (an
-        // idle queued after the dispatch would wait for the next event), then the bubbles and the panel.
-        crate::shell::guard::guarded("notify refresh", || {
-            if state.bubbles.service().take_changed() {
-                if let Some(out) = state.bus.conn_mut().map(|c| c.take_deferred()) {
-                    state.bus_output(out);
-                }
-                state.bus_sync();
-                state.bubbles_sync();
-                state.panel_refresh();
-            }
-        });
+        notify_refresh(state);
         // The asks of the pass, the keyboard's request, the paint; then the answers owners read themselves.
         drop(crate::shell::host::settle(state, App::route_answers));
         // Outside the dispatch: a released keyboard's last reference (`retired`).

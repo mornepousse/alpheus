@@ -3,8 +3,8 @@
 //! A feature never reaches the server: it returns a notice (`Out::Notice`) or, while it is not a
 //! leaf yet, the root calls `post`. A change made on the bar's side (a click, an expiry,
 //! do-not-disturb, Clear all) goes through `act`. Both set `changed`; the root reads it once per
-//! pass (`App::notify_refresh`) and syncs the bubbles and the panel once, however many notices the
-//! pass posted. The server itself stays in `SessionConn`, which answers the bus; this service
+//! pass (`refresh`, run by the loop of `main_loop`) and syncs the bubbles and the panel once,
+//! however many notices the pass posted or bus outputs it routed. The server itself stays in `SessionConn`, which answers the bus; this service
 //! holds no connection and takes the `BusApp` handle as an argument, never `App`.
 //!
 //! Never:
@@ -27,17 +27,30 @@ pub(crate) use types::{NoticeOwner, Posting};
 /// One live notice per owner, so the table never outgrows the list of owners.
 const OWNED: usize = 2;
 
+/// What a pass must sync: the bubbles, the panel, or both.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Changed {
+    pub(crate) bubbles: bool,
+    pub(crate) panel: bool,
+}
+
+impl Changed {
+    pub(crate) fn any(self) -> bool {
+        self.bubbles || self.panel
+    }
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct NotifyService {
-    /// Something the bubbles or the panel show may have moved since the last `take_changed`.
-    changed: bool,
+    /// What the bubbles or the panel show may have moved since the last `take_changed`.
+    changed: Changed,
     /// The live notice of each owner.
     owned: Vec<(u32, NoticeOwner)>,
 }
 
 impl NotifyService {
     pub(crate) fn new() -> NotifyService {
-        NotifyService { changed: false, owned: Vec::with_capacity(OWNED) }
+        NotifyService { changed: Changed::default(), owned: Vec::with_capacity(OWNED) }
     }
 
     /// Gives a notice to the server: its id, 0 when a rule dropped it or the name is not held.
@@ -75,11 +88,22 @@ impl NotifyService {
     /// The core of `act`, on a server.
     pub(crate) fn act_on(&mut self, s: &mut Notifications, f: impl FnOnce(&mut Notifications)) {
         f(s);
-        self.changed = true;
+        self.changed = Changed { bubbles: true, panel: true };
     }
 
-    /// Whether the bubbles and the panel must be synced, once: read by the root's pass.
-    pub(crate) fn take_changed(&mut self) -> bool {
+    /// The bus said the notification view or the bubbles moved: the pass syncs the bubbles.
+    pub(crate) fn mark_bubbles(&mut self) {
+        self.changed.bubbles = true;
+    }
+
+    /// A bus output arrived: the pass refreshes the panel (it reads what the output stored).
+    pub(crate) fn mark_panel(&mut self) {
+        self.changed.panel = true;
+    }
+
+    /// What the bubbles and the panel must sync, once: read by the root's pass, last (a panic in
+    /// what the pass routes first must not lose the change).
+    pub(crate) fn take_changed(&mut self) -> Changed {
         std::mem::take(&mut self.changed)
     }
 
@@ -92,6 +116,22 @@ impl NotifyService {
     fn own(&mut self, id: u32, owner: NoticeOwner) {
         self.owned.retain(|(_, o)| *o != owner);
         self.owned.push((id, owner));
+    }
+}
+
+/// The pass of a loop iteration: `route` delivers what the connection kept (it may mark more
+/// changes), then, with `take_changed` read last, `sync` runs once with what is marked, however
+/// many notices, acts and bus outputs the iteration held. Nothing marked, nothing synced.
+pub(crate) fn refresh<S>(
+    state: &mut S,
+    service: impl Fn(&mut S) -> &mut NotifyService,
+    route: impl FnOnce(&mut S),
+    sync: impl FnOnce(&mut S, Changed),
+) {
+    route(state);
+    let changed = service(state).take_changed();
+    if changed.any() {
+        sync(state, changed);
     }
 }
 

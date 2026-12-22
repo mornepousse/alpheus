@@ -33,16 +33,50 @@ fn server(held: bool) -> Notifications {
     n
 }
 
+/// What a pass holds: the service, the server, and a counter on the sync.
+struct Pass {
+    service: NotifyService,
+    server: Notifications,
+    syncs: usize,
+}
+
+/// A post, an act and a bus output (the fan-out's `Bubbles` and `Panel` steps only mark) in one
+/// pass are one sync, and the next pass, with nothing marked, is none.
 #[test]
 fn one_sync_per_pass() {
-    let mut s = server(true);
-    let mut service = NotifyService::new();
-    assert!(!service.take_changed(), "nothing posted, nothing to sync");
-    service.post_on(&mut s, note("a"), Posting::PLAIN);
-    service.post_on(&mut s, note("b"), Posting::PLAIN);
-    service.act_on(&mut s, |n| n.center_mut().mark_read());
-    let syncs = (0..3).filter(|_| service.take_changed()).count();
-    assert_eq!(syncs, 1, "three changes in one pass are one sync");
+    let mut pass = Pass { service: NotifyService::new(), server: server(true), syncs: 0 };
+    let run = |pass: &mut Pass| {
+        refresh(
+            pass,
+            |p| &mut p.service,
+            |p| {
+                // The bus output routed by the pass: it marks, it never syncs.
+                p.service.mark_bubbles();
+                p.service.mark_panel();
+            },
+            |p, changed| {
+                assert!(changed.bubbles && changed.panel);
+                p.syncs += 1;
+            },
+        );
+    };
+    pass.service.post_on(&mut pass.server, note("a"), Posting::PLAIN);
+    pass.service.act_on(&mut pass.server, |n| n.center_mut().mark_read());
+    run(&mut pass);
+    assert_eq!(pass.syncs, 1, "a post, an act and a bus output in one pass are one sync");
+    assert_eq!(pass.service.take_changed(), Changed::default(), "the pass took the change");
+}
+
+/// The change is taken after the routing: a panic while routing leaves it for the next pass.
+#[test]
+fn a_panic_in_the_routing_keeps_the_change() {
+    let mut pass = Pass { service: NotifyService::new(), server: server(true), syncs: 0 };
+    pass.service.post_on(&mut pass.server, note("a"), Posting::PLAIN);
+    let lost = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        refresh(&mut pass, |p| &mut p.service, |_| panic!("routing"), |p, _| p.syncs += 1);
+    }));
+    assert!(lost.is_err());
+    assert!(pass.service.take_changed().any(), "the change survived the panic");
 }
 
 #[test]
@@ -50,7 +84,7 @@ fn a_notice_is_not_posted_while_the_name_is_not_held() {
     let mut s = server(false);
     let mut service = NotifyService::new();
     assert_eq!(service.post_on(&mut s, note("a"), Posting::owned(NoticeOwner::Timer)), 0);
-    assert!(!service.take_changed(), "nothing changed, nothing to sync");
+    assert!(!service.take_changed().any(), "nothing changed, nothing to sync");
     assert!(service.clicked(1, true).is_none(), "and no owner is kept");
 }
 
