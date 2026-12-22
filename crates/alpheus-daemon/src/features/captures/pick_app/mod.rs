@@ -17,8 +17,8 @@ use crate::grid::{Grid, Style, text_width};
 use crate::list;
 use crate::log::write as log;
 use crate::painter::{Fonts, FrameInk, GridPaint};
-use crate::shell::overlay::CloseReason;
-use crate::shell::popup::{PopupClose, box_size};
+use crate::shell::host::{OpenAsk, OverlayKind};
+use crate::shell::popup::box_size;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, pool_size};
@@ -233,22 +233,9 @@ pub(crate) fn pick_pointer_input(kind: &PointerEventKind, position: (f64, f64)) 
 
 impl App {
     /// Opens the picker over the output capture `generation` took `frame` of. The launcher, the pad,
-    /// the selector and any popup go first. A picker that cannot open fails the capture (critical);
+    /// the selector and any popup go first (the host closes them). A picker that cannot open fails the capture (critical);
     /// the frame goes with it.
     pub(crate) fn pick_open(&mut self, frame: Frame, generation: u64) {
-        // A picker still open (a capture reset that missed it) is an older capture's: it goes, and
-        // its answer, for that capture, is ignored by the flow.
-        self.pick_close(PickClose::Replaced);
-        if self.launcher_is_open() {
-            self.launcher_guarded("replaced", |app| app.launcher_close(CloseReason::Replaced));
-        }
-        if self.notes_is_open() {
-            self.notes_guarded("replaced", |app| app.notes_close(CloseReason::Replaced));
-        }
-        self.select_close(super::select_app::SelectClose::Replaced);
-        self.popup_close(PopupClose::Launcher);
-        let c = self.hover.cancel();
-        self.hover_apply(c);
         let output = self.capture.output();
         let info = output.as_ref().and_then(|o| self.outputs.info(o));
         let scale = info.as_ref().map_or(1, |i| i.scale_factor).max(1);
@@ -262,6 +249,17 @@ impl App {
             self.capture_picked(generation, PickAnswer::Failed);
             return;
         };
+        // The pool is made: a refusal closes nothing. The host closes what this must not share the screen with: a picker
+        // still open (a capture reset that missed it: an older capture's, its answer ignored by the flow), the
+        // launcher, the pad, the selector and any popup.
+        if !self.ask_open_now(OpenAsk::Overlay(OverlayKind::Pick)) {
+            log("capture: picker not opened");
+            drop(frame);
+            self.capture_picked(generation, PickAnswer::Failed);
+            return;
+        }
+        let c = self.hover.cancel();
+        self.hover_apply(c);
         let shot = Shot::new(frame, logical, scale, transform);
         let qh = self.qh.clone();
         let surface = self.compositor.create_surface(&qh);

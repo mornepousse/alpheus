@@ -15,8 +15,9 @@ use crate::features::notes::view::{self, NotesLayout};
 use crate::list::Boxed;
 use crate::log::write as log;
 use crate::painter::{self, Fonts, Frame, FrameInk, GridPaint};
+use crate::shell::host::{OpenAsk, OverlayKind};
 use crate::shell::overlay::{CloseReason, owns_surface};
-use crate::shell::popup::{PopupClose, box_size, cell_under_fitted};
+use crate::shell::popup::{box_size, cell_under_fitted};
 use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_common::paths;
@@ -202,8 +203,14 @@ impl App {
                 return;
             }
         };
-        // After the one fallible part: a notepad that cannot open closes nothing.
-        notes_clear_the_way(self);
+        // The pool is made: a refusal closes nothing. The host closes what this must not share the screen with.
+        if !self.ask_open_now(OpenAsk::Overlay(OverlayKind::Notes)) {
+            log("notes: not opened");
+            return;
+        }
+        self.menu.last_icon = None;
+        let c = self.hover.cancel();
+        self.hover_apply(c);
         let copy = read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m)).copy;
         let path_dirs = ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs;
         // The text a failed close kept opens its own tab while that file is as the pad last saw it
@@ -397,20 +404,6 @@ impl App {
             open.scrims.retain(|s| s.output != *output);
         }
     }
-}
-
-/// What the box replaces and what it must not leave behind: one of the two overlays at a time.
-fn notes_clear_the_way(app: &mut App) {
-    // One of the two at a time: an open launcher goes (a waiting dmenu client: cancelled).
-    if app.launcher_is_open() {
-        app.launcher_guarded("replaced", |app| app.launcher_close(CloseReason::Replaced));
-    }
-    app.select_close(crate::features::captures::select_app::SelectClose::Replaced);
-    app.pick_close(crate::features::captures::pick_app::PickClose::Replaced);
-    app.popup_close(PopupClose::Launcher);
-    app.menu.last_icon = None;
-    let c = app.hover.cancel();
-    app.hover_apply(c);
 }
 
 /// The output the box opens on (the focused one by name among the bar's outputs, else the

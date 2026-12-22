@@ -11,8 +11,7 @@ use crate::actions::{self, Button};
 use crate::compositor::CompositorState;
 use crate::keys::Mods;
 use crate::log::write as log;
-use crate::shell::overlay::CloseReason;
-use crate::shell::popup::PopupClose;
+use crate::shell::host::{OpenAsk, OverlayKind};
 use crate::state::Feed;
 use crate::wayland::App;
 use alpheus_common::theme::Rgb;
@@ -193,22 +192,10 @@ pub(crate) fn focused_output(compositor: &Feed<CompositorState>, outputs: &Outpu
 
 impl App {
     /// Opens the selector on the focused output (by name among the bar's outputs; unknown → the
-    /// compositor's choice). Another selector, the launcher, the pad and any popup go first.
+    /// compositor's choice). Another selector, the launcher, the pad and any popup go first (the host closes them).
     /// `capture`: the generation of the capture that asked for it, whose flow gets its answer; the
     /// debug verb's selector (None) answers nobody.
     pub(crate) fn select_open(&mut self, qh: &QueueHandle<App>, capture: Option<u64>) {
-        if self.select.is_open() {
-            self.select_close(SelectClose::Replaced);
-        }
-        if self.launcher_is_open() {
-            self.launcher_guarded("replaced", |app| app.launcher_close(CloseReason::Replaced));
-        }
-        if self.notes_is_open() {
-            self.notes_guarded("replaced", |app| app.notes_close(CloseReason::Replaced));
-        }
-        self.popup_close(PopupClose::Launcher);
-        let c = self.hover.cancel();
-        self.hover_apply(c);
         // The same choice the whole-screen capture makes: the focused output, else the first one.
         let named = focused_output(&self.bar.compositor, &self.outputs);
         let info = named.as_ref().and_then(|o| self.outputs.info(o));
@@ -220,6 +207,15 @@ impl App {
             self.select_finished(None, SelectorAnswer::Failed, capture);
             return;
         };
+        // The pool is made: a refusal closes nothing. The host closes what this must not share the screen with
+        // (another selector, the launcher, the pad, any popup).
+        if !self.ask_open_now(OpenAsk::Overlay(OverlayKind::Select)) {
+            log("capture: selector not opened");
+            self.select_finished(None, SelectorAnswer::Failed, capture);
+            return;
+        }
+        let c = self.hover.cancel();
+        self.hover_apply(c);
         let surface = self.compositor.create_surface(qh);
         let layer = self.layers.create_layer_surface(qh, surface, Layer::Overlay, Some(NAMESPACE), named.as_ref());
         // Anchored on the four edges with no size: the output's own. Exclusive zone -1: over the

@@ -14,18 +14,26 @@ fn src(name: &str) -> String {
     production_code_without_comments(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())))
 }
 
-/// An overlay's fallible part (its shared-memory pool) is made before anything is closed: a launcher
-/// or a notepad that cannot open closes nothing.
+/// An overlay's fallible part (its shared-memory pool) is made before the ask that closes anything: a
+/// launcher, a notepad, a selector or a picker that cannot open closes nothing, and none closes the
+/// others itself: the host does.
 #[test]
 fn an_overlay_makes_its_pool_before_it_closes_anything() {
-    let code = src("features/launcher/surface/mod.rs");
-    let launcher = function_body(&code, "pub fn launcher_open(");
-    let (pool, ask) = (launcher.find("SlotPool::new("), launcher.find("self.ask_open_now("));
-    assert!(matches!((pool, ask), (Some(p), Some(a)) if p < a), "the launcher's pool before its ask: {launcher}");
-    let code = src("features/notes/surface.rs");
-    let notes = function_body(&code, "fn notes_open(");
-    let (pool, clear) = (notes.find("SlotPool::new("), notes.find("notes_clear_the_way("));
-    assert!(matches!((pool, clear), (Some(p), Some(c)) if p < c), "the notepad's pool before it clears the way: {notes}");
+    for (file, open, kind) in [
+        ("features/launcher/surface/mod.rs", "pub fn launcher_open(", "OverlayKind::Launcher"),
+        ("features/notes/surface.rs", "fn notes_open(", "OverlayKind::Notes"),
+        ("features/captures/select_app/mod.rs", "pub(crate) fn select_open(", "OverlayKind::Select"),
+        ("features/captures/pick_app/mod.rs", "pub(crate) fn pick_open(", "OverlayKind::Pick"),
+    ] {
+        let code = src(file);
+        let body = function_body(&code, open);
+        let (pool, ask) = (body.find("SlotPool::new("), body.find("self.ask_open_now("));
+        assert!(matches!((pool, ask), (Some(p), Some(a)) if p < a), "{file}: the pool before the ask: {body}");
+        assert!(body.contains(&format!("OpenAsk::Overlay({kind})")), "{file}: asks as {kind}: {body}");
+        for closing in ["_close(", "popup_close("] {
+            assert!(!body.contains(closing), "{file}: the host closes the others, never the opener ({closing}): {body}");
+        }
+    }
 }
 
 /// An answer's owner is called under a guard: a panic costs that answer, never the loop.
