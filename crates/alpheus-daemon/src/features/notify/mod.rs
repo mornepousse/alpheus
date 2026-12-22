@@ -22,7 +22,7 @@ use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUr
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-pub use crate::vocab::{Action, Incoming, NotifyView, Urgency};
+pub use alpheus_vocab::vocab::{Action, Incoming, NotifyView, Urgency};
 
 /// Bytes kept of each field, cut on a character boundary.
 pub const MAX_APP: usize = 64;

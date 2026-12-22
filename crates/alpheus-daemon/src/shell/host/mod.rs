@@ -30,7 +30,7 @@ mod tests;
 mod types;
 mod wanted;
 
-pub(crate) use crate::vocab::{OverlayKind, PopupKind};
+pub(crate) use alpheus_vocab::vocab::{OverlayKind, PopupKind};
 #[cfg(test)]
 pub(crate) use apply::refresh;
 pub(crate) use apply::{Applier, settle};

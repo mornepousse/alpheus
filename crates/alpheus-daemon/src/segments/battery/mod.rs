@@ -8,9 +8,9 @@ use crate::layout::{Segment, piece};
 use crate::segments::{KEYBOARD, down, icon_style, module_segment, text_style};
 use crate::state::{Bar, Feed};
 use crate::tooltips::{JOIN, unavailable};
-use crate::vocab::{BATTERY_FULL, Battery, Charge, PeripheralKind, PowerState};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::config::{BatteryConfig, BatteryVisibility, ModuleId};
+use alpheus_vocab::vocab::{BATTERY_FULL, Battery, Charge, PeripheralKind, PowerState};
 
 /// Below this, a battery is low (warn tint).
 const LOW: u8 = 20;

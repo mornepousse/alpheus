@@ -14,7 +14,7 @@ use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
 use std::time::Instant;
 
-pub use crate::vocab::ShieldAsk;
+pub use alpheus_vocab::vocab::ShieldAsk;
 
 /// The most device rows the detail lists (the Bluetooth detail's bound).
 pub const ROWS_MAX: usize = 32;

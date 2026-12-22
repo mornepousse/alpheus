@@ -16,4 +16,4 @@ pub use charge::{ChargeAct, DbusChargeAct};
 pub(crate) use charge::{Charging, Keeper};
 pub(crate) use panel::{BatteryDetail, draw_row, shows as row_shows};
 
-pub use crate::vocab::{BATTERY_FULL, Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
+pub use alpheus_vocab::vocab::{BATTERY_FULL, Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};

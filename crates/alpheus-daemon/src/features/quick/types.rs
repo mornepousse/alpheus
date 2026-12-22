@@ -6,7 +6,7 @@
 
 use super::*;
 
-pub use crate::vocab::Focus;
+pub use alpheus_vocab::vocab::Focus;
 
 /// The section a left click on `target` opens.
 pub fn focus_of(target: &Target) -> Focus {

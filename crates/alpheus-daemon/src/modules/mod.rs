@@ -23,8 +23,8 @@ use crate::layout::{Segment, bar_clock, window, workspaces};
 use crate::segments;
 use crate::state::Bar;
 use crate::tooltips;
-use crate::vocab::ModulePopup;
 use alpheus_config::config::{ModuleId, OsdConfig};
+use alpheus_vocab::vocab::ModulePopup;
 
 pub(crate) use alpheus_config::config::Needs;
 

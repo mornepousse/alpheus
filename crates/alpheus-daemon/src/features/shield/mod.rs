@@ -14,7 +14,7 @@ use alpheus_config::config::ShieldConfig;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-pub use crate::vocab::ShieldView;
+pub use alpheus_vocab::vocab::ShieldView;
 
 /// A switch may wait this long for its flag, counted from the command's start: long enough to type
 /// a password. It judges the switch only; the command itself is never killed at this deadline (see

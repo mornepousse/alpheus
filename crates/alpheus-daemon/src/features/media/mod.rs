@@ -20,7 +20,7 @@ use alpheus_base::text::clean;
 use std::time::Instant;
 use unicode_normalization::UnicodeNormalization;
 
-pub use crate::vocab::{Control, MediaView};
+pub use alpheus_vocab::vocab::{Control, MediaView};
 
 /// Every MPRIS player's well-known name starts with this.
 pub const MPRIS_PREFIX: &str = "org.mpris.MediaPlayer2.";

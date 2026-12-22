@@ -24,7 +24,7 @@ const SAVED_AHEAD_MS: u64 = 25 * 3_600_000;
 /// The most Pomodoro rounds (`[timer] rounds`); a saved round above it is refused.
 const ROUNDS_MAX: u8 = 12;
 
-pub use crate::vocab::{ChipLook, DONE, TIMER, TimerChip};
+pub use alpheus_vocab::vocab::{ChipLook, DONE, TIMER, TimerChip};
 // The rest of the chip's glyphs: Material Design icons of the Nerd Font; the comment is the icon's name.
 pub const WORK: char = '\u{f051f}'; // md-timer_sand
 pub const BREAK: char = '\u{f0176}'; // md-coffee

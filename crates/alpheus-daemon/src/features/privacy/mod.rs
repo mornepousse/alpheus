@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-pub use crate::vocab::{CAMERA, Capture, Indicator, MAX_NAMES, MIC, SCREEN};
+pub use alpheus_vocab::vocab::{CAMERA, Capture, Indicator, MAX_NAMES, MIC, SCREEN};
 
 /// An indicator going off stays shown this long, so that a stream that renegotiates
 /// never blinks. See docs/decisions.md, "An indicator going off stays shown for half a

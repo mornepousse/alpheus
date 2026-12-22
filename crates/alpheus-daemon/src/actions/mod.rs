@@ -31,11 +31,11 @@ use crate::modules::ModuleRow as _;
 use crate::painter::column_under;
 use crate::session_bus::{Gesture, Orientation};
 use crate::state::{Bar, Feed};
-use crate::vocab::Control;
-use crate::vocab::ModulePopup;
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_config::config::{Binding, ModuleId, Verb};
+use alpheus_vocab::vocab::Control;
+use alpheus_vocab::vocab::ModulePopup;
 
 use alpheus_base::log::write as log;
 
@@ -166,7 +166,7 @@ fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action> {
         (ModuleId::Volume, Button::WheelUp) => run(wpctl(&["set-volume", "-l", "1.0", SINK, VOLUME_UP])),
         (ModuleId::Volume, Button::WheelDown) => run(wpctl(&["set-volume", "-l", "1.0", SINK, VOLUME_DOWN])),
         // The default source's mute, the quick panel's microphone command.
-        (ModuleId::Privacy, Button::Middle) => run(wpctl(&["set-mute", crate::vocab::SOURCE, "toggle"])),
+        (ModuleId::Privacy, Button::Middle) => run(wpctl(&["set-mute", alpheus_vocab::vocab::SOURCE, "toggle"])),
         _ => None,
     }
 }
