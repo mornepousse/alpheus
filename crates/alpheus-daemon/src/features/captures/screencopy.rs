@@ -5,6 +5,7 @@
 //! a buffer or a pixel once the capture is answered; log a size, a format or an output name.
 //! See: docs/features/captures.md
 
+use super::frame::Transform;
 pub(crate) use super::frame::buffer_area;
 #[cfg(test)]
 pub(crate) use super::frame::map_area;
@@ -12,7 +13,7 @@ pub use super::frame::{Format, Frame, to_rgba};
 use crate::wayland::App;
 use smithay_client_toolkit::dispatch2::Dispatch2;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;
-use smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput;
+use smithay_client_toolkit::reexports::client::protocol::wl_output::{self, WlOutput};
 use smithay_client_toolkit::reexports::client::protocol::wl_shm;
 use smithay_client_toolkit::reexports::client::{Connection, Dispatch, Proxy, QueueHandle, WEnum, delegate_noop};
 use smithay_client_toolkit::reexports::protocols_wlr::screencopy::v1::client::{
@@ -29,6 +30,21 @@ use std::sync::Mutex;
 const MAX_SIDE: u32 = 16384;
 /// The most bytes one capture buffer may hold (256 MiB: an 8K by 8K output).
 const MAX_BYTES: u64 = 256 << 20;
+
+/// The protocol's transform as the frame's maths name it; a value this build does not know is read
+/// as no turn.
+pub(crate) fn transform_of(transform: wl_output::Transform) -> Transform {
+    match transform {
+        wl_output::Transform::_90 => Transform::_90,
+        wl_output::Transform::_180 => Transform::_180,
+        wl_output::Transform::_270 => Transform::_270,
+        wl_output::Transform::Flipped => Transform::Flipped,
+        wl_output::Transform::Flipped90 => Transform::Flipped90,
+        wl_output::Transform::Flipped180 => Transform::Flipped180,
+        wl_output::Transform::Flipped270 => Transform::Flipped270,
+        _ => Transform::Normal,
+    }
+}
 
 /// The shm side of a `Format`: what `wl_shm` calls it, if it is one we read.
 fn format_from_shm(f: wl_shm::Format) -> Option<Format> {

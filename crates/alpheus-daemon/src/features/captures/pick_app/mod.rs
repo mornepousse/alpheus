@@ -8,8 +8,10 @@
 //! it succeeded")
 
 use super::PickAnswer;
+use super::frame::Transform;
 use super::pick::{DEFAULT_FORMAT, LENS, PickInput, Picker, Shot, ZOOM, lens_origin, value_text};
 use super::screencopy::Frame;
+use super::screencopy::transform_of;
 use super::select::LABEL_GAP;
 use super::select_app::{fill_rect, guarded, lay_over};
 use crate::shell::host::{OpenAsk, OverlayKind};
@@ -23,7 +25,7 @@ use alpheus_base::log::write as log;
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, pool_size};
 use smithay_client_toolkit::reexports::client::protocol::wl_buffer;
-use smithay_client_toolkit::reexports::client::protocol::wl_output::{self, Transform};
+use smithay_client_toolkit::reexports::client::protocol::wl_output;
 use smithay_client_toolkit::seat::keyboard::Keysym;
 use smithay_client_toolkit::seat::pointer::PointerEventKind;
 use smithay_client_toolkit::shell::WaylandSurface;
@@ -239,7 +241,7 @@ impl App {
         let info = output.as_ref().and_then(|o| self.outputs.info(o));
         let scale = info.as_ref().map_or(1, |i| i.scale_factor).max(1);
         let logical = info.as_ref().and_then(|i| i.logical_size).map(|(w, h)| (w.max(1) as u32, h.max(1) as u32));
-        let transform = info.as_ref().map_or(Transform::Normal, |i| i.transform);
+        let transform = info.as_ref().map_or(Transform::Normal, |i| transform_of(i.transform));
         let size = logical.unwrap_or(FALLBACK_OUTPUT_SIZE);
         let bytes = (size.0 * scale as u32) as usize * (size.1 * scale as u32) as usize * 4;
         let Ok(pool) = SlotPool::new(pool_size(bytes, 0).max(4096), &self.shm) else {

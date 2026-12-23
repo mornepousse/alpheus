@@ -6,7 +6,22 @@
 //! See: docs/features/captures.md
 
 use super::Rect;
-use smithay_client_toolkit::reexports::client::protocol::wl_output::Transform;
+
+/// How an output shows its buffer: the eight turns and mirrors of `wl_output`, under the protocol's
+/// names. The glue turns the protocol's value into this one (`screencopy::transform_of`), so the
+/// frame's maths name no protocol.
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Transform {
+    Normal,
+    _90,
+    _180,
+    _270,
+    Flipped,
+    Flipped90,
+    Flipped180,
+    Flipped270,
+}
 
 /// The pixel layouts a capture is read in (little-endian shm words). `wl_shm` guarantees the first
 /// two; the others are what wlroots sometimes announces first.
@@ -101,7 +116,7 @@ pub(crate) fn map_area(logical: Rect, scale: f64, transform: Transform, logical_
             Transform::Flipped90 => (dy, dx),
             Transform::Flipped180 => (dx, dh - dy),
             Transform::Flipped270 => (dh - dy, dw - dx),
-            _ => (dx, dy),
+            Transform::Normal => (dx, dy),
         }
     };
     let (x, y) = (f64::from(logical.x), f64::from(logical.y));
@@ -132,7 +147,7 @@ pub(crate) fn buffer_pixel(transform: Transform, (x, y): (i64, i64), shown: (u32
         Transform::Flipped90 => (y, x),
         Transform::Flipped180 => (x, h - y - 1),
         Transform::Flipped270 => (h - y - 1, w - x - 1),
-        _ => (x, y),
+        Transform::Normal => (x, y),
     }
 }
 

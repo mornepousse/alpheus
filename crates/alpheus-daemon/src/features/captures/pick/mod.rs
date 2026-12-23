@@ -5,9 +5,8 @@
 //! answer once it has given `Picked` or `Cancelled`.
 //! See: docs/features/captures.md
 
-use super::frame::{Frame, buffer_pixel, pixel, turned_a_quarter};
+use super::frame::{Frame, Transform, buffer_pixel, pixel, turned_a_quarter};
 use alpheus_common::theme::Rgb;
-use smithay_client_toolkit::reexports::client::protocol::wl_output::Transform;
 
 /// The lens's side, in source pixels: the pointer's and four on each side.
 pub const LENS: usize = 9;

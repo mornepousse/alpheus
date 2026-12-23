@@ -9,10 +9,11 @@
 //! "A capture never touches the clipboard unless it succeeded")
 
 use super::deliver::{Delivery, Work, remove_unrun, run};
+use super::frame::Transform;
 use super::paths::{file_name, geometry, save_dir, user_dir, video_name, videos_dir};
 use super::pick::value_text;
 use super::record::{LIVE, Recording, STOP_LIMIT};
-use super::screencopy::{CaptureDone, CaptureError, Frame, PendingFrame, buffer_area};
+use super::screencopy::{CaptureDone, CaptureError, Frame, PendingFrame, buffer_area, transform_of};
 use super::select_app::{focused_output, guarded};
 use super::tools::{Tool, ToolFiles, judge, start as start_tool};
 use super::{Finish, Flow, GRAB_LIMIT, Goal, Job, PickAnswer, Plan, Rect, Refusal, Scope, SelectorAnswer, Step, ToolEnd, notice, plan};
@@ -32,7 +33,7 @@ use smithay_client_toolkit::dispatch2::Dispatch2;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction, RegistrationToken};
 use smithay_client_toolkit::reexports::client::protocol::wl_callback::{self, WlCallback};
-use smithay_client_toolkit::reexports::client::protocol::wl_output::{Transform, WlOutput};
+use smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput;
 use smithay_client_toolkit::reexports::client::{Connection, Proxy, QueueHandle};
 use std::io::Read;
 use std::os::fd::OwnedFd;
@@ -414,7 +415,7 @@ impl App {
         let area = self.capture.area.take().map(|logical| {
             let size = info.as_ref().and_then(|i| i.logical_size).map(|(w, h)| (w.max(0) as u32, h.max(0) as u32));
             let scale = info.as_ref().map_or(1, |i| i.scale_factor);
-            let transform = info.as_ref().map_or(Transform::Normal, |i| i.transform);
+            let transform = info.as_ref().map_or(Transform::Normal, |i| transform_of(i.transform));
             buffer_area((frame.width, frame.height), logical, size, scale, transform)
         });
         self.capture_deliver(Work::Image { frame, area });
