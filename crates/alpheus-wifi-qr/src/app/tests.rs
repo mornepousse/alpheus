@@ -3,8 +3,9 @@
 
 use std::os::unix::ffi::OsStringExt;
 
-use alpheus_card::card::Body;
-use alpheus_card::field::{Action, Field};
+use alpheus_card::card::body::Body;
+use alpheus_card::input::action::Action;
+use alpheus_card::input::field::Field;
 use alpheus_card::secret::Secret;
 
 use super::*;

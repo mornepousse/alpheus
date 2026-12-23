@@ -3,12 +3,15 @@
 use alpheus_common::config::font::FontConfig;
 use alpheus_common::theme::settings::resolve_dir;
 use alpheus_common::theme::{Rgb, Roles};
+use alpheus_paint::fonts::Fonts;
 use alpheus_paint::pixels::pixel;
 
-use super::*;
-use crate::card::Tone;
-use crate::picture::{Picture, QUIET, module_px};
-use crate::style::ROW_HEIGHT;
+use super::super::draw::*;
+use super::super::style::ROW_HEIGHT;
+use crate::card::picture::{Picture, QUIET, module_px};
+use crate::card::span::Span;
+use crate::card::tone::Tone;
+use crate::card::view::COLUMNS;
 
 fn fonts() -> Fonts {
     Fonts::load(&FontConfig::default(), ROW_HEIGHT).expect("a monospace font (nix develop)").0

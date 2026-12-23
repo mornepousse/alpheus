@@ -25,7 +25,7 @@ pub fn log(word: &'static str) {
     log_to(&mut std::io::stderr(), word);
 }
 
-fn log_to(w: &mut impl Write, word: &'static str) {
+pub(super) fn log_to(w: &mut impl Write, word: &'static str) {
     let _ = writeln!(w, "{}: {word}", program());
 }
 
@@ -44,6 +44,3 @@ pub fn install_panic_hook() {
         );
     }));
 }
-
-#[cfg(test)]
-mod tests;

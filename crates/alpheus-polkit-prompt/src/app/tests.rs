@@ -1,12 +1,14 @@
-//! Tests of the prompt's pure parts: the bounded read and the font table (the keys are `alpheus_card::shell`'s).
+//! Tests of the prompt's pure parts: the bounded read and the font table (the keys are `alpheus_card::screen::keys`'s).
 
 use std::io::{self, Read};
 
 use alpheus_common::polkit_request::{HelperPaths, Identity, encode};
 
 use super::*;
-use alpheus_card::card::{COLUMNS, Span, Tone, rows};
-use alpheus_card::style::font_config;
+use alpheus_card::card::span::Span;
+use alpheus_card::card::tone::Tone;
+use alpheus_card::card::view::{COLUMNS, rows};
+use alpheus_card::paint::style::font_config;
 
 fn request() -> Request {
     Request {

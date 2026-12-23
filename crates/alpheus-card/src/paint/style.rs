@@ -9,7 +9,7 @@
 pub use alpheus_common::config::font::font_config;
 use alpheus_common::theme::{Rgb, Roles};
 
-use crate::card::Tone;
+use crate::card::tone::Tone;
 
 /// Logical px of one row: the bar's default height, so the card's text is the launcher's.
 pub const ROW_HEIGHT: u32 = 22;
@@ -24,6 +24,3 @@ pub fn tone_style(tone: Tone, roles: &Roles) -> (Rgb, bool) {
         Tone::Selected => (roles.accent, false),
     }
 }
-
-#[cfg(test)]
-mod tests;

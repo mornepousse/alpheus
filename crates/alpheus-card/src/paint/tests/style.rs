@@ -2,7 +2,8 @@
 
 use alpheus_common::theme::settings::resolve_dir;
 
-use super::*;
+use super::super::style::*;
+use crate::card::tone::Tone;
 use std::path::Path;
 
 #[test]

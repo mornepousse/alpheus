@@ -1,9 +1,9 @@
 //! The prompt program: reads one request on stdin, shows the card over a dimmed screen, talks to
-//! polkit's helper and exits with what happened. The card on screen is `alpheus_card::shell`; this
+//! polkit's helper and exits with what happened. The card on screen is `alpheus_card::screen::shell`; this
 //! is its driver: the request, the users, the conversation with the helper.
 //!
 //! One calloop loop: the Wayland connection, the helper's descriptor while a session lives, and
-//! the card's turn while another alpheus card is up (`alpheus_card::turn`). Nothing else wakes it. The password lives in the field's `Secret`; sctk hands each typed key
+//! the card's turn while another alpheus card is up (`alpheus_card::screen::turn`). Nothing else wakes it. The password lives in the field's `Secret`; sctk hands each typed key
 //! as a `String` for a moment, which is unavoidable.
 //!
 //! Never:
@@ -15,11 +15,19 @@
 
 use std::io::Read;
 
-use alpheus_card::card::{Body, FAILED, UNAVAILABLE, View};
-use alpheus_card::field::{Action, Echo, Field, Key, Notice};
-use alpheus_card::shell::{self, Driver, Next, Shell};
-pub use alpheus_card::style::font_config;
-use alpheus_card::turn::{Ask, Turn, ask_turn};
+use alpheus_card::card::body::Body;
+use alpheus_card::card::view::{FAILED, UNAVAILABLE, View};
+use alpheus_card::input::action::Action;
+use alpheus_card::input::field::Field;
+use alpheus_card::input::field::echo::Echo;
+use alpheus_card::input::field::notice::Notice;
+use alpheus_card::input::key::Key;
+pub use alpheus_card::paint::style::font_config;
+use alpheus_card::screen::ask::Ask;
+use alpheus_card::screen::driver::Driver;
+use alpheus_card::screen::next::Next;
+use alpheus_card::screen::shell::{self, Shell};
+use alpheus_card::screen::turn::{Turn, ask_turn};
 use alpheus_common::polkit_request::{self, Request};
 use alpheus_common::theme::mode_file::runtime_from;
 use smithay_client_toolkit::reexports::calloop::channel;

@@ -1,5 +1,5 @@
 //! The keyring prompt program: started by D-Bus for gcr's prompter names, it serves the calls
-//! (`bus`), steps the prompter (`prompter`) and shows the card (`alpheus_card::shell`, this is its
+//! (`bus`), steps the prompter (`prompter`) and shows the card (`alpheus_card::screen::shell`, this is its
 //! driver), then exits once nobody has called for `IDLE`.
 //!
 //! Until a prompt asks for a card there is no Wayland connection: the bus is served by a blocking
@@ -26,10 +26,20 @@
 use std::os::fd::BorrowedFd;
 use std::time::{Duration, Instant};
 
-use alpheus_card::card::{Body, View, plain};
-use alpheus_card::field::{Action, Echo, Field, Key, Notice};
-use alpheus_card::shell::{self, BodyKind, Driver, EXIT_FAILED, Next, Shell};
-use alpheus_card::turn::{Ask, Turn, ask_turn};
+use alpheus_card::card::body::Body;
+use alpheus_card::card::text::plain;
+use alpheus_card::card::view::View;
+use alpheus_card::input::action::Action;
+use alpheus_card::input::field::Field;
+use alpheus_card::input::field::echo::Echo;
+use alpheus_card::input::field::notice::Notice;
+use alpheus_card::input::key::Key;
+use alpheus_card::screen::ask::Ask;
+use alpheus_card::screen::body_kind::BodyKind;
+use alpheus_card::screen::driver::Driver;
+use alpheus_card::screen::next::Next;
+use alpheus_card::screen::shell::{self, EXIT_FAILED, Shell};
+use alpheus_card::screen::turn::{Turn, ask_turn};
 use alpheus_common::theme::mode_file::runtime_from;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};

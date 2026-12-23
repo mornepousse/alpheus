@@ -1,6 +1,6 @@
 //! Tests of the card's log line.
 
-use super::*;
+use super::super::log::*;
 
 #[test]
 fn log_uses_the_program_name() {

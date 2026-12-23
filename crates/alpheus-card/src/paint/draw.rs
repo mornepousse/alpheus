@@ -12,9 +12,10 @@ use alpheus_paint::overlay::box_size;
 use alpheus_paint::pixels::{fill, rect};
 use unicode_width::UnicodeWidthChar;
 
-use crate::card::{COLUMNS, Span};
-use crate::picture::{MIN_MODULE_PX, Picture, QUIET, module_px};
-use crate::style::{ROW_HEIGHT, tone_style};
+use super::style::{ROW_HEIGHT, tone_style};
+use crate::card::picture::{MIN_MODULE_PX, Picture, QUIET, module_px};
+use crate::card::span::Span;
+use crate::card::view::COLUMNS;
 
 /// The picture's tile at `advance`: its module's side and its own side, physical px. The room is
 /// the card's cells' width, or what three px modules need when that is less.
@@ -115,6 +116,3 @@ fn draw_tile(px: &mut [u8], (w, h): (u32, u32), picture: &Picture, advance: f32,
         }
     }
 }
-
-#[cfg(test)]
-mod tests;
