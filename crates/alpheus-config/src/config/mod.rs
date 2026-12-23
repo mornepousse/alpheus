@@ -182,6 +182,8 @@ mod quick;
 pub use quick::*;
 mod timer;
 pub use timer::*;
+mod toggle;
+pub use toggle::*;
 
 mod module;
 mod stale;

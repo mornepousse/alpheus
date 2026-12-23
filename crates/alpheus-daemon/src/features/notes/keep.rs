@@ -8,6 +8,9 @@ use crate::features::notes::model::Notes;
 use crate::features::notes::store::Loaded;
 use alpheus_base::log::write as log;
 
+/// The help row's words when the kept text is not opened: fixed, never the text.
+pub(super) const KEPT_DROPPED: &str = "earlier unsaved text not written: the file changed";
+
 /// What a failed close keeps (I2, I-1): the text, and the file as it was when the pad last loaded
 /// or saved it, so a later open can tell the file moved on.
 pub(super) struct Kept {
@@ -32,9 +35,6 @@ impl Fingerprint {
         }
     }
 }
-
-/// The help row's words when the kept text is not opened: fixed, never the text.
-pub(super) const KEPT_DROPPED: &str = "earlier unsaved text not written: the file changed";
 
 /// Whether the pad has something to write: edited, and not read only (a refused file is never
 /// overwritten).

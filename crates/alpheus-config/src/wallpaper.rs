@@ -7,6 +7,11 @@ use std::path::{Path, PathBuf};
 /// The one element of `then` replaced by the chosen file's absolute path, whole.
 pub const FILE_PLACEHOLDER: &str = "{file}";
 
+/// At most this many names listed: the level's bound (about 100 KB of names).
+pub const MAX_FILES: usize = 2000;
+/// The listed extensions, matched in any case.
+pub const EXTENSIONS: [&str; 3] = ["png", "jpg", "jpeg"];
+
 /// `[wallpaper]`: all off by default (`dir` empty: the feature is absent).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -72,10 +77,6 @@ fn check_command(key: &str, argv: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-/// At most this many names listed: the level's bound (about 100 KB of names).
-pub const MAX_FILES: usize = 2000;
-/// The listed extensions, matched in any case.
-pub const EXTENSIONS: [&str; 3] = ["png", "jpg", "jpeg"];
 /// `dir` with a leading `~/` replaced by `home`; None unless the result is absolute (no home, a
 /// relative home, `~user`, a relative `dir`): the folder is never relative to the daemon's. None
 /// too for a home that is not UTF-8: `fill` puts the path in `then`'s argv as text, and the path
