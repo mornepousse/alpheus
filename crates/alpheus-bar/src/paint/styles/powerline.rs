@@ -19,6 +19,15 @@ pub(crate) enum Point {
     Left,
 }
 
+/// One join: the free cell `cell` next to `groups[from]`, which it points away from, and, when a
+/// block of the same side lies right behind the cell, that block's index in `under`.
+pub(super) struct Joint {
+    pub(super) cell: u16,
+    pub(super) point: Point,
+    pub(super) from: usize,
+    pub(super) under: Option<usize>,
+}
+
 /// Coverage (0.0..=1.0) at (x, y) of the right-pointing triangle with its base on x = 0 (from
 /// y = 0 to y = h) and its tip at (w, h / 2). Each slanted edge's coverage is its signed distance
 /// to the point, plus one half, clamped; the triangle's is the smaller of the two. The base is
@@ -67,15 +76,6 @@ fn free(groups: &[Group], col: u16) -> bool {
 pub(in crate::paint) fn base(roles: &Roles, groups: &[Group], i: usize) -> Rgb {
     let anchor = groups.iter().position(|g| g.kind == GroupKind::Workspaces).unwrap_or(0);
     if i.abs_diff(anchor) % 2 == 0 { roles.pill_bg } else { roles.raised }
-}
-
-/// One join: the free cell `cell` next to `groups[from]`, which it points away from, and, when a
-/// block of the same side lies right behind the cell, that block's index in `under`.
-pub(super) struct Joint {
-    pub(super) cell: u16,
-    pub(super) point: Point,
-    pub(super) from: usize,
-    pub(super) under: Option<usize>,
 }
 
 /// The joins of a bar, one per free cell. Left-side blocks (ending at or before `split`, the

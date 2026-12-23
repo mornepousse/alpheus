@@ -16,16 +16,16 @@ use std::path::PathBuf;
 /// spawns runs in its own scope").
 pub use alpheus_common::scope::{SYSTEMD_RUN, Spawner, spawn_scoped, spawner, wrap};
 
-/// The `focus` template with {window} replaced by the selector (single pass, like actions::substitute).
-pub fn focus_argv(template: &[String], selector: &str) -> Vec<String> {
-    template.iter().map(|a| substitute(a, &[("{window}", selector)])).collect()
-}
-
 pub struct RunContext<'a> {
     pub exec: &'a dyn Executor,
     pub spawner: Spawner,
     /// The `$PATH` the caller read: a program is looked up there before it is started.
     pub path_dirs: &'a [PathBuf],
+}
+
+/// The `focus` template with {window} replaced by the selector (single pass, like actions::substitute).
+pub fn focus_argv(template: &[String], selector: &str) -> Vec<String> {
+    template.iter().map(|a| substitute(a, &[("{window}", selector)])).collect()
 }
 
 pub fn spawn(exec: &dyn Executor, argv: &[String]) -> Result<(), ExecError> {
