@@ -7,6 +7,7 @@
 //! child of the daemon")
 
 use super::ToolEnd;
+pub use alpheus_base::argv::fill;
 use alpheus_base::state_file::{PrivateRead, read_private, remove_private, write_private};
 use alpheus_common::exec::{Executor, Watched};
 use std::path::{Path, PathBuf};
@@ -28,22 +29,6 @@ pub enum Tool {
     Annotate,
     /// `[captures] ocr`: prints the text on its standard output.
     Ocr,
-}
-
-/// `template` with each element that is exactly one of `values`' placeholders replaced by its value,
-/// whole: a placeholder inside a longer element stays as written (`[captures]` refuses one anyway).
-pub fn fill(template: &[String], values: &[(&str, &str)]) -> Vec<String> {
-    let mut argv = Vec::with_capacity(template.len());
-    for element in template {
-        let mut filled = element.clone();
-        for (placeholder, value) in values {
-            if element == placeholder {
-                filled = (*value).to_string();
-            }
-        }
-        argv.push(filled);
-    }
-    argv
 }
 
 /// The private files of one tool run, by name in `dir`: the image handed to the tool, and what it

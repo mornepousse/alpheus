@@ -23,12 +23,12 @@ use alpheus_common::launcher_ipc::{DmenuFlags, Reply, Request};
 use alpheus_common::paths;
 use alpheus_compositor::compositor::Toplevel;
 use alpheus_config::config::FontConfig;
-use alpheus_config::launcher::{LauncherConfig, config_path};
+use alpheus_config::launcher::LauncherConfig;
+pub(crate) use alpheus_config::launcher::read_config;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction};
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::io;
-use std::path::Path;
 use std::time::{Duration, Instant};
 
 /// How long a scan `spawn_scan` refused (`WouldBlock`) must have been
@@ -227,25 +227,6 @@ pub fn entries_are_current(open: Option<(u64, bool)>, takes_entries: bool, gener
 /// suspiciously long deserves to say so.
 pub(crate) fn scan_refusal_is_an_error(kind: io::ErrorKind, running_for: Option<Duration>) -> bool {
     kind != io::ErrorKind::WouldBlock || running_for.is_some_and(|d| d >= SCAN_STUCK_AFTER)
-}
-
-/// launcher.toml from `config_dir` with the saved launcher values over it (`App.settings.saved.launcher`,
-/// held in memory: the only way a launcher read reaches them): absent → defaults silently, invalid →
-/// defaults + one `log` call and `ignored` for the help line; each saved value that no longer passes is named by its key, and each
-/// bound a valid file went past (`LauncherConfig::notes`) is logged too, at each open.
-pub(crate) fn read_config(config_dir: &Path, saved: &toml::Table, log: &mut dyn FnMut(&str)) -> LauncherConfig {
-    let (mut config, warning, stale) = LauncherConfig::load_over(&config_path(config_dir), saved);
-    if let Some(w) = warning {
-        log(&w);
-        config.ignored = Some(format!("launcher.toml ignored: {}", alpheus_config::config::screen_text(&w)));
-    }
-    for s in &stale {
-        log(&format!("settings: a saved setting was not applied: {}", s.key));
-    }
-    for note in &config.notes {
-        log(note);
-    }
-    config
 }
 
 /// The model of an apps open: the app launcher, with the Nerd glyphs on when the bar's font is a

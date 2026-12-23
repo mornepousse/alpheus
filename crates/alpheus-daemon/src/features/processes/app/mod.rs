@@ -242,7 +242,7 @@ impl App {
     pub(crate) fn launcher_open_processes(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         // The configuration's warnings are said by the opens that use more of it (the apps and the Tools menu).
         let config =
-            crate::features::launcher::read_config(&alpheus_common::paths::config_dir(), &self.settings.saved.launcher, &mut |_| {});
+            alpheus_config::launcher::read_config(&alpheus_common::paths::config_dir(), &self.settings.saved.launcher, &mut |_| {});
         // `proc_dir` narrows the list and does nothing else: start times and ancestors come from the real `/proc`.
         self.processes.root = config.proc_dir.clone();
         // SAFETY: getuid(2) takes nothing and cannot fail.

@@ -4,7 +4,6 @@
 //! See: docs/features/notes.md
 
 use crate::features::launcher::ScanEnv;
-use crate::features::launcher::read_config;
 use crate::features::notes::app::{Fingerprint, NotesApp};
 use crate::features::notes::model::{Notes, NotesOutcome};
 use crate::features::notes::switch::{self, Opened};
@@ -21,6 +20,7 @@ use alpheus_bar::state::Feed;
 use alpheus_base::log::write as log;
 use alpheus_common::paths;
 use alpheus_common::theme::Roles;
+use alpheus_config::launcher::read_config;
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, plan_configure, plan_redraw, pool_size};
 use smithay_client_toolkit::data_device_manager::data_device::DataDevice;
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
