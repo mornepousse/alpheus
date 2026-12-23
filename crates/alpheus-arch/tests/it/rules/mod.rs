@@ -2,6 +2,7 @@
 //! pinned by real tests or `missing` with an expiry that comes before the wave that moves its code.
 
 mod pinned;
+mod text;
 
 use std::collections::BTreeMap;
 
@@ -139,6 +140,58 @@ pub fn overdue(rule: &Rule, step: &str) -> Option<String> {
         .then(|| format!("{}: missing until {} but the step is {step}", rule.id, rule.until.as_deref().unwrap_or("")))
 }
 
+/// The wave of the split that made each crate; `0` for the crates that were there before it. A new
+/// crate has no row and fails `the_step_is_not_behind_the_crates` until it is given its wave.
+const MADE_IN: &[(&str, &[&str])] = &[
+    (
+        "0",
+        &[
+            "alpheus",
+            "alpheus-card",
+            "alpheus-center",
+            "alpheus-common",
+            "alpheus-daemon",
+            "alpheus-keyring-prompt",
+            "alpheus-launch",
+            "alpheus-lock",
+            "alpheus-paint",
+            "alpheus-pinentry",
+            "alpheus-polkit",
+            "alpheus-polkit-prompt",
+            "alpheus-surface",
+            "alpheus-wifi-qr",
+        ],
+    ),
+    ("A", &["alpheus-base", "alpheus-config", "alpheus-vocab"]),
+    ("B", &["alpheus-compositor", "alpheus-sources", "alpheus-sources-dbus", "alpheus-session-bus", "alpheus-bar"]),
+    ("C", &["alpheus-displays", "alpheus-popups", "alpheus-status"]),
+];
+
+/// What is wrong between `step` and the crates that exist: a crate of no wave, or a crate of a wave
+/// the step has not reached (its wave started and `step.txt` was not moved, so no gap could expire).
+pub fn step_faults(step: &str, crates: &[String], made_in: &[(&str, &[&str])]) -> Vec<String> {
+    let now = rank(step);
+    let wave = |name: &str| made_in.iter().find(|(_, list)| list.contains(&name)).map(|(w, _)| *w);
+    crates
+        .iter()
+        .filter_map(|c| match wave(c) {
+            None => Some(format!("{c}: no wave in MADE_IN")),
+            Some(w) if rank(w) > now => Some(format!("{c} is wave {w}'s but the step is {step}")),
+            Some(_) => None,
+        })
+        .collect()
+}
+
+/// `step.txt` follows the code: once a wave's crate is in the workspace, the step is at least that
+/// wave. Read from the members, not from the `split/post-*` tags: a pushed branch, a worktree of
+/// another clone and a Nix build carry the crates and not the tags.
+#[test]
+fn the_step_is_not_behind_the_crates() {
+    let crates: Vec<String> = members(&root()).into_iter().map(|(name, _)| name).collect();
+    assert!(crates.len() >= 20, "the members were not read");
+    assert_eq!(step_faults(&step(), &crates, MADE_IN), Vec::<String>::new());
+}
+
 #[test]
 fn every_pin_exists() {
     let (index, suites) = (test_index(), ignored_suites(&read(&root().join("tests/ignored.sh"))));
@@ -215,4 +268,12 @@ fn the_rule_checks_bite() {
     assert_eq!(row_faults(&gap("0", "A", None), &index).len(), 1);
     assert!(overdue(&gap("0", "A", Some("w")), "0").is_none());
     assert!(overdue(&gap("0", "A", Some("w")), "A").is_some());
+    // A step left behind a wave's crate, and a crate nobody gave a wave.
+    let made: &[(&str, &[&str])] = &[("0", &["old"]), ("B", &["new"])];
+    let crates = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+    assert!(step_faults("B", &crates(&["old", "new"]), made).is_empty());
+    assert!(step_faults("0", &crates(&["old"]), made).is_empty());
+    assert_eq!(step_faults("A", &crates(&["old", "new"]), made), ["new is wave B's but the step is A"]);
+    assert_eq!(step_faults("F", &crates(&["stray"]), made), ["stray: no wave in MADE_IN"]);
+    assert_eq!(step_faults("nonsense", &crates(&["new"]), made).len(), 1, "an unreadable step is behind everything");
 }
