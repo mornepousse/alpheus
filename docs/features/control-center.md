@@ -1056,8 +1056,9 @@ Two files and the tab's row in `state/tab_spec.rs`.
   durations and the keyboard backlight's steps. What they do is shared, in `app/mod.rs`: `App::adjust` (sliders and
   profile), `App::toggle` (the three or four switches), `Command::SetProfile`. Their data is in `App::data` (volume, brightness, Wi-Fi, Bluetooth, Dnd,
   Keep awake, profiles, and the two lists).
-- `views/home/mod.rs`: the dashboard (`render`, and one function per card, tile and list), the clock
-  (`LocalTime`, passed in by `ui::render::render_at` so a test can draw at any time) and the shortcut hints.
+- `views/home/`: the dashboard (`render` and the shortcut hints in `mod.rs`; one function per card and list in
+  `cards.rs`, the tiles in `tile.rs`, the clock in `clock.rs`) and its time (`LocalTime` in `local_time.rs`,
+  passed in by `ui::render::render_at` so a test can draw at any time).
   The rows used without the rail or below 64 by 20 are the shared arm `Tab::Home | Tab::Power` of `ui/row.rs`, which
   stays there because Power draws its rows with the same code (see the Power section); the items are
   drawn by the shared item drawing in the same file.
@@ -1140,7 +1141,7 @@ read has come: a change is never planned on screens that may have been rolled ba
 (The classic layout at 80 columns, copied from the snapshot of
 `the_displays_tab_at_80_by_24_matches_its_snapshot` in `views/tests/displays.rs`. From 84 columns by 26 rows the tab is drawn with the rail, in green; at 80
 columns the scale column is dropped, and when the placement text still does not fit the connector
-too: the placement is what the tab is for, a comment in `views/displays/mod.rs`.)
+too: the placement is what the tab is for, a comment in `views/displays/output.rs`.)
 
 **Night light** is the last row, below the outputs, and only when the daemon has a light to drive
 (`[auto] night_light` set and a compositor that offers the gamma control; otherwise the row is
@@ -1197,8 +1198,8 @@ The tab sends the daemon's socket verbs through the worker (`Op::TryDisplays`, `
   geometry from `crate::displays::geometry`) and every answer: the daemon's snapshot
   (`displays_read`), its trial (`trial_read`, `trial_gone`), the worker's answer (`displays_done`),
   the countdown (`displays_tick`), Keep and Cancel (`keep_answer`).
-- `views/displays/mod.rs`: `rows`, `hints`, the map (`map_canvas`), `draw_profiles`, `draw_output` and the
-  three boxes (`keep`, `panel`, `save`), which `ui/overlays.rs` calls. The item rows are drawn by the
+- `views/displays/`: `rows`, `hints` and `draw_profiles` in `mod.rs`, the map (`map_canvas`) in `map.rs`,
+  `draw_output` in `output.rs` and the three boxes (`keep`, `panel`, `save`) in `dialogs.rs`, which `ui/overlays.rs` calls. The item rows are drawn by the
   shared item drawing in `ui/row.rs`.
 - `state/tab_spec.rs`: the tab's row says it is not searchable, that it is read every 2 seconds while
   shown, from `Domain::Displays`, and that its label column is 20 cells wide.
@@ -1312,8 +1313,9 @@ roles and the styles are described in [the `theme.toml` reference](../configurat
   (`appearance_open`), its keys (`appearance_action`), its clicks (`appearance_click_*`) and the write
   (`appearance_apply`, with `Dirty` saying which settings to write). The roles to preview are resolved
   by `refresh_preview`; presets read nothing and the wallpaper's files are read once per mode.
-- `views/appearance/mod.rs`: `render` (the list, the chip rows and their regions), `hints`, and the preview
-  (`mini_bar` for the flat line, `mini_blocks` for the other five styles, `mini_menu`).
+- `views/appearance/mod.rs`: `render` (the list, the chip rows and their regions) and `hints`; the preview is
+  `views/appearance/preview/` (`mini_bar` for the flat line and `mini_menu` in `mod.rs`, `mini_blocks` for the
+  other five styles in `mini.rs`, the blocks they share in `blocks.rs`).
 - `state/tab_spec.rs`: the tab's row says it is not searchable, that it is never read on a timer (no domain,
   no period: nothing is computed until it is shown) and that its label column is 20 cells wide.
 
@@ -1450,7 +1452,7 @@ says "your own messages only".
 
 Three pairs of files and the tab's row in `state/tab_spec.rs`.
 
-- `app/diagnostics/mod.rs` and `views/diagnostics/mod.rs`: the overview. The state keeps the last good list of
+- `app/diagnostics/mod.rs` and `views/diagnostics/` (`mod.rs`, `lines.rs`, `overview.rs`): the overview. The state keeps the last good list of
   each section (`Section`: a failed read keeps the old list and shows its error above it), the health
   rows are a pure function of what was read (`health_rows`), the items are `App::diag_items`, and the
   unit actions are `unit_action`, `run_unit` and `system_unit_*`. The drawing builds a list of lines
