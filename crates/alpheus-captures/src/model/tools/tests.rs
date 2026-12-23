@@ -2,8 +2,8 @@
 //! (`deliver/mod.rs`); the executor is always a `FakeExecutor`: no tool runs.
 
 use super::*;
-use crate::features::captures::model::deliver::{Delivery, Work, remove_stale, run};
-use crate::features::captures::model::{Finish, Goal, Job, Scope};
+use crate::model::deliver::{Delivery, Work, remove_stale, run};
+use crate::model::{Finish, Goal, Job, Scope};
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
 use alpheus_config::config::CapturesConfig;
@@ -31,7 +31,7 @@ fn prepare(dir: &Path, files: &ToolFiles, goal: Goal) {
         temp_dir: dir,
         tool_input: Some(&files.input),
     };
-    assert_eq!(crate::features::captures::model::deliver::deliver(&FakeExecutor::new(), PNG, &d), Finish::Prepared);
+    assert_eq!(crate::model::deliver::deliver(&FakeExecutor::new(), PNG, &d), Finish::Prepared);
 }
 
 /// The worker's second run, on `work`, with `copy` as `launcher.toml`'s copy.

@@ -2,8 +2,8 @@
 //! say how it ended. The executor is always a `FakeExecutor`; the files are in a temporary folder.
 
 use super::*;
-use crate::features::captures::model::frame::Format;
-use crate::features::captures::model::{Scope, notice};
+use crate::model::frame::Format;
+use crate::model::{Scope, notice};
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
 

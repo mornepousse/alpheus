@@ -3,7 +3,7 @@
 //! the buffers are plain byte vectors.
 
 use super::*;
-use crate::features::captures::model::pick::PickState;
+use alpheus_captures::model::pick::PickState;
 use alpheus_common::theme::Roles;
 use smithay_client_toolkit::seat::pointer::PointerEventKind;
 

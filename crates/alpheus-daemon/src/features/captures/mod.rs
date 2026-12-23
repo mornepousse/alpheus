@@ -1,6 +1,7 @@
 //! Captures: the daemon takes screenshots natively. The pure half (the flow, the frame, the paths,
-//! the delivery, the selector's and the picker's models, the external tools) is `model/`; this
-//! folder is the glue: the capture's object on `App`, the screencopy protocol, and the two overlays.
+//! the delivery, the selector's and the picker's models, the recorder, the external tools) is the
+//! crate `alpheus-captures` (`model/`); this folder is the glue: the capture's object on `App`, the
+//! screencopy protocol, and the two overlays.
 //!
 //! Never: hold anything at rest; notify a cancel, or a success that did not happen; log a path, a
 //! geometry or an output name.
@@ -8,7 +9,7 @@
 
 pub mod app;
 mod lost;
-pub mod model;
+use alpheus_captures::model;
 pub mod pick_app;
 pub mod screencopy;
 pub mod select_app;

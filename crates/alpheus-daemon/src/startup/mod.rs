@@ -564,7 +564,7 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
     state.timer_load(crate::features::timer::app::unix_ms());
     state.start_notifications(want.notifications);
     // A capture's private file left by a daemon that was killed mid-copy.
-    crate::features::captures::model::deliver::remove_stale(&paths::runtime_dir().join("alpheus"));
+    alpheus_captures::model::deliver::remove_stale(&paths::runtime_dir().join("alpheus"));
     // The mode file for the TUI: $XDG_RUNTIME_DIR/alpheus/mode, nothing when unset.
     state.theme.mode_runtime = alpheus_common::theme::mode_file::runtime_from(|k| std::env::var_os(k));
     // mode = "auto": the portal on the session bus (shared with the media
@@ -648,7 +648,7 @@ fn start_guard(signals: libc::sigset_t, tx: channel::Sender<Mail>) -> bool {
         let sig = shutdown::wait_signal(&signals);
         STOP.store(true, Ordering::SeqCst);
         let _ = tx.send(Mail::Stop);
-        let grace = shutdown_grace(crate::features::captures::model::record::LIVE.load(Ordering::SeqCst));
+        let grace = shutdown_grace(alpheus_captures::model::record::LIVE.load(Ordering::SeqCst));
         shutdown::watch(&STOP, &FINISHED, grace, Duration::from_millis(20), || std::process::exit(128 + sig));
     });
     if guard.is_err() {

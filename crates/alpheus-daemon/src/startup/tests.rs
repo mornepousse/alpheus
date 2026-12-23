@@ -566,8 +566,8 @@ fn settings_carries_the_shield_warning() {
 #[test]
 fn the_shutdown_grace_covers_the_recorders_stop_while_recording() {
     assert_eq!(shutdown_grace(false), GRACE);
-    assert_eq!(shutdown_grace(true), GRACE + crate::features::captures::model::record::STOP_LIMIT);
-    assert!(shutdown_grace(true) > crate::features::captures::model::record::STOP_LIMIT, "the wait ends before the forced exit");
+    assert_eq!(shutdown_grace(true), GRACE + alpheus_captures::model::record::STOP_LIMIT);
+    assert!(shutdown_grace(true) > alpheus_captures::model::record::STOP_LIMIT, "the wait ends before the forced exit");
 }
 
 /// `[osd]` with these `kinds`, the rest by default.

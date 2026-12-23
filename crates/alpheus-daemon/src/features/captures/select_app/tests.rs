@@ -3,8 +3,8 @@
 //! No Wayland: the buffers are plain byte vectors.
 
 use super::*;
-use crate::features::captures::model::select::SelState;
 use alpheus_bar::painter::Fonts;
+use alpheus_captures::model::select::SelState;
 use alpheus_common::theme::Roles;
 use smithay_client_toolkit::seat::pointer::PointerEventKind;
 
