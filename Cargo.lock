@@ -163,6 +163,7 @@ dependencies = [
  "alpheus-popups",
  "alpheus-quick",
  "alpheus-session-bus",
+ "alpheus-settings",
  "alpheus-shield",
  "alpheus-sources",
  "alpheus-sources-dbus",
@@ -328,6 +329,18 @@ dependencies = [
  "alpheus-sources-dbus",
  "alpheus-vocab",
  "dbus",
+]
+
+[[package]]
+name = "alpheus-settings"
+version = "0.4.11"
+dependencies = [
+ "alpheus-bar",
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-compositor",
+ "alpheus-config",
+ "toml",
 ]
 
 [[package]]
