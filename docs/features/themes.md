@@ -384,9 +384,10 @@ These are enforced by tests, so a change that breaks one fails the build.
   presets stay read-only data.
 - `the_theme_and_camera_watches_only_read` (`tests/guardrails.rs`): `watch/mod.rs` and `inotify.rs` never
   write, create or remove a file, and no other file of the daemon names inotify.
-- **The styles** (`paint/*_tests.rs`, `theme/settings/tests.rs`, `placement.rs`, `layout/tests/bar.rs`,
-  `background.rs`): the tests walk `BarStyle::ALL`, so a new style is covered by them without a line
-  of its own.
+- **The styles** (`theme/settings/tests.rs`; in the bar, `layout/tests/bar.rs`, `layout/tests/placement.rs`,
+  `layout/tests/spacing.rs`, `input/tests/pointer.rs`, `paint/tests/styles.rs`, `paint/tests/painter.rs`,
+  `paint/tests/bar_shapes.rs`, `paint/tests/decorations.rs`): the tests walk `BarStyle::ALL`, so a new style is
+  covered by them without a line of its own.
   - `every_style_is_read_and_flat_is_the_default`, `translucent_is_no_longer_a_name`,
     `the_translucent_alias_is_refused_like_any_unknown_style` and `an_unknown_style_lists_the_23_names`: the 23
     names, the old one refused, the warning.
