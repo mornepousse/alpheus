@@ -1,0 +1,23 @@
+[package]
+name = "alpheus-timer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The focus timer's pure half: the countdown, Pomodoro and stopwatch model, its popup, the shutdown countdown and the steps the wiring takes."
+
+[dependencies]
+alpheus-bar.workspace = true
+alpheus-base.workspace = true
+alpheus-common.workspace = true
+alpheus-config.workspace = true
+alpheus-sources.workspace = true
+alpheus-surface.workspace = true
+alpheus-vocab.workspace = true
+libc.workspace = true
+
+[dev-dependencies]
+alpheus-base = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

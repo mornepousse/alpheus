@@ -152,6 +152,7 @@ dependencies = [
  "alpheus-sources-dbus",
  "alpheus-status",
  "alpheus-surface",
+ "alpheus-timer",
  "alpheus-vocab",
  "cosmic-text",
  "dbus",
@@ -330,6 +331,20 @@ dependencies = [
  "cosmic-text",
  "smithay-client-toolkit",
  "xkeysym",
+]
+
+[[package]]
+name = "alpheus-timer"
+version = "0.4.11"
+dependencies = [
+ "alpheus-bar",
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-config",
+ "alpheus-sources",
+ "alpheus-surface",
+ "alpheus-vocab",
+ "libc",
 ]
 
 [[package]]
