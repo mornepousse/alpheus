@@ -3,6 +3,7 @@ pub mod backlight;
 pub mod clamp;
 pub mod pipewire;
 pub mod players;
+pub mod portal_ask;
 pub mod resources;
 pub mod sound;
 pub mod supervise;

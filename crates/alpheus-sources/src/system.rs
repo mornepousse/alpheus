@@ -17,6 +17,7 @@
 //! See: docs/ARCHITECTURE.md ("Sources: what feeds the loop"), docs/features/bar.md (what each
 //! module shows), docs/features/resources.md (the ring and the graphs).
 
+pub use crate::portal_ask::PortalAsk;
 pub use alpheus_common::backends::Volume;
 
 /// The default output and input (PipeWire), as the bar and the OSD read them.
@@ -121,15 +122,6 @@ pub enum Reach {
     Portal {
         uri: Option<Box<str>>,
     },
-}
-
-/// What the network's state asks of the Wi-Fi detail, read by the quick panel's `live_with`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct PortalAsk {
-    /// A portal and an opener in `[network] portal`: the `Log in…` row.
-    pub login: bool,
-    /// A portal or limited connectivity: opening the detail asks NetworkManager to check again.
-    pub recheck: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
