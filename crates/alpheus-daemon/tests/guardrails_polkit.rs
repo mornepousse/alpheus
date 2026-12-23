@@ -129,7 +129,7 @@ fn the_polkit_agent_logs_fixed_words_only() {
     assert!(resident >= 15, "{resident} resident log calls found: the scan lost its sight");
     assert!(card >= 12, "{card} card log calls found: the scan lost its sight");
     // `log` itself takes a `&'static str`, so a formatted line could not reach it either.
-    for k in ["alpheus-polkit/log.rs", "alpheus-polkit-prompt/log.rs", "alpheus-card/log/mod.rs"] {
+    for k in ["alpheus-polkit/log.rs", "alpheus-polkit-prompt/log.rs", "alpheus-card/log.rs"] {
         assert!(file(&files, k).contains("pub fn log(word: &'static str)"), "{k}");
     }
 }
@@ -197,7 +197,7 @@ fn the_polkit_password_stays_in_its_buffer() {
     }
     // The secret is never turned into a string or formatted: not a line that names it and does so.
     for (name, code) in &files {
-        let code = if name == "alpheus-card/field/mod.rs" {
+        let code = if name == "alpheus-card/input/field/mod.rs" {
             // `view` borrows the bytes for the echo-on field, the one place the text is read as UTF-8.
             let view = body(code, "fn view(");
             code.replacen(view, "", 1)
@@ -286,7 +286,7 @@ fn the_polkit_panic_hook_is_installed_first_and_prints_no_message() {
         if path == "alpheus-polkit-prompt" {
             assert!(hook.contains("alpheus_card::log::install_panic_hook();"), "{hook}");
             assert!(!hook.contains("set_hook("), "the prompt's hook is the card's: {hook}");
-            hook = body(file(&files, "alpheus-card/log/mod.rs"), "pub fn install_panic_hook(");
+            hook = body(file(&files, "alpheus-card/log.rs"), "pub fn install_panic_hook(");
         }
         assert!(hook.contains("set_hook("), "{hook}");
         for leak in ["payload", "info.to_string", "{info}", "{info:", "message()", "downcast_ref"] {

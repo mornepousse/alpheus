@@ -122,7 +122,7 @@ fn logs_are_fixed_words() {
         }
     }
     assert!(qr >= 8, "{qr} Wi-Fi QR log calls found: the scan lost its sight");
-    assert!(file(&files, "alpheus-card/log/mod.rs").contains("pub fn log(word: &'static str)"));
+    assert!(file(&files, "alpheus-card/log.rs").contains("pub fn log(word: &'static str)"));
 }
 
 #[test]
@@ -170,7 +170,7 @@ fn nothing_that_holds_the_secret_derives_debug() {
     for (name, decl) in [
         ("alpheus-wifi-qr/payload/mod.rs", "pub struct Profile"),
         ("alpheus-wifi-qr/nm/mod.rs", "pub enum Read"),
-        ("alpheus-card/picture/mod.rs", "pub struct Picture"),
+        ("alpheus-card/card/picture/mod.rs", "pub struct Picture"),
         ("alpheus-wifi-qr/app/mod.rs", "pub struct Qr"),
         ("alpheus-common/secret/mod.rs", "pub struct Secret"),
     ] {
