@@ -74,6 +74,9 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
   wiring fills (`dnd_read`, `taken`). It links no bus crate: Bluetooth's plain calls are
   `alpheus-sources`'s. The glue (`app/` with `center` and `wifi_follow`, `bt_app.rs`, `spawn.rs`)
   stays in the daemon's `features/quick/`.
+- `crates/alpheus-captures`: the captures' pure half (wave E), one leaf, one module (`model/`): the flow of one
+  capture, the frame and its maths, the paths, the delivery, the selector's and the picker's models, the recorder,
+  the external tools. No Wayland, no loop, no socket: the daemon's `features/captures/` is the glue
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.
 - `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): layer-shell through

@@ -3,7 +3,6 @@
 
 /// The features' own `mod.rs` files (their front doors) with bare `pub` items of their own (workspace path, count).
 pub const FACE_PUB: &[(&str, usize)] = &[
-    ("crates/alpheus-daemon/src/features/captures/mod.rs", 35),
     ("crates/alpheus-daemon/src/features/center/mod.rs", 4),
     ("crates/alpheus-daemon/src/features/hooks/mod.rs", 29),
     ("crates/alpheus-daemon/src/features/processes/mod.rs", 15),
@@ -111,10 +110,10 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-sources-dbus/src/dbus/charge/mod.rs", 5),
     ("crates/alpheus-quick/src/model/battery/mod.rs", 1),
     ("crates/alpheus-popups/src/calendar/mod.rs", 6),
-    ("crates/alpheus-daemon/src/features/captures/deliver/mod.rs", 6),
-    ("crates/alpheus-daemon/src/features/captures/mod.rs", 12),
-    ("crates/alpheus-daemon/src/features/captures/frame/mod.rs", 6),
-    ("crates/alpheus-daemon/src/features/captures/tools/mod.rs", 3),
+    ("crates/alpheus-captures/src/model/deliver/mod.rs", 6),
+    ("crates/alpheus-captures/src/model/mod.rs", 12),
+    ("crates/alpheus-captures/src/model/frame/mod.rs", 6),
+    ("crates/alpheus-captures/src/model/tools/mod.rs", 3),
     ("crates/alpheus-daemon/src/features/center/mod.rs", 5),
     ("crates/alpheus-daemon/src/features/center/run.rs", 7),
     ("crates/alpheus-daemon/src/features/clipboard/app.rs", 3),
@@ -274,15 +273,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
 /// Feature files, `mod.rs` aside, with bare `pub` items (workspace path, count).
 pub const BARE_PUB: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/captures/app.rs", 2),
-    ("crates/alpheus-daemon/src/features/captures/deliver/mod.rs", 10),
-    ("crates/alpheus-daemon/src/features/captures/encode.rs", 2),
-    ("crates/alpheus-daemon/src/features/captures/paths/mod.rs", 7),
-    ("crates/alpheus-daemon/src/features/captures/pick/mod.rs", 17),
-    ("crates/alpheus-daemon/src/features/captures/record/mod.rs", 10),
-    ("crates/alpheus-daemon/src/features/captures/frame/mod.rs", 3),
     ("crates/alpheus-daemon/src/features/captures/screencopy.rs", 10),
-    ("crates/alpheus-daemon/src/features/captures/select/mod.rs", 10),
-    ("crates/alpheus-daemon/src/features/captures/tools/mod.rs", 13),
     ("crates/alpheus-daemon/src/features/clipboard/history/mod.rs", 21),
     ("crates/alpheus-daemon/src/features/clipboard/offer/mod.rs", 21),
     ("crates/alpheus-daemon/src/features/launcher/actions/mod.rs", 4),

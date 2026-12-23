@@ -1,6 +1,9 @@
 # Reviewed hand edits of base test bodies: not path rewrites of a move script (those are in wave-*.map).
 # Each line is one `old text, arrow, new text` pair that a person or an agent wrote and a review accepted;
 # the comment above it says why the body had to change. keep.rs undoes these like the path rewrites.
+# alpheus-captures (wave E). The guards that listed features/captures whole list the daemon's glue there, with its new
+# mod.rs (the glue's lines: `mod` and `use`, no log, no call), and the crate's files through LEFT, lib.rs included.
+"alpheus-captures/model/mod.rs", "alpheus-captures/model/paths/mod.rs", => "alpheus-captures/lib.rs", "alpheus-captures/model/mod.rs", "features/captures/mod.rs", "alpheus-captures/model/paths/mod.rs",
 # Wave E's knots (2026-12-23): the files the knots made are named by the guards of the folder they were cut from.
 # notes/keep.rs (cut from notes/app.rs: what a pad keeps across a close) is glue like app.rs: it logs fixed words.
 ("features/notes/app.rs", glue), => ("features/notes/app.rs", glue), ("features/notes/keep.rs", glue),
@@ -8,7 +11,7 @@
 # nothing_of_the_tabs_is_resident_while_closed: `struct Kept` is read where it went, with the same three fields.
 let app = production_code_without_comments(&file("features/notes/app.rs")); let fields => let app = production_code_without_comments(&file("features/notes/app.rs")) + &production_code_without_comments(&file("features/notes/keep.rs")); let fields
 # captures/frame/mod.rs (cut from screencopy.rs: the frame and its maths) is under the same log, panic and purity guards.
-"features/captures/encode.rs", "features/captures/lost.rs", => "features/captures/encode.rs", "features/captures/frame/mod.rs", "features/captures/lost.rs",
+"alpheus-captures/model/encode.rs", "features/captures/lost.rs", => "alpheus-captures/model/encode.rs", "alpheus-captures/model/frame/mod.rs", "features/captures/lost.rs",
 # the wallpaper folder's listing left alpheus-config for alpheus-base/images.rs: the no-signal guard follows it.
 name == "alpheus-config/wallpaper.rs" { => name == "alpheus-config/wallpaper.rs" || name == "alpheus-base/images.rs" {
 # Wave D's close (2026-12-23): the folder guards follow the moved files (the lists gain the crates' files, LEFT in

@@ -65,11 +65,11 @@ const APP_METHODS: usize = 326;
 /// `pub mod` and `pub(crate) mod` items at the top level of the features' `mod.rs` files, and the
 /// modules they re-export from a workspace crate (`pub use model::{popup, steps}`). 2026-12-23: 53
 /// was the count gone blind to the re-exports of waves C and D; 69 is the figure of before wave C.
-const FEATURE_PUB_MODS: usize = 69;
+const FEATURE_PUB_MODS: usize = 62;
 /// Paths `crate::features::<f>::<m>` into a submodule `<m>` of another feature, in production
 /// code; a re-exported module is a submodule. 2026-12-23: 53 did not see notify's six paths into
 /// `media::popup` (wave C) nor tools' three into `timer::shutdown` (wave D); it was 64 before wave D.
-const DEEP_PATHS: usize = 60;
+const DEEP_PATHS: usize = 57;
 /// `.rs` files at the root of the daemon's `src/`.
 const ROOT_FILES: usize = 4;
 
