@@ -145,6 +145,7 @@ dependencies = [
  "alpheus-displays",
  "alpheus-keyring-prompt",
  "alpheus-launch",
+ "alpheus-notify",
  "alpheus-paint",
  "alpheus-popups",
  "alpheus-session-bus",
@@ -209,6 +210,18 @@ dependencies = [
  "alpheus-surface",
  "libc",
  "smithay-client-toolkit",
+]
+
+[[package]]
+name = "alpheus-notify"
+version = "0.4.11"
+dependencies = [
+ "alpheus-bar",
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-config",
+ "alpheus-sources",
+ "alpheus-vocab",
 ]
 
 [[package]]
