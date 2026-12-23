@@ -13,5 +13,6 @@ alpheus.
 - Its own: `crates/alpheus-arch/tests/it/`: one file per check, each with a canary. `test_counts_hold` is ignored and
   run by name; the other ignored tests are recorders.
 - Guards that read its files: none: it is the guard. A new crate needs a row of `CRATES` (`tests/it/edges.rs`), a new
-  request or module a row of `classify.toml`.
+  request or module a row of `classify.toml`. A crate that has been tidied gets a row of `TIDY` (`tests/it/tidy.rs`),
+  which holds it to constants first, no folder for one module and its tests, and a tree by role.
 - Judge (`cargo test -q -p alpheus-arch`): `the_graph_only_depends_down`, `every_crate_is_classified`.

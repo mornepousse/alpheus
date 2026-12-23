@@ -27,6 +27,8 @@ says so: the code is tidied when real work touches it, not in a sweep
   - Rule 8: inline tests of at most 80 lines a file (`inline_tests.rs`); no file beside a folder
     that holds its tests (`test_layout.rs`), no `#[path]` on a module (`module_paths.rs`), a
     `#[test]` only in the places rule 8 names (`test_places.rs`).
+- The three rules of a tidied crate ("A tidied crate", below) by the judge,
+  `crates/alpheus-arch/tests/it/tidy.rs`, over the crates of its `TIDY` table.
 - The shape of the daemon (`App`'s fields and methods, public submodules, deep paths and two-way
   dependencies between features) by `crates/alpheus-daemon/tests/ratchets.rs` and `ratchets/`;
   each figure only goes down.
@@ -240,6 +242,23 @@ Why: whoever reads the code, a person or a model, should not pay for 400 lines o
 code, so a reader who opens `app/` looking for the app's parts finds tests there and loses the
 thread. The inline module, when it stays, is the last item of the file. `ratchets/inline_tests.rs`
 counts the first, `ratchets/test_layout.rs` the second and third.
+## A tidied crate
+
+A crate that has been tidied is held to three rules more, with no list of offenders (the owner's
+rules of 2026-12-23). `TIDY` in `crates/alpheus-arch/tests/it/tidy.rs` names these crates; the
+table only grows, one crate per tidying batch.
+
+- **Constants at the top.** In a production file every module-level `const` and `static` comes
+  before the first module-level `fn` or `impl` (`constants_come_first`): rule 1, with no exception
+  but a `const _` assertion after its type.
+- **No folder for one module and its tests.** A folder that holds only `mod.rs` and `tests.rs` or
+  a `tests/` folder is a file of its role's folder (`no_folder_holds_only_a_module_and_its_tests`);
+  this replaces rule 8's `<name>/mod.rs` and `<name>/tests.rs` there.
+- **A tree by role.** `src/` holds at most 4 `.rs` files directly, the others sit in folders named
+  for what they do (`the_source_root_is_a_short_list`). A folder's tests are in its `tests/`
+  folder, one file per file tested, and that folder's `mod.rs` is a list of modules
+  (`no_tests_module_list_holds_a_test`).
+
 ## The rules that stay
 
 **Plain forms over clever ones, when both compile to the same thing.** Early returns, `match` and
