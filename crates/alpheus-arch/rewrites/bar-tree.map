@@ -1,0 +1,79 @@
+# The bar's tree by role (2026-12-23): alpheus-bar's nineteen flat modules went under six role folders (state, layout,
+# input, paint, widgets, launch) and each role's tests under its tests/ folder. Pure moves: a test's body changed only
+# where it names a path. A map is undone from its top: a file's own lines are written above the crate's.
+# The tests of the segments were a child of the module they test and named its functions `super::volume(..)`; they
+# are now `layout/tests/segments.rs`, a sibling of it.
+[crates/alpheus-bar/src/layout/tests/segments.rs]
+super:: => super::super::segments::
+# `CaptureView` was re-exported by the segments; it is named where its file is (state/capture_view.rs), and no
+# re-export keeps the old path. `grid` is in the layout's scope now, so the lint refuses the longer path.
+[crates/alpheus-bar/src/layout/tests/layout.rs]
+segments::CaptureView => crate::state::capture_view::CaptureView
+crate::grid::CONT => grid::CONT
+# The battery's chip and tooltip are `layout/battery.rs`, no longer a child of the segments.
+[crates/alpheus-bar/src/input/tests/tooltips.rs]
+segments::CaptureView => crate::state::capture_view::CaptureView
+segments::battery::tooltip => crate::layout::battery::tooltip
+# The painter's pixel tests share the helpers of what was `painter/shape_tests.rs`, now `paint/tests/bar_shapes.rs`.
+[crates/alpheus-bar/src/paint/tests/]
+super::shape_tests:: => super::bar_shapes::
+# rustfmt broke one row of a table that the longer paths made too wide, and closed it with commas.
+[crates/alpheus-bar/src/paint/tests/mod.rs]
+crate::layout::segments::GPU]), => crate::layout::segments::GPU,],),
+# The daemon's guards name the bar's files by their path under its src/.
+[crates/alpheus-daemon/tests/]
+"alpheus-bar/tooltips/mod.rs" => "alpheus-bar/input/tooltips.rs"
+"alpheus-bar/segments/battery/mod.rs" => "alpheus-bar/layout/battery.rs"
+"alpheus-bar/run.rs" => "alpheus-bar/launch/run.rs"
+"alpheus-bar/session.rs" => "alpheus-bar/launch/session.rs"
+# The crate's own tests name its modules from its root.
+[crates/alpheus-bar/]
+crate::segments::battery => crate::layout::battery
+crate::painter::blocks => crate::paint::styles::blocks
+crate::painter::floating => crate::paint::styles::floating
+crate::painter::halo => crate::paint::styles::halo
+crate::painter::powerline => crate::paint::styles::powerline
+crate::painter::roundcaps => crate::paint::styles::roundcaps
+crate::painter::split => crate::paint::styles::split
+crate::background => crate::paint::background
+crate::painter => crate::paint
+crate::modules => crate::state::modules
+crate::grid => crate::layout::grid
+crate::placement => crate::layout::placement
+crate::segments => crate::layout::segments
+crate::icons => crate::layout::icons
+crate::actions => crate::input::actions
+crate::pointer => crate::input::pointer
+crate::tooltips => crate::input::tooltips
+crate::list => crate::widgets::list
+crate::level => crate::widgets::level
+crate::switch => crate::widgets::switch
+crate::run => crate::launch::run
+crate::session => crate::launch::session
+crate::shutdown => crate::launch::shutdown
+# Every other crate's tests name the crate.
+[]
+alpheus_bar::segments::CaptureView => alpheus_bar::state::capture_view::CaptureView
+alpheus_bar::segments::battery => alpheus_bar::layout::battery
+alpheus_bar::painter::blocks => alpheus_bar::paint::styles::blocks
+alpheus_bar::painter::floating => alpheus_bar::paint::styles::floating
+alpheus_bar::painter::halo => alpheus_bar::paint::styles::halo
+alpheus_bar::painter::powerline => alpheus_bar::paint::styles::powerline
+alpheus_bar::painter::roundcaps => alpheus_bar::paint::styles::roundcaps
+alpheus_bar::painter::split => alpheus_bar::paint::styles::split
+alpheus_bar::background => alpheus_bar::paint::background
+alpheus_bar::painter => alpheus_bar::paint
+alpheus_bar::modules => alpheus_bar::state::modules
+alpheus_bar::grid => alpheus_bar::layout::grid
+alpheus_bar::placement => alpheus_bar::layout::placement
+alpheus_bar::segments => alpheus_bar::layout::segments
+alpheus_bar::icons => alpheus_bar::layout::icons
+alpheus_bar::actions => alpheus_bar::input::actions
+alpheus_bar::pointer => alpheus_bar::input::pointer
+alpheus_bar::tooltips => alpheus_bar::input::tooltips
+alpheus_bar::list => alpheus_bar::widgets::list
+alpheus_bar::level => alpheus_bar::widgets::level
+alpheus_bar::switch => alpheus_bar::widgets::switch
+alpheus_bar::run => alpheus_bar::launch::run
+alpheus_bar::session => alpheus_bar::launch::session
+alpheus_bar::shutdown => alpheus_bar::launch::shutdown

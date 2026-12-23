@@ -9,7 +9,7 @@ alpheus_launcher::tools::BuiltinCommands => alpheus_config::tools::BuiltinComman
 alpheus_quick::model::dnd::DndChoice => alpheus_common::dnd_choices::DndChoice
 [crates/alpheus-quick/src/model/tests/mod.rs]
 crate::model::dnd::DndChoice => alpheus_common::dnd_choices::DndChoice
-[crates/alpheus-bar/src/background.rs]
+[crates/alpheus-bar/src/paint/background.rs crates/alpheus-bar/src/paint/tests/background.rs]
 crate::painter::fitted_radius => alpheus_surface::paint::fitted_radius
 [crates/alpheus-daemon/src/features/tools/app/tests.rs]
 alpheus_quick::model::wifi::qr_path => alpheus_common::quick_argv::qr_path
@@ -29,7 +29,7 @@ alpheus_status::media::Players => alpheus_sources::players::Players
 alpheus_notify::notify::NotifyView => alpheus_vocab::vocab::NotifyView
 [crates/alpheus-daemon/src/features/quick/app/tests.rs]
 alpheus_shield::shield::ShieldView => alpheus_vocab::vocab::ShieldView
-[crates/alpheus-bar/src/state.rs]
+[crates/alpheus-bar/src/state/mod.rs crates/alpheus-bar/src/state/tests/state.rs]
 alpheus_sources::system::Volume => alpheus_common::backends::Volume
 [crates/alpheus-daemon/src/features/quick/app/tests.rs]
 alpheus_sources_dbus::dbus::bt_act::ActCall => alpheus_sources::bt_act::ActCall
@@ -41,7 +41,7 @@ crate::system::Volume => alpheus_common::backends::Volume
 alpheus_quick::model::ShieldAsk => alpheus_vocab::vocab::ShieldAsk
 [crates/alpheus-daemon/src/features/hooks/tests.rs crates/alpheus-daemon/src/features/privacy/privacy_app.rs]
 alpheus_status::privacy::Indicator => alpheus_vocab::vocab::Indicator
-[crates/alpheus-bar/src/painter/powerline.rs crates/alpheus-bar/src/painter/roundcaps.rs]
+[crates/alpheus-bar/src/paint/styles/powerline.rs crates/alpheus-bar/src/paint/styles/roundcaps.rs]
 super::columns => alpheus_paint::overlay::columns
 [crates/alpheus-daemon/src/features/center/tests.rs crates/alpheus-launcher/src/run/files_tests.rs crates/alpheus-launcher/src/run/tests.rs]
 alpheus_bar::run::Spawner => alpheus_common::scope::Spawner
@@ -57,13 +57,13 @@ alpheus_bar::painter::row_y => alpheus_surface::paint::row_y
 alpheus_notify::notify::Urgency => alpheus_vocab::vocab::Urgency
 [crates/alpheus-daemon/src/features/auto/app/night/tests.rs]
 alpheus_shield::auto::Place => alpheus_config::config::Place
-[crates/alpheus-bar/src/segments/tests.rs]
+[crates/alpheus-bar/src/layout/tests/segments.rs]
 alpheus_sources::system::DISKS => alpheus_config::config::DISKS
 [crates/alpheus-daemon/src/features/auto/app/headset_tests.rs]
 alpheus_status::media::Value => alpheus_sources::value::Value
-[crates/alpheus-bar/src/layout/tests.rs]
+[crates/alpheus-bar/src/layout/tests/layout.rs]
 crate::modules::Needs => alpheus_config::config::Needs
-[crates/alpheus-bar/src/background.rs]
+[crates/alpheus-bar/src/paint/background.rs crates/alpheus-bar/src/paint/tests/background.rs]
 crate::painter::color => alpheus_surface::paint::color
 [crates/alpheus-session-bus/src/session_bus/mpris/tests.rs]
 crate::session_bus::codec::Value => alpheus_sources::value::Value
@@ -202,6 +202,6 @@ alpheus_daemon::log => alpheus_base::log
 alpheus_daemon::features::wifi => alpheus_quick::model::wifi
 # The pointer's geometry and its seven tests left the daemon's `bar_pointer.rs` for the bar's `pointer.rs`: the pair
 # that reads the daemon's `src/` is read there too (the bar's own `crate::placement` is the base's text again).
-[crates/alpheus-bar/src/pointer.rs]
+[crates/alpheus-bar/src/input/pointer.rs crates/alpheus-bar/src/input/tests/pointer.rs]
 crate::shell::popup::Placement => alpheus_vocab::vocab::Placement
 []
