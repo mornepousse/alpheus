@@ -82,6 +82,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-captures"
+version = "0.4.11"
+dependencies = [
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-config",
+ "alpheus-surface",
+ "png",
+]
+
+[[package]]
 name = "alpheus-card"
 version = "0.4.11"
 dependencies = [
@@ -138,6 +149,7 @@ version = "0.4.11"
 dependencies = [
  "alpheus-bar",
  "alpheus-base",
+ "alpheus-captures",
  "alpheus-card",
  "alpheus-common",
  "alpheus-compositor",
