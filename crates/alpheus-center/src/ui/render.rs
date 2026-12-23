@@ -25,7 +25,7 @@ use super::{overlays, rail, row};
 use crate::app::App;
 use crate::state::intent::action::Action;
 use crate::state::tab::Tab;
-use crate::views::home::LocalTime;
+use crate::views::home::local_time::LocalTime;
 use crate::views::{appearance, bluetooth, diagnostics, displays, home, network, power, settings, sound};
 use ratatui::Frame;
 use ratatui::buffer::Buffer;

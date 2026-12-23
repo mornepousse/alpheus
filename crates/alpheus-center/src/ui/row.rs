@@ -32,8 +32,10 @@ use crate::state::tab::Tab;
 use crate::views::appearance;
 use crate::views::bluetooth;
 use crate::views::diagnostics;
-use crate::views::displays::{self, MapCell};
-use crate::views::home::{self, LocalTime};
+use crate::views::displays;
+use crate::views::displays::map::MapCell;
+use crate::views::home;
+use crate::views::home::local_time::LocalTime;
 use crate::views::network;
 use crate::views::power;
 use crate::views::settings;
@@ -73,7 +75,7 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, chrome
     }
     let map: Vec<Vec<MapCell>> = if app.tab == Tab::Displays {
         let focused = displays::focused_output(app);
-        displays::map_canvas(app.outputs(), focused.as_deref(), body.width.saturating_sub(4))
+        displays::map::map_canvas(app.outputs(), focused.as_deref(), body.width.saturating_sub(4))
     } else {
         Vec::new()
     };
@@ -108,7 +110,7 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, chrome
             }
             Row::Map(k) => {
                 if let Some(line) = map.get(*k) {
-                    displays::draw_map_row(buf, body, body.x + 2, y, line, app);
+                    displays::map::draw_map_row(buf, body, body.x + 2, y, line, app);
                 }
             }
         }
@@ -184,7 +186,7 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
             draw_profile_value(buf, body, vx, y, behind, app, hits, rail);
         }
         Item::DisplayProfiles => displays::draw_profiles(buf, body, y, focused, app, hits, rail),
-        Item::Output(name) => displays::draw_output(buf, body, y, i, name, focused, app, hits, rail),
+        Item::Output(name) => displays::output::draw_output(buf, body, y, i, name, focused, app, hits, rail),
         Item::ShieldDevice(id) => network::shield::draw_device(buf, body, y, i, *id, focused, app, hits, rail),
         Item::BtDevice(mac) => bluetooth::draw_device(buf, body, y, i, mac, focused, app, hits, rail),
         Item::NightLight => displays::draw_night(buf, body, y, i, focused, app, hits, rail),

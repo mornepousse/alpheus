@@ -7,7 +7,7 @@ use crate::app::{Panel, PanelField, PlaceChoice};
 use crate::state::loadable::Loadable;
 use crate::state::tab::Tab;
 use crate::ui::testing::draw;
-use crate::views::displays::field_value;
+use crate::views::displays::dialogs::field_value;
 use alpheus_common::wire::night::NightBody;
 use std::time::Instant;
 

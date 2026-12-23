@@ -12,7 +12,7 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::home::LocalTime;
+use super::home::local_time::LocalTime;
 use crate::app::App;
 use crate::app::diagnostics::{View, middle_cut};
 use crate::app::journal::{JournalView, Load, Picker, Scroll};

@@ -300,7 +300,7 @@ fn daemon_absent_shows_its_message() {
 #[test]
 fn scaled_map() {
     use crate::displays::testing::{ALPHA, BRAVO, machine, on};
-    use crate::views::displays::{MAP_ROWS, map_canvas};
+    use crate::views::displays::map::{MAP_ROWS, map_canvas};
     let text = |g: &Vec<Vec<Option<(char, bool)>>>| -> Vec<String> {
         g.iter().map(|r| r.iter().map(|c| c.map_or(' ', |(ch, _)| ch)).collect()).collect()
     };
