@@ -1,6 +1,22 @@
 # Reviewed hand edits of base test bodies: not path rewrites of a move script (those are in wave-*.map).
 # Each line is one `old text, arrow, new text` pair that a person or an agent wrote and a review accepted;
 # the comment above it says why the body had to change. keep.rs undoes these like the path rewrites.
+# alpheus-notes (wave E). These lines come first: the lines of wave E's knots below read `features/notes/keep.rs`.
+# The notepad's guards read the pad where it went: a file of the notes is one of features/notes/ (the glue) or of
+# alpheus-notes (the pad), the files named one by one carry their new names, and Kept's fields are `pub` (a crate's
+# boundary has no `pub(super)` across it), so the field reader strips that word too.
+[crates/alpheus-daemon/tests/guardrails_notes.rs crates/alpheus-daemon/tests/guardrails.rs]
+!name.starts_with("features/notes/") => !(name.starts_with("features/notes/") || name.starts_with("alpheus-notes/"))
+if name.starts_with("features/notes/") && !allowed => if (name.starts_with("features/notes/") || name.starts_with("alpheus-notes/")) && !allowed
+if name.starts_with("features/notes/") { seen += 1; => if name.starts_with("features/notes/") || name.starts_with("alpheus-notes/") { seen += 1;
+let allowed = ["tabs/mod.rs", "switch/mod.rs", "surface.rs", "view/mod.rs"].map(|f| format!("features/notes/{f}")); => let allowed = ["alpheus-notes/pad/tabs/mod.rs", "alpheus-notes/pad/switch/mod.rs", "features/notes/surface.rs", "alpheus-notes/pad/view/mod.rs", ] .map(str::to_string);
+n.replace("pub(super)", "").trim() => n.replace("pub(super)", "").replace("pub ", "").trim()
+"features/notes/keep.rs" => "alpheus-notes/pad/keep.rs"
+"features/notes/switch/mod.rs" => "alpheus-notes/pad/switch/mod.rs"
+"features/notes/tabs/mod.rs" => "alpheus-notes/pad/tabs/mod.rs"
+"features/notes/store/mod.rs" => "alpheus-notes/pad/store/mod.rs"
+"features/notes/text/mod.rs" => "alpheus-notes/pad/text/mod.rs"
+[]
 # alpheus-captures (wave E). The guards that listed features/captures whole list the daemon's glue there, with its new
 # mod.rs (the glue's lines: `mod` and `use`, no log, no call), and the crate's files through LEFT, lib.rs included.
 "alpheus-captures/model/mod.rs", "alpheus-captures/model/paths/mod.rs", => "alpheus-captures/lib.rs", "alpheus-captures/model/mod.rs", "features/captures/mod.rs", "alpheus-captures/model/paths/mod.rs",

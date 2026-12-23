@@ -4178,7 +4178,7 @@ fn the_paste_pipe_lives_only_while_the_pad_is_open() {
         let name = relative_path(&p);
         // Word lists over every file: the comments stay, so none of these names appears in one either.
         let prod = production_code(&t);
-        if name.starts_with("features/notes/") {
+        if name.starts_with("features/notes/") || name.starts_with("alpheus-notes/") {
             seen += 1;
         }
         // The clipboard history reads its offers through the same SCTK pipe, in its one protocol file.

@@ -43,6 +43,7 @@ const CRATES: &[(&str, Layer)] = &[
     ("alpheus-shield", Layer::Leaf),
     ("alpheus-quick", Layer::Leaf),
     ("alpheus-captures", Layer::Leaf),
+    ("alpheus-notes", Layer::Leaf),
     ("alpheus", Layer::Root),
     ("alpheus-arch", Layer::Root),
     ("alpheus-daemon", Layer::Root),

@@ -28,3 +28,9 @@ in features/captures/pick.rs's => in alpheus-captures/model/pick.rs's
 "features/captures/select/mod.rs" => "alpheus-captures/model/select/mod.rs"
 "features/captures/tools/mod.rs" => "alpheus-captures/model/tools/mod.rs"
 "features/captures/mod.rs" => "alpheus-captures/model/mod.rs"
+# alpheus-notes: the pure half of features/notes as one module `pad` (text, lines, marks, keys, model, tabs,
+# store, switch, keep, view). The glue's tests name the pad's items by the crate's path, the pad's own by `crate::pad::`.
+crate::features::notes:: => alpheus_notes::pad::
+[crates/alpheus-notes/]
+crate::features::notes:: => crate::pad::
+[]
