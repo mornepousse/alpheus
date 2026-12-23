@@ -12,4 +12,5 @@ pub mod placement;
 pub mod segments;
 pub mod session;
 pub mod state;
+pub mod switch;
 pub mod tooltips;
