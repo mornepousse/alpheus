@@ -2498,7 +2498,7 @@ Date: 2026-12-03 · Source: spec `docs/superpowers/specs/2026-12-03-wallpaper-dr
 The polkit prompt, the keyring prompt and the pinentry are separate programs, each with a card that
 takes the keyboard to itself; two at once would fight for the keys and stack two dims. Before it
 maps its card, each takes an exclusive `flock` on `$XDG_RUNTIME_DIR/alpheus-card.lock` (created
-0600, never through a symbolic link) and holds it while its card is mapped (`alpheus_card::turn`):
+0600, never through a symbolic link) and holds it while its card is mapped (`alpheus_card::screen::turn`):
 the polkit prompt until it ends, the pinentry until it hides its card, asking again for the next
 one. A program that finds the lock taken waits unmapped: one short thread blocks in `flock`, hands
 the turn to the loop on a calloop channel and ends; when the lock is free no thread starts. A waiter
@@ -2511,7 +2511,7 @@ socket and no timer, and its waiting is the kernel's, never a poll. A turn that 
 (no runtime directory, no lock file) does not keep a card from showing: the lock is a courtesy
 between alpheus's own cards, not a security boundary.
 
-Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("One card on screen across alpheus", the builder's call); tests `busy_lock_is_later_then_arrives`, `abandoned_wait_releases`, `lock_file_is_private` (`alpheus-card/src/turn/tests.rs`), `two_prompts_never_show_together` (`tests/polkit_prompt_headless.rs`)
+Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("One card on screen across alpheus", the builder's call); tests `busy_lock_is_later_then_arrives`, `abandoned_wait_releases`, `lock_file_is_private` (`alpheus-card/src/screen/tests/turn.rs`), `two_prompts_never_show_together` (`tests/polkit_prompt_headless.rs`)
 
 ### The card asks for the keyboard only once the compositor has presented it
 
@@ -2647,7 +2647,7 @@ The cards (polkit, keyring, pinentry) keep the password in a `Secret`: a fixed, 
 wiped with volatile writes. Each character typed into it, though, comes from smithay-client-toolkit's
 keyboard: sctk 0.21 runs xkb itself, builds `KeyEvent.utf8` as a `String`, hands the handler a clone
 and keeps the original in its key-repeat state until the next press or release. The card wipes the
-copy it receives once the key is read (`wipe_text` in `alpheus-card/src/shell/mod.rs`); sctk's copy and
+copy it receives once the key is read (`wipe_text` in `alpheus-card/src/screen/keys.rs`); sctk's copy and
 the allocator's freed blocks are out of its reach.
 
 The full fix is our own xkb state (keymap from `wl_keyboard`, keysym to UTF-8 into a stack buffer),
@@ -2656,7 +2656,7 @@ time, in a process that is undumpable (`PR_SET_DUMPABLE` 0, `RLIMIT_CORE` 0, so 
 the user cannot read its memory), short-lived (one request, five minutes at most for the keyring
 prompt and the pinentry), and the whole password only ever sits in the `mlock`ed `Secret`.
 
-Date: 2026-12-05 · Source: test `wipe_text_zeroes_the_typed_text_in_place` (`alpheus-card/src/shell/tests.rs`); sctk 0.21, the `mod.rs` of its `seat::keyboard` module
+Date: 2026-12-05 · Source: test `wipe_text_zeroes_the_typed_text_in_place` (`alpheus-card/src/screen/tests/keys.rs`); sctk 0.21, the `mod.rs` of its `seat::keyboard` module
 
 ### A removed key warns for one release, then is refused
 
@@ -2897,7 +2897,7 @@ Date: 2026-12-17 · Source: `no_suspend_anywhere_in_the_center` (`crates/alpheus
 
 On a confirmation card (pinentry CONFIRM, the keyring prompt's confirm) Enter answers only as a fresh
 press at least 0.4 s after the card took the keyboard or was asked again, and never as a key repeat
-(`alpheus_card::shell::held_back`). The Enter of a command typed in another window, landing as the
+(`alpheus_card::screen::keys::held_back`). The Enter of a command typed in another window, landing as the
 card appears, therefore cannot allow what the card asks; Escape (deny) works at once. It is the
 power menu's `CONFIRM_AFTER`, measured against the instant of the keyboard's `enter`: no timer, no
 redraw. Cards with a typed field are unchanged.
