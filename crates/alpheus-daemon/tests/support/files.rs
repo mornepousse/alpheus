@@ -49,6 +49,7 @@ pub const MOVED: &[&str] = &[
     "alpheus-timer",
     "alpheus-notify",
     "alpheus-shield",
+    "alpheus-quick",
 ];
 
 /// Every `.rs` file of the daemon's `src/`, then every one of each `MOVED` crate's `src/`, with its
@@ -118,6 +119,24 @@ pub fn folder_fully_listed(list: &[&str], folder: &Path, excluded: &[(&str, &str
 #[allow(dead_code)]
 pub fn assert_listed(list: &[&str], folder: &str, excluded: &[(&str, &str)]) {
     let missing = folder_fully_listed(list, &Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(folder), excluded);
+    assert!(missing.is_empty(), "{folder}/ holds files its list does not name: {missing:?}: list it or exclude it with a reason");
+}
+
+/// `assert_listed` for a folder of a `MOVED` crate (`alpheus-quick/model`): the files are named as the
+/// lists write them, `<crate>/<path under its src/>`, in `list` and in `excluded` alike. A model that
+/// moved to its crate keeps the guard its folder had in the daemon: a new file there fails until it
+/// is listed or excluded.
+#[allow(dead_code)]
+pub fn assert_moved_listed(list: &[&str], folder: &str, excluded: &[(&str, &str)]) {
+    let (krate, below) = folder.split_once('/').unwrap_or((folder, ""));
+    assert!(MOVED.contains(&krate), "{krate} is not one of the moved crates");
+    let own = |entry: &str| entry.strip_prefix(krate).and_then(|e| e.strip_prefix('/')).map(str::to_string);
+    let listed: Vec<String> = list.iter().filter_map(|e| own(e)).collect();
+    let listed: Vec<&str> = listed.iter().map(String::as_str).collect();
+    let out: Vec<(String, &str)> = excluded.iter().filter_map(|(e, why)| Some((own(e)?, *why))).collect();
+    let out: Vec<(&str, &str)> = out.iter().map(|(e, why)| (e.as_str(), *why)).collect();
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(krate).join("src").join(below);
+    let missing = folder_fully_listed(&listed, &dir, &out);
     assert!(missing.is_empty(), "{folder}/ holds files its list does not name: {missing:?}: list it or exclude it with a reason");
 }
 

@@ -31,7 +31,7 @@ const SHIELD_FILES: [&str; 9] = [
     "alpheus-shield/shield/mod.rs",
     "alpheus-shield/shield/run/mod.rs",
     "alpheus-shield/shield/usb/mod.rs",
-    "features/quick/shield/mod.rs",
+    "alpheus-quick/model/shield/mod.rs",
 ];
 
 /// A log line is one of the closed list's fixed words. No device name, id, `vid:pid`,

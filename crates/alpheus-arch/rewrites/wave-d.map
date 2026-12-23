@@ -1,3 +1,25 @@
+# alpheus-quick: the panel's model, with wifi, bt, vpn, shield, dnd and the battery panel as its modules.
+# These lines come first: a map is undone from its top, and the paths below are the newest (the wifi and
+# battery lines after them undo what quick's own folder held before).
+crate::features::quick:: => crate::model::
+"features/quick/battery/mod.rs" => "alpheus-quick/model/battery/mod.rs"
+"features/quick/bt/input.rs" => "alpheus-quick/model/bt/input.rs"
+"features/quick/bt/mod.rs" => "alpheus-quick/model/bt/mod.rs"
+"features/quick/dnd_read.rs" => "alpheus-quick/model/dnd_read.rs"
+"features/quick/dnd.rs" => "alpheus-quick/model/dnd.rs"
+"features/quick/draw.rs" => "alpheus-quick/model/draw.rs"
+"features/quick/follow.rs" => "alpheus-quick/model/follow.rs"
+"features/quick/keys.rs" => "alpheus-quick/model/keys.rs"
+"features/quick/mod.rs" => "alpheus-quick/model/mod.rs"
+"features/quick/more.rs" => "alpheus-quick/model/more.rs"
+"features/quick/rows.rs" => "alpheus-quick/model/rows.rs"
+"features/quick/shield/mod.rs" => "alpheus-quick/model/shield/mod.rs"
+"features/quick/taken.rs" => "alpheus-quick/model/taken.rs"
+"features/quick/types.rs" => "alpheus-quick/model/types.rs"
+"features/quick/vpn/mod.rs" => "alpheus-quick/model/vpn/mod.rs"
+"features/quick/wifi/attempt.rs" => "alpheus-quick/model/wifi/attempt.rs"
+"features/quick/wifi/mod.rs" => "alpheus-quick/model/wifi/mod.rs"
+"features/quick/wifi/rows.rs" => "alpheus-quick/model/wifi/rows.rs"
 # Wave D, before the crates: Wi-Fi and the battery's rows became modules of quick, the follower its glue.
 "features/wifi/follow.rs" => "features/quick/app/wifi_follow/mod.rs"
 "features/wifi/mod.rs" => "features/quick/wifi/mod.rs"

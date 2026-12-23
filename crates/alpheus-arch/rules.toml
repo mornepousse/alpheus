@@ -416,9 +416,9 @@ pins = [
 id = "R-47"
 text = "One acting connection, one timeout each (bar I7): Bluetooth calls 30 s, Wi-Fi attempt 20 s and 60 s, a Wi-Fi attempt outlives the panel, a VPN attempt lives in the panel only, a late answer is forgotten"
 pins = [
-    "test:crates/alpheus-daemon/src/features/quick/bt/tests.rs::each_call_has_a_30_second_deadline_suspended_while_a_code_shows",
-    "test:crates/alpheus-daemon/src/features/quick/bt/tests.rs::an_answer_to_another_call_leaves_the_running_action_alone",
-    "test:crates/alpheus-daemon/src/features/quick/wifi/tests.rs::a_failed_device_state_a_20_s_silence_and_networkmanager_gone_each_end_the_attempt",
+    "test:crates/alpheus-quick/src/model/bt/tests.rs::each_call_has_a_30_second_deadline_suspended_while_a_code_shows",
+    "test:crates/alpheus-quick/src/model/bt/tests.rs::an_answer_to_another_call_leaves_the_running_action_alone",
+    "test:crates/alpheus-quick/src/model/wifi/tests.rs::a_failed_device_state_a_20_s_silence_and_networkmanager_gone_each_end_the_attempt",
     "test:crates/alpheus-daemon/src/features/quick/app/tests.rs::closing_the_panel_keeps_the_detail_read_while_an_attempt_is_followed",
     "test:crates/alpheus-daemon/src/features/quick/app/tests.rs::a_panel_reopened_on_the_wifi_takes_the_attempt_back_and_opens_the_detail",
 ]

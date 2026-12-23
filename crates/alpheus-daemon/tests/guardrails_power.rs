@@ -1,7 +1,7 @@
 //! The power countdowns' guardrails that read the daemon's sources, apart from `guardrails.rs`,
 //! which sits at its ceiling; the scanners are the same (`support/code.rs`). There are two
 //! countdowns: the ⏻ menu's (`features/power/mod.rs`) and the quick panel's session row
-//! (`features/quick/{mod,keys}.rs`); each lives and dies with its own popup.
+//! (`alpheus-quick/model/{mod,keys}.rs`); each lives and dies with its own popup.
 
 use std::path::{Path, PathBuf};
 
@@ -66,7 +66,7 @@ fn power_countdown_closed_popup_disarms_the_timer() {
 }
 
 /// The quick panel's countdown (`Counting`, held in `Quick::ticking`) lives and dies with the panel:
-/// its type is named in `features/quick/mod.rs` and `features/quick/keys.rs` only, its field is read
+/// its type is named in `alpheus-quick/model/mod.rs` and `alpheus-quick/model/keys.rs` only, its field is read
 /// and written there only (the drawing and the wiring go through `Quick::counting`), `App` holds
 /// neither, and the wiring logs its start and cancel with the menu's own fixed lines
 /// (`countdown_log`) around every call that can change it.
@@ -81,12 +81,12 @@ fn the_panels_countdown_lives_in_the_quick_files_only() {
     for word in ["Counting", "ticking"] {
         assert!(!app.contains(word), "a field of App holds {word}: the panel's countdown belongs to the panel");
     }
-    let quick_mod = src("features/quick/mod.rs");
+    let quick_mod = src("alpheus-quick/model/mod.rs");
     let quick = function_body(&quick_mod, "pub struct Quick {");
     assert!(quick.contains("pub ticking: Option<keys::Counting>,"), "{quick}");
     for (path, text) in &files {
         let name = relative_path(path);
-        if matches!(name.as_str(), "features/quick/mod.rs" | "features/quick/keys.rs")
+        if matches!(name.as_str(), "alpheus-quick/model/mod.rs" | "alpheus-quick/model/keys.rs")
             || name.ends_with("tests.rs")
             || name.split('/').any(|c| c == "tests")
         {
@@ -94,7 +94,7 @@ fn the_panels_countdown_lives_in_the_quick_files_only() {
         }
         let code = production_code_without_comments(text);
         for word in ["Counting", "ticking"] {
-            assert!(!code.contains(word), "{word} in {name}: only features/quick/{{mod,keys}}.rs hold the panel's countdown");
+            assert!(!code.contains(word), "{word} in {name}: only alpheus-quick/model/{{mod,keys}}.rs hold the panel's countdown");
         }
     }
     let wiring = src("features/quick/app/mod.rs");

@@ -56,7 +56,7 @@ use std::time::{Duration, Instant};
 
 #[path = "support/files.rs"]
 mod files;
-use files::{assert_listed, entry_names, files_under, listed, unmatched_entries};
+use files::{assert_listed, assert_moved_listed, entry_names, files_under, listed, unmatched_entries};
 
 fn workspace(name: &str, output: &str, windows: u16, visible: bool) -> Workspace {
     Workspace { name: name.into(), reference: name.into(), output: output.into(), windows, urgent: false, visible, focused: visible }
@@ -1317,10 +1317,10 @@ fn d_bus_is_confined_to_sources_and_read_only() {
             assert!(DBUS_FILES.contains(&name.as_str()), "the dbus crate used in {name}");
         }
         // bt_act/mod.rs, Bluetooth's acting connection, has its own guardrail, below.
-        // features/quick/draw.rs spells "Reboot" as a session button label, not as a method.
+        // alpheus-quick/model/draw.rs spells "Reboot" as a session button label, not as a method.
         if (name.starts_with("alpheus-sources-dbus/dbus/") || name.starts_with("features/"))
             && name != "alpheus-sources-dbus/dbus/bt_act/mod.rs"
-            && name != "features/quick/draw.rs"
+            && name != "alpheus-quick/model/draw.rs"
         {
             let prod = production_code(&t);
             for word in [
@@ -1696,6 +1696,7 @@ fn the_tray_spawns_no_thread() {
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
     }
+    assert_moved_listed(NO_THREAD_NOR_COMMAND, "alpheus-quick/model", THREAD_OR_COMMAND_FILES);
     let mut checked = 0;
     for (name, t) in source_files().into_iter().map(|(p, t)| (relative_path(&p), t)).chain(common) {
         if !NO_THREAD_NOR_COMMAND.iter().any(|f| entry_names(f, &name)) {
@@ -2525,34 +2526,35 @@ fn the_quick_model_and_its_state_reader_only_read() {
         &[
             ("features/quick/app/mod.rs", w),
             ("features/quick/app/out.rs", "the asks the wiring hands the root: plain data, nothing is read or run"),
-            ("features/quick/taken.rs", w),
             ("features/quick/bt_app.rs", w),
             ("features/quick/spawn.rs", w),
             ("features/quick/app/center.rs", w),
             ("features/quick/app/wifi_follow/mod.rs", w),
         ],
     );
+    assert_moved_listed(QUICK_MODEL_FILES, "alpheus-quick/model", &[("alpheus-quick/model/taken.rs", w)]);
     const QUICK_MODEL_FILES: &[&str] = &[
         "features/quick/mod.rs",
-        "features/quick/rows.rs",
-        "features/quick/keys.rs",
-        "features/quick/follow.rs",
-        "features/quick/draw.rs",
-        "features/quick/types.rs",
-        "features/quick/dnd_read.rs",
-        "features/quick/bt/input.rs",
+        "alpheus-quick/model/mod.rs",
+        "alpheus-quick/model/rows.rs",
+        "alpheus-quick/model/keys.rs",
+        "alpheus-quick/model/follow.rs",
+        "alpheus-quick/model/draw.rs",
+        "alpheus-quick/model/types.rs",
+        "alpheus-quick/model/dnd_read.rs",
+        "alpheus-quick/model/bt/input.rs",
         "alpheus-common/toggle_state.rs",
         "alpheus-common/dnd_choices.rs",
         "alpheus-common/quick_argv.rs",
-        "features/quick/wifi/mod.rs",
-        "features/quick/wifi/attempt.rs",
-        "features/quick/wifi/rows.rs",
-        "features/quick/bt/mod.rs",
-        "features/quick/vpn/mod.rs",
-        "features/quick/dnd.rs",
-        "features/quick/battery/mod.rs",
-        "features/quick/shield/mod.rs",
-        "features/quick/more.rs",
+        "alpheus-quick/model/wifi/mod.rs",
+        "alpheus-quick/model/wifi/attempt.rs",
+        "alpheus-quick/model/wifi/rows.rs",
+        "alpheus-quick/model/bt/mod.rs",
+        "alpheus-quick/model/vpn/mod.rs",
+        "alpheus-quick/model/dnd.rs",
+        "alpheus-quick/model/battery/mod.rs",
+        "alpheus-quick/model/shield/mod.rs",
+        "alpheus-quick/model/more.rs",
     ];
     let common = common_sources(&["toggle_state.rs", "dnd_choices.rs", "quick_argv.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
@@ -2671,7 +2673,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let take = ["fn quick_take(", "fn quick_take_wifi("].map(|f| function_body(&quick_app, f)).concat();
     assert!(take.contains("taken_wifi(") && take.contains("quick_take_wifi(") && take.contains("panel_wifi("), "to the panel only: {take}");
     // Only a state read for the tap's current open reaches the panel or the follower.
-    let panel = function_body(&src("features/quick/taken.rs"), "pub(crate) fn panel_wifi(").to_string();
+    let panel = function_body(&src("alpheus-quick/model/taken.rs"), "pub fn panel_wifi(").to_string();
     assert!(panel.contains("open_current(") && panel.contains("follow_wifi("), "{panel}");
     assert!(take.contains("open_current(") && take.contains("snapshot()"), "{take}");
     // Decision "A Wi-Fi attempt on a new network outlives the quick panel" (docs/decisions.md): with no panel, the state and the clock go to the follower, which ends with
@@ -3845,7 +3847,7 @@ fn the_resources_reader_never_logs_a_mount_an_interface_or_a_card() {
 #[test]
 fn the_bluetooth_row_reuses_the_modules_glyphs() {
     let files = source_files();
-    let quick_bt = production_code(&files.iter().find(|(p, _)| relative_path(p) == "features/quick/bt/mod.rs").expect("bt/mod.rs").1);
+    let quick_bt = production_code(&files.iter().find(|(p, _)| relative_path(p) == "alpheus-quick/model/bt/mod.rs").expect("bt/mod.rs").1);
     for copy in ["\\u{f00af}", "\\u{f00b1}", "\u{f00af}", "\u{f00b1}"] {
         assert!(!quick_bt.contains(copy), "a copy of a module glyph in quick/bt.rs: {copy}");
     }
@@ -4563,7 +4565,7 @@ fn the_vpn_logs_name_no_profile() {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
     let mut statements = 0;
-    for name in ["features/quick/vpn/mod.rs", "alpheus-sources-dbus/dbus/vpn/mod.rs", "features/quick/app/mod.rs"] {
+    for name in ["alpheus-quick/model/vpn/mod.rs", "alpheus-sources-dbus/dbus/vpn/mod.rs", "features/quick/app/mod.rs"] {
         let prod = src(name);
         let own = name != "features/quick/app/mod.rs";
         for statement in vpn_log_statements(&prod) {
