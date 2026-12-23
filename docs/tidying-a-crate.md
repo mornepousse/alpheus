@@ -29,7 +29,8 @@ list of offenders. Each guard reads top-level lines that start at the margin.
   `crates/alpheus-arch/tests/it/test_folders.rs`).
 - **A `MAP.md` beside the crate's `AGENTS.md`**: every production file once, at its path, with the
   first sentence of its `//!` header, 90 characters at most (`the_map_lists_every_file`,
-  `the_map_says_what_the_file_says`, in `crates/alpheus-arch/tests/it/map.rs`).
+  `the_map_says_what_the_file_says`, in `crates/alpheus-arch/tests/it/map.rs`). Held for the
+  crates of `MAPPED`, a subset of `TIDY` (`every_mapped_crate_is_tidied`).
 
 What no guard checks, and review does:
 
@@ -115,8 +116,10 @@ types, to the top of each file; data in its own file (`state/modules/table.rs`,
 `layout/segments/glyphs.rs`). A role's `mod.rs` that holds logic gives it to a named file. A few
 files per commit, one subject each.
 
-**e. `//!` first sentences, then `MAP.md`.** Each file's first sentence says what the file holds
-and starts with the public type's name; the map is made of these sentences, not written apart.
+**e. `//!` first sentences, then `MAP.md`: later, in a pass of its own; the crate then joins
+`MAPPED`** (`crates/alpheus-arch/tests/it/map.rs`). Each file's first sentence says what the file
+holds and starts with the public type's name; the map is made of these sentences, not written
+apart. Until then a new file still gets a short `//!` line.
 
 **f. The crate's name in `TIDY`, last**, when every guard passes with the name added. The same
 commit updates the list at the end of this page.

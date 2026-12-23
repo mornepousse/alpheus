@@ -277,7 +277,8 @@ sentence is short (90 characters at most), says what the file holds and starts w
 type's name where the file has one. A new file gets its `//!` first sentence and its line in the
 crate's `MAP.md`; a folder directly under `src/` has its `mod.rs`'s sentence on its own line
 (`the_map_lists_every_file`, `the_map_says_what_the_file_says`, in
-`crates/alpheus-arch/tests/it/map.rs`).
+`crates/alpheus-arch/tests/it/map.rs`). The map is written in a pass of its own, after the tidying: the two
+guards hold the crates of `MAPPED`, a table of that file whose names are all in `TIDY`.
 
 When to cut a file: it holds one public type, with its `impl` and the functions that serve it, and
 is named after that type, even when the type is small. It is cut as soon as a second public type

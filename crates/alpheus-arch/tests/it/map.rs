@@ -1,6 +1,7 @@
 //! A tidied crate's `MAP.md` is true: the page a reader, human or model, opens before any source
 //! lists every production file of the crate once, at its path, with the first sentence of the
-//! file's own `//!` doc. Held for every crate of `TIDY`. See docs/STYLE.md ("A tidied crate").
+//! file's own `//!` doc. Held for every crate of `MAPPED`, the tidied crates whose map is written. See
+//! docs/STYLE.md ("A tidied crate").
 //!
 //! The map is the first fenced block of the page: a tree, two spaces per level, a name and then
 //! its text. A name that ends in `/` is a folder, and the lines indented under it are in it. A
@@ -11,6 +12,10 @@ use std::path::Path;
 
 use crate::source::{is_test_file, read, root, rust_files};
 use crate::tidy::{rel, tidied};
+
+/// The tidied crates that have their map. Every name here is also in `TIDY` (`crates/alpheus-arch/tests/it/tidy.rs`):
+/// a crate is tidied first and mapped in a later pass. The table only grows.
+const MAPPED: &[&str] = &["alpheus-bar"];
 
 /// One file a map lists: its path under the crate's folder, the text beside it, the page's line.
 #[derive(Debug, PartialEq)]
@@ -95,11 +100,20 @@ fn production_files(src: &Path) -> Vec<String> {
     rust_files(src).iter().map(|f| rel(src, f)).filter(|f| !is_test_file(f)).map(|f| format!("src/{f}")).collect()
 }
 
-/// Each tidied crate as (its page's name, the page's text or None, its `src` folder).
+/// Each mapped crate as (its page's name, the page's text or None, its `src` folder).
 fn pages() -> Vec<(String, Option<String>, std::path::PathBuf)> {
     let root = root();
     let page = |src: &Path| src.with_file_name("MAP.md");
-    tidied(&root).into_iter().map(|(_, src)| (rel(&root, &page(&src)), std::fs::read_to_string(page(&src)).ok(), src)).collect()
+    let mapped = tidied(&root).into_iter().filter(|(name, _)| MAPPED.contains(&name.as_str()));
+    mapped.map(|(_, src)| (rel(&root, &page(&src)), std::fs::read_to_string(page(&src)).ok(), src)).collect()
+}
+
+#[test]
+fn every_mapped_crate_is_tidied() {
+    let tidy: Vec<String> = tidied(&root()).into_iter().map(|(name, _)| name).collect();
+    let strays: Vec<&str> = MAPPED.iter().copied().filter(|name| !tidy.iter().any(|t| t == name)).collect();
+    assert_eq!(strays, Vec::<&str>::new(), "a crate of MAPPED is first a crate of TIDY");
+    assert_eq!(pages().len(), MAPPED.len(), "every crate of MAPPED has its page read");
 }
 
 #[test]
