@@ -61,7 +61,7 @@ timer, and only while it is open.
 
 - **Left click on the module** opens the popup; a second left click on the module closes it.
 - **The right click** on the module runs `[actions] resources` directly (`foot -e btop` by default);
-  it was the left click's job before the popup existed. That path goes through `actions::run`, which
+  it was the left click's job before the popup existed. That path goes through `actions::run::run`, which
   logs `action: could not start (<kind word>)` when the start fails, never the argv (it can name the
   user).
 - **Keys:** `Monitor…` is selected when the popup opens, as the first row of a list; Enter or
@@ -126,7 +126,7 @@ popup table's `toggle`, which is `resources_toggle`; a right press runs `[action
 the popup a key reaches `resources_key` and the pointer `resources_pointer`; a left press on
 `Monitor…`, or Enter on it, spawns the command, logs `resources: monitor` (never the command, which
 can name the user; `resources: monitor could not start (<kind word>)` on a failed start) and closes
-the popup. The right click is not that path: `actions::run` logs `action: could not start (<kind
+the popup. The right click is not that path: `actions::run::run` logs `action: could not start (<kind
 word>)` (see "Using it").
 
 **The path of a tick.** The timer's callback in `startup/mod.rs` calls `resources_tick` with the new

@@ -386,10 +386,10 @@ Lock and Log out run at once. Reboot and Power off turn their row into `Reboot? 
 `Power off? ⏎` in the warning colour; a second activation runs the command only from 0.4 s after the
 question appeared and until 3 s after it, so a double click or a double Enter never confirms. Moving
 the selection, hovering or pressing another entry, any other key, or 3 s passing cancels the
-question. The rule is two functions, `session::activate` and `session::expire`, shared with the
+question. The rule is two functions, `confirm::activate` and `confirm::expire`, shared with the
 quick panel, so the panel and the menu cannot drift apart.
 
-Date: 2026-10-13 · Source: tests `power_off_asks_and_a_second_activation_confirms_it`, `moving_another_entry_a_key_or_3_s_cancel_the_question` and `reboot_and_power_off_ask_then_confirm_from_0_4_s_until_3_s` (`session.rs`); headless `power_two_enters_a_tenth_of_a_second_apart_run_nothing`
+Date: 2026-10-13 · Source: tests `power_off_asks_and_a_second_activation_confirms_it`, `moving_another_entry_a_key_or_3_s_cancel_the_question` and `reboot_and_power_off_ask_then_confirm_from_0_4_s_until_3_s` (`launch/tests/confirm.rs`); headless `power_two_enters_a_tenth_of_a_second_apart_run_nothing`
 
 Status: awaiting confirmation at the trial for one part, any other key cancelling the question; the 0.4 s to 3 s rule is settled
 
@@ -1501,7 +1501,7 @@ Date: 2026-12-21 · The control center follows the panel for the connect: a `blu
 
 Delete, or a right click, on a paired device turns its tag into `Forget? ⏎`; Enter then removes the
 device. The timing and the cancel rules are those of "Reboot and power off ask first, and a second
-activation confirms from 0.4 s to 3 s" (`session::CONFIRM_AFTER`, `session::CONFIRM`), through the
+activation confirms from 0.4 s to 3 s" (`confirm::CONFIRM_AFTER`, `confirm::CONFIRM`), through the
 panel's one confirmation state, which holds either a session question or a forget question. A nearby
 device cannot be forgotten. The asked form was chosen from mockups when the feature was designed; why it was
 preferred to other forms is not recorded.
@@ -2333,7 +2333,7 @@ message names the key, never the command. The workspaces and the tray take no bi
 clicks are navigation. Prior art: waybar's `on-click` keys and i3status-rust's `[[click]]` arrays;
 one table per module with one key per button leaves no duplicate to detect.
 
-Date: 2026-11-27 · Source: tests `a_command_binding_runs_as_written`, `each_verb_resolves`, `an_unbound_button_keeps_today`, `empty_bindings_change_no_click_byte_for_byte` (`input/tests/actions.rs`), `bindings_refuse_the_sleep_words` (`config/bindings/tests.rs`), `bindings_default_empty_and_tooltips_on` (`crates/alpheus-config/src/config/tests/mod.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (owner's draft Q1, Q2)
+Date: 2026-11-27 · Source: tests `a_command_binding_runs_as_written`, `each_verb_resolves`, `an_unbound_button_keeps_today` (`input/tests/bound.rs`), `empty_bindings_change_no_click_byte_for_byte` (`input/tests/actions.rs`), `bindings_refuse_the_sleep_words` (`config/bindings/tests.rs`), `bindings_default_empty_and_tooltips_on` (`crates/alpheus-config/src/config/tests/mod.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (owner's draft Q1, Q2)
 
 ### A tooltip spells out only what the bar draws (no SSID, device label or window class)
 

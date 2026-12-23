@@ -1,8 +1,9 @@
 # alpheus-bar
 
 What the bar paints and how a command is started, one folder per role: `state/` (the state, its messages, the modules'
-table), `layout/` (the grid, the segments, the placement), `input/` (the clicks' actions, the pointer, the tooltips),
-`paint/` (the painter, its styles, the background), `widgets/` (the list, the level, the switch), `launch/` (`run`).
+table), `layout/` (the grid, the segments, the placement), `input/` (the buttons, the wheel, the clicks' actions, the
+pointer, the tooltips), `paint/` (the painter, its styles, the background), `widgets/` (the list, the level, the
+switch), `launch/` (`run`).
 
 - Layer: L4, a model or kit. It may name L0 to L3, never another L4 crate, a leaf or the daemon
   (`crates/alpheus-arch/tests/it/edges.rs`). It names today: base, common, compositor, config, paint, sources,

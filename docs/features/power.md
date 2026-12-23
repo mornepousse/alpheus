@@ -152,7 +152,7 @@ stay beside it, is not decided yet).
 
 ## How it is built
 
-Two files in `crates/alpheus-daemon/src/features/power/`, and the rule they share in `session.rs`:
+Two files in `crates/alpheus-daemon/src/features/power/`, and what they share in `session.rs` and `confirm.rs`:
 
 - `mod.rs`: the pure model. `PowerEntry` (what a row runs: a fixed `Session`, or `User(i)`, the
   `i`th `[[power.entry]]`; its `command` and its log `word`), `PowerRow` (its entry, glyph, label,
@@ -169,8 +169,8 @@ Two files in `crates/alpheus-daemon/src/features/power/`, and the rule they shar
   input to the model; `power_action` carries out what the model answers: redraw, close, or run a
   row's command (`PowerEntry::command`) through the daemon's executor (`spawn_session`, in its own `systemd-run --user --scope` when systemd's
   user manager is reachable, so a locker outlives a restart of the daemon) and close.
-- `session.rs`: the `Session` enum (glyph, word, prompt, which entries ask, which `[quick]` command),
-  the 3 s and 0.4 s constants and `ask` and `expire`, shared with the quick panel's session
+- `session.rs`: the `Session` enum (glyph, word, prompt, which entries ask, which `[quick]` command);
+  `confirm.rs`: the 3 s and 0.4 s constants and `ask` and `expire`; both shared with the quick panel's session
   buttons, so the panel and the menu cannot drift apart. A user row with `confirm` asks through the
   same `ask`.
 - `config/quick.rs`: `PowerConfig` and `PowerEntryConfig` (`[power]`), checked by `check_power` at load.

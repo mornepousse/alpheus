@@ -95,7 +95,7 @@ Three files in `crates/alpheus-daemon/src/features/media/`, and the bus side in
   `App::mpris_do` is the one way from `App` to it. It lives on the one session connection (`session_bus/conn.rs`), shared with
   the tray, the portal and the notification server. The bar's view reaches the bar as `Msg::Media`. The
   segment is `segments::media`; a middle click or the wheel become a `Control` in
-  `actions::media_control`.
+  `actions::bound::media_control`.
 
 There is no thread. The only timer is the popup's 1 s tick (`MediaApp`'s timer in `features/media/media_app.rs`, a `DeadlineTimer`), armed
 only while the popup, or the notification panel's media card, is shown and the active player plays,

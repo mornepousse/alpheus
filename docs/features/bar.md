@@ -263,7 +263,8 @@ modules and the walk through one event are in [`docs/ARCHITECTURE.md`](../ARCHIT
   block styles. A segment with no click zone of its own (the window, the clock without the calendar)
   gets a `Passive` one when a button of its module is bound, or when the module has a tooltip and
   `tooltips` is on (`wants_zone`).
-- `actions.rs`: a click or a wheel turn turned into what it does. `bound` reads the button's
+- `input/actions/`: a click or a wheel turn turned into what it does (`button.rs` and `wheel.rs` beside it name
+  the buttons and count the notches). `bound` (`bound.rs`) reads the button's
   binding first; `wayland/mod.rs`'s `click` runs its argv through the executor, toggles its popup under
   the zone, toggles the launcher (the launcher button's press rule) or do-not-disturb, or does
   nothing, and only an unbound button goes on to the defaults (`command`, `ModulePopup::of`).

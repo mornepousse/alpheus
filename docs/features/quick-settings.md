@@ -401,7 +401,7 @@ name below is a file of the crate's `model/`, except the wiring's `app.rs` (now 
   reads, Wi-Fi, Bluetooth and WWAN only) and the airplane state they make. Read only, no command and
   no `/dev/rfkill`: the row's `rfkill` is a `QuickAction`, and a radio command anywhere in the panel
   schedules the 300 ms re-read on the panel's one timer.
-- `session.rs` (outside this folder): the session entries and the confirmation rule, shared with the
+- `session.rs` and `confirm.rs` (outside this folder): the session entries and the confirmation rule, shared with the
   power menu.
 - The tests sit next to each file (`tests.rs`, `app/tests.rs`, `crates/alpheus-quick/src/model/tests/dnd.rs`, `crates/alpheus-shield/src/shield/tests.rs`,
   and so on); the panel's own tests are `tests.rs` and its children in `tests/` (one per row or
@@ -451,7 +451,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   given.
 - `the_quick_panel_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the production code
   of the panel's files (`mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `draw.rs`, `state.rs`, `app.rs`, `bt.rs`,
-  `vpn.rs`, `dnd.rs`, `shield.rs`, `session.rs`, `bt_app.rs`, `crates/alpheus-quick/src/model/wifi/` and `crates/alpheus-quick/src/model/battery/mod.rs`).
+  `vpn.rs`, `dnd.rs`, `shield.rs`, `session.rs`, `confirm.rs`, `bt_app.rs`, `crates/alpheus-quick/src/model/wifi/` and `crates/alpheus-quick/src/model/battery/mod.rs`).
 - `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`: the password is written to `nmcli`'s
   standard input, followed by a newline, and then the field closes; `features/quick/mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`,
   `crates/alpheus-quick/src/model/wifi/`, `secret.rs`, `app.rs`, `draw.rs` and `popup.rs` format no key, secret, password or field with
