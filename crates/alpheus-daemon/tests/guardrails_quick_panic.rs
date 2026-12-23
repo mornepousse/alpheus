@@ -41,6 +41,7 @@ fn the_quick_panel_has_no_panicking_path() {
             "alpheus-quick/model/shield/mod.rs",
             "alpheus-quick/model/more.rs",
             "alpheus-bar/launch/session.rs",
+            "alpheus-bar/launch/confirm.rs",
             "features/quick/bt_app.rs",
             "features/quick/mod.rs",
         ],

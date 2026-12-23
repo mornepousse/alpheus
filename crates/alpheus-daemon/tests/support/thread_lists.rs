@@ -3,7 +3,7 @@
 
 /// The files of the tray, the popups and the calendar: they run on the
 /// bar's loop, never on a thread of their own, and never run a command
-/// (no executor, no `actions::run`; naming `actions::Button`, as the
+/// (no executor, no `actions::run`; naming `button::Button`, as the
 /// popups do, is fine): the applications act, the bar only asks them.
 /// Every entry must name something that exists (a file, or a folder ending in `/`): a misspelt
 /// entry would otherwise skip its file without a word (`unmatched_entries`).
@@ -75,6 +75,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-compositor/compositor/sway.rs",
     "alpheus-compositor/sway/mod.rs",
     "alpheus-bar/launch/session.rs",
+    "alpheus-bar/launch/confirm.rs",
     "alpheus-popups/power/mod.rs",
     "features/power/mod.rs",
     "features/power/power_app.rs",
