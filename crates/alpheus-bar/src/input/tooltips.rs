@@ -21,7 +21,11 @@ use crate::state::feed::Feed;
 use crate::state::modules::row::ModuleRow as _;
 use alpheus_base::clock;
 use alpheus_config::config::{Binding, ModuleId, ResourceItem, Verb};
-use alpheus_sources::system::{BtState, Link, NetState, Reach, SoundState};
+use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::network::link::Link;
+use alpheus_sources::network::net_state::NetState;
+use alpheus_sources::network::reach::Reach;
+use alpheus_sources::sound::sound_state::SoundState;
 
 /// The parts of a tooltip joined as one line.
 pub(crate) const JOIN: &str = " · ";

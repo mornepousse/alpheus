@@ -3,7 +3,7 @@
 //! Never: call BlueZ itself, put a device in a log line, or panic.
 //! See: docs/features/quick-settings.md
 
-use alpheus_sources::bt_act::AgentId;
+use alpheus_sources::bluetooth::act::agent_id::AgentId;
 
 /// A pairing's code: shown to be typed on the device, or asked to be compared with the
 /// one the device shows (`id` names the BlueZ request the answer goes to).

@@ -22,7 +22,7 @@ mod tests {
     use super::*;
     use crate::layout::zone::Zone;
     use alpheus_config::config::ModuleId;
-    use alpheus_sources::tray::ItemKey;
+    use alpheus_sources::session::tray::item_key::ItemKey;
 
     #[test]
     fn zone_at_finds_the_icon_cells() {

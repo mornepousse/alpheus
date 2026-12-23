@@ -7,8 +7,10 @@
 //!
 //! See: docs/features/network.md.
 
-use alpheus_sources::clamp::action;
-use alpheus_sources::system::{Link, NetState, Reach};
+use alpheus_sources::network::link::Link;
+use alpheus_sources::network::net_state::NetState;
+use alpheus_sources::network::reach::Reach;
+use alpheus_sources::session::clamp::action;
 use alpheus_vocab::vocab::{Incoming, Urgency};
 
 #[cfg(test)]

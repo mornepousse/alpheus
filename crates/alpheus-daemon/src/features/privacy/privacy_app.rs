@@ -101,7 +101,7 @@ mod tests {
     use alpheus_base::clock::LocalTime;
     use alpheus_common::backends::Volume;
     use alpheus_compositor::compositor::example;
-    use alpheus_sources::system::SoundState;
+    use alpheus_sources::sound::sound_state::SoundState;
 
     const H: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
 

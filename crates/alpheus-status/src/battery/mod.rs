@@ -6,7 +6,7 @@
 //! See: docs/features/notifications.md, docs/decisions.md ("A battery alert is given only while the server serves")
 
 use alpheus_config::config::ModuleId;
-use alpheus_sources::clamp::action;
+use alpheus_sources::session::clamp::action;
 use alpheus_vocab::vocab::BATTERY_TAG;
 use alpheus_vocab::vocab::{Battery, Charge, Incoming, Urgency};
 

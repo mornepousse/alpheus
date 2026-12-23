@@ -22,7 +22,7 @@ use alpheus_bar::widgets::switch::switch;
 use alpheus_common::backends::Volume;
 use alpheus_common::radios::rfkill::Airplane;
 use alpheus_config::config::Toggle;
-use alpheus_sources::system::HeadsetMode;
+use alpheus_sources::sound::headset_mode::HeadsetMode;
 use alpheus_vocab::vocab::NightRow;
 
 /// How the buttons are labelled, the same for every cell of the row: the richest form that fits all of

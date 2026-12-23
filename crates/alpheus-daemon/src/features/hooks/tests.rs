@@ -4,7 +4,8 @@
 
 use super::*;
 use alpheus_config::config::{HooksConfig, OsdConfig};
-use alpheus_sources::system::{BtDevice, Reach};
+use alpheus_sources::bluetooth::bt_device::BtDevice;
+use alpheus_sources::network::reach::Reach;
 use alpheus_vocab::vocab::Indicator;
 
 /// The `[hooks]` table with the given keys set, each to a command named after it.
@@ -172,7 +173,7 @@ fn a_capture_indicator_fires_when_it_turns_on() {
 
 /// The sound source is up (it sends a state).
 fn sound_up_message() -> Msg {
-    Msg::Sound(Some(alpheus_sources::system::SoundState::default()))
+    Msg::Sound(Some(alpheus_sources::sound::sound_state::SoundState::default()))
 }
 
 /// The compositor source is up (it sends a state).

@@ -16,9 +16,11 @@
 //! See: docs/features/bar.md (the sound module), docs/features/privacy.md (the graph),
 //! docs/features/quick-settings.md (the sinks and the headset row), docs/features/osd.md.
 
-use crate::pipewire::{self, Scope, SoundTap};
-use crate::supervise::spawn_source;
-use crate::system::SoundState;
+use crate::sound::pipewire;
+use crate::sound::pipewire::scope::Scope;
+use crate::sound::pipewire::tap::SoundTap;
+use crate::sound::sound_state::SoundState;
+use crate::supervise::source::spawn_source;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_paint::memory::release_memory;
@@ -37,7 +39,7 @@ pub fn session(exec: &dyn Executor, scope: Scope, tap: &SoundTap, publish: &mut 
         e => io::Error::other(format!("pw-dump: {e:?}")),
     })?;
     let mut first = true;
-    pipewire::follow_tapped(output, scope, tap, &mut |s| {
+    pipewire::follow::follow_tapped(output, scope, tap, &mut |s| {
         let go_on = publish(s);
         if std::mem::take(&mut first) {
             // The initial dump (≈ 600 KB) is parsed and dropped by now:
@@ -60,14 +62,14 @@ pub fn start(exec: Arc<dyn Executor>, scope: Scope, tap: Arc<SoundTap>, send: im
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::supervise::supervise;
+    use crate::supervise::source::supervise;
     use alpheus_common::backends::Volume;
     use alpheus_common::exec::fake::FakeExecutor;
     use std::cell::RefCell;
     use std::time::Instant;
 
-    const INITIAL: &str = include_str!("../tests/fixtures/pw-dump-initial.json");
-    const DELTAS: &str = include_str!("../tests/fixtures/pw-dump-deltas.json");
+    const INITIAL: &str = include_str!("../../tests/fixtures/pw-dump-initial.json");
+    const DELTAS: &str = include_str!("../../tests/fixtures/pw-dump-deltas.json");
 
     #[test]
     fn session_reads_pw_dump_through_the_executor() {

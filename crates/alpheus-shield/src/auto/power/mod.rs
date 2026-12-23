@@ -6,7 +6,8 @@
 //! See: docs/features/auto.md
 
 use alpheus_sources::backlight::BRIGHTNESS_MIN;
-use alpheus_sources::system::{Profile, ProfileState};
+use alpheus_sources::power::profile::Profile;
+use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_vocab::vocab::{Battery, Charge};
 
 /// What a battery reading makes the glue do.

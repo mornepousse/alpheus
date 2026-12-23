@@ -15,7 +15,8 @@ use crate::wayland::App;
 use alpheus_common::exec::Executor;
 use alpheus_quick::panel::quick::Quick;
 use alpheus_quick::panel::quick_action::QuickAction;
-use alpheus_sources::system::{WifiScope, WifiState};
+use alpheus_sources::network::wifi::wifi_scope::WifiScope;
+use alpheus_sources::network::wifi::wifi_state::WifiState;
 use alpheus_sources_dbus::dbus::wifi::WifiTap;
 use std::time::Instant;
 

@@ -49,7 +49,7 @@ use alpheus_common::exec::Executor;
 use alpheus_common::theme::{Roles, settings::ThemeSettings};
 use alpheus_config::config::ModuleId;
 use alpheus_paint::fonts::Fonts;
-use alpheus_sources::tray::ItemKey;
+use alpheus_sources::session::tray::item_key::ItemKey;
 use alpheus_vocab::vocab::{Anchor as PopupAnchor, ModulePopup};
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, channel};
 use smithay_client_toolkit::reexports::client::delegate_noop;

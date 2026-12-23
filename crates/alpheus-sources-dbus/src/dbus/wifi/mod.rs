@@ -23,7 +23,13 @@ pub use super::tap::WifiTap;
 use super::{Bus, NM, is_service_gone, network, optional};
 use alpheus_base::log::write as log;
 use alpheus_common::backends::network::valid_uuid;
-use alpheus_sources::system::{AccessPoint, Saved, SavedWifi, Security, WifiDevice, WifiScope, WifiState};
+use alpheus_sources::network::saved::Saved;
+use alpheus_sources::network::wifi::access_point::AccessPoint;
+use alpheus_sources::network::wifi::saved_wifi::SavedWifi;
+use alpheus_sources::network::wifi::security::Security;
+use alpheus_sources::network::wifi::wifi_device::WifiDevice;
+use alpheus_sources::network::wifi::wifi_scope::WifiScope;
+use alpheus_sources::network::wifi::wifi_state::WifiState;
 use std::collections::BTreeMap;
 use std::io;
 

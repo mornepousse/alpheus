@@ -1349,7 +1349,7 @@ fn the_menu_closes_when_its_app_leaves() {
 
 // ---- Gestures ----
 
-use alpheus_sources::tray::{Gesture, ItemKey};
+use alpheus_sources::session::tray::{gesture::Gesture, item_key::ItemKey};
 
 /// Steam's libappindicator has no Activate: the left click's
 /// UnknownMethod answer opens its menu instead.

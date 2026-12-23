@@ -8,7 +8,8 @@ use alpheus_session_bus::session_bus::bus::testing::FakeOutbox;
 use alpheus_session_bus::session_bus::bus::{Call, CallId};
 use alpheus_session_bus::session_bus::codec::{Reply, Signal};
 use alpheus_session_bus::session_bus::mpris::Mpris;
-use alpheus_sources::system::{DeviceName, SoundState};
+use alpheus_sources::sound::device_name::DeviceName;
+use alpheus_sources::sound::sound_state::SoundState;
 use std::time::Duration;
 
 const HEADSET: &str = "bluez_output.00_11_22_33_44_55.1";
@@ -17,8 +18,8 @@ fn sound(node: Option<&str>) -> Msg {
     Msg::Sound(Some(SoundState { sink_name: node.map(|n| DeviceName { node: n.into(), label: "Sink".into() }), ..SoundState::default() }))
 }
 
-fn props(status: &str) -> Vec<(String, alpheus_sources::value::Value)> {
-    use alpheus_sources::value::Value;
+fn props(status: &str) -> Vec<(String, alpheus_sources::session::value::Value)> {
+    use alpheus_sources::session::value::Value;
     vec![
         ("PlaybackStatus".into(), Value::Str(status.into())),
         ("CanPlay".into(), Value::Bool(true)),
@@ -112,7 +113,7 @@ fn the_headset_back_sends_play_to_the_players_alpheus_paused() {
     // The player's echo of the pause.
     let echo = Signal::PlayerProps {
         sender: ":1.7".into(),
-        changed: vec![("PlaybackStatus".into(), alpheus_sources::value::Value::Str("Paused".into()))],
+        changed: vec![("PlaybackStatus".into(), alpheus_sources::session::value::Value::Str("Paused".into()))],
         invalidated: vec![],
     };
     assert!(mpris.signal(&mut out, &echo));

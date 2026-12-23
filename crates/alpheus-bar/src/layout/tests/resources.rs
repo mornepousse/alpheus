@@ -4,7 +4,9 @@ use super::super::segments::resources::*;
 use super::segments::{ICONS, draw, resources, resources_with};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::config::ResourceItem;
-use alpheus_sources::system::{NetRate, Resources, Sample};
+use alpheus_sources::resources::net_rate::NetRate;
+use alpheus_sources::resources::readings::Resources;
+use alpheus_sources::resources::sample::Sample;
 
 #[test]
 fn resources_cpu_memory_temperature() {
@@ -94,7 +96,7 @@ fn the_gpu_errs_from_85() {
 
 #[test]
 fn the_bar_shows_gpu_usage_then_both() {
-    use alpheus_sources::system::GpuBusy;
+    use alpheus_sources::resources::gpu_busy::GpuBusy;
     let busy = Some(GpuBusy { percent: 23, idle_based: false });
     let s = Sample { gpu_busy: busy, ..Sample::default() };
     let (t, _) = items(&resources_with(s), &[ResourceItem::Gpu], ModuleColors::None).unwrap();

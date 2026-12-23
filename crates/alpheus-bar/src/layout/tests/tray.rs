@@ -8,7 +8,11 @@ use crate::state::bar::Bar;
 use crate::state::msg::Msg;
 use alpheus_compositor::compositor::example;
 use alpheus_config::config::{BarConfig, ModuleId, Passive, TrayConfig};
-use alpheus_sources::tray::{DISCORD, Icon, ItemKey, STEAM, Status, TELEGRAM, TrayIcon};
+use alpheus_sources::session::tray::glyphs::{DISCORD, STEAM, TELEGRAM};
+use alpheus_sources::session::tray::icon::Icon;
+use alpheus_sources::session::tray::item_key::ItemKey;
+use alpheus_sources::session::tray::status::Status;
+use alpheus_sources::session::tray::tray_icon::TrayIcon;
 
 fn tray_icon(n: u32, icon: Icon, status: Status) -> TrayIcon {
     TrayIcon { key: ItemKey { owner: format!(":1.{n}"), path: "/StatusNotifierItem".into() }, icon, status }

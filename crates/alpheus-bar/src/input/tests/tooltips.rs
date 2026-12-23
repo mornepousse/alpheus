@@ -8,7 +8,15 @@ use alpheus_base::clock::LocalTime;
 use alpheus_common::backends::Volume;
 use alpheus_compositor::compositor::{CompositorState, Window};
 use alpheus_config::config::{BarConfig, ModuleId, ResourceItem};
-use alpheus_sources::system::{BtDevice, BtState, GpuBusy, Link, NetRate, NetState, Reach, Sample, SoundState};
+use alpheus_sources::bluetooth::bt_device::BtDevice;
+use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::network::link::Link;
+use alpheus_sources::network::net_state::NetState;
+use alpheus_sources::network::reach::Reach;
+use alpheus_sources::resources::gpu_busy::GpuBusy;
+use alpheus_sources::resources::net_rate::NetRate;
+use alpheus_sources::resources::sample::Sample;
+use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_vocab::vocab::NotifyView;
 
 fn bar() -> Bar {

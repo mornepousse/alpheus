@@ -10,8 +10,9 @@
 //! WirePlumber's job); run a timer (the window is checked when the headset comes back).
 //! See: docs/features/auto.md
 
-use alpheus_sources::players::{Players, Status};
-use alpheus_sources::system::SoundState;
+use alpheus_sources::session::players::Players;
+use alpheus_sources::session::players::status::Status;
+use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_vocab::vocab::Control;
 use std::time::{Duration, Instant};
 
@@ -106,7 +107,7 @@ impl HeadsetPause {
     /// second PipeWire signal of the same departure finds nothing playing, and keeps the memory.
     fn left(&mut self, address: [u8; 6], players: &Players, now: Instant) -> Vec<(String, Control)> {
         // A player that cannot pause is left alone: it would be played again after a hand pause.
-        let playing: Vec<&alpheus_sources::players::Player> =
+        let playing: Vec<&alpheus_sources::session::players::player::Player> =
             players.shown().filter(|p| p.status == Status::Playing && p.can(Control::Pause)).collect();
         if playing.is_empty() {
             return Vec::new();

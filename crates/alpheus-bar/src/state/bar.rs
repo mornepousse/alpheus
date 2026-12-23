@@ -10,8 +10,12 @@ use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_compositor::compositor::CompositorState;
 use alpheus_config::config::{BarConfig, ModuleId};
-use alpheus_sources::system::{BtState, NetState, ProfileState, Resources, SoundState};
-use alpheus_sources::tray::TrayIcon;
+use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::network::net_state::NetState;
+use alpheus_sources::power::profile_state::ProfileState;
+use alpheus_sources::resources::readings::Resources;
+use alpheus_sources::session::tray::tray_icon::TrayIcon;
+use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_vocab::vocab::{MediaView, NotifyView, PowerState, ShieldView, TimerChip};
 
 #[derive(Debug, Clone)]

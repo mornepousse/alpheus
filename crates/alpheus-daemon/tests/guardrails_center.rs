@@ -123,7 +123,13 @@ fn full_bar() -> alpheus_bar::state::bar::Bar {
     use alpheus_bar::state::{bar::Bar, msg::Msg};
     use alpheus_compositor::compositor::{CompositorState, Window, Workspace};
     use alpheus_config::config::{BarConfig, ModuleId};
-    use alpheus_sources::system::*;
+    use alpheus_sources::bluetooth::bt_device::BtDevice;
+    use alpheus_sources::bluetooth::bt_state::BtState;
+    use alpheus_sources::network::link::Link;
+    use alpheus_sources::network::net_state::NetState;
+    use alpheus_sources::network::reach::Reach;
+    use alpheus_sources::resources::sample::Sample;
+    use alpheus_sources::sound::sound_state::SoundState;
     use alpheus_vocab::vocab::{Battery, Charge, PowerState};
     use alpheus_vocab::vocab::{Capture, Indicator};
     let ws = |name: &str, output: &str, windows: u16, visible: bool| Workspace {

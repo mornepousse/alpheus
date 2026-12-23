@@ -7,7 +7,7 @@
 //! keep an SSID (the uplink only carries the verdict).
 //! See: docs/features/auto.md
 
-use alpheus_sources::uplink::Uplink;
+use alpheus_sources::network::uplink::Uplink;
 
 /// The machine of automatic Shield.
 #[derive(Debug, Default)]

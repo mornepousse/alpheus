@@ -18,7 +18,7 @@
 use super::MENU_INTERFACE;
 use super::bus::{Call, CallError, CallId, Outbox};
 use super::codec::{Layout, MenuNode, Reply, Signal};
-use alpheus_sources::tray::ItemKey;
+use alpheus_sources::session::tray::item_key::ItemKey;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuUpdate {

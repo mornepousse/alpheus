@@ -58,8 +58,9 @@ use alpheus_launcher::tools::{Counts, StateJob};
 use alpheus_launcher_kit::scan::Catalog;
 use alpheus_launcher_kit::sources::Entries;
 use alpheus_paint::fonts::Fonts;
-use alpheus_sources::pipewire::Scope;
-use alpheus_sources::resources;
+use alpheus_sources::resources::reader;
+use alpheus_sources::resources::reader::roots::Roots;
+use alpheus_sources::sound::pipewire::scope::Scope;
 use alpheus_sources_dbus::dbus::Domain;
 // `Scheme`: calloop's `Mode` is already in scope.
 use alpheus_common::theme::{Mode as Scheme, Roles};
@@ -509,8 +510,8 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
     // Resources: a reading of /proc every `interval` seconds, on the loop
     // (a few µs), only if the module is shown.
     if plan.want.resources {
-        let mut reader = resources::Reader::new(
-            resources::Roots {
+        let mut reader = reader::Reader::new(
+            Roots {
                 root: "/".into(),
                 home: std::env::var_os("HOME").filter(|h| !h.is_empty()).map(PathBuf::from),
                 statfs: alpheus_base::sys::statvfs,
@@ -592,9 +593,9 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
     if want.sound {
         let tx = tx.clone();
         // Shared with the quick panel: the loop keeps a clone (`App::quick.sound_tap`).
-        let tap = Arc::new(alpheus_sources::pipewire::SoundTap::new(plan.privacy));
+        let tap = Arc::new(alpheus_sources::sound::pipewire::tap::SoundTap::new(plan.privacy));
         state.quick.sound_tap = Some(tap.clone());
-        alpheus_sources::sound::start(exec.clone(), plan.scope, tap, move |s| tx.send(Mail::Bar(Msg::Sound(s))).is_ok());
+        alpheus_sources::sound::session::start(exec.clone(), plan.scope, tap, move |s| tx.send(Mail::Bar(Msg::Sound(s))).is_ok());
     }
     if !want.dbus.is_empty() {
         let tx = tx.clone();

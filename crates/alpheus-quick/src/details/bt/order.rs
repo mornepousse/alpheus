@@ -3,7 +3,9 @@
 //! Never: call BlueZ itself, put a device in a log line, or panic.
 //! See: docs/features/quick-settings.md
 
-use alpheus_sources::bt_act::{ActCall, AgentId, AgentReply};
+use alpheus_sources::bluetooth::act::act_call::ActCall;
+use alpheus_sources::bluetooth::act::agent_id::AgentId;
+use alpheus_sources::bluetooth::act::agent_reply::AgentReply;
 
 /// What the panel asks of the acting connection: a call to BlueZ, the agent's answer to one of
 /// BlueZ's requests, or to stop waiting for a call's answer.

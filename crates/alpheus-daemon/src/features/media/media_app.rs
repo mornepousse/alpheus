@@ -11,7 +11,7 @@
 use alpheus_bar::input::button::Button;
 use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_bar::widgets::boxed::Boxed;
-use alpheus_sources::players::Players;
+use alpheus_sources::session::players::Players;
 use alpheus_status::media::popup::{self, MediaAction, MediaPopup, next_deadline};
 use alpheus_surface::deadline::DeadlineTimer;
 use alpheus_surface::keys::Key;

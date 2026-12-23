@@ -11,7 +11,10 @@ use alpheus_common::backends::Volume;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_compositor::compositor::{CompositorState, Window, example};
 use alpheus_config::config::{BarConfig, BatteryConfig, BatteryVisibility, ModuleId};
-use alpheus_sources::system::{Link, NetState, Reach, SoundState};
+use alpheus_sources::network::link::Link;
+use alpheus_sources::network::net_state::NetState;
+use alpheus_sources::network::reach::Reach;
+use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_vocab::vocab::{Battery, Capture, Charge, Indicator, MediaView, NotifyView, Peripheral, PeripheralKind, PowerState};
 
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };

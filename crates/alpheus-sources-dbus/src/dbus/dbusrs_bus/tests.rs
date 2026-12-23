@@ -1,7 +1,10 @@
 use super::*;
 use crate::dbus::busctl_wire::push_reply;
 use crate::dbus::props::busctl;
-use alpheus_sources::system::{Saved, SavedWifi, VpnKind, VpnProfile};
+use alpheus_sources::network::saved::Saved;
+use alpheus_sources::network::vpn::vpn_kind::VpnKind;
+use alpheus_sources::network::vpn::vpn_profile::VpnProfile;
+use alpheus_sources::network::wifi::saved_wifi::SavedWifi;
 
 /// A message carrying a recorded reply, as the service would send it.
 fn recorded(json: &str) -> Message {

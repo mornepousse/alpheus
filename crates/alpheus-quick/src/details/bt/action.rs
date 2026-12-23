@@ -4,7 +4,7 @@
 //! See: docs/features/quick-settings.md
 
 use super::step::Step;
-use alpheus_sources::bt_act::ActCall;
+use alpheus_sources::bluetooth::act::act_call::ActCall;
 use std::time::Instant;
 
 /// The one action running: its device (None: the adapter's power), its step, the call waiting for

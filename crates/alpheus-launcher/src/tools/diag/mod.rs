@@ -12,7 +12,7 @@
 //! See: docs/features/tools-menu.md ("The diagnostics tools"), docs/decisions.md ("The diagnostics
 //! tools run in the held terminal, and the scan's target is typed").
 
-use alpheus_sources::resources::default_route;
+use alpheus_sources::resources::reader::net::default_route;
 use std::path::PathBuf;
 
 /// The ten nmap scans, in the order of the menu (docs/decisions.md, "The diagnostics tools run in the

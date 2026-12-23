@@ -1,7 +1,7 @@
 use super::super::button::Button;
 use super::super::wheel::*;
-use alpheus_sources::tray::Gesture;
-use alpheus_sources::tray::Orientation;
+use alpheus_sources::session::tray::gesture::Gesture;
+use alpheus_sources::session::tray::orientation::Orientation;
 
 #[test]
 fn wheel_scrolls_vertical_and_horizontal() {

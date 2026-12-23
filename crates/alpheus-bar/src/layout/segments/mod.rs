@@ -43,7 +43,11 @@ use alpheus_base::clock;
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_compositor::compositor::CompositorState;
 use alpheus_config::config::{BarConfig, KeyboardConfig, ModuleId};
-use alpheus_sources::system::{BtState, Link, NetState, Reach, SoundState};
+use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::network::link::Link;
+use alpheus_sources::network::net_state::NetState;
+use alpheus_sources::network::reach::Reach;
+use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_vocab::vocab::{CAMERA, ChipLook, MIC, MediaView, NotifyView, SCREEN, TimerChip};
 
 /// The most unread notifications the bell counts; beyond, "99+".

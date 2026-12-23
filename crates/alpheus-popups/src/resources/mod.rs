@@ -18,7 +18,9 @@ use alpheus_bar::widgets::row::{self, Row};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::config::DISKS;
 use alpheus_config::config::{ResourceItem, ResourcesConfig};
-use alpheus_sources::system::{HISTORY, History, Resources, Sample};
+use alpheus_sources::resources::history::{HISTORY, History};
+use alpheus_sources::resources::readings::Resources;
+use alpheus_sources::resources::sample::Sample;
 use alpheus_surface::keys::Key;
 use std::path::Path;
 

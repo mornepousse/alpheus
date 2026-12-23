@@ -20,15 +20,18 @@
 //! See: docs/features/media.md ("How it is built"), docs/features/notifications.md (the panel's
 //! card).
 
-pub use alpheus_sources::players;
+pub use alpheus_sources::session::players;
 
 use super::bus::{Call, CallError, CallId, Outbox};
 use super::codec::{Reply, Signal};
 use super::{MPRIS_OWNER_RULE, MPRIS_PROPERTIES_RULE, MPRIS_SEEKED_RULE};
 use alpheus_config::config::MediaConfig;
-use alpheus_sources::value::Value;
+use alpheus_sources::session::value::Value;
 use alpheus_vocab::vocab::{Control, MediaView};
-use players::{MAX_PLAYERS, MPRIS_PREFIX, Need, Players, PositionSync, Status};
+use players::need::Need;
+use players::position_sync::PositionSync;
+use players::status::Status;
+use players::{MAX_PLAYERS, MPRIS_PREFIX, Players};
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::time::Instant;

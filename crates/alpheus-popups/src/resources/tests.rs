@@ -6,7 +6,10 @@ use super::*;
 use alpheus_bar::layout::grid::Hue;
 use alpheus_config::config::DISKS;
 use alpheus_config::config::ResourceItem::{Cpu, Disk, Gpu, Memory, Net, Temperature};
-use alpheus_sources::system::{GpuBusy, HISTORY, NetRate, Sample};
+use alpheus_sources::resources::gpu_busy::GpuBusy;
+use alpheus_sources::resources::history::HISTORY;
+use alpheus_sources::resources::net_rate::NetRate;
+use alpheus_sources::resources::sample::Sample;
 use std::path::{Path, PathBuf};
 
 /// The text of each row, without its trailing blanks.

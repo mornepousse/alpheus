@@ -24,8 +24,12 @@ pub use crate::dbus::tap::BtTap;
 use crate::dbus::{BLUEZ, Bus, under};
 use alpheus_base::log::write as log;
 use alpheus_common::backends::bluetooth::adapter_blocked;
-use alpheus_sources::pipewire::drawable;
-use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtScope, BtView};
+use alpheus_sources::bluetooth::bt_adapter::BtAdapter;
+use alpheus_sources::bluetooth::bt_entry::BtEntry;
+use alpheus_sources::bluetooth::bt_kind::BtKind;
+use alpheus_sources::bluetooth::bt_scope::BtScope;
+use alpheus_sources::bluetooth::bt_view::BtView;
+use alpheus_sources::sound::pipewire::sound::drawable;
 use std::collections::BTreeMap;
 use std::io;
 
@@ -560,7 +564,7 @@ mod tests {
         let (_, v) = detail(&mut bus);
         let first = &v.nearby[0].label;
         assert!(first.starts_with("ClavierBT"), "{first:?}");
-        assert!(first.len() <= alpheus_sources::pipewire::LABEL_MAX);
+        assert!(first.len() <= alpheus_sources::sound::pipewire::sound::LABEL_MAX);
         assert!(!first.chars().any(char::is_control));
         assert_eq!(v.nearby[1].label, "?");
     }

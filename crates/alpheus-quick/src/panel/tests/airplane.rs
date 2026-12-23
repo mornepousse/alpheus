@@ -10,7 +10,8 @@ use crate::panel::quick::*;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_common::radios::rfkill::Airplane;
-use alpheus_sources::system::{BtState, BtView};
+use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::bluetooth::bt_view::BtView;
 use alpheus_surface::keys::Key;
 use std::time::Instant;
 
@@ -111,7 +112,7 @@ fn a_radio_row_switch_rereads_airplane() {
     let l = w.live();
     let mut q = airplane_panel(&w, Airplane::On);
     q.bt.view = Some(BtView {
-        adapter: Some(alpheus_sources::system::BtAdapter { path: "/org/bluez/hci0".into(), powered: false, blocked: true }),
+        adapter: Some(alpheus_sources::bluetooth::bt_adapter::BtAdapter { path: "/org/bluez/hci0".into(), powered: false, blocked: true }),
         ..BtView::default()
     });
     q.selected = Row::Bluetooth;

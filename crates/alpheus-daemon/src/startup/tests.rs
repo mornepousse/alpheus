@@ -3,7 +3,10 @@ use super::*;
 use alpheus_common::backends::Volume;
 use alpheus_compositor::compositor::example;
 use alpheus_config::config::{ModuleId, OsdKind, ResourcesConfig};
-use alpheus_sources::system::*;
+use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::network::net_state::NetState;
+use alpheus_sources::resources::sample::Sample;
+use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_sources_dbus::dbus::{Domain, SystemState};
 use alpheus_vocab::vocab::PowerState;
 

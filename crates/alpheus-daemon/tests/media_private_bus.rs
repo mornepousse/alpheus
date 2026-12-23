@@ -12,7 +12,7 @@ use alpheus_session_bus::session_bus::codec;
 use alpheus_session_bus::session_bus::conn::{BusOutput, SessionConn};
 use alpheus_session_bus::session_bus::mpris::Mpris;
 use alpheus_session_bus::session_bus::router::Role;
-use alpheus_sources::players::MAX_PLAYERS;
+use alpheus_sources::session::players::MAX_PLAYERS;
 use alpheus_status::media::view;
 use alpheus_vocab::vocab::{Control, MediaView};
 use common::mpris::{FakePlayer, Spec, metadata};

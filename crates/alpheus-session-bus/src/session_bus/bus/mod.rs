@@ -24,7 +24,7 @@ use super::{
     PROPERTIES_INTERFACE, Prop, SERVER_NAME, SERVER_VENDOR, SETTINGS_INTERFACE, SPEC_VERSION, SYSTEMD_MANAGER, SYSTEMD_PATH,
     WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH,
 };
-use alpheus_sources::tray::Orientation;
+use alpheus_sources::session::tray::orientation::Orientation;
 use alpheus_sources_dbus::dbus::BUS_DRIVER;
 use alpheus_vocab::vocab::Control;
 /// Re-exported so the notifications consumer (session_bus/notifications/mod.rs) passes messages through

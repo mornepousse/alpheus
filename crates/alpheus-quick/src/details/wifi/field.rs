@@ -4,7 +4,7 @@
 //! See: docs/features/quick-settings.md
 
 use super::secret::Secret;
-use alpheus_sources::system::AccessPoint;
+use alpheus_sources::network::wifi::access_point::AccessPoint;
 use std::time::Instant;
 
 /// The password field, under the network `ap`.

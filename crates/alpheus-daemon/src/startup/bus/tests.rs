@@ -1,7 +1,7 @@
 //! Tests of the session bus's wiring: who opens the connection, the idle claims, and the order of
 //! the fan-out.
 use super::*;
-use alpheus_sources::tray::ItemKey;
+use alpheus_sources::session::tray::item_key::ItemKey;
 
 #[test]
 fn one_connection_at_most_whoever_asks_first() {

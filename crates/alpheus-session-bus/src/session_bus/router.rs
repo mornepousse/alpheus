@@ -22,7 +22,8 @@ use super::menu_session::{MenuSession, MenuUpdate};
 use super::watcher::Watcher;
 use super::{MAX_ITEMS, WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH};
 use alpheus_base::log::write as log;
-use alpheus_sources::tray::{Gesture, ItemKey};
+use alpheus_sources::session::tray::gesture::Gesture;
+use alpheus_sources::session::tray::item_key::ItemKey;
 
 use std::collections::HashMap;
 use std::path::PathBuf;

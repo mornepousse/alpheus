@@ -41,8 +41,19 @@ use alpheus_config::config::Toggle;
 use alpheus_config::config::ToggleConfig;
 use alpheus_config::config::{ModuleId, QuickConfig};
 use alpheus_sources::backlight::Reread;
-use alpheus_sources::system::{AccessPoint, Profile, SavedWifi, Security, WifiDevice};
-use alpheus_sources::system::{BtState, Headset, HeadsetMode, ProfileState, Sink, SoundState, WifiScope, WifiState};
+use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::network::wifi::access_point::AccessPoint;
+use alpheus_sources::network::wifi::saved_wifi::SavedWifi;
+use alpheus_sources::network::wifi::security::Security;
+use alpheus_sources::network::wifi::wifi_device::WifiDevice;
+use alpheus_sources::network::wifi::wifi_scope::WifiScope;
+use alpheus_sources::network::wifi::wifi_state::WifiState;
+use alpheus_sources::power::profile::Profile;
+use alpheus_sources::power::profile_state::ProfileState;
+use alpheus_sources::sound::headset::Headset;
+use alpheus_sources::sound::headset_mode::HeadsetMode;
+use alpheus_sources::sound::sink::Sink;
+use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::FAILED_SHOWN;
 use alpheus_vocab::vocab::NightRow;
@@ -745,12 +756,14 @@ fn a_stale_live_level_never_makes_the_next_press_step_backwards() {
 #[test]
 fn a_default_sink_switch_drops_the_held_volume() {
     let mut w = World::full();
-    w.sound.sink_name = Some(alpheus_sources::system::DeviceName { node: "alsa_output.ag06".into(), label: "AG06/AG03".into() });
+    w.sound.sink_name =
+        Some(alpheus_sources::sound::device_name::DeviceName { node: "alsa_output.ag06".into(), label: "AG06/AG03".into() });
     let mut q = panel_opened_on(&w, Focus::Sound);
     let t = Instant::now();
     assert_eq!(q.key(&w.live(), Key::Right, false, t), set_volume(69));
     assert_eq!(q.key(&w.live(), Key::Right, true, t + Duration::from_millis(10)), QuickAction::Redraw, "74 % waits");
-    w.sound.sink_name = Some(alpheus_sources::system::DeviceName { node: "alsa_output.speaker".into(), label: "Speaker".into() });
+    w.sound.sink_name =
+        Some(alpheus_sources::sound::device_name::DeviceName { node: "alsa_output.speaker".into(), label: "Speaker".into() });
     w.sound.sink = a_volume_of(40, false);
     q.fit(&w.live());
     assert_eq!(q.due(later(t, 1)).run, vec![], "never sent to the new sink");
@@ -1398,7 +1411,9 @@ fn without_the_gamma_global_and_without_a_command_the_row_is_absent() {
 fn live_asks_for_the_login_row_and_the_check_by_the_network_state() {
     use alpheus_config::config::BarConfig;
 
-    use alpheus_sources::system::{Link, NetState, Reach};
+    use alpheus_sources::network::link::Link;
+    use alpheus_sources::network::net_state::NetState;
+    use alpheus_sources::network::reach::Reach;
     let online = |reach: Reach, connectivity| Feed::Ready(NetState::Online { link: Link::Ethernet, vpns: 0, reach, connectivity });
     let read = |net: Feed<NetState>, portal: &[&str]| {
         let mut config = BarConfig::default();

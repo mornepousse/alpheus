@@ -11,7 +11,7 @@
 use super::charge::Charging;
 use super::upower;
 use super::*;
-use alpheus_sources::system::PanelScope;
+use alpheus_sources::panel_scope::PanelScope;
 use tap::UnitsTap;
 use units::UnitsLink;
 
