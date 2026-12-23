@@ -23,11 +23,11 @@ use super::steps::{
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::CloseReason;
 use crate::features::notify::{NoticeOwner, Posting};
-use crate::features::quick::app::verb_debounced;
 use crate::features::timer::lockscreen;
 use crate::features::timer::popup::{TimerAction, TimerPopup};
 use crate::features::timer::shutdown::{self, Shutdown, ShutdownChoice, ShutdownStep};
 use crate::features::timer::{Change, End, Lengths, Timer as Model, chip_with_shutdown, incoming, length_text};
+use crate::shell::debounce::verb_debounced;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose};
 use crate::wayland::App;

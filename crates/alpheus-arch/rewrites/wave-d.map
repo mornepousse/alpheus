@@ -1,0 +1,48 @@
+# alpheus-quick: the panel's model, with wifi, bt, vpn, shield, dnd and the battery panel as its modules.
+# These lines come first: a map is undone from its top, and the paths below are the newest (the wifi and
+# battery lines after them undo what quick's own folder held before).
+crate::features::quick:: => crate::model::
+"features/quick/battery/mod.rs" => "alpheus-quick/model/battery/mod.rs"
+"features/quick/bt/input.rs" => "alpheus-quick/model/bt/input.rs"
+"features/quick/bt/mod.rs" => "alpheus-quick/model/bt/mod.rs"
+"features/quick/dnd_read.rs" => "alpheus-quick/model/dnd_read.rs"
+"features/quick/dnd.rs" => "alpheus-quick/model/dnd.rs"
+"features/quick/draw.rs" => "alpheus-quick/model/draw.rs"
+"features/quick/follow.rs" => "alpheus-quick/model/follow.rs"
+"features/quick/keys.rs" => "alpheus-quick/model/keys.rs"
+"features/quick/mod.rs" => "alpheus-quick/model/mod.rs"
+"features/quick/more.rs" => "alpheus-quick/model/more.rs"
+"features/quick/rows.rs" => "alpheus-quick/model/rows.rs"
+"features/quick/shield/mod.rs" => "alpheus-quick/model/shield/mod.rs"
+"features/quick/taken.rs" => "alpheus-quick/model/taken.rs"
+"features/quick/types.rs" => "alpheus-quick/model/types.rs"
+"features/quick/vpn/mod.rs" => "alpheus-quick/model/vpn/mod.rs"
+"features/quick/wifi/attempt.rs" => "alpheus-quick/model/wifi/attempt.rs"
+"features/quick/wifi/mod.rs" => "alpheus-quick/model/wifi/mod.rs"
+"features/quick/wifi/rows.rs" => "alpheus-quick/model/wifi/rows.rs"
+# Wave D, before the crates: Wi-Fi and the battery's rows became modules of quick, the follower its glue.
+"features/wifi/follow.rs" => "features/quick/app/wifi_follow/mod.rs"
+"features/wifi/mod.rs" => "features/quick/wifi/mod.rs"
+"features/wifi/attempt.rs" => "features/quick/wifi/attempt.rs"
+"features/wifi/rows.rs" => "features/quick/wifi/rows.rs"
+"features/battery/panel/mod.rs" => "features/quick/battery/mod.rs"
+"features/wifi" => "features/quick/wifi"
+"features/timer/lockscreen/mod.rs" => "alpheus-timer/model/lockscreen/mod.rs"
+"features/timer/mod.rs" => "alpheus-timer/model/mod.rs"
+"features/timer/popup/mod.rs" => "alpheus-timer/model/popup/mod.rs"
+"features/timer/shutdown/mod.rs" => "alpheus-timer/model/shutdown/mod.rs"
+"features/timer/steps.rs" => "alpheus-timer/model/steps.rs"
+# alpheus-notify: the family's models; a test of the centre names the failed notice, its sibling's, by the crate's path.
+"features/notify/mod.rs" => "alpheus-notify/notify/mod.rs"
+"features/notify/text.rs" => "alpheus-notify/notify/text.rs"
+"features/notify/bubbles.rs" => "alpheus-notify/notify/bubbles.rs"
+"features/notify/tests/" => "alpheus-notify/notify/tests/"
+"features/dnd/mod.rs" => "alpheus-notify/dnd.rs"
+crate::features::failed::incoming => crate::failed::incoming
+# alpheus-shield: Shield mode's model, worker and USB listing; the automatic behaviours' machines.
+"features/shield/mod.rs" => "alpheus-shield/shield/mod.rs"
+"features/shield/run/mod.rs" => "alpheus-shield/shield/run/mod.rs"
+"features/shield/usb/mod.rs" => "alpheus-shield/shield/usb/mod.rs"
+crate::features::shield::usb => crate::shield::usb
+# quick, before its crate: its pure tests name the plain Bluetooth calls of alpheus-sources.
+crate::sources::dbus::bt_act:: => alpheus_sources::bt_act::

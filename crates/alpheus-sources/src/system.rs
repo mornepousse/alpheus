@@ -17,6 +17,7 @@
 //! See: docs/ARCHITECTURE.md ("Sources: what feeds the loop"), docs/features/bar.md (what each
 //! module shows), docs/features/resources.md (the ring and the graphs).
 
+pub use crate::portal_ask::PortalAsk;
 pub use alpheus_common::backends::Volume;
 
 /// The default output and input (PipeWire), as the bar and the OSD read them.

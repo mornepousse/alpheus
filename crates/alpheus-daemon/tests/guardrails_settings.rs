@@ -118,11 +118,18 @@ fn the_restart_says_fixed_words_and_an_error_kind() {
 /// Every production file of the daemon with its path under `src/` (the `tests.rs` gone).
 fn daemon_files() -> Vec<(String, String)> {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    files_under(&src)
-        .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
-        .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), production_code_without_comments(&t)))
-        .collect()
+    // The notify family's models moved to `alpheus-notify`: read there too, named `alpheus-notify/<path>`.
+    let notify = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-notify/src");
+    let named = |root: &Path, prefix: &str| -> Vec<(String, String)> {
+        files_under(root)
+            .into_iter()
+            .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
+            .map(|(p, t)| (format!("{prefix}{}", p.strip_prefix(root).unwrap().display()), production_code_without_comments(&t)))
+            .collect()
+    };
+    let mut files = named(&src, "");
+    files.extend(named(&notify, "alpheus-notify/"));
+    files
 }
 
 /// A launcher read that skips the saved values ignores what the user set in the control center on
@@ -155,7 +162,7 @@ fn launcher_config_is_loaded_only_through_the_overlay() {
 #[test]
 fn apps_never_logged() {
     let files = daemon_files();
-    for name in ["features/notify/bubbles.rs", "features/settings/apply/notify/mod.rs"] {
+    for name in ["alpheus-notify/notify/bubbles.rs", "features/settings/apply/notify/mod.rs"] {
         let code = &files.iter().find(|(n, _)| n == name).unwrap_or_else(|| panic!("{name}")).1;
         assert!(
             !code.contains("log(") && !code.contains("log::write(") && !code.contains("println!") && !code.contains("dbg!"),

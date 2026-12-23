@@ -55,6 +55,25 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
   camera's watch (`privacy/`), the on-screen display's pill (`osd/`). It links no bus crate:
   the players' wire state is `alpheus-sources`'s. In both families a module never names the module
   beside it (`alpheus-arch`, `family.rs`).
+- `crates/alpheus-timer`: the focus timer's pure half (wave D): the model, its steps, the popup, the
+  shutdown countdown and the lock screen's lookup, under `model/`. The glue stays in the daemon's
+  `features/timer/app/`.
+- `crates/alpheus-notify`: a family of leaves (wave D), one module each: the notifications centre, its
+  text and the bubbles' rows (`notify/`), do-not-disturb (`dnd`), the failed-units notice (`failed/`),
+  the captive portal's machine (`portal/`), the configuration errors said once (`config_errors/`).
+  It links no bus crate: the centre's contract (`Centre`, `Wire`) is `alpheus-sources`'s. The glue,
+  the server's aliases and `notify/panel/` stay in the daemon's `features/<name>/`.
+- `crates/alpheus-shield`: a family of two leaves (wave D), one module each: Shield mode's model, its
+  worker and the USB listing (`shield/`), and the automatic behaviours' machines (`auto/`: power
+  saving, Shield on an untrusted Wi-Fi, smart audio, the night light). It links no bus crate: the
+  uplink's model is `alpheus-sources`'s. The glue (`shield/app/`, `auto/app/`) and the gamma controls
+  (`auto/gamma/`) stay in the daemon's `features/<name>/`.
+- `crates/alpheus-quick`: the quick settings panel's pure half (wave D), one leaf, one module
+  (`model/`): the panel's rows, keys, drawing and follow-up, with its details as modules of it
+  (`wifi/`, `bt/`, `vpn/`, `shield/`, `dnd`, the battery panel `battery/`) and the plain reads the
+  wiring fills (`dnd_read`, `taken`). It links no bus crate: Bluetooth's plain calls are
+  `alpheus-sources`'s. The glue (`app/` with `center` and `wifi_follow`, `bt_app.rs`, `spawn.rs`)
+  stays in the daemon's `features/quick/`.
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.
 - `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): layer-shell through

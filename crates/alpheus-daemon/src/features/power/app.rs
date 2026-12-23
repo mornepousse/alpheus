@@ -6,7 +6,7 @@
 
 use crate::features::launcher::ScanEnv;
 use crate::features::power::{Power, PowerAction, PowerEntry, power_open_refusal};
-use crate::features::quick::app::verb_debounced;
+use crate::shell::debounce::verb_debounced;
 use crate::shell::host::{OpenAsk, PopupKind};
 use crate::shell::overlay::CloseReason;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer};

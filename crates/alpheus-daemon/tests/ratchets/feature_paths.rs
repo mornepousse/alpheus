@@ -176,6 +176,46 @@ pub fn pub_mods(text: &str) -> usize {
     top_mods(text).into_iter().filter(|(public, name)| *public && name != "testing").count()
 }
 
+/// One `use` of a `mod.rs` that reaches another crate of the workspace: the name it gives, the full
+/// path it names (`["alpheus_timer", "model", "shutdown"]`, a private `use alpheus_timer::model;`
+/// before it resolved), and whether it is a `pub use` (any reach). A glob's name is `*`.
+#[derive(Debug, PartialEq)]
+pub struct Reexport {
+    pub name: String,
+    pub path: Vec<String>,
+    pub public: bool,
+}
+
+/// The `use` items of `text` whose path starts in an `alpheus_*` crate, directly or through a name
+/// that an earlier `use` of the file brought in. A module that a feature's `mod.rs` re-exports from
+/// its family crate is as reachable as a `pub mod`: the ratchets on submodules count it.
+pub fn crate_uses(text: &str) -> Vec<Reexport> {
+    let code = blanked(&production_code_without_comments(text));
+    let b = code.as_bytes();
+    let mut out: Vec<Reexport> = Vec::new();
+    for at in starts(&code, "use ") {
+        let line = &code[code[..at].rfind('\n').map_or(0, |n| n + 1)..at];
+        let public = line.trim_start().starts_with("pub");
+        if !(line.trim().is_empty() || public && line.trim_end().ends_with([')', 'b'])) {
+            continue;
+        }
+        let mut leaves = Vec::new();
+        tree(b, at + "use ".len(), &[], &mut leaves);
+        for leaf in leaves {
+            let known = out.iter().find(|u| u.name == leaf.path[0]).map(|u| u.path.clone());
+            let path = match known {
+                Some(prefix) => [prefix, leaf.path[1..].to_vec()].concat(),
+                None => leaf.path,
+            };
+            if path[0].starts_with("alpheus_") {
+                let name = leaf.alias.unwrap_or_else(|| path[path.len() - 1].clone());
+                out.push(Reexport { name, path, public });
+            }
+        }
+    }
+    out
+}
+
 /// The paths of `text` (the file `rel`) into a submodule of another feature than `own`:
 /// `<f>::<m>` with `f != own` and `<m>` one of `f`'s submodules, as `(f, m)`. `submodules` answers
 /// for a feature and a name.
@@ -286,4 +326,21 @@ fn a_feature_is_named_by_its_folder() {
     assert_eq!(feature_of("crates/alpheus-daemon/src/features/osd/surface.rs"), Some("osd"));
     assert_eq!(feature_of("crates/alpheus-daemon/src/features/mod.rs"), None);
     assert_eq!(feature_of("crates/alpheus-daemon/src/wayland/mod.rs"), None);
+}
+
+#[test]
+fn a_use_into_a_workspace_crate_is_read_with_its_reach_and_through_a_private_name() {
+    let text = "use alpheus_timer::model;\npub use model::{Timer, lockscreen, shutdown as off};\npub(crate) use alpheus_shield::shield::usb;\nuse std::fmt;\npub use app::Out;\n// pub use alpheus_x::y;\n";
+    let found: Vec<(String, String, bool)> = crate_uses(text).into_iter().map(|u| (u.name, u.path.join("::"), u.public)).collect();
+    let row = |name: &str, path: &str, public| (name.to_string(), path.to_string(), public);
+    assert_eq!(
+        found,
+        [
+            row("model", "alpheus_timer::model", false),
+            row("Timer", "alpheus_timer::model::Timer", true),
+            row("lockscreen", "alpheus_timer::model::lockscreen", true),
+            row("off", "alpheus_timer::model::shutdown", true),
+            row("usb", "alpheus_shield::shield::usb", true),
+        ]
+    );
 }

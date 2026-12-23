@@ -110,11 +110,13 @@ text = "Clock skew: timed DND and focus timer are re-checked by wall clock (core
 pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_clock_rechecks_a_timed_dnd",
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_dnd_tick_fires_before_checking",
+    "test:crates/alpheus-daemon/src/startup/tests.rs::a_compositor_event_or_a_resources_tick_resets_the_clock",
+    "test:crates/alpheus-daemon/tests/guardrails_shell.rs::the_apps_pass_applies_the_bars_clock_with_a_compositor_message",
 ]
 missing = ["a_compositor_message_also_applies_the_clock"]
-until = "C"
-moves = "D"
-why = "the clock pass lives on App until the root's passes are cut"
+until = "E"
+moves = "F"
+why = "the pins hold the bar's clock only. On a compositor message the App re-checks neither the timed do-not-disturb nor the focus timer: the clock tick and their own deadlines do. The test needs App, which needs a compositor, and the re-check there is a behaviour the owner decides (2026-12-23)"
 
 [[rule]]
 id = "R-14"
@@ -402,7 +404,7 @@ pins = [
     "test:crates/alpheus-daemon/src/features/hooks/tests.rs::the_first_value_of_each_event_is_a_seed_and_never_fires",
     "test:crates/alpheus-status/src/osd/tests.rs::the_first_state_is_the_baseline_and_a_restart_takes_a_new_one",
     "test:crates/alpheus-daemon/src/features/osd/app/tests.rs::a_listed_kind_shows_after_its_baseline_and_grace",
-    "test:crates/alpheus-daemon/src/features/failed/tests.rs::a_notice_waits_until_both_managers_answered_once",
+    "test:crates/alpheus-notify/src/failed/tests.rs::a_notice_waits_until_both_managers_answered_once",
     "test:crates/alpheus-daemon/src/features/hooks/tests.rs::a_source_down_is_not_a_state",
 ]
 
@@ -419,9 +421,9 @@ pins = [
 id = "R-47"
 text = "One acting connection, one timeout each (bar I7): Bluetooth calls 30 s, Wi-Fi attempt 20 s and 60 s, a Wi-Fi attempt outlives the panel, a VPN attempt lives in the panel only, a late answer is forgotten"
 pins = [
-    "test:crates/alpheus-daemon/src/features/quick/bt/tests.rs::each_call_has_a_30_second_deadline_suspended_while_a_code_shows",
-    "test:crates/alpheus-daemon/src/features/quick/bt/tests.rs::an_answer_to_another_call_leaves_the_running_action_alone",
-    "test:crates/alpheus-daemon/src/features/wifi/tests.rs::a_failed_device_state_a_20_s_silence_and_networkmanager_gone_each_end_the_attempt",
+    "test:crates/alpheus-quick/src/model/bt/tests.rs::each_call_has_a_30_second_deadline_suspended_while_a_code_shows",
+    "test:crates/alpheus-quick/src/model/bt/tests.rs::an_answer_to_another_call_leaves_the_running_action_alone",
+    "test:crates/alpheus-quick/src/model/wifi/tests.rs::a_failed_device_state_a_20_s_silence_and_networkmanager_gone_each_end_the_attempt",
     "test:crates/alpheus-daemon/src/features/quick/app/tests.rs::closing_the_panel_keeps_the_detail_read_while_an_attempt_is_followed",
     "test:crates/alpheus-daemon/src/features/quick/app/tests.rs::a_panel_reopened_on_the_wifi_takes_the_attempt_back_and_opens_the_detail",
 ]

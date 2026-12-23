@@ -122,6 +122,10 @@ One Cargo workspace; the table names all twenty-three:
 | `alpheus-displays` | the outputs' model and the decisions of the displays control, moved by wave C of the split (`model/`, `control/`); no Wayland: the wlr protocol file and `app/` stay in the daemon |
 | `alpheus-popups` | a family of leaves, one top-level module each, moved by wave C: the calendar's month (`calendar/`), the resources rows (`resources/`), the power menu (`power/`); the glue (`app.rs`, `power_app.rs`) stays in the daemon |
 | `alpheus-status` | a family of leaves, one top-level module each, moved by wave C: the battery's alert (`battery/`), the media players and their popup (`media/`), the privacy indicators and the camera's watch (`privacy/`), the osd's pill (`osd/`); it links no bus crate (the players' wire state is `alpheus-sources`'s); the glue and the battery's panel (it names quick) stay in the daemon |
+| `alpheus-timer` | the focus timer's pure half, moved by wave D: the model (`model/mod.rs`), the steps the wiring takes (`steps.rs`), the popup (`popup/`), the shutdown countdown (`shutdown/`), the lock screen's lookup (`lockscreen/`); the glue (`app/`) stays in the daemon's `features/timer/`. No bus crate |
+| `alpheus-notify` | a family of leaves, moved by wave D, one module each: the notifications centre with its text and the bubbles' rows (`notify/`), do-not-disturb (`dnd.rs`), the failed-units notice (`failed/`), the captive portal's machine (`portal/`), the configuration errors (`config_errors/`). No bus crate: the centre implements `alpheus-sources`'s `Centre`. The glue of each (`app`, `service/`, the bubbles' surface, the server's aliases) and `notify/panel/` (it names the media card of `alpheus-status`: debt) stay in the daemon; `family.rs` forbids a module to name its sibling |
+| `alpheus-shield` | a family of two leaves, moved by wave D, one module each: Shield mode's model, its worker and the USB listing (`shield/`), and the automatic behaviours' machines (`auto/`: `power/`, `shield/`, `headset/`, `night/`). No bus crate: the uplink's model is `alpheus-sources`'s. The glue (`shield/app/`, `auto/app/`) and the gamma controls (`auto/gamma/`, which names `wayland`) stay in the daemon; `family.rs` forbids a module to name its sibling |
+| `alpheus-quick` | the quick settings panel's pure half, moved by wave D: one leaf, one module (`model/`). The panel's root (`mod.rs`), its rows, keys, drawing and follow-up (`rows.rs`, `keys.rs`, `draw.rs`, `follow.rs`, `types.rs`, `more.rs`), its details as modules of it (`wifi/`, `bt/`, `vpn/`, `shield/`, `dnd.rs`, the battery panel `battery/`) and the plain reads the wiring fills (`dnd_read.rs`, `taken.rs`). No bus crate (Bluetooth's plain calls are `alpheus-sources`'s) and no other leaf: do-not-disturb reaches the panel as `DndRead`, three plain values. The glue (`app/` with `center` and `wifi_follow`, `bt_app.rs`, `spawn.rs`) stays in the daemon's `features/quick/` |
 | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`), a library: ratatui, no terminal handling, no Wayland | Wayland |
 | `alpheus` | the control center program, the terminal version (re-exports `alpheus-center`); without a TTY it asks the daemon for its managed terminal window (the `center` verb). It carries no Wayland and no painting | D-Bus, Wayland, fonts |
 | `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: bar, launcher, notifications, OSD, tray, quick settings, privacy indicators, Shield mode, displays (the screens' layout through `zwlr_output_manager_v1`, profiles on hotplug) and the [wallpaper](features/wallpaper.md): one background layer surface per output (`features/wallpaper/surface.rs`), the image decoded once on a short-lived `alpheus-wallpaper` thread (`features/wallpaper/decode/mod.rs`, scheduled by `job/mod.rs`) that mails one frame per distinct buffer size | ratatui |
@@ -177,7 +181,7 @@ after its wave is a finding.
 | A | `alpheus-base`, `alpheus-config`, `alpheus-vocab` | in progress: the base moves done, the knots left |
 | B | `alpheus-compositor`, `alpheus-sources`, `alpheus-sources-dbus`, `alpheus-session-bus`, `alpheus-bar` | the five crates made; the bar links no D-Bus (the tray's models and `Uplink` are in `alpheus-sources`). Debt: the pointer's geometry (`bar_pointer`) still sits with its glue in the daemon, because two of its seven tests name the root's `shell::popup::Placement` and its functions are `pub(crate)`, so it does not move by script |
 | C | the 13 leaves that name no other feature: calendar, resources, power, displays, media, privacy, tray, dnd, battery, osd, hooks, portal, config errors | begun: `alpheus-displays` holds `features/displays/model/` and `control/` (a path so written below is read there); the feature's glue stays in the daemon Then by family, not one crate per leaf (the orchestrator's decision, 2026-12-23): the pure half of a small leaf is one to four files, under the five files the guards ask of a moved crate (`daemon_files`), and the research note already groups leaves by family. `alpheus-popups` holds calendar, resources and power; `alpheus-status` holds battery, media, privacy and osd (in place of the spec's four crates); one top-level module per leaf, and `alpheus-arch`'s `family.rs` keeps a module from naming the one beside it. `session` went down to `alpheus-bar`. Not moved yet: hooks, tray, and the notify family (dnd, portal, failed, config errors). |
-| D | notify (with failed), shield (with auto), timer, quick (with Wi-Fi) | target |
+| D | notify (with failed), shield (with auto), timer, quick (with Wi-Fi) | made: `alpheus-timer` holds `features/timer/`'s model, `alpheus-notify` the models of notify, dnd, failed, portal and config_errors, `alpheus-shield` the models of shield and auto, and `alpheus-quick` the quick panel's model with Wi-Fi and the battery panel as its modules. Debt left in the daemon: `hooks` and `tray` (too small for a crate), `notify/panel/` (it names the media card of `alpheus-status`), failed's `start_plan`, and `auto/gamma/` (it names `wayland`) |
 | E | clipboard, captures | target |
 | F | `alpheus-launcher-kit`, the launcher, wallpaper, tools, notes; the close-out | target |
 
@@ -195,6 +199,33 @@ wave F (the close-out):
   `alpheus-sources`, the crate depends on no bus crate, and `dbus_stays_in_the_daemon`
   (`alpheus-common`, `tests/boundaries.rs`) checks it like any other crate, with no exception row.
   `alpheus-bar` links none either: what it paints comes from `alpheus-vocab`.
+
+**At the end of wave D** (2026-12-23), the same counts and what the wave's review added:
+
+- 81 `pub use` lines in the daemon's `src/`, 38 of them re-exports of a moved crate (110 and 55 at
+  the end of wave C): the callers of timer, notify, shield and quick name the crates. The shims
+  with no user at all are gone (`portal`'s `FALLBACK_URL` and `login_url`);
+- 26 symlinked fixtures, unchanged;
+- `alpheus-sources` is no longer only "the readers below the buses". It also holds contracts
+  that are nobody's reading: `Centre` and `Wire` (`centre.rs`), what the session bus's
+  notification server asks of the notification centre, and Bluetooth's call and agent types
+  (`bt_act.rs`: `ActCall`, `ActMethod`, `ActError`, `AgentRequest`, `AgentReply`), plain data the
+  bus crate carries out and the quick panel builds; with them `PortalAsk` (`portal_ask.rs`). They
+  sit there because it is the lowest crate both sides link, not because they belong. If a fourth
+  such contract comes, they move together to a small home of their own (an
+  `alpheus-contracts`-style crate) or, for the plain data, to the vocabulary; no crate is made
+  for three files. `alpheus-vocab` cannot take them today: it is at its cap of 14 files
+  (`vocab_is_data`);
+- `features/shield/app/tests.rs` still names `features::notify` (`Urgency`): a test of one
+  feature's glue reaching another feature, to rewrite on the vocabulary's word in wave F;
+- the folder guards follow the moved files (`LEFT` in the daemon's `tests/support/files.rs`, and
+  `alpheus-arch`'s `guards.rs` for every crate of `MOVED`), and the features' ratchets count a
+  module a `mod.rs` re-exports from its crate: 62 deep paths into another feature and 69 public
+  submodules are the true figures (53 and 53 were the counts gone blind), both to bring down;
+- R-13's row is open until wave E: on a compositor message the App puts the bar's clock right,
+  but re-checks neither the timed do-not-disturb nor the focus timer (`rules.toml`);
+- the log-word golden (`every_log_word_is_golden`) reads `log("...")` and `LOG_` constants, not a
+  literal handed to `log::write("...")`: `failed: notice` is in no golden.
 
 **The debt wave A leaves**, listed by its review, each with the wave that pays it:
 

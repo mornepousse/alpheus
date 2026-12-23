@@ -22,15 +22,24 @@ fn relative_path(p: &Path) -> String {
 }
 
 /// The files of Shield mode whose guardrails read them all.
-const SHIELD_FILES: [&str; 8] = [
+const SHIELD_FILES: [&str; 17] = [
+    "alpheus-shield/lib.rs",
+    "alpheus-shield/auto/mod.rs",
+    "alpheus-shield/auto/headset/mod.rs",
+    "alpheus-shield/auto/night/mod.rs",
+    "alpheus-shield/auto/night/ramp.rs",
+    "alpheus-shield/auto/night/sun.rs",
+    "alpheus-shield/auto/power/mod.rs",
+    "alpheus-shield/auto/shield/mod.rs",
+    "features/shield/mod.rs",
     "features/shield/app/mod.rs",
     "features/shield/app/leaf.rs",
     "features/shield/app/out.rs",
     "features/shield/app/step.rs",
-    "features/shield/mod.rs",
-    "features/shield/run/mod.rs",
-    "features/shield/usb/mod.rs",
-    "features/quick/shield/mod.rs",
+    "alpheus-shield/shield/mod.rs",
+    "alpheus-shield/shield/run/mod.rs",
+    "alpheus-shield/shield/usb/mod.rs",
+    "alpheus-quick/model/shield/mod.rs",
 ];
 
 /// A log line is one of the closed list's fixed words. No device name, id, `vid:pid`,
@@ -163,7 +172,7 @@ fn the_shield_files_have_no_panicking_path() {
 fn a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands() {
     let files = source_files();
     let t = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "features/shield/run/mod.rs").expect("features/shield/run/mod.rs").1,
+        &files.iter().find(|(p, _)| relative_path(p) == "alpheus-shield/shield/run/mod.rs").expect("alpheus-shield/shield/run/mod.rs").1,
     );
     let body = function_body(&t, "pub fn run_job(");
     let list_at = body.find("exec.capture(").expect("the listing's capture");

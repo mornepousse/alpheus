@@ -21,6 +21,13 @@ use std::os::fd::{AsRawFd, BorrowedFd};
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
+/// The real user id of a `/proc/<pid>/status` file: the first number of its `Uid:` line (a pure
+/// parse, here because the process list and the lock screen's watch both read it).
+pub fn owner(status: &str) -> Option<u32> {
+    let line = status.lines().find(|l| l.starts_with("Uid:"))?;
+    line.split_whitespace().nth(1)?.parse().ok()
+}
+
 /// `poll(2)` on `fds`, in milliseconds (`-1`: no timeout, `0`: a look), retried when a signal
 /// interrupts it. The number of descriptors with a non-zero `revents`; the events are left in
 /// `fds`.

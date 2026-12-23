@@ -1,0 +1,2 @@
+crate::features::shield::model => alpheus_shield::shield
+crate::features::auto::model => alpheus_shield::auto

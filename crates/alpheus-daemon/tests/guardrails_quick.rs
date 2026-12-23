@@ -15,6 +15,46 @@ use std::time::{Duration, Instant};
 /// confirmation's second activation), the outputs detail, every press of every cell with every
 /// button (twice), the wheel both ways — is one of the exact shapes; the configured commands run as
 /// given. And each shape is reached.
+/// The private values of the fixtures below: the SSIDs, the audio device names, the VPN profile
+/// names and the connections' UUIDs. Each is checked to be one the commands really carry.
+const PRIVATE: [&str; 13] = [
+    "Maison-Test",
+    "Bureau-Test",
+    "Cafe-Libre",
+    "Atelier-Test",
+    "Speaker",
+    "AG06/AG03",
+    "CasqueBT",
+    "VPN-Test-1",
+    "WG-Test",
+    "11111111-2222-4333-8444-555555555555",
+    "33333333-4444-4555-8666-777777777777",
+    "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000002",
+];
+
+/// The log words (`what`) that carry a private value of the fixtures, whatever its case: `quick:
+/// <what>` is written to the log as it is (spawn.rs). `calls` proves the list is live: at least
+/// four of `PRIVATE`'s values reach a command line, so a `what` built from an argument would too.
+fn whats_naming(whats: &[String], calls: &[String]) -> Vec<String> {
+    let source = include_str!("guardrails_quick.rs");
+    for word in PRIVATE {
+        assert!(source.matches(word).count() >= 2, "{word} is no longer in a fixture: PRIVATE follows the fixtures");
+    }
+    assert!(PRIVATE.iter().filter(|w| calls.iter().any(|c| c.contains(*w))).count() >= 4, "the fixtures' values reach the commands");
+    let lower: Vec<String> = PRIVATE.iter().map(|w| w.to_lowercase()).collect();
+    whats.iter().filter(|what| lower.iter().any(|w| what.to_lowercase().contains(w))).cloned().collect()
+}
+
+/// The log words of one action: one per command it runs.
+fn whats_of(a: &QuickAction) -> Vec<String> {
+    match a {
+        QuickAction::Run { what, .. } | QuickAction::RunAndClose { what, .. } | QuickAction::RunSecret { what, .. } => vec![what.clone()],
+        QuickAction::RunEach(each) => each.iter().map(|(_, what)| what.clone()).collect(),
+        _ => Vec::new(),
+    }
+}
+
 #[test]
 fn every_quick_command_stays_on_the_allowlist() {
     let config = QuickConfig {
@@ -52,6 +92,12 @@ fn every_quick_command_stays_on_the_allowlist() {
         }
         QuickAction::RunEach(each) => calls.extend(each.iter().map(|(argv, _)| argv.join(" "))),
         _ => {}
+    };
+    // What each command is called in the log (`quick: <what>`, spawn.rs), kept before the command is.
+    let mut whats: Vec<String> = Vec::new();
+    let mut record = |a: QuickAction| {
+        whats.extend(whats_of(&a));
+        record(a);
     };
     let keys = [Key::Up, Key::Down, Key::Left, Key::Right, Key::Char(' '), Key::Char('s'), Key::Enter, Key::Home, Key::End, Key::Escape];
     for row in quick::shown(&live, &fresh()) {
@@ -196,11 +242,11 @@ fn every_quick_command_stays_on_the_allowlist() {
             d.saved.get_or_insert_with(Vec::new).push(SavedWifi { uuid: UUID_NEW.into(), ssid: b"Bureau-Test".to_vec() });
             d.state = 60;
         }
-        record(q.set_wifi(Some(failing.clone()), t).action);
+        record(q.set_wifi(Some(failing.clone()), t).into_action());
         if let Some(d) = failing.device.as_mut() {
             d.state = 30;
         }
-        record(q.set_wifi(Some(failing), t).action);
+        record(q.set_wifi(Some(failing), t).into_action());
         record(q.due(t + alpheus_daemon::features::wifi::CONNECT_TIMEOUT).run.into_iter().next().unwrap_or(QuickAction::Nothing));
     }
     // The VPN row and its detail with one profile of each kind, active or not; every
@@ -329,6 +375,10 @@ fn every_quick_command_stays_on_the_allowlist() {
         assert!(!c.to_lowercase().contains("dpms") && !c.contains("suspend") && !c.contains("hibernate"), "{c}");
     }
     assert!(!calls.iter().any(|c| c.ends_with(" -x")), "a refused SSID never reaches nmcli: {calls:?}");
+    assert_eq!(whats_naming(&whats, &calls), Vec::<String>::new(), "a log line names a fixed word, never what the user's machine holds");
+    let canary =
+        ["wifi connect".to_string(), "wifi connect Bureau-Test".to_string(), "vpn up 00000000-0000-4000-8000-000000000001".to_string()];
+    assert_eq!(whats_naming(&canary, &calls), canary[1..], "the guard sees an SSID and a UUID in a log word");
     assert!(!calls.iter().any(|c| c.contains("fake-pass")), "the password is never an argument: {calls:?}");
     for expected in [
         "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 69%",

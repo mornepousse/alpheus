@@ -7,7 +7,7 @@
 
 use super::Open;
 use crate::features::quick::ShieldAsk;
-use crate::features::shield::ShieldView;
+use alpheus_vocab::vocab::ShieldView;
 
 /// The ask of one entry. `Nothing` at rest.
 #[must_use]

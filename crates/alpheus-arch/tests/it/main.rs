@@ -5,6 +5,7 @@
 mod edges;
 mod family;
 mod goldens;
+mod guards;
 mod keep;
 mod reach;
 mod rules;

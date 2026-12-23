@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 #[path = "support/code.rs"]
 mod code;
-use code::production_code_without_comments;
+use code::{function_body, production_code_without_comments};
 #[path = "support/files.rs"]
 mod files;
 use files::files_under;
@@ -72,4 +72,21 @@ fn the_check_tells_a_front_door_from_a_submodule_and_the_launcher() {
     assert_eq!(faults("crate::features::settings::app::request(state, verb)"), 1, "a submodule");
     assert_eq!(faults("use crate::features::launcher::ScanEnv;"), 1, "the launcher");
     assert_eq!(faults("use crate::features::{timer, wifi};"), 1, "a brace group");
+}
+
+/// Kept here beside the shell's guards, the root's pass having no file of its own: the App's pass hands a bar message to `on_message` with the wall clock, never straight to
+/// `Bar::apply`: `dispatch_msg` is what applies `Msg::Clock(now)` after a compositor or a resources
+/// message (the suspend fix, whose arithmetic `a_compositor_event_or_a_resources_tick_resets_the_clock`
+/// holds on a bare `Bar`). This is the bar's clock only: the timed do-not-disturb and the focus
+/// timer are re-checked by the clock tick and their own deadlines (R-13's open row).
+#[test]
+fn the_apps_pass_applies_the_bars_clock_with_a_compositor_message() {
+    let read = |f: &str| production_code_without_comments(&std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(f)).unwrap());
+    let route = read("src/startup/route/mod.rs");
+    let arm = route.lines().find(|l| l.contains("(Feeder::Bar, _) =>")).expect("the bar's feeder");
+    assert!(arm.contains("on_message(self, m, || LocalTime::now().0)"), "the bar's feeder goes through on_message with the wall clock");
+    assert!(!route.contains("bar.apply("), "the pass never applies a message to the bar itself");
+    let feed = read("src/startup/feed.rs");
+    let body = function_body(&feed, "pub fn dispatch_msg(");
+    assert!(body.contains("matches!(m, Msg::Compositor(_) | Msg::Resources(_))") && body.contains("bar.apply(Msg::Clock(now()))"));
 }

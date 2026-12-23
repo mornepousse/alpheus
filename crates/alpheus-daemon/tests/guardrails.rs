@@ -56,7 +56,7 @@ use std::time::{Duration, Instant};
 
 #[path = "support/files.rs"]
 mod files;
-use files::{assert_listed, entry_names, files_under, listed, unmatched_entries};
+use files::{assert_listed, assert_moved_listed, entry_names, files_under, listed, unmatched_entries};
 
 fn workspace(name: &str, output: &str, windows: u16, visible: bool) -> Workspace {
     Workspace { name: name.into(), reference: name.into(), output: output.into(), windows, urgent: false, visible, focused: visible }
@@ -340,16 +340,25 @@ fn the_notification_rules_log_nothing() {
             ),
             ("features/notify/bubble_ctx.rs", "the bubbles' painting borrow: it logs; the same guard reads it"),
             (
+                "alpheus-notify/failed/mod.rs",
+                "the failed units' notice logs one literal word and no value; the headless suite's failed_units counts it",
+            ),
+            (
                 "features/notify/panel_app.rs",
                 "the panel's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
             ),
         ],
         [
+            "alpheus-notify/notify/mod.rs",
             "features/notify/mod.rs",
-            "features/notify/text.rs",
+            "alpheus-notify/notify/text.rs",
             "alpheus-status/battery/mod.rs",
-            "features/notify/bubbles.rs",
-            "features/dnd/mod.rs",
+            "alpheus-notify/notify/bubbles.rs",
+            "alpheus-notify/dnd.rs",
+            "alpheus-notify/lib.rs",
+            "alpheus-notify/config_errors/mod.rs",
+            "alpheus-notify/config_errors/out.rs",
+            "alpheus-notify/portal/mod.rs",
             "features/notify/service/mod.rs",
             "features/notify/service/types.rs",
             "features/notify/service/click.rs",
@@ -976,20 +985,23 @@ fn only_the_runners_capture_and_never_through_a_shell() {
         let prod = production_code(&t);
         if prod.contains(".capture(") {
             assert!(
-                matches!(name.as_str(), "features/launcher/sources.rs" | "features/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"),
+                matches!(
+                    name.as_str(),
+                    "features/launcher/sources.rs" | "alpheus-shield/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"
+                ),
                 ".capture( in {name}: it blocks"
             );
         }
         // `run_silent` waits with no bound of its own: the Shield worker's thread alone (and the delegate).
         if prod.contains(".run_silent(") {
             assert!(
-                matches!(name.as_str(), "features/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"),
+                matches!(name.as_str(), "alpheus-shield/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"),
                 ".run_silent( in {name}: it blocks"
             );
         }
         if name == "features/launcher/sources.rs" {
             runner = Some(prod);
-        } else if name == "features/shield/run/mod.rs" {
+        } else if name == "alpheus-shield/shield/run/mod.rs" {
             shield = Some(prod);
         }
     }
@@ -1226,7 +1238,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // command or read runs (one action slot and one read slot, each held until the worker's
         // report), and its one DeadlineTimer, built in `ShieldApp::new`: armed only while a
         // switch waits for its flag (the 5 s grace or the 60 s bound).
-        ("features/shield/run/mod.rs", "thread::Builder", 1),
+        ("alpheus-shield/shield/run/mod.rs", "thread::Builder", 1),
         ("features/shield/app/mod.rs", "Timer::", 1),
         // A capture's worker: the short-lived `alpheus-capture` thread that cuts, encodes and copies or saves one frame,
         // started when the frame arrives and ending with its report (one capture at a time).
@@ -1313,10 +1325,10 @@ fn d_bus_is_confined_to_sources_and_read_only() {
             assert!(DBUS_FILES.contains(&name.as_str()), "the dbus crate used in {name}");
         }
         // bt_act/mod.rs, Bluetooth's acting connection, has its own guardrail, below.
-        // features/quick/draw.rs spells "Reboot" as a session button label, not as a method.
+        // alpheus-quick/model/draw.rs spells "Reboot" as a session button label, not as a method.
         if (name.starts_with("alpheus-sources-dbus/dbus/") || name.starts_with("features/"))
             && name != "alpheus-sources-dbus/dbus/bt_act/mod.rs"
-            && name != "features/quick/draw.rs"
+            && name != "alpheus-quick/model/draw.rs"
         {
             let prod = production_code(&t);
             for word in [
@@ -1687,10 +1699,14 @@ fn the_tray_spawns_no_thread() {
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
     for folder in
-        "features/quick features/notify features/osd features/timer features/notes features/shield features/power features/privacy features/resources features/tools features/battery features/wifi"
+        "features/quick features/notify features/osd features/timer features/notes features/shield features/power features/privacy features/resources features/tools features/battery"
             .split(' ')
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
+    }
+    // The folders that are gone from the daemon, or that no guard listed before the split.
+    for moved in ["alpheus-quick/model/wifi", "alpheus-displays", "alpheus-popups", "alpheus-status"] {
+        assert_moved_listed(NO_THREAD_NOR_COMMAND, moved, THREAD_OR_COMMAND_FILES);
     }
     let mut checked = 0;
     for (name, t) in source_files().into_iter().map(|(p, t)| (relative_path(&p), t)).chain(common) {
@@ -2293,33 +2309,7 @@ fn the_notification_server_has_no_panicking_path() {
     let files = source_files();
     let text =
         |name: &str| files.iter().find(|(p, _)| relative_path(p) == name).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{name}"));
-    for name in listed(
-        "features/notify",
-        &[],
-        [
-            "features/notify/mod.rs",
-            "features/notify/text.rs",
-            "alpheus-session-bus/session_bus/notifications/mod.rs",
-            "features/notify/app.rs",
-            "features/dnd/mod.rs",
-            "features/dnd/app/mod.rs",
-            "features/notify/bubbles.rs",
-            "features/notify/bubbles_surface.rs",
-            "features/notify/bubble_ctx.rs",
-            "features/notify/panel/mod.rs",
-            "features/notify/panel_app.rs",
-            "features/notify/service/mod.rs",
-            "features/notify/service/types.rs",
-            "features/notify/service/click.rs",
-            "features/notify/service/changed.rs",
-            "alpheus-status/battery/mod.rs",
-            "features/battery/app/mod.rs",
-            "alpheus-base/state_file.rs",
-            "alpheus-session-bus/session_bus/codec/mod.rs",
-            "alpheus-session-bus/session_bus/codec/menu.rs",
-            "alpheus-session-bus/session_bus/codec/signal.rs",
-        ],
-    ) {
+    for name in listed("features/notify", &[], files::NOTIFY_NO_PANIC) {
         let t = text(name);
         assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");
     }
@@ -2547,33 +2537,36 @@ fn the_quick_model_and_its_state_reader_only_read() {
         &[
             ("features/quick/app/mod.rs", w),
             ("features/quick/app/out.rs", "the asks the wiring hands the root: plain data, nothing is read or run"),
-            ("features/quick/taken.rs", w),
             ("features/quick/bt_app.rs", w),
             ("features/quick/spawn.rs", w),
+            ("features/quick/app/center.rs", w),
+            ("features/quick/app/wifi_follow/mod.rs", w),
+            ("alpheus-quick/model/taken.rs", w),
         ],
     );
-    let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads";
-    assert_listed(QUICK_MODEL_FILES, "features/wifi", &[("features/wifi/follow.rs", follow)]);
     const QUICK_MODEL_FILES: &[&str] = &[
         "features/quick/mod.rs",
-        "features/quick/rows.rs",
-        "features/quick/keys.rs",
-        "features/quick/follow.rs",
-        "features/quick/draw.rs",
-        "features/quick/types.rs",
-        "features/quick/bt/input.rs",
+        "alpheus-quick/lib.rs",
+        "alpheus-quick/model/mod.rs",
+        "alpheus-quick/model/rows.rs",
+        "alpheus-quick/model/keys.rs",
+        "alpheus-quick/model/follow.rs",
+        "alpheus-quick/model/draw.rs",
+        "alpheus-quick/model/types.rs",
+        "alpheus-quick/model/dnd_read.rs",
+        "alpheus-quick/model/bt/input.rs",
         "alpheus-common/toggle_state.rs",
         "alpheus-common/dnd_choices.rs",
         "alpheus-common/quick_argv.rs",
-        "features/wifi/mod.rs",
-        "features/wifi/attempt.rs",
-        "features/wifi/rows.rs",
-        "features/quick/bt/mod.rs",
-        "features/quick/vpn/mod.rs",
-        "features/quick/dnd.rs",
-        "features/battery/panel/mod.rs",
-        "features/quick/shield/mod.rs",
-        "features/quick/more.rs",
+        "alpheus-quick/model/wifi/mod.rs",
+        "alpheus-quick/model/wifi/attempt.rs",
+        "alpheus-quick/model/wifi/rows.rs",
+        "alpheus-quick/model/bt/mod.rs",
+        "alpheus-quick/model/vpn/mod.rs",
+        "alpheus-quick/model/dnd.rs",
+        "alpheus-quick/model/battery/mod.rs",
+        "alpheus-quick/model/shield/mod.rs",
+        "alpheus-quick/model/more.rs",
     ];
     let common = common_sources(&["toggle_state.rs", "dnd_choices.rs", "quick_argv.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
@@ -2676,7 +2669,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     // The decision "A Wi-Fi attempt on a new network outlives the quick panel" (docs/decisions.md): the D-Bus thread stops reading the Wi-Fi, unless an
     // attempt on a new network is still followed.
     assert!(closed.contains("wifi_closed(") && closed.contains("self.quick.wifi_follow"), "the Wi-Fi tap follows the close: {closed}");
-    let wifi_closed = function_body(&src("features/wifi/follow.rs"), "pub(crate) fn wifi_closed(").to_string();
+    let wifi_closed = function_body(&src("features/quick/app/wifi_follow/mod.rs"), "pub(crate) fn wifi_closed(").to_string();
     assert!(wifi_closed.contains("WifiScope::Closed"), "closed: no Wi-Fi read any more: {wifi_closed}");
     // The D-Bus thread follows what the open panel shows, and nothing once closed.
     let applier =
@@ -2692,7 +2685,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let take = ["fn quick_take(", "fn quick_take_wifi("].map(|f| function_body(&quick_app, f)).concat();
     assert!(take.contains("taken_wifi(") && take.contains("quick_take_wifi(") && take.contains("panel_wifi("), "to the panel only: {take}");
     // Only a state read for the tap's current open reaches the panel or the follower.
-    let panel = function_body(&src("features/quick/taken.rs"), "pub(crate) fn panel_wifi(").to_string();
+    let panel = function_body(&src("alpheus-quick/model/taken.rs"), "pub fn panel_wifi(").to_string();
     assert!(panel.contains("open_current(") && panel.contains("follow_wifi("), "{panel}");
     assert!(take.contains("open_current(") && take.contains("snapshot()"), "{take}");
     // Decision "A Wi-Fi attempt on a new network outlives the quick panel" (docs/decisions.md): with no panel, the state and the clock go to the follower, which ends with
@@ -3018,8 +3011,8 @@ fn the_timer_is_wired_through_one_path() {
 /// `shutdown_step` yields after a warning; and the state is written whenever it changes.
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
-    let read = |f: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("src/features/timer/{f}"))).unwrap();
-    let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/state.rs") + &read("steps.rs")));
+    let read = |f: &str| text_of(&format!("features/timer/{f}"));
+    let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/state.rs") + &text_of("alpheus-timer/model/steps.rs")));
     let tick = function_body(&app, "fn shutdown_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("shutdown_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3034,7 +3027,7 @@ fn the_shutdown_is_wired_through_one_path() {
     let warn = check.find("Some(ShutdownStep::Warn").expect("the warning's arm");
     assert!(warn < arm && arm < power, "the power off is spawned in its own arm, after the warning's: {check}");
     assert_eq!(app.matches("spawn_poweroff(app.").count(), 1, "one place powers off");
-    let step = function_body(&app, "pub(crate) fn shutdown_step(");
+    let step = function_body(&app, "pub fn shutdown_step(");
     assert!(step.contains("warned_at(now)"), "a warning moves the end a minute away at least: {step}");
     let do_ = function_body(&app, "pub(crate) fn shutdown_do(");
     assert!(do_.contains("self.timer.save()"), "a change is saved: {do_}");
@@ -3081,16 +3074,14 @@ fn the_shutdown_is_wired_through_one_path() {
     assert!(failed.contains("bus.post(shutdown::failure(), Posting::exempt("), "the failure ignores the rules: {failed}");
     // The power off command never dies with the daemon: started free (no signal when its launcher
     // ends), and let run on when its owner is dropped.
-    let spawn = function_body(&app, "pub(crate) fn spawn_poweroff(");
+    let spawn = function_body(&app, "pub fn spawn_poweroff(");
     assert!(spawn.contains("spawn_watched_free("), "the power off is started free: {spawn}");
     let drop_run = function_body(&app, "fn drop(&mut self)");
     assert!(drop_run.contains(".release()") && !drop_run.contains("kill"), "dropped, it is released: {drop_run}");
     let watch = function_body(&app, "fn shutdown_watch(");
     assert!(watch.contains("Interest::READ") && !watch.contains(".wait_exit("), "a pidfd on the loop, never a wait: {watch}");
     // What the lookup reads is a process's name, the user's business: it logs nothing.
-    let lock = production_code_without_comments(
-        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/timer/lockscreen/mod.rs")).unwrap(),
-    );
+    let lock = production_code_without_comments(&text_of("alpheus-timer/model/lockscreen/mod.rs"));
     for p in ["log(", "log::write", "println!", "dbg!"] {
         assert!(!lock.contains(p), "{p} in the lock lookup: it logs nothing");
     }
@@ -3196,13 +3187,15 @@ fn the_timer_has_no_panicking_path() {
         "features/timer",
         &[],
         [
+            "alpheus-timer/lib.rs",
+            "alpheus-timer/model/mod.rs",
             "features/timer/mod.rs",
             "features/timer/app/mod.rs",
             "features/timer/app/state.rs",
-            "features/timer/steps.rs",
-            "features/timer/popup/mod.rs",
-            "features/timer/shutdown/mod.rs",
-            "features/timer/lockscreen/mod.rs",
+            "alpheus-timer/model/steps.rs",
+            "alpheus-timer/model/popup/mod.rs",
+            "alpheus-timer/model/shutdown/mod.rs",
+            "alpheus-timer/model/lockscreen/mod.rs",
         ],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
@@ -3867,7 +3860,7 @@ fn the_resources_reader_never_logs_a_mount_an_interface_or_a_card() {
 #[test]
 fn the_bluetooth_row_reuses_the_modules_glyphs() {
     let files = source_files();
-    let quick_bt = production_code(&files.iter().find(|(p, _)| relative_path(p) == "features/quick/bt/mod.rs").expect("bt/mod.rs").1);
+    let quick_bt = production_code(&files.iter().find(|(p, _)| relative_path(p) == "alpheus-quick/model/bt/mod.rs").expect("bt/mod.rs").1);
     for copy in ["\\u{f00af}", "\\u{f00b1}", "\u{f00af}", "\u{f00b1}"] {
         assert!(!quick_bt.contains(copy), "a copy of a module glyph in quick/bt.rs: {copy}");
     }
@@ -4585,7 +4578,7 @@ fn the_vpn_logs_name_no_profile() {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
     let mut statements = 0;
-    for name in ["features/quick/vpn/mod.rs", "alpheus-sources-dbus/dbus/vpn/mod.rs", "features/quick/app/mod.rs"] {
+    for name in ["alpheus-quick/model/vpn/mod.rs", "alpheus-sources-dbus/dbus/vpn/mod.rs", "features/quick/app/mod.rs"] {
         let prod = src(name);
         let own = name != "features/quick/app/mod.rs";
         for statement in vpn_log_statements(&prod) {

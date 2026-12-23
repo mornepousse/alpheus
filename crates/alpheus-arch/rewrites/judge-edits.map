@@ -1,7 +1,42 @@
 # Reviewed hand edits of base test bodies: not path rewrites of a move script (those are in wave-*.map).
 # Each line is one `old text, arrow, new text` pair that a person or an agent wrote and a review accepted;
 # the comment above it says why the body had to change. keep.rs undoes these like the path rewrites.
+# Wave D's close (2026-12-23): the folder guards follow the moved files (the lists gain the crates' files, LEFT in
+# support/files.rs does what the explicit assert_moved_listed did), the quick allowlist test also reads each `what`,
+# and the features' ratchets count a re-exported module. Kept first: each line undoes one edit before the older lines read the text.
+# the_notification_rules_log_nothing
+bubbles.rs","alpheus-notify/dnd.rs","features/notify/service => bubbles.rs","alpheus-notify/dnd.rs","alpheus-notify/lib.rs","alpheus-notify/config_errors/mod.rs","alpheus-notify/config_errors/out.rs","alpheus-notify/portal/mod.rs","features/notify/service
+tlogs;thesameguardreadsit"),("features/notify/panel_app.rs", => tlogs;thesameguardreadsit"),("alpheus-notify/failed/mod.rs","thefailedunits'noticelogsoneliteralwordandnovalue;theheadlesssuite'sfailed_unitscountsit",),("features/notify/panel_app.rs",
+# the_quick_model_and_its_state_reader_only_read
+ck/app/wifi_follow/mod.rs",w),],);assert_moved_listed(QUICK_MODEL_FILES,"alpheus-quick/model",&[("alpheus-quick/model/taken.rs",w)]);constQUICK_MODEL_FILES:&[&str]=&["features/quick/mod.rs","alpheus-quick/model/mod. => ck/app/wifi_follow/mod.rs",w),("alpheus-quick/model/taken.rs",w),],);constQUICK_MODEL_FILES:&[&str]=&["features/quick/mod.rs","alpheus-quick/lib.rs","alpheus-quick/model/mod.
+# the_timer_has_no_panicking_path
+nlisted("features/timer",&[],["alpheus-timer/model/mod.rs"," => nlisted("features/timer",&[],["alpheus-timer/lib.rs","alpheus-timer/model/mod.rs","
+# the_tray_spawns_no_thread
+der,THREAD_OR_COMMAND_FILES);}assert_moved_listed(NO_THREAD_NOR_COMMAND,"alpheus-quick/model",THREAD_OR_COMMAND_FILES);letmutchecked=0;for(name,t)ins => der,THREAD_OR_COMMAND_FILES);}formovedin["alpheus-quick/model/wifi","alpheus-displays","alpheus-popups","alpheus-status"]{assert_moved_listed(NO_THREAD_NOR_COMMAND,moved,THREAD_OR_COMMAND_FILES);}letmutchecked=0;for(name,t)ins
+# every_quick_command_stays_on_the_allowlist
+eachesnmcli:{calls:?}");assert!(!calls.iter().any(|c|c.conta => eachesnmcli:{calls:?}");assert_eq!(whats_naming(&whats,&calls),Vec::<String>::new(),"aloglinenamesafixedword,neverwhattheuser'smachineholds");letcanary=["wificonnect".to_string(),"wificonnectBureau-Test".to_string(),"vpnup00000000-0000-4000-8000-000000000001".to_string()];assert_eq!(whats_naming(&canary,&calls),canary[1..],"theguardseesanSSIDandaUUIDinalogword");assert!(!calls.iter().any(|c|c.conta
+{}};letkeys=[Key::Up,Key::Down,K => {}};letmutwhats:Vec<String>=Vec::new();letmutrecord=|a:QuickAction|{whats.extend(whats_of(&a));record(a);};letkeys=[Key::Up,Key::Down,K
+# the_quick_panel_has_no_panicking_path
+=listed("features/quick",&[],["alpheus-quick/model/mod.rs"," => =listed("features/quick",&[],["alpheus-quick/lib.rs","alpheus-quick/model/mod.rs","
+","features/quick/mod.rs",],);assert_moved_listed(&names,"alpheus-quick/model",&[]);fornameinnames{lett=&files.ite => ","features/quick/mod.rs",],);fornameinnames{lett=&files.ite
+# features_get_no_new_public_submodule
+ath()));found+=pub_mods(&text);}check("thefeatures'publicsub => ath()));found+=pub_mods(&text)+reexported_modules(&text).len();}check("thefeatures'publicsub
+# two_features_never_come_to_depend_on_each_other
+features").join(name).is_dir();letfound=feature_pairs::pairs(&feature_pairs::edges(&files,&is_feature));letsaid=feature_pairs::diffe => features").join(name).is_dir()||folded(name).is_some();letedges:Vec<(String,String)>=feature_pairs::edges(&files,&is_feature).into_iter().map(|(from,to)|(from,folded(&to).unwrap_or(to))).filter(|(from,to)|from!=to).collect();letfound=feature_pairs::pairs(&edges);letsaid=feature_pairs::diffe
+src/features/")).collect();letis_feature=|name:&str|daemon() => src/features/")).collect();letrenamed=reexported_features();letfolded=|name:&str|renamed.iter().find(|(n,..)|n==name).and_then(|(..,owner)|owner.clone());letis_feature=|name:&str|daemon()
 # A new line here is a judge edit: it needs its reason and a review, never a script.
+# alpheus-quick (wave D). These lines come first: a map is undone from its top, and they are the newest edits.
+# The panel's model is a folder of alpheus-quick: the guards that listed features/quick whole list the daemon's
+# glue there (with its new mod.rs) and the crate's model through assert_moved_listed, the same guard on the new folder.
+"features/quick/bt_app.rs", ], ); assert_listed(&names, "features/quick/wifi", &[]); => "features/quick/bt_app.rs", "features/quick/mod.rs", ], ); assert_moved_listed(&names, "alpheus-quick/model", &[]);
+assert_listed(&names, "features/quick/wifi", &[]); => assert_moved_listed(&names, "alpheus-quick/model/wifi", &[]);
+("features/quick/app/wifi_follow/mod.rs", w), ], ); const QUICK_MODEL_FILES: &[&str] = &[ "alpheus-quick/model/mod.rs", => ("features/quick/app/wifi_follow/mod.rs", w), ], ); assert_moved_listed(QUICK_MODEL_FILES, "alpheus-quick/model", &[("alpheus-quick/model/taken.rs", w)]); const QUICK_MODEL_FILES: &[&str] = &[ "features/quick/mod.rs", "alpheus-quick/model/mod.rs",
+("features/quick/app/out.rs", "the asks the wiring hands the root: plain data, nothing is read or run"), ("alpheus-quick/model/taken.rs", w), => ("features/quick/app/out.rs", "the asks the wiring hands the root: plain data, nothing is read or run"),
+assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES); } => assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES); } assert_moved_listed(NO_THREAD_NOR_COMMAND, "alpheus-quick/model", THREAD_OR_COMMAND_FILES);
+# What the glue reads of the model is `pub` in alpheus-quick: a crate's boundary has no `pub(crate)` across it.
+function_body(&src("alpheus-quick/model/taken.rs"), "pub(crate) fn panel_wifi(") => function_body(&src("alpheus-quick/model/taken.rs"), "pub fn panel_wifi(")
+# The countdown guard's message names the two files where they are.
+only features/quick/{{mod,keys}}.rs hold => only alpheus-quick/model/{{mod,keys}}.rs hold
 # The displays model's `changed` became a free function when wave C cut the knots, so the model could move.
 model.changed(true) => changed(&model, true)
 model.changed(false) => changed(&model, false)
@@ -27,3 +62,47 @@ Alert { threshold: 5, percent: 5, critical } => Alert::new(5, 5, critical)
 # alpheus-status no longer links the bus crate: its tests read the cap where it is defined.
 Some(alpheus_session_bus::session_bus::MAX_TEXT) => Some(alpheus_base::text::MAX_TEXT)
 t.artists[0].chars().count(), alpheus_session_bus::session_bus::MAX_TEXT => t.artists[0].chars().count(), alpheus_base::text::MAX_TEXT
+
+# Wave D. The panel takes do-not-disturb as three plain values (`DndRead`), no longer the mode's own state.
+live(&bar, &Dnd::user(false)) => live(&bar, DndRead::new(false, None, false))
+quick::live(&bar, &crate::features::dnd::Dnd::default()) => quick::live(&bar, quick::DndRead::default())
+# Wi-Fi is a module of quick: its tests name the timeout from there, without the allow a full path asked for.
+(t + crate::features::wifi::CONNECT_TIMEOUT => (t + wifi::CONNECT_TIMEOUT
+# The follower and the managed-window glue are two more wiring files of features/quick, excluded with their
+# reason in the one list; `dnd_read.rs` is a model file more (the old sides are written as wave-d.map leaves them).
+("features/quick/spawn.rs", w), ], ); let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads"; assert_listed(QUICK_MODEL_FILES, "features/quick/wifi", &[("features/quick/app/wifi_follow/mod.rs", follow)]); => ("features/quick/spawn.rs", w), ("features/quick/app/center.rs", w), ("features/quick/app/wifi_follow/mod.rs", w), ], );
+"alpheus-quick/model/types.rs", "alpheus-quick/model/bt/input.rs", "alpheus-common/toggle_state.rs", => "alpheus-quick/model/types.rs", "alpheus-quick/model/dnd_read.rs", "alpheus-quick/model/bt/input.rs", "alpheus-common/toggle_state.rs",
+# features/wifi is gone as a folder: features/quick holds its files, so the folder loop names it no more.
+features/tools features/battery features/wifi" => features/tools features/battery"
+# The no-panic guard reads the two new files of features/quick as well.
+"features/quick/app/out.rs", "features/quick/spawn.rs", => "features/quick/app/out.rs", "features/quick/app/center.rs", "alpheus-quick/model/dnd_read.rs", "features/quick/spawn.rs",
+# alpheus-timer: the shutdown guard reads the glue in the daemon and the steps and the lock screen's lookup in the crate, through `text_of`.
+let read = |f: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("src/features/timer/{f}"))).unwrap(); let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/state.rs") + &read("steps.rs"))); => let read = |f: &str| text_of(&format!("features/timer/{f}")); let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/state.rs") + &text_of("alpheus-timer/model/steps.rs")));
+production_code_without_comments( &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/timer/lockscreen/mod.rs")).unwrap(), ); => production_code_without_comments(&text_of("alpheus-timer/model/lockscreen/mod.rs"));
+# The no-panic guard reads the timer's new mod.rs in the daemon (the glue's lines) beside the model that moved.
+"alpheus-timer/model/mod.rs", "features/timer/app/mod.rs", => "alpheus-timer/model/mod.rs", "features/timer/mod.rs", "features/timer/app/mod.rs",
+# The steps the glue calls are `pub` in alpheus-timer: a crate's boundary has no `pub(crate)` across it.
+function_body(&app, "pub(crate) fn shutdown_step(") => function_body(&app, "pub fn shutdown_step(")
+function_body(&app, "pub(crate) fn spawn_poweroff(") => function_body(&app, "pub fn spawn_poweroff(")
+# WifiNews is beside what makes it (features/quick/follow.rs), its two fields private behind `failed()` and `into_action()`:
+# features/quick/types.rs falls from 28 public fields to 26 (the ceiling was raised to 28 once; never again).
+assert_eq!(news.failed, Some("the activation failed")); => assert_eq!(news.failed(), Some("the activation failed"));
+assert_eq!(news.action, rescan, "the detail opened"); => assert_eq!(news.into_action(), rescan, "the detail opened");
+assert_eq!(news.action, QuickAction::Redraw, "the detail opened"); => assert_eq!(news.into_action(), QuickAction::Redraw, "the detail opened");
+assert_eq!(news.action, run_of( => assert_eq!(news.into_action(), run_of(
+assert_eq!(again.action, QuickAction::Redraw, "once only"); => assert_eq!(again.into_action(), QuickAction::Redraw, "once only");
+record(q.set_wifi(Some(failing.clone()), t).action); => record(q.set_wifi(Some(failing.clone()), t).into_action());
+record(q.set_wifi(Some(failing), t).action); => record(q.set_wifi(Some(failing), t).into_action());
+# alpheus-notify: the no-panic list of the notification server is a list of tests/support/files.rs (guardrails.rs has a size
+# ceiling), with the daemon's new features/notify/mod.rs (the glue's lines) in it; the log guard lists that file too.
+for name in listed( "features/notify", &[], [ "alpheus-notify/notify/mod.rs", "alpheus-notify/notify/text.rs", "alpheus-session-bus/session_bus/notifications/mod.rs", "features/notify/app.rs", "alpheus-notify/dnd.rs", "features/dnd/app/mod.rs", "alpheus-notify/notify/bubbles.rs", "features/notify/bubbles_surface.rs", "features/notify/bubble_ctx.rs", "features/notify/panel/mod.rs", "features/notify/panel_app.rs", "features/notify/service/mod.rs", "features/notify/service/types.rs", "features/notify/service/click.rs", "features/notify/service/changed.rs", "alpheus-status/battery/mod.rs", "features/battery/app/mod.rs", "alpheus-base/state_file.rs", "alpheus-session-bus/session_bus/codec/mod.rs", "alpheus-session-bus/session_bus/codec/menu.rs", "alpheus-session-bus/session_bus/codec/signal.rs", ], ) { => for name in listed("features/notify", &[], files::NOTIFY_NO_PANIC) {
+"alpheus-notify/notify/mod.rs", "alpheus-notify/notify/text.rs", "alpheus-status/battery/mod.rs", => "alpheus-notify/notify/mod.rs", "features/notify/mod.rs", "alpheus-notify/notify/text.rs", "alpheus-status/battery/mod.rs",
+# The portal's log guard reads the machine in alpheus-notify beside the glue left in the daemon.
+if !(name.starts_with("features/portal/") || name == "alpheus-config/config/network.rs") { => if !(name.starts_with("features/portal/") || name.starts_with("alpheus-notify/portal/") || name == "alpheus-config/config/network.rs") {
+# alpheus-shield: the automatic behaviours' log guard reads the machines in alpheus-shield beside the glue left in the daemon.
+if !name.starts_with("features/auto/") && name != "alpheus-sources-dbus/dbus/uplink/mod.rs" { => if !(name.starts_with("features/auto/") || name.starts_with("alpheus-shield/auto/") || name == "alpheus-sources-dbus/dbus/uplink/mod.rs") {
+# Bluetooth's plain calls went down to alpheus-sources; the interface of a method, which names the D-Bus crate's constants, is a function of alpheus-sources-dbus.
+ActMethod::ALL.iter().map(|m| m.interface()).collect(); => ActMethod::ALL.iter().map(|m| interface(*m)).collect();
+# quick, before its crate: two tests of the Shield row name vocab's Shield view and USB device, not the shield feature's re-exports.
+crate::features::shield::ShieldView => alpheus_vocab::vocab::ShieldView
+crate::features::shield::usb::UsbDevice => alpheus_vocab::vocab::UsbDevice

@@ -6,24 +6,38 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A Wi-Fi attempt on a new network outlives
 //!   the quick panel")
 
+/// The lines of the panel as it is drawn: the bar's state with the do-not-disturb state and the
+/// native night row, so what a message follows (`follow_selection`) is what the user sees.
+fn panel_live<'a>(bar: &'a alpheus_bar::state::Bar, dnd: &crate::features::dnd::Dnd, auto: &crate::features::auto::AutoApp) -> Live<'a> {
+    quick::live_with(bar, dnd_read(dnd), crate::features::auto::night_row_now(auto))
+}
+
+/// What the panel reads of do-not-disturb, from the mode's own state: the panel's crate names no
+/// other feature.
+pub(crate) fn dnd_read(dnd: &crate::features::dnd::Dnd) -> quick::DndRead {
+    quick::DndRead::new(dnd.on, dnd.until, dnd.by_sharing)
+}
+
+mod center;
+mod wifi_follow;
+pub(crate) use wifi_follow::{WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};
 mod out;
 pub(crate) use out::Out;
 
 use super::spawn::{How, quick_spawn_secret, start};
 use super::taken::{
-    bluez_left, open_current, opened_sound, panel_bt, panel_live, panel_vpn, panel_wifi, taken_bt, taken_headset, taken_sinks, taken_vpn,
-    taken_wifi,
+    bluez_left, open_current, opened_sound, panel_bt, panel_vpn, panel_wifi, taken_bt, taken_headset, taken_sinks, taken_vpn, taken_wifi,
 };
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::verb as notify_verb;
 use crate::features::power::{PowerAction, PowerEntry, countdown_log};
 use crate::features::quick::dnd::{dnd_request, dnd_word};
+use crate::features::quick::wifi::Outcome;
 use crate::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle};
-use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
 use crate::rfkill::{self, Airplane};
-use crate::shell::debounce::toggle_is_debounced;
+use crate::shell::debounce::verb_debounced;
 use crate::shell::host::{Asked, OpenAsk, PopupAsk, PopupKind, Refusal};
 use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
 use crate::wayland::App;
@@ -214,16 +228,6 @@ pub(crate) fn airplane_at_open(c: &QuickConfig) -> Option<Airplane> {
         return None;
     }
     rfkill::read(&c.rfkill_dir).map(|r| r.state())
-}
-
-/// Whether a verb arriving at `now` is the key press that opened the panel again (Hyprland
-/// re-fires a press bind; `shell::debounce::TOGGLE_DEBOUNCE`, as Mod+Space): ignored rather than
-/// closing it. Only a verb-opened panel (`opened`) is guarded.
-pub(crate) fn verb_debounced(opened: Option<Instant>, now: Instant) -> bool {
-    match opened {
-        Some(at) => toggle_is_debounced(now.saturating_duration_since(at)),
-        None => false,
-    }
 }
 
 impl App {
@@ -639,10 +643,10 @@ fn quick_take_wifi(app: &mut App, open: Option<u64>, state: Option<WifiState>) {
         }
     };
     if let Some(news) = news {
-        if let Some(why) = news.failed {
+        if let Some(why) = news.failed() {
             log(&format!("quick: wifi connection failed ({why})"));
         }
-        let out = app.quick_action(news.action);
+        let out = app.quick_action(news.into_action());
         app.map_quick(out);
     }
 }
@@ -677,10 +681,10 @@ fn quick_take_vpn(app: &mut App, open: Option<u64>, state: Option<VpnState>) {
         _ => None,
     };
     if let Some(news) = news {
-        if let Some(why) = news.failed {
+        if let Some(why) = news.failed() {
             log(&format!("quick: vpn connection failed ({why})"));
         }
-        let out = app.quick_action(news.action);
+        let out = app.quick_action(news.into_action());
         app.map_quick(out);
     }
 }
@@ -721,13 +725,13 @@ fn quick_build(
 ) -> Option<(Quick, alpheus_bar::list::Boxed, String)> {
     let backlight = backlight_at_open(&app.bar.config.osd);
     let toggles = [toggle_state(&app.bar.config.quick, Toggle::KeepAwake), toggle_state(&app.bar.config.quick, Toggle::NightLight)];
-    let live = quick::live_with(&app.bar, &app.dnd.model(), crate::features::auto::night_row_now(&app.auto));
+    let live = panel_live(&app.bar, &app.dnd.model(), &app.auto);
     let mut q = Quick::new(focus, &live, sinks, backlight, toggles, room);
     q.set_headset(headset);
     q.set_kbd(kbd_at_open(&app.bar.config.quick));
     q.set_airplane(airplane_at_open(&app.bar.config.quick));
     // The one stat of the open: the Wi-Fi QR program beside the daemon.
-    q.wifi.share = crate::features::wifi::qr_program(std::env::current_exe(), Path::is_file);
+    q.wifi.share = quick::wifi::qr_program(std::env::current_exe(), Path::is_file);
     if q.is_empty(&live) {
         None
     } else {

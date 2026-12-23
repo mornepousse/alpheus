@@ -204,7 +204,7 @@ impl AutoApp {
     pub(crate) fn shield_started(&mut self, started: Result<(), &'static str>) {
         match started {
             Ok(()) => {}
-            Err(e) if e == crate::features::shield::ERR_BUSY => self.shield_busy(),
+            Err(e) if e == alpheus_vocab::vocab::ERR_BUSY => self.shield_busy(),
             Err(_) => self.shield_refused(),
         }
     }

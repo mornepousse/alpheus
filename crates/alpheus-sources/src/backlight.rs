@@ -20,6 +20,10 @@ use std::path::{Path, PathBuf};
 use alpheus_common::radios::MAX_ENTRIES;
 use alpheus_common::radios::{parse_level, plain};
 
+/// The backlight's floor from the panel: never a black screen. See docs/decisions.md, "The quick
+/// panel never sets the backlight below 1 %".
+pub const BRIGHTNESS_MIN: u8 = 1;
+
 /// The device directory: `wanted` when given (and only it), else the first entry in sorted order
 /// that is a directory (sysfs lists symlinks to the devices).
 pub fn device(dir: &Path, wanted: &str) -> Option<PathBuf> {

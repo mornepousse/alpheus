@@ -106,7 +106,7 @@ impl App {
             log("shield: no notification (not serving)");
             return;
         }
-        let n = crate::features::shield::app::incoming(&kind, &sh.config);
+        let n = crate::features::shield::incoming(&kind, &sh.config);
         self.bus.post(n, Posting::PLAIN);
     }
 

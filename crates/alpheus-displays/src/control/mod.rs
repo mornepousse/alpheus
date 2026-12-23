@@ -558,9 +558,10 @@ impl Controller {
         let on = assign(&self.heads, &t.applied);
         let ours = self.heads.iter().zip(on).filter(|(_, k)| k.is_some()).map(|(h, _)| now_target(h)).collect();
         let applied = self.remember(ours);
-        let t = self.trial.as_mut().expect("checked above");
-        t.applied = applied;
-        t.adopted = true;
+        if let Some(t) = self.trial.as_mut() {
+            t.applied = applied;
+            t.adopted = true;
+        }
     }
 
     /// A trial against the heads: a lost screen reverts the rest. With
@@ -571,7 +572,7 @@ impl Controller {
     fn check_trial(&mut self, judge: bool, now: Instant) -> Vec<Action> {
         let Some(t) = &self.trial else { return Vec::new() };
         if self.lost(&t.applied) {
-            let t = self.trial.take().expect("checked above");
+            let Some(t) = self.trial.take() else { return Vec::new() };
             self.end(TrialEnd::ScreenLost);
             return self.restore(&t, now);
         }

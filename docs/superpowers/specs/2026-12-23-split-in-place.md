@@ -134,9 +134,9 @@ cut is listed in §a.3.
 | L4 | **`alpheus-bar`** | `state`, `modules`, `layout`, `segments`, `actions`, `tooltips`, `placement`, `bar_pointer` geometry (not moved at wave B, a debt: its four pure functions are `pub(crate)` beside the glue, and two of their seven tests name the root's `shell::popup::Placement`, so the file cannot move by script with its tests unchanged), `painter`, `background`, and `grid`, `icons`, `list`, which all of them name (moved with them; ~13.8 k lines with tests; the painter names `cosmic-text`) | ~9 k | base, common, paint, surface, config, vocab, compositor, sources (the tray's models and `Uplink` live there: no bus crate, no `dbus`) |
 | L4 | **`alpheus-launcher-kit`** | `ScanEnv`, `Mode`, `Origin`, rows, query history: what the modes share (`LauncherConfig` is already in `alpheus-config`) | ~2.5 k | base, config, vocab |
 | L5 | `alpheus-status` | the pure halves of `features/battery/` (the alert), `media/` (players, popup), `privacy/` (indicators, the camera's watch), `osd/` (the pill): one top-level module per leaf. **Replaces `alpheus-battery`, `-media`, `-privacy` and `-osd`** (the orchestrator's decision at wave C: each pure half is 1 to 4 files, under the floor of 5 files that `daemon_files` asks of a moved crate, and the research note counts families, not features); `alpheus-arch`'s `family.rs` forbids a module to name its sibling, so a leaf still cannot reach a leaf. The battery's panel stays in the daemon (it names quick) | ~3.9 k with tests | session-bus (media's players, the alert's clamp), sources, compositor, bar, surface, vocab, config, base, common |
-| L5 | `alpheus-notify` | `features/notify/`, `dnd/`, `portal/`, `failed/`, `config_errors/` (kept as one family) | 4.5 k | session-bus, vocab, config |
-| L5 | `alpheus-shield` | `features/shield/`, `auto/` (the pure machines; gamma file stays in the root) | 3.4 k | vocab, config |
-| L5 | `alpheus-timer` | `features/timer/` | 2.4 k | vocab, config |
+| L5 | `alpheus-notify` | the pure halves of `features/notify/` (the centre, `text.rs`, `bubbles.rs`), `dnd/`, `failed/`, `portal/`, `config_errors/`: one top-level module per leaf, under the `family.rs` rule. Made at wave D. The glue stays in the daemon, and so does `notify/panel/` (it names the media card of the leaf crate `alpheus-status`: debt). `Centre` and `Wire` went down to `alpheus-sources` so that the centre links no bus | 3.5 k with tests | bar, base, common, config, sources (the clamp, the centre's contract, the network's state), vocab; no bus crate |
+| L5 | `alpheus-shield` | the pure halves of `features/shield/` (the model, `run/`, `usb/`) and `auto/` (the machines `power/`, `shield/`, `headset/`, `night/`, and `Order`): one top-level module per leaf, under the `family.rs` rule. Made at wave D. The glue (`shield/app/`, `auto/app/`) stays in the daemon, and so does `auto/gamma/` (it names `wayland`'s `App` and `Binder`). auto's Shield machine reads the uplink's plain model in `alpheus-sources`, so the crate links no bus | 3.2 k with tests | base, common, config, sources (the uplink, the players, the system's state), vocab; no bus crate |
+| L5 | `alpheus-timer` | the pure half of `features/timer/` as one module `model` (the model, `steps.rs`, `popup/`, `shutdown/`, `lockscreen/`: five files, the floor of `daemon_files`); the glue `app/` stays in the daemon. Made at wave D | 2.4 k with tests | bar, base, common, config, sources (the clamp's `action`), surface, vocab; no bus crate |
 | L5 | `alpheus-popups` | the pure halves of `features/calendar/`, `resources/`, `power/`: one top-level module per leaf, under the same `family.rs` rule as `alpheus-status` | 2.3 k | bar (with `session`, moved there at wave C), surface, sources, config, base, common |
 | L5 | `alpheus-displays` | `features/displays/` (model, control; the wlr file stays in the root as it is) | 1.9 k | vocab |
 | L5 | `alpheus-wallpaper` | `features/wallpaper/` (picker, decode, job) | 1.5 k | launcher-kit |
@@ -144,9 +144,9 @@ cut is listed in §a.3.
 | L5 | `alpheus-captures` | `features/captures/` | 4.2 k | vocab |
 | L5 | `alpheus-voice` | `features/voice/` | 3.6 k | vocab |
 | L5 | `alpheus-notes` | `features/notes/` | 3.6 k | launcher-kit |
-| L5 | `alpheus-tray` | `features/tray/` | 0.5 k | session-bus |
-| L5 | `alpheus-hooks` | `features/hooks/` | 0.9 k | vocab |
-| L5 | `alpheus-quick` | `features/quick/` and `wifi/` (they import each other 12 and 14 times: one crate) | 7.1 k | vocab, config |
+| L5 | `alpheus-tray` | `features/tray/`. **Stays in the daemon** (the orchestrator's decision at wave D: too small for a crate; debt) | 0.5 k | session-bus |
+| L5 | `alpheus-hooks` | `features/hooks/`. **Stays in the daemon** (the orchestrator's decision at wave D: too small for a crate; debt) | 0.9 k | vocab |
+| L5 | `alpheus-quick` | the pure half of `features/quick/` as one module `model`: the panel's root, `rows.rs`, `keys.rs`, `draw.rs`, `follow.rs`, `types.rs`, `more.rs`, its details as modules of it (`wifi/`, which was `features/wifi/`; `bt/`, `vpn/`, `shield/`, `dnd.rs`; `battery/`, which was the battery's panel) and the plain reads the wiring fills (`dnd_read.rs`, `taken.rs`). One leaf, not a family: no `family.rs` row. Made at wave D. The glue (`app/` with `center` and `wifi_follow`, `bt_app.rs`, `spawn.rs`) stays in the daemon; do-not-disturb reaches the panel as `DndRead` (plain values), and Bluetooth's plain calls went down to `alpheus-sources`, so the crate links no bus and no other leaf | 11.7 k with tests (5.8 k without) | bar, base, common, config, sources (the system's state, Bluetooth's calls), surface (the keys), vocab; no bus crate; the compositor's example state for one test (dev) |
 | L5 | `alpheus-launcher` | `features/launcher/` modes | ~10 k | launcher-kit, config |
 | L5 | `alpheus-launcher-files` | the recent-files mode: split only when it brings a dependency the rest lacks | ~1.5 k | launcher-kit |
 | L5 | `alpheus-tools` | `features/tools/`, `processes/`, `center/`, `settings/` (kept as one family) | 7 k | launcher-kit, config |
@@ -358,7 +358,7 @@ settled as a reference only.
 | A | `alpheus-base`, `alpheus-config`, `alpheus-vocab` | every other cut points down into these three | the 14 views and the asks to vocab; `ModulePopup`/`Placement`/`Anchor`/`PaintCtx` to vocab; the feature configs to `alpheus-config` and the few lines of `config/mod.rs` that call a feature (`Needs`, `DISKS`, `text_width`, `check_network`); `read_config` and `TempDir` (a `testing` feature) |
 | B | `alpheus-compositor`, `-sources`, `-sources-dbus`, `-session-bus`, `alpheus-bar` | models and readers; the bar is **above** them | `sources/dbus` and `session_bus` stop naming features (the charge-limit core goes down with the reader; `Incoming`, `MediaView` are vocab by then); the bar's logic about a leaf's data (`charge_style`, `failed::total`, `power::any_rows`) goes into the bar; `appearance`, the `bar_pointer` glue and the `watch` attach code are split from their pure part and stay |
 | C | calendar, resources, power, displays, media, privacy, tray, dnd, battery, osd, hooks, portal, config_errors (13) | name no other feature, or only vocab, config and quick's constants (all down by A) | per leaf only the few lines naming a sibling; `displays` keeps its wlr file in `wayland/` |
-| D | notify (+ failed, dnd done, portal done), shield + auto, timer, quick + wifi | the mutual pairs and the first hub; cut at `Incoming`/`ShieldAsk` | the mutual pairs notify/shield, failed/notify, auto/quick, quick/shield, osd/quick; the eight `quick_refresh` callers return an `Out` flag |
+| D | as made: `alpheus-timer` (timer); `alpheus-notify` (notify, dnd, failed, portal, config_errors); `alpheus-shield` (shield, auto); `alpheus-quick` (quick, with wifi and the battery panel as its modules). Debt, left in the daemon: `hooks` and `tray` (too small for a crate), `notify/panel/`, failed's `start_plan`, `auto/gamma/` | the mutual pairs and the first hub; cut at `Incoming`/`ShieldAsk` | the mutual pairs notify/shield, failed/notify, auto/quick, quick/shield, osd/quick; the eight `quick_refresh` callers return an `Out` flag |
 | E | clipboard, captures, voice | mutual pairs captures/voice, clipboard/voice | the shared recording types to vocab; the pidfd watch tokens stay in the root |
 | F | `alpheus-launcher-kit`, `-launcher`, `-wallpaper`, `-tools`, `-notes`, close-out | the second hub; kit first, then the modes | `launcher/processes`, `settings`, `tools`, `wallpaper` pairs through the kit; `launcher-files` only if its dependency set justifies it |
 
@@ -426,6 +426,15 @@ re-exports of a moved crate kept so old paths compile (71 lines at the end of wa
 players, paid at the wave's close (the players' wire state, `Value` and `clamp` moved to `alpheus-sources`; the
 crate links no bus and `dbus_stays_in_the_daemon` holds it with no exception row).
 Wave F removes the first two; its done includes the 55 shims and the 26 links at zero.
+
+Counted again at the end of wave D (2026-12-23): 81 `pub use` lines, 38 of them re-exports of a moved crate; 26
+symlinked fixtures. Added by the wave's review: `alpheus-sources` also holds contracts that are no reader's model
+(`Centre` and `Wire`, the notification server's contract; Bluetooth's call and agent types; `PortalAsk`), a candidate
+for a small `alpheus-contracts`-style home or the vocabulary if a fourth comes (no crate now; `alpheus-vocab` is at its
+cap of 14 files); `features/shield/app/tests.rs` still names `features::notify`; the features' ratchets count a
+re-exported module again, at 62 deep paths and 69 public submodules (53 and 53 were blind counts); R-13's
+`a_compositor_message_also_applies_the_clock` is missing until E; `log::write("...")` literals are outside the
+log-word golden. Wave F's done includes the 38 shims at zero.
 
 Every wave is a branch `refactor/wave-<id>` cut from the integration branch; the integration branch is merged to `main`
 only on the owner's go. A move commit never changes code; a commit that changes code never moves.

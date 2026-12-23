@@ -46,9 +46,10 @@ pub const APP_NAMED_BY_FILE: &[(&str, usize)] = &[
     ("src/features/privacy/app.rs", 5),
     ("src/features/privacy/camera_app.rs", 8),
     ("src/features/processes/app/mod.rs", 4),
+    ("src/features/quick/app/center.rs", 3),
     ("src/features/quick/app/mod.rs", 20),
+    ("src/features/quick/app/wifi_follow/mod.rs", 3),
     ("src/features/quick/bt_app.rs", 8),
-    ("src/features/quick/more.rs", 3),
     ("src/features/quick/spawn.rs", 4),
     ("src/features/resources/app.rs", 3),
     ("src/features/settings/app/mod.rs", 3),
@@ -65,7 +66,6 @@ pub const APP_NAMED_BY_FILE: &[(&str, usize)] = &[
     ("src/features/tray/bridge/mod.rs", 7),
     ("src/features/tray/menu_app/mod.rs", 6),
     ("src/features/wallpaper/app/mod.rs", 3),
-    ("src/features/wifi/follow.rs", 3),
 ];
 
 /// Files that hold Wayland glue (a `Dispatch` impl, a `QueueHandle<App>`), sorted by path. A new

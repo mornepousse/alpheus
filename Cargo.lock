@@ -145,13 +145,17 @@ dependencies = [
  "alpheus-displays",
  "alpheus-keyring-prompt",
  "alpheus-launch",
+ "alpheus-notify",
  "alpheus-paint",
  "alpheus-popups",
+ "alpheus-quick",
  "alpheus-session-bus",
+ "alpheus-shield",
  "alpheus-sources",
  "alpheus-sources-dbus",
  "alpheus-status",
  "alpheus-surface",
+ "alpheus-timer",
  "alpheus-vocab",
  "cosmic-text",
  "dbus",
@@ -211,6 +215,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-notify"
+version = "0.4.11"
+dependencies = [
+ "alpheus-bar",
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-config",
+ "alpheus-sources",
+ "alpheus-vocab",
+]
+
+[[package]]
 name = "alpheus-paint"
 version = "0.4.11"
 dependencies = [
@@ -264,6 +280,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-quick"
+version = "0.4.11"
+dependencies = [
+ "alpheus-bar",
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-compositor",
+ "alpheus-config",
+ "alpheus-sources",
+ "alpheus-surface",
+ "alpheus-vocab",
+]
+
+[[package]]
 name = "alpheus-session-bus"
 version = "0.4.11"
 dependencies = [
@@ -274,6 +304,17 @@ dependencies = [
  "alpheus-sources-dbus",
  "alpheus-vocab",
  "dbus",
+]
+
+[[package]]
+name = "alpheus-shield"
+version = "0.4.11"
+dependencies = [
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-config",
+ "alpheus-sources",
+ "alpheus-vocab",
 ]
 
 [[package]]
@@ -330,6 +371,20 @@ dependencies = [
  "cosmic-text",
  "smithay-client-toolkit",
  "xkeysym",
+]
+
+[[package]]
+name = "alpheus-timer"
+version = "0.4.11"
+dependencies = [
+ "alpheus-bar",
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-config",
+ "alpheus-sources",
+ "alpheus-surface",
+ "alpheus-vocab",
+ "libc",
 ]
 
 [[package]]

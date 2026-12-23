@@ -62,10 +62,14 @@ use app_methods_by_file::{APP_METHODS_BY_FILE, app_methods_by_file as per_file, 
 const APP_FIELDS: usize = 36;
 /// Methods in the `impl App` blocks.
 const APP_METHODS: usize = 326;
-/// `pub mod` and `pub(crate) mod` items at the top level of the features' `mod.rs` files.
-const FEATURE_PUB_MODS: usize = 65;
-/// Paths `crate::features::<f>::<m>` into a submodule `<m>` of another feature, in production code.
-const DEEP_PATHS: usize = 64;
+/// `pub mod` and `pub(crate) mod` items at the top level of the features' `mod.rs` files, and the
+/// modules they re-export from a workspace crate (`pub use model::{popup, steps}`). 2026-12-23: 53
+/// was the count gone blind to the re-exports of waves C and D; 69 is the figure of before wave C.
+const FEATURE_PUB_MODS: usize = 69;
+/// Paths `crate::features::<f>::<m>` into a submodule `<m>` of another feature, in production
+/// code; a re-exported module is a submodule. 2026-12-23: 53 did not see notify's six paths into
+/// `media::popup` (wave C) nor tools' three into `timer::shutdown` (wave D); it was 64 before wave D.
+const DEEP_PATHS: usize = 62;
 /// `.rs` files at the root of the daemon's `src/`.
 const ROOT_FILES: usize = 4;
 
@@ -492,9 +496,72 @@ fn a_test_item_is_not_measured_and_a_nested_function_counts_twice() {
     assert_eq!(function_lengths(text), [("outer".to_string(), 4), ("inner".to_string(), 2)]);
 }
 
-/// Each feature's submodules: a file `features/<f>/<m>.rs`, a folder, or a `mod <m>` that its
-/// `mod.rs` declares (an inline one, or a `#[path]` one). A feature folder without a `mod.rs`
-/// fails.
+/// The folder of the module a `use` path names in a workspace crate (`alpheus_timer::model::popup`
+/// is `crates/alpheus-timer/src/model/popup`), and the file that holds it, when it is a module: a
+/// type, a function or a constant has neither `<path>.rs` nor `<path>/mod.rs`.
+fn crate_module(path: &[String]) -> Option<(PathBuf, PathBuf)> {
+    let dir = path[1..].iter().fold(daemon().join("..").join(path[0].replace('_', "-")).join("src"), |d, s| d.join(s));
+    let file = [dir.with_extension("rs"), dir.join("mod.rs"), dir.join("lib.rs")].into_iter().find(|f| f.is_file())?;
+    Some((dir, file))
+}
+
+/// The modules a `mod.rs` re-exports from a workspace crate, by the name it gives each: `pub use
+/// model::{popup, steps}` after `use alpheus_timer::model;`, `pub use alpheus_displays::control;`.
+/// A glob re-exports every public module of the one it names.
+fn reexported_modules(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for u in feature_paths::crate_uses(text).into_iter().filter(|u| u.public) {
+        if u.name != "*" {
+            out.extend(crate_module(&u.path).map(|_| u.name));
+        } else if let Some((_, file)) = crate_module(&u.path[..u.path.len() - 1]) {
+            let text = std::fs::read_to_string(file).unwrap();
+            out.extend(top_mods(&text).into_iter().filter(|(public, _)| *public).map(|(_, m)| m));
+        }
+    }
+    out
+}
+
+/// The modules below a folder: a file `<m>.rs`, a folder, or a `mod <m>` that `text`, its `mod.rs`,
+/// declares (an inline one, or a `#[path]` one) or re-exports from a workspace crate.
+fn modules_below(dir: &Path, text: &str) -> Vec<String> {
+    let mut mods: Vec<String> = top_mods(text).into_iter().map(|(_, m)| m).chain(reexported_modules(text)).collect();
+    for sub in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let path = sub.path();
+        let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
+        if path.is_dir() || path.extension().is_some_and(|x| x == "rs") {
+            mods.push(stem);
+        }
+    }
+    mods
+}
+
+/// The features that are only a re-export in `features/mod.rs` (`pub use alpheus_quick::model::wifi;`):
+/// the name, the module's folder and file in its crate, and the feature it belongs to, the one whose
+/// `mod.rs` uses the nearest module above it (`quick`, which has `use alpheus_quick::model;`).
+fn reexported_features() -> Vec<(String, PathBuf, PathBuf, Option<String>)> {
+    let features = daemon().join("src/features");
+    let root = std::fs::read_to_string(features.join("mod.rs")).unwrap();
+    let mut out = Vec::new();
+    for u in feature_paths::crate_uses(&root).into_iter().filter(|u| u.public) {
+        let Some((dir, file)) = crate_module(&u.path) else { continue };
+        let mut owner: Option<(usize, String)> = None;
+        for entry in std::fs::read_dir(&features).unwrap().flatten().filter(|e| e.path().is_dir()) {
+            let text = std::fs::read_to_string(entry.path().join("mod.rs")).unwrap_or_default();
+            let near = feature_paths::crate_uses(&text).into_iter().filter(|o| u.path.starts_with(&o.path)).map(|o| o.path.len()).max();
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if near.is_some_and(|n| owner.as_ref().is_none_or(|(best, was)| (n, was) > (*best, &name))) {
+                owner = near.map(|n| (n, name));
+            }
+        }
+        out.push((u.name, dir, file, owner.map(|(_, name)| name)));
+    }
+    out
+}
+
+/// Each feature's submodules: a file `features/<f>/<m>.rs`, a folder, a `mod <m>` that its `mod.rs`
+/// declares (an inline one, or a `#[path]` one), or a module it re-exports from its family crate.
+/// A feature that is only a re-export of `features/mod.rs` has the submodules of the module it
+/// names. A feature folder without a `mod.rs` fails.
 fn submodules() -> Vec<(String, Vec<String>)> {
     let mut out = Vec::new();
     for entry in std::fs::read_dir(daemon().join("src/features")).unwrap().flatten() {
@@ -504,17 +571,26 @@ fn submodules() -> Vec<(String, Vec<String>)> {
         let name = entry.file_name().to_string_lossy().into_owned();
         let text = std::fs::read_to_string(entry.path().join("mod.rs"))
             .unwrap_or_else(|_| panic!("features/{name}/ has no mod.rs: a feature is a folder with a mod.rs"));
-        let mut mods: Vec<String> = top_mods(&text).into_iter().map(|(_, m)| m).collect();
-        for sub in std::fs::read_dir(entry.path()).unwrap().flatten() {
-            let path = sub.path();
-            let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
-            if path.is_dir() || path.extension().is_some_and(|x| x == "rs") {
-                mods.push(stem);
-            }
-        }
-        out.push((name, mods));
+        out.push((name, modules_below(&entry.path(), &text)));
+    }
+    for (name, dir, file, _) in reexported_features() {
+        out.push((name, modules_below(&dir, &std::fs::read_to_string(file).unwrap())));
     }
     out
+}
+
+#[test]
+fn a_module_re_exported_from_a_workspace_crate_is_a_submodule_and_a_type_is_not() {
+    let text =
+        "use alpheus_base as base;\npub use base::{log, clock as time};\npub(crate) use alpheus_base::log::write;\nuse base::text;\n";
+    assert_eq!(reexported_modules(text), ["log", "time"]);
+    // The tree's own: the timer's shutdown countdown and the feature that is only a re-export.
+    let known = submodules();
+    let has = |f: &str, m: &str| known.iter().any(|(name, mods)| name == f && mods.iter().any(|x| x == m));
+    assert!(has("timer", "app") && !has("timer", "Timer"));
+    for (name, _, _, owner) in reexported_features() {
+        assert!(owner.is_some() && !daemon().join("src/features").join(&name).exists(), "{name} is a re-export of a feature's crate");
+    }
 }
 
 #[test]
@@ -522,7 +598,7 @@ fn features_get_no_new_public_submodule() {
     let mut found = 0;
     for entry in std::fs::read_dir(daemon().join("src/features")).unwrap().flatten().filter(|e| e.path().is_dir()) {
         let text = std::fs::read_to_string(entry.path().join("mod.rs")).unwrap_or_else(|_| panic!("{:?} has no mod.rs", entry.path()));
-        found += pub_mods(&text);
+        found += pub_mods(&text) + reexported_modules(&text).len();
     }
     check("the features' public submodules", found, FEATURE_PUB_MODS, "keep it private and re-export what other features use");
 }
@@ -549,8 +625,16 @@ fn two_features_never_come_to_depend_on_each_other() {
         .into_iter()
         .filter(|(rel, _)| rel.starts_with("crates/alpheus-daemon/src/features/"))
         .collect();
-    let is_feature = |name: &str| daemon().join("src/features").join(name).is_dir();
-    let found = feature_pairs::pairs(&feature_pairs::edges(&files, &is_feature));
+    // A feature that is only a re-export is the feature it belongs to: `features::wifi` is quick's.
+    let renamed = reexported_features();
+    let folded = |name: &str| renamed.iter().find(|(n, ..)| n == name).and_then(|(.., owner)| owner.clone());
+    let is_feature = |name: &str| daemon().join("src/features").join(name).is_dir() || folded(name).is_some();
+    let edges: Vec<(String, String)> = feature_pairs::edges(&files, &is_feature)
+        .into_iter()
+        .map(|(from, to)| (from, folded(&to).unwrap_or(to)))
+        .filter(|(from, to)| from != to)
+        .collect();
+    let found = feature_pairs::pairs(&edges);
     let said = feature_pairs::differences(&found, feature_pairs::PAIRS);
     assert!(said.is_empty(), "\n{}", said.join("\n"));
     assert!(feature_pairs::PAIRS.windows(2).all(|w| w[0] < w[1]) && feature_pairs::PAIRS.iter().all(|(a, b)| a < b), "PAIRS is sorted");

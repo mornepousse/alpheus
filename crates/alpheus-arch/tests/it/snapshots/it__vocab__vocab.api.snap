@@ -72,8 +72,8 @@ pub use indicator::{Indicator, MAX_NAMES};
 pub use media::{Control, MediaView};
 pub use notify::{Action, BATTERY_TAG, FAILED_TAG, Incoming, NotifyView, Urgency};
 pub use popup::{Anchor, ModulePopup, OverlayKind, Placement, PopupKind};
-pub use quick::{Focus, SOURCE};
-pub use shield::{ShieldAsk, ShieldView};
+pub use quick::{FAILED_SHOWN, Focus, NightRow, SOURCE};
+pub use shield::{ERR_BUSY, QuickOut, ShieldAsk, ShieldView, UsbDevice};
 pub use timer::{ChipLook, DONE, TIMER, TimerChip};
 # vocab/notify.rs
 pub const FAILED_TAG: &str = "      ";
@@ -156,7 +156,15 @@ pub enum Focus
     Shield,
     Battery,
     Dnd,
+pub const FAILED_SHOWN: Duration = Duration::from_secs(4);
+pub enum NightRow
+    Auto,
+    OnUntil(u16),
+    OffUntil(u16),
+    InUse,
+impl fmt::Display for NightRow
 # vocab/shield.rs
+pub const ERR_BUSY: &str = "                                   ";
 pub enum ShieldAsk
     Toggle,
     Allow(u32),
@@ -166,6 +174,14 @@ pub switching: bool,
 pub failed_until: Option<Instant>,
 pub can_list: bool,
 pub can_allow: bool,
+pub struct UsbDevice
+pub id: u32,
+pub vid_pid: String,
+pub name: String,
+pub enum QuickOut
+    Listed(Result<Vec<UsbDevice>, ()>),
+    AllowDone { id: u32, failed: bool },
+    AllowRefused(u32),
 # vocab/timer.rs
 pub const TIMER: char = '         ';
 pub const DONE: char = '         ';
