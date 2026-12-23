@@ -10,7 +10,7 @@ use crate::state::intent::action::Action;
 use crate::state::tab::Tab;
 use crate::ui::hit::Target;
 use crate::ui::testing::draw;
-use crate::views::appearance::preview::{Block, Run, TITLE, TITLE_MIN, active_span, fit};
+use crate::views::appearance::preview::blocks::{Block, Run, TITLE, TITLE_MIN, active_span, fit};
 use crate::views::appearance::{CHIPS_X, FAMILY_X};
 use alpheus_common::theme::Rgb;
 use alpheus_common::theme::contrast::ratio;

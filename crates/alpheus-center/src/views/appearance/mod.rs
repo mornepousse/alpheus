@@ -15,6 +15,8 @@
 //!
 //! See: docs/features/themes.md, docs/features/control-center.md.
 
+pub(super) mod preview;
+
 use crate::app::App;
 use crate::app::appearance::{Focus, STYLES, colors_label, mode_label, style_label};
 use crate::app::keymap::Keymap;
@@ -24,22 +26,11 @@ use crate::ui::hit::Target;
 use crate::ui::hit_map::HitMap;
 use alpheus_common::theme::Mode;
 use alpheus_common::theme::settings::{BarStyle, Family, ModeSetting, ModuleColors};
+use preview::mini::mini_blocks;
+use preview::{mini_bar, mini_menu};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
-
-/// The keys the shortcut bar (the keycaps row in the rail) offers on this tab: choose in the list or along the focused row, apply.
-pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Keymap) {
-    if app.appearance.focus != Focus::List {
-        pairs.push((format!("{}/{}", km.label(Action::Left), km.label(Action::Right)), "Choose"));
-    } else {
-        pairs.push((format!("{}/{}", km.label(Action::Up), km.label(Action::Down)), "Choose"));
-    }
-    pairs.push((km.label(Action::Activate), if app.appearance.focus == Focus::Toml { "Show as TOML" } else { "Apply" }));
-    if app.appearance_focus_saved() {
-        pairs.push((km.label(Action::UnitRestart), "Reset"));
-    }
-}
 
 /// Width of the list column, and the gap before the preview.
 const LIST_W: u16 = 30;
@@ -57,6 +48,29 @@ pub(in crate::views) const FAMILY_X: u16 = 7;
 const TAG_X: u16 = 18;
 /// Inner width of the mini menu.
 const MENU_W: u16 = 12;
+
+/// The families, in the Theme tab's order.
+const FAMILIES: [Family; 3] = [Family::Plain, Family::Band, Family::Split];
+
+/// One style chip's place: its offset from the chips' column and its line under the "Style" row.
+struct StyleChip {
+    style: BarStyle,
+    dx: u16,
+    line: u16,
+}
+
+/// The keys the shortcut bar (the keycaps row in the rail) offers on this tab: choose in the list or along the focused row, apply.
+pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Keymap) {
+    if app.appearance.focus != Focus::List {
+        pairs.push((format!("{}/{}", km.label(Action::Left), km.label(Action::Right)), "Choose"));
+    } else {
+        pairs.push((format!("{}/{}", km.label(Action::Up), km.label(Action::Down)), "Choose"));
+    }
+    pairs.push((km.label(Action::Activate), if app.appearance.focus == Focus::Toml { "Show as TOML" } else { "Apply" }));
+    if app.appearance_focus_saved() {
+        pairs.push((km.label(Action::UnitRestart), "Reset"));
+    }
+}
 
 /// Draws the tab in `body`: the list (scrolled to keep the cursor in view), the three chip rows, and
 /// the preview beside the list when there is room for it. Each theme, chip and style adds its
@@ -259,22 +273,12 @@ fn preview(buf: &mut Buffer, body: Rect, app: &App, mode_y: u16) {
     }
 }
 
-/// The families, in the Theme tab's order.
-const FAMILIES: [Family; 3] = [Family::Plain, Family::Band, Family::Split];
-
 fn family_name(f: Family) -> &'static str {
     match f {
         Family::Plain => "Plain",
         Family::Band => "Band",
         Family::Split => "Split",
     }
-}
-
-/// One style chip's place: its offset from the chips' column and its line under the "Style" row.
-struct StyleChip {
-    style: BarStyle,
-    dx: u16,
-    line: u16,
 }
 
 /// The style chips of each family, a family per line at least, wrapping within `width` cells with
@@ -298,7 +302,3 @@ fn style_layout(width: u16) -> (Vec<StyleChip>, u16, [u16; 3]) {
     }
     (chips, line, firsts)
 }
-
-pub(super) mod preview;
-
-use preview::{mini_bar, mini_blocks, mini_menu};
