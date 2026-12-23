@@ -3,13 +3,10 @@
 
 /// Files with more than one important type (workspace path, types beyond the first).
 pub const CROWDED: &[(&str, usize)] = &[
-    ("crates/alpheus-center/src/app/action.rs", 3),
     ("crates/alpheus-center/src/app/appearance/mod.rs", 2),
     ("crates/alpheus-center/src/app/diagnostics/mod.rs", 1),
-    ("crates/alpheus-center/src/app/item.rs", 1),
     ("crates/alpheus-center/src/app/journal/mod.rs", 2),
     ("crates/alpheus-center/src/app/keymap.rs", 1),
-    ("crates/alpheus-center/src/app/mod.rs", 3),
     ("crates/alpheus-center/src/app/report_views/mod.rs", 1),
     ("crates/alpheus-center/src/app/settings/mod.rs", 1),
     ("crates/alpheus-center/src/app/worker/mod.rs", 3),
