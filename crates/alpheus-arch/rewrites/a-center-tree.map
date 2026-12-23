@@ -14,6 +14,10 @@
 # starts a process by its new name, and the two names are sorted.
 # `views/` (each tab drawn, from `ui/<tab>`): the tests are in `views/tests/`, one file per tab; a body that named a tab's drawing under `ui`
 # names it under `views`, and its imports sort the other way (the pair is both statements; the judge reads no comment).
+# `input/` (keys turned into actions): `app/keymap.rs` is `input/keymap.rs` and `input/chord.rs`, its inline tests `input/tests/`;
+# the crate's guardrail imports the key table in a body, and the import sorts after the config's.
+[crates/alpheus-center/]
+use alpheus_center::app::keymap::Keymap; use alpheus_center::config::Config; => use alpheus_center::config::Config; use alpheus_center::input::keymap::Keymap;
 # `run/worker/` (from `app/worker/`): the worker thread moves under the program and each of its public types has its file; its tests are
 # `run/tests/worker.rs`. A body that named one of its items by a path, or imported one, names the item's file; where rustfmt sorts the new
 # import lines among their neighbours the pair is the statements together. The two `super::super` forms are scoped to their files.
