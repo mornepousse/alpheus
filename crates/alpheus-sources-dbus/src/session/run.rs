@@ -8,7 +8,17 @@
 //! See: docs/ARCHITECTURE.md ("Threads"), docs/decisions.md ("A source that is down is not a
 //! state").
 
-use super::*;
+use crate::session::system_state::SystemState;
+use crate::wire::domain::Domain;
+use crate::wire::outage::Outage;
+use crate::wire::outage::outage_of;
+use alpheus_sources::supervise::backoff::Backoff;
+use alpheus_sources::supervise::source::STABLE_DURATION;
+use std::io;
+use std::panic::AssertUnwindSafe;
+use std::panic::catch_unwind;
+use std::time::Duration;
+use std::time::Instant;
 
 /// Like `sources::supervise`, specialized for the D-Bus source: the "–" shown during the backoff delay depends on why the
 /// session ended — a single domain's outage (`Outage::Domain`) keeps the

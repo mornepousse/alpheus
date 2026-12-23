@@ -4,8 +4,12 @@
 //! "UPower is the one service the daemon may start"); read a peripheral's serial or address.
 //! See: docs/features/bar.md (the battery module), docs/features/notifications.md (the alerts)
 
-use crate::dbus::props::Props;
-use crate::dbus::{Bus, UPOWER, optional};
+use crate::battery::limitable::Limitable;
+
+use crate::wire::bus::Bus;
+use crate::wire::names::UPOWER;
+use crate::wire::outage::optional;
+use crate::wire::props::Props;
 use alpheus_vocab::vocab::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
 use std::io;
 
@@ -22,6 +26,18 @@ const GAMING_INPUT: i64 = 12;
 const HEADSET: i64 = 17;
 const HEADPHONES: i64 = 19;
 
+// UpDeviceLevel (up-types.h): BatteryLevel only ever carries Unknown, None,
+// Low, Critical, Normal, High or Full. None means Percentage is a real
+// reading (every laptop battery and most peripherals report it, explicitly
+// or by leaving the property at its default); the others mean Percentage
+// "should be ignored" (confirmed on a real workstation, 2026-10-05: a
+// Logitech G602 reports Percentage 100 and BatteryLevel 8/Full).
+const LEVEL_NONE: i64 = 1;
+const LEVEL_LOW: i64 = 3;
+const LEVEL_CRITICAL: i64 = 4;
+/// Below Critical: the level at which the system takes action.
+const LEVEL_ACTION: i64 = 5;
+
 /// UpDeviceState.
 fn charge(state: Option<i64>) -> Charge {
     match state {
@@ -36,18 +52,6 @@ fn charge(state: Option<i64>) -> Charge {
 fn percent(p: &Props) -> u8 {
     p.float("Percentage").unwrap_or(0.0).round().clamp(0.0, 100.0) as u8
 }
-
-// UpDeviceLevel (up-types.h): BatteryLevel only ever carries Unknown, None,
-// Low, Critical, Normal, High or Full. None means Percentage is a real
-// reading (every laptop battery and most peripherals report it, explicitly
-// or by leaving the property at its default); the others mean Percentage
-// "should be ignored" (confirmed on a real workstation, 2026-10-05: a
-// Logitech G602 reports Percentage 100 and BatteryLevel 8/Full).
-const LEVEL_NONE: i64 = 1;
-const LEVEL_LOW: i64 = 3;
-const LEVEL_CRITICAL: i64 = 4;
-/// Below Critical: the level at which the system takes action.
-const LEVEL_ACTION: i64 = 5;
 
 /// A peripheral's charge from its `BatteryLevel`: `(percent, low)`. The
 /// property absent reads as `None`, same as an explicit `LEVEL_NONE` (e.g.
@@ -94,14 +98,6 @@ fn error_name(e: &io::Error) -> String {
     let name = text.split(':').next().unwrap_or("");
     let plain = name.contains('.') && name.len() <= 96 && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_');
     if plain { name.to_string() } else { "error".into() }
-}
-
-/// What the keeper needs beside the published state (never published, never logged).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Limitable {
-    pub owner: String,
-    /// (object path, `ChargeThresholdEnabled`), path order.
-    pub batteries: Vec<(String, bool)>,
 }
 
 #[cfg(test)]
@@ -161,8 +157,8 @@ fn threshold(p: &Props, key: &str) -> Option<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dbus::fake::FakeBus;
-    use crate::dbus::props::Prop;
+    use crate::fake::fake_bus::FakeBus;
+    use crate::wire::prop::Prop;
 
     const MOUSE: &str = "/org/freedesktop/UPower/devices/battery_hidpp_battery_1";
 

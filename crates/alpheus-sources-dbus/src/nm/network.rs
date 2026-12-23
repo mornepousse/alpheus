@@ -9,7 +9,11 @@
 //!
 //! See: docs/features/bar.md (the network module), docs/features/quick-settings.md.
 
-use super::{Bus, NM, optional};
+use crate::wire::bus::Bus;
+
+use crate::wire::names::NM;
+
+use crate::wire::outage::optional;
 use alpheus_sources::network::link::Link;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::network::reach::Reach;
@@ -84,8 +88,8 @@ pub fn read(bus: &mut dyn Bus) -> io::Result<NetState> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dbus::fake::FakeBus;
-    use crate::dbus::props::Prop;
+    use crate::fake::fake_bus::FakeBus;
+    use crate::wire::prop::Prop;
 
     const AC: &str = "/org/freedesktop/NetworkManager/ActiveConnection";
 

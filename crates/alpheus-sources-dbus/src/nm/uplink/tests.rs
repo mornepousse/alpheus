@@ -1,8 +1,9 @@
 use super::*;
-use crate::dbus::fake::FakeBus;
-use crate::dbus::network::{ACTIVE, PATH};
-use crate::dbus::props::Prop;
-use crate::dbus::wifi::ACCESS_POINT;
+use crate::fake::fake_bus::FakeBus;
+use crate::nm::network::ACTIVE;
+use crate::nm::network::PATH;
+use crate::nm::wifi::ACCESS_POINT;
+use crate::wire::prop::Prop;
 
 const AC: &str = "/org/freedesktop/NetworkManager/ActiveConnection";
 const AP: &str = "/org/freedesktop/NetworkManager/AccessPoint";
@@ -106,7 +107,9 @@ fn an_outage_is_an_error() {
 fn the_options_carry_the_list_only_with_the_key() {
     use alpheus_config::bar::bar_config::BarConfig;
 
-    use crate::dbus::{SessionOptions, Trusted};
+    use crate::session::session_options::SessionOptions;
+
+    use crate::nm::uplink::trusted::Trusted;
     use alpheus_config::commands::shield_auto::ShieldAuto;
     let mut config = BarConfig::default();
     assert!(SessionOptions::of(&config).trusted.is_none(), "no key, no list, no read");
@@ -118,7 +121,8 @@ fn the_options_carry_the_list_only_with_the_key() {
 
 #[test]
 fn the_list_is_never_formatted() {
-    use crate::dbus::{SystemState, Trusted};
+    use crate::nm::uplink::trusted::Trusted;
+    use crate::session::system_state::SystemState;
     let state = SystemState { trusted: Some(Trusted::new(&names(&["Maison-Test"]))), ..SystemState::default() };
     let shown = format!("{state:?}");
     assert!(!shown.contains("Maison"), "{shown}");

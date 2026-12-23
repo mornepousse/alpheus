@@ -17,10 +17,18 @@
 //! See: docs/features/quick-settings.md ("Wi-Fi"), docs/decisions.md ("A failed Wi-Fi attempt
 //! deletes its new profile only when sure").
 
-use super::dbusrs_bus::WIFI_RULES;
-use super::props::Props;
-pub use super::tap::WifiTap;
-use super::{Bus, NM, is_service_gone, network, optional};
+use crate::nm::wifi::wifi_change::WifiChange;
+
+pub mod wifi_change;
+pub mod wifi_tap;
+
+use crate::nm::network;
+use crate::wire::bus::Bus;
+use crate::wire::dbusrs_bus::rules::WIFI_RULES;
+use crate::wire::names::NM;
+use crate::wire::outage::is_service_gone;
+use crate::wire::outage::optional;
+use crate::wire::props::Props;
 use alpheus_base::log::write as log;
 use alpheus_common::backends::network::valid_uuid;
 use alpheus_sources::network::saved::Saved;
@@ -49,41 +57,6 @@ pub const AP_ROOT: &str = "/org/freedesktop/NetworkManager/AccessPoint";
 pub const SETTINGS_PATH: &str = "/org/freedesktop/NetworkManager/Settings";
 pub const SETTINGS: &str = "org.freedesktop.NetworkManager.Settings";
 pub const CONNECTION: &str = "org.freedesktop.NetworkManager.Settings.Connection";
-
-/// What a detail signal asks to read again (`Signal::wifi_change`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum WifiChange {
-    /// One access point's properties.
-    AccessPoint(String),
-    /// The device's list of access points (AccessPointAdded, AccessPointRemoved).
-    AccessPoints,
-    /// The saved connections (NewConnection, ConnectionRemoved).
-    Saved,
-}
-
-/// An access point's properties as the panel uses them; None: hidden (no SSID), or an SSID longer
-/// than 802.11 allows. The strength is capped at 100.
-pub fn access_point(p: &Props) -> Option<AccessPoint> {
-    let ssid = p.bytes("Ssid")?;
-    if ssid.is_empty() || ssid.len() > SSID_MAX {
-        return None;
-    }
-    let flag = |k: &str| p.int(k).and_then(|n| u32::try_from(n).ok()).unwrap_or(0);
-    let strength = p.int("Strength").unwrap_or(0).clamp(0, 100) as u8;
-    Some(AccessPoint { ssid: ssid.to_vec(), strength, security: Security::from_flags(flag("Flags"), flag("WpaFlags"), flag("RsnFlags")) })
-}
-
-/// A saved connection's `connection` and `802-11-wireless` settings, as a Wi-Fi profile: its uuid
-/// (checked) and SSID (1 to 32 bytes); None for any other kind of connection.
-pub fn saved_wifi(connection: Option<&Props>, wireless: Option<&Props>) -> Option<SavedWifi> {
-    let c = connection?;
-    if c.str("type") != Some("802-11-wireless") {
-        return None;
-    }
-    let uuid = c.str("uuid").filter(|u| valid_uuid(u))?;
-    let ssid = wireless?.bytes("ssid")?;
-    (!ssid.is_empty() && ssid.len() <= SSID_MAX).then(|| SavedWifi { uuid: uuid.to_string(), ssid: ssid.to_vec() })
-}
 
 /// The D-Bus thread's Wi-Fi reading for one session: what it reads for the scope asked, and what it
 /// remembers between two reads while the panel is open (NetworkManager's owner, the device's path).
@@ -384,6 +357,30 @@ impl WifiReader {
         }
         Ok(whole)
     }
+}
+
+/// An access point's properties as the panel uses them; None: hidden (no SSID), or an SSID longer
+/// than 802.11 allows. The strength is capped at 100.
+pub fn access_point(p: &Props) -> Option<AccessPoint> {
+    let ssid = p.bytes("Ssid")?;
+    if ssid.is_empty() || ssid.len() > SSID_MAX {
+        return None;
+    }
+    let flag = |k: &str| p.int(k).and_then(|n| u32::try_from(n).ok()).unwrap_or(0);
+    let strength = p.int("Strength").unwrap_or(0).clamp(0, 100) as u8;
+    Some(AccessPoint { ssid: ssid.to_vec(), strength, security: Security::from_flags(flag("Flags"), flag("WpaFlags"), flag("RsnFlags")) })
+}
+
+/// A saved connection's `connection` and `802-11-wireless` settings, as a Wi-Fi profile: its uuid
+/// (checked) and SSID (1 to 32 bytes); None for any other kind of connection.
+pub fn saved_wifi(connection: Option<&Props>, wireless: Option<&Props>) -> Option<SavedWifi> {
+    let c = connection?;
+    if c.str("type") != Some("802-11-wireless") {
+        return None;
+    }
+    let uuid = c.str("uuid").filter(|u| valid_uuid(u))?;
+    let ssid = wireless?.bytes("ssid")?;
+    (!ssid.is_empty() && ssid.len() <= SSID_MAX).then(|| SavedWifi { uuid: uuid.to_string(), ssid: ssid.to_vec() })
 }
 
 #[cfg(test)]

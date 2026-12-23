@@ -11,10 +11,15 @@
 //! See: docs/features/quick-settings.md ("VPN"), docs/decisions.md ("Space on the VPN row takes
 //! the active profile down, else brings the last used one up").
 
-use super::props::Props;
-pub use super::tap::VpnTap;
-use super::wifi::MAX_SAVED;
-use super::{Bus, NM, is_service_gone, network, optional};
+pub mod vpn_tap;
+
+use crate::nm::network;
+use crate::nm::wifi::MAX_SAVED;
+use crate::wire::bus::Bus;
+use crate::wire::names::NM;
+use crate::wire::outage::is_service_gone;
+use crate::wire::outage::optional;
+use crate::wire::props::Props;
 use alpheus_base::log::write as log;
 use alpheus_base::text;
 use alpheus_common::backends::network::valid_uuid;
@@ -31,45 +36,6 @@ use std::io;
 pub const NAME_MAX: usize = 255;
 /// The most active VPN connections kept.
 pub const MAX_ACTIVE: usize = 16;
-
-/// NMSettingSecretFlags: a secret is asked at connection time when it is agent-owned (1) or
-/// not saved (2) and not marked not-required (4).
-pub fn secret_asked(flags: u32) -> bool {
-    flags & 4 == 0 && flags & 3 != 0
-}
-
-/// A saved connection's `connection` setting as a VPN profile; None for any other kind, or a uuid
-/// nmcli would read as an option. The name is cleaned and cut on a character boundary.
-pub fn saved_vpn(connection: Option<&Props>, asks: bool) -> Option<VpnProfile> {
-    let c = connection?;
-    let kind = match c.str("type")? {
-        "vpn" => VpnKind::Plugin,
-        "wireguard" => VpnKind::WireGuard,
-        _ => return None,
-    };
-    let uuid = c.str("uuid").filter(|u| valid_uuid(u))?.to_string();
-    let mut name = text::clean(c.str("id").unwrap_or(""));
-    if name.len() > NAME_MAX {
-        let mut end = NAME_MAX;
-        while !name.is_char_boundary(end) {
-            end -= 1;
-        }
-        name.truncate(end);
-    }
-    if name.is_empty() {
-        name.push('?');
-    }
-    let last_used = c.int("timestamp").and_then(|t| u64::try_from(t).ok()).unwrap_or(0);
-    Some(VpnProfile { uuid, name, kind, last_used, asks })
-}
-
-/// An active connection of the root's list, as a VPN: a plugin's (`Vpn` true) or a WireGuard
-/// tunnel's (`Type` `wireguard`, `Vpn` false), with a uuid the panel may pass to nmcli.
-fn active_vpn(a: &Props) -> Option<ActiveVpn> {
-    let vpn = a.bool("Vpn") == Some(true) || matches!(a.str("Type"), Some("vpn" | "wireguard"));
-    let uuid = a.str("Uuid").filter(|u| valid_uuid(u))?;
-    vpn.then(|| ActiveVpn { uuid: uuid.to_string(), state: a.int("State").and_then(|n| u32::try_from(n).ok()).unwrap_or(0) })
-}
 
 /// The D-Bus thread's VPN reading for one session: profiles and active VPN connections, read only
 /// while the quick panel is open, through NetworkManager's unique name. Closed, it is back to its
@@ -202,5 +168,44 @@ impl VpnReader {
     }
 }
 
+/// NMSettingSecretFlags: a secret is asked at connection time when it is agent-owned (1) or
+/// not saved (2) and not marked not-required (4).
+pub fn secret_asked(flags: u32) -> bool {
+    flags & 4 == 0 && flags & 3 != 0
+}
+
+/// A saved connection's `connection` setting as a VPN profile; None for any other kind, or a uuid
+/// nmcli would read as an option. The name is cleaned and cut on a character boundary.
+pub fn saved_vpn(connection: Option<&Props>, asks: bool) -> Option<VpnProfile> {
+    let c = connection?;
+    let kind = match c.str("type")? {
+        "vpn" => VpnKind::Plugin,
+        "wireguard" => VpnKind::WireGuard,
+        _ => return None,
+    };
+    let uuid = c.str("uuid").filter(|u| valid_uuid(u))?.to_string();
+    let mut name = text::clean(c.str("id").unwrap_or(""));
+    if name.len() > NAME_MAX {
+        let mut end = NAME_MAX;
+        while !name.is_char_boundary(end) {
+            end -= 1;
+        }
+        name.truncate(end);
+    }
+    if name.is_empty() {
+        name.push('?');
+    }
+    let last_used = c.int("timestamp").and_then(|t| u64::try_from(t).ok()).unwrap_or(0);
+    Some(VpnProfile { uuid, name, kind, last_used, asks })
+}
+
+/// An active connection of the root's list, as a VPN: a plugin's (`Vpn` true) or a WireGuard
+/// tunnel's (`Type` `wireguard`, `Vpn` false), with a uuid the panel may pass to nmcli.
+fn active_vpn(a: &Props) -> Option<ActiveVpn> {
+    let vpn = a.bool("Vpn") == Some(true) || matches!(a.str("Type"), Some("vpn" | "wireguard"));
+    let uuid = a.str("Uuid").filter(|u| valid_uuid(u))?;
+    vpn.then(|| ActiveVpn { uuid: uuid.to_string(), state: a.int("State").and_then(|n| u32::try_from(n).ok()).unwrap_or(0) })
+}
+
 #[cfg(test)]
-pub(super) mod tests;
+pub(crate) mod tests;

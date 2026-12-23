@@ -13,20 +13,42 @@
 //! See: CONTRIBUTING.md (fakes and private buses), AGENTS.md ("Rules for agents"),
 //! docs/ARCHITECTURE.md ("Tests").
 
-use super::bt::BtTap;
-use super::charge::ChargeAct;
-use super::props::{Objects, Prop, Props, busctl};
-use super::tap::{ChargeTap, UnitsTap};
-use super::upower::Limitable;
-use super::vpn::VpnTap;
-use super::wifi::{self, WifiTap};
-use super::{BLUEZ, Bus, NM, POWER_PROFILES, SYSTEMD1, Signal, UPOWER, power, service_gone, under, units};
+use crate::fake::step::Step;
+use crate::fake::workstation::AP;
+use crate::fake::workstation::BLUEZ_OWNER;
+use crate::fake::workstation::NM_OWNER;
+use crate::fake::workstation::POWER_OWNER;
+use crate::fake::workstation::SYSTEMD_OWNER;
+use crate::fake::workstation::UPOWER_OWNER;
+use crate::fake::workstation::WIFI_DEVICE;
+use crate::fake::workstation::WIRED_DEVICE;
+
+use crate::bluetooth::bt_tap::BtTap;
+use crate::machine::power;
+use crate::machine::units;
+use crate::nm::vpn::vpn_tap::VpnTap;
+use crate::nm::wifi;
+use crate::nm::wifi::wifi_tap::WifiTap;
+use crate::session::taps::charge_tap::ChargeTap;
+use crate::session::taps::units_tap::UnitsTap;
+use crate::wire::bus::Bus;
+use crate::wire::names::BLUEZ;
+use crate::wire::names::NM;
+use crate::wire::names::POWER_PROFILES;
+use crate::wire::names::SYSTEMD1;
+use crate::wire::names::UPOWER;
+use crate::wire::objects::Objects;
+use crate::wire::outage::service_gone;
+use crate::wire::prop::Prop;
+use crate::wire::props::Props;
+use crate::wire::props::busctl;
+use crate::wire::signal::Signal;
+use crate::wire::signal::under;
 use alpheus_sources::network::saved::Saved;
 use alpheus_sources::network::wifi::saved_wifi::SavedWifi;
-use alpheus_vocab::vocab::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const NM_ROOT: &str = include_str!("../../tests/fixtures/dbus-nm-root.json");
@@ -46,51 +68,6 @@ const UPOWER_LIST: &str = include_str!("../../tests/fixtures/dbus-upower-devices
 const BLUEZ_OBJECTS: &str = include_str!("../../tests/fixtures/dbus-bluez-objects.json");
 /// Fictional: power-profiles-daemon's shape, made-up drivers and version.
 const POWER_PROFILES_JSON: &str = include_str!("../../tests/fixtures/dbus-powerprofiles.json");
-
-/// Unique names of the recorded services: what `owner` (GetNameOwner) answers.
-pub const NM_OWNER: &str = ":1.10";
-pub const UPOWER_OWNER: &str = ":1.11";
-pub const BLUEZ_OWNER: &str = ":1.12";
-pub const POWER_OWNER: &str = ":1.13";
-pub const SYSTEMD_OWNER: &str = ":1.14";
-
-/// Synthesized around the recording (it has no device objects): a wired device, and the Wi-Fi
-/// device of the recorded Wi-Fi connection (ActiveConnection/9).
-pub const WIRED_DEVICE: &str = "/org/freedesktop/NetworkManager/Devices/1";
-pub const WIFI_DEVICE: &str = "/org/freedesktop/NetworkManager/Devices/5";
-pub const AP: &str = "/org/freedesktop/NetworkManager/AccessPoint";
-
-/// What reading the recorded workstation's UPower gives.
-pub fn workstation_battery() -> PowerState {
-    // The recorded mouse is the real G602 case: BatteryLevel 8 (Full),
-    // its Percentage not trusted — hidden (2026-10-05).
-    PowerState {
-        laptop: Some(Battery { percent: 92, charge: Charge::Charging }),
-        peripherals: vec![Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: None, low: false }],
-        limit: Some(ChargeLimit { limited: false, start: Some(75), end: Some(80), health: Some(82), cycles: Some(243), one_shot: false }),
-        on_mains: Some(true),
-    }
-}
-
-/// What the recorded workstation's UPower leaves for the keeper: its owner, and BAT0 with the limit off.
-pub fn workstation_charge() -> Limitable {
-    Limitable { owner: UPOWER_OWNER.into(), batteries: vec![("/org/freedesktop/UPower/devices/battery_BAT0".into(), false)] }
-}
-
-/// A step of a scripted session: the signal, and what changes on the bus
-/// just before it is received.
-pub type Step = (Signal, fn(&mut FakeBus));
-
-pub fn signal(path: &str, interface: &str, member: &str, arg0: Option<&str>) -> Signal {
-    Signal { path: path.into(), interface: interface.into(), member: member.into(), arg0: arg0.map(String::from), names: Vec::new() }
-}
-
-/// The same signal, carrying property names (PropertiesChanged) or
-/// interfaces (InterfacesAdded, InterfacesRemoved).
-pub fn with_names(mut s: Signal, names: &[&str]) -> Signal {
-    s.names = names.iter().map(|n| n.to_string()).collect();
-    s
-}
 
 pub struct FakeBus {
     /// Running services: well-known name → unique name.
@@ -496,76 +473,5 @@ impl Bus for FakeBus {
         };
         change(self);
         Ok(s)
-    }
-}
-
-/// What `FakeChargeAct` records and answers.
-#[derive(Default)]
-struct Acted {
-    /// (owner, paths, enable) of every `send`.
-    sent: Vec<(String, Vec<String>, bool)>,
-    /// The outcomes `answer` gives, in order, to calls in flight (true: every battery answered).
-    answers: VecDeque<bool>,
-    waiting: bool,
-    closes: usize,
-    /// `send` fails (no connection could be made).
-    refuse_send: bool,
-}
-
-/// The acting connection in memory: records the calls, answers from a queue. Never a bus.
-#[derive(Clone, Default)]
-pub struct FakeChargeAct(Arc<Mutex<Acted>>);
-
-impl FakeChargeAct {
-    fn state(&self) -> std::sync::MutexGuard<'_, Acted> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
-    pub fn with_answers(answers: &[bool]) -> FakeChargeAct {
-        let act = FakeChargeAct::default();
-        act.state().answers = answers.iter().copied().collect();
-        act
-    }
-
-    pub fn refusing_to_send() -> FakeChargeAct {
-        let act = FakeChargeAct::default();
-        act.state().refuse_send = true;
-        act
-    }
-
-    pub fn sent(&self) -> Vec<(String, Vec<String>, bool)> {
-        self.state().sent.clone()
-    }
-
-    pub fn closes(&self) -> usize {
-        self.state().closes
-    }
-}
-
-impl ChargeAct for FakeChargeAct {
-    fn send(&mut self, owner: &str, paths: &[String], enable: bool) -> io::Result<()> {
-        let mut s = self.state();
-        s.sent.push((owner.to_string(), paths.to_vec(), enable));
-        if s.refuse_send {
-            return Err(io::Error::other("no connection"));
-        }
-        s.waiting = true;
-        Ok(())
-    }
-
-    fn answer(&mut self) -> Option<io::Result<()>> {
-        let mut s = self.state();
-        if !s.waiting {
-            return None;
-        }
-        let ok = s.answers.pop_front()?;
-        s.waiting = false;
-        Some(if ok { Ok(()) } else { Err(io::Error::other("refused")) })
-    }
-
-    fn close(&mut self) {
-        let mut s = self.state();
-        s.waiting = false;
-        s.closes += 1;
     }
 }

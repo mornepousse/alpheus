@@ -28,242 +28,32 @@
 //! ("What the bar reads, and what it writes"), docs/features/failed.md (the one acting call that
 //! changes nothing).
 
-pub mod bluetooth;
-pub mod bt_act;
-pub mod charge;
-pub mod dbusrs_bus;
-pub mod network;
-mod outage;
-pub mod power;
-pub mod props;
-mod run;
-mod session;
-mod signal;
-pub mod tap;
-pub mod units;
-pub mod uplink;
-pub mod upower;
-pub mod vpn;
-pub mod wifi;
-
-#[cfg(test)]
-#[path = "../../tests/support/busctl_wire.rs"]
-mod busctl_wire;
-// The fake bus, for this crate's tests and, through the `testing` feature, for the tests of the
-// crates above. Declared once per case: the ratchets' file walker reads a `#[cfg(test)] mod` line.
-#[cfg(test)]
-pub mod fake;
-#[cfg(all(not(test), feature = "testing"))]
-pub mod fake;
+use crate::battery::charge::Keeper;
+use crate::battery::charge::act::DbusChargeAct;
+use crate::battery::charge::act::charge_act::ChargeAct;
+use crate::battery::charge::charging::Charging;
+use crate::bluetooth::bt_tap::BtTap;
+use crate::nm::vpn::vpn_tap::VpnTap;
+use crate::nm::wifi::wifi_tap::WifiTap;
+use crate::session::connected::session;
+use crate::session::run::run_supervised;
+use crate::session::session_options::SessionOptions;
+use crate::session::system_state::SystemState;
+use crate::session::taps::charge_tap::ChargeTap;
+use crate::session::taps::units_tap::UnitsTap;
+use crate::wire::dbusrs_bus;
+use crate::wire::domain::Domain;
+use crate::wire::domain_log::DomainLog;
 
 use alpheus_base::log::write as log;
-use alpheus_paint::memory::release_memory;
-use alpheus_sources::bluetooth::bt_scope::BtScope;
-use alpheus_sources::bluetooth::bt_state::BtState;
-use alpheus_sources::bluetooth::bt_view::BtView;
-use alpheus_sources::network::net_state::NetState;
-use alpheus_sources::network::saved::Saved;
-use alpheus_sources::network::vpn::vpn_scope::VpnScope;
-use alpheus_sources::network::vpn::vpn_state::VpnState;
-use alpheus_sources::network::wifi::wifi_scope::WifiScope;
-use alpheus_sources::network::wifi::wifi_state::WifiState;
-use alpheus_sources::power::profile_state::ProfileState;
-use alpheus_sources::supervise::backoff::Backoff;
-use alpheus_sources::supervise::source::{STABLE_DURATION, SourceGuard, prefixed};
-use alpheus_vocab::vocab::PowerState;
-pub use bluetooth::{bluez, bt};
-use bt::{BtReader, BtTap};
-use charge::{ChargeAct, Charging, DbusChargeAct, Keeper};
-use props::{Objects, Props};
-use std::io;
+use alpheus_sources::supervise::source::{SourceGuard, prefixed};
 use std::marker::PhantomData;
-use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
-use units::UnitsOptions;
-pub use uplink::{Trusted, Uplink};
-use upower::Limitable;
-use vpn::{VpnReader, VpnTap};
-use wifi::{WifiReader, WifiTap};
-
-pub use outage::{DomainLog, Outage, is_service_gone, optional, service_gone};
-use outage::{outage_of, tag, worth_logging};
-use run::run_supervised;
-pub use session::session;
-#[cfg(test)]
-use session::{bt_into, wifi_into};
-#[cfg(test)]
-use session::{read, read_all};
-use signal::under;
-pub use tap::{ChargeTap, UnitsTap};
-
-pub const NM: &str = "org.freedesktop.NetworkManager";
-pub const UPOWER: &str = "org.freedesktop.UPower";
-pub const BLUEZ: &str = "org.bluez";
-/// power-profiles-daemon: read, never set (the panel runs powerprofilesctl).
-pub const POWER_PROFILES: &str = "net.hadess.PowerProfiles";
-/// systemd's manager: its failed-units count, one property, never `GetAll`.
-pub const SYSTEMD1: &str = "org.freedesktop.systemd1";
-/// The bus driver, which answers `GetNameOwner`, `AddMatch` and the rest.
-pub const BUS_DRIVER: &str = "org.freedesktop.DBus";
-pub const BUS_DRIVER_PATH: &str = "/org/freedesktop/DBus";
-pub const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
-pub const OBJECT_MANAGER: &str = "org.freedesktop.DBus.ObjectManager";
-/// Not called (reading only): only its `PrepareForSleep` signal is heard.
-pub const LOGIN1_MANAGER: &str = "org.freedesktop.login1.Manager";
-
-/// What the bar asks of the system bus: reads, and waiting for a signal.
-/// `io::ErrorKind::NotFound`: the service or the object isn't there.
-pub trait Bus {
-    /// `GetNameOwner`: the unique name (":1.42") of the process that owns
-    /// `service`, None if nobody does — asking never starts it. Asked before
-    /// any other call, and every call then goes to that unique name: a call
-    /// to the well-known name of a stopped service would START it (D-Bus
-    /// activation); a call to a unique name never does — if that process is
-    /// gone, the call fails with NotFound.
-    fn owner(&mut self, service: &str) -> io::Result<Option<String>>;
-    /// `StartServiceByName("org.freedesktop.UPower", 0)` on the bus driver: the one activation
-    /// (module doc), with no name to give. The bus driver answers once UPower has its name, or the
-    /// activation fails; blocks at most `TIMEOUT`.
-    fn start_upower(&mut self) -> io::Result<()>;
-    /// `org.freedesktop.DBus.Properties.GetAll`, to `destination` (a unique name).
-    fn get_all(&mut self, destination: &str, path: &str, interface: &str) -> io::Result<Props>;
-    /// `org.freedesktop.DBus.ObjectManager.GetManagedObjects` at `/`.
-    fn managed_objects(&mut self, destination: &str) -> io::Result<Objects>;
-    /// `org.freedesktop.UPower.EnumerateDevices`.
-    fn enumerate_devices(&mut self, destination: &str) -> io::Result<Vec<String>>;
-    /// `org.freedesktop.DBus.Properties.Get` of one `u` property, to `destination` (a unique name).
-    /// The daemon reads no other property this way: `dbusrs_bus::message` refuses any pair but
-    /// systemd's Manager `NFailedUnits`.
-    fn get_u32(&mut self, destination: &str, path: &str, interface: &str, property: &str) -> io::Result<u32>;
-    /// `org.freedesktop.systemd1.Manager.Subscribe`, to `destination` (a unique name): systemd
-    /// sends its Manager signals, `PropertiesChanged` among them, only while someone has called it.
-    fn subscribe_units(&mut self, destination: &str) -> io::Result<()>;
-    /// The clock the piggyback reads (tests give their own).
-    fn now(&self) -> Instant {
-        Instant::now()
-    }
-    /// `org.freedesktop.NetworkManager.GetDevices`: the devices' paths.
-    fn get_devices(&mut self, destination: &str) -> io::Result<Vec<String>>;
-    /// `org.freedesktop.NetworkManager.Settings.ListConnections`: the saved connections' paths.
-    fn list_connections(&mut self, destination: &str) -> io::Result<Vec<String>>;
-    /// `org.freedesktop.NetworkManager.Settings.Connection.GetSettings` on `path`, reduced to a Wi-Fi
-    /// profile's uuid and SSID (`wifi::saved_wifi`); None for any other kind. Never its secrets.
-    fn get_settings(&mut self, destination: &str, path: &str) -> io::Result<Option<Saved>>;
-    /// AddMatch (`add`) or RemoveMatch of one rule.
-    fn match_rule(&mut self, rule: &str, add: bool) -> io::Result<()>;
-    /// AddMatch (`add`) or RemoveMatch of each rule, in order: the Wi-Fi detail's (`WIFI_RULES`).
-    /// All or nothing when adding: one refused takes back those already added and itself (a reply
-    /// lost to a timeout may come after the bus took it), their own refusals
-    /// ignored (MatchRuleNotFound: never taken), so none is left on the bus that nobody would
-    /// remove. Removing tries every rule and returns the first refusal; a rule the bus no longer
-    /// holds (MatchRuleNotFound) is what removing asks, not one.
-    fn match_rules(&mut self, rules: &[&str], add: bool) -> io::Result<()> {
-        let mut first = None;
-        for (i, r) in rules.iter().enumerate() {
-            if let Err(e) = self.match_rule(r, add) {
-                if add {
-                    for done in &rules[..=i] {
-                        let _ = self.match_rule(done, false);
-                    }
-                    return Err(e);
-                }
-                if e.kind() != io::ErrorKind::NotFound {
-                    first.get_or_insert(e);
-                }
-            }
-        }
-        first.map_or(Ok(()), Err)
-    }
-    /// Blocks until the next signal the bar subscribed to; Err: connection lost.
-    fn next_signal(&mut self) -> io::Result<Signal>;
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Signal {
-    pub path: String,
-    pub interface: String,
-    pub member: String,
-    /// First argument when it is a string: the service of `NameOwnerChanged`,
-    /// the interface of `PropertiesChanged`.
-    pub arg0: Option<String>,
-    /// `PropertiesChanged`: the changed and invalidated property names;
-    /// `InterfacesAdded` / `InterfacesRemoved`: the interfaces. Empty
-    /// otherwise, or when unknown (then the signal counts).
-    pub names: Vec<String>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Domain {
-    Network,
-    Bluetooth,
-    Battery,
-    Power,
-    /// systemd's failed-units count.
-    Units,
-}
-
-/// Every domain, in reading order.
-pub const DOMAINS: [Domain; 5] = [Domain::Network, Domain::Bluetooth, Domain::Battery, Domain::Power, Domain::Units];
-
-/// What the domains say. Per domain, None: "–" — its read failed, or it
-/// isn't read (its module isn't shown, nothing draws it).
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct SystemState {
-    pub network: Option<NetState>,
-    pub bluetooth: Option<BtState>,
-    pub battery: Option<PowerState>,
-    pub power: Option<ProfileState>,
-    /// The system manager's count of failed units (`units::read`); None: not read, nobody owns
-    /// systemd1, or its read failed. When it was last read is not here: it would make every read
-    /// differ and the bar redraw (`Msg::UnitsRead` says it).
-    pub units: Option<u32>,
-    /// UPower's owner and the batteries it can limit, as the last battery read left them (the
-    /// keeper's input; never shown).
-    pub charge: Option<Limitable>,
-    /// The one-shot full charge is on (the keeper's, merged into the battery by `messages`).
-    pub charge_one_shot: bool,
-    /// The quick panel's Wi-Fi, only while it is open; None otherwise.
-    pub wifi: Option<WifiState>,
-    /// The open `wifi` was read for (`WifiTap::snapshot`): the panel drops a state read for an
-    /// earlier open.
-    pub wifi_open: u64,
-    /// The quick panel's Bluetooth, only while it is open; None
-    /// otherwise. The bar's `bluetooth` is separate and unchanged.
-    pub bt: Option<BtView>,
-    /// The open `bt` was read for (`BtTap::snapshot`), as `wifi_open`.
-    pub bt_open: u64,
-    /// The quick panel's VPN profiles and active VPN connections, only while it is open; None otherwise.
-    pub vpn: Option<VpnState>,
-    /// The open `vpn` was read for (`VpnTap::snapshot`), as `wifi_open`.
-    pub vpn_open: u64,
-    /// `[auto] shield`'s trusted SSIDs, what the session reads the uplink for; None: it is never
-    /// read. An input of the reads, the same in every state of a session.
-    pub trusted: Option<Trusted>,
-    /// The Wi-Fi uplink and its trusted verdict, read with the network domain when `trusted` is set;
-    /// None otherwise, or while the read fails. Never shown: it rides its own message (`Msg::Uplink`).
-    pub uplink: Option<Uplink>,
-}
-
-/// What a session is told besides its domains: how the failed-units count is followed, and the
-/// trusted SSIDs of `[auto] shield` (`SystemState::trusted`).
-#[derive(Debug, Clone, Default)]
-pub struct SessionOptions {
-    pub units: UnitsOptions,
-    pub trusted: Option<Trusted>,
-}
-
-impl SessionOptions {
-    /// `[failed] subscribe`, and `[auto] shield`'s trusted list when the key is set.
-    pub fn of(config: &alpheus_config::bar::bar_config::BarConfig) -> SessionOptions {
-        let trusted = config.auto.shield.as_ref().map(|s| Trusted::new(&s.trusted_wifi));
-        SessionOptions { units: UnitsOptions { subscribe: config.failed.subscribe, ..Default::default() }, trusted }
-    }
-}
+use std::time::Instant;
 
 /// An unused module costs nothing: with no domain shown,
 /// `start` neither connects nor spawns a thread.
-fn wanted(domains: &[Domain]) -> bool {
+pub(super) fn wanted(domains: &[Domain]) -> bool {
     !domains.is_empty()
 }
 
@@ -355,6 +145,3 @@ pub fn start(
         log(&format!("D-Bus thread: {word}", word = alpheus_base::log::error_word(&e)));
     }
 }
-
-#[cfg(test)]
-mod tests;

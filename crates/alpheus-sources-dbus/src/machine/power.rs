@@ -10,7 +10,9 @@
 //! See: docs/features/quick-settings.md ("Power profile"), docs/features/hooks.md
 //! (`power_profile`).
 
-use super::{Bus, POWER_PROFILES};
+use crate::wire::bus::Bus;
+
+use crate::wire::names::POWER_PROFILES;
 use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
 use std::io;
@@ -35,8 +37,10 @@ pub fn read(bus: &mut dyn Bus) -> io::Result<ProfileState> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dbus::fake::{FakeBus, POWER_OWNER};
-    use crate::dbus::props::{Prop, Props};
+    use crate::fake::fake_bus::FakeBus;
+    use crate::fake::workstation::POWER_OWNER;
+    use crate::wire::prop::Prop;
+    use crate::wire::props::Props;
 
     #[test]
     fn the_active_profile_and_the_offered_ones_through_the_owner() {

@@ -11,24 +11,10 @@
 //! See: docs/ARCHITECTURE.md ("Sources: what feeds the loop"), docs/measurements.md (what a
 //! recorded reply costs to decode).
 
-use std::collections::BTreeMap;
+use crate::wire::objects::Objects;
+use crate::wire::prop::Prop;
 
-#[derive(Debug, Clone, PartialEq)]
-pub enum Prop {
-    Bool(bool),
-    /// Every integer type (y, n, q, i, u, x, t).
-    Int(i64),
-    Float(f64),
-    Str(String),
-    Path(String),
-    Paths(Vec<String>),
-    Bytes(Vec<u8>),
-    /// An array of dictionaries (`aa{sv}`), each read like a GetAll reply, at most
-    /// `dbusrs_bus::MAX_DICTS`: power-profiles-daemon's `Profiles`.
-    Dicts(Vec<Props>),
-    /// Anything else (dictionaries, string arrays…): never read by the bar.
-    Other,
-}
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Props(pub BTreeMap<String, Prop>);
@@ -92,9 +78,6 @@ impl Props {
         }
     }
 }
-
-/// An ObjectManager's objects: path → interface → properties.
-pub type Objects = BTreeMap<String, BTreeMap<String, Props>>;
 
 #[cfg(any(test, feature = "testing"))]
 pub mod busctl {

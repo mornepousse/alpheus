@@ -18,10 +18,13 @@
 //! See: docs/features/quick-settings.md ("Bluetooth"), docs/decisions.md ("Nearby Bluetooth
 //! devices are inserted once, by signal strength").
 
+use crate::bluetooth::bt_change::BtChange;
+
 use super::bluez::{ADAPTER, DEVICE};
-use crate::dbus::props::Props;
-pub use crate::dbus::tap::BtTap;
-use crate::dbus::{BLUEZ, Bus, under};
+use crate::wire::bus::Bus;
+use crate::wire::names::BLUEZ;
+use crate::wire::props::Props;
+use crate::wire::signal::under;
 use alpheus_base::log::write as log;
 use alpheus_common::backends::bluetooth::adapter_blocked;
 use alpheus_sources::bluetooth::bt_adapter::BtAdapter;
@@ -35,31 +38,6 @@ use std::io;
 
 /// The detail reads at most this many devices of the adapter, in path order.
 pub const MAX_DEVICES: usize = 64;
-
-/// What a Bluetooth panel signal asks to read again (`Signal::bt_change`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum BtChange {
-    /// The adapter's `Powered` or `PowerState`.
-    Adapter(String),
-    /// A device's properties; `rssi_only`: nothing but its signal strength moved.
-    Device { path: String, rssi_only: bool },
-    /// A device object appeared (scanning found it, or it was paired).
-    Added(String),
-    /// A device object went.
-    Removed(String),
-}
-
-/// A device's `Icon` as the panel's glyph picks it; anything else (or none) is `Other`.
-pub fn kind_of_icon(icon: Option<&str>) -> BtKind {
-    match icon {
-        Some("audio-headset" | "audio-headphones") => BtKind::Headset,
-        Some("input-keyboard") => BtKind::Keyboard,
-        Some("input-mouse") => BtKind::Mouse,
-        Some("audio-card" | "audio-speakers") => BtKind::Speaker,
-        Some("phone") => BtKind::Phone,
-        _ => BtKind::Other,
-    }
-}
 
 /// One device the detail keeps.
 #[derive(Debug)]
@@ -306,6 +284,18 @@ impl BtReader {
     }
 }
 
+/// A device's `Icon` as the panel's glyph picks it; anything else (or none) is `Other`.
+pub fn kind_of_icon(icon: Option<&str>) -> BtKind {
+    match icon {
+        Some("audio-headset" | "audio-headphones") => BtKind::Headset,
+        Some("input-keyboard") => BtKind::Keyboard,
+        Some("input-mouse") => BtKind::Mouse,
+        Some("audio-card" | "audio-speakers") => BtKind::Speaker,
+        Some("phone") => BtKind::Phone,
+        _ => BtKind::Other,
+    }
+}
+
 /// An `Adapter1`'s properties: powered, and held off by rfkill (`PowerState` `off-blocked`).
 fn adapter_of(path: &str, p: &Props) -> BtAdapter {
     BtAdapter {
@@ -318,8 +308,10 @@ fn adapter_of(path: &str, p: &Props) -> BtAdapter {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dbus::fake::{BLUEZ_OWNER, FakeBus};
-    use crate::dbus::props::{Prop, Props};
+    use crate::fake::fake_bus::FakeBus;
+    use crate::fake::workstation::BLUEZ_OWNER;
+    use crate::wire::prop::Prop;
+    use crate::wire::props::Props;
 
     const HCI0: &str = "/org/bluez/hci0";
     const HEADSET: &str = "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_02";

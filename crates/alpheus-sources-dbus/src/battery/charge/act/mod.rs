@@ -4,7 +4,11 @@
 //! panic or name a path in a log.
 //! See: docs/decisions.md ("The charge limit goes through UPower, and alpheus reasserts it at start")
 
-use crate::dbus::tap::Wake;
+use crate::battery::charge::act::charge_act::ChargeAct;
+
+pub mod charge_act;
+
+use crate::session::taps::wake::Wake;
 use dbus::Message;
 use dbus::channel::{BusType, Channel};
 use dbus::message::MessageType;
@@ -16,18 +20,6 @@ use std::time::Duration;
 
 const DEVICE: &str = "org.freedesktop.UPower.Device";
 const LOCAL: &str = "org.freedesktop.DBus.Local";
-
-/// What the session asks of the acting connection (the fake in `fake.rs` records it).
-pub trait ChargeAct {
-    /// Opens the connection if closed and posts one `EnableChargeThreshold(enable)` per path, to `owner`.
-    /// Err: the connection or a message could not be made (the keeper is told `answered(false)`).
-    fn send(&mut self, owner: &str, paths: &[String], enable: bool) -> io::Result<()>;
-    /// Reads without waiting: Some(outcome) once every call is answered (Err: the first error, as a fixed word),
-    /// and the connection is then closed. None: still waiting, or nothing in flight.
-    fn answer(&mut self) -> Option<io::Result<()>>;
-    /// Drops any call in flight and closes the connection (a new UPower owner, the session ending).
-    fn close(&mut self);
-}
 
 /// The open connection, the serials of the calls not yet answered, and the first error.
 struct Open {
@@ -71,11 +63,6 @@ impl Default for DbusChargeAct {
     fn default() -> Self {
         DbusChargeAct::new()
     }
-}
-
-/// The only place a message leaves; Some(its serial) once libdbus queued it.
-fn post(channel: &Channel, m: Message) -> Option<u32> {
-    channel.send(m).ok()
 }
 
 impl ChargeAct for Arc<DbusChargeAct> {
@@ -132,6 +119,11 @@ impl Wake for DbusChargeAct {
     }
 
     fn drain(&self) {}
+}
+
+/// The only place a message leaves; Some(its serial) once libdbus queued it.
+fn post(channel: &Channel, m: Message) -> Option<u32> {
+    channel.send(m).ok()
 }
 
 /// `EnableChargeThreshold(enable)` to `owner`, UPower's unique name, on the battery at `path`.

@@ -1,10 +1,18 @@
 use super::*;
-use crate::dbus::busctl_wire::push_reply;
-use crate::dbus::props::busctl;
+use crate::bluetooth::bluez;
+use crate::busctl_wire::push_reply;
+use crate::wire::dbusrs_bus::errors::kind_of;
+use crate::wire::dbusrs_bus::replies::MAX_DICTS;
+use crate::wire::dbusrs_bus::rules::WIFI_RULES;
+use crate::wire::names::PROPERTIES;
+use crate::wire::prop::Prop;
+use crate::wire::props::busctl;
 use alpheus_sources::network::saved::Saved;
 use alpheus_sources::network::vpn::vpn_kind::VpnKind;
 use alpheus_sources::network::vpn::vpn_profile::VpnProfile;
 use alpheus_sources::network::wifi::saved_wifi::SavedWifi;
+use dbus::arg::ArgType;
+use dbus::strings::BusName;
 
 /// A message carrying a recorded reply, as the service would send it.
 fn recorded(json: &str) -> Message {
@@ -108,7 +116,7 @@ fn errors_are_told_by_their_name() {
     assert_eq!(kind("org.freedesktop.DBus.Error.InvalidArgs"), io::ErrorKind::InvalidInput, "no such interface on a live object");
     assert_eq!(kind("org.freedesktop.NetworkManager.Settings.PermissionDenied"), io::ErrorKind::PermissionDenied, "not ours");
     assert_eq!(kind("org.freedesktop.DBus.Error.MatchRuleNotFound"), io::ErrorKind::NotFound, "a rule already gone");
-    let gone = |name: &str| super::super::is_service_gone(&error(dbus::Error::new_custom(name, "text")));
+    let gone = |name: &str| crate::wire::outage::is_service_gone(&error(dbus::Error::new_custom(name, "text")));
     assert!(gone("org.freedesktop.DBus.Error.ServiceUnknown") && gone("org.freedesktop.DBus.Error.NameHasNoOwner"), "the service gone");
     assert!(!gone("org.freedesktop.DBus.Error.UnknownObject") && !gone("org.freedesktop.DBus.Error.UnknownMethod"), "an object gone");
 }

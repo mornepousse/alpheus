@@ -1,5 +1,6 @@
 //! Tests of the charge limit's rules (`mod.rs`): when a battery's limit is asked on or off, and what is never
 //! sent. No D-Bus and no clock: each test passes the batteries it wants.
+
 use super::*;
 
 const BAT0: &str = "/org/freedesktop/UPower/devices/battery_BAT0";

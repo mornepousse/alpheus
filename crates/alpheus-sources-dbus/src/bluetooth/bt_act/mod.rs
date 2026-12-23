@@ -22,7 +22,23 @@
 //! docs/decisions.md ("A pairing is answered by alpheus's own agent, for that device only", "The
 //! Bluetooth acting connection opens with one blocking connect and asks for BlueZ's owner itself").
 
-use super::{BLUEZ, BUS_DRIVER, BUS_DRIVER_PATH, PROPERTIES};
+use crate::bluetooth::bt_act::bt_event::BtEvent;
+
+pub mod bt_event;
+
+use crate::wire::names::BLUEZ;
+
+use crate::wire::names::BUS_DRIVER;
+
+use crate::wire::names::BUS_DRIVER_PATH;
+
+use crate::wire::names::PROPERTIES;
+use alpheus_sources::bluetooth::act::act_call::ActCall;
+use alpheus_sources::bluetooth::act::act_error::ActError;
+use alpheus_sources::bluetooth::act::act_method::ActMethod;
+use alpheus_sources::bluetooth::act::agent_id::AgentId;
+use alpheus_sources::bluetooth::act::agent_reply::AgentReply;
+use alpheus_sources::bluetooth::act::agent_request::AgentRequest;
 use alpheus_sources::sound::pipewire::sound::drawable;
 use dbus::Message;
 use dbus::arg::Variant;
@@ -61,121 +77,6 @@ const INVALID_ARGS: &str = "org.freedesktop.DBus.Error.InvalidArgs";
 /// The bus's answer when a call's recipient left without replying, or a timeout: told apart by
 /// asking BlueZ's owner again (`recheck`).
 const NO_REPLY: &str = "org.freedesktop.DBus.Error.NoReply";
-use alpheus_sources::bluetooth::act::act_call::ActCall;
-use alpheus_sources::bluetooth::act::act_error::ActError;
-use alpheus_sources::bluetooth::act::act_method::ActMethod;
-use alpheus_sources::bluetooth::act::agent_id::AgentId;
-use alpheus_sources::bluetooth::act::agent_reply::AgentReply;
-use alpheus_sources::bluetooth::act::agent_request::AgentRequest;
-
-/// The interface a method is called on.
-fn interface(method: ActMethod) -> &'static str {
-    match method {
-        ActMethod::GetNameOwner => BUS_DRIVER,
-        ActMethod::Set => PROPERTIES,
-        ActMethod::StartDiscovery | ActMethod::StopDiscovery | ActMethod::RemoveDevice => ADAPTER,
-        ActMethod::Connect | ActMethod::Disconnect | ActMethod::Pair | ActMethod::CancelPairing => DEVICE,
-        ActMethod::RegisterAgent | ActMethod::UnregisterAgent => AGENT_MANAGER,
-    }
-}
-
-/// What `BtAct::read` delivers.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum BtEvent {
-    Answer {
-        call: ActCall,
-        result: Result<(), ActError>,
-    },
-    Agent {
-        id: AgentId,
-        request: AgentRequest,
-    },
-    /// The connection went; every call in flight was answered `Gone` first.
-    Closed,
-}
-
-/// Builds every call of this file: one `ActMethod`, auto-start off. None: libdbus refused a name
-/// or a path (each is checked here first: dbus-rs's `From<&str>` conversions panic on an invalid one).
-fn build(destination: &str, path: &str, method: ActMethod) -> Option<Message> {
-    let destination = BusName::new(destination).ok()?;
-    let path = Path::new(path).ok()?;
-    let (interface, member) = (Interface::new(interface(method)).ok()?, Member::new(method.name()).ok()?);
-    let mut m = Message::new_method_call(destination, path, interface, member).ok()?;
-    m.set_auto_start(false);
-    Some(m)
-}
-
-/// The bus driver's `GetNameOwner("org.bluez")`.
-fn name_owner() -> Option<Message> {
-    Some(build(BUS_DRIVER, BUS_DRIVER_PATH, ActMethod::GetNameOwner)?.append1(BLUEZ))
-}
-
-/// `call` as a message to `owner`, BlueZ's unique name. None: libdbus refused a path (never a panic).
-pub fn message(call: &ActCall, owner: &str) -> Option<Message> {
-    let set = |path: &str, interface: &str, property: &str, value: bool| {
-        Some(build(owner, path, ActMethod::Set)?.append3(interface, property, Variant(value)))
-    };
-    match call {
-        ActCall::Powered { adapter, on } => set(adapter, ADAPTER, "Powered", *on),
-        ActCall::Trusted { device } => set(device, DEVICE, "Trusted", true),
-        ActCall::RemoveDevice { adapter, device } => {
-            let device = Path::new(device.as_str()).ok()?;
-            Some(build(owner, adapter, ActMethod::RemoveDevice)?.append1(device))
-        }
-        ActCall::StartDiscovery { adapter } | ActCall::StopDiscovery { adapter } => build(owner, adapter, call.method()),
-        ActCall::Connect { device } | ActCall::Disconnect { device } | ActCall::Pair { device } | ActCall::CancelPairing { device } => {
-            build(owner, device, call.method())
-        }
-    }
-}
-
-/// What an error name means for the action: BlueZ or the connection gone, or a remote error kept
-/// by name (`NoReply` too: the connection first asks who owns `org.bluez` now, `recheck`).
-fn act_error(name: &str) -> ActError {
-    match name {
-        "org.freedesktop.DBus.Error.ServiceUnknown"
-        | "org.freedesktop.DBus.Error.NameHasNoOwner"
-        | "org.freedesktop.DBus.Error.Disconnected" => ActError::Gone,
-        _ => ActError::Remote(name.to_string()),
-    }
-}
-
-/// The reply to a method call made to this connection: a plain return, or the error `outcome`
-/// names (a plain return only if libdbus refused that name; the names are constants).
-fn answer(call: &Message, outcome: Result<(), &'static str>) -> Message {
-    match outcome.err().and_then(|name| ErrorName::new(name).ok()) {
-        Some(name) => call.error(&name, c"alpheus serves no such call"),
-        None => call.method_return(),
-    }
-}
-
-/// An agent call, read with its member's exact signature; None for any other member or a
-/// signature that does not match. A PIN is cleaned (`drawable`) and capped at MAX_PIN characters.
-pub(crate) fn agent_request(m: &Message) -> Option<AgentRequest> {
-    use AgentRequest::*;
-    let device = |p: Path| p.to_string();
-    Some(match &*m.member()? {
-        "DisplayPasskey" => {
-            let (d, passkey, _entered) = m.read3::<Path, u32, u16>().ok()?;
-            DisplayPasskey { device: device(d), passkey }
-        }
-        "DisplayPinCode" => {
-            let (d, pin) = m.read2::<Path, &str>().ok()?;
-            DisplayPinCode { device: device(d), pincode: drawable(pin).chars().take(MAX_PIN).collect() }
-        }
-        "RequestConfirmation" => {
-            let (d, passkey) = m.read2::<Path, u32>().ok()?;
-            RequestConfirmation { device: device(d), passkey }
-        }
-        "RequestAuthorization" => RequestAuthorization { device: device(m.read1::<Path>().ok()?) },
-        "RequestPinCode" => RequestPinCode { device: device(m.read1::<Path>().ok()?) },
-        "RequestPasskey" => RequestPasskey { device: device(m.read1::<Path>().ok()?) },
-        "AuthorizeService" => AuthorizeService { device: device(m.read2::<Path, &str>().ok()?.0) },
-        "Cancel" => Cancel,
-        "Release" => Release,
-        _ => return None,
-    })
-}
 
 /// What becomes of a method call made to this connection.
 #[derive(Debug, PartialEq, Eq)]
@@ -188,69 +89,8 @@ enum Screen {
     Refuse(&'static str),
 }
 
-/// Sorts an incoming call: the sender first (BlueZ's unique name, `owner`, or ACCESS_DENIED: no
-/// owner known means nobody is BlueZ), then the path and interface, the member and its signature
-/// (UNKNOWN_METHOD), then the passkey's six digits (REJECTED).
-fn screen(m: &Message, owner: Option<&str>) -> Screen {
-    let sender = m.sender();
-    if owner.is_none() || sender.as_deref() != owner {
-        return Screen::Refuse(ACCESS_DENIED);
-    }
-    if m.path().as_deref() != Some(AGENT_PATH) || m.interface().as_deref() != Some(AGENT_INTERFACE) {
-        return Screen::Refuse(UNKNOWN_METHOD);
-    }
-    match agent_request(m) {
-        None => Screen::Refuse(UNKNOWN_METHOD),
-        Some(AgentRequest::DisplayPasskey { passkey, .. } | AgentRequest::RequestConfirmation { passkey, .. }) if passkey > 999_999 => {
-            Screen::Refuse(REJECTED)
-        }
-        Some(r @ (AgentRequest::Cancel | AgentRequest::Release)) => Screen::AckAndDeliver(r),
-        Some(r) => Screen::Deliver(r),
-    }
-}
-
-/// Keeps `m` for its answer; beyond MAX_HELD the oldest comes back, to be rejected.
-fn hold(held: &mut VecDeque<(AgentId, Message)>, id: AgentId, m: Message) -> Option<Message> {
-    held.push_back((id, m));
-    if held.len() > MAX_HELD { held.pop_front().map(|(_, m)| m) } else { None }
-}
-
 /// A call to answer now, with its outcome (`answer`).
 type Answer = (Message, Result<(), &'static str>);
-
-/// What becomes of a screened call `m` (serial `id`): the calls to answer now with their outcome,
-/// and the request told to the panel. A call expecting no reply (BlueZ's `DisplayPasskey`) is told,
-/// never held, so it never evicts one that needs an answer; BlueZ's `Cancel` ends its pending
-/// requests: the held calls are dropped unanswered.
-fn route(held: &mut VecDeque<(AgentId, Message)>, id: AgentId, m: Message, screened: Screen) -> (Vec<Answer>, Option<AgentRequest>) {
-    match screened {
-        Screen::Refuse(name) => (vec![(m, Err(name))], None),
-        Screen::AckAndDeliver(request) => {
-            if request == AgentRequest::Cancel {
-                held.clear();
-            }
-            (vec![(m, Ok(()))], Some(request))
-        }
-        Screen::Deliver(request) if m.get_no_reply() => (Vec::new(), Some(request)),
-        Screen::Deliver(request) => (hold(held, id, m).map(|evicted| (evicted, Err(REJECTED))).into_iter().collect(), Some(request)),
-    }
-}
-
-/// Removes the held call `id`: None when unknown or already answered.
-fn take(held: &mut VecDeque<(AgentId, Message)>, id: AgentId) -> Option<Message> {
-    let i = held.iter().position(|(h, _)| *h == id)?;
-    held.remove(i).map(|(_, m)| m)
-}
-
-/// A `NoReply` once the owner was asked again (`answer`: the owner's unique name, None when
-/// `org.bluez` has none): BlueZ still there under the same name, a remote error that shows
-/// `failed`; gone or replaced, the action ends silently.
-fn rechecked(known: Option<&str>, answer: Option<&str>) -> ActError {
-    match (known, answer) {
-        (Some(k), Some(a)) if k == a => ActError::Remote(NO_REPLY.into()),
-        _ => ActError::Gone,
-    }
-}
 
 /// Who answers for `org.bluez`.
 #[derive(Debug)]
@@ -580,6 +420,161 @@ impl BtAct {
             self.agent_manager(&owner, ActMethod::UnregisterAgent);
         }
         self.flush();
+    }
+}
+
+/// The interface a method is called on.
+fn interface(method: ActMethod) -> &'static str {
+    match method {
+        ActMethod::GetNameOwner => BUS_DRIVER,
+        ActMethod::Set => PROPERTIES,
+        ActMethod::StartDiscovery | ActMethod::StopDiscovery | ActMethod::RemoveDevice => ADAPTER,
+        ActMethod::Connect | ActMethod::Disconnect | ActMethod::Pair | ActMethod::CancelPairing => DEVICE,
+        ActMethod::RegisterAgent | ActMethod::UnregisterAgent => AGENT_MANAGER,
+    }
+}
+
+/// Builds every call of this file: one `ActMethod`, auto-start off. None: libdbus refused a name
+/// or a path (each is checked here first: dbus-rs's `From<&str>` conversions panic on an invalid one).
+fn build(destination: &str, path: &str, method: ActMethod) -> Option<Message> {
+    let destination = BusName::new(destination).ok()?;
+    let path = Path::new(path).ok()?;
+    let (interface, member) = (Interface::new(interface(method)).ok()?, Member::new(method.name()).ok()?);
+    let mut m = Message::new_method_call(destination, path, interface, member).ok()?;
+    m.set_auto_start(false);
+    Some(m)
+}
+
+/// The bus driver's `GetNameOwner("org.bluez")`.
+fn name_owner() -> Option<Message> {
+    Some(build(BUS_DRIVER, BUS_DRIVER_PATH, ActMethod::GetNameOwner)?.append1(BLUEZ))
+}
+
+/// `call` as a message to `owner`, BlueZ's unique name. None: libdbus refused a path (never a panic).
+pub fn message(call: &ActCall, owner: &str) -> Option<Message> {
+    let set = |path: &str, interface: &str, property: &str, value: bool| {
+        Some(build(owner, path, ActMethod::Set)?.append3(interface, property, Variant(value)))
+    };
+    match call {
+        ActCall::Powered { adapter, on } => set(adapter, ADAPTER, "Powered", *on),
+        ActCall::Trusted { device } => set(device, DEVICE, "Trusted", true),
+        ActCall::RemoveDevice { adapter, device } => {
+            let device = Path::new(device.as_str()).ok()?;
+            Some(build(owner, adapter, ActMethod::RemoveDevice)?.append1(device))
+        }
+        ActCall::StartDiscovery { adapter } | ActCall::StopDiscovery { adapter } => build(owner, adapter, call.method()),
+        ActCall::Connect { device } | ActCall::Disconnect { device } | ActCall::Pair { device } | ActCall::CancelPairing { device } => {
+            build(owner, device, call.method())
+        }
+    }
+}
+
+/// What an error name means for the action: BlueZ or the connection gone, or a remote error kept
+/// by name (`NoReply` too: the connection first asks who owns `org.bluez` now, `recheck`).
+fn act_error(name: &str) -> ActError {
+    match name {
+        "org.freedesktop.DBus.Error.ServiceUnknown"
+        | "org.freedesktop.DBus.Error.NameHasNoOwner"
+        | "org.freedesktop.DBus.Error.Disconnected" => ActError::Gone,
+        _ => ActError::Remote(name.to_string()),
+    }
+}
+
+/// The reply to a method call made to this connection: a plain return, or the error `outcome`
+/// names (a plain return only if libdbus refused that name; the names are constants).
+fn answer(call: &Message, outcome: Result<(), &'static str>) -> Message {
+    match outcome.err().and_then(|name| ErrorName::new(name).ok()) {
+        Some(name) => call.error(&name, c"alpheus serves no such call"),
+        None => call.method_return(),
+    }
+}
+
+/// An agent call, read with its member's exact signature; None for any other member or a
+/// signature that does not match. A PIN is cleaned (`drawable`) and capped at MAX_PIN characters.
+pub(crate) fn agent_request(m: &Message) -> Option<AgentRequest> {
+    use AgentRequest::*;
+    let device = |p: Path| p.to_string();
+    Some(match &*m.member()? {
+        "DisplayPasskey" => {
+            let (d, passkey, _entered) = m.read3::<Path, u32, u16>().ok()?;
+            DisplayPasskey { device: device(d), passkey }
+        }
+        "DisplayPinCode" => {
+            let (d, pin) = m.read2::<Path, &str>().ok()?;
+            DisplayPinCode { device: device(d), pincode: drawable(pin).chars().take(MAX_PIN).collect() }
+        }
+        "RequestConfirmation" => {
+            let (d, passkey) = m.read2::<Path, u32>().ok()?;
+            RequestConfirmation { device: device(d), passkey }
+        }
+        "RequestAuthorization" => RequestAuthorization { device: device(m.read1::<Path>().ok()?) },
+        "RequestPinCode" => RequestPinCode { device: device(m.read1::<Path>().ok()?) },
+        "RequestPasskey" => RequestPasskey { device: device(m.read1::<Path>().ok()?) },
+        "AuthorizeService" => AuthorizeService { device: device(m.read2::<Path, &str>().ok()?.0) },
+        "Cancel" => Cancel,
+        "Release" => Release,
+        _ => return None,
+    })
+}
+
+/// Sorts an incoming call: the sender first (BlueZ's unique name, `owner`, or ACCESS_DENIED: no
+/// owner known means nobody is BlueZ), then the path and interface, the member and its signature
+/// (UNKNOWN_METHOD), then the passkey's six digits (REJECTED).
+fn screen(m: &Message, owner: Option<&str>) -> Screen {
+    let sender = m.sender();
+    if owner.is_none() || sender.as_deref() != owner {
+        return Screen::Refuse(ACCESS_DENIED);
+    }
+    if m.path().as_deref() != Some(AGENT_PATH) || m.interface().as_deref() != Some(AGENT_INTERFACE) {
+        return Screen::Refuse(UNKNOWN_METHOD);
+    }
+    match agent_request(m) {
+        None => Screen::Refuse(UNKNOWN_METHOD),
+        Some(AgentRequest::DisplayPasskey { passkey, .. } | AgentRequest::RequestConfirmation { passkey, .. }) if passkey > 999_999 => {
+            Screen::Refuse(REJECTED)
+        }
+        Some(r @ (AgentRequest::Cancel | AgentRequest::Release)) => Screen::AckAndDeliver(r),
+        Some(r) => Screen::Deliver(r),
+    }
+}
+
+/// Keeps `m` for its answer; beyond MAX_HELD the oldest comes back, to be rejected.
+fn hold(held: &mut VecDeque<(AgentId, Message)>, id: AgentId, m: Message) -> Option<Message> {
+    held.push_back((id, m));
+    if held.len() > MAX_HELD { held.pop_front().map(|(_, m)| m) } else { None }
+}
+
+/// What becomes of a screened call `m` (serial `id`): the calls to answer now with their outcome,
+/// and the request told to the panel. A call expecting no reply (BlueZ's `DisplayPasskey`) is told,
+/// never held, so it never evicts one that needs an answer; BlueZ's `Cancel` ends its pending
+/// requests: the held calls are dropped unanswered.
+fn route(held: &mut VecDeque<(AgentId, Message)>, id: AgentId, m: Message, screened: Screen) -> (Vec<Answer>, Option<AgentRequest>) {
+    match screened {
+        Screen::Refuse(name) => (vec![(m, Err(name))], None),
+        Screen::AckAndDeliver(request) => {
+            if request == AgentRequest::Cancel {
+                held.clear();
+            }
+            (vec![(m, Ok(()))], Some(request))
+        }
+        Screen::Deliver(request) if m.get_no_reply() => (Vec::new(), Some(request)),
+        Screen::Deliver(request) => (hold(held, id, m).map(|evicted| (evicted, Err(REJECTED))).into_iter().collect(), Some(request)),
+    }
+}
+
+/// Removes the held call `id`: None when unknown or already answered.
+fn take(held: &mut VecDeque<(AgentId, Message)>, id: AgentId) -> Option<Message> {
+    let i = held.iter().position(|(h, _)| *h == id)?;
+    held.remove(i).map(|(_, m)| m)
+}
+
+/// A `NoReply` once the owner was asked again (`answer`: the owner's unique name, None when
+/// `org.bluez` has none): BlueZ still there under the same name, a remote error that shows
+/// `failed`; gone or replaced, the action ends silently.
+fn rechecked(known: Option<&str>, answer: Option<&str>) -> ActError {
+    match (known, answer) {
+        (Some(k), Some(a)) if k == a => ActError::Remote(NO_REPLY.into()),
+        _ => ActError::Gone,
     }
 }
 

@@ -10,7 +10,9 @@
 //! See: docs/features/bar.md (the Bluetooth module), docs/features/quick-settings.md
 //! ("How it talks to BlueZ").
 
-use crate::dbus::{BLUEZ, Bus};
+use crate::wire::names::BLUEZ;
+
+use crate::wire::bus::Bus;
 use alpheus_sources::bluetooth::bt_device::BtDevice;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use std::io;
@@ -50,8 +52,8 @@ pub fn read(bus: &mut dyn Bus) -> io::Result<BtState> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dbus::fake::FakeBus;
-    use crate::dbus::props::Prop;
+    use crate::fake::fake_bus::FakeBus;
+    use crate::wire::prop::Prop;
 
     const HCI0: &str = "/org/bluez/hci0";
     const HEADSET: &str = "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_02";
