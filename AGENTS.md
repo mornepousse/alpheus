@@ -81,6 +81,11 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
   the marks, the keys, the model of one pad, the tabs and their files (`store/`), the switch between them, what a pad
   keeps across a close, the drawing. No Wayland, no loop, no socket: the daemon's `features/notes/` is the glue
   (`app.rs`, `surface.rs`, `paste.rs`).
+- `crates/alpheus-settings`: the settings family's pure halves (wave E), two leaves that do not name each other:
+  `settings/` (the file and its values, their laying over `bar.toml`, what a change restarts, the launcher's and the
+  theme's keys) and `center/` (the managed control-center window's press). No Wayland, no loop, no socket: the
+  daemon's `features/settings/` (`SettingsApp`, `app/`, `apply/`, `clock_tick.rs`) and `features/center/` (`run.rs`,
+  `app.rs`) are the glue.
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.
 - `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): layer-shell through

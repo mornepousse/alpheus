@@ -34,3 +34,6 @@ crate::features::notes:: => alpheus_notes::pad::
 [crates/alpheus-notes/]
 crate::features::notes:: => crate::pad::
 []
+# alpheus-settings: the pure halves of features/settings (module `settings`: file, overlay, class, launcher, theme)
+# and of features/center (module `center`: the press). The script rewrote no test body: the tests that moved (class)
+# name `super`, and the glue's tests, which stay in the daemon, import the crate's items in their headers.

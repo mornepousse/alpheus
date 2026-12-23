@@ -1,6 +1,13 @@
 # Reviewed hand edits of base test bodies: not path rewrites of a move script (those are in wave-*.map).
 # Each line is one `old text, arrow, new text` pair that a person or an agent wrote and a review accepted;
 # the comment above it says why the body had to change. keep.rs undoes these like the path rewrites.
+# alpheus-settings (wave E). The settings' guards read the pure half where it went: the file that holds the settings
+# file's name and the one owner of the plain launcher load are named in the crate, by the names settings_files()
+# and daemon_files() give them there.
+[crates/alpheus-daemon/tests/guardrails_settings.rs]
+"features/settings/file.rs" => "alpheus-settings/settings/file.rs"
+let owners = ["features/settings/launcher.rs"]; => let owners = ["alpheus-settings/settings/launcher.rs"];
+[]
 # alpheus-notes (wave E). These lines come first: the lines of wave E's knots below read `features/notes/keep.rs`.
 # The notepad's guards read the pad where it went: a file of the notes is one of features/notes/ (the glue) or of
 # alpheus-notes (the pad), the files named one by one carry their new names, and Kept's fields are `pub` (a crate's

@@ -52,6 +52,7 @@ pub const MOVED: &[&str] = &[
     "alpheus-quick",
     "alpheus-captures",
     "alpheus-notes",
+    "alpheus-settings",
 ];
 
 /// Every `.rs` file of the daemon's `src/`, then every one of each `MOVED` crate's `src/`, with its
@@ -142,6 +143,8 @@ pub const LEFT: &[(&str, &[&str])] = &[
     ("features/quick", &["alpheus-quick"]),
     ("features/captures", &["alpheus-captures"]),
     ("features/notes", &["alpheus-notes"]),
+    ("features/settings", &["alpheus-settings/settings"]),
+    ("features/center", &["alpheus-settings/center"]),
     ("features/media", &["alpheus-status/media"]),
     ("features/osd", &["alpheus-status/osd"]),
     ("features/privacy", &["alpheus-status/privacy"]),
