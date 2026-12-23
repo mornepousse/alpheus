@@ -12,7 +12,7 @@ use crate::model::dnd::DndDetail;
 use crate::model::shield::ShieldPanel;
 use crate::model::vpn::Vpn;
 use crate::model::wifi::Wifi;
-use alpheus_bar::input::actions::Button;
+use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::session::{self, Activation};
 pub use alpheus_bar::launch::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
 use alpheus_bar::layout::grid::{Target, text_width};

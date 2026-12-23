@@ -7,7 +7,7 @@ use crate::features::notes::app::NotesApp;
 use crate::shell::host::OpenAsk;
 use crate::shell::overlay::{CloseReason, owns_surface};
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
-use alpheus_bar::input::actions::{self, Button};
+use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::state::Feed;
 use alpheus_bar::widgets::list::Boxed;
 use alpheus_base::log::write as log;
@@ -326,7 +326,7 @@ impl App {
             PointerEventKind::Press { button, .. } => {
                 let advance = self.fonts.advance(scale);
                 let frame = self.fonts.frame(scale);
-                let outcome = match (self.notes.open.as_mut(), actions::button(*button)) {
+                let outcome = match (self.notes.open.as_mut(), button::button(*button)) {
                     (Some(open), Some(Button::Left)) => {
                         let cell = notes_hit_cell(ev.position, scale, advance, height * scale as u32, &frame, &open.layout, open.size);
                         match cell {

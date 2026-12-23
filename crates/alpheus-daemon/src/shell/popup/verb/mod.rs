@@ -6,7 +6,8 @@
 //! See: docs/features/bar.md, docs/cli.md.
 
 use super::*;
-use alpheus_bar::input::actions::{self, Action, Bound};
+use alpheus_bar::input::actions::bound::Bound;
+use alpheus_bar::input::actions::{self, Action};
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::state::Bar;
 use alpheus_common::launcher_ipc::{PopupVerb, Reply};
@@ -59,7 +60,7 @@ pub(super) fn resolve(bar: &Bar, output: &str, grid: Option<&Grid>, verb: PopupV
     let anchor = Anchor { output: output.to_owned(), start: zone.start, end: zone.end };
     let target = zone.target.clone();
     let quick = bar.config.modules.contains(&ModuleId::Quick);
-    let click = match actions::bound(bar, output, &target, Button::Left) {
+    let click = match actions::bound::bound(bar, output, &target, Button::Left) {
         Some(b) => Click::Bound(b),
         None => match module_popup_of(&target, Button::Left, quick) {
             Some(p) => Click::Popup(p),

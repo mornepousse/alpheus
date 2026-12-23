@@ -21,7 +21,7 @@ impl App {
     pub(crate) fn run_action(&mut self, action: Option<Action>) {
         match action {
             // Not a bar click (a bubble's tab, a verb): its failure is only logged.
-            Some(Action::Run(argv)) => drop(actions::run(self.exec.as_ref(), &argv)),
+            Some(Action::Run(argv)) => drop(actions::run::run(self.exec.as_ref(), &argv)),
             Some(Action::Center(ask)) => drop(self.center_verb(&Request::Center(ask))),
             None => {}
         }

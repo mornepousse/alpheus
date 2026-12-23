@@ -8,7 +8,7 @@
 //! See: docs/features/notifications.md.
 
 use crate::features::notify::bubbles::{DEFAULT_ACTION, clock};
-use alpheus_bar::input::actions::Button;
+use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::{Grid, Style};
 use alpheus_bar::widgets::list::{self, Boxed, Row};
 use alpheus_notify::notify::{Center, Entry};

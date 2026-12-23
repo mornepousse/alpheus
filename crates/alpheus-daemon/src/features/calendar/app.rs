@@ -10,7 +10,7 @@
 //! See: docs/features/calendar.md.
 
 use crate::shell::popup::PopupClose;
-use alpheus_bar::input::actions::PopupPointer;
+use alpheus_bar::input::button::PopupPointer;
 use alpheus_bar::widgets::list::Boxed;
 use alpheus_base::log::write as log;
 use alpheus_popups::calendar::Calendar;

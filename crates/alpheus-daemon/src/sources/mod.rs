@@ -8,7 +8,7 @@
 //! - write to a compositor: each backend's requests are a fixed list, checked by
 //!   `compositor_requests_are_read_only`, `mango_writes_only_its_request_lines` and
 //!   `sway_writes_only_its_messages`; the one write alpheus makes is the configured
-//!   workspace command, from `actions.rs`;
+//!   workspace command, from `actions/mod.rs`;
 //! - open a socket anywhere else (`compositor_sockets_opened_only_in_sources`);
 //! - poll: every backend blocks on its socket, so a quiet session costs no wake-up.
 //!

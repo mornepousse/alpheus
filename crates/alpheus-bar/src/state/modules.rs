@@ -7,7 +7,7 @@
 //! (`Needs`, read by `startup::wanted`). Adding a module: a `ModuleId` variant (`config.rs`), one
 //! row here, its place in `layout::REMOVAL` if a narrow bar may drop it, a segment in
 //! `layout/segments.rs`, a row of `popup::POPUPS` if it has a popup, and a `Needs` flag if it brings a
-//! source. The clicks stay `match`es in `input/actions.rs`, because their arms hold logic, not data.
+//! source. The clicks stay `match`es in `input/actions/mod.rs`, because their arms hold logic, not data.
 //!
 //! Never:
 //! - let a module cost anything while it is not in `modules`: `Needs` is what keeps its source

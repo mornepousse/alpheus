@@ -264,7 +264,8 @@ fn the_launcher_button_names_its_right_click() {
 
 #[test]
 fn the_legend_follows_the_dispatch() {
-    use crate::input::actions::{self, Button};
+    use crate::input::actions;
+    use crate::input::button::Button;
     use crate::layout::grid::Target;
     let b = bar();
     for spec in MODULES.iter().filter(|s| s.tooltip.is_some()) {
@@ -273,10 +274,10 @@ fn the_legend_follows_the_dispatch() {
         let legend = clicks(&b, m).unwrap_or_default();
         let acts = |button| {
             actions::action(&b, "DP-1", &t, button).is_some()
-                || actions::toggles_dnd(&t, button)
-                || actions::opens_tools(&t, button)
-                || actions::timer_middle(&t, button)
-                || actions::media_control(&t, button).is_some()
+                || actions::bound::toggles_dnd(&t, button)
+                || actions::bound::opens_tools(&t, button)
+                || actions::bound::timer_middle(&t, button)
+                || actions::bound::media_control(&t, button).is_some()
         };
         for (button, word) in [(Button::Right, "right:"), (Button::Middle, "middle:"), (Button::WheelUp, "wheel")] {
             assert_eq!(legend.contains(word), acts(button), "{m:?} {word} in {legend:?}");

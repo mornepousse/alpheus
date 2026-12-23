@@ -34,8 +34,11 @@ use crate::features::tray::{HoverChange, HoverKey, HoverRef};
 use crate::shell::overlay::CloseReason;
 use crate::shell::popup::{Input, PopupBody, PopupClose};
 use crate::startup::Mail;
-use alpheus_bar::input::actions::PopupPointer;
-use alpheus_bar::input::actions::{self, Action, Bound, Button, Wheel};
+use alpheus_bar::input::actions::bound::Bound;
+use alpheus_bar::input::actions::{self, Action};
+use alpheus_bar::input::button::PopupPointer;
+use alpheus_bar::input::button::{self, Button};
+use alpheus_bar::input::wheel::{self, Wheel};
 use alpheus_bar::layout::grid::{Grid, Target};
 use alpheus_bar::layout::placement::{Placement, band_inset};
 use alpheus_bar::paint::{self, Background, BarGeometry, BarPaint, Rect};
@@ -584,12 +587,12 @@ impl App {
 
     /// The module popup a press of `b` at `x` on bar `i` toggles, its module's cells (its anchor),
     /// and the zone's target (the quick panel's section). A bound button toggles its binding's
-    /// popup or none (`actions::bound`), so the press race (`closed_by_done`) and a second press
+    /// popup or none (`actions::bound::bound`), so the press race (`closed_by_done`) and a second press
     /// closing its own popup follow the binding too.
     fn module_popup_at(&mut self, i: usize, x: f64, b: Button) -> Option<(ModulePopup, PopupAnchor, Target)> {
         let quick = self.bar.config.modules.contains(&ModuleId::Quick);
         let (anchor, target) = self.zone_anchor(i, x)?;
-        let popup = match actions::bound(&self.bar, &anchor.output, &target, b) {
+        let popup = match actions::bound::bound(&self.bar, &anchor.output, &target, b) {
             Some(Bound::Popup(p)) => p,
             Some(_) => return None,
             None => actions::module_popup_of(&target, b, quick)?,
@@ -601,7 +604,7 @@ impl App {
     /// when the button is not bound, so today's click goes on.
     fn bound_click(&mut self, qh: &QueueHandle<Self>, i: usize, x: f64, b: Button, launcher_was_open: bool) -> bool {
         let Some((anchor, target)) = self.zone_anchor(i, x) else { return false };
-        let Some(action) = actions::bound(&self.bar, &anchor.output, &target, b) else { return false };
+        let Some(action) = actions::bound::bound(&self.bar, &anchor.output, &target, b) else { return false };
         match action {
             Bound::Nothing => {}
             Bound::Run(argv) => {
@@ -646,11 +649,11 @@ impl App {
             let Some(grid) = &self.surfaces[i].last else { return };
             let target = grid.target_at(paint::column_under(x, e, advance));
             (
-                target.is_some_and(|t| actions::toggles_launcher(t, b)),
-                target.is_some_and(|t| actions::opens_tools(t, b)),
-                target.and_then(|t| actions::media_control(t, b)),
-                target.is_some_and(|t| actions::toggles_dnd(t, b)),
-                target.is_some_and(|t| actions::timer_middle(t, b)),
+                target.is_some_and(|t| actions::bound::toggles_launcher(t, b)),
+                target.is_some_and(|t| actions::bound::opens_tools(t, b)),
+                target.and_then(|t| actions::bound::media_control(t, b)),
+                target.is_some_and(|t| actions::bound::toggles_dnd(t, b)),
+                target.is_some_and(|t| actions::bound::timer_middle(t, b)),
             )
         };
         // The launcher button's right click: the Tools menu, unless this press closed it.
@@ -691,7 +694,7 @@ impl App {
         let s = &self.surfaces[i];
         let (e, advance) = (s.scale, self.fonts.advance(s.scale));
         let Some(grid) = &s.last else { return };
-        match actions::clicked(&self.bar, &s.name, grid, x, e, advance, b) {
+        match actions::run::clicked(&self.bar, &s.name, grid, x, e, advance, b) {
             Some((m, Action::Run(argv))) => {
                 let serving = self.notifications().is_some_and(|n| n.held());
                 let out = self.config_errors.clicked(self.exec.as_ref(), m, b, &argv, serving);

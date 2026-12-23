@@ -140,7 +140,7 @@ fn bar_press(app: &mut App, qh: &QueueHandle<App>, i: usize, ev: &PointerEvent, 
     if pressed_icon.is_none() {
         app.menu.last_icon = None;
     }
-    let b = actions::button(button);
+    let b = button::button(button);
     let menu_shown_for = match app.popup.body() {
         Some(PopupBody::Menu(_)) => app.menu.target.as_ref().map(|(k, _)| k),
         _ => None,
@@ -176,7 +176,7 @@ fn bar_press(app: &mut App, qh: &QueueHandle<App>, i: usize, ev: &PointerEvent, 
         return; // the menu's own icon: closed, never reopened (docs/decisions.md)
     }
     if let Some(b) = b
-        && !app.tray_gesture_at(i, ev.position, actions::tray_gesture(b), b)
+        && !app.tray_gesture_at(i, ev.position, wheel::tray_gesture(b), b)
     {
         app.click(qh, i, ev.position.0, b, launcher_was_open);
     }
@@ -185,13 +185,13 @@ fn bar_press(app: &mut App, qh: &QueueHandle<App>, i: usize, ev: &PointerEvent, 
 /// A wheel event over bar `i`.
 fn bar_axis(app: &mut App, qh: &QueueHandle<App>, i: usize, ev: &PointerEvent, horizontal: &AxisScroll, vertical: &AxisScroll) {
     if let Some(b) = app.wheel.add(vertical.absolute, vertical.discrete, vertical.value120)
-        && !app.tray_gesture_at(i, ev.position, actions::tray_gesture(b), b)
+        && !app.tray_gesture_at(i, ev.position, wheel::tray_gesture(b), b)
     {
         app.click(qh, i, ev.position.0, b, false);
     }
     // The horizontal axis only scrolls tray icons.
     let h = app.hwheel.add(horizontal.absolute, horizontal.discrete, horizontal.value120);
-    if let (Some(b), Some(g)) = (h, h.and_then(actions::tray_horizontal)) {
+    if let (Some(b), Some(g)) = (h, h.and_then(wheel::tray_horizontal)) {
         app.tray_gesture_at(i, ev.position, g, b);
     }
     // End of gesture (notched wheel released, touchpad

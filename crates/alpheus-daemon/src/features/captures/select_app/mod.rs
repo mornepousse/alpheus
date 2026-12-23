@@ -8,7 +8,7 @@
 use super::model::select::{SelInput, SelKey};
 use crate::shell::host::OpenAsk;
 use crate::wayland::App;
-use alpheus_bar::input::actions::{self, Button};
+use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::state::Feed;
 use alpheus_base::log::write as log;
 use alpheus_captures::model::{Rect, SelectorAnswer};
@@ -162,12 +162,12 @@ pub(crate) fn pointer_input(kind: &PointerEventKind, position: (f64, f64)) -> Op
     let at = (position.0.floor() as i32, position.1.floor() as i32);
     match kind {
         PointerEventKind::Enter { .. } | PointerEventKind::Motion { .. } => Some(SelInput::Motion(at.0, at.1)),
-        PointerEventKind::Press { button, .. } => match actions::button(*button) {
+        PointerEventKind::Press { button, .. } => match button::button(*button) {
             Some(Button::Left) => Some(SelInput::Press(at.0, at.1)),
             Some(Button::Right) => Some(SelInput::Key(SelKey::Escape, Mods::default())),
             _ => None,
         },
-        PointerEventKind::Release { button, .. } if actions::button(*button) == Some(Button::Left) => Some(SelInput::Release),
+        PointerEventKind::Release { button, .. } if button::button(*button) == Some(Button::Left) => Some(SelInput::Release),
         _ => None,
     }
 }

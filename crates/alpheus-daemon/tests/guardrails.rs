@@ -20,7 +20,10 @@ use code::{
 };
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
 
-use alpheus_bar::input::actions::{Bound, Button, bound, command, run};
+use alpheus_bar::input::actions::bound::{Bound, bound};
+use alpheus_bar::input::actions::command;
+use alpheus_bar::input::actions::run::run;
+use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::run::{RunContext, SYSTEMD_RUN, Spawner};
 use alpheus_bar::launch::session;
 use alpheus_bar::state::{Bar, Msg};

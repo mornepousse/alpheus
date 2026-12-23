@@ -12,7 +12,7 @@ use super::*;
 /// the launcher button toggles the launcher, UNLESS this very press just
 /// closed it as a click outside (`pointer_frame` closes before calling
 /// `click`) — then it is swallowed instead of reopening it. Anywhere else,
-/// the bar's own action (`actions::click`).
+/// the bar's own action (`actions::run::click`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ClickDecision {
     ToggleLauncher,
@@ -81,7 +81,7 @@ pub(super) fn popup_pointer_kind(wheel: &mut Wheel, kind: &PointerEventKind) -> 
     match kind {
         PointerEventKind::Enter { .. } | PointerEventKind::Motion { .. } => Some(PopupPointer::Motion),
         PointerEventKind::Leave { .. } => Some(PopupPointer::Leave),
-        PointerEventKind::Press { button, .. } => actions::button(*button).map(PopupPointer::Press),
+        PointerEventKind::Press { button, .. } => button::button(*button).map(PopupPointer::Press),
         PointerEventKind::Axis { vertical, .. } => {
             let step = wheel.add(vertical.absolute, vertical.discrete, vertical.value120);
             if vertical.stop {

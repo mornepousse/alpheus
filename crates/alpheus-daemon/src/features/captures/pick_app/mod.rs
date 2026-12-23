@@ -15,7 +15,7 @@ use super::screencopy::transform_of;
 use super::select_app::{fill_rect, guarded, lay_over};
 use crate::shell::host::OpenAsk;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
-use alpheus_bar::input::actions::{self, Button};
+use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
 use alpheus_bar::widgets::list;
 use alpheus_base::log::write as log;
@@ -226,7 +226,7 @@ pub(crate) fn pick_key(sym: Keysym) -> Option<PickInput> {
 pub(crate) fn pick_pointer_input(kind: &PointerEventKind, position: (f64, f64)) -> Option<PickInput> {
     match kind {
         PointerEventKind::Enter { .. } | PointerEventKind::Motion { .. } => Some(PickInput::Motion(position.0, position.1)),
-        PointerEventKind::Press { button, .. } => match actions::button(*button) {
+        PointerEventKind::Press { button, .. } => match button::button(*button) {
             Some(Button::Left) => Some(PickInput::Pick),
             Some(Button::Right) => Some(PickInput::Cancel),
             _ => None,

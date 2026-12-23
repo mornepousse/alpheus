@@ -4,7 +4,7 @@
 use super::*;
 use crate::model::Line;
 use crate::model::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
-use alpheus_bar::input::actions::Button;
+use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
 use alpheus_config::config::QuickConfig;
 use alpheus_sources::system::{ActiveVpn, VpnProfile};

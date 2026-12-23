@@ -1,5 +1,9 @@
 //! The tests of the bar's input, one file per file tested.
 
 mod actions;
+mod bound;
+mod button;
 mod pointer;
+mod run;
 mod tooltips;
+mod wheel;

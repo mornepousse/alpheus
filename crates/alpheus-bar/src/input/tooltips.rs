@@ -198,7 +198,7 @@ pub fn module(bar: &Bar, m: ModuleId) -> Option<String> {
 }
 
 /// What the right click, the middle click and the wheel do on `m`, in the dispatch's words
-/// (`actions.rs`), a `[bindings.<module>]` button read first; the left click, the module's own
+/// (`actions/mod.rs`), a `[bindings.<module>]` button read first; the left click, the module's own
 /// action, is not named. None when none of them does anything.
 pub(crate) fn clicks(bar: &Bar, m: ModuleId) -> Option<String> {
     let buttons = bar.config.bindings.get(&m);
@@ -269,7 +269,7 @@ fn wheel_word(m: ModuleId, up: Option<bool>) -> Option<&'static str> {
     }
 }
 
-/// What a bound button does, in a word (`actions::bound`); `none` says nothing.
+/// What a bound button does, in a word (`actions::bound::bound`); `none` says nothing.
 fn bound_word(m: ModuleId, b: &Binding) -> Option<String> {
     Some(match b {
         Binding::Command(_) => "your command".to_string(),

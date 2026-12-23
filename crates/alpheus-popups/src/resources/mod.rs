@@ -5,7 +5,7 @@
 //! See: docs/features/resources.md, docs/decisions.md ("The resources history is kept always, as whole
 //!   samples")
 
-use alpheus_bar::input::actions::{Button, PopupPointer};
+use alpheus_bar::input::button::{Button, PopupPointer};
 use alpheus_bar::layout::grid::{Grid, Hue, Style, Tint, char_width, text_width};
 use alpheus_bar::layout::segments::{CPU, DOWNLOAD, GPU, HARDDISK, HOT, MEMORY, THERMOMETER, UPLOAD, icon_style, rate};
 use alpheus_bar::widgets::list::{self, Boxed, Graph, Row, Series};

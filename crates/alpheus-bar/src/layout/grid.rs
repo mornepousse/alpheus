@@ -32,7 +32,7 @@ pub enum Target {
     Module(ModuleId),
     /// The cells of a module that has no click zone of its own (the window; the clock without the
     /// calendar) but a binding: it takes no click of its own (`actions::command` and
-    /// `actions::module_popup_of` ignore it), only its bindings' (`actions::bound`).
+    /// `actions::module_popup_of` ignore it), only its bindings' (`actions::bound::bound`).
     Passive(ModuleId),
     /// One tray icon: its gestures go to the application, never a command.
     TrayItem(ItemKey),

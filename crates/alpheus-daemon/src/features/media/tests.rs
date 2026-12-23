@@ -2,7 +2,7 @@
 //! handed in. No bus, no clock: each test passes the instant it wants.
 
 use super::MediaApp;
-use alpheus_bar::input::actions::PopupPointer;
+use alpheus_bar::input::button::PopupPointer;
 use alpheus_sources::players::{Players, PositionSync};
 use alpheus_sources::value::Value;
 use alpheus_status::media::MediaAction;
@@ -72,7 +72,7 @@ fn escape_closes_and_the_press_and_hover_answer_through_the_players() {
     assert_eq!(check(&players, t0, Key::Escape), MediaAction::Close);
     let mut app = MediaApp::new();
     app.open(&players, t0);
-    let press = PopupPointer::Press(alpheus_bar::input::actions::Button::Left);
+    let press = PopupPointer::Press(alpheus_bar::input::button::Button::Left);
     assert_eq!(app.pointer(None, Some((0, 0)), press), MediaAction::Nothing, "no players: nothing");
     assert_eq!(app.pointer(Some(&players), None, press), MediaAction::Nothing, "off every cell");
     assert_eq!(app.pointer(Some(&players), Some((0, 0)), PopupPointer::Scroll(1)), MediaAction::Nothing);

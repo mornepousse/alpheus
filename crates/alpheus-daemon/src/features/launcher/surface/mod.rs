@@ -7,7 +7,7 @@ use crate::shell::host::OpenAsk;
 use crate::shell::overlay::CloseReason;
 use crate::shell::socket::Pending;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
-use alpheus_bar::input::actions::{self, Button};
+use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::launch::run::RunContext;
 use alpheus_bar::state::Feed;
 use alpheus_bar::widgets::list::Boxed;
@@ -563,7 +563,7 @@ impl App {
             PointerEventKind::Leave { .. } => self.wheel.stop(),
             PointerEventKind::Press { .. } if !on_box => self.launcher_close(CloseReason::ClickOutside),
             PointerEventKind::Press { button, .. } => {
-                let outcome = match actions::button(*button) {
+                let outcome = match button::button(*button) {
                     Some(b) => self.launcher.as_mut().map_or(Outcome::Nothing, |o| o.press(ev.position, b, &mut self.fonts, height)),
                     None => Outcome::Nothing,
                 };

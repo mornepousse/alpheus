@@ -8,7 +8,7 @@
 
 use crate::model::wifi::VALUE_CELLS;
 use crate::model::{FAILED_TAG, Line, Question, QuickAction, RUNNING_TAG, moved, nav, note_row, run, text_row};
-use alpheus_bar::input::actions::Button;
+use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::session::{self, Activation};
 use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
 use alpheus_bar::layout::segments::{BLUETOOTH, BLUETOOTH_CONNECTED};

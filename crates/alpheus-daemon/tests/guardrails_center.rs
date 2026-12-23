@@ -2,7 +2,7 @@
 //! below), never a command, tool, tab, path or token, and signal nothing but the terminal the
 //! daemon started, through its handle. Separate from `guardrails.rs`, which sits at its ceiling.
 
-use alpheus_bar::input::actions::Button;
+use alpheus_bar::input::button::Button;
 use alpheus_common::backends::Volume;
 use std::path::Path;
 

@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::model::{Focus, Line, QuickAction, Row, lines, shown};
-use alpheus_bar::input::actions::Button;
+use alpheus_bar::input::button::Button;
 use alpheus_config::config::QuickConfig;
 use alpheus_sources::system::ProfileState;
 use alpheus_surface::keys::Key;

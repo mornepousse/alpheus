@@ -141,7 +141,7 @@ fn a_left_press_on_the_power_button_toggles_its_menu() {
 }
 
 /// A left press on the privacy module toggles its popup; the middle click
-/// mutes the source (actions.rs), the other buttons do nothing here.
+/// mutes the source (actions/mod.rs), the other buttons do nothing here.
 #[test]
 fn a_left_press_on_the_privacy_module_toggles_its_popup() {
     use alpheus_config::config::ModuleId;

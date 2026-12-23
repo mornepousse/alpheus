@@ -8,7 +8,7 @@
 use crate::model::wifi::NM_GONE;
 pub use crate::model::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::model::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, text_row};
-use alpheus_bar::input::actions::Button;
+use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::session;
 use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
 use alpheus_config::config::QuickConfig;
