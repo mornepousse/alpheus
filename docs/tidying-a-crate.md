@@ -200,7 +200,7 @@ large ones, one at a time. `alpheus-arch` is the judge and has no production cod
 
 - `alpheus-bar` (5900): tidied.
 - `alpheus-quick` (5800): tidied; its map is to write (`MAPPED`).
-- `alpheus-sources` (4200): to do.
+- `alpheus-sources` (4500): tidied; its map is to write (`MAPPED`).
 - `alpheus-compositor` (3800): to do.
 - `alpheus-config` (3700): to do.
 - `alpheus-sources-dbus` (6300), `alpheus-session-bus` (5900), `alpheus-lock` (4500),
