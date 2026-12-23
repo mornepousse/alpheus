@@ -5,7 +5,7 @@
 //! See: docs/features/power.md, docs/decisions.md ("The power menu has its own timer")
 
 use crate::features::launcher::ScanEnv;
-use crate::features::power::{Power, PowerAction, PowerEntry};
+use crate::features::power::{Power, PowerAction, PowerEntry, power_open_refusal};
 use crate::features::quick::app::verb_debounced;
 use crate::shell::host::{OpenAsk, PopupKind};
 use crate::shell::overlay::CloseReason;
@@ -17,7 +17,6 @@ use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::scope;
-use alpheus_config::config::BarConfig;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -172,10 +171,10 @@ mod tests {
     //! guardrails and the headless tests.
 
     use super::*;
+    use crate::features::power::{countdown_log, power_refusal};
     use alpheus_bar::session::Session;
-    use alpheus_common::exec::ExecError;
-    use alpheus_common::exec::fake::FakeExecutor;
-    use alpheus_config::config::{PowerEntryConfig, QuickConfig};
+    use alpheus_common::exec::{ExecError, fake::FakeExecutor};
+    use alpheus_config::config::{BarConfig, PowerEntryConfig, QuickConfig};
 
     /// A directory holding the executable `programs`, and one without systemd's socket.
     fn bin(name: &str, programs: &[&str]) -> (alpheus_common::temp_path::TempPath, Vec<PathBuf>) {

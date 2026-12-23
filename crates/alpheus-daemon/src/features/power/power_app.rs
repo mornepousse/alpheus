@@ -7,7 +7,8 @@
 //! See: docs/features/power.md, docs/decisions.md ("The power menu has its own timer")
 
 use crate::deadline::DeadlineTimer;
-use crate::features::power::app::{countdown_log, pointer};
+use crate::features::power::app::pointer;
+use crate::features::power::countdown_log;
 use crate::features::power::{Power, PowerAction};
 use crate::keys::Key;
 use crate::shell::popup::PopupPointer;
