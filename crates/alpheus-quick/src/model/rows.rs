@@ -9,7 +9,7 @@ use super::draw::{
     draw_shield, draw_volume, draw_vpn, draw_wifi, session_row, text_row, write_cell,
 };
 use super::{KEEP_AWAKE, Live, MIXER, Quick};
-use crate::features::quick::model::bt::Bt;
+use crate::model::bt::Bt;
 use alpheus_bar::grid::{Grid, Style};
 use alpheus_bar::segments::BELL;
 use alpheus_bar::session;

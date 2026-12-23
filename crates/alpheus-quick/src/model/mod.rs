@@ -6,13 +6,13 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A slider sends one level per 150 ms window
 //!   and keeps showing it")
 
-use crate::features::quick::model::battery::BatteryDetail;
-use crate::features::quick::model::bt::{Bt, BtOrder, Code};
-use crate::features::quick::model::dnd::{DndChoice, DndDetail};
-pub use crate::features::quick::model::shield::ShieldAsk;
-use crate::features::quick::model::shield::ShieldPanel;
-use crate::features::quick::model::vpn::Vpn;
-use crate::features::quick::model::wifi::Wifi;
+use crate::model::battery::BatteryDetail;
+use crate::model::bt::{Bt, BtOrder, Code};
+use crate::model::dnd::{DndChoice, DndDetail};
+pub use crate::model::shield::ShieldAsk;
+use crate::model::shield::ShieldPanel;
+use crate::model::vpn::Vpn;
+use crate::model::wifi::Wifi;
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Target, text_width};
 use alpheus_bar::level::PERCENT_CELLS;

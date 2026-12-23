@@ -9,7 +9,7 @@ use super::{
     AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, Line, Live, MORE_AT, NIGHT_LIGHT, NightRow, PERCENT_AT, PROFILE, Question, Quick,
     RUNNING_TAG, Row, WIDTH, lines,
 };
-use crate::features::quick::model::rows::Toggle;
+use crate::model::rows::Toggle;
 use alpheus_bar::grid::{Grid, Style, text_width};
 use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use alpheus_bar::level::{self, PERCENT_CELLS, volume_glyph};

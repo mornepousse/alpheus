@@ -1,10 +1,10 @@
-//! The quick settings panel: its model (`model/`), the panel's object on `App` and what runs its
-//! commands.
+//! The quick settings panel: its model (`alpheus-quick`, `model/`), the panel's object on `App` and
+//! what runs its commands.
 
 pub mod app;
 pub(crate) use app::{Out, toggle_state};
 pub mod bt_app;
-pub mod model;
+use alpheus_quick::model;
 mod spawn;
 pub use model::{
     BAR, BAR_START, Backlight, COALESCE, CONFIRM_AFTER, Focus, Line, Live, Quick, QuickAction, Row, Toggle, WIDTH, describe, focus_of,

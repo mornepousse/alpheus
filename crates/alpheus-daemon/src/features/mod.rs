@@ -28,5 +28,5 @@ pub mod timer;
 pub mod tools;
 pub mod tray;
 pub mod wallpaper;
-// Wi-Fi is part of the quick panel (`quick::wifi`); the old path stays for its callers.
-pub use quick::wifi;
+// Wi-Fi is part of the quick panel (`alpheus_quick::model::wifi`); the old path stays for its callers.
+pub use alpheus_quick::model::wifi;

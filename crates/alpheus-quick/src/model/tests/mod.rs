@@ -3,8 +3,8 @@
 
 use super::draw::{LabelForm, session_form, session_label, slider};
 use super::*;
-use crate::features::quick::model::dnd::DndChoice;
-use crate::features::quick::model::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
+use crate::model::dnd::DndChoice;
+use crate::model::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
 use alpheus_bar::grid::{Grid, Tint};
 use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use alpheus_bar::list::Boxed;

@@ -5,9 +5,9 @@
 //!   beyond `nmcli connection up|down uuid` and `vpn_more`, log a profile, or panic.
 //! See: docs/features/quick-settings.md, docs/decisions.md ("alpheus never handles a VPN secret")
 
-use crate::features::quick::model::wifi::NM_GONE;
-pub use crate::features::quick::model::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
-use crate::features::quick::model::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, text_row};
+use crate::model::wifi::NM_GONE;
+pub use crate::model::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
+use crate::model::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, text_row};
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style, text_width, truncate};
 use alpheus_bar::session;
@@ -398,14 +398,14 @@ impl Vpn {
 /// `More…`: `vpn_more` as given, else the managed window on the connection editor; then the panel
 /// closes. Nothing when it is empty.
 fn run_more(config: &QuickConfig) -> QuickAction {
-    crate::features::quick::model::more::vpn(config).action("vpn more")
+    crate::model::more::vpn(config).action("vpn more")
 }
 
 impl Vpn {
     /// The picks in order: the profiles listed, then `More…` when shown.
     fn picks(&self, config: &QuickConfig) -> Vec<Pick> {
         let mut v: Vec<Pick> = self.listed().into_iter().map(|p| Pick::Profile(p.uuid)).collect();
-        if crate::features::quick::model::more::vpn(config).shown() {
+        if crate::model::more::vpn(config).shown() {
             v.push(Pick::More);
         }
         v
@@ -434,7 +434,7 @@ impl Vpn {
     pub fn lines(&self, config: &QuickConfig) -> Vec<Line> {
         let mut v = vec![Line::VpnHeader, Line::Separator];
         v.extend((0..self.listed().len()).map(Line::VpnProfile));
-        if crate::features::quick::model::more::vpn(config).shown() {
+        if crate::model::more::vpn(config).shown() {
             v.push(Line::Separator);
             v.push(Line::VpnMore);
         }
