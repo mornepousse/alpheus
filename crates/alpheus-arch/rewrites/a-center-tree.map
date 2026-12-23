@@ -4,10 +4,30 @@
 # and cuts, no re-export: a test's body changed only where it names a path. This file's name sorts first, beside the other
 # trees': the maps are undone in the files' order, and these paths are the newest. The roles that follow (`state`, `input`,
 # `tabs`, `run`, `ui`, `views`) add their pairs above these, newest first.
+# `state/` (the plain data): `app/action.rs` is cut into `tab.rs` and `intent/` (`external.rs`, `command.rs`, `action.rs`),
+# `app/item.rs` into `data.rs` and `item/` (`mod.rs` with `Item`, `slider_id.rs`, `toggle_id.rs`); `app/tab.rs` is `tab_spec.rs`; the types of `app/mod.rs` other
+# than `App` have one file each (`overlay/` holds `Overlay` and what it opens); the daemon's guardrail reads the tab table where it is, and its
+# `expect` words are shortened so the longer path keeps the line under rustfmt's width (the file is at its size ceiling). One test's call
+# of `palette_entries` now fits a line once out of its `mod tests`, and rustfmt drops its last comma: the pair is that comma.
 # `run/tools/` (from `external_tools.rs`): `Screen`, `Launcher`, `ProcessLauncher` and `CrosstermScreen` have their files,
 # `hand_over.rs` holds `open` and `open_noticed`, `newt.rs` the palette; the crate's guardrail names the one file that
 # starts a process by its new name, and the two names are sorted.
+[crates/alpheus-daemon/tests/guardrails.rs]
+/../alpheus-center/src/app/tab.rs")).expect("the TUI's tab.rs") => /../alpheus-center/src/state/tab_spec.rs")).expect("the tabs")
+[crates/alpheus-center/src/state/tests/command.rs]
+&SessionCommands::default(),); => &SessionCommands::default());
 [crates/alpheus-center/]
+use alpheus_center::app::action::External; use alpheus_center::app::keymap::Keymap; use alpheus_center::config::Config; use alpheus_center::look::theme::Theme; => use alpheus_center::app::keymap::Keymap; use alpheus_center::config::Config; use alpheus_center::look::theme::Theme; use alpheus_center::state::intent::external::External;
+super::super::Loadable::Ready(crate::app::displays::tests::recorded_outputs()) => crate::state::loadable::Loadable::Ready(crate::app::displays::tests::recorded_outputs())
+use crate::app::{Confirm, Overlay}; => use crate::state::overlay::Overlay; use crate::state::overlay::confirm::Confirm;
+crate::app::action::Command => crate::state::intent::command::Command
+crate::app::action::External => crate::state::intent::external::External
+crate::app::action::Tab => crate::state::tab::Tab
+crate::app::action::Action => crate::state::intent::action::Action
+crate::app::tab::digit => crate::state::tab_spec::digit
+crate::app::Overlay => crate::state::overlay::Overlay
+crate::app::Loadable => crate::state::loadable::Loadable
+crate::app::Item => crate::state::item::Item
 ["external_tools.rs", "main.rs"] => ["main.rs", "process_launcher.rs"]
 Some(external_tools::NEWT_PALETTE) => Some(newt::NEWT_PALETTE)
 crate::theme::Shape => crate::look::shape::Shape
