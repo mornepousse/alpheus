@@ -10,7 +10,7 @@ use crate::shell::overlay::CloseReason;
 use crate::shell::popup::{Input, PopupBody, PopupClose};
 use crate::wayland::App;
 use alpheus_bar::input::button::Button;
-use alpheus_bar::input::button::PopupPointer;
+use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};

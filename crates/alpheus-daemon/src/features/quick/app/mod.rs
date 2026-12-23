@@ -36,7 +36,7 @@ use crate::shell::debounce::verb_debounced;
 use crate::shell::host::{Asked, OpenAsk, PopupAsk, Refusal};
 use crate::shell::popup::{Input, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::App;
-use alpheus_bar::input::button::PopupPointer;
+use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::dnd_choices::dnd_request;

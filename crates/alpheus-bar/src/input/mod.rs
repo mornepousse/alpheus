@@ -3,6 +3,7 @@
 pub mod actions;
 pub mod button;
 pub mod pointer;
+pub mod popup_pointer;
 pub mod tooltips;
 pub mod wheel;
 

@@ -563,7 +563,7 @@ fn a_power_off_nobody_can_hear_is_released_and_not_kept() {
 mod popup_leaf {
     use super::*;
     use alpheus_bar::input::button::Button;
-    use alpheus_bar::input::button::PopupPointer;
+    use alpheus_bar::input::popup_pointer::PopupPointer;
     use alpheus_surface::keys::Key;
 
     fn app() -> TimerApp {

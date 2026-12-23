@@ -2,7 +2,7 @@
 //! handed in. No bus, no clock: each test passes the instant it wants.
 
 use super::MediaApp;
-use alpheus_bar::input::button::PopupPointer;
+use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_sources::players::{Players, PositionSync};
 use alpheus_sources::value::Value;
 use alpheus_status::media::MediaAction;

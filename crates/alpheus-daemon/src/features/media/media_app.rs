@@ -9,7 +9,7 @@
 //! reads it only while open")
 
 use alpheus_bar::input::button::Button;
-use alpheus_bar::input::button::PopupPointer;
+use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_bar::widgets::list::Boxed;
 use alpheus_sources::players::Players;
 use alpheus_status::media::popup::{self, MediaAction, MediaPopup, next_deadline};

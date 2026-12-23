@@ -7,7 +7,7 @@
 //! See: docs/features/power.md, docs/decisions.md ("The power menu has its own timer")
 
 use crate::features::power::app::pointer;
-use alpheus_bar::input::button::PopupPointer;
+use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_bar::widgets::list::Boxed;
 use alpheus_base::log::write as log;
 use alpheus_config::config::BarConfig;

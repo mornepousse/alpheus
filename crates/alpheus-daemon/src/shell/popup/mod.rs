@@ -227,7 +227,7 @@ impl PopupBody {
     }
 }
 
-use alpheus_bar::input::button::PopupPointer;
+use alpheus_bar::input::popup_pointer::PopupPointer;
 
 /// Everything one open popup holds; dropped whole on close.
 pub struct OpenPopup {
