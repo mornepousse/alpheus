@@ -8,7 +8,7 @@ use super::draw::{
     draw_shield, draw_volume, draw_vpn, draw_wifi, session_row, text_row, write_cell,
 };
 use super::{KEEP_AWAKE, Live, MIXER, Quick};
-use crate::features::battery;
+use super::battery;
 use crate::features::quick::bt::Bt;
 use alpheus_bar::grid::{Grid, Style};
 use alpheus_bar::segments::BELL;
@@ -241,7 +241,7 @@ pub(super) const ROWS: [RowSpec; 17] = [
         present: |live, _| live.profile.is_some_and(|p| p.active.is_some() && !p.offered.is_empty()),
         draw: draw_profile,
     },
-    RowSpec { row: Row::Battery, name: "battery", group: 1, present: |live, _| battery::row_shows(live), draw: battery::draw_row },
+    RowSpec { row: Row::Battery, name: "battery", group: 1, present: |live, _| battery::shows(live), draw: battery::draw_row },
     RowSpec {
         row: Row::KeepAwake,
         name: "keep-awake",

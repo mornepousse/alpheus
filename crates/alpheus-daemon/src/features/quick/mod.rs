@@ -6,7 +6,8 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A slider sends one level per 150 ms window
 //!   and keeps showing it")
 
-use crate::features::battery::{BatteryDetail, PowerState};
+use crate::features::battery::PowerState;
+use crate::features::quick::battery::BatteryDetail;
 #[cfg(test)]
 use crate::features::dnd::Dnd;
 use crate::features::osd::PERCENT_CELLS;
@@ -754,6 +755,7 @@ pub fn describe(live: &Live, q: &Quick) -> String {
 pub mod app;
 pub(crate) use app::Out;
 pub(crate) use app::toggle_state;
+pub mod battery;
 pub mod bt;
 pub mod bt_app;
 pub mod dnd;

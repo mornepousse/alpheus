@@ -5,7 +5,7 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("The charge limit goes through UPower, and
 //! alpheus reasserts it at start")
 
-use crate::features::battery::{BATTERY_FULL, ChargeLimit, PowerState};
+use alpheus_vocab::vocab::{BATTERY_FULL, ChargeLimit, PowerState};
 use crate::features::quick::{Line, Live, Quick, QuickAction, text_row};
 use crate::keys::Key;
 use alpheus_bar::actions::Button;
@@ -169,5 +169,7 @@ fn pressed(live: &Live) -> QuickAction {
     }
 }
 
+// The tests wait at their old place until the orchestrator moves them beside this file.
 #[cfg(test)]
+#[path = "../../battery/panel/tests.rs"]
 mod tests;
