@@ -27,7 +27,7 @@ says so: the code is tidied when real work touches it, not in a sweep
   - Rule 8: inline tests of at most 80 lines a file (`inline_tests.rs`); no file beside a folder
     that holds its tests (`test_layout.rs`), no `#[path]` on a module (`module_paths.rs`), a
     `#[test]` only in the places rule 8 names (`test_places.rs`).
-- The three rules of a tidied crate ("A tidied crate", below) by the judge,
+- The rules of a tidied crate ("A tidied crate", below) by the judge,
   `crates/alpheus-arch/tests/it/tidy.rs`, over the crates of its `TIDY` table.
 - The shape of the daemon (`App`'s fields and methods, public submodules, deep paths and two-way
   dependencies between features) by `crates/alpheus-daemon/tests/ratchets.rs` and `ratchets/`;
@@ -244,13 +244,17 @@ thread. The inline module, when it stays, is the last item of the file. `ratchet
 counts the first, `ratchets/test_layout.rs` the second and third.
 ## A tidied crate
 
-A crate that has been tidied is held to three rules more, with no list of offenders (the owner's
+A crate that has been tidied is held to five rules more, with no list of offenders (the owner's
 rules of 2026-12-23). `TIDY` in `crates/alpheus-arch/tests/it/tidy.rs` names these crates; the
 table only grows, one crate per tidying batch.
 
 - **Constants at the top.** In a production file every module-level `const` and `static` comes
   before the first module-level `fn` or `impl` (`constants_come_first`): rule 1, with no exception
   but a `const _` assertion after its type.
+- **Types before functions.** No module-level `struct`, `enum`, `union`, `trait` or `type` alias
+  comes after the first free `fn` of a file (`types_come_before_functions`). An `impl` is not a
+  function here: a type, its `impl`, then a second small type is still "types at the top". A type
+  found below a function is moved up, or the file is cut.
 - **No folder for one module and its tests.** A folder that holds only `mod.rs` and `tests.rs` or
   a `tests/` folder is a file of its role's folder (`no_folder_holds_only_a_module_and_its_tests`);
   this replaces rule 8's `<name>/mod.rs` and `<name>/tests.rs` there.
@@ -258,6 +262,15 @@ table only grows, one crate per tidying batch.
   for what they do (`the_source_root_is_a_short_list`). A folder's tests are in its `tests/`
   folder, one file per file tested, and that folder's `mod.rs` is a list of modules
   (`no_tests_module_list_holds_a_test`).
+- **A role folder's `mod.rs` is a list.** The `mod.rs` of a folder directly under `src/` holds its
+  `//!` doc, attributes and `mod` and `use` lines, and no item of its own
+  (`a_role_folder_s_module_file_is_a_list`). A deeper folder's `mod.rs` may hold its folder's main
+  type and functions.
+
+When to cut a file: it holds one important type, with its `impl` and the functions that serve it.
+It is cut when a second type arrives with functions of its own, each type taking its functions to
+the file named after it. Data (a table, the constants, a plain struct) stays apart from the
+mechanics that read it.
 
 ## The rules that stay
 

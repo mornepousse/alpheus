@@ -14,5 +14,6 @@ alpheus.
   run by name; the other ignored tests are recorders.
 - Guards that read its files: none: it is the guard. A new crate needs a row of `CRATES` (`tests/it/edges.rs`), a new
   request or module a row of `classify.toml`. A crate that has been tidied gets a row of `TIDY` (`tests/it/tidy.rs`),
-  which holds it to constants first, no folder for one module and its tests, and a tree by role.
+  which holds it to constants first, types before functions, no folder for one module and its tests, a tree by role,
+  and a role folder's `mod.rs` that is a list.
 - Judge (`cargo test -q -p alpheus-arch`): `the_graph_only_depends_down`, `every_crate_is_classified`.
