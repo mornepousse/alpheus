@@ -420,6 +420,12 @@ problem in a later one, the fix goes forward on a fix commit, or the branch retu
 | **E** | clipboard, captures, voice, with `control.rs` and `screencopy.rs` into `wayland/` | the shared recording types to vocab | overlay rows R-31 and R-32 pass on the new crates; `the_recording_signal_reaches_only_the_recorder_alpheus_started` equal | `split/pre-E` |
 | **F** | `launcher-kit`, the launcher modes, wallpaper, tools, notes | the pair cuts through the kit | launcher suites (socket, keyboard kept, `a_keymap_change_releases_the_kept_launcher_keyboard`, `nothing_resident_while_the_launcher_is_closed`) equal; all 16 pairs gone; close-out: the root's `Cargo.toml` is the only one naming every leaf, ratchets the compiler replaced are deleted in judge commits, `ARCHITECTURE.md` and `AGENTS.md` rewritten (docs commit first), `cargo doc` clean, the lightness table of §f recorded on pc-simu and the X230t | `split/pre-F` |
 
+Debt carried to wave F, counted at the end of wave C (2026-12-23): 110 `pub use` lines in the daemon's `src/`, 55 of them
+re-exports of a moved crate kept so old paths compile (71 lines at the end of wave B); 26 symlinked fixtures in
+`crates/alpheus-daemon/tests/fixtures/`; `alpheus-status` linking `dbus` through `alpheus-session-bus` for media's
+players (an exception the edge test does not check: the crate names no `dbus` itself), which `alpheus-bar` does not.
+Wave F removes the first two; its done includes the 55 shims and the 26 links at zero.
+
 Every wave is a branch `refactor/wave-<id>` cut from the integration branch; the integration branch is merged to `main`
 only on the owner's go. A move commit never changes code; a commit that changes code never moves.
 

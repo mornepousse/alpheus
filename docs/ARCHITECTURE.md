@@ -181,6 +181,21 @@ after its wave is a finding.
 | E | clipboard, captures | target |
 | F | `alpheus-launcher-kit`, the launcher, wallpaper, tools, notes; the close-out | target |
 
+**The debt waves B and C leave**, counted on 2026-12-23 at the end of wave C, all of it paid in
+wave F (the close-out):
+
+- 110 `pub use` lines in the daemon's `src/` (`grep -rn "^\s*pub use" crates/alpheus-daemon/src`),
+  of which 55 re-export a moved crate (`pub use alpheus_...`) so that the old paths compile (71
+  lines at the end of wave B). They go when the callers name the crates themselves;
+- 26 symlinked fixtures in `crates/alpheus-daemon/tests/fixtures/`: the files moved with their
+  readers into the crates' own `tests/fixtures/`, and the daemon's tests that still read them go
+  through a link. They go with those tests' move or rewrite;
+- `alpheus-status` links `dbus` through `alpheus-session-bus`, for the media leaf's players (they
+  are MPRIS's types). It names no `dbus` itself, so the edge test's list of the crates that may
+  name `dbus` has no row for it: the link is an exception written here, not a checked one.
+  `alpheus-bar` links none: what it paints comes from `alpheus-vocab`. It goes when the players'
+  types the leaf reads sit below the bus.
+
 **The debt wave A leaves**, listed by its review, each with the wave that pays it:
 
 - the daemon's `lib.rs` still re-exports what moved, so the old paths compile: `pub use
