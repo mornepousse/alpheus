@@ -149,13 +149,13 @@ pub fn assert_listed(list: &[&str], folder: &str, excluded: &[(&str, &str)]) {
 /// prefix reads this, so the files that were folded elsewhere stay in its sight.
 #[allow(dead_code)]
 pub fn is_of(name: &str, folder: &str) -> bool {
-    let under = |dir: &str| name.strip_prefix(dir).is_some_and(|rest| rest.starts_with('/'));
+    let under = |dir: &str| name == dir || name.strip_prefix(dir).is_some_and(|rest| rest.starts_with('/'));
     under(folder) || LEFT.iter().filter(|(from, _)| *from == folder).any(|(_, went)| went.iter().any(|w| under(w)))
 }
 
 /// Where the files of a guarded folder of the daemon went when the split moved them out: the folder
 /// (below `src/`), then the folders of the `MOVED` crates that took its files (a bare crate name is
-/// its whole `src/`), or another crate's folder that took them (`alpheus-launcher/tools`, for `features/tools`). `assert_listed` and `is_of` read it, so a guard that lists `features/timer` still sees
+/// its whole `src/`; an entry ending in `.rs` is one file, when what took them is no folder), or another crate's folder that took them (`alpheus-launcher/tools`, for `features/tools`). `assert_listed` and `is_of` read it, so a guard that lists `features/timer` still sees
 /// every file of `alpheus-timer`: a new file there fails the guard until it is listed or excluded,
 /// as it did when the model lived in the folder. A family whose files leave the daemon gets its
 /// row here in the commit that moves them.
@@ -174,8 +174,8 @@ pub const LEFT: &[(&str, &[&str])] = &[
     ("features/privacy", &["alpheus-status/privacy"]),
     (
         "features/battery",
-        // The bar's chip is one file now (`alpheus-bar/layout/battery.rs`), named by the lists themselves: no folder is left to watch.
-        &["alpheus-status/battery", "alpheus-sources-dbus/dbus/charge", "alpheus-quick/model/battery"],
+        // The bar's chip is one file, not a folder: the entry names the file.
+        &["alpheus-status/battery", "alpheus-sources-dbus/dbus/charge", "alpheus-bar/layout/battery.rs", "alpheus-quick/model/battery"],
     ),
     ("features/resources", &["alpheus-popups/resources"]),
     ("features/power", &["alpheus-popups/power"]),
@@ -188,11 +188,17 @@ pub const LEFT: &[(&str, &[&str])] = &[
 /// `assert_listed` for a folder of a `MOVED` crate (`alpheus-quick/model`): the files are named as the
 /// lists write them, `<crate>/<path under its src/>`, in `list` and in `excluded` alike. A model that
 /// moved to its crate keeps the guard its folder had in the daemon: a new file there fails until it
-/// is listed or excluded.
+/// is listed or excluded. A `folder` ending in `.rs` is one file: it must exist and be listed or excluded.
 #[allow(dead_code)]
 pub fn assert_moved_listed(list: &[&str], folder: &str, excluded: &[(&str, &str)]) {
     let (krate, below) = folder.split_once('/').unwrap_or((folder, ""));
     assert!(MOVED.contains(&krate), "{krate} is not one of the moved crates");
+    if folder.ends_with(".rs") {
+        assert!(Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(krate).join("src").join(below).is_file(), "{folder} is no file");
+        let named = list.iter().any(|e| entry_names(e, folder)) || excluded.iter().any(|(e, _)| entry_names(e, folder));
+        assert!(named, "{folder} is a file its list does not name: list it or exclude it with a reason");
+        return;
+    }
     let own = |entry: &str| entry.strip_prefix(krate).and_then(|e| e.strip_prefix('/')).map(str::to_string);
     let listed: Vec<String> = list.iter().filter_map(|e| own(e)).collect();
     let listed: Vec<&str> = listed.iter().map(String::as_str).collect();
