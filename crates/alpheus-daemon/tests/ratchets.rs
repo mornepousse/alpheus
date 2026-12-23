@@ -545,9 +545,9 @@ fn modules_below(dir: &Path, text: &str) -> Vec<String> {
     mods
 }
 
-/// The features that are only a re-export in `features/mod.rs` (`pub use alpheus_quick::model::wifi;`):
+/// The features that are only a re-export in `features/mod.rs` (`pub use alpheus_quick::details::wifi;`):
 /// the name, the module's folder and file in its crate, and the feature it belongs to, the one whose
-/// `mod.rs` uses the nearest module above it (`quick`, which has `use alpheus_quick::model;`).
+/// `mod.rs` uses the nearest module above it (`quick`, which has `use alpheus_quick::details;`).
 fn reexported_features() -> Vec<(String, PathBuf, PathBuf, Option<String>)> {
     let features = daemon().join("src/features");
     let root = std::fs::read_to_string(features.join("mod.rs")).unwrap();

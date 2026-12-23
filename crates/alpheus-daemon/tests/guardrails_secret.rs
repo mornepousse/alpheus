@@ -38,22 +38,22 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     assert!(body.contains("b\"\\n\""), "followed by a newline: {body}");
     assert!(!body.contains(".spawn("), "never an argument: {body}");
     let names = [
-        "alpheus-quick/model/mod.rs",
-        "alpheus-quick/model/rows.rs",
-        "alpheus-quick/model/keys.rs",
-        "alpheus-quick/model/follow.rs",
-        "alpheus-quick/model/wifi/mod.rs",
-        "alpheus-quick/model/wifi/attempt.rs",
-        "alpheus-quick/model/wifi/rows.rs",
+        "alpheus-quick/panel/quick/mod.rs",
+        "alpheus-quick/layout/rows.rs",
+        "alpheus-quick/panel/quick/keys.rs",
+        "alpheus-quick/panel/quick/follow.rs",
+        "alpheus-quick/details/wifi/mod.rs",
+        "alpheus-quick/details/wifi/attempt.rs",
+        "alpheus-quick/details/wifi/rows.rs",
         "features/quick/app/wifi_follow/mod.rs",
         "features/quick/app/mod.rs",
         "features/quick/spawn.rs",
-        "alpheus-quick/model/draw.rs",
+        "alpheus-quick/layout/draw.rs",
         "shell/popup/mod.rs",
         "shell/popup/keyboard.rs",
         "shell/popup/open.rs",
     ];
-    assert_moved_listed(&names, "alpheus-quick/model/wifi", &[]);
+    assert_moved_listed(&names, "alpheus-quick/details/wifi", &[]);
     for name in names {
         let prod = production_code(raw(name));
         for leak in
@@ -79,7 +79,7 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     assert!(secret.contains("write_volatile") && secret.contains("compiler_fence"));
     assert!(!secret.contains("derive(Debug") && !secret.contains("derive(Clone"), "no Debug and no Clone");
     // The panel's field prints a fixed word for the password and copies it only through `push`.
-    let attempt = production_code_without_comments(raw("alpheus-quick/model/wifi/attempt.rs"));
+    let attempt = production_code_without_comments(raw("alpheus-quick/details/wifi/attempt.rs"));
     let (from, next) = (attempt.find("pub struct Field").expect("Field"), attempt.find("pub struct Attempt").expect("Attempt"));
     let field = &attempt[from..attempt[..next].rfind("#[derive").expect("Attempt's derive")];
     assert!(field.contains(".field(\"secret\", &\"…\")") && !field.contains("derive("), "{field}");

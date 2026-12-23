@@ -175,7 +175,12 @@ pub const LEFT: &[(&str, &[&str])] = &[
     (
         "features/battery",
         // The bar's chip is one file, not a folder: the entry names the file.
-        &["alpheus-status/battery", "alpheus-sources-dbus/dbus/charge", "alpheus-bar/layout/battery.rs", "alpheus-quick/model/battery"],
+        &[
+            "alpheus-status/battery",
+            "alpheus-sources-dbus/dbus/charge",
+            "alpheus-bar/layout/battery.rs",
+            "alpheus-quick/details/battery.rs",
+        ],
     ),
     ("features/resources", &["alpheus-popups/resources"]),
     ("features/power", &["alpheus-popups/power"]),
@@ -185,7 +190,7 @@ pub const LEFT: &[(&str, &[&str])] = &[
     ("features/launcher", &["alpheus-launcher-kit", "alpheus-launcher"]),
 ];
 
-/// `assert_listed` for a folder of a `MOVED` crate (`alpheus-quick/model`): the files are named as the
+/// `assert_listed` for a folder of a `MOVED` crate (`alpheus-quick/details`): the files are named as the
 /// lists write them, `<crate>/<path under its src/>`, in `list` and in `excluded` alike. A model that
 /// moved to its crate keeps the guard its folder had in the daemon: a new file there fails until it
 /// is listed or excluded. A `folder` ending in `.rs` is one file: it must exist and be listed or excluded.

@@ -71,7 +71,7 @@ use alpheus_common::launcher_ipc::{CaptureVerb, DmenuFlags, OsdVerb, Reply, Requ
 use alpheus_common::theme::Rgb;
 use alpheus_common::theme::presets::preset;
 use alpheus_launch::{EXIT_CANCELLED, EXIT_ERROR, EXIT_OK, EXIT_UNREACHABLE, run};
-use alpheus_quick::model::{BAR, BAR_START};
+use alpheus_quick::panel::quick::{BAR, BAR_START};
 use common::bluez::{FakeBluez, device_path};
 use common::displays::{displays, output, outputs_snapshot, snapshot_until};
 use common::fake_mango::FakeMango;

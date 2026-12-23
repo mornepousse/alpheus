@@ -104,7 +104,7 @@ fn the_bluetooth_logs_name_no_device() {
     let files = source_files();
     let mut lines = 0;
     for name in [
-        "alpheus-quick/model/bt/mod.rs",
+        "alpheus-quick/details/bt/mod.rs",
         "features/quick/bt_app.rs",
         "alpheus-sources-dbus/dbus/bt_act/mod.rs",
         "alpheus-sources-dbus/dbus/bluetooth/bt.rs",

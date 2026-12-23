@@ -99,7 +99,7 @@ fn the_charge_limit_logs_fixed_words() {
         "alpheus-sources-dbus/dbus/charge/mod.rs",
         "alpheus-sources-dbus/dbus/charge/act/mod.rs",
         "alpheus-sources-dbus/dbus/session.rs",
-        "alpheus-quick/model/battery/mod.rs",
+        "alpheus-quick/details/battery.rs",
         "features/battery/app/mod.rs",
         "features/quick/app/mod.rs",
     ] {

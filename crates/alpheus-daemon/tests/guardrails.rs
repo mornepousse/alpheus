@@ -26,21 +26,17 @@ use alpheus_bar::launch::run::{RunContext, SYSTEMD_RUN, Spawner};
 use alpheus_bar::launch::{confirm, session};
 use alpheus_bar::state::{bar::Bar, msg::Msg};
 use alpheus_common::backends::Volume;
-use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream};
+use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream, fake::FakeExecutor};
 use alpheus_compositor::compositor::{CompositorState, Toplevel, Window, Workspace};
-use alpheus_compositor::hypr::Request;
-use alpheus_compositor::niri::REQUEST;
-use alpheus_compositor::{mango, sway};
+use alpheus_compositor::{hypr::Request, mango, niri::REQUEST, sway};
 use alpheus_config::config::{BarConfig, ModuleId, PowerEntryConfig, QuickConfig};
 use alpheus_config::launcher::{LauncherConfig, SourceConfig};
 use alpheus_launcher::matching::Mode;
 use alpheus_launcher::model::{Activation, Launcher, Outcome};
 use alpheus_launcher::run::{Launch, perform};
 use alpheus_launcher_kit::desktop::{DesktopAction, DesktopEntry};
-use alpheus_launcher_kit::history::History;
-use alpheus_launcher_kit::scan::Catalog;
 use alpheus_launcher_kit::sources::{Entries, SourceEntry};
+use alpheus_launcher_kit::{history::History, scan::Catalog};
 use alpheus_popups::power::{Power, PowerAction, PowerEntry};
 use alpheus_session_bus::session_bus::appearance::SETTING_RULE;
 use alpheus_session_bus::session_bus::bus::{Call, DBUS_NAME_FLAG_DO_NOT_QUEUE, Method as TrayMethod, NOTIFICATIONS_NAME_FLAGS, message};
@@ -53,8 +49,7 @@ use alpheus_sources::system::*;
 use alpheus_sources_dbus::dbus::bt_act::{AGENT_PATH, CAPABILITY};
 use alpheus_sources_dbus::dbus::dbusrs_bus::{LOGIN1_RULE, MATCH_RULES, Method, WIFI_RULES};
 use alpheus_surface::keys::Key;
-use alpheus_vocab::vocab::{Battery, Charge, PowerState};
-use alpheus_vocab::vocab::{Capture, Indicator, NotifyView};
+use alpheus_vocab::vocab::{Battery, Capture, Charge, Indicator, NotifyView, PowerState};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -1329,10 +1324,10 @@ fn d_bus_is_confined_to_sources_and_read_only() {
             assert!(DBUS_FILES.contains(&name.as_str()), "the dbus crate used in {name}");
         }
         // bt_act/mod.rs, Bluetooth's acting connection, has its own guardrail, below.
-        // alpheus-quick/model/draw.rs spells "Reboot" as a session button label, not as a method.
+        // alpheus-quick/layout/draw.rs spells "Reboot" as a session button label, not as a method.
         if (name.starts_with("alpheus-sources-dbus/dbus/") || name.starts_with("features/"))
             && name != "alpheus-sources-dbus/dbus/bt_act/mod.rs"
-            && name != "alpheus-quick/model/draw.rs"
+            && name != "alpheus-quick/layout/draw.rs"
         {
             let prod = production_code(&t);
             for word in [
@@ -1709,7 +1704,7 @@ fn the_tray_spawns_no_thread() {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
     }
     // The folders that are gone from the daemon, or that no guard listed before the split.
-    for moved in ["alpheus-quick/model/wifi", "alpheus-displays", "alpheus-popups", "alpheus-status"] {
+    for moved in ["alpheus-quick/details/wifi", "alpheus-displays", "alpheus-popups", "alpheus-status"] {
         assert_moved_listed(NO_THREAD_NOR_COMMAND, moved, THREAD_OR_COMMAND_FILES);
     }
     let mut checked = 0;
@@ -2544,32 +2539,36 @@ fn the_quick_model_and_its_state_reader_only_read() {
             ("features/quick/spawn.rs", w),
             ("features/quick/app/center.rs", w),
             ("features/quick/app/wifi_follow/mod.rs", w),
-            ("alpheus-quick/model/taken.rs", w),
+            ("alpheus-quick/panel/taken.rs", w),
         ],
     );
     const QUICK_MODEL_FILES: &[&str] = &[
         "features/quick/mod.rs",
         "alpheus-quick/lib.rs",
-        "alpheus-quick/model/mod.rs",
-        "alpheus-quick/model/rows.rs",
-        "alpheus-quick/model/keys.rs",
-        "alpheus-quick/model/follow.rs",
-        "alpheus-quick/model/draw.rs",
-        "alpheus-quick/model/types.rs",
-        "alpheus-quick/model/dnd_read.rs",
-        "alpheus-quick/model/bt/input.rs",
+        "alpheus-quick/panel/mod.rs",
+        "alpheus-quick/layout/mod.rs",
+        "alpheus-quick/details/mod.rs",
+        "alpheus-quick/panel/quick/mod.rs",
+        "alpheus-quick/layout/rows.rs",
+        "alpheus-quick/panel/quick/keys.rs",
+        "alpheus-quick/panel/quick/follow.rs",
+        "alpheus-quick/layout/draw.rs",
+        "alpheus-quick/panel/types.rs",
+        "alpheus-quick/panel/dnd_read.rs",
+        "alpheus-quick/details/bt/input.rs",
         "alpheus-common/toggle_state.rs",
         "alpheus-common/dnd_choices.rs",
         "alpheus-common/quick_argv.rs",
-        "alpheus-quick/model/wifi/mod.rs",
-        "alpheus-quick/model/wifi/attempt.rs",
-        "alpheus-quick/model/wifi/rows.rs",
-        "alpheus-quick/model/bt/mod.rs",
-        "alpheus-quick/model/vpn/mod.rs",
-        "alpheus-quick/model/dnd.rs",
-        "alpheus-quick/model/battery/mod.rs",
-        "alpheus-quick/model/shield/mod.rs",
-        "alpheus-quick/model/more.rs",
+        "alpheus-quick/details/wifi/mod.rs",
+        "alpheus-quick/details/wifi/attempt.rs",
+        "alpheus-quick/details/wifi/rows.rs",
+        "alpheus-quick/details/bt/mod.rs",
+        "alpheus-quick/details/vpn.rs",
+        "alpheus-quick/details/dnd.rs",
+        "alpheus-quick/details/battery.rs",
+        "alpheus-quick/details/shield/mod.rs",
+        "alpheus-quick/details/shield/listing.rs",
+        "alpheus-quick/panel/more.rs",
     ];
     let common = common_sources(&["toggle_state.rs", "dnd_choices.rs", "quick_argv.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
@@ -2688,7 +2687,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let take = ["fn quick_take(", "fn quick_take_wifi("].map(|f| function_body(&quick_app, f)).concat();
     assert!(take.contains("taken_wifi(") && take.contains("quick_take_wifi(") && take.contains("panel_wifi("), "to the panel only: {take}");
     // Only a state read for the tap's current open reaches the panel or the follower.
-    let panel = function_body(&src("alpheus-quick/model/taken.rs"), "pub fn panel_wifi(").to_string();
+    let panel = function_body(&src("alpheus-quick/panel/taken.rs"), "pub fn panel_wifi(").to_string();
     assert!(panel.contains("open_current(") && panel.contains("follow_wifi("), "{panel}");
     assert!(take.contains("open_current(") && take.contains("snapshot()"), "{take}");
     // Decision "A Wi-Fi attempt on a new network outlives the quick panel" (docs/decisions.md): with no panel, the state and the clock go to the follower, which ends with
@@ -3862,7 +3861,8 @@ fn the_resources_reader_never_logs_a_mount_an_interface_or_a_card() {
 #[test]
 fn the_bluetooth_row_reuses_the_modules_glyphs() {
     let files = source_files();
-    let quick_bt = production_code(&files.iter().find(|(p, _)| relative_path(p) == "alpheus-quick/model/bt/mod.rs").expect("bt/mod.rs").1);
+    let quick_bt =
+        production_code(&files.iter().find(|(p, _)| relative_path(p) == "alpheus-quick/details/bt/mod.rs").expect("bt/mod.rs").1);
     for copy in ["\\u{f00af}", "\\u{f00b1}", "\u{f00af}", "\u{f00b1}"] {
         assert!(!quick_bt.contains(copy), "a copy of a module glyph in quick/bt.rs: {copy}");
     }
@@ -4584,7 +4584,7 @@ fn the_vpn_logs_name_no_profile() {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
     let mut statements = 0;
-    for name in ["alpheus-quick/model/vpn/mod.rs", "alpheus-sources-dbus/dbus/vpn/mod.rs", "features/quick/app/mod.rs"] {
+    for name in ["alpheus-quick/details/vpn.rs", "alpheus-sources-dbus/dbus/vpn/mod.rs", "features/quick/app/mod.rs"] {
         let prod = src(name);
         let own = name != "features/quick/app/mod.rs";
         for statement in vpn_log_statements(&prod) {

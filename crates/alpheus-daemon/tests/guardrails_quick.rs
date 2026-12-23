@@ -6,8 +6,9 @@ use alpheus_common::backends::Volume;
 use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::radios::rfkill::Airplane;
 use alpheus_config::config::{QuickConfig, ToggleConfig};
-use alpheus_quick::model as quick;
-use alpheus_quick::model::{Backlight, Focus, Live, Quick, QuickAction};
+use alpheus_quick::layout::rows;
+use alpheus_quick::panel::quick::{self, Quick};
+use alpheus_quick::panel::types::{Backlight, Focus, Live, QuickAction};
 use alpheus_sources::system::PortalAsk;
 use alpheus_sources::system::*;
 use alpheus_surface::keys::Key;
@@ -86,7 +87,7 @@ fn every_quick_command_stays_on_the_allowlist() {
     };
     let t = Instant::now();
     // A second activation counts only from CONFIRM_AFTER on; past COALESCE too.
-    let later = t + quick::CONFIRM_AFTER.max(quick::COALESCE);
+    let later = t + quick::CONFIRM_AFTER.max(quick::follow::COALESCE);
     let mut calls: Vec<String> = Vec::new();
     let mut record = |a: QuickAction| match a {
         QuickAction::Run { argv, .. } | QuickAction::RunAndClose { argv, .. } | QuickAction::RunSecret { argv, .. } => {
@@ -102,7 +103,7 @@ fn every_quick_command_stays_on_the_allowlist() {
         record(a);
     };
     let keys = [Key::Up, Key::Down, Key::Left, Key::Right, Key::Char(' '), Key::Char('s'), Key::Enter, Key::Home, Key::End, Key::Escape];
-    for row in quick::shown(&live, &fresh()) {
+    for row in rows::shown(&live, &fresh()) {
         for k in keys {
             let mut q = fresh();
             q.selected = row;
@@ -116,7 +117,7 @@ fn every_quick_command_stays_on_the_allowlist() {
         q.set_airplane(Some(Airplane::On));
         q
     };
-    for row in quick::shown(&live, &fresh_on()) {
+    for row in rows::shown(&live, &fresh_on()) {
         for k in keys {
             let mut q = fresh_on();
             q.selected = row;
@@ -124,7 +125,7 @@ fn every_quick_command_stays_on_the_allowlist() {
             record(q.key(&live, k, false, later));
         }
     }
-    for y in 0..quick::lines(&live, &fresh_on()).len() as u16 {
+    for y in 0..rows::lines(&live, &fresh_on()).len() as u16 {
         for x in 0..quick::WIDTH + 2 {
             for b in [Button::Left, Button::Right, Button::Middle] {
                 let mut q = fresh_on();
@@ -137,7 +138,7 @@ fn every_quick_command_stays_on_the_allowlist() {
     for k in [Key::Enter, Key::Up, Key::Enter, Key::Down, Key::Enter] {
         record(q.key(&live, k, false, t));
     }
-    let lines = quick::lines(&live, &fresh()).len() as u16;
+    let lines = rows::lines(&live, &fresh()).len() as u16;
     for y in 0..lines {
         for x in 0..quick::WIDTH + 2 {
             for b in [Button::Left, Button::Right, Button::Middle] {
@@ -182,7 +183,7 @@ fn every_quick_command_stays_on_the_allowlist() {
             let mut q = fresh();
             q.set_wifi(Some(wifi_state(enabled)), t);
             q.wifi.share = Some("/fake/bin/alpheus-wifi-qr".into());
-            q.selected = quick::Row::Wifi;
+            q.selected = rows::Row::Wifi;
             q
         };
         for k in keys {
@@ -201,7 +202,7 @@ fn every_quick_command_stays_on_the_allowlist() {
                 record(q.key(&live, k, false, later));
             }
         }
-        let n = quick::lines(&live, &opened).len() as u16;
+        let n = rows::lines(&live, &opened).len() as u16;
         for y in 0..n {
             for x in 0..quick::WIDTH + 2 {
                 for b in [Button::Left, Button::Right, Button::Middle] {
@@ -225,7 +226,7 @@ fn every_quick_command_stays_on_the_allowlist() {
                 record(q.key(&portal, k, false, t));
             }
         }
-        for y in 0..quick::lines(&portal, &with_portal).len() as u16 {
+        for y in 0..rows::lines(&portal, &with_portal).len() as u16 {
             for x in 0..quick::WIDTH + 2 {
                 record(with_portal.clone().press(&portal, (x, y), Button::Left, t));
             }
@@ -233,7 +234,7 @@ fn every_quick_command_stays_on_the_allowlist() {
         // The password field, then a failure with the profile nmcli made: `--ask`, then the cleanup.
         const UUID_NEW: &str = "22222222-3333-4444-8555-666666666666";
         let mut q = opened.clone();
-        q.wifi.pick = alpheus_quick::model::wifi::Pick::Network(b"Bureau-Test".to_vec());
+        q.wifi.pick = alpheus_quick::details::wifi::Pick::Network(b"Bureau-Test".to_vec());
         record(q.key(&live, Key::Enter, false, t));
         for ch in "fake-pass".chars() {
             record(q.key(&live, Key::Char(ch), false, t));
@@ -249,7 +250,7 @@ fn every_quick_command_stays_on_the_allowlist() {
             d.state = 30;
         }
         record(q.set_wifi(Some(failing), t).into_action());
-        record(q.due(t + alpheus_quick::model::wifi::CONNECT_TIMEOUT).run.into_iter().next().unwrap_or(QuickAction::Nothing));
+        record(q.due(t + alpheus_quick::details::wifi::CONNECT_TIMEOUT).run.into_iter().next().unwrap_or(QuickAction::Nothing));
     }
     // The VPN row and its detail with one profile of each kind, active or not; every
     // key on every pick (twice), every press of every cell with every button (twice).
@@ -266,7 +267,7 @@ fn every_quick_command_stays_on_the_allowlist() {
         let fresh_vpn = || {
             let mut q = fresh();
             q.set_vpn(Some(vpn_state(active)), t);
-            q.selected = quick::Row::Vpn;
+            q.selected = rows::Row::Vpn;
             q
         };
         for k in keys {
@@ -284,7 +285,7 @@ fn every_quick_command_stays_on_the_allowlist() {
                 record(q.key(&live, k, false, later));
             }
         }
-        let n = quick::lines(&live, &opened).len() as u16;
+        let n = rows::lines(&live, &opened).len() as u16;
         for y in 0..n {
             for x in 0..quick::WIDTH + 2 {
                 for b in [Button::Left, Button::Right, Button::Middle] {
@@ -300,7 +301,7 @@ fn every_quick_command_stays_on_the_allowlist() {
     let mut q = Quick::new(Focus::Top, &bt_off, sinks.clone(), Some(backlight.clone()), [Some(false), None], 40);
     q.bt.view =
         Some(BtView { adapter: Some(BtAdapter { path: "/org/bluez/hci0".into(), powered: false, blocked: true }), ..BtView::default() });
-    q.selected = quick::Row::Bluetooth;
+    q.selected = rows::Row::Bluetooth;
     record(q.key(&bt_off, Key::Char(' '), false, t));
     // The paced paths: a second slider key inside the window waits; the
     // window's end (`due`) or the panel closing (`flush`) sends it. Each path is driven on its own.
@@ -310,14 +311,14 @@ fn every_quick_command_stays_on_the_allowlist() {
     };
     let soon = t + Duration::from_millis(1);
     let (mut by_due, mut by_flush) = (Vec::new(), Vec::new());
-    for row in quick::shown(&live, &fresh()) {
+    for row in rows::shown(&live, &fresh()) {
         for k in keys {
             let mut q = fresh();
             q.selected = row;
             record(q.key(&live, k, false, t));
             record(q.key(&live, k, false, soon));
             by_flush.extend(q.clone().flush().iter().filter_map(line));
-            by_due.extend(q.due(t + quick::COALESCE).run.iter().filter_map(line));
+            by_due.extend(q.due(t + quick::follow::COALESCE).run.iter().filter_map(line));
             by_flush.extend(q.flush().iter().filter_map(line));
         }
     }

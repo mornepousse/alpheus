@@ -22,7 +22,7 @@ fn relative_path(p: &Path) -> String {
 }
 
 /// The files of Shield mode whose guardrails read them all.
-const SHIELD_FILES: [&str; 17] = [
+const SHIELD_FILES: [&str; 18] = [
     "alpheus-shield/lib.rs",
     "alpheus-shield/auto/mod.rs",
     "alpheus-shield/auto/headset/mod.rs",
@@ -39,7 +39,8 @@ const SHIELD_FILES: [&str; 17] = [
     "alpheus-shield/shield/mod.rs",
     "alpheus-shield/shield/run/mod.rs",
     "alpheus-shield/shield/usb/mod.rs",
-    "alpheus-quick/model/shield/mod.rs",
+    "alpheus-quick/details/shield/mod.rs",
+    "alpheus-quick/details/shield/listing.rs",
 ];
 
 /// A log line is one of the closed list's fixed words. No device name, id, `vid:pid`,
