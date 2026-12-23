@@ -29,7 +29,7 @@ alpheus_status::media::Players => alpheus_sources::players::Players
 alpheus_notify::notify::NotifyView => alpheus_vocab::vocab::NotifyView
 [crates/alpheus-daemon/src/features/quick/app/tests.rs]
 alpheus_shield::shield::ShieldView => alpheus_vocab::vocab::ShieldView
-[crates/alpheus-bar/src/state/mod.rs crates/alpheus-bar/src/state/tests/state.rs]
+[crates/alpheus-bar/src/state/mod.rs crates/alpheus-bar/src/state/tests/bar.rs]
 alpheus_sources::system::Volume => alpheus_common::backends::Volume
 [crates/alpheus-daemon/src/features/quick/app/tests.rs]
 alpheus_sources_dbus::dbus::bt_act::ActCall => alpheus_sources::bt_act::ActCall
@@ -57,11 +57,11 @@ alpheus_bar::painter::row_y => alpheus_surface::paint::row_y
 alpheus_notify::notify::Urgency => alpheus_vocab::vocab::Urgency
 [crates/alpheus-daemon/src/features/auto/app/night/tests.rs]
 alpheus_shield::auto::Place => alpheus_config::config::Place
-[crates/alpheus-bar/src/layout/tests/segments.rs]
+[crates/alpheus-bar/src/layout/tests/segments.rs crates/alpheus-bar/src/layout/tests/resources.rs crates/alpheus-bar/src/layout/tests/tray.rs crates/alpheus-bar/src/layout/tests/glyphs.rs]
 alpheus_sources::system::DISKS => alpheus_config::config::DISKS
 [crates/alpheus-daemon/src/features/auto/app/headset_tests.rs]
 alpheus_status::media::Value => alpheus_sources::value::Value
-[crates/alpheus-bar/src/layout/tests/layout.rs]
+[crates/alpheus-bar/src/layout/tests/bar.rs crates/alpheus-bar/src/layout/tests/spacing.rs]
 crate::modules::Needs => alpheus_config::config::Needs
 [crates/alpheus-bar/src/paint/background.rs crates/alpheus-bar/src/paint/tests/background.rs]
 crate::painter::color => alpheus_surface::paint::color

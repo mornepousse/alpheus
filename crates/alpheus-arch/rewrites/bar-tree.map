@@ -6,6 +6,28 @@
 # `launch/session.rs` (`CONFIRM`, `CONFIRM_AFTER`, `Activation`, `activate`, `ask`, `expire`) became `launch/confirm.rs`.
 # Pure moves, no re-export: a test's body changed only where it names one of these paths. These lines are above the
 # first move's because they are undone first.
+# One type per file, second batch (2026-12-23): `state/mod.rs` became `state/bar.rs` and `state/msg.rs`, `state/modules.rs`
+# became `state/modules/` (`mod.rs`, `table.rs`, `needs.rs`); `layout/mod.rs` became `layout/bar.rs`, `layout/segment.rs` and
+# `layout/spacing.rs`, and `layout/segments.rs` became `layout/segments/` (`mod.rs`, `glyphs.rs`, `resources.rs`, `tray.rs`,
+# `workspaces.rs`). The tests follow their files: `state/tests/state.rs` is `state/tests/bar.rs`, `layout/tests/layout.rs` is
+# `layout/tests/bar.rs` (one test went to `spacing.rs`), and `layout/tests/segments.rs` gave `resources.rs`, `tray.rs` and
+# `glyphs.rs`; the scopes below and in close-out.map that named the old test files name the new ones. Pure moves, no
+# re-export: a test's body changed only where it names a glyph (now `segments::glyphs::`) or the resources' builder (now
+# `segments::resources::resources`). These lines are above the first batch's because they are undone first.
+[crates/alpheus-bar/src/layout/tests/bar.rs]
+segments::LAUNCHER => glyphs::LAUNCHER
+segments::WIFI => glyphs::WIFI
+segments::PLAY => glyphs::PLAY
+# `segments::*` brings the module `resources` in scope, so the lint refuses the longer path.
+[crates/alpheus-bar/src/layout/tests/segments.rs]
+draw(&super::super::segments::resources( => draw(&resources::resources(
+# The guard of the quick panel's Bluetooth row reads the import of the module's glyphs, now written from `glyphs`.
+[crates/alpheus-daemon/tests/guardrails.rs]
+"segments::{BLUETOOTH, BLUETOOTH_CONNECTED}" => "glyphs::{BLUETOOTH, BLUETOOTH_CONNECTED}"
+[crates/alpheus-bar/]
+crate::layout::segments:: => crate::layout::segments::glyphs::
+[]
+alpheus_bar::layout::segments:: => alpheus_bar::layout::segments::glyphs::
 [crates/alpheus-bar/src/input/tests/tooltips.rs]
 use crate::input::actions::{self, Button}; => use crate::input::actions; use crate::input::button::Button;
 actions::toggles_dnd( => actions::bound::toggles_dnd(
@@ -23,11 +45,11 @@ alpheus_bar::input::actions::Button => alpheus_bar::input::button::Button
 alpheus_bar::input::actions::PopupPointer => alpheus_bar::input::button::PopupPointer
 # The tests of the segments were a child of the module they test and named its functions `super::volume(..)`; they
 # are now `layout/tests/segments.rs`, a sibling of it.
-[crates/alpheus-bar/src/layout/tests/segments.rs]
+[crates/alpheus-bar/src/layout/tests/segments.rs crates/alpheus-bar/src/layout/tests/resources.rs crates/alpheus-bar/src/layout/tests/tray.rs crates/alpheus-bar/src/layout/tests/glyphs.rs]
 super:: => super::super::segments::
 # `CaptureView` was re-exported by the segments; it is named where its file is (state/capture_view.rs), and no
 # re-export keeps the old path. `grid` is in the layout's scope now, so the lint refuses the longer path.
-[crates/alpheus-bar/src/layout/tests/layout.rs]
+[crates/alpheus-bar/src/layout/tests/bar.rs crates/alpheus-bar/src/layout/tests/spacing.rs]
 segments::CaptureView => crate::state::capture_view::CaptureView
 crate::grid::CONT => grid::CONT
 # The battery's chip and tooltip are `layout/battery.rs`, no longer a child of the segments.
