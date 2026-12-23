@@ -9,6 +9,7 @@ mod goldens;
 mod guards;
 mod keep;
 mod links;
+mod map;
 mod reach;
 mod reexports;
 mod rules;

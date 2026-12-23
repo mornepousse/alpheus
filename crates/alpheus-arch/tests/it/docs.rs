@@ -2,7 +2,7 @@
 //! repository, a `alpheus_x::` path names a crate and one of its modules, and a test that a
 //! document cites is a function (the rule is on `cited`). Living: `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, the
 //! Unreleased section of `CHANGELOG.md`, `docs/*.md`, `docs/features/*.md` and each crate's
-//! `AGENTS.md`. The specs, plans and notes and the released sections describe the past and are not
+//! `AGENTS.md` and `MAP.md`. The specs, plans and notes and the released sections describe the past and are not
 //! read.
 //!
 //! What is a path: a span of path characters, a `:line` suffix dropped, that starts with `crates/`
@@ -421,6 +421,11 @@ fn the_living_documents_name_only_what_exists() {
     for page in crate_dirs().iter().map(|dir| dir.join("AGENTS.md")).filter(|page| page.is_file()) {
         let name = page.strip_prefix(&root).expect("under the root").to_string_lossy().into_owned();
         found.extend(faults(&name, &read(&page), &tree, true));
+    }
+    // A crate's map: its tree is fenced, so not read here (`map.rs` holds it); the words around it are.
+    for page in crate_dirs().iter().map(|dir| dir.join("MAP.md")).filter(|page| page.is_file()) {
+        let name = page.strip_prefix(&root).expect("under the root").to_string_lossy().into_owned();
+        found.extend(faults(&name, &read(&page), &tree, false));
     }
     assert!(found.is_empty(), "{} stale names; give each its present place, or say what is true now:\n{}", found.len(), found.join("\n"));
 }

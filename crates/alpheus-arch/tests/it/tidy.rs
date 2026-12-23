@@ -191,7 +191,7 @@ fn holds_a_function(src: &str) -> bool {
 }
 
 /// The tidied crates as (name, `src` folder); a name of `TIDY` that is no member fails.
-fn tidied(root: &Path) -> Vec<(String, PathBuf)> {
+pub fn tidied(root: &Path) -> Vec<(String, PathBuf)> {
     let all = members(root);
     TIDY.iter()
         .map(|name| {
@@ -201,7 +201,7 @@ fn tidied(root: &Path) -> Vec<(String, PathBuf)> {
         .collect()
 }
 
-fn rel(root: &Path, path: &Path) -> String {
+pub fn rel(root: &Path, path: &Path) -> String {
     path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/")
 }
 
