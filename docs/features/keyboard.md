@@ -72,7 +72,7 @@ show_mode = false  # never the bind mode
 - **The data** is two fields of the compositor's state, `CompositorState.layout` and `.mode`,
   filled by the compositor source only when the module is in `modules`, or `osd` with the `layout`
   kind: `startup::keyboard_wanted` reads `Needs::KEYBOARD` from `modules::needs_of`, which this
-  module's row of `modules/mod.rs` and the `layout` kind (`OsdKind::needs`) ask for, and passes it to
+  module's row of `state/modules.rs` and the `layout` kind (`OsdKind::needs`) ask for, and passes it to
   `sources::start`. Without either, Mango's two fields are parsed and dropped, so a layout
   switch publishes nothing and the main loop does not wake.
 - **Under Sway** (`crates/alpheus-compositor/src/sway/mod.rs`, `compositor/sway.rs`), the module changes what the source
@@ -87,7 +87,7 @@ show_mode = false  # never the bind mode
   (`sway_writes_only_its_messages`; "Sway is asked for its inputs once per session, and only with
   the keyboard" in [decisions.md](../decisions.md)).
 - **The segment** is `segments::keyboard`, with `segments::short_layout` for the name; it carries
-  no click zone. Its row in `modules/mod.rs` has no hue, tab or popup, and `layout.rs` places it in
+  no click zone. Its row in `state/modules.rs` has no hue, tab or popup, and `layout.rs` places it in
   `REMOVAL`.
 - **The redraw.** `state::same_drawing` reads the layout and the mode beside the workspaces and
   the title, so a state that changes only the layout or the mode redraws the bar. Without the
@@ -101,10 +101,10 @@ so it mails `Msg::Compositor`. The bar applies it and redraws; the segment reads
 Under Sway, the switch arrives as one `input` event on the subscribed connection, and the
 compositor thread mails the last state with the new layout, without a read.
 
-The tests: `short_layout_names` and `the_keyboard_segment_shows_the_layout_and_the_mode` (`segments/tests.rs`), `keyboard_defaults`,
+The tests: `short_layout_names` and `the_keyboard_segment_shows_the_layout_and_the_mode` (`layout/tests/segments.rs`), `keyboard_defaults`,
 `keyboard_unknown_key_is_invalid`, `keyboard_is_not_a_default_module` (`crates/alpheus-config/src/config/tests/mod.rs`),
-`keyboard_needs_the_keyboard_fields_only` (`modules/tests.rs`), `keyboard_wanted_with_the_module`
-(`startup/tests.rs`), `the_removal_order_and_the_blocks_of_the_modules_that_leave` (`layout/tests.rs`), and two
+`keyboard_needs_the_keyboard_fields_only` (`state/tests/modules.rs`), `keyboard_wanted_with_the_module`
+(`startup/tests.rs`), `the_removal_order_and_the_blocks_of_the_modules_that_leave` (`layout/tests/layout.rs`), and two
 headless tests under a fake Mango (`keyboard_under_mango_shows_the_layout_and_follows_a_change`,
 `keyboard_under_mango_draws_a_layout_only_change`,
 `keyboard_off_under_mango_redraws_nothing_on_a_layout_change`); `a_layout_or_mode_only_change_redraws`

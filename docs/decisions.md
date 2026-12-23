@@ -577,7 +577,7 @@ On the bar, `▶ Title` takes the module's purple (as `module_colors` says) whil
 `⏸ Title` is dim as a whole, whatever `module_colors` says. A state wins over the hue, as it does
 for the other modules.
 
-Date: 2026-10-08 · Source: test `media_takes_the_purple_by_module_colours_and_paused_stays_dim` (`segments/tests.rs`)
+Date: 2026-10-08 · Source: test `media_takes_the_purple_by_module_colours_and_paused_stays_dim` (`layout/tests/segments.rs`)
 
 ### Media titles are cut by display width, never inside a cluster
 
@@ -1633,7 +1633,7 @@ bar wrote before styles existed, so a user who sets nothing sees no change, and 
 only a branch. The layout makes one block per group of modules (workspaces, title, status, resources,
 tray, clock, launcher); `flat` keeps its separators and the block styles drop them (`underline` has since moved to the block layout, with no dots). Under `module_colors = "pills"`, `flat` and `underline` behave like `full`.
 
-Date: 2026-10-08 · Source: tests `paint_bar_under_flat_is_paint_to_the_byte` (`painter/tests/mod.rs`), `every_style_is_read_and_flat_is_the_default` (`theme/settings/tests.rs`), `block_styles_drop_the_separators_and_pad_each_block`, `flat_records_no_group` and `flat_separates_with_a_dim_dot` and `underline_lays_out_like_the_block_styles_without_dots` (`layout/tests.rs`) and `pills_paint_nothing_extra_under_flat_and_underline` (`painter/shape_tests.rs`)
+Date: 2026-10-08 · Source: tests `paint_bar_under_flat_is_paint_to_the_byte` (`paint/tests/mod.rs`), `every_style_is_read_and_flat_is_the_default` (`theme/settings/tests.rs`), `block_styles_drop_the_separators_and_pad_each_block`, `flat_records_no_group` and `flat_separates_with_a_dim_dot` and `underline_lays_out_like_the_block_styles_without_dots` (`layout/tests/layout.rs`) and `pills_paint_nothing_extra_under_flat_and_underline` (`paint/tests/bar_shapes.rs`)
 
 ### A restyle that moves the bar waits for the compositor's configure
 
@@ -2333,7 +2333,7 @@ message names the key, never the command. The workspaces and the tray take no bi
 clicks are navigation. Prior art: waybar's `on-click` keys and i3status-rust's `[[click]]` arrays;
 one table per module with one key per button leaves no duplicate to detect.
 
-Date: 2026-11-27 · Source: tests `a_command_binding_runs_as_written`, `each_verb_resolves`, `an_unbound_button_keeps_today`, `empty_bindings_change_no_click_byte_for_byte` (`actions/tests.rs`), `bindings_refuse_the_sleep_words` (`config/bindings/tests.rs`), `bindings_default_empty_and_tooltips_on` (`crates/alpheus-config/src/config/tests/mod.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (owner's draft Q1, Q2)
+Date: 2026-11-27 · Source: tests `a_command_binding_runs_as_written`, `each_verb_resolves`, `an_unbound_button_keeps_today`, `empty_bindings_change_no_click_byte_for_byte` (`input/tests/actions.rs`), `bindings_refuse_the_sleep_words` (`config/bindings/tests.rs`), `bindings_default_empty_and_tooltips_on` (`crates/alpheus-config/src/config/tests/mod.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (owner's draft Q1, Q2)
 
 ### A tooltip spells out only what the bar draws (no SSID, device label or window class)
 
@@ -2346,7 +2346,7 @@ tooltip may show them whole, cleaned and capped like any application text. A too
 taken when it shows and never refreshed while shown, and it is never logged. One top-level key,
 `tooltips`, turns every tooltip off, the tray's included; `[tray] tooltips = false` still does.
 
-Date: 2026-11-27 · Source: tests `tooltips_name_no_private_field` (`tests/guardrails.rs`), `the_network_tooltip_says_link_vpns_and_limits` (`tooltips/tests.rs`), `a_hostile_title_is_drawn_clean_and_capped`, `nothing_left_to_read_shows_no_tooltip` (`crates/alpheus-daemon/src/features/tray/hover/mod.rs`), `tray::no_hover_timer_where_none_may_arm` (`tests/headless_session/tray.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (decision 7)
+Date: 2026-11-27 · Source: tests `tooltips_name_no_private_field` (`tests/guardrails.rs`), `the_network_tooltip_says_link_vpns_and_limits` (`input/tests/tooltips.rs`), `a_hostile_title_is_drawn_clean_and_capped`, `nothing_left_to_read_shows_no_tooltip` (`crates/alpheus-daemon/src/features/tray/hover/mod.rs`), `tray::no_hover_timer_where_none_may_arm` (`tests/headless_session/tray.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (decision 7)
 
 ### Child tools run on the control center's own TTY; `terminal_hold` stays for the Tools menu's diagnostics
 
@@ -2453,8 +2453,8 @@ Date: 2026-12-03 · Source: `docs/superpowers/specs/2026-12-02-bar-styles-design
 (`theme/settings/tests.rs`); `a_retired_translucent_reads_as_flat_and_the_tab_writes_a_real_style` (`app/appearance/tests.rs`);
 `raised_shadow_is_deeper_and_unreserved` (`placement.rs`);
 `every_claimed_opaque_px_of_the_notch_is_painted_opaque`, `two_bands_leave_the_middle_transparent`
-(`painter/split_tests.rs`); `a_click_in_the_halo_glow_does_nothing` (`bar_pointer.rs`);
-`hueless_neighbours_stay_distinct_under_powerline_round` (`painter/join_tests.rs`); headless
+(`paint/tests/split.rs`); `a_click_in_the_halo_glow_does_nothing` (`bar_pointer.rs`);
+`hueless_neighbours_stay_distinct_under_powerline_round` (`paint/tests/joins.rs`); headless
 `float_islands_reserve_like_floating_and_a_gap_click_leaves_the_focus`,
 `halo_places_windows_and_the_calendar_like_floating`
 
@@ -2715,7 +2715,7 @@ Date: 2026-12-07 · Source: `crates/alpheus-sources-dbus/src/dbus/charge/mod.rs`
 
 The Super+X panel needs half a row and small gaps, which blank grid rows are too big for. Rows and shapes carry a vertical nudge in eighths of a row, rounded once for both the painter and the hit test so a click lands on what is drawn under it; a `Look` on the `Sheet` keeps the launcher's modes on today's drawing, and the card, whose rows would inherit the gaps, is an overlay. The details are on the feature page.
 
-Date: 2026-12-07 · Source: `the_launcher_s_modes_keep_every_nudge_at_zero`, `every_drawn_tool_is_hit_where_it_is_painted` (`crates/alpheus-launcher/src/view/panel_tests.rs`); `painter/tests/nudge.rs`
+Date: 2026-12-07 · Source: `the_launcher_s_modes_keep_every_nudge_at_zero`, `every_drawn_tool_is_hit_where_it_is_painted` (`crates/alpheus-launcher/src/view/panel_tests.rs`); `paint/tests/nudge.rs`
 
 ### The daemon's code is a folder per feature
 
@@ -2735,7 +2735,7 @@ Date: 2026-12-11 · Source: `no_function_is_longer_than_its_ceiling`, `the_long_
 
 ### What the battery's move settled about the layout
 
-The battery was the first feature moved, and it corrected the rules written before it. Its tests are a child module of the file they test, inline or in that file's folder (`crates/alpheus-bar/src/segments/battery/tests.rs`), because a child module reaches its parent's private items, where a test beside the feature would force them `pub`. `App`'s field for a feature is typed with its full `crate::features::` path, because that is how `a_feature_s_object_is_not_counted` tells it from a field the ratchet must count. A method that needs the link, the tray or the bubbles (`battery_deliver` gives an alert to the notification server) stays on `App`, in the feature's `app.rs` beside the object, because moving it would make the object hold the server. A file that leaves a folder a guardrail scans by prefix joins the scan by name or by its new folder, because a moved file that no list names escapes the rule it was under; a guard that cannot find its file fails instead of skipping it. A tap shared by several features (`ChargeTap`) stays in `sources/`, with `Msg::Battery` and `Bar.battery` in `state.rs`, because they are the machinery and the state the others use, not the feature's.
+The battery was the first feature moved, and it corrected the rules written before it. Its tests are a child module of the file they test, inline or in that file's folder (`crates/alpheus-bar/src/layout/tests/battery.rs`), because a child module reaches its parent's private items, where a test beside the feature would force them `pub`. `App`'s field for a feature is typed with its full `crate::features::` path, because that is how `a_feature_s_object_is_not_counted` tells it from a field the ratchet must count. A method that needs the link, the tray or the bubbles (`battery_deliver` gives an alert to the notification server) stays on `App`, in the feature's `app.rs` beside the object, because moving it would make the object hold the server. A file that leaves a folder a guardrail scans by prefix joins the scan by name or by its new folder, because a moved file that no list names escapes the rule it was under; a guard that cannot find its file fails instead of skipping it. A tap shared by several features (`ChargeTap`) stays in `sources/`, with `Msg::Battery` and `Bar.battery` in `state.rs`, because they are the machinery and the state the others use, not the feature's.
 
 Why write it down: the next feature to move follows the battery, and a rule that the pilot bent without a word would be bent again, or checked against the wrong thing.
 

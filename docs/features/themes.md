@@ -353,10 +353,10 @@ In the daemon:
   (where the bands are), a surface (how the band is filled) and a decoration (what is drawn on or
   between the groups). Consumers match on a part, never on a name. The parts are not `theme.toml`
   keys: only the 23 names are.
-- `painter/blocks.rs`: the `islands` pass (each group a rounded `pill_bg` block with a 1 px border,
+- `paint/styles/blocks.rs`: the `islands` pass (each group a rounded `pill_bg` block with a 1 px border,
   inset 2 px from the bar's top and bottom), the `pills` fill and its text colour (`pills`'
   table), and the premultiplied pixel helpers the other passes share.
-- `painter/powerline.rs`, `roundcaps.rs`, `floating.rs`, `halo.rs`, `split.rs`, `surfaces.rs`,
+- `paint/styles/powerline.rs`, `roundcaps.rs`, `floating.rs`, `halo.rs`, `split.rs`, `surfaces.rs`,
   `decorations.rs`: the arrows, the round caps, the floating band and its shadow, the glow, the
   silhouettes of the split shapes, the band surfaces (ghost, gradient, stripe, fade, raised) and
   the decorations of the band styles (capsules, rails, wells, chips, dots, brackets, dividers).
@@ -384,7 +384,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   presets stay read-only data.
 - `the_theme_and_camera_watches_only_read` (`tests/guardrails.rs`): `watch/mod.rs` and `inotify.rs` never
   write, create or remove a file, and no other file of the daemon names inotify.
-- **The styles** (`painter/*_tests.rs`, `theme/settings/tests.rs`, `placement.rs`, `layout/tests.rs`,
+- **The styles** (`paint/*_tests.rs`, `theme/settings/tests.rs`, `placement.rs`, `layout/tests/layout.rs`,
   `background.rs`): the tests walk `BarStyle::ALL`, so a new style is covered by them without a line
   of its own.
   - `every_style_is_read_and_flat_is_the_default`, `translucent_is_no_longer_a_name`,

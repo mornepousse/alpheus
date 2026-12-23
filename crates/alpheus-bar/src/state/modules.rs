@@ -6,8 +6,8 @@
 //! press toggles, whether that popup needs the quick panel, and the sources the module asks for
 //! (`Needs`, read by `startup::wanted`). Adding a module: a `ModuleId` variant (`config.rs`), one
 //! row here, its place in `layout::REMOVAL` if a narrow bar may drop it, a segment in
-//! `segments/mod.rs`, a row of `popup::POPUPS` if it has a popup, and a `Needs` flag if it brings a
-//! source. The clicks stay `match`es in `actions.rs`, because their arms hold logic, not data.
+//! `layout/segments.rs`, a row of `popup::POPUPS` if it has a popup, and a `Needs` flag if it brings a
+//! source. The clicks stay `match`es in `input/actions.rs`, because their arms hold logic, not data.
 //!
 //! Never:
 //! - let a module cost anything while it is not in `modules`: `Needs` is what keeps its source
@@ -78,7 +78,7 @@ pub struct ModuleSpec {
     pub popup_needs_quick: bool,
     /// The sources the module asks for.
     pub needs: Needs,
-    /// The one-line text shown after a rest of the pointer on the module (`tooltips/mod.rs`); None for
+    /// The one-line text shown after a rest of the pointer on the module (`input/tooltips.rs`); None for
     /// the modules with no tooltip, whose cells then arm no hover.
     pub tooltip: Option<fn(&Bar) -> Option<String>>,
 }

@@ -82,7 +82,7 @@ The counts come from two places, joined in one total.
   subscribes if wanted, and follows `NameOwnerChanged` and `PropertiesChanged`.
 - `features/failed/mod.rs` is the pure part: `total` (the sum), `Notice` (when the notice goes), `incoming`
   (the notification), `notice_wanted`.
-- The bar draws the module in `segments/mod.rs` (`failed`) and gives it its row in `modules/mod.rs`.
+- The bar draws the module in `layout/segments.rs` (`failed`) and gives it its row in `state/modules.rs`.
 
 **The path of one change.** The D-Bus thread reads the system count and mails `Msg::Units`, then
 `Msg::UnitsRead`. `on_bar_message` (`startup/route/mod.rs`) gives the message to the hooks, then calls

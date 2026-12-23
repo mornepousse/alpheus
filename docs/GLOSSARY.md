@@ -137,7 +137,7 @@ modules.
 
 ### Needs
 
-The `Needs` bit flags in `modules/mod.rs`: the sources a module asks for. `startup::wanted` reads them
+The `Needs` bit flags in `state/modules.rs`: the sources a module asks for. `startup::wanted` reads them
 from the `modules` list, so a module that is not listed starts nothing.
 
 ### Night light

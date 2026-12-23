@@ -294,7 +294,7 @@ xargs wc -l`; the second figure leaves the test files out):
 | `watch/` | 1 225 (627) | the theme's hot reload: one inotify descriptor on the loop; it repaints `App`'s surfaces |
 | `sources/` | 501 (84) | starting the compositor's session thread and describing the session; the readers themselves are in the L3 crates |
 | `appearance/` | 371 (183) | the portal's light or dark preference, followed on the session connection |
-| `bar_pointer.rs` | 45 | the glue between the seat's pointer event and the band's geometry (`alpheus_bar::pointer`) |
+| `bar_pointer.rs` | 45 | the glue between the seat's pointer event and the band's geometry (`alpheus_bar::input::pointer`) |
 | `lock.rs` | 107 | one daemon at a time: the `flock` |
 | `lib.rs`, `main.rs` | 34 | the modules' list and the entry point |
 
@@ -625,7 +625,7 @@ checked". Their figures only go down.
 |---|---|---|
 | [Automatic behaviours](features/auto.md) | `crates/alpheus-shield/src/auto/` | `features/auto/` (with `gamma/`, `the one file that speaks `zwlr_gamma_control_v1`)` |
 | [Bar](features/bar.md), [keyboard](features/keyboard.md), [themes](features/themes.md) | `crates/alpheus-bar/src/` | `wayland/`, `bar_pointer.rs`, `appearance/` |
-| Battery (the alert, the chip, the panel, the charge limit) | `crates/alpheus-status/src/battery/`, `crates/alpheus-bar/src/segments/battery/`, `crates/alpheus-quick/src/model/battery/`, `crates/alpheus-sources-dbus/src/dbus/charge/` | `features/battery/` |
+| Battery (the alert, the chip, the panel, the charge limit) | `crates/alpheus-status/src/battery/`, `crates/alpheus-bar/src/layout/battery.rs`, `crates/alpheus-quick/src/model/battery/`, `crates/alpheus-sources-dbus/src/dbus/charge/` | `features/battery/` |
 | [Calendar](features/calendar.md) | `crates/alpheus-popups/src/calendar/` | `features/calendar/` |
 | [Captures](features/captures.md) | `crates/alpheus-captures/src/model/` | `features/captures/` |
 | [Clipboard](features/clipboard.md) | `crates/alpheus-launcher-kit/src/clipboard/` | `features/clipboard/` |
@@ -667,7 +667,7 @@ each crate's `AGENTS.md` names the files to read first and the tests that guard 
     loop. The panic hook is installed before any thread starts
     (`the_panic_hook_is_installed_before_anything_else`).
   - `startup/wanted.rs` turns the configured modules into what must start. A module's row of
-    `MODULES` (`crates/alpheus-bar/src/modules/mod.rs`) carries its `Needs` flags
+    `MODULES` (`crates/alpheus-bar/src/state/modules.rs`) carries its `Needs` flags
     (`crates/alpheus-config/src/config/needs.rs`); a module that is not shown starts no thread,
     child, timer or connection.
   - `startup/route/mod.rs` is the fan-out of one bar message: `on_bar_message` walks `FEED_ORDER`,
@@ -714,7 +714,7 @@ calloop timer at the earliest deadline while there is one, none otherwise.
 
 The order is state, then grid, then painter, and only the last one knows pixels.
 
-1. **State.** `Bar` (`crates/alpheus-bar/src/state.rs`) holds what the sources said and nothing
+1. **State.** `Bar` (`crates/alpheus-bar/src/state/mod.rs`) holds what the sources said and nothing
    else. `Bar::apply` stores one message and says whether it changed anything.
 2. **One redraw per pass.** `on_message` (`startup/feed.rs`) applies a message and only raises the
    `dirty` flag. `main_loop` calls `after_dispatch` once after each dispatch; it redraws if the
@@ -724,7 +724,7 @@ The order is state, then grid, then painter, and only the last one knows pixels.
    [segment](GLOSSARY.md#segment), and the layout writes a `Grid` of cells, click zones and
    [blocks](GLOSSARY.md#block). The grid is the tested object. A grid equal to the last one drawn
    on that output stops here.
-4. **Painter.** `paint_bar` (`crates/alpheus-bar/src/painter/mod.rs`) copies the grid into a
+4. **Painter.** `paint_bar` (`crates/alpheus-bar/src/paint/mod.rs`) copies the grid into a
    shared-memory buffer with cosmic-text, from the theme's roles; `draw` then commits it.
 
 [`tour.md`](tour.md) walks these steps for one battery change.
