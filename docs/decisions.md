@@ -1282,7 +1282,7 @@ Status: awaiting confirmation at the trial
 A session button (lock, log out, and reboot or power off after the second activation) closes the panel
 once its command is spawned. Why is not recorded.
 
-Date: 2026-10-11 · Source: test `reboot_and_power_off_ask_first_and_the_question_expires` (`crates/alpheus-quick/src/model/tests/mod.rs`); `Quick::activate`
+Date: 2026-10-11 · Source: test `reboot_and_power_off_ask_first_and_the_question_expires` (`crates/alpheus-quick/src/panel/tests/quick.rs`); `Quick::activate`
 
 Status: awaiting confirmation at the trial
 
@@ -1403,7 +1403,7 @@ required") does not fail because of it; when its attempt fails, the reason is th
 `the connection may need a secret` instead of `the activation failed`, and `More…` is the way.
 `GetSecrets` is never called.
 
-Date: 2026-11-15 · Source: test `the_attempt_connects_or_fails` (the hedged reason `NEEDS_SECRET`, `crates/alpheus-quick/src/model/vpn/mod.rs`); headless `quick_vpn_the_verb_opens_the_detail_and_enter_brings_a_profile_up_then_down`
+Date: 2026-11-15 · Source: test `the_attempt_connects_or_fails` (the hedged reason `NEEDS_SECRET`, `crates/alpheus-quick/src/details/vpn.rs`); headless `quick_vpn_the_verb_opens_the_detail_and_enter_brings_a_profile_up_then_down`
 
 Status: awaiting confirmation at the trial: does `nmcli connection up` find the VPNs' stored secrets without `--ask`?
 
@@ -2151,7 +2151,7 @@ tests. The state is read from sysfs when the panel opens and 300 ms after a radi
 `/dev/rfkill` fd, watch or thread. A radio held off by a kill switch does not count, and when every
 one is, the row says `hard blocked` and does nothing.
 
-Date: 2026-11-27 · Source: test `airplane_toggle_runs_one_rfkill_for_the_three_types_and_nothing_when_hard_blocked` (`crates/alpheus-quick/src/model/tests/airplane.rs`), `airplane_state_from_sysfs` (`rfkill.rs`), `every_quick_command_stays_on_the_allowlist` (`tests/guardrails_quick.rs`), `quick::the_radio_rows_send_their_commands_and_leave_the_loop_at_rest` (`tests/headless_session/quick.rs`); spec `docs/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decisions 1 and 2)
+Date: 2026-11-27 · Source: test `airplane_toggle_runs_one_rfkill_for_the_three_types_and_nothing_when_hard_blocked` (`crates/alpheus-quick/src/panel/tests/airplane.rs`), `airplane_state_from_sysfs` (`rfkill.rs`), `every_quick_command_stays_on_the_allowlist` (`tests/guardrails_quick.rs`), `quick::the_radio_rows_send_their_commands_and_leave_the_loop_at_rest` (`tests/headless_session/quick.rs`); spec `docs/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decisions 1 and 2)
 
 ### The keyboard backlight steps through the device's own levels, and 0 is allowed
 
@@ -2162,7 +2162,7 @@ A 5 % step like the screen's would move nothing on a keyboard with two lit level
 screen, which the panel never sets below 1 % (a black screen leaves no way back), 0 is allowed: an
 unlit keyboard is a normal state, and the screen still shows the row to light it again.
 
-Date: 2026-11-27 · Source: tests `kbd_backlight_steps_by_level_or_by_percent` (`kbd_backlight.rs`), `kbd_backlight_keys_clicks_and_the_wheel_ask_the_leds_class_command` (`crates/alpheus-quick/src/model/tests/kbd_backlight.rs`), `quick::the_radio_rows_send_their_commands_and_leave_the_loop_at_rest` (`tests/headless_session/quick.rs`); spec `docs/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decision 3)
+Date: 2026-11-27 · Source: tests `kbd_backlight_steps_by_level_or_by_percent` (`kbd_backlight.rs`), `kbd_backlight_keys_clicks_and_the_wheel_ask_the_leds_class_command` (`crates/alpheus-quick/src/panel/tests/kbd_backlight.rs`), `quick::the_radio_rows_send_their_commands_and_leave_the_loop_at_rest` (`tests/headless_session/quick.rs`); spec `docs/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decision 3)
 
 ### The bar shows the fullest disk, the popup one block per path
 

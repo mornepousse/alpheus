@@ -625,7 +625,7 @@ checked". Their figures only go down.
 |---|---|---|
 | [Automatic behaviours](features/auto.md) | `crates/alpheus-shield/src/auto/` | `features/auto/` (with `gamma/`, `the one file that speaks `zwlr_gamma_control_v1`)` |
 | [Bar](features/bar.md), [keyboard](features/keyboard.md), [themes](features/themes.md) | `crates/alpheus-bar/src/` | `wayland/`, `bar_pointer.rs`, `appearance/` |
-| Battery (the alert, the chip, the panel, the charge limit) | `crates/alpheus-status/src/battery/`, `crates/alpheus-bar/src/layout/battery.rs`, `crates/alpheus-quick/src/model/battery/`, `crates/alpheus-sources-dbus/src/dbus/charge/` | `features/battery/` |
+| Battery (the alert, the chip, the panel, the charge limit) | `crates/alpheus-status/src/battery/`, `crates/alpheus-bar/src/layout/battery.rs`, `crates/alpheus-quick/src/details/battery.rs`, `crates/alpheus-sources-dbus/src/dbus/charge/` | `features/battery/` |
 | [Calendar](features/calendar.md) | `crates/alpheus-popups/src/calendar/` | `features/calendar/` |
 | [Captures](features/captures.md) | `crates/alpheus-captures/src/model/` | `features/captures/` |
 | [Clipboard](features/clipboard.md) | `crates/alpheus-launcher-kit/src/clipboard/` | `features/clipboard/` |
@@ -643,7 +643,7 @@ checked". Their figures only go down.
 | [Portal](features/network.md) | `crates/alpheus-notify/src/portal/` | `features/portal/` |
 | [Power menu](features/power.md) | `crates/alpheus-popups/src/power/`, `crates/alpheus-sources-dbus/src/dbus/power.rs` | `features/power/` |
 | [Privacy](features/privacy.md) | `crates/alpheus-status/src/privacy/`, `crates/alpheus-sources/src/pipewire/` | `features/privacy/` |
-| [Quick settings](features/quick-settings.md), Wi-Fi, Bluetooth, VPN | `crates/alpheus-quick/src/model/` | `features/quick/` |
+| [Quick settings](features/quick-settings.md), Wi-Fi, Bluetooth, VPN | `crates/alpheus-quick/src/` | `features/quick/` |
 | [Resources](features/resources.md) | `crates/alpheus-popups/src/resources/`, `crates/alpheus-sources/src/resources/` | `features/resources/` |
 | [Settings](features/settings.md) | `crates/alpheus-settings/src/settings/` | `features/settings/` |
 | [Shield](features/shield.md) | `crates/alpheus-shield/src/shield/` | `features/shield/` |

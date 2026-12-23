@@ -208,7 +208,7 @@ start), never as its command or its name, which can name the user.
   re-syncs it after every tick, and the menu's countdown is held by the menu's `Power` only, never
   by a field of `App` nor in any other file (`guardrails_power.rs`).
 - `the_panels_countdown_lives_in_the_quick_files_only`: the quick panel's own countdown (`Counting`,
-  the `Quick::ticking` field) is named in `features/quick/mod.rs` and `crates/alpheus-quick/src/model/keys.rs` only,
+  the `Quick::ticking` field) is named in `features/quick/mod.rs` and `crates/alpheus-quick/src/panel/quick/keys.rs` only,
   `App` holds neither, and the wiring logs its start and cancel with the menu's fixed lines.
 - `the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry`: the popup's `closed` hook releases
   the timer, a repaint re-syncs it, and the only command spawned is the row's own (a fixed row's
