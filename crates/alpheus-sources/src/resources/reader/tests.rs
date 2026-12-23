@@ -1,10 +1,11 @@
+use super::stat_fs::StatFs;
 use super::*;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-const STAT_A: &str = include_str!("../../tests/fixtures/proc-stat-a.txt");
-const STAT_B: &str = include_str!("../../tests/fixtures/proc-stat-b.txt");
-const MEMINFO: &str = include_str!("../../tests/fixtures/proc-meminfo.txt");
+const STAT_A: &str = include_str!("../../../tests/fixtures/proc-stat-a.txt");
+const STAT_B: &str = include_str!("../../../tests/fixtures/proc-stat-b.txt");
+const MEMINFO: &str = include_str!("../../../tests/fixtures/proc-meminfo.txt");
 
 fn refuse(_: &Path) -> Option<FsBlocks> {
     panic!("statvfs read for an item not in show")
@@ -457,8 +458,8 @@ fn the_reader_reads_the_total_with_memory_only() {
     assert_eq!(r.sample().memory_total, None);
 }
 
-const NET_A: &str = include_str!("../../tests/fixtures/proc-net-dev-a.txt");
-const NET_B: &str = include_str!("../../tests/fixtures/proc-net-dev-b.txt");
+const NET_A: &str = include_str!("../../../tests/fixtures/proc-net-dev-a.txt");
+const NET_B: &str = include_str!("../../../tests/fixtures/proc-net-dev-b.txt");
 
 const ROUTE_HEAD: &str = "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n";
 const ROUTE_ETH0: &str = "eth0\t00000000\t0102A8C0\t0003\t0\t0\t100\t00000000\t0\t0\t0\n";

@@ -2,6 +2,15 @@
 
 use super::*;
 
+/// hwmon drivers of a CPU, by preference: Intel's package, AMD's Tdie/Tctl…
+pub(super) const HWMON: [&str; 4] = ["coretemp", "k10temp", "zenpower", "cpu_thermal"];
+
+/// Thermal zones of a CPU, by preference.
+pub(super) const ZONES: [&str; 5] = ["x86_pkg_temp", "TCPU", "cpu-thermal", "cpu_thermal", "acpitz"];
+
+/// hwmon drivers of a GPU, by preference.
+pub(super) const GPU_HWMON: [&str; 5] = ["amdgpu", "nouveau", "i915", "xe", "nvidia"];
+
 pub(super) fn first_line(path: &Path) -> Option<String> {
     let mut line = String::new();
     BufReader::new(File::open(path).ok()?).read_line(&mut line).ok()?;
@@ -13,12 +22,6 @@ pub fn read_temperature(path: &Path) -> Option<i16> {
     let milli: i64 = first_line(path)?.parse().ok()?;
     i16::try_from((milli as f64 / 1000.0).round() as i64).ok()
 }
-
-/// hwmon drivers of a CPU, by preference: Intel's package, AMD's Tdie/Tctl…
-pub(super) const HWMON: [&str; 4] = ["coretemp", "k10temp", "zenpower", "cpu_thermal"];
-
-/// Thermal zones of a CPU, by preference.
-pub(super) const ZONES: [&str; 5] = ["x86_pkg_temp", "TCPU", "cpu-thermal", "cpu_thermal", "acpitz"];
 
 pub(super) fn entries(dir: &Path) -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = std::fs::read_dir(dir).map(|d| d.flatten().map(|e| e.path()).collect()).unwrap_or_default();
@@ -49,9 +52,6 @@ pub(super) fn hwmon_list(root: &Path) -> Vec<(String, PathBuf)> {
         .filter(|(_, p)| p.exists())
         .collect()
 }
-
-/// hwmon drivers of a GPU, by preference.
-pub(super) const GPU_HWMON: [&str; 5] = ["amdgpu", "nouveau", "i915", "xe", "nvidia"];
 
 /// Every hwmon temperature file of the GPU named `hint`, or, empty, of the first driver of
 /// `GPU_HWMON` found. Never a thermal zone (none names a GPU reliably); several matches when

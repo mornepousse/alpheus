@@ -3,6 +3,18 @@
 
 use super::*;
 
+/// Filesystem types a `statvfs` could block on: served over the network, or an automount point
+/// (`autofs`), which a `statvfs` would mount there and then (a NAS share, on the loop). A
+/// `disk_mounts` path on one is never `statvfs`-ed, so a server that stops answering can never
+/// block the loop (docs/decisions.md, "Disks are read every `disk_interval` seconds, the last
+/// figures repeat between reads"). A local automount (systemd's `/boot`) shows — as well.
+pub(super) const NETWORK_FS: [&str; 14] =
+    ["nfs", "nfs4", "cifs", "smb3", "smbfs", "sshfs", "9p", "ceph", "glusterfs", "davfs", "afs", "lustre", "autofs", "fuse"];
+
+/// FUSE filesystems known to be local: every other `fuse.*` type (sshfs, rclone, gvfs…) counts as
+/// remote, as an unknown one could be served over the network.
+pub(super) const LOCAL_FUSE: [&str; 3] = ["fuse.gocryptfs", "fuse.cryfs", "fuse.encfs"];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NetCounters {
     pub rx: u64,
@@ -54,18 +66,6 @@ pub fn disk_percent(fs: FsBlocks) -> Option<u8> {
     }
     Some(((used * 100).div_ceil(denom)).min(100) as u8)
 }
-
-/// Filesystem types a `statvfs` could block on: served over the network, or an automount point
-/// (`autofs`), which a `statvfs` would mount there and then (a NAS share, on the loop). A
-/// `disk_mounts` path on one is never `statvfs`-ed, so a server that stops answering can never
-/// block the loop (docs/decisions.md, "Disks are read every `disk_interval` seconds, the last
-/// figures repeat between reads"). A local automount (systemd's `/boot`) shows — as well.
-pub(super) const NETWORK_FS: [&str; 14] =
-    ["nfs", "nfs4", "cifs", "smb3", "smbfs", "sshfs", "9p", "ceph", "glusterfs", "davfs", "afs", "lustre", "autofs", "fuse"];
-
-/// FUSE filesystems known to be local: every other `fuse.*` type (sshfs, rclone, gvfs…) counts as
-/// remote, as an unknown one could be served over the network.
-pub(super) const LOCAL_FUSE: [&str; 3] = ["fuse.gocryptfs", "fuse.cryfs", "fuse.encfs"];
 
 /// Whether a `statvfs` on a filesystem of type `fstype` (mountinfo's field after ` - `) could block.
 pub(super) fn remote_fs(fstype: &str) -> bool {

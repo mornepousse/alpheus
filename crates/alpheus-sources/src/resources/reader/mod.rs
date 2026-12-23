@@ -39,7 +39,9 @@
 //! See: docs/features/resources.md (the items, the ring and the graphs), docs/configuration.md
 //! (`[resources]`), docs/measurements.md (what a reading costs on the loop).
 
-use crate::system::{GpuBusy, NetRate, Sample};
+use crate::resources::gpu_busy::GpuBusy;
+use crate::resources::net_rate::NetRate;
+use crate::resources::sample::Sample;
 use alpheus_base::log::write as log;
 use alpheus_base::sys::FsBlocks;
 use alpheus_config::config::DISKS;
@@ -49,72 +51,24 @@ use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-mod gpu;
-mod net;
-mod temp;
+pub mod cpu_times;
+pub mod gpu;
+pub mod gpu_driver;
+mod gpu_usage;
+pub mod memory;
+pub mod net;
+pub mod roots;
+pub mod stat_fs;
+pub mod temp;
 
-pub use gpu::*;
-pub use net::*;
-pub use temp::*;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct CpuTimes {
-    pub busy: u64,
-    pub total: u64,
-}
-
-/// The aggregate line of /proc/stat: `cpu  user nice system idle iowait irq softirq steal …`.
-pub fn parse_stat(line: &str) -> Option<CpuTimes> {
-    let mut fields = line.split_whitespace();
-    if fields.next()? != "cpu" {
-        return None;
-    }
-    let v = fields.take(8).map(|x| x.parse::<u64>().ok()).collect::<Option<Vec<u64>>>()?;
-    if v.len() < 5 {
-        return None;
-    }
-    let total = v.iter().sum::<u64>();
-    Some(CpuTimes { busy: total.saturating_sub(v[3] + v[4]), total })
-}
-
-/// CPU use between two readings, rounded; None if the counters didn't move forward.
-pub fn cpu_percent(a: CpuTimes, b: CpuTimes) -> Option<u8> {
-    let dt = b.total.checked_sub(a.total).filter(|d| *d > 0)?;
-    let db = b.busy.checked_sub(a.busy)?;
-    Some(((db * 100 + dt / 2) / dt).min(100) as u8)
-}
-
-/// KiB in a GiB.
-const GIB_KB: u64 = 1024 * 1024;
-
-/// Memory in use, in tenths of GiB, rounded (shown as "10.5G"). Like htop
-/// (2026-10-06: RAM only, caches left out): MemTotal − MemFree −
-/// Buffers − (Cached + SReclaimable − Shmem). Shmem (tmpfs, shared buffers)
-/// sits inside Cached but cannot be reclaimed, so it stays counted as used;
-/// SReclaimable or Shmem absent (old kernels) count as 0. Without Buffers or
-/// Cached, MemTotal − MemAvailable, then MemTotal − MemFree (pre-3.14).
-pub fn parse_meminfo(text: &str) -> Option<u16> {
-    let field = |k: &str| field(text, k);
-    let total = field("MemTotal:").filter(|t| *t > 0)?;
-    let free_style = || {
-        let reclaimable = (field("Cached:")? + field("SReclaimable:").unwrap_or(0)).saturating_sub(field("Shmem:").unwrap_or(0));
-        Some(field("MemFree:")? + field("Buffers:")? + reclaimable)
-    };
-    let available = free_style().or_else(|| field("MemAvailable:")).or_else(|| field("MemFree:"))?;
-    let used = total.saturating_sub(available);
-    u16::try_from((used * 10 + GIB_KB / 2) / GIB_KB).ok()
-}
-
-/// The kB figure of a `/proc/meminfo` line.
-fn field(text: &str, key: &str) -> Option<u64> {
-    text.lines().find_map(|l| l.strip_prefix(key)?.trim().strip_suffix("kB")?.trim().parse::<u64>().ok())
-}
-
-/// Installed memory, in tenths of GiB, rounded.
-pub fn parse_mem_total(text: &str) -> Option<u16> {
-    let total = field(text, "MemTotal:").filter(|t| *t > 0)?;
-    u16::try_from((total * 10 + GIB_KB / 2) / GIB_KB).ok()
-}
+use cpu_times::{CpuTimes, cpu_percent, parse_stat};
+use gpu::*;
+use gpu_driver::GpuDriver;
+use gpu_usage::{GpuUsage, UsagePass};
+use memory::{parse_mem_total, parse_meminfo};
+use net::*;
+use roots::Roots;
+use temp::*;
 
 /// While the sensor list is empty (nothing matched `hint` yet, or no sensor
 /// at all), how many ticks to wait before scanning hwmon/thermal again:
@@ -124,17 +78,6 @@ pub fn parse_mem_total(text: &str) -> Option<u16> {
 /// pointless to repeat that often for a sensor that may never appear (a
 /// wrong `hint`, hardware without one).
 const RETRY_EMPTY_EVERY_TICKS: u32 = 30;
-
-/// `statvfs(3)`, injectable: tests never ask the real filesystem.
-pub type StatFs = fn(&Path) -> Option<FsBlocks>;
-
-/// Where the reader looks: `root` is "/" in the daemon and a temporary tree in tests, `home` the
-/// directory whose filesystem the disk figure measures (None: no figure), `statfs` the call.
-pub struct Roots {
-    pub root: PathBuf,
-    pub home: Option<PathBuf>,
-    pub statfs: StatFs,
-}
 
 /// Which temperature a `Sensor` follows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -184,14 +127,6 @@ pub struct Reader {
     /// When the disks were last read; None before the first pass that shows `disk`.
     disks_at: Option<Instant>,
     disk_interval: Duration,
-}
-
-/// Does `path` still canonicalise to the device `was` named when resolved?
-/// False both when `path` is gone (reboot, hot-unplug) and when it now
-/// points elsewhere (hwmon renumbering reusing that number for a different
-/// device): either way, the cached path can no longer be trusted.
-fn still_resolves(path: &Path, was: &Path) -> bool {
-    std::fs::canonicalize(path).is_ok_and(|now| now == was)
 }
 
 /// Whether an empty sensor list is worth a log line: the first time, or the
@@ -444,6 +379,14 @@ impl Reader {
         }
         sample
     }
+}
+
+/// Does `path` still canonicalise to the device `was` named when resolved?
+/// False both when `path` is gone (reboot, hot-unplug) and when it now
+/// points elsewhere (hwmon renumbering reusing that number for a different
+/// device): either way, the cached path can no longer be trusted.
+fn still_resolves(path: &Path, was: &Path) -> bool {
+    std::fs::canonicalize(path).is_ok_and(|now| now == was)
 }
 
 #[cfg(test)]
