@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab", "crates/alpheus-compositor", "crates/alpheus-sources", "crates/alpheus-sources-dbus", "crates/alpheus-session-bus", "crates/alpheus-bar", "crates/alpheus-displays", "crates/alpheus-popups", "crates/alpheus-status", "crates/alpheus-timer"]
+members = ["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab", "crates/alpheus-compositor", "crates/alpheus-sources", "crates/alpheus-sources-dbus", "crates/alpheus-session-bus", "crates/alpheus-bar", "crates/alpheus-displays", "crates/alpheus-popups", "crates/alpheus-status", "crates/alpheus-timer", "crates/alpheus-notify"]
 
 [workspace.package]
 version = "0.4.11"

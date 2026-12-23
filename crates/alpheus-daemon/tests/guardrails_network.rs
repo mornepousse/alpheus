@@ -94,7 +94,10 @@ fn portal_and_share_logs_carry_no_private_value() {
     let (mut files, mut seen) = (0, 0);
     for (name, text) in source_files() {
         // The feature's `[network]` table and its check are the config tree's file.
-        if !(name.starts_with("features/portal/") || name == "alpheus-config/config/network.rs") {
+        if !(name.starts_with("features/portal/")
+            || name.starts_with("alpheus-notify/portal/")
+            || name == "alpheus-config/config/network.rs")
+        {
             continue;
         }
         files += 1;

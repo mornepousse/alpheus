@@ -15,7 +15,9 @@
 //! notification's text is cleaned in one linear pass", "An unknown `replaces_id` is accepted as
 //! that id", "A rule is matched on the whole app name, any case").
 
+#[cfg(test)]
 use alpheus_bar::grid::text_width;
+#[cfg(test)]
 use alpheus_bar::icons;
 use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUrgency};
 use alpheus_sources::centre::{Centre, Wire};

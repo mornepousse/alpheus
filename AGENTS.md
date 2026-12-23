@@ -58,6 +58,11 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
 - `crates/alpheus-timer`: the focus timer's pure half (wave D): the model, its steps, the popup, the
   shutdown countdown and the lock screen's lookup, under `model/`. The glue stays in the daemon's
   `features/timer/app/`.
+- `crates/alpheus-notify`: a family of leaves (wave D), one module each: the notifications centre, its
+  text and the bubbles' rows (`notify/`), do-not-disturb (`dnd`), the failed-units notice (`failed/`),
+  the captive portal's machine (`portal/`), the configuration errors said once (`config_errors/`).
+  It links no bus crate: the centre's contract (`Centre`, `Wire`) is `alpheus-sources`'s. The glue,
+  the server's aliases and `notify/panel/` stay in the daemon's `features/<name>/`.
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.
 - `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): layer-shell through

@@ -345,11 +345,12 @@ fn the_notification_rules_log_nothing() {
             ),
         ],
         [
+            "alpheus-notify/notify/mod.rs",
             "features/notify/mod.rs",
-            "features/notify/text.rs",
+            "alpheus-notify/notify/text.rs",
             "alpheus-status/battery/mod.rs",
-            "features/notify/bubbles.rs",
-            "features/dnd/mod.rs",
+            "alpheus-notify/notify/bubbles.rs",
+            "alpheus-notify/dnd.rs",
             "features/notify/service/mod.rs",
             "features/notify/service/types.rs",
             "features/notify/service/click.rs",
@@ -2293,33 +2294,7 @@ fn the_notification_server_has_no_panicking_path() {
     let files = source_files();
     let text =
         |name: &str| files.iter().find(|(p, _)| relative_path(p) == name).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{name}"));
-    for name in listed(
-        "features/notify",
-        &[],
-        [
-            "features/notify/mod.rs",
-            "features/notify/text.rs",
-            "alpheus-session-bus/session_bus/notifications/mod.rs",
-            "features/notify/app.rs",
-            "features/dnd/mod.rs",
-            "features/dnd/app/mod.rs",
-            "features/notify/bubbles.rs",
-            "features/notify/bubbles_surface.rs",
-            "features/notify/bubble_ctx.rs",
-            "features/notify/panel/mod.rs",
-            "features/notify/panel_app.rs",
-            "features/notify/service/mod.rs",
-            "features/notify/service/types.rs",
-            "features/notify/service/click.rs",
-            "features/notify/service/changed.rs",
-            "alpheus-status/battery/mod.rs",
-            "features/battery/app/mod.rs",
-            "alpheus-base/state_file.rs",
-            "alpheus-session-bus/session_bus/codec/mod.rs",
-            "alpheus-session-bus/session_bus/codec/menu.rs",
-            "alpheus-session-bus/session_bus/codec/signal.rs",
-        ],
-    ) {
+    for name in listed("features/notify", &[], files::NOTIFY_NO_PANIC) {
         let t = text(name);
         assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");
     }

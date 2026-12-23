@@ -1,7 +1,9 @@
 //! What the notify feature does with a notification's text beyond the decoder's clamp
 //! (`alpheus-sources`, `clamp.rs`): the glyph of a category and the name of an app.
 
-use super::*;
+use super::{CHAT, DEVICE, DOWNLOAD, EMAIL, NETWORK};
+use alpheus_bar::grid::text_width;
+use alpheus_bar::icons;
 
 pub use alpheus_sources::clamp::{action, app_text, body_text, cap_bytes, hint_text, strip_markup, summary_text};
 

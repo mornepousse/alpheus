@@ -47,6 +47,7 @@ pub const MOVED: &[&str] = &[
     "alpheus-popups",
     "alpheus-status",
     "alpheus-timer",
+    "alpheus-notify",
 ];
 
 /// Every `.rs` file of the daemon's `src/`, then every one of each `MOVED` crate's `src/`, with its
@@ -167,6 +168,35 @@ pub fn common_sources(names: &[&str]) -> Vec<(String, String)> {
     let read = |n: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n));
     names.iter().map(|n| (format!("alpheus-common/{n}"), read(n).unwrap_or_else(|e| panic!("{n}: {e}")))).collect()
 }
+
+/// The notification server's production files that hold no panicking call
+/// (`the_notification_server_has_no_panicking_path`): the model in `alpheus-notify`, the glue in the
+/// daemon, the server and its codec on the session bus.
+#[allow(dead_code)]
+pub const NOTIFY_NO_PANIC: [&str; 22] = [
+    "alpheus-notify/notify/mod.rs",
+    "features/notify/mod.rs",
+    "alpheus-notify/notify/text.rs",
+    "alpheus-session-bus/session_bus/notifications/mod.rs",
+    "features/notify/app.rs",
+    "alpheus-notify/dnd.rs",
+    "features/dnd/app/mod.rs",
+    "alpheus-notify/notify/bubbles.rs",
+    "features/notify/bubbles_surface.rs",
+    "features/notify/bubble_ctx.rs",
+    "features/notify/panel/mod.rs",
+    "features/notify/panel_app.rs",
+    "features/notify/service/mod.rs",
+    "features/notify/service/types.rs",
+    "features/notify/service/click.rs",
+    "features/notify/service/changed.rs",
+    "alpheus-status/battery/mod.rs",
+    "features/battery/app/mod.rs",
+    "alpheus-base/state_file.rs",
+    "alpheus-session-bus/session_bus/codec/mod.rs",
+    "alpheus-session-bus/session_bus/codec/menu.rs",
+    "alpheus-session-bus/session_bus/codec/signal.rs",
+];
 
 #[cfg(test)]
 mod tests {

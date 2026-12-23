@@ -10,3 +10,10 @@
 "features/timer/popup/mod.rs" => "alpheus-timer/model/popup/mod.rs"
 "features/timer/shutdown/mod.rs" => "alpheus-timer/model/shutdown/mod.rs"
 "features/timer/steps.rs" => "alpheus-timer/model/steps.rs"
+# alpheus-notify: the family's models; a test of the centre names the failed notice, its sibling's, by the crate's path.
+"features/notify/mod.rs" => "alpheus-notify/notify/mod.rs"
+"features/notify/text.rs" => "alpheus-notify/notify/text.rs"
+"features/notify/bubbles.rs" => "alpheus-notify/notify/bubbles.rs"
+"features/notify/tests/" => "alpheus-notify/notify/tests/"
+"features/dnd/mod.rs" => "alpheus-notify/dnd.rs"
+crate::features::failed::incoming => crate::failed::incoming
