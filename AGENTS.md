@@ -63,6 +63,11 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
   the captive portal's machine (`portal/`), the configuration errors said once (`config_errors/`).
   It links no bus crate: the centre's contract (`Centre`, `Wire`) is `alpheus-sources`'s. The glue,
   the server's aliases and `notify/panel/` stay in the daemon's `features/<name>/`.
+- `crates/alpheus-shield`: a family of two leaves (wave D), one module each: Shield mode's model, its
+  worker and the USB listing (`shield/`), and the automatic behaviours' machines (`auto/`: power
+  saving, Shield on an untrusted Wi-Fi, smart audio, the night light). It links no bus crate: the
+  uplink's model is `alpheus-sources`'s. The glue (`shield/app/`, `auto/app/`) and the gamma controls
+  (`auto/gamma/`) stay in the daemon's `features/<name>/`.
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.
 - `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): layer-shell through

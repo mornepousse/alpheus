@@ -17,3 +17,8 @@
 "features/notify/tests/" => "alpheus-notify/notify/tests/"
 "features/dnd/mod.rs" => "alpheus-notify/dnd.rs"
 crate::features::failed::incoming => crate::failed::incoming
+# alpheus-shield: Shield mode's model, worker and USB listing; the automatic behaviours' machines.
+"features/shield/mod.rs" => "alpheus-shield/shield/mod.rs"
+"features/shield/run/mod.rs" => "alpheus-shield/shield/run/mod.rs"
+"features/shield/usb/mod.rs" => "alpheus-shield/shield/usb/mod.rs"
+crate::features::shield::usb => crate::shield::usb

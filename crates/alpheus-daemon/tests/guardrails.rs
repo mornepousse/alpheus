@@ -977,20 +977,23 @@ fn only_the_runners_capture_and_never_through_a_shell() {
         let prod = production_code(&t);
         if prod.contains(".capture(") {
             assert!(
-                matches!(name.as_str(), "features/launcher/sources.rs" | "features/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"),
+                matches!(
+                    name.as_str(),
+                    "features/launcher/sources.rs" | "alpheus-shield/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"
+                ),
                 ".capture( in {name}: it blocks"
             );
         }
         // `run_silent` waits with no bound of its own: the Shield worker's thread alone (and the delegate).
         if prod.contains(".run_silent(") {
             assert!(
-                matches!(name.as_str(), "features/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"),
+                matches!(name.as_str(), "alpheus-shield/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"),
                 ".run_silent( in {name}: it blocks"
             );
         }
         if name == "features/launcher/sources.rs" {
             runner = Some(prod);
-        } else if name == "features/shield/run/mod.rs" {
+        } else if name == "alpheus-shield/shield/run/mod.rs" {
             shield = Some(prod);
         }
     }
@@ -1227,7 +1230,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // command or read runs (one action slot and one read slot, each held until the worker's
         // report), and its one DeadlineTimer, built in `ShieldApp::new`: armed only while a
         // switch waits for its flag (the 5 s grace or the 60 s bound).
-        ("features/shield/run/mod.rs", "thread::Builder", 1),
+        ("alpheus-shield/shield/run/mod.rs", "thread::Builder", 1),
         ("features/shield/app/mod.rs", "Timer::", 1),
         // A capture's worker: the short-lived `alpheus-capture` thread that cuts, encodes and copies or saves one frame,
         // started when the frame arrives and ending with its report (one capture at a time).

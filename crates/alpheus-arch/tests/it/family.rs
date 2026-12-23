@@ -7,7 +7,7 @@
 use crate::source::{closing_brace, find_word, is_test_file, mask, read, root, rust_files};
 
 /// The crates that hold several leaves, one per top-level module.
-const FAMILIES: &[&str] = &["alpheus-popups", "alpheus-status", "alpheus-notify"];
+const FAMILIES: &[&str] = &["alpheus-popups", "alpheus-status", "alpheus-notify", "alpheus-shield"];
 
 /// The top-level modules of a crate: the `pub mod <name>;` lines of its `lib.rs`.
 fn modules(lib: &str) -> Vec<String> {

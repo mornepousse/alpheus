@@ -64,3 +64,5 @@ for name in listed( "features/notify", &[], [ "alpheus-notify/notify/mod.rs", "a
 "alpheus-notify/notify/mod.rs", "alpheus-notify/notify/text.rs", "alpheus-status/battery/mod.rs", => "alpheus-notify/notify/mod.rs", "features/notify/mod.rs", "alpheus-notify/notify/text.rs", "alpheus-status/battery/mod.rs",
 # The portal's log guard reads the machine in alpheus-notify beside the glue left in the daemon.
 if !(name.starts_with("features/portal/") || name == "alpheus-config/config/network.rs") { => if !(name.starts_with("features/portal/") || name.starts_with("alpheus-notify/portal/") || name == "alpheus-config/config/network.rs") {
+# alpheus-shield: the automatic behaviours' log guard reads the machines in alpheus-shield beside the glue left in the daemon.
+if !name.starts_with("features/auto/") && name != "alpheus-sources-dbus/dbus/uplink/mod.rs" { => if !(name.starts_with("features/auto/") || name.starts_with("alpheus-shield/auto/") || name == "alpheus-sources-dbus/dbus/uplink/mod.rs") {
