@@ -111,7 +111,12 @@ pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_clock_rechecks_a_timed_dnd",
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_dnd_tick_fires_before_checking",
     "test:crates/alpheus-daemon/src/startup/tests.rs::a_compositor_event_or_a_resources_tick_resets_the_clock",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::the_apps_pass_applies_the_bars_clock_with_a_compositor_message",
 ]
+missing = ["a_compositor_message_also_applies_the_clock"]
+until = "E"
+moves = "F"
+why = "the pins hold the bar's clock only. On a compositor message the App re-checks neither the timed do-not-disturb nor the focus timer: the clock tick and their own deadlines do. The test needs App, which needs a compositor, and the re-check there is a behaviour the owner decides (2026-12-23)"
 
 [[rule]]
 id = "R-14"
