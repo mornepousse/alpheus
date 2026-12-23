@@ -1,0 +1,21 @@
+//! `DiagResult`, what a Diag read gave.
+
+use crate::backends::{BResult, CheckResult, JournalRead};
+use crate::diagnostics::analyze::Blame;
+use crate::diagnostics::crashes::Crash;
+use crate::diagnostics::query::Scope;
+use crate::diagnostics::show::Restarts;
+
+/// The answer to a `DiagRead`, of the same shape.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DiagResult {
+    Restarts { system: BResult<Vec<Restarts>>, user: BResult<Vec<Restarts>> },
+    Crashes(BResult<Vec<Crash>>),
+    BootTime(BResult<String>),
+    Checks(Vec<CheckResult>),
+    ServiceUnits(BResult<Vec<(Scope, String)>>),
+    Journal(BResult<JournalRead>),
+    JournalReadable(bool),
+    BootReport { blame: BResult<Vec<Blame>>, chain: BResult<Vec<String>> },
+    Report(String),
+}

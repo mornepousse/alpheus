@@ -2,9 +2,9 @@
 //! to answer (rendering never waits for any tool).
 
 use alpheus_center::app::run::build_app;
-use alpheus_center::app::worker;
 use alpheus_center::backends::Backends;
 use alpheus_center::exec::fake::FakeExecutor;
+use alpheus_center::run::worker;
 use alpheus_center::state::tab::Tab;
 use alpheus_center::ui;
 use ratatui::Terminal;

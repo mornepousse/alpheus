@@ -15,8 +15,8 @@
 
 use super::App;
 use super::journal::wall_secs;
-use super::worker::Op;
 use crate::backends::DndState;
+use crate::run::worker::op::Op;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;
 use crate::state::item::slider_id::SliderId;

@@ -3,9 +3,13 @@
 
 use super::*;
 use crate::app::testing::ready_app;
-use crate::app::worker::{Domain, Request, Update, fetch_all, perform};
 use crate::backends::{Backends, WifiSecurity};
 use crate::exec::fake::FakeExecutor;
+use crate::run::worker::domain::Domain;
+use crate::run::worker::fetch::fetch_all;
+use crate::run::worker::perform::perform;
+use crate::run::worker::request::Request;
+use crate::run::worker::update::Update;
 use crate::state::intent::command::Command;
 use std::sync::Arc;
 use std::time::Duration;
@@ -131,7 +135,7 @@ fn the_period_never_rescans() {
     }
     assert!(!f.calls().iter().any(|c| c.contains("rescan")), "{:?}", f.calls());
     // Reading the list is `--rescan no`; the rescan is only the explicit request.
-    let Update::Wifi(_) = crate::app::worker::fetch(&b, Domain::Wifi) else { panic!("not a Wi-Fi read") };
+    let Update::Wifi(_) = crate::run::worker::fetch::fetch(&b, Domain::Wifi) else { panic!("not a Wi-Fi read") };
     assert!(f.calls().iter().any(|c| c.ends_with("device wifi list --rescan no")));
     assert!(!f.calls().iter().any(|c| c == "nmcli device wifi rescan"));
     assert_eq!(perform(&b, &Op::WifiRescan), Ok(()));

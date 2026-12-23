@@ -7,7 +7,7 @@
 //! See: docs/features/control-center.md.
 
 use crate::app::App;
-use crate::app::worker::Op;
+use crate::run::worker::op::Op;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 

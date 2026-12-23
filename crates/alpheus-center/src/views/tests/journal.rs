@@ -4,10 +4,13 @@
 use crate::app::App;
 use crate::app::diagnostics::DiagItem;
 use crate::app::testing::diag_app;
-use crate::app::worker::{DiagRead, DiagResult, Request, Update};
 use crate::backends::JournalRead;
 use crate::diagnostics::journal::Entry;
 use crate::diagnostics::query::{Preset, Scope};
+use crate::run::worker::diag_read::DiagRead;
+use crate::run::worker::diag_result::DiagResult;
+use crate::run::worker::request::Request;
+use crate::run::worker::update::Update;
 use crate::state::item::Item;
 use crate::ui::testing::{T, buffer_at, draw};
 use std::time::Instant;

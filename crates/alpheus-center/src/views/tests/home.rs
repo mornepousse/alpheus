@@ -3,9 +3,10 @@
 
 use crate::app::App;
 use crate::app::testing::{app, ready_app};
-use crate::app::worker::{Op, Request};
 use crate::backends::{Connection, NodeRef};
 use crate::look::shape::Shape;
+use crate::run::worker::op::Op;
+use crate::run::worker::request::Request;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;
 use crate::state::item::slider_id::SliderId;
@@ -266,7 +267,8 @@ fn cards_show_an_ellipsis_while_loading_and_the_error_when_failed() {
 /// read of the isolated backends, which have none configured.
 #[test]
 fn an_unconfigured_keep_awake_tile_says_so() {
-    use crate::app::worker::{Domain, fetch_all};
+    use crate::run::worker::domain::Domain;
+    use crate::run::worker::fetch::fetch_all;
     let mut a = ready_app();
     let dir = alpheus_common::temp_path::TempPath::new("home-no-keep-awake");
     let b = crate::backends::Backends::system_isolated(std::sync::Arc::new(crate::exec::fake::FakeExecutor::new()), dir.to_path_buf());
@@ -282,7 +284,8 @@ fn an_unconfigured_keep_awake_tile_says_so() {
 /// tile still runs the toggle. Driven through the worker's read of a configured backend with no `state`.
 #[test]
 fn an_unknown_keep_awake_state_shows_a_dot_never_off() {
-    use crate::app::worker::{Domain, fetch_all};
+    use crate::run::worker::domain::Domain;
+    use crate::run::worker::fetch::fetch_all;
     let mut a = ready_app();
     let f = std::sync::Arc::new(crate::exec::fake::FakeExecutor::new());
     let mut b =

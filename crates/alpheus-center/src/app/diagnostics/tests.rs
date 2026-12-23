@@ -5,12 +5,13 @@
 use super::*;
 use crate::app::keymap::Keymap;
 use crate::app::testing::ready_app;
-use crate::app::worker::{self, Update};
 use crate::backends::{Backends, DaemonPoke};
 use crate::config::Config;
 use crate::diagnostics::query::{Preset, Scope};
 use crate::exec::fake::FakeExecutor;
 use crate::look::theme::Theme;
+use crate::run::worker;
+use crate::run::worker::update::Update;
 use crate::state::tab::Tab;
 use alpheus_common::temp_path::TempPath;
 use std::io::Read;
@@ -863,8 +864,8 @@ mod overview {
 
     #[test]
     fn the_first_click_on_a_failed_row_focused_by_default_only_selects_it() {
-        use crate::app::worker::Update;
         use crate::diagnostics::units::FailedUnit;
+        use crate::run::worker::update::Update;
         let mut a = diag_app(false);
         let unit = FailedUnit {
             unit: "first.service".into(),

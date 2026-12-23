@@ -4,9 +4,11 @@
 use crate::app::App;
 use crate::app::diagnostics::DiagItem;
 use crate::app::testing::diag_app;
-use crate::app::worker::{DiagRead, DiagResult, Update};
 use crate::backends::BackendError;
 use crate::diagnostics::analyze::Blame;
+use crate::run::worker::diag_read::DiagRead;
+use crate::run::worker::diag_result::DiagResult;
+use crate::run::worker::update::Update;
 use crate::ui::hit::Target;
 use crate::ui::testing::{buffer_at, draw};
 use crate::views::report_views::duration;
@@ -83,7 +85,7 @@ fn the_report_view() {
         &hits,
         Instant::now(),
     );
-    assert!(matches!(a.take_requests().as_slice(), [crate::app::worker::Request::Do(crate::app::worker::Op::Copy { .. })]));
+    assert!(matches!(a.take_requests().as_slice(), [crate::run::worker::request::Request::Do(crate::run::worker::op::Op::Copy { .. })]));
 }
 
 #[test]

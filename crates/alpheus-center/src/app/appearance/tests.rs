@@ -421,7 +421,7 @@ fn the_tab_costs_nothing_while_other_tabs_are_shown() {
     a.go_tab(Tab::Sound, Instant::now());
     a.go_tab(Tab::Power, Instant::now());
     assert!(a.appearance.entries.is_empty() && a.appearance.preview.is_none());
-    assert!(a.take_requests().iter().all(|r| !matches!(r, super::super::worker::Request::Do(_))));
+    assert!(a.take_requests().iter().all(|r| !matches!(r, crate::run::worker::request::Request::Do(_))));
 }
 
 #[test]

@@ -22,12 +22,13 @@
 //! docs/features/control-center.md.
 
 use super::App;
-use super::worker::{Domain, Op};
 use crate::backends::{BResult, BackendError};
 use crate::displays::geometry::{Align, GeoError, Placement, Relation, Screen, deduce, logical_size, resolve};
 use crate::displays::profiles::{self, Profile, from_outputs, placed, plan_profile};
 use crate::displays::wire::{Snapshot, Status, TrialEnd, TrialState};
 use crate::displays::{Mode, Output, Plan, Scale, Step, active_count, short_names};
+use crate::run::worker::domain::Domain;
+use crate::run::worker::op::Op;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;

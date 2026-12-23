@@ -2,8 +2,10 @@
 
 use super::testing::{app, body, pump, rig, set};
 use super::*;
-use crate::app::worker::{Domain, Request, Update};
 use crate::backends::daemon::NOT_RUNNING;
+use crate::run::worker::domain::Domain;
+use crate::run::worker::request::Request;
+use crate::run::worker::update::Update;
 use crate::state::item::Item;
 use crate::state::overlay::Overlay;
 use crate::state::tab::Tab;
@@ -477,5 +479,5 @@ fn after_a_restart_the_tab_reads_again_on_the_next_refresh() {
     assert!(!a.settings.restarting);
 }
 
-use crate::app::worker::Op;
+use crate::run::worker::op::Op;
 use crate::state::loadable::Loadable;

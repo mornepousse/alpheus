@@ -7,7 +7,7 @@
 //! things the `App` does itself, on the loop thread: it writes theme.toml (`appearance_apply`, then
 //! reloads the theme with `Theme::load`) and displays.toml (`displays.rs`, `profiles::save`). So
 //! behaviour is tested by calling methods, with no terminal and no worker thread (the fake
-//! backends are for `worker/mod.rs`'s tests).
+//! backends are for `run/worker/`'s tests).
 //!
 //! This file holds what every tab shares: the focus (the data types, `Data`, `Item`, `Overlay`, are in `state/`),
 //! the sliders and toggles, the commands, the palette and the rule that decides what is read again
@@ -17,7 +17,7 @@
 //! Never:
 //! - touch the terminal or draw: `ui/` draws from this state;
 //! - start a thread or run a tool: a change is queued with `send_op` and the worker runs it
-//!   (`worker/mod.rs`);
+//!   (`run/worker/mod.rs`);
 //! - read the monotonic clock (`Instant::now`): every method that needs the time takes `now` from
 //!   its caller, so a test can pick any time it likes. The one exception is the journal's wall-clock
 //!   stamp (`journal.rs`'s `wall_secs`, `SystemTime::now`).
@@ -42,7 +42,6 @@ pub mod run;
 pub mod settings;
 mod sound;
 mod updates;
-pub mod worker;
 
 #[cfg(test)]
 use crate::backends::{AudioStatus, BtStatus, NetStatus, PowerAction, Profiles, Volume};
@@ -52,6 +51,11 @@ use crate::config::Config;
 use crate::displays::Output;
 use crate::fuzzy;
 use crate::look::theme::Theme;
+use crate::run::worker::domain::Domain;
+use crate::run::worker::op::Op;
+use crate::run::worker::request::Request;
+#[cfg(test)]
+use crate::run::worker::update::Update;
 use crate::state::data::Data;
 use crate::state::intent::command::Command;
 use crate::state::intent::external::External;
@@ -74,9 +78,6 @@ use ratatui::layout::Rect;
 pub use settings::{SettingItem, SettingsTab};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
-#[cfg(test)]
-use worker::Update;
-use worker::{Domain, Op, Request};
 
 /// Slider step (-/+ keys, scroll wheel).
 pub const STEP: i32 = 5;

@@ -5,10 +5,10 @@
 //!
 //! See: docs/features/control-center.md.
 
-use crate::app::worker::Domain;
-use crate::app::worker::Op;
-use crate::app::worker::Update;
 use crate::backends::UnitAction;
+use crate::run::worker::domain::Domain;
+use crate::run::worker::op::Op;
+use crate::run::worker::update::Update;
 use crate::state::item::toggle_id::ToggleId;
 use crate::state::item::toggle_id::toggle_label;
 

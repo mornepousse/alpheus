@@ -14,8 +14,8 @@
 //! See: docs/features/control-center.md.
 
 use super::App;
-use super::worker::Op;
 use crate::backends::{AudioNode, NodeRef};
+use crate::run::worker::op::Op;
 use crate::state::intent::command::Command;
 use crate::state::intent::external::External;
 use crate::state::item::Item;

@@ -3,7 +3,8 @@
 
 use super::*;
 use crate::app::testing::ready_app;
-use crate::app::worker::{Op, Request};
+use crate::run::worker::op::Op;
+use crate::run::worker::request::Request;
 use crate::state::tab::Tab;
 use alpheus_common::wire::shield::BlockedDevice;
 use std::time::Instant;
@@ -84,7 +85,7 @@ fn a_hidden_section_adds_nothing_to_the_tab() {
 
 #[test]
 fn a_read_of_shield_fills_the_data_and_a_pending_action_holds_it_back() {
-    use crate::app::worker::Update;
+    use crate::run::worker::update::Update;
     let mut a = ready_app();
     a.on_update(Update::Shield(Ok(ShieldBody::Off)), Instant::now());
     assert_eq!(a.data.shield, Loadable::Ready(ShieldBody::Off));
@@ -102,7 +103,7 @@ fn a_read_of_shield_fills_the_data_and_a_pending_action_holds_it_back() {
 /// on the periodic tick (a failed read is not retried on it either).
 #[test]
 fn a_tick_never_reads_shield_but_entry_and_f5_do() {
-    use crate::app::worker::Domain;
+    use crate::run::worker::domain::Domain;
     use std::time::Duration;
     let shield_in = |r: Vec<Request>| r.iter().any(|q| matches!(q, Request::Refresh(ds) if ds.contains(&Domain::Shield)));
     for failed in [false, true] {

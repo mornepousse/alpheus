@@ -1,7 +1,8 @@
 use super::super::super::testing::{app, body, set};
 use super::super::super::{SettingItem, SettingsOp};
 use crate::app::App;
-use crate::app::worker::{Op, Request};
+use crate::run::worker::op::Op;
+use crate::run::worker::request::Request;
 use crate::state::item::Item;
 use alpheus_common::settings::keys::Page;
 use alpheus_common::wire::settings::{Origin, SettingsBody};

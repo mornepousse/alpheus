@@ -2,9 +2,10 @@
 //! the regions that drawing recorded.
 
 use super::testing::*;
-use super::worker::{Op, Request};
 use super::{App, PanelField};
 use crate::backends::{NodeRef, PowerAction};
+use crate::run::worker::op::Op;
+use crate::run::worker::request::Request;
 use crate::state::item::slider_id::SliderId;
 use crate::state::overlay::Overlay;
 use crate::state::overlay::asked::Asked;
@@ -118,7 +119,7 @@ fn confirmation_with_the_mouse() {
 // ── Displays tab ─────────────────────────────────────────────────
 
 use crate::app::Keep;
-use crate::app::worker::Update;
+use crate::run::worker::update::Update;
 use crate::state::item::Item;
 
 fn displays_tab() -> App {

@@ -15,9 +15,12 @@
 
 use super::App;
 use super::diagnostics::View;
-use super::worker::{DiagRead, DiagResult, Op, Request};
 use crate::backends::BResult;
 use crate::diagnostics::analyze::Blame;
+use crate::run::worker::diag_read::DiagRead;
+use crate::run::worker::diag_result::DiagResult;
+use crate::run::worker::op::Op;
+use crate::run::worker::request::Request;
 use crate::state::intent::action::Action;
 use crate::state::tab::Tab;
 use alpheus_common::text::clean_line;

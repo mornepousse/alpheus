@@ -12,8 +12,8 @@
 //! See: docs/features/auto.md, docs/features/control-center.md.
 
 use super::super::App;
-use super::super::worker::Op;
 use crate::backends::BResult;
+use crate::run::worker::op::Op;
 use crate::state::loadable::Loadable;
 use alpheus_common::launcher_ipc::NightSet;
 use alpheus_common::wire::night::{NightBody, NightState};

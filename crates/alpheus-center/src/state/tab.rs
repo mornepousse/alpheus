@@ -1,7 +1,7 @@
 //! `Tab`, one of the nine tabs.
 
-use crate::app::worker::Domain;
 use crate::backends::SessionCommands;
+use crate::run::worker::domain::Domain;
 use crate::state::tab_spec::TABS;
 use crate::state::tab_spec::TabSpec;
 use std::time::Duration;

@@ -1,6 +1,5 @@
 //! `Data`, what the worker has read.
 
-use crate::app::worker::Update;
 use crate::backends::AudioStatus;
 use crate::backends::BtDevice;
 use crate::backends::BtStatus;
@@ -11,6 +10,7 @@ use crate::backends::Volume;
 use crate::backends::VpnProfile;
 use crate::backends::WifiNetwork;
 use crate::displays::Output;
+use crate::run::worker::update::Update;
 use crate::state::loadable::Loadable;
 use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::radios::rfkill::Airplane;

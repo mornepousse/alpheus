@@ -12,7 +12,7 @@
 //! See: docs/features/control-center.md,
 //! docs/decisions.md ("The control center reads only the visible tab, and a failed domain waits").
 
-use crate::app::worker::Domain;
+use crate::run::worker::domain::Domain;
 use crate::state::tab::Tab;
 use std::time::Duration;
 

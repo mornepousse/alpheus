@@ -21,7 +21,6 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::worker::{DiagRead, DiagResult, Domain, Op, Request};
 use super::{App, TOAST_TTL};
 use crate::backends::{BResult, BackendError, CheckResult, PokeAnswer, UnitAction};
 use crate::config::Check;
@@ -30,6 +29,11 @@ use crate::diagnostics::names::valid_unit;
 use crate::diagnostics::query::{JournalQuery, Preset, Scope};
 use crate::diagnostics::show::Restarts;
 use crate::diagnostics::units::FailedUnit;
+use crate::run::worker::diag_read::DiagRead;
+use crate::run::worker::diag_result::DiagResult;
+use crate::run::worker::domain::Domain;
+use crate::run::worker::op::Op;
+use crate::run::worker::request::Request;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;

@@ -5,10 +5,10 @@
 use crate::app::App;
 use crate::app::diagnostics::{DiagItem, View};
 use crate::app::testing::{diag_app, ready_app};
-use crate::app::worker::Update;
 use crate::backends::UnitAction;
 use crate::diagnostics::query::Scope;
 use crate::diagnostics::units::FailedUnit;
+use crate::run::worker::update::Update;
 use crate::state::item::Item;
 use crate::state::overlay::Overlay;
 use crate::state::tab::Tab;
@@ -123,8 +123,9 @@ fn the_cursor_scrolls_into_view() {
 
 #[test]
 fn a_missing_tool_says_so_and_has_no_selectable_row() {
-    use crate::app::worker::{DiagRead, DiagResult};
     use crate::backends::BackendError;
+    use crate::run::worker::diag_read::DiagRead;
+    use crate::run::worker::diag_result::DiagResult;
     let mut a = diag_app(true);
     let t = Instant::now();
     a.on_update(Update::Diag(DiagRead::Crashes, DiagResult::Crashes(Err(BackendError::Missing { tool: "coredumpctl".into() }))), t);

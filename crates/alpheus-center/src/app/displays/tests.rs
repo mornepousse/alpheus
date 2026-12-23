@@ -4,11 +4,13 @@
 
 use super::*;
 use crate::app::testing::{ready, ready_app};
-use crate::app::worker::{Domain, Request, Update};
 use crate::backends::BackendError;
 use crate::displays::Active;
 use crate::displays::profiles::from_outputs;
 use crate::displays::testing::*;
+use crate::run::worker::domain::Domain;
+use crate::run::worker::request::Request;
+use crate::run::worker::update::Update;
 use crate::state::intent::command::Command;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;

@@ -2,8 +2,10 @@
 
 use crate::app::App;
 use crate::app::testing::ready_app;
-use crate::app::worker::{Op, Request, Update};
 use crate::backends::BackendError;
+use crate::run::worker::op::Op;
+use crate::run::worker::request::Request;
+use crate::run::worker::update::Update;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use alpheus_common::launcher_ipc::NightSet;
@@ -88,7 +90,8 @@ fn a_refusal_is_said_in_the_row_and_nowhere_else() {
     assert_eq!(a.status.error, None, "no status line");
     assert!(a.toasts.is_empty(), "no toast");
     assert!(
-        a.take_requests().contains(&Request::Refresh(vec![crate::app::worker::Domain::Displays, crate::app::worker::Domain::NightAuto])),
+        a.take_requests()
+            .contains(&Request::Refresh(vec![crate::run::worker::domain::Domain::Displays, crate::run::worker::domain::Domain::NightAuto])),
         "the tab reads again"
     );
     // The next choice clears it, and a success keeps it clear.

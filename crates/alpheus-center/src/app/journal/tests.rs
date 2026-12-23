@@ -72,7 +72,7 @@ fn opened(a: &mut App, preset: Preset, entries: Vec<Entry>, t: Instant) -> Journ
     q
 }
 
-use crate::app::worker::Update;
+use crate::run::worker::update::Update;
 
 #[test]
 fn presets_open_with_their_query() {

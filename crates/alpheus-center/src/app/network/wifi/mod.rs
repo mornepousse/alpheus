@@ -15,8 +15,8 @@
 
 use crate::app::App;
 use crate::app::foreground::Foreground;
-use crate::app::worker::Op;
 use crate::backends::{Enter, WifiEnterOwned, WifiNetwork};
+use crate::run::worker::op::Op;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::state::tab::Tab;

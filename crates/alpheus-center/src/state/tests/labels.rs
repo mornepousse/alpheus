@@ -1,6 +1,6 @@
 //! Tests of the actions' words (`state/labels.rs`).
 
-use crate::app::worker::Op;
+use crate::run::worker::op::Op;
 use crate::state::labels::op_label;
 
 #[test]

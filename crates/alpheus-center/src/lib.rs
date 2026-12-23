@@ -2,7 +2,7 @@
 //!
 //! `app` is the `App` and its logic, `state` the plain data every part reads, `ui` the frame and the shared controls, `views` each tab drawn, `look` the colours, the shape and the one
 //! file the Theme tab writes, `run/tools` the hand-over of the terminal to a tool such as
-//! wiremix, and `fuzzy` the search used by the palette and the lists. `exec`, `config`, `backends`,
+//! wiremix, `run/worker` the thread that runs the backends, and `fuzzy` the search used by the palette and the lists. `exec`, `config`, `backends`,
 //! `diagnostics` and `displays` live in alpheus-common and are re-exported here, so that
 //! `crate::displays::...` and `alpheus::backends::...` stay valid.
 //!

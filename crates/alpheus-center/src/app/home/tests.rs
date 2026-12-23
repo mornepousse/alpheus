@@ -3,7 +3,10 @@
 use super::*;
 use crate::app::journal::wall_secs;
 use crate::app::testing::ready_app;
-use crate::app::worker::{Domain, Op, Request, Update};
+use crate::run::worker::domain::Domain;
+use crate::run::worker::op::Op;
+use crate::run::worker::request::Request;
+use crate::run::worker::update::Update;
 use crate::state::item::toggle_id::ToggleId;
 use crate::state::overlay::Overlay;
 use crate::state::tab::Tab;

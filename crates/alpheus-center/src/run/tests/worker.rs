@@ -1,9 +1,24 @@
-//! Tests of the worker (`worker/mod.rs`): what each domain reads, what each action runs, how a burst
+//! Tests of the worker (`run/worker/`): what each domain reads, what each action runs, how a burst
 //! is merged, and that the spawned thread answers every request. Fake backends, no real tool.
 
-use super::*;
+use crate::backends::{BackendError, Backends, DndState, NodeRef, PokeAnswer, PowerAction, UnitAction};
+use crate::diagnostics::query::Scope;
+use crate::displays::Plan;
+use crate::displays::wire::Snapshot;
 use crate::exec::fake::FakeExecutor;
+use crate::run::worker::diag_read::DiagRead;
+use crate::run::worker::diag_result::DiagResult;
+use crate::run::worker::domain::Domain;
+use crate::run::worker::env::empty_env;
+use crate::run::worker::fetch::{diag_fetch, fetch, fetch_all, fetch_with};
+use crate::run::worker::op::Op;
+use crate::run::worker::perform::perform;
+use crate::run::worker::request::Request;
+use crate::run::worker::update::Update;
+use crate::run::worker::{coalesce, respond, spawn};
 use crate::state::tab::Tab;
+use alpheus_common::wire::shield::ShieldBody;
+use std::ffi::OsString;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 

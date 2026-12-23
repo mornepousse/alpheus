@@ -12,7 +12,7 @@
 use super::night::{self, Field};
 use super::{SettingsOp, lists, rows, rules};
 use crate::app::App;
-use crate::app::worker::Op;
+use crate::run::worker::op::Op;
 use crate::state::intent::action::Action;
 use crate::state::overlay::Overlay;
 use alpheus_common::settings::keys::{Class, Key};

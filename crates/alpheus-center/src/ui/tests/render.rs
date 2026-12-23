@@ -6,7 +6,8 @@
 use crate::app::App;
 use crate::app::keymap::Keymap;
 use crate::app::testing::{app, node, ready_app};
-use crate::app::worker::{Op, Update};
+use crate::run::worker::op::Op;
+use crate::run::worker::update::Update;
 use crate::state::tab::Tab;
 use crate::ui::hit::Target;
 use crate::ui::hit_map::HitMap;
@@ -271,8 +272,9 @@ fn last_screen_greyed_out() {
 #[test]
 fn daemon_absent_shows_its_message() {
     use crate::app::testing::FakeDisplays;
-    use crate::app::worker::{Domain, fetch};
     use crate::displays::wire::{Snapshot, Status, TrialState};
+    use crate::run::worker::domain::Domain;
+    use crate::run::worker::fetch::fetch;
     use std::sync::Arc;
     let dir = alpheus_common::temp_path::TempPath::new("ui-daemon-absent");
     let mut b = crate::backends::Backends::system_isolated(Arc::new(crate::exec::fake::FakeExecutor::new()), dir.to_path_buf());
@@ -328,7 +330,7 @@ fn keep_these_settings_dialog() {
     assert!(all.contains("⚠ DisplayLink output: known freeze risk on this machine"), "{all}");
     assert!(all.contains("Applying…") && all.contains("[ Cancel ]") && all.contains("[ Keep ]"), "{all}");
     let r = a.take_requests();
-    let Some(crate::app::worker::Request::Do(op)) = r.into_iter().next() else { panic!() };
+    let Some(crate::run::worker::request::Request::Do(op)) = r.into_iter().next() else { panic!() };
     a.on_update(Update::Done(op, Ok(())), Instant::now());
     assert!(draw(&a, 80, 24).0.join("\n").contains("Automatic rollback in 15 s"));
     let (_, hits) = draw(&a, 80, 24);
@@ -341,7 +343,7 @@ fn keep_dialog_in_short_windows_keeps_the_countdown() {
     let mut a = displays_tab();
     a.apply_display_profile("Bureau", Instant::now());
     let r = a.take_requests();
-    let Some(crate::app::worker::Request::Do(op)) = r.into_iter().next() else { panic!() };
+    let Some(crate::run::worker::request::Request::Do(op)) = r.into_iter().next() else { panic!() };
     a.on_update(Update::Done(op, Ok(())), Instant::now());
     for h in [MIN_H, MIN_H + 1, 10] {
         let all = draw(&a, 80, h).0.join("\n");

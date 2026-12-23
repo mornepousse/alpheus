@@ -28,7 +28,7 @@ fn sets(a: &mut App) -> Vec<String> {
     a.take_requests()
         .into_iter()
         .filter_map(|r| match r {
-            crate::app::worker::Request::Do(Op::Settings(SettingsOp::Set { key, value })) => Some(format!("{key} {value}")),
+            crate::run::worker::request::Request::Do(Op::Settings(SettingsOp::Set { key, value })) => Some(format!("{key} {value}")),
             _ => None,
         })
         .collect()
@@ -67,7 +67,7 @@ fn picker_lists_the_apps_then_other() {
     let Overlay::AppPicker(p) = &a.overlay else { panic!("the picker opens") };
     assert_eq!(p.labels(), ["Fictional Chat", "Example Mail", "Other…"], "newest first, Other… last");
     assert!(
-        a.take_requests().iter().any(|r| matches!(r, crate::app::worker::Request::Do(Op::Settings(SettingsOp::Apps)))),
+        a.take_requests().iter().any(|r| matches!(r, crate::run::worker::request::Request::Do(Op::Settings(SettingsOp::Apps)))),
         "the daemon is asked again"
     );
 }

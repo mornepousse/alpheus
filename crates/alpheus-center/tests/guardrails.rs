@@ -3,10 +3,13 @@
 //! nothing touches turning displays off.
 
 use alpheus_center::app::settings::SettingsOp;
-use alpheus_center::app::worker::{Domain, Op, fetch, perform};
 use alpheus_center::backends::{Backends, NodeRef, PowerAction, WifiEnterOwned};
 use alpheus_center::displays::{Plan, Step};
 use alpheus_center::exec::fake::FakeExecutor;
+use alpheus_center::run::worker::domain::Domain;
+use alpheus_center::run::worker::fetch::fetch;
+use alpheus_center::run::worker::op::Op;
+use alpheus_center::run::worker::perform::perform;
 use alpheus_common::settings::keys::Page;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

@@ -16,11 +16,13 @@
 
 use super::App;
 use super::diagnostics::View;
-use super::worker::{DiagRead, DiagResult, Request};
 use crate::backends::{BResult, JournalRead};
 use crate::diagnostics::journal::Entry;
 use crate::diagnostics::query::{JournalQuery, Preset, Scope};
 use crate::fuzzy;
+use crate::run::worker::diag_read::DiagRead;
+use crate::run::worker::diag_result::DiagResult;
+use crate::run::worker::request::Request;
 use crate::state::intent::action::Action;
 use crate::state::tab::Tab;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};

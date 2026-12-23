@@ -4,11 +4,11 @@
 use super::*;
 use crate::app::diagnostics::DiagItem;
 use crate::app::keymap::Keymap;
-use crate::app::worker::Update;
 use crate::backends::BackendError;
 use crate::config::Config;
 use crate::diagnostics::query::{Preset, Scope};
 use crate::look::theme::Theme;
+use crate::run::worker::update::Update;
 use ratatui::crossterm::event::{KeyEventKind, KeyEventState};
 use std::time::Instant;
 
