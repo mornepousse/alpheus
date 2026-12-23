@@ -5,7 +5,11 @@
 //! sink's and source's volume and label, and the default sink's and source's
 //! names.
 
-use crate::system::{DeviceName, Headset, HeadsetMode, Sink, SoundState};
+use crate::sound::device_name::DeviceName;
+use crate::sound::headset::Headset;
+use crate::sound::headset_mode::HeadsetMode;
+use crate::sound::sink::Sink;
+use crate::sound::sound_state::SoundState;
 use alpheus_base::log::write as log;
 use alpheus_base::text::clean;
 use alpheus_common::backends::Volume;
@@ -13,39 +17,35 @@ use std::collections::HashMap;
 use std::io::{self, Read};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-mod bt;
+pub mod bt;
 pub mod capture;
-mod follow;
+pub mod follow;
 mod graph;
-mod nodes;
-mod sound;
-mod tap;
-mod wire;
+pub mod graph_link;
+pub mod graph_node;
+pub mod scope;
+pub mod sound;
+pub mod tap;
+pub mod wire;
 
 use bt::BtDevice;
-pub use bt::{MAX_BT_DEVICES, MAX_PROFILES};
-pub use capture::{capture, hold, kept};
-pub use follow::{follow, follow_tapped};
-pub use nodes::{GraphLink, GraphNode};
-pub use sound::drawable;
+use capture::{capture, kept};
+use graph_link::GraphLink;
+use graph_node::GraphNode;
+use scope::Scope;
+use sound::drawable;
 use sound::{Kind, Named, Node};
-pub use sound::{LABEL_MAX, MAX_SINKS, to_volume};
-pub use tap::SoundTap;
+use tap::SoundTap;
 use tap::{Forget, Tapped};
-pub use wire::*;
-
-/// Who reads the published state (`follow`): it publishes only when what they read changed, so
-/// nobody wakes for a change they never draw.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Scope {
-    /// The bar alone (no `osd` module): the default sink's volume.
-    Bar,
-    /// The OSD too: also the default sink's node and label, the default source's node and mute
-    /// (never its level: the microphone pill shows on a mute flip only, 2026-10-09).
-    Osd,
-    /// The quick panel is open: the OSD's, and the sink list.
-    Panel,
-}
+use wire::info::Info;
+use wire::meta_entry::MetaEntry;
+use wire::node_props::NodeProps;
+use wire::object::Object;
+use wire::privacy::privacy_info::PrivacyInfo;
+use wire::privacy::privacy_object::PrivacyObject;
+use wire::privacy::privacy_props::PrivacyProps;
+use wire::profile_param::ProfileParam;
+use wire::props_param::PropsParam;
 
 #[derive(Debug, Default)]
 pub struct Model {

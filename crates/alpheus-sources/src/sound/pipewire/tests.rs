@@ -1,7 +1,11 @@
+use super::bt::{MAX_BT_DEVICES, MAX_PROFILES};
+use super::follow::{follow, follow_tapped};
+use super::sound::{LABEL_MAX, MAX_SINKS, to_volume};
+use super::wire::params::Params;
 use super::*;
 
-const INITIAL: &str = include_str!("../../tests/fixtures/pw-dump-initial.json");
-const DELTAS: &str = include_str!("../../tests/fixtures/pw-dump-deltas.json");
+const INITIAL: &str = include_str!("../../../tests/fixtures/pw-dump-initial.json");
+const DELTAS: &str = include_str!("../../../tests/fixtures/pw-dump-deltas.json");
 
 fn published(text: &str) -> (Vec<SoundState>, io::ErrorKind) {
     published_for(text, Scope::Osd)
@@ -863,7 +867,7 @@ fn a_new_stream_starts_a_new_graph_and_forgets_it_at_the_end() {
     assert_eq!(mic(seen.last().unwrap()), Some((vec!["firefox"], false)), "and a second stream builds it again");
 }
 
-const HEADSET_DUMP: &str = include_str!("../../tests/fixtures/pw-dump-bluez-headset.json");
+const HEADSET_DUMP: &str = include_str!("../../../tests/fixtures/pw-dump-bluez-headset.json");
 type P<'a> = (u32, &'a str, i64, &'a str);
 const PROFILES: [P<'static>; 6] = [
     (0, "off", 0, "yes"),

@@ -3,17 +3,6 @@
 
 use super::*;
 
-/// A node's volume as `wpctl` shows it: the cube root of the mean linear
-/// channel volume (PipeWire stores amplitudes, wpctl shows "cubic" volumes).
-pub fn to_volume(p: &PropsParam) -> Option<Volume> {
-    let channels = p.channel_volumes.as_ref().filter(|c| !c.is_empty())?;
-    let mean = channels.iter().sum::<f64>() / channels.len() as f64;
-    if !mean.is_finite() || mean < 0.0 {
-        return None;
-    }
-    Some(Volume { percent: (mean.cbrt() * 100.0).round().min(255.0) as u8, muted: p.mute.unwrap_or(false) })
-}
-
 /// A label's longest form, in bytes (cut on a character boundary).
 pub const LABEL_MAX: usize = 128;
 
@@ -24,46 +13,6 @@ pub const MAX_SINKS: usize = 32;
 pub(super) enum Kind {
     Sink,
     Source,
-}
-
-/// Audio/Sink, Audio/Source and Audio/Source/… (a virtual source: echo cancelling); streams and
-/// everything else: None.
-pub(super) fn kind_of(class: Option<&str>) -> Option<Kind> {
-    match class? {
-        "Audio/Sink" => Some(Kind::Sink),
-        c if c == "Audio/Source" || c.starts_with("Audio/Source/") => Some(Kind::Source),
-        _ => None,
-    }
-}
-
-/// Text the OSD draws: control and invisible formatting characters removed (`text::clean`: a
-/// device name posing as another), trimmed, capped at LABEL_MAX bytes on a character boundary.
-/// One allocation: `clean`'s, cut in place.
-pub fn drawable(s: &str) -> String {
-    let mut t = clean(s);
-    let lead = t.len() - t.trim_start().len();
-    t.drain(..lead);
-    let mut end = t.trim_end().len().min(LABEL_MAX);
-    while !t.is_char_boundary(end) {
-        end -= 1;
-    }
-    t.truncate(end);
-    t
-}
-
-/// What a person reads: the description, else the nick (blank text is absent); None: neither.
-pub(super) fn label_of(p: &NodeProps) -> Option<String> {
-    [p.description.as_deref(), p.nick.as_deref()].into_iter().flatten().map(drawable).find(|s| !s.is_empty())
-}
-
-/// The last entry of subject 0 that sets `key`, or clears every key (a null key): Some(the new
-/// default); None when the array does not mention it.
-fn default_of(entries: &[MetaEntry], key: &str) -> Option<Option<String>> {
-    let e = entries.iter().rev().find(|e| e.subject == Some(0) && e.key.as_deref().is_none_or(|k| k == key))?;
-    Some(match e.key {
-        None => None,
-        Some(_) => e.value.clone(),
-    })
 }
 
 /// A default named by the `default` metadata: its node.name, the label shown while its node is not
@@ -78,13 +27,6 @@ pub(super) struct Named {
 impl Named {
     pub(super) fn new(name: String) -> Named {
         Named { label: drawable(&name), name, gone: false }
-    }
-}
-
-/// A new value for a default, from the metadata: the same name keeps what is known of it.
-pub(super) fn rename(slot: &mut Option<Named>, name: Option<String>) {
-    if slot.as_ref().map(|n| &n.name) != name.as_ref() {
-        *slot = name.map(Named::new);
     }
 }
 
@@ -257,5 +199,63 @@ impl Model {
     /// Sinks and sources kept in memory (tests: nothing else of the dump is).
     pub fn nodes(&self) -> usize {
         self.nodes.len()
+    }
+}
+
+/// A node's volume as `wpctl` shows it: the cube root of the mean linear
+/// channel volume (PipeWire stores amplitudes, wpctl shows "cubic" volumes).
+pub fn to_volume(p: &PropsParam) -> Option<Volume> {
+    let channels = p.channel_volumes.as_ref().filter(|c| !c.is_empty())?;
+    let mean = channels.iter().sum::<f64>() / channels.len() as f64;
+    if !mean.is_finite() || mean < 0.0 {
+        return None;
+    }
+    Some(Volume { percent: (mean.cbrt() * 100.0).round().min(255.0) as u8, muted: p.mute.unwrap_or(false) })
+}
+
+/// Audio/Sink, Audio/Source and Audio/Source/… (a virtual source: echo cancelling); streams and
+/// everything else: None.
+pub(super) fn kind_of(class: Option<&str>) -> Option<Kind> {
+    match class? {
+        "Audio/Sink" => Some(Kind::Sink),
+        c if c == "Audio/Source" || c.starts_with("Audio/Source/") => Some(Kind::Source),
+        _ => None,
+    }
+}
+
+/// Text the OSD draws: control and invisible formatting characters removed (`text::clean`: a
+/// device name posing as another), trimmed, capped at LABEL_MAX bytes on a character boundary.
+/// One allocation: `clean`'s, cut in place.
+pub fn drawable(s: &str) -> String {
+    let mut t = clean(s);
+    let lead = t.len() - t.trim_start().len();
+    t.drain(..lead);
+    let mut end = t.trim_end().len().min(LABEL_MAX);
+    while !t.is_char_boundary(end) {
+        end -= 1;
+    }
+    t.truncate(end);
+    t
+}
+
+/// What a person reads: the description, else the nick (blank text is absent); None: neither.
+pub(super) fn label_of(p: &NodeProps) -> Option<String> {
+    [p.description.as_deref(), p.nick.as_deref()].into_iter().flatten().map(drawable).find(|s| !s.is_empty())
+}
+
+/// The last entry of subject 0 that sets `key`, or clears every key (a null key): Some(the new
+/// default); None when the array does not mention it.
+fn default_of(entries: &[MetaEntry], key: &str) -> Option<Option<String>> {
+    let e = entries.iter().rev().find(|e| e.subject == Some(0) && e.key.as_deref().is_none_or(|k| k == key))?;
+    Some(match e.key {
+        None => None,
+        Some(_) => e.value.clone(),
+    })
+}
+
+/// A new value for a default, from the metadata: the same name keeps what is known of it.
+pub(super) fn rename(slot: &mut Option<Named>, name: Option<String>) {
+    if slot.as_ref().map(|n| &n.name) != name.as_ref() {
+        *slot = name.map(Named::new);
     }
 }

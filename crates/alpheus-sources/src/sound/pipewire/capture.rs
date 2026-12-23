@@ -8,6 +8,13 @@ use std::collections::HashMap;
 pub const MAX_NODES: usize = 1024;
 pub const MAX_LINKS: usize = 4096;
 
+/// Which indicator a running producer node can light.
+enum Kind {
+    Mic,
+    Camera,
+    Screen,
+}
+
 /// Whether the model keeps a node of this class for privacy.
 pub fn kept(class: &str) -> bool {
     audio_source(class) || matches!(class, "Stream/Input/Audio" | "Stream/Input/Video" | "Stream/Output/Video") || video_source(class)
@@ -19,13 +26,6 @@ fn audio_source(class: &str) -> bool {
 
 fn video_source(class: &str) -> bool {
     class == "Video/Source" || class.starts_with("Video/Source/")
-}
-
-/// Which indicator a running producer node can light.
-enum Kind {
-    Mic,
-    Camera,
-    Screen,
 }
 
 /// The indicator a producer node can light, or None when the node is no producer. A video source
