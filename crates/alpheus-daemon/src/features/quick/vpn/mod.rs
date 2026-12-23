@@ -5,15 +5,15 @@
 //!   beyond `nmcli connection up|down uuid` and `vpn_more`, log a profile, or panic.
 //! See: docs/features/quick-settings.md, docs/decisions.md ("alpheus never handles a VPN secret")
 
-use crate::features::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, text_row};
 use crate::features::quick::wifi::NM_GONE;
 pub use crate::features::quick::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
-use alpheus_surface::keys::Key;
+use crate::features::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, text_row};
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style, text_width, truncate};
 use alpheus_bar::session;
 use alpheus_config::config::QuickConfig;
 use alpheus_sources::system::{VpnKind, VpnProfile, VpnScope, VpnState};
+use alpheus_surface::keys::Key;
 pub use alpheus_vocab::vocab::FAILED_SHOWN;
 use std::time::Instant;
 

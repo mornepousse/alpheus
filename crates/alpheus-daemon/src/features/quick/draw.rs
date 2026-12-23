@@ -9,14 +9,14 @@ use super::{
     AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, Line, Live, MORE_AT, NIGHT_LIGHT, NightRow, PERCENT_AT, PROFILE, Question, Quick,
     RUNNING_TAG, Row, WIDTH, lines,
 };
+use crate::features::quick::rows::Toggle;
+use alpheus_bar::grid::{Grid, Style, text_width};
 use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use alpheus_bar::level::{self, PERCENT_CELLS, volume_glyph};
-use crate::features::quick::rows::Toggle;
-use alpheus_common::radios::rfkill::Airplane;
-use alpheus_bar::grid::{Grid, Style, text_width};
 use alpheus_bar::list::{self, Boxed};
 use alpheus_bar::segments::SHIELD;
 use alpheus_bar::session::Session;
+use alpheus_common::radios::rfkill::Airplane;
 use alpheus_sources::system::{HeadsetMode, Volume};
 
 /// The panel's cells: `WIDTH + 2` wide, the lines in the window, the separators for the painter.

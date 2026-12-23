@@ -6,20 +6,16 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A slider sends one level per 150 ms window
 //!   and keeps showing it")
 
-use alpheus_vocab::vocab::PowerState;
 use crate::features::quick::battery::BatteryDetail;
-use alpheus_bar::level::PERCENT_CELLS;
 use crate::features::quick::bt::{Bt, BtOrder, Code};
 use crate::features::quick::dnd::{DndChoice, DndDetail};
 pub(crate) use crate::features::quick::shield::ShieldAsk;
 use crate::features::quick::shield::ShieldPanel;
 use crate::features::quick::vpn::Vpn;
 use crate::features::quick::wifi::Wifi;
-use alpheus_common::radios::kbd_backlight::{self, Kbd, KbdReread};
-use alpheus_surface::keys::Key;
-use alpheus_common::radios::rfkill::Airplane;
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Target, text_width};
+use alpheus_bar::level::PERCENT_CELLS;
 use alpheus_bar::list;
 use alpheus_bar::session::{self, Activation};
 pub use alpheus_bar::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
@@ -27,6 +23,8 @@ use alpheus_bar::state::{Bar, Feed};
 use alpheus_base::clock::LocalTime;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_common::quick_argv;
+use alpheus_common::radios::kbd_backlight::{self, Kbd, KbdReread};
+use alpheus_common::radios::rfkill::Airplane;
 use alpheus_config::config::{ModuleId, QuickConfig};
 use alpheus_sources::backlight::Reread;
 pub use alpheus_sources::system::PortalAsk;
@@ -34,7 +32,9 @@ use alpheus_sources::system::{
     BtState, BtView, Headset, HeadsetMode, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState,
 };
 use alpheus_sources_dbus::dbus::bt_act::{ActCall, ActError, AgentId, AgentRequest};
+use alpheus_surface::keys::Key;
 pub use alpheus_vocab::vocab::NightRow;
+use alpheus_vocab::vocab::PowerState;
 pub use draw::rows;
 pub use rows::{Line, Row, Toggle, lines, shown};
 use rows::{ROWS, present};

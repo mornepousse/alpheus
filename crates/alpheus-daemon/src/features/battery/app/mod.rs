@@ -6,8 +6,8 @@
 
 use crate::features::battery::Battery;
 use crate::features::battery::PowerState;
-use crate::features::quick::battery_body;
 use crate::features::notify::Incoming;
+use crate::features::quick::battery_body;
 use crate::wayland::App;
 use alpheus_bar::state::Feed;
 use alpheus_base::log::write as log;

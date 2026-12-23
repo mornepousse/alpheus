@@ -6,9 +6,9 @@
 
 use super::*;
 
-pub use alpheus_vocab::vocab::Focus;
 use alpheus_config::config::NetworkConfig;
 use alpheus_sources::system::{NetState, Reach};
+pub use alpheus_vocab::vocab::Focus;
 pub use alpheus_vocab::vocab::ShieldView;
 
 /// The section a left click on `target` opens.

@@ -6,9 +6,8 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A pairing is answered by alpheus's own
 //!   agent, for that device only")
 
-use crate::features::quick::{FAILED_TAG, Line, Question, QuickAction, RUNNING_TAG, moved, nav, note_row, run, text_row};
 use crate::features::quick::wifi::VALUE_CELLS;
-use alpheus_surface::keys::Key;
+use crate::features::quick::{FAILED_TAG, Line, Question, QuickAction, RUNNING_TAG, moved, nav, note_row, run, text_row};
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style, text_width, truncate};
 use alpheus_bar::segments::{BLUETOOTH, BLUETOOTH_CONNECTED};
@@ -17,6 +16,7 @@ use alpheus_base::text;
 use alpheus_common::backends::bluetooth::{PowerPlan, connect_after_pairing, connect_already_done, paired_key, power_plan};
 use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtScope, BtState, BtView};
 use alpheus_sources_dbus::dbus::bt_act::{ActCall, ActError, AgentId, AgentReply, AgentRequest};
+use alpheus_surface::keys::Key;
 pub use alpheus_vocab::vocab::FAILED_SHOWN;
 use std::time::{Duration, Instant};
 

@@ -16,7 +16,6 @@
 //! outlives the quick panel", "The Wi-Fi password lives in one boxed buffer that is wiped").
 
 use crate::features::quick::{FAILED_TAG, LOCK, Line, QuickAction, RUNNING_TAG, argv, moved, nav, note_row, run, text_row};
-use alpheus_surface::keys::Key;
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style, text_width, truncate};
 use alpheus_bar::list;
@@ -28,6 +27,7 @@ use alpheus_common::quick_argv::{WifiEnter, wifi_enter_argv};
 use alpheus_config::config::QuickConfig;
 use alpheus_sources::system::PortalAsk;
 use alpheus_sources::system::{AccessPoint, SavedWifi, Security, WifiDevice, WifiScope, WifiState};
+use alpheus_surface::keys::Key;
 pub use alpheus_vocab::vocab::FAILED_SHOWN;
 use std::cmp::Reverse;
 use std::ops::RangeInclusive;
