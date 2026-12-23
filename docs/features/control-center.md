@@ -267,13 +267,13 @@ command palette (Ctrl+P) lists one entry per `Command` (`app/action.rs`: the tog
 tab, opening an external tool, the energy and display profiles, the power actions) and filters
 them with the fuzzy search (`fuzzy.rs`).
 
-**The palette of colours (`theme.rs`).** The control center resolves its theme at start, and again
+**The palette of colours (`look/theme.rs`).** The control center resolves its theme at start, and again
 after each write the Appearance tab makes, through the same resolver the daemon uses (theme.toml, the mode, the colour files), and turns its
 roles (16 colours and 7 hues) into ratatui colours (`Theme`). In mode `auto` it reads the mode the daemon
 publishes in `$XDG_RUNTIME_DIR/alpheus/mode` (dark when there is no file); it never uses D-Bus. The
 bar's `style` also gives the controls a `Shape` (square, round caps, arrow tips, underline, double
 frames), which `ui/shape.rs` applies. The drawing only ever reads the `Theme`. The program writes two files of its own:
-theme.toml (the Appearance tab, `theme_file.rs`) and displays.toml (the Displays tab's save box,
+theme.toml (the Appearance tab, `look/theme_file.rs`) and displays.toml (the Displays tab's save box,
 `app/displays/mod.rs` through `profiles::save`).
 
 **The drawing (`ui/`).** `ui::render` draws two layouts: the classic one (tab bar, body, status
