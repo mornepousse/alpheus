@@ -2,7 +2,7 @@
 //! (`Center::reconfigure`): what the next bubble, the stack and the history do with it.
 
 use super::{center, history, note, shown};
-use crate::features::notify::{Center, Incoming};
+use crate::features::notify::model::{Center, Incoming};
 use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction};
 use std::time::{Duration, Instant};
 

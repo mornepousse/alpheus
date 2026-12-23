@@ -1,9 +1,9 @@
 //! Tests of the notices that open a tab (`bubbles::click_action`): which click opens which tab, and the
 //! clicks that open nothing. A real `Center`, no clock and no daemon.
 
-use crate::features::notify::BATTERY_TAG;
-use crate::features::notify::bubbles::click_action;
-use crate::features::notify::{Center, CloseReason};
+use crate::features::notify::model::BATTERY_TAG;
+use crate::features::notify::model::bubbles::click_action;
+use crate::features::notify::model::{Center, CloseReason};
 use alpheus_bar::actions::Action;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_config::config::NotificationsConfig;
