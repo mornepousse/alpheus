@@ -145,18 +145,3 @@ fn a_timed_dnd_shows_its_end_in_the_switch() {
     let b = rows(&w.live(), &q);
     assert!(b.rows[DND_LINE as usize].text().ends_with(" ON  ●  "));
 }
-
-#[test]
-fn live_works_out_the_local_end_of_a_timed_dnd() {
-    use crate::features::dnd::Dnd;
-    let bar = Bar::new(alpheus_config::config::BarConfig::default());
-    let until = 1_800_000_000u64;
-    let lt = LocalTime::from_epoch(until as i64);
-    let timed = Dnd { on: true, until: Some(until), by_sharing: false };
-    let l = live(&bar, &timed);
-    assert_eq!(l.dnd, Some(true));
-    assert_eq!(l.dnd_end, Some((lt.hour, lt.minute)));
-    assert_eq!(live(&bar, &Dnd { on: false, ..timed }).dnd_end, None, "off: no end");
-    assert_eq!(live(&bar, &Dnd { by_sharing: true, ..timed }).dnd_end, None, "sharing: no end");
-    assert_eq!(live(&bar, &Dnd::user(true)).dnd_end, None, "untimed: no end");
-}

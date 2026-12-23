@@ -88,7 +88,7 @@ fn a_follower_ends_with_its_attempt_and_deletes_only_a_failed_new_profile() {
 fn a_panel_reopened_on_the_wifi_takes_the_attempt_back_and_opens_the_detail() {
     let t = Instant::now();
     let bar = Bar::new(BarConfig::default());
-    let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+    let live = quick::live(&bar, quick::DndRead::default());
     let mut first = panel_with_the_wifi_detail_on("Cafe-Libre");
     let QuickAction::Run { .. } = first.wifi.key(&QuickConfig::default(), Key::Enter, t) else { panic!("an open network") };
     let follow = WifiFollow::leaving(&mut first.wifi).expect("a new network: followed");
@@ -113,7 +113,7 @@ fn a_panel_reopened_on_the_wifi_takes_the_attempt_back_and_opens_the_detail() {
 fn only_a_state_read_for_this_open_reaches_the_panel() {
     let t = Instant::now();
     let bar = Bar::new(BarConfig::default());
-    let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+    let live = quick::live(&bar, quick::DndRead::default());
     let rescan = quick::run(&["nmcli", "device", "wifi", "rescan"], "wifi rescan");
     let current = Some(7);
     let mut q = Quick::new(Focus::Wifi, &live, vec![], None, [None, None], 20);
@@ -178,7 +178,7 @@ fn the_state_read_at_open_shows_a_microphone_the_bar_never_heard_of() {
     let (sinks, _, redraw) = opened_sound(&mut bar, opened);
     assert_eq!(sinks.len(), 2, "the list goes to the panel");
     assert!(!redraw, "the bar draws the sink alone: unchanged");
-    let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+    let live = quick::live(&bar, quick::DndRead::default());
     assert_eq!(live.sound.and_then(|s| s.source), a_volume(60, true), "the microphone, muted");
     assert_eq!(live.sound.and_then(|s| s.sinks.as_ref()), None, "the bar never keeps a list");
     let q = Quick::new(Focus::Sound, &live, sinks, None, [None, None], 20);
@@ -192,16 +192,16 @@ fn a_pw_dump_outage_closes_the_outputs_detail() {
     let mut bar = Bar::new(BarConfig::default());
     bar.apply(Msg::Sound(Some(SoundState { sink: a_volume(64, false), ..SoundState::default() })));
     let sinks = vec![a_sink(99, "Speaker", false), a_sink(122, "AG06", true)];
-    let mut q = Quick::new(Focus::Sound, &quick::live(&bar, &crate::features::dnd::Dnd::default()), sinks, None, [None, None], 20);
+    let mut q = Quick::new(Focus::Sound, &quick::live(&bar, quick::DndRead::default()), sinks, None, [None, None], 20);
     let now = Instant::now();
-    assert_eq!(q.key(&quick::live(&bar, &crate::features::dnd::Dnd::default()), crate::keys::Key::Enter, false, now), QuickAction::Redraw);
+    assert_eq!(q.key(&quick::live(&bar, quick::DndRead::default()), crate::keys::Key::Enter, false, now), QuickAction::Redraw);
     assert!(q.detail, "the outputs detail is open");
     let mut down = Msg::Sound(None);
     if let Some(s) = taken_sinks(&mut down) {
         q.set_sinks(s);
     }
     bar.apply(down);
-    let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+    let live = quick::live(&bar, quick::DndRead::default());
     q.fit(&live); // quick_refresh, after the message
     assert!(!q.detail, "the detail closed");
     let enter = q.key(&live, crate::keys::Key::Enter, false, now);
@@ -234,7 +234,7 @@ fn an_empty_model_at_open_leaves_the_bar_alone() {
     bar.apply(Msg::Sound(None));
     let (sinks, _, redraw) = opened_sound(&mut bar, SoundState { sinks: Some(vec![]), ..SoundState::default() });
     assert!(sinks.is_empty() && !redraw);
-    let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+    let live = quick::live(&bar, quick::DndRead::default());
     assert!(live.sound.is_none(), "still down");
     let q = Quick::new(Focus::Sound, &live, sinks, None, [None, None], 20);
     let rows = shown(&live, &q);
@@ -262,7 +262,7 @@ fn wifi_around() -> WifiState {
 /// A panel with the Wi-Fi detail open on `wifi_around`, `ssid` picked.
 fn panel_with_the_wifi_detail_on(ssid: &str) -> Quick {
     let bar = Bar::new(BarConfig::default());
-    let mut q = Quick::new(Focus::Top, &quick::live(&bar, &crate::features::dnd::Dnd::default()), vec![], None, [None, None], 20);
+    let mut q = Quick::new(Focus::Top, &quick::live(&bar, quick::DndRead::default()), vec![], None, [None, None], 20);
     q.wifi = Wifi { state: Some(wifi_around()), ..Wifi::default() };
     q.wifi.open_detail();
     q.wifi.pick = Pick::Network(ssid.as_bytes().to_vec());
@@ -349,14 +349,14 @@ fn the_headset_goes_to_the_panel_never_the_bar() {
     let (_, headset, _) =
         opened_sound(&mut bar, SoundState { sink: a_volume(40, false), headset: a_bluetooth_headset(), ..SoundState::default() });
     assert_eq!(headset, a_bluetooth_headset());
-    assert_eq!(quick::live(&bar, &crate::features::dnd::Dnd::default()).sound.and_then(|s| s.headset.clone()), None, "the bar keeps none");
+    assert_eq!(quick::live(&bar, quick::DndRead::default()).sound.and_then(|s| s.headset.clone()), None, "the bar keeps none");
     let mut m = Msg::Sound(Some(SoundState { headset: a_bluetooth_headset(), sinks: Some(vec![]), ..SoundState::default() }));
     assert_eq!(taken_headset(&mut m), Some(a_bluetooth_headset()));
     assert!(matches!(&m, Msg::Sound(Some(s)) if s.headset.is_none()), "taken out of the message");
     let mut base = Msg::Sound(Some(SoundState { headset: a_bluetooth_headset(), ..SoundState::default() }));
     assert_eq!(taken_headset(&mut base), None, "a base-scope message says nothing of the headset");
     assert!(matches!(&base, Msg::Sound(Some(s)) if s.headset.is_none()), "and still never keeps one");
-    let l = quick::live(&bar, &crate::features::dnd::Dnd::default());
+    let l = quick::live(&bar, quick::DndRead::default());
     let mut q = Quick::new(Focus::Sound, &l, Vec::new(), None, [None, None], 20);
     q.set_headset(a_bluetooth_headset());
     if let Some(h) = taken_headset(&mut base) {
@@ -384,7 +384,7 @@ fn a_bt_message_goes_to_the_panel_and_leaves_nothing_for_the_bar() {
 #[test]
 fn only_a_view_read_for_this_open_reaches_the_panel() {
     let (t, bar) = (Instant::now(), bar_bt_on());
-    let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+    let live = quick::live(&bar, quick::DndRead::default());
     let mut q = Quick::new(Focus::Top, &live, vec![], None, [None, None], 20);
     assert_eq!(panel_bt(&mut q, &live, Some(6), Some(bt_view()), Some(7), t), None, "the open before's: dropped");
     assert!(q.bt.view.is_none());
@@ -400,7 +400,7 @@ fn only_a_view_read_for_this_open_reaches_the_panel() {
 #[test]
 fn the_bluetooth_scope_follows_the_panel() {
     let bar = bar_bt_on();
-    let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+    let live = quick::live(&bar, quick::DndRead::default());
     assert_eq!(bt_scope_for(None, true), BtScope::Closed);
     let mut q = Quick::new(Focus::Top, &live, vec![], None, [None, None], 20);
     assert_eq!(bt_scope_for(Some(&q), false), BtScope::Closed, "no row: nothing read");
@@ -414,7 +414,7 @@ fn the_bluetooth_scope_follows_the_panel() {
 fn bluez_restarting_closes_the_detail_and_lets_the_connection_go() {
     use crate::features::quick::bt_app::{adapter_seen, connection_wanted, opens_for};
     let (t, bar) = (Instant::now(), bar_bt_on());
-    let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+    let live = quick::live(&bar, quick::DndRead::default());
     let mut q = Quick::new(Focus::Bluetooth, &live, vec![], None, [None, None], 20);
     panel_bt(&mut q, &live, Some(3), Some(bt_view()), Some(3), t).expect("this open's");
     assert!(q.bt.open && adapter_seen(&q) && connection_wanted(Some(&q), 0));
@@ -476,7 +476,7 @@ fn vpn_around() -> VpnState {
 fn a_vpn_state_of_an_earlier_open_is_dropped() {
     let t = Instant::now();
     let bar = Bar::new(BarConfig::default());
-    let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+    let live = quick::live(&bar, quick::DndRead::default());
     let current = Some(7);
     let mut q = Quick::new(Focus::Vpn, &live, vec![], None, [None, None], 20);
     assert_eq!(panel_vpn(&mut q, &live, Some(6), Some(vpn_around()), current, t), None, "the open before's: dropped");
@@ -504,7 +504,7 @@ fn the_vpn_state_is_taken_out_of_the_message() {
 fn an_nmcli_never_started_ends_the_vpn_attempt() {
     let t = Instant::now();
     let bar = Bar::new(BarConfig::default());
-    let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+    let live = quick::live(&bar, quick::DndRead::default());
     let up = |q: &mut Quick| {
         let uuid = "00000000-0000-4000-8000-000000000001";
         let QuickAction::Run { argv, what } = q.vpn.enter(uuid, t) else { panic!("a profile up") };
@@ -533,7 +533,7 @@ fn an_nmcli_never_started_ends_the_vpn_attempt() {
 fn a_new_panel_starts_with_no_vpn_attempt() {
     let t = Instant::now();
     let bar = Bar::new(BarConfig::default());
-    let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+    let live = quick::live(&bar, quick::DndRead::default());
     let mut q = Quick::new(Focus::Top, &live, vec![], None, [None, None], 20);
     q.set_vpn(Some(vpn_around()), t);
     q.vpn.enter("00000000-0000-4000-8000-000000000001", t);
@@ -642,4 +642,30 @@ fn the_chain_keeps_an_ask_and_ends_with_nothing_without_a_panel() {
     assert_eq!(quick.then(Out::Refresh, &mut popup), Out::Refresh);
     assert_eq!(quick.then(Out::ToggleDnd, &mut popup), Out::ToggleDnd);
     assert_eq!(quick.then(Out::Nothing, &mut popup), Out::Nothing, "no panel, no read");
+}
+
+/// The panel's read of do-not-disturb, built from the mode's own state as the wiring does.
+mod dnd_end {
+    use super::{Bar, Live, dnd_read, quick};
+    use alpheus_base::clock::LocalTime;
+
+    /// The panel's read of the bar with the mode's own do-not-disturb state, as the wiring builds it.
+    fn live<'a>(bar: &'a Bar, dnd: &crate::features::dnd::Dnd) -> Live<'a> {
+        quick::live(bar, dnd_read(dnd))
+    }
+
+    #[test]
+    fn live_works_out_the_local_end_of_a_timed_dnd() {
+        use crate::features::dnd::Dnd;
+        let bar = Bar::new(alpheus_config::config::BarConfig::default());
+        let until = 1_800_000_000u64;
+        let lt = LocalTime::from_epoch(until as i64);
+        let timed = Dnd { on: true, until: Some(until), by_sharing: false };
+        let l = live(&bar, &timed);
+        assert_eq!(l.dnd, Some(true));
+        assert_eq!(l.dnd_end, Some((lt.hour, lt.minute)));
+        assert_eq!(live(&bar, &Dnd { on: false, ..timed }).dnd_end, None, "off: no end");
+        assert_eq!(live(&bar, &Dnd { by_sharing: true, ..timed }).dnd_end, None, "sharing: no end");
+        assert_eq!(live(&bar, &Dnd::user(true)).dnd_end, None, "untimed: no end");
+    }
 }

@@ -9,13 +9,13 @@
 /// The lines of the panel as it is drawn: the bar's state with the do-not-disturb state and the
 /// native night row, so what a message follows (`follow_selection`) is what the user sees.
 fn panel_live<'a>(bar: &'a alpheus_bar::state::Bar, dnd: &crate::features::dnd::Dnd, auto: &crate::features::auto::AutoApp) -> Live<'a> {
-    quick::live_with(bar, dnd, crate::features::auto::night_row_now(auto))
+    quick::live_with(bar, dnd_read(dnd), crate::features::auto::night_row_now(auto))
 }
 
-impl From<&crate::features::dnd::Dnd> for quick::DndRead {
-    fn from(d: &crate::features::dnd::Dnd) -> quick::DndRead {
-        quick::DndRead::new(d.on, d.until, d.by_sharing)
-    }
+/// What the panel reads of do-not-disturb, from the mode's own state: the panel's crate names no
+/// other feature.
+pub(crate) fn dnd_read(dnd: &crate::features::dnd::Dnd) -> quick::DndRead {
+    quick::DndRead::new(dnd.on, dnd.until, dnd.by_sharing)
 }
 
 mod center;

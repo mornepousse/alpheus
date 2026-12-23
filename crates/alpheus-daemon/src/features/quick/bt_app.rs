@@ -293,7 +293,7 @@ impl App {
         let in_flight = self.quick.bt_act.as_ref().map_or(0, BtAct::in_flight);
         let (scope, step) = {
             let q = self.popup.quick();
-            let row_shown = Bt::shows(quick::live(&self.bar, &self.dnd.model()).bluetooth);
+            let row_shown = Bt::shows(quick::live(&self.bar, quick::app::dnd_read(&self.dnd.model())).bluetooth);
             (bt_scope_for(q, row_shown), sync_step(q, row_shown, self.quick.bt_act.is_some(), in_flight))
         };
         if let Some(tap) = &self.quick.bt_tap {
@@ -414,7 +414,7 @@ pub(crate) mod tests {
     #[test]
     fn a_refused_connection_is_not_reopened_by_the_syncs() {
         let (t, bar) = (Instant::now(), bar_bt_on());
-        let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+        let live = quick::live(&bar, quick::DndRead::default());
         let mut q = Quick::new(Focus::Top, &live, vec![], None, [None, None], 20);
         q.bt.open_detail();
         assert!(!opens_on_sync(Some(&q), 0), "no adapter seen yet");
@@ -430,7 +430,7 @@ pub(crate) mod tests {
     #[test]
     fn a_sync_drops_closes_opens_or_keeps_the_connection() {
         let (t, bar) = (Instant::now(), bar_bt_on());
-        let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+        let live = quick::live(&bar, quick::DndRead::default());
         let mut q = Quick::new(Focus::Top, &live, vec![], None, [None, None], 20);
         q.follow_bt(&live, Some(bt_view()), t);
         assert_eq!(sync_step(Some(&q), true, false, 0), SyncStep::Keep, "the rows only: none");
@@ -451,7 +451,7 @@ pub(crate) mod tests {
     #[test]
     fn a_second_loss_stops_the_syncs_reopening() {
         let (t, bar) = (Instant::now(), bar_bt_on());
-        let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+        let live = quick::live(&bar, quick::DndRead::default());
         let mut q = Quick::new(Focus::Top, &live, vec![], None, [None, None], 20);
         q.follow_bt(&live, Some(bt_view()), t);
         q.bt.open_detail();
@@ -466,7 +466,7 @@ pub(crate) mod tests {
     #[test]
     fn adapter_seen_needs_an_adapter_in_the_view() {
         let (t, bar) = (Instant::now(), bar_bt_on());
-        let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+        let live = quick::live(&bar, quick::DndRead::default());
         let mut q = Quick::new(Focus::Top, &live, vec![], None, [None, None], 20);
         assert!(!adapter_seen(&q), "nothing read yet");
         q.follow_bt(&live, Some(BtView { adapter: None, ..bt_view() }), t);

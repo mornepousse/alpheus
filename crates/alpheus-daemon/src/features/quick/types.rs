@@ -61,13 +61,12 @@ pub struct Live<'a> {
 }
 
 /// The bar's state as the panel reads it.
-pub(crate) fn live<'a>(bar: &'a Bar, dnd: impl Into<DndRead>) -> Live<'a> {
+pub(crate) fn live<'a>(bar: &'a Bar, dnd: DndRead) -> Live<'a> {
     live_with(bar, dnd, None)
 }
 
 /// `live`, with the native night light's row (`AutoApp::night_row`), which only the app can give.
-pub(crate) fn live_with<'a>(bar: &'a Bar, dnd: impl Into<DndRead>, night: Option<NightRow>) -> Live<'a> {
-    let dnd = dnd.into();
+pub(crate) fn live_with<'a>(bar: &'a Bar, dnd: DndRead, night: Option<NightRow>) -> Live<'a> {
     // Do-not-disturb has a row only when the notifications module runs: without it there is no
     // server to mute. See docs/decisions.md, "Do not disturb shows in the quick panel only with the
     // notifications module".
