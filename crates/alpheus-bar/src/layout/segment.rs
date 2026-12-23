@@ -1,18 +1,14 @@
 //! `Segment`, what one module gives the layout: its pieces, its click zone, whether it stretches.
 
-use crate::layout::grid::{Style, Target, text_width};
+use crate::layout::grid::text_width;
+use crate::layout::piece::Piece;
+use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::modules::ModuleRow as _;
 use alpheus_config::config::ModuleId;
 
 /// Minimum title width before it disappears.
 const MIN_TITLE: u16 = 8;
-
-pub struct Piece {
-    pub text: String,
-    pub style: Style,
-    pub target: Option<Target>,
-}
 
 pub struct Segment {
     pub module: ModuleId,
@@ -34,10 +30,6 @@ impl Segment {
     pub(super) fn min_width(&self) -> u16 {
         if self.elastic { MIN_TITLE } else { self.width() }
     }
-}
-
-pub(crate) fn piece(text: impl Into<String>, style: Style) -> Piece {
-    Piece { text: text.into(), style, target: None }
 }
 
 /// A module's segment, or None if it has nothing to show. A segment with no click zone of its own

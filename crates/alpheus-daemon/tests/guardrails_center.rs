@@ -185,7 +185,7 @@ fn a_default_bar_click_only_asks_the_window_for_a_tab() {
                                 Some(tab) => assert!(["power", "sound", "network", "bluetooth", "diagnostics"].contains(&tab), "{tab}"),
                                 // No tab only from the quick button's right click: the window as it opens.
                                 None => assert!(
-                                    z.target == alpheus_bar::layout::grid::Target::Module(ModuleId::Quick) && bt == Button::Right,
+                                    z.target == alpheus_bar::layout::target::Target::Module(ModuleId::Quick) && bt == Button::Right,
                                     "a bar click without a tab: {:?} {bt:?}",
                                     z.target
                                 ),

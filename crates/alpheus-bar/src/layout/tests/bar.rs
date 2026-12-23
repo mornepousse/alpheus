@@ -1,7 +1,8 @@
 use super::super::bar::*;
-use crate::layout::grid::{self, Grid, Group, GroupKind, Hue, Target};
+use crate::layout::grid::{self, Grid, Group, GroupKind, Hue};
 use crate::layout::segments::glyphs;
 use crate::layout::spacing::{Spacing, spacing};
+use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::modules::ModuleRow as _;
 use crate::state::msg::Msg;

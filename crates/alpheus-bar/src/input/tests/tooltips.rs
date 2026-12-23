@@ -266,7 +266,7 @@ fn the_launcher_button_names_its_right_click() {
 fn the_legend_follows_the_dispatch() {
     use crate::input::actions;
     use crate::input::button::Button;
-    use crate::layout::grid::Target;
+    use crate::layout::target::Target;
     let b = bar();
     for spec in MODULES.iter().filter(|s| s.tooltip.is_some()) {
         let m = spec.id;

@@ -1,7 +1,8 @@
 //! The resources' segment: an icon and a figure per item, a byte rate in five cells, the error tint of a hot sensor.
 
 use crate::layout::grid::{Hue, Style};
-use crate::layout::segment::{Piece, Segment, piece};
+use crate::layout::piece::{Piece, piece};
+use crate::layout::segment::Segment;
 use crate::layout::segments::glyphs::{CPU, DOWNLOAD, GPU, HARDDISK, MEMORY, THERMOMETER, UPLOAD};
 use crate::layout::segments::{icon_style, module_segment, text_style};
 use alpheus_common::theme::settings::ModuleColors;

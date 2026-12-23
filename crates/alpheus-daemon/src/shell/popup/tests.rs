@@ -88,7 +88,7 @@ fn every_module_body_names_its_popup_and_the_others_none() {
 fn only_a_left_press_on_the_clock_toggles_its_popup() {
     use alpheus_config::config::ModuleId;
 
-    use alpheus_bar::layout::grid::Target;
+    use alpheus_bar::layout::target::Target;
     let clock = Target::Module(ModuleId::Clock);
     assert_eq!(module_popup_of(&clock, Button::Left, false), Some(ModulePopup::Calendar));
     for b in [Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
@@ -113,7 +113,7 @@ fn only_a_left_press_on_the_clock_toggles_its_popup() {
 fn a_left_press_on_volume_network_or_bluetooth_toggles_the_quick_panel() {
     use alpheus_config::config::ModuleId;
 
-    use alpheus_bar::layout::grid::Target;
+    use alpheus_bar::layout::target::Target;
     for m in [ModuleId::Volume, ModuleId::Network, ModuleId::Bluetooth, ModuleId::Shield, ModuleId::Battery] {
         let t = Target::Module(m);
         assert_eq!(module_popup_of(&t, Button::Left, true), Some(ModulePopup::Quick), "{m:?}");
@@ -128,7 +128,7 @@ fn a_left_press_on_volume_network_or_bluetooth_toggles_the_quick_panel() {
 fn a_left_press_on_the_power_button_toggles_its_menu() {
     use alpheus_config::config::ModuleId;
 
-    use alpheus_bar::layout::grid::Target;
+    use alpheus_bar::layout::target::Target;
     let power = Target::Module(ModuleId::Power);
     for quick in [false, true] {
         assert_eq!(module_popup_of(&power, Button::Left, quick), Some(ModulePopup::Power), "quick: {quick}");
@@ -146,7 +146,7 @@ fn a_left_press_on_the_power_button_toggles_its_menu() {
 fn a_left_press_on_the_privacy_module_toggles_its_popup() {
     use alpheus_config::config::ModuleId;
 
-    use alpheus_bar::layout::grid::Target;
+    use alpheus_bar::layout::target::Target;
     let privacy = Target::Module(ModuleId::Privacy);
     for quick in [false, true] {
         assert_eq!(module_popup_of(&privacy, Button::Left, quick), Some(ModulePopup::Privacy), "quick: {quick}");
@@ -163,7 +163,7 @@ fn a_left_press_on_the_privacy_module_toggles_its_popup() {
 fn a_left_press_on_the_timer_chip_toggles_its_popup() {
     use alpheus_config::config::ModuleId;
 
-    use alpheus_bar::layout::grid::Target;
+    use alpheus_bar::layout::target::Target;
     let timer = Target::Module(ModuleId::Timer);
     for quick in [false, true] {
         assert_eq!(module_popup_of(&timer, Button::Left, quick), Some(ModulePopup::Timer), "quick: {quick}");

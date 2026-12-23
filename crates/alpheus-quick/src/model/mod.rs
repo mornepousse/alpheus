@@ -19,7 +19,8 @@ pub use alpheus_bar::launch::{
     confirm::{CONFIRM, CONFIRM_AFTER},
     session::{LOCK, LOGOUT, POWER, REBOOT, Session},
 };
-use alpheus_bar::layout::grid::{Target, text_width};
+use alpheus_bar::layout::grid::text_width;
+use alpheus_bar::layout::target::Target;
 use alpheus_bar::state::{bar::Bar, msg::Feed};
 use alpheus_bar::widgets::level::PERCENT_CELLS;
 use alpheus_bar::widgets::list;

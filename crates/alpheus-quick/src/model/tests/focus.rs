@@ -5,7 +5,7 @@ use super::vpn_panel::vpn_state;
 use super::*;
 use alpheus_bar::input::actions::{action, module_popup_of};
 use alpheus_bar::input::button::Button;
-use alpheus_bar::layout::grid::Target;
+use alpheus_bar::layout::target::Target;
 use alpheus_bar::state::{bar::Bar, msg::Msg};
 use alpheus_compositor::compositor::example;
 use alpheus_config::config::{BarConfig, ModuleId};

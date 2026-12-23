@@ -30,10 +30,13 @@ pub mod bar;
 pub mod battery;
 pub mod grid;
 pub mod icons;
+pub mod piece;
 pub mod placement;
 pub mod segment;
 pub mod segments;
 pub mod spacing;
+pub mod target;
+pub mod zone;
 
 #[cfg(test)]
 mod tests;

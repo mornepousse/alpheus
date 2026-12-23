@@ -1,7 +1,9 @@
 //! The tray's segment: one piece and one click zone per icon.
 
-use crate::layout::grid::{Style, Target};
-use crate::layout::segment::{Piece, Segment, piece};
+use crate::layout::grid::Style;
+use crate::layout::piece::{Piece, piece};
+use crate::layout::segment::Segment;
+use crate::layout::target::Target;
 use alpheus_config::config::{ModuleId, Passive, TrayConfig};
 use alpheus_sources::tray::{Icon, Status, TrayIcon};
 

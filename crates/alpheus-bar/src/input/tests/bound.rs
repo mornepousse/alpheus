@@ -2,7 +2,7 @@ use super::super::actions::SINK;
 use super::super::actions::bound::*;
 use super::super::button::Button;
 use super::actions::{full, workspace};
-use crate::layout::grid::Target;
+use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_config::config::{BarConfig, ModuleId};

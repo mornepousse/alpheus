@@ -45,7 +45,7 @@ use crate::wayland::{App, position_by};
 use alpheus_bar::input::actions::module_popup_of;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::input::wheel::Wheel;
-use alpheus_bar::layout::grid::Target;
+use alpheus_bar::layout::target::Target;
 use alpheus_bar::widgets::list::Boxed;
 use alpheus_base::log::write as log;
 #[cfg(test)]

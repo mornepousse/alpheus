@@ -1,7 +1,9 @@
 //! The workspaces' segment: one piece and one click zone per workspace of the output.
 
-use crate::layout::grid::{Style, Target, truncate};
-use crate::layout::segment::{Piece, Segment, piece};
+use crate::layout::grid::{Style, truncate};
+use crate::layout::piece::{Piece, piece};
+use crate::layout::segment::Segment;
+use crate::layout::target::Target;
 use crate::state::msg::Feed;
 use alpheus_compositor::compositor::{CompositorState, Workspace};
 use alpheus_config::config::ModuleId;

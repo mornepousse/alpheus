@@ -2,7 +2,7 @@ use super::super::actions::bound::*;
 use super::super::actions::direct::*;
 use super::super::actions::*;
 use super::super::button::Button;
-use crate::layout::grid::Target;
+use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::msg::Msg;
 use alpheus_common::backends::Volume;

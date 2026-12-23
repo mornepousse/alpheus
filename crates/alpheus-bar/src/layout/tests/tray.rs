@@ -3,7 +3,7 @@
 use super::super::segments::tray::*;
 use super::segments::{SUN, draw, full_bar, snapshot};
 use crate::layout::bar::lay_out;
-use crate::layout::grid::Target;
+use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::msg::Msg;
 use alpheus_compositor::compositor::example;

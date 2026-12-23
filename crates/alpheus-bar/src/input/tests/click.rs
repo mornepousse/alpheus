@@ -1,7 +1,7 @@
 use super::super::actions::click::*;
 use super::super::button::Button;
 use super::actions::{act, bar, full, without_quick};
-use crate::layout::grid::Target;
+use crate::layout::target::Target;
 use alpheus_config::config::ModuleId;
 
 #[test]

@@ -2,7 +2,7 @@
 //! press on a zone is one of them.
 
 use crate::input::button::Button;
-use crate::layout::grid::Target;
+use crate::layout::target::Target;
 use alpheus_config::config::ModuleId;
 use alpheus_vocab::vocab::Control;
 

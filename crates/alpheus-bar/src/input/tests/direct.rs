@@ -2,7 +2,7 @@ use super::super::actions::command;
 use super::super::actions::direct::*;
 use super::super::button::Button;
 use super::actions::{bar, full, workspace};
-use crate::layout::grid::Target;
+use crate::layout::target::Target;
 use alpheus_config::config::ModuleId;
 
 #[test]

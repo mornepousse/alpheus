@@ -16,7 +16,8 @@
 //! See: docs/ARCHITECTURE.md ("The core"), docs/features/launcher.md, docs/features/tray.md
 //! (the menus), docs/features/quick-settings.md (the rows and their details).
 
-use crate::layout::grid::{Grid, Style, Target, text_width, truncate};
+use crate::layout::grid::{Grid, Style, text_width, truncate};
+use crate::layout::target::Target;
 
 /// Most cells a right-aligned kind takes (the launcher's KIND_MAX).
 pub const RIGHT_MAX: u16 = 20;

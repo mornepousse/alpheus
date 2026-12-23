@@ -2,9 +2,11 @@
 //! `float-islands`' layout.
 
 use super::super::bar::*;
-use crate::layout::grid::{Grid, Group, GroupKind, Style, Target};
-use crate::layout::segment::{Segment, piece};
+use crate::layout::grid::{Grid, Group, GroupKind, Style};
+use crate::layout::piece::piece;
+use crate::layout::segment::Segment;
 use crate::layout::segments::bar_clock;
+use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::msg::Msg;
 use alpheus_base::clock::LocalTime;

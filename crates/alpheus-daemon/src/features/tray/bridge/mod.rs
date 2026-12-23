@@ -8,7 +8,7 @@
 use crate::shell::popup::{PopupBody, PopupClose};
 use crate::wayland::{App, eligible_for_frame};
 use alpheus_bar::input::button::Button;
-use alpheus_bar::layout::grid::Target;
+use alpheus_bar::layout::target::Target;
 use alpheus_bar::paint;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;

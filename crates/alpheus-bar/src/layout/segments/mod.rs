@@ -26,13 +26,15 @@ pub mod tray;
 pub mod workspaces;
 
 use crate::layout::battery;
-use crate::layout::grid::{Hue, Style, Target, truncate};
+use crate::layout::grid::{Hue, Style, truncate};
 use crate::layout::icons::{self, POWER};
-use crate::layout::segment::{Piece, Segment, piece};
+use crate::layout::piece::{Piece, piece};
+use crate::layout::segment::Segment;
 use crate::layout::segments::glyphs::{
     BELL, BELL_OFF, BLUETOOTH, BLUETOOTH_CONNECTED, ETHERNET, FAILED, KEYBOARD, LAUNCHER, NETWORK_DOWN, NETWORK_OTHER, OFFLINE, PAUSE,
     PLAY, SHIELD, VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF, VPN, WIFI,
 };
+use crate::layout::target::Target;
 use crate::state::bar::{Bar, Failed};
 use crate::state::capture_view::CaptureView;
 use crate::state::msg::Feed;

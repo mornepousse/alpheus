@@ -173,7 +173,7 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
 /// above pins the defaults; this one pins that a user's argv is run as it stands.
 #[test]
 fn every_user_binding_runs_as_written() {
-    use alpheus_bar::layout::grid::Target;
+    use alpheus_bar::layout::target::Target;
     #[rustfmt::skip]
     let tabs = [
         (ModuleId::Failed, "diagnostics"), (ModuleId::Volume, "sound"), (ModuleId::Network, "network"),

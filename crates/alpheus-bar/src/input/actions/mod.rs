@@ -26,7 +26,7 @@
 //! (`[actions]`, `[workspaces]`), docs/compositors.md (`alpheus-wm` and what it stands for).
 
 use crate::input::button::Button;
-use crate::layout::grid::Target;
+use crate::layout::target::Target;
 use crate::state::modules::ModuleRow as _;
 use crate::state::{bar::Bar, msg::Feed};
 use alpheus_common::launcher_ipc::CenterAsk;

@@ -1,8 +1,8 @@
 //! The bar's grid: the cell grid of `alpheus-surface` with the zones' target a click reaches.
 //!
 //! The grid itself (cells, styles, blocks, `write`) is in `alpheus-surface`, which knows no module
-//! and no tray item; this file names what a zone of the bar's grid targets and re-exports the rest
-//! under the paths the daemon always used.
+//! and no tray item; this file names the grid whose zones reach a `Target` (`target.rs`; a zone is
+//! `zone.rs`) and re-exports the rest under the paths the daemon always used.
 //!
 //! Never:
 //! - let a text from outside into a cell unchecked: `Grid::write` cleans and measures it;
@@ -11,36 +11,18 @@
 //!
 //! See: docs/ARCHITECTURE.md ("The core"), docs/features/bar.md.
 
-use alpheus_config::config::ModuleId;
-use alpheus_sources::tray::ItemKey;
+use crate::layout::target::Target;
 pub use alpheus_surface::grid::*;
 
 /// The bar's grid: its zones target a module, a workspace or a tray icon.
 pub type Grid = alpheus_surface::grid::Grid<Target>;
 
-/// A zone of the bar's grid.
-pub type Zone = alpheus_surface::grid::Zone<Target>;
-
-/// What a click targets.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Target {
-    Workspace {
-        reference: String,
-        output: String,
-    },
-    /// A whole system module (volume, network…): `actions` decides by button.
-    Module(ModuleId),
-    /// The cells of a module that has no click zone of its own (the window; the clock without the
-    /// calendar) but a binding: it takes no click of its own (`actions::command` and
-    /// `actions::module_popup_of` ignore it), only its bindings' (`actions::bound::bound`).
-    Passive(ModuleId),
-    /// One tray icon: its gestures go to the application, never a command.
-    TrayItem(ItemKey),
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::layout::zone::Zone;
+    use alpheus_config::config::ModuleId;
+    use alpheus_sources::tray::ItemKey;
 
     #[test]
     fn zone_at_finds_the_icon_cells() {
