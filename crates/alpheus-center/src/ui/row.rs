@@ -13,20 +13,21 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::Chrome;
 use super::appearance;
 use super::bluetooth;
 use super::controls;
 use super::diagnostics;
 use super::displays::{self, MapCell};
 use super::draw::{put, truncate};
-use super::hit::{HitMap, Target};
+use super::hit::Target;
+use super::hit_map::HitMap;
 use super::home::{self, LocalTime};
+use super::ink::{self, Ink};
 use super::network;
 use super::power;
 use super::rail::tab_hue;
+use super::render::Chrome;
 use super::settings;
-use super::shape::{self, Ink};
 use super::sound;
 use crate::app::App;
 use crate::look::shape::Shape;
@@ -163,7 +164,7 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
     };
     if rail {
         if focused {
-            shape::band(buf, row, th.selection, hue, th.bg, th.shape);
+            ink::band(buf, row, th.selection, hue, th.bg, th.shape);
         }
     } else {
         put(buf, body, body.x, y, if focused { "▶" } else { " " }, Style::default().fg(th.accent));
@@ -274,7 +275,7 @@ fn draw_profile_value(buf: &mut Buffer, body: Rect, vx: u16, y: u16, behind: Col
                 let w = if rail {
                     let (fg, fill) = if active { (th.on_accent, hue) } else { (th.ink(th.muted, th.raised, 3.0), th.raised) };
                     let fill = if line && !active { th.muted } else { fill };
-                    shape::chip(buf, body, x, y, &text, Ink { fg, fill, behind, bold: active }, th.shape)
+                    ink::chip(buf, body, x, y, &text, Ink { fg, fill, behind, bold: active }, th.shape)
                 } else {
                     let style = if active { th.filled() } else { Style::default().fg(th.muted) };
                     put(buf, body, x, y, &text, style)

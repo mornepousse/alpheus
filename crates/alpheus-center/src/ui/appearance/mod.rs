@@ -4,7 +4,7 @@
 //! The preview is a mini bar in the chosen style and a mini menu, drawn in cells with the previewed
 //! theme's own roles: `mini_bar` for the flat line, `mini_blocks` for the other five styles (the
 //! blocks are cell backgrounds and the rounded ends half-blocks; the powerline arrows are U+E0B0 and
-//! U+E0B2 and the underline is `━`), `mini_menu` for the menu. `tabs::render` calls `render` for this tab, and
+//! U+E0B2 and the underline is `━`), `mini_menu` for the menu. `row::render` calls `render` for this tab, and
 //! `hints` gives the keys of the shortcut bar (the keycaps row in the rail).
 //!
 //! Never:
@@ -15,12 +15,13 @@
 //!
 //! See: docs/features/themes.md, docs/features/control-center.md.
 
-use super::draw::{put, truncate};
-use super::hit::{HitMap, Target};
 use crate::app::App;
 use crate::app::appearance::{Focus, STYLES, colors_label, mode_label, style_label};
 use crate::app::keymap::Keymap;
 use crate::state::intent::action::Action;
+use crate::ui::draw::{put, truncate};
+use crate::ui::hit::Target;
+use crate::ui::hit_map::HitMap;
 use alpheus_common::theme::Mode;
 use alpheus_common::theme::settings::{BarStyle, Family, ModeSetting, ModuleColors};
 use ratatui::buffer::Buffer;

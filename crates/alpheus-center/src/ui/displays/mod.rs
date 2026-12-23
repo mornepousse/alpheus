@@ -2,7 +2,7 @@
 //! hints, and the three boxes that open over the tab (the settings panel, "Keep these settings?" and
 //! saving a profile).
 //!
-//! `tabs::render` draws the rows this file lists (`rows`) with its shared item drawing, which calls
+//! `row::render` draws the rows this file lists (`rows`) with its shared item drawing, which calls
 //! `draw_profiles` and `draw_output` for this tab's two kinds of item. The boxes are drawn by
 //! `overlays.rs`, which calls `keep`, `panel` and `save` here and supplies their frame. The state
 //! they show is `app/displays/mod.rs`'s.
@@ -14,11 +14,6 @@
 //!
 //! See: docs/features/displays.md, docs/features/control-center.md.
 
-use super::draw::{centered, put, truncate};
-use super::hit::{HitMap, Target};
-use super::overlays::frame;
-use super::shape::{self, Ink};
-use super::tabs::Row;
 use crate::app::displays::{night_text, panel_fields, place_label, placement_labels};
 use crate::app::keymap::Keymap;
 use crate::app::{App, Keep, Panel, PanelField, PlaceChoice, SaveDialog};
@@ -28,6 +23,12 @@ use crate::look::shape::Shape;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
+use crate::ui::draw::{centered, put, truncate};
+use crate::ui::hit::Target;
+use crate::ui::hit_map::HitMap;
+use crate::ui::ink::{self, Ink};
+use crate::ui::overlays::frame;
+use crate::ui::row::Row;
 use alpheus_common::wire::night::NightBody;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -205,11 +206,11 @@ pub fn draw_profiles(buf: &mut Buffer, body: Rect, y: u16, focused: bool, app: &
         let chosen = focused && j == app.displays.profile_sel;
         let (w, gap) = if rail {
             // The rail's chips: the chosen one filled with the tab's hue, the others on `raised`.
-            let hue = super::rail::tab_hue(th, app.tab);
+            let hue = crate::ui::rail::tab_hue(th, app.tab);
             let (fg, fill) = if chosen { (th.on_accent, hue) } else { (th.fg, th.raised) };
             let fill = if th.shape == Shape::Line && !chosen { th.muted } else { fill };
             let behind = if focused && th.shape != Shape::Line { th.selection } else { th.bg };
-            (shape::chip(buf, body, x, y, &format!(" {name} "), Ink { fg, fill, behind, bold: chosen }, th.shape), 1)
+            (ink::chip(buf, body, x, y, &format!(" {name} "), Ink { fg, fill, behind, bold: chosen }, th.shape), 1)
         } else {
             let style = if chosen { th.selected() } else { Style::default().fg(th.accent) };
             (put(buf, body, x, y, &format!("[ {name} ]"), style), 2)

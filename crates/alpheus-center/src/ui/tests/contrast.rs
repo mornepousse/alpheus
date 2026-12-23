@@ -3,11 +3,11 @@
 //! five shapes and every tab. Letters and digits must reach 4.5:1; any other glyph (icons, dots,
 //! box lines) 3:1. The presets' own data is tested in alpheus-common; this checks what is drawn.
 
-use super::testing::buffer_at;
 use crate::app::testing::ready_app;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
 use crate::state::tab::Tab;
+use crate::ui::testing::buffer_at;
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::presets::PRESETS;
 use alpheus_common::theme::{Rgb, Roles};
@@ -95,7 +95,7 @@ fn failures(w: u16, h: u16) -> Vec<(String, f32)> {
             for (t, focus) in Tab::ALL.into_iter().flat_map(|t| (0..7).map(move |f| (t, f))) {
                 a.tab = t;
                 a.focus = focus;
-                let buf = buffer_at(&a, w, h, Some(super::testing::T));
+                let buf = buffer_at(&a, w, h, Some(crate::ui::testing::T));
                 for y in 0..h {
                     for x in 0..w {
                         let c = &buf[(x, y)];

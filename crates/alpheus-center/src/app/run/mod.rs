@@ -363,7 +363,7 @@ fn event_loop(
     rx: &Receiver<Update>,
     displays: &dyn Displays,
 ) -> io::Result<()> {
-    let mut front = TerminalFront { terminal, hits: ui::HitMap::default(), control };
+    let mut front = TerminalFront { terminal, hits: ui::hit_map::HitMap::default(), control };
     managed::run_loop(&mut front, &mut app, tool, &STOP_REQUESTED, tx, rx, displays)
     // (the Cleanup guard restores the terminal and kills the tools)
 }

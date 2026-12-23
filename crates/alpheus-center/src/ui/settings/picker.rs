@@ -3,7 +3,7 @@
 use crate::app::App;
 use crate::app::settings::AppPicker;
 use crate::ui::draw::{centered, clear, put, truncate};
-use crate::ui::hit::HitMap;
+use crate::ui::hit_map::HitMap;
 use crate::ui::overlays::frame;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;

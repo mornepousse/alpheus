@@ -1,7 +1,7 @@
 //! The Diag tab's overview and the confirmation of a unit action: Session health, failed units,
 //! loops, crashes, the boot line, the journal presets and the bug report button.
 //!
-//! `tabs::render` calls `render`, which draws the overview itself and hands the other views to
+//! `row::render` calls `render`, which draws the overview itself and hands the other views to
 //! `journal.rs` and `report_views.rs`. The overview is a list of lines (`lines`), each with the item
 //! it stands for, drawn with a scroll that keeps the focused row in view. `unit_confirm` is the box
 //! that `overlays.rs` opens before a restart or a reset, and `hints` gives the keys of the shortcut bar (the keycaps row in the rail).
@@ -14,15 +14,9 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::Chrome;
-use super::draw::{centered, put, truncate};
-use super::hit::{HitMap, Target};
 use super::home::LocalTime;
 use super::journal;
-use super::overlays::frame;
-use super::rail::tab_hue;
 use super::report_views;
-use super::shape::{self, Ink};
 use crate::app::App;
 use crate::app::diagnostics::{DiagItem, Section, View, middle_cut, unit_question_cut};
 use crate::app::keymap::Keymap;
@@ -33,6 +27,13 @@ use crate::look::shape::Shape;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
+use crate::ui::draw::{centered, put, truncate};
+use crate::ui::hit::Target;
+use crate::ui::hit_map::HitMap;
+use crate::ui::ink::{self, Ink};
+use crate::ui::overlays::frame;
+use crate::ui::rail::tab_hue;
+use crate::ui::render::Chrome;
 use alpheus_common::text::clean_line;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -406,7 +407,7 @@ impl Pen<'_> {
         if self.rail {
             // The rule runs up to one space before the summary.
             let rule_end = right.map(|(t, _)| body.right().saturating_sub(t.chars().count() as u16 + 1));
-            super::controls::heading_to(self.buf, body, body.x, y, title, self.hue, th, rule_end);
+            crate::ui::controls::heading_to(self.buf, body, body.x, y, title, self.hue, th, rule_end);
         } else {
             put(self.buf, body, body.x, y, title, Style::default().fg(th.muted).add_modifier(Modifier::BOLD));
         }
@@ -426,7 +427,7 @@ impl Pen<'_> {
             self.hits.push(Rect::new(body.x, y, body.width, 1), Target::Item(i));
             if focused {
                 if rail {
-                    shape::band(self.buf, Rect::new(body.x, y, body.width, 1), th.selection, hue, th.bg, th.shape);
+                    ink::band(self.buf, Rect::new(body.x, y, body.width, 1), th.selection, hue, th.bg, th.shape);
                 } else {
                     put(self.buf, body, body.x, y, "▶", Style::default().fg(th.accent));
                 }
@@ -457,7 +458,7 @@ impl Pen<'_> {
             let w = if rail {
                 let (fg, fill) = if on { (th.on_accent, hue) } else { (th.ink(th.muted, th.raised, 3.0), th.raised) };
                 let fill = if line && !on { th.muted } else { fill };
-                shape::chip(self.buf, body, x, y, label, Ink { fg, fill, behind: th.bg, bold: on }, th.shape)
+                ink::chip(self.buf, body, x, y, label, Ink { fg, fill, behind: th.bg, bold: on }, th.shape)
             } else {
                 let style = if on { th.filled() } else { Style::default().fg(th.accent) };
                 put(self.buf, body, x, y, &format!("[{}]", label.trim()), style)
@@ -477,7 +478,7 @@ impl Pen<'_> {
         let w = if rail {
             let (fg, fill) = if focused { (th.on_accent, hue) } else { (th.fg, th.raised) };
             let fill = if th.shape == Shape::Line { hue } else { fill };
-            shape::chip(self.buf, body, body.x + 2, y, label, Ink { fg, fill, behind: th.bg, bold: focused }, th.shape)
+            ink::chip(self.buf, body, body.x + 2, y, label, Ink { fg, fill, behind: th.bg, bold: focused }, th.shape)
         } else {
             put(self.buf, body, body.x + 2, y, "[ Bug report… ]", if focused { th.filled() } else { Style::default().fg(th.accent) })
         };

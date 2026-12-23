@@ -18,14 +18,14 @@ use std::time::Instant;
 /// The terminal: ratatui's, crossterm's input, and the external tools in its own window.
 pub(super) struct TerminalFront<'a> {
     pub(super) terminal: &'a mut DefaultTerminal,
-    pub(super) hits: ui::HitMap,
+    pub(super) hits: ui::hit_map::HitMap,
     /// The daemon's control socket and busy lock, for a managed window.
     pub(super) control: Option<managed::Control>,
 }
 
 impl Front for TerminalFront<'_> {
     fn draw(&mut self, app: &App) -> io::Result<()> {
-        self.terminal.draw(|f| self.hits = ui::render(f, app))?;
+        self.terminal.draw(|f| self.hits = ui::render::render(f, app))?;
         Ok(())
     }
 

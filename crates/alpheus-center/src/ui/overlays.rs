@@ -10,7 +10,8 @@
 //! See: docs/features/control-center.md.
 
 use super::draw::{centered, clear, put, truncate};
-use super::hit::{HitMap, Target};
+use super::hit::Target;
+use super::hit_map::HitMap;
 use super::{diagnostics, displays, settings};
 use crate::app::App;
 use crate::state::intent::action::Action;

@@ -1,7 +1,7 @@
 //! The Sound tab's rows and its shortcut hints (the shortcut bar, or the keycaps row in the rail).
 //!
-//! `tabs::render` draws the rows this file lists; the items themselves come from
-//! `app/sound/mod.rs`, and a row is drawn by the shared item drawing in `tabs.rs`, like the other item
+//! `row::render` draws the rows this file lists; the items themselves come from
+//! `app/sound/mod.rs`, and a row is drawn by the shared item drawing in `row.rs`, like the other item
 //! tabs.
 //!
 //! Never:
@@ -10,12 +10,12 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::tabs::Row;
 use crate::app::App;
 use crate::app::keymap::Keymap;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
+use crate::ui::row::Row;
 
 /// Adds the Sound tab's rows to `rows`: "Outputs" and "Inputs", each followed by its nodes, and
 /// the mixer button at the end.

@@ -215,7 +215,7 @@ fn an_entry_shows_its_date_unless_it_is_from_today_by_both_day_and_month() {
 
 #[test]
 fn the_keycap_row_follows_the_journal_view() {
-    use crate::ui::shortcut_pairs;
+    use crate::ui::render::shortcut_pairs;
     let mut a = open(Preset::Live, sample());
     let keys = |a: &App| shortcut_pairs(a).into_iter().map(|(k, w)| format!("{k} {w}")).collect::<Vec<_>>();
     let k = keys(&a);

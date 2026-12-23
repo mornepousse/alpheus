@@ -1,21 +1,31 @@
-//! Tests of the rail layout (`rail/mod.rs`): when it is drawn, where its entries and header sit, the
+//! Tests of the rail layout (`rail.rs`): when it is drawn, where its entries and header sit, the
 //! summaries, the fault widths and the keycaps, at several sizes and shapes.
 
-use super::*;
+use crate::app::App;
 use crate::app::appearance::tests::{open, to_row};
 use crate::app::keymap::Keymap;
 use crate::app::testing::{app, node, ready_app};
 use crate::config::KeysConfig;
+use crate::look::shape::Shape;
+use crate::look::theme::Theme;
 use crate::state::intent::action::Action;
+use crate::state::loadable::Loadable;
+use crate::state::tab::Tab;
+use crate::ui::hit::Target;
+use crate::ui::hit_map::HitMap;
+use crate::ui::rail::{RAIL_W, render, subtitle, tab_hue};
+use crate::ui::render::{Chrome, chrome, render as ui_render};
 use crate::ui::testing::draw;
-use crate::ui::{Chrome, chrome, render as ui_render};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
+use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+use ratatui::layout::Rect;
+use ratatui::style::Modifier;
 use std::collections::BTreeMap;
 use std::time::Instant;
 
-/// The cells `ui::render` leaves on a w×h terminal.
+/// The cells `ui::render::render` leaves on a w×h terminal.
 fn cells(a: &App, w: u16, h: u16) -> Buffer {
     let mut t = Terminal::new(TestBackend::new(w, h)).unwrap();
     t.draw(|f| {

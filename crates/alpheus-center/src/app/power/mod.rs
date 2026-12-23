@@ -11,7 +11,7 @@
 //!
 //! Never:
 //! - run a tool: the worker runs the command of `Op::Power`;
-//! - draw anything: `ui/tabs.rs` draws the buttons, in this order.
+//! - draw anything: `ui/row.rs` draws the buttons, in this order.
 //!
 //! See: docs/features/control-center.md.
 

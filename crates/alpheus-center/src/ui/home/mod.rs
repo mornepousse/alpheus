@@ -11,23 +11,18 @@
 //! The dashboard is laid out for an 87 by 26 window (the size it is tested at) first (a 67 by 20
 //! body beside the rail: one-cell digits, the date, greeting and summary stacked, compact cards
 //! and tiles), and grows into larger bodies. Without the rail, or in a body below `MIN_W` by
-//! `MIN_H`, `tabs::render` draws the rows instead, and this file also holds the shortcut hints and the local time the clock shows.
+//! `MIN_H`, `row::render` draws the rows instead, and this file also holds the shortcut hints and the local time the clock shows.
 //!
 //! Never:
 //! - change the state: everything here reads the `App` and fills the cells and the map of
 //!   clickable regions;
 //! - read a clock by itself in a draw: the time is passed in as `LocalTime`, so a test can draw at
-//!   any time (`LocalTime::now` is called once per redraw, by `ui::render`);
+//!   any time (`LocalTime::now` is called once per redraw, by `ui::render::render`);
 //! - hard-code a key in a hint: the hints are built from the keymap (`App::keymap`).
 //!
 //! See: docs/features/control-center.md,
 //! docs/decisions.md ("The control center draws its rail from 84 by 26 cells, and its dashboard from 64 by 20").
 
-use super::digits::big_glyph;
-use super::draw::{clear, put, truncate};
-use super::hit::{HitMap, Target};
-use super::rail::plural;
-use super::shape;
 use crate::app::App;
 use crate::app::keymap::Keymap;
 use crate::look::shape::Shape;
@@ -38,6 +33,12 @@ use crate::state::item::Item;
 use crate::state::item::slider_id::SliderId;
 use crate::state::item::toggle_id::ToggleId;
 use crate::state::loadable::Loadable;
+use crate::ui::digits::big_glyph;
+use crate::ui::draw::{clear, put, truncate};
+use crate::ui::hit::Target;
+use crate::ui::hit_map::HitMap;
+use crate::ui::ink;
+use crate::ui::rail::plural;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
@@ -321,7 +322,7 @@ fn width(s: &str) -> u16 {
 /// focused. Returns the inside.
 fn card(buf: &mut Buffer, r: Rect, title: &str, hue: Color, focused: bool, th: &Theme) -> Rect {
     clear(buf, r, Style::default().bg(th.bg).fg(th.fg));
-    let (border, sides) = shape::frame(th.shape, focused);
+    let (border, sides) = ink::frame(th.shape, focused);
     let (bstyle, tstyle) = match (focused, th.shape == Shape::Line) {
         (_, true) => (
             Style::default().fg(if focused { hue } else { th.raised }),
@@ -518,7 +519,7 @@ fn tile(buf: &mut Buffer, r: Rect, app: &App, t: TileSpec, hits: &mut HitMap) {
         (false, true) => th.raised,
         (false, false) => th.pill,
     };
-    let bg = shape::tile_fill(buf, r, fill, th.bg, th.shape);
+    let bg = ink::tile_fill(buf, r, fill, th.bg, th.shape);
     let r = if th.shape == Shape::Float { Rect::new(r.x, r.y, r.width - 1, r.height - 1) } else { r };
     // The focus: a frame in the hue around the tile's edge, on the page's background so it shows on
     // a filled tile too.
@@ -526,7 +527,7 @@ fn tile(buf: &mut Buffer, r: Rect, app: &App, t: TileSpec, hits: &mut HitMap) {
     // stays open at the bottom so the glyph, name or state row is kept.
     let open = r.height < 4;
     if focused {
-        let bt = if th.shape == Shape::Round { BorderType::Rounded } else { shape::frame(th.shape, true).0 };
+        let bt = if th.shape == Shape::Round { BorderType::Rounded } else { ink::frame(th.shape, true).0 };
         let sides = if open { Borders::ALL - Borders::BOTTOM } else { Borders::ALL };
         Block::bordered().borders(sides).border_type(bt).border_style(Style::default().fg(t.hue).bg(th.bg)).render(r, buf);
     }

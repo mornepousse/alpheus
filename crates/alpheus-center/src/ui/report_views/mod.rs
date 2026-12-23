@@ -11,16 +11,17 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::Chrome;
-use super::draw::{put, truncate};
-use super::hit::{HitMap, Target};
-use super::rail::tab_hue;
 use crate::app::App;
 use crate::app::diagnostics::View;
 use crate::app::keymap::Keymap;
 use crate::app::report_views::wrap_rows;
 use crate::state::intent::action::Action;
 use crate::state::loadable::Loadable;
+use crate::ui::draw::{put, truncate};
+use crate::ui::hit::Target;
+use crate::ui::hit_map::HitMap;
+use crate::ui::rail::tab_hue;
+use crate::ui::render::Chrome;
 use alpheus_common::text::clean_line;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;

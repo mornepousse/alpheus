@@ -2,13 +2,13 @@
 //! clickable regions, the preview of each style and module-colours setting, how the mini bar gives
 //! way in a narrow window, and the tab's screens as snapshots.
 
-use super::super::testing::draw;
 use super::preview::{Block, Run, TITLE, TITLE_MIN, active_span, fit};
 use super::*;
 use crate::app::appearance::tests::open;
 use crate::app::testing::ready_app;
 use crate::state::intent::action::Action;
 use crate::state::tab::Tab;
+use crate::ui::testing::draw;
 use alpheus_common::theme::Rgb;
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::presets::preset;
@@ -44,7 +44,7 @@ fn rgb(c: Rgb) -> Color {
 fn buffer(app: &App) -> Buffer {
     let mut t = Terminal::new(TestBackend::new(100, 24)).unwrap();
     t.draw(|f| {
-        super::super::render(f, app);
+        crate::ui::render::render(f, app);
     })
     .unwrap();
     t.backend().buffer().clone()
@@ -509,7 +509,7 @@ fn every_style_preview_matches_its_snapshot() {
 fn buffer_w(app: &App, w: u16) -> Buffer {
     let mut t = Terminal::new(TestBackend::new(w, 24)).unwrap();
     t.draw(|f| {
-        super::super::render(f, app);
+        crate::ui::render::render(f, app);
     })
     .unwrap();
     t.backend().buffer().clone()

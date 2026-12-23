@@ -471,8 +471,9 @@ mod overview {
     use crate::diagnostics::crashes::Crash;
     use crate::diagnostics::query::Priority;
     use crate::state::overlay::Overlay;
+    use crate::ui::hit::Target;
+    use crate::ui::hit_map::HitMap;
     use crate::ui::testing::draw;
-    use crate::ui::{HitMap, Target};
     use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 
     fn key(a: &mut App, code: KeyCode) {

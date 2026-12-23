@@ -174,7 +174,7 @@ fn the_unit_confirmation_names_the_unit_and_starts_on_cancel() {
 #[test]
 fn the_hints_follow_the_row_and_the_config() {
     let mut a = diag_app(true);
-    let pairs = |a: &App| -> Vec<(String, &'static str)> { crate::ui::shortcut_pairs(a) };
+    let pairs = |a: &App| -> Vec<(String, &'static str)> { crate::ui::render::shortcut_pairs(a) };
     let has = |a: &App, what: &str| pairs(a).iter().any(|(_, w)| *w == what);
     // On a health row (the first item): no unit keys.
     a.focus = 0;

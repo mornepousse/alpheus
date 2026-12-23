@@ -12,12 +12,6 @@ mod picker;
 
 pub use picker::app_picker;
 
-use super::Chrome;
-use super::draw::{centered, put, truncate};
-use super::hit::{HitMap, Target};
-use super::overlays::frame;
-use super::rail::tab_hue;
-use super::shape;
 use crate::app::App;
 use crate::app::keymap::Keymap;
 use crate::app::report_views::wrap_rows;
@@ -26,6 +20,13 @@ use crate::state::intent::action::Action;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::state::tab::Tab;
+use crate::ui::draw::{centered, put, truncate};
+use crate::ui::hit::Target;
+use crate::ui::hit_map::HitMap;
+use crate::ui::ink;
+use crate::ui::overlays::frame;
+use crate::ui::rail::tab_hue;
+use crate::ui::render::Chrome;
 use alpheus_common::settings::keys::{Page, Widget, key};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -91,7 +92,7 @@ fn sub_rail(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, chrome: 
         let row = Rect::new(body.x, y, SUBRAIL_W, 1);
         let on = *page == app.settings.page;
         if on && chrome == Chrome::Rail {
-            shape::band(buf, row, th.selection, tab_hue(th, Tab::Settings), th.bg, th.shape);
+            ink::band(buf, row, th.selection, tab_hue(th, Tab::Settings), th.bg, th.shape);
         }
         let style = if on { Style::default().fg(th.fg).add_modifier(Modifier::BOLD) } else { Style::default().fg(th.muted) };
         put(buf, row, body.x + 1, y, &format!("{} {}", if on { "▸" } else { " " }, page.title()), style);
@@ -128,7 +129,7 @@ fn item_row(buf: &mut Buffer, area: Rect, y: u16, i: usize, item: &SettingItem, 
     let row = Rect::new(area.x, y, area.width, 1);
     if chrome == Chrome::Rail {
         if focused {
-            shape::band(buf, row, th.selection, tab_hue(th, Tab::Settings), th.bg, th.shape);
+            ink::band(buf, row, th.selection, tab_hue(th, Tab::Settings), th.bg, th.shape);
         }
     } else {
         put(buf, area, area.x, y, if focused { "▶" } else { " " }, Style::default().fg(th.accent));

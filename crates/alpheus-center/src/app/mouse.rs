@@ -1,7 +1,7 @@
 //! The mouse: a click, a drag or a wheel turn, looked up in the regions recorded when the screen
 //! was last drawn.
 //!
-//! `ui::render` returns a `HitMap` (rectangles with a `Target` each); `on_mouse` finds the one
+//! `ui::render::render` returns a `HitMap` (rectangles with a `Target` each); `on_mouse` finds the one
 //! under the pointer and calls the same `App` methods the keys call, so a click and a key do the
 //! same thing. A press on a slider also starts a drag that `set_slider` follows until the button
 //! goes up. The keyboard equivalent is `input.rs`.
@@ -17,7 +17,8 @@ use crate::state::intent::command::Command;
 use crate::state::item::Item;
 use crate::state::overlay::Overlay;
 use crate::state::tab::Tab;
-use crate::ui::hit::{HitMap, Target, slider_pick};
+use crate::ui::hit::{Target, slider_pick};
+use crate::ui::hit_map::HitMap;
 use ratatui::crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::Rect;
 use std::time::Instant;

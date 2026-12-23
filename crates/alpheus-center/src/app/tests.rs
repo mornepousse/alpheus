@@ -7,7 +7,7 @@ use super::*;
 use crate::backends::BackendError;
 use crate::state::intent::command::palette_entries;
 use crate::state::overlay::palette::Palette;
-use crate::ui::HitMap;
+use crate::ui::hit_map::HitMap;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKind};
 use std::collections::HashMap;
 

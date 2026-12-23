@@ -1,13 +1,21 @@
-//! Tests of the drawing (`mod.rs`, `tabs.rs`, `overlays.rs`): each tab and overlay drawn on a
+//! Tests of the drawing (`render.rs`, `row.rs`, `overlays.rs`): each tab and overlay drawn on a
 //! `TestBackend` at fixed sizes, in both layouts, with the clickable regions it records and the
 //! snapshots of the whole screens. Nothing here runs a tool; the data is the hand-written values
 //! `ready_app` holds (plus a parsed profiles constant), not a recording.
 
-use super::testing::draw;
-use super::*;
+use crate::app::App;
 use crate::app::keymap::Keymap;
 use crate::app::testing::{app, node, ready_app};
 use crate::app::worker::{Op, Update};
+use crate::state::tab::Tab;
+use crate::ui::hit::Target;
+use crate::ui::hit_map::HitMap;
+use crate::ui::render::{Chrome, MIN_H, MIN_W, render, shortcut_pairs};
+use crate::ui::testing::draw;
+use crate::ui::{row, testing};
+use ratatui::buffer::Buffer;
+use ratatui::layout::Rect;
+use ratatui::style::Modifier;
 
 #[test]
 fn the_selected_tab_sits_on_selection_and_the_title_stays_accent() {
@@ -291,8 +299,8 @@ fn daemon_absent_shows_its_message() {
 
 #[test]
 fn scaled_map() {
-    use super::displays::{MAP_ROWS, map_canvas};
     use crate::displays::testing::{ALPHA, BRAVO, machine, on};
+    use crate::ui::displays::{MAP_ROWS, map_canvas};
     let text = |g: &Vec<Vec<Option<(char, bool)>>>| -> Vec<String> {
         g.iter().map(|r| r.iter().map(|c| c.map_or(' ', |(ch, _)| ch)).collect()).collect()
     };
@@ -560,7 +568,7 @@ fn rail_draw(a: &App, w: u16, h: u16) -> (Buffer, HitMap) {
     let area = Rect::new(0, 0, w, h);
     let mut buf = Buffer::empty(area);
     let mut hits = HitMap::default();
-    tabs::render(&mut buf, area, a, &mut hits, Chrome::Rail, Some(testing::T));
+    row::render(&mut buf, area, a, &mut hits, Chrome::Rail, Some(testing::T));
     (buf, hits)
 }
 

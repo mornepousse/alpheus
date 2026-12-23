@@ -2,8 +2,8 @@
 //!
 //! To add a tab: add its `Tab` variant (`tab.rs`) and one row here (a test checks there is
 //! exactly one, in variant order), then its own files: `app/<tab>.rs` for its items and keys,
-//! `ui/<tab>.rs` for its rows and shortcut hints. `App::items` (`app/mod.rs`), `ui/tabs.rs` and
-//! `shortcut_pairs` (`ui/mod.rs`) only dispatch to them, one arm per tab.
+//! `ui/<tab>.rs` for its rows and shortcut hints. `App::items` (`app/mod.rs`), `ui/row.rs` and
+//! `shortcut_pairs` (`ui/render.rs`) only dispatch to them, one arm per tab.
 //!
 //! Never:
 //! - read anything or draw anything: this file is constants and one function (`digit`);

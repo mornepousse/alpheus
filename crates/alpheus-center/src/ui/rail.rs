@@ -2,7 +2,7 @@
 //! hue with a one-line summary, and the shortcut hints drawn as keycaps on the last row.
 //!
 //! It is drawn when the terminal is at least `RAIL_MIN_W` × `RAIL_MIN_H`; 84×26 was chosen after
-//! measuring a real 87×26 window (docs/decisions.md "The control center draws its rail from 84 by 26 cells, and its dashboard from 64 by 20"). Below them `ui::render` draws the classic layout. `render`
+//! measuring a real 87×26 window (docs/decisions.md "The control center draws its rail from 84 by 26 cells, and its dashboard from 64 by 20"). Below them `ui::render::render` draws the classic layout. `render`
 //! returns the body rectangle the tab draws into. The tab hues (`tab_hue`) and the tab summaries
 //! (`subtitle`) live here because the rail and the header are what show them.
 //!
@@ -15,8 +15,10 @@
 //! docs/decisions.md ("The control center draws its rail from 84 by 26 cells, and its dashboard from 64 by 20").
 
 use super::draw::{self, put};
-use super::shape::{self, Ink};
-use super::{HitMap, Target, shortcut_pairs};
+use super::hit::Target;
+use super::hit_map::HitMap;
+use super::ink::{self, Ink};
+use super::render::shortcut_pairs;
 use crate::app::App;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
@@ -150,7 +152,7 @@ fn nav(buf: &mut Buffer, r: Rect, app: &App, hits: &mut HitMap) {
             (true, true) => (th.surface, th.ink(hue, th.surface, 4.5), th.ink(hue, th.surface, 3.0), th.ink(hue, th.surface, 3.0)),
         };
         if active {
-            shape::band(buf, row, bg, edge, th.surface, th.shape);
+            ink::band(buf, row, bg, edge, th.surface, th.shape);
         }
         put(buf, row, row.x + 1, y, icon(*t), Style::default().fg(ic).bg(bg));
         let mut label = Style::default().fg(fg).bg(bg);
@@ -252,10 +254,7 @@ fn keycaps(buf: &mut Buffer, r: Rect, app: &App) {
         if x.saturating_add(w) > r.right() {
             break;
         }
-        x = x.saturating_add(shape::chip(buf, r, x, r.y, &format!(" {key} "), ink, th.shape));
+        x = x.saturating_add(ink::chip(buf, r, x, r.y, &format!(" {key} "), ink, th.shape));
         x = x.saturating_add(put(buf, r, x, r.y, &format!(" {what}   "), Style::default().fg(th.muted).bg(th.bg)));
     }
 }
-
-#[cfg(test)]
-mod tests;

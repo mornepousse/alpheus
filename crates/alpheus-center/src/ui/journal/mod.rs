@@ -12,16 +12,16 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::Chrome;
-use super::draw::{put, truncate};
-use super::hit::HitMap;
 use super::home::LocalTime;
-use super::rail::tab_hue;
 use crate::app::App;
 use crate::app::diagnostics::{View, middle_cut};
 use crate::app::journal::{JournalView, Load, Picker, Scroll};
 use crate::diagnostics::journal::Entry;
 use crate::diagnostics::query::{Priority, Scope};
+use crate::ui::draw::{put, truncate};
+use crate::ui::hit_map::HitMap;
+use crate::ui::rail::tab_hue;
+use crate::ui::render::Chrome;
 use alpheus_common::text::clean_line;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
