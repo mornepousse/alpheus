@@ -2,6 +2,7 @@
 //! outcomes; fake states, no D-Bus.
 
 use crate::details::vpn::*;
+use crate::details::vpn::{attempt::Attempt, listed::Listed, pick::Pick};
 use crate::details::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::layout::line::Line;
 use crate::panel::quick_action::QuickAction;

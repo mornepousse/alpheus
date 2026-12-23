@@ -156,13 +156,13 @@ fn the_last_profile_gone_closes_the_detail() {
     q.follow_vpn(&l, Some(vpn_state(3, &[])), t);
     assert!(q.vpn.open);
     q.key(&l, Key::Down, false, t);
-    assert_eq!(q.vpn.pick, vpn::Pick::Profile(vpn_uuid(2)));
+    assert_eq!(q.vpn.pick, vpn::pick::Pick::Profile(vpn_uuid(2)));
     // One of three gone: the pick moves to its neighbour, the detail stays.
     let mut s = vpn_state(3, &[]);
     s.profiles.retain(|p| p.uuid != vpn_uuid(2));
     q.follow_vpn(&l, Some(s), t);
     assert!(q.vpn.open);
-    assert_eq!(q.vpn.pick, vpn::Pick::Profile(vpn_uuid(3)));
+    assert_eq!(q.vpn.pick, vpn::pick::Pick::Profile(vpn_uuid(3)));
     // All gone: back on the rows, the row hidden, the selection on a row still shown.
     q.top = 4;
     q.follow_vpn(&l, Some(VpnState { profiles: vec![], active: vec![] }), t);
