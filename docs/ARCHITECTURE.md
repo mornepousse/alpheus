@@ -230,10 +230,16 @@ The split is done: the layers above are the code. What is left is written here a
 - **Two re-exports are kept** in the daemon, the objects `App` holds
   (`features::config_errors::ConfigErrorsApp`, `features::failed::Notice`); `REEXPORTS` in
   `crates/alpheus-daemon/tests/ratchets/reexports.rs` says why.
-- **Three judge tests the design named were not written**: a check of a leaf's front door
-  (`leaf_front_door_shape` in the spec), one that the asks form no cycle (`asks_are_a_dag`), and
-  one that a new crate gets no exception row in the readability ratchets
-  (`new_crates_have_no_exceptions`). Review holds the three today.
+- **Three judge tests the design named**, and what holds each rule today:
+  - a leaf's front door (`leaf_front_door_shape` in the spec): in the daemon,
+    `features_get_no_new_deep_path_into_another` counts every path below a leaf crate's root
+    module (48, only down). The shape of the door itself is checked by nothing. (not written)
+  - the asks form no cycle (`asks_are_a_dag`): a leaf cannot name another leaf
+    (`the_graph_only_depends_down`, `the_leaves_of_a_family_crate_name_no_sibling`), so an ask
+    goes through a mapper of the root. A cycle through the mappers is checked by nothing. (not written)
+  - a new crate gets no exception row in the readability ratchets
+    (`new_crates_have_no_exceptions`): the ratchets read every crate and fail on a new offender,
+    and their lists are judge files. Nothing refuses a new row for a new crate. (not written)
 - **The watch's parsers** (`crates/alpheus-daemon/src/watch/`) did not go down to
   `alpheus-sources`: the theme's hot reload is still one module of the root.
 
@@ -308,10 +314,8 @@ another's insides. An item only the feature's own files use is `pub(super)`.
 
 ### The rules of the root
 
-These rules were written before the split, for features inside the daemon. They hold for the root
-and for the glue. Where a paragraph below says "target" or names a batch (P, B1, N, L1 to L4), the
-rule holds and the batch is history; a leaf's own half is now held by its crate's manifest
-([How a feature is laid out](#how-a-feature-is-laid-out)).
+These rules hold for the root and for the glue. A leaf's own half is held by its crate's manifest
+([How a feature is laid out](#how-a-feature-is-laid-out)): it cannot name `App` or another leaf.
 
 > **A feature never names `App` outside its glue, and never touches another feature's state.**
 
@@ -368,8 +372,8 @@ keeping, deferring a release while a key is down, and the launcher's kept keyboa
 #### The host
 
 `shell/host/` is a Wayland-free state machine (`Host`, `Facts`, `Step`) plus a thin applier
-(`refresh_host`). It replaces the open and close logic of popups and overlays, the "close the
-others" lines at the top of each opener, and the keyboard commands.
+(`refresh` and `settle` in `shell/host/apply.rs`). It holds the open and close logic of popups and
+overlays, the closing of the others, and the keyboard's request.
 
 - **Facts are read, not stored.** What is shown is held by its owners; the host takes it as `Facts`
   each pass and holds only the asks of the pass: one open slot, one close slot, the last rows.
@@ -400,7 +404,7 @@ others" lines at the top of each opener, and the keyboard commands.
 - **Panic guards.** Every call into an owner from the refresh runs under its guard (`guarded`,
   `launcher_guarded`, `notes_guarded`, `select_guarded`). A panic closes that feature's surface by
   its own fail path (`launcher_fail`, `notes_fail`, `select_close(Error)`), never the bar.
-- **Retirement.** A Wayland object the host drops goes through `retired/`, never dropped inside a dispatch.
+- **Retirement.** A Wayland object the host drops goes through `alpheus_surface::retired`, never dropped inside a dispatch.
 
 Rules for any queue that remains (the `Mail` channel, a deferred answer): collapse repeats; a
 gone target is a no-op, not an error; never drop silently; tokens only with asynchrony; FIFO, and
@@ -443,7 +447,7 @@ callbacks (an output, a capability): they have no chain to replace.
 Two fan-outs carry an order, and each order is one commented constant with a test (I8). Each
 position says why it is there, or says "order kept as found, reason not recorded".
 
-**`FEED_ORDER`, the `Mail::Bar` fan-out** (`startup/route/mod.rs`, batch N3; `on_bar_message` loops over it, each feeder under its own panic guard, and maps the answer of the feature in one `match` arm):
+**`FEED_ORDER`, the `Mail::Bar` fan-out** (`startup/route/mod.rs`; `on_bar_message` loops over it, each feeder under its own panic guard, and maps the answer of the feature in one `match` arm):
 
 | Position | Why |
 |---|---|
@@ -457,33 +461,29 @@ position says why it is there, or says "order kept as found, reason not recorded
 
 The quick panel refreshes at the end if it took something.
 
-**`BUS_ORDER`, the session-bus fan-out** (`startup/bus/order.rs`, batch N1): bus closed, portal mode, media view,
+**`BUS_ORDER`, the session-bus fan-out** (`startup/bus/order.rs`): bus closed, portal mode, media view,
 notifications view, user units, then the bubble sync, then the tray's icons, the menu's end with
 the bus, a menu closed, a menu opened, a menu changed, and the media popup and panel refreshes,
 then the sync (timer, idle callbacks, the tray's frame request). Only three reasons are recorded:
-a closed bus is dropped first so every later step sees it gone (the two old fan-outs disagreed;
-the link's order was kept); the bubble sync follows the notification view; and a menu close comes
+a closed bus is dropped first so every later step sees it gone; the bubble sync follows the notification view; and a menu close comes
 before a menu open (a close and an open can arrive in one batch, and an open handled first would
 let the old request's close end the new one). The others: order kept as found, reason not
 recorded.
 
-The constants, once they exist, are the contract; this page does not parse into a test.
+The constants are the contract; this page does not parse into a test.
 
 #### Invariants
 
-Each has a test that enforces it, or will. "(enforced)" means the test exists today; "(target,
-batch X)" means the rule is written and its test comes with that batch.
+Each has a test that enforces it; "(partly enforced)" says what the test does not see.
 
 1. **I1a. A feature never names `App`**, except in its Wayland glue (a `Dispatch` impl, a
    `QueueHandle<App>` parameter), in a listed file. `features_name_app_only_in_glue`, a text
    ratchet over a shrinking list that counts every occurrence of the words `App` and `wayland`
    (not lines, so a second `App` on a line costs too; the methods of an `impl App` block are held
-   per file by `app_gets_no_new_method`): 282 occurrences in 63 files outside the glue, 20 files
-   hold glue; launcher 58, quick 35, settings 22, notify 20 and captures 16 heaviest (measured on
-   2026-12-23, after voice went; the ratchet's list is the code's count to the unit, so its sum is
+   per file by `app_gets_no_new_method`): 260 occurrences in 56 files outside the glue, 20 files
+   hold glue (the ratchet's list is the code's count to the unit, so its sum is
    the figure: `awk -F'[(,)]' '/APP_NAMED_BY_FILE/{a=1;next} /^\];/{a=0} a&&NF>2{s+=$3;n++} END{print s, n}'
-   crates/alpheus-daemon/tests/ratchets/features_name_app_lists.rs`). (enforced; each
-   leaf batch shrinks the list) `app_is_never_renamed` makes the count sound: no `use ... as`, no
+   crates/alpheus-daemon/tests/ratchets/features_name_app_lists.rs`). (enforced) `app_is_never_renamed` makes the count sound: no `use ... as`, no
    `type X = ...App`, anywhere in the daemon (a wall, zero today).
    **I1b. A feature never touches another feature's state**: no access to another feature's
    field of `App`, no `crate::features::<other>::` path beyond its front door. An access is
@@ -493,12 +493,11 @@ batch X)" means the rule is written and its test comes with that batch.
    feature fields such as `timer` or `media` are also names of local fields and would give false
    positives); and a foreign field named in `let App { a, b, .. } = ...` (or `let Self { .. }`
    inside an `impl App`). `features_touch_no_foreign_state`, counted per feature, only down, target
-   0: 66 accesses and 36 deep paths today (launcher 17, quick 14, tools 13, notify 6),
-   the launcher, quick, tools and notify heaviest. A call to another feature's lender
+   0: 68 accesses and 9 deep paths over 23 features today (`TOUCHES_BY_FEATURE` in
+   `ratchets/features_touch_lists.rs`). A call to another feature's lender
    (`.with_<feature>(..)`) counts as one access to that feature; the counter stays as a guard.
-   The lenders were a **transition**, not a shape: a caller returns an `Out` naming the request and
-   the root's mapper delivers it. They are **gone** (`with_dnd` and `with_shield` were the last, removed
-   with the launcher's, the quick panel's and `shell/popup/applier.rs`'s asks). `app_hands_out_no_feature_object` counts
+   No lender exists: a caller returns an `Out` naming the request and the root's mapper delivers
+   it. `app_hands_out_no_feature_object` counts
    the methods of `App` (any impl block, any file) that return a `&` or `&mut` of a feature's
    object type: zero today, a per-file list that only goes down. Known gaps: a receiver bound by
    `let s = &mut *app;`, a destructuring in a parameter pattern, a free function returning a
@@ -524,47 +523,46 @@ batch X)" means the rule is written and its test comes with that batch.
    handlers' exhaustive matches are the compiler's). (enforced)
 8. **I8. A `Mail::Bar` message reaches the feeders in the order of `FEED_ORDER`, and a
    session-bus message in the order of `BUS_ORDER`.** `route::feed_order_is_the_documented_order`
-   (enforced, batch N3; `startup/route/tests.rs`) and `bus::bus_order_is_the_documented_order` (enforced, batch N1;
-   `startup/bus/tests.rs`); neither parses this page.
+   (`startup/route/tests.rs`) and `bus::bus_order_is_the_documented_order`
+   (`startup/bus/tests.rs`); neither parses this page. (enforced)
    **I8b. An owner's call from the refresh is guarded: a panic closes that feature, never the bar.**
    `host::a_panicking_owner_closes_itself_only`. The same holds for a feeder of `FEED_ORDER` and a step of
    `BUS_ORDER`: `route::a_panicking_feeder_skips_only_itself` and `bus::a_panicking_step_skips_only_itself`. (enforced)
 9. **I9. Only `NotifyService` posts a bubble, and a posted bubble is synced once per pass.**
-   `service::one_sync_per_pass`, `guardrails_notify`; the posting features reach the service through `bus.post`, so it is partly enforced: of 21 sites, 1 is a leaf (`Out::Notice`, battery), 11 post and 9 act through the bus. (partly enforced, batch N2)
+   `service::one_sync_per_pass`, `guardrails_notify`; the posting features reach the service through `bus.post`, not through an `Out`: no test counts those sites. (partly enforced)
 10. **I10. A Wayland object dropped by the host is retired, never dropped inside a dispatch.**
     `a_released_keyboard_is_retired_then_dropped_after_the_dispatch`. (enforced)
 11. **I11. A refresh settles within its step bound.** `host::an_ask_that_cannot_settle_is_refused_at_the_bound` and
     `host::every_sequence_keeps_the_invariants`. (enforced)
 
-Test names marked target are the names the plan gives; they may change when written, and this list
-changes with them.
-
 #### The ratchets
 
 The ratchets hold the shape of the daemon crate: their figures only go down, and a rise fails.
 `ratchets.rs` and `ratchets/` hold them. Between crates a manifest says what a ratchet counted;
-inside the daemon the ratchets still count the glue. A ratchet changes only in a judge commit. The
-table was written as the split's plan (§e of its spec) and is kept as written: the second column
-is what the split did, the third the wave that did it.
+inside the daemon the ratchets still count the glue. A ratchet changes only in a judge commit.
+The figures are the lists' on 2026-12-23; the lists are the reference.
 
-| Ratchet today | After the split | Until |
+| Ratchet | What it counts in the daemon | Today |
 |---|---|---|
-| `features_name_app_only_in_glue` (`ratchets/features_name_app.rs`, I1a): files under `features/` naming `App`, `crate::wayland` or `QueueHandle<App>` outside the glue list | replaced by the manifest: a leaf crate cannot name `App`; its list loses each leaf's rows in the leaf's wave | wave F |
-| `features_touch_no_foreign_state` (`ratchets/features_touch.rs`, I1b), with `app_hands_out_no_feature_object` and `app_is_never_renamed` (`ratchets/app_not_renamed.rs`) | replaced by the manifest (no sibling edge) and the edge test; the `Self::`, lender and accessor evasions have no spelling left | wave F, with the last leaf |
-| `ratchets/feature_pairs.rs` (`PAIRS`, 15 pairs) | replaced by the edge test and the cuts of each wave; a pair leaves the list in the commit that cuts it | wave F |
-| `ratchets/feature_paths.rs`: `pub mod` at the top of a feature's `mod.rs`, deep `crate::features::<f>::<m>` paths | replaced by `pub(crate)` and `deny(unreachable_pub)` in each crate | the feature's wave |
-| `ratchets/features_name_startup.rs` (`NAMED_BY_FILE`): `crate::startup` named by a feature | replaced by the manifest: a leaf cannot name the root | the feature's wave |
-| `ratchets/app_methods.rs` (`APP_METHODS_BY_FILE`), `ratchets/app_free_fns.rs` (`APP_FREE_FNS_BY_FILE`), `APP_FIELDS` | stay **reported only**, never a goal; a new method or field still fails; they fall as the glue is rewritten | wave F, removed with the old root's shape |
-| `ratchets/map_routing.rs` (`DECISIONS_BY_MAPPER`, `the_mappers_route_and_do_not_decide`), `app_gets_no_new_trait` (`APP_TRAITS`) | stay: root-side text tests; the root cannot read a leaf's private state, which closes the largest hole. Known hole: a decision on a local bound from state, or a condition on a second line | kept |
-| the readability set: long functions, nesting, inline tests, type files, folder width, visibility, names, test layout, file order, `size_ceiling.rs` | stay, moved into `alpheus-arch` and run over every crate of the daemon's family; a new crate gets no exception row (by review: the test was not written) | moved before the first new crate needs it |
-| the 29 `guardrails*.rs` files and the log-word tests | stay, as judge files; their file walker is derived from the workspace members, never from a path, so a moved file is read the day it appears, and a canary per rule makes an empty tree fail | kept |
-| the memory, `cpu`, headless and private-bus suites | unchanged: they run the one binary | kept |
+| `app_gets_no_new_field`, `app_gets_no_new_method`, `app_gets_no_new_free_function`, `app_gets_no_new_trait` | `App`'s fields that are not feature objects, the methods of its `impl` blocks (`ratchets/app_methods.rs`), the free functions over it (`ratchets/app_free_fns_lists.rs`), the traits implemented for it | 36 fields, 326 methods in 49 files, 80 free functions in 34 files |
+| `features_name_app_only_in_glue` (I1a), `app_is_never_renamed` | `App` and `wayland` named under `features/` outside the glue files | 260 in 56 files |
+| `features_touch_no_foreign_state` (I1b), `app_hands_out_no_feature_object` | accesses to another feature's object through `App`; accessors on `App` | 68 accesses; 0 accessors |
+| `features_get_no_new_public_submodule`, `features_get_no_new_deep_path_into_another` | public submodules of the features; paths into a submodule of another feature, a leaf crate's module read as its feature's | 36 submodules, 48 deep paths |
+| `two_features_never_come_to_depend_on_each_other` | pairs of features that name each other (`PAIRS`) | 2: clipboard and launcher, launcher and tools |
+| `features_name_startup_only_down` | `crate::startup` named by a feature | 6 |
+| `the_mappers_route_and_do_not_decide`, `the_route_holds_one_mapper_per_leaf` | decisions on a feature's state inside a mapper of `startup/route/`. Known hole: a decision on a local bound from state, or a condition on a second line | 4 in 3 mappers |
+| `the_daemon_re_exports_no_crate` | `pub use` of a workspace crate in the daemon | the 2 kept rows of `REEXPORTS` |
+| `the_daemon_s_root_gets_no_new_file` | `.rs` files at the root of `src/` | 4 |
+
+The readability ratchets ([`STYLE.md`](STYLE.md), "What is checked") and `size_ceiling.rs` read
+every crate, not only the daemon. The 28 `guardrails*.rs` files of `crates/alpheus-daemon/tests/`
+read the daemon and the crates of `MOVED` (`tests/support/files.rs`). The memory, `cpu`, headless
+and private-bus suites run the one binary.
 
 The judge's own rules, each with a canary, all in `alpheus-arch`: the edge test, the vocab
-snapshot and `vocab_is_data`, the family rule, the guards over the moved crates, the living
-documents, and the tripwires over the test set (`tests_are_kept`, `test_counts_hold` and
-`cargo_tomls_are_judged`). Three the design named were not written
-([Target: what is not done](#target-what-is-not-done)).
+snapshot and `vocab_is_data`, the family rule, the guards over the moved crates, the re-export
+count, the living documents, and the tripwires over the requests, the modules, the log words and
+the test set (`tests_are_kept`, `cargo_tomls_are_judged`).
 
 #### Inside a feature
 
@@ -654,6 +652,10 @@ checked". Their figures only go down.
 | [Wallpaper](features/wallpaper.md) | none: whole in the daemon | `features/wallpaper/` |
 
 ### The core
+
+> The three lists below (the core, the sources, the features) were written before the split and
+> name files by their old place in the daemon. The crates' table, "What the root still holds" and
+> "Where each feature is" above are the present map; these lists are to be cut down to it.
 
 - **`startup/mod.rs`, `startup/`.** Assembles the daemon and owns the loop. `Mail` is what the other
   threads send the loop; `App::on_bar_message` is where a bar message (`Msg`) is applied, and where
