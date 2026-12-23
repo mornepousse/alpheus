@@ -116,7 +116,6 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/auto/app/mod.rs", 3),
     ("crates/alpheus-daemon/src/features/auto/night/mod.rs", 5),
     ("crates/alpheus-daemon/src/features/auto/power/mod.rs", 3),
-    ("crates/alpheus-status/src/battery/mod.rs", 3),
     ("crates/alpheus-sources-dbus/src/dbus/upower.rs", 2),
     ("crates/alpheus-sources-dbus/src/dbus/charge/mod.rs", 5),
     ("crates/alpheus-daemon/src/features/battery/panel/mod.rs", 1),

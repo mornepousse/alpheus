@@ -10,13 +10,8 @@ use alpheus_session_bus::session_bus::codec::clamp::action;
 use alpheus_vocab::vocab::BATTERY_TAG;
 use alpheus_vocab::vocab::{Battery, Charge, Incoming, Urgency};
 
-/// One alert: the threshold crossed, the percentage seen, and whether it is the lowest threshold.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Alert {
-    pub threshold: u8,
-    pub percent: u8,
-    pub(super) critical: bool,
-}
+mod alert;
+pub use alert::Alert;
 
 /// The thresholds and what has been alerted since the last charge.
 pub struct BatteryAlerts {
@@ -67,7 +62,7 @@ impl BatteryAlerts {
                     return None;
                 }
                 self.fired = Some(t);
-                Some(Alert { threshold: t, percent: b.percent, critical: self.thresholds.last() == Some(&t) })
+                Some(Alert::new(t, b.percent, self.thresholds.last() == Some(&t)))
             }
         }
     }
@@ -80,10 +75,10 @@ pub fn alert_notification(a: Alert) -> Incoming {
     Incoming {
         app_name: "alpheus".into(),
         replaces_id: 0,
-        summary: if a.critical { "Battery critical" } else { "Battery low" }.into(),
-        body: format!("{} % left", a.percent),
+        summary: if a.critical() { "Battery critical" } else { "Battery low" }.into(),
+        body: format!("{} % left", a.percent()),
         actions: action("default", "Open").into_iter().collect(),
-        urgency: if a.critical { Urgency::Critical } else { Urgency::Normal },
+        urgency: if a.critical() { Urgency::Critical } else { Urgency::Normal },
         expire_ms: -1,
         desktop_entry: None,
         category: Some("device.warning".into()),
@@ -114,7 +109,7 @@ mod tests {
         at(p, Charge::Charging)
     }
     fn alert(threshold: u8, percent: u8, critical: bool) -> Option<Alert> {
-        Some(Alert { threshold, percent, critical })
+        Some(Alert::new(threshold, percent, critical))
     }
 
     #[test]
@@ -189,20 +184,20 @@ mod tests {
 
     #[test]
     fn an_alert_becomes_a_device_warning_notification_with_its_texts() {
-        let n = alert_notification(Alert { threshold: 20, percent: 19, critical: false });
+        let n = alert_notification(Alert::new(20, 19, false));
         assert_eq!(
             (n.app_name.as_str(), n.summary.as_str(), n.body.as_str(), n.urgency),
             ("alpheus", "Battery low", "19 % left", Urgency::Normal)
         );
         assert_eq!((n.expire_ms, n.category.as_deref(), n.replaces_id), (-1, Some("device.warning"), 0));
-        let n = alert_notification(Alert { threshold: 5, percent: 5, critical: true });
+        let n = alert_notification(Alert::new(5, 5, true));
         assert_eq!((n.summary.as_str(), n.urgency), ("Battery critical", Urgency::Critical));
     }
 
     #[test]
     fn battery_alert_has_a_default_action() {
         for critical in [false, true] {
-            let n = alert_notification(Alert { threshold: 5, percent: 5, critical });
+            let n = alert_notification(Alert::new(5, 5, critical));
             assert_eq!(n.actions.iter().map(|a| a.key.as_str()).collect::<Vec<_>>(), ["default"], "critical {critical}");
             assert_eq!(n.tag.as_deref(), Some(BATTERY_TAG), "critical {critical}");
         }

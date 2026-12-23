@@ -54,7 +54,7 @@ impl BatteryApp {
     /// A reading (None: the last one again): what the root must do. `serving`: someone can show an alert.
     pub(crate) fn on_reading(&mut self, reading: Option<Option<Battery>>, serving: bool) -> Out {
         let Some(alert) = self.alert(reading, serving) else { return Out::Nothing };
-        log(&format!("battery: alert at {} %", alert.threshold));
+        log(&format!("battery: alert at {} %", alert.threshold()));
         // Boxed: the notice is moved to the root's match by pointer; it was heap-allocated before.
         Out::Notice(Box::new(alert_notification(alert)))
     }

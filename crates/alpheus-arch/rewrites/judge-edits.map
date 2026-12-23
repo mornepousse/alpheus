@@ -19,3 +19,8 @@ assert_eq!(checked, 4, "features/osd/mod.rs, its app and surface and backlight.r
 tray.start_media(&MediaConfig::default()); => tray.start_media(&MediaConfig::default(), view);
 link.start_media(&MediaConfig::default()); => link.start_media(&MediaConfig::default(), view);
 link.start_media(&MediaConfig::default()); => link.start_media(&MediaConfig::default(), alpheus_daemon::features::media::view);
+# Alert's fields are private since the wave's review: read through accessors, built through `new`.
+(a.threshold, a.percent) => (a.threshold(), a.percent())
+Alert { threshold: 20, percent: 19, critical: false } => Alert::new(20, 19, false)
+Alert { threshold: 5, percent: 5, critical: true } => Alert::new(5, 5, true)
+Alert { threshold: 5, percent: 5, critical } => Alert::new(5, 5, critical)
