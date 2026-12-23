@@ -1,4 +1,4 @@
-//! The painter itself (`paint/mod.rs`): tints, frames, glyph shaping and its memo, the font inventory, and the flat and
+//! The painter itself (`paint/painter.rs`): tints, frames, glyph shaping and its memo, the font inventory, and the flat and
 //! underline bars.
 
 use super::super::*;

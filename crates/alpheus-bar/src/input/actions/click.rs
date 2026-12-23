@@ -3,7 +3,7 @@
 use super::{Action, action};
 use crate::input::button::Button;
 use crate::layout::grid::{Grid, Target};
-use crate::paint::column_under;
+use crate::paint::painter::column_under;
 use crate::state::bar::Bar;
 use alpheus_config::config::ModuleId;
 

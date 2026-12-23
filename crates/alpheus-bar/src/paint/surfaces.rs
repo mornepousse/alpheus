@@ -10,8 +10,8 @@
 //! allocates: colours are computed per column or row.
 
 use super::Background;
-use super::blocks::{CLEAR, Px, fill_px, fitted_radius, opaque, over};
-use super::floating::{FLOAT_RADIUS, SHADOW_ALPHA};
+use super::styles::blocks::{CLEAR, Px, fill_px, fitted_radius, opaque, over};
+use super::styles::floating::{FLOAT_RADIUS, SHADOW_ALPHA};
 use alpheus_common::theme::settings::Surface;
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::masks::{CornerMask, MaskCache};

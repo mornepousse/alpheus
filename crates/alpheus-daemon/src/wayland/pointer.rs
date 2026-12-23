@@ -212,7 +212,7 @@ impl App {
         let busy = self.popup.grabbing() || self.launcher_is_open() || self.notes_is_open();
         let tooltips = self.bar.config.tooltips && !busy;
         let e = self.surfaces[i].scale;
-        let column = paint::column_under(x, e, self.fonts.advance(e));
+        let column = paint::painter::column_under(x, e, self.fonts.advance(e));
         // Borrowed from `self.surfaces[i]`: resting on the same
         // zone allocates nothing, `Hover::moved` only clones the key and the output name on Arm.
         let found = self.surfaces[i].last.as_ref().and_then(|g| crate::features::tray::over(tooltips, g, column));

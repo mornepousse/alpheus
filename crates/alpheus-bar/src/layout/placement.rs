@@ -153,7 +153,7 @@ pub fn band_offset(style: BarStyle) -> (u32, u32) {
 }
 
 /// Logical px of shadow below a floating bar: `raised` casts a deeper one. The surface and the
-/// painter's band (`paint::band_rows`) both read it, so they agree.
+/// painter's band (`paint::painter::band_rows`) both read it, so they agree.
 pub(crate) fn shadow_rows(style: BarStyle) -> u32 {
     if style.parts().surface == Surface::Raised { RAISED_SHADOW } else { FLOAT_SHADOW }
 }

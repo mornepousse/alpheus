@@ -8,7 +8,7 @@
 use crate::wayland::App;
 use crate::wayland::bar_index;
 use alpheus_bar::input::pointer::{band_x, hover_group, on_band};
-use alpheus_bar::paint::column_under;
+use alpheus_bar::paint::painter::column_under;
 use smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface;
 use smithay_client_toolkit::seat::pointer::PointerEvent;
 

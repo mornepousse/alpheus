@@ -1,6 +1,8 @@
 //! What the bar's style asks of its background pass, and the cell-background clip it implies.
 
-use super::{Background, Clip, blocks, decorations};
+use super::painter::Clip;
+use super::styles::blocks;
+use super::{Background, decorations};
 use alpheus_common::theme::settings::{Decoration, Shape as StyleShape};
 
 /// What the bar's style asks of its background pass.
