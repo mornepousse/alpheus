@@ -14,5 +14,6 @@ mod reexports;
 mod rules;
 mod source;
 mod test_folders;
+mod tidy;
 mod tripwires;
 mod vocab;
