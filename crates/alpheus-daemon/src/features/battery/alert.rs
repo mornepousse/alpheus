@@ -5,10 +5,10 @@
 //! it (`feed` takes `serving`, an alert held back stays armed); panic.
 //! See: docs/features/notifications.md, docs/decisions.md ("A battery alert is given only while the server serves")
 
-use crate::features::battery::{Battery, Charge};
-use crate::features::notify::{Incoming, Urgency, action};
 use alpheus_config::config::ModuleId;
+use alpheus_session_bus::session_bus::codec::clamp::action;
 use alpheus_vocab::vocab::BATTERY_TAG;
+use alpheus_vocab::vocab::{Battery, Charge, Incoming, Urgency};
 
 /// One alert: the threshold crossed, the percentage seen, and whether it is the lowest threshold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

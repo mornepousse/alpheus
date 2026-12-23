@@ -5,7 +5,6 @@
 //! See: docs/features/resources.md, docs/decisions.md ("The resources history is kept always, as whole
 //!   samples")
 
-use crate::keys::Key;
 use alpheus_bar::actions::{Button, PopupPointer};
 use alpheus_bar::grid::{Grid, Hue, Style, Tint, char_width, text_width};
 use alpheus_bar::list::{self, Boxed, Graph, Row, Series};
@@ -13,6 +12,7 @@ use alpheus_bar::segments::{CPU, DOWNLOAD, GPU, HARDDISK, HOT, MEMORY, THERMOMET
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::config::{ResourceItem, ResourcesConfig};
 use alpheus_sources::system::{DISKS, HISTORY, History, Resources, Sample};
+use alpheus_surface::keys::Key;
 use std::path::Path;
 
 /// A row's cells, its pad cell at each end included: 40 cells; the column positions

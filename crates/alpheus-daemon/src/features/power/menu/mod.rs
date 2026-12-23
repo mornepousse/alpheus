@@ -5,11 +5,11 @@
 //! See: docs/features/power.md, docs/decisions.md ("The power menu runs the `[quick]` commands, and
 //!   `[power]` adds rows")
 
-use crate::keys::{Key, Mods};
 use alpheus_bar::grid::{Grid, Style, Tint, text_width};
 use alpheus_bar::list::{self, Boxed, Row, Shape, ShapeKind};
 use alpheus_bar::session::{self, Activation, Session};
 use alpheus_config::config::BarConfig;
+use alpheus_surface::keys::{Key, Mods};
 use std::borrow::Cow;
 use std::time::{Duration, Instant};
 
