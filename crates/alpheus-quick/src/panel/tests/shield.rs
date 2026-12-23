@@ -2,7 +2,8 @@
 
 use super::quick::*;
 use crate::layout::draw::rows;
-use crate::layout::rows::{Line, ROWS, Row, lines, shown};
+use crate::layout::rows::{Line, Row, lines, shown};
+use crate::layout::table::ROWS;
 use crate::panel::quick::*;
 use crate::panel::types::{Focus, QuickAction, focus_of};
 use alpheus_bar::input::button::Button;

@@ -2,3 +2,4 @@
 
 pub mod draw;
 pub mod rows;
+pub(crate) mod table;
