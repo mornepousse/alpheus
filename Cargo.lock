@@ -150,6 +150,7 @@ dependencies = [
  "alpheus-session-bus",
  "alpheus-sources",
  "alpheus-sources-dbus",
+ "alpheus-status",
  "alpheus-surface",
  "alpheus-vocab",
  "cosmic-text",
@@ -302,6 +303,22 @@ dependencies = [
  "dbus",
  "libc",
  "serde_json",
+]
+
+[[package]]
+name = "alpheus-status"
+version = "0.4.11"
+dependencies = [
+ "alpheus-bar",
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-compositor",
+ "alpheus-config",
+ "alpheus-session-bus",
+ "alpheus-sources",
+ "alpheus-surface",
+ "alpheus-vocab",
+ "libc",
 ]
 
 [[package]]
