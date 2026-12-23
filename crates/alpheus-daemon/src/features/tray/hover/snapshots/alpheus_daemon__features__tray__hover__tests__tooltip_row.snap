@@ -1,0 +1,9 @@
+---
+source: crates/alpheus-daemon/src/features/tray/hover/mod.rs
+expression: "text.join(\"\\n\")"
+---
+"Nimbus — 3 new messages"
+.......................
+"Kettle Kettle Kettle Kettle…"
+............................
+""

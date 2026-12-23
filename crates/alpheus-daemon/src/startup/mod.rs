@@ -41,17 +41,15 @@ use crate::features::launcher::{launcher_scan_mail, scan::Catalog};
 use crate::features::tools::{Counts, StateJob};
 use crate::features::wallpaper::WallpaperConfig;
 use crate::lock;
-use crate::modules::{Needs, needs_of};
-use crate::painter::Fonts;
-use crate::pipewire::Scope;
 use crate::shell::overlay::CloseReason;
 use crate::shell::socket::Server;
 use crate::shell::socket::glue::{launcher_socket_outcome, watch_launcher_socket};
 use crate::sources;
-use crate::sources::dbus::Domain;
 use crate::sources::resources;
-use crate::state::{Bar, Msg};
 use crate::wayland::App;
+use alpheus_bar::modules::{Needs, needs_of};
+use alpheus_bar::painter::Fonts;
+use alpheus_bar::state::{Bar, Msg};
 use alpheus_base::clock::{self, LocalTime};
 use alpheus_base::nonblocking::NonBlocking;
 use alpheus_common::exec::{Executor, SystemExecutor};
@@ -59,6 +57,8 @@ use alpheus_common::launcher_ipc;
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, ThemeSource, effective_mode, resolve_dir};
 use alpheus_config::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
+use alpheus_sources::pipewire::Scope;
+use alpheus_sources_dbus::dbus::Domain;
 // `Scheme`: calloop's `Mode` is already in scope.
 use alpheus_common::theme::{Mode as Scheme, Roles};
 use alpheus_common::{paths, shutdown};
@@ -590,7 +590,7 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
     if want.sound {
         let tx = tx.clone();
         // Shared with the quick panel: the loop keeps a clone (`App::quick.sound_tap`).
-        let tap = Arc::new(crate::pipewire::SoundTap::new(plan.privacy));
+        let tap = Arc::new(alpheus_sources::pipewire::SoundTap::new(plan.privacy));
         state.quick.sound_tap = Some(tap.clone());
         sources::sound::start(exec.clone(), plan.scope, tap, move |s| tx.send(Mail::Bar(Msg::Sound(s))).is_ok());
     }
@@ -634,7 +634,7 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
             sources::dbus::SessionOptions::of(&state.bar.config),
             state.bar.config.battery.charge_limit,
             state.battery.tap(),
-            move |s| sources::dbus::messages(s).into_iter().all(|m| tx.send(Mail::Bar(m)).is_ok()),
+            move |s| messages(s).into_iter().all(|m| tx.send(Mail::Bar(m)).is_ok()),
             move || tx_read.send(Mail::Bar(Msg::UnitsRead)).is_ok(),
         );
     }
@@ -742,5 +742,7 @@ mod wanted;
 pub use feed::*;
 pub(crate) use shield::resolve_shield;
 pub use wanted::*;
+#[cfg(test)]
+mod feed_tests;
 #[cfg(test)]
 mod tests;

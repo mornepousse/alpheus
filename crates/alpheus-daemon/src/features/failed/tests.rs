@@ -2,7 +2,7 @@
 //! and what it says. No bus, no clock, no daemon.
 
 use super::*;
-use crate::state::failed_total as total;
+use alpheus_bar::state::failed_total as total;
 use alpheus_config::config::{BarConfig, FailedConfig};
 
 /// The two managers' counts, each possibly unknown.
@@ -114,7 +114,7 @@ fn a_rise_is_said_once_and_a_server_that_starts_late_says_the_last_total() {
 
 #[test]
 fn the_user_managers_count_starts_only_on_a_bus_that_exists() {
-    use crate::session_bus::hosting::Host;
+    use alpheus_session_bus::session_bus::hosting::Host;
     assert!(!start_plan(Host::Nothing), "no module asks for it");
     assert!(!start_plan(Host::NoBus), "no session bus");
     assert!(start_plan(Host::OnBus) && start_plan(Host::OwnBus));
@@ -126,7 +126,7 @@ fn failed_defaults_and_settings() {
     assert_eq!((d.user_units, d.subscribe, d.notify), (true, true, false), "subscribe is on by default (an instant icon); no notice");
     assert_eq!(BarConfig::default().failed, d);
     assert_eq!(
-        crate::sources::dbus::units::UnitsOptions::default().subscribe,
+        alpheus_sources_dbus::dbus::units::UnitsOptions::default().subscribe,
         d.subscribe,
         "the source's own default follows the config's"
     );

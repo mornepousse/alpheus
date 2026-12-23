@@ -8,8 +8,8 @@
 //! docs/decisions.md ("The timer counts wall-clock time", "A late end is applied once").
 
 use crate::features::notify::{Incoming, Urgency};
-use crate::segments::PAUSE;
 use crate::session::POWER;
+use alpheus_bar::segments::PAUSE;
 use alpheus_config::config::{TimerConfig, TimerIdle};
 use shutdown::Shutdown;
 
@@ -25,10 +25,8 @@ const SAVED_AHEAD_MS: u64 = 25 * 3_600_000;
 const ROUNDS_MAX: u8 = 12;
 
 pub use alpheus_vocab::vocab::{ChipLook, DONE, TIMER, TimerChip};
-// The rest of the chip's glyphs: Material Design icons of the Nerd Font; the comment is the icon's name.
-pub const WORK: char = '\u{f051f}'; // md-timer_sand
-pub const BREAK: char = '\u{f0176}'; // md-coffee
-pub const STOPWATCH: char = '\u{f13ab}'; // md-timer
+// The rest of the chip's glyphs are the bar's (`icons.rs`).
+pub use alpheus_bar::icons::{BREAK, STOPWATCH, WORK};
 
 /// The parts of a Pomodoro: a work session, a short break, and the long break that closes a set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

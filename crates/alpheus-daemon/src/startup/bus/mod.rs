@@ -17,14 +17,14 @@ mod order;
 
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::{Incoming, NotifyService, Posting};
+use crate::features::notify::{Notifications, SessionConn};
 use crate::features::tray::{tray_icons_redraw, tray_menu_closed, tray_menu_gone_with_bus, tray_menu_open};
-use crate::session_bus::bus::SessionBus;
-use crate::session_bus::conn::{BusOutput, SessionConn};
-pub(crate) use crate::session_bus::hosting::{BusUser, Host, host};
-use crate::session_bus::mpris::Mpris;
-use crate::session_bus::notifications::Notifications;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
+use alpheus_session_bus::session_bus::bus::SessionBus;
+use alpheus_session_bus::session_bus::conn::BusOutput;
+pub(crate) use alpheus_session_bus::session_bus::hosting::{BusUser, Host, host};
+use alpheus_session_bus::session_bus::mpris::Mpris;
 pub(crate) use order::{BUS_ORDER, BusStep};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode as Trigger, PostAction};
@@ -272,6 +272,7 @@ impl App {
                     return;
                 }
                 if let Some(conn) = self.bus.conn_mut() {
+                    conn.set_media_view(crate::features::media::view);
                     conn.start_media(&self.bar.config.media);
                 }
                 log(if self.bus.carries_tray() { "media: on the tray's session bus" } else { "media: on the bar's session bus" });

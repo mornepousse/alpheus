@@ -7,14 +7,14 @@
 //!
 //! See: docs/features/notifications.md.
 
-use crate::actions::Button;
 use crate::features::media::{self, Players};
 use crate::features::media::{MediaAction, MediaPopup};
 use crate::features::notify::bubbles::{DEFAULT_ACTION, clock};
 use crate::features::notify::{Center, Entry};
-use crate::grid::{Grid, Style};
 use crate::keys::Key;
-use crate::list::{self, Boxed, Row};
+use alpheus_bar::actions::Button;
+use alpheus_bar::grid::{Grid, Style};
+use alpheus_bar::list::{self, Boxed, Row};
 use std::time::Instant;
 
 /// Content width in cells: the media card's, since `media::popup::press` hit-tests its buttons at it.

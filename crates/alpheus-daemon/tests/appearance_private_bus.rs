@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 fn with_the_tray_the_portal_follows_on_its_connection() {
     let bus = PrivateBus::start("appearance-tray");
     let portal = FakePortal::start(&bus, 1);
-    let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
+    let mut tray: SessionConn = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
     tray.start_appearance();
     let mut seen = Vec::new();
     let mut pump = |seen: &mut Vec<Mode>, n: usize| {

@@ -9,37 +9,27 @@
 //! See: docs/ARCHITECTURE.md (the codemap and the rules), docs/tour.md (one event from end to end),
 //! docs/features/README.md (one page per feature), docs/SCOPE.md (sub-project 2).
 
+pub use alpheus_bar::actions;
 pub use alpheus_paint::memory;
 pub use alpheus_surface::{deadline, keys, retired};
-pub mod actions;
 pub mod appearance;
-pub mod background;
-pub mod backlight;
 pub use alpheus_common::radios::{kbd_backlight, rfkill};
 mod bar_pointer;
 pub use alpheus_base::clock;
-pub mod compositor;
+pub use alpheus_compositor::compositor;
 pub use alpheus_config::config;
 pub mod features;
-pub mod grid;
-pub mod icons;
-pub mod layout;
-pub mod list;
+pub use alpheus_bar::grid;
 pub mod lock;
+pub use alpheus_bar::segments;
 pub use alpheus_base::log;
-pub mod modules;
-pub mod painter;
-pub mod pipewire;
-pub mod placement;
-pub mod segments;
 pub mod session;
-pub mod session_bus;
+pub use alpheus_session_bus::session_bus;
 pub mod shell;
 pub mod sources;
 pub mod startup;
-pub mod state;
+pub use alpheus_bar::state;
 pub use alpheus_base::state_file;
-pub mod system;
-pub mod tooltips;
+pub use alpheus_sources::system;
 pub mod watch;
 pub mod wayland;

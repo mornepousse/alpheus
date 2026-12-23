@@ -99,7 +99,7 @@ fn a_radio_row_switch_rereads_airplane() {
     let l = w.live();
     let mut q = airplane_panel(&w, Airplane::On);
     q.bt.view = Some(BtView {
-        adapter: Some(crate::system::BtAdapter { path: "/org/bluez/hci0".into(), powered: false, blocked: true }),
+        adapter: Some(alpheus_sources::system::BtAdapter { path: "/org/bluez/hci0".into(), powered: false, blocked: true }),
         ..BtView::default()
     });
     q.selected = Row::Bluetooth;

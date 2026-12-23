@@ -1,0 +1,23 @@
+[package]
+name = "alpheus-compositor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The normalised compositor model and the four sessions that read it: Hyprland, niri, Mango, Sway."
+
+[features]
+# Test helpers (the example state, the fake sessions) for the tests of the crates above; never in a binary.
+testing = []
+
+[dependencies]
+alpheus-base.workspace = true
+libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+alpheus-base = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab"]
+members = ["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab", "crates/alpheus-compositor", "crates/alpheus-sources", "crates/alpheus-sources-dbus", "crates/alpheus-session-bus", "crates/alpheus-bar"]
 
 [workspace.package]
 version = "0.4.11"
@@ -17,6 +17,11 @@ alpheus-card = { path = "crates/alpheus-card" }
 alpheus-base = { path = "crates/alpheus-base" }
 alpheus-config = { path = "crates/alpheus-config" }
 alpheus-vocab = { path = "crates/alpheus-vocab" }
+alpheus-compositor = { path = "crates/alpheus-compositor" }
+alpheus-sources = { path = "crates/alpheus-sources" }
+alpheus-sources-dbus = { path = "crates/alpheus-sources-dbus" }
+alpheus-session-bus = { path = "crates/alpheus-session-bus" }
+alpheus-bar = { path = "crates/alpheus-bar" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"

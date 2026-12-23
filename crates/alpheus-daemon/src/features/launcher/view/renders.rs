@@ -5,7 +5,7 @@
 use super::frame_tests::painted;
 use super::tests::{PINNED, panel_box, typed};
 use crate::keys::Key;
-use crate::painter::doc_renders::write_png;
+use alpheus_bar::painter::testing::write_png;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::presets::preset;
 use alpheus_config::config::{DEFAULT_HEIGHT, FontConfig};
@@ -16,7 +16,7 @@ use std::path::PathBuf;
 fn render_the_tools_panel_for_review() {
     let Some(dir) = std::env::var_os("ALPHEUS_RENDER_DIR") else { return };
     let dir = PathBuf::from(dir);
-    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    let (mut fonts, _) = alpheus_bar::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     let themes = [("ink", preset("ink").expect("ink").dark), ("default", Roles::default())];
     for (theme, roles) in &themes {
         for view in ["home", "search", "category"] {

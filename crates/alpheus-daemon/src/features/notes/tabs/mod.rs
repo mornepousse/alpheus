@@ -4,7 +4,7 @@
 //! Never: panic, log, or touch the disk.
 //! See: docs/features/notes.md
 
-use crate::grid;
+use alpheus_bar::grid;
 
 /// Tabs the pad holds at most, and so the notes files that exist.
 pub(super) const MAX_TABS: usize = 9;

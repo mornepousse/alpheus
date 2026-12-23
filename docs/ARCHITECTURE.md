@@ -104,7 +104,7 @@ outright read the comments too — and fails on a forbidden pattern.
 
 ## Crates
 
-One Cargo workspace; the table names all eighteen:
+One Cargo workspace; the table names all twenty-three:
 
 | Crate | What it is | Does not depend on |
 |---|---|---|
@@ -114,6 +114,11 @@ One Cargo workspace; the table names all eighteen:
 | `alpheus-base` | the daemon's plain helpers, moved out of it by wave A of the split: the log (`log.rs`), the system calls (`sys.rs`), the clock and text re-exports, the non-blocking executor (`nonblocking.rs`) | features, surfaces, buses, protocols |
 | `alpheus-config` | where every config struct and its parser goes (wave A of the split); empty until the config split is done | features, surfaces, buses, protocols |
 | `alpheus-vocab` | the data that crosses from one crate to another and that neither side defines (wave A of the split): the views the bar paints, the battery state, the privacy indicators, the notification ask, the popup kinds and placement (`vocab/`); types, constants and accessors of at most five lines | logic, I/O, features, surfaces, buses, paint types |
+| `alpheus-compositor` | the normalised compositor model (`compositor/`), the four sessions that read a compositor's socket (`hypr.rs`, `niri.rs`, `mango.rs`, `sway/`) and the socket's peer lookup (`peer/`), moved by wave B of the split; the example state and the fake sessions sit behind its `testing` feature, which only tests enable | features, surfaces, buses, the vocabulary |
+| `alpheus-sources` | the readers below the buses, moved by wave B of the split: the readings' types (`system.rs`), the resources reader (`resources/`), the backlight (`backlight.rs`), the sound thread (`sound.rs`) and the PipeWire graph (`pipewire/`), and the supervision of a source thread (`supervise.rs`); and two models the bus crates fill and the bar paints, kept here so that the bar links no D-Bus: the tray's (`tray.rs`: `ItemKey`, `Status`, `Gesture`, `Orientation`, `Icon`, `TrayIcon`, the glyphs) and the uplink (`uplink.rs`) | features, surfaces, buses, the compositor |
+| `alpheus-sources-dbus` | the system bus readers, moved by wave B of the split (`dbus/`, the daemon's `sources::dbus`): NetworkManager, UPower, BlueZ, power profiles, systemd's units, and the battery's charge-limit core. It may name `alpheus-sources`; `dbus` is linked here, in `alpheus-session-bus`, in the daemon and in the keyring and polkit programs, nowhere else |
+| `alpheus-session-bus` | the session bus, moved by wave B of the split (`session_bus/`, the daemon's `session_bus`): the one connection (`SessionConn`), its codec, the tray's watcher and host, MPRIS, the notification server's wire, the user's units and the appearance setting. It may name `alpheus-sources`, whose tray models it fills and re-exports, and `alpheus-sources-dbus`, which holds the D-Bus plumbing both buses share (the orchestrator's decision, one way only), and names three things of it: `PROPERTIES`, `BUS_DRIVER` and `dbusrs_bus::sig` |
+| `alpheus-bar` | what the bar paints, moved by wave B of the split: its state and messages (`state.rs`), the modules' table, `layout/`, `segments/`, `actions/`, `tooltips/`, `placement.rs`, the `painter/`, `background.rs`, and the three they all name (`grid.rs`, `icons.rs`, `list/`); the daemon re-exports `actions`, `grid`, `segments` and `state` under their old paths; the painter's PNG writer is behind its `testing` feature. It depends on `alpheus-base`, `-common`, `-compositor`, `-config`, `-paint`, `-sources`, `-surface` and `-vocab`, and on no bus crate: the tray's models and `Uplink` come from `alpheus-sources`. Its 21 snapshots (10 of `layout`, 11 of `segments`) moved with it | the daemon, any feature, a bus crate, `dbus`, smithay-client-toolkit |
 | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`), a library: ratatui, no terminal handling, no Wayland | Wayland |
 | `alpheus` | the control center program, the terminal version (re-exports `alpheus-center`); without a TTY it asks the daemon for its managed terminal window (the `center` verb). It carries no Wayland and no painting | D-Bus, Wayland, fonts |
 | `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: bar, launcher, notifications, OSD, tray, quick settings, privacy indicators, Shield mode, displays (the screens' layout through `zwlr_output_manager_v1`, profiles on hotplug) and the [wallpaper](features/wallpaper.md): one background layer surface per output (`features/wallpaper/surface.rs`), the image decoded once on a short-lived `alpheus-wallpaper` thread (`features/wallpaper/decode/mod.rs`, scheduled by `job/mod.rs`) that mails one frame per distinct buffer size | ratatui |
@@ -153,7 +158,12 @@ the rest of the daemon is one crate, laid out as "The daemon's codemap" says, an
 `alpheus-vocab` holds the views and asks the bar's model names (`PaintCtx` stays with the popup
 host, since it names a paint type; the privacy merge stays in its feature, named by `state.rs`
 until the bar stops feeding it);
-`alpheus-arch` runs its edge test over today's eighteen crates. Everything else here
+`alpheus-arch` runs its edge test over today's crates. Wave B has begun too: `alpheus-compositor`
+holds `compositor/`, the four sessions and `peer`, and `alpheus-sources` holds `system`, `resources`,
+`backlight`, `sound`, `pipewire/` and `supervise`, and `alpheus-sources-dbus` holds `sources/dbus/` as its
+`dbus/` (a path written `sources/dbus/…` below is read there), and `alpheus-session-bus` holds `session_bus/`
+under the same name (a path written `session_bus/…` below is read there), and `alpheus-bar` holds `state.rs`, `modules/`, `layout/`, `segments/`, `actions/`, `tooltips/`, `placement.rs`, `painter/`, `background.rs`, `grid.rs`, `icons.rs` and `list/` (a path so written below is read there); the daemon's `sources/mod.rs` keeps `start`,
+`describe` and `mango_path`, and re-exports the moved modules under their old paths. Everything else here
 is the target. Waves A to F make it true one by one; each wave updates this section in its docs
 commit, moving a line from "target" to "today". A line of this section that the code contradicts
 after its wave is a finding.
@@ -162,7 +172,7 @@ after its wave is a finding.
 |---|---|---|
 | 0 | `alpheus-arch` (the judge), the harness's goldens, the hook | built |
 | A | `alpheus-base`, `alpheus-config`, `alpheus-vocab` | in progress: the base moves done, the knots left |
-| B | `alpheus-compositor`, `alpheus-sources`, `alpheus-sources-dbus`, `alpheus-session-bus`, `alpheus-bar` | target |
+| B | `alpheus-compositor`, `alpheus-sources`, `alpheus-sources-dbus`, `alpheus-session-bus`, `alpheus-bar` | the five crates made; the bar links no D-Bus (the tray's models and `Uplink` are in `alpheus-sources`). Debt: the pointer's geometry (`bar_pointer`) still sits with its glue in the daemon, because two of its seven tests name the root's `shell::popup::Placement` and its functions are `pub(crate)`, so it does not move by script |
 | C | the 13 leaves that name no other feature: calendar, resources, power, displays, media, privacy, tray, dnd, battery, osd, hooks, portal, config errors | target |
 | D | notify (with failed), shield (with auto), timer, quick (with Wi-Fi) | target |
 | E | clipboard, captures | target |
@@ -227,8 +237,8 @@ today `alpheus-card` and `alpheus-center` are kits (L4) under their programs, th
 | L0 | `alpheus-base` | the daemon's plain helpers, no feature | `log.rs`, `state_file.rs`, `sys.rs`, `nonblocking.rs`, `inotify.rs`, `clock.rs`, `text.rs`, a `TempDir` behind a `testing` feature |
 | L1 | `alpheus-config` | every config struct and its parser, nothing that acts on one | `config/` and every feature's `config.rs` |
 | L2 | `alpheus-vocab` | data two crates need and neither owns: the views the bar paints, the asks, `Incoming`, `HookEvent`, `Reads`, `PopupKind`, `OverlayKind`, `ModulePopup`, `Placement`, `Anchor` | the view and ask types; `shell/popup`'s shared types |
-| L3 | `alpheus-compositor` | the normalised compositor model and the four sessions | `compositor/`, the Hyprland, niri, Mango and Sway sources |
-| L3 | `alpheus-sources` | the other reading threads and parsers | resources, backlight, sound, `pipewire/`, the parsers of `watch/` |
+| L3 | `alpheus-compositor` | the normalised compositor model and the four sessions | `compositor/`, the Hyprland, niri, Mango and Sway sources, `sources/peer/` |
+| L3 | `alpheus-sources` | the other reading threads and parsers, and the supervision of a source thread | `system.rs`, `tray.rs`, `uplink.rs`, resources, backlight, sound, `pipewire/`, `sources/supervise.rs`; the parsers of `watch/` are still to come |
 | L3 | `alpheus-sources-dbus` | the system bus's readers and the battery's charge-limit core | `sources/dbus/` |
 | L3 | `alpheus-session-bus` | the session bus: codec, MPRIS, the tray's watcher, the notification server's wire | `session_bus/` |
 | L4 | `alpheus-bar` | what the bar paints, and the logic it needs about a leaf's data | `state.rs`, `modules/`, `layout/`, `segments/`, `actions/`, `tooltips/`, `placement.rs`, the pointer's geometry, `painter/`, `background.rs` |

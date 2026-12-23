@@ -1,5 +1,4 @@
 use super::*;
-use crate::compositor::Toplevel;
 use crate::features::launcher::desktop::DesktopAction;
 use crate::features::launcher::history::History;
 use crate::features::launcher::scan::Catalog;
@@ -8,6 +7,7 @@ use crate::features::launcher::testing::TempDir;
 use crate::shell::run::Spawner;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::launcher_ipc::DmenuFlags;
+use alpheus_compositor::compositor::Toplevel;
 use alpheus_config::launcher::{LauncherConfig, SourceConfig};
 use std::path::PathBuf;
 

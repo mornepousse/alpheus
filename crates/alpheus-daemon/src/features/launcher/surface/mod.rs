@@ -2,7 +2,6 @@
 //! focus, one transparent scrim per output to catch a click outside, a pool of its own. All of it
 //! lives in `OpenLauncher`, dropped whole on close.
 
-use crate::actions::{self, Button};
 use crate::features::launcher::history;
 use crate::features::launcher::host::ScriptOwner;
 use crate::features::launcher::matching::Mode;
@@ -12,15 +11,16 @@ use crate::features::launcher::scan::ScanEnv;
 use crate::features::launcher::view::{self, BoxLayout, Click};
 use crate::features::tools::ToolAction;
 use crate::keys;
-use crate::list::Boxed;
-use crate::painter::{self, Fonts, Frame, GridPaint};
 use crate::shell::host::{OpenAsk, OverlayKind};
 use crate::shell::overlay::CloseReason;
 use crate::shell::popup::box_size;
 use crate::shell::run::{RunContext, Spawner, spawner};
 use crate::shell::socket::Pending;
-use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
+use alpheus_bar::actions::{self, Button};
+use alpheus_bar::list::Boxed;
+use alpheus_bar::painter::{self, Fonts, Frame, GridPaint};
+use alpheus_bar::state::Feed;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::paths;

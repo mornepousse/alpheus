@@ -123,10 +123,10 @@ impl App {
             self.camera.bound_logged = true;
             log("privacy: process scan bound reached; some processes skipped");
         }
-        let changed = self.bar.privacy.set_devices(found.camera, now);
+        let changed = self.privacy.set_devices(found.camera, now);
         match after_scan(changed) {
             AfterScan::Changed => {
-                let out = self.bar.privacy.changed(self.popup.privacy_shown());
+                let out = self.privacy.publish(&mut self.bar.privacy, self.popup.privacy_shown());
                 self.map_privacy(out);
             }
             AfterScan::SyncOffDelay => self.privacy_timer_sync(),

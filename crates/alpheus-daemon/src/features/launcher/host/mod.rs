@@ -2,7 +2,6 @@
 //! scan's catalog, the compositor's windows and a dmenu client's hang-up, every entry point behind
 //! `guarded`: a launcher error closes the launcher, never the bar.
 
-use crate::compositor::Toplevel;
 use crate::features::launcher::files::recent::RecentPlan;
 use crate::features::launcher::history::History;
 use crate::features::launcher::model::{Launcher, Origin, Outcome};
@@ -17,11 +16,12 @@ use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::guard::guarded;
 use crate::shell::overlay::CloseReason;
 use crate::shell::socket::Conn;
-use crate::state::Feed;
 use crate::wayland::App;
+use alpheus_bar::state::Feed;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{DmenuFlags, Reply, Request};
 use alpheus_common::paths;
+use alpheus_compositor::compositor::Toplevel;
 use alpheus_config::config::FontConfig;
 use alpheus_config::launcher::{LauncherConfig, config_path};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
@@ -592,7 +592,7 @@ impl App {
 }
 
 /// The compositor's windows as the launcher lists them: none until the feed is ready.
-fn toplevels(compositor: &Feed<crate::compositor::CompositorState>) -> Vec<Toplevel> {
+fn toplevels(compositor: &Feed<alpheus_compositor::compositor::CompositorState>) -> Vec<Toplevel> {
     match compositor {
         Feed::Ready(c) => c.toplevels.clone(),
         _ => Vec::new(),

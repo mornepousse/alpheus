@@ -10,7 +10,7 @@ use super::tests::{
 use super::*;
 use crate::features::tools::ITEM_GAP;
 use crate::keys::Key;
-use crate::list::EIGHTHS;
+use alpheus_bar::list::EIGHTHS;
 use alpheus_common::theme::Roles;
 use alpheus_config::config::{DEFAULT_HEIGHT, FontConfig};
 use std::borrow::Cow;
@@ -31,7 +31,7 @@ pub(super) fn draw_in(l: &Launcher, b: &BoxLayout) -> Boxed {
     for (slot, line) in std::mem::take(&mut rows.overlay) {
         for (x, c) in line.cells().iter().enumerate().filter(|(_, c)| c.ch != ' ' || c.style != Style::NORMAL) {
             let x = u16::try_from(x).unwrap();
-            if c.ch == crate::grid::CONT {
+            if c.ch == alpheus_bar::grid::CONT {
                 continue;
             }
             rows.rows[slot].write(x, x + 2, &c.ch.to_string(), c.style);
@@ -260,7 +260,7 @@ fn the_card_s_lines_stay_evenly_spaced() {
 /// Nothing of the list pane is drawn under the footer's line.
 #[test]
 fn no_ink_under_the_footer_s_line() {
-    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    let (mut fonts, _) = alpheus_bar::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     let roles = Roles::default();
     for scale in [1, 2] {
         let (mut l, b) = panel_box("");
@@ -355,8 +355,8 @@ fn a_chip_is_hit_on_its_nudged_row() {
 #[test]
 fn every_drawn_tool_is_hit_where_it_is_painted() {
     use crate::features::launcher::surface::{box_frame, hit_cell, layout_size};
-    use crate::painter::row_y;
-    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    use alpheus_bar::painter::row_y;
+    let (mut fonts, _) = alpheus_bar::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     for scale in [1_i32, 2] {
         for end in [false, true] {
             let (mut l, b) = panel_box("");
@@ -412,7 +412,7 @@ fn leftmost_ink(
 #[test]
 fn the_list_starts_where_the_field_starts() {
     use alpheus_common::theme::presets::preset;
-    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    let (mut fonts, _) = alpheus_bar::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     for roles in [preset("ink").expect("ink").dark, Roles::default()] {
         let (bg, line) = (roles.popup_bg, roles.border_over(roles.popup_bg));
         for scale in [1i32, 2] {
@@ -567,7 +567,7 @@ fn a_launcher_card_keeps_its_stacked_layout() {
 
 /// The physical pixel columns and rows of `s`'s chip (before its inset) in a panel painted at
 /// `scale`, as the painter places them.
-fn chip_px(fonts: &crate::painter::Fonts, frame: &crate::painter::Frame, s: &Shape, scale: i32) -> ((u32, u32), (u32, u32)) {
+fn chip_px(fonts: &alpheus_bar::painter::Fonts, frame: &alpheus_bar::painter::Frame, s: &Shape, scale: i32) -> ((u32, u32), (u32, u32)) {
     let rh = (DEFAULT_HEIGHT as i32 * scale) as u32;
     let y = |row: usize, nudge: i16| ((row as i32 * EIGHTHS + i32::from(nudge)) * rh as i32 / EIGHTHS) as u32 + frame.top;
     let (col, cols) = (usize::from(s.col), usize::from(s.width));
@@ -579,10 +579,10 @@ fn chip_px(fonts: &crate::painter::Fonts, frame: &crate::painter::Frame, s: &Sha
 /// Ink and the default theme at both scales.
 #[test]
 fn the_field_and_each_tab_have_a_ring() {
-    use crate::list::ShapeKind;
+    use alpheus_bar::list::ShapeKind;
     use alpheus_common::theme::contrast::ratio;
     use alpheus_common::theme::presets::preset;
-    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    let (mut fonts, _) = alpheus_bar::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     for (theme, roles) in [("ink", preset("ink").expect("ink").dark), ("default", Roles::default())] {
         for scale in [1i32, 2] {
             let (l, b) = panel_box(PINNED);
@@ -611,10 +611,10 @@ fn the_field_and_each_tab_have_a_ring() {
 #[test]
 fn the_keybindings_field_and_tabs_have_a_ring() {
     use super::tests::{binds_panel, three_groups};
-    use crate::list::ShapeKind;
+    use alpheus_bar::list::ShapeKind;
     use alpheus_common::theme::contrast::ratio;
     use alpheus_common::theme::presets::preset;
-    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    let (mut fonts, _) = alpheus_bar::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     for (theme, roles) in [("ink", preset("ink").expect("ink").dark), ("default", Roles::default())] {
         for scale in [1i32, 2] {
             let (l, b) = binds_panel(three_groups());
@@ -643,10 +643,10 @@ fn the_keybindings_field_and_tabs_have_a_ring() {
 /// them, the chip's top and bottom pixel rows are the ring's colour, as beside them.
 #[test]
 fn the_field_s_ring_is_unbroken_past_its_capsules() {
-    use crate::list::ShapeKind;
+    use alpheus_bar::list::ShapeKind;
     use alpheus_common::theme::presets::preset;
     use alpheus_paint::frame::CHIP_INSET;
-    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    let (mut fonts, _) = alpheus_bar::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     for (theme, roles) in [("ink", preset("ink").expect("ink").dark), ("default", Roles::default())] {
         for scale in [1i32, 2] {
             let (l, b) = panel_box("");
@@ -677,9 +677,9 @@ fn the_field_s_ring_is_unbroken_past_its_capsules() {
 /// in Ink and the default theme at both scales.
 #[test]
 fn the_field_s_key_capsules_hold_their_descenders() {
-    use crate::list::ShapeKind;
+    use alpheus_bar::list::ShapeKind;
     use alpheus_common::theme::presets::preset;
-    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    let (mut fonts, _) = alpheus_bar::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     for (theme, roles) in [("ink", preset("ink").expect("ink").dark), ("default", Roles::default())] {
         for scale in [1i32, 2] {
             let (l, b) = panel_box("");
@@ -710,7 +710,7 @@ fn the_field_s_key_capsules_hold_their_descenders() {
 /// Outside the panel's look the field, its keys and the tabs stay plain chips.
 #[test]
 fn under_the_classic_look_the_field_and_tabs_stay_chips() {
-    use crate::list::ShapeKind;
+    use alpheus_bar::list::ShapeKind;
     let (_, b) = panel_box("");
     let names = [Cow::Borrowed("All"), Cow::Borrowed("Net")];
     let mut shapes = Vec::new();

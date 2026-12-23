@@ -6,9 +6,9 @@
 //!   never counted")
 
 use crate::features::privacy::{Holders as _, Indicator};
-use crate::pipewire::drawable;
 use alpheus_base::inotify::{Event, Events, Inotify};
 use alpheus_base::log::write as log;
+use alpheus_sources::pipewire::drawable;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;

@@ -4,8 +4,8 @@
 
 use super::*;
 use crate::features::privacy::Indicator;
-use crate::system::{BtDevice, Reach};
 use alpheus_config::config::{HooksConfig, OsdConfig};
+use alpheus_sources::system::{BtDevice, Reach};
 
 /// The `[hooks]` table with the given keys set, each to a command named after it.
 fn config_with(keys: &[&str]) -> HooksConfig {
@@ -172,12 +172,12 @@ fn a_capture_indicator_fires_when_it_turns_on() {
 
 /// The sound source is up (it sends a state).
 fn sound_up_message() -> Msg {
-    Msg::Sound(Some(crate::system::SoundState::default()))
+    Msg::Sound(Some(alpheus_sources::system::SoundState::default()))
 }
 
 /// The compositor source is up (it sends a state).
 fn compositor_up_message() -> Msg {
-    Msg::Compositor(Some(crate::compositor::CompositorState::default()))
+    Msg::Compositor(Some(alpheus_compositor::compositor::CompositorState::default()))
 }
 
 #[test]

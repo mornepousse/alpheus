@@ -39,7 +39,7 @@ fn files_naming(words: &[&str], allowed: &[&str]) -> Vec<String> {
 fn only_the_notify_service_posts_a_bubble() {
     let posting = files_naming(
         &[".notify(", ".notify_exempt(", ".notifications_do("],
-        &["features/notify/service/", "features/notify/mod.rs", "features/notify/tests/", "session_bus/"],
+        &["features/notify/service/", "features/notify/mod.rs", "features/notify/tests/", "alpheus-session-bus/session_bus/"],
     );
     assert!(posting.is_empty(), "these files post or act on the server themselves: {posting:?}");
 }

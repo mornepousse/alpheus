@@ -5,16 +5,16 @@
 //! See: docs/features/tray.md, docs/decisions.md ("A tray menu is shown only once its layout has
 //! arrived")
 
-use crate::actions::Button;
-use crate::session_bus::ItemKey;
-use crate::session_bus::codec::Layout;
-use crate::session_bus::conn::SessionConn;
-use crate::session_bus::hover::HoverKey;
-use crate::session_bus::menu::{Menu, MenuAction};
+use crate::features::tray::{HoverKey, Menu, MenuAction};
 use crate::shell::host::OpenAsk;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, Popups, popup_room};
+use crate::shell::popup::{Anchor as PopupAnchor, Input, MenuBody, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::{App, position_by};
+use alpheus_bar::actions::Button;
 use alpheus_base::log::write as log;
+use alpheus_session_bus::session_bus::ItemKey;
+use alpheus_session_bus::session_bus::codec::Layout;
+use alpheus_session_bus::session_bus::conn::SessionConn;
+use alpheus_session_bus::session_bus::notifications::Centre;
 use smithay_client_toolkit::shell::WaylandSurface;
 use std::time::Instant;
 
@@ -123,7 +123,7 @@ impl App {
         // The layout must come within `bus::TIMEOUT` of the request. Each call has its own 2 s, so
         // a layout can land later than that in all; the menu then opens nothing. See
         // docs/decisions.md, "A tray menu is shown only once its layout has arrived".
-        let too_late = self.menu.asked_at.is_some_and(|asked_at| asked_at.elapsed() > crate::session_bus::bus::TIMEOUT);
+        let too_late = self.menu.asked_at.is_some_and(|asked_at| asked_at.elapsed() > alpheus_session_bus::session_bus::bus::TIMEOUT);
         if too_late {
             self.menu_end();
             log("tray: menu not shown (timeout)");
@@ -144,7 +144,7 @@ impl App {
         // figure `Menu::render` uses for its height.
         m.set_rows(usize::from(rows.saturating_sub(2)));
         let grid = m.render(layout, columns, rows);
-        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Menu(m), Input::Grab, grid));
+        self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Menu(MenuBody(m)), Input::Grab, grid));
     }
 
     /// Draws the menu again at its current level, resizing the popup when its size changed.
@@ -233,7 +233,7 @@ impl App {
 }
 
 /// The layout of the tray's menu session, if there is a tray, a session, and a layout read.
-fn layout_of(conn: Option<&SessionConn>) -> Option<&Layout> {
+fn layout_of<C: Centre>(conn: Option<&SessionConn<C>>) -> Option<&Layout> {
     // Each `?` ends the function with None at the first step that is missing.
     let session = conn?.menu()?;
     session.layout()
@@ -242,7 +242,7 @@ fn layout_of(conn: Option<&SessionConn>) -> Option<&Layout> {
 /// The menu in the open popup, if the popup is a menu.
 fn menu_of(body: Option<&mut PopupBody>) -> Option<&mut Menu> {
     match body? {
-        PopupBody::Menu(menu) => Some(menu),
+        PopupBody::Menu(menu) => Some(&mut menu.0),
         _ => None,
     }
 }

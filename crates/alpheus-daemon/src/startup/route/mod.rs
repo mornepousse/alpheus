@@ -99,9 +99,9 @@ impl App {
                 }
                 (Feeder::Hooks, Some(m)) => self.hooks.iter_mut().for_each(|h| h.on_message(m, &*self.exec)),
                 // A change redraws the bar and follows the popup; none still moves the off-delay's timer.
-                (Feeder::Privacy, Some(m)) => match self.bar.privacy_at(m, Instant::now()) {
+                (Feeder::Privacy, Some(m)) => match self.privacy.feed(m, &self.bar.config, Instant::now()) {
                     true => {
-                        let out = self.bar.privacy.changed(self.popup.privacy_shown());
+                        let out = self.privacy.publish(&mut self.bar.privacy, self.popup.privacy_shown());
                         self.map_privacy(out);
                     }
                     false => self.privacy_timer_sync(),

@@ -26,6 +26,22 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
 - `crates/alpheus-vocab`: the data that crosses from one crate to another and that neither side
   defines (wave A of the split): the views the bar paints, the asks, the popup kinds. Types,
   constants and accessors of a few lines; no logic, no I/O.
+- `crates/alpheus-compositor`: the normalised compositor model (`compositor/`), the four sessions
+  that read it (`hypr`, `niri`, `mango`, `sway`) and `peer` (wave B of the split). Its fixtures are
+  in its `tests/fixtures/`; its fakes and example state are behind its `testing` feature.
+- `crates/alpheus-sources`: the readers below the buses (wave B of the split): `system`,
+  `resources`, `backlight`, `sound`, `pipewire/`, and `supervise`, the supervision of a source thread.
+- `crates/alpheus-sources-dbus`: the system bus readers and the battery's charge-limit core, under
+  `dbus/` (wave B of the split); the daemon still names them `sources::dbus`. Its recorded answers
+  are in its `tests/fixtures/`; its fake bus is behind its `testing` feature.
+- `crates/alpheus-session-bus`: the session bus under `session_bus/` (wave B of the split): the one
+  connection, its codec, the tray's watcher and host, MPRIS, the notification server's wire; the
+  daemon still names it `session_bus`. It names `PROPERTIES`, `BUS_DRIVER` and `dbusrs_bus::sig` of
+  `alpheus-sources-dbus`, nothing else; `bus::testing` is behind its `testing` feature.
+- `crates/alpheus-bar`: what the bar paints (wave B of the split): `state`, `modules/`, `layout/`,
+  `segments/`, `actions/`, `tooltips/`, `placement`, `painter/`, `background`, `grid`, `icons`,
+  `list/`, with their tests and snapshots; no feature, no Wayland. The painter's PNG writer is
+  behind its `testing` feature.
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.
 - `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): layer-shell through

@@ -7,16 +7,16 @@ use crate::features::battery::PowerState;
 use crate::features::osd::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use crate::features::quick::dnd::DndChoice;
 use crate::features::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
-use crate::grid::{Grid, Tint};
-use crate::list::Boxed;
-use crate::segments::VOLUME_MEDIUM;
-use crate::segments::{BELL, BLUETOOTH_CONNECTED};
-use crate::system::{
+use alpheus_bar::grid::{Grid, Tint};
+use alpheus_bar::list::Boxed;
+use alpheus_bar::segments::VOLUME_MEDIUM;
+use alpheus_bar::segments::{BELL, BLUETOOTH_CONNECTED};
+use alpheus_config::config::ToggleConfig;
+use alpheus_sources::system::{
     AccessPoint, ActiveVpn, BtDevice, Headset, HeadsetMode, Profile, SavedWifi, Security, VpnKind, VpnProfile, VpnScope, VpnState,
     WifiDevice, WifiState,
 };
-use crate::system::{BtScope, Volume};
-use alpheus_config::config::ToggleConfig;
+use alpheus_sources::system::{BtScope, Volume};
 
 mod airplane;
 mod bluetooth;
@@ -724,12 +724,12 @@ fn a_stale_live_level_never_makes_the_next_press_step_backwards() {
 #[test]
 fn a_default_sink_switch_drops_the_held_volume() {
     let mut w = World::full();
-    w.sound.sink_name = Some(crate::system::DeviceName { node: "alsa_output.ag06".into(), label: "AG06/AG03".into() });
+    w.sound.sink_name = Some(alpheus_sources::system::DeviceName { node: "alsa_output.ag06".into(), label: "AG06/AG03".into() });
     let mut q = panel_opened_on(&w, Focus::Sound);
     let t = Instant::now();
     assert_eq!(q.key(&w.live(), Key::Right, false, t), set_volume(69));
     assert_eq!(q.key(&w.live(), Key::Right, true, t + Duration::from_millis(10)), QuickAction::Redraw, "74 % waits");
-    w.sound.sink_name = Some(crate::system::DeviceName { node: "alsa_output.speaker".into(), label: "Speaker".into() });
+    w.sound.sink_name = Some(alpheus_sources::system::DeviceName { node: "alsa_output.speaker".into(), label: "Speaker".into() });
     w.sound.sink = a_volume_of(40, false);
     q.fit(&w.live());
     assert_eq!(q.due(later(t, 1)).run, vec![], "never sent to the new sink");
@@ -1337,7 +1337,7 @@ fn the_in_use_word_is_drawn_dim_like_hard_blocked() {
     q.selected = Row::Dnd;
     let b = rows(&w.live(), &q);
     let night = b.rows.iter().find(|g| g.text().contains("Night light")).unwrap();
-    let dim = crate::grid::Style::MUTED.code();
+    let dim = alpheus_bar::grid::Style::MUTED.code();
     assert_eq!(night.styles().chars().rev().nth(1), Some(dim), "{:?}", night.styles());
     let w = native_night(NightRow::Auto);
     let b = rows(&w.live(), &q);
@@ -1377,7 +1377,7 @@ fn without_the_gamma_global_and_without_a_command_the_row_is_absent() {
 fn live_asks_for_the_login_row_and_the_check_by_the_network_state() {
     use alpheus_config::config::BarConfig;
 
-    use crate::system::{Link, NetState, Reach};
+    use alpheus_sources::system::{Link, NetState, Reach};
     let online = |reach: Reach, connectivity| Feed::Ready(NetState::Online { link: Link::Ethernet, vpns: 0, reach, connectivity });
     let read = |net: Feed<NetState>, portal: &[&str]| {
         let mut config = BarConfig::default();

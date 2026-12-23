@@ -8,7 +8,7 @@ use std::process::Command;
 use crate::source::root;
 
 /// L0 .. L6 of split-in-place §a.1.
-#[allow(dead_code, reason = "Source and Leaf get their first crate in waves B and C")]
+#[allow(dead_code, reason = "Leaf gets its first crate in wave C")]
 #[derive(Clone, Copy, PartialEq, PartialOrd, Debug)]
 enum Layer {
     Base,
@@ -20,7 +20,7 @@ enum Layer {
     Root,
 }
 
-/// Today's crates. `Source` and `Leaf` have none yet: the waves create them.
+/// Today's crates. `Leaf` has none yet: wave C creates the first.
 /// The card and the control center's library are kits under their programs, so `Model`.
 const CRATES: &[(&str, Layer)] = &[
     ("alpheus-common", Layer::Base),
@@ -29,6 +29,11 @@ const CRATES: &[(&str, Layer)] = &[
     ("alpheus-base", Layer::Base),
     ("alpheus-config", Layer::Config),
     ("alpheus-vocab", Layer::Vocab),
+    ("alpheus-compositor", Layer::Source),
+    ("alpheus-sources", Layer::Source),
+    ("alpheus-sources-dbus", Layer::Source),
+    ("alpheus-session-bus", Layer::Source),
+    ("alpheus-bar", Layer::Model),
     ("alpheus-card", Layer::Model),
     ("alpheus-center", Layer::Model),
     ("alpheus", Layer::Root),
@@ -43,8 +48,12 @@ const CRATES: &[(&str, Layer)] = &[
     ("alpheus-wifi-qr", Layer::Root),
 ];
 
-/// The edges of today's graph that do not go down a layer: inside the base layer, and the daemon's
-/// end-to-end tests driving two other programs. The list only shrinks: an edge that is gone fails
+/// The edges of today's graph that do not go down a layer: inside the base layer, a bus crate over
+/// the readers' crate beside it (the orchestrator's decision at wave B: the bus crates may name
+/// `alpheus-sources` and `alpheus-compositor`), the session bus over the system bus crate, which
+/// holds the D-Bus plumbing both share (`dbusrs_bus`, the well-known names; the same orchestrator's
+/// decision, one way only: `alpheus-sources-dbus` never names `alpheus-session-bus`), and the
+/// daemon's end-to-end tests driving two other programs. The list only shrinks: an edge that is gone fails
 /// until its row is removed, and a new one has no row.
 const ALLOWED: &[(&str, &str)] = &[
     ("alpheus-paint", "alpheus-common"),
@@ -52,6 +61,9 @@ const ALLOWED: &[(&str, &str)] = &[
     ("alpheus-surface", "alpheus-base"),
     ("alpheus-surface", "alpheus-paint"),
     ("alpheus-base", "alpheus-common"),
+    ("alpheus-sources-dbus", "alpheus-sources"),
+    ("alpheus-session-bus", "alpheus-sources"),
+    ("alpheus-session-bus", "alpheus-sources-dbus"),
     ("alpheus-daemon", "alpheus-keyring-prompt"),
     ("alpheus-daemon", "alpheus-launch"),
 ];
@@ -59,7 +71,11 @@ const ALLOWED: &[(&str, &str)] = &[
 /// Crates that only some crates may name: today's allowances (`wayland-client` and `calloop` come
 /// through the toolkit's re-exports and get no row, §a.4).
 const CONFINED: &[(&str, &[&str])] = &[
-    ("dbus", &["alpheus-daemon", "alpheus-keyring-prompt", "alpheus-polkit"]),
+    // In the daemon's family `dbus` is named by the two bus crates and the root alone
+    // (`alpheus-sources-dbus`, `alpheus-session-bus`, and the daemon, whose features still read
+    // messages). The keyring prompt and the polkit agent are programs of their own, each on its
+    // own bus connection, and no part of that family.
+    ("dbus", &["alpheus-daemon", "alpheus-sources-dbus", "alpheus-session-bus", "alpheus-keyring-prompt", "alpheus-polkit"]),
     (
         "smithay-client-toolkit",
         &[
@@ -74,7 +90,8 @@ const CONFINED: &[(&str, &[&str])] = &[
             "alpheus-wifi-qr",
         ],
     ),
-    ("cosmic-text", &["alpheus-daemon", "alpheus-paint", "alpheus-surface"]),
+    // The bar's painter shapes its text itself (`alpheus-bar/painter`).
+    ("cosmic-text", &["alpheus-bar", "alpheus-daemon", "alpheus-paint", "alpheus-surface"]),
     ("nucleo-matcher", &["alpheus-daemon"]),
 ];
 
@@ -162,8 +179,23 @@ fn the_rule_bites() {
         package("alpheus-lock", &[]),
         package("alpheus-card", &["alpheus-daemon", "dbus"]),
         package("alpheus-unknown", &[]),
+        package("alpheus-sources", &["dbus"]),
+        package("alpheus-sources-dbus", &["alpheus-sources", "dbus"]),
+        package("alpheus-compositor", &["alpheus-sources-dbus"]),
+        package("alpheus-session-bus", &["alpheus-sources", "alpheus-sources-dbus", "dbus"]),
     ];
-    // root -> root, model -> root, a confined crate outside its allowance, an unclassified crate.
-    assert_eq!(violations(&canary).len(), 4, "{:?}", violations(&canary));
+    // root -> root, model -> root, a confined crate outside its allowance, an unclassified crate;
+    // then `dbus` in a source crate that is not a bus crate, and a source crate over a bus crate.
+    // The bus crate itself, over `alpheus-sources` and `dbus`, is reported for neither, nor is the
+    // session bus over it and `dbus`; the other way round is.
+    assert_eq!(violations(&canary).len(), 6, "{:?}", violations(&canary));
+    assert!(violations(&canary).iter().any(|v| v.starts_with("alpheus-sources names dbus")), "dbus outside the bus crates");
+    assert!(!violations(&canary).iter().any(|v| v.starts_with("alpheus-sources-dbus names")), "the bus crate may");
+    assert!(
+        !violations(&canary).iter().any(|v| v.starts_with("alpheus-session-bus names") || v.starts_with("edge alpheus-session-bus")),
+        "the session bus may"
+    );
+    let upward = [package("alpheus-sources-dbus", &["alpheus-session-bus"]), package("alpheus-session-bus", &["alpheus-sources-dbus"])];
+    assert!(violations(&upward).iter().any(|v| v.starts_with("edge alpheus-sources-dbus -> alpheus-session-bus")), "one way only");
     assert!(violations(&canary[..2]).iter().any(|v| v.contains("is gone")), "a stale allowance is reported");
 }

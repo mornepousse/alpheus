@@ -70,7 +70,7 @@ fn unscanned_log(code: &str) -> Option<String> {
 fn auto_logs_carry_no_private_value() {
     let (mut files, mut seen) = (0, 0);
     for (name, text) in source_files() {
-        if !name.starts_with("features/auto/") && name != "sources/dbus/uplink/mod.rs" {
+        if !name.starts_with("features/auto/") && name != "alpheus-sources-dbus/dbus/uplink/mod.rs" {
             continue;
         }
         files += 1;

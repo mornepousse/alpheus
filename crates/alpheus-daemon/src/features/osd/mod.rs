@@ -12,16 +12,17 @@
 //! percent", "Brightness is shown on request, read once", "An OSD kind is opt-in and brings the
 //! source it reads").
 
-use crate::compositor::CompositorState;
 use crate::features::media::{MediaView, truncate_title};
 use crate::features::notify::NotifyView;
 use crate::features::quick::PROFILE;
-use crate::grid::{Grid, Style, Tint, text_width};
-use crate::list::{self, Boxed};
-use crate::segments::{BELL, BELL_OFF, BLUETOOTH, KEYBOARD, PLAY, VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
-use crate::system::{BtState, DeviceName, Profile, ProfileState, SoundState, Volume};
+use alpheus_bar::grid::{Grid, Style, Tint, text_width};
+use alpheus_bar::list::{self, Boxed};
+use alpheus_bar::segments::{BELL, BELL_OFF, BLUETOOTH, KEYBOARD, PLAY, VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
 pub use alpheus_common::radios::parse_level;
+use alpheus_compositor::compositor::CompositorState;
 use alpheus_config::config::OsdConfig;
+pub use alpheus_sources::backlight::brightness_percent;
+use alpheus_sources::system::{BtState, DeviceName, Profile, ProfileState, SoundState, Volume};
 use std::time::{Duration, Instant};
 
 /// After startup, a pw-dump restart, or a default device appearing or switching: no pill. See docs/decisions.md, "A sound change within a second of a start or a new default
@@ -29,11 +30,8 @@ use std::time::{Duration, Instant};
 pub const GRACE: Duration = Duration::from_secs(1);
 /// Cells the percentage takes: "100%", " 64%", "255%".
 pub const PERCENT_CELLS: u16 = 4;
-// Material Design glyphs of the Nerd Font, checked by name in the post table of
-// JetBrainsMonoNerdFontMono-Regular.ttf (3.4.0). `\u{f036c}` is the character with that code.
-pub const MIC_ON: char = '\u{f036c}'; // md-microphone
-pub const MIC_OFF: char = '\u{f036d}'; // md-microphone_off
-pub const BRIGHTNESS: char = '\u{f00e0}'; // md-brightness_7 (a sun)
+// The pill's glyphs are the bar's (`icons.rs`): the painter draws them.
+pub use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 
 /// What the pill says. One at a time: a newer one replaces it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -553,20 +551,6 @@ pub fn describe(pill: &Pill) -> String {
         Pill::Layout(_) => "layout changed".into(),
         Pill::Track(_) => "track changed".into(),
     }
-}
-
-/// The backlight's level in percent from its `brightness` and `max_brightness` texts; None when
-/// either is not a small number, or the maximum is 0.
-pub fn brightness_percent(brightness: &str, max: &str) -> Option<u8> {
-    // `?` after a call that gives None ends the function with None: a text that is not a number.
-    let (b, m) = (parse_level(brightness)?, parse_level(max)?);
-    if m == 0 {
-        return None;
-    }
-    // A level above the maximum counts as the maximum. Adding half of `m` before dividing rounds
-    // to the nearest percent instead of down. The result is at most 100, so it always fits a `u8`.
-    let p = (u64::from(b.min(m)) * 100 + u64::from(m) / 2) / u64::from(m);
-    u8::try_from(p).ok()
 }
 
 mod app;

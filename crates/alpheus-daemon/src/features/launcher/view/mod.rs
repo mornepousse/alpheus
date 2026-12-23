@@ -2,14 +2,14 @@
 //! list below its root drawn here. A `Grid` written only through `Grid::write`; the painter copies it,
 //! tests snapshot it. Numbers are in the coordinates of a one-cell ring, dropped by `render`.
 
-use crate::compositor::Toplevel;
 use crate::features::launcher::matching::{Mode, Source};
 use crate::features::launcher::model::{Launcher, Origin};
 use crate::features::quick;
 use crate::features::tools::{RowId, ToolsState, Trail};
-use crate::grid::{Grid, Style, Tint, text_width, truncate};
-use crate::list::{self, Boxed, Edge, Row, Shape, ShapeKind};
-use crate::painter::FrameInk;
+use alpheus_bar::grid::{Grid, Style, Tint, text_width, truncate};
+use alpheus_bar::list::{self, Boxed, Edge, Row, Shape, ShapeKind};
+use alpheus_bar::painter::FrameInk;
+use alpheus_compositor::compositor::Toplevel;
 
 pub const BOX_COLUMNS: u16 = 60;
 /// Glyph for $PATH commands (md-console, as in icons.rs).
@@ -144,7 +144,7 @@ impl GlyphCheck for AllDrawn {
     }
 }
 
-impl GlyphCheck for crate::painter::Fonts {
+impl GlyphCheck for alpheus_bar::painter::Fonts {
     fn has_glyphs(&mut self, text: &str) -> bool {
         alpheus_paint::fonts::Fonts::has_glyphs(self, text)
     }

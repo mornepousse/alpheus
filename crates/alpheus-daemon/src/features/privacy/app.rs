@@ -5,8 +5,6 @@
 //!   nothing")
 
 use crate::features::privacy::Privacy;
-use crate::features::privacy::RenderPopup;
-use crate::keys::Key;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose};
 use crate::wayland::App;
@@ -50,13 +48,6 @@ impl Privacy {
 }
 
 impl App {
-    /// The popup selects nothing: Escape closes it, and every other key does nothing.
-    pub(crate) fn privacy_key(&mut self, k: Key) {
-        if k == Key::Escape {
-            self.popup_close(PopupClose::Escape);
-        }
-    }
-
     /// A left press on the module: toggles its popup under it (a second press closes it). With
     /// nothing shown there is nothing to list, so nothing opens.
     #[cold]
@@ -68,22 +59,33 @@ impl App {
         if self.bar.privacy.shown().is_empty() {
             return;
         }
-        let rows = self.bar.privacy.render();
+        let rows = self.privacy.render();
         self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Privacy, Input::Grab, rows));
+    }
+
+    /// The privacy indicator's screen glyph follows alpheus's own recording. Its end changes nothing
+    /// shown at once (the glyph stays for the off-delay) but sets a pending off: the timer follows it
+    /// all the same, or the glyph would stay lit until the next message.
+    pub(crate) fn capture_privacy(&mut self, recording: bool) {
+        if self.privacy.set_recording(recording, Instant::now()) {
+            let out = self.privacy.publish(&mut self.bar.privacy, self.popup.privacy_shown());
+            self.map_privacy(out);
+        } else {
+            self.privacy_timer_sync();
+        }
     }
 
     /// The timer follows the earliest pending off, and there is none without one.
     pub(crate) fn privacy_timer_sync(&mut self) {
-        let at = self.bar.privacy.deadline();
-        self.privacy.sync_off(self.loop_handle.as_ref(), at, App::privacy_tick);
+        self.privacy.sync_off(self.loop_handle.as_ref(), App::privacy_tick);
     }
 
     /// The timer fired (calloop callback; the loop dropped its source): what is due goes off. The
     /// dropped source is forgotten first, so that the sync afterwards arms a new one.
     pub(crate) fn privacy_tick(app: &mut App, now: Instant) {
         app.privacy.fired();
-        if app.bar.privacy.due(now) {
-            let out = app.bar.privacy.changed(app.popup.privacy_shown());
+        if app.privacy.due(now) {
+            let out = app.privacy.publish(&mut app.bar.privacy, app.popup.privacy_shown());
             app.map_privacy(out);
         } else {
             app.privacy_timer_sync();

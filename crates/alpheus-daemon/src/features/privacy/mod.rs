@@ -5,12 +5,15 @@
 //! See: docs/features/privacy.md, docs/decisions.md ("Every stream that records the microphone
 //!   lights it")
 
-use crate::grid::{Grid, Hue, Style, text_width};
-use crate::list::{self, Boxed};
+use alpheus_bar::grid::{Grid, Hue, Style, text_width};
+use alpheus_bar::list::{self, Boxed};
+#[cfg(test)]
+use alpheus_compositor::compositor::hypr::CAST_HOLD;
 use std::borrow::Cow;
-use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
+pub use alpheus_sources::pipewire::capture::{MAX_LINKS, MAX_NODES};
+pub use alpheus_sources::pipewire::{GraphLink, GraphNode, capture, hold, kept};
 pub use alpheus_vocab::vocab::{CAMERA, Capture, Indicator, MAX_NAMES, MIC, SCREEN};
 
 /// An indicator going off stays shown this long, so that a stream that renegotiates
@@ -20,13 +23,6 @@ pub const OFF_DELAY: Duration = Duration::from_millis(500);
 /// The name the screen shows while alpheus records it.
 pub const RECORDER: &str = "alpheus";
 
-/// A compositor's screencast release counts only after this hold: Hyprland sends a short blip for a
-/// screenshot. See docs/decisions.md, "A compositor's screencast release counts
-/// after a one-second hold".
-pub const CAST_HOLD: Duration = Duration::from_secs(1);
-/// The model keeps no more nodes and links than this.
-pub const MAX_NODES: usize = 1024;
-pub const MAX_LINKS: usize = 4096;
 /// The popup is at most this many cells wide, a longer name being cut.
 pub const POPUP_WIDTH: u16 = 32;
 
@@ -47,18 +43,7 @@ pub(crate) trait Holders {
 
 impl Holders for Indicator {
     fn hold(&mut self, app: Option<&str>) {
-        let Some(app) = app else {
-            self.unnamed = true;
-            return;
-        };
-        // `binary_search_by` gives `Err(at)` when the name is not there yet, with the place where it
-        // belongs. A name that would land past `MAX_NAMES` is dropped.
-        if let Err(at) = self.names.binary_search_by(|n| n.as_str().cmp(app))
-            && at < MAX_NAMES
-        {
-            self.names.insert(at, app.to_string());
-            self.names.truncate(MAX_NAMES);
-        }
+        hold(self, app);
     }
 
     fn merged(&self, other: &Indicator) -> Indicator {
@@ -99,127 +84,6 @@ impl Ignoring for Capture {
     fn without(&self, ignore: &[String]) -> Capture {
         Capture { mic: self.mic.without(ignore), camera: self.camera.without(ignore), screen: self.screen.without(ignore) }
     }
-}
-
-/// A node as the privacy rules need it. `class` is the raw `media.class`; the parser has already
-/// worked out `camera_device` (a v4l2 or libcamera device, or the Camera role) and the app name.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct GraphNode {
-    pub class: String,
-    pub running: bool,
-    /// `stream.monitor`.
-    pub monitor: bool,
-    /// `stream.capture.sink`.
-    pub capture_sink: bool,
-    /// A member of a `node.link-group`.
-    pub link_group: bool,
-    /// `node.passive`.
-    pub passive: bool,
-    pub camera_device: bool,
-    pub app: Option<String>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct GraphLink {
-    pub output: u32,
-    pub input: u32,
-    pub active: bool,
-}
-
-/// Whether the model keeps a node of this class for privacy.
-pub fn kept(class: &str) -> bool {
-    audio_source(class) || matches!(class, "Stream/Input/Audio" | "Stream/Input/Video" | "Stream/Output/Video") || video_source(class)
-}
-
-fn audio_source(class: &str) -> bool {
-    class == "Audio/Source" || class.starts_with("Audio/Source/")
-}
-
-fn video_source(class: &str) -> bool {
-    class == "Video/Source" || class.starts_with("Video/Source/")
-}
-
-/// Which indicator a running producer node can light.
-enum Kind {
-    Mic,
-    Camera,
-    Screen,
-}
-
-/// The indicator a producer node can light, or None when the node is no producer. A video source
-/// is the camera when it is a camera device, and the screen otherwise; a `Stream/Output/Video` (a
-/// portal's or niri's screen cast) is the screen.
-fn producer(n: &GraphNode) -> Option<Kind> {
-    if audio_source(&n.class) {
-        Some(Kind::Mic)
-    } else if video_source(&n.class) {
-        Some(if n.camera_device { Kind::Camera } else { Kind::Screen })
-    } else if n.class == "Stream/Output/Video" {
-        Some(Kind::Screen)
-    } else {
-        None
-    }
-}
-
-/// Who holds the microphone, the camera and the screen. It walks the links once,
-/// then adds the running producers that no link was seen for.
-pub fn capture(nodes: &HashMap<u32, GraphNode>, links: &HashMap<u32, GraphLink>) -> Capture {
-    let mut out = Capture::default();
-    // The running camera and screen producers, until a link from them is seen: one that never gets
-    // a link lights its indicator with no app name.
-    let mut alone: Vec<u32> = Vec::new();
-    for (id, node) in nodes {
-        if node.running && matches!(producer(node), Some(Kind::Camera | Kind::Screen)) {
-            alone.push(*id);
-        }
-    }
-    for link in links.values() {
-        // A link to or from a node the model does not keep is skipped.
-        let (Some(from), Some(to)) = (nodes.get(&link.output), nodes.get(&link.input)) else {
-            continue;
-        };
-        // `retain` keeps the ids for which the closure is true: this drops the producer.
-        alone.retain(|id| *id != link.output);
-        // A link counts when it is active or its consumer runs.
-        let live = link.active || to.running;
-        match producer(from) {
-            Some(Kind::Mic) => {
-                // Every recording stream counts. The properties a client sets about itself
-                // (meter, sink monitor, link group, passive) exempt nothing, and its name comes
-                // from the same client: such a stream is shown unnamed, so the ignore list cannot
-                // match it. See docs/decisions.md, "Every stream that records the microphone
-                // lights it".
-                if live && to.class == "Stream/Input/Audio" {
-                    let declared = to.monitor || to.capture_sink || to.link_group || to.passive;
-                    out.mic.hold(if declared { None } else { to.app.as_deref() });
-                }
-            }
-            Some(Kind::Camera) => {
-                if live && to.class == "Stream/Input/Video" {
-                    out.camera.hold(to.app.as_deref());
-                }
-            }
-            // A screen producer counts when its link is active or the producer itself runs: a
-            // portal's producer names no app, so the consumer's name is used.
-            Some(Kind::Screen) if link.active || from.running => out.screen.hold(to.app.as_deref()),
-            _ => {}
-        }
-    }
-    for id in alone {
-        let kind = match nodes.get(&id) {
-            Some(node) => producer(node),
-            None => None,
-        };
-        match kind {
-            // A running camera with no link lights it with no name. See docs/decisions.md, "A
-            // running camera with no link lights it unnamed".
-            Some(Kind::Camera) => out.camera.unnamed = true,
-            // The same for a screen producer, but only while no screen holder was found by a link.
-            Some(Kind::Screen) if !out.screen.active() => out.screen.unnamed = true,
-            _ => {}
-        }
-    }
-    out
 }
 
 /// The bar's merge of what PipeWire, the video devices and the compositor say: the ignore list, the compositor's release hold, the off-delay and the default source's

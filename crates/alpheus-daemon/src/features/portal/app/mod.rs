@@ -9,8 +9,8 @@
 
 use super::{Order, Portal};
 use crate::shell::popup::PopupClose;
-use crate::state::Msg;
 use crate::wayland::App;
+use alpheus_bar::state::Msg;
 use alpheus_base::log::{exec_word, write as log};
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};

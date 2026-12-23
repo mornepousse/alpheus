@@ -38,7 +38,10 @@ fn absent_lines<'a>(files: impl Iterator<Item = &'a Masked>) -> Vec<&'static str
 #[test]
 fn the_harness_lines_exist() {
     let files = production_files();
-    let daemon = files.iter().filter(|(p, _)| p.starts_with("crates/alpheus-daemon/")).map(|(_, m)| m);
+    // The daemon and the reader crates cut from it: `source down` is logged by the supervisors, which
+    // sit in `alpheus-sources` and `alpheus-sources-dbus` since wave B.
+    let family = ["crates/alpheus-daemon/", "crates/alpheus-sources/", "crates/alpheus-sources-dbus/"];
+    let daemon = files.iter().filter(|(p, _)| family.iter().any(|f| p.starts_with(f))).map(|(_, m)| m);
     assert_eq!(absent_lines(daemon), Vec::<&str>::new(), "a frozen harness line was renamed or removed");
 }
 

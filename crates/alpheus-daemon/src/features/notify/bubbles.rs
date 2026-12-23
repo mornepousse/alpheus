@@ -10,11 +10,11 @@
 //! See: docs/features/notifications.md, and
 //! docs/decisions.md ("The bubbles move to the focused output only when the stack changes").
 
-use crate::actions::{Action, substitute};
 use crate::features::media::truncate_title;
 use crate::features::notify::{Center, Entry, Rule, Shown, Timeouts};
-use crate::grid::{Grid, Style, text_width};
-use crate::list::{self, Boxed};
+use alpheus_bar::actions::{Action, substitute};
+use alpheus_bar::grid::{Grid, Style, text_width};
+use alpheus_bar::list::{self, Boxed};
 use alpheus_base::clock::{DAY_MINUTES, SHORT_MONTHS, civil_from_days};
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_common::wire::settings::MAX_APPS;
@@ -275,7 +275,7 @@ mod tests {
     //! output rules. No Wayland and no bus: each test passes the time it wants.
     use super::*;
     use crate::features::notify::{Action, CloseReason, Effect, Incoming, Urgency};
-    use crate::grid::text_width;
+    use alpheus_bar::grid::text_width;
     use alpheus_config::config::NotificationsConfig;
     use std::time::Instant;
 

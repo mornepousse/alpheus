@@ -9,7 +9,7 @@ use super::open_select::OpenSelect;
 use super::{SelectClose, pointer_input, released_input, sel_key};
 use crate::features::captures::{Lost, SelectorAnswer};
 use crate::keys::Mods;
-use crate::painter::Fonts;
+use alpheus_bar::painter::Fonts;
 use alpheus_common::theme::Roles;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::seat::keyboard::Keysym;

@@ -16,20 +16,19 @@ use crate::features::failed::{Notice, Out as FailedOut, UserUnits, start_plan};
 use crate::features::launcher::Out as LauncherOut;
 use crate::features::notify::{Out as NotifyOut, Posting, serving};
 use crate::features::osd::{Out as OsdOut, osd_expire};
-use crate::features::privacy::RenderPopup;
 use crate::features::privacy::{Follow, Out as PrivacyOut};
 use crate::features::quick::Out as QuickOut;
 use crate::features::shield::ShieldApp;
 use crate::features::wallpaper::Out as WallpaperOut;
-use crate::session_bus::bus::SessionBus;
-use crate::session_bus::conn::BusOutput;
-use crate::session_bus::hosting::BusUser;
 use crate::shell::popup::PopupClose;
 use crate::startup::route::ask_shield;
-use crate::state::Msg;
 use crate::wayland::App;
+use alpheus_bar::state::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, Request};
+use alpheus_session_bus::session_bus::bus::SessionBus;
+use alpheus_session_bus::session_bus::conn::BusOutput;
+use alpheus_session_bus::session_bus::hosting::BusUser;
 use std::time::Instant;
 
 /// Most links of a quick panel's chain of answers: each arm answers what follows it, and a chain
@@ -37,7 +36,7 @@ use std::time::Instant;
 const MAX_CHAIN: usize = 8;
 
 /// The server's center is told do-not-disturb moved.
-fn tell_dnd(n: &mut crate::session_bus::notifications::Notifications, on: bool) {
+fn tell_dnd(n: &mut crate::features::notify::Notifications, on: bool) {
     n.act(|c| {
         c.set_dnd(on);
         Vec::new()
@@ -120,7 +119,7 @@ impl App {
         self.dirty = true;
         match follow {
             Follow::Refresh => {
-                let rows = self.bar.privacy.render();
+                let rows = self.privacy.render();
                 self.popup_paint(rows);
             }
             Follow::Close => self.popup_close(PopupClose::NothingCaptured),
@@ -296,7 +295,7 @@ impl App {
     pub(crate) fn failed_deliver(&mut self, again: bool) {
         let serving = serving(self.notifications());
         let Some(notice) = self.failed_notice.as_mut() else { return };
-        if let FailedOut::Notice(n) = notice.deliver(again, crate::state::failed_total(&self.bar.failed), serving) {
+        if let FailedOut::Notice(n) = notice.deliver(again, alpheus_bar::state::failed_total(&self.bar.failed), serving) {
             self.bus.post(*n, Posting::PLAIN);
         }
     }

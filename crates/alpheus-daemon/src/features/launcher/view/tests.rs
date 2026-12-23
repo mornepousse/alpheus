@@ -1,6 +1,6 @@
 use super::*;
 
-use crate::compositor::Toplevel;
+use alpheus_compositor::compositor::Toplevel;
 
 use crate::keys::Key;
 
@@ -12,7 +12,7 @@ use crate::features::launcher::history::History;
 
 use crate::features::launcher::scan::Catalog;
 
-use crate::list::{tail, wrap};
+use alpheus_bar::list::{tail, wrap};
 
 use std::path::PathBuf;
 

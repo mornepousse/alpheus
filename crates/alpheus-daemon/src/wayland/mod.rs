@@ -28,21 +28,21 @@
 //! See: docs/ARCHITECTURE.md ("The core"), docs/tour.md (a click from the pointer to the command),
 //! docs/features/bar.md, docs/compositors.md (what each compositor gives).
 
-use crate::actions::{self, Action, Bound, Button, Wheel};
 use crate::features::clipboard::app as clip;
 use crate::features::launcher::OpenLauncher;
-use crate::grid::{Grid, Target};
-use crate::painter::{self, Background, BarGeometry, BarPaint, Fonts, Rect};
-use crate::placement::{Placement, band_inset};
-use crate::session_bus::ItemKey;
-use crate::session_bus::hover::{self, HoverChange, HoverKey, HoverRef};
+use crate::features::tray::{HoverChange, HoverKey, HoverRef};
 use crate::shell::overlay::CloseReason;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer};
 use crate::startup::Mail;
-use crate::state::Bar;
+use alpheus_bar::actions::{self, Action, Bound, Button, Wheel};
+use alpheus_bar::grid::{Grid, Target};
+use alpheus_bar::painter::{self, Background, BarGeometry, BarPaint, Fonts, Rect};
+use alpheus_bar::placement::{Placement, band_inset};
+use alpheus_bar::state::Bar;
 use alpheus_common::exec::Executor;
 use alpheus_common::theme::{Roles, settings::ThemeSettings};
 use alpheus_config::config::ModuleId;
+use alpheus_session_bus::session_bus::ItemKey;
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, channel};
 use smithay_client_toolkit::reexports::client::delegate_noop;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;
@@ -299,7 +299,7 @@ pub struct App {
     /// (`quick/app/mod.rs`).
     pub(crate) quick: crate::features::quick::app::QuickApp,
     /// The failed-units count's word to the D-Bus thread; None without the `Units` domain.
-    pub(crate) units_tap: Option<Arc<crate::sources::dbus::UnitsTap>>,
+    pub(crate) units_tap: Option<Arc<alpheus_sources_dbus::dbus::UnitsTap>>,
     /// The power menu's timer, armed only while it is open and the reboot or power-off question
     /// (3 s) is pending, and when `alpheus-launch --power` opened it (features/power/power_app.rs).
     pub(crate) power: crate::features::power::PowerApp,
@@ -486,6 +486,7 @@ impl App {
             settings: Default::default(),
             portal: crate::features::portal::PortalApp::new(&bar.config),
             config_errors: crate::features::config_errors::ConfigErrorsApp::default(),
+            privacy: crate::features::privacy::PrivacyApp::new().ignoring(bar.config.privacy.ignore.clone()),
             bar,
             theme: crate::appearance::ThemeState::new(theme_settings),
             roles,
@@ -533,7 +534,6 @@ impl App {
             tools: crate::features::tools::ToolsApp::new(),
             processes: crate::features::processes::ProcessesApp::new(),
             timer: o.timer,
-            privacy: crate::features::privacy::PrivacyApp::new(),
             camera: crate::features::privacy::camera_app::Camera::new(),
             menu: Default::default(),
             windows_dirty: false,

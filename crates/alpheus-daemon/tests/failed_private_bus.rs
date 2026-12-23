@@ -130,7 +130,7 @@ fn no_user_manager_is_unknown_until_it_arrives() {
 fn on_the_tray_s_connection_too() {
     let bus = PrivateBus::start("failed-tray");
     let systemd = FakeSystemd::serve(&bus, 1);
-    let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
+    let mut tray: SessionConn = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
     tray.start_failed(true);
     let mut seen = Vec::new();
     let mut pump = |seen: &mut Vec<Option<u32>>, n: usize| {

@@ -15,27 +15,18 @@
 //! notification's text is cleaned in one linear pass", "An unknown `replaces_id` is accepted as
 //! that id", "A rule is matched on the whole app name, any case").
 
-use crate::grid::text_width;
-use crate::icons;
-use alpheus_base::text::invisible;
+use alpheus_bar::grid::text_width;
+use alpheus_bar::icons;
 use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUrgency};
+use alpheus_session_bus::session_bus::notifications::{Centre, Wire};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 pub use alpheus_vocab::vocab::{Action, Incoming, NotifyView, Urgency};
 
-/// Bytes kept of each field, cut on a character boundary.
-pub const MAX_APP: usize = 64;
-pub const MAX_SUMMARY: usize = 256;
-pub const MAX_BODY: usize = 1024;
-/// Actions kept; bytes of a label; bytes of a key (sent back as is: a longer one is refused, never cut).
-pub const MAX_ACTIONS: usize = 6;
-pub const MAX_LABEL: usize = 64;
-pub const MAX_KEY: usize = 64;
-/// Bytes kept of a string hint: desktop-entry, category, the synchronous tag.
-pub const MAX_HINT: usize = 128;
-/// Bytes of a raw field looked at before any cleaning: the rest of a hostile body is never read.
-pub const RAW_MAX: usize = 16 * 1024;
+pub use alpheus_session_bus::session_bus::codec::clamp::{
+    MAX_ACTIONS, MAX_APP, MAX_BODY, MAX_HINT, MAX_KEY, MAX_LABEL, MAX_SUMMARY, RAW_MAX,
+};
 /// An identical notification arriving within this long of the last one is merged into it; the
 /// window slides with each merge.
 pub const MERGE_WINDOW: Duration = Duration::from_secs(1);
@@ -720,6 +711,60 @@ impl Center {
     }
 }
 
+/// What the wire says of an effect of the centre.
+impl From<Effect> for Wire {
+    fn from(e: Effect) -> Wire {
+        match e {
+            Effect::Closed(id, reason) => Wire::Closed(id, reason as u32),
+            Effect::Invoked(id, key) => Wire::Invoked(id, key),
+        }
+    }
+}
+
+fn wire(effects: Vec<Effect>) -> Vec<Wire> {
+    effects.into_iter().map(Wire::from).collect()
+}
+
+/// The centre is what the server on the bus is given to decide with (`session_bus::notifications`).
+impl Centre for Center {
+    type Effect = Effect;
+
+    fn notify(&mut self, n: Incoming, now: Instant, at: u32) -> (u32, Vec<Wire>) {
+        let id = self.notify_from(n, now, at);
+        (id, wire(self.take_effects()))
+    }
+
+    fn close(&mut self, id: u32, now: Instant) -> Vec<Wire> {
+        wire(self.close_from(id, now))
+    }
+
+    fn hide_all(&mut self) {
+        Center::hide_all(self);
+    }
+
+    fn view(&self, serving: bool) -> NotifyView {
+        Center::view(self, serving)
+    }
+
+    fn seen(&mut self) {
+        Center::seen(self);
+    }
+
+    fn bubbles(&self) -> Vec<(u32, u32, bool)> {
+        Center::bubbles(self).iter().map(|s| (s.entry.id, s.entry.revision, s.critical)).collect()
+    }
+
+    fn next_expiry(&self) -> Option<Instant> {
+        Center::next_expiry(self)
+    }
+}
+
+/// The notifications server as the daemon runs it: with this feature's centre.
+pub(crate) type Notifications = alpheus_session_bus::session_bus::notifications::Notifications<Center>;
+
+/// The session connection as the daemon runs it.
+pub(crate) type SessionConn = alpheus_session_bus::session_bus::conn::SessionConn<Center>;
+
 pub mod app;
 pub(crate) use app::{Out, serving, verb};
 mod bubble_ctx;
@@ -746,4 +791,10 @@ fn identity_of(n: &Incoming) -> String {
         Some(d) if !d.is_empty() => d.to_string(),
         _ => n.app_name.clone(),
     }
+}
+
+/// The server on the bus with this centre.
+#[cfg(test)]
+mod server {
+    mod tests;
 }

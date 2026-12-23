@@ -4,7 +4,6 @@
 //!   the timer armed once the menu is gone.
 //! See: docs/features/power.md, docs/decisions.md ("The power menu has its own timer")
 
-use crate::actions::Button;
 use crate::features::launcher::ScanEnv;
 use crate::features::power::{Power, PowerAction, PowerEntry};
 use crate::features::quick::app::verb_debounced;
@@ -12,6 +11,7 @@ use crate::shell::host::{OpenAsk, PopupKind};
 use crate::shell::overlay::CloseReason;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer};
 use crate::wayland::App;
+use alpheus_bar::actions::Button;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
@@ -24,7 +24,7 @@ use std::time::Instant;
 /// What `--power` answers when the menu has nothing to show (no `[quick]` session command shown
 /// and no `[[power.entry]]`).
 pub(crate) fn power_refusal(config: &BarConfig) -> Option<&'static str> {
-    if !crate::segments::any_power_rows(config) {
+    if !alpheus_bar::segments::any_power_rows(config) {
         return Some("no power menu row is set ([quick] lock, logout, reboot, poweroff, or [[power.entry]])");
     }
     None
@@ -273,10 +273,10 @@ mod tests {
         let mut c = BarConfig::default();
         c.power.builtins = false;
         assert_eq!(power_refusal(&c), Some(REFUSED), "the [quick] commands hidden: no row");
-        assert!(crate::segments::power(&c).is_none());
+        assert!(alpheus_bar::segments::power(&c).is_none());
         c.power.entry = vec![user("Quit", &["fake-quit"])];
         assert_eq!(power_refusal(&c), None);
-        assert!(crate::segments::power(&c).is_some(), "the ⏻ button shows");
+        assert!(alpheus_bar::segments::power(&c).is_some(), "the ⏻ button shows");
         let mut none = no_session();
         none.power.entry = vec![user("Quit", &["fake-quit"])];
         assert_eq!(power_refusal(&none), None, "a user row alone is enough");

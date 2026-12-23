@@ -6,8 +6,8 @@
 //! See: docs/features/quick-settings.md
 
 use crate::features::quick::{self, Live, Quick, QuickAction, WifiNews};
-use crate::state::{Bar, Msg};
-use crate::system::{BtScope, BtView, Headset, Sink, SoundState, VpnState, WifiState};
+use alpheus_bar::state::{Bar, Msg};
+use alpheus_sources::system::{BtScope, BtView, Headset, Sink, SoundState, VpnState, WifiState};
 use std::time::Instant;
 
 /// What `SoundTap::open` read when the panel opens: its sink list,

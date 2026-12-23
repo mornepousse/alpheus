@@ -203,6 +203,22 @@ fn the_front_door_list_holds_no_stale_entry() {
     assert!(stale.is_empty(), "\n{}", stale.join("\n"));
 }
 
+/// The fakes that a lower crate offers the tests above it (`cfg(any(test, feature = "testing"))`) are
+/// test items: their fields are not counted, and a plain `pub` struct next to them still is.
+#[test]
+fn a_test_helper_behind_the_testing_feature_is_not_counted_and_a_plain_struct_is() {
+    let fake = "#[cfg(any(test, feature = \"testing\"))]\npub mod fake {\n    pub struct Fake {\n        pub socket: u8,\n        pub(crate) calls: u8,\n    }\n}\n";
+    assert_eq!(pub_fields(fake), 0, "a fake's fields are test code");
+    let plain = "pub struct Real {\n    pub field: u8,\n}\n";
+    assert_eq!(pub_fields(&format!("{fake}{plain}")), 1, "the plain struct after it is still counted");
+    assert_eq!(pub_fields(&format!("{plain}{fake}")), 1, "and before it");
+    assert_eq!(
+        pub_fields("#[cfg(feature = \"testing\")]\npub struct Gated {\n    pub a: u8,\n}\n"),
+        1,
+        "a feature gate alone is production code"
+    );
+}
+
 #[test]
 fn every_non_private_field_of_a_brace_struct_counts() {
     let text = "pub struct A {\n    pub a: u8,\n    pub(crate) b: u8,\n    c: Vec<std::collections::HashMap<u8, u8>>,\n    pub(in crate::x) e: u8,\n    pub d: Option<u8>,\n}\npub struct T(pub u8);\n// struct C { pub x: u8 }\nenum E { V { pub_like: u8 } }\n";

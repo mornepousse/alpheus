@@ -55,6 +55,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-bar"
+version = "0.4.11"
+dependencies = [
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-compositor",
+ "alpheus-config",
+ "alpheus-paint",
+ "alpheus-sources",
+ "alpheus-surface",
+ "alpheus-vocab",
+ "cosmic-text",
+ "insta",
+ "png",
+]
+
+[[package]]
 name = "alpheus-base"
 version = "0.4.11"
 dependencies = [
@@ -96,6 +113,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-compositor"
+version = "0.4.11"
+dependencies = [
+ "alpheus-base",
+ "libc",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "alpheus-config"
 version = "0.4.11"
 dependencies = [
@@ -109,13 +136,18 @@ dependencies = [
 name = "alpheus-daemon"
 version = "0.4.11"
 dependencies = [
+ "alpheus-bar",
  "alpheus-base",
  "alpheus-card",
  "alpheus-common",
+ "alpheus-compositor",
  "alpheus-config",
  "alpheus-keyring-prompt",
  "alpheus-launch",
  "alpheus-paint",
+ "alpheus-session-bus",
+ "alpheus-sources",
+ "alpheus-sources-dbus",
  "alpheus-surface",
  "alpheus-vocab",
  "cosmic-text",
@@ -205,6 +237,48 @@ dependencies = [
  "alpheus-common",
  "libc",
  "smithay-client-toolkit",
+]
+
+[[package]]
+name = "alpheus-session-bus"
+version = "0.4.11"
+dependencies = [
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-config",
+ "alpheus-sources",
+ "alpheus-sources-dbus",
+ "alpheus-vocab",
+ "dbus",
+]
+
+[[package]]
+name = "alpheus-sources"
+version = "0.4.11"
+dependencies = [
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-config",
+ "alpheus-paint",
+ "alpheus-vocab",
+ "libc",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "alpheus-sources-dbus"
+version = "0.4.11"
+dependencies = [
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-config",
+ "alpheus-paint",
+ "alpheus-sources",
+ "alpheus-vocab",
+ "dbus",
+ "libc",
+ "serde_json",
 ]
 
 [[package]]

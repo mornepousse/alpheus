@@ -14,7 +14,6 @@ use super::taken::{
     bluez_left, open_current, opened_sound, panel_bt, panel_live, panel_vpn, panel_wifi, taken_bt, taken_headset, taken_sinks, taken_vpn,
     taken_wifi,
 };
-use crate::backlight::{self, Reread};
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::verb as notify_verb;
 use crate::features::power::{PowerAction, PowerEntry, app::countdown_log};
@@ -27,13 +26,14 @@ use crate::rfkill::{self, Airplane};
 use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::host::{Asked, OpenAsk, PopupAsk, PopupKind, Refusal};
 use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
-use crate::sources::dbus::wifi::WifiTap;
-use crate::state::Msg;
-use crate::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
 use crate::wayland::App;
+use alpheus_bar::state::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
 use alpheus_config::config::{ModuleId, OsdConfig, QuickConfig};
+use alpheus_sources::backlight::{self, Reread};
+use alpheus_sources::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
+use alpheus_sources_dbus::dbus::wifi::WifiTap;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::path::Path;
 use std::sync::Arc;
@@ -53,19 +53,19 @@ pub(crate) struct QuickApp {
     pub(crate) timer: DeadlineTimer,
     /// Shared with the sound thread (`pipewire::SoundTap`): the panel reads the sinks at open and
     /// asks for them while open. None without a sound source.
-    pub(crate) sound_tap: Option<Arc<crate::pipewire::SoundTap>>,
+    pub(crate) sound_tap: Option<Arc<alpheus_sources::pipewire::SoundTap>>,
     /// Shared with the D-Bus thread (`sources::dbus::wifi::WifiTap`): what the open quick panel
     /// shows of the Wi-Fi. None without the quick module or the network domain.
     pub(crate) wifi_tap: Option<Arc<WifiTap>>,
     /// Shared with the D-Bus thread (`sources::dbus::bt::BtTap`): what the open quick panel shows
     /// of Bluetooth. None without the quick module or the Bluetooth domain.
-    pub(crate) bt_tap: Option<Arc<crate::sources::dbus::bt::BtTap>>,
+    pub(crate) bt_tap: Option<Arc<alpheus_sources_dbus::dbus::bt::BtTap>>,
     /// Shared with the D-Bus thread (`sources::dbus::vpn::VpnTap`): what the open quick panel shows
     /// of the VPNs. None without the quick module or the network domain.
-    pub(crate) vpn_tap: Option<Arc<crate::sources::dbus::vpn::VpnTap>>,
+    pub(crate) vpn_tap: Option<Arc<alpheus_sources_dbus::dbus::vpn::VpnTap>>,
     /// The quick panel's acting Bluetooth connection (bt_app.rs): only while the Bluetooth detail
     /// is open or a call is in flight. None at rest.
-    pub(crate) bt_act: Option<crate::sources::dbus::bt_act::BtAct>,
+    pub(crate) bt_act: Option<alpheus_sources_dbus::dbus::bt_act::BtAct>,
     /// Its fd's source on the loop, while it lives.
     pub(crate) bt_source: Option<smithay_client_toolkit::reexports::calloop::RegistrationToken>,
     /// An attempt on a new network still followed once the panel closed: the Wi-Fi stays read for
@@ -718,7 +718,7 @@ fn quick_build(
     sinks: Vec<Sink>,
     headset: Option<Headset>,
     room: u16,
-) -> Option<(Quick, crate::list::Boxed, String)> {
+) -> Option<(Quick, alpheus_bar::list::Boxed, String)> {
     let backlight = backlight_at_open(&app.bar.config.osd);
     let toggles = [toggle_state(&app.bar.config.quick, Toggle::KeepAwake), toggle_state(&app.bar.config.quick, Toggle::NightLight)];
     let live = quick::live_with(&app.bar, &app.dnd.model(), crate::features::auto::night_row_now(&app.auto));

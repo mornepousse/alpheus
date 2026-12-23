@@ -3693,6 +3693,9 @@ test	alpheus-daemon	src/features/privacy/camera.rs	the_total_bound_cuts_many_pro
 test	alpheus-daemon	src/features/privacy/camera.rs	two_processes_with_one_name_give_one_name	b826f2b701248a2d
 test	alpheus-daemon	src/features/privacy/camera_app.rs	a_device_event_arms_the_debounce_and_a_quiet_fd_does_not	996f2e75026f737f
 test	alpheus-daemon	src/features/privacy/camera_app.rs	an_unchanged_scan_still_syncs_the_off_delay	97b5c7480f199c6c
+test	alpheus-daemon	src/features/privacy/privacy_app.rs	feed_ignores_every_other_message	7d2db0e3d89358a2
+test	alpheus-daemon	src/features/privacy/privacy_app.rs	feed_reads_a_message_only_with_the_module	fc39c0c7e744198c
+test	alpheus-daemon	src/features/privacy/privacy_app.rs	feed_reads_the_compositor_casting_even_when_the_bar_draws_the_same	ec30d18b425408d5
 test	alpheus-daemon	src/features/privacy/privacy_app.rs	nothing_is_armed_at_rest	7d2e03088d789e28
 test	alpheus-daemon	src/features/privacy/tests.rs	a_camera_is_a_device_video_source_linked_to_a_video_stream	ca0f24291b530d82
 test	alpheus-daemon	src/features/privacy/tests.rs	a_cast_coming_back_during_the_hold_never_blinks	a1a89aa9529f81ba
@@ -4953,8 +4956,8 @@ test	alpheus-daemon	src/segments/tests.rs	the_gpu_errs_from_85	a70a591dc28206dd
 test	alpheus-daemon	src/segments/tests.rs	the_grid_of_pills_is_the_grid_of_full	1639216b14f2e417
 test	alpheus-daemon	src/segments/tests.rs	the_keyboard_segment_shows_the_layout_and_the_mode	8a83abdf59685377
 test	alpheus-daemon	src/segments/tests.rs	the_media_and_bell_glyphs_are_one_cell_each	470a42fd7f7085b0
-test	alpheus-daemon	src/segments/tests.rs	the_muted_microphone_is_dim_and_only_it	c509c78b0af53d3e
-test	alpheus-daemon	src/segments/tests.rs	the_privacy_segment_is_hidden_when_nothing_is_shown	37052fddb1aecc2a
+test	alpheus-daemon	src/segments/tests.rs	the_muted_microphone_is_dim_and_only_it	3b3514e7d340a96c
+test	alpheus-daemon	src/segments/tests.rs	the_privacy_segment_is_hidden_when_nothing_is_shown	229b33f74717cd05
 test	alpheus-daemon	src/segments/tests.rs	the_privacy_segment_shows_each_active_glyph_in_its_hue	26f195953cce4a45
 test	alpheus-daemon	src/segments/tests.rs	the_shield_glyph_shows_only_while_on	4492dd98014f195e
 test	alpheus-daemon	src/segments/tests.rs	the_timer_chip_by_look	1f205397a89eafb2
@@ -5687,9 +5690,6 @@ test	alpheus-daemon	src/state.rs	a_vpn_state_is_never_kept_nor_drawn_by_the_bar	
 test	alpheus-daemon	src/state.rs	a_wifi_state_is_never_kept_nor_drawn_by_the_bar	fe0d3dbc73b30204
 test	alpheus-daemon	src/state.rs	media_message_redraws_only_on_change	e13b573965f275f9
 test	alpheus-daemon	src/state.rs	notifications_message_redraws_only_on_change	291b9259a6ea554b
-test	alpheus-daemon	src/state.rs	privacy_at_feeds_the_bar_only_with_the_module	26f2b3b8f96327d9
-test	alpheus-daemon	src/state.rs	privacy_at_ignores_every_other_message	fabee1232cb9640e
-test	alpheus-daemon	src/state.rs	privacy_at_reads_the_compositor_casting_even_when_the_bar_draws_the_same	a1a079607d2dfb67
 test	alpheus-daemon	src/state.rs	set_if_changed_stores_and_reports_only_a_change	b617977c57f9748f
 test	alpheus-daemon	src/state.rs	system_messages_and_changes	4cbda5c46cb3e535
 test	alpheus-daemon	src/state.rs	the_bar_never_keeps_a_sink_list	b5ce9b0ba1d27531
@@ -5725,7 +5725,7 @@ test	alpheus-daemon	src/system.rs	a_partial_ring_iterates_what_was_pushed	f969a8
 test	alpheus-daemon	src/system.rs	the_history_stays_small	ec81c9d3ae277013
 test	alpheus-daemon	src/system.rs	the_ring_keeps_the_last_sixty_and_push_reports_last_only	45b4040df4827ca8
 test	alpheus-daemon	src/tooltips/tests.rs	a_binding_changes_the_legend	42261034b707142f
-test	alpheus-daemon	src/tooltips/tests.rs	a_capture_reads_in_progress_and_names_no_app	7ad90f936f320c67
+test	alpheus-daemon	src/tooltips/tests.rs	a_capture_reads_in_progress_and_names_no_app	4cc10a23a74cc256
 test	alpheus-daemon	src/tooltips/tests.rs	fourteen_modules_have_a_tooltip	30b77734a0f780de
 test	alpheus-daemon	src/tooltips/tests.rs	media_privacy_shield_and_the_timer_say_what_they_are_and_their_clicks	1d4d30a08d4ff271
 test	alpheus-daemon	src/tooltips/tests.rs	no_base_text_no_tooltip	12910211227025ba
@@ -5919,7 +5919,7 @@ test	alpheus-daemon	tests/guardrails.rs	a_panic_reading_the_recorders_end_ends_t
 test	alpheus-daemon	tests/guardrails.rs	a_pick_always_ends	0b6f48d3ff54f9b1
 test	alpheus-daemon	tests/guardrails.rs	a_picker_buffer_is_recorded_before_its_attach	f35ba74cd0426126
 test	alpheus-daemon	tests/guardrails.rs	a_power_entry_naming_sleep_or_dpms_makes_bar_toml_invalid	048ec2362ae71d70
-test	alpheus-daemon	tests/guardrails.rs	a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it	de05b0e62cc784d4
+test	alpheus-daemon	tests/guardrails.rs	a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it	e199ff25401c0942
 test	alpheus-daemon	tests/guardrails.rs	a_released_keyboard_is_retired_then_dropped_after_the_dispatch	36090a990b79c8f0
 test	alpheus-daemon	tests/guardrails.rs	a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading	3f795f6d86da7487
 test	alpheus-daemon	tests/guardrails.rs	a_selector_that_cannot_open_fails_its_capture	21b6f7678edadc1c
@@ -6027,7 +6027,7 @@ test	alpheus-daemon	tests/guardrails.rs	the_portal_is_read_through_exactly_two_m
 test	alpheus-daemon	tests/guardrails.rs	the_power_menu_has_no_panicking_path	5d27645c35e708d1
 test	alpheus-daemon	tests/guardrails.rs	the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry	e950517d563f77d9
 test	alpheus-daemon	tests/guardrails.rs	the_privacy_module_has_no_panicking_path	e482f62e65b8bc99
-test	alpheus-daemon	tests/guardrails.rs	the_privacy_timer_is_bar_level_and_fired_before_due	b5650c1be853f631
+test	alpheus-daemon	tests/guardrails.rs	the_privacy_timer_is_bar_level_and_fired_before_due	9edb23874980fbee
 test	alpheus-daemon	tests/guardrails.rs	the_quick_model_and_its_state_reader_only_read	83d08c834ade6212
 test	alpheus-daemon	tests/guardrails.rs	the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it	efa9037ed1534516
 test	alpheus-daemon	tests/guardrails.rs	the_resources_popup_has_no_panicking_path	0fa178ea5041defa
@@ -7619,6 +7619,7 @@ count	alpheus bin:alpheus	0	0
 count	alpheus lib:alpheus	15	0
 count	alpheus test:cpu	7	1
 count	alpheus test:memory	2	1
+count	alpheus-bar lib:alpheus_bar	395	1
 count	alpheus-base lib:alpheus_base	37	0
 count	alpheus-card lib:alpheus_card	78	0
 count	alpheus-center lib:alpheus_center	714	0
@@ -7628,9 +7629,10 @@ count	alpheus-center test:saved_theme	1	0
 count	alpheus-common lib:alpheus_common	637	0
 count	alpheus-common test:boundaries	15	0
 count	alpheus-common test:durability	63	0
+count	alpheus-compositor lib:alpheus_compositor	108	0
 count	alpheus-config lib:alpheus_config	159	0
 count	alpheus-daemon bin:alpheus-demon	0	0
-count	alpheus-daemon lib:alpheus_daemon	4071	6
+count	alpheus-daemon lib:alpheus_daemon	2973	5
 count	alpheus-daemon test:appearance_private_bus	7	7
 count	alpheus-daemon test:bluetooth_private_bus	19	19
 count	alpheus-daemon test:calendar_locale	2	2
@@ -7640,7 +7642,7 @@ count	alpheus-daemon test:cpu	21	14
 count	alpheus-daemon test:cpu_probe	16	0
 count	alpheus-daemon test:dbus_private_bus	23	22
 count	alpheus-daemon test:failed_private_bus	7	7
-count	alpheus-daemon test:guardrails	169	0
+count	alpheus-daemon test:guardrails	168	0
 count	alpheus-daemon test:guardrails_auto	34	0
 count	alpheus-daemon test:guardrails_captures	37	0
 count	alpheus-daemon test:guardrails_center	28	0
@@ -7656,7 +7658,7 @@ count	alpheus-daemon test:guardrails_polkit	33	0
 count	alpheus-daemon test:guardrails_popup	21	0
 count	alpheus-daemon test:guardrails_power	28	0
 count	alpheus-daemon test:guardrails_quick	1	0
-count	alpheus-daemon test:guardrails_quick_bt	21	0
+count	alpheus-daemon test:guardrails_quick_bt	22	0
 count	alpheus-daemon test:guardrails_quick_panic	26	0
 count	alpheus-daemon test:guardrails_radios	21	0
 count	alpheus-daemon test:guardrails_secret	27	0
@@ -7719,15 +7721,20 @@ count	alpheus-polkit bin:alpheus-polkit	0	0
 count	alpheus-polkit lib:alpheus_polkit	38	0
 count	alpheus-polkit-prompt bin:alpheus-polkit-prompt	0	0
 count	alpheus-polkit-prompt lib:alpheus_polkit_prompt	43	0
+count	alpheus-session-bus lib:alpheus_session_bus	202	0
+count	alpheus-sources lib:alpheus_sources	121	0
+count	alpheus-sources-dbus lib:alpheus_sources_dbus	272	0
 count	alpheus-surface lib:alpheus_surface	36	0
 count	alpheus-vocab lib:alpheus_vocab	0	0
 count	alpheus-wifi-qr bin:alpheus-wifi-qr	0	0
 count	alpheus-wifi-qr lib:alpheus_wifi_qr	39	0
 toml	Cargo.toml	profile	{ release = { codegen-units = 1, lto = true, strip = true } }
 toml	Cargo.toml	workspace.lints	{ clippy = { cast_lossless = "warn", dbg_macro = "warn", explicit_iter_loop = "warn", implicit_clone = "warn", manual_let_else = "warn", match_same_arms = "warn", self_named_module_files = "deny", semicolon_if_nothing_returned = "warn", todo = "warn", undocumented_unsafe_blocks = "warn", uninlined_format_args = "warn", unnested_or_patterns = "warn" }, rust = { unsafe_op_in_unsafe_fn = "warn", unused_qualifications = "warn" } }
-toml	Cargo.toml	workspace.members	["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab"]
+toml	Cargo.toml	workspace.members	["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab", "crates/alpheus-compositor", "crates/alpheus-sources", "crates/alpheus-sources-dbus", "crates/alpheus-session-bus", "crates/alpheus-bar"]
+toml	crates/alpheus-bar/Cargo.toml	features	{ testing = ["dep:png"] }
 toml	crates/alpheus-base/Cargo.toml	features	{ testing = [] }
 toml	crates/alpheus-common/Cargo.toml	features	{ testing = [] }
+toml	crates/alpheus-compositor/Cargo.toml	features	{ testing = [] }
 toml	crates/alpheus-daemon/Cargo.toml	bin[0]	{ name = "alpheus-demon", path = "src/main.rs" }
 toml	crates/alpheus-keyring-prompt/Cargo.toml	bin[0]	{ name = "alpheus-keyring-prompt", path = "src/main.rs" }
 toml	crates/alpheus-lock/Cargo.toml	bin[0]	{ name = "alpheus-lock-fake", path = "src/bin/alpheus-lock-fake.rs", required-features = ["fake-auth"] }
@@ -7735,4 +7742,6 @@ toml	crates/alpheus-lock/Cargo.toml	features	{ default = [], fake-auth = [] }
 toml	crates/alpheus-pinentry/Cargo.toml	bin[0]	{ name = "alpheus-pinentry", path = "src/main.rs" }
 toml	crates/alpheus-polkit-prompt/Cargo.toml	bin[0]	{ name = "alpheus-polkit-prompt", path = "src/main.rs" }
 toml	crates/alpheus-polkit/Cargo.toml	bin[0]	{ name = "alpheus-polkit", path = "src/main.rs" }
+toml	crates/alpheus-session-bus/Cargo.toml	features	{ testing = [] }
+toml	crates/alpheus-sources-dbus/Cargo.toml	features	{ testing = ["dep:serde_json"] }
 toml	crates/alpheus-wifi-qr/Cargo.toml	bin[0]	{ name = "alpheus-wifi-qr", path = "src/main.rs" }

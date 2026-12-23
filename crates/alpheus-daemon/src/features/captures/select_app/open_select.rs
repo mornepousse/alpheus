@@ -7,11 +7,11 @@
 use super::super::Rect;
 use super::super::select::{SelInput, SelState, Selection, label_origin};
 use super::{BORDER, SelectClose, SelectOut, lay_over, paint_dim};
-use crate::grid::{Grid, Style, text_width};
-use crate::list;
-use crate::painter::{Fonts, FrameInk, GridPaint};
 use crate::shell::popup::box_size;
 use crate::wayland::{Pick, any_buffer_free, pick_buffer_or_wait};
+use alpheus_bar::grid::{Grid, Style, text_width};
+use alpheus_bar::list;
+use alpheus_bar::painter::{Fonts, FrameInk, GridPaint};
 use alpheus_base::log::write as log;
 use alpheus_common::theme::Roles;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};

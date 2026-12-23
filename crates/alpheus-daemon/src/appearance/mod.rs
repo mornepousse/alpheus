@@ -21,35 +21,26 @@
 //! See: docs/features/themes.md (the mode and how it is followed), docs/features/hooks.md,
 //! docs/decisions.md ("A closed session bus is never reconnected").
 
-use crate::session_bus::bus::{Call, CallError, CallId, Outbox};
-use crate::session_bus::codec::Reply;
-use crate::session_bus::conn::BusOutput;
-use crate::session_bus::hosting::{BusUser, Host};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_base::state_file;
 use alpheus_common::theme::Mode;
 use alpheus_common::theme::mode_file::{MODE_DIR, MODE_FILE, mode_text};
-use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, effective_mode, portal_mode};
+use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, effective_mode};
+pub use alpheus_session_bus::session_bus::appearance::SETTING_RULE;
+use alpheus_session_bus::session_bus::conn::BusOutput;
+use alpheus_session_bus::session_bus::hosting::{BusUser, Host};
 use std::io;
 use std::path::Path;
 
 #[cfg(test)]
-use crate::session_bus::{APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE};
-
-/// The one match rule: `SettingChanged` from whoever owns the portal's name, for color-scheme only.
-pub const SETTING_RULE: &str = "type='signal',sender='org.freedesktop.portal.Desktop',path='/org/freedesktop/portal/desktop',interface='org.freedesktop.portal.Settings',member='SettingChanged',arg0='org.freedesktop.appearance',arg1='color-scheme'";
-
-fn name(m: Mode) -> &'static str {
-    match m {
-        Mode::Dark => "dark",
-        Mode::Light => "light",
-    }
-}
-
-fn why(e: &CallError) -> &'static str {
-    e.word()
-}
+use alpheus_session_bus::session_bus::appearance::Appearance;
+#[cfg(test)]
+use alpheus_session_bus::session_bus::bus::{Call, CallError, CallId, Outbox};
+#[cfg(test)]
+use alpheus_session_bus::session_bus::codec::Reply;
+#[cfg(test)]
+use alpheus_session_bus::session_bus::{APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE};
 
 /// The theme's state, one field of `App`: theme.toml as read, the portal's word, the config
 /// directory's watch and the mode file for the TUI. The roles stay a field of their own.
@@ -90,64 +81,6 @@ impl ThemeState {
             mode_written: None,
             mode_error: None,
         }
-    }
-}
-
-/// What the portal said about color-scheme, and the read still waiting for its answer.
-#[derive(Debug, Default)]
-pub struct Appearance {
-    /// The ReadOne in flight: None once answered, failed or timed out.
-    read: Option<CallId>,
-    /// The portal's last word; None until it speaks, and for good when it is absent.
-    portal: Option<Mode>,
-}
-
-impl Appearance {
-    /// The match rule first (sent with no reply: nothing pending for it), so no change slips between
-    /// the read and the rule; then the one ReadOne (pending, 2 s deadline).
-    pub fn start(out: &mut impl Outbox) -> Appearance {
-        out.send(Call::AddMatch { rule: SETTING_RULE.to_string() });
-        let read = out.call(Call::ReadOne);
-        Appearance { read: Some(read), portal: None }
-    }
-
-    pub fn owns(&self, id: CallId) -> bool {
-        self.read == Some(id)
-    }
-
-    /// ReadOne's answer, or its timeout: Some(mode) when the portal's word changes. A failure is
-    /// one log line and None: the effective mode stays dark (`effective_mode(Auto, None)`).
-    pub fn answer(&mut self, id: CallId, result: Result<Reply, CallError>) -> Option<Mode> {
-        if !self.owns(id) {
-            return None;
-        }
-        self.read = None;
-        match result {
-            Ok(Reply::ColorScheme(value)) => self.changed(value),
-            Ok(_) => {
-                log("appearance: no portal (unexpected answer); dark");
-                None
-            }
-            Err(e) => {
-                log(&format!("appearance: no portal ({}); dark", why(&e)));
-                None
-            }
-        }
-    }
-
-    /// A color-scheme value (ReadOne or SettingChanged): Some(mode) only when it changes.
-    pub fn changed(&mut self, value: u32) -> Option<Mode> {
-        let mode = portal_mode(value);
-        if self.portal == Some(mode) {
-            return None;
-        }
-        self.portal = Some(mode);
-        log(&format!("appearance: the portal says {}", name(mode)));
-        Some(mode)
-    }
-
-    pub fn portal(&self) -> Option<Mode> {
-        self.portal
     }
 }
 

@@ -18,9 +18,9 @@ use crate::features::launcher::view::{
 };
 use crate::features::processes::Sig;
 use crate::features::tools::{RowId, Trail as ToolTrail};
-use crate::grid::{Hue, Style, Tint, text_width};
-use crate::icons;
-use crate::list::Boxed;
+use alpheus_bar::grid::{Hue, Style, Tint, text_width};
+use alpheus_bar::icons;
+use alpheus_bar::list::Boxed;
 use alpheus_paint::fonts::is_ignorable;
 use std::borrow::Cow;
 

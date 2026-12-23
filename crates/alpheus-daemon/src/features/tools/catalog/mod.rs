@@ -6,7 +6,7 @@ use super::config::{BUILTIN_CATEGORIES, DEFAULT_ORDER, EntryConfig, ToolsConfig}
 use super::diag::{PORTS_PROMPT, Scan, TARGET_PROMPT};
 use crate::features::auto::NightRow;
 use crate::features::quick::Toggle;
-use crate::grid::Hue;
+use alpheus_bar::grid::Hue;
 use alpheus_common::diagnostics::query::Preset;
 use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, PopupVerb, QuickVerb, Reply};
 use std::borrow::Cow;

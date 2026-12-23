@@ -2,13 +2,13 @@
 //! from the history. Pure: the lists come in through `Query`, the hits go out as indices. The `Ranker`
 //! owns the matcher's scratch memory, built at open and dropped at close.
 
-use crate::compositor::Toplevel;
 use crate::features::clipboard::history::ClipRow;
 use crate::features::launcher::desktop::{DesktopEntry, ExecContext, exec_argv};
 use crate::features::launcher::history::{History, source_id};
 use crate::features::launcher::sources::SourceEntry;
 use crate::features::launcher::symbols::{self, Row};
 use crate::features::processes::ProcRow;
+use alpheus_compositor::compositor::Toplevel;
 use alpheus_config::launcher::SourceConfig;
 use nucleo_matcher::pattern::{AtomKind, CaseMatching, Normalization, Pattern};
 use nucleo_matcher::{Config, Matcher, Utf32Str};

@@ -1261,7 +1261,7 @@ pub mod cpu;
 pub mod drive;
 pub mod images;
 
-#[path = "../support/busctl_wire.rs"]
+#[path = "../../../alpheus-sources-dbus/tests/support/busctl_wire.rs"]
 pub mod busctl_wire;
 
 #[path = "../support/sni.rs"]

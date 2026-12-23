@@ -1,6 +1,6 @@
 use super::*;
-use crate::system::{Link, NetState, Reach};
 use alpheus_config::config::BarConfig;
+use alpheus_sources::system::{Link, NetState, Reach};
 
 const URL: &str = "http://check.example/test";
 

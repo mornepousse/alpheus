@@ -1,6 +1,6 @@
 use super::restore::should_restore;
 use super::*;
-use crate::state::Msg;
+use alpheus_bar::state::Msg;
 
 /// The opaque region is sent only when it changes; a region that cannot be made
 /// clears the surface's claim (never a stale one over transparent gaps) and is retried later.
@@ -360,7 +360,7 @@ fn pending_restores_preserves_the_marked_order() {
 fn a_bar_paints_with_its_style_its_module_colours_and_the_theme_opacity() {
     use alpheus_common::theme::settings::{BarStyle, ModuleColors};
     let mut bar = Bar::new(alpheus_config::config::BarConfig::default());
-    bar.apply(Msg::Compositor(Some(crate::compositor::example())));
+    bar.apply(Msg::Compositor(Some(alpheus_compositor::compositor::example())));
     bar.style = BarStyle::Underline;
     bar.module_colors = ModuleColors::Pills;
     let settings = ThemeSettings { opacity: 0.55, style: BarStyle::Islands, module_colors: ModuleColors::None, ..ThemeSettings::default() };

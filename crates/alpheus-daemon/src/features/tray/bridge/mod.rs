@@ -5,15 +5,14 @@
 //! See: docs/features/tray.md, docs/decisions.md ("A burst of tray changes is redrawn once per frame
 //! callback")
 
-use crate::actions::Button;
-use crate::grid::Target;
-use crate::painter;
-use crate::session_bus::conn::SessionConn;
-use crate::session_bus::{Gesture, ItemKey, icons};
 use crate::shell::popup::{Anchor as PopupAnchor, PopupBody, PopupClose};
-use crate::state::Msg;
 use crate::wayland::{App, eligible_for_frame};
+use alpheus_bar::actions::Button;
+use alpheus_bar::grid::Target;
+use alpheus_bar::painter;
+use alpheus_bar::state::Msg;
 use alpheus_base::log::write as log;
+use alpheus_session_bus::session_bus::{Gesture, ItemKey, icons};
 
 use smithay_client_toolkit::compositor::FrameCallbackData;
 use smithay_client_toolkit::shell::WaylandSurface;
@@ -24,7 +23,7 @@ impl App {
     /// they are read again once.
     pub(crate) fn tray_sync(&mut self) {
         self.bus_sync();
-        if self.tray.frame_asked() || !self.bus.conn().is_some_and(SessionConn::wants_frame) {
+        if self.tray.frame_asked() || !self.bus.conn().is_some_and(|c| c.wants_frame()) {
             return;
         }
         let Some(bar) = self.surfaces.iter().find(|s| eligible_for_frame(s.configured, !s.buffers.is_empty(), s.placing)) else {

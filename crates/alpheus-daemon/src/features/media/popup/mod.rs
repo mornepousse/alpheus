@@ -10,10 +10,10 @@
 //! active media player is the pinned one, else the best status").
 
 use crate::features::media::{self, Control, Player, Players, Status};
-use crate::grid::{Grid, Style, text_width};
 use crate::keys::Key;
-use crate::list::{self, Boxed};
-use crate::segments::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
+use alpheus_bar::grid::{Grid, Style, text_width};
+use alpheus_bar::list::{self, Boxed};
+use alpheus_bar::segments::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
 use std::time::{Duration, Instant};
 
 /// Content width in cells (`list::padded` adds one

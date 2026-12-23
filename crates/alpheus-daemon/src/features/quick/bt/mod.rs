@@ -6,18 +6,18 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A pairing is answered by alpheus's own
 //!   agent, for that device only")
 
-use crate::actions::Button;
 pub use crate::features::quick::FAILED_SHOWN;
 use crate::features::quick::{FAILED_TAG, Line, Question, QuickAction, RUNNING_TAG, moved, nav, note_row, run, text_row};
 use crate::features::wifi::VALUE_CELLS;
-use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
-use crate::segments::{BLUETOOTH, BLUETOOTH_CONNECTED};
 use crate::session::{self, Activation};
-use crate::sources::dbus::bt_act::{ActCall, ActError, AgentId, AgentReply, AgentRequest};
-use crate::system::{BtAdapter, BtEntry, BtKind, BtScope, BtState, BtView};
+use alpheus_bar::actions::Button;
+use alpheus_bar::grid::{Grid, Style, text_width, truncate};
+use alpheus_bar::segments::{BLUETOOTH, BLUETOOTH_CONNECTED};
 use alpheus_base::text;
 use alpheus_common::backends::bluetooth::{PowerPlan, connect_after_pairing, connect_already_done, paired_key, power_plan};
+use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtScope, BtState, BtView};
+use alpheus_sources_dbus::dbus::bt_act::{ActCall, ActError, AgentId, AgentReply, AgentRequest};
 use std::time::{Duration, Instant};
 
 /// The most devices the detail lists, paired and nearby together.

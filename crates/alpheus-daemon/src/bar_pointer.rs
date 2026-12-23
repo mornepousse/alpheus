@@ -8,11 +8,11 @@
 //! `decorations`): a repaint is asked only when that block changes, never for a motion inside it
 //! and never under another style. The pointer's own events are the only trigger: no timer.
 
-use crate::grid::Group;
-use crate::painter::column_under;
-use crate::placement::{band_inset, band_top};
 use crate::wayland::App;
 use crate::wayland::bar_index;
+use alpheus_bar::grid::Group;
+use alpheus_bar::painter::column_under;
+use alpheus_bar::placement::{band_inset, band_top};
 use alpheus_common::theme::settings::{BarStyle, Decoration, Shape};
 use smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface;
 use smithay_client_toolkit::seat::pointer::PointerEvent;
@@ -123,7 +123,7 @@ mod tests {
         assert!(!notch(600.0, 28.0), "below the band");
         assert_eq!(band_x(BarStyle::Notch, 10.0), 10.0);
         let p = crate::shell::popup::Placement { anchor_x: 100, anchor_width: 20, bar_height: 22, width: 50, height: 60 };
-        assert_eq!(p.inside(crate::placement::band_offset(BarStyle::Notch)), crate::shell::popup::Placement { bar_height: 28, ..p });
+        assert_eq!(p.inside(alpheus_bar::placement::band_offset(BarStyle::Notch)), crate::shell::popup::Placement { bar_height: 28, ..p });
     }
 
     /// A popup hangs under the band's cells: the anchor moves with the band, in x and down to the band's bottom.
@@ -142,7 +142,7 @@ mod tests {
         }
     }
 
-    use crate::grid::GroupKind;
+    use alpheus_bar::grid::GroupKind;
 
     fn groups() -> Vec<Group> {
         let g = |kind, start, end| Group { kind, start, end, hue: None };

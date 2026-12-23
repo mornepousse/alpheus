@@ -10,9 +10,9 @@ mod run;
 
 pub(crate) use run::{Center, Setup};
 
-use crate::compositor::{CompositorState, Toplevel};
 use alpheus_common::config::terminals::APP_ID;
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
+use alpheus_compositor::compositor::{CompositorState, Toplevel};
 use std::time::Duration;
 
 /// How long a terminal just started is given to map its window: a press in that time that finds

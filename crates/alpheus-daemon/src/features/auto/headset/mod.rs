@@ -11,7 +11,7 @@
 //! See: docs/features/auto.md
 
 use crate::features::media::{Control, Players, Status};
-use crate::system::SoundState;
+use alpheus_sources::system::SoundState;
 use std::time::{Duration, Instant};
 
 /// How long after it left a headset's return still resumes the players.

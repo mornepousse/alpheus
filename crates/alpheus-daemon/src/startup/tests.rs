@@ -1,9 +1,10 @@
+use super::feed::messages;
 use super::*;
-use crate::compositor::example;
 use crate::features::battery::PowerState;
-use crate::sources::dbus::{Domain, SystemState, messages};
-use crate::system::*;
+use alpheus_compositor::compositor::example;
 use alpheus_config::config::{ModuleId, OsdKind, ResourcesConfig};
+use alpheus_sources::system::*;
+use alpheus_sources_dbus::dbus::{Domain, SystemState};
 
 const BEFORE: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
 const AFTER: LocalTime = LocalTime { minute: 47, ..BEFORE };
@@ -139,7 +140,7 @@ fn only_the_sources_the_modules_need() {
 /// the `failed` module asks for it (both managers' counts).
 #[test]
 fn the_units_domain_follows_its_need_and_only_the_failed_module_has_it() {
-    use crate::modules::Needs;
+    use alpheus_bar::modules::Needs;
     assert_eq!(wanted_for(Needs::UNITS).dbus, vec![Domain::Units]);
     assert_eq!(
         wanted_for(Needs::UNITS.or(Needs::NETWORK).or(Needs::POWER_PROFILE)).dbus,

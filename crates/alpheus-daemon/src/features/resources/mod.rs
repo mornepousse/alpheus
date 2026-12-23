@@ -5,15 +5,15 @@
 //! See: docs/features/resources.md, docs/decisions.md ("The resources history is kept always, as whole
 //!   samples")
 
-use crate::actions::Button;
-use crate::grid::{Grid, Hue, Style, Tint, char_width, text_width};
 use crate::keys::Key;
-use crate::list::{self, Boxed, Graph, Row, Series};
-use crate::segments::{CPU, DOWNLOAD, GPU, HARDDISK, HOT, MEMORY, THERMOMETER, UPLOAD, icon_style, rate};
 use crate::shell::popup::PopupPointer;
-use crate::system::{DISKS, HISTORY, History, Resources, Sample};
+use alpheus_bar::actions::Button;
+use alpheus_bar::grid::{Grid, Hue, Style, Tint, char_width, text_width};
+use alpheus_bar::list::{self, Boxed, Graph, Row, Series};
+use alpheus_bar::segments::{CPU, DOWNLOAD, GPU, HARDDISK, HOT, MEMORY, THERMOMETER, UPLOAD, icon_style, rate};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::config::{ResourceItem, ResourcesConfig};
+use alpheus_sources::system::{DISKS, HISTORY, History, Resources, Sample};
 use std::path::Path;
 
 /// A row's cells, its pad cell at each end included: 40 cells; the column positions
@@ -200,7 +200,7 @@ fn degrees_figure(t: i16, hue: Hue) -> Vec<(String, Style)> {
 /// The item's current figure as styled pieces; `—` in the dim style when there is none.
 fn figure(item: ResourceItem, index: usize, r: &Resources) -> Vec<(String, Style)> {
     // `let ... else` leaves the function when there is no sample yet.
-    let Some(s) = r.last else { return no_figure() };
+    let Some(s) = r.last() else { return no_figure() };
     let (_, hue, _) = look(item);
     match item {
         ResourceItem::Cpu => match s.cpu {

@@ -9,10 +9,10 @@ mod paint;
 
 use super::*;
 use crate::features::calendar::Out as CalendarOut;
-use crate::grid::Grid;
-use crate::list::Boxed;
 use crate::shell::host::{OpenAsk, PopupKind};
 use crate::wayland::Surface;
+use alpheus_bar::grid::Grid;
+use alpheus_bar::list::Boxed;
 use smithay_client_toolkit::output::OutputState;
 
 /// The popup host: nothing resident at rest (`open` is None, the keyboard unbound).

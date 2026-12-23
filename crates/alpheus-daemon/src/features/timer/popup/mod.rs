@@ -9,17 +9,16 @@
 //! docs/decisions.md ("The popup lists what the state allows").
 
 use crate::features::timer::{BREAK, Change, DONE, Lengths, MINUTE_MS, Phase, STOPWATCH, TIMER, Timer as Model, WORK, clock_text};
-use crate::grid::{Grid, Style};
 use crate::keys::Key;
-use crate::list::{self, Boxed, Row};
-use crate::segments::{PAUSE, PLAY, SKIP_NEXT};
+use alpheus_bar::grid::{Grid, Style};
+use alpheus_bar::list::{self, Boxed, Row};
+use alpheus_bar::segments::{PAUSE, PLAY, SKIP_NEXT};
 
 /// A row's width in terminal-style cells, the pad cell at each end included.
 pub const WIDTH: u16 = 26;
 /// Content row 0 is the status and row 1 a separator, so the actions start at row 2.
 pub const FIRST_ITEM_ROW: u16 = 2;
-pub const PLUS: char = '\u{f0415}'; // md-plus
-pub const STOP: char = '\u{f04db}'; // md-stop
+pub use alpheus_bar::icons::{PLUS, STOP};
 
 /// The longest countdown the popup's Timer row can be set to, in minutes (the shortest is 1).
 const MINUTES_MAX: u32 = 180;

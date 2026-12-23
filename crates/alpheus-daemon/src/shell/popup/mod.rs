@@ -39,22 +39,22 @@
 //! docs/decisions.md ("A tray menu is shown only once its layout has arrived", "A submenu opens in
 //! the same popup").
 
-use crate::actions::{Button, Wheel, module_popup_of};
 use crate::features::notify::Panel;
 use crate::features::quick::Quick;
-use crate::grid::Target;
+use crate::features::tray::{Menu, MenuAction};
 use crate::keys::{self, Key, Mods};
-use crate::list::Boxed;
-#[cfg(test)]
-use crate::painter::Frame;
-use crate::painter::{FrameInk, GridPaint};
-use crate::session_bus::codec::Layout;
-use crate::session_bus::menu::{Menu, MenuAction};
-use crate::session_bus::menu_session::MenuSession;
 use crate::wayland::{App, position_by};
+use alpheus_bar::actions::{Button, Wheel, module_popup_of};
+use alpheus_bar::grid::Target;
+use alpheus_bar::list::Boxed;
+#[cfg(test)]
+use alpheus_bar::painter::Frame;
+use alpheus_bar::painter::{FrameInk, GridPaint};
 use alpheus_base::log::write as log;
 use alpheus_paint::overlay;
 pub use alpheus_paint::overlay::{box_size, cell_under_fitted};
+use alpheus_session_bus::session_bus::codec::Layout;
+use alpheus_session_bus::session_bus::menu_session::MenuSession;
 use held::{KeysDown, Release, release_decision};
 use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, Proxy, QueueHandle};
@@ -179,10 +179,14 @@ pub enum Input {
     Keys,
 }
 
+/// The tray menu an open popup holds. The view (`Menu`) is the tray feature's and no wider than
+/// the crate; this is the name a `pub` body may carry.
+pub struct MenuBody(pub(crate) Menu);
+
 /// What a popup shows: a tray item's menu, its hover tooltip, or one of the module popups
 /// (`ModulePopup`); dropped whole on close.
 pub enum PopupBody {
-    Menu(Menu),
+    Menu(MenuBody),
     /// The calendar: its month is `CalendarApp`'s.
     Calendar,
     /// One row of text.
@@ -418,7 +422,9 @@ impl App {
                 let action = self.menu_with(|m, layout| m.key(k, layout));
                 self.menu_action(action, self.popup.keyboard().time());
             }
-            PopupBody::Tooltip(_) => {}
+            // The privacy popup selects nothing: Escape closes it, and every other key does nothing.
+            PopupBody::Privacy if k == Key::Escape => self.popup_close(PopupClose::Escape),
+            PopupBody::Tooltip(_) | PopupBody::Privacy => {}
             PopupBody::Calendar => {
                 let out = self.calendar.key(k);
                 self.popup.calendar_out(out);
@@ -437,7 +443,6 @@ impl App {
                 let action = self.power.key(k, repeat, now);
                 self.power_action(action);
             }
-            PopupBody::Privacy => self.privacy_key(k),
             PopupBody::Resources => {
                 let action = self.resources.key(k);
                 self.resources_action(action);
@@ -457,7 +462,7 @@ impl App {
     fn menu_with(&mut self, f: impl FnOnce(&mut Menu, &Layout) -> MenuAction) -> MenuAction {
         let App { bus, popup, .. } = self;
         match (bus.conn().and_then(|c| c.menu()).and_then(MenuSession::layout), popup.body_mut()) {
-            (Some(layout), Some(PopupBody::Menu(m))) => f(m, layout),
+            (Some(layout), Some(PopupBody::Menu(m))) => f(&mut m.0, layout),
             _ => MenuAction::Nothing,
         }
     }
