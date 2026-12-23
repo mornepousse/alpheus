@@ -14,6 +14,24 @@
 # starts a process by its new name, and the two names are sorted.
 # `views/` (each tab drawn, from `ui/<tab>`): the tests are in `views/tests/`, one file per tab; a body that named a tab's drawing under `ui`
 # names it under `views`, and its imports sort the other way (the pair is both statements; the judge reads no comment).
+# `run/worker/` (from `app/worker/`): the worker thread moves under the program and each of its public types has its file; its tests are
+# `run/tests/worker.rs`. A body that named one of its items by a path, or imported one, names the item's file; where rustfmt sorts the new
+# import lines among their neighbours the pair is the statements together. The two `super::super` forms are scoped to their files.
+[crates/alpheus-center/src/app/appearance/tests.rs crates/alpheus-center/src/app/input/tests.rs]
+super::super::worker::Request::Do => crate::run::worker::request::Request::Do
+super::super::worker::Update:: => crate::run::worker::update::Update::
+[crates/alpheus-center/]
+use crate::app::worker::Update; use crate::diagnostics::units::FailedUnit; => use crate::diagnostics::units::FailedUnit; use crate::run::worker::update::Update;
+use crate::app::worker::{DiagRead, DiagResult}; use crate::backends::BackendError; => use crate::backends::BackendError; use crate::run::worker::diag_read::DiagRead; use crate::run::worker::diag_result::DiagResult;
+use crate::app::worker::{Domain, fetch}; use crate::displays::wire::{Snapshot, Status, TrialState}; => use crate::displays::wire::{Snapshot, Status, TrialState}; use crate::run::worker::domain::Domain; use crate::run::worker::fetch::fetch;
+use crate::app::worker::{Domain, fetch_all}; => use crate::run::worker::domain::Domain; use crate::run::worker::fetch::fetch_all;
+use crate::app::worker::Update; => use crate::run::worker::update::Update;
+use crate::app::worker::Domain; => use crate::run::worker::domain::Domain;
+crate::app::worker::Domain:: => crate::run::worker::domain::Domain::
+crate::app::worker::fetch( => crate::run::worker::fetch::fetch(
+crate::app::worker::Request::Do => crate::run::worker::request::Request::Do
+crate::app::worker::Op::Copy => crate::run::worker::op::Op::Copy
+worker::empty_env() => worker::env::empty_env()
 # The views cut by type: the map of the screens is `views/displays/map.rs`, and the one test body that imports it names it there.
 [crates/alpheus-center/]
 use crate::views::displays::{MAP_ROWS, map_canvas}; => use crate::views::displays::map::{MAP_ROWS, map_canvas};
