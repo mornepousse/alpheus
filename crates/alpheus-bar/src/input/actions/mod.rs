@@ -7,7 +7,7 @@
 //! (`[actions] open_tab`), run the monitor (`[actions] resources`) or change the volume through
 //! `wpctl`. What the daemon handles itself — the launcher's button, the bell's middle click, the
 //! timer chip's — is not a command at all, and `toggles_launcher`, `toggles_dnd` and
-//! `timer_middle` say so. A button bound in `[bindings.<module>]` is read first (`bound`): the
+//! `timer_middle` say so (`direct`). A button bound in `[bindings.<module>]` is read first (`bound`): the
 //! user's argv, or a verb; a button left out keeps all of the above.
 //!
 //! Never:
@@ -35,6 +35,8 @@ use alpheus_config::config::ModuleId;
 use alpheus_vocab::vocab::ModulePopup;
 
 pub mod bound;
+pub mod click;
+pub mod direct;
 pub mod run;
 
 /// wpctl target for the volume: the default output, like the TUI.
@@ -184,14 +186,5 @@ pub fn command(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Ve
     match action(bar, output, target, b)? {
         Action::Run(argv) => Some(argv),
         Action::Center(_) => None,
-    }
-}
-
-/// The module a click on `target` belongs to: a workspace's is the workspaces module's.
-pub fn target_module(target: &Target) -> ModuleId {
-    match target {
-        Target::Workspace { .. } => ModuleId::Workspaces,
-        Target::Module(m) | Target::Passive(m) => *m,
-        Target::TrayItem(_) => ModuleId::Tray,
     }
 }

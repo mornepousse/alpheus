@@ -1,4 +1,5 @@
 use super::super::actions::bound::*;
+use super::super::actions::direct::*;
 use super::super::actions::*;
 use super::super::button::Button;
 use crate::layout::grid::Target;
@@ -385,14 +386,4 @@ fn battery_left_click_without_quick_opens_the_power_tab() {
     let t = Target::Module(ModuleId::Battery);
     assert_eq!(module_popup_of(&t, Button::Left, false), None);
     assert_eq!(action(&without_quick(full()), "eDP-1", &t, Button::Left), center("power"));
-}
-
-/// The module a click lands on, for the bubble of a command that could not start: a workspace's is
-/// the workspaces module's, a module's (passive or not) its own, the tray's the tray.
-#[test]
-fn a_target_names_its_module() {
-    let ws = Target::Workspace { reference: "1".into(), output: "eDP-1".into() };
-    assert_eq!(target_module(&ws), ModuleId::Workspaces);
-    assert_eq!(target_module(&Target::Module(ModuleId::Resources)), ModuleId::Resources);
-    assert_eq!(target_module(&Target::Passive(ModuleId::Window)), ModuleId::Window);
 }

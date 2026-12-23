@@ -3,6 +3,8 @@
 mod actions;
 mod bound;
 mod button;
+mod click;
+mod direct;
 mod pointer;
 mod run;
 mod tooltips;

@@ -274,10 +274,10 @@ fn the_legend_follows_the_dispatch() {
         let legend = clicks(&b, m).unwrap_or_default();
         let acts = |button| {
             actions::action(&b, "DP-1", &t, button).is_some()
-                || actions::bound::toggles_dnd(&t, button)
-                || actions::bound::opens_tools(&t, button)
-                || actions::bound::timer_middle(&t, button)
-                || actions::bound::media_control(&t, button).is_some()
+                || actions::direct::toggles_dnd(&t, button)
+                || actions::direct::opens_tools(&t, button)
+                || actions::direct::timer_middle(&t, button)
+                || actions::direct::media_control(&t, button).is_some()
         };
         for (button, word) in [(Button::Right, "right:"), (Button::Middle, "middle:"), (Button::WheelUp, "wheel")] {
             assert_eq!(legend.contains(word), acts(button), "{m:?} {word} in {legend:?}");

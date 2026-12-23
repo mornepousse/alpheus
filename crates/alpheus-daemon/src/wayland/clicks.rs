@@ -12,7 +12,7 @@ use super::*;
 /// the launcher button toggles the launcher, UNLESS this very press just
 /// closed it as a click outside (`pointer_frame` closes before calling
 /// `click`) — then it is swallowed instead of reopening it. Anywhere else,
-/// the bar's own action (`actions::run::click`).
+/// the bar's own action (`actions::click::click`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ClickDecision {
     ToggleLauncher,

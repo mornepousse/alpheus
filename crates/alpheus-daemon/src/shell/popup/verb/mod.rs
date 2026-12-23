@@ -104,7 +104,7 @@ pub(crate) fn popup_verb(app: &mut App, qh: &QueueHandle<App>, verb: PopupVerb) 
         Click::Bound(Bound::Nothing) => {}
         Click::Bound(Bound::Run(argv)) => {
             let serving = app.notifications().is_some_and(|n| n.held());
-            let out = app.config_errors.clicked(app.exec.as_ref(), actions::target_module(&target), Button::Left, &argv, serving);
+            let out = app.config_errors.clicked(app.exec.as_ref(), actions::click::target_module(&target), Button::Left, &argv, serving);
             app.map_config_errors(out);
         }
         Click::Bound(Bound::Center(ask)) => app.run_action(Some(Action::Center(ask))),

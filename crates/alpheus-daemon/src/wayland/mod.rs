@@ -610,7 +610,7 @@ impl App {
             Bound::Run(argv) => {
                 let out = self.config_errors.clicked(
                     self.exec.as_ref(),
-                    actions::target_module(&target),
+                    actions::click::target_module(&target),
                     b,
                     &argv,
                     self.notifications().is_some_and(|n| n.held()),
@@ -649,11 +649,11 @@ impl App {
             let Some(grid) = &self.surfaces[i].last else { return };
             let target = grid.target_at(paint::column_under(x, e, advance));
             (
-                target.is_some_and(|t| actions::bound::toggles_launcher(t, b)),
-                target.is_some_and(|t| actions::bound::opens_tools(t, b)),
-                target.and_then(|t| actions::bound::media_control(t, b)),
-                target.is_some_and(|t| actions::bound::toggles_dnd(t, b)),
-                target.is_some_and(|t| actions::bound::timer_middle(t, b)),
+                target.is_some_and(|t| actions::direct::toggles_launcher(t, b)),
+                target.is_some_and(|t| actions::direct::opens_tools(t, b)),
+                target.and_then(|t| actions::direct::media_control(t, b)),
+                target.is_some_and(|t| actions::direct::toggles_dnd(t, b)),
+                target.is_some_and(|t| actions::direct::timer_middle(t, b)),
             )
         };
         // The launcher button's right click: the Tools menu, unless this press closed it.
@@ -694,7 +694,7 @@ impl App {
         let s = &self.surfaces[i];
         let (e, advance) = (s.scale, self.fonts.advance(s.scale));
         let Some(grid) = &s.last else { return };
-        match actions::run::clicked(&self.bar, &s.name, grid, x, e, advance, b) {
+        match actions::click::clicked(&self.bar, &s.name, grid, x, e, advance, b) {
             Some((m, Action::Run(argv))) => {
                 let serving = self.notifications().is_some_and(|n| n.held());
                 let out = self.config_errors.clicked(self.exec.as_ref(), m, b, &argv, serving);
