@@ -199,7 +199,7 @@ large ones, one at a time. `alpheus-arch` is the judge and has no production cod
        ! -name '*_tests.rs' ! -name testing.rs | xargs cat | wc -l -->
 
 - `alpheus-bar` (5900): tidied.
-- `alpheus-quick` (5800): to do.
+- `alpheus-quick` (5800): tidied; its map is to write (`MAPPED`).
 - `alpheus-sources` (4200): to do.
 - `alpheus-compositor` (3800): to do.
 - `alpheus-config` (3700): to do.
