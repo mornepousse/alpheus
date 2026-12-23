@@ -2,7 +2,7 @@
 //! text, the state line and the choices. No clock, no file, no daemon.
 
 use super::*;
-use crate::features::notify::Urgency;
+use alpheus_vocab::vocab::Urgency;
 
 /// The instant every test starts from (Unix milliseconds).
 const T0: u64 = 1_000_000_000;

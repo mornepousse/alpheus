@@ -24,14 +24,14 @@ const LOCKERS: [&str; 7] = ["hyprlock", "swaylock", "gtklock", "waylock", "i3loc
 const SCAN_MAX: usize = 100_000;
 
 /// Whether `comm` (a process's name as `/proc/<pid>/comm` gives it) is a known screen locker.
-pub(crate) fn is_locker(comm: &str) -> bool {
+pub fn is_locker(comm: &str) -> bool {
     let name = comm.trim().trim_start_matches('.');
     LOCKERS.iter().any(|l| name.strip_prefix(l).is_some_and(|rest| rest.is_empty() || rest.starts_with('-')))
 }
 
 /// Whether the session is locked now: a locker of the user's own runs under `root` (`[timer]
 /// proc_dir`, `/proc` unless a test points it elsewhere).
-pub(crate) fn session_locked(root: &Path) -> bool {
+pub fn session_locked(root: &Path) -> bool {
     // SAFETY: getuid(2) takes nothing and cannot fail.
     let uid = unsafe { libc::getuid() };
     locker_running(root, uid)
@@ -39,7 +39,7 @@ pub(crate) fn session_locked(root: &Path) -> bool {
 
 /// Whether a process of user `uid` under `root` (`/proc`) is a screen locker. False when `root`
 /// cannot be read.
-pub(crate) fn locker_running(root: &Path, uid: u32) -> bool {
+pub fn locker_running(root: &Path, uid: u32) -> bool {
     let Ok(entries) = fs::read_dir(root) else { return false };
     entries.flatten().take(SCAN_MAX).any(|entry| {
         // Only the numeric folders are processes (`/proc/sys`, `/proc/net`... are not).

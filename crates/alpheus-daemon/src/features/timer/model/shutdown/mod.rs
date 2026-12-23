@@ -10,7 +10,8 @@
 //! passed").
 
 use super::{MINUTE_MS, SAVED_AHEAD_MS, countdown_tick, minutes_text, num};
-use crate::features::notify::{Incoming, Urgency, action};
+use alpheus_sources::clamp::action;
+use alpheus_vocab::vocab::{Incoming, Urgency};
 use std::time::Duration;
 
 /// The warning comes this long before the end, and the power off is never sooner than this after
