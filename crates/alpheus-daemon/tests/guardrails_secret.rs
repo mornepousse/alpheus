@@ -39,12 +39,20 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     assert!(!body.contains(".spawn("), "never an argument: {body}");
     let names = [
         "alpheus-quick/panel/quick/mod.rs",
-        "alpheus-quick/layout/rows.rs",
+        "alpheus-quick/panel/quick/pace.rs",
+        "alpheus-quick/layout/row.rs",
+        "alpheus-quick/layout/line.rs",
         "alpheus-quick/layout/table.rs",
         "alpheus-quick/panel/quick/keys.rs",
         "alpheus-quick/panel/quick/follow.rs",
         "alpheus-quick/details/wifi/mod.rs",
+        "alpheus-quick/details/wifi/network.rs",
+        "alpheus-quick/details/wifi/secret.rs",
         "alpheus-quick/details/wifi/attempt.rs",
+        "alpheus-quick/details/wifi/field.rs",
+        "alpheus-quick/details/wifi/kind.rs",
+        "alpheus-quick/details/wifi/outcome.rs",
+        "alpheus-quick/details/wifi/pick.rs",
         "alpheus-quick/details/wifi/rows.rs",
         "features/quick/app/wifi_follow/mod.rs",
         "features/quick/app/mod.rs",
@@ -80,9 +88,8 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     assert!(secret.contains("write_volatile") && secret.contains("compiler_fence"));
     assert!(!secret.contains("derive(Debug") && !secret.contains("derive(Clone"), "no Debug and no Clone");
     // The panel's field prints a fixed word for the password and copies it only through `push`.
-    let attempt = production_code_without_comments(raw("alpheus-quick/details/wifi/attempt.rs"));
-    let (from, next) = (attempt.find("pub struct Field").expect("Field"), attempt.find("pub struct Attempt").expect("Attempt"));
-    let field = &attempt[from..attempt[..next].rfind("#[derive").expect("Attempt's derive")];
+    let file = production_code_without_comments(raw("alpheus-quick/details/wifi/field.rs"));
+    let field = &file[file.find("pub struct Field").expect("Field")..];
     assert!(field.contains(".field(\"secret\", &\"…\")") && !field.contains("derive("), "{field}");
     let copy = function_body(field, "fn clone(");
     assert!(copy.contains("secret.push(c)") && !copy.contains(".bytes().to_vec()"), "{copy}");

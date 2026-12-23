@@ -105,6 +105,10 @@ fn the_bluetooth_logs_name_no_device() {
     let mut lines = 0;
     for name in [
         "alpheus-quick/details/bt/mod.rs",
+        "alpheus-quick/details/bt/action.rs",
+        "alpheus-quick/details/bt/code.rs",
+        "alpheus-quick/details/bt/order.rs",
+        "alpheus-quick/details/bt/step.rs",
         "features/quick/bt_app.rs",
         "alpheus-sources-dbus/dbus/bt_act/mod.rs",
         "alpheus-sources-dbus/dbus/bluetooth/bt.rs",

@@ -4557,7 +4557,15 @@ fn the_vpn_logs_name_no_profile() {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
     let mut statements = 0;
-    for name in ["alpheus-quick/details/vpn.rs", "alpheus-sources-dbus/dbus/vpn/mod.rs", "features/quick/app/mod.rs"] {
+    for name in [
+        "alpheus-quick/details/vpn/mod.rs",
+        "alpheus-quick/details/vpn/attempt.rs",
+        "alpheus-quick/details/vpn/listed.rs",
+        "alpheus-quick/details/vpn/outcome.rs",
+        "alpheus-quick/details/vpn/pick.rs",
+        "alpheus-sources-dbus/dbus/vpn/mod.rs",
+        "features/quick/app/mod.rs",
+    ] {
         let prod = src(name);
         let own = name != "features/quick/app/mod.rs";
         for statement in vpn_log_statements(&prod) {
