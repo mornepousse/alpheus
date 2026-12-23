@@ -1,0 +1,7 @@
+# Wave D, before the crates: Wi-Fi and the battery's rows became modules of quick, the follower its glue.
+"features/wifi/follow.rs" => "features/quick/app/wifi_follow/mod.rs"
+"features/wifi/mod.rs" => "features/quick/wifi/mod.rs"
+"features/wifi/attempt.rs" => "features/quick/wifi/attempt.rs"
+"features/wifi/rows.rs" => "features/quick/wifi/rows.rs"
+"features/battery/panel/mod.rs" => "features/quick/battery/mod.rs"
+"features/wifi" => "features/quick/wifi"

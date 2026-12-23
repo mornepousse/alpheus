@@ -27,3 +27,18 @@ Alert { threshold: 5, percent: 5, critical } => Alert::new(5, 5, critical)
 # alpheus-status no longer links the bus crate: its tests read the cap where it is defined.
 Some(alpheus_session_bus::session_bus::MAX_TEXT) => Some(alpheus_base::text::MAX_TEXT)
 t.artists[0].chars().count(), alpheus_session_bus::session_bus::MAX_TEXT => t.artists[0].chars().count(), alpheus_base::text::MAX_TEXT
+
+# Wave D. The panel takes do-not-disturb as three plain values (`DndRead`), no longer the mode's own state.
+live(&bar, &Dnd::user(false)) => live(&bar, DndRead::new(false, None, false))
+quick::live(&bar, &crate::features::dnd::Dnd::default()) => quick::live(&bar, quick::DndRead::default())
+# Wi-Fi is a module of quick: its tests name the timeout from there, without the allow a full path asked for.
+(t + crate::features::wifi::CONNECT_TIMEOUT => (t + wifi::CONNECT_TIMEOUT
+# The follower and the managed-window glue are two more wiring files of features/quick, excluded with their
+# reason in the one list; `dnd_read.rs` is a model file more (the old sides are written as wave-d.map leaves them).
+("features/quick/spawn.rs", w), ], ); let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads"; assert_listed(QUICK_MODEL_FILES, "features/quick/wifi", &[("features/quick/app/wifi_follow/mod.rs", follow)]); => ("features/quick/spawn.rs", w), ("features/quick/app/center.rs", w), ("features/quick/app/wifi_follow/mod.rs", follow), ], );
+assert_listed( QUICK_MODEL_FILES, "features/quick", &[ => let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads"; assert_listed( QUICK_MODEL_FILES, "features/quick", &[
+"features/quick/types.rs", "features/quick/bt/input.rs", "alpheus-common/toggle_state.rs", => "features/quick/types.rs", "features/quick/dnd_read.rs", "features/quick/bt/input.rs", "alpheus-common/toggle_state.rs",
+# features/wifi is gone as a folder: features/quick holds its files, so the folder loop names it no more.
+features/tools features/battery features/wifi" => features/tools features/battery"
+# The no-panic guard reads the two new files of features/quick as well.
+"features/quick/app/out.rs", "features/quick/spawn.rs", => "features/quick/app/out.rs", "features/quick/app/center.rs", "features/quick/dnd_read.rs", "features/quick/spawn.rs",

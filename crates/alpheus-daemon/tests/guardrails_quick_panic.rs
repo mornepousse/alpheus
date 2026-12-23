@@ -25,23 +25,25 @@ fn the_quick_panel_has_no_panicking_path() {
             "features/quick/bt/input.rs",
             "features/quick/app/mod.rs",
             "features/quick/app/out.rs",
+            "features/quick/app/center.rs",
+            "features/quick/dnd_read.rs",
             "features/quick/spawn.rs",
             "features/quick/taken.rs",
-            "features/wifi/mod.rs",
-            "features/wifi/attempt.rs",
-            "features/wifi/rows.rs",
-            "features/wifi/follow.rs",
+            "features/quick/wifi/mod.rs",
+            "features/quick/wifi/attempt.rs",
+            "features/quick/wifi/rows.rs",
+            "features/quick/app/wifi_follow/mod.rs",
             "features/quick/bt/mod.rs",
             "features/quick/vpn/mod.rs",
             "features/quick/dnd.rs",
-            "features/battery/panel/mod.rs",
+            "features/quick/battery/mod.rs",
             "features/quick/shield/mod.rs",
             "features/quick/more.rs",
             "alpheus-bar/session.rs",
             "features/quick/bt_app.rs",
         ],
     );
-    assert_listed(&names, "features/wifi", &[]);
+    assert_listed(&names, "features/quick/wifi", &[]);
     for name in names {
         let t = &files.iter().find(|(p, _)| p == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);

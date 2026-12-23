@@ -42,10 +42,10 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
         "features/quick/rows.rs",
         "features/quick/keys.rs",
         "features/quick/follow.rs",
-        "features/wifi/mod.rs",
-        "features/wifi/attempt.rs",
-        "features/wifi/rows.rs",
-        "features/wifi/follow.rs",
+        "features/quick/wifi/mod.rs",
+        "features/quick/wifi/attempt.rs",
+        "features/quick/wifi/rows.rs",
+        "features/quick/app/wifi_follow/mod.rs",
         "features/quick/app/mod.rs",
         "features/quick/spawn.rs",
         "features/quick/draw.rs",
@@ -53,7 +53,7 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
         "shell/popup/keyboard.rs",
         "shell/popup/open.rs",
     ];
-    assert_listed(&names, "features/wifi", &[]);
+    assert_listed(&names, "features/quick/wifi", &[]);
     for name in names {
         let prod = production_code(raw(name));
         for leak in
@@ -79,7 +79,7 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     assert!(secret.contains("write_volatile") && secret.contains("compiler_fence"));
     assert!(!secret.contains("derive(Debug") && !secret.contains("derive(Clone"), "no Debug and no Clone");
     // The panel's field prints a fixed word for the password and copies it only through `push`.
-    let attempt = production_code_without_comments(raw("features/wifi/attempt.rs"));
+    let attempt = production_code_without_comments(raw("features/quick/wifi/attempt.rs"));
     let (from, next) = (attempt.find("pub struct Field").expect("Field"), attempt.find("pub struct Attempt").expect("Attempt"));
     let field = &attempt[from..attempt[..next].rfind("#[derive").expect("Attempt's derive")];
     assert!(field.contains(".field(\"secret\", &\"…\")") && !field.contains("derive("), "{field}");

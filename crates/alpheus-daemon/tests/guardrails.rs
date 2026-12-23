@@ -1687,7 +1687,7 @@ fn the_tray_spawns_no_thread() {
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
     for folder in
-        "features/quick features/notify features/osd features/timer features/notes features/shield features/power features/privacy features/resources features/tools features/battery features/wifi"
+        "features/quick features/notify features/osd features/timer features/notes features/shield features/power features/privacy features/resources features/tools features/battery"
             .split(' ')
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
@@ -2541,6 +2541,7 @@ fn the_resources_popup_has_no_panicking_path() {
 #[test]
 fn the_quick_model_and_its_state_reader_only_read() {
     let w = "the wiring half: it runs the panel's commands, the model is what only reads";
+    let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads";
     assert_listed(
         QUICK_MODEL_FILES,
         "features/quick",
@@ -2550,10 +2551,10 @@ fn the_quick_model_and_its_state_reader_only_read() {
             ("features/quick/taken.rs", w),
             ("features/quick/bt_app.rs", w),
             ("features/quick/spawn.rs", w),
+            ("features/quick/app/center.rs", w),
+            ("features/quick/app/wifi_follow/mod.rs", follow),
         ],
     );
-    let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads";
-    assert_listed(QUICK_MODEL_FILES, "features/wifi", &[("features/wifi/follow.rs", follow)]);
     const QUICK_MODEL_FILES: &[&str] = &[
         "features/quick/mod.rs",
         "features/quick/rows.rs",
@@ -2561,17 +2562,18 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "features/quick/follow.rs",
         "features/quick/draw.rs",
         "features/quick/types.rs",
+        "features/quick/dnd_read.rs",
         "features/quick/bt/input.rs",
         "alpheus-common/toggle_state.rs",
         "alpheus-common/dnd_choices.rs",
         "alpheus-common/quick_argv.rs",
-        "features/wifi/mod.rs",
-        "features/wifi/attempt.rs",
-        "features/wifi/rows.rs",
+        "features/quick/wifi/mod.rs",
+        "features/quick/wifi/attempt.rs",
+        "features/quick/wifi/rows.rs",
         "features/quick/bt/mod.rs",
         "features/quick/vpn/mod.rs",
         "features/quick/dnd.rs",
-        "features/battery/panel/mod.rs",
+        "features/quick/battery/mod.rs",
         "features/quick/shield/mod.rs",
         "features/quick/more.rs",
     ];
@@ -2676,7 +2678,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     // The decision "A Wi-Fi attempt on a new network outlives the quick panel" (docs/decisions.md): the D-Bus thread stops reading the Wi-Fi, unless an
     // attempt on a new network is still followed.
     assert!(closed.contains("wifi_closed(") && closed.contains("self.quick.wifi_follow"), "the Wi-Fi tap follows the close: {closed}");
-    let wifi_closed = function_body(&src("features/wifi/follow.rs"), "pub(crate) fn wifi_closed(").to_string();
+    let wifi_closed = function_body(&src("features/quick/app/wifi_follow/mod.rs"), "pub(crate) fn wifi_closed(").to_string();
     assert!(wifi_closed.contains("WifiScope::Closed"), "closed: no Wi-Fi read any more: {wifi_closed}");
     // The D-Bus thread follows what the open panel shows, and nothing once closed.
     let applier =
