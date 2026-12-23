@@ -127,7 +127,7 @@ touches the window it started (`docs/features/control-center.md`).
 ### Message
 
 A `Msg` in `state.rs`: one thing a source said (the compositor's state, the clock, the sound, a
-battery reading). `App::on_bar_message` applies it to `state::Bar`.
+battery reading). `App::on_bar_message` applies it to `state::bar::Bar`.
 
 ### Module
 
@@ -137,7 +137,7 @@ modules.
 
 ### Needs
 
-The `Needs` bit flags in `state/modules.rs`: the sources a module asks for. `startup::wanted` reads them
+The `Needs` bit flags in `state/modules/table.rs`: the sources a module asks for. `startup::wanted` reads them
 from the `modules` list, so a module that is not listed starts nothing.
 
 ### Night light

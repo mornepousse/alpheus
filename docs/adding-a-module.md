@@ -76,7 +76,7 @@ fail for the right reason.
 
 ## 2. `Msg` and the `Bar` field
 
-A module whose bar text lives in `state::Bar` adds a `Msg` variant (`crates/alpheus-bar/src/state/mod.rs`, `enum Msg`) and an
+A module whose bar text lives in `state::bar::Bar` adds a `Msg` variant (`crates/alpheus-bar/src/state/msg.rs`, `enum Msg`) and an
 arm in `Bar::apply` returning whether the display changed, **even when no source thread feeds it**:
 the timer sends `Msg::Timer` itself, from `timer_chip` in its glue. The timer's variant is
 `Msg::Timer(Option<TimerChip>)` with `Msg::Timer(chip) => set_if_changed(&mut self.timer, chip)`,
@@ -98,7 +98,7 @@ The variant is in `alpheus-config`, the block in `alpheus-surface`, the row and 
 - **The block.** `crates/alpheus-surface/src/grid/mod.rs`, `enum GroupKind`: a module forms a [block](GLOSSARY.md#block) with
   the neighbours that share its kind. Add a variant (`GroupKind::Timer`, "a block of its own") or
   reuse an existing kind (sound, network, Bluetooth and battery share `Status`).
-- **The row.** `crates/alpheus-bar/src/state/modules.rs`, the `MODULES` table: one `ModuleSpec` per variant, in the
+- **The row.** `crates/alpheus-bar/src/state/modules/table.rs`, the `MODULES` table: one `ModuleSpec` per variant, in the
   variant's order (`COUNT` is the table's length; the test `one_row_per_module_in_variant_order` in
   `crates/alpheus-bar/src/state/tests/modules.rs` pins each row's `id` to its index). The timer's row sets its hue
   (`Hue::Yellow`), its `segment` (a closure calling `segments::timer`), its `popup`
@@ -337,10 +337,10 @@ anything.
 | Step | The timer's file | Test or guardrail |
 |---|---|---|
 | model, `pub mod` | `crates/alpheus-timer/src/model/mod.rs`, `crates/alpheus-timer/src/lib.rs` | `crates/alpheus-timer/src/model/tests.rs` |
-| `Msg` and state | `crates/alpheus-bar/src/state/mod.rs` | `a_timer_message_redraws_only_on_change` |
+| `Msg` and state | `crates/alpheus-bar/src/state/msg.rs`, `crates/alpheus-bar/src/state/bar.rs` | `a_timer_message_redraws_only_on_change` |
 | `ModuleId` variant, `ALL` | `crates/alpheus-config/src/config/module.rs` | `the_timer_module_sits_just_before_the_clock` |
 | `GroupKind` | `crates/alpheus-surface/src/grid/mod.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
-| row in `MODULES`, `Needs`, `tab` | `crates/alpheus-bar/src/state/modules.rs` | `one_row_per_module_in_variant_order`, `names_are_the_bar_toml_spelling` |
+| row in `MODULES`, `Needs`, `tab` | `crates/alpheus-bar/src/state/modules/table.rs` | `one_row_per_module_in_variant_order`, `names_are_the_bar_toml_spelling` |
 | `REMOVAL` | `crates/alpheus-bar/src/layout/mod.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
 | segment | `crates/alpheus-bar/src/layout/segments.rs` (`timer`) | `crates/alpheus-bar/src/layout/tests/segments.rs` |
 | config keys | `crates/alpheus-config/src/config/timer.rs` (`TimerConfig`) | `timer_defaults_and_bounds` |

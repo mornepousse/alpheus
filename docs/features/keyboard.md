@@ -71,8 +71,8 @@ show_mode = false  # never the bind mode
 
 - **The data** is two fields of the compositor's state, `CompositorState.layout` and `.mode`,
   filled by the compositor source only when the module is in `modules`, or `osd` with the `layout`
-  kind: `startup::keyboard_wanted` reads `Needs::KEYBOARD` from `modules::needs_of`, which this
-  module's row of `state/modules.rs` and the `layout` kind (`OsdKind::needs`) ask for, and passes it to
+  kind: `startup::keyboard_wanted` reads `Needs::KEYBOARD` from `modules::needs::needs_of`, which this
+  module's row of `state/modules/table.rs` and the `layout` kind (`OsdKind::needs`) ask for, and passes it to
   `sources::start`. Without either, Mango's two fields are parsed and dropped, so a layout
   switch publishes nothing and the main loop does not wake.
 - **Under Sway** (`crates/alpheus-compositor/src/sway/mod.rs`, `compositor/sway.rs`), the module changes what the source
@@ -87,7 +87,7 @@ show_mode = false  # never the bind mode
   (`sway_writes_only_its_messages`; "Sway is asked for its inputs once per session, and only with
   the keyboard" in [decisions.md](../decisions.md)).
 - **The segment** is `segments::keyboard`, with `segments::short_layout` for the name; it carries
-  no click zone. Its row in `state/modules.rs` has no hue, tab or popup, and `layout.rs` places it in
+  no click zone. Its row in `state/modules/table.rs` has no hue, tab or popup, and `layout.rs` places it in
   `REMOVAL`.
 - **The redraw.** `state::same_drawing` reads the layout and the mode beside the workspaces and
   the title, so a state that changes only the layout or the mode redraws the bar. Without the

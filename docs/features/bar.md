@@ -254,7 +254,7 @@ modules and the walk through one event are in [`docs/ARCHITECTURE.md`](../ARCHIT
   exclusive zone), tracked live, and a pointer for the clicks and the wheel. Nothing else is asked of
   the compositor, and a screen is redrawn only when its grid changes.
 - `state.rs`: the bar's pure state — what the sources have said, and nothing else.
-- `state/modules.rs`: every per-module fact, one row per module (its block, its hue, the control center tab
+- `state/modules/table.rs`: every per-module fact, one row per module (its block, its hue, the control center tab
   of its click, its segment function, its popup, and the sources it needs).
 - `layout/segments.rs`: the segments of the system modules, each returning nothing when it has nothing to
   show. The whole segment is one click zone, except the tray's, which has one per icon.

@@ -2299,7 +2299,7 @@ Date: 2026-11-27 · Source: tests `sway_writes_only_its_messages`, `compositor_r
 default, as before; the passive kinds (`bluetooth`, `dnd`, `profile`, `layout` and `track`) are
 opt-in, so a pill at every Bluetooth or profile change is something the user asked for.
 A kind brings the source it reads, as the module brought `pw-dump` (`OsdKind::needs`, added by
-`modules::needs_of` only with `osd` in `modules`): `bluetooth` the BlueZ domain, `profile`
+`modules::needs::needs_of` only with `osd` in `modules`): `bluetooth` the BlueZ domain, `profile`
 power-profiles-daemon, `volume` and `mic` `pw-dump` and its OSD scope, `layout` the compositor's
 layout (`Needs::KEYBOARD`; under Sway, `GET_INPUTS` and the input and mode events), `track` the
 MPRIS players. No log line names a layout, a title or an artist. A list without `volume` and

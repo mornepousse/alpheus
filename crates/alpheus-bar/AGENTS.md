@@ -8,8 +8,8 @@ switch), `launch/` (`run`).
 - Layer: L4, a model or kit. It may name L0 to L3, never another L4 crate, a leaf or the daemon
   (`crates/alpheus-arch/tests/it/edges.rs`). It names today: base, common, compositor, config, paint, sources,
   surface, vocab.
-- Read first: `crates/alpheus-bar/src/lib.rs`, `crates/alpheus-bar/src/state/mod.rs`,
-  `crates/alpheus-bar/src/state/modules.rs`.
+- Read first: `crates/alpheus-bar/src/lib.rs`, `crates/alpheus-bar/src/state/bar.rs`,
+  `crates/alpheus-bar/src/state/modules/table.rs`.
 - Never in a log: a log line is a fixed word: never a program, an error text or a panic payload; a tooltip shows no
   private field.
 

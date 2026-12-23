@@ -39,7 +39,7 @@ The path of a bar change, the same for every module a source feeds ([`tour.md`](
 for one battery change):
 
 ```
-source thread --Mail::Bar(Msg)--> event loop --on_bar_message--> state::Bar
+source thread --Mail::Bar(Msg)--> event loop --on_bar_message--> state::bar::Bar
                                                                      |  dirty flag
  commit <-- Fonts::paint_bar <-- Bar::grid <-- after_dispatch <------+
 ```
@@ -667,7 +667,7 @@ each crate's `AGENTS.md` names the files to read first and the tests that guard 
     loop. The panic hook is installed before any thread starts
     (`the_panic_hook_is_installed_before_anything_else`).
   - `startup/wanted.rs` turns the configured modules into what must start. A module's row of
-    `MODULES` (`crates/alpheus-bar/src/state/modules.rs`) carries its `Needs` flags
+    `MODULES` (`crates/alpheus-bar/src/state/modules/table.rs`) carries its `Needs` flags
     (`crates/alpheus-config/src/config/needs.rs`); a module that is not shown starts no thread,
     child, timer or connection.
   - `startup/route/mod.rs` is the fan-out of one bar message: `on_bar_message` walks `FEED_ORDER`,
@@ -714,7 +714,7 @@ calloop timer at the earliest deadline while there is one, none otherwise.
 
 The order is state, then grid, then painter, and only the last one knows pixels.
 
-1. **State.** `Bar` (`crates/alpheus-bar/src/state/mod.rs`) holds what the sources said and nothing
+1. **State.** `Bar` (`crates/alpheus-bar/src/state/bar.rs`) holds what the sources said and nothing
    else. `Bar::apply` stores one message and says whether it changed anything.
 2. **One redraw per pass.** `on_message` (`startup/feed.rs`) applies a message and only raises the
    `dirty` flag. `main_loop` calls `after_dispatch` once after each dispatch; it redraws if the
