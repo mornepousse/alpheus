@@ -22,6 +22,16 @@ pub const RAW_MAX: usize = 16 * 1024;
 /// The five XML entities, decoded once.
 const ENTITIES: [(&str, char); 5] = [("&amp;", '&'), ("&lt;", '<'), ("&gt;", '>'), ("&quot;", '"'), ("&apos;", '\'')];
 
+/// Where a tag that starts at `at` (on its `<`) ends.
+enum TagEnd {
+    /// Just past its `>`.
+    At(usize),
+    /// A `<` came first: the opening `<` was text.
+    Broken,
+    /// The input ended inside it.
+    Unclosed,
+}
+
 /// `s` cut to at most `max` bytes, on a character boundary.
 fn cut(s: &str, max: usize) -> &str {
     if s.len() <= max {
@@ -57,16 +67,6 @@ fn clean(s: &str, multiline: bool) -> String {
             c => Some(c),
         })
         .collect()
-}
-
-/// Where a tag that starts at `at` (on its `<`) ends.
-enum TagEnd {
-    /// Just past its `>`.
-    At(usize),
-    /// A `<` came first: the opening `<` was text.
-    Broken,
-    /// The input ended inside it.
-    Unclosed,
 }
 
 /// Whether a whole tag (`<` to `>`) is a line break: its first token, cut at whitespace, `/` or

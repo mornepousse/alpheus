@@ -14,15 +14,25 @@
 //! See: docs/features/osd.md ("Brightness"), docs/features/quick-settings.md (the brightness row),
 //! docs/configuration.md (`[osd] backlight`, `backlight_dir`).
 
-use alpheus_common::theme::settings::read_capped;
-use std::path::{Path, PathBuf};
-
 use alpheus_common::radios::MAX_ENTRIES;
 use alpheus_common::radios::{parse_level, plain};
+use alpheus_common::theme::settings::read_capped;
+use std::path::{Path, PathBuf};
 
 /// The backlight's floor from the panel: never a black screen. See docs/decisions.md, "The quick
 /// panel never sets the backlight below 1 %".
 pub const BRIGHTNESS_MIN: u8 = 1;
+
+/// A re-read of the device the quick panel shows (150 ms after its brightness command).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reread {
+    Level(u8),
+    /// The device is there but its files did not read as a level this time (a transient sysfs
+    /// error): the last level stands.
+    Unreadable,
+    /// The device's directory went: its row with it.
+    Gone,
+}
 
 /// The device directory: `wanted` when given (and only it), else the first entry in sorted order
 /// that is a directory (sysfs lists symlinks to the devices).
@@ -72,17 +82,6 @@ pub fn named_reading(dir: &Path, wanted: &str) -> Option<(String, u8, u8)> {
     let level = brightness_percent(&brightness, &max)?;
     let steps = max.trim().parse::<u32>().ok().filter(|m| *m > 0)?;
     Some((name, level, u8::try_from(100u32.div_ceil(steps)).unwrap_or(1).max(1)))
-}
-
-/// A re-read of the device the quick panel shows (150 ms after its brightness command).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Reread {
-    Level(u8),
-    /// The device is there but its files did not read as a level this time (a transient sysfs
-    /// error): the last level stands.
-    Unreadable,
-    /// The device's directory went: its row with it.
-    Gone,
 }
 
 /// Re-reads `device` (a name `named_level` gave) under `dir`.
