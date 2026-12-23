@@ -459,7 +459,7 @@ pub(crate) fn percent(g: &mut Grid, end: u16, v: Volume, selected: bool) {
 /// one blank cell, the percentage. Filled in the accent, the rest dim; muted, all dim; above
 /// 100 %, the whole bar in `warn`. `selected` (the quick panel's slider rows): the whole of it on the
 /// selection band, the bar cells keeping their own foreground (accent, dim, warn).
-pub(crate) fn level(g: &mut Grid, at: u16, end: u16, glyph: char, v: Volume, selected: bool) {
+pub fn level(g: &mut Grid, at: u16, end: u16, glyph: char, v: Volume, selected: bool) {
     let pick = |s: Style| if selected { Style::SELECTED } else { s };
     let bar = end.saturating_sub(at).saturating_sub(3 + PERCENT_CELLS);
     let x = g.write(at, end, &glyph.to_string(), pick(glyph_style(v)));

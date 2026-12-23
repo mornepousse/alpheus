@@ -2,7 +2,7 @@
 //! and its tick. No bus, no clock: each test passes the instant it wants.
 
 use super::*;
-use crate::features::media::players::{PositionSync, Value};
+use crate::media::{PositionSync, Value};
 use alpheus_bar::grid::text_width;
 use alpheus_bar::segments::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
 

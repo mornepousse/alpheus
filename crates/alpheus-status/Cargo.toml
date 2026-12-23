@@ -18,5 +18,8 @@ alpheus-surface.workspace = true
 alpheus-vocab.workspace = true
 libc.workspace = true
 
+[dev-dependencies]
+alpheus-common = { workspace = true, features = ["testing"] }
+
 [lints]
 workspace = true

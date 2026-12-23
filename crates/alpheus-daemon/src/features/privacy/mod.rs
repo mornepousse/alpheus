@@ -4,6 +4,6 @@ pub mod app;
 pub(crate) use app::{Follow, Out};
 pub mod camera_app;
 mod privacy_app;
-pub(crate) use privacy_app::PrivacyApp;
-mod indicators;
+use alpheus_status::privacy as indicators;
 pub use indicators::*;
+pub(crate) use privacy_app::PrivacyApp;

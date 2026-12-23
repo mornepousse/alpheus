@@ -2,8 +2,8 @@
 
 pub mod app;
 mod media_app;
+use alpheus_status::media as players;
 pub(crate) use media_app::MediaApp;
-mod players;
 pub use players::*;
 
 #[cfg(test)]

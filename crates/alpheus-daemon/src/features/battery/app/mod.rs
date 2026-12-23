@@ -6,7 +6,6 @@
 
 use crate::features::battery::Battery;
 use crate::features::battery::PowerState;
-use crate::features::battery::alert::{Alert, BatteryAlerts, alert_notification, alerts_wanted};
 use crate::features::battery::panel::battery_body;
 use crate::features::notify::Incoming;
 use crate::wayland::App;
@@ -17,6 +16,7 @@ use alpheus_common::wire::battery::{BatteryBody, encode};
 use alpheus_config::config::BarConfig;
 use alpheus_sources_dbus::dbus::ChargeTap;
 use alpheus_sources_dbus::dbus::charge::tap_for;
+use alpheus_status::battery::{Alert, BatteryAlerts, alert_notification, alerts_wanted};
 use std::sync::Arc;
 
 /// What a reading asks of the root.

@@ -317,7 +317,7 @@ fn keep_earliest(best: &mut Option<Instant>, t: Instant) {
 }
 
 /// The popup's rows, drawn from the bar's `Privacy` (a trait, since the type is the vocabulary's).
-pub(crate) trait RenderPopup {
+pub trait RenderPopup {
     fn render(&self) -> Boxed;
 }
 

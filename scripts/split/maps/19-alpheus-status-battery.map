@@ -1,0 +1,4 @@
+crate::features::battery::alert => alpheus_status::battery
+crate::features::media::players => alpheus_status::media
+crate::features::privacy::indicators => alpheus_status::privacy
+crate::features::osd::pill => alpheus_status::osd

@@ -12,14 +12,14 @@ use alpheus_vocab::vocab::{Battery, Charge, Incoming, Urgency};
 
 /// One alert: the threshold crossed, the percentage seen, and whether it is the lowest threshold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct Alert {
-    pub(super) threshold: u8,
-    pub(super) percent: u8,
+pub struct Alert {
+    pub threshold: u8,
+    pub percent: u8,
     pub(super) critical: bool,
 }
 
 /// The thresholds and what has been alerted since the last charge.
-pub(super) struct BatteryAlerts {
+pub struct BatteryAlerts {
     /// Descending, so the last one is the lowest.
     thresholds: Vec<u8>,
     /// The lowest threshold alerted since the last charge.
@@ -31,7 +31,7 @@ pub(super) struct BatteryAlerts {
 
 impl BatteryAlerts {
     /// `warn` is `[battery] warn`, in any order and with repeats.
-    pub(super) fn new(warn: &[u8]) -> BatteryAlerts {
+    pub fn new(warn: &[u8]) -> BatteryAlerts {
         let mut thresholds = warn.to_vec();
         thresholds.sort_unstable_by(|a, b| b.cmp(a));
         thresholds.dedup();
@@ -39,7 +39,7 @@ impl BatteryAlerts {
     }
 
     /// The latest reading seen.
-    pub(super) fn last(&self) -> Option<Battery> {
+    pub fn last(&self) -> Option<Battery> {
         self.last
     }
 
@@ -48,7 +48,7 @@ impl BatteryAlerts {
     /// The alert counts as given only when `serving` (someone can show it): otherwise the state
     /// stays armed and `last` re-offers it later. Any charge re-arms; an unknown state or no
     /// battery changes nothing.
-    pub(super) fn feed(&mut self, laptop: Option<Battery>, serving: bool) -> Option<Alert> {
+    pub fn feed(&mut self, laptop: Option<Battery>, serving: bool) -> Option<Alert> {
         let b = laptop?;
         self.last = Some(b);
         match b.charge {
@@ -76,7 +76,7 @@ impl BatteryAlerts {
 /// The notification an alert becomes: category `device.warning`; only the critical alert is
 /// sticky (urgency critical, so no expiry), the others take the server's default timeout. Its
 /// `default` action, a click, opens the Power tab (`bubbles::click_action`).
-pub(super) fn alert_notification(a: Alert) -> Incoming {
+pub fn alert_notification(a: Alert) -> Incoming {
     Incoming {
         app_name: "alpheus".into(),
         replaces_id: 0,
@@ -94,7 +94,7 @@ pub(super) fn alert_notification(a: Alert) -> Incoming {
 }
 
 /// Alerts run with both the battery and the notifications modules, and a threshold to watch.
-pub(super) fn alerts_wanted(modules: &[ModuleId], warn: &[u8]) -> bool {
+pub fn alerts_wanted(modules: &[ModuleId], warn: &[u8]) -> bool {
     modules.contains(&ModuleId::Battery) && modules.contains(&ModuleId::Notifications) && !warn.is_empty()
 }
 
