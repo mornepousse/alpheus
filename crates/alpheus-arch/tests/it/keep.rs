@@ -18,7 +18,9 @@ pub struct Kept {
     pub hashes: Vec<String>,
 }
 
-/// `old => new` lines of `rewrites/*.map`: the paths a move script rewrote. None exist before wave A.
+/// `old => new` lines of `rewrites/*.map`: the paths a move script rewrote (`wave-*.map`) and the
+/// reviewed hand edits of a base test's body, each with its reason (`judge-edits.map`). A line
+/// without `=>` is a comment. None exist before wave A.
 fn rewrites() -> Vec<(String, String)> {
     let Ok(dir) = std::fs::read_dir(arch().join("rewrites")) else { return Vec::new() };
     let mut maps: Vec<PathBuf> = dir.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "map")).collect();
