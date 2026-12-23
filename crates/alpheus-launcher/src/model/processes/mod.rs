@@ -60,7 +60,7 @@ impl Launcher {
 
     /// The question's three seconds are up at `now`: true when it just went (its row is redrawn).
     pub fn processes_expire(&mut self, now: Instant) -> bool {
-        session::expire(&mut self.proc_ask, now)
+        confirm::expire(&mut self.proc_ask, now)
     }
 
     /// What the signal did, said in the box (never in a log): a process that went or is gone leaves
@@ -117,11 +117,11 @@ impl Launcher {
 
     /// Whether a key at `now` falls inside `CONFIRM_AFTER` of the last signal sent.
     fn proc_just_signalled(&self, now: Instant) -> bool {
-        self.proc_signalled_at.is_some_and(|at| now.saturating_duration_since(at) < session::CONFIRM_AFTER)
+        self.proc_signalled_at.is_some_and(|at| now.saturating_duration_since(at) < confirm::CONFIRM_AFTER)
     }
 
     /// The kill list's Enter: with the force-kill question pending for this process, a second
-    /// Enter from 0.4 s on (and within 3 s) kills (`session::ask`'s rule, as the power menu);
+    /// Enter from 0.4 s on (and within 3 s) kills (`confirm::ask`'s rule, as the power menu);
     /// otherwise it asks the process to quit. A question about another process, or a key within
     /// 0.4 s of a signal, does nothing.
     pub(super) fn proc_enter(&mut self) -> Outcome {
@@ -131,12 +131,12 @@ impl Launcher {
             return Outcome::Nothing;
         }
         if self.proc_pending((pid, start), now) {
-            return match session::ask(&mut self.proc_ask, (pid, start), now) {
-                session::Activation::Run => {
+            return match confirm::ask(&mut self.proc_ask, (pid, start), now) {
+                confirm::Activation::Run => {
                     self.proc_signalled_at = Some(now);
                     Outcome::Signal { pid, start, sig: Sig::Kill }
                 }
-                session::Activation::Wait | session::Activation::Ask => Outcome::Nothing,
+                confirm::Activation::Wait | confirm::Activation::Ask => Outcome::Nothing,
             };
         }
         if matches!(self.proc_ask, Some((_, until)) if now < until) {
@@ -155,7 +155,7 @@ impl Launcher {
         if self.proc_just_signalled(now) || self.proc_pending(key, now) {
             return Outcome::Nothing;
         }
-        let _ = session::ask(&mut self.proc_ask, key, now);
+        let _ = confirm::ask(&mut self.proc_ask, key, now);
         Outcome::Asked
     }
 }

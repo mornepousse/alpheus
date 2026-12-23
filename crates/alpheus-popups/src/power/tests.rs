@@ -2,7 +2,8 @@
 //! and its expiry, hover and press. No clock (each test passes its instants), no command run.
 
 use super::*;
-use alpheus_bar::launch::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT};
+use alpheus_bar::launch::confirm::{CONFIRM, CONFIRM_AFTER};
+use alpheus_bar::launch::session::{LOCK, LOGOUT, POWER, REBOOT};
 use alpheus_bar::layout::segments::any_power_rows as any_rows;
 use alpheus_config::config::{PowerEntryConfig, QuickConfig};
 use std::time::Duration;

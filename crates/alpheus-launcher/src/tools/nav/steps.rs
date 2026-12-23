@@ -103,7 +103,7 @@ impl ToolsState {
     }
 
     /// Enter on `row` at `now` (`selected`: its index, for `up`). A confirm entry or choice asks
-    /// first (`session::ask`: the second activation counts from 0.4 s to 3 s).
+    /// first (`confirm::ask`: the second activation counts from 0.4 s to 3 s).
     pub fn enter(&mut self, config: &ToolsConfig, row: RowId, selected: usize, now: Instant) -> Step {
         match row {
             RowId::Category(c) => {
@@ -208,7 +208,7 @@ impl ToolsState {
             self.question = None;
             return Step::Run(action);
         }
-        match session::ask(&mut self.question, row, now) {
+        match confirm::ask(&mut self.question, row, now) {
             Ask::Run => Step::Run(action),
             Ask::Ask => Step::Ask,
             Ask::Wait => Step::Wait,
@@ -232,7 +232,7 @@ impl ToolsState {
 
     /// True when the question expired at `now` (its row is redrawn).
     pub fn expire(&mut self, now: Instant) -> bool {
-        session::expire(&mut self.question, now)
+        confirm::expire(&mut self.question, now)
     }
 
     /// A `choices_cmd` delivery for the open level: false when stale (another token, a level

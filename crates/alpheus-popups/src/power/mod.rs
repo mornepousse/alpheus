@@ -5,7 +5,8 @@
 //! See: docs/features/power.md, docs/decisions.md ("The power menu runs the `[quick]` commands, and
 //!   `[power]` adds rows")
 
-use alpheus_bar::launch::session::{self, Activation, Session};
+use alpheus_bar::launch::confirm::{self, Activation};
+use alpheus_bar::launch::session::{self, Session};
 use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width};
 use alpheus_bar::widgets::list::{self, Boxed, Row, Shape, ShapeKind};
 use alpheus_config::config::BarConfig;
@@ -206,7 +207,7 @@ impl Power {
     }
 
     /// Row `i` activated (Enter, Space, a left press): a row that does not ask runs at once; one
-    /// that asks follows `session::ask` (asked, then confirmed by a second activation 0.4 s to
+    /// that asks follows `confirm::ask` (asked, then confirmed by a second activation 0.4 s to
     /// 3 s later). A row with a countdown starts it where it would run (`run`). An index past the
     /// rows does nothing.
     fn activate(&mut self, i: usize, now: Instant) -> PowerAction {
@@ -216,7 +217,7 @@ impl Power {
             self.question = None;
             return self.run(entry, secs, now);
         }
-        match session::ask(&mut self.question, entry, now) {
+        match confirm::ask(&mut self.question, entry, now) {
             Activation::Run => self.run(entry, secs, now),
             Activation::Ask => PowerAction::Redraw,
             Activation::Wait => PowerAction::Nothing,
@@ -349,7 +350,7 @@ impl Power {
     /// (RunAndClose, the countdown gone), or redrawn when its whole seconds left changed; else
     /// Nothing.
     pub fn due(&mut self, now: Instant) -> PowerAction {
-        let mut action = if session::expire(&mut self.question, now) { PowerAction::Redraw } else { PowerAction::Nothing };
+        let mut action = if confirm::expire(&mut self.question, now) { PowerAction::Redraw } else { PowerAction::Nothing };
         if let Some(c) = self.counting.as_mut() {
             if now >= c.ends {
                 let entry = c.entry;

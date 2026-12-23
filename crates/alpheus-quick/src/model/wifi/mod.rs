@@ -17,7 +17,7 @@
 
 use crate::model::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, argv, moved, nav, note_row, run, text_row};
 use alpheus_bar::input::button::Button;
-use alpheus_bar::launch::session;
+use alpheus_bar::launch::confirm;
 use alpheus_bar::launch::session::LOCK;
 use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
 use alpheus_bar::widgets::list;
@@ -379,7 +379,7 @@ impl Wifi {
             run.extend(cleanup);
             (failed, redraw) = (Some(why), true);
         }
-        redraw |= session::expire(&mut self.failed, now);
+        redraw |= confirm::expire(&mut self.failed, now);
         if self.field_expired(now) {
             self.close_field();
             redraw = true;

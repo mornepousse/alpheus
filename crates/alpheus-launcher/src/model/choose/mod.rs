@@ -117,7 +117,7 @@ impl Launcher {
                 self.clear_asked = Some(now);
                 Outcome::Redraw
             }
-            Some(asked) if now.saturating_duration_since(asked) >= session::CONFIRM_AFTER => {
+            Some(asked) if now.saturating_duration_since(asked) >= confirm::CONFIRM_AFTER => {
                 self.clear_asked = None;
                 self.clips.retain(|c| c.pinned);
                 self.refilter();

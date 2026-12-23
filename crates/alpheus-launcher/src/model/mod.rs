@@ -8,7 +8,7 @@ use crate::prefix::{self, Prefix, search_url};
 use crate::tools::{Binds, RECENT_MAX, group_hits, recent_entries};
 use crate::tools::{Catalog as ToolsCatalog, Clip};
 use crate::tools::{Job, Level, RowId, Step, ToolAction, ToolRow, ToolsState};
-use alpheus_bar::launch::session;
+use alpheus_bar::launch::confirm;
 use alpheus_bar::widgets::list;
 use alpheus_common::launcher_ipc::{DmenuFlags, wipe};
 use alpheus_compositor::compositor::Toplevel;

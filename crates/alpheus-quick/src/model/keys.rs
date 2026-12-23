@@ -231,7 +231,7 @@ impl Quick {
             return QuickAction::Nothing;
         }
         let activation = if s.asks() {
-            session::ask(&mut self.confirm, Question::Session(s), now)
+            confirm::ask(&mut self.confirm, Question::Session(s), now)
         } else {
             self.confirm = None;
             Activation::Run
@@ -522,7 +522,7 @@ impl Quick {
     /// At `now`: the session question gone once its 3 s passed, the countdown's order to run at its end
     /// (the countdown gone); and whether the row is to be redrawn (the question went, the seconds left changed).
     pub(super) fn step_session(&mut self, now: Instant) -> (Option<QuickAction>, bool) {
-        let expired = session::expire(&mut self.confirm, now);
+        let expired = confirm::expire(&mut self.confirm, now);
         let Some(c) = self.ticking.as_mut() else { return (None, expired) };
         if now >= c.ends {
             let done = self.ticking.take();

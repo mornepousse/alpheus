@@ -9,7 +9,7 @@
 use crate::model::wifi::VALUE_CELLS;
 use crate::model::{FAILED_TAG, Line, Question, QuickAction, RUNNING_TAG, moved, nav, note_row, run, text_row};
 use alpheus_bar::input::button::Button;
-use alpheus_bar::launch::session::{self, Activation};
+use alpheus_bar::launch::confirm::{self, Activation};
 use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
 use alpheus_bar::layout::segments::{BLUETOOTH, BLUETOOTH_CONNECTED};
 use alpheus_base::text;
@@ -347,14 +347,14 @@ impl Bt {
 
     /// The selected device's forget question (Delete, a right press): only on a paired device, with
     /// no action running (a nearby device cannot be forgotten). The question lasts
-    /// `session::CONFIRM`.
+    /// `confirm::CONFIRM`.
     fn ask_forget(&mut self, confirm: &mut Option<(Question, Instant)>, now: Instant) -> QuickAction {
         let Some(p) = self.selected.clone() else { return QuickAction::Nothing };
         let paired = self.view.as_ref().is_some_and(|v| v.paired.iter().any(|e| e.path == p));
         if self.action.is_some() || !paired {
             return QuickAction::Nothing;
         }
-        *confirm = Some((Question::Forget(p), now + session::CONFIRM));
+        *confirm = Some((Question::Forget(p), now + confirm::CONFIRM));
         QuickAction::Redraw
     }
 
@@ -373,7 +373,7 @@ impl Bt {
         let (Some(device), Some(adapter)) = (self.selected.clone(), self.adapter().map(|a| a.path.clone())) else {
             return QuickAction::Nothing;
         };
-        match session::ask(confirm, Question::Forget(device.clone()), now) {
+        match confirm::ask(confirm, Question::Forget(device.clone()), now) {
             Activation::Wait => QuickAction::Nothing,
             Activation::Ask => QuickAction::Redraw,
             Activation::Run if self.action.is_some() => QuickAction::Redraw,
@@ -517,7 +517,7 @@ impl Bt {
     /// At `now`: the action's deadline passed (its pairing cancelled, its call forgotten, `failed`,
     /// a `(timeout)` log line), `failed` gone; and whether to repaint.
     pub fn due(&mut self, now: Instant) -> (Vec<BtOrder>, Option<String>, bool) {
-        let redraw = session::expire(&mut self.failed, now);
+        let redraw = confirm::expire(&mut self.failed, now);
         let Some(a) = self.action.as_ref() else { return (Vec::new(), None, redraw) };
         let passed = match a.deadline {
             Some(deadline) => deadline <= now,

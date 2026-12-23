@@ -9,7 +9,7 @@ use crate::model::wifi::NM_GONE;
 pub use crate::model::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::model::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, text_row};
 use alpheus_bar::input::button::Button;
-use alpheus_bar::launch::session;
+use alpheus_bar::launch::confirm;
 use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
 use alpheus_config::config::QuickConfig;
 use alpheus_sources::system::{VpnKind, VpnProfile, VpnScope, VpnState};
@@ -354,7 +354,7 @@ impl Vpn {
             let outcome = attempt.expired(self.state.as_ref(), now);
             why = self.end(outcome, now);
         }
-        let redraw = session::expire(&mut self.failed, now);
+        let redraw = confirm::expire(&mut self.failed, now);
         (why, redraw || why.is_some())
     }
 

@@ -24,6 +24,7 @@ use alpheus_bar::input::actions::bound::{Bound, bound};
 use alpheus_bar::input::actions::command;
 use alpheus_bar::input::actions::run::run;
 use alpheus_bar::input::button::Button;
+use alpheus_bar::launch::confirm;
 use alpheus_bar::launch::run::{RunContext, SYSTEMD_RUN, Spawner};
 use alpheus_bar::launch::session;
 use alpheus_bar::state::{Bar, Msg};
@@ -2749,7 +2750,7 @@ fn every_power_menu_activation_is_a_configured_session() {
         Key::Char('9'),
     ];
     let t = Instant::now();
-    let later = t + session::CONFIRM_AFTER;
+    let later = t + confirm::CONFIRM_AFTER;
     for (builtins, cd) in [(true, 0u8), (false, 0), (true, 2), (false, 2)] {
         // 0: no user row; 1: a plain one; 2: one with `confirm`.
         for extra in 0..3u8 {

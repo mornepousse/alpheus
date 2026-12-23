@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::model::{WIDTH, argv};
-use alpheus_bar::launch::session::{self, CONFIRM, CONFIRM_AFTER};
+use alpheus_bar::launch::confirm::{self, CONFIRM, CONFIRM_AFTER};
 use alpheus_sources::system::BtDevice;
 
 const ADAPTER: &str = "/org/bluez/hci0";
@@ -547,7 +547,7 @@ fn the_forget_question_waits_expires_and_is_cancelled_by_other_input() {
     let mut b = opened();
     b.selected = Some(path(5));
     b.key(Key::Delete, &mut confirm, t);
-    assert!(session::expire(&mut confirm, t + CONFIRM));
+    assert!(confirm::expire(&mut confirm, t + CONFIRM));
     assert_eq!(b.key(Key::Enter, &mut confirm, t + CONFIRM), call(ActCall::Connect { device: path(5) }), "expired: Enter is Enter");
     let mut b = opened();
     b.selected = Some(path(2));
