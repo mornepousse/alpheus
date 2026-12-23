@@ -207,7 +207,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/wallpaper/surface.rs", 5),
     ("crates/alpheus-quick/src/model/wifi/attempt.rs", 11),
     ("crates/alpheus-quick/src/model/wifi/mod.rs", 17),
-    ("crates/alpheus-bar/src/layout/mod.rs", 8),
+    ("crates/alpheus-bar/src/layout/segment.rs", 8),
     ("crates/alpheus-bar/src/widgets/list.rs", 6),
     ("crates/alpheus-bar/src/state/modules/mod.rs", 10),
     ("crates/alpheus-bar/src/paint/styles/powerline.rs", 4),

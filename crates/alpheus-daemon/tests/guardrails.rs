@@ -3858,7 +3858,7 @@ fn the_resources_reader_never_logs_a_mount_an_interface_or_a_card() {
 }
 
 /// The panel's Bluetooth row draws as the bar's module, from the same glyphs
-/// (`segments::BLUETOOTH`, `segments::BLUETOOTH_CONNECTED`), never a copy of them.
+/// (`glyphs::BLUETOOTH`, `glyphs::BLUETOOTH_CONNECTED`), never a copy of them.
 #[test]
 fn the_bluetooth_row_reuses_the_modules_glyphs() {
     let files = source_files();
@@ -3866,7 +3866,7 @@ fn the_bluetooth_row_reuses_the_modules_glyphs() {
     for copy in ["\\u{f00af}", "\\u{f00b1}", "\u{f00af}", "\u{f00b1}"] {
         assert!(!quick_bt.contains(copy), "a copy of a module glyph in quick/bt.rs: {copy}");
     }
-    assert!(quick_bt.contains("segments::{BLUETOOTH, BLUETOOTH_CONNECTED}"), "quick/bt.rs takes the module's glyphs");
+    assert!(quick_bt.contains("glyphs::{BLUETOOTH, BLUETOOTH_CONNECTED}"), "quick/bt.rs takes the module's glyphs");
 }
 
 /// Whether `FEED_ORDER` lists `Feeder::<name>` before `Feeder::Bar` (the order itself is pinned by

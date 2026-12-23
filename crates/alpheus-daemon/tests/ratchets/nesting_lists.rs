@@ -38,7 +38,7 @@ pub const DEEP: &[(&str, usize)] = &[
     ("crates/alpheus-bar/src/paint/decorations.rs::icon_inks", 5),
     ("crates/alpheus-bar/src/paint/decorations.rs::dots", 5),
     ("crates/alpheus-bar/src/paint/surfaces.rs::overlay", 5),
-    ("crates/alpheus-bar/src/layout/segments.rs::resources", 5),
+    ("crates/alpheus-bar/src/layout/segments/resources.rs::resources", 5),
     ("crates/alpheus-session-bus/src/session_bus/menu_session/mod.rs::answer", 5),
     ("crates/alpheus-session-bus/src/session_bus/watcher.rs::handle", 6),
     ("crates/alpheus-sources-dbus/src/dbus/bt_act/mod.rs::drain", 5),
