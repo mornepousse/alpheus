@@ -61,7 +61,7 @@ pub const SINK: &str = alpheus_bar::actions::SINK;
 pub use alpheus_vocab::vocab::SOURCE;
 // The row glyphs: Nerd Font Material Design icons; the session row's are
 // session.rs's (shared with the power menu).
-pub use alpheus_bar::icons::PROFILE;
+use alpheus_bar::icons::PROFILE;
 pub const KEEP_AWAKE: char = '\u{f0176}';
 pub const NIGHT_LIGHT: char = '\u{f0594}';
 pub const MIXER: char = '\u{f066a}'; // md-tune_vertical
