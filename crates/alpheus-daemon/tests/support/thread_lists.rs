@@ -31,6 +31,8 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "shell/popup/open.rs",
     "alpheus-popups/calendar/mod.rs",
     "alpheus-bar/widgets/list.rs",
+    "alpheus-bar/widgets/boxed.rs",
+    "alpheus-bar/widgets/row.rs",
     "watch/mod.rs",
     "appearance/mod.rs",
     "alpheus-base/state_file.rs",
