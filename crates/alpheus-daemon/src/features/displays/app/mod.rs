@@ -9,8 +9,6 @@
 //! trial lives there")
 
 use crate::deadline::DeadlineTimer;
-use crate::features::displays::control::{Action, Controller, Event, ReplyTo};
-use crate::features::displays::model::{Head, Target, to_output};
 use crate::features::displays::wlr::Wlr;
 use crate::shell::guard::guarded;
 use crate::shell::socket::Pending;
@@ -22,6 +20,8 @@ use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::theme::settings::MAX_FILE;
 use alpheus_config::config::DisplaysConfig;
+use alpheus_displays::control::{Action, Controller, Event, ReplyTo};
+use alpheus_displays::model::{Head, Target, to_output};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode, PostAction, RegistrationToken};
 use smithay_client_toolkit::reexports::client::QueueHandle;
