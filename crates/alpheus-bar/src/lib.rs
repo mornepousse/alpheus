@@ -4,6 +4,7 @@ pub mod background;
 pub mod grid;
 pub mod icons;
 pub mod layout;
+pub mod level;
 pub mod list;
 pub mod modules;
 pub mod painter;

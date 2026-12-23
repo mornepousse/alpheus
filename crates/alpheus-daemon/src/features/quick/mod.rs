@@ -10,7 +10,7 @@ use crate::features::battery::PowerState;
 use crate::features::quick::battery::BatteryDetail;
 #[cfg(test)]
 use crate::features::dnd::Dnd;
-use crate::features::osd::PERCENT_CELLS;
+use alpheus_bar::level::PERCENT_CELLS;
 use crate::features::quick::bt::{Bt, BtOrder, Code};
 use crate::features::quick::dnd::{DndChoice, DndDetail};
 pub(crate) use crate::features::quick::shield::ShieldAsk;

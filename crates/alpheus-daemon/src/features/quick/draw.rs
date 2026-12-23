@@ -9,7 +9,8 @@ use super::{
     AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, Line, Live, MORE_AT, NIGHT_LIGHT, NightRow, PERCENT_AT, PROFILE, Question, Quick,
     RUNNING_TAG, Row, WIDTH, lines,
 };
-use crate::features::osd::{self, BRIGHTNESS, MIC_OFF, MIC_ON, PERCENT_CELLS, volume_glyph};
+use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
+use alpheus_bar::level::{self, PERCENT_CELLS, volume_glyph};
 use crate::features::quick::rows::Toggle;
 use crate::rfkill::Airplane;
 use alpheus_bar::grid::{Grid, Style, text_width};
@@ -219,7 +220,7 @@ pub(super) fn slider(g: &mut Grid, glyph: char, v: Volume, more: bool, selected:
     if selected {
         g.write(0, end, &" ".repeat(usize::from(end)), Style::SELECTED);
     }
-    osd::level(g, GLYPH_AT, PERCENT_AT + PERCENT_CELLS, glyph, v, selected);
+    level::level(g, GLYPH_AT, PERCENT_AT + PERCENT_CELLS, glyph, v, selected);
     if more {
         g.write(MORE_AT, MORE_AT + 1, "›", if selected { Style::SELECTED } else { Style::MUTED });
     }
