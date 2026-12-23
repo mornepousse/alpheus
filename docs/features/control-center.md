@@ -12,7 +12,7 @@ How the program is laid out, for every tab. The state lives in `crates/alpheus-c
 own) and the drawing in `crates/alpheus-center/src/ui/` (`render` draws the whole screen and returns the
 map of clickable regions). A tab that has code of its own has a file of the same name in each
 folder: `app/sound/mod.rs` and `ui/sound/mod.rs`, `app/network/mod.rs` and `ui/network/mod.rs`, and so on. What
-every tab shares stays in `app/mod.rs` (what the worker's answers do is in `app/updates.rs`), `app/tab.rs` (one row of plain data per tab),
+every tab shares stays in `app/mod.rs` (what the worker's answers do is in `app/updates.rs`), `state/tab_spec.rs` (one row of plain data per tab),
 `ui/tabs.rs` (the item rows), `ui/rail/mod.rs` (the rail, the tab hues) and `ui/mod.rs` (the frame
 and the shortcut hints). The hints are drawn on the shortcut bar, the last row of the classic
 layout; in the layout with the rail they are the keycaps row (`ui/rail/mod.rs`). The status line, above
@@ -231,7 +231,7 @@ functions over the backends, called directly by tests.
 **Domains and the refresh rule.** A `Domain` is a group of values read together: the volume, the
 brightness, do not disturb, keep awake, the power profiles, the network, Bluetooth, the audio
 nodes, the displays, the failed units, and the session health. Each tab names the domains it
-shows (`app/tab.rs`), and only the shown tab is read: nothing runs in the background, and nothing
+shows (`state/tab_spec.rs`), and only the shown tab is read: nothing runs in the background, and nothing
 when the window is closed (decisions: "The control center reads only the visible tab, and a failed domain waits"). `App::on_tick` asks for the shown tab's domains
 once its period has passed, domain by domain (`Tab::domain_period`, counted from the domain's own last
 read): Home reads the volume every second, brightness and do not disturb every 2 s, keep awake, the
@@ -263,7 +263,7 @@ open overlay (a confirmation, the command palette, help, the display trial's Kee
 settings panel, the save-profile box), then the search box, then the Diagnostics tab's own views, then the
 key table. `app/mouse.rs` does the same for the mouse, from the clickable regions of the last
 drawn screen, and calls the same `App` methods, so a click and a key do the same thing. The
-command palette (Ctrl+P) lists one entry per `Command` (`app/action.rs`: the toggles, going to a
+command palette (Ctrl+P) lists one entry per `Command` (`state/intent/command.rs`: the toggles, going to a
 tab, opening an external tool, the energy and display profiles, the power actions) and filters
 them with the fuzzy search (`fuzzy.rs`).
 
@@ -375,7 +375,7 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `activate`, `in
 
 ### How it is built
 
-Two files, one per layer, and the tab's row in `app/tab.rs`.
+Two files, one per layer, and the tab's row in `state/tab_spec.rs`.
 
 - `app/sound/mod.rs`: `items` (the focusable items, in drawing order), `App::visible_nodes` (the
   outputs and inputs that pass the search) and `App::set_default` (make a node the default). The
@@ -384,7 +384,7 @@ Two files, one per layer, and the tab's row in `app/tab.rs`.
   and brightness sliders of Home.
 - `ui/sound/mod.rs`: `rows` (the heading, node and button rows) and `hints` (the keys named on the
   shortcut bar, or the keycaps row in the rail). A row is drawn by the shared item drawing in `ui/tabs.rs`.
-- `app/tab.rs`: the tab's row says it is searchable, that it is read every 2 seconds while it is
+- `state/tab_spec.rs`: the tab's row says it is searchable, that it is read every 2 seconds while it is
   shown, from the `Domain::Audio` domain, and that its label column is 34 cells wide.
 
 **Refresh.** Only the visible tab is read (nothing runs in the background and nothing runs when the window is closed). `App::on_tick` asks
@@ -570,7 +570,7 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `toggle`, `acti
 
 ### How it is built
 
-Two files, one per layer, and the tab's row in `app/tab.rs`; the Shield section is two more
+Two files, one per layer, and the tab's row in `state/tab_spec.rs`; the Shield section is two more
 (`app/network/shield/mod.rs`: its items and the switch's state; `ui/network/shield.rs`: its rows and a
 device's line), asking the daemon through `backends::Shield` (`Domain::Shield`, read last: it may
 wait for the daemon's listing; `Op::ShieldToggle` and `Op::ShieldAllow(id)`).
@@ -580,7 +580,7 @@ wait for the daemon's listing; `Op::ShieldToggle` and `Op::ShieldAllow(id)`).
   palette and the decision (`NEWT_PALETTE`, `newt_colors`) but reads no environment, as the
   guardrail on environment reads requires.
 - `app/network/mod.rs`: `items` (the Wi-Fi switch, then the two buttons). Three things are in `app/mod.rs`
-  and `app/action.rs`, each because another place uses it: the switch's change (`App::toggle`,
+  and `state/`, each because another place uses it: the switch's change (`App::toggle`,
   `ToggleId::Wifi`; Home has the same switch), the network data (`App::data.network`, a
   `NetStatus`; Home reads `Domain::Network` too) and the opening of the external tool
   (`Command::Open`, `External::Network` and `External::Connections`; the palette's "Choose a network" and Sound's mixer
@@ -590,7 +590,7 @@ wait for the daemon's listing; `Op::ShieldToggle` and `Op::ShieldAllow(id)`).
   are drawn by the shared item drawing in `ui/tabs.rs`. A connection line is the kind (padded to
   10), the name and the device in parentheses in the classic layout; in the rail, a glyph, the
   name (padded to 24), the kind (padded to 10) and the device.
-- `app/tab.rs`: the tab's row says it is searchable, that it is read every 2 seconds while it is
+- `state/tab_spec.rs`: the tab's row says it is searchable, that it is read every 2 seconds while it is
   shown, from the `Domain::Network` domain, and that its label column is 20 cells wide.
 
 **Refresh.** Only the visible tab is read (nothing runs in the background and nothing runs when the window is closed). `App::on_tick` asks
@@ -749,14 +749,14 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `toggle`, `acti
 
 ### How it is built
 
-Two files, one per layer, and the tab's row in `app/tab.rs`.
+Two files, one per layer, and the tab's row in `state/tab_spec.rs`.
 
 - `app/bluetooth/mod.rs`: `items` (the Bluetooth switch, the paired devices, then the button), `devices`
   (the list the tab shows: connected first, then by name, filtered by the search, empty while the
   adapter is off) and what Enter does on a device (`Op::BtConnect`, answered by
   `BluetoothCtl::set_connected`). The paired list is its own domain (`Domain::Paired`, read with
   `Domain::Bluetooth` while the tab is shown). Three things are in
-  `app/mod.rs` and `app/action.rs`, each because another place uses it: the switch's change
+  `app/mod.rs` and `state/`, each because another place uses it: the switch's change
   (`App::toggle`, `ToggleId::Bluetooth`; Home has the same switch), the Bluetooth data
   (`App::data.bluetooth`, a `BtStatus`; Home reads `Domain::Bluetooth` too) and the opening of the
   external tool (`Command::Open`, `External::Bluetooth`; the palette's "Pair a device" and Sound's
@@ -767,7 +767,7 @@ Two files, one per layer, and the tab's row in `app/tab.rs`.
   are drawn by the shared item drawing in `ui/tabs.rs`, a device by `draw_device`. A device line is the name and the address
   in parentheses in the classic layout; in the rail, a glyph, the name (padded to 24) and the
   address.
-- `app/tab.rs`: the tab's row says it is searchable, that it is read every 2 seconds while it is
+- `state/tab_spec.rs`: the tab's row says it is searchable, that it is read every 2 seconds while it is
   shown, from the `Domain::Bluetooth` domain, and that its label column is 20 cells wide.
 
 **Refresh.** As for the Network tab: only the visible tab is read, `App::on_tick` asks the worker
@@ -900,7 +900,7 @@ What each button runs (`SessionPower::perform`, through the injectable command e
 
 ### How it is built
 
-Two small files, the tab's row in `app/tab.rs`, and `SessionCommands` in alpheus-common
+Two small files, the tab's row in `state/tab_spec.rs`, and `SessionCommands` in alpheus-common
 (`backends/power.rs`).
 
 - `SessionCommands` (alpheus-common): the four `[quick]` commands, their neutral defaults (which
@@ -916,7 +916,7 @@ Two small files, the tab's row in `app/tab.rs`, and `SessionCommands` in alpheus
 - `ui/power/mod.rs`: `hints` only (the one key named on the shortcut bar, or the keycaps row in the
   rail). The rows are not here: Home and Power list one row per item with a blank row between
   them, and that one arm is in `ui/tabs.rs` (`Tab::Home | Tab::Power`).
-- `app/tab.rs`: the tab's row says it is not searchable, that it is never read (no domain, no
+- `state/tab_spec.rs`: the tab's row says it is not searchable, that it is never read (no domain, no
   period), and that its label column is 20 cells wide.
 
 **The path of one action**, Power off:
@@ -937,7 +937,7 @@ Two small files, the tab's row in `app/tab.rs`, and `SessionCommands` in alpheus
 - `power_with_or_without_confirmation` (`app/tests.rs`): Power off opens the question and queues
   nothing; Lock queues `Op::Power` at once.
 - `confirmation_from_the_keyboard`, `arrow_keys_in_the_confirmation` (`app/input/tests.rs`) and
-  `confirmation_with_the_mouse` (`app/mouse.rs`): the question starts on Cancel. The keyboard
+  `confirmation_with_the_mouse` (`app/mouse_tests.rs`): the question starts on Cancel. The keyboard
   test covers `q` (cancels, does not quit), Enter on Cancel (sends nothing), → then Enter on
   Confirm (queues `Op::Power`) and Esc; the arrow test covers ←, → and, with Dvorak navigation turned on, `d` and `n`, Tab and Shift+Tab, and that nothing is queued without Enter. The mouse test covers a
   click on Confirm (queues `Op::Power`), and that a click outside or on a tab under the question
@@ -1050,7 +1050,7 @@ None of its own. The keys come from `[keys]` and `[keys.bindings]` (the names ar
 
 ### How it is built
 
-Two files and the tab's row in `app/tab.rs`.
+Two files and the tab's row in `state/tab_spec.rs`.
 
 - `app/home/mod.rs`: `items`, the six to nine focusable items (the keyboard backlight, Keep awake and
   Night light only when there is something to show) in the order they are drawn, the do-not-disturb
@@ -1062,7 +1062,7 @@ Two files and the tab's row in `app/tab.rs`.
   The rows used without the rail or below 64 by 20 are the shared arm `Tab::Home | Tab::Power` of `ui/tabs.rs`, which
   stays there because Power draws its rows with the same code (see the Power section); the items are
   drawn by the shared item drawing in the same file.
-- `app/tab.rs`: the tab's row says it is not searchable, that it is read while it is shown (each domain
+- `state/tab_spec.rs`: the tab's row says it is not searchable, that it is read while it is shown (each domain
   at its own period, `Tab::domain_period`; the Volume, Brightness, Dnd, KeepAwake, KbdBacklight, NightQuick, Profiles, Network and Bluetooth
   domains; the keyboard's and the night light's only when `[quick]` allows them) and that its
   label column is 20 cells wide.
@@ -1201,7 +1201,7 @@ The tab sends the daemon's socket verbs through the worker (`Op::TryDisplays`, `
 - `ui/displays/mod.rs`: `rows`, `hints`, the map (`map_canvas`), `draw_profiles`, `draw_output` and the
   three boxes (`keep`, `panel`, `save`), which `ui/overlays.rs` calls. The item rows are drawn by the
   shared item drawing in `ui/tabs.rs`.
-- `app/tab.rs`: the tab's row says it is not searchable, that it is read every 2 seconds while
+- `state/tab_spec.rs`: the tab's row says it is not searchable, that it is read every 2 seconds while
   shown, from `Domain::Displays`, and that its label column is 20 cells wide.
 
 **The path of one change**, switching an output off:
@@ -1315,7 +1315,7 @@ roles and the styles are described in [the `theme.toml` reference](../configurat
   by `refresh_preview`; presets read nothing and the wallpaper's files are read once per mode.
 - `ui/appearance/mod.rs`: `render` (the list, the chip rows and their regions), `hints`, and the preview
   (`mini_bar` for the flat line, `mini_blocks` for the other five styles, `mini_menu`).
-- `app/tab.rs`: the tab's row says it is not searchable, that it is never read on a timer (no domain,
+- `state/tab_spec.rs`: the tab's row says it is not searchable, that it is never read on a timer (no domain,
   no period: nothing is computed until it is shown) and that its label column is 20 cells wide.
 
 **The path of one change**, choosing `Islands`:
@@ -1449,7 +1449,7 @@ says "your own messages only".
 
 ### How it is built
 
-Three pairs of files and the tab's row in `app/tab.rs`.
+Three pairs of files and the tab's row in `state/tab_spec.rs`.
 
 - `app/diagnostics/mod.rs` and `ui/diagnostics/mod.rs`: the overview. The state keeps the last good list of
   each section (`Section`: a failed read keeps the old list and shows its error above it), the health
@@ -1458,7 +1458,7 @@ Three pairs of files and the tab's row in `app/tab.rs`.
   (`lines`) and draws it with a scroll that keeps the focused row in view.
 - `app/journal/mod.rs` and `ui/journal/mod.rs`: the journal view and its follow.
 - `app/report_views/mod.rs` and `ui/report_views/mod.rs`: the boot and the bug report.
-- `app/tab.rs`: the tab's row says it is not searchable, that it is read every 5 seconds while shown
+- `state/tab_spec.rs`: the tab's row says it is not searchable, that it is read every 5 seconds while shown
   from the `Failed` and `Health` domains, and that its label column is 20 cells wide.
 
 **Refresh.** Every 5 seconds while the tab is shown, three reads: the failed units of the system manager
