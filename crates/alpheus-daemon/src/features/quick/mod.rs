@@ -15,7 +15,7 @@ use crate::features::quick::dnd::{DndChoice, DndDetail};
 pub(crate) use crate::features::quick::shield::ShieldAsk;
 use crate::features::quick::shield::ShieldPanel;
 use crate::features::quick::vpn::Vpn;
-use crate::features::wifi::Wifi;
+use crate::features::quick::wifi::Wifi;
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
 use crate::rfkill::Airplane;
@@ -768,6 +768,7 @@ mod spawn;
 pub(crate) use spawn::spawn_logged;
 pub(crate) mod taken;
 pub mod vpn;
+pub mod wifi;
 
 #[cfg(test)]
 mod tests;

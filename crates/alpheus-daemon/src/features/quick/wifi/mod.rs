@@ -766,5 +766,7 @@ impl Wifi {
         }
     }
 }
+// The tests wait at their old place until the orchestrator moves them beside this file.
 #[cfg(test)]
+#[path = "../../wifi/tests.rs"]
 mod tests;

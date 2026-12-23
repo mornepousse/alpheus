@@ -7,7 +7,7 @@
 //!   agent, for that device only")
 
 use crate::features::quick::{FAILED_TAG, Line, Question, QuickAction, RUNNING_TAG, moved, nav, note_row, run, text_row};
-use crate::features::wifi::VALUE_CELLS;
+use crate::features::quick::wifi::VALUE_CELLS;
 use crate::keys::Key;
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style, text_width, truncate};

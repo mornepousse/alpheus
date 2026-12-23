@@ -209,7 +209,7 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
             };
         }
         BuiltinAction::Scan => return scan_in_terminal(c),
-        BuiltinAction::WifiQr => return crate::features::wifi::qr_argv(crate::features::wifi::qr_path(std::env::current_exe()).as_deref()),
+        BuiltinAction::WifiQr => return crate::features::quick::wifi::qr_argv(crate::features::quick::wifi::qr_path(std::env::current_exe()).as_deref()),
         BuiltinAction::UsbEvents => return in_terminal(c.terminal_hold, "terminal_hold", diag::usb_events_argv(), c.path_dirs),
         BuiltinAction::UsbReset => {
             if c.usb_reset.is_empty() {
@@ -376,7 +376,7 @@ impl App {
             annotate: program_state(&tools.annotate, &path_dirs),
             ocr: program_state(&tools.ocr, &path_dirs),
             record: program_state(&tools.record, &path_dirs),
-            wifi_qr: crate::features::wifi::qr_program(std::env::current_exe(), Path::is_file).is_some(),
+            wifi_qr: crate::features::quick::wifi::qr_program(std::env::current_exe(), Path::is_file).is_some(),
             ..context(&self.bar.config, launcher, self.timer.enabled, join)
         };
         // A shutdown pending: the entry's first choice cancels it, with the time left.

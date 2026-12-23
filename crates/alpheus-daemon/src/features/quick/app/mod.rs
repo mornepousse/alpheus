@@ -31,7 +31,7 @@ use crate::features::notify::verb as notify_verb;
 use crate::features::power::{PowerAction, PowerEntry, countdown_log};
 use crate::features::quick::dnd::{dnd_request, dnd_word};
 use crate::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle};
-use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};
+use crate::features::quick::wifi::{Outcome, WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
 use crate::rfkill::{self, Airplane};
@@ -729,7 +729,7 @@ fn quick_build(
     q.set_kbd(kbd_at_open(&app.bar.config.quick));
     q.set_airplane(airplane_at_open(&app.bar.config.quick));
     // The one stat of the open: the Wi-Fi QR program beside the daemon.
-    q.wifi.share = crate::features::wifi::qr_program(std::env::current_exe(), Path::is_file);
+    q.wifi.share = quick::wifi::qr_program(std::env::current_exe(), Path::is_file);
     if q.is_empty(&live) {
         None
     } else {

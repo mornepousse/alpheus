@@ -28,4 +28,5 @@ pub mod timer;
 pub mod tools;
 pub mod tray;
 pub mod wallpaper;
-pub mod wifi;
+// Wi-Fi is part of the quick panel (`quick::wifi`); the old path stays for its callers.
+pub use quick::wifi;
