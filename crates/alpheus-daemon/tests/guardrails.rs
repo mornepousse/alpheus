@@ -32,12 +32,9 @@ use alpheus_common::backends::Volume;
 use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream, fake::FakeExecutor};
 use alpheus_compositor::sessions::{hypr::Request, mango, niri::REQUEST, sway};
 use alpheus_compositor::state::{compositor_state::CompositorState, toplevel::Toplevel, window::Window, workspace::Workspace};
+use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_config::launcher::{launcher_config::LauncherConfig, source_config::SourceConfig};
-use alpheus_config::{
-    bar::bar_config::BarConfig,
-    bar::module_id::ModuleId,
-    panels::quick_config::{PowerEntryConfig, QuickConfig},
-};
+use alpheus_config::panels::quick_config::{PowerEntryConfig, QuickConfig};
 use alpheus_launcher::model::{Activation, Launcher, Outcome};
 use alpheus_launcher::{matching::Mode, run::Launch, run::perform};
 use alpheus_launcher_kit::desktop::{DesktopAction, DesktopEntry};

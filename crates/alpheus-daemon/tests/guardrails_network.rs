@@ -83,7 +83,7 @@ fn leak_in(statement: &str) -> Option<String> {
 
 /// What the feature logs is two fixed words and the executor's error word, never a URL, an argument,
 /// an SSID or a profile's uuid. Every file of `features/portal/` is read, so a new one is pinned the day it exists,
-/// and with them `alpheus-config/config/network.rs`, the feature's config
+/// and with them `alpheus-config/modules/network_config.rs`, the feature's config
 /// (the Wi-Fi share card is the `alpheus-wifi-qr` program: the daemon has no file for it).
 #[test]
 fn portal_and_share_logs_carry_no_private_value() {
@@ -92,7 +92,7 @@ fn portal_and_share_logs_carry_no_private_value() {
         // The feature's `[network]` table and its check are the config tree's file.
         if !(name.starts_with("features/portal/")
             || name.starts_with("alpheus-notify/portal/")
-            || name == "alpheus-config/config/network.rs")
+            || name == "alpheus-config/modules/network_config.rs")
         {
             continue;
         }

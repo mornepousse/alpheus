@@ -160,6 +160,12 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-launcher-kit/clipboard/",
     "alpheus-launcher-kit/processes/",
     "alpheus-config/tools/mod.rs",
+    "alpheus-config/tools/builtin_commands.rs",
+    "alpheus-config/tools/category_config.rs",
+    "alpheus-config/tools/entry_config.rs",
+    "alpheus-config/tools/limits.rs",
+    "alpheus-config/tools/tools_config.rs",
+    "alpheus-config/tools/validate.rs",
     "alpheus-launcher/tools/catalog/mod.rs",
     "alpheus-launcher/tools/catalog/blocked.rs",
     "alpheus-launcher/tools/nav/",
@@ -188,7 +194,8 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-sources-dbus/dbus/charge/",
     "alpheus-sources-dbus/dbus/upower.rs",
     "alpheus-bar/layout/battery.rs",
-    "alpheus-config/config/battery.rs",
+    "alpheus-config/modules/battery_config.rs",
+    "alpheus-config/modules/battery_visibility.rs",
     // The rest of the family crates: every file of a crate that took a feature's pure files is
     // named here or in `THREAD_OR_COMMAND_FILES` (alpheus-arch's `guards.rs` reads both lists).
     "alpheus-timer/lib.rs",

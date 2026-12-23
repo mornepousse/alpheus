@@ -140,7 +140,7 @@ fn daemon_files() -> Vec<(String, String)> {
     let launcher = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-config/src/launcher");
     files.extend(named(&launcher, "alpheus-config/launcher/"));
     assert!(
-        files.iter().any(|(name, code)| name == "alpheus-config/launcher/mod.rs" && code.contains("pub fn read_config(")),
+        files.iter().any(|(name, code)| name == "alpheus-config/launcher/launcher_config.rs" && code.contains("pub fn read_config(")),
         "read_config"
     );
     files

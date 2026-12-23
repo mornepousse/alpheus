@@ -45,7 +45,7 @@ pub fn is_test_file(path: &Path) -> bool {
 /// `resources/` and `power/`; `alpheus-status`: `battery/`, `media/`, `privacy/` and `osd/`; wave F's kit, `alpheus-launcher-kit`:
 /// the sources the launcher lists, `calc/` to `symbols/`, and its last crate, `alpheus-launcher`: the launcher's pure half,
 /// `actions/` to `view/`): the guards that read
-/// every file of the daemon still read these, named `<crate>/<path>` (`alpheus-config/config/mod.rs`).
+/// every file of the daemon still read these, named `<crate>/<path>` (`alpheus-config/bar/mod.rs`).
 #[allow(dead_code)]
 pub const MOVED: &[&str] = &[
     "alpheus-base",
