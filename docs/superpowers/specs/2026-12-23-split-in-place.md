@@ -427,6 +427,15 @@ players, paid at the wave's close (the players' wire state, `Value` and `clamp` 
 crate links no bus and `dbus_stays_in_the_daemon` holds it with no exception row).
 Wave F removes the first two; its done includes the 55 shims and the 26 links at zero.
 
+Counted again at the end of wave D (2026-12-23): 81 `pub use` lines, 38 of them re-exports of a moved crate; 26
+symlinked fixtures. Added by the wave's review: `alpheus-sources` also holds contracts that are no reader's model
+(`Centre` and `Wire`, the notification server's contract; Bluetooth's call and agent types; `PortalAsk`), a candidate
+for a small `alpheus-contracts`-style home or the vocabulary if a fourth comes (no crate now; `alpheus-vocab` is at its
+cap of 14 files); `features/shield/app/tests.rs` still names `features::notify`; the features' ratchets count a
+re-exported module again, at 62 deep paths and 69 public submodules (53 and 53 were blind counts); R-13's
+`a_compositor_message_also_applies_the_clock` is missing until E; `log::write("...")` literals are outside the
+log-word golden. Wave F's done includes the 38 shims at zero.
+
 Every wave is a branch `refactor/wave-<id>` cut from the integration branch; the integration branch is merged to `main`
 only on the owner's go. A move commit never changes code; a commit that changes code never moves.
 

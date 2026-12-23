@@ -2,7 +2,7 @@
 //! carries out its orders.
 
 use alpheus_notify::portal as model;
-pub use model::{FALLBACK_URL, NetworkConfig, Order, Portal, PortalAsk, bubble, login_url};
+pub use model::{NetworkConfig, Order, Portal, PortalAsk, bubble};
 
 mod app;
 pub(crate) use app::{PortalApp, login, portal_request};

@@ -200,6 +200,33 @@ wave F (the close-out):
   (`alpheus-common`, `tests/boundaries.rs`) checks it like any other crate, with no exception row.
   `alpheus-bar` links none either: what it paints comes from `alpheus-vocab`.
 
+**At the end of wave D** (2026-12-23), the same counts and what the wave's review added:
+
+- 81 `pub use` lines in the daemon's `src/`, 38 of them re-exports of a moved crate (110 and 55 at
+  the end of wave C): the callers of timer, notify, shield and quick name the crates. The shims
+  with no user at all are gone (`portal`'s `FALLBACK_URL` and `login_url`);
+- 26 symlinked fixtures, unchanged;
+- `alpheus-sources` is no longer only "the readers below the buses". It also holds contracts
+  that are nobody's reading: `Centre` and `Wire` (`centre.rs`), what the session bus's
+  notification server asks of the notification centre, and Bluetooth's call and agent types
+  (`bt_act.rs`: `ActCall`, `ActMethod`, `ActError`, `AgentRequest`, `AgentReply`), plain data the
+  bus crate carries out and the quick panel builds; with them `PortalAsk` (`portal_ask.rs`). They
+  sit there because it is the lowest crate both sides link, not because they belong. If a fourth
+  such contract comes, they move together to a small home of their own (an
+  `alpheus-contracts`-style crate) or, for the plain data, to the vocabulary; no crate is made
+  for three files. `alpheus-vocab` cannot take them today: it is at its cap of 14 files
+  (`vocab_is_data`);
+- `features/shield/app/tests.rs` still names `features::notify` (`Urgency`): a test of one
+  feature's glue reaching another feature, to rewrite on the vocabulary's word in wave F;
+- the folder guards follow the moved files (`LEFT` in the daemon's `tests/support/files.rs`, and
+  `alpheus-arch`'s `guards.rs` for every crate of `MOVED`), and the features' ratchets count a
+  module a `mod.rs` re-exports from its crate: 62 deep paths into another feature and 69 public
+  submodules are the true figures (53 and 53 were the counts gone blind), both to bring down;
+- R-13's row is open until wave E: on a compositor message the App puts the bar's clock right,
+  but re-checks neither the timed do-not-disturb nor the focus timer (`rules.toml`);
+- the log-word golden (`every_log_word_is_golden`) reads `log("...")` and `LOG_` constants, not a
+  literal handed to `log::write("...")`: `failed: notice` is in no golden.
+
 **The debt wave A leaves**, listed by its review, each with the wave that pays it:
 
 - the daemon's `lib.rs` still re-exports what moved, so the old paths compile: `pub use
