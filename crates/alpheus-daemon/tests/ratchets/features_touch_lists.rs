@@ -14,7 +14,7 @@ pub const TOUCHES_BY_FEATURE: &[(&str, usize, usize)] = &[
     ("launcher", 17, 5),
     ("media", 0, 0),
     ("notes", 2, 0),
-    ("notify", 6, 7),
+    ("notify", 6, 1),
     ("osd", 0, 0),
     ("power", 0, 1),
     ("privacy", 0, 0),

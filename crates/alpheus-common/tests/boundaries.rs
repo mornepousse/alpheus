@@ -117,6 +117,10 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "alpheus-session-bus",
         "the daemon's session bus connection, cut from it at wave B of the split: the daemon's own dbus, one layer down",
     ),
+    (
+        "alpheus-status",
+        "the media players it models are MPRIS's, read through alpheus-session-bus (split-in-place §a.2: the media leaf may name session-bus): the daemon's own dbus, linked and never named",
+    ),
     ("alpheus-polkit", "the polkit agent owns one bus connection (it registers with polkit and answers its calls)"),
     ("alpheus-keyring-prompt", "gcr's prompter is started by D-Bus and serves its session-bus interface"),
 ];

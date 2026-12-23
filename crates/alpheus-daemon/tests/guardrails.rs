@@ -303,9 +303,15 @@ fn the_media_files_have_no_panicking_path() {
     for file in listed(
         "features/media",
         &[],
-        ["features/media/mod.rs", "features/media/media_app.rs", "features/media/popup/mod.rs", "features/media/app.rs"],
+        [
+            "alpheus-status/media/mod.rs",
+            "features/media/mod.rs",
+            "features/media/media_app.rs",
+            "alpheus-status/media/popup/mod.rs",
+            "features/media/app.rs",
+        ],
     ) {
-        let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
+        let text = text_of(file);
         let prod = production_code(&text);
         for never in [".unwrap()", ".expect(", "panic!(", "unreachable!(", "[0]", "[1]", "[..n]"] {
             assert!(!prod.contains(never), "{never} in {file}");
@@ -338,7 +344,7 @@ fn the_notification_rules_log_nothing() {
         [
             "features/notify/mod.rs",
             "features/notify/text.rs",
-            "features/battery/alert.rs",
+            "alpheus-status/battery.rs",
             "features/notify/bubbles.rs",
             "features/dnd/mod.rs",
             "features/notify/service/mod.rs",
@@ -348,7 +354,7 @@ fn the_notification_rules_log_nothing() {
             "features/notify/panel/mod.rs",
         ],
     ) {
-        let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
+        let text = text_of(file);
         let prod = production_code(&text);
         for log in ["log(", "log::write", "alpheus_base::log"] {
             assert!(!prod.contains(log), "{file} logs nothing ({log})");
@@ -380,6 +386,11 @@ fn common_sources(names: &[&str]) -> Vec<(String, String)> {
 /// `sources/` prefix as soon as a module gained a subdirectory.
 fn relative_path(p: &Path) -> String {
     files::daemon_path(p)
+}
+
+/// The text of the daemon file `name`, in the daemon's `src/` or in a moved crate (`alpheus-status/osd/mod.rs`).
+fn text_of(name: &str) -> String {
+    all_source_files().into_iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1
 }
 
 /// A `UnixStream::connect` (or opening a compositor socket) is only allowed
@@ -1674,9 +1685,10 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
 const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-session-bus/session_bus/",
     "features/tray/",
-    "features/media/mod.rs",
+    "alpheus-status/media/mod.rs",
     "features/notify/mod.rs",
     "features/notify/text.rs",
+    "alpheus-status/osd/mod.rs",
     "features/osd/mod.rs",
     "features/osd/app/mod.rs",
     "features/osd/app/surface.rs",
@@ -1685,11 +1697,11 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notify/bubbles_surface.rs",
     "features/notify/bubble_ctx.rs",
     "features/notify/panel/mod.rs",
-    "features/media/popup/mod.rs",
+    "alpheus-status/media/popup/mod.rs",
     "shell/popup/mod.rs",
     "shell/popup/keyboard.rs",
     "shell/popup/open.rs",
-    "features/calendar/mod.rs",
+    "alpheus-popups/calendar/mod.rs",
     "alpheus-bar/list/mod.rs",
     "watch/mod.rs",
     "appearance/mod.rs",
@@ -1731,11 +1743,13 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-compositor/mango.rs",
     "alpheus-compositor/compositor/sway.rs",
     "alpheus-compositor/sway/mod.rs",
-    "session.rs",
+    "alpheus-bar/session.rs",
+    "alpheus-popups/power/mod.rs",
     "features/power/mod.rs",
     "features/power/power_app.rs",
+    "alpheus-status/privacy/mod.rs",
     "features/privacy/mod.rs",
-    "features/privacy/camera.rs",
+    "alpheus-status/privacy/camera.rs",
     "features/privacy/camera_app.rs",
     "features/privacy/privacy_app.rs",
     "alpheus-sources-dbus/dbus/bluetooth/bt.rs",
@@ -1750,6 +1764,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/launcher/prefix.rs",
     "features/launcher/symbols/mod.rs",
     "features/launcher/symbols/",
+    "alpheus-popups/resources/mod.rs",
     "features/resources/mod.rs",
     "alpheus-sources/resources/",
     "features/timer/mod.rs",
@@ -2329,7 +2344,7 @@ fn the_theme_and_camera_watches_only_read() {
         let name = relative_path(&p);
         let prod = production_code(&t);
         // privacy/camera.rs holds the second inotify instance, on /dev's video nodes.
-        if name == "watch/mod.rs" || name == "features/privacy/camera.rs" || name == "alpheus-base/inotify.rs" {
+        if name == "watch/mod.rs" || name == "alpheus-status/privacy/camera.rs" || name == "alpheus-base/inotify.rs" {
             found |= name == "watch/mod.rs";
             for never in
                 ["fs::write", "create_dir", "OpenOptions", "remove_file", "remove_dir", "fs::rename", "set_permissions", "File::create"]
@@ -2439,7 +2454,7 @@ fn the_notification_server_has_no_panicking_path() {
             "features/notify/service/types.rs",
             "features/notify/service/click.rs",
             "features/notify/service/changed.rs",
-            "features/battery/alert.rs",
+            "alpheus-status/battery.rs",
             "features/battery/app/mod.rs",
             "alpheus-base/state_file.rs",
             "alpheus-session-bus/session_bus/codec/mod.rs",
@@ -2459,8 +2474,13 @@ fn the_notification_server_has_no_panicking_path() {
 
 /// The OSD's three files, each checked by the guardrails below; every entry must name a file
 /// (`unmatched_entries`), so a rename cannot take one out of the checks in silence.
-const OSD_FILES: &[&str] =
-    &["features/osd/mod.rs", "features/osd/app/mod.rs", "features/osd/app/surface.rs", "alpheus-sources/backlight.rs"];
+const OSD_FILES: &[&str] = &[
+    "alpheus-status/osd/mod.rs",
+    "features/osd/mod.rs",
+    "features/osd/app/mod.rs",
+    "features/osd/app/surface.rs",
+    "alpheus-sources/backlight.rs",
+];
 
 /// The OSD reads sysfs and shows, nothing else. Its three files
 /// write no file, create nothing, change no permission, make no raw system call (no `libc::`, no
@@ -2495,7 +2515,7 @@ fn the_osd_only_reads() {
             assert!(!prod.contains(never), "{never} in {name}: the OSD only reads");
         }
     }
-    assert_eq!(checked, 4, "features/osd/mod.rs, its app and surface and backlight.rs");
+    assert_eq!(checked, 5, "the osd's model, its glue (mod.rs, app, surface) and backlight.rs");
 }
 
 /// No panic in the OSD's production code: with its tests left out, each file has no `.expect(`, `.unwrap()` nor `panic!(`.
@@ -2602,7 +2622,8 @@ fn the_osd_logs_are_fixed_words() {
         let arg = &arg[arg.find('(').unwrap_or(0) + 1..];
         assert!(arg.starts_with('"'), "a drop's reason is a literal: {}", &arg[..arg.find(')').unwrap_or(0)]);
     }
-    let model = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "features/osd/mod.rs").expect("mod.rs").1);
+    let model =
+        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "alpheus-status/osd/mod.rs").expect("mod.rs").1);
     let describe = function_body(&model, "pub fn describe(");
     // Each arm is a literal, or a format of numbers: a level's percent and its "muted" word.
     let mut arms = 0;
@@ -2645,7 +2666,9 @@ fn the_osd_log_guardrail_bites() {
 #[test]
 fn the_resources_popup_has_no_panicking_path() {
     let files = source_files();
-    for name in listed("features/resources", &[], ["features/resources/mod.rs", "features/resources/app.rs"]) {
+    for name in
+        listed("features/resources", &[], ["alpheus-popups/resources/mod.rs", "features/resources/mod.rs", "features/resources/app.rs"])
+    {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3065,7 +3088,11 @@ fn a_power_entry_naming_sleep_or_dpms_makes_bar_toml_invalid() {
 #[test]
 fn the_power_menu_has_no_panicking_path() {
     let files = source_files();
-    for name in listed("features/power", &[], ["features/power/mod.rs", "features/power/app.rs", "features/power/power_app.rs"]) {
+    for name in listed(
+        "features/power",
+        &[],
+        ["alpheus-popups/power/mod.rs", "features/power/mod.rs", "features/power/app.rs", "features/power/power_app.rs"],
+    ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3686,7 +3713,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     assert!(spawn.contains("entry.command(&self.bar.config)") && spawn.contains("spawn_session("), "{spawn}");
     // The command `power_spawn` hands on is the row's own and nothing else: a fixed row's `[quick]`
     // command, a user row's `run` (nothing past the rows), in exactly two arms.
-    let power_mod = src("features/power/mod.rs");
+    let power_mod = src("alpheus-popups/power/mod.rs");
     let command = function_body(&power_mod, "pub fn command(self, c: &BarConfig) -> &[String]");
     assert!(command.contains("PowerEntry::Session(s) => s.command(&c.quick),"), "{command}");
     assert!(command.contains("PowerEntry::User(i) => c.power.entry.get(i).map_or(&[], |e| e.run.as_slice()),"), "{command}");
@@ -3746,7 +3773,7 @@ fn the_keyboards_own_repeat_is_told_from_a_press() {
 fn the_privacy_module_has_no_panicking_path() {
     let files = source_files();
     let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    let mut texts = vec![production_code(raw("features/privacy/mod.rs")), production_code(raw("features/privacy/app.rs"))];
+    let mut texts = vec![production_code(raw("alpheus-status/privacy/mod.rs")), production_code(raw("features/privacy/app.rs"))];
     // The graph's privacy functions only: each body in both views, so neither a token in a comment
     // nor a comment's brace ending a body early can hide a line from the scan.
     for f in ["fn flag(", "fn graph_node(", "pub fn apply_privacy(", "fn track(", "fn bound(", "fn bound_line(", "fn held("] {
@@ -3874,7 +3901,7 @@ fn a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading() {
 
 fn camera_sources() -> Vec<(&'static str, String)> {
     let files = source_files();
-    ["features/privacy/camera.rs", "features/privacy/camera_app.rs"]
+    ["alpheus-status/privacy/camera.rs", "features/privacy/camera_app.rs"]
         .into_iter()
         .map(|name| (name, production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)))
         .collect()
@@ -3884,7 +3911,7 @@ fn camera_sources() -> Vec<(&'static str, String)> {
 /// can satisfy one of those checks, nor move a body's boundaries.
 fn camera_code() -> Vec<(&'static str, String)> {
     let files = source_files();
-    ["features/privacy/camera.rs", "features/privacy/camera_app.rs"]
+    ["alpheus-status/privacy/camera.rs", "features/privacy/camera_app.rs"]
         .into_iter()
         .map(|name| {
             let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
@@ -3908,7 +3935,7 @@ fn the_camera_watch_has_no_panicking_path() {
 fn the_camera_watch_opens_nothing_under_dev() {
     let sources = camera_sources();
     let dev = &sources[0];
-    assert_eq!(dev.0, "features/privacy/camera.rs");
+    assert_eq!(dev.0, "alpheus-status/privacy/camera.rs");
     for never in ["File::open", "OpenOptions", "fs::read("] {
         assert!(!dev.1.contains(never), "{never} in privacy/camera.rs's production code");
     }
@@ -4007,7 +4034,7 @@ fn on_bar_message_feeds_the_battery_alerts() {
     let body = function_body(&route, "pub(crate) fn on_bar_message(");
     assert!(body.contains("self.battery.on_reading(Some("), "the battery's reading is a feeder: {body}");
     assert!(feeder_before_bar(&route, "Battery"), "the battery is fed before the bar keeps the message");
-    for text in ["alert.rs", "app/mod.rs"].map(|f| production_code(raw(&format!("features/battery/{f}")))) {
+    for text in ["alpheus-status/battery.rs", "features/battery/app/mod.rs"].map(|f| production_code(raw(f))) {
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!text.contains(p), "{p} in the battery alerts");
         }

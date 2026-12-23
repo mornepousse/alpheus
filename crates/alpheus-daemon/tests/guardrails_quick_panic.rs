@@ -37,7 +37,7 @@ fn the_quick_panel_has_no_panicking_path() {
             "features/battery/panel/mod.rs",
             "features/quick/shield/mod.rs",
             "features/quick/more.rs",
-            "session.rs",
+            "alpheus-bar/session.rs",
             "features/quick/bt_app.rs",
         ],
     );

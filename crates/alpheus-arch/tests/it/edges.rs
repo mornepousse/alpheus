@@ -36,6 +36,8 @@ const CRATES: &[(&str, Layer)] = &[
     ("alpheus-card", Layer::Model),
     ("alpheus-center", Layer::Model),
     ("alpheus-displays", Layer::Leaf),
+    ("alpheus-popups", Layer::Leaf),
+    ("alpheus-status", Layer::Leaf),
     ("alpheus", Layer::Root),
     ("alpheus-arch", Layer::Root),
     ("alpheus-daemon", Layer::Root),
