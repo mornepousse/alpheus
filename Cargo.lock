@@ -142,6 +142,7 @@ dependencies = [
  "alpheus-common",
  "alpheus-compositor",
  "alpheus-config",
+ "alpheus-displays",
  "alpheus-keyring-prompt",
  "alpheus-launch",
  "alpheus-paint",
@@ -166,6 +167,13 @@ dependencies = [
  "unicode-normalization",
  "unicode-width",
  "xkeysym",
+]
+
+[[package]]
+name = "alpheus-displays"
+version = "0.4.11"
+dependencies = [
+ "alpheus-common",
 ]
 
 [[package]]

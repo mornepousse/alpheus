@@ -22,6 +22,7 @@ alpheus-sources = { path = "crates/alpheus-sources" }
 alpheus-sources-dbus = { path = "crates/alpheus-sources-dbus" }
 alpheus-session-bus = { path = "crates/alpheus-session-bus" }
 alpheus-bar = { path = "crates/alpheus-bar" }
+alpheus-displays = { path = "crates/alpheus-displays" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"
