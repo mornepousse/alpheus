@@ -9,6 +9,7 @@
 
 use alpheus_bar::segments::PAUSE;
 use alpheus_bar::session::POWER;
+pub use alpheus_config::config::minutes_text;
 use alpheus_config::config::{TimerConfig, TimerIdle};
 use alpheus_vocab::vocab::{Incoming, Urgency};
 use shutdown::Shutdown;
@@ -536,12 +537,6 @@ fn num(s: &str) -> Option<u64> {
         return None;
     }
     s.parse().ok()
-}
-
-/// A number of minutes as the chip writes it: `25m`, `1h05`.
-pub fn minutes_text(minutes: u64) -> String {
-    // `{:02}` pads to two digits, so five minutes past the hour reads `05`.
-    if minutes < 60 { format!("{minutes}m") } else { format!("{}h{:02}", minutes / 60, minutes % 60) }
 }
 
 /// Seconds as a clock: `24:13`, `0:05`, `1:02:03`.
