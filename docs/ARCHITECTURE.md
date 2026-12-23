@@ -642,7 +642,7 @@ checked". Their figures only go down.
 | [On-screen display](features/osd.md) | `crates/alpheus-status/src/osd/` | `features/osd/` |
 | [Portal](features/network.md) | `crates/alpheus-notify/src/portal/` | `features/portal/` |
 | [Power menu](features/power.md) | `crates/alpheus-popups/src/power/`, `crates/alpheus-sources-dbus/src/dbus/power.rs` | `features/power/` |
-| [Privacy](features/privacy.md) | `crates/alpheus-status/src/privacy/`, `crates/alpheus-sources/src/pipewire/` | `features/privacy/` |
+| [Privacy](features/privacy.md) | `crates/alpheus-status/src/privacy/`, `crates/alpheus-sources/src/sound/pipewire/` | `features/privacy/` |
 | [Quick settings](features/quick-settings.md), Wi-Fi, Bluetooth, VPN | `crates/alpheus-quick/src/` | `features/quick/` |
 | [Resources](features/resources.md) | `crates/alpheus-popups/src/resources/`, `crates/alpheus-sources/src/resources/` | `features/resources/` |
 | [Settings](features/settings.md) | `crates/alpheus-settings/src/settings/` | `features/settings/` |
@@ -698,7 +698,7 @@ each crate's `AGENTS.md` names the files to read first and the tests that guard 
     feature's fault does not end the bar.
 - **`features/`** has one folder per feature, its glue ("Where each feature is").
 - **`sources/`** starts the compositor's session thread through `spawn_source`
-  (`crates/alpheus-sources/src/supervise.rs`: a small-stack thread, a backoff of 1 s doubling to
+  (`crates/alpheus-sources/src/supervise/source.rs`: a small-stack thread, a backoff of 1 s doubling to
   30 s, a `None` sent when the source goes down). The sessions and readers are in the L3 crates.
 - **`watch/`** is the theme's hot reload: one inotify descriptor on the loop, no thread, no timer
   (`the_theme_and_camera_watches_only_read`). **`appearance/`** follows the portal's light or dark
@@ -738,7 +738,7 @@ The daemon is one event loop plus a few threads that block without a timeout:
 | main (the loop) | calloop: Wayland, mail, deadline timers, the socket, inotify, a watched child's pidfd | `main_loop` (`startup/mod.rs`) | always |
 | `guard` | waits for SIGTERM, SIGHUP and SIGINT; asks the loop to stop; forces the exit after 1 s (3 s while alpheus records) | `start_guard` (`startup/mod.rs`) | always |
 | `compositor` | one compositor session, read-only | `sources/mod.rs` (`spawn_source`) | always |
-| `sound` | reads the `pw-dump -m -N -R` child's output | `crates/alpheus-sources/src/sound.rs` (`spawn_source`) | when the sound source is needed |
+| `sound` | reads the `pw-dump -m -N -R` child's output | `crates/alpheus-sources/src/sound/session.rs` (`spawn_source`) | when the sound source is needed |
 | `D-Bus` | the system bus, one connection, blocked on it | `crates/alpheus-sources-dbus/src/dbus/mod.rs` | when a domain is needed |
 | a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `build_app` (`startup/mod.rs`) | always |
 | the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `crates/alpheus-launcher-kit/src/scan/mod.rs` (`SCAN_THREAD`) | one per open, ends after delivering |

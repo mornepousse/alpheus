@@ -81,7 +81,7 @@ scanned; the `[privacy]` keys are still checked when `bar.toml` is read.
 ## How it is built
 
 Five files in `crates/alpheus-daemon/src/features/privacy/`, and the graph in
-`crates/alpheus-sources/src/pipewire/`:
+`crates/alpheus-sources/src/sound/pipewire/`:
 
 - `mod.rs`: the model, pure. `GraphNode` and `GraphLink` are the graph, `capture` turns it into a
   `Capture` (`Indicator`s for the microphone, camera and screen), and `Privacy` merges it with the
