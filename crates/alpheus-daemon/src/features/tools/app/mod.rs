@@ -31,7 +31,6 @@ use crate::features::tools::catalog::{
 use crate::features::tools::diag::{self, Scan, Subnet};
 use crate::features::tools::nav::{Counts, Job, StateJob};
 use crate::features::tools::read::{self, JobEvent};
-use crate::features::wallpaper::{WallpaperConfig, resolve_dir};
 use crate::shell::run::{self, RunContext};
 use crate::startup::Mail;
 use crate::wayland::App;
@@ -44,6 +43,7 @@ use alpheus_common::paths;
 use alpheus_common::scope::has_program;
 use alpheus_config::config::Toggle;
 use alpheus_config::config::{BarConfig, ModuleId, QuickConfig};
+use alpheus_config::wallpaper::{WallpaperConfig, resolve_dir};
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
