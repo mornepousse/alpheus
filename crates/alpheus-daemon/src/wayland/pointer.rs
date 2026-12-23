@@ -312,7 +312,7 @@ impl App {
         // is wider, and a long tooltip must still fit the output.
         let e = app.surfaces[i].scale.max(1);
         let room = crate::features::tray::tooltip_columns(columns, app.fonts.frame(e).extra().0, app.fonts.advance(e));
-        let rows = alpheus_bar::widgets::list::padded(&[crate::features::tray::tooltip_row(&text, room)]);
+        let rows = alpheus_bar::widgets::boxed::padded(&[crate::features::tray::tooltip_row(&text, room)]);
         let (columns, height) = rows.cells();
         let ask = PopupAsk::new(PopupKind::Tooltip, anchor, (columns, height), Input::Tooltip, PopupBody::Tooltip(text));
         app.popup.host_mut().ask_open(OpenAsk::Popup(ask.painted(rows)));

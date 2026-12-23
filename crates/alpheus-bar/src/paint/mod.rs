@@ -23,7 +23,7 @@ pub use crate::paint::background::Background;
 pub use crate::paint::bar_geometry::{BarGeometry, opaque_rects};
 pub use crate::paint::rect::Rect;
 #[cfg(test)]
-use crate::widgets::list::{Boxed, Edge, Graph, Shape, ShapeKind};
+use crate::widgets::boxed::{Boxed, Edge, Graph, Shape, ShapeKind};
 #[cfg(test)]
 use alpheus_common::theme::settings::BarStyle;
 #[cfg(test)]

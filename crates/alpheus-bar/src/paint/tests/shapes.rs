@@ -3,7 +3,7 @@
 use super::super::*;
 use super::support::*;
 use crate::layout::grid::Style;
-use crate::widgets::list::{Shape, ShapeKind};
+use crate::widgets::boxed::{Shape, ShapeKind};
 use alpheus_common::theme::contrast::ratio;
 use alpheus_config::config::DEFAULT_HEIGHT;
 

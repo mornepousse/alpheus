@@ -3,7 +3,7 @@
 
 use super::tests::{PINNED, TOOLS_CFG, every_builtin, launcher, panel_box, render_checked, typed};
 use super::*;
-use alpheus_bar::widgets::list::Edge;
+use alpheus_bar::widgets::boxed::Edge;
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_config::launcher::LauncherConfig;
 

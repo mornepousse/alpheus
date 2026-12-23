@@ -13,7 +13,8 @@ use alpheus_bar::layout::segments::{
     icon_style,
     resources::{HOT, rate},
 };
-use alpheus_bar::widgets::list::{self, Boxed, Graph, Row, Series};
+use alpheus_bar::widgets::boxed::{self, Boxed, Graph, Series};
+use alpheus_bar::widgets::row::{self, Row};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::config::DISKS;
 use alpheus_config::config::{ResourceItem, ResourcesConfig};
@@ -298,7 +299,7 @@ impl ResourcesPopup {
         Self { selected: monitor, monitor }
     }
 
-    /// The rows, `WIDTH` cells wide inside `list::boxed`'s ring: the header, a block per item of
+    /// The rows, `WIDTH` cells wide inside `boxed::boxed`'s ring: the header, a block per item of
     /// `show` (kept whether or not it has a figure, so the size never changes: see docs/decisions.md,
     /// "Every resources item keeps its block in the popup"), and, with the row, a separator and
     /// `Monitor…`. The graphs are set after `boxed`, in its coordinates (it drops the ring's first
@@ -353,11 +354,11 @@ impl ResourcesPopup {
             let mut monitor = Grid::empty(columns);
             let row =
                 Row { icon: None, icon_style: Style::NORMAL, text: "Monitor…", right: "", style: Style::NORMAL, selected: self.selected };
-            list::row(&mut monitor, 1, columns - 1, &row);
+            row::row(&mut monitor, 1, columns - 1, &row);
             rows.push(monitor);
             rows.push(Grid::empty(columns));
         }
-        let mut boxed = list::boxed(&rows, &separators, None);
+        let mut boxed = boxed::boxed(&rows, &separators, None);
         for (i, &(item, index)) in blocks.iter().enumerate() {
             boxed.graphs.push(Graph {
                 row: 2 + BLOCK * i,

@@ -425,6 +425,6 @@ mod tests {
             [super::tooltip_row("Nimbus — 3 new messages", 80), super::tooltip_row(&"Kettle ".repeat(20), 30), super::tooltip_row("", 80)];
         let text: Vec<String> = rows.iter().map(|g| format!("{:?}\n{}", g.text(), g.styles())).collect();
         insta::assert_snapshot!("tooltip_row", text.join("\n"));
-        assert!(alpheus_bar::widgets::list::padded(&rows[1..2]).cells().0 <= 30, "never wider than the output allows, pad cells included");
+        assert!(alpheus_bar::widgets::boxed::padded(&rows[1..2]).cells().0 <= 30, "never wider than the output allows, pad cells included");
     }
 }

@@ -17,7 +17,7 @@ use alpheus_bar::layout::icons::PROFILE;
 use alpheus_bar::layout::segments::glyphs::{BELL, BELL_OFF, BLUETOOTH, KEYBOARD, PLAY};
 #[cfg(test)]
 use alpheus_bar::layout::segments::glyphs::{VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
-use alpheus_bar::widgets::list::{self, Boxed};
+use alpheus_bar::widgets::boxed::{self, Boxed};
 use alpheus_base::width::truncate_title;
 use alpheus_common::backends::Volume;
 #[cfg(test)]
@@ -451,7 +451,7 @@ fn switch(on: bool) -> (&'static str, Style) {
     if on { ("on", Style::ACCENT) } else { ("off", Style::MUTED) }
 }
 
-/// The pill's one row: `width` cells of content, padded like the popups' (`list::padded`).
+/// The pill's one row: `width` cells of content, padded like the popups' (`boxed::padded`).
 pub fn rows(pill: &Pill, width: u16) -> Boxed {
     let mut g = Grid::empty(width);
     // The cells left for the bar or for the sink's name: the glyph and its space, one blank cell
@@ -479,7 +479,7 @@ pub fn rows(pill: &Pill, width: u16) -> Boxed {
         Pill::Layout(name) => text_row(&mut g, KEYBOARD, Style::ACCENT, name, ""),
         Pill::Track(title) => text_row(&mut g, PLAY, Style::ACCENT, title, ""),
     }
-    list::padded(&[g])
+    boxed::padded(&[g])
 }
 
 /// The pill in a log line: fixed words and numbers, never a device name, a profile, a layout or a

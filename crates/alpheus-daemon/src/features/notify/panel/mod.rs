@@ -10,7 +10,9 @@
 use crate::features::notify::bubbles::{DEFAULT_ACTION, clock};
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::{Grid, Style};
-use alpheus_bar::widgets::list::{self, Boxed, Row};
+use alpheus_bar::widgets::boxed::{self, Boxed};
+use alpheus_bar::widgets::list;
+use alpheus_bar::widgets::row::{self, Row};
 use alpheus_notify::notify::{Center, Entry};
 use alpheus_sources::players::Players;
 use alpheus_status::media::{MediaAction, MediaPopup};
@@ -258,7 +260,7 @@ pub fn rows(center: &Center, players: Option<&Players>, p: &Panel, now: Instant,
         divider: None,
         graphs: Vec::new(),
         shapes: Vec::new(),
-        edge: list::Edge::Text,
+        edge: boxed::Edge::Text,
         overlay: Vec::new(),
     };
     for (r, line) in layout(center, players, p).into_iter().enumerate() {
@@ -288,7 +290,7 @@ pub fn rows(center: &Center, players: Option<&Players>, p: &Panel, now: Instant,
 /// A row of text from the first content cell, `right` right-aligned, as a menu row draws it.
 fn plain(g: &mut Grid, text: &str, right: &str, style: Style, selected: bool) {
     let end = g.width();
-    list::row(g, 0, end, &Row { icon: None, icon_style: style, text, right, style, selected });
+    row::row(g, 0, end, &Row { icon: None, icon_style: style, text, right, style, selected });
 }
 
 /// An entry: the glyph, the app and the time, then the summary under the app.
@@ -299,10 +301,10 @@ fn entry_row(g: &mut Grid, e: &Entry, second: bool, selected: bool, today: u32) 
         let line =
             if e.summary.is_empty() { e.body.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or_default() } else { &e.summary };
         let text = format!("  {line}");
-        list::row(g, 0, end, &Row { icon: None, icon_style: Style::NORMAL, text: &text, right: "", style: Style::NORMAL, selected });
+        row::row(g, 0, end, &Row { icon: None, icon_style: Style::NORMAL, text: &text, right: "", style: Style::NORMAL, selected });
     } else {
         let time = clock(e.at, today);
-        list::row(
+        row::row(
             g,
             0,
             end,

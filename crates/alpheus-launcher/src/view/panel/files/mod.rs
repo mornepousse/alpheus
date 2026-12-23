@@ -164,7 +164,7 @@ pub fn preview_cells(l: &Launcher, b: &BoxLayout) -> Option<(u16, u16, u16, u16)
 
 /// `preview_cells` in pixels: (x, y, width, height), given where the rows start (`origin`, the
 /// frame's side and top), a row's height and the pixel edge of each column. The cells are in the
-/// ring's coordinates and `list::boxed` drops the ring, so a cell lies one column and one row
+/// ring's coordinates and `boxed::boxed` drops the ring, so a cell lies one column and one row
 /// before them, lower by the sheet's look's lift as every shape is (`row_y`).
 pub fn preview_area(
     l: &Launcher,

@@ -13,8 +13,9 @@ use alpheus_bar::launch::session::Session;
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
 use alpheus_bar::layout::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use alpheus_bar::layout::segments::glyphs::SHIELD;
+use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_bar::widgets::level::{self, PERCENT_CELLS, volume_glyph};
-use alpheus_bar::widgets::list::{self, Boxed};
+use alpheus_bar::widgets::row;
 use alpheus_bar::widgets::switch::switch;
 use alpheus_common::backends::Volume;
 use alpheus_common::radios::rfkill::Airplane;
@@ -219,11 +220,11 @@ pub(super) fn slider(g: &mut Grid, glyph: char, v: Volume, more: bool, selected:
     }
 }
 
-/// A text row as a menu draws it (`list::row`: the icon in the accent, the label), then `right`
+/// A text row as a menu draws it (`row::row`: the icon in the accent, the label), then `right`
 /// right-aligned one cell from the end in its own style.
 pub(crate) fn text_row(g: &mut Grid, icon: Option<char>, label: &str, right: &str, right_style: Style, selected: bool) {
     let end = g.width();
-    list::row(g, 0, end, &list::Row { icon, icon_style: Style::ACCENT, text: label, right: "", style: Style::NORMAL, selected });
+    row::row(g, 0, end, &row::Row { icon, icon_style: Style::ACCENT, text: label, right: "", style: Style::NORMAL, selected });
     let w = text_width(right);
     if w > 0 {
         g.write(end.saturating_sub(w + 1), end, right, if selected { Style::SELECTED } else { right_style });

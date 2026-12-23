@@ -8,7 +8,7 @@ use crate::view::tests::{
     NOW, app, assert_no_raw_hostile_characters, clip_box, clip_row, draw_in, kill_box, snapshot_with_shapes, tool_text,
 };
 use crate::view::{BoxLayout, Click, GlyphCheck, SEARCH_ICON, fit, hit, launcher_layout, render_with};
-use alpheus_bar::widgets::list::{Boxed, ShapeKind};
+use alpheus_bar::widgets::boxed::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;
 use alpheus_compositor::compositor::Toplevel;
 use alpheus_config::launcher::LauncherConfig;

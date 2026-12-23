@@ -13,7 +13,7 @@
 use crate::notify::{Center, Entry, Rule, Shown, Timeouts};
 use alpheus_bar::input::actions::{Action, substitute};
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
-use alpheus_bar::widgets::list::{self, Boxed};
+use alpheus_bar::widgets::boxed::{self, Boxed};
 use alpheus_base::clock::{DAY_MINUTES, SHORT_MONTHS, civil_from_days};
 use alpheus_base::width::truncate_title;
 use alpheus_common::launcher_ipc::CenterAsk;
@@ -29,7 +29,7 @@ pub const BODY_LINES: usize = 3;
 pub const DEFAULT_ACTION: &str = "default";
 
 /// One bubble: its notification (id and revision: a late click on a replaced one does nothing) and
-/// its rows, padded like the popups' (`list::padded`).
+/// its rows, padded like the popups' (`boxed::padded`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BubbleBox {
     pub id: u32,
@@ -92,7 +92,7 @@ fn bubble(shown: &Shown, width: u16, now: u32) -> BubbleBox {
         g.write(0, width, &line, Style::NORMAL);
         rows.push(g);
     }
-    BubbleBox { id: e.id, revision: e.revision, boxed: list::padded(&rows), critical: shown.critical }
+    BubbleBox { id: e.id, revision: e.revision, boxed: boxed::padded(&rows), critical: shown.critical }
 }
 
 /// The stack as drawn, top to bottom, in the order given (`Center::bubbles`), the times as seen at

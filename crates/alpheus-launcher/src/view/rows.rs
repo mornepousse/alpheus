@@ -66,12 +66,12 @@ pub(super) fn tool_row(l: &Launcher, b: &BoxLayout, g: &mut Grid, i: usize, grou
     let icon = if grouped { row.icon.map(|_| ' ') } else { row.icon };
     if t.asking(row.id) {
         let text = t.question_text(row);
-        list::row(g, start, end, &Row { icon, icon_style, text: &text, right: "", style: Style::URGENT, selected });
+        row::row(g, start, end, &Row { icon, icon_style, text: &text, right: "", style: Style::URGENT, selected });
         return;
     }
     match &row.trail {
         Trail::Category(category) => {
-            list::row(g, start, end, &Row { icon, icon_style, text: &row.text, right: category, style: Style::NORMAL, selected });
+            row::row(g, start, end, &Row { icon, icon_style, text: &row.text, right: category, style: Style::NORMAL, selected });
         }
         Trail::None | Trail::Chevron | Trail::Switch(_) => {
             let right = if row.trail == Trail::Chevron { "›" } else { "" };
@@ -87,7 +87,7 @@ pub(super) fn tool_row(l: &Launcher, b: &BoxLayout, g: &mut Grid, i: usize, grou
                 }
                 _ => (None, row.text.clone()),
             };
-            list::row(g, start, end, &Row { icon, icon_style, text: &shown, right, style: Style::NORMAL, selected });
+            row::row(g, start, end, &Row { icon, icon_style, text: &shown, right, style: Style::NORMAL, selected });
             if let Some((text, style)) = switch {
                 g.write(end.saturating_sub(text_width(text) + 1), end, text, style);
             }

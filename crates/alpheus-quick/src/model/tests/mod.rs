@@ -8,7 +8,7 @@ use alpheus_bar::layout::grid::{Grid, Tint};
 use alpheus_bar::layout::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use alpheus_bar::layout::segments::glyphs::VOLUME_MEDIUM;
 use alpheus_bar::layout::segments::glyphs::{BELL, BLUETOOTH_CONNECTED};
-use alpheus_bar::widgets::list::Boxed;
+use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_common::backends::Volume;
 use alpheus_common::dnd_choices::DndChoice;
 use alpheus_config::config::ToggleConfig;

@@ -8,7 +8,7 @@ use crate::pad::marks::{Mark, line_around, mark_of};
 use crate::pad::model::{Notes, Refusal};
 use crate::pad::tabs::{self, READ_ONLY_NAME, Row, Tabs, name_of};
 use alpheus_bar::layout::grid::{Grid, Hue, Style, truncate};
-use alpheus_bar::widgets::list::{self, Boxed};
+use alpheus_bar::widgets::boxed::{self, Boxed};
 
 pub const COLUMNS: u16 = 60;
 pub const TEXT_ROWS: u16 = 14;
@@ -188,7 +188,7 @@ pub fn render(n: &Notes, b: &NotesLayout, tabs: &Tabs) -> Boxed {
             g.write(TEXT_LEFT, end, help, Style::MUTED);
         }
     });
-    list::boxed(&rows, &[2, usize::from(b.text_top + b.text_rows)], None)
+    boxed::boxed(&rows, &[2, usize::from(b.text_top + b.text_rows)], None)
 }
 
 /// The style of the rows of the logical line holding byte `at`: its mark's, so every wrapped row of

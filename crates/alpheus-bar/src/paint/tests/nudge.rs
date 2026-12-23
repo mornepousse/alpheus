@@ -4,7 +4,7 @@
 use super::super::*;
 use super::support::*;
 use crate::layout::grid::Style;
-use crate::widgets::list::{Shape, ShapeKind};
+use crate::widgets::boxed::{Shape, ShapeKind};
 use alpheus_config::config::DEFAULT_HEIGHT;
 
 /// `b` painted with `distinct()` roles at `scale`, in a box of its cells plus the frame.

@@ -6,7 +6,8 @@ use crate::matching::{Mode, Source};
 use crate::model::{Launcher, Origin};
 use crate::tools::{RowId, ToolsState, Trail};
 use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width, truncate};
-use alpheus_bar::widgets::list::{self, Boxed, Edge, Row, Shape, ShapeKind};
+use alpheus_bar::widgets::boxed::{self, Boxed, Edge, Shape, ShapeKind};
+use alpheus_bar::widgets::row::{self, Row};
 use alpheus_compositor::compositor::Toplevel;
 use alpheus_paint::frame::FrameInk;
 use alpheus_paint::overlay::{box_size, cell_and_eighth_under_fitted};
@@ -200,7 +201,7 @@ pub fn render_with(l: &Launcher, b: &BoxLayout, glyphs: &mut dyn GlyphCheck) -> 
         let top = usize::from(b.list_top);
         panel::level_detail(l, entry, card, (top, usize::from(b.list_rows)), &mut rows, &mut shapes);
     }
-    let mut boxed = list::boxed(&rows, &[], (b.preview_columns > 0).then(|| b.pane_end()));
+    let mut boxed = boxed::boxed(&rows, &[], (b.preview_columns > 0).then(|| b.pane_end()));
     boxed.shapes = shapes;
     boxed.edge = edge(l);
     boxed
@@ -212,7 +213,7 @@ fn list_pane(b: &BoxLayout, end: u16) -> BoxLayout {
     BoxLayout { preview_columns: b.columns.saturating_sub(end + TOOLS_INSET + 2), ..*b }
 }
 
-/// A shape over cells given in the ring's coordinates, as every row is built: `list::boxed` drops
+/// A shape over cells given in the ring's coordinates, as every row is built: `boxed::boxed` drops
 /// the ring, the shape follows it.
 fn ring_shape(row: usize, col: u16, width: u16, rows: u16, kind: ShapeKind) -> Shape {
     Shape { row: row.saturating_sub(1), col: col.saturating_sub(1), width, rows, kind, glyph: None, nudge: (0, 0) }
@@ -279,7 +280,7 @@ fn tools_chip(l: &Launcher, b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>
     panel::field(b, g, shapes, y, &field, look);
 }
 
-/// What `l`'s box has at its edges (`list::Edge`): shapes, in every mode: the command panel's chips,
+/// What `l`'s box has at its edges (`boxed::Edge`): shapes, in every mode: the command panel's chips,
 /// bands and card, and the Tools list's search chip on its first row and capsules on its last (so
 /// Mod+Space's `/` jump keeps the frame its box was sized with, whichever of the two draws it).
 pub fn edge(_l: &Launcher) -> Edge {

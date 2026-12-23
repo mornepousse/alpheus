@@ -8,7 +8,9 @@
 use alpheus_bar::launch::confirm::{self, Activation};
 use alpheus_bar::launch::session::{self, Session};
 use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width};
-use alpheus_bar::widgets::list::{self, Boxed, Row, Shape, ShapeKind};
+use alpheus_bar::widgets::boxed::{self, Boxed, Shape, ShapeKind};
+use alpheus_bar::widgets::list;
+use alpheus_bar::widgets::row::{self, Row};
 use alpheus_config::config::BarConfig;
 use alpheus_surface::keys::{KEY_1, KEY_9, Key, Mods};
 use std::borrow::Cow;
@@ -377,7 +379,7 @@ impl Power {
         1 + text + 1 + CAPSULE + 1
     }
 
-    /// The rows, `width()` cells wide, drawn inside `list::boxed`'s ring as the tray menus are: the
+    /// The rows, `width()` cells wide, drawn inside `boxed::boxed`'s ring as the tray menus are: the
     /// glyph in the accent then the label; the selection on a band; the row asking, its question
     /// in the warning colour instead, with no band, as the row counting down its countdown line.
     /// Rows 1 to 9 end with their digit, dim, in a
@@ -411,7 +413,7 @@ impl Power {
                         style: Style::NORMAL,
                         selected: self.selected == Some(i),
                     };
-                    list::row(&mut g, 1, band_end, &row);
+                    row::row(&mut g, 1, band_end, &row);
                 }
             }
             // `char::from_digit` gives Some for 1 to 9, the rows that have a digit.
@@ -431,7 +433,7 @@ impl Power {
             out.push(g);
         }
         out.push(Grid::empty(columns));
-        let mut b = list::boxed(&out, &[], None);
+        let mut b = boxed::boxed(&out, &[], None);
         b.shapes = shapes;
         b
     }

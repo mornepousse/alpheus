@@ -17,7 +17,9 @@
 //! See: docs/features/tray.md ("Menus"), docs/decisions.md ("A submenu opens in the same popup").
 
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
-use alpheus_bar::widgets::list::{self, Boxed, Row};
+use alpheus_bar::widgets::boxed::{self, Boxed};
+use alpheus_bar::widgets::list;
+use alpheus_bar::widgets::row::{self, Row};
 use alpheus_session_bus::session_bus::codec::{Layout, MenuNode, Toggle};
 use alpheus_surface::keys::Key;
 
@@ -299,7 +301,7 @@ impl Menu {
     }
 
     /// Box size in cells for the current level, within the output's cells, counting the one-cell ring
-    /// (a row each side, a column each side) that `render` hands to `list::boxed` and the painter's pixel
+    /// (a row each side, a column each side) that `render` hands to `boxed::boxed` and the painter's pixel
     /// frame replaces.
     pub(crate) fn size(&self, layout: &Layout, max_columns: u16, max_rows: u16) -> (u16, u16) {
         let entries = self.entries(layout);
@@ -342,7 +344,7 @@ impl Menu {
     }
 
     /// The menu as a boxed surface of `columns` × `rows` cells (`size`'s, a one-cell ring included,
-    /// which `list::boxed` drops: the painter draws the frame in pixels). In it: a `◂ parent` header
+    /// which `boxed::boxed` drops: the painter draws the frame in pixels). In it: a `◂ parent` header
     /// row below a submenu's top (MUTED), entries (toggle column ✓ / ● when any entry of the level has
     /// a toggle and its state is 1; label NORMAL or MUTED when disabled; "▸" right for submenus;
     /// separators drawn as lines; selection SELECTED, toggles ACCENT2), and at the right end of the first and last
@@ -361,7 +363,7 @@ impl Menu {
             let mut g = Grid::empty(columns);
             let parent = layout.node(self.level().parent).map_or("", MenuNode::label);
             let row = Row { icon: Some(BACK), icon_style: Style::MUTED, text: parent, right: "", style: Style::MUTED, selected: false };
-            list::row(&mut g, 1, columns.saturating_sub(1), &row);
+            row::row(&mut g, 1, columns.saturating_sub(1), &row);
             out.push(g);
         }
         // The rows carrying the scroll marks: the first / last entry row shown (a separator line
@@ -408,7 +410,7 @@ impl Menu {
                 None
             };
             let end = columns.saturating_sub(1 + u16::from(mark.is_some()));
-            list::row(&mut g, 1, end, &row);
+            row::row(&mut g, 1, end, &row);
             if let Some(m) = mark {
                 marks.push((out.len(), m));
             }
@@ -420,7 +422,7 @@ impl Menu {
             put_mark(&mut out, row, columns, mark);
         }
         out.push(Grid::empty(columns));
-        list::boxed(&out, &separators, None)
+        boxed::boxed(&out, &separators, None)
     }
 }
 

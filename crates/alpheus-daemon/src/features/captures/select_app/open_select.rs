@@ -8,7 +8,7 @@ use super::super::model::select::{SelInput, SelState, Selection, label_origin};
 use super::{BORDER, SelectClose, SelectOut, lay_over, paint_dim};
 use crate::wayland::{Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
-use alpheus_bar::widgets::list;
+use alpheus_bar::widgets::boxed;
 use alpheus_base::log::write as log;
 use alpheus_captures::model::Rect;
 use alpheus_common::theme::Roles;
@@ -186,7 +186,7 @@ fn paint_card(card: &mut Vec<u8>, fonts: &mut Fonts, roles: &Roles, text: &str, 
     let columns = text_width(text) + 2;
     let mut grid = Grid::empty(text_width(text));
     grid.write(0, text_width(text), text, Style::NORMAL);
-    let boxed = list::padded(&[grid]);
+    let boxed = boxed::padded(&[grid]);
     let scale = e as i32;
     let advance = fonts.advance(scale);
     let frame = fonts.frame(scale);

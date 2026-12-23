@@ -2,7 +2,7 @@
 
 use super::super::*;
 use super::support::*;
-use crate::widgets::list::Series;
+use crate::widgets::boxed::Series;
 
 const BG: Rgb = Rgb(10, 20, 30);
 

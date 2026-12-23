@@ -10,7 +10,7 @@ use super::{PowerOffRun, TimerApp, shutdown_tick, timer_tick, unix_ms};
 use crate::wayland::App;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::input::popup_pointer::PopupPointer;
-use alpheus_bar::widgets::list::Boxed;
+use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::log::write as log;
 use alpheus_base::state_file;
 use alpheus_common::exec::Watched;

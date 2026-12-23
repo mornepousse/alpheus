@@ -9,7 +9,7 @@
 //! See: docs/features/osd.md and docs/decisions.md ("Brightness is shown on request, read once").
 
 use alpheus_bar::state::msg::Msg;
-use alpheus_bar::widgets::list::Boxed;
+use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{OsdVerb, Request};
 use alpheus_config::config::{BarConfig, ModuleId, OsdKind};

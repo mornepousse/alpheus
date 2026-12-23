@@ -65,7 +65,7 @@ impl PrivacyApp {
     }
 
     /// The popup's rows.
-    pub(crate) fn render(&self) -> alpheus_bar::widgets::list::Boxed {
+    pub(crate) fn render(&self) -> alpheus_bar::widgets::boxed::Boxed {
         self.machine.render()
     }
 

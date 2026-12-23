@@ -11,7 +11,8 @@ use crate::tools::Binds;
 use crate::tools::{Label, PanelRow, window};
 use crate::tools::{RowId, ToolsState};
 use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width, truncate};
-use alpheus_bar::widgets::list::{self, Boxed, EIGHTHS, Shape, ShapeKind, wrap};
+use alpheus_bar::widgets::boxed::{self, Boxed, Shape, ShapeKind};
+use alpheus_bar::widgets::list::{EIGHTHS, wrap};
 use std::borrow::Cow;
 
 const HINTS: [Hint; 3] = [(&["Tab"], "Group"), (&[], "type to search"), (&["Esc"], "Back")];
@@ -149,7 +150,7 @@ pub(super) fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
             }
         }
     }
-    let mut boxed = list::boxed(&grid, &[g.line, rows.saturating_sub(3)], None);
+    let mut boxed = boxed::boxed(&grid, &[g.line, rows.saturating_sub(3)], None);
     boxed.shapes = shapes;
     boxed
 }

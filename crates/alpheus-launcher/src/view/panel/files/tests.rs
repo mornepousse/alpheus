@@ -328,8 +328,8 @@ fn a_thumbnail_preview_snapshot() {
 
 /// Where the card's shape is painted, in pixels, for 8 px columns, 16 px rows and a 10 px origin:
 /// what the painter does with a `Shape` (`row_y`: the slot's top, moved by the nudge in eighths).
-fn card_pixels(rows: &alpheus_bar::widgets::list::Boxed) -> (u32, u32, u32, u32) {
-    let sh = rows.shapes.iter().find(|s| s.kind == alpheus_bar::widgets::list::ShapeKind::Card).expect("a card");
+fn card_pixels(rows: &alpheus_bar::widgets::boxed::Boxed) -> (u32, u32, u32, u32) {
+    let sh = rows.shapes.iter().find(|s| s.kind == alpheus_bar::widgets::boxed::ShapeKind::Card).expect("a card");
     let y = |slot: usize, nudge: i16| {
         (10 + slot as i64 * 16 + (i64::from(nudge) * 16).div_euclid(i64::from(alpheus_bar::widgets::list::EIGHTHS))) as u32
     };

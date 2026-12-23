@@ -13,7 +13,7 @@ use crate::view::rows::category_hue;
 use crate::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
 use crate::view::{Hint, Origin, TOOLS_PLACEHOLDER};
 use alpheus_bar::layout::grid::{Grid, Style, Tint};
-use alpheus_bar::widgets::list::Shape;
+use alpheus_bar::widgets::boxed::Shape;
 use std::borrow::Cow;
 
 const HOME_HINTS: [Hint; 5] = [(&["⏎"], "Run"), (&["→"], "Options"), (&["Tab"], "Category"), (&["a-z"], "Quick key"), (&["Esc"], "Close")];

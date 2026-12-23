@@ -11,7 +11,7 @@
 
 use crate::shell::popup::PopupClose;
 use alpheus_bar::input::popup_pointer::PopupPointer;
-use alpheus_bar::widgets::list::Boxed;
+use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::log::write as log;
 use alpheus_popups::calendar::Calendar;
 use alpheus_surface::keys::Key;
@@ -47,7 +47,7 @@ impl CalendarApp {
             return Out::Close(PopupClose::OutsideClick);
         }
         let calendar = make();
-        let rows = alpheus_bar::widgets::list::padded(&calendar.render());
+        let rows = alpheus_bar::widgets::boxed::padded(&calendar.render());
         self.shown = Some(calendar);
         Out::Open { anchor, rows }
     }
@@ -79,7 +79,7 @@ impl CalendarApp {
             return Out::Nothing;
         }
         log(&format!("calendar shows {}", c.month_text()));
-        Out::Repaint(alpheus_bar::widgets::list::padded(&c.render()))
+        Out::Repaint(alpheus_bar::widgets::boxed::padded(&c.render()))
     }
 
     /// The host opened the calendar (answered `Opened`).

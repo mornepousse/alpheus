@@ -6,7 +6,7 @@
 //!   lights it")
 
 use alpheus_bar::layout::grid::{Grid, Hue, Style, text_width};
-use alpheus_bar::widgets::list::{self, Boxed};
+use alpheus_bar::widgets::boxed::{self, Boxed};
 #[cfg(test)]
 use alpheus_compositor::compositor::hypr::CAST_HOLD;
 use std::borrow::Cow;
@@ -325,7 +325,7 @@ pub trait RenderPopup {
 }
 
 impl RenderPopup for Privacy {
-    /// The popup, drawn inside `list::boxed`'s ring as the power menu is. It has
+    /// The popup, drawn inside `boxed::boxed`'s ring as the power menu is. It has
     /// one heading per shown indicator in the module's order, with its glyph in its hue (the
     /// microphone dim while the default source is muted, as in the bar), then each app indented
     /// 4 cells, or `(unnamed)`. It is as wide as its longest row plus a blank cell on each side, at
@@ -355,7 +355,7 @@ impl RenderPopup for Privacy {
         for line in &lines {
             longest = longest.max(row_width(line));
         }
-        // The rows are built inside a ring of one blank cell, which `list::boxed` removes.
+        // The rows are built inside a ring of one blank cell, which `boxed::boxed` removes.
         let columns = longest.saturating_add(2).min(POPUP_WIDTH) + 2;
         let mut out = vec![Grid::empty(columns)];
         for (glyph, text) in &lines {
@@ -368,7 +368,7 @@ impl RenderPopup for Privacy {
             out.push(g);
         }
         out.push(Grid::empty(columns));
-        list::boxed(&out, &[], None)
+        boxed::boxed(&out, &[], None)
     }
 }
 

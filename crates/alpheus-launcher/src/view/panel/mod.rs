@@ -9,7 +9,8 @@ use super::{BoxLayout, Click, LETTER_CELLS, SEARCH_ICON, TOOLS_INSET, blank, cap
 use crate::model::Launcher;
 use crate::tools::panel_page;
 use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width, truncate, truncate_middle};
-use alpheus_bar::widgets::list::{self, Boxed, EIGHTHS, Shape, ShapeKind, tail, wrap};
+use alpheus_bar::widgets::boxed::{self, Boxed, Shape, ShapeKind};
+use alpheus_bar::widgets::list::{EIGHTHS, tail, wrap};
 use alpheus_common::launcher_ipc::wipe;
 use std::borrow::Cow;
 
@@ -187,7 +188,7 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
             }
         }
     }
-    let mut boxed = list::boxed(&grid, &[g.line, rows.saturating_sub(3)], None);
+    let mut boxed = boxed::boxed(&grid, &[g.line, rows.saturating_sub(3)], None);
     // A shape moves with the rows it covers; the card's own lie on the overlay's rows, and the
     // card's bottom stays on the pane's, so the card takes the half row the lift gives back.
     let nudge = |row: usize| boxed.rows.get(row).map_or(0, Grid::nudge);

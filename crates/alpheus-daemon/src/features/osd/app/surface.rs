@@ -15,7 +15,7 @@
 use super::{OsdApp, Place, place};
 use crate::features::notify::focused_output;
 use crate::wayland::{App, pick_buffer};
-use alpheus_bar::widgets::list::Boxed;
+use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::log::write as log;
 use alpheus_common::theme::Roles;
 use alpheus_notify::notify::{bubble_holds, bubble_start_scale};

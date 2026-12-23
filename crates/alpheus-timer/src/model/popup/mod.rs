@@ -12,7 +12,9 @@ use crate::model::{Change, Lengths, MINUTE_MS, Phase, Timer as Model, clock_text
 use alpheus_bar::layout::grid::{Grid, Style};
 use alpheus_bar::layout::icons::{BREAK, STOPWATCH, WORK};
 use alpheus_bar::layout::segments::glyphs::{PAUSE, PLAY, SKIP_NEXT};
-use alpheus_bar::widgets::list::{self, Boxed, Row};
+use alpheus_bar::widgets::boxed::{self, Boxed};
+use alpheus_bar::widgets::list;
+use alpheus_bar::widgets::row::{self, Row};
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::{DONE, TIMER};
 
@@ -242,7 +244,7 @@ impl TimerPopup {
         let (glyph, text, right, style) = status_of(t, l, now);
         // An ordinary status gets the accent colour on its icon; paused and done keep their own.
         let icon_style = if style == Style::NORMAL { Style::ACCENT } else { style };
-        list::row(&mut status, 1, columns - 1, &Row { icon: Some(glyph), icon_style, text: &text, right: &right, style, selected: false });
+        row::row(&mut status, 1, columns - 1, &Row { icon: Some(glyph), icon_style, text: &text, right: &right, style, selected: false });
         out.push(status);
         out.push(Grid::empty(columns));
         for (i, &item) in self.shown.iter().enumerate() {
@@ -263,11 +265,11 @@ impl TimerPopup {
                 style: Style::NORMAL,
                 selected: i == self.selected,
             };
-            list::row(&mut g, 1, columns - 1, &row);
+            row::row(&mut g, 1, columns - 1, &row);
             out.push(g);
         }
         out.push(Grid::empty(columns));
-        list::boxed(&out, &[2], None)
+        boxed::boxed(&out, &[2], None)
     }
 }
 

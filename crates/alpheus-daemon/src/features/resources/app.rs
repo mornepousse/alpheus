@@ -10,7 +10,7 @@ use crate::startup::on_message;
 use crate::wayland::App;
 use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_bar::state::msg::Msg;
-use alpheus_bar::widgets::list::Boxed;
+use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::clock::LocalTime;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;

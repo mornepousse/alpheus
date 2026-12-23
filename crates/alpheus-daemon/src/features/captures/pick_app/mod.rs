@@ -17,7 +17,7 @@ use crate::shell::host::OpenAsk;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
-use alpheus_bar::widgets::list;
+use alpheus_bar::widgets::boxed;
 use alpheus_base::log::write as log;
 use alpheus_captures::model::PickAnswer;
 use alpheus_common::theme::{Rgb, Roles};
@@ -436,7 +436,7 @@ fn paint_pointer_overlay(
     let columns = text_width(&text) + 2;
     let mut grid = Grid::empty(text_width(&text));
     grid.write(0, text_width(&text), &text, Style::NORMAL);
-    let boxed = list::padded(&[grid]);
+    let boxed = boxed::padded(&[grid]);
     let scale = e as i32;
     let advance = fonts.advance(scale);
     let frame = fonts.frame(scale);

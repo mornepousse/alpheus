@@ -12,14 +12,15 @@
 use super::{self as media};
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
 use alpheus_bar::layout::segments::glyphs::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
-use alpheus_bar::widgets::list::{self, Boxed};
+use alpheus_bar::widgets::boxed::{self, Boxed};
+use alpheus_bar::widgets::list;
 use alpheus_base::width::truncate_title;
 use alpheus_sources::players::{Player, Players, Status};
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::Control;
 use std::time::{Duration, Instant};
 
-/// Content width in cells (`list::padded` adds one
+/// Content width in cells (`boxed::padded` adds one
 /// blank cell each side).
 pub const WIDTH: u16 = 30;
 /// Added to every tick so it lands just past the second it waits for, never a hair before it (a
@@ -261,7 +262,7 @@ pub fn rows(players: &Players, popup: &MediaPopup, now: Instant, width: u16) -> 
             g
         })
         .collect();
-    let mut boxed = list::padded(&content);
+    let mut boxed = boxed::padded(&content);
     // At most one separator: between the buttons and the players.
     boxed.separators = match lines.iter().position(|l| *l == Line::Separator) {
         Some(i) => vec![i],

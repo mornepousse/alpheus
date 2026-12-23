@@ -732,7 +732,7 @@ fn quick_build(
     sinks: Vec<Sink>,
     headset: Option<Headset>,
     room: u16,
-) -> Option<(Quick, alpheus_bar::widgets::list::Boxed, String)> {
+) -> Option<(Quick, alpheus_bar::widgets::boxed::Boxed, String)> {
     let backlight = backlight_at_open(&app.bar.config.osd);
     let toggles = [toggle_state(&app.bar.config.quick, Toggle::KeepAwake), toggle_state(&app.bar.config.quick, Toggle::NightLight)];
     let live = panel_live(&app.bar, &app.dnd.model(), &app.auto);
