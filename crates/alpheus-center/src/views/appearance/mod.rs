@@ -19,7 +19,7 @@ pub(super) mod preview;
 
 use crate::app::App;
 use crate::app::appearance::{Focus, STYLES, colors_label, mode_label, style_label};
-use crate::app::keymap::Keymap;
+use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;
 use crate::ui::draw::{put, truncate};
 use crate::ui::hit::Target;

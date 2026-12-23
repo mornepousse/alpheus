@@ -17,8 +17,8 @@ use crate::ui::row::Row;
 
 pub(crate) mod shield;
 use crate::app::App;
-use crate::app::keymap::Keymap;
 use crate::app::network::wifi;
+use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;
 use crate::state::intent::command::Command;
 use crate::state::intent::external::External;

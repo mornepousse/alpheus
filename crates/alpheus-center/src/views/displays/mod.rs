@@ -20,7 +20,7 @@ pub mod output;
 
 use crate::app::App;
 use crate::app::displays::night_text;
-use crate::app::keymap::Keymap;
+use crate::input::keymap::Keymap;
 use crate::look::shape::Shape;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;

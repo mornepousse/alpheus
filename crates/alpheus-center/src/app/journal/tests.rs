@@ -3,10 +3,10 @@
 
 use super::*;
 use crate::app::diagnostics::DiagItem;
-use crate::app::keymap::Keymap;
 use crate::backends::BackendError;
 use crate::config::Config;
 use crate::diagnostics::query::Priority;
+use crate::input::keymap::Keymap;
 use crate::look::theme::Theme;
 use ratatui::crossterm::event::{KeyEventKind, KeyEventState};
 

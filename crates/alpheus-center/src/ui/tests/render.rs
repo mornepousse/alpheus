@@ -4,8 +4,8 @@
 //! `ready_app` holds (plus a parsed profiles constant), not a recording.
 
 use crate::app::App;
-use crate::app::keymap::Keymap;
 use crate::app::testing::{app, node, ready_app};
+use crate::input::keymap::Keymap;
 use crate::run::worker::op::Op;
 use crate::run::worker::update::Update;
 use crate::state::tab::Tab;

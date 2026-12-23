@@ -3,9 +3,9 @@
 
 use crate::app::App;
 use crate::app::appearance::tests::{open, to_row};
-use crate::app::keymap::Keymap;
 use crate::app::testing::{app, node, ready_app};
 use crate::config::KeysConfig;
+use crate::input::keymap::Keymap;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
 use crate::state::intent::action::Action;

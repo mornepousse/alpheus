@@ -19,12 +19,12 @@
 
 use super::App;
 use super::diagnostics::DiagItem;
-use super::keymap::Keymap;
 use crate::backends::{Backends, Displays, SessionCommands};
 use crate::config::Config;
 use crate::diagnostics::query::Preset;
 use crate::displays::profiles;
 use crate::exec::SystemExecutor;
+use crate::input::keymap::Keymap;
 use crate::look::theme::Theme;
 use crate::run::tools::newt;
 use crate::run::tools::process_launcher::ProcessLauncher;

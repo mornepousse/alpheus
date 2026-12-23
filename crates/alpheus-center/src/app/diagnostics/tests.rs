@@ -3,12 +3,12 @@
 //! never runs: its answers are the `Update`s the tests hand to the `App`.
 
 use super::*;
-use crate::app::keymap::Keymap;
 use crate::app::testing::ready_app;
 use crate::backends::{Backends, DaemonPoke};
 use crate::config::Config;
 use crate::diagnostics::query::{Preset, Scope};
 use crate::exec::fake::FakeExecutor;
+use crate::input::keymap::Keymap;
 use crate::look::theme::Theme;
 use crate::run::worker;
 use crate::run::worker::update::Update;

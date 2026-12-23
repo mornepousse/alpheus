@@ -1,10 +1,10 @@
 //! Tests of the Sound tab's own behaviour: `m` mutes the focused node.
 
 use super::*;
-use crate::app::keymap::Keymap;
 use crate::app::testing::ready_app;
 use crate::backends::NodeRef;
 use crate::config::KeysConfig;
+use crate::input::keymap::Keymap;
 use crate::run::worker::domain::Domain;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;

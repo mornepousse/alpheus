@@ -12,7 +12,7 @@
 
 use crate::app::App;
 use crate::app::bluetooth::{busy_word, devices};
-use crate::app::keymap::Keymap;
+use crate::input::keymap::Keymap;
 use crate::look::shape::Shape;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;

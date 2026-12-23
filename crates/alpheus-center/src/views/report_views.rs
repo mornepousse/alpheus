@@ -13,8 +13,8 @@
 
 use crate::app::App;
 use crate::app::diagnostics::View;
-use crate::app::keymap::Keymap;
 use crate::app::report_views::wrap_rows;
+use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;
 use crate::state::loadable::Loadable;
 use crate::ui::draw::{put, truncate};

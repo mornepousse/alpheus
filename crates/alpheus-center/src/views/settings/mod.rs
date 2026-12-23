@@ -13,9 +13,9 @@ mod picker;
 pub use picker::app_picker;
 
 use crate::app::App;
-use crate::app::keymap::Keymap;
 use crate::app::report_views::wrap_rows;
 use crate::app::settings::{RowView, SettingItem, TextEdit, TomlView, page_noun};
+use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
