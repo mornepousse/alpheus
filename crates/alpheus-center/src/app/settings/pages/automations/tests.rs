@@ -1,7 +1,8 @@
 use super::super::super::testing::{app, body, set};
 use super::super::super::{SettingItem, SettingsOp};
+use crate::app::App;
 use crate::app::worker::{Op, Request};
-use crate::app::{App, Item};
+use crate::state::item::Item;
 use alpheus_common::settings::keys::Page;
 use alpheus_common::wire::settings::{Origin, SettingsBody};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -93,7 +94,7 @@ fn enter_on_a_field_opens_the_text_box_for_an_exact_value() {
     a.settings.open = Some("auto.night_light");
     focus(&mut a, SettingItem::Entry("auto.night_light", 1));
     key_(&mut a, KeyCode::Enter);
-    let crate::app::Overlay::SettingText(t) = &a.overlay else { panic!("the box opens") };
+    let crate::state::overlay::Overlay::SettingText(t) = &a.overlay else { panic!("the box opens") };
     assert_eq!(t.text, "48.90");
     for _ in 0..5 {
         key_(&mut a, KeyCode::Backspace);

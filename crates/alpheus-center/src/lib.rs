@@ -1,6 +1,6 @@
 //! The `alpheus` crate: the terminal control center (sub-project 1, see docs/SCOPE.md).
 //!
-//! `app` is the state and logic, `ui` the drawing, `look` the colours, the shape and the one
+//! `app` is the `App` and its logic, `state` the plain data every part reads, `ui` the drawing, `look` the colours, the shape and the one
 //! file the Theme tab writes, `run/tools` the hand-over of the terminal to a tool such as
 //! wiremix, and `fuzzy` the search used by the palette and the lists. `exec`, `config`, `backends`,
 //! `diagnostics` and `displays` live in alpheus-common and are re-exported here, so that
@@ -18,4 +18,5 @@ pub mod app;
 pub mod fuzzy;
 pub mod look;
 pub mod run;
+pub mod state;
 pub mod ui;

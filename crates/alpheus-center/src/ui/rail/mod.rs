@@ -17,10 +17,11 @@
 use super::draw::{self, put};
 use super::shape::{self, Ink};
 use super::{HitMap, Target, shortcut_pairs};
-use crate::app::action::Tab;
-use crate::app::{App, Loadable};
+use crate::app::App;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
+use crate::state::loadable::Loadable;
+use crate::state::tab::Tab;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
@@ -166,7 +167,7 @@ fn nav(buf: &mut Buffer, r: Rect, app: &App, hits: &mut HitMap) {
             row,
             row.right() - 2,
             y,
-            crate::app::tab::digit(i).unwrap_or(" "),
+            crate::state::tab_spec::digit(i).unwrap_or(" "),
             Style::default().fg(if active { fg } else { th.ink(th.muted, th.surface, 3.0) }).bg(bg),
         );
         hits.push(row, Target::Tab(*t));

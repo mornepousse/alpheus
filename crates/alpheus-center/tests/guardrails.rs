@@ -477,10 +477,10 @@ fn only_the_real_worker_builds_the_system_backends() {
 #[test]
 fn the_control_center_starts_the_known_tools_only() {
     use alpheus_center::app::App;
-    use alpheus_center::app::action::External;
     use alpheus_center::app::keymap::Keymap;
     use alpheus_center::config::Config;
     use alpheus_center::look::theme::Theme;
+    use alpheus_center::state::intent::external::External;
     use std::time::Instant;
 
     const TOOLS: [&str; 4] = ["wiremix", "nmtui", "bluetui", "nmtui-edit"];

@@ -1,10 +1,15 @@
 //! The Bluetooth tab's items and what Enter sends on a paired device.
 
-use crate::app::action::{Command, External, Tab};
+use crate::app::App;
 use crate::app::testing::ready_app;
 use crate::app::worker::{Op, Request, Update};
-use crate::app::{App, Item, Loadable, ToggleId};
 use crate::backends::BackendError;
+use crate::state::intent::command::Command;
+use crate::state::intent::external::External;
+use crate::state::item::Item;
+use crate::state::item::toggle_id::ToggleId;
+use crate::state::loadable::Loadable;
+use crate::state::tab::Tab;
 use std::time::Instant;
 
 const MOUSE: &str = "00:11:22:33:44:55";

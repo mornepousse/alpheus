@@ -41,7 +41,8 @@ mod tabs;
 pub use hit::{HitMap, Target};
 
 use crate::app::App;
-use crate::app::action::{Action, Tab};
+use crate::state::intent::action::Action;
+use crate::state::tab::Tab;
 use draw::put;
 use home::LocalTime;
 use ratatui::Frame;
@@ -113,7 +114,9 @@ fn tab_bar(buf: &mut Buffer, r: Rect, app: &App, hits: &mut HitMap) {
         Tab::ALL
             .iter()
             .enumerate()
-            .map(|(i, t)| format!(" {} {}{pad}", crate::app::tab::digit(i).unwrap_or("·"), if short { t.short_title() } else { t.title() }))
+            .map(|(i, t)| {
+                format!(" {} {}{pad}", crate::state::tab_spec::digit(i).unwrap_or("·"), if short { t.short_title() } else { t.title() })
+            })
             .collect()
     };
     // The full titles first; the nine of them are wider than a narrow terminal, whose bar then takes the

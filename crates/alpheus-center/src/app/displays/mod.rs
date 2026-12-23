@@ -21,13 +21,16 @@
 //! docs/decisions.md ("The displays are changed by the daemon, and its trial lives there"),
 //! docs/features/control-center.md.
 
+use super::App;
 use super::worker::{Domain, Op};
-use super::{App, Item, Loadable, Overlay};
 use crate::backends::{BResult, BackendError};
 use crate::displays::geometry::{Align, GeoError, Placement, Relation, Screen, deduce, logical_size, resolve};
 use crate::displays::profiles::{self, Profile, from_outputs, placed, plan_profile};
 use crate::displays::wire::{Snapshot, Status, TrialEnd, TrialState};
 use crate::displays::{Mode, Output, Plan, Scale, Step, active_count, short_names};
+use crate::state::item::Item;
+use crate::state::loadable::Loadable;
+use crate::state::overlay::Overlay;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 

@@ -28,11 +28,16 @@ use super::draw::{clear, put, truncate};
 use super::hit::{HitMap, Target};
 use super::rail::plural;
 use super::shape;
-use crate::app::action::{Action, profile_label};
+use crate::app::App;
 use crate::app::keymap::Keymap;
-use crate::app::{App, Item, Loadable, SliderId, ToggleId};
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
+use crate::state::intent::action::Action;
+use crate::state::intent::command::profile_label;
+use crate::state::item::Item;
+use crate::state::item::slider_id::SliderId;
+use crate::state::item::toggle_id::ToggleId;
+use crate::state::loadable::Loadable;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
@@ -287,7 +292,7 @@ fn split(r: Rect, n: u16) -> Vec<Rect> {
 fn split_by_label(r: Rect) -> Vec<Rect> {
     let needs: Vec<u16> = [ToggleId::Wifi, ToggleId::Bluetooth, ToggleId::Dnd, ToggleId::KeepAwake, ToggleId::NightLight]
         .into_iter()
-        .map(|id| (width(crate::app::toggle_label(id)) + 2).max(10))
+        .map(|id| (width(crate::state::item::toggle_id::toggle_label(id)) + 2).max(10))
         .collect();
     let avail = r.width.saturating_sub(4);
     let total: u16 = needs.iter().sum();
@@ -569,7 +574,7 @@ impl TileLook {
         TileLook {
             on,
             unknown,
-            label: crate::app::toggle_label(t.id),
+            label: crate::state::item::toggle_id::toggle_label(t.id),
             word,
             wstyle,
             glyph_style: Style::default().fg(if on { fg } else { th.ink(t.hue, bg, 3.0) }).bg(bg),

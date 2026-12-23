@@ -15,10 +15,15 @@ use super::hit::{HitMap, Target};
 use super::tabs::Row;
 
 pub(super) mod shield;
-use crate::app::action::{Action, Command, External};
+use crate::app::App;
 use crate::app::keymap::Keymap;
 use crate::app::network::wifi;
-use crate::app::{App, Item, Loadable, ToggleId, toggle_label};
+use crate::state::intent::action::Action;
+use crate::state::intent::command::Command;
+use crate::state::intent::external::External;
+use crate::state::item::Item;
+use crate::state::item::toggle_id::{ToggleId, toggle_label};
+use crate::state::loadable::Loadable;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;

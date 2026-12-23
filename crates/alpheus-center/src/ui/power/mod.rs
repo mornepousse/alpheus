@@ -14,9 +14,12 @@
 //! See: docs/features/control-center.md.
 
 use super::tabs::Row;
-use crate::app::action::{Action, Command};
+use crate::app::App;
 use crate::app::keymap::Keymap;
-use crate::app::{App, Item, Loadable};
+use crate::state::intent::action::Action;
+use crate::state::intent::command::Command;
+use crate::state::item::Item;
+use crate::state::loadable::Loadable;
 use alpheus_common::wire::battery::BatteryBody;
 
 /// Adds the Power tab's rows to `rows`: the Battery section, then the buttons (`items`, in order).

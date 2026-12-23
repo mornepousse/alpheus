@@ -3,14 +3,16 @@
 //! The daemon is never reached: its answers are the `Update`s the tests hand to the `App`.
 
 use super::*;
-use crate::app::action::{Command, Tab};
 use crate::app::testing::{ready, ready_app};
 use crate::app::worker::{Domain, Request, Update};
-use crate::app::{Item, Loadable};
 use crate::backends::BackendError;
 use crate::displays::Active;
 use crate::displays::profiles::from_outputs;
 use crate::displays::testing::*;
+use crate::state::intent::command::Command;
+use crate::state::item::Item;
+use crate::state::loadable::Loadable;
+use crate::state::tab::Tab;
 
 fn later(t0: Instant, ms: u64) -> Instant {
     t0 + Duration::from_millis(ms)

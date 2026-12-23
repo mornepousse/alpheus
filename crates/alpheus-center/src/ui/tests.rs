@@ -22,9 +22,14 @@ fn the_selected_tab_sits_on_selection_and_the_title_stays_accent() {
     assert_eq!((cell.fg, cell.bg), (a.theme.fg, a.theme.selection), "a selected tab is on selection");
     assert_ne!(a.theme.selection, a.theme.accent, "the test bites only if the two differ");
 }
-use crate::app::{Asked, Confirm, Loadable, Overlay, Palette, SliderId};
 use crate::backends::PowerAction;
 use crate::config::KeysConfig;
+use crate::state::item::slider_id::SliderId;
+use crate::state::loadable::Loadable;
+use crate::state::overlay::Overlay;
+use crate::state::overlay::asked::Asked;
+use crate::state::overlay::confirm::Confirm;
+use crate::state::overlay::palette::Palette;
 use std::collections::BTreeMap;
 use std::time::Instant;
 
@@ -182,7 +187,7 @@ fn scrolling_keeps_the_focus_visible() {
     assert!(all.contains("Output 29"), "{all}");
     assert!(!all.contains("Output 0 "), "the top of the list has scrolled away");
     assert!(hits.find(Target::Slider { item: 29 }).is_some());
-    assert_eq!(a.items()[29], crate::app::Item::Slider(SliderId::Node(29)));
+    assert_eq!(a.items()[29], crate::state::item::Item::Slider(SliderId::Node(29)));
 }
 
 // ── Displays tab ─────────────────────────────────────────────────

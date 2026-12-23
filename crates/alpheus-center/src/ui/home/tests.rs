@@ -2,12 +2,14 @@
 //! the hints, and the whole screen at 80 by 24 as a snapshot.
 
 use super::*;
-use crate::app::action::{Action, Tab};
 use crate::app::testing::{app, ready_app};
 use crate::app::worker::{Op, Request};
-use crate::app::{Item, SliderId};
 use crate::backends::{Connection, NodeRef};
 use crate::look::shape::Shape;
+use crate::state::intent::action::Action;
+use crate::state::item::Item;
+use crate::state::item::slider_id::SliderId;
+use crate::state::tab::Tab;
 use crate::ui::Chrome;
 use crate::ui::shape::darker;
 use crate::ui::testing::{T, buffer_at, draw, draw_at};
@@ -515,7 +517,7 @@ fn the_durations_list_is_drawn_and_clicked() {
     let r = hits.find(Target::DndChoice(2)).expect("the third row");
     press(&mut a, &hits, r.x + 2, r.y);
     assert_eq!(a.take_requests(), vec![Request::Do(Op::SetDndUntil(alpheus_common::launcher_ipc::DndEnd::For(3600)))]);
-    assert_eq!(a.overlay, crate::app::Overlay::None);
+    assert_eq!(a.overlay, crate::state::overlay::Overlay::None);
 }
 
 /// The keyboard backlight: a second gauge in the brightness card on the dashboard, a row after

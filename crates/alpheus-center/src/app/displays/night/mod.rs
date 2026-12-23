@@ -11,9 +11,10 @@
 //!
 //! See: docs/features/auto.md, docs/features/control-center.md.
 
+use super::super::App;
 use super::super::worker::Op;
-use super::super::{App, Loadable};
 use crate::backends::BResult;
+use crate::state::loadable::Loadable;
 use alpheus_common::launcher_ipc::NightSet;
 use alpheus_common::wire::night::{NightBody, NightState};
 use std::time::Instant;

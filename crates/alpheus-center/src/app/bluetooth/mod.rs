@@ -1,11 +1,11 @@
 //! The Bluetooth tab's items: the Bluetooth switch, the paired devices, and the button that opens
 //! the Bluetooth tool.
 //!
-//! Three things live in `mod.rs` and `action.rs`, each because another place uses it too:
+//! Three things live in `mod.rs` and `state/`, each because another place uses it too:
 //! - the Bluetooth switch (`ToggleId::Bluetooth`, changed by `App::toggle`): Home has the same
 //!   switch (`home::items`);
 //! - the Bluetooth data (`App::data.bluetooth`, read by the worker as `Domain::Bluetooth`): Home
-//!   reads that domain too (its row in `tab.rs`);
+//!   reads that domain too (its row in `state/tab_spec.rs`);
 //! - the opening of the external tool (`Command::Open`, `App::external_argv`): the palette's
 //!   "Pair a device" entry (`palette_entries`) and Sound's mixer button run the same command.
 //!
@@ -19,10 +19,13 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::action::{Command, External};
+use super::App;
 use super::worker::Op;
-use super::{App, Item, ToggleId};
 use crate::backends::BtDevice;
+use crate::state::intent::command::Command;
+use crate::state::intent::external::External;
+use crate::state::item::Item;
+use crate::state::item::toggle_id::ToggleId;
 
 /// The paired devices the tab lists, as `(device, connected)`: connected first, then by name (the
 /// read is already by name, any case: `paired_key`), those that pass the search. None while the adapter is off, the list

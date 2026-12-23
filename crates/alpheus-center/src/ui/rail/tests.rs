@@ -2,11 +2,11 @@
 //! summaries, the fault widths and the keycaps, at several sizes and shapes.
 
 use super::*;
-use crate::app::action::Action;
 use crate::app::appearance::tests::{open, to_row};
 use crate::app::keymap::Keymap;
 use crate::app::testing::{app, node, ready_app};
 use crate::config::KeysConfig;
+use crate::state::intent::action::Action;
 use crate::ui::testing::draw;
 use crate::ui::{Chrome, chrome, render as ui_render};
 use ratatui::Terminal;
@@ -334,7 +334,7 @@ fn rail_fits_every_title() {
     for (i, t) in Tab::ALL.iter().enumerate() {
         let entry: String = rows[usize::from(entry_row(i))].chars().take(usize::from(RAIL_W)).collect();
         let entry = entry.trim_end();
-        let number = crate::app::tab::digit(i).unwrap().to_string();
+        let number = crate::state::tab_spec::digit(i).unwrap().to_string();
         assert!(entry.ends_with(&number), "{t:?} lost its number: {entry:?}");
         let name = entry.trim_end_matches(&number);
         assert!(name.ends_with(' ') && name.trim_end().ends_with(t.title()), "{t:?} touches its number: {entry:?}");

@@ -2,8 +2,8 @@
 //! is merged, and that the spawned thread answers every request. Fake backends, no real tool.
 
 use super::*;
-use crate::app::action::Tab;
 use crate::exec::fake::FakeExecutor;
+use crate::state::tab::Tab;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 

@@ -5,12 +5,15 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::worker::{Domain, Op, Update};
-use super::{ToggleId, toggle_label};
+use crate::app::worker::Domain;
+use crate::app::worker::Op;
+use crate::app::worker::Update;
 use crate::backends::UnitAction;
+use crate::state::item::toggle_id::ToggleId;
+use crate::state::item::toggle_id::toggle_label;
 
 /// The word that starts an action's failure message (`Volume: ...`).
-pub(super) fn op_label(op: &Op) -> String {
+pub(crate) fn op_label(op: &Op) -> String {
     match op {
         Op::SetVolume(..) => "Volume".into(),
         Op::SetDefault(_) => "Default device".into(),
@@ -43,7 +46,7 @@ pub(super) fn op_label(op: &Op) -> String {
 }
 
 /// Domain re-read by an update (none for an action's response).
-pub(super) fn update_domain(u: &Update) -> Option<Domain> {
+pub(crate) fn update_domain(u: &Update) -> Option<Domain> {
     Some(match u {
         Update::Volume(_) => Domain::Volume,
         Update::Brightness(_) => Domain::Brightness,
@@ -68,14 +71,4 @@ pub(super) fn update_domain(u: &Update) -> Option<Domain> {
         Update::Health(_) => Domain::Health,
         Update::Done(..) | Update::SettingsAnswer(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_profile_operation_reads_power_profile() {
-        assert_eq!(op_label(&Op::SetProfile("balanced".into())), "Power profile");
-    }
 }

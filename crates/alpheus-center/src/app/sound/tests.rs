@@ -1,12 +1,13 @@
 //! Tests of the Sound tab's own behaviour: `m` mutes the focused node.
 
 use super::*;
-use crate::app::action::{Action, Tab};
 use crate::app::keymap::Keymap;
 use crate::app::testing::ready_app;
 use crate::app::worker::{Domain, Op, Request};
 use crate::backends::NodeRef;
 use crate::config::KeysConfig;
+use crate::state::intent::action::Action;
+use crate::state::tab::Tab;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::collections::BTreeMap;
 use std::time::Instant;

@@ -18,7 +18,6 @@
 //! docs/decisions.md ("The control center runs a fixed list of commands, and systemctl only to read, or to restart or clear a user unit").
 
 use super::App;
-use super::action::{External, Tab};
 use super::diagnostics::DiagItem;
 use super::keymap::Keymap;
 use super::worker::{self, Domain, Request, Update};
@@ -30,6 +29,8 @@ use crate::exec::SystemExecutor;
 use crate::look::theme::Theme;
 use crate::run::tools::newt;
 use crate::run::tools::process_launcher::ProcessLauncher;
+use crate::state::intent::external::External;
+use crate::state::tab::Tab;
 use crate::ui;
 use alpheus_common::center_control;
 pub use alpheus_common::paths::{config_dir, runtime_dir};

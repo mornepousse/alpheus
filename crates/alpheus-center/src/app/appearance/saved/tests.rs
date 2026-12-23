@@ -4,11 +4,11 @@
 
 use super::super::tests::{open, to_row};
 use super::*;
-use crate::app::action::Action;
 use crate::app::settings::testing::{body, pump, set};
 use crate::backends::Backends;
 use crate::backends::daemon::NOT_RUNNING;
 use crate::backends::settings::FakeSettings;
+use crate::state::intent::action::Action;
 use crate::ui::testing::draw;
 use alpheus_common::temp_path::TempPath;
 use alpheus_common::wire::settings::SettingsBody;

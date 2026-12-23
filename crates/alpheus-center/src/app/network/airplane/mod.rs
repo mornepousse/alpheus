@@ -9,8 +9,9 @@
 //!
 //! See: docs/features/control-center.md.
 
+use crate::app::App;
 use crate::app::worker::Op;
-use crate::app::{App, Loadable};
+use crate::state::loadable::Loadable;
 use alpheus_common::radios::rfkill::Airplane;
 
 impl App {

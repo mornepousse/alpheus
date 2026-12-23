@@ -2,8 +2,9 @@
 //! tab on its page with the cursor on its row.
 
 use super::SettingItem;
-use crate::app::action::Tab;
-use crate::app::{App, Item};
+use crate::app::App;
+use crate::state::item::Item;
+use crate::state::tab::Tab;
 use alpheus_common::settings::keys::{Page, key};
 use std::time::Instant;
 

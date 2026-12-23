@@ -2,11 +2,11 @@
 //! session buttons never depend on it.
 
 use super::*;
-use crate::app::Asked;
 use crate::app::testing::ready_app;
 use crate::app::worker::{Domain, Op, Request, Update, fetch, perform};
 use crate::backends::BackendError;
 use crate::backends::battery::testing::FakeBattery;
+use crate::state::overlay::asked::Asked;
 use alpheus_common::wire::battery::BatteryInfo;
 use std::sync::Arc;
 use std::time::Instant;
@@ -51,7 +51,7 @@ fn the_battery_section_follows_the_daemon() {
 
 #[test]
 fn the_power_tab_reads_the_battery_when_shown_and_never_on_a_period() {
-    use crate::app::action::Tab;
+    use crate::state::tab::Tab;
     assert_eq!(Tab::Power.domains(), &[Domain::Battery]);
     assert_eq!(Tab::Power.refresh(), None);
     let mut a = ready_app();
@@ -62,7 +62,7 @@ fn the_power_tab_reads_the_battery_when_shown_and_never_on_a_period() {
 #[test]
 fn an_update_fills_the_section_and_a_press_asks_the_daemon() {
     let mut a = ready_app();
-    a.go_tab(crate::app::action::Tab::Power, Instant::now());
+    a.go_tab(crate::state::tab::Tab::Power, Instant::now());
     a.take_requests();
     a.on_update(Update::Battery(Ok(info(true, false))), Instant::now());
     assert_eq!(a.focused(), Some(Item::Button(Command::BatteryAsk(true))));
@@ -74,7 +74,7 @@ fn an_update_fills_the_section_and_a_press_asks_the_daemon() {
 fn a_refused_press_shows_the_daemons_words_and_reads_again() {
     let mut a = ready_app();
     let now = Instant::now();
-    a.go_tab(crate::app::action::Tab::Power, now);
+    a.go_tab(crate::state::tab::Tab::Power, now);
     a.take_requests();
     a.on_update(Update::Battery(Ok(info(true, false))), now);
     a.run_command(Command::BatteryAsk(true), now);
@@ -101,8 +101,9 @@ fn the_worker_reads_and_asks_through_the_daemon_client() {
 
 mod rows {
     use super::*;
-    use crate::app::{Confirm, Overlay};
     use crate::backends::{PowerAction, SessionCommands};
+    use crate::state::overlay::Overlay;
+    use crate::state::overlay::confirm::Confirm;
     use alpheus_common::power_menu::{PowerConfig, PowerEntryConfig};
 
     fn entry(name: &str, run: &[&str], confirm: bool) -> PowerEntryConfig {

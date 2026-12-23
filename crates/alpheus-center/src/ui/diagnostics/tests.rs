@@ -3,14 +3,15 @@
 //! a snapshot.
 
 use super::*;
-use crate::app::action::Tab;
 use crate::app::diagnostics::{DiagItem, View};
 use crate::app::testing::{diag_app, ready_app};
 use crate::app::worker::Update;
-use crate::app::{Item, Overlay};
 use crate::backends::UnitAction;
 use crate::diagnostics::query::Scope;
 use crate::diagnostics::units::FailedUnit;
+use crate::state::item::Item;
+use crate::state::overlay::Overlay;
+use crate::state::tab::Tab;
 use crate::ui::testing::{buffer_at, draw};
 use std::time::Instant;
 

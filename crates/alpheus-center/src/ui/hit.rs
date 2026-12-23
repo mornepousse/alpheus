@@ -11,7 +11,7 @@
 //! See: docs/features/control-center.md.
 
 use crate::app::PanelField;
-use crate::app::action::Tab;
+use crate::state::tab::Tab;
 use alpheus_common::settings::keys::Page;
 use alpheus_common::theme::settings::{BarStyle, ModeSetting, ModuleColors};
 use ratatui::layout::Rect;

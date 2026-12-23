@@ -4,10 +4,10 @@
 //! box lines) 3:1. The presets' own data is tested in alpheus-common; this checks what is drawn.
 
 use super::testing::buffer_at;
-use crate::app::action::Tab;
 use crate::app::testing::ready_app;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
+use crate::state::tab::Tab;
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::presets::PRESETS;
 use alpheus_common::theme::{Rgb, Roles};

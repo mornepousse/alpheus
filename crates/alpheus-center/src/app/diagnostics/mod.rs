@@ -22,7 +22,7 @@
 //! See: docs/features/control-center.md.
 
 use super::worker::{DiagRead, DiagResult, Domain, Op, Request};
-use super::{App, Item, Loadable, Overlay, TOAST_TTL, Toast};
+use super::{App, TOAST_TTL};
 use crate::backends::{BResult, BackendError, CheckResult, PokeAnswer, UnitAction};
 use crate::config::Check;
 use crate::diagnostics::crashes::Crash;
@@ -30,6 +30,10 @@ use crate::diagnostics::names::valid_unit;
 use crate::diagnostics::query::{JournalQuery, Preset, Scope};
 use crate::diagnostics::show::Restarts;
 use crate::diagnostics::units::FailedUnit;
+use crate::state::item::Item;
+use crate::state::loadable::Loadable;
+use crate::state::overlay::Overlay;
+use crate::state::toast::Toast;
 use alpheus_common::compositor;
 use alpheus_common::text::clean_line;
 use std::ffi::OsString;
@@ -411,7 +415,7 @@ impl App {
 
     /// F5: everything again, now (not in the journal view, which reads for itself).
     pub fn diagnostics_refresh(&mut self, now: Instant) {
-        if self.tab == super::Tab::Diagnostics && !self.diagnostics_refresh_held() {
+        if self.tab == crate::state::tab::Tab::Diagnostics && !self.diagnostics_refresh_held() {
             self.refresh_tab(now);
             self.diagnostics_reads();
         }
@@ -420,7 +424,7 @@ impl App {
     /// Whether the 5 s refresh is held back: the journal view makes its own reads, and the single
     /// worker thread is never queued behind more than one of them.
     pub(crate) fn diagnostics_refresh_held(&self) -> bool {
-        self.tab == super::Tab::Diagnostics && matches!(self.diag.view, View::Journal(_))
+        self.tab == crate::state::tab::Tab::Diagnostics && matches!(self.diag.view, View::Journal(_))
     }
 
     /// The overview's focusable rows, in the order the view draws them. A section whose tool is
@@ -616,9 +620,9 @@ impl App {
     }
 
     /// The Diag tab's own keys; true when it took the action.
-    pub(crate) fn diagnostics_action(&mut self, a: super::action::Action, now: Instant) -> bool {
-        use super::action::Action;
-        if self.tab != super::Tab::Diagnostics {
+    pub(crate) fn diagnostics_action(&mut self, a: crate::state::intent::action::Action, now: Instant) -> bool {
+        use crate::state::intent::action::Action;
+        if self.tab != crate::state::tab::Tab::Diagnostics {
             return false;
         }
         match a {

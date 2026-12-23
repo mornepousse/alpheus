@@ -2,9 +2,9 @@
 //! cursor move or a chip changes (the preview only), and exactly what Enter writes to `theme.toml`.
 //! Each test uses its own temporary config directory.
 
-use super::super::action::Tab;
 use super::super::testing::*;
 use super::*;
+use crate::state::tab::Tab;
 use alpheus_common::temp_path::TempPath;
 use alpheus_common::theme::Rgb;
 use alpheus_common::theme::presets::preset;

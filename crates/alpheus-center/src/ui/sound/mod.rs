@@ -11,9 +11,11 @@
 //! See: docs/features/control-center.md.
 
 use super::tabs::Row;
-use crate::app::action::Action;
+use crate::app::App;
 use crate::app::keymap::Keymap;
-use crate::app::{App, Item, Loadable};
+use crate::state::intent::action::Action;
+use crate::state::item::Item;
+use crate::state::loadable::Loadable;
 
 /// Adds the Sound tab's rows to `rows`: "Outputs" and "Inputs", each followed by its nodes, and
 /// the mixer button at the end.

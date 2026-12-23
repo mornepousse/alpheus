@@ -1,9 +1,11 @@
 //! The Notifications page as snapshots: its rows with the rules list open, and the rules' picker.
 
-use crate::app::action::Tab;
+use crate::app::App;
 use crate::app::settings::testing::{app, body, set};
 use crate::app::settings::{AppPicker, SettingItem};
-use crate::app::{App, Item, Overlay};
+use crate::state::item::Item;
+use crate::state::overlay::Overlay;
+use crate::state::tab::Tab;
 use crate::ui::testing::draw;
 use alpheus_common::settings::keys::Page;
 use alpheus_common::wire::settings::Origin;

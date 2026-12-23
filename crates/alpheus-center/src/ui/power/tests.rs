@@ -1,7 +1,7 @@
 //! The Power tab's whole screen at 80 by 24, as a snapshot.
 
-use crate::app::action::Tab;
 use crate::app::testing::ready_app;
+use crate::state::tab::Tab;
 use crate::ui::testing::draw;
 use std::time::Instant;
 
@@ -12,7 +12,7 @@ fn the_power_tab_at_80_by_24_matches_its_snapshot() {
     insta::assert_snapshot!("power_tab", draw(&a, 80, 24).0.join("\n"));
 }
 
-use crate::app::Loadable;
+use crate::state::loadable::Loadable;
 use alpheus_common::wire::battery::{BatteryBody, BatteryInfo};
 
 fn limited(one_shot: bool) -> Loadable<BatteryBody> {
@@ -78,7 +78,7 @@ fn the_menus_own_rows_at_80_by_24_match_their_snapshot() {
 #[test]
 fn a_confirming_row_is_asked_by_its_name() {
     let mut a = with_rows();
-    a.run_command(crate::app::action::Command::PowerEntry(1, "Example Wipe".into()), Instant::now());
+    a.run_command(crate::state::intent::command::Command::PowerEntry(1, "Example Wipe".into()), Instant::now());
     let text = draw(&a, 80, 24).0.join("\n");
     assert!(text.contains("Confirmation") && text.contains("Example Wipe?"), "{text}");
 }

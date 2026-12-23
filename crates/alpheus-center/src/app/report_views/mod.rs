@@ -13,12 +13,13 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::action::Action;
+use super::App;
 use super::diagnostics::View;
 use super::worker::{DiagRead, DiagResult, Op, Request};
-use super::{App, Tab};
 use crate::backends::BResult;
 use crate::diagnostics::analyze::Blame;
+use crate::state::intent::action::Action;
+use crate::state::tab::Tab;
 use alpheus_common::text::clean_line;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::text::Span;

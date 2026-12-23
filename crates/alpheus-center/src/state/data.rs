@@ -1,14 +1,17 @@
-//! What a tab holds and what can be focused: the worker's data and the items.
-//!
-//! Never: read or draw anything.
+//! `Data`, what the worker has read.
 
-use super::DiagItem;
-use super::Loadable;
-use super::SettingItem;
-use super::action::Command;
-use super::worker::Update;
-use crate::backends::{AudioStatus, BtDevice, BtStatus, DndState, NetStatus, Profiles, Volume, VpnProfile, WifiNetwork};
+use crate::app::worker::Update;
+use crate::backends::AudioStatus;
+use crate::backends::BtDevice;
+use crate::backends::BtStatus;
+use crate::backends::DndState;
+use crate::backends::NetStatus;
+use crate::backends::Profiles;
+use crate::backends::Volume;
+use crate::backends::VpnProfile;
+use crate::backends::WifiNetwork;
 use crate::displays::Output;
+use crate::state::loadable::Loadable;
 use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::radios::rfkill::Airplane;
 use alpheus_common::wire::battery::BatteryBody;
@@ -79,62 +82,4 @@ impl Data {
         }
         None
     }
-}
-
-/// A slider: the default output's volume, the backlight, or one node of the Sound tab.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum SliderId {
-    Volume,
-    Brightness,
-    /// The keyboard backlight, over the LED's own levels.
-    Kbd,
-    Node(u32),
-}
-
-/// A switch with two states. Wi-Fi is on Home and on the Network tab, Bluetooth on Home and the
-/// Bluetooth tab; Do not disturb, Keep awake and Night light are on Home only (no tab of their own).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ToggleId {
-    Wifi,
-    Bluetooth,
-    Dnd,
-    KeepAwake,
-    /// Shield mode, on the Network tab.
-    Shield,
-    NightLight,
-    /// The Network tab's airplane mode (the three radios, by `rfkill`).
-    Airplane,
-}
-
-/// Focusable element of the current tab (order = display order).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Item {
-    Slider(SliderId),
-    Toggle(ToggleId),
-    Profile,
-    Button(Command),
-    /// Display profile bar (←/→ chooses, Enter applies).
-    DisplayProfiles,
-    /// A display output, by connector.
-    Output(String),
-    /// The Displays tab's night light row (←/→ cycles auto, on, off).
-    NightLight,
-    /// A paired Bluetooth device, by address (Enter connects or disconnects).
-    BtDevice(String),
-    /// A row of the Diag tab's overview.
-    Diag(DiagItem),
-    /// A blocked USB device of the Network tab's Shield section, by the id of the daemon's listing.
-    ShieldDevice(u32),
-    /// A VPN or WireGuard profile of the Network tab, by uuid (Enter brings it up or down).
-    Vpn(String),
-    /// A Wi-Fi network of the Network tab, by its SSID bytes (Enter joins or leaves it).
-    Wifi(Vec<u8>),
-    /// `More…` under the Wi-Fi list: the network tool (`nmtui` by default) in the same window.
-    WifiMore,
-    /// `Share network`: the QR of the connected network, in the terminal's window.
-    WifiShare,
-    /// `Log in…`: the captive portal's page, opened by the daemon.
-    WifiLogin,
-    /// A row of the Settings tab.
-    Setting(SettingItem),
 }

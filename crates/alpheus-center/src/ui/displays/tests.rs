@@ -3,8 +3,8 @@
 //! rest of the tab's drawing is tested in `ui/tests.rs`.
 
 use super::*;
-use crate::app::action::Tab;
 use crate::app::testing::ready_app;
+use crate::state::tab::Tab;
 use crate::ui::testing::draw;
 use alpheus_common::wire::night::NightBody;
 use std::time::Instant;

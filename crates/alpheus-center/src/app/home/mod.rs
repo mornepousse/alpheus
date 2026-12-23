@@ -3,7 +3,7 @@
 //! This tab has no state and no code of its own beyond its list of items. What the items do is
 //! shared code in `mod.rs`: `App::adjust` moves the two sliders, `App::toggle` changes the three
 //! or four switches, and `Command::SetProfile` changes the energy profile. Their data
-//! (`App::data`) is read by the worker, and the tab's row in `tab.rs` says which domains and how
+//! (`App::data`) is read by the worker, and the tab's row in `state/tab_spec.rs` says which domains and how
 //! often.
 //!
 //! Never:
@@ -13,12 +13,16 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::Overlay;
-use super::action::Action;
+use super::App;
 use super::journal::wall_secs;
 use super::worker::Op;
-use super::{App, Item, Loadable, SliderId, ToggleId};
 use crate::backends::DndState;
+use crate::state::intent::action::Action;
+use crate::state::item::Item;
+use crate::state::item::slider_id::SliderId;
+use crate::state::item::toggle_id::ToggleId;
+use crate::state::loadable::Loadable;
+use crate::state::overlay::Overlay;
 use alpheus_common::dnd_choices::{CHOICES, dnd_request, marked};
 use alpheus_common::launcher_ipc::{DndEnd, DndVerb, Request};
 use alpheus_common::local_time::local_hm;

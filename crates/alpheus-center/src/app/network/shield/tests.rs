@@ -2,9 +2,9 @@
 //! the keys on them ask of the worker.
 
 use super::*;
-use crate::app::action::Tab;
 use crate::app::testing::ready_app;
 use crate::app::worker::{Op, Request};
+use crate::state::tab::Tab;
 use alpheus_common::wire::shield::BlockedDevice;
 use std::time::Instant;
 

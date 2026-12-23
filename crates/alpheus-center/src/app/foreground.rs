@@ -8,8 +8,8 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::action::Tab;
 use super::*;
+use crate::state::tab::Tab;
 use std::ffi::OsStr;
 use std::path::Path;
 

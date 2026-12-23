@@ -11,8 +11,11 @@
 //! See: docs/features/control-center.md (Network).
 
 use super::Row;
+use crate::app::App;
 use crate::app::network::shield::visible;
-use crate::app::{App, Item, Loadable, ToggleId};
+use crate::state::item::Item;
+use crate::state::item::toggle_id::ToggleId;
+use crate::state::loadable::Loadable;
 use crate::ui::draw::{put, truncate};
 use crate::ui::hit::{HitMap, Target};
 use alpheus_common::wire::shield::ShieldBody;

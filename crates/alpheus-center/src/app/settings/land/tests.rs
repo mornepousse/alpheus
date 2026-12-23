@@ -1,9 +1,12 @@
 //! The palette lists every setting by its label and lands on its row.
 
 use super::super::testing::{app, body};
-use crate::app::action::{Command, Tab, palette_entries};
 use crate::app::settings::SettingItem;
-use crate::app::{Item, Overlay, Palette};
+use crate::state::intent::command::{Command, palette_entries};
+use crate::state::item::Item;
+use crate::state::overlay::Overlay;
+use crate::state::overlay::palette::Palette;
+use crate::state::tab::Tab;
 use alpheus_common::settings::keys::{KEYS, Page};
 use std::time::Instant;
 

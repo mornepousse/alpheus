@@ -14,14 +14,15 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::action::Action;
+use super::App;
 use super::diagnostics::View;
 use super::worker::{DiagRead, DiagResult, Request};
-use super::{App, Tab};
 use crate::backends::{BResult, JournalRead};
 use crate::diagnostics::journal::Entry;
 use crate::diagnostics::query::{JournalQuery, Preset, Scope};
 use crate::fuzzy;
+use crate::state::intent::action::Action;
+use crate::state::tab::Tab;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::cell::Cell;
 use std::collections::VecDeque;

@@ -1,10 +1,10 @@
 //! The Network tab's items: the Wi-Fi switch and the button that opens the network tool.
 //!
-//! Three things live in `mod.rs` and `action.rs`, each because another place uses it too:
+//! Three things live in `mod.rs` and `state/`, each because another place uses it too:
 //! - the Wi-Fi switch (`ToggleId::Wifi`, changed by `App::toggle`): Home has the same switch
 //!   (`home::items`);
 //! - the network data (`App::data.network`, read by the worker as `Domain::Network`): Home reads
-//!   that domain too (its row in `tab.rs`);
+//!   that domain too (its row in `state/tab_spec.rs`);
 //! - the opening of the external tool (`Command::Open`, `App::external_argv`): the palette's
 //!   "Choose a network" entry (`palette_entries`) and Sound's mixer button run the same command.
 //!
@@ -22,8 +22,11 @@ pub(crate) mod shield;
 mod vpn;
 pub(crate) mod wifi;
 
-use super::action::{Command, External};
-use super::{App, Item, ToggleId};
+use super::App;
+use crate::state::intent::command::Command;
+use crate::state::intent::external::External;
+use crate::state::item::Item;
+use crate::state::item::toggle_id::ToggleId;
 
 /// The focusable items of the Network tab, in the order they are drawn: the airplane switch (when
 /// listed), the Wi-Fi switch, the "Choose a network" button, the VPN profiles (when there are any), the

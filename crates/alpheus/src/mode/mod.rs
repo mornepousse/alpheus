@@ -8,8 +8,8 @@
 //!
 //! See: docs/cli.md (the TTY rule), docs/features/control-center.md.
 
-use alpheus_center::app::action::Tab;
 use alpheus_center::app::run::{Options, parse_options};
+use alpheus_center::state::tab::Tab;
 use alpheus_common::config::terminals::{Terminals, window_argv};
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen, Reply};
 use std::io;

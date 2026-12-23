@@ -3,7 +3,6 @@
 //! never runs: its answers are the `Update`s the tests hand to the `App`.
 
 use super::*;
-use crate::app::action::Tab;
 use crate::app::keymap::Keymap;
 use crate::app::testing::ready_app;
 use crate::app::worker::{self, Update};
@@ -12,6 +11,7 @@ use crate::config::Config;
 use crate::diagnostics::query::{Preset, Scope};
 use crate::exec::fake::FakeExecutor;
 use crate::look::theme::Theme;
+use crate::state::tab::Tab;
 use alpheus_common::temp_path::TempPath;
 use std::io::Read;
 use std::os::unix::net::UnixListener;
@@ -467,10 +467,10 @@ fn diag_results_fill_the_sections() {
 
 mod overview {
     use super::*;
-    use crate::app::Overlay;
     use crate::app::testing::diag_app;
     use crate::diagnostics::crashes::Crash;
     use crate::diagnostics::query::Priority;
+    use crate::state::overlay::Overlay;
     use crate::ui::testing::draw;
     use crate::ui::{HitMap, Target};
     use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};

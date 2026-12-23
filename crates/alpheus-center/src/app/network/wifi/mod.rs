@@ -13,11 +13,13 @@
 //!
 //! See: docs/features/control-center.md.
 
-use crate::app::action::Tab;
+use crate::app::App;
 use crate::app::foreground::Foreground;
 use crate::app::worker::Op;
-use crate::app::{App, Item, Loadable};
 use crate::backends::{Enter, WifiEnterOwned, WifiNetwork};
+use crate::state::item::Item;
+use crate::state::loadable::Loadable;
+use crate::state::tab::Tab;
 use alpheus_common::quick_argv::{WifiEnter, share_argv, wifi_enter_argv};
 use std::time::Instant;
 

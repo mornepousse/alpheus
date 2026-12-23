@@ -1,6 +1,6 @@
 use super::*;
-use alpheus_center::app::action::Tab;
 use alpheus_center::diagnostics::query::Preset;
+use alpheus_center::state::tab::Tab;
 use alpheus_common::config::terminals::Terminals;
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen, Reply};
 

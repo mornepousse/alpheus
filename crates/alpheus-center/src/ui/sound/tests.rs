@@ -1,7 +1,7 @@
 //! The Sound tab's whole screen at 80 by 24, as a snapshot.
 
-use crate::app::action::Tab;
 use crate::app::testing::ready_app;
+use crate::state::tab::Tab;
 use crate::ui::testing::draw;
 use std::time::Instant;
 
@@ -17,7 +17,7 @@ fn the_sound_tab_at_80_by_24_matches_its_snapshot() {
 fn a_muted_input_says_so() {
     let mut a = ready_app();
     a.go_tab(Tab::Sound, Instant::now());
-    a.data.audio = crate::app::Loadable::Ready({
+    a.data.audio = crate::state::loadable::Loadable::Ready({
         let mut s = a.data.audio.ready().unwrap().clone();
         s.sources[0].volume.muted = true;
         s

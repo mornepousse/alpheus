@@ -1,10 +1,12 @@
 //! The Bar page: its lists and its screen, over `FakeSettings`.
 
+use crate::app::App;
 use crate::app::settings::lists::{self, FEATURES};
 use crate::app::settings::testing::{app, body, set};
 use crate::app::settings::{SettingItem, SettingsOp};
 use crate::app::worker::{Op, Request};
-use crate::app::{App, Item, Overlay};
+use crate::state::item::Item;
+use crate::state::overlay::Overlay;
 use crate::ui::testing::draw;
 use alpheus_common::settings::keys::key;
 use alpheus_common::wire::settings::Origin;

@@ -1,11 +1,15 @@
 //! The Settings tab's screens as snapshots: the Bar page in the rail and in the classic layout, a
 //! wide body with the page rail, the text box with a refusal, the restart question, no daemon.
 
-use crate::app::action::Tab;
+use crate::app::App;
 use crate::app::settings::testing::{app, body, set};
 use crate::app::settings::{SettingItem, TextEdit};
-use crate::app::{App, Asked, Confirm, Loadable, Overlay};
 use crate::backends::daemon::{NOT_RUNNING, OLDER};
+use crate::state::loadable::Loadable;
+use crate::state::overlay::Overlay;
+use crate::state::overlay::asked::Asked;
+use crate::state::overlay::confirm::Confirm;
+use crate::state::tab::Tab;
 use crate::ui::testing::draw;
 use alpheus_common::settings::keys::key;
 use alpheus_common::wire::settings::Origin;
@@ -18,7 +22,7 @@ fn bar_app() -> App {
     set(&mut b, "clock.calendar", Origin::Saved, "true", None);
     set(&mut b, "clock.date", Origin::Stale, "\"%x\"", None);
     let mut a = app(b);
-    a.focus = a.items().iter().position(|i| *i == crate::app::Item::Setting(SettingItem::Row("height"))).unwrap();
+    a.focus = a.items().iter().position(|i| *i == crate::state::item::Item::Setting(SettingItem::Row("height"))).unwrap();
     a
 }
 

@@ -1,9 +1,11 @@
 //! The night light row: which items the body gives, what the arrows send, what a refusal does.
 
+use crate::app::App;
 use crate::app::testing::ready_app;
 use crate::app::worker::{Op, Request, Update};
-use crate::app::{App, Item, Loadable};
 use crate::backends::BackendError;
+use crate::state::item::Item;
+use crate::state::loadable::Loadable;
 use alpheus_common::launcher_ipc::NightSet;
 use alpheus_common::wire::night::{NightBody, NightState};
 use std::time::Instant;
@@ -11,7 +13,7 @@ use std::time::Instant;
 fn with(body: Loadable<NightBody>) -> App {
     let mut a = ready_app();
     a.data.night_auto = body;
-    a.go_tab(crate::app::action::Tab::Displays, Instant::now());
+    a.go_tab(crate::state::tab::Tab::Displays, Instant::now());
     a.take_requests();
     a
 }

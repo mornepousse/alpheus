@@ -13,11 +13,13 @@
 use super::draw::{put, truncate};
 use super::hit::{HitMap, Target};
 use super::tabs::Row;
-use crate::app::action::Action;
+use crate::app::App;
 use crate::app::bluetooth::{busy_word, devices};
 use crate::app::keymap::Keymap;
-use crate::app::{App, Item, Loadable};
 use crate::look::shape::Shape;
+use crate::state::intent::action::Action;
+use crate::state::item::Item;
+use crate::state::loadable::Loadable;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};

@@ -18,9 +18,9 @@
 use super::draw::{put, truncate};
 use super::hit::{HitMap, Target};
 use crate::app::App;
-use crate::app::action::Action;
 use crate::app::appearance::{Focus, STYLES, colors_label, mode_label, style_label};
 use crate::app::keymap::Keymap;
+use crate::state::intent::action::Action;
 use alpheus_common::theme::Mode;
 use alpheus_common::theme::settings::{BarStyle, Family, ModeSetting, ModuleColors};
 use ratatui::buffer::Buffer;

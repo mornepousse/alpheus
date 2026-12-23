@@ -1,8 +1,8 @@
 //! The Network tab's whole screen at 80 by 24, as a snapshot.
 
-use crate::app::Loadable;
-use crate::app::action::Tab;
 use crate::app::testing::ready_app;
+use crate::state::loadable::Loadable;
+use crate::state::tab::Tab;
 use crate::ui::testing::draw;
 use alpheus_common::wire::shield::{BlockedDevice, NOT_CONFIGURED, ShieldBody};
 use std::time::Instant;

@@ -1,12 +1,13 @@
 //! Tests of the airplane row: when it is listed, what Space does, and what the worker runs.
 
 use super::*;
-use crate::app::action::Tab;
 use crate::app::testing::ready_app;
 use crate::app::worker::{Domain, Request, Update, fetch, perform};
-use crate::app::{Item, ToggleId};
 use crate::backends::Backends;
 use crate::exec::fake::FakeExecutor;
+use crate::state::item::Item;
+use crate::state::item::toggle_id::ToggleId;
+use crate::state::tab::Tab;
 use alpheus_common::radios::rfkill::Airplane;
 use std::sync::Arc;
 use std::time::Instant;

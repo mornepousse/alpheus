@@ -5,9 +5,10 @@
 use super::super::testing::draw;
 use super::preview::{Block, Run, TITLE, TITLE_MIN, active_span, fit};
 use super::*;
-use crate::app::action::{Action, Tab};
 use crate::app::appearance::tests::open;
 use crate::app::testing::ready_app;
+use crate::state::intent::action::Action;
+use crate::state::tab::Tab;
 use alpheus_common::theme::Rgb;
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::presets::preset;

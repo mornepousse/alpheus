@@ -6,8 +6,10 @@
 //!
 //! See: docs/features/control-center.md.
 
+use crate::app::App;
 use crate::app::worker::Op;
-use crate::app::{App, Item, Loadable};
+use crate::state::item::Item;
+use crate::state::loadable::Loadable;
 
 impl App {
     /// One item per profile, in the order read (active first, then by name).

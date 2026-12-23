@@ -13,10 +13,14 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::action::{Command, External};
+use super::App;
 use super::worker::Op;
-use super::{App, Item, Loadable, SliderId};
 use crate::backends::{AudioNode, NodeRef};
+use crate::state::intent::command::Command;
+use crate::state::intent::external::External;
+use crate::state::item::Item;
+use crate::state::item::slider_id::SliderId;
+use crate::state::loadable::Loadable;
 
 /// The focusable items of the Sound tab, in the order they are drawn: one slider per output that
 /// passes the search, one per input that passes it, then the "Per-app mixer" button.

@@ -1,7 +1,9 @@
 //! What the slider rows show: a slider's value, mute and label, and the audio node behind it.
 
-use super::{App, Loadable, SliderId};
+use super::App;
 use crate::backends::AudioNode;
+use crate::state::item::slider_id::SliderId;
+use crate::state::loadable::Loadable;
 use alpheus_common::radios::kbd_backlight::Kbd;
 
 impl App {

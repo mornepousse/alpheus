@@ -3,9 +3,12 @@
 
 use super::super::testing::*;
 use super::super::worker::{Op, Request};
-use super::super::{Asked, Confirm, SliderId, ToggleId};
 use super::*;
 use crate::backends::{NodeRef, PowerAction};
+use crate::state::item::slider_id::SliderId;
+use crate::state::item::toggle_id::ToggleId;
+use crate::state::overlay::asked::Asked;
+use crate::state::overlay::confirm::Confirm;
 use ratatui::crossterm::event::KeyEventState;
 
 fn press(a: &mut App, code: KeyCode, mods: KeyModifiers) {
@@ -127,7 +130,7 @@ fn confirmation_from_the_keyboard() {
 #[test]
 fn arrow_keys_in_the_confirmation() {
     let mut a = ready_app();
-    a.run_command(crate::app::action::Command::Power(PowerAction::Poweroff), Instant::now());
+    a.run_command(crate::state::intent::command::Command::Power(PowerAction::Poweroff), Instant::now());
     let focus = |a: &App| match a.overlay {
         Overlay::Confirm(ref c) => c.yes_focused,
         _ => panic!("confirmation closed"),
@@ -321,7 +324,7 @@ fn panel_from_the_keyboard() {
 #[test]
 fn mode_search_from_the_keyboard() {
     let mut a = displays_tab();
-    a.data.displays = super::super::Loadable::Ready(crate::app::displays::tests::recorded_outputs());
+    a.data.displays = crate::state::loadable::Loadable::Ready(crate::app::displays::tests::recorded_outputs());
     k(&mut a, KeyCode::Down);
     k(&mut a, KeyCode::Down); // Alpha
     k(&mut a, KeyCode::Enter);

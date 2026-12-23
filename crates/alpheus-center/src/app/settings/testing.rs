@@ -3,11 +3,11 @@
 
 use super::SettingsTab;
 use crate::app::App;
-use crate::app::action::Tab;
 use crate::app::testing::ready_app;
 use crate::app::worker::{self, Request};
 use crate::backends::Backends;
 use crate::backends::settings::FakeSettings;
+use crate::state::tab::Tab;
 use alpheus_common::settings::keys::{KEYS, Key, Widget};
 use alpheus_common::wire::settings::{Origin, Row, SettingsBody};
 use std::sync::Arc;

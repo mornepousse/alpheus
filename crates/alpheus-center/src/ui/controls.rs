@@ -16,11 +16,12 @@
 
 use super::draw::put;
 use super::shape::{self, Ink};
-use crate::app::Loadable;
-use crate::app::action::{Command, External};
 use crate::backends::PowerAction;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
+use crate::state::intent::command::Command;
+use crate::state::intent::external::External;
+use crate::state::loadable::Loadable;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
@@ -284,7 +285,7 @@ mod tests {
 
     #[test]
     fn every_command_row_has_its_glyph() {
-        use crate::app::action::Command::*;
+        use crate::state::intent::command::Command::*;
         for (c, g) in [
             (Power(PowerAction::Lock), "󰌾"),
             (Power(PowerAction::Logout), "󰍃"),
@@ -295,7 +296,7 @@ mod tests {
             (Open(External::Connections), "󰒓"),
             (Open(External::Bluetooth), "󰂯"),
             (ToggleDnd, "󰐕"),
-            (GoTab(crate::app::action::Tab::Home), "󰐕"),
+            (GoTab(crate::state::tab::Tab::Home), "󰐕"),
         ] {
             assert_eq!(command_glyph(&c), g, "{c:?}");
         }

@@ -13,8 +13,8 @@
 //!
 //! See: docs/features/control-center.md ("The default keymap").
 
-use super::action::Action;
 use crate::config::KeysConfig;
+use crate::state::intent::action::Action;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 /// A key with its modifiers, normalized: a character never carries Shift (see `from_event`).
@@ -174,7 +174,7 @@ fn default_keys(a: Action, dvorak: bool) -> Vec<&'static str> {
         Action::Search => vec!["/", "ctrl+f"],
         Action::NextTab => vec!["tab"],
         Action::PrevTab => vec!["shift+tab"],
-        Action::GoTab(t) => super::tab::digit(t.index()).into_iter().collect(),
+        Action::GoTab(t) => crate::state::tab_spec::digit(t.index()).into_iter().collect(),
         Action::Left => vec!["left"],
         Action::Right => vec!["right"],
         Action::Up => vec!["up"],
@@ -292,8 +292,8 @@ impl Keymap {
 
 #[cfg(test)]
 mod tests {
-    use super::super::action::Tab;
     use super::*;
+    use crate::state::tab::Tab;
     use std::collections::BTreeMap;
 
     fn ev(code: KeyCode, mods: KeyModifiers) -> KeyEvent {

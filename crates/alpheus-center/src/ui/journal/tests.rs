@@ -1,13 +1,14 @@
 //! Tests of the journal view's drawing (`ui/journal/mod.rs`): the header, the entries and the picker as
 //! snapshots, the times, and the keys the shortcut bar offers.
 
+use crate::app::App;
 use crate::app::diagnostics::DiagItem;
 use crate::app::testing::diag_app;
 use crate::app::worker::{DiagRead, DiagResult, Request, Update};
-use crate::app::{App, Item};
 use crate::backends::JournalRead;
 use crate::diagnostics::journal::Entry;
 use crate::diagnostics::query::{Preset, Scope};
+use crate::state::item::Item;
 use crate::ui::testing::{T, buffer_at, draw};
 use std::time::Instant;
 
@@ -110,7 +111,7 @@ fn journal_view_hostile_message() {
 fn journal_picker() {
     let mut a = open(Preset::ErrorsThisBoot, sample());
     let t = Instant::now();
-    a.on_key_action(crate::app::action::Action::Search); // not the picker's key: nothing
+    a.on_key_action(crate::state::intent::action::Action::Search); // not the picker's key: nothing
     a.take_requests();
     // Opened by `u`, filled by the worker.
     let press = |a: &mut App, c: char| {

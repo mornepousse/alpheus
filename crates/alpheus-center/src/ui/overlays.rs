@@ -12,8 +12,13 @@
 use super::draw::{centered, clear, put, truncate};
 use super::hit::{HitMap, Target};
 use super::{diagnostics, displays, settings};
-use crate::app::action::{Action, Tab};
-use crate::app::{App, Asked, Confirm, Overlay, Palette};
+use crate::app::App;
+use crate::state::intent::action::Action;
+use crate::state::overlay::Overlay;
+use crate::state::overlay::asked::Asked;
+use crate::state::overlay::confirm::Confirm;
+use crate::state::overlay::palette::Palette;
+use crate::state::tab::Tab;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};

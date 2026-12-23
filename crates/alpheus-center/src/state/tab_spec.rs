@@ -1,6 +1,6 @@
 //! The per-tab facts that are plain data: one `TabSpec` row per `Tab`, in tab order.
 //!
-//! To add a tab: add its `Tab` variant (`action.rs`) and one row here (a test checks there is
+//! To add a tab: add its `Tab` variant (`tab.rs`) and one row here (a test checks there is
 //! exactly one, in variant order), then its own files: `app/<tab>.rs` for its items and keys,
 //! `ui/<tab>.rs` for its rows and shortcut hints. `App::items` (`app/mod.rs`), `ui/tabs.rs` and
 //! `shortcut_pairs` (`ui/mod.rs`) only dispatch to them, one arm per tab.
@@ -12,8 +12,8 @@
 //! See: docs/features/control-center.md,
 //! docs/decisions.md ("The control center reads only the visible tab, and a failed domain waits").
 
-use super::action::Tab;
-use super::worker::Domain;
+use crate::app::worker::Domain;
+use crate::state::tab::Tab;
 use std::time::Duration;
 
 /// What is known about one tab without running anything; see `TABS`.
@@ -152,38 +152,4 @@ pub const TABS: [TabSpec; 9] = [
 pub fn digit(index: usize) -> Option<&'static str> {
     const DIGITS: [&str; 10] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
     DIGITS.get(index).copied()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn one_row_per_tab_in_order() {
-        for (i, spec) in TABS.iter().enumerate() {
-            assert_eq!(spec.tab.index(), i, "{}", spec.title);
-            assert_eq!(Tab::ALL[i], spec.tab);
-        }
-        assert_eq!(Tab::ALL.len(), TABS.len());
-    }
-
-    #[test]
-    fn digits_one_to_nine_then_zero() {
-        for i in 0..TABS.len() {
-            assert_eq!(digit(i), Some(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"][i]));
-        }
-        assert_eq!(digit(9), Some("0"));
-        assert_eq!(digit(10), None);
-        assert_eq!(digit(usize::MAX), None);
-    }
-
-    #[test]
-    fn aliases_are_folded_and_do_not_shadow_a_slug() {
-        for spec in &TABS {
-            for a in spec.aliases {
-                assert_eq!(crate::fuzzy::fold_str(a), *a);
-                assert!(TABS.iter().all(|s| s.slug != *a));
-            }
-        }
-    }
 }

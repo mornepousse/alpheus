@@ -9,7 +9,7 @@
 //! behaviour is tested by calling methods, with no terminal and no worker thread (the fake
 //! backends are for `worker/mod.rs`'s tests).
 //!
-//! This file holds what every tab shares: the data types (`Data`, `Item`, `Overlay`), the focus,
+//! This file holds what every tab shares: the focus (the data types, `Data`, `Item`, `Overlay`, are in `state/`),
 //! the sliders and toggles, the commands, the palette and the rule that decides what is read again
 //! and when (`on_tick`). A tab's own state is in the file of its name (`sound.rs`, `displays.rs`,
 //! ...); keys are in `input.rs`, the mouse in `mouse.rs`.
@@ -25,7 +25,6 @@
 //! See: docs/features/control-center.md,
 //! docs/decisions.md ("The control center reads only the visible tab, and a failed domain waits").
 
-pub mod action;
 pub mod appearance;
 pub mod bluetooth;
 pub mod diagnostics;
@@ -33,10 +32,8 @@ pub mod displays;
 pub mod foreground;
 pub(crate) mod home;
 mod input;
-mod item;
 pub mod journal;
 pub mod keymap;
-mod labels;
 mod mouse;
 pub(crate) mod network;
 mod power;
@@ -44,24 +41,34 @@ pub mod report_views;
 pub mod run;
 pub mod settings;
 mod sound;
-pub mod tab;
 mod updates;
 pub mod worker;
 
 #[cfg(test)]
-use crate::backends::{AudioStatus, BtStatus, NetStatus, Profiles, Volume};
-use crate::backends::{BResult, DndState, NodeRef, PowerAction, SessionCommands, UnitAction, brightness};
+use crate::backends::{AudioStatus, BtStatus, NetStatus, PowerAction, Profiles, Volume};
+use crate::backends::{DndState, NodeRef, SessionCommands, UnitAction, brightness};
 use crate::config::Config;
-use crate::diagnostics::query::Scope;
 #[cfg(test)]
 use crate::displays::Output;
 use crate::fuzzy;
 use crate::look::theme::Theme;
-use action::{Command, External, Tab};
+use crate::state::data::Data;
+use crate::state::intent::command::Command;
+use crate::state::intent::external::External;
+use crate::state::item::Item;
+use crate::state::item::slider_id::SliderId;
+use crate::state::item::toggle_id::{ToggleId, toggle_label};
+use crate::state::loadable::Loadable;
+use crate::state::overlay::Overlay;
+use crate::state::overlay::asked::Asked;
+use crate::state::overlay::confirm::Confirm;
+use crate::state::search::Search;
+use crate::state::status::Status;
+use crate::state::tab::Tab;
+use crate::state::toast::Toast;
 pub use appearance::AppearanceTab;
 pub use diagnostics::{DiagItem, DiagnosticsTab};
 pub use displays::{DisplaysTab, KEEP_DELAY, Keep, Panel, PanelField, PlaceChoice, SaveDialog, Trial};
-pub use item::*;
 use keymap::Keymap;
 use ratatui::layout::Rect;
 pub use settings::{SettingItem, SettingsTab};
@@ -82,166 +89,6 @@ pub const FAILED_RETRY: Duration = Duration::from_secs(15);
 
 /// How many times longer every period is while the terminal is out of focus (`App::on_tick`).
 const UNFOCUSED_FACTOR: u32 = 5;
-
-/// A value the worker may not have read yet: `Loading` before the first answer, `Ready` once read,
-/// `Failed` with the message the tab shows when the read failed.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub enum Loadable<T> {
-    #[default]
-    Loading,
-    Ready(T),
-    Failed(String),
-}
-
-impl<T> Loadable<T> {
-    pub fn ready(&self) -> Option<&T> {
-        match self {
-            Loadable::Ready(v) => Some(v),
-            _ => None,
-        }
-    }
-
-    pub fn is_failed(&self) -> bool {
-        matches!(self, Loadable::Failed(_))
-    }
-
-    pub fn map<U>(&self, f: impl FnOnce(&T) -> U) -> Loadable<U> {
-        match self {
-            Loadable::Loading => Loadable::Loading,
-            Loadable::Ready(v) => Loadable::Ready(f(v)),
-            Loadable::Failed(e) => Loadable::Failed(e.clone()),
-        }
-    }
-}
-
-impl<T> From<BResult<T>> for Loadable<T> {
-    fn from(r: BResult<T>) -> Self {
-        match r {
-            Ok(v) => Loadable::Ready(v),
-            Err(e) => Loadable::Failed(e.to_string()),
-        }
-    }
-}
-
-/// The command palette's state: the text typed and the entry under the cursor.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Palette {
-    pub query: String,
-    pub selected: usize,
-}
-
-/// What a confirmation box asks about: a session action, or one of the power menu's own rows.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Asked {
-    Session(PowerAction),
-    /// A `[[power.entry]]` row, by position in the file.
-    Row(usize),
-    /// A change of the Settings tab that restarts the daemon: the key and value to send on Yes, and
-    /// why it restarts (the daemon's phrase).
-    Setting {
-        key: &'static str,
-        value: String,
-        reason: String,
-    },
-    /// Reset this page of the Settings tab.
-    ResetPage(alpheus_common::settings::keys::Page),
-    /// A reset that restarts the daemon (a key's or a page's), and why (the daemon's phrase).
-    Reset {
-        target: settings::ResetTarget,
-        reason: String,
-    },
-}
-
-impl Asked {
-    /// The sentence of a Settings question (a restart, a page reset); None for a power one.
-    pub fn settings_question(&self) -> Option<String> {
-        match self {
-            Asked::Setting { reason, .. } | Asked::Reset { reason, .. } => {
-                Some(format!("The bar restarts {reason}. Notification and clipboard histories are cleared."))
-            }
-            Asked::ResetPage(page) => Some(format!("Reset {} settings?", settings::page_noun(*page))),
-            Asked::Session(_) | Asked::Row(_) => None,
-        }
-    }
-}
-
-/// The power confirmation box (`Overlay::Confirm`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Confirm {
-    pub action: Asked,
-    /// Focus starts on "Cancel": Enter by reflex powers nothing off.
-    pub yes_focused: bool,
-}
-
-/// What is drawn over the tab and takes the keys first; at most one at a time.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Overlay {
-    None,
-    Help,
-    Palette(Palette),
-    Confirm(Confirm),
-    /// "Keep these settings?" (display-trial countdown).
-    Keep(Keep),
-    /// Settings panel for an output.
-    Panel(Panel),
-    /// "Save current": display profile name.
-    SaveProfile(SaveDialog),
-    /// The Settings tab's text box (a text, a path, an entry of a list).
-    SettingText(settings::TextEdit),
-    /// Show as TOML: the page's saved lines, read-only.
-    SettingToml(settings::TomlView),
-    /// `Add a rule…`: the apps of the notification history, then `Other…`.
-    AppPicker(settings::AppPicker),
-    /// Do not disturb's six durations (Home); the choice under the cursor, an index of
-    /// `dnd_choices::CHOICES`.
-    DndDurations(usize),
-    /// "Restart this unit?": a failed or looping unit's action. Focus starts on "Cancel".
-    UnitConfirm {
-        scope: Scope,
-        unit: String,
-        action: UnitAction,
-        yes_focused: bool,
-    },
-}
-
-/// The text typed after `/`, and whether the search box still has the keys (`editing`).
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Search {
-    pub text: String,
-    pub editing: bool,
-}
-
-/// A corner message that disappears at `until` (see `TOAST_TTL`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Toast {
-    pub text: String,
-    pub error: bool,
-    pub until: Instant,
-}
-
-/// What the status shows: the last message (the classic layout's status line, the foot of the
-/// rail), the last action's error and the startup warning (the status line, the rail's header).
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Status {
-    pub last: Option<String>,
-    /// Last action error; cleared on the next success.
-    pub error: Option<String>,
-    /// Startup warning (config, theme, keys): persistent.
-    pub warning: Option<String>,
-}
-
-/// The name a toggle goes by, in its row, its toast and the palette.
-pub fn toggle_label(id: ToggleId) -> &'static str {
-    match id {
-        ToggleId::Wifi => "Wi-Fi",
-        ToggleId::Bluetooth => "Bluetooth",
-        ToggleId::Dnd => "Do not disturb",
-        ToggleId::KeepAwake => "Keep awake",
-        ToggleId::Shield => "Shield",
-        ToggleId::NightLight => "Night light",
-        ToggleId::Airplane => "Airplane mode",
-    }
-}
 
 /// Everything the control center remembers. The real loop (`run.rs`) owns one.
 pub struct App {
@@ -778,6 +625,9 @@ impl App {
 
 mod palette;
 mod sliders;
+
+#[cfg(test)]
+mod mouse_tests;
 
 #[cfg(test)]
 pub(crate) mod testing;

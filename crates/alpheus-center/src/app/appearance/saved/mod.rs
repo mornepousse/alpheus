@@ -12,11 +12,13 @@
 //! See: docs/features/themes.md, docs/features/control-center.md (Appearance).
 
 use super::{Dirty, Focus};
+use crate::app::App;
 use crate::app::settings::TomlView;
 use crate::app::settings::{RowView, SettingsOp, row_view, step};
 use crate::app::worker::Op;
-use crate::app::{App, Loadable, Overlay};
 use crate::look::entry::Entry;
+use crate::state::loadable::Loadable;
+use crate::state::overlay::Overlay;
 use alpheus_common::settings::keys::{self, Key, Page};
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{BarStyle, load_settings_over};
