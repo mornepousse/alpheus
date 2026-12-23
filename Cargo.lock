@@ -146,6 +146,7 @@ dependencies = [
  "alpheus-keyring-prompt",
  "alpheus-launch",
  "alpheus-paint",
+ "alpheus-popups",
  "alpheus-session-bus",
  "alpheus-sources",
  "alpheus-sources-dbus",
@@ -245,6 +246,20 @@ dependencies = [
  "alpheus-common",
  "libc",
  "smithay-client-toolkit",
+]
+
+[[package]]
+name = "alpheus-popups"
+version = "0.4.11"
+dependencies = [
+ "alpheus-bar",
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-config",
+ "alpheus-sources",
+ "alpheus-surface",
+ "insta",
+ "libc",
 ]
 
 [[package]]
