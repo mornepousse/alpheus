@@ -1,6 +1,13 @@
 # Reviewed hand edits of base test bodies: not path rewrites of a move script (those are in wave-*.map).
 # Each line is one `old text, arrow, new text` pair that a person or an agent wrote and a review accepted;
 # the comment above it says why the body had to change. keep.rs undoes these like the path rewrites.
+# The tidying of alpheus-quick (2026-12-23): `Field` left `wifi/attempt.rs` for `wifi/field.rs`, a file it has alone, so
+# the_wifi_password_goes_to_stdin_only_and_is_wiped_after reads that file from `pub struct Field` to its end, where it read
+# `attempt.rs` from `pub struct Field` to the derive of `Attempt`: the same text (the struct, its hand-written `Debug`,
+# `PartialEq` and `Clone`), under the same two assertions. The paths are those the panel's tree map has already undone.
+[crates/alpheus-daemon/tests/guardrails_secret.rs]
+let attempt = production_code_without_comments(raw("alpheus-quick/model/wifi/attempt.rs")); let (from, next) = (attempt.find("pub struct Field").expect("Field"), attempt.find("pub struct Attempt").expect("Attempt")); let field = &attempt[from..attempt[..next].rfind("#[derive").expect("Attempt's derive")]; => let file = production_code_without_comments(raw("alpheus-quick/model/wifi/field.rs")); let field = &file[file.find("pub struct Field").expect("Field")..];
+[]
 # The tidying of alpheus-quick (2026-12-23): `QUICK_MODEL_FILES` left the body of the_quick_model_and_its_state_reader_only_read
 # for crates/alpheus-daemon/tests/support/quick_lists.rs (data only, same entries, same order), so that guardrails.rs stays
 # under its size ceiling as the panel's files are cut; the guard reads the list from there and its logic is unchanged. This

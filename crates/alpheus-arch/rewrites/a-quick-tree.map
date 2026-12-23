@@ -7,6 +7,48 @@
 # feature's glue takes keep a front door in their role's `mod.rs` (`panel::{Quick, focus_of}`,
 # `details::{battery_body, qr_argv}`). This file's name sorts first: the maps are undone in the files' order, and
 # these paths are the newest (judge-edits.map and wave-d.map undo what `alpheus-quick/model/` held before).
+# The cuts by type (2026-12-23, the crate's second batch): one public type per file. `panel/types.rs` is gone (`backlight.rs`,
+# `due.rs`, `focus.rs`, `live.rs`, `question.rs`, `quick_action.rs`), `layout/rows.rs` is `row.rs` and `line.rs`, `Pace` has
+# `panel/quick/pace.rs`, `details/vpn.rs` is the folder `details/vpn/` (`mod.rs`, `attempt.rs`, `listed.rs`, `outcome.rs`,
+# `pick.rs`), and the small types of `details/bt/mod.rs`, `details/wifi/mod.rs` and `details/wifi/attempt.rs` each have a
+# file beside them. Pure cuts: a test's body changed only where it names a path. These pairs come first in the file that
+# sorts first: they are the newest, and the pairs of the tree below read what these put back.
+[crates/alpheus-quick/src/panel/tests/]
+use crate::details::bt::{BtOrder, Code}; => use crate::details::bt::code::Code; use crate::details::bt::order::BtOrder;
+use crate::details::bt::{BtOrder, CALL_DEADLINE}; => use crate::details::bt::CALL_DEADLINE; use crate::details::bt::order::BtOrder;
+use crate::details::bt::{CALL_DEADLINE, Step}; => use crate::details::bt::CALL_DEADLINE; use crate::details::bt::step::Step;
+use crate::details::bt::BtOrder; => use crate::details::bt::order::BtOrder;
+crate::panel::types::Focus => crate::panel::focus::Focus
+vpn::Pick:: => vpn::pick::Pick::
+[crates/alpheus-daemon/src/]
+use alpheus_quick::panel::types::{Focus, Live}; => use alpheus_quick::panel::focus::Focus; use alpheus_quick::panel::live::Live;
+use alpheus_quick::layout::rows::{Row, shown}; => use alpheus_quick::layout::row::{Row, shown};
+alpheus_quick::panel::types::live( => alpheus_quick::panel::live::live(
+alpheus_quick::panel::types::Focus => alpheus_quick::panel::focus::Focus
+alpheus_quick::panel::types::Live => alpheus_quick::panel::live::Live
+alpheus_quick::panel::types::focus_of => alpheus_quick::panel::focus::focus_of
+quick::bt::BtOrder:: => quick::bt::order::BtOrder::
+[crates/alpheus-daemon/tests/guardrails_quick.rs]
+rows::shown( => row::shown(
+rows::lines( => line::lines(
+rows::Row:: => row::Row::
+alpheus_quick::details::wifi::Pick:: => alpheus_quick::details::wifi::pick::Pick::
+# The guards' lists name each file cut from a file they named, in its place.
+[crates/alpheus-daemon/tests/guardrails_quick_panic.rs]
+"alpheus-quick/panel/types.rs", => "alpheus-quick/panel/backlight.rs", "alpheus-quick/panel/due.rs", "alpheus-quick/panel/focus.rs", "alpheus-quick/panel/live.rs", "alpheus-quick/panel/question.rs", "alpheus-quick/panel/quick_action.rs",
+[crates/alpheus-daemon/tests/guardrails_quick_panic.rs crates/alpheus-daemon/tests/guardrails_secret.rs]
+"alpheus-quick/layout/rows.rs", => "alpheus-quick/layout/row.rs", "alpheus-quick/layout/line.rs",
+"alpheus-quick/panel/quick/mod.rs", => "alpheus-quick/panel/quick/mod.rs", "alpheus-quick/panel/quick/pace.rs",
+"alpheus-quick/details/wifi/mod.rs", => "alpheus-quick/details/wifi/mod.rs", "alpheus-quick/details/wifi/network.rs", "alpheus-quick/details/wifi/secret.rs",
+"alpheus-quick/details/wifi/attempt.rs", => "alpheus-quick/details/wifi/attempt.rs", "alpheus-quick/details/wifi/field.rs", "alpheus-quick/details/wifi/kind.rs", "alpheus-quick/details/wifi/outcome.rs", "alpheus-quick/details/wifi/pick.rs",
+[crates/alpheus-daemon/tests/guardrails_quick_panic.rs crates/alpheus-daemon/tests/guardrails_quick_bt.rs]
+"alpheus-quick/details/bt/mod.rs", => "alpheus-quick/details/bt/mod.rs", "alpheus-quick/details/bt/action.rs", "alpheus-quick/details/bt/code.rs", "alpheus-quick/details/bt/order.rs", "alpheus-quick/details/bt/step.rs",
+# The VPN log guard names its files in a list that no longer fits one line: it ends with a comma.
+[crates/alpheus-daemon/tests/guardrails.rs]
+for name in ["alpheus-quick/details/vpn.rs", "alpheus-sources-dbus/dbus/vpn/mod.rs", "features/quick/app/mod.rs"] { => for name in [ "alpheus-quick/details/vpn/mod.rs", "alpheus-quick/details/vpn/attempt.rs", "alpheus-quick/details/vpn/listed.rs", "alpheus-quick/details/vpn/outcome.rs", "alpheus-quick/details/vpn/pick.rs", "alpheus-sources-dbus/dbus/vpn/mod.rs", "features/quick/app/mod.rs", ] {
+[crates/alpheus-daemon/tests/guardrails_quick_panic.rs crates/alpheus-daemon/tests/guardrails.rs]
+"alpheus-quick/details/vpn.rs", => "alpheus-quick/details/vpn/mod.rs", "alpheus-quick/details/vpn/attempt.rs", "alpheus-quick/details/vpn/listed.rs", "alpheus-quick/details/vpn/outcome.rs", "alpheus-quick/details/vpn/pick.rs",
+[]
 [crates/alpheus-quick/src/]
 crate::model::WIDTH => crate::panel::quick::WIDTH
 crate::model::more:: => crate::panel::more::
