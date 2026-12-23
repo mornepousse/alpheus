@@ -19,6 +19,22 @@
 # `click`, `clicked` (of `run.rs`) and `target_module` (of `mod.rs`) became `input/actions/click.rs`. Their tests are
 # `input/tests/direct.rs` and `input/tests/click.rs`, bodies unchanged. Pure moves, no re-export: one base test's body
 # changed, where it names the four questions it asks. These lines are above the earlier batches' because they are undone first.
+# One public type per file (2026-12-23): `PopupPointer` left `input/button.rs` for `input/popup_pointer.rs`; `Zone` and
+# `Target` left `layout/grid.rs` for `layout/zone.rs` and `layout/target.rs`; `Piece` and `piece` left
+# `layout/segment.rs` for `layout/piece.rs`; `Rect` left `paint/background.rs` for `paint/rect.rs`, and `BarGeometry`
+# with `opaque_rects` for `paint/bar_geometry.rs`; `Failed` and `failed_total` left `state/bar.rs` for
+# `state/failed.rs`, `Feed` left `state/msg.rs` for `state/feed.rs`, `ModuleRow` left `state/modules/mod.rs` for
+# `state/modules/row.rs`; `Boxed` and the shape words left `widgets/list.rs` for `widgets/boxed.rs`, `Row`, `row` and
+# `RIGHT_MAX` for `widgets/row.rs`. The tests follow their files, bodies unchanged: `paint/tests/bar_geometry.rs` took
+# seven tests of `paint/tests/background.rs`, `widgets/tests/row.rs` two of `widgets/tests/list.rs`. Pure moves, no
+# re-export: a base test's body changed only where it names `Target`, `ShapeKind` or `padded` by its path. These lines
+# are above the earlier batches' because they are undone first.
+[crates/alpheus-bar/src/input/tests/tooltips.rs]
+crate::layout::grid::Target => crate::layout::target::Target
+[]
+alpheus_bar::layout::grid::Target => alpheus_bar::layout::target::Target
+alpheus_bar::widgets::list::ShapeKind => alpheus_bar::widgets::boxed::ShapeKind
+alpheus_bar::widgets::list::padded( => alpheus_bar::widgets::boxed::padded(
 [crates/alpheus-bar/src/input/tests/tooltips.rs]
 actions::bound::toggles_dnd( => actions::direct::toggles_dnd(
 actions::bound::opens_tools( => actions::direct::opens_tools(
