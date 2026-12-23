@@ -15,10 +15,9 @@
 //! open", "A player is labelled by its identity, else by its name", "A paused player's module is
 //! fully dim", "Media titles are cut by display width, never inside a cluster").
 
-use alpheus_bar::grid::char_width;
 use std::time::Instant;
-use unicode_normalization::UnicodeNormalization;
 
+pub use alpheus_base::width::truncate_title;
 pub use alpheus_session_bus::session_bus::codec::Value;
 use alpheus_session_bus::session_bus::mpris::players::track::clean_text;
 pub use alpheus_session_bus::session_bus::mpris::players::track::{MAX_ARTISTS, MAX_RATE, Track};
@@ -26,10 +25,6 @@ pub use alpheus_session_bus::session_bus::mpris::players::{
     Applied, Caps, MAX_PLAYERS, MPRIS_PREFIX, Need, Player, Players, PositionSync, Status,
 };
 pub use alpheus_vocab::vocab::{Control, MediaView};
-
-/// Zero-width joiner: it glues the characters on either side of it into one emoji, so a cut may
-/// never fall next to it.
-const ZWJ: char = '\u{200d}';
 
 /// The bar's view of the active player; None when there is none (the module takes no cell).
 pub fn view(players: &Players, title_max: u16) -> Option<MediaView> {
@@ -70,78 +65,6 @@ pub fn player_name(identity: Option<&str>, bus_name: &str) -> String {
         Some(first) => first.to_string(),
         None => own.to_string(),
     }
-}
-
-/// `s` cut to `max` cells, ending with "…" when cut: by display width (as `Grid::write` counts it),
-/// never inside a cluster (a combining mark, a variation selector or a skin tone after its base, a
-/// ZWJ sequence, a flag's two regional indicators). The text is first put in NFC form (composed
-/// characters), as `Grid::write` does. The cut counts width the way the grid does and splits no
-/// cluster; see
-/// docs/decisions.md, "Media titles are cut by display width, never inside a cluster".
-pub fn truncate_title(s: &str, max: u16) -> String {
-    let chars: Vec<char> = s.nfc().collect();
-    // Display width of a run of characters; `saturating_add` stops at the largest `u16` instead of
-    // wrapping round.
-    let width = |cs: &[char]| cs.iter().map(|c| char_width(*c)).fold(0u16, u16::saturating_add);
-    if width(&chars) <= max {
-        return chars.into_iter().collect();
-    }
-    // One cell is kept for the `…`; with `max` 0 there is no room for anything.
-    let Some(budget) = max.checked_sub(1) else { return String::new() };
-    let mut out = String::new();
-    let mut used = 0u16;
-    for cluster in clusters(&chars) {
-        let w = width(cluster);
-        if used.saturating_add(w) > budget {
-            break;
-        }
-        out.extend(cluster);
-        used += w;
-    }
-    out.push('…');
-    out
-}
-
-/// `chars` in clusters: a char joins the one before it when it takes no cell (combining marks,
-/// variation selectors, ZWJ, tags), is a skin tone modifier, follows a ZWJ, or is the second
-/// regional indicator of a flag.
-fn clusters(chars: &[char]) -> Vec<&[char]> {
-    let mut out = Vec::new();
-    // `start`: where the cluster being read begins. `regional`: how many regional indicators it holds.
-    let (mut start, mut regional) = (0, 0usize);
-    let mut prev: Option<char> = None;
-    for (i, &c) in chars.iter().enumerate() {
-        let joins = prev == Some(ZWJ) || extends(c) || (is_regional(c) && regional == 1);
-        if i > 0 && !joins {
-            if let Some(cluster) = chars.get(start..i) {
-                out.push(cluster);
-            }
-            start = i;
-            regional = 0;
-        }
-        if is_regional(c) {
-            regional += 1;
-        }
-        prev = Some(c);
-    }
-    // The last cluster (none for an empty text).
-    if let Some(cluster) = chars.get(start..)
-        && !cluster.is_empty()
-    {
-        out.push(cluster);
-    }
-    out
-}
-
-/// Whether `c` joins the character before it into one cluster: it takes no cell, or it is a skin
-/// tone modifier (U+1F3FB to U+1F3FF).
-fn extends(c: char) -> bool {
-    char_width(c) == 0 || matches!(c, '\u{1f3fb}'..='\u{1f3ff}')
-}
-
-/// Whether `c` is a regional indicator letter: two of them in a row make a flag.
-fn is_regional(c: char) -> bool {
-    matches!(c, '\u{1f1e6}'..='\u{1f1ff}')
 }
 
 /// Where the track is now: the last position read, plus the time since × Rate

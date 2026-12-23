@@ -6,8 +6,7 @@
 //!   samples")
 
 use crate::keys::Key;
-use crate::shell::popup::PopupPointer;
-use alpheus_bar::actions::Button;
+use alpheus_bar::actions::{Button, PopupPointer};
 use alpheus_bar::grid::{Grid, Hue, Style, Tint, char_width, text_width};
 use alpheus_bar::list::{self, Boxed, Graph, Row, Series};
 use alpheus_bar::segments::{CPU, DOWNLOAD, GPU, HARDDISK, HOT, MEMORY, THERMOMETER, UPLOAD, icon_style, rate};

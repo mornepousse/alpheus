@@ -10,12 +10,12 @@
 //! See: docs/features/notifications.md, and
 //! docs/decisions.md ("The bubbles move to the focused output only when the stack changes").
 
-use crate::features::media::truncate_title;
 use crate::features::notify::{Center, Entry, Rule, Shown, Timeouts};
 use alpheus_bar::actions::{Action, substitute};
 use alpheus_bar::grid::{Grid, Style, text_width};
 use alpheus_bar::list::{self, Boxed};
 use alpheus_base::clock::{DAY_MINUTES, SHORT_MONTHS, civil_from_days};
+use alpheus_base::width::truncate_title;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_common::wire::settings::MAX_APPS;
 use alpheus_config::config::{NOTIFY_RULE_APP_MAX, NotificationsConfig};
@@ -201,10 +201,7 @@ pub fn holds<T: PartialEq>(on: Option<&T>, gone: &T) -> bool {
     on == Some(gone)
 }
 
-/// The failed units notice's tag.
-pub const FAILED_TAG: &str = "failed";
-/// The battery alerts' tag: a critical alert replaces the low one.
-pub const BATTERY_TAG: &str = "battery";
+pub use alpheus_vocab::vocab::{BATTERY_TAG, FAILED_TAG};
 
 /// Each tag and the tab its notice opens.
 const TAB_OF_TAG: [(&str, &str); 2] = [(FAILED_TAG, "diagnostics"), (BATTERY_TAG, "power")];

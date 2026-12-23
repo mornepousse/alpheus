@@ -77,7 +77,7 @@ impl PrivacyApp {
     /// pass), and the answer says what the popup and the root do next.
     pub(crate) fn publish(&mut self, view: &mut CaptureView, popup_open: bool) -> Out {
         *view = self.view();
-        self.machine.changed(popup_open)
+        super::app::changed(&self.machine, popup_open)
     }
 
     /// Arms the timer at the machine's earliest pending off, removes it when there is none.

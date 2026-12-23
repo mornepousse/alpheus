@@ -3,6 +3,11 @@
 //!
 //! See: docs/features/notifications.md
 
+/// The failed units notice's tag.
+pub const FAILED_TAG: &str = "failed";
+/// The battery alerts' tag: a critical alert replaces the low one.
+pub const BATTERY_TAG: &str = "battery";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Urgency {
     Low,

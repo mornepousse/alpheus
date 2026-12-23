@@ -39,12 +39,10 @@ pub(crate) enum Out {
     Changed { follow: Follow, sharing: bool },
 }
 
-impl Privacy {
-    /// What is shown changed (a message, a scan or the off-delay): the popup's follow and the
-    /// screen's state, from the model and whether the privacy popup is the open one.
-    pub(crate) fn changed(&self, popup_open: bool) -> Out {
-        Out::Changed { follow: after_change(self.shown().is_empty(), popup_open), sharing: self.shown().screen.active() }
-    }
+/// What is shown changed (a message, a scan or the off-delay): the popup's follow and the
+/// screen's state, from the model and whether the privacy popup is the open one.
+pub(crate) fn changed(model: &Privacy, popup_open: bool) -> Out {
+    Out::Changed { follow: after_change(model.shown().is_empty(), popup_open), sharing: model.shown().screen.active() }
 }
 
 impl App {
@@ -111,7 +109,7 @@ mod tests {
     #[test]
     fn a_change_names_the_follow_and_the_screen_state() {
         let model = Privacy::new(Vec::new());
-        assert_eq!(model.changed(true), Out::Changed { follow: Follow::Close, sharing: false });
-        assert_eq!(model.changed(false), Out::Changed { follow: Follow::Nothing, sharing: false });
+        assert_eq!(changed(&model, true), Out::Changed { follow: Follow::Close, sharing: false });
+        assert_eq!(changed(&model, false), Out::Changed { follow: Follow::Nothing, sharing: false });
     }
 }

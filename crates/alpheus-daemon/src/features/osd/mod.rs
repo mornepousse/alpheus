@@ -12,12 +12,13 @@
 //! percent", "Brightness is shown on request, read once", "An OSD kind is opt-in and brings the
 //! source it reads").
 
-use crate::features::media::{MediaView, truncate_title};
+use crate::features::media::MediaView;
 use crate::features::notify::NotifyView;
-use crate::features::quick::PROFILE;
 use alpheus_bar::grid::{Grid, Style, Tint, text_width};
+use alpheus_bar::icons::PROFILE;
 use alpheus_bar::list::{self, Boxed};
 use alpheus_bar::segments::{BELL, BELL_OFF, BLUETOOTH, KEYBOARD, PLAY, VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
+use alpheus_base::width::truncate_title;
 pub use alpheus_common::radios::parse_level;
 use alpheus_compositor::compositor::CompositorState;
 use alpheus_config::config::OsdConfig;
