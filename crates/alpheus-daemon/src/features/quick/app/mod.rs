@@ -6,13 +6,24 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A Wi-Fi attempt on a new network outlives
 //!   the quick panel")
 
+/// The lines of the panel as it is drawn: the bar's state with the do-not-disturb state and the
+/// native night row, so what a message follows (`follow_selection`) is what the user sees.
+fn panel_live<'a>(bar: &'a alpheus_bar::state::Bar, dnd: &crate::features::dnd::Dnd, auto: &crate::features::auto::AutoApp) -> Live<'a> {
+    quick::live_with(bar, dnd, crate::features::auto::night_row_now(auto))
+}
+
+impl From<&crate::features::dnd::Dnd> for quick::DndRead {
+    fn from(d: &crate::features::dnd::Dnd) -> quick::DndRead {
+        quick::DndRead::new(d.on, d.until, d.by_sharing)
+    }
+}
+
 mod out;
 pub(crate) use out::Out;
 
 use super::spawn::{How, quick_spawn_secret, start};
 use super::taken::{
-    bluez_left, open_current, opened_sound, panel_bt, panel_live, panel_vpn, panel_wifi, taken_bt, taken_headset, taken_sinks, taken_vpn,
-    taken_wifi,
+    bluez_left, open_current, opened_sound, panel_bt, panel_vpn, panel_wifi, taken_bt, taken_headset, taken_sinks, taken_vpn, taken_wifi,
 };
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::verb as notify_verb;
@@ -23,7 +34,7 @@ use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, run_each, wi
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
 use crate::rfkill::{self, Airplane};
-use crate::shell::debounce::toggle_is_debounced;
+use crate::shell::debounce::verb_debounced;
 use crate::shell::host::{Asked, OpenAsk, PopupAsk, PopupKind, Refusal};
 use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
 use crate::wayland::App;
@@ -214,16 +225,6 @@ pub(crate) fn airplane_at_open(c: &QuickConfig) -> Option<Airplane> {
         return None;
     }
     rfkill::read(&c.rfkill_dir).map(|r| r.state())
-}
-
-/// Whether a verb arriving at `now` is the key press that opened the panel again (Hyprland
-/// re-fires a press bind; `shell::debounce::TOGGLE_DEBOUNCE`, as Mod+Space): ignored rather than
-/// closing it. Only a verb-opened panel (`opened`) is guarded.
-pub(crate) fn verb_debounced(opened: Option<Instant>, now: Instant) -> bool {
-    match opened {
-        Some(at) => toggle_is_debounced(now.saturating_duration_since(at)),
-        None => false,
-    }
 }
 
 impl App {
@@ -721,7 +722,7 @@ fn quick_build(
 ) -> Option<(Quick, alpheus_bar::list::Boxed, String)> {
     let backlight = backlight_at_open(&app.bar.config.osd);
     let toggles = [toggle_state(&app.bar.config.quick, Toggle::KeepAwake), toggle_state(&app.bar.config.quick, Toggle::NightLight)];
-    let live = quick::live_with(&app.bar, &app.dnd.model(), crate::features::auto::night_row_now(&app.auto));
+    let live = panel_live(&app.bar, &app.dnd.model(), &app.auto);
     let mut q = Quick::new(focus, &live, sinks, backlight, toggles, room);
     q.set_headset(headset);
     q.set_kbd(kbd_at_open(&app.bar.config.quick));
