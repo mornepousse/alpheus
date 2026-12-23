@@ -21,27 +21,6 @@ use alpheus_config::config::BarConfig;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-/// What `--power` answers when the menu has nothing to show (no `[quick]` session command shown
-/// and no `[[power.entry]]`).
-pub(crate) fn power_refusal(config: &BarConfig) -> Option<&'static str> {
-    if !alpheus_bar::segments::any_power_rows(config) {
-        return Some("no power menu row is set ([quick] lock, logout, reboot, poweroff, or [[power.entry]])");
-    }
-    None
-}
-
-/// What `--power` answers when it cannot open the menu now: no command, or no bar (`has_anchor`
-/// false). Decided before anything is closed, so a refused verb leaves an open launcher alone.
-pub(crate) fn power_open_refusal(config: &BarConfig, has_anchor: bool) -> Option<&'static str> {
-    if let Some(refusal) = power_refusal(config) {
-        return Some(refusal);
-    }
-    if !has_anchor {
-        return Some("no bar to open the power menu under");
-    }
-    None
-}
-
 /// Runs `entry`'s command `argv` (`[quick]`'s or its `[[power.entry]]` `run`, as given), never
 /// waiting for it, and returns the log line to write: `"power: <word>"`, or
 /// `"power: <word> could not start (<kind word>)"`, the word "power off" for a fixed row and "entry 2" for a user row. The line
@@ -63,18 +42,6 @@ pub(crate) fn spawn_session(
         Ok(()) => format!("power: {}", entry.word()),
         Err(e) => format!("power: {} could not start ({})", entry.word(), alpheus_base::log::exec_word(&e)),
     })
-}
-
-/// The log line of a change of the menu's countdown, from the row counting `before` a call to the
-/// one `after` it, given the call's `action`: "power: countdown power off" (or "entry 2") when one
-/// starts, "power: countdown cancelled" when one goes without running. Its end logs nothing here:
-/// the row's run is logged by `spawn_session`. Fixed words only, never a name or a command.
-pub(crate) fn countdown_log(before: Option<PowerEntry>, after: Option<PowerEntry>, action: PowerAction) -> Option<String> {
-    match (before, after) {
-        (None, Some(e)) => Some(format!("power: countdown {}", e.word())),
-        (Some(_), None) if !matches!(action, PowerAction::RunAndClose(_)) => Some("power: countdown cancelled".into()),
-        _ => None,
-    }
 }
 
 /// The pointer on the open menu: one entry per row, the column never matters, and a cell's row
