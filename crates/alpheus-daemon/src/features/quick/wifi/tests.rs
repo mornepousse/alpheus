@@ -5,7 +5,7 @@
 
 use super::rows::BARS;
 use super::*;
-use crate::features::portal::PortalAsk;
+use alpheus_sources::system::PortalAsk;
 use alpheus_sources::system::{SavedWifi, WifiDevice};
 use std::path::Path;
 use std::time::Duration;

@@ -3,11 +3,10 @@
 
 use super::draw::{LabelForm, session_form, session_label, slider};
 use super::*;
-use crate::features::battery::PowerState;
-use crate::features::osd::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use crate::features::quick::dnd::DndChoice;
-use crate::features::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
+use crate::features::quick::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
 use alpheus_bar::grid::{Grid, Tint};
+use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use alpheus_bar::list::Boxed;
 use alpheus_bar::segments::VOLUME_MEDIUM;
 use alpheus_bar::segments::{BELL, BLUETOOTH_CONNECTED};
@@ -17,6 +16,7 @@ use alpheus_sources::system::{
     WifiDevice, WifiState,
 };
 use alpheus_sources::system::{BtScope, Volume};
+use alpheus_vocab::vocab::PowerState;
 
 mod airplane;
 mod bluetooth;
@@ -56,7 +56,7 @@ struct World {
     profile: ProfileState,
     config: QuickConfig,
     bluetooth: Option<BtState>,
-    shield: Option<crate::features::shield::ShieldView>,
+    shield: Option<alpheus_vocab::vocab::ShieldView>,
     battery: Option<PowerState>,
     charge_limit: Option<bool>,
     night: Option<NightRow>,

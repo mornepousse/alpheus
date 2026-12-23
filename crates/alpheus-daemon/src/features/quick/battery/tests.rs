@@ -1,12 +1,12 @@
 //! Tests of the Battery row (`panel.rs`): its text, when it shows and where.
 
 use super::*;
-use crate::features::battery::{Battery, Charge, PowerState};
 use crate::features::quick::{Focus, Line, QuickAction, Row, lines, shown};
-use crate::keys::Key;
 use alpheus_bar::actions::Button;
 use alpheus_config::config::QuickConfig;
 use alpheus_sources::system::ProfileState;
+use alpheus_surface::keys::Key;
+use alpheus_vocab::vocab::{Battery, Charge, PowerState};
 
 fn limit(limited: bool, end: Option<u8>, one_shot: bool) -> ChargeLimit {
     ChargeLimit { limited, start: Some(75), end, health: Some(87), cycles: Some(277), one_shot }

@@ -3,9 +3,9 @@
 //! command, no clock, no daemon: each test builds the view it needs.
 
 use super::*;
-use crate::keys::Key;
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, text_width};
+use alpheus_surface::keys::Key;
 use std::time::{Duration, Instant};
 
 fn view(state: Option<bool>, can_list: bool, can_allow: bool) -> ShieldView {

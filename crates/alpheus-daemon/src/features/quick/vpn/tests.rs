@@ -3,12 +3,12 @@
 
 use super::*;
 use crate::features::quick::Line;
-use crate::features::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
-use crate::keys::Key;
+use crate::features::quick::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style, text_width};
 use alpheus_config::config::QuickConfig;
 use alpheus_sources::system::{ActiveVpn, VpnProfile};
+use alpheus_surface::keys::Key;
 use std::time::Duration;
 
 const S: Duration = Duration::from_secs(1);
