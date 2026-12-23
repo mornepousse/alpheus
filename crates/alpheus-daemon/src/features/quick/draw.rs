@@ -12,10 +12,10 @@ use super::{
 use crate::features::osd::{self, BRIGHTNESS, MIC_OFF, MIC_ON, PERCENT_CELLS, volume_glyph};
 use crate::features::quick::rows::Toggle;
 use crate::rfkill::Airplane;
-use crate::session::Session;
 use alpheus_bar::grid::{Grid, Style, text_width};
 use alpheus_bar::list::{self, Boxed};
 use alpheus_bar::segments::SHIELD;
+use alpheus_bar::session::Session;
 use alpheus_sources::system::{HeadsetMode, Volume};
 
 /// The panel's cells: `WIDTH + 2` wide, the lines in the window, the separators for the painter.

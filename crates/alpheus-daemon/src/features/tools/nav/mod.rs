@@ -8,7 +8,7 @@ use super::config::ToolsConfig;
 use super::panel::{self, Panel, PanelRow, window};
 use crate::features::launcher::PATH_JOIN;
 use crate::features::launcher::ToolHitRow;
-use crate::session::{self, Activation as Ask};
+use alpheus_bar::session::{self, Activation as Ask};
 use std::path::PathBuf;
 use std::time::Instant;
 

@@ -6,9 +6,9 @@
 //!   `[power]` adds rows")
 
 use crate::keys::{Key, Mods};
-use crate::session::{self, Activation, Session};
 use alpheus_bar::grid::{Grid, Style, Tint, text_width};
 use alpheus_bar::list::{self, Boxed, Row, Shape, ShapeKind};
+use alpheus_bar::session::{self, Activation, Session};
 use alpheus_config::config::BarConfig;
 use std::borrow::Cow;
 use std::time::{Duration, Instant};

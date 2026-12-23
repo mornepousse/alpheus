@@ -205,7 +205,7 @@ mod tests {
     //! guardrails and the headless tests.
 
     use super::*;
-    use crate::session::Session;
+    use alpheus_bar::session::Session;
     use alpheus_common::exec::ExecError;
     use alpheus_common::exec::fake::FakeExecutor;
     use alpheus_config::config::{PowerEntryConfig, QuickConfig};
