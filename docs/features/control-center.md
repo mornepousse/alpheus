@@ -254,7 +254,7 @@ While an action on a domain is in flight, reads of that domain are dropped (`App
 because one launched before the action would bring the old state back over the new one that was
 shown at once. A displays trial's end is the one thing still told from such a read.
 
-**The keymap (`app/keymap.rs`).** `Keymap` maps a key press to an `Action`. The defaults are the
+**The keymap (`input/keymap.rs`).** `Keymap` maps a key press to an `Action`. The defaults are the
 usual conventions (Ctrl+P, F1, Esc, the arrows, `1` to `9` for the tabs), plus the Dvorak
 navigation keys when `[keys] dvorak_nav = true`; `[keys]` in config.toml overrides any action by name and takes its keys from every
 other action, so one key never has two meanings. `app/input/mod.rs` decides who gets a key first: an

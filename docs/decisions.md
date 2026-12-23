@@ -1573,7 +1573,7 @@ Date: 2026-11-21 · Source: tests `start_service_by_name_names_upower_alone`, `u
 The control center moves with the arrow keys alone until a user sets `[keys] dvorak_nav = true` in
 config.toml: a shareable product does not assume one keyboard layout.
 
-Date: 2026-11-23 · Source: test `dvorak_is_off_by_default_and_can_be_enabled` (`app/keymap.rs`); `KeysConfig::default`, `Keymap::default`
+Date: 2026-11-23 · Source: test `dvorak_is_off_by_default_and_can_be_enabled` (`input/tests/keymap.rs`); `KeysConfig::default`, `Keymap::default`
 
 ### alpheus never handles sleep or the screens' power
 
