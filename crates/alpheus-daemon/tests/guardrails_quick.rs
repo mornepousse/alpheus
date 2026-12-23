@@ -15,6 +15,37 @@ use std::time::{Duration, Instant};
 /// confirmation's second activation), the outputs detail, every press of every cell with every
 /// button (twice), the wheel both ways — is one of the exact shapes; the configured commands run as
 /// given. And each shape is reached.
+/// The private values of the fixtures below: the SSIDs, the audio device names, the VPN profile
+/// names and the connections' UUIDs. Each is checked to be one the commands really carry.
+const PRIVATE: [&str; 13] = [
+    "Maison-Test",
+    "Bureau-Test",
+    "Cafe-Libre",
+    "Atelier-Test",
+    "Speaker",
+    "AG06/AG03",
+    "CasqueBT",
+    "VPN-Test-1",
+    "WG-Test",
+    "11111111-2222-4333-8444-555555555555",
+    "33333333-4444-4555-8666-777777777777",
+    "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000002",
+];
+
+/// The log words (`what`) that carry a private value of the fixtures, whatever its case: `quick:
+/// <what>` is written to the log as it is (spawn.rs). `calls` proves the list is live: at least
+/// four of `PRIVATE`'s values reach a command line, so a `what` built from an argument would too.
+fn whats_naming(whats: &[String], calls: &[String]) -> Vec<String> {
+    let source = include_str!("guardrails_quick.rs");
+    for word in PRIVATE {
+        assert!(source.matches(word).count() >= 2, "{word} is no longer in a fixture: PRIVATE follows the fixtures");
+    }
+    assert!(PRIVATE.iter().filter(|w| calls.iter().any(|c| c.contains(*w))).count() >= 4, "the fixtures' values reach the commands");
+    let lower: Vec<String> = PRIVATE.iter().map(|w| w.to_lowercase()).collect();
+    whats.iter().filter(|what| lower.iter().any(|w| what.to_lowercase().contains(w))).cloned().collect()
+}
+
 #[test]
 fn every_quick_command_stays_on_the_allowlist() {
     let config = QuickConfig {
@@ -46,11 +77,19 @@ fn every_quick_command_stays_on_the_allowlist() {
     // A second activation counts only from CONFIRM_AFTER on; past COALESCE too.
     let later = t + quick::CONFIRM_AFTER.max(quick::COALESCE);
     let mut calls: Vec<String> = Vec::new();
+    // What each command is called in the log (`quick: <what>`, spawn.rs).
+    let mut whats: Vec<String> = Vec::new();
     let mut record = |a: QuickAction| match a {
-        QuickAction::Run { argv, .. } | QuickAction::RunAndClose { argv, .. } | QuickAction::RunSecret { argv, .. } => {
+        QuickAction::Run { argv, what } | QuickAction::RunAndClose { argv, what } | QuickAction::RunSecret { argv, what } => {
             calls.push(argv.join(" "));
+            whats.push(what);
         }
-        QuickAction::RunEach(each) => calls.extend(each.iter().map(|(argv, _)| argv.join(" "))),
+        QuickAction::RunEach(each) => {
+            for (argv, what) in each {
+                calls.push(argv.join(" "));
+                whats.push(what);
+            }
+        }
         _ => {}
     };
     let keys = [Key::Up, Key::Down, Key::Left, Key::Right, Key::Char(' '), Key::Char('s'), Key::Enter, Key::Home, Key::End, Key::Escape];
@@ -329,6 +368,10 @@ fn every_quick_command_stays_on_the_allowlist() {
         assert!(!c.to_lowercase().contains("dpms") && !c.contains("suspend") && !c.contains("hibernate"), "{c}");
     }
     assert!(!calls.iter().any(|c| c.ends_with(" -x")), "a refused SSID never reaches nmcli: {calls:?}");
+    assert_eq!(whats_naming(&whats, &calls), Vec::<String>::new(), "a log line names a fixed word, never what the user's machine holds");
+    let canary =
+        ["wifi connect".to_string(), "wifi connect Bureau-Test".to_string(), "vpn up 00000000-0000-4000-8000-000000000001".to_string()];
+    assert_eq!(whats_naming(&canary, &calls), canary[1..], "the guard sees an SSID and a UUID in a log word");
     assert!(!calls.iter().any(|c| c.contains("fake-pass")), "the password is never an argument: {calls:?}");
     for expected in [
         "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 69%",
