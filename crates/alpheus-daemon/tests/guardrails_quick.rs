@@ -46,6 +46,15 @@ fn whats_naming(whats: &[String], calls: &[String]) -> Vec<String> {
     whats.iter().filter(|what| lower.iter().any(|w| what.to_lowercase().contains(w))).cloned().collect()
 }
 
+/// The log words of one action: one per command it runs.
+fn whats_of(a: &QuickAction) -> Vec<String> {
+    match a {
+        QuickAction::Run { what, .. } | QuickAction::RunAndClose { what, .. } | QuickAction::RunSecret { what, .. } => vec![what.clone()],
+        QuickAction::RunEach(each) => each.iter().map(|(_, what)| what.clone()).collect(),
+        _ => Vec::new(),
+    }
+}
+
 #[test]
 fn every_quick_command_stays_on_the_allowlist() {
     let config = QuickConfig {
@@ -77,20 +86,18 @@ fn every_quick_command_stays_on_the_allowlist() {
     // A second activation counts only from CONFIRM_AFTER on; past COALESCE too.
     let later = t + quick::CONFIRM_AFTER.max(quick::COALESCE);
     let mut calls: Vec<String> = Vec::new();
-    // What each command is called in the log (`quick: <what>`, spawn.rs).
-    let mut whats: Vec<String> = Vec::new();
     let mut record = |a: QuickAction| match a {
-        QuickAction::Run { argv, what } | QuickAction::RunAndClose { argv, what } | QuickAction::RunSecret { argv, what } => {
+        QuickAction::Run { argv, .. } | QuickAction::RunAndClose { argv, .. } | QuickAction::RunSecret { argv, .. } => {
             calls.push(argv.join(" "));
-            whats.push(what);
         }
-        QuickAction::RunEach(each) => {
-            for (argv, what) in each {
-                calls.push(argv.join(" "));
-                whats.push(what);
-            }
-        }
+        QuickAction::RunEach(each) => calls.extend(each.iter().map(|(argv, _)| argv.join(" "))),
         _ => {}
+    };
+    // What each command is called in the log (`quick: <what>`, spawn.rs), kept before the command is.
+    let mut whats: Vec<String> = Vec::new();
+    let mut record = |a: QuickAction| {
+        whats.extend(whats_of(&a));
+        record(a);
     };
     let keys = [Key::Up, Key::Down, Key::Left, Key::Right, Key::Char(' '), Key::Char('s'), Key::Enter, Key::Home, Key::End, Key::Escape];
     for row in quick::shown(&live, &fresh()) {

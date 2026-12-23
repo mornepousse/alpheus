@@ -1,6 +1,29 @@
 # Reviewed hand edits of base test bodies: not path rewrites of a move script (those are in wave-*.map).
 # Each line is one `old text, arrow, new text` pair that a person or an agent wrote and a review accepted;
 # the comment above it says why the body had to change. keep.rs undoes these like the path rewrites.
+# Wave D's close (2026-12-23): the folder guards follow the moved files (the lists gain the crates' files, LEFT in
+# support/files.rs does what the explicit assert_moved_listed did), the quick allowlist test also reads each `what`,
+# and the features' ratchets count a re-exported module. Kept first: each line undoes one edit before the older lines read the text.
+# the_notification_rules_log_nothing
+bubbles.rs","alpheus-notify/dnd.rs","features/notify/service => bubbles.rs","alpheus-notify/dnd.rs","alpheus-notify/lib.rs","alpheus-notify/config_errors/mod.rs","alpheus-notify/config_errors/out.rs","alpheus-notify/portal/mod.rs","features/notify/service
+tlogs;thesameguardreadsit"),("features/notify/panel_app.rs", => tlogs;thesameguardreadsit"),("alpheus-notify/failed/mod.rs","thefailedunits'noticelogsoneliteralwordandnovalue;theheadlesssuite'sfailed_unitscountsit",),("features/notify/panel_app.rs",
+# the_quick_model_and_its_state_reader_only_read
+ck/app/wifi_follow/mod.rs",w),],);assert_moved_listed(QUICK_MODEL_FILES,"alpheus-quick/model",&[("alpheus-quick/model/taken.rs",w)]);constQUICK_MODEL_FILES:&[&str]=&["features/quick/mod.rs","alpheus-quick/model/mod. => ck/app/wifi_follow/mod.rs",w),("alpheus-quick/model/taken.rs",w),],);constQUICK_MODEL_FILES:&[&str]=&["features/quick/mod.rs","alpheus-quick/lib.rs","alpheus-quick/model/mod.
+# the_timer_has_no_panicking_path
+nlisted("features/timer",&[],["alpheus-timer/model/mod.rs"," => nlisted("features/timer",&[],["alpheus-timer/lib.rs","alpheus-timer/model/mod.rs","
+# the_tray_spawns_no_thread
+der,THREAD_OR_COMMAND_FILES);}assert_moved_listed(NO_THREAD_NOR_COMMAND,"alpheus-quick/model",THREAD_OR_COMMAND_FILES);letmutchecked=0;for(name,t)ins => der,THREAD_OR_COMMAND_FILES);}formovedin["alpheus-quick/model/wifi","alpheus-displays","alpheus-popups","alpheus-status"]{assert_moved_listed(NO_THREAD_NOR_COMMAND,moved,THREAD_OR_COMMAND_FILES);}letmutchecked=0;for(name,t)ins
+# every_quick_command_stays_on_the_allowlist
+eachesnmcli:{calls:?}");assert!(!calls.iter().any(|c|c.conta => eachesnmcli:{calls:?}");assert_eq!(whats_naming(&whats,&calls),Vec::<String>::new(),"aloglinenamesafixedword,neverwhattheuser'smachineholds");letcanary=["wificonnect".to_string(),"wificonnectBureau-Test".to_string(),"vpnup00000000-0000-4000-8000-000000000001".to_string()];assert_eq!(whats_naming(&canary,&calls),canary[1..],"theguardseesanSSIDandaUUIDinalogword");assert!(!calls.iter().any(|c|c.conta
+{}};letkeys=[Key::Up,Key::Down,K => {}};letmutwhats:Vec<String>=Vec::new();letmutrecord=|a:QuickAction|{whats.extend(whats_of(&a));record(a);};letkeys=[Key::Up,Key::Down,K
+# the_quick_panel_has_no_panicking_path
+=listed("features/quick",&[],["alpheus-quick/model/mod.rs"," => =listed("features/quick",&[],["alpheus-quick/lib.rs","alpheus-quick/model/mod.rs","
+","features/quick/mod.rs",],);assert_moved_listed(&names,"alpheus-quick/model",&[]);fornameinnames{lett=&files.ite => ","features/quick/mod.rs",],);fornameinnames{lett=&files.ite
+# features_get_no_new_public_submodule
+ath()));found+=pub_mods(&text);}check("thefeatures'publicsub => ath()));found+=pub_mods(&text)+reexported_modules(&text).len();}check("thefeatures'publicsub
+# two_features_never_come_to_depend_on_each_other
+features").join(name).is_dir();letfound=feature_pairs::pairs(&feature_pairs::edges(&files,&is_feature));letsaid=feature_pairs::diffe => features").join(name).is_dir()||folded(name).is_some();letedges:Vec<(String,String)>=feature_pairs::edges(&files,&is_feature).into_iter().map(|(from,to)|(from,folded(&to).unwrap_or(to))).filter(|(from,to)|from!=to).collect();letfound=feature_pairs::pairs(&edges);letsaid=feature_pairs::diffe
+src/features/")).collect();letis_feature=|name:&str|daemon() => src/features/")).collect();letrenamed=reexported_features();letfolded=|name:&str|renamed.iter().find(|(n,..)|n==name).and_then(|(..,owner)|owner.clone());letis_feature=|name:&str|daemon()
 # A new line here is a judge edit: it needs its reason and a review, never a script.
 # alpheus-quick (wave D). These lines come first: a map is undone from its top, and they are the newest edits.
 # The panel's model is a folder of alpheus-quick: the guards that listed features/quick whole list the daemon's
