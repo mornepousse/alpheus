@@ -1,6 +1,6 @@
 //! The failed-units module: the notice's rule (`model/`) and where the user manager's count starts.
 
-mod model;
+use alpheus_notify::failed as model;
 pub use model::{Notice, Out, incoming, notice_wanted};
 
 pub(crate) use alpheus_session_bus::session_bus::user_units::UserUnits;

@@ -1,6 +1,6 @@
 //! Do-not-disturb: the mode's model (`model`) and the glue that keeps its file, its end and the bell.
 
-mod model;
+use alpheus_notify::dnd as model;
 pub use model::Dnd;
 
 mod app;

@@ -1,9 +1,9 @@
 //! Tests of the notices that open a tab (`bubbles::click_action`): which click opens which tab, and the
 //! clicks that open nothing. A real `Center`, no clock and no daemon.
 
-use crate::features::notify::model::BATTERY_TAG;
-use crate::features::notify::model::bubbles::click_action;
-use crate::features::notify::model::{Center, CloseReason};
+use crate::notify::BATTERY_TAG;
+use crate::notify::bubbles::click_action;
+use crate::notify::{Center, CloseReason};
 use alpheus_bar::actions::Action;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_config::config::NotificationsConfig;
@@ -15,13 +15,13 @@ fn center() -> Center {
 
 /// The failed notice and the battery alerts, as the daemon posts them.
 fn failed(c: &mut Center, now: Instant) -> u32 {
-    c.notify(crate::features::failed::incoming(2), now, 600)
+    c.notify(crate::failed::incoming(2), now, 600)
 }
 
 /// A notice shaped as the battery alerts are (`battery/alert.rs` pins its own fields): the battery tag
 /// and a `default` action.
 fn battery(c: &mut Center, now: Instant) -> u32 {
-    let mut n = crate::features::failed::incoming(1);
+    let mut n = crate::failed::incoming(1);
     n.tag = Some(BATTERY_TAG.into());
     c.notify(n, now, 600)
 }
@@ -73,12 +73,12 @@ fn a_dismiss_opens_nothing() {
 fn a_notice_without_the_tag_or_the_default_action_opens_nothing() {
     let (mut c, now) = (center(), Instant::now());
     // Another alpheus notice (a copy failure, say): no tag of the table.
-    let mut other = crate::features::failed::incoming(1);
+    let mut other = crate::failed::incoming(1);
     other.tag = Some("other".into());
     let id = c.notify(other, now, 600);
     assert_eq!(click_action(&c, id, revision(&c, id), &[]), None);
     // The right tag without a `default` action: the click only dismisses.
-    let mut bare = crate::features::failed::incoming(1);
+    let mut bare = crate::failed::incoming(1);
     bare.actions.clear();
     let id = c.notify(bare, now, 600);
     assert_eq!(click_action(&c, id, revision(&c, id), &[]), None);

@@ -1,7 +1,7 @@
 //! Notifications: the centre, its text and the bubbles' rows (`model/`), and the glue that serves
 //! them on the bus, draws them and opens the panel.
 
-mod model;
+use alpheus_notify::notify as model;
 pub use model::bubbles;
 pub use model::{
     Action, BATTERY_TAG, BUCKET, CHAT, Center, CloseReason, DEVICE, DOWNLOAD, EMAIL, Effect, Entry, FAILED_TAG, Incoming, MAX_ACTIONS,

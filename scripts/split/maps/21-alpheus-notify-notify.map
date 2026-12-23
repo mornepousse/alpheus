@@ -1,0 +1,5 @@
+crate::features::notify::model => alpheus_notify::notify
+crate::features::dnd::model => alpheus_notify::dnd
+crate::features::failed::model => alpheus_notify::failed
+crate::features::portal::model => alpheus_notify::portal
+crate::features::config_errors::model => alpheus_notify::config_errors
