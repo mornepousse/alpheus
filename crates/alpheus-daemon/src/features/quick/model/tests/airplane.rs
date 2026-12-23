@@ -107,24 +107,3 @@ fn a_radio_row_switch_rereads_airplane() {
     assert_eq!(q.reread_airplane, Some(t + TOGGLE_REREAD), "rfkill unblocked the Bluetooth: airplane re-read");
     assert!(q.due(t + TOGGLE_REREAD).airplane);
 }
-
-#[test]
-fn airplane_off_reads_nothing() {
-    let root = std::env::temp_dir().join(format!("alpheus-{}-quick-rfkill", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    let d = root.join("rfkill0");
-    std::fs::create_dir_all(&d).unwrap();
-    std::fs::write(d.join("type"), "wlan\n").unwrap();
-    std::fs::write(d.join("soft"), "0\n").unwrap();
-    std::fs::write(d.join("hard"), "0\n").unwrap();
-    let mut c = QuickConfig { rfkill_dir: root.clone(), ..QuickConfig::default() };
-    assert_eq!(app::airplane_at_open(&c), Some(Airplane::Off), "the radio read");
-    c.airplane = false;
-    assert_eq!(app::airplane_at_open(&c), None, "airplane = false: nothing read, no row");
-    let _ = std::fs::remove_dir_all(&root);
-    let w = World::full();
-    let l = w.live();
-    let mut q = panel_opened_on(&w, Focus::Top);
-    q.set_airplane(app::airplane_at_open(&c));
-    assert!(!shown(&l, &q).contains(&Row::Airplane));
-}

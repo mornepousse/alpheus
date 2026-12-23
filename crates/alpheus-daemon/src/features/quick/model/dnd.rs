@@ -5,7 +5,7 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("The do-not-disturb detail marks and opens
 //!   by the current state")
 
-use crate::features::quick::{Line, Live, QuickAction, moved, nav, text_row};
+use crate::features::quick::model::{Line, Live, QuickAction, moved, nav, text_row};
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style};
 pub use alpheus_common::dnd_choices::{CHOICES, DndChoice, dnd_request, label, marked};
@@ -97,7 +97,7 @@ impl DndDetail {
 }
 
 /// The log's word for `c`: `off`, `on`, `for N min`, `until HH:MM`.
-pub(crate) fn dnd_word(c: DndChoice, until: (u32, u32)) -> String {
+pub fn dnd_word(c: DndChoice, until: (u32, u32)) -> String {
     match c {
         DndChoice::Off => "off".into(),
         DndChoice::For(s) => format!("for {} min", s / 60),

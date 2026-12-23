@@ -2,7 +2,7 @@
 //! deadlines, the pairing codes; no D-Bus.
 
 use super::*;
-use crate::features::quick::{WIDTH, argv};
+use crate::features::quick::model::{WIDTH, argv};
 use alpheus_bar::session::{self, CONFIRM, CONFIRM_AFTER};
 use alpheus_sources::system::BtDevice;
 

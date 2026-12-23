@@ -9,7 +9,7 @@ use super::{
     AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, Line, Live, MORE_AT, NIGHT_LIGHT, NightRow, PERCENT_AT, PROFILE, Question, Quick,
     RUNNING_TAG, Row, WIDTH, lines,
 };
-use crate::features::quick::rows::Toggle;
+use crate::features::quick::model::rows::Toggle;
 use alpheus_bar::grid::{Grid, Style, text_width};
 use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use alpheus_bar::level::{self, PERCENT_CELLS, volume_glyph};
@@ -182,7 +182,7 @@ pub(super) fn draw_mark(g: &mut Grid, glyph: char, label: &str, on: Option<bool>
 
 /// A toggle's state, 7 cells: ` ON  ● ` filled in the accent, ` ○ off ` on a pill, `·` dim when
 /// unknown.
-pub(crate) fn switch(on: Option<bool>) -> (&'static str, Style) {
+pub fn switch(on: Option<bool>) -> (&'static str, Style) {
     match on {
         Some(true) => (" ON  ● ", Style::ACTIVE),
         Some(false) => (" ○ off ", Style::SURFACE),

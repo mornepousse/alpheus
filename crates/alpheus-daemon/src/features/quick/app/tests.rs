@@ -669,3 +669,67 @@ mod dnd_end {
         assert_eq!(live(&bar, &Dnd::user(true)).dnd_end, None, "untimed: no end");
     }
 }
+
+/// The radios' switches read at open, on a panel the wiring's own state opens.
+mod airplane_at_open {
+    use crate::features::quick::{Focus, Live, Quick, Row, app, shown};
+    use alpheus_bar::state::Bar;
+    use alpheus_common::radios::rfkill::Airplane;
+    use alpheus_config::config::{BarConfig, QuickConfig};
+
+    /// The bar as it starts, read as the panel reads it.
+    struct World {
+        bar: Bar,
+    }
+
+    impl World {
+        fn full() -> World {
+            World { bar: Bar::new(BarConfig::default()) }
+        }
+
+        fn live(&self) -> Live<'_> {
+            crate::features::quick::live(&self.bar, crate::features::quick::DndRead::default())
+        }
+    }
+
+    fn panel_opened_on(w: &World, focus: Focus) -> Quick {
+        Quick::new(focus, &w.live(), vec![], None, [None, None], 40)
+    }
+
+    #[test]
+    fn airplane_off_reads_nothing() {
+        let root = std::env::temp_dir().join(format!("alpheus-{}-quick-rfkill", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let d = root.join("rfkill0");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("type"), "wlan\n").unwrap();
+        std::fs::write(d.join("soft"), "0\n").unwrap();
+        std::fs::write(d.join("hard"), "0\n").unwrap();
+        let mut c = QuickConfig { rfkill_dir: root.clone(), ..QuickConfig::default() };
+        assert_eq!(app::airplane_at_open(&c), Some(Airplane::Off), "the radio read");
+        c.airplane = false;
+        assert_eq!(app::airplane_at_open(&c), None, "airplane = false: nothing read, no row");
+        let _ = std::fs::remove_dir_all(&root);
+        let w = World::full();
+        let l = w.live();
+        let mut q = panel_opened_on(&w, Focus::Top);
+        q.set_airplane(app::airplane_at_open(&c));
+        assert!(!shown(&l, &q).contains(&Row::Airplane));
+    }
+}
+
+/// The Bluetooth connection of a quick app that opened nothing.
+mod bt_quiet {
+    use crate::features::quick::app;
+
+    /// Nothing open, nothing let go: `bt_forget` and `bt_close` on a quick app with no connection do
+    /// nothing (no source, no `UnregisterAgent` out of nowhere). A smoke check; the real guard is
+    /// `guardrails_quick_bt.rs`.
+    #[test]
+    fn nothing_open_nothing_let_go() {
+        let mut quick = app::QuickApp::new();
+        assert!(!quick.bt_forget(None), "nothing was open: nothing let go");
+        quick.bt_close(None);
+        assert!(!quick.bt_forget(None), "closing a quiet app opened nothing");
+    }
+}

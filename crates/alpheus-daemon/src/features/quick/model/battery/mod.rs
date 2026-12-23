@@ -5,7 +5,7 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("The charge limit goes through UPower, and
 //! alpheus reasserts it at start")
 
-use crate::features::quick::{Line, Live, Quick, QuickAction, text_row};
+use crate::features::quick::model::{Line, Live, Quick, QuickAction, text_row};
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style};
 use alpheus_common::wire::battery::{BatteryBody, BatteryInfo};
@@ -65,7 +65,7 @@ pub(crate) fn button_of(power: Option<&PowerState>, charge_limit: Option<bool>) 
 
 /// What the control center is told: `Off` unless a laptop battery that UPower can limit; the thresholds
 /// only when both are known; `can_one_shot` is the panel's button rule, so the two never disagree.
-pub(crate) fn battery_body(bar: Option<&PowerState>, charge_limit: Option<bool>) -> BatteryBody {
+pub fn battery_body(bar: Option<&PowerState>, charge_limit: Option<bool>) -> BatteryBody {
     let Some(p) = bar.filter(|p| p.laptop.is_some()) else { return BatteryBody::Off };
     let Some(l) = p.limit else { return BatteryBody::Off };
     BatteryBody::On(BatteryInfo {

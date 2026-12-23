@@ -5,7 +5,7 @@
 //!   line, or panic.
 //! See: docs/features/quick-settings.md, docs/features/shield.md
 
-use crate::features::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, note_row, text_row};
+use crate::features::quick::model::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, note_row, text_row};
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style, text_width, truncate};
 use alpheus_surface::keys::Key;
@@ -140,7 +140,7 @@ impl ShieldPanel {
 
     /// What Shield told the panel: true when the panel is to be repainted. A read's result needs the
     /// bar's view; a failed `allow` keeps its row, a successful one asks for the list again.
-    pub(crate) fn told(&mut self, view: Option<ShieldView>, out: QuickOut, now: Instant) -> bool {
+    pub fn told(&mut self, view: Option<ShieldView>, out: QuickOut, now: Instant) -> bool {
         match (out, view) {
             (QuickOut::Listed(result), Some(view)) => {
                 self.set_listing(&view, result);

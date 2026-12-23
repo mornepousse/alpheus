@@ -34,7 +34,7 @@ impl WifiNews {
     }
 
     /// Why the attempt failed, for the log.
-    pub(crate) fn failed(&self) -> Option<&'static str> {
+    pub fn failed(&self) -> Option<&'static str> {
         self.failed
     }
 }
@@ -119,7 +119,7 @@ impl Quick {
     }
 
     /// What the D-Bus thread is to read while the panel is open.
-    pub(crate) fn wifi_scope(&self) -> WifiScope {
+    pub fn wifi_scope(&self) -> WifiScope {
         self.wifi.scope()
     }
 
@@ -169,7 +169,7 @@ impl Quick {
     }
 
     /// What the D-Bus thread is to read for the VPNs while the panel is open.
-    pub(crate) fn vpn_scope(&self) -> VpnScope {
+    pub fn vpn_scope(&self) -> VpnScope {
         self.vpn.scope()
     }
 

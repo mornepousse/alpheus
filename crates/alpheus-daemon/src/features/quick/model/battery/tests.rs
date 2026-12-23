@@ -1,7 +1,7 @@
 //! Tests of the Battery row (`panel.rs`): its text, when it shows and where.
 
 use super::*;
-use crate::features::quick::{Focus, Line, QuickAction, Row, lines, shown};
+use crate::features::quick::model::{Focus, Line, QuickAction, Row, lines, shown};
 use alpheus_bar::actions::Button;
 use alpheus_config::config::QuickConfig;
 use alpheus_sources::system::ProfileState;
@@ -84,7 +84,7 @@ fn the_row_reads_its_state_and_an_arrow() {
     let with = laptop(Some(limit(true, Some(80), false)));
     let l = live(Some(&with), &p, &c);
     let q = Quick::new(Focus::Top, &l, vec![], None, [None, None], 40);
-    let text = crate::features::quick::rows(&l, &q)
+    let text = crate::features::quick::model::rows(&l, &q)
         .rows
         .iter()
         .map(|g| g.text().trim_end().to_string())
@@ -125,7 +125,7 @@ fn the_detail_lines_are_the_header_then_what_is_known() {
 /// A line as drawn: its label on the left and its value on the right, the blanks between collapsed
 /// to `|` (the label and the value are what the spec fixes, not the padding).
 fn drawn(d: &BatteryDetail, l: &Live, line: Line) -> String {
-    let mut g = Grid::empty(crate::features::quick::WIDTH + 2);
+    let mut g = Grid::empty(crate::features::quick::model::WIDTH + 2);
     d.draw(&mut g, l, line);
     let t = g.text();
     let t = t.trim();

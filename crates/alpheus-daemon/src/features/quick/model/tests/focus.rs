@@ -163,7 +163,7 @@ fn full() -> Bar {
 
 #[test]
 fn quick_cell_left_opens_the_whole_panel() {
-    use crate::features::quick::Focus;
+    use crate::features::quick::model::Focus;
     let t = Target::Module(ModuleId::Quick);
     assert_eq!(focus_of(&t), Focus::Top);
     assert_eq!(module_popup_of(&t, Button::Left, true), Some(ModulePopup::Quick));
@@ -172,7 +172,7 @@ fn quick_cell_left_opens_the_whole_panel() {
 
 #[test]
 fn battery_left_click_with_quick_opens_the_panel_on_battery() {
-    use crate::features::quick::Focus;
+    use crate::features::quick::model::Focus;
     let t = Target::Module(ModuleId::Battery);
     assert_eq!(module_popup_of(&t, Button::Left, true), Some(ModulePopup::Quick));
     assert_eq!(focus_of(&t), Focus::Battery);

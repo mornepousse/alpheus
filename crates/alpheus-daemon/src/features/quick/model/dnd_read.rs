@@ -7,14 +7,14 @@
 /// What the panel reads of do-not-disturb: whether it is on, until when (epoch seconds) and whether
 /// a capture holds it. The wiring fills it from the mode's own state.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub(crate) struct DndRead {
+pub struct DndRead {
     on: bool,
     until: Option<u64>,
     by_sharing: bool,
 }
 
 impl DndRead {
-    pub(crate) fn new(on: bool, until: Option<u64>, by_sharing: bool) -> DndRead {
+    pub fn new(on: bool, until: Option<u64>, by_sharing: bool) -> DndRead {
         DndRead { on, until, by_sharing }
     }
 
