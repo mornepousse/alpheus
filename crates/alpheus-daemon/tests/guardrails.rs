@@ -245,7 +245,7 @@ const OTHER_WRITES: [&str; 8] =
 /// other way to write on a socket (`OTHER_WRITES`) is used.
 #[test]
 fn mango_writes_only_its_request_lines() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-compositor/src/mango.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-compositor/src/sessions/mango.rs")).unwrap();
     let prod = production_code(&text);
     assert_eq!(prod.matches("write_all(").count(), 1, "one write in the Mango source");
     assert!(prod.contains("socket.write_all(request_line(watch).as_bytes())"), "and it writes a request line");
@@ -279,7 +279,7 @@ fn sway_writes_only_its_messages() {
     assert_eq!(sway::Message::ALL.map(sway::Message::payload), payloads, "the three reads, GET_INPUTS among them, carry nothing");
     assert_eq!(sway::SUBSCRIPTION, "[\"workspace\",\"window\"]");
     assert_eq!(sway::SUBSCRIPTION_KEYBOARD, "[\"workspace\",\"window\",\"input\",\"mode\"]");
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-compositor/src/sway/mod.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-compositor/src/sessions/sway.rs")).unwrap();
     let prod = production_code(&text);
     assert_eq!(prod.matches("write_all(").count(), 1, "one write in the Sway source");
     assert!(prod.contains("s.write_all(&frame(m))"), "and it writes a Message's frame");
@@ -288,11 +288,11 @@ fn sway_writes_only_its_messages() {
     }
 }
 
-/// The four files of the two backends parse what a compositor sends: no path in them may panic
+/// The files of the two backends (`files::MANGO_AND_SWAY`) parse what a compositor sends: no path in them may panic
 /// (see "The Mango and Sway backends read bounded data" in `docs/decisions.md`). Production code only.
 #[test]
 fn the_mango_and_sway_backends_have_no_panicking_path() {
-    for file in ["compositor/mango.rs", "compositor/sway.rs", "mango.rs", "sway/mod.rs"] {
+    for file in files::MANGO_AND_SWAY {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-compositor/src").join(file)).unwrap();
         let prod = production_code(&text);
         for never in [".unwrap()", ".expect(", "panic!(", "unreachable!(", "[0]", "[1]", "[i]", "[..n]"] {
@@ -414,18 +414,18 @@ fn text_of(name: &str) -> String {
 /// (`CompositorState`), never a raw connection. Stays valid if
 /// `sources::hypr` or `sources::niri` ever split into several files, or if
 /// a shared module (`sources/common.rs`) appears. The four sessions and `peer` sit in
-/// `alpheus-compositor` since wave B of the split: that crate's files are allowed too, but its
-/// `compositor/` folder, the normalised model and its parsers, which read text and open nothing.
+/// `alpheus-compositor` since wave B of the split: that crate's `sessions/` folder is allowed too, and
+/// not its `state/` and `models/` folders, the normalised state and its parsers, which read text and open nothing.
 fn compositor_connection_allowed(relative_path: &str) -> bool {
-    let session = relative_path.starts_with("alpheus-compositor/") && !relative_path.starts_with("alpheus-compositor/compositor/");
+    let session = relative_path.starts_with("alpheus-compositor/sessions/");
     relative_path.starts_with("sources/") || session
 }
 
 #[test]
 fn connection_allowed_in_the_sessions_of_alpheus_compositor_and_not_in_its_model() {
-    assert!(compositor_connection_allowed("alpheus-compositor/hypr.rs"));
-    assert!(compositor_connection_allowed("alpheus-compositor/peer/mod.rs"));
-    assert!(!compositor_connection_allowed("alpheus-compositor/compositor/sway.rs"), "a parser opens nothing");
+    assert!(compositor_connection_allowed("alpheus-compositor/sessions/hypr.rs"));
+    assert!(compositor_connection_allowed("alpheus-compositor/sessions/peer.rs"));
+    assert!(!compositor_connection_allowed("alpheus-compositor/models/sway/tree.rs"), "a parser opens nothing");
     assert!(!compositor_connection_allowed("alpheus-sources/sound/session.rs"), "the readers below the buses name no compositor");
 }
 
@@ -480,7 +480,7 @@ fn the_daemon_only_reads_from_the_compositor() {
         }
         let name = relative_path(&p);
         if t.contains(".socket.sock") {
-            assert_eq!(name, "alpheus-compositor/hypr.rs", "Hyprland request socket opened elsewhere");
+            assert!(files::HYPR_SESSION.contains(&name.as_str()), "Hyprland request socket opened elsewhere");
         }
         if t.contains("UnixStream::connect") {
             assert!(compositor_connection_allowed(&name), "connection to the compositor in {name}");
@@ -3194,13 +3194,13 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
     let files = source_files();
     let production_of =
         |name: &str| production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
-    for name in ["alpheus-launcher-kit/processes/mod.rs", "features/processes/app/mod.rs", "alpheus-compositor/peer/mod.rs"] {
+    for name in ["alpheus-launcher-kit/processes/mod.rs", "features/processes/app/mod.rs", "alpheus-compositor/sessions/peer.rs"] {
         let production = production_of(name);
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
-    for name in ["alpheus-launcher-kit/processes/mod.rs", "alpheus-compositor/peer/mod.rs"] {
+    for name in ["alpheus-launcher-kit/processes/mod.rs", "alpheus-compositor/sessions/peer.rs"] {
         let production = production_of(name);
         for p in ["log(", "log::write", "alpheus_base::log", "println!", "dbg!"] {
             assert!(!production.contains(p), "{p} in {name}'s production code: it logs nothing");
@@ -4427,17 +4427,17 @@ fn log_word_leak(code: &str) -> Option<String> {
 fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
     const NOT_LOGGED: &[(&str, &str, &str)] = &[
         (
-            "alpheus-compositor/compositor/hypr.rs",
+            "alpheus-compositor/models/hypr/mod.rs",
             "unreadable {what} response: {e}",
             "an io::Error of the source thread: logged as `error_word`",
         ),
         (
-            "alpheus-compositor/compositor/mango.rs",
+            "alpheus-compositor/models/mango/mod.rs",
             "mango refused: {}",
             "the compositor's own reply, turned into an io::Error of the source thread: logged as `error_word`",
         ),
-        ("alpheus-compositor/compositor/niri/mod.rs", "unreadable {name}: {e}", "the same"),
-        ("alpheus-compositor/compositor/niri/mod.rs", "unreadable niri line: {e}", "the same"),
+        ("alpheus-compositor/models/niri/fields.rs", "unreadable {name}: {e}", "the same"),
+        ("alpheus-compositor/models/niri/mod.rs", "unreadable niri line: {e}", "the same"),
         (
             "features/launcher/host/mod.rs",
             "could not scan applications: {e}",

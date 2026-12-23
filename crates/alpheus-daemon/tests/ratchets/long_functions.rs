@@ -10,8 +10,8 @@ pub const SLACK: usize = 10;
 /// Production functions over the ceiling (workspace path, function name, lines).
 pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/features/captures/pick_app/mod.rs", "paint", 66),
-    ("crates/alpheus-compositor/src/compositor/hypr.rs", "apply", 66),
-    ("crates/alpheus-compositor/src/compositor/mango.rs", "state", 81),
+    ("crates/alpheus-compositor/src/models/hypr/model.rs", "apply", 66),
+    ("crates/alpheus-compositor/src/models/mango/mod.rs", "state", 81),
     ("crates/alpheus-daemon/src/features/hooks/mod.rs", "env", 66),
     ("crates/alpheus-launcher-kit/src/calc/mod.rs", "lex_number", 64),
     ("crates/alpheus-launcher-kit/src/desktop/mod.rs", "parse", 70),

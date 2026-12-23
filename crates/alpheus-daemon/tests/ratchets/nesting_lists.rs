@@ -43,7 +43,7 @@ pub const DEEP: &[(&str, usize)] = &[
     ("crates/alpheus-session-bus/src/session_bus/watcher.rs::handle", 6),
     ("crates/alpheus-sources-dbus/src/dbus/bt_act/mod.rs::drain", 5),
     ("crates/alpheus-sources-dbus/src/dbus/run.rs::run_supervised", 6),
-    ("crates/alpheus-compositor/src/hypr.rs::session", 6),
+    ("crates/alpheus-compositor/src/sessions/hypr.rs::session", 6),
     ("crates/alpheus-sources/src/resources/reader/mod.rs::sample_at", 6),
     ("crates/alpheus-keyring-prompt/src/app/mod.rs::ask_for_turn", 5),
     ("crates/alpheus-keyring-prompt/src/bus/mod.rs::read", 5),

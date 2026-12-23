@@ -365,3 +365,14 @@ mod tests {
         assert_eq!(unmatched_entries(&["media.rs"], &twice), ["media.rs"], "a file entry matching two files");
     }
 }
+
+/// The Mango and Sway backends in `alpheus-compositor/src`
+/// (`the_mango_and_sway_backends_have_no_panicking_path`): each model's files and each session's.
+#[allow(dead_code)]
+pub const MANGO_AND_SWAY: [&str; 6] =
+    ["models/mango/mod.rs", "models/mango/watch.rs", "models/sway/mod.rs", "models/sway/tree.rs", "sessions/mango.rs", "sessions/sway.rs"];
+
+/// The Hyprland session and its tests (`the_daemon_only_reads_from_the_compositor`): the only
+/// files that name the request socket.
+#[allow(dead_code)]
+pub const HYPR_SESSION: [&str; 2] = ["alpheus-compositor/sessions/hypr.rs", "alpheus-compositor/sessions/tests/hypr.rs"];
