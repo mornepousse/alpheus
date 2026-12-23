@@ -1,0 +1,3 @@
+crate::features::displays::model => alpheus_displays::model
+crate::features::displays::control => alpheus_displays::control
+use crate::features::displays::model::{HeadMode, KEEP}; => use crate::model::{HeadMode, KEEP};
