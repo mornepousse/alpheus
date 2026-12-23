@@ -4,10 +4,6 @@
 //! See: docs/features/notes.md
 
 use crate::deadline::DeadlineTimer;
-use crate::features::notes::keys::{self, NoteKey};
-use crate::features::notes::model::{Notes, NotesOutcome};
-use crate::features::notes::store::{self, Loaded};
-use crate::features::notes::switch;
 use crate::keys::Mods;
 use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::overlay::CloseReason;
@@ -18,6 +14,10 @@ use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::scope::has_program;
+use alpheus_notes::pad::keys::{self, NoteKey};
+use alpheus_notes::pad::model::NotesOutcome;
+use alpheus_notes::pad::store;
+use alpheus_notes::pad::switch;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::seat::keyboard::KeyEvent;
@@ -25,6 +25,11 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use super::surface::OpenNotes;
+use alpheus_notes::pad::keep::{Fingerprint, Kept, after_save, kept_after_close, wants_save};
+#[cfg(test)]
+use alpheus_notes::pad::keep::{KEPT_DROPPED, opening_model};
+#[cfg(test)]
+use alpheus_notes::pad::{model::Notes, store::Loaded};
 
 /// The pad's state on the App: the pad while open (None at rest: nothing of it resident), its save
 /// timer, and the text a close could not write, kept for the next open; lost if the daemon
@@ -34,34 +39,6 @@ pub(crate) struct NotesApp {
     pub(super) timer: DeadlineTimer,
     pub(super) unsaved: Option<Kept>,
 }
-
-/// What a failed close keeps (I2, I-1): the text, and the file as it was when the pad last loaded
-/// or saved it, so a later open can tell the file moved on.
-pub(super) struct Kept {
-    pub(super) text: String,
-    pub(super) seen: Fingerprint,
-    /// The file number of the tab it belongs to.
-    pub(super) number: u8,
-}
-
-/// A tab's file as the pad last saw it: device, inode, mtime (s, ns) and size, or absent. A
-/// symlink is not followed (the file is refused then, and never written).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct Fingerprint(Option<(u64, u64, i64, i64, u64)>);
-
-impl Fingerprint {
-    pub(super) fn of(state_dir: &std::path::Path, file: &str) -> Fingerprint {
-        use std::os::unix::fs::MetadataExt;
-        match std::fs::symlink_metadata(state_dir.join(file)) {
-            Ok(m) => Fingerprint(Some((m.dev(), m.ino(), m.mtime(), m.mtime_nsec(), m.size()))),
-            // Absent, or unreadable: a file that later appears, or is readable, differs.
-            Err(_) => Fingerprint(None),
-        }
-    }
-}
-
-/// The help row's words when the kept text is not opened: fixed, never the text.
-pub(super) const KEPT_DROPPED: &str = "earlier unsaved text not written: the file changed";
 
 impl NotesApp {
     pub(crate) fn new() -> NotesApp {
@@ -165,57 +142,6 @@ pub(super) fn copy_call(copy: &[String], path_dirs: &[PathBuf], exec: &dyn Execu
     }
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     exec.spawn_with_input(prog, &args, &[text.as_bytes()]).map_err(|e| copy_failure(prog, &e))
-}
-
-/// Whether the pad has something to write: edited, and not read only (a refused file is never
-/// overwritten).
-pub(super) fn wants_save(model: &Notes) -> bool {
-    model.dirty && model.read_only.is_none()
-}
-
-/// The flags after a save: written → `saved`; failed → `not saved`, still edited, so the next
-/// autosave or the close (shutdown included) tries again.
-pub(super) fn after_save(model: &mut Notes, result: &std::io::Result<()>) {
-    match result {
-        Ok(()) => {
-            model.dirty = false;
-            model.save_failed = false;
-        }
-        Err(_) => model.save_failed = true,
-    }
-}
-
-/// The pad an open shows: the text a failed close kept (`not saved`, still edited, so the next
-/// close or edit writes it) when the file is still as the pad last saw it (`now`); if the file
-/// changed meanwhile, the file as `load` reads it (a refused one read only) and the kept text is
-/// dropped unwritten, with a help-row message: the file on disk wins (I-1). Else the file.
-/// A kept text belongs to its own tab: of another `number` it is ignored.
-pub(super) fn opening_model(kept: Option<&Kept>, number: u8, now: Fingerprint, file: &str, load: impl FnOnce() -> Loaded) -> Notes {
-    let kept = kept.filter(|k| k.number == number);
-    let stale = kept.is_some_and(|k| k.seen != now);
-    if let Some(k) = kept.filter(|k| k.seen == now) {
-        let mut model = Notes::new_for(k.text.clone(), None, file);
-        model.dirty = true;
-        model.save_failed = true;
-        return model;
-    }
-    let mut model = match load() {
-        Loaded::Text(t) => Notes::new_for(t, None, file),
-        Loaded::Refused(r, shown) => {
-            log(&format!("notes: read only ({})", r.word()));
-            Notes::new_for(shown, Some(r), file)
-        }
-    };
-    if stale {
-        log("notes: kept edit dropped (the file changed)");
-        model.show_message(KEPT_DROPPED.to_string());
-    }
-    model
-}
-
-/// What a close keeps after its save: the text when it is still to be written (the save failed).
-pub(super) fn kept_after_close(model: &Notes, seen: Fingerprint, number: u8) -> Option<Kept> {
-    wants_save(model).then(|| Kept { text: model.pad.text().to_string(), seen, number })
 }
 
 /// A held key repeats moves and edits, never a copy, a cut, a paste or the close (P8): each repeat
@@ -379,8 +305,8 @@ impl App {
 mod tests {
     use super::*;
     use crate::features::launcher::testing::TempDir;
-    use crate::features::notes::tabs::FIRST as FILE;
     use alpheus_common::exec::fake::FakeExecutor;
+    use alpheus_notes::pad::tabs::FIRST as FILE;
 
     #[test]
     fn decide_opens_closes_and_debounces() {
@@ -460,7 +386,7 @@ mod tests {
         after_save(&mut n, &Ok(()));
         assert!(!n.dirty && !n.save_failed && !wants_save(&n));
         assert_eq!(n.status(), "saved");
-        let ro = Notes::new(String::new(), Some(crate::features::notes::model::Refusal::NotOurs));
+        let ro = Notes::new(String::new(), Some(alpheus_notes::pad::model::Refusal::NotOurs));
         assert!(!wants_save(&ro), "a refused file is never written");
         // The model refuses edits itself; this is the second layer, so force `dirty`.
         let mut ro = ro;
@@ -482,7 +408,7 @@ mod tests {
     /// reading the file; a close that saved keeps nothing.
     #[test]
     fn a_failed_close_save_keeps_the_text_for_the_next_open() {
-        use crate::features::notes::model::Refusal;
+        use alpheus_notes::pad::model::Refusal;
         let seen = Fingerprint(Some((1, 2, 3, 4, 5)));
         let mut n = failed("a");
         let kept = kept_after_close(&n, seen, 1).expect("kept");
@@ -511,7 +437,7 @@ mod tests {
     /// row says so in fixed words.
     #[test]
     fn a_file_that_changed_wins_over_the_kept_text() {
-        use crate::features::notes::model::Refusal;
+        use alpheus_notes::pad::model::Refusal;
         let seen = Fingerprint(Some((1, 2, 3, 4, 5)));
         let kept = kept_after_close(&failed("kept qz"), seen, 1).unwrap();
         for now in

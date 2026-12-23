@@ -142,7 +142,7 @@ pub fn run_job(
         }
         // A folder's names are delivered as a choices read's lines: the level, its token check and
         // its drawing are the same. Never the folder or a name in a note.
-        Job::Folder { entry, dir, token } => match crate::features::wallpaper::list(&dir, crate::features::wallpaper::MAX_FILES) {
+        Job::Folder { entry, dir, token } => match alpheus_base::images::list(&dir, alpheus_base::images::MAX_FILES) {
             Ok(listing) => {
                 if listing.cut {
                     let n = listing.names.len();

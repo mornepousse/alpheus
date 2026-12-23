@@ -12,16 +12,21 @@ use code::{call_texts, production_code_without_comments};
 mod files;
 use files::files_under;
 
-/// Every production file of `features/settings/` with its path under `src/` (the `tests.rs` gone).
+/// Every production file of the settings: the glue in `features/settings/`, named by its path under
+/// `src/`, and the pure half in `alpheus-settings`, named `alpheus-settings/settings/<path>` (the `tests.rs` gone).
 fn settings_files() -> Vec<(String, String)> {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let found: Vec<_> = files_under(&src.join("features/settings"))
-        .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
-        .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), production_code_without_comments(&t)))
-        .collect();
-    assert!(found.len() >= 8, "the settings files were found: {}", found.len());
-    found
+    let moved = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-settings/src");
+    let named = |root: &Path, folder: &str, prefix: &str| -> Vec<(String, String)> {
+        files_under(&root.join(folder))
+            .into_iter()
+            .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
+            .map(|(p, t)| (format!("{prefix}{}", p.strip_prefix(root).unwrap().display()), production_code_without_comments(&t)))
+            .collect()
+    };
+    let (glue, pure) = (named(&src, "features/settings", ""), named(&moved, "settings", "alpheus-settings/"));
+    assert!(glue.len() >= 8 && pure.len() >= 6, "the settings files were found: {} {}", glue.len(), pure.len());
+    glue.into_iter().chain(pure).collect()
 }
 
 /// The lines the feature may say, as the call is written: a table key's name and counts, never a value or a name of the file's own.
@@ -54,12 +59,12 @@ fn the_settings_file_is_written_only_through_state_file() {
     for (name, code) in settings_files() {
         let direct = ["fs::write(", "fs::remove_file(", "File::create(", "OpenOptions", "fs::rename(", "fs::read("];
         assert!(!direct.iter().any(|d| code.contains(d)), "{name} touches the disk itself");
-        if name != "features/settings/file.rs" {
+        if name != "alpheus-settings/settings/file.rs" {
             assert!(!code.contains("settings.toml"), "the file's name in {name}");
             assert!(!code.contains("write_private(") && !code.contains("read_private("), "{name} reaches the file without file.rs");
         }
     }
-    let file = settings_files().into_iter().find(|(n, _)| n == "features/settings/file.rs").expect("file.rs").1;
+    let file = settings_files().into_iter().find(|(n, _)| n == "alpheus-settings/settings/file.rs").expect("file.rs").1;
     assert!(file.contains("write_private(") && file.contains("read_private(") && file.contains("remove_private("));
 }
 
@@ -67,7 +72,7 @@ fn the_settings_file_is_written_only_through_state_file() {
 /// own, so a hand-edited key reaches no command, hook or binding.
 #[test]
 fn the_file_is_read_through_the_table_of_keys() {
-    let file = settings_files().into_iter().find(|(n, _)| n == "features/settings/file.rs").expect("file.rs").1;
+    let file = settings_files().into_iter().find(|(n, _)| n == "alpheus-settings/settings/file.rs").expect("file.rs").1;
     assert!(file.contains("for key in KEYS {"), "parse walks the table");
     assert!(!file.contains("toml::from_str::<BarConfig>") && !file.contains("BarConfig::from_text"), "the file is not read as a bar.toml");
 }
@@ -129,6 +134,8 @@ fn daemon_files() -> Vec<(String, String)> {
     };
     let mut files = named(&src, "");
     files.extend(named(&notify, "alpheus-notify/"));
+    // The settings' pure half, the launcher keys' reader with it, is `alpheus-settings`.
+    files.extend(named(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-settings/src"), "alpheus-settings/"));
     files
 }
 
@@ -138,7 +145,7 @@ fn daemon_files() -> Vec<(String, String)> {
 /// file alone holds.
 #[test]
 fn launcher_config_is_loaded_only_through_the_overlay() {
-    let owners = ["features/settings/launcher.rs"];
+    let owners = ["alpheus-settings/settings/launcher.rs"];
     let (mut over, mut reads) = (0, 0);
     for (name, code) in daemon_files() {
         if !owners.contains(&name.as_str()) {

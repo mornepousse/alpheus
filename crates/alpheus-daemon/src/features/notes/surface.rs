@@ -4,12 +4,7 @@
 //! See: docs/features/notes.md
 
 use crate::features::launcher::ScanEnv;
-use crate::features::launcher::read_config;
-use crate::features::notes::app::{Fingerprint, NotesApp};
-use crate::features::notes::model::{Notes, NotesOutcome};
-use crate::features::notes::switch::{self, Opened};
-use crate::features::notes::tabs::{self, TabMove};
-use crate::features::notes::view::{self, NotesLayout};
+use crate::features::notes::app::NotesApp;
 use crate::shell::host::{OpenAsk, OverlayKind};
 use crate::shell::overlay::{CloseReason, owns_surface};
 use crate::shell::popup::{box_size, cell_under_fitted};
@@ -21,6 +16,12 @@ use alpheus_bar::state::Feed;
 use alpheus_base::log::write as log;
 use alpheus_common::paths;
 use alpheus_common::theme::Roles;
+use alpheus_config::launcher::read_config;
+use alpheus_notes::pad::keep::Fingerprint;
+use alpheus_notes::pad::model::{Notes, NotesOutcome};
+use alpheus_notes::pad::switch::{self, Moved, Opened};
+use alpheus_notes::pad::tabs::{self, TabMove};
+use alpheus_notes::pad::view::{self, NotesLayout};
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, plan_configure, plan_redraw, pool_size};
 use smithay_client_toolkit::data_device_manager::data_device::DataDevice;
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
@@ -31,7 +32,7 @@ use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{KeyboardInteractivity, Layer, LayerSurface};
 use smithay_client_toolkit::shm::Shm;
 use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 const NAMESPACE: &str = "alpheus-notes";
@@ -162,6 +163,17 @@ impl Drop for OpenNotes {
 }
 
 impl OpenNotes {
+    /// Applies a tab key: the old tab's pending paste and save clock go with it.
+    pub(super) fn tab_move(&mut self, m: TabMove, dir: &Path) {
+        if switch::tab_move(&mut self.model, &mut self.seen, &mut self.tabs, m, dir) == Moved::Entered {
+            self.stop_paste();
+            self.fit_model();
+        }
+        if !self.model.dirty {
+            self.dirty_since = None;
+        }
+    }
+
     /// Drops a paste still being read: its pipe leaves the loop and closes.
     pub(super) fn stop_paste(&mut self) {
         if let Some((handle, token)) = self.paste.take() {

@@ -18,7 +18,7 @@ pub(super) fn exit_code(dispatch_failure: bool) -> i32 {
 /// finish its file (docs/decisions.md, "Recording is the external tool's, driven and stopped by
 /// alpheus").
 pub(super) fn shutdown_grace(recording: bool) -> Duration {
-    if recording { GRACE + crate::features::captures::record::STOP_LIMIT } else { GRACE }
+    if recording { GRACE + alpheus_captures::model::record::STOP_LIMIT } else { GRACE }
 }
 
 /// Closes the launcher and the quick notepad (which saves), drops the app (its surfaces), the socket, flushes the connection and says

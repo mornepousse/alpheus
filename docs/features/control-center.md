@@ -46,7 +46,7 @@ before it returns ("Done. Press Enter to go back to alpheus.").
 for one terminal window that holds the control center. The daemon starts `terminal` of `launcher.toml`
 (`foot -e` by default) with the app id `alpheus` and, for a foot that knows `[colors-dark]`, the theme's
 colours, running `alpheus --managed <token>`. It is started in a systemd scope when the user manager
-exists and is a free child: the window outlives the bar. What a press does (`center::press`, one row
+exists and is a free child: the window outlives the bar. What a press does (`alpheus_settings::center::press`, one row
 per test in `features/center/tests.rs`):
 
 | Our terminal | Window of app id `alpheus` | Press |

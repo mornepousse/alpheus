@@ -1,6 +1,8 @@
 crate::features::displays::model => alpheus_displays::model
 crate::features::displays::control => alpheus_displays::control
+[crates/alpheus-displays/]
 use crate::features::displays::model::{HeadMode, KEEP}; => use crate::model::{HeadMode, KEEP};
+[]
 crate::session => alpheus_bar::session
 crate::features::calendar::month => alpheus_popups::calendar
 crate::features::resources::rows => alpheus_popups::resources

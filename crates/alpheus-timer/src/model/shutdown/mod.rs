@@ -10,6 +10,9 @@
 //! passed").
 
 use super::{MINUTE_MS, SAVED_AHEAD_MS, countdown_tick, minutes_text, num};
+use alpheus_bar::shutdown::SHUTDOWN_CANCEL;
+pub use alpheus_bar::shutdown::shutdown_labels as labels;
+use alpheus_config::config::SHUTDOWN_DURATIONS;
 use alpheus_sources::clamp::action;
 use alpheus_vocab::vocab::{Incoming, Urgency};
 use std::time::Duration;
@@ -17,12 +20,6 @@ use std::time::Duration;
 /// The warning comes this long before the end, and the power off is never sooner than this after
 /// a warning.
 pub const WARN_MS: u64 = MINUTE_MS;
-
-/// The durations the Tools menu offers: the label, then the length in minutes.
-const DURATIONS: [(&str, u64); 5] = [("30 min", 30), ("1 h", 60), ("1 h 30", 90), ("2 h", 120), ("3 h", 180)];
-
-/// What the cancel choice starts with: `choice_of` matches it, so the label may carry the time left.
-const CANCEL: &str = "Cancel shutdown";
 
 /// The shutdown scheduled: the moment the machine powers off, as a wall-clock time. A wall-clock
 /// end, never a monotonic one, so the time a laptop spends asleep counts.
@@ -162,24 +159,13 @@ pub fn wake(s: &Shutdown, now: u64, warned: bool) -> Option<u64> {
     [step, tick, sample].into_iter().flatten().min()
 }
 
-/// The Tools menu's choices, in order: while a shutdown is pending, a first choice that cancels it
-/// and says when it was due (`Cancel shutdown (in 1h20)`), then the five durations.
-pub fn labels(pending_left: Option<u64>) -> Vec<String> {
-    let mut out = Vec::with_capacity(DURATIONS.len() + 1);
-    if let Some(left) = pending_left {
-        out.push(format!("{CANCEL} (in {})", minutes_text(left.div_ceil(MINUTE_MS))));
-    }
-    out.extend(DURATIONS.iter().map(|(label, _)| (*label).to_string()));
-    out
-}
-
 /// What a chosen label asks for: the cancel (whatever time it carries) or a duration; None for any
 /// other text.
 pub fn choice_of(label: &str) -> Option<ShutdownChoice> {
-    if label.starts_with(CANCEL) {
+    if label.starts_with(SHUTDOWN_CANCEL) {
         return Some(ShutdownChoice::Cancel);
     }
-    DURATIONS.iter().find(|(l, _)| *l == label).map(|(_, minutes)| ShutdownChoice::After(minutes * MINUTE_MS))
+    SHUTDOWN_DURATIONS.iter().find(|(l, _)| *l == label).map(|(_, minutes)| ShutdownChoice::After(minutes * MINUTE_MS))
 }
 
 /// The notice that comes a minute before the power off: critical, so it stays until it is

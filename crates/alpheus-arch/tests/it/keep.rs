@@ -18,15 +18,49 @@ pub struct Kept {
     pub hashes: Vec<String>,
 }
 
+/// One `old => new` pair of a map, and the test files it is undone in: those whose path from the
+/// repository's root starts with one of `scope`'s prefixes; every file when `scope` is empty.
+pub struct Rewrite {
+    scope: Vec<String>,
+    old: String,
+    new: String,
+}
+
+impl Rewrite {
+    fn reads(&self, file: &str) -> bool {
+        self.scope.is_empty() || self.scope.iter().any(|prefix| file.starts_with(prefix.as_str()))
+    }
+}
+
+/// The pairs of one map's text. A line `[prefix prefix ...]` scopes the pairs under it, down to
+/// the next such line or the map's end; `[]` ends a scope. A line without `=>` is a comment.
+pub fn pairs_of(map: &str) -> Vec<Rewrite> {
+    let (mut scope, mut out) = (Vec::new(), Vec::new());
+    for line in map.lines() {
+        let header = line.trim().strip_prefix('[').and_then(|l| l.strip_suffix(']')).filter(|_| !line.contains("=>"));
+        if let Some(prefixes) = header {
+            scope = prefixes.split_whitespace().map(str::to_string).collect();
+        } else if let Some((old, new)) = line.split_once("=>") {
+            out.push(Rewrite { scope: scope.clone(), old: source::normalise(old), new: source::normalise(new) });
+        }
+    }
+    out
+}
+
 /// `old => new` lines of `rewrites/*.map`: the paths a move script rewrote (`wave-*.map`) and the
-/// reviewed hand edits of a base test's body, each with its reason (`judge-edits.map`). A line
-/// without `=>` is a comment. None exist before wave A.
-fn rewrites() -> Vec<(String, String)> {
+/// reviewed hand edits of a base test's body, each with its reason (`judge-edits.map`). None exist
+/// before wave A. A pair whose new side is a path any crate may write (`crate::model::`) is scoped
+/// to the crate it was written for: undone everywhere, it would also rewrite a later crate's tests.
+fn rewrites() -> Vec<Rewrite> {
     let Ok(dir) = std::fs::read_dir(arch().join("rewrites")) else { return Vec::new() };
     let mut maps: Vec<PathBuf> = dir.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "map")).collect();
     maps.sort();
-    let lines: Vec<String> = maps.iter().flat_map(|p| read(p).lines().map(str::to_string).collect::<Vec<_>>()).collect();
-    lines.iter().filter_map(|l| l.split_once("=>")).map(|(o, n)| (source::normalise(o), source::normalise(n))).collect()
+    maps.iter().flat_map(|p| pairs_of(&read(p))).collect()
+}
+
+/// A test body with the pairs that read `file` undone, in the maps' order.
+fn undone(body: &str, file: &str, maps: &[Rewrite]) -> String {
+    maps.iter().filter(|m| m.reads(file)).fold(body.to_string(), |b, m| b.replace(m.new.as_str(), &m.old))
 }
 
 /// The tests of every workspace member that cargo compiles: in a file reached from a crate root
@@ -40,10 +74,10 @@ pub fn head_tests() -> Vec<Kept> {
                 Ok(rel) => rel.to_string_lossy().into_owned(),
                 Err(_) => format!("../{}", p.strip_prefix(root.join("crates")).unwrap_or(&p).display()),
             };
+            let from_root = p.strip_prefix(&root).unwrap_or(&p).to_string_lossy().into_owned();
             for t in source::tests_in(&live) {
                 let mut hashes = vec![source::hash(&t.body)];
-                let undone = maps.iter().fold(t.body.clone(), |b, (old, new)| b.replace(new.as_str(), old));
-                hashes.push(source::hash(&undone));
+                hashes.push(source::hash(&undone(&t.body, &from_root, &maps)));
                 hashes.dedup();
                 out.push(Kept { krate: krate.clone(), file: file.clone(), name: t.name, hashes });
             }
@@ -81,7 +115,9 @@ pub fn lost(base: &[Vec<String>], head: &[Kept]) -> Vec<String> {
 fn tests_are_kept() {
     let base = base_lines("test");
     assert!(base.len() > 5000, "base-tests.txt was not read: {}", base.len());
-    assert_eq!(lost(&base, &head_tests()), Vec::<String>::new(), "a base test's body changes only in a judge commit");
+    let gone = lost(&base, &head_tests());
+    println!("base tests found: {} of {}", base.len() - gone.len(), base.len());
+    assert_eq!(gone, Vec::<String>::new(), "a base test's body changes only in a judge commit");
 }
 
 /// The test-shaping keys of one manifest (agent-rules §1), one `key\tvalue` each.
@@ -271,6 +307,20 @@ fn the_test_set_tripwires_bite() {
     );
     assert_eq!(lost(&base, &head("#[test]\nfn a() { assert!(x()); }\n")).len(), 1, "a deleted test");
     assert_eq!(lost(&base, &head("#[test]\n#[ignore]\nfn a() { assert!(x()); }\n#[test]\nfn b() {}\n")).len(), 2, "ignored, emptied");
+    let maps =
+        pairs_of("a::x => b::x\n[crates/one/ crates/two/]\n# a comment\ncrate::old:: => crate::model::\n[]\n[\"f.rs\"] => [\"g.rs\"]\n");
+    assert_eq!(
+        maps.iter().map(|m| m.scope.len()).collect::<Vec<_>>(),
+        [0, 2, 0],
+        "a scope holds to the next header; a pair that opens with a bracket is a pair"
+    );
+    let body = "b::x(crate::model::y,[\"g.rs\"])";
+    assert_eq!(undone(body, "crates/two/src/t.rs", &maps), "a::x(crate::old::y,[\"f.rs\"])");
+    assert_eq!(
+        undone(body, "crates/three/src/t.rs", &maps),
+        "a::x(crate::model::y,[\"f.rs\"])",
+        "a scoped pair is not undone in another crate's test"
+    );
     let counts = vec![vec!["p test:t".to_string(), "10".into(), "2".into()], vec!["p lib:p".to_string(), "3".into(), "0".into()]];
     let head_counts: BTreeMap<String, (usize, usize)> = [("p test:t".to_string(), (10, 3))].into();
     assert_eq!(shrunk(&counts, &head_counts).len(), 2, "one more ignored, one binary gone");

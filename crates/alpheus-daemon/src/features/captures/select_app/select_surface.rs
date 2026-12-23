@@ -4,7 +4,7 @@
 //! Never: draw or hold a frame when none is open.
 //! See: docs/features/captures.md
 
-use super::super::select::{SelInput, SelState};
+use super::super::model::select::{SelInput, SelState};
 use super::open_select::OpenSelect;
 use super::{SelectClose, pointer_input, released_input, sel_key};
 use crate::features::captures::{Lost, SelectorAnswer};

@@ -11,7 +11,7 @@ pub const TOUCHES_BY_FEATURE: &[(&str, usize, usize)] = &[
     ("dnd", 0, 0),
     ("failed", 0, 0),
     ("hooks", 1, 0),
-    ("launcher", 17, 5),
+    ("launcher", 17, 4),
     ("media", 0, 0),
     ("notes", 2, 0),
     // 2026-12-23: the six paths into `media::popup`, unseen since wave C re-exported it (7 before).
@@ -25,7 +25,7 @@ pub const TOUCHES_BY_FEATURE: &[(&str, usize, usize)] = &[
     ("shield", 0, 0),
     ("timer", 1, 0),
     // 2026-12-23: the three paths into `timer::shutdown`, unseen since wave D re-exported it (5 before).
-    ("tools", 13, 5),
+    ("tools", 13, 4),
     ("wallpaper", 2, 0),
 ];
 

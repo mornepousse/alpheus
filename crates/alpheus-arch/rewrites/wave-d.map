@@ -1,7 +1,9 @@
 # alpheus-quick: the panel's model, with wifi, bt, vpn, shield, dnd and the battery panel as its modules.
 # These lines come first: a map is undone from its top, and the paths below are the newest (the wifi and
 # battery lines after them undo what quick's own folder held before).
+[crates/alpheus-quick/]
 crate::features::quick:: => crate::model::
+[]
 "features/quick/battery/mod.rs" => "alpheus-quick/model/battery/mod.rs"
 "features/quick/bt/input.rs" => "alpheus-quick/model/bt/input.rs"
 "features/quick/bt/mod.rs" => "alpheus-quick/model/bt/mod.rs"
@@ -38,11 +40,15 @@ crate::features::quick:: => crate::model::
 "features/notify/bubbles.rs" => "alpheus-notify/notify/bubbles.rs"
 "features/notify/tests/" => "alpheus-notify/notify/tests/"
 "features/dnd/mod.rs" => "alpheus-notify/dnd.rs"
+[crates/alpheus-notify/]
 crate::features::failed::incoming => crate::failed::incoming
 # alpheus-shield: Shield mode's model, worker and USB listing; the automatic behaviours' machines.
+[]
 "features/shield/mod.rs" => "alpheus-shield/shield/mod.rs"
 "features/shield/run/mod.rs" => "alpheus-shield/shield/run/mod.rs"
 "features/shield/usb/mod.rs" => "alpheus-shield/shield/usb/mod.rs"
+[crates/alpheus-shield/]
 crate::features::shield::usb => crate::shield::usb
 # quick, before its crate: its pure tests name the plain Bluetooth calls of alpheus-sources.
+[]
 crate::sources::dbus::bt_act:: => alpheus_sources::bt_act::

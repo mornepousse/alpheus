@@ -2,7 +2,6 @@
 //! in their own systemd scope, `Exec` is expanded per the spec and never goes through a shell, and
 //! windows are focused through the `focus` template, the only write path to the compositor.
 
-use crate::features::captures::tools::fill;
 use crate::features::launcher::desktop::{BadExec, DesktopEntry, ExecContext, exec_argv};
 use crate::features::launcher::files::RecentFile;
 use crate::features::launcher::files::show::{ShowItems, path_uri, show_items};
@@ -14,6 +13,7 @@ use crate::features::tools::ToolAction;
 use crate::features::tools::{BUILTINS, BuiltinAction, Choices, EntryKind};
 use crate::features::tools::{CHOICE_PLACEHOLDER, EntryConfig, TEXT_PLACEHOLDER};
 use crate::shell::run::{RunContext, failure, focus_argv, launch, spawn};
+use alpheus_base::argv::fill;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{Reply, wipe};
@@ -63,7 +63,7 @@ pub fn tool_argv(e: &EntryConfig, choice: Option<&str>, text: Option<&str>, term
 }
 
 /// A user file action's argv: `run`, each element that is exactly `{path}`, `{uri}`, `{name}` or
-/// `{dir}` replaced by that of the file, whole (`captures::tools::fill`); no shell is involved.
+/// `{dir}` replaced by that of the file, whole (`alpheus_base::argv::fill`); no shell is involved.
 pub fn user_argv(run: &[String], file: &RecentFile) -> Vec<String> {
     let uri = path_uri(&file.path);
     fill(run, &[("{path}", &file.path), ("{uri}", &uri), ("{name}", file.name()), ("{dir}", file.parent())])

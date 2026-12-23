@@ -2,6 +2,10 @@
 
 use super::*;
 
+/// The durations the Tools menu offers for a scheduled power off: the label, then the length in
+/// minutes.
+pub const SHUTDOWN_DURATIONS: [(&str, u64); 5] = [("30 min", 30), ("1 h", 60), ("1 h 30", 90), ("2 h", 120), ("3 h", 180)];
+
 /// `[displays]`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]

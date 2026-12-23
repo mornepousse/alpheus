@@ -82,6 +82,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-captures"
+version = "0.4.11"
+dependencies = [
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-config",
+ "alpheus-surface",
+ "png",
+]
+
+[[package]]
 name = "alpheus-card"
 version = "0.4.11"
 dependencies = [
@@ -138,6 +149,7 @@ version = "0.4.11"
 dependencies = [
  "alpheus-bar",
  "alpheus-base",
+ "alpheus-captures",
  "alpheus-card",
  "alpheus-common",
  "alpheus-compositor",
@@ -145,11 +157,13 @@ dependencies = [
  "alpheus-displays",
  "alpheus-keyring-prompt",
  "alpheus-launch",
+ "alpheus-notes",
  "alpheus-notify",
  "alpheus-paint",
  "alpheus-popups",
  "alpheus-quick",
  "alpheus-session-bus",
+ "alpheus-settings",
  "alpheus-shield",
  "alpheus-sources",
  "alpheus-sources-dbus",
@@ -212,6 +226,17 @@ dependencies = [
  "alpheus-surface",
  "libc",
  "smithay-client-toolkit",
+]
+
+[[package]]
+name = "alpheus-notes"
+version = "0.4.11"
+dependencies = [
+ "alpheus-bar",
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-surface",
+ "xkeysym",
 ]
 
 [[package]]
@@ -304,6 +329,18 @@ dependencies = [
  "alpheus-sources-dbus",
  "alpheus-vocab",
  "dbus",
+]
+
+[[package]]
+name = "alpheus-settings"
+version = "0.4.11"
+dependencies = [
+ "alpheus-bar",
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-compositor",
+ "alpheus-config",
+ "toml",
 ]
 
 [[package]]

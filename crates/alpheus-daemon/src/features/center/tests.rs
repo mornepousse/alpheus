@@ -1,7 +1,7 @@
 //! Tests of the managed window's press: what each press does, from what is seen.
 
 use super::*;
-use alpheus_common::launcher_ipc::CenterThen;
+use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
 use alpheus_compositor::compositor::{CompositorState, Toplevel};
 
 fn top(selector: &str, class: &str, focused: bool) -> Toplevel {

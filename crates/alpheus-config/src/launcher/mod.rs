@@ -273,3 +273,22 @@ fn has_scheme(url: &str) -> bool {
 pub fn config_path(config_dir: &Path) -> PathBuf {
     config_dir.join("launcher.toml")
 }
+
+/// launcher.toml from `config_dir` with the saved launcher values over it (the daemon holds them in
+/// memory: the only way a launcher read reaches them): absent → defaults silently, invalid →
+/// defaults + one `log` call and `ignored` for the help line; each saved value that no longer passes is named by its key, and each
+/// bound a valid file went past (`LauncherConfig::notes`) is logged too, at each open.
+pub fn read_config(config_dir: &Path, saved: &toml::Table, log: &mut dyn FnMut(&str)) -> LauncherConfig {
+    let (mut config, warning, stale) = LauncherConfig::load_over(&config_path(config_dir), saved);
+    if let Some(w) = warning {
+        log(&w);
+        config.ignored = Some(format!("launcher.toml ignored: {}", crate::config::screen_text(&w)));
+    }
+    for s in &stale {
+        log(&format!("settings: a saved setting was not applied: {}", s.key));
+    }
+    for note in &config.notes {
+        log(note);
+    }
+    config
+}

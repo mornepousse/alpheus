@@ -5,7 +5,7 @@
 //! geometry, an output name or a key in a log line; keep a timer or a thread.
 //! See: docs/features/captures.md
 
-use super::select::{SelInput, SelKey};
+use super::model::select::{SelInput, SelKey};
 use super::{Rect, SelectorAnswer};
 use crate::keys::Mods;
 use crate::shell::host::{OpenAsk, OverlayKind};

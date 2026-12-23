@@ -4,6 +4,7 @@
 
 use crate::features::launcher::matching::{Mode, Source};
 use crate::features::launcher::model::{Launcher, Origin};
+#[cfg(test)]
 use crate::features::quick;
 use crate::features::tools::{RowId, ToolsState, Trail};
 use alpheus_bar::grid::{Grid, Style, Tint, text_width, truncate};

@@ -25,12 +25,15 @@ const WORDS: [&str; 9] = [
     "center: starting",
 ];
 
-/// The production code of every file of `src/features/center/` (its tests dropped, comment lines blanked),
-/// with the file's name.
+/// The production code of every file of `src/features/center/` and of the pure half that left it,
+/// `alpheus-settings/src/center/` (its tests dropped, comment lines blanked), with the file's name.
 fn center_code() -> Vec<(String, String)> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/center");
-    files_under(&dir)
-        .into_iter()
+    let moved = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-settings/src/center");
+    let (glue, pure) = (files_under(&dir), files_under(&moved));
+    assert!(glue.len() >= 3 && !pure.is_empty(), "the center's files were found: {} {}", glue.len(), pure.len());
+    glue.into_iter()
+        .chain(pure)
         .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
         .map(|(p, t)| {
             let prod = production_code(&t);

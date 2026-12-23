@@ -1,0 +1,18 @@
+[package]
+name = "alpheus-settings"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The settings family's pure halves, one module per leaf: the saved settings (the file, its laying over bar.toml, what a change restarts, the launcher's and the theme's keys) and the managed control-center window's press."
+
+[dependencies]
+alpheus-bar.workspace = true
+alpheus-base.workspace = true
+alpheus-common.workspace = true
+alpheus-compositor.workspace = true
+alpheus-config.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true

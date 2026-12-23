@@ -1,0 +1,20 @@
+[package]
+name = "alpheus-notes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The notepad's pure half: the text and its lines, the marks, the keys, the model of one pad, the tabs and their files, the switch between them, what a pad keeps across a close, and the drawing."
+
+[dependencies]
+alpheus-bar.workspace = true
+alpheus-base.workspace = true
+alpheus-common.workspace = true
+alpheus-surface.workspace = true
+xkeysym.workspace = true
+
+[dev-dependencies]
+alpheus-common = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

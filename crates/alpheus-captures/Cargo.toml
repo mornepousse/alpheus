@@ -1,0 +1,21 @@
+[package]
+name = "alpheus-captures"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The captures' pure half: the flow of one capture, the frame and its maths, the paths, the delivery, the selector's and the picker's models, the recorder and the external tools."
+
+[dependencies]
+alpheus-base.workspace = true
+alpheus-common.workspace = true
+alpheus-config.workspace = true
+alpheus-surface.workspace = true
+png.workspace = true
+
+[dev-dependencies]
+alpheus-base = { workspace = true, features = ["testing"] }
+alpheus-common = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

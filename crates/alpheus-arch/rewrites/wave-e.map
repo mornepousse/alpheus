@@ -1,0 +1,39 @@
+# Wave E: the path rewrites of scripts/split/move.sh and of the folds before it. One `old => new` pair a line.
+# A map is undone from its top: a crate's lines are written above the lines of the crates made before it.
+# alpheus-captures: the pure half of features/captures as one module `model` (the flow that was the folder's
+# mod.rs is model/mod.rs; Format, Frame and map_area were named through screencopy.rs and are frame's).
+# rustfmt joined one call the shorter path lets fit on a line: its trailing comma went.
+Transform::_90, (30, 40), ); assert_eq!(turned.colour_at => Transform::_90, (30, 40)); assert_eq!(turned.colour_at
+# The crate's own tests name `crate::model::`, as alpheus-quick's do: each such pair is scoped to its crate.
+[crates/alpheus-captures/]
+crate::features::captures::screencopy::Format => crate::model::frame::Format
+crate::features::captures::screencopy::map_area => crate::model::frame::map_area
+crate::features::captures::deliver:: => crate::model::deliver::
+crate::features::captures::Rect => crate::model::Rect
+crate::features::captures::{Scope, notice} => crate::model::{Scope, notice}
+crate::features::captures::{Finish, => crate::model::{Finish,
+[]
+crate::features::captures::pick:: => alpheus_captures::model::pick::
+crate::features::captures::select:: => alpheus_captures::model::select::
+crate::features::captures::record:: => alpheus_captures::model::record::
+alpheus_daemon::features::captures::encode:: => alpheus_captures::model::encode::
+in features/captures/select.rs's => in alpheus-captures/model/select.rs's
+in features/captures/pick.rs's => in alpheus-captures/model/pick.rs's
+"features/captures/deliver/mod.rs" => "alpheus-captures/model/deliver/mod.rs"
+"features/captures/encode.rs" => "alpheus-captures/model/encode.rs"
+"features/captures/frame/mod.rs" => "alpheus-captures/model/frame/mod.rs"
+"features/captures/paths/mod.rs" => "alpheus-captures/model/paths/mod.rs"
+"features/captures/pick/mod.rs" => "alpheus-captures/model/pick/mod.rs"
+"features/captures/record/mod.rs" => "alpheus-captures/model/record/mod.rs"
+"features/captures/select/mod.rs" => "alpheus-captures/model/select/mod.rs"
+"features/captures/tools/mod.rs" => "alpheus-captures/model/tools/mod.rs"
+"features/captures/mod.rs" => "alpheus-captures/model/mod.rs"
+# alpheus-notes: the pure half of features/notes as one module `pad` (text, lines, marks, keys, model, tabs,
+# store, switch, keep, view). The glue's tests name the pad's items by the crate's path, the pad's own by `crate::pad::`.
+crate::features::notes:: => alpheus_notes::pad::
+[crates/alpheus-notes/]
+crate::features::notes:: => crate::pad::
+[]
+# alpheus-settings: the pure halves of features/settings (module `settings`: file, overlay, class, launcher, theme)
+# and of features/center (module `center`: the press). The script rewrote no test body: the tests that moved (class)
+# name `super`, and the glue's tests, which stay in the daemon, import the crate's items in their headers.

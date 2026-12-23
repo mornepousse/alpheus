@@ -2,8 +2,8 @@
 //! `model/tests.rs`; a pad open needs a Wayland surface, so the glue's cases are the headless suite's.
 
 use super::app::NotesApp;
-use super::model::NotesOutcome;
 use crate::keys::Mods;
+use alpheus_notes::pad::model::NotesOutcome;
 use smithay_client_toolkit::seat::keyboard::{KeyEvent, Keysym};
 
 /// A key event of the compositor: `utf8` the text it types.

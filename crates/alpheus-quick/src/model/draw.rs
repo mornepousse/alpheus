@@ -9,14 +9,15 @@ use super::{
     AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, Line, Live, MORE_AT, NIGHT_LIGHT, NightRow, PERCENT_AT, PROFILE, Question, Quick,
     RUNNING_TAG, Row, WIDTH, lines,
 };
-use crate::model::rows::Toggle;
 use alpheus_bar::grid::{Grid, Style, text_width};
 use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use alpheus_bar::level::{self, PERCENT_CELLS, volume_glyph};
 use alpheus_bar::list::{self, Boxed};
 use alpheus_bar::segments::SHIELD;
 use alpheus_bar::session::Session;
+pub use alpheus_bar::switch::switch;
 use alpheus_common::radios::rfkill::Airplane;
+use alpheus_config::config::Toggle;
 use alpheus_sources::system::{HeadsetMode, Volume};
 
 /// The panel's cells: `WIDTH + 2` wide, the lines in the window, the separators for the painter.
@@ -178,16 +179,6 @@ pub(super) fn draw_night(g: &mut Grid, live: &Live, q: &Quick, selected: bool) {
 pub(super) fn draw_mark(g: &mut Grid, glyph: char, label: &str, on: Option<bool>, selected: bool) {
     text_row(g, Some(glyph), label, "", Style::NORMAL, selected);
     write_switch(g, on);
-}
-
-/// A toggle's state, 7 cells: ` ON  ● ` filled in the accent, ` ○ off ` on a pill, `·` dim when
-/// unknown.
-pub fn switch(on: Option<bool>) -> (&'static str, Style) {
-    match on {
-        Some(true) => (" ON  ● ", Style::ACTIVE),
-        Some(false) => (" ○ off ", Style::SURFACE),
-        None => ("·", Style::MUTED),
-    }
 }
 
 /// The do-not-disturb row's right side: the switch, or ` until HH:MM ● ` while a timed one is on.
