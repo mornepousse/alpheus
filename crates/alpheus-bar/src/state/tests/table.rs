@@ -1,7 +1,7 @@
 //! The facts `ModuleId` holds for the config tree (`config/module.rs`) agree with the table.
 
+use super::super::modules::row::ModuleRow as _;
 use super::super::modules::table::MODULES;
-use super::super::modules::*;
 use alpheus_config::config::ModuleId;
 
 #[test]

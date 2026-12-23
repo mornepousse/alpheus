@@ -35,9 +35,10 @@ use crate::layout::segments::glyphs::{
     PLAY, SHIELD, VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF, VPN, WIFI,
 };
 use crate::layout::target::Target;
-use crate::state::bar::{Bar, Failed};
+use crate::state::bar::Bar;
 use crate::state::capture_view::CaptureView;
-use crate::state::msg::Feed;
+use crate::state::failed::Failed;
+use crate::state::feed::Feed;
 use alpheus_base::clock;
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_compositor::compositor::CompositorState;
@@ -139,7 +140,7 @@ pub fn any_power_rows(c: &BarConfig) -> bool {
 /// The failed units: `󰀦 N` in the error role, whatever `module_colors` says,
 /// one click zone, no block hue. None at 0 and while neither manager's count is known.
 pub(crate) fn failed(f: &Failed) -> Option<Segment> {
-    let n = crate::state::bar::failed_total(f).filter(|n| *n > 0)?;
+    let n = crate::state::failed::failed_total(f).filter(|n| *n > 0)?;
     Some(module_segment(ModuleId::Failed, vec![piece(format!("{FAILED} {n}"), Style::ERROR)]))
 }
 

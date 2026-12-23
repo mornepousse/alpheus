@@ -4,7 +4,7 @@ use crate::layout::grid::text_width;
 use crate::layout::piece::Piece;
 use crate::layout::target::Target;
 use crate::state::bar::Bar;
-use crate::state::modules::ModuleRow as _;
+use crate::state::modules::row::ModuleRow as _;
 use alpheus_config::config::ModuleId;
 
 /// Minimum title width before it disappears.

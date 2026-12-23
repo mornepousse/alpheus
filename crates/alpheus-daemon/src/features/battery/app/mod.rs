@@ -5,7 +5,7 @@
 //! See: docs/features/notifications.md, docs/decisions.md ("A battery alert is given only while the server serves")
 
 use crate::wayland::App;
-use alpheus_bar::state::msg::Feed;
+use alpheus_bar::state::feed::Feed;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{NOT_YET, Reply, Request};
 use alpheus_common::wire::battery::{BatteryBody, encode};

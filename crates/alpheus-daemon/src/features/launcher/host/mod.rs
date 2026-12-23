@@ -11,7 +11,7 @@ use crate::shell::guard::guarded;
 use crate::shell::overlay::CloseReason;
 use crate::shell::socket::Conn;
 use crate::wayland::App;
-use alpheus_bar::state::msg::Feed;
+use alpheus_bar::state::feed::Feed;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{DmenuFlags, Reply, Request};
 use alpheus_common::paths;

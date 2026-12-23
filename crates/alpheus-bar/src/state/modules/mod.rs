@@ -19,12 +19,12 @@
 //! modules a reader sees), docs/ARCHITECTURE.md ("The core").
 
 pub mod needs;
+pub mod row;
 pub mod table;
 
 use crate::layout::grid::{GroupKind, Hue};
 use crate::layout::segment::Segment;
 use crate::state::bar::Bar;
-use crate::state::modules::table::MODULES;
 use alpheus_config::config::{ModuleId, Needs};
 use alpheus_vocab::vocab::ModulePopup;
 
@@ -56,19 +56,6 @@ pub struct ModuleSpec {
     /// The one-line text shown after a rest of the pointer on the module (`input/tooltips.rs`); None for
     /// the modules with no tooltip, whose cells then arm no hover.
     pub tooltip: Option<fn(&Bar) -> Option<String>>,
-}
-
-/// `ModuleId::spec`: the id is the config tree's type, the table is here, so the lookup is this
-/// trait's.
-pub trait ModuleRow {
-    /// The module's row of `MODULES`.
-    fn spec(self) -> &'static ModuleSpec;
-}
-
-impl ModuleRow for ModuleId {
-    fn spec(self) -> &'static ModuleSpec {
-        &MODULES[self as usize]
-    }
 }
 
 /// A row with the defaults: no hue, tab, segment, popup, need nor tooltip.

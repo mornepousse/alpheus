@@ -17,8 +17,9 @@
 //! See: docs/features/bar.md (what each module's tooltip says), docs/decisions.md.
 
 use crate::layout::segments;
-use crate::state::modules::ModuleRow as _;
-use crate::state::{bar::Bar, msg::Feed};
+use crate::state::bar::Bar;
+use crate::state::feed::Feed;
+use crate::state::modules::row::ModuleRow as _;
 use alpheus_base::clock;
 use alpheus_config::config::{Binding, ModuleId, ResourceItem, Verb};
 use alpheus_sources::system::{BtState, Link, NetState, Reach, SoundState};
@@ -137,7 +138,7 @@ pub(crate) fn window(bar: &Bar) -> Option<String> {
 
 /// How many units failed, and under which manager; never which.
 pub(crate) fn failed(bar: &Bar) -> Option<String> {
-    let total = crate::state::bar::failed_total(&bar.failed).filter(|n| *n > 0)?;
+    let total = crate::state::failed::failed_total(&bar.failed).filter(|n| *n > 0)?;
     let noun = if total == 1 { "unit" } else { "units" };
     let by: Vec<String> = [("system", bar.failed.system), ("user", bar.failed.user)]
         .into_iter()

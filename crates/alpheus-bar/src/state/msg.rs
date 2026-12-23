@@ -1,19 +1,10 @@
-//! What a source can say to the bar: `Msg`, and `Feed`, the three states of what it keeps of a source.
+//! `Msg`, what a source can say to the bar.
 
 use alpheus_base::clock::LocalTime;
 use alpheus_compositor::compositor::CompositorState;
 use alpheus_sources::system::{BtState, BtView, NetState, ProfileState, Sample, SoundState, VpnState, WifiState};
 use alpheus_sources::tray::TrayIcon;
 use alpheus_vocab::vocab::{MediaView, NotifyView, PowerState, TimerChip};
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Feed<T> {
-    /// Nothing received yet: "…".
-    Waiting,
-    /// Source down: "–".
-    Down,
-    Ready(T),
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Msg {

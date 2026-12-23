@@ -1,6 +1,6 @@
 use super::super::modules::needs::NeedsOf as _;
+use super::super::modules::row::ModuleRow as _;
 use super::super::modules::table::MODULES;
-use super::super::modules::*;
 use crate::layout::grid::GroupKind;
 use alpheus_config::config::ModuleId;
 use alpheus_config::config::Needs;

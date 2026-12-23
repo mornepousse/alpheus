@@ -7,7 +7,7 @@ use crate::layout::spacing::{
     GAP, INNER, MARGIN, NOTCH_GAP, NOTCH_PAD, PAD, SEPARATOR, Spacing, opens_group, space_before, spacing, spacing_width,
 };
 use crate::state::bar::Bar;
-use crate::state::modules::ModuleRow as _;
+use crate::state::modules::row::ModuleRow as _;
 use alpheus_common::theme::settings::{BarStyle, Shape};
 use alpheus_config::config::ModuleId;
 

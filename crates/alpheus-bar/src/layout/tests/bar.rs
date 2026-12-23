@@ -4,7 +4,7 @@ use crate::layout::segments::glyphs;
 use crate::layout::spacing::{Spacing, spacing};
 use crate::layout::target::Target;
 use crate::state::bar::Bar;
-use crate::state::modules::ModuleRow as _;
+use crate::state::modules::row::ModuleRow as _;
 use crate::state::msg::Msg;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::backends::Volume;

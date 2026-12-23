@@ -8,7 +8,7 @@ use crate::shell::host::OpenAsk;
 use crate::shell::overlay::{CloseReason, owns_surface};
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_bar::input::button::{self, Button};
-use alpheus_bar::state::msg::Feed;
+use alpheus_bar::state::feed::Feed;
 use alpheus_bar::widgets::list::Boxed;
 use alpheus_base::log::write as log;
 use alpheus_common::paths;

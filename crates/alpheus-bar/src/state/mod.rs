@@ -20,6 +20,8 @@
 
 pub mod bar;
 pub mod capture_view;
+pub mod failed;
+pub mod feed;
 pub mod modules;
 pub mod msg;
 

@@ -9,7 +9,7 @@ use super::model::select::{SelInput, SelKey};
 use crate::shell::host::OpenAsk;
 use crate::wayland::App;
 use alpheus_bar::input::button::{self, Button};
-use alpheus_bar::state::msg::Feed;
+use alpheus_bar::state::feed::Feed;
 use alpheus_base::log::write as log;
 use alpheus_captures::model::{Rect, SelectorAnswer};
 use alpheus_common::theme::Rgb;

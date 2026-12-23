@@ -4,7 +4,7 @@ use crate::layout::grid::{Style, truncate};
 use crate::layout::piece::{Piece, piece};
 use crate::layout::segment::Segment;
 use crate::layout::target::Target;
-use crate::state::msg::Feed;
+use crate::state::feed::Feed;
 use alpheus_compositor::compositor::{CompositorState, Workspace};
 use alpheus_config::config::ModuleId;
 

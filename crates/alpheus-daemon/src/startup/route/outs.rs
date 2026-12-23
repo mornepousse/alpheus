@@ -298,7 +298,7 @@ impl App {
     pub(crate) fn failed_deliver(&mut self, again: bool) {
         let serving = serving(self.notifications());
         let Some(notice) = self.failed_notice.as_mut() else { return };
-        if let FailedOut::Notice(n) = notice.deliver(again, alpheus_bar::state::bar::failed_total(&self.bar.failed), serving) {
+        if let FailedOut::Notice(n) = notice.deliver(again, alpheus_bar::state::failed::failed_total(&self.bar.failed), serving) {
             self.bus.post(*n, Posting::PLAIN);
         }
     }

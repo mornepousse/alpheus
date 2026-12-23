@@ -21,7 +21,8 @@ pub use alpheus_bar::launch::{
 };
 use alpheus_bar::layout::grid::text_width;
 use alpheus_bar::layout::target::Target;
-use alpheus_bar::state::{bar::Bar, msg::Feed};
+use alpheus_bar::state::bar::Bar;
+use alpheus_bar::state::feed::Feed;
 use alpheus_bar::widgets::level::PERCENT_CELLS;
 use alpheus_bar::widgets::list;
 use alpheus_base::clock::LocalTime;

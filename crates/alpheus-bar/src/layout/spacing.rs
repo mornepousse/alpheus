@@ -3,7 +3,7 @@
 
 use crate::layout::grid::text_width;
 use crate::layout::segment::Segment;
-use crate::state::modules::ModuleRow as _;
+use crate::state::modules::row::ModuleRow as _;
 use alpheus_common::theme::settings::{BarStyle, Decoration};
 
 /// A dim dot between modules (flat and underline): they read as groups, not boxes.

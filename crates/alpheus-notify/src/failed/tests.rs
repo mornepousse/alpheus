@@ -2,7 +2,7 @@
 //! and what it says. No bus, no clock, no daemon.
 
 use super::*;
-use alpheus_bar::state::bar::failed_total as total;
+use alpheus_bar::state::failed::failed_total as total;
 
 /// The two managers' counts, each possibly unknown.
 fn counts(system: Option<u32>, user: Option<u32>) -> Failed {

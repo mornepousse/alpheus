@@ -1,6 +1,6 @@
 //! What the configured modules ask for together: the sum of their rows' `Needs`, and the OSD's kinds.
 
-use crate::state::modules::ModuleRow as _;
+use crate::state::modules::row::ModuleRow as _;
 use alpheus_config::config::{ModuleId, Needs, OsdConfig};
 
 /// `Needs::of`: the needs are the config tree's type, which knows no module's row, so the sum over

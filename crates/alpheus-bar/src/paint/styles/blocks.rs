@@ -168,7 +168,7 @@ pub(crate) fn round_islands(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::state::modules::ModuleRow as _;
+    use crate::state::modules::row::ModuleRow as _;
 
     /// Every hued block gets its ink, even with each hued module in a block of its own (the most a
     /// bar can have: bar.toml rejects duplicates): none is left in `fg` on its hue.
