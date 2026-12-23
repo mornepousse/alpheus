@@ -20,13 +20,10 @@ use code::{
 };
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
 
-use alpheus_bar::input::actions::bound::{Bound, bound};
-use alpheus_bar::input::actions::command;
-use alpheus_bar::input::actions::run::run;
+use alpheus_bar::input::actions::{bound::Bound, bound::bound, command, run::run};
 use alpheus_bar::input::button::Button;
-use alpheus_bar::launch::confirm;
 use alpheus_bar::launch::run::{RunContext, SYSTEMD_RUN, Spawner};
-use alpheus_bar::launch::session;
+use alpheus_bar::launch::{confirm, session};
 use alpheus_bar::state::{Bar, Msg};
 use alpheus_common::backends::Volume;
 use alpheus_common::exec::fake::FakeExecutor;
