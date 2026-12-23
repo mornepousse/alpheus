@@ -1,0 +1,2 @@
+crate::features::settings::model => alpheus_settings::settings
+crate::features::center::press => alpheus_settings::center
