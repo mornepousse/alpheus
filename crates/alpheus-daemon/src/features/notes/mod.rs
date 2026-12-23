@@ -3,6 +3,7 @@
 //! See: docs/features/notes.md
 
 mod app;
+mod keep;
 mod keys;
 mod lines;
 mod marks;

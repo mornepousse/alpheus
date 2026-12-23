@@ -3,10 +3,9 @@
 //! Never: log a name or a text, keep a second unsaved text, or rename a file the user did not ask to move.
 //! See: docs/features/notes.md
 
-use super::app::{Fingerprint, Kept, after_save, opening_model, wants_save};
+use super::keep::{Fingerprint, Kept, after_save, opening_model, wants_save};
 use super::model::Notes;
 use super::store;
-use super::surface::OpenNotes;
 use super::tabs::{MAX_TABS, NINE_TABS, NO_CLOSED, NOT_KEPT, NOT_REOPENED, READ_ONLY_NAME, SWITCH_NOT_SAVED, TabMove, Tabs};
 use super::tabs::{file_of, name_of};
 use alpheus_base::log::write as log;
@@ -197,19 +196,6 @@ pub(super) fn remember(tabs: &Tabs, tab_read: Option<u8>, dir: &Path) {
         && let Err(e) = store::write_current(dir, number)
     {
         log(&format!("notes: last tab not remembered ({:?})", e.kind()));
-    }
-}
-
-impl OpenNotes {
-    /// Applies a tab key: the old tab's pending paste and save clock go with it.
-    pub(super) fn tab_move(&mut self, m: TabMove, dir: &Path) {
-        if tab_move(&mut self.model, &mut self.seen, &mut self.tabs, m, dir) == Moved::Entered {
-            self.stop_paste();
-            self.fit_model();
-        }
-        if !self.model.dirty {
-            self.dirty_since = None;
-        }
     }
 }
 

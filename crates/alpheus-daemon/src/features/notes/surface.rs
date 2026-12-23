@@ -4,9 +4,10 @@
 //! See: docs/features/notes.md
 
 use crate::features::launcher::ScanEnv;
-use crate::features::notes::app::{Fingerprint, NotesApp};
+use crate::features::notes::app::NotesApp;
+use crate::features::notes::keep::Fingerprint;
 use crate::features::notes::model::{Notes, NotesOutcome};
-use crate::features::notes::switch::{self, Opened};
+use crate::features::notes::switch::{self, Moved, Opened};
 use crate::features::notes::tabs::{self, TabMove};
 use crate::features::notes::view::{self, NotesLayout};
 use crate::shell::host::{OpenAsk, OverlayKind};
@@ -31,7 +32,7 @@ use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{KeyboardInteractivity, Layer, LayerSurface};
 use smithay_client_toolkit::shm::Shm;
 use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 const NAMESPACE: &str = "alpheus-notes";
@@ -162,6 +163,17 @@ impl Drop for OpenNotes {
 }
 
 impl OpenNotes {
+    /// Applies a tab key: the old tab's pending paste and save clock go with it.
+    pub(super) fn tab_move(&mut self, m: TabMove, dir: &Path) {
+        if switch::tab_move(&mut self.model, &mut self.seen, &mut self.tabs, m, dir) == Moved::Entered {
+            self.stop_paste();
+            self.fit_model();
+        }
+        if !self.model.dirty {
+            self.dirty_since = None;
+        }
+    }
+
     /// Drops a paste still being read: its pipe leaves the loop and closes.
     pub(super) fn stop_paste(&mut self) {
         if let Some((handle, token)) = self.paste.take() {
