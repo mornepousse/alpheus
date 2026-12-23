@@ -25,7 +25,7 @@ use super::{
     WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH,
 };
 use alpheus_sources::session::tray::orientation::Orientation;
-use alpheus_sources_dbus::dbus::BUS_DRIVER;
+use alpheus_sources_dbus::wire::names::BUS_DRIVER;
 use alpheus_vocab::vocab::Control;
 /// Re-exported so the notifications consumer (session_bus/notifications/mod.rs) passes messages through
 /// without naming the dbus crate (guardrails: DBUS_FILES).

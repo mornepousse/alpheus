@@ -7,10 +7,10 @@ use alpheus_sources::bluetooth::bt_view::BtView;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::network::vpn::vpn_state::VpnState;
 use alpheus_sources::power::profile_state::ProfileState;
-use alpheus_sources_dbus::dbus::fake::FakeBus;
-use alpheus_sources_dbus::dbus::props::Prop;
-use alpheus_sources_dbus::dbus::wifi::ACCESS_POINT;
-use alpheus_sources_dbus::dbus::*;
+use alpheus_sources_dbus::fake::fake_bus::FakeBus;
+use alpheus_sources_dbus::nm::wifi::ACCESS_POINT;
+use alpheus_sources_dbus::session::system_state::SystemState;
+use alpheus_sources_dbus::wire::prop::Prop;
 use alpheus_vocab::vocab::PowerState;
 
 const AP: &str = "/org/freedesktop/NetworkManager/AccessPoint";
@@ -85,12 +85,20 @@ mod session {
     use super::super::feed::messages;
     use super::{AP, names, on};
     use alpheus_bar::state::msg::Msg;
-    use alpheus_sources_dbus::dbus::fake::{FakeBus, signal};
-    use alpheus_sources_dbus::dbus::network::PATH;
-    use alpheus_sources_dbus::dbus::props::Prop;
-    use alpheus_sources_dbus::dbus::tap::UnitsTap;
-    use alpheus_sources_dbus::dbus::wifi::ACCESS_POINT;
-    use alpheus_sources_dbus::dbus::{Domain, DomainLog, PROPERTIES, SessionOptions, SystemState, Trusted, Uplink, session};
+    use alpheus_sources_dbus::fake::fake_bus::FakeBus;
+    use alpheus_sources_dbus::fake::step::signal;
+    use alpheus_sources_dbus::nm::network::PATH;
+    use alpheus_sources_dbus::nm::uplink::Uplink;
+    use alpheus_sources_dbus::nm::uplink::trusted::Trusted;
+    use alpheus_sources_dbus::nm::wifi::ACCESS_POINT;
+    use alpheus_sources_dbus::session::connected::session;
+    use alpheus_sources_dbus::session::session_options::SessionOptions;
+    use alpheus_sources_dbus::session::system_state::SystemState;
+    use alpheus_sources_dbus::session::taps::units_tap::UnitsTap;
+    use alpheus_sources_dbus::wire::domain::Domain;
+    use alpheus_sources_dbus::wire::domain_log::DomainLog;
+    use alpheus_sources_dbus::wire::names::PROPERTIES;
+    use alpheus_sources_dbus::wire::prop::Prop;
     use std::collections::VecDeque;
 
     /// A session over the network domain until the script ends, every publication accepted.

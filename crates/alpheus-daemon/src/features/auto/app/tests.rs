@@ -6,7 +6,8 @@ use alpheus_common::temp_path::TempPath;
 use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_sources::resources::sample::Sample;
-use alpheus_sources_dbus::dbus::{SystemState, Uplink};
+use alpheus_sources_dbus::nm::uplink::Uplink;
+use alpheus_sources_dbus::session::system_state::SystemState;
 use alpheus_vocab::vocab::NotifyView;
 use alpheus_vocab::vocab::{Battery, Charge, PowerState};
 

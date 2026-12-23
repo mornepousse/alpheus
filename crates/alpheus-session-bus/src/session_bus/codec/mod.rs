@@ -25,8 +25,8 @@ use alpheus_base::text::MAX_TEXT;
 /// Moved to `text` (shared with the sound model); kept here for the codec and its callers.
 use alpheus_base::text::clean;
 use alpheus_sources::session::tray::status::Status;
-use alpheus_sources_dbus::dbus::BUS_DRIVER;
-use alpheus_sources_dbus::dbus::dbusrs_bus::sig;
+use alpheus_sources_dbus::wire::dbusrs_bus::replies::sig;
+use alpheus_sources_dbus::wire::names::BUS_DRIVER;
 use alpheus_vocab::vocab::{Action, Incoming, Urgency};
 use dbus::Message;
 use dbus::arg::{ArgType, Iter};

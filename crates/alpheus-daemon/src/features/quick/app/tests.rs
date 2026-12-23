@@ -592,7 +592,7 @@ fn the_taps_follow_the_panel_and_the_followed_attempt_when_there_is_none() {
     let popup = Popups::new(None, false);
     let mut quick = QuickApp::new();
     quick.wifi_tap = Some(Arc::new(WifiTap::new().unwrap()));
-    quick.vpn_tap = Some(Arc::new(alpheus_sources_dbus::dbus::vpn::VpnTap::new().unwrap()));
+    quick.vpn_tap = Some(Arc::new(alpheus_sources_dbus::nm::vpn::vpn_tap::VpnTap::new().unwrap()));
     quick.wifi_tap.as_ref().unwrap().set(WifiScope::Row);
     quick.vpn_tap.as_ref().unwrap().set(VpnScope::Row);
     quick.wifi_sync(&popup);

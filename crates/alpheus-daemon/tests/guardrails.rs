@@ -50,8 +50,12 @@ use alpheus_session_bus::session_bus::{
 use alpheus_sources::bluetooth::{act::act_method::ActMethod, bt_device::BtDevice, bt_state::BtState};
 use alpheus_sources::network::{link::Link, net_state::NetState, reach::Reach};
 use alpheus_sources::{resources::sample::Sample, sound::sound_state::SoundState};
-use alpheus_sources_dbus::dbus::bt_act::{AGENT_PATH, CAPABILITY};
-use alpheus_sources_dbus::dbus::dbusrs_bus::{LOGIN1_RULE, MATCH_RULES, Method, WIFI_RULES};
+use alpheus_sources_dbus::bluetooth::bt_act::AGENT_PATH;
+use alpheus_sources_dbus::bluetooth::bt_act::CAPABILITY;
+use alpheus_sources_dbus::wire::dbusrs_bus::method::Method;
+use alpheus_sources_dbus::wire::dbusrs_bus::rules::LOGIN1_RULE;
+use alpheus_sources_dbus::wire::dbusrs_bus::rules::MATCH_RULES;
+use alpheus_sources_dbus::wire::dbusrs_bus::rules::WIFI_RULES;
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::{Battery, Capture, Charge, Indicator, NotifyView, PowerState};
 use std::path::{Path, PathBuf};

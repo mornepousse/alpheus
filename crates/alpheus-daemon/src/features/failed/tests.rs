@@ -18,7 +18,7 @@ fn failed_defaults_and_settings() {
     assert_eq!((d.user_units, d.subscribe, d.notify), (true, true, false), "subscribe is on by default (an instant icon); no notice");
     assert_eq!(BarConfig::default().failed, d);
     assert_eq!(
-        alpheus_sources_dbus::dbus::units::UnitsOptions::default().subscribe,
+        alpheus_sources_dbus::machine::units_options::UnitsOptions::default().subscribe,
         d.subscribe,
         "the source's own default follows the config's"
     );
