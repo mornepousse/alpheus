@@ -8,7 +8,7 @@
 //! See: docs/features/timer.md, and
 //! docs/decisions.md ("The popup lists what the state allows").
 
-use crate::features::timer::model::{BREAK, Change, DONE, Lengths, MINUTE_MS, Phase, STOPWATCH, TIMER, Timer as Model, WORK, clock_text};
+use crate::model::{BREAK, Change, DONE, Lengths, MINUTE_MS, Phase, STOPWATCH, TIMER, Timer as Model, WORK, clock_text};
 use alpheus_bar::grid::{Grid, Style};
 use alpheus_bar::list::{self, Boxed, Row};
 use alpheus_bar::segments::{PAUSE, PLAY, SKIP_NEXT};

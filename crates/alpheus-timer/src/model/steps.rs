@@ -4,8 +4,8 @@
 //! Never: wait for the sound or the power off command, log a command or a path, or panic.
 //! See: docs/features/timer.md
 
-use crate::features::timer::model::shutdown::{self, Shutdown, ShutdownStep, warning_holds};
-use crate::features::timer::model::{Change, End, Lengths, Phase, Timer as Model, length_text};
+use crate::model::shutdown::{self, Shutdown, ShutdownStep, warning_holds};
+use crate::model::{Change, End, Lengths, Phase, Timer as Model, length_text};
 use alpheus_common::exec::{Executor, Watched};
 use std::time::{Duration, Instant};
 
