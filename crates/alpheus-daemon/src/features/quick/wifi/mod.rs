@@ -764,10 +764,5 @@ impl Wifi {
         }
     }
 }
-// The tests of the follower (glue, `quick/app/wifi_follow.rs`) still live in `tests.rs`.
 #[cfg(test)]
-use crate::features::quick::app::WifiFollow;
-// The tests wait at their old place until the orchestrator moves them beside this file.
-#[cfg(test)]
-#[path = "../../wifi/tests.rs"]
 mod tests;

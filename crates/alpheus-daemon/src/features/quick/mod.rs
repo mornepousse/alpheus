@@ -8,9 +8,6 @@
 
 use alpheus_vocab::vocab::PowerState;
 use crate::features::quick::battery::BatteryDetail;
-// Test-only, for quick/tests/mod.rs:1387 (a base file): it goes with that test.
-#[cfg(test)]
-use crate::features::dnd::Dnd;
 use alpheus_bar::level::PERCENT_CELLS;
 use crate::features::quick::bt::{Bt, BtOrder, Code};
 use crate::features::quick::dnd::{DndChoice, DndDetail};
@@ -756,7 +753,8 @@ pub fn describe(live: &Live, q: &Quick) -> String {
 pub mod app;
 pub(crate) use app::Out;
 pub(crate) use app::toggle_state;
-pub mod battery;
+mod battery;
+pub(crate) use battery::battery_body;
 pub mod bt;
 pub mod bt_app;
 pub mod dnd;
@@ -764,16 +762,14 @@ mod dnd_read;
 mod draw;
 mod follow;
 mod keys;
-pub mod more;
+mod more;
 mod rows;
 pub mod shield;
 mod spawn;
 pub(crate) use spawn::spawn_logged;
-pub(crate) mod taken;
+mod taken;
 pub mod vpn;
 pub mod wifi;
 
-// The allow goes when tests/mod.rs:1133-1136 say `wifi::CONNECT_TIMEOUT` (a base file).
 #[cfg(test)]
-#[allow(unused_qualifications)]
 mod tests;

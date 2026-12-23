@@ -169,7 +169,5 @@ fn pressed(live: &Live) -> QuickAction {
     }
 }
 
-// The tests wait at their old place until the orchestrator moves them beside this file.
 #[cfg(test)]
-#[path = "../../battery/panel/tests.rs"]
 mod tests;

@@ -1130,10 +1130,10 @@ fn the_wifi_attempt_rides_the_panel_s_one_timer() {
         q.key(&l, Key::Char(c), false, t);
     }
     assert!(matches!(q.key(&l, Key::Enter, false, t), QuickAction::RunSecret { .. }));
-    assert_eq!(q.deadline(), Some(t + crate::features::wifi::CONNECT_TIMEOUT));
-    let d = q.due(t + crate::features::wifi::CONNECT_TIMEOUT);
+    assert_eq!(q.deadline(), Some(t + wifi::CONNECT_TIMEOUT));
+    let d = q.due(t + wifi::CONNECT_TIMEOUT);
     assert_eq!((d.wifi_failed, d.redraw), (Some("no answer in 20 s"), true));
-    assert_eq!(q.deadline(), Some(t + crate::features::wifi::CONNECT_TIMEOUT + FAILED_SHOWN));
+    assert_eq!(q.deadline(), Some(t + wifi::CONNECT_TIMEOUT + FAILED_SHOWN));
 }
 
 /// A held Backspace keeps erasing in the password field; elsewhere it
@@ -1384,7 +1384,7 @@ fn live_asks_for_the_login_row_and_the_check_by_the_network_state() {
         config.network.portal = portal.iter().map(ToString::to_string).collect();
         let mut bar = Bar::new(config);
         bar.network = net;
-        let l = live(&bar, &Dnd::user(false));
+        let l = live(&bar, DndRead::new(false, None, false));
         (l.portal.login, l.portal.recheck)
     };
     let portal = || online(Reach::Portal { uri: None }, 2);

@@ -130,3 +130,6 @@ pub(crate) fn resumed(q: &mut Quick, f: WifiFollow) -> QuickAction {
     f.resume(&mut q.wifi);
     q.resumed_wifi_focus().unwrap_or(QuickAction::Redraw)
 }
+
+#[cfg(test)]
+mod tests;
