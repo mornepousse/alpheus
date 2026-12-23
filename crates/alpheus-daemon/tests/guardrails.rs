@@ -12,12 +12,15 @@
 
 #[path = "support/code.rs"]
 mod code;
+#[path = "support/quick_lists.rs"]
+mod quick_lists;
 #[path = "support/thread_lists.rs"]
 mod thread_lists;
 use code::{
     assert_placeholders_reached, both_bodies, function_body, log_calls, panicking_index, production_code, production_code_without_comments,
     without_comments,
 };
+use quick_lists::QUICK_MODEL_FILES;
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
 
 use alpheus_bar::input::actions::{bound::Bound, bound::bound, command, run::run};
@@ -2540,35 +2543,6 @@ fn the_quick_model_and_its_state_reader_only_read() {
             ("alpheus-quick/panel/taken.rs", w),
         ],
     );
-    const QUICK_MODEL_FILES: &[&str] = &[
-        "features/quick/mod.rs",
-        "alpheus-quick/lib.rs",
-        "alpheus-quick/panel/mod.rs",
-        "alpheus-quick/layout/mod.rs",
-        "alpheus-quick/details/mod.rs",
-        "alpheus-quick/panel/quick/mod.rs",
-        "alpheus-quick/layout/rows.rs",
-        "alpheus-quick/layout/table.rs",
-        "alpheus-quick/panel/quick/keys.rs",
-        "alpheus-quick/panel/quick/follow.rs",
-        "alpheus-quick/layout/draw.rs",
-        "alpheus-quick/panel/types.rs",
-        "alpheus-quick/panel/dnd_read.rs",
-        "alpheus-quick/details/bt/input.rs",
-        "alpheus-common/toggle_state.rs",
-        "alpheus-common/dnd_choices.rs",
-        "alpheus-common/quick_argv.rs",
-        "alpheus-quick/details/wifi/mod.rs",
-        "alpheus-quick/details/wifi/attempt.rs",
-        "alpheus-quick/details/wifi/rows.rs",
-        "alpheus-quick/details/bt/mod.rs",
-        "alpheus-quick/details/vpn.rs",
-        "alpheus-quick/details/dnd.rs",
-        "alpheus-quick/details/battery.rs",
-        "alpheus-quick/details/shield/mod.rs",
-        "alpheus-quick/details/shield/listing.rs",
-        "alpheus-quick/panel/more.rs",
-    ];
     let common = common_sources(&["toggle_state.rs", "dnd_choices.rs", "quick_argv.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(QUICK_MODEL_FILES, &names);

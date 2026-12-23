@@ -1,6 +1,13 @@
 # Reviewed hand edits of base test bodies: not path rewrites of a move script (those are in wave-*.map).
 # Each line is one `old text, arrow, new text` pair that a person or an agent wrote and a review accepted;
 # the comment above it says why the body had to change. keep.rs undoes these like the path rewrites.
+# The tidying of alpheus-quick (2026-12-23): `QUICK_MODEL_FILES` left the body of the_quick_model_and_its_state_reader_only_read
+# for crates/alpheus-daemon/tests/support/quick_lists.rs (data only, same entries, same order), so that guardrails.rs stays
+# under its size ceiling as the panel's files are cut; the guard reads the list from there and its logic is unchanged. This
+# pair comes before the others of this file: they read the list in the body, as it was before the panel's tree.
+[crates/alpheus-daemon/tests/guardrails.rs]
+const QUICK_MODEL_FILES: &[&str] = &[ "features/quick/mod.rs", "alpheus-quick/lib.rs", "alpheus-quick/model/mod.rs", "alpheus-quick/model/rows.rs", "alpheus-quick/model/keys.rs", "alpheus-quick/model/follow.rs", "alpheus-quick/model/draw.rs", "alpheus-quick/model/types.rs", "alpheus-quick/model/dnd_read.rs", "alpheus-quick/model/bt/input.rs", "alpheus-common/toggle_state.rs", "alpheus-common/dnd_choices.rs", "alpheus-common/quick_argv.rs", "alpheus-quick/model/wifi/mod.rs", "alpheus-quick/model/wifi/attempt.rs", "alpheus-quick/model/wifi/rows.rs", "alpheus-quick/model/bt/mod.rs", "alpheus-quick/model/vpn/mod.rs", "alpheus-quick/model/dnd.rs", "alpheus-quick/model/battery/mod.rs", "alpheus-quick/model/shield/mod.rs", "alpheus-quick/model/more.rs", ]; let common = common_sources(&["toggle_state.rs", "dnd_choices.rs", "quick_argv.rs"]); => let common = common_sources(&["toggle_state.rs", "dnd_choices.rs", "quick_argv.rs"]);
+[]
 # The close-out (2026-12-23): the bar's `RunContext` no longer holds the launcher's history path. The launcher's
 # `perform` takes its own `Launch` (that context and the path); the other features' contexts lose the field they set to None.
 [crates/alpheus-launcher/src/run/ crates/alpheus-daemon/tests/guardrails.rs crates/alpheus-daemon/tests/guardrails_launcher.rs]
