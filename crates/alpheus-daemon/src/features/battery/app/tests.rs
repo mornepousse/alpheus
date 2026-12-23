@@ -13,7 +13,7 @@ fn an_alert_held_back_is_given_once_when_the_server_starts() {
     let mut b = BatteryApp::new(&config_with(&[ModuleId::Battery, ModuleId::Notifications]));
     let low = Some(Battery { percent: 8, charge: Charge::Discharging });
     assert_eq!(b.alert(Some(low), false), None, "nobody can show it");
-    assert_eq!(b.alert(None, true).map(|a| (a.threshold, a.percent)), Some((10, 8)));
+    assert_eq!(b.alert(None, true).map(|a| (a.threshold(), a.percent())), Some((10, 8)));
     assert_eq!(b.alert(None, true), None, "once");
 }
 

@@ -1,0 +1,13 @@
+[package]
+name = "alpheus-displays"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The outputs' model and the decisions of the displays control: heads, modes, targets, profiles and the trial. No Wayland."
+
+[dependencies]
+alpheus-common.workspace = true
+
+[lints]
+workspace = true

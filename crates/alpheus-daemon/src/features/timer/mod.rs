@@ -8,8 +8,8 @@
 //! docs/decisions.md ("The timer counts wall-clock time", "A late end is applied once").
 
 use crate::features::notify::{Incoming, Urgency};
-use crate::session::POWER;
 use alpheus_bar::segments::PAUSE;
+use alpheus_bar::session::POWER;
 use alpheus_config::config::{TimerConfig, TimerIdle};
 use shutdown::Shutdown;
 

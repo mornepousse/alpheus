@@ -10,9 +10,9 @@ use crate::features::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, 
 use crate::features::wifi::NM_GONE;
 pub use crate::features::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::keys::Key;
-use crate::session;
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style, text_width, truncate};
+use alpheus_bar::session;
 use alpheus_config::config::QuickConfig;
 use alpheus_sources::system::{VpnKind, VpnProfile, VpnScope, VpnState};
 use std::time::Instant;

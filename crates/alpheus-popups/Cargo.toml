@@ -1,0 +1,22 @@
+[package]
+name = "alpheus-popups"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The pure halves of three popups: the calendar's month, the resources rows and the power menu."
+
+[dependencies]
+alpheus-bar.workspace = true
+alpheus-base.workspace = true
+alpheus-common.workspace = true
+alpheus-config.workspace = true
+alpheus-sources.workspace = true
+alpheus-surface.workspace = true
+libc.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+
+[lints]
+workspace = true

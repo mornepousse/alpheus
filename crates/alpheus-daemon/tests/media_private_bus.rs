@@ -425,9 +425,8 @@ fn the_tray_carries_the_media_module_on_its_connection() {
     let bus = PrivateBus::start("media-tray");
     let tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
     let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
-    tray.set_media_view(view);
-    tray.start_media(&MediaConfig::default());
-    tray.start_media(&MediaConfig::default()); // a second call is a no-op
+    tray.start_media(&MediaConfig::default(), view);
+    tray.start_media(&MediaConfig::default(), view); // a second call is a no-op
     let outs = pump_tray(&mut tray, Duration::from_secs(5), media_loaded);
     assert!(media_loaded(&tray), "{outs:?}");
     assert!(outs.iter().any(|o| o.media == Some(shown(true, "Harbor Lights"))), "{outs:?}");
@@ -450,8 +449,7 @@ fn the_trays_watcher_changing_hands_leaves_the_players_alone() {
     let other = FakeWatcher::start(&bus);
     let tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
     let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
-    tray.set_media_view(view);
-    tray.start_media(&MediaConfig::default());
+    tray.start_media(&MediaConfig::default(), view);
     pump_tray(&mut tray, Duration::from_secs(5), |t| matches!(t.role(), Some(Role::HostOnly { .. })) && media_loaded(t));
     assert!(matches!(tray.role(), Some(Role::HostOnly { .. })) && media_loaded(&tray));
     let before = tidewave.calls();
@@ -471,8 +469,7 @@ fn a_dead_session_bus_takes_the_media_module_away() {
     let mut bus = PrivateBus::start("media-bus-dies");
     let _tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
     let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
-    tray.set_media_view(view);
-    tray.start_media(&MediaConfig::default());
+    tray.start_media(&MediaConfig::default(), view);
     pump_tray(&mut tray, Duration::from_secs(5), media_loaded);
     bus.kill();
     let outs = pump_tray(&mut tray, Duration::from_secs(5), |_| false);
@@ -507,8 +504,7 @@ fn one_link_serves_the_players_and_the_portal() {
     let tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
     let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
     // The bar's order at startup: the media module opens the link, the portal joins it.
-    link.set_media_view(view);
-    link.start_media(&MediaConfig::default());
+    link.start_media(&MediaConfig::default(), view);
     link.start_appearance();
     let outs = pump_link(&mut link, Duration::from_secs(5), |l| {
         l.pending() == 0 && l.portal().is_some() && l.media().is_some_and(|m| m.view().is_some())
@@ -531,7 +527,7 @@ fn a_link_for_the_players_alone_never_asks_the_portal() {
     let portal = FakePortal::start(&bus, 2);
     let _tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
     let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
-    link.start_media(&MediaConfig::default());
+    link.start_media(&MediaConfig::default(), view);
     pump_link(&mut link, Duration::from_secs(5), |l| l.pending() == 0 && l.media().is_some_and(|m| m.view().is_some()));
     portal.set(1);
     let outs = pump_link(&mut link, Duration::from_millis(300), |_| false);
@@ -545,7 +541,7 @@ fn a_dead_bus_closes_the_link_and_hides_the_media() {
     let mut bus = PrivateBus::start("media-link-dies");
     let _tidewave = FakePlayer::start(&bus, Spec::playing("tidewave", "Harbor Lights"));
     let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
-    link.start_media(&MediaConfig::default());
+    link.start_media(&MediaConfig::default(), view);
     pump_link(&mut link, Duration::from_secs(5), |l| l.pending() == 0 && l.media().is_some_and(|m| m.view().is_some()));
     bus.kill();
     let outs = pump_link(&mut link, Duration::from_secs(5), |_| false);

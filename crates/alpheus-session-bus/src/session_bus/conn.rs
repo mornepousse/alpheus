@@ -57,8 +57,6 @@ pub struct SessionConn<C: Centre = NoCentre> {
     appearance: Option<Appearance>,
     /// The MPRIS consumer; None unless asked.
     media: Option<Mpris>,
-    /// How the consumer builds the bar's view; the media feature's, set before `start_media`.
-    media_view: ViewFn,
     /// The notifications server; None unless asked.
     notifications: Option<Notifications<C>>,
     /// The user manager's failed-units count; None unless asked.
@@ -72,16 +70,7 @@ pub struct SessionConn<C: Centre = NoCentre> {
 impl<C: Centre> SessionConn<C> {
     /// No client yet: the connection alone.
     pub fn new(bus: SessionBus) -> SessionConn<C> {
-        SessionConn {
-            bus,
-            tray: None,
-            appearance: None,
-            media: None,
-            media_view: |_, _| None,
-            notifications: None,
-            failed: None,
-            deferred: BusOutput::default(),
-        }
+        SessionConn { bus, tray: None, appearance: None, media: None, notifications: None, failed: None, deferred: BusOutput::default() }
     }
 
     /// The connection with the tray on it (what the tray module's startup wants).
@@ -109,15 +98,12 @@ impl<C: Centre> SessionConn<C> {
         }
     }
 
-    /// The builder of the media module's view, for the consumer `start_media` starts.
-    pub fn set_media_view(&mut self, view: ViewFn) {
-        self.media_view = view;
-    }
-
-    /// Follows the MPRIS players: two rules, then one ListNames. Once.
-    pub fn start_media(&mut self, cfg: &MediaConfig) {
+    /// Follows the MPRIS players: two rules, then one ListNames. Once. `view` builds the bar's view
+    /// of them (the media feature's): an argument, so a caller cannot start the players and show
+    /// nothing for want of it.
+    pub fn start_media(&mut self, cfg: &MediaConfig, view: ViewFn) {
         if self.media.is_none() {
-            self.media = Some(Mpris::start(&mut self.bus, cfg).with_view(self.media_view));
+            self.media = Some(Mpris::start(&mut self.bus, cfg).with_view(view));
             self.settle_deferred();
         }
     }

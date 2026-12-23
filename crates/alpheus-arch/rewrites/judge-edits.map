@@ -1,0 +1,29 @@
+# Reviewed hand edits of base test bodies: not path rewrites of a move script (those are in wave-*.map).
+# Each line is one `old text, arrow, new text` pair that a person or an agent wrote and a review accepted;
+# the comment above it says why the body had to change. keep.rs undoes these like the path rewrites.
+# A new line here is a judge edit: it needs its reason and a review, never a script.
+# The displays model's `changed` became a free function when wave C cut the knots, so the model could move.
+model.changed(true) => changed(&model, true)
+model.changed(false) => changed(&model, false)
+# The guardrails' file lists grew by the files that moved to alpheus-status and alpheus-popups.
+["features/media/mod.rs", "features/media/media_app.rs", "features/media/popup/mod.rs", "features/media/app.rs"], => ["alpheus-status/media/mod.rs", "features/media/mod.rs", "features/media/media_app.rs", "alpheus-status/media/popup/mod.rs", "features/media/app.rs",],
+listed("features/resources", &[], ["features/resources/mod.rs", "features/resources/app.rs"]) => listed("features/resources", &[], ["alpheus-popups/resources/mod.rs", "features/resources/mod.rs", "features/resources/app.rs"])
+listed("features/power", &[], ["features/power/mod.rs", "features/power/app.rs", "features/power/power_app.rs"]) => listed("features/power", &[], ["alpheus-popups/power/mod.rs", "features/power/mod.rs", "features/power/app.rs", "features/power/power_app.rs"],)
+# The guardrails read a file through `text_of`, which finds one that moved to another crate.
+let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap(); => let text = text_of(file);
+# The battery's alert is one file of alpheus-status, its glue stays in the daemon.
+for text in ["alert.rs", "app/mod.rs"].map(|f| production_code(raw(&format!("features/battery/{f}")))) { => for text in ["alpheus-status/battery/mod.rs", "features/battery/app/mod.rs"].map(|f| production_code(raw(f))) {
+# The osd's model moved, so the guardrail checks five files, one more than before.
+assert_eq!(checked, 4, "features/osd/mod.rs, its app and surface and backlight.rs"); => assert_eq!(checked, 5, "the osd's model, its glue (mod.rs, app, surface) and backlight.rs");
+# 2d139bac: start_media takes the view function, set_media_view went.
+tray.start_media(&MediaConfig::default()); => tray.start_media(&MediaConfig::default(), view);
+link.start_media(&MediaConfig::default()); => link.start_media(&MediaConfig::default(), view);
+link.start_media(&MediaConfig::default()); => link.start_media(&MediaConfig::default(), alpheus_daemon::features::media::view);
+# Alert's fields are private since the wave's review: read through accessors, built through `new`.
+(a.threshold, a.percent) => (a.threshold(), a.percent())
+Alert { threshold: 20, percent: 19, critical: false } => Alert::new(20, 19, false)
+Alert { threshold: 5, percent: 5, critical: true } => Alert::new(5, 5, true)
+Alert { threshold: 5, percent: 5, critical } => Alert::new(5, 5, critical)
+# alpheus-status no longer links the bus crate: its tests read the cap where it is defined.
+Some(alpheus_session_bus::session_bus::MAX_TEXT) => Some(alpheus_base::text::MAX_TEXT)
+t.artists[0].chars().count(), alpheus_session_bus::session_bus::MAX_TEXT => t.artists[0].chars().count(), alpheus_base::text::MAX_TEXT

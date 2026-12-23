@@ -33,7 +33,7 @@ fn power_countdown_closed_popup_disarms_the_timer() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (power_mod, power_app, wayland) = (src("features/power/mod.rs"), src("features/power/app.rs"), src("wayland/mod.rs"));
+    let (power_mod, power_app, wayland) = (src("alpheus-popups/power/mod.rs"), src("features/power/app.rs"), src("wayland/mod.rs"));
     let closed = function_body(&power_app, "pub(crate) fn power_closed(");
     assert!(closed.contains("self.power.closed(self.loop_handle.as_ref(), App::power_tick)"), "{closed}");
     let power_object = src("features/power/power_app.rs");
@@ -54,7 +54,7 @@ fn power_countdown_closed_popup_disarms_the_timer() {
     assert!(power.contains("pub counting: Option<Countdown>,"), "{power}");
     for (path, text) in &files {
         let name = relative_path(path);
-        if name == "features/power/mod.rs" {
+        if name == "alpheus-popups/power/mod.rs" {
             continue;
         }
         let code = production_code_without_comments(text);

@@ -12,9 +12,10 @@
 
 use xkeysym::{Keysym, key};
 
-/// The evdev codes of the top row's 1 and 9: Alt+digit is read by position.
-const KEY_1: u32 = 2;
-const KEY_9: u32 = 10;
+/// evdev's `KEY_1` and `KEY_9` (linux/input-event-codes.h): the top row's digit keys, read by
+/// position (Alt+digit here, the power menu's rows, the notepad's tabs).
+pub const KEY_1: u32 = 2;
+pub const KEY_9: u32 = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Key {

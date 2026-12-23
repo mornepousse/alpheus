@@ -1,5 +1,5 @@
 //! What the notify feature does with a notification's text beyond the decoder's clamp
-//! (`session_bus/codec/clamp.rs`): the glyph of a category and the name of an app.
+//! (`alpheus-sources`, `clamp.rs`): the glyph of a category and the name of an app.
 
 use super::*;
 

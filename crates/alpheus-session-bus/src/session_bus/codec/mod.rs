@@ -445,15 +445,14 @@ pub fn label(s: &str) -> String {
     clean(&out)
 }
 
-pub mod clamp;
+pub use alpheus_sources::clamp;
 mod menu;
 pub use menu::{Layout, MenuNode, MenuProps, Toggle};
 use menu::{MENU_PROPERTY_NAMES, layout, menu_props};
 mod signal;
-mod value;
+pub use alpheus_sources::value::Value;
 use signal::color_scheme;
 pub use signal::{Signal, signal};
-pub use value::Value;
 
 #[cfg(test)]
 mod tests;

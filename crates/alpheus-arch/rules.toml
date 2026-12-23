@@ -14,10 +14,10 @@ pins = [
 [[rule]]
 id = "R-02"
 text = "Surface ownership is decided before any guard: a panicking overlay never makes a bar look handled (core §0.2)"
-missing = ["a_panicking_overlay_never_makes_a_bar_look_handled"]
-until = "B"
-moves = "C"
-why = "needs fake surfaces over the shell's dispatch"
+pins = [
+    "test:crates/alpheus-arch/tests/it/rules/text.rs::a_panicking_overlay_never_makes_a_bar_look_handled",
+    "test:crates/alpheus-daemon/src/wayland/surface_id.rs::surface_id_agrees_with_owns",
+]
 
 [[rule]]
 id = "R-03"
@@ -54,11 +54,8 @@ pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_panic_hook_is_installed_before_anything_else",
     "test:crates/alpheus-common/src/shutdown.rs::blocked_signal_awaited_by_the_watchdog_thread",
     "test:crates/alpheus-daemon/src/startup/tests.rs::exec_self_unblocks_the_signals_first",
+    "test:crates/alpheus-arch/tests/it/rules/text.rs::boot_order_is_the_documented_order",
 ]
-missing = ["boot_order_is_the_documented_order"]
-until = "A"
-moves = "B"
-why = "the boot order lives in main and startup, read by text once their files settle"
 
 [[rule]]
 id = "R-07"
@@ -127,11 +124,8 @@ pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_displays_are_restored_before_the_app_is_dropped",
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_clipboard_shutdown_wipes_pins_too",
     "test:crates/alpheus-daemon/tests/guardrails.rs::shutting_down_closes_and_saves_the_pad",
+    "test:crates/alpheus-arch/tests/it/rules/text.rs::shutdown_order_is_the_documented_order",
 ]
-missing = ["shutdown_order_is_the_documented_order"]
-until = "A"
-moves = "B"
-why = "the shutdown sequence is read by text once its file settles"
 
 [[rule]]
 id = "R-15"
@@ -145,11 +139,8 @@ id = "R-16"
 text = "`bar.toml` is never watched; an invalid file gives defaults and one warning (core §6)"
 pins = [
     "suite:crates/alpheus-daemon/tests/config_errors.rs",
+    "test:crates/alpheus-arch/tests/it/rules/text.rs::no_watch_names_bar_toml",
 ]
-missing = ["no_watch_names_bar_toml"]
-until = "A"
-moves = "B"
-why = "a zero-tolerance text scan over the watch, written with the config crate's cut"
 
 [[rule]]
 id = "R-17"
@@ -163,11 +154,8 @@ id = "R-18"
 text = "The session bus is never reconnected; one owner; client start order (core §11)"
 pins = [
     "test:crates/alpheus-daemon/tests/headless_session/tray.rs::a_closed_session_bus_empties_the_tray_once",
+    "test:crates/alpheus-arch/tests/it/rules/text.rs::the_session_bus_is_opened_in_one_place",
 ]
-missing = ["the_session_bus_is_opened_in_one_place"]
-until = "A"
-moves = "B"
-why = "a text scan over the bus clients, written before wave B moves them"
 
 [[rule]]
 id = "R-19"
@@ -175,11 +163,8 @@ text = "`FEED_ORDER`, `BUS_ORDER` and their reasons (core §11, bar I1)"
 pins = [
     "test:crates/alpheus-daemon/src/startup/route/tests.rs::feed_order_is_the_documented_order",
     "test:crates/alpheus-daemon/src/startup/bus/tests.rs::bus_order_is_the_documented_order",
+    "test:crates/alpheus-arch/tests/it/rules/text.rs::a_feeder_sees_the_previous_value",
 ]
-missing = ["a_feeder_sees_the_previous_value"]
-until = "0"
-moves = "A"
-why = "the feeders run inside App's pass (pub(crate)); a test needs the daemon's own tests, written by the orchestrator before wave A"
 
 [[rule]]
 id = "R-20"
@@ -205,11 +190,8 @@ text = "Every verb is answered before the launcher's guard; no catch-all arm (co
 pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::adding_a_request_variant_must_update_this_exhaustive_match",
     "test:crates/alpheus-arch/tests/it/tripwires.rs::every_request_is_classified",
+    "test:crates/alpheus-arch/tests/it/rules/text.rs::route_has_no_catch_all",
 ]
-missing = ["route_has_no_catch_all"]
-until = "A"
-moves = "B"
-why = "a text scan of the router's match, written when the router settles"
 
 [[rule]]
 id = "R-23"
@@ -226,11 +208,8 @@ id = "R-24"
 text = "Wheel semantics: a half notch never carries into a popup (bar I9)"
 pins = [
     "suite:crates/alpheus-bar/src/actions/tests.rs",
+    "test:crates/alpheus-arch/tests/it/rules/text.rs::a_half_notch_never_carries_into_a_popup",
 ]
-missing = ["a_half_notch_never_carries_into_a_popup"]
-until = "A"
-moves = "B"
-why = "the wheel's carry lives in the pointer glue"
 
 [[rule]]
 id = "R-25"
@@ -374,11 +353,8 @@ id = "R-40"
 text = "Hyprland: no exclusive keyboard on a grab; press-bind debounce (core §9-10); every dialect has a fixture"
 pins = [
     "test:crates/alpheus-daemon/src/features/launcher/host/tests.rs::a_repeated_binds_inside_the_debounce_is_ignored",
+    "test:crates/alpheus-arch/tests/it/rules/text.rs::every_dialect_row_has_a_fixture",
 ]
-missing = ["every_dialect_row_has_a_fixture"]
-until = "A"
-moves = "B"
-why = "a scan over `Kind::ALL` and the fixtures folder"
 
 [[rule]]
 id = "R-41"
@@ -391,21 +367,21 @@ pins = [
 [[rule]]
 id = "R-42"
 text = "A tooltip stays shown while its module updates (Waybar regression class, WS)"
-missing = ["a_tooltip_stays_shown_while_its_module_updates"]
-until = "A"
-moves = "B"
-why = "needs the hover state and a module update in one fake pass"
+pins = [
+    "test:crates/alpheus-daemon/src/features/tray/hover/update_tests.rs::a_tooltip_stays_shown_while_its_module_updates",
+]
 
 [[rule]]
 id = "R-43"
 text = "A hostile tray item or menu is capped (`RegisterStatusNotifierItem` size, dbusmenu depth) (WS)"
 pins = [
     "suite:crates/alpheus-daemon/tests/tray_private_bus.rs",
+    "test:crates/alpheus-session-bus/src/session_bus/watcher.rs::an_oversized_registration_is_answered_but_never_kept",
+    "test:crates/alpheus-session-bus/src/session_bus/codec/tests.rs::layout_bounded_to_500_entries_and_depth_8",
+    "test:crates/alpheus-session-bus/src/session_bus/codec/tests.rs::graft_and_patch_keep_the_bounds",
+    "test:crates/alpheus-session-bus/src/session_bus/host/tests.rs::one_owner_holds_at_most_16_items",
+    "test:crates/alpheus-session-bus/src/session_bus/host/tests.rs::the_65th_item_is_refused",
 ]
-missing = ["a_hostile_tray_item_is_capped"]
-until = "A"
-moves = "B"
-why = "the caps need a hostile item on the private bus"
 
 [[rule]]
 id = "R-44"
@@ -413,18 +389,18 @@ text = "A bus service that vanishes and returns is handled by each bus client (W
 pins = [
     "suite:crates/alpheus-daemon/tests/tray_private_bus.rs",
     "suite:crates/alpheus-daemon/tests/media_private_bus.rs",
+    "test:crates/alpheus-daemon/tests/failed_private_bus.rs::a_user_manager_restart_resubscribes",
+    "test:crates/alpheus-daemon/tests/failed_private_bus.rs::no_user_manager_is_unknown_until_it_arrives",
+    "test:crates/alpheus-daemon/tests/notifications_private_bus.rs::queued_behind_mako_nothing_is_served_until_it_releases_the_name",
+    "test:crates/alpheus-daemon/tests/notifications_private_bus.rs::a_link_queued_behind_mako_serves_once_the_name_is_handed_over",
 ]
-missing = ["a_vanished_notifications_or_units_service_is_followed_again"]
-until = "A"
-moves = "B"
-why = "notifications and failed units have no vanish-and-return case yet"
 
 [[rule]]
 id = "R-45"
 text = "Baselines and graces (bar I4): hooks seed and 3 s window; OSD first-state baseline and 1 s per-stream grace; failed per-manager seeds; a first reading or a reconnect is never an event"
 pins = [
     "test:crates/alpheus-daemon/src/features/hooks/tests.rs::the_first_value_of_each_event_is_a_seed_and_never_fires",
-    "test:crates/alpheus-daemon/src/features/osd/tests.rs::the_first_state_is_the_baseline_and_a_restart_takes_a_new_one",
+    "test:crates/alpheus-status/src/osd/tests.rs::the_first_state_is_the_baseline_and_a_restart_takes_a_new_one",
     "test:crates/alpheus-daemon/src/features/osd/app/tests.rs::a_listed_kind_shows_after_its_baseline_and_grace",
     "test:crates/alpheus-daemon/src/features/failed/tests.rs::a_notice_waits_until_both_managers_answered_once",
     "test:crates/alpheus-daemon/src/features/hooks/tests.rs::a_source_down_is_not_a_state",

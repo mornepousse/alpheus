@@ -1,0 +1,20 @@
+crate::features::displays::model => alpheus_displays::model
+crate::features::displays::control => alpheus_displays::control
+use crate::features::displays::model::{HeadMode, KEEP}; => use crate::model::{HeadMode, KEEP};
+crate::session => alpheus_bar::session
+crate::features::calendar::month => alpheus_popups::calendar
+crate::features::resources::rows => alpheus_popups::resources
+crate::features::power::menu => alpheus_popups::power
+crate::features::battery::alert => alpheus_status::battery
+crate::features::media::players => alpheus_status::media
+crate::features::privacy::indicators => alpheus_status::privacy
+crate::features::osd::pill => alpheus_status::osd
+"../../../tests/fixtures/pw-dump-initial.json => "../../tests/fixtures/pw-dump-initial.json
+"session.rs" => "alpheus-bar/session.rs"
+"features/power/mod.rs" => "alpheus-popups/power/mod.rs"
+# The file of the alert became a folder after the wave; undone first, so it stands above the line of the move.
+"alpheus-status/battery.rs" => "alpheus-status/battery/mod.rs"
+"features/battery/alert.rs" => "alpheus-status/battery.rs"
+"features/privacy/mod.rs" => "alpheus-status/privacy/mod.rs"
+"features/privacy/camera.rs" => "alpheus-status/privacy/camera.rs"
+"features/osd/mod.rs" => "alpheus-status/osd/mod.rs"

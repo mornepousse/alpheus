@@ -70,12 +70,14 @@ pub use battery::{BATTERY_FULL, Battery, Charge, ChargeLimit, Peripheral, Periph
 pub use capture::{CAMERA, Capture, MIC, SCREEN};
 pub use indicator::{Indicator, MAX_NAMES};
 pub use media::{Control, MediaView};
-pub use notify::{Action, Incoming, NotifyView, Urgency};
+pub use notify::{Action, BATTERY_TAG, FAILED_TAG, Incoming, NotifyView, Urgency};
 pub use popup::{Anchor, ModulePopup, OverlayKind, Placement, PopupKind};
 pub use quick::{Focus, SOURCE};
 pub use shield::{ShieldAsk, ShieldView};
 pub use timer::{ChipLook, DONE, TIMER, TimerChip};
 # vocab/notify.rs
+pub const FAILED_TAG: &str = "      ";
+pub const BATTERY_TAG: &str = "       ";
 pub enum Urgency
     Low,
     Normal,

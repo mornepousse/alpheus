@@ -9,5 +9,6 @@ pub mod modules;
 pub mod painter;
 pub mod placement;
 pub mod segments;
+pub mod session;
 pub mod state;
 pub mod tooltips;

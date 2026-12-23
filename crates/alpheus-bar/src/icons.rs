@@ -80,6 +80,8 @@ pub const BREAK: char = '\u{f0176}'; // md-coffee
 pub const STOPWATCH: char = '\u{f13ab}'; // md-timer
 pub const PLUS: char = '\u{f0415}'; // md-plus
 pub const STOP: char = '\u{f04db}'; // md-stop
+/// The power profile row's glyph, in the quick panel and in the OSD pill.
+pub const PROFILE: char = '\u{f0f85}';
 
 /// The table's glyph for `class` (substring of the lowercased class, first match wins); None when
 /// nothing matches, so a notification can fall back to its category, then a letter.

@@ -48,6 +48,15 @@ pub enum Button {
     WheelDown,
 }
 
+/// What a pointer does over an open popup, in popup cells (motion, a press, wheel steps, leaving).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PopupPointer {
+    Motion,
+    Press(Button),
+    Scroll(i32),
+    Leave,
+}
+
 /// Wayland button (evdev BTN_* codes) → bar button.
 pub fn button(code: u32) -> Option<Button> {
     match code {

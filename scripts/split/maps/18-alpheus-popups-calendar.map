@@ -1,0 +1,3 @@
+crate::features::calendar::month => alpheus_popups::calendar
+crate::features::resources::rows => alpheus_popups::resources
+crate::features::power::menu => alpheus_popups::power

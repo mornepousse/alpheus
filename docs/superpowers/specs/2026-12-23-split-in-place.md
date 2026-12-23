@@ -133,14 +133,11 @@ cut is listed in §a.3.
 | L3 | **`alpheus-session-bus`** | `session_bus/` (codec, MPRIS, tray watcher, notification server wire) | ~6.4 k | `dbus`, base, common, config, vocab, and `alpheus-sources-dbus` for `PROPERTIES`, `BUS_DRIVER` and `dbusrs_bus::sig` (the orchestrator's decision, §a.2) |
 | L4 | **`alpheus-bar`** | `state`, `modules`, `layout`, `segments`, `actions`, `tooltips`, `placement`, `bar_pointer` geometry (not moved at wave B, a debt: its four pure functions are `pub(crate)` beside the glue, and two of their seven tests name the root's `shell::popup::Placement`, so the file cannot move by script with its tests unchanged), `painter`, `background`, and `grid`, `icons`, `list`, which all of them name (moved with them; ~13.8 k lines with tests; the painter names `cosmic-text`) | ~9 k | base, common, paint, surface, config, vocab, compositor, sources (the tray's models and `Uplink` live there: no bus crate, no `dbus`) |
 | L4 | **`alpheus-launcher-kit`** | `ScanEnv`, `Mode`, `Origin`, rows, query history: what the modes share (`LauncherConfig` is already in `alpheus-config`) | ~2.5 k | base, config, vocab |
-| L5 | `alpheus-battery` | `features/battery/` (model, alert, chip, panel row; the charge-limit core went down to `-sources-dbus`) | 1.2 k | sources-dbus, bar, vocab, config |
-| L5 | `alpheus-media` | `features/media/` | 1.4 k | session-bus, vocab |
-| L5 | `alpheus-privacy` | `features/privacy/` | 1.5 k | sources, vocab |
+| L5 | `alpheus-status` | the pure halves of `features/battery/` (the alert), `media/` (players, popup), `privacy/` (indicators, the camera's watch), `osd/` (the pill): one top-level module per leaf. **Replaces `alpheus-battery`, `-media`, `-privacy` and `-osd`** (the orchestrator's decision at wave C: each pure half is 1 to 4 files, under the floor of 5 files that `daemon_files` asks of a moved crate, and the research note counts families, not features); `alpheus-arch`'s `family.rs` forbids a module to name its sibling, so a leaf still cannot reach a leaf. The battery's panel stays in the daemon (it names quick) | ~3.9 k with tests | session-bus (media's players, the alert's clamp), sources, compositor, bar, surface, vocab, config, base, common |
 | L5 | `alpheus-notify` | `features/notify/`, `dnd/`, `portal/`, `failed/`, `config_errors/` (kept as one family) | 4.5 k | session-bus, vocab, config |
 | L5 | `alpheus-shield` | `features/shield/`, `auto/` (the pure machines; gamma file stays in the root) | 3.4 k | vocab, config |
 | L5 | `alpheus-timer` | `features/timer/` | 2.4 k | vocab, config |
-| L5 | `alpheus-popups` | `features/calendar/`, `resources/`, `power/` | 2.3 k | vocab, bar, config |
-| L5 | `alpheus-osd` | `features/osd/` | 1.1 k | vocab |
+| L5 | `alpheus-popups` | the pure halves of `features/calendar/`, `resources/`, `power/`: one top-level module per leaf, under the same `family.rs` rule as `alpheus-status` | 2.3 k | bar (with `session`, moved there at wave C), surface, sources, config, base, common |
 | L5 | `alpheus-displays` | `features/displays/` (model, control; the wlr file stays in the root as it is) | 1.9 k | vocab |
 | L5 | `alpheus-wallpaper` | `features/wallpaper/` (picker, decode, job) | 1.5 k | launcher-kit |
 | L5 | `alpheus-clipboard` | `features/clipboard/` (offer, history, device owner) | 2.2 k | vocab |
@@ -159,7 +156,7 @@ Why these cuts and not 35: the research counts families, not features (CL §6). 
 dependency** (`-sources-dbus` and `-session-bus` for `dbus`; `-paint` for `cosmic-text`; the launcher for
 `nucleo-matcher`) and the rest sit where **a second consumer** reads the data (`-vocab`, `-config`, `-bar`).
 `alpheus-popups`, `-notify`, `-shield`, `-tools` are families because their members import each other or share a
-kit; a family inside one crate keeps the text test `leaf_imports_no_sibling` for its members. `alpheus-launcher` at
+kit; a family inside one crate keeps the text test `the_leaves_of_a_family_crate_name_no_sibling` (`alpheus-arch`, `family.rs`) for its members. `alpheus-launcher` at
 ~10 k is at the review trigger CL §6 names, not a cap. There is no residual crate.
 
 ### a.3 The graph the code has today, and what it asks of the cut
@@ -422,6 +419,13 @@ problem in a later one, the fix goes forward on a fix commit, or the branch retu
 | **D** | the pure files of notify, shield, auto, timer, quick, wifi; gamma file to `wayland/` | the mutual-pair cuts; the `quick_refresh` flag callers | notify/shield no longer name each other; the pairs of §a.3 gone from `PAIRS`; the notification, Shield, quick, wifi and `at_rest` suites equal; PSS of the quick panel within the recorded bound | `split/pre-D` |
 | **E** | clipboard, captures, voice, with `control.rs` and `screencopy.rs` into `wayland/` | the shared recording types to vocab | overlay rows R-31 and R-32 pass on the new crates; `the_recording_signal_reaches_only_the_recorder_alpheus_started` equal | `split/pre-E` |
 | **F** | `launcher-kit`, the launcher modes, wallpaper, tools, notes | the pair cuts through the kit | launcher suites (socket, keyboard kept, `a_keymap_change_releases_the_kept_launcher_keyboard`, `nothing_resident_while_the_launcher_is_closed`) equal; all 16 pairs gone; close-out: the root's `Cargo.toml` is the only one naming every leaf, ratchets the compiler replaced are deleted in judge commits, `ARCHITECTURE.md` and `AGENTS.md` rewritten (docs commit first), `cargo doc` clean, the lightness table of §f recorded on pc-simu and the X230t | `split/pre-F` |
+
+Debt carried to wave F, counted at the end of wave C (2026-12-23): 110 `pub use` lines in the daemon's `src/`, 55 of them
+re-exports of a moved crate kept so old paths compile (71 lines at the end of wave B); 26 symlinked fixtures in
+`crates/alpheus-daemon/tests/fixtures/`; `alpheus-status` linking `dbus` through `alpheus-session-bus` for media's
+players, paid at the wave's close (the players' wire state, `Value` and `clamp` moved to `alpheus-sources`; the
+crate links no bus and `dbus_stays_in_the_daemon` holds it with no exception row).
+Wave F removes the first two; its done includes the 55 shims and the 26 links at zero.
 
 Every wave is a branch `refactor/wave-<id>` cut from the integration branch; the integration branch is merged to `main`
 only on the owner's go. A move commit never changes code; a commit that changes code never moves.

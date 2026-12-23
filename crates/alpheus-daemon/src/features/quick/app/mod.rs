@@ -16,7 +16,7 @@ use super::taken::{
 };
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::verb as notify_verb;
-use crate::features::power::{PowerAction, PowerEntry, app::countdown_log};
+use crate::features::power::{PowerAction, PowerEntry, countdown_log};
 use crate::features::quick::dnd::{dnd_request, dnd_word};
 use crate::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle};
 use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};

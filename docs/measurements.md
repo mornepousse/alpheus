@@ -1491,3 +1491,32 @@ The tip is about 150 KB above the base (base 11.25 MB, tip 11.40 MB, spread unde
 260 to 350 KB at the pilot's tip: the early-out and the cold paths took back about half of what
 `refresh` touched on every pass; the rest is the code the pilot and B1 added to the resident
 binary. Startup stays under the 15 MB budget; after warm-up 12.2 MB (base) and 12.5 MB (tip).
+
+## The split, wave B (2026-12-23)
+
+Wave B moved the compositor model, the readers, the two bus crates and the bar's painting out of
+the daemon, into five crates. The release `alpheus-demon` went from 10,412,984 to 10,515,384 bytes
+(+102,400, +0.98%); its `NEEDED` list is unchanged.
+
+The cause, measured on unstripped builds: `.text` +85,712 bytes, of which
+
+- about 33 KB of generics and inline code instantiated again per crate (fat LTO does not merge
+  them);
+- about 33 KB of changed inlining (`start_modules` now out of line at 31.5 KB, `run` 14 KB smaller);
+- about 19 KB of bodies that grew.
+
+The notification generic is not instantiated twice, and the crates' `testing` features do not
+reach the release build.
+
+The size and the startup PSS of the whole split so far, `split/pre-A` (50f28604) against the tip
+of wave C after its close (11895d1e), on the build machine, release, `nice -n 19`, under the
+measurement lock, each side in its own worktree and target directory:
+
+- `alpheus-demon`, release, as built: 10,576,824 → 10,539,960 bytes (−36,864, −0.35%). The base
+  still holds what wave A removed, so this is the net of that removal and of the split's growth,
+  not the split's cost alone (wave B's own step is above);
+- `startup_tray::startup_pss_per_source`, run alone, three alternated pairings, `bar only`:
+  10,129 / 10,125 / 10,125 KB → 10,097 / 10,097 / 10,097 KB (medians 10,125 → 10,097, −28 KB);
+- the same runs' `everything` row, read on two runs a side: 11,001 / 11,001 KB → 11,225 / 11,225 KB
+  (+224 KB), steady. Not split by `smaps_rollup` and not explained here: it is the row to look at
+  before a release.

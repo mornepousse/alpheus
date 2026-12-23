@@ -198,6 +198,9 @@ pub(crate) fn tooltip_row(text: &str, max_columns: u16) -> Grid {
 }
 
 #[cfg(test)]
+mod update_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

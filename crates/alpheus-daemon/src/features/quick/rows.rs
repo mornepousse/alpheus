@@ -10,9 +10,9 @@ use super::draw::{
 use super::{KEEP_AWAKE, Live, MIXER, Quick};
 use crate::features::battery;
 use crate::features::quick::bt::Bt;
-use crate::session;
 use alpheus_bar::grid::{Grid, Style};
 use alpheus_bar::segments::BELL;
+use alpheus_bar::session;
 use alpheus_config::config::{QuickConfig, ToggleConfig};
 
 /// One row of the panel. The declaration order is the panel's top-to-bottom order, and `ROWS` is

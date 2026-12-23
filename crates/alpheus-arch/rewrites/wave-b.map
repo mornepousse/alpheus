@@ -69,9 +69,6 @@ use crate::features::auto::ShieldAuto; use crate::sources::dbus::{SessionOptions
 crate::features::media::MPRIS_PREFIX => mpris::players::MPRIS_PREFIX
 start_notifications(&quick(), false) => start_notifications(Center::new(&quick(), false))
 let mut tray = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc")); => let mut tray: SessionConn = SessionConn::with_tray(SessionBus::at(&bus.address).unwrap(), PathBuf::from("/proc"));
-tray.start_media(&MediaConfig::default()); => tray.set_media_view(view); tray.start_media(&MediaConfig::default());
-link.start_media(&MediaConfig::default()); => link.set_media_view(view); link.start_media(&MediaConfig::default());
-link.start_media(&MediaConfig::default()); => link.set_media_view(alpheus_daemon::features::media::view); link.start_media(&MediaConfig::default());
 PopupBody::Menu(Menu::new()) => PopupBody::Menu(MenuBody(Menu::new()))
 use crate::session_bus::ItemKey; => use alpheus_sources::tray::ItemKey;
 crate::session_bus::icons::{Icon, TrayIcon} => alpheus_sources::tray::{Icon, TrayIcon}

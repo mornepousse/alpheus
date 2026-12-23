@@ -224,13 +224,7 @@ impl PopupBody {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PopupPointer {
-    Motion,
-    Press(Button),
-    Scroll(i32),
-    Leave,
-}
+pub use alpheus_bar::actions::PopupPointer;
 
 /// Everything one open popup holds; dropped whole on close.
 pub struct OpenPopup {

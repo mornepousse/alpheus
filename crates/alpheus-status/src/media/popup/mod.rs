@@ -9,11 +9,12 @@
 //! docs/decisions.md ("The media popup computes the position, and reads it only while open", "The
 //! active media player is the pinned one, else the best status").
 
-use crate::features::media::{self, Control, Player, Players, Status};
-use crate::keys::Key;
+use super::{self as media, Control, Player, Players, Status};
 use alpheus_bar::grid::{Grid, Style, text_width};
 use alpheus_bar::list::{self, Boxed};
 use alpheus_bar::segments::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
+use alpheus_base::width::truncate_title;
+use alpheus_surface::keys::Key;
 use std::time::{Duration, Instant};
 
 /// Content width in cells (`list::padded` adds one
@@ -238,10 +239,10 @@ pub fn rows(players: &Players, popup: &MediaPopup, now: Instant, width: u16) -> 
             match *line {
                 Line::Title => {
                     let title = media::display_title(&p.track, p.identity.as_deref(), &p.bus_name);
-                    g.write(0, width, &media::truncate_title(&title, width), Style::BOLD_ACCENT);
+                    g.write(0, width, &truncate_title(&title, width), Style::BOLD_ACCENT);
                 }
                 Line::Artist => {
-                    g.write(0, width, &media::truncate_title(&p.track.artist_line(), width), Style::NORMAL);
+                    g.write(0, width, &truncate_title(&p.track.artist_line(), width), Style::NORMAL);
                 }
                 Line::Time => time_row(&mut g, p, now, width),
                 Line::Buttons => {
@@ -312,7 +313,7 @@ fn player_row(g: &mut Grid, q: &Player, active: bool, selected: bool, width: u16
     }
     let x = g.write(0, width, if active { "●" } else { " " }, pick(Style::ACCENT));
     let x = g.write(x, width, " ", pick(Style::NORMAL));
-    g.write(x, width, &media::truncate_title(&label(q), width.saturating_sub(x)), pick(Style::NORMAL));
+    g.write(x, width, &truncate_title(&label(q), width.saturating_sub(x)), pick(Style::NORMAL));
 }
 
 /// What Enter (or a press) does on the selected row.

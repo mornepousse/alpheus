@@ -19,11 +19,11 @@ use crate::features::{portal::PortalAsk, wifi::Wifi};
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
 use crate::rfkill::Airplane;
-use crate::session::{self, Activation};
-pub use crate::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Target, text_width};
 use alpheus_bar::list;
+use alpheus_bar::session::{self, Activation};
+pub use alpheus_bar::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
 use alpheus_bar::state::{Bar, Feed};
 use alpheus_base::clock::LocalTime;
 use alpheus_common::launcher_ipc::CenterAsk;
@@ -61,7 +61,7 @@ pub const SINK: &str = alpheus_bar::actions::SINK;
 pub use alpheus_vocab::vocab::SOURCE;
 // The row glyphs: Nerd Font Material Design icons; the session row's are
 // session.rs's (shared with the power menu).
-pub const PROFILE: char = '\u{f0f85}';
+use alpheus_bar::icons::PROFILE;
 pub const KEEP_AWAKE: char = '\u{f0176}';
 pub const NIGHT_LIGHT: char = '\u{f0594}';
 pub const MIXER: char = '\u{f066a}'; // md-tune_vertical

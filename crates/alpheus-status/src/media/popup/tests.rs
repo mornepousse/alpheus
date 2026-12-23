@@ -2,7 +2,7 @@
 //! and its tick. No bus, no clock: each test passes the instant it wants.
 
 use super::*;
-use crate::features::media::{PositionSync, Value};
+use crate::media::{PositionSync, Value};
 use alpheus_bar::grid::text_width;
 use alpheus_bar::segments::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
 
@@ -448,50 +448,4 @@ fn media_hover_selects_the_button() {
     assert_eq!(hover(&mut p, &players, (5, 0), WIDTH), MediaAction::Nothing);
     assert_eq!(hover(&mut p, &players, (5, 4), WIDTH), MediaAction::Nothing);
     assert_eq!(p.selected, 6);
-}
-
-/// The leaf alone (`MediaApp`): the popup's state and what it answers, with the players handed in.
-mod leaf {
-    use super::*;
-    use crate::features::media::MediaApp;
-    use crate::shell::popup::PopupPointer;
-
-    /// What `MediaApp` answers to `key` after an open on `players` at `t0`.
-    fn check(players: &Players, t0: Instant, key: Key) -> MediaAction {
-        let mut app = MediaApp::new();
-        assert!(app.open(players, t0).is_some());
-        app.key(Some(players), key)
-    }
-
-    #[test]
-    fn nothing_opens_without_a_shown_player() {
-        let mut app = MediaApp::new();
-        assert!(app.open(&Players::default(), Instant::now()).is_none(), "a race: the player stopped before the click");
-        assert_eq!(app.key(Some(&Players::default()), Key::Escape), MediaAction::Nothing, "no popup held");
-    }
-
-    #[test]
-    fn escape_closes_and_the_press_and_hover_answer_through_the_players() {
-        let t0 = Instant::now();
-        let players = one_playing_player(t0);
-        assert_eq!(check(&players, t0, Key::Escape), MediaAction::Close);
-        let mut app = MediaApp::new();
-        app.open(&players, t0);
-        let press = PopupPointer::Press(alpheus_bar::actions::Button::Left);
-        assert_eq!(app.pointer(None, Some((0, 0)), press), MediaAction::Nothing, "no players: nothing");
-        assert_eq!(app.pointer(Some(&players), None, press), MediaAction::Nothing, "off every cell");
-        assert_eq!(app.pointer(Some(&players), Some((0, 0)), PopupPointer::Scroll(1)), MediaAction::Nothing);
-    }
-
-    #[test]
-    fn the_rows_follow_the_players_and_none_means_close() {
-        let t0 = Instant::now();
-        let mut app = MediaApp::new();
-        app.open(&one_playing_player(t0), t0);
-        assert!(app.rows(Some(&one_playing_player(t0)), t0).is_some());
-        assert!(app.rows(Some(&Players::default()), t0).is_none(), "no player shown: the popup closes");
-        assert!(app.rows(None, t0).is_none(), "no connection: the same");
-        app.closed();
-        assert!(app.rows(Some(&one_playing_player(t0)), t0).is_none(), "dropped with the popup");
-    }
 }

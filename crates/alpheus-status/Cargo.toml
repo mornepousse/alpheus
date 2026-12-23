@@ -1,0 +1,24 @@
+[package]
+name = "alpheus-status"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The pure halves of four status leaves: the battery's alert, the media players and their popup, the privacy indicators and the on-screen display's pill."
+
+[dependencies]
+alpheus-bar.workspace = true
+alpheus-base.workspace = true
+alpheus-common.workspace = true
+alpheus-compositor.workspace = true
+alpheus-config.workspace = true
+alpheus-sources.workspace = true
+alpheus-surface.workspace = true
+alpheus-vocab.workspace = true
+libc.workspace = true
+
+[dev-dependencies]
+alpheus-common = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true
