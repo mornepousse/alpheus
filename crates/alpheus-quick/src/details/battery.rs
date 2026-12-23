@@ -16,6 +16,12 @@ use alpheus_common::wire::battery::{BatteryBody, BatteryInfo};
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::{BATTERY_FULL, ChargeLimit, PowerState};
 
+/// The open detail's own state: the only line that can be selected is the button.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BatteryDetail {
+    pub open: bool,
+}
+
 /// The row's state column: the limit's end threshold, the one-shot's `100 %`, or no limit. The
 /// one-shot is checked first: it holds the limit off (`limited` is false) or, in the instant before
 /// UPower answers, still on.
@@ -80,12 +86,6 @@ pub fn battery_body(bar: Option<&PowerState>, charge_limit: Option<bool>) -> Bat
         cycles: l.cycles,
         on_mains: p.on_mains,
     })
-}
-
-/// The open detail's own state: the only line that can be selected is the button.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct BatteryDetail {
-    pub open: bool,
 }
 
 impl BatteryDetail {
