@@ -12,6 +12,14 @@
 # `run/tools/` (from `external_tools.rs`): `Screen`, `Launcher`, `ProcessLauncher` and `CrosstermScreen` have their files,
 # `hand_over.rs` holds `open` and `open_noticed`, `newt.rs` the palette; the crate's guardrail names the one file that
 # starts a process by its new name, and the two names are sorted.
+# `ui/` (the frame and the shared controls): the items of `ui/mod.rs` are in `render.rs` (`Chrome`, `render`, the shortcut pairs),
+# `tabs.rs` is `row.rs`, `HitMap` has `hit_map.rs`; the tests are in `ui/tests/`, where a body no longer reaches a tab's drawing through `super`
+# (rustfmt then sorts the two imports of that body the other way: the pair is both statements).
+[crates/alpheus-center/]
+ui::render(f, &app) => ui::render::render(f, &app)
+use super::displays::{MAP_ROWS, map_canvas}; use crate::displays::testing::{ALPHA, BRAVO, machine, on}; => use crate::displays::testing::{ALPHA, BRAVO, machine, on}; use crate::ui::displays::{MAP_ROWS, map_canvas};
+crate::ui::shortcut_pairs => crate::ui::render::shortcut_pairs
+crate::ui::tabs::render => crate::ui::row::render
 [crates/alpheus-daemon/tests/guardrails.rs]
 /../alpheus-center/src/app/tab.rs")).expect("the TUI's tab.rs") => /../alpheus-center/src/state/tab_spec.rs")).expect("the tabs")
 [crates/alpheus-center/src/state/tests/command.rs]
