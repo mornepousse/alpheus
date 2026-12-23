@@ -9,13 +9,21 @@
 //! See: docs/features/media.md, docs/decisions.md ("The active media player is the pinned one, else
 //! the best status", "One connection owning two MPRIS names keeps the first").
 
+pub mod applied;
+pub mod caps;
+pub mod need;
+pub mod player;
+pub mod position_sync;
+pub mod status;
 pub mod track;
 
-use crate::value::Value;
-use alpheus_vocab::vocab::Control;
-use std::time::Instant;
-pub use track::{MAX_ARTISTS, MAX_RATE, Track};
-use track::{clean_text, rate};
+use crate::session::value::Value;
+use applied::Applied;
+use need::Need;
+use player::Player;
+use position_sync::PositionSync;
+use status::Status;
+use track::{Track, clean_text, rate};
 
 /// Every MPRIS player's well-known name starts with this.
 pub const MPRIS_PREFIX: &str = "org.mpris.MediaPlayer2.";
@@ -23,120 +31,6 @@ pub const MPRIS_PREFIX: &str = "org.mpris.MediaPlayer2.";
 pub const MAX_PLAYERS: usize = 16;
 /// playerctld's own name after the prefix: a proxy that mirrors another player, always ignored.
 const PLAYERCTLD: &str = "playerctld";
-
-/// What a player is doing. `Stopped` hides the player from the bar and the popup.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Status {
-    Playing,
-    Paused,
-    Stopped,
-}
-
-impl Status {
-    /// MPRIS `PlaybackStatus`: "Playing" and "Paused"; anything else ("Stopped", an unknown word, a
-    /// wrong case) is Stopped, which hides the player.
-    pub fn parse(s: &str) -> Status {
-        match s {
-            "Playing" => Status::Playing,
-            "Paused" => Status::Paused,
-            _ => Status::Stopped,
-        }
-    }
-
-    /// The active player's score: playing 2, paused 1, stopped never shown.
-    fn score(self) -> u8 {
-        match self {
-            Status::Playing => 2,
-            Status::Paused => 1,
-            Status::Stopped => 0,
-        }
-    }
-}
-
-/// What a player says it can do now (MPRIS `CanPlay`, `CanPause`, `CanGoNext`, `CanGoPrevious`).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Caps {
-    pub play: bool,
-    pub pause: bool,
-    pub next: bool,
-    pub previous: bool,
-}
-
-/// One MPRIS player and what is known about it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Player {
-    /// org.mpris.MediaPlayer2.spotify
-    pub bus_name: String,
-    /// :1.42
-    pub unique: String,
-    pub identity: Option<String>,
-    pub status: Status,
-    pub track: Track,
-    pub caps: Caps,
-    /// 1.0 by default; clamped to 0.0..=MAX_RATE.
-    pub rate: f64,
-    /// `Players::seq` at its last status change.
-    pub changed: u64,
-    /// How many times the status or the title changed: a later reading tells whether anyone touched
-    /// the player since (`features/auto/headset/mod.rs`).
-    pub touched: u32,
-    /// The last position read (`Get Position`, `Seeked`); None after a status or track change until
-    /// the popup resyncs it.
-    pub position: Option<PositionSync>,
-}
-
-impl Player {
-    fn new(bus_name: String, unique: String) -> Player {
-        Player {
-            bus_name,
-            unique,
-            identity: None,
-            status: Status::Stopped,
-            track: Track::default(),
-            caps: Caps::default(),
-            rate: 1.0,
-            changed: 0,
-            touched: 0,
-            position: None,
-        }
-    }
-
-    /// Whether the player says it can do `c` now: PlayPause needs `CanPause` while
-    /// playing and `CanPlay` otherwise; a capability it lacks makes the action a no-op.
-    pub fn can(&self, c: Control) -> bool {
-        match c {
-            Control::PlayPause if self.status == Status::Playing => self.caps.pause,
-            Control::PlayPause | Control::Play => self.caps.play,
-            Control::Pause => self.caps.pause,
-            Control::Next => self.caps.next,
-            Control::Previous => self.caps.previous,
-        }
-    }
-}
-
-/// A position read from a player at `at`: the popup counts on from it (`position_now`).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct PositionSync {
-    pub at: Instant,
-    pub us: u64,
-}
-
-/// What a change asks the D-Bus side to do next.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Need {
-    None,
-    /// `Metadata` came invalidated (its name only): re-read it with one `Get` from this unique name.
-    Metadata(String),
-}
-
-/// What `Players::apply` did.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Applied {
-    pub need: Need,
-    /// Something the bar or the popup shows moved: the status, the track or a capability. Never for
-    /// Rate, Volume or a value repeated (the view is rebuilt only then).
-    pub visible: bool,
-}
 
 /// The players known, in discovery order (the popup's order).
 #[derive(Debug, Default)]

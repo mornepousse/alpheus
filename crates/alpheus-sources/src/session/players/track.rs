@@ -2,7 +2,7 @@
 //! at the door (every text through `text::clean`, a blank one absent, at most `MAX_ARTISTS` artists).
 //! Plain wire data: no decision about what the bar shows.
 
-use crate::value::Value;
+use crate::session::value::Value;
 use alpheus_base::text::clean;
 use alpheus_base::width::char_width;
 

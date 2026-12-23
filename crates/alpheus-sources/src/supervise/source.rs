@@ -1,46 +1,29 @@
 //! The supervision every source thread shares: the backoff, the guard that shows the outage, the
 //! spawn. Nothing here names a source.
 
+use crate::supervise::backoff::Backoff;
 use alpheus_base::log::write as log;
 use std::io;
 use std::marker::PhantomData;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::{Duration, Instant};
 
-pub const MAX_DELAY: Duration = Duration::from_secs(30);
-
-#[derive(Debug)]
-pub struct Backoff {
-    next: Duration,
-}
-
-impl Default for Backoff {
-    fn default() -> Self {
-        Backoff::new()
-    }
-}
-
-impl Backoff {
-    pub fn new() -> Self {
-        Backoff { next: Duration::from_secs(1) }
-    }
-
-    /// Delay before the next attempt; the following one doubles (30 s at most).
-    pub fn next_delay(&mut self) -> Duration {
-        let d = self.next;
-        self.next = (d * 2).min(MAX_DELAY);
-        d
-    }
-
-    /// The source worked: the next outage starts over from 1 s.
-    pub fn on_success(&mut self) {
-        self.next = Duration::from_secs(1);
-    }
-}
-
 /// Duration beyond which a session that published counts as a success, even
 /// with no event after the initial state.
 pub const STABLE_DURATION: Duration = Duration::from_secs(10);
+
+/// If THIS thread ends in a panic — whatever its cause, even outside the
+/// session watched by `supervise` (already protected by `catch_unwind`) —
+/// publishes `None` ("–" shown) and logs it, rather than leaving the channel
+/// open with nothing ever coming through again: the other end (`tx`), also
+/// held by the main thread and the guard thread, stays alive as long as the
+/// daemon runs; without this guard, the bar would stay frozen on its last
+/// state instead of showing the outage.
+pub struct SourceGuard<'a, T, F: Fn(Option<T>) -> bool> {
+    pub name: &'static str,
+    pub send: &'a F,
+    pub value: PhantomData<fn(T)>,
+}
 
 /// Runs `session` (blocking, returns Err when the source goes down) as long as `send` accepts it, whatever it publishes
 /// (compositor state, volume, system state…): publishes each state, publishes `None` ("–") on every outage, then waits
@@ -111,19 +94,6 @@ pub fn supervise<T>(
         }
         sleep(backoff.next_delay());
     }
-}
-
-/// If THIS thread ends in a panic — whatever its cause, even outside the
-/// session watched by `supervise` (already protected by `catch_unwind`) —
-/// publishes `None` ("–" shown) and logs it, rather than leaving the channel
-/// open with nothing ever coming through again: the other end (`tx`), also
-/// held by the main thread and the guard thread, stays alive as long as the
-/// daemon runs; without this guard, the bar would stay frozen on its last
-/// state instead of showing the outage.
-pub struct SourceGuard<'a, T, F: Fn(Option<T>) -> bool> {
-    pub name: &'static str,
-    pub send: &'a F,
-    pub value: PhantomData<fn(T)>,
 }
 
 impl<T, F: Fn(Option<T>) -> bool> Drop for SourceGuard<'_, T, F> {

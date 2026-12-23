@@ -1,15 +1,9 @@
 //! What the notification server asks of whoever decides about a notification, as plain data and a
 //! trait: the server on the bus is generic over it, and the centre that implements it links no bus.
 
+use crate::session::wire::Wire;
 use alpheus_vocab::vocab::{Incoming, NotifyView};
 use std::time::Instant;
-
-/// What the centre tells the wire to emit: `NotificationClosed(id, reason)` or `ActionInvoked(id, key)`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Wire {
-    Closed(u32, u32),
-    Invoked(u32, String),
-}
 
 /// The consumer of the server: what decides about a notification, and what the wire asks of it. The
 /// daemon implements it with the notify feature's centre; the server is generic over it, so the
