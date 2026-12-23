@@ -45,6 +45,14 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
 - `crates/alpheus-displays`: the first leaf crate (wave C of the split): the outputs' model (`model/`)
   and the decisions of the displays control (`control/`), with their tests; it names `alpheus-common`
   alone. The glue (`app/`, the wlr protocol file) stays in the daemon's `features/displays/`.
+- `crates/alpheus-popups`: a family of leaves (wave C), one module each: the calendar's month
+  (`calendar/`), the resources rows (`resources/`), the power menu (`power/`). Pure halves only; each
+  feature's glue stays in the daemon's `features/<name>/`.
+- `crates/alpheus-status`: a family of leaves (wave C), one module each: the battery's alert
+  (`battery.rs`), the media players and their popup (`media/`), the privacy indicators and the
+  camera's watch (`privacy/`), the on-screen display's pill (`osd/`). It links `alpheus-session-bus`
+  (the players are MPRIS's) and names no `dbus`. In both families a module never names the module
+  beside it (`alpheus-arch`, `family.rs`).
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.
 - `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): layer-shell through

@@ -133,14 +133,11 @@ cut is listed in §a.3.
 | L3 | **`alpheus-session-bus`** | `session_bus/` (codec, MPRIS, tray watcher, notification server wire) | ~6.4 k | `dbus`, base, common, config, vocab, and `alpheus-sources-dbus` for `PROPERTIES`, `BUS_DRIVER` and `dbusrs_bus::sig` (the orchestrator's decision, §a.2) |
 | L4 | **`alpheus-bar`** | `state`, `modules`, `layout`, `segments`, `actions`, `tooltips`, `placement`, `bar_pointer` geometry (not moved at wave B, a debt: its four pure functions are `pub(crate)` beside the glue, and two of their seven tests name the root's `shell::popup::Placement`, so the file cannot move by script with its tests unchanged), `painter`, `background`, and `grid`, `icons`, `list`, which all of them name (moved with them; ~13.8 k lines with tests; the painter names `cosmic-text`) | ~9 k | base, common, paint, surface, config, vocab, compositor, sources (the tray's models and `Uplink` live there: no bus crate, no `dbus`) |
 | L4 | **`alpheus-launcher-kit`** | `ScanEnv`, `Mode`, `Origin`, rows, query history: what the modes share (`LauncherConfig` is already in `alpheus-config`) | ~2.5 k | base, config, vocab |
-| L5 | `alpheus-battery` | `features/battery/` (model, alert, chip, panel row; the charge-limit core went down to `-sources-dbus`) | 1.2 k | sources-dbus, bar, vocab, config |
-| L5 | `alpheus-media` | `features/media/` | 1.4 k | session-bus, vocab |
-| L5 | `alpheus-privacy` | `features/privacy/` | 1.5 k | sources, vocab |
+| L5 | `alpheus-status` | the pure halves of `features/battery/` (the alert), `media/` (players, popup), `privacy/` (indicators, the camera's watch), `osd/` (the pill): one top-level module per leaf. **Replaces `alpheus-battery`, `-media`, `-privacy` and `-osd`** (the orchestrator's decision at wave C: each pure half is 1 to 4 files, under the floor of 5 files that `daemon_files` asks of a moved crate, and the research note counts families, not features); `alpheus-arch`'s `family.rs` forbids a module to name its sibling, so a leaf still cannot reach a leaf. The battery's panel stays in the daemon (it names quick) | ~3.9 k with tests | session-bus (media's players, the alert's clamp), sources, compositor, bar, surface, vocab, config, base, common |
 | L5 | `alpheus-notify` | `features/notify/`, `dnd/`, `portal/`, `failed/`, `config_errors/` (kept as one family) | 4.5 k | session-bus, vocab, config |
 | L5 | `alpheus-shield` | `features/shield/`, `auto/` (the pure machines; gamma file stays in the root) | 3.4 k | vocab, config |
 | L5 | `alpheus-timer` | `features/timer/` | 2.4 k | vocab, config |
-| L5 | `alpheus-popups` | `features/calendar/`, `resources/`, `power/` | 2.3 k | vocab, bar, config |
-| L5 | `alpheus-osd` | `features/osd/` | 1.1 k | vocab |
+| L5 | `alpheus-popups` | the pure halves of `features/calendar/`, `resources/`, `power/`: one top-level module per leaf, under the same `family.rs` rule as `alpheus-status` | 2.3 k | bar (with `session`, moved there at wave C), surface, sources, config, base, common |
 | L5 | `alpheus-displays` | `features/displays/` (model, control; the wlr file stays in the root as it is) | 1.9 k | vocab |
 | L5 | `alpheus-wallpaper` | `features/wallpaper/` (picker, decode, job) | 1.5 k | launcher-kit |
 | L5 | `alpheus-clipboard` | `features/clipboard/` (offer, history, device owner) | 2.2 k | vocab |
