@@ -3,9 +3,9 @@
 //! Never: start a process or a timer, keep the pipe once the paste ends, or log the text.
 //! See: docs/features/notes.md
 
-use crate::features::notes::pad::text::CAP;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
+use alpheus_notes::pad::text::CAP;
 use smithay_client_toolkit::data_device_manager::WritePipe;
 use smithay_client_toolkit::data_device_manager::data_device::DataDeviceHandler;
 use smithay_client_toolkit::data_device_manager::data_offer::{DataOfferError, DataOfferHandler, DragOffer};

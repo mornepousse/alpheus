@@ -1,8 +1,8 @@
 //! The pad model's tests: keys, scroll, messages.
 use super::*;
-use crate::features::notes::pad::keys::{Motion, NoteKey};
-use crate::features::notes::pad::lines::{lines, locate};
-use crate::features::notes::pad::tabs::{CONFIRM_CLOSE, READ_ONLY_CLOSE};
+use crate::pad::keys::{Motion, NoteKey};
+use crate::pad::lines::{lines, locate};
+use crate::pad::tabs::{CONFIRM_CLOSE, READ_ONLY_CLOSE};
 
 fn mv(to: Motion) -> NoteKey {
     NoteKey::Move { to, extend: false }
@@ -137,9 +137,9 @@ fn paste_inserts_cleaned_text_and_says_when_full() {
     assert_eq!(n.paste("a\r\nb"), NotesOutcome::Redraw);
     assert_eq!(n.pad.text(), "a\nb");
     assert!(n.dirty);
-    let mut full = Notes::new("a".repeat(crate::features::notes::pad::text::CAP - 1), None);
+    let mut full = Notes::new("a".repeat(crate::pad::text::CAP - 1), None);
     assert_eq!(full.paste("bcd"), NotesOutcome::Redraw);
-    assert_eq!(full.pad.text().len(), crate::features::notes::pad::text::CAP);
+    assert_eq!(full.pad.text().len(), crate::pad::text::CAP);
     assert_eq!(full.message(), Some("the pad is full (64 KiB)"));
     assert_eq!(full.key(NoteKey::Char('x')), NotesOutcome::Redraw, "a full pad still says so");
     assert_eq!(full.message(), Some("the pad is full (64 KiB)"));
@@ -282,9 +282,9 @@ fn a_read_only_pad_refuses_the_tick() {
 
 #[test]
 fn a_full_pad_refuses_a_new_box_whole() {
-    let mut n = Notes::new("a".repeat(crate::features::notes::pad::text::CAP - 2), None);
+    let mut n = Notes::new("a".repeat(crate::pad::text::CAP - 2), None);
     n.key(NoteKey::Tick);
-    assert_eq!(n.pad.text().len(), crate::features::notes::pad::text::CAP - 2);
+    assert_eq!(n.pad.text().len(), crate::pad::text::CAP - 2);
     assert_eq!(n.message(), Some("the pad is full (64 KiB)"));
 }
 
@@ -377,7 +377,7 @@ fn enter_before_the_box_or_with_a_selection_is_a_newline() {
 
 #[test]
 fn a_full_pad_refuses_a_continued_box_whole() {
-    let text = format!("[ ] {}", "a".repeat(crate::features::notes::pad::text::CAP - 6));
+    let text = format!("[ ] {}", "a".repeat(crate::pad::text::CAP - 6));
     let mut n = Notes::new(text.clone(), None);
     n.key(NoteKey::Enter);
     assert_eq!(n.pad.text(), text);
@@ -406,7 +406,7 @@ fn a_click_tick_keeps_the_scroll() {
 
 #[test]
 fn a_full_pad_refuses_a_box_made_at_the_cap_whole() {
-    let cap = crate::features::notes::pad::text::CAP;
+    let cap = crate::pad::text::CAP;
     let mut n = Notes::new("a".repeat(cap - 3) + "\n", None);
     type_str(&mut n, "[]");
     assert_eq!(n.pad.text().len(), cap);

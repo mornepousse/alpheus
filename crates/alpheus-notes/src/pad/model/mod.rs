@@ -3,11 +3,11 @@
 //! Never: do I/O, panic or log; the glue tells it what happened.
 //! See: docs/features/notes.md
 
-use crate::features::notes::pad::keys::{Motion, NoteKey};
-use crate::features::notes::pad::lines::{lines, locate, offset_at};
-use crate::features::notes::pad::marks::{box_of, line_around, new_box};
-use crate::features::notes::pad::tabs::{CONFIRM_CLOSE, READ_ONLY_CLOSE, TabMove};
-use crate::features::notes::pad::text::{Fit, Pad, TAB};
+use crate::pad::keys::{Motion, NoteKey};
+use crate::pad::lines::{lines, locate, offset_at};
+use crate::pad::marks::{box_of, line_around, new_box};
+use crate::pad::tabs::{CONFIRM_CLOSE, READ_ONLY_CLOSE, TabMove};
+use crate::pad::text::{Fit, Pad, TAB};
 use alpheus_common::exec::MAX_INPUT;
 use std::ops::Range;
 
@@ -80,10 +80,10 @@ pub struct Notes {
 }
 
 impl Notes {
-    /// A pad on tab 1's `text`: `new_for` its file. Production opens through `new_for`.
-    #[cfg(test)]
+    /// A pad on tab 1's `text`: `new_for` its file. Production opens through `new_for`; the tests of
+    /// the pad and of its glue, which is another crate's, open through this.
     pub fn new(text: String, read_only: Option<Refusal>) -> Notes {
-        Notes::new_for(text, read_only, crate::features::notes::pad::tabs::FIRST)
+        Notes::new_for(text, read_only, crate::pad::tabs::FIRST)
     }
 
     /// A pad on `text`, the caret at its end and scrolled to it; a refused `file` says why on the help
@@ -398,7 +398,7 @@ impl Notes {
     }
 
     /// The start of the line whose box cells hold `column` on wrapped row `row` (only a line's first row has them).
-    fn box_hit(&self, ls: &[crate::features::notes::pad::lines::Line], row: usize, column: u16) -> Option<usize> {
+    fn box_hit(&self, ls: &[crate::pad::lines::Line], row: usize, column: u16) -> Option<usize> {
         let start = ls.get(row)?.start;
         let range = line_around(self.pad.text(), start);
         if range.start != start {

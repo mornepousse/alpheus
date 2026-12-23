@@ -3,10 +3,10 @@
 //! Never: panic or log.
 //! See: docs/features/notes.md
 
-use crate::features::notes::pad::lines::{lines, locate};
-use crate::features::notes::pad::marks::{Mark, line_around, mark_of};
-use crate::features::notes::pad::model::{Notes, Refusal};
-use crate::features::notes::pad::tabs::{self, READ_ONLY_NAME, Row, Tabs, name_of};
+use crate::pad::lines::{lines, locate};
+use crate::pad::marks::{Mark, line_around, mark_of};
+use crate::pad::model::{Notes, Refusal};
+use crate::pad::tabs::{self, READ_ONLY_NAME, Row, Tabs, name_of};
 use alpheus_bar::grid::{Grid, Hue, Style, truncate};
 use alpheus_bar::list::{self, Boxed};
 

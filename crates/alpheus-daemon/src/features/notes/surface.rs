@@ -5,11 +5,6 @@
 
 use crate::features::launcher::ScanEnv;
 use crate::features::notes::app::NotesApp;
-use crate::features::notes::pad::keep::Fingerprint;
-use crate::features::notes::pad::model::{Notes, NotesOutcome};
-use crate::features::notes::pad::switch::{self, Moved, Opened};
-use crate::features::notes::pad::tabs::{self, TabMove};
-use crate::features::notes::pad::view::{self, NotesLayout};
 use crate::shell::host::{OpenAsk, OverlayKind};
 use crate::shell::overlay::{CloseReason, owns_surface};
 use crate::shell::popup::{box_size, cell_under_fitted};
@@ -22,6 +17,11 @@ use alpheus_base::log::write as log;
 use alpheus_common::paths;
 use alpheus_common::theme::Roles;
 use alpheus_config::launcher::read_config;
+use alpheus_notes::pad::keep::Fingerprint;
+use alpheus_notes::pad::model::{Notes, NotesOutcome};
+use alpheus_notes::pad::switch::{self, Moved, Opened};
+use alpheus_notes::pad::tabs::{self, TabMove};
+use alpheus_notes::pad::view::{self, NotesLayout};
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, plan_configure, plan_redraw, pool_size};
 use smithay_client_toolkit::data_device_manager::data_device::DataDevice;
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};

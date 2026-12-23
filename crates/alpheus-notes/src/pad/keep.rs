@@ -4,8 +4,8 @@
 //! Never: write a file, or log the text.
 //! See: docs/features/notes.md
 
-use crate::features::notes::pad::model::Notes;
-use crate::features::notes::pad::store::Loaded;
+use crate::pad::model::Notes;
+use crate::pad::store::Loaded;
 use alpheus_base::log::write as log;
 
 /// The help row's words when the kept text is not opened: fixed, never the text.
