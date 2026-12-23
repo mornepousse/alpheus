@@ -2,6 +2,6 @@
 
 pub mod app;
 mod power_app;
-pub(crate) use power_app::PowerApp;
-mod menu;
+use alpheus_popups::power as menu;
 pub use menu::*;
+pub(crate) use power_app::PowerApp;

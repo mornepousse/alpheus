@@ -215,7 +215,7 @@ pub struct Calendar {
 
 impl Calendar {
     /// "2026-10": the shown month, for the log.
-    pub(crate) fn month_text(&self) -> String {
+    pub fn month_text(&self) -> String {
         format!("{}-{:02}", self.shown.year, self.shown.month)
     }
 
