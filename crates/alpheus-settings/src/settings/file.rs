@@ -69,14 +69,17 @@ impl Saved {
     /// `value` saved for `key`, replacing what was.
     pub fn set(&mut self, key: &Key, value: Value) {
         let place = place(key);
-        let (last, parents) = place.split_last().expect("a key has a place");
+        // A key's place is never empty: its own name at least.
+        let Some((last, parents)) = place.split_last() else { return };
         let mut table = self.table_mut(key.file);
         for part in parents {
             let entry = table.entry(part.to_string()).or_insert_with(|| Value::Table(Table::new()));
             if !entry.is_table() {
                 *entry = Value::Table(Table::new());
             }
-            table = entry.as_table_mut().expect("just made a table");
+            // Just made a table when it was not one.
+            let Value::Table(below) = entry else { return };
+            table = below;
         }
         table.insert(last.to_string(), value);
     }
