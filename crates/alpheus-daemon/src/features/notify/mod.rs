@@ -2,7 +2,7 @@
 //! them on the bus, draws them and opens the panel.
 
 use alpheus_notify::notify as model;
-pub use model::bubbles;
+use model::bubbles;
 pub use model::{
     Action, BATTERY_TAG, BUCKET, CHAT, Center, CloseReason, DEVICE, DOWNLOAD, EMAIL, Effect, Entry, FAILED_TAG, Incoming, MAX_ACTIONS,
     MAX_APP, MAX_BODY, MAX_BUCKETS, MAX_HINT, MAX_KEY, MAX_LABEL, MAX_LIVE, MAX_SUMMARY, MERGE_WINDOW, NETWORK, NotifyView, RAW_MAX, Shown,

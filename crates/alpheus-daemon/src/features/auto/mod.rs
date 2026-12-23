@@ -2,7 +2,7 @@
 //! that carries out what a machine orders (`app/`) and holds the gamma controls (`gamma/`).
 
 use alpheus_shield::auto as model;
-pub(crate) use model::night;
+use model::night;
 pub(crate) use model::{AutoShield, HeadsetPause, NightLightConfig, NightRow, Order, PowerActs, PowerSaver};
 #[cfg(test)]
 pub(crate) use model::{Place, ShieldAuto};
