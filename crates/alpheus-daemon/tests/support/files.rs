@@ -243,11 +243,7 @@ pub fn unmatched_entries<'a>(list: &[&'a str], names: &[String]) -> Vec<&'a str>
 /// `alpheus-base/<path>` (the `tests.rs` files, the moved-out `#[cfg(test)] mod tests;` bodies, gone).
 #[allow(dead_code)]
 pub fn production_sources() -> Vec<(String, String)> {
-    daemon_files()
-        .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
-        .map(|(p, t)| (daemon_path(&p), t))
-        .collect()
+    daemon_files().into_iter().filter(|(p, _)| !is_test_file(p)).map(|(p, t)| (daemon_path(&p), t)).collect()
 }
 
 /// Files that left the daemon for `alpheus-common/src`, labelled `alpheus-common/<name>`; an

@@ -35,7 +35,7 @@ fn center_code() -> Vec<(String, String)> {
     assert!(glue.len() >= 3 && !pure.is_empty(), "the center's files were found: {} {}", glue.len(), pure.len());
     glue.into_iter()
         .chain(pure)
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
+        .filter(|(p, _)| !files::is_test_file(p))
         .map(|(p, t)| {
             let prod = production_code(&t);
             let code: Vec<&str> = prod.lines().filter(|l| !l.trim_start().starts_with("//")).collect();

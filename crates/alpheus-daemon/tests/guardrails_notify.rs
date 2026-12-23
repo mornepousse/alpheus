@@ -13,7 +13,7 @@ mod files;
 /// The production files of `src/` (and of `alpheus-base`, named `alpheus-base/<path>`) (the moved-out `tests.rs` bodies left out).
 fn source_files() -> Vec<(PathBuf, String)> {
     let f = files::daemon_files();
-    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs") && n != "tests")).collect()
+    f.into_iter().filter(|(p, _)| !files::is_test_file(p)).collect()
 }
 
 fn relative_path(p: &Path) -> String {

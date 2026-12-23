@@ -18,7 +18,7 @@ fn the_surface_crate_carries_no_dbus_thread_or_command() {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-surface/src");
     let files = files_under(&src);
     assert!(!files.is_empty(), "alpheus-surface's files were not found");
-    for (p, t) in files.iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))) {
+    for (p, t) in files.iter().filter(|(p, _)| !files::is_test_file(p)) {
         let prod = production_code(t);
         for never in [
             "thread::",

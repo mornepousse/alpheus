@@ -152,9 +152,7 @@ fn a_clipboard_row_spawns_nothing_from_the_launcher() {
 #[test]
 fn the_launcher_socket_is_bound_only_in_socket_rs() {
     let mut binds = 0;
-    for (p, t) in
-        files::daemon_files().into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
-    {
+    for (p, t) in files::daemon_files().into_iter().filter(|(p, _)| !files::is_test_file(p)) {
         let name = files::daemon_path(&p);
         let prod = production_code(&t);
         if prod.contains("UnixListener::bind") {
@@ -550,9 +548,8 @@ fn the_launcher_guard_never_logs_a_panic_payload() {
 #[test]
 fn the_query_history_is_written_only_by_queries_rs() {
     let mut users = Vec::new();
-    for (p, t) in files::daemon_files()
-        .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs") && n != "files_tests.rs"))
+    for (p, t) in
+        files::daemon_files().into_iter().filter(|(p, _)| !files::is_test_file(p) && p.file_name().is_some_and(|n| n != "files_tests.rs"))
     {
         let name = files::daemon_path(&p);
         let prod = production_code(&t);
@@ -685,8 +682,7 @@ fn the_preview_loader_starts_only_behind_its_running_flag() {
         if !files::is_of(&name, "features/launcher") {
             continue;
         }
-        if name == "alpheus-launcher/files/preview/mod.rs" || p.file_name().is_some_and(|n| n == "tests.rs" || p.ends_with("tests/mod.rs"))
-        {
+        if name == "alpheus-launcher/files/preview/mod.rs" || files::is_test_file(&p) {
             continue;
         }
         let code = production_code(&text);

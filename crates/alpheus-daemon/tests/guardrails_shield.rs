@@ -13,7 +13,7 @@ use files::listed;
 /// The production files of `src/` (and of `alpheus-base`, named `alpheus-base/<path>`) (the moved-out `tests.rs` bodies left out), as `guardrails.rs` reads them.
 fn source_files() -> Vec<(PathBuf, String)> {
     let f = files::daemon_files();
-    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
+    f.into_iter().filter(|(p, _)| !files::is_test_file(p)).collect()
 }
 
 /// Path of `p` relative to `src/` (and of `alpheus-base`, named `alpheus-base/<path>`).

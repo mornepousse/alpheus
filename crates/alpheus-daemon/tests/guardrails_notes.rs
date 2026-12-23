@@ -42,7 +42,7 @@ fn all_source_files() -> Vec<(PathBuf, String)> {
 /// The production files: `all_source_files()` without the `tests.rs` files
 /// (the moved-out `#[cfg(test)] mod tests;` bodies).
 fn source_files() -> Vec<(PathBuf, String)> {
-    all_source_files().into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
+    all_source_files().into_iter().filter(|(p, _)| !files::is_test_file(p)).collect()
 }
 
 /// Path of `p` relative to `src/` (and of `alpheus-base`, named `alpheus-base/<path>`) (e.g. `sources/hypr.rs`, or

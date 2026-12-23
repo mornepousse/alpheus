@@ -1307,7 +1307,7 @@ fn the_painting_crate_starts_no_thread_timer_watch_or_command() {
     let files = files_under(&src);
     assert!(files.len() >= 6, "alpheus-paint's files were not found");
     let mut binds = 0;
-    for (p, t) in files.iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))) {
+    for (p, t) in files.iter().filter(|(p, _)| !files::is_test_file(p)) {
         let prod = production_code(t);
         for never in ["thread::", "Timer::", "Generic::new", "Executor", "actions::run", ".stream(", "Command::new", "spawn("] {
             assert!(!prod.contains(never), "{never} in {}", p.display());
@@ -3842,9 +3842,7 @@ fn the_camera_logs_name_no_process() {
 #[test]
 fn the_resources_reader_never_logs_a_mount_an_interface_or_a_card() {
     let files = source_files();
-    let reader = |(p, _): &&(PathBuf, String)| {
-        relative_path(p).starts_with("alpheus-sources/resources/") && !p.ends_with("tests.rs") && !p.ends_with("tests/mod.rs")
-    };
+    let reader = |(p, _): &&(PathBuf, String)| relative_path(p).starts_with("alpheus-sources/resources/") && !files::is_test_file(p);
     let code: String = files.iter().filter(reader).map(|(_, s)| production_code_without_comments(s)).collect();
     let mut logs = 0;
     for line in code.lines().filter(|l| l.contains("log(")) {

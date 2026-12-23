@@ -20,7 +20,7 @@ fn crate_code(krate: &str, floor: usize) -> Vec<(String, String)> {
     assert!(files.len() >= floor, "{krate}: {} files", files.len());
     files
         .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
+        .filter(|(p, _)| !files::is_test_file(p))
         .map(|(p, t)| (p.strip_prefix(&dir).unwrap().display().to_string(), production_code_without_comments(&t)))
         .collect()
 }

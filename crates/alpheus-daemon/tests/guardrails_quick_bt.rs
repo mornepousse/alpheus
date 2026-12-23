@@ -14,10 +14,7 @@ mod files;
 
 /// The production files of the daemon and of the crates cut from it, as `guardrails.rs` reads them.
 fn source_files() -> Vec<(PathBuf, String)> {
-    files::daemon_files()
-        .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
-        .collect()
+    files::daemon_files().into_iter().filter(|(p, _)| !files::is_test_file(p)).collect()
 }
 
 fn relative_path(p: &Path) -> String {

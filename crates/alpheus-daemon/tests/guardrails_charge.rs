@@ -10,11 +10,7 @@ mod files;
 
 /// Every production file of `src/` (and of `alpheus-base`, named `alpheus-base/<path>`) with its path under it (the `tests.rs` files gone).
 fn source_files() -> Vec<(String, String)> {
-    files::daemon_files()
-        .into_iter()
-        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
-        .map(|(p, t)| (files::daemon_path(&p), t))
-        .collect()
+    files::daemon_files().into_iter().filter(|(p, _)| !files::is_test_file(p)).map(|(p, t)| (files::daemon_path(&p), t)).collect()
 }
 
 fn file(name: &str) -> String {

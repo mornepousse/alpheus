@@ -20,7 +20,7 @@ fn settings_files() -> Vec<(String, String)> {
     let named = |root: &Path, folder: &str, prefix: &str| -> Vec<(String, String)> {
         files_under(&root.join(folder))
             .into_iter()
-            .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
+            .filter(|(p, _)| !files::is_test_file(p))
             .map(|(p, t)| (format!("{prefix}{}", p.strip_prefix(root).unwrap().display()), production_code_without_comments(&t)))
             .collect()
     };
@@ -128,7 +128,7 @@ fn daemon_files() -> Vec<(String, String)> {
     let named = |root: &Path, prefix: &str| -> Vec<(String, String)> {
         files_under(root)
             .into_iter()
-            .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
+            .filter(|(p, _)| !files::is_test_file(p))
             .map(|(p, t)| (format!("{prefix}{}", p.strip_prefix(root).unwrap().display()), production_code_without_comments(&t)))
             .collect()
     };
