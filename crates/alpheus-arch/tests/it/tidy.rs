@@ -1,8 +1,11 @@
-//! The shape a tidied crate keeps: the owner's three rules of 2026-12-23, held for every crate of
-//! `TIDY` and for no other. Constants come first in a file, a module that is one file and its tests
-//! is a file and not a folder, and the files sit in folders named by role, with the tests of a
-//! folder in its `tests/` folder whose `mod.rs` is a list of modules. See docs/STYLE.md ("A tidied
-//! crate").
+//! The shape a tidied crate keeps: the owner's rules of 2026-12-23, held for every crate of `TIDY`
+//! and for no other. Constants come first in a file and its types before its first function, a
+//! module that is one file and its tests is a file and not a folder, and the files sit in folders
+//! named by role: a role folder's `mod.rs` is a list of modules, and so is the `mod.rs` of its
+//! `tests/` folder, which holds the folder's tests. See docs/STYLE.md ("A tidied crate").
+//!
+//! The readings are by line: an item is a line of a file's top level that starts at the margin, so
+//! an item a macro writes, or one indented at the top level, is not seen.
 
 use std::path::{Path, PathBuf};
 
@@ -23,12 +26,17 @@ enum Item {
     Other,
 }
 
-fn item_of(line: &str) -> Item {
+/// The first words of a top-level line, its visibility left out.
+fn words(line: &str) -> Vec<&str> {
     let mut rest = line;
     if let Some(r) = rest.strip_prefix("pub") {
         rest = r.strip_prefix('(').map_or(r, |p| p.split_once(')').map_or(p, |(_, t)| t)).trim_start();
     }
-    let words: Vec<&str> = rest.split_whitespace().take(3).collect();
+    rest.split_whitespace().take(6).collect()
+}
+
+fn item_of(line: &str) -> Item {
+    let words = words(line);
     let word = |i: usize| words.get(i).copied().unwrap_or("");
     let starts_fn = |w: &str| matches!(w, "fn" | "async" | "unsafe" | "extern");
     match word(0) {
@@ -64,6 +72,75 @@ fn late_constants(src: &str) -> Vec<String> {
         depth += line.matches('{').count() as i32 - line.matches('}').count() as i32;
     }
     late
+}
+
+/// Whether a top-level line starts a free function: `fn` after its qualifiers (`const`, `async`,
+/// `unsafe`, `extern` and its ABI).
+fn starts_a_function(line: &str) -> bool {
+    let words = words(line);
+    let qualifier = |w: &&str| matches!(*w, "const" | "async" | "unsafe" | "extern") || w.starts_with('"');
+    words.iter().find(|w| !qualifier(w)).is_some_and(|w| *w == "fn")
+}
+
+/// The type a top-level line declares, by name: a `struct`, an `enum`, a `union`, a `trait` or a
+/// `type` alias.
+fn type_of(line: &str) -> Option<String> {
+    let words = words(line);
+    let at = usize::from(words.first() == Some(&"unsafe"));
+    if !matches!(*words.get(at)?, "struct" | "enum" | "union" | "trait" | "type") {
+        return None;
+    }
+    let name: String = words.get(at + 1)?.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+    (!name.is_empty()).then_some(name)
+}
+
+/// The top-level lines of a production source that start at the margin, each with its line number
+/// from 1. Test-configured items are not read; neither is the inside of any block.
+fn top_level(src: &str) -> Vec<(usize, String)> {
+    let mut out = Vec::new();
+    let mut depth = 0i32;
+    for (i, line) in production(src).code.lines().enumerate() {
+        if depth == 0 && !line.trim().is_empty() && !line.starts_with(char::is_whitespace) {
+            out.push((i + 1, line.to_string()));
+        }
+        depth += line.matches('{').count() as i32 - line.matches('}').count() as i32;
+    }
+    out
+}
+
+/// The module-level types of a production source that come after its first module-level free
+/// `fn`, as (name, line). An `impl` is not a function here: a type, its `impl`, then a second type
+/// is the shape "types at the top".
+fn late_types(src: &str) -> Vec<(String, usize)> {
+    let mut late = Vec::new();
+    let mut seen_fn = false;
+    for (line, text) in top_level(src) {
+        if starts_a_function(&text) {
+            seen_fn = true;
+        } else if let Some(name) = type_of(&text).filter(|_| seen_fn) {
+            late.push((name, line));
+        }
+    }
+    late
+}
+
+/// What a module file holds besides its doc, its attributes and its `mod` and `use` lines, as (the
+/// line's first words, line): a list of modules holds none. A module written inline is not a line
+/// of the list.
+fn beyond_a_list(src: &str) -> Vec<(String, usize)> {
+    let mut found = Vec::new();
+    for (line, text) in top_level(src) {
+        let words = words(&text);
+        let listed = match words.first().copied().unwrap_or("") {
+            "mod" => text.trim_end().ends_with(';'),
+            "use" => true,
+            w => w.starts_with('#') || w.starts_with('}') || w.starts_with(']') || w.starts_with(')'),
+        };
+        if !listed {
+            found.push((words.iter().take(2).copied().collect::<Vec<_>>().join(" "), line));
+        }
+    }
+    found
 }
 
 /// Whether a folder's entries (name, is a folder) are one `mod.rs` and nothing but its tests:
@@ -142,6 +219,45 @@ fn constants_come_first() {
 }
 
 #[test]
+fn types_come_before_functions() {
+    let root = root();
+    let (mut faults, mut seen) = (Vec::new(), 0);
+    for (_, src) in tidied(&root) {
+        for file in rust_files(&src).iter().filter(|f| !is_test_file(&rel(&src, f))) {
+            seen += 1;
+            for (name, line) in late_types(&read(file)) {
+                faults.push(format!(
+                    "{}:{line}: `{name}` comes after the first `fn`: in a tidied crate a file's types are above its functions; cut the file, or move the helper type to the top",
+                    rel(&root, file)
+                ));
+            }
+        }
+    }
+    assert!(seen >= 30, "the production files were read: {seen}");
+    assert!(faults.is_empty(), "{}", faults.join("\n"));
+}
+
+#[test]
+fn a_role_folder_s_module_file_is_a_list() {
+    let root = root();
+    let (mut faults, mut seen) = (Vec::new(), 0);
+    for (_, src) in tidied(&root) {
+        for (name, _) in entries(&src).into_iter().filter(|(name, dir)| *dir && src.join(name).join("mod.rs").is_file()) {
+            seen += 1;
+            let file = src.join(name).join("mod.rs");
+            for (item, line) in beyond_a_list(&read(&file)) {
+                faults.push(format!(
+                    "{}:{line}: `{item}`: in a tidied crate a role folder's `mod.rs` is its doc and its `mod` and `use` lines; move this to a file named for what it holds",
+                    rel(&root, &file)
+                ));
+            }
+        }
+    }
+    assert!(seen >= 6, "the role folders' module files were read: {seen}");
+    assert!(faults.is_empty(), "{}", faults.join("\n"));
+}
+
+#[test]
 fn no_folder_holds_only_a_module_and_its_tests() {
     let root = root();
     let (mut faults, mut seen) = (Vec::new(), 0);
@@ -215,6 +331,54 @@ fn the_constants_reading_bites() {
     );
     assert!(late_constants("fn f() {\n    let s = \"\nconst X: u8 = 1;\n\";\n}\n// const Y: u8 = 1;\n").is_empty(), "a string, a comment");
     assert!(late_constants("struct S;\nimpl S {}\nconst _: () = assert!(true);\n").is_empty(), "an assertion on the type above");
+}
+
+#[test]
+fn the_types_reading_bites() {
+    let late = |src: &str| late_types(src);
+    let named = |names: &[(&str, usize)]| -> Vec<(String, usize)> { names.iter().map(|(n, l)| (n.to_string(), *l)).collect() };
+    assert_eq!(late("fn f() {}\n\n/// Doc.\n#[derive(Debug)]\npub(crate) struct S {\n    a: u8,\n}\n"), named(&[("S", 5)]));
+    assert_eq!(
+        late("pub const unsafe fn f() {}\nenum E {}\npub trait T {}\ntype A<'a> = &'a u8;\nunion U {\n    a: u8,\n}\npub struct P(u8);\n"),
+        named(&[("E", 2), ("T", 3), ("A", 4), ("U", 5), ("P", 8)])
+    );
+    assert_eq!(late("pub(in crate::a) async fn f() {}\nunsafe trait T {}\n"), named(&[("T", 2)]), "qualifiers");
+    assert_eq!(late("extern \"C\" fn f() {}\nstruct S;\n"), named(&[("S", 2)]), "an ABI");
+    assert!(
+        late("struct A;\nimpl A {\n    fn new() -> A {\n        A\n    }\n}\nstruct B<T>(T);\nimpl<T> B<T> {}\nfn f() {}\n").is_empty(),
+        "an impl is no function"
+    );
+    assert!(
+        late("const A: u8 = 1;\nenum E {}\ntrait T {\n    fn f(&self);\n}\nfn g() {\n    struct Local;\n}\n").is_empty(),
+        "inside a block"
+    );
+    assert!(late("fn f() {}\n#[cfg(test)]\nstruct Fake;\n#[cfg(test)]\nmod tests {\n    struct T;\n}\n").is_empty(), "test code");
+    assert!(
+        late("fn f() {\n    let s = \"\nstruct X;\n\";\n}\n// struct Y;\nfn types() {}\nfn structure() {}\n").is_empty(),
+        "a string, a comment, a name"
+    );
+    assert!(late("fn f() {}\nconst A: u8 = 1;\nuse a::b;\nmod m;\n").is_empty(), "no type at all");
+}
+
+#[test]
+fn the_role_list_reading_bites() {
+    let words = |src: &str| -> Vec<String> { beyond_a_list(src).into_iter().map(|(w, _)| w).collect() };
+    let list = "//! The role.\n//!\n//! More.\n\npub mod a;\npub(crate) mod b;\n#[cfg(any(test, feature = \"testing\"))]\npub mod testing;\n\nuse a::{\n    X,\n    Y,\n};\npub use b::Z;\n\n#[cfg(test)]\nmod tests;\n";
+    assert!(beyond_a_list(list).is_empty());
+    assert_eq!(beyond_a_list(&format!("{list}pub fn f() {{}}\n")), [("fn f()".to_string(), 18)]);
+    assert_eq!(
+        words("mod a;\nstruct S;\nimpl S {\n    fn f() {}\n}\npub(super) enum E {}\ntrait T {}\nconst A: u8 = 1;\npub static B: u8 = 2;\n"),
+        ["struct S;", "impl S", "enum E", "trait T", "const A:", "static B:"]
+    );
+    assert_eq!(
+        words("mod a;\nconst fn f() {}\ntype A = u8;\nmacro_rules! m {\n    () => {};\n}\n"),
+        ["const fn", "type A", "macro_rules! m"]
+    );
+    assert_eq!(words("mod a;\nmod inline {\n    pub fn f() {}\n}\n"), ["mod inline"], "a module written inline");
+    assert!(
+        beyond_a_list("mod a;\n// fn gone() {}\n#[cfg(test)]\nfn fake() {}\n#[cfg(test)]\nmod tests {\n    fn t() {}\n}\n").is_empty(),
+        "a comment, test code"
+    );
 }
 
 #[test]
