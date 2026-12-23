@@ -1,3 +1,5 @@
+# A line `[crates/<name>/ ...]` scopes the pairs under it to the test files under those paths, down to the next
+# such line (`[]` ends the scope): a pair whose new side any crate may write (`crate::model::`) is always scoped.
 crate::log => alpheus_base::log
 crate::sys => alpheus_base::sys
 crate::clock => alpheus_base::clock
@@ -8,17 +10,25 @@ crate::state_file => alpheus_base::state_file
 crate::config => alpheus_config::config
 crate::features::wallpaper::config => alpheus_config::wallpaper
 crate::features::tools::config => alpheus_config::tools
+[crates/alpheus-config/]
 crate::features::tools::config => crate::tools
+[]
 crate::features::launcher::config => alpheus_config::launcher
+[crates/alpheus-config/]
 crate::features::launcher::config => crate::launcher
+[]
 Focus::of( => focus_of(
 ModulePopup::of( => module_popup_of(
+[crates/alpheus-bar/]
 crate::features::battery::chip( => battery::chip(
 crate::features::battery::tooltip => segments::battery::tooltip
+[]
 crate::vocab => alpheus_vocab::vocab
+[crates/alpheus-bar/]
 crate::features::privacy::Indicator{ => crate::vocab::Indicator{
 crate::features::privacy::Capture{ => crate::vocab::Capture{
 crate::features::media::MediaView; => crate::vocab::MediaView;
 crate::features::timer::{ChipLook,DONE,TIMER,TimerChip}; => crate::vocab::{ChipLook,DONE,TIMER,TimerChip};
 crate::features::notify::NotifyView; => crate::vocab::NotifyView;
+[]
 features/battery/chip/mod.rs => segments/battery/mod.rs

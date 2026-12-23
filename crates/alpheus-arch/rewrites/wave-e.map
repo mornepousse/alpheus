@@ -4,16 +4,15 @@
 # mod.rs is model/mod.rs; Format, Frame and map_area were named through screencopy.rs and are frame's).
 # rustfmt joined one call the shorter path lets fit on a line: its trailing comma went.
 Transform::_90, (30, 40), ); assert_eq!(turned.colour_at => Transform::_90, (30, 40)); assert_eq!(turned.colour_at
-# The crate's own tests name `crate::model::`. keep.rs undoes the maps oldest wave first, and wave-d.map's
-# line for alpheus-quick (`crate::features::quick:: => crate::model::`) has already read those words when
-# these lines run: so each is written from what that line leaves (`crate::features::quick::`), not from
-# `crate::model::`. A line scoped to its crate would be the real fix; it is keep.rs's to make.
-crate::features::captures::screencopy::Format => crate::features::quick::frame::Format
-crate::features::captures::screencopy::map_area => crate::features::quick::frame::map_area
-crate::features::captures::deliver:: => crate::features::quick::deliver::
-crate::features::captures::Rect => crate::features::quick::Rect
-crate::features::captures::{Scope, notice} => crate::features::quick::{Scope, notice}
-crate::features::captures::{Finish, => crate::features::quick::{Finish,
+# The crate's own tests name `crate::model::`, as alpheus-quick's do: each such pair is scoped to its crate.
+[crates/alpheus-captures/]
+crate::features::captures::screencopy::Format => crate::model::frame::Format
+crate::features::captures::screencopy::map_area => crate::model::frame::map_area
+crate::features::captures::deliver:: => crate::model::deliver::
+crate::features::captures::Rect => crate::model::Rect
+crate::features::captures::{Scope, notice} => crate::model::{Scope, notice}
+crate::features::captures::{Finish, => crate::model::{Finish,
+[]
 crate::features::captures::pick:: => alpheus_captures::model::pick::
 crate::features::captures::select:: => alpheus_captures::model::select::
 crate::features::captures::record:: => alpheus_captures::model::record::
