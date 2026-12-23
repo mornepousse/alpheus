@@ -9,6 +9,7 @@
 pub mod app;
 pub mod deliver;
 pub mod encode;
+pub mod frame;
 mod lost;
 pub mod paths;
 pub mod pick;

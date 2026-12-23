@@ -5,7 +5,7 @@
 //! answer once it has given `Picked` or `Cancelled`.
 //! See: docs/features/captures.md
 
-use super::screencopy::{Frame, buffer_pixel, pixel, turned_a_quarter};
+use super::frame::{Frame, buffer_pixel, pixel, turned_a_quarter};
 use alpheus_common::theme::Rgb;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::Transform;
 
