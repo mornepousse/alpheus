@@ -2541,7 +2541,6 @@ fn the_resources_popup_has_no_panicking_path() {
 #[test]
 fn the_quick_model_and_its_state_reader_only_read() {
     let w = "the wiring half: it runs the panel's commands, the model is what only reads";
-    let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads";
     assert_listed(
         QUICK_MODEL_FILES,
         "features/quick",
@@ -2552,7 +2551,7 @@ fn the_quick_model_and_its_state_reader_only_read() {
             ("features/quick/bt_app.rs", w),
             ("features/quick/spawn.rs", w),
             ("features/quick/app/center.rs", w),
-            ("features/quick/app/wifi_follow/mod.rs", follow),
+            ("features/quick/app/wifi_follow/mod.rs", w),
         ],
     );
     const QUICK_MODEL_FILES: &[&str] = &[
@@ -3020,10 +3019,8 @@ fn the_timer_is_wired_through_one_path() {
 /// `shutdown_step` yields after a warning; and the state is written whenever it changes.
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
-    let read = |f: &str| text_of(f);
-    let app = production_code_without_comments(
-        &(read("features/timer/app/mod.rs") + &read("features/timer/app/state.rs") + &read("alpheus-timer/model/steps.rs")),
-    );
+    let read = |f: &str| text_of(&format!("features/timer/{f}"));
+    let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/state.rs") + &text_of("alpheus-timer/model/steps.rs")));
     let tick = function_body(&app, "fn shutdown_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("shutdown_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
