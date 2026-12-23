@@ -163,7 +163,7 @@ thread, wait for the sound, log a command). The pieces:
   `crates/alpheus-daemon/src/startup/mod.rs`: `timer_load` (read the state file at start, from `start_modules`) and `timer_check_clock` (called by
   the clock's minute tick, because a monotonic timer stops during a suspend).
 - the click path: `timer_toggle` and `timer_closed`, called from the popup's arms (step 7), and
-  `timer_middle_click`, routed by `actions::bound::timer_middle` (`crates/alpheus-bar/src/input/actions/bound.rs`),
+  `timer_middle_click`, routed by `actions::direct::timer_middle` (`crates/alpheus-bar/src/input/actions/direct.rs`),
   which decides that a middle click on the chip is the daemon's own and runs no command.
 
 Tests of the glue that need no Wayland live in `crates/alpheus-daemon/src/features/timer/app/tests.rs`
@@ -346,7 +346,7 @@ anything.
 | config keys | `crates/alpheus-config/src/config/timer.rs` (`TimerConfig`) | `timer_defaults_and_bounds` |
 | glue, its `App` field | `crates/alpheus-daemon/src/features/timer/app/mod.rs`, `crates/alpheus-daemon/src/wayland/mod.rs` | `crates/alpheus-daemon/src/features/timer/app/tests.rs` |
 | clock tick, start | `crates/alpheus-daemon/src/features/timer/app/mod.rs` (`timer_check_clock`, `timer_load`) | `the_timer_is_wired_through_one_path` |
-| middle click | `crates/alpheus-bar/src/input/actions/bound.rs` (`timer_middle`) | `crates/alpheus-bar/src/input/tests/bound.rs` |
+| middle click | `crates/alpheus-bar/src/input/actions/direct.rs` (`timer_middle`) | `crates/alpheus-bar/src/input/tests/direct.rs` |
 | popup | `crates/alpheus-vocab/src/vocab/popup/module_popup.rs`, `crates/alpheus-timer/src/model/popup/mod.rs`, `crates/alpheus-daemon/src/shell/popup/mod.rs`, `crates/alpheus-daemon/src/shell/popup/kinds.rs` | the compiler (exhaustive matches over `ModulePopup` and `PopupBody`), `the_module_popups_ask_the_host_and_the_table_is_gone` |
 | verb | `crates/alpheus-common/src/launcher_ipc/mod.rs`, `crates/alpheus-common/src/launcher_ipc/verbs.rs`, `crates/alpheus-launch/src/lib.rs`, `crates/alpheus-daemon/src/shell/socket/glue/mod.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `an_unknown_request_exits_3_naming_the_option` |
 | guardrails | `crates/alpheus-daemon/tests/guardrails.rs`, the lists of `crates/alpheus-daemon/tests/support/` | the ones named in step 9 |

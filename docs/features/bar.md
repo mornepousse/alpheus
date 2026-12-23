@@ -267,7 +267,9 @@ modules and the walk through one event are in [`docs/ARCHITECTURE.md`](../ARCHIT
   the buttons and count the notches). `bound` (`bound.rs`) reads the button's
   binding first; `wayland/mod.rs`'s `click` runs its argv through the executor, toggles its popup under
   the zone, toggles the launcher (the launcher button's press rule) or do-not-disturb, or does
-  nothing, and only an unbound button goes on to the defaults (`command`, `ModulePopup::of`).
+  nothing, and only an unbound button goes on to the defaults (`command`, `ModulePopup::of`). The clicks the
+  daemon answers itself, with no command, are `direct.rs`; what a click at a position reaches is `click.rs`, and
+  `run.rs` starts a command.
 - `shell/popup/mod.rs`: the bar's popups, each an `xdg_popup` attached to the bar's own layer surface and placed
   under the cells it hangs from, drawn as rows of cells into a pool of its own. One at a time, and
   everything is dropped whole on close.
