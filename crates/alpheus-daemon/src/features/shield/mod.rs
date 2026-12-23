@@ -1,7 +1,7 @@
-//! Shield mode: the model, the worker and the USB listing (`model/`), and the glue that runs its
+//! Shield mode: the model, the worker and the USB listing (`alpheus-shield`, `shield/`), and the glue that runs its
 //! commands and answers its verbs.
 
-mod model;
+use alpheus_shield::shield as model;
 #[cfg(test)]
 pub(crate) use model::run;
 pub(crate) use model::usb;

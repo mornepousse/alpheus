@@ -1,7 +1,7 @@
-//! The automatic behaviours of the desktop: one pure machine per behaviour (`model/`), and the glue
+//! The automatic behaviours of the desktop: one pure machine per behaviour (`alpheus-shield`, `auto/`), and the glue
 //! that carries out what a machine orders (`app/`) and holds the gamma controls (`gamma/`).
 
-pub mod model;
+use alpheus_shield::auto as model;
 pub(crate) use model::night;
 pub(crate) use model::{AutoShield, HeadsetPause, NightLightConfig, NightRow, Order, PowerActs, PowerSaver};
 #[cfg(test)]
