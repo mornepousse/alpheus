@@ -121,7 +121,7 @@ fn center_signals_only_the_terminal_it_started() {
 /// A full bar, as `guardrails.rs`'s: every module shown, with the data that draws its zones.
 fn full_bar() -> alpheus_bar::state::bar::Bar {
     use alpheus_bar::state::{bar::Bar, msg::Msg};
-    use alpheus_compositor::compositor::{CompositorState, Window, Workspace};
+    use alpheus_compositor::state::{compositor_state::CompositorState, window::Window, workspace::Workspace};
     use alpheus_config::config::{BarConfig, ModuleId};
     use alpheus_sources::bluetooth::bt_device::BtDevice;
     use alpheus_sources::bluetooth::bt_state::BtState;

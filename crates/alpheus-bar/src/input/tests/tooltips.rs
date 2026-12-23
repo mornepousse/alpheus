@@ -6,7 +6,7 @@ use crate::state::modules::row::ModuleRow as _;
 use crate::state::modules::table::MODULES;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::backends::Volume;
-use alpheus_compositor::compositor::{CompositorState, Window};
+use alpheus_compositor::state::{compositor_state::CompositorState, window::Window};
 use alpheus_config::config::{BarConfig, ModuleId, ResourceItem};
 use alpheus_sources::bluetooth::bt_device::BtDevice;
 use alpheus_sources::bluetooth::bt_state::BtState;

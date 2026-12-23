@@ -11,7 +11,7 @@ use crate::state::bar::Bar;
 use crate::state::msg::Msg;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::BarStyle;
-use alpheus_compositor::compositor::example;
+use alpheus_compositor::state::example::example;
 use alpheus_config::config::{BarConfig, ModuleId};
 
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };

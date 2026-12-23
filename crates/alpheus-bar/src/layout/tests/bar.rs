@@ -9,7 +9,7 @@ use crate::state::msg::Msg;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::backends::Volume;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
-use alpheus_compositor::compositor::{CompositorState, Window, example};
+use alpheus_compositor::state::{compositor_state::CompositorState, example::example, window::Window};
 use alpheus_config::config::{BarConfig, BatteryConfig, BatteryVisibility, ModuleId};
 use alpheus_sources::network::link::Link;
 use alpheus_sources::network::net_state::NetState;

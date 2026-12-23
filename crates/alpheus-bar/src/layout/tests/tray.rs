@@ -6,7 +6,7 @@ use crate::layout::bar::lay_out;
 use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::msg::Msg;
-use alpheus_compositor::compositor::example;
+use alpheus_compositor::state::example::example;
 use alpheus_config::config::{BarConfig, ModuleId, Passive, TrayConfig};
 use alpheus_sources::session::tray::glyphs::{DISCORD, STEAM, TELEGRAM};
 use alpheus_sources::session::tray::icon::Icon;

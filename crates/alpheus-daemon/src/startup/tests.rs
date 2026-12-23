@@ -1,7 +1,7 @@
 use super::feed::messages;
 use super::*;
 use alpheus_common::backends::Volume;
-use alpheus_compositor::compositor::example;
+use alpheus_compositor::state::example::example;
 use alpheus_config::config::{ModuleId, OsdKind, ResourcesConfig};
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::net_state::NetState;

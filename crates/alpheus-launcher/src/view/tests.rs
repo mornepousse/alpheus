@@ -1,6 +1,6 @@
 use super::*;
 
-use alpheus_compositor::compositor::Toplevel;
+use alpheus_compositor::state::toplevel::Toplevel;
 
 use alpheus_surface::keys::Key;
 

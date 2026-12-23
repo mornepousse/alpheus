@@ -17,8 +17,8 @@
 //! ("Sources: what feeds the loop").
 
 use alpheus_base::log::write as log;
-use alpheus_compositor::compositor::CompositorState;
-use alpheus_compositor::{hypr, mango, niri, sway};
+use alpheus_compositor::sessions::{hypr, mango, niri, sway};
+use alpheus_compositor::state::compositor_state::CompositorState;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 // The tests of this folder reach these through `super::*`.

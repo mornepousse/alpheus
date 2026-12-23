@@ -10,7 +10,7 @@ use crate::view::tests::{
 use crate::view::{BoxLayout, Click, GlyphCheck, SEARCH_ICON, fit, hit, launcher_layout, render_with};
 use alpheus_bar::widgets::boxed::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;
-use alpheus_compositor::compositor::Toplevel;
+use alpheus_compositor::state::toplevel::Toplevel;
 use alpheus_config::launcher::LauncherConfig;
 use alpheus_launcher_kit::clipboard::history::ClipRow;
 use alpheus_launcher_kit::desktop::DesktopAction;

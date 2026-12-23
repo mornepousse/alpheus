@@ -4,7 +4,7 @@ use alpheus_base::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::launcher_ipc::DmenuFlags;
 use alpheus_common::scope::Spawner;
-use alpheus_compositor::compositor::Toplevel;
+use alpheus_compositor::state::toplevel::Toplevel;
 use alpheus_config::launcher::{LauncherConfig, SourceConfig};
 use alpheus_launcher_kit::desktop::DesktopAction;
 use alpheus_launcher_kit::history::History;

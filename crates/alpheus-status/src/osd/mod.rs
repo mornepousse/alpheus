@@ -22,7 +22,7 @@ use alpheus_base::width::truncate_title;
 use alpheus_common::backends::Volume;
 #[cfg(test)]
 use alpheus_common::radios::parse_level;
-use alpheus_compositor::compositor::CompositorState;
+use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_config::config::OsdConfig;
 #[cfg(test)]
 use alpheus_sources::backlight::brightness_percent;

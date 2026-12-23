@@ -8,7 +8,7 @@ use crate::state::feed::Feed;
 use crate::state::msg::Msg;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
-use alpheus_compositor::compositor::CompositorState;
+use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_config::config::{BarConfig, ModuleId};
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::net_state::NetState;

@@ -237,7 +237,7 @@ impl App {
         // SAFETY: getsid(2) with 0 asks for our own session and takes no pointer.
         let leader = unsafe { libc::getsid(0) };
         let compositor = alpheus_common::compositor::detect(|k| std::env::var_os(k));
-        let pid = compositor.as_ref().and_then(|c| alpheus_compositor::peer::peer_pid(&c.ipc_socket()));
+        let pid = compositor.as_ref().and_then(|c| alpheus_compositor::sessions::peer::peer_pid(&c.ipc_socket()));
         excluded_in(Path::new(REAL_PROC), std::process::id() as i32, leader, pid, compositor.as_ref().map(compositor_comm))
     }
 

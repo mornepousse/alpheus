@@ -15,7 +15,7 @@ use alpheus_bar::state::feed::Feed;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{DmenuFlags, Reply, Request};
 use alpheus_common::paths;
-use alpheus_compositor::compositor::Toplevel;
+use alpheus_compositor::state::toplevel::Toplevel;
 use alpheus_config::config::FontConfig;
 use alpheus_config::launcher::LauncherConfig;
 use alpheus_config::launcher::read_config;
@@ -573,7 +573,7 @@ impl App {
 }
 
 /// The compositor's windows as the launcher lists them: none until the feed is ready.
-fn toplevels(compositor: &Feed<alpheus_compositor::compositor::CompositorState>) -> Vec<Toplevel> {
+fn toplevels(compositor: &Feed<alpheus_compositor::state::compositor_state::CompositorState>) -> Vec<Toplevel> {
     match compositor {
         Feed::Ready(c) => c.toplevels.clone(),
         _ => Vec::new(),

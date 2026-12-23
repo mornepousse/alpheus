@@ -13,7 +13,7 @@ use alpheus_bar::state::feed::Feed;
 use alpheus_base::log::write as log;
 use alpheus_captures::model::{Rect, SelectorAnswer};
 use alpheus_common::theme::Rgb;
-use alpheus_compositor::compositor::CompositorState;
+use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, pool_size};
 use alpheus_surface::keys::Mods;
 use alpheus_vocab::vocab::OverlayKind;

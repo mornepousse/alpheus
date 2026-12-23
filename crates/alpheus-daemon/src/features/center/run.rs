@@ -12,7 +12,7 @@ use alpheus_common::config::terminals::{TermColors, window_argv};
 use alpheus_common::exec::{Executor, Watched};
 use alpheus_common::launcher_ipc::{CenterAsk, Reply};
 use alpheus_common::scope::{Spawner, wrap};
-use alpheus_compositor::compositor::CompositorState;
+use alpheus_compositor::state::compositor_state::CompositorState;
 use smithay_client_toolkit::reexports::calloop::RegistrationToken;
 use std::os::fd::OwnedFd;
 use std::path::Path;

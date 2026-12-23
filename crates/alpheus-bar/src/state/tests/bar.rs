@@ -4,7 +4,7 @@ use crate::state::failed::Failed;
 use crate::state::feed::Feed;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::backends::Volume;
-use alpheus_compositor::compositor::example;
+use alpheus_compositor::state::example::example;
 use alpheus_config::config::{BarConfig, ModuleId};
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::bluetooth::bt_view::BtView;

@@ -1,7 +1,7 @@
 //! `Msg`, what a source can say to the bar.
 
 use alpheus_base::clock::LocalTime;
-use alpheus_compositor::compositor::CompositorState;
+use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::bluetooth::bt_view::BtView;
 use alpheus_sources::network::net_state::NetState;

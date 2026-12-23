@@ -14,7 +14,7 @@ use alpheus_bar::layout::target::Target;
 use alpheus_bar::state::bar::Bar;
 use alpheus_bar::state::msg::Msg;
 use alpheus_common::backends::Volume;
-use alpheus_compositor::compositor::example;
+use alpheus_compositor::state::example::example;
 use alpheus_config::config::BarConfig;
 use alpheus_config::config::ModuleId;
 use alpheus_sources::bluetooth::bt_state::BtState;

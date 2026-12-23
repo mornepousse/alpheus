@@ -41,7 +41,7 @@ use crate::state::failed::Failed;
 use crate::state::feed::Feed;
 use alpheus_base::clock;
 use alpheus_common::theme::settings::ModuleColors;
-use alpheus_compositor::compositor::CompositorState;
+use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_config::config::{BarConfig, KeyboardConfig, ModuleId};
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::link::Link;
