@@ -6,7 +6,7 @@ use alpheus_common::temp_path::TempPath;
 /// is valid as written: the test reads docs/configuration.md itself, so the example cannot drift.
 #[test]
 fn the_configuration_references_tools_example_parses() {
-    let reference = include_str!("../../../../../../docs/configuration.md");
+    let reference = include_str!("../../../../docs/configuration.md");
     let block = reference
         .split("```toml\n")
         .skip(1)
