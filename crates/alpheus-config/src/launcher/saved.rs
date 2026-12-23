@@ -3,8 +3,8 @@
 //! dropped alone and reported by its key (the file's own errors keep their message and the defaults).
 //! The saved values are held by the daemon (`SettingsApp.saved.launcher`): no settings file is read here.
 
-use super::LauncherConfig;
-use crate::config::Stale;
+use crate::bar::stale::Stale;
+use crate::launcher::launcher_config::LauncherConfig;
 use alpheus_common::settings::keys::{File, KEYS};
 use std::path::Path;
 use toml::{Table, Value};

@@ -1,122 +1,17 @@
 //! `[displays]`, `[hooks]`, `[timer]`, `[clipboard]` and `[keyboard]`.
 
-use super::*;
+use crate::panels::timer_idle::TimerIdle;
+use serde::Deserialize;
+use std::path::PathBuf;
 
 /// The durations the Tools menu offers for a scheduled power off: the label, then the length in
 /// minutes.
 pub const SHUTDOWN_DURATIONS: [(&str, u64); 5] = [("30 min", 30), ("1 h", 60), ("1 h 30", 90), ("2 h", 120), ("3 h", 180)];
 
-/// `[displays]`.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct DisplaysConfig {
-    /// Apply the profile whose screens are exactly the connected ones when they change.
-    pub auto: bool,
-    /// Where the DRM connectors are listed: a screen whose card is driven by `evdi` is DisplayLink.
-    pub drm_dir: PathBuf,
-}
-
-impl Default for DisplaysConfig {
-    fn default() -> Self {
-        DisplaysConfig { auto: true, drm_dir: PathBuf::from("/sys/class/drm") }
-    }
-}
-
-/// `[hooks]`: one argv per event, empty for none.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct HooksConfig {
-    pub started: Vec<String>,
-    pub theme_mode: Vec<String>,
-    pub dnd: Vec<String>,
-    pub battery_charge: Vec<String>,
-    pub battery_level: Vec<String>,
-    pub power_profile: Vec<String>,
-    pub network: Vec<String>,
-    pub vpn: Vec<String>,
-    pub bluetooth: Vec<String>,
-    pub privacy: Vec<String>,
-    pub displays: Vec<String>,
-    pub shield: Vec<String>,
-    pub failed_units: Vec<String>,
-}
-
-impl HooksConfig {
-    /// Every hook with its TOML key, in field order.
-    pub fn commands(&self) -> [(&'static str, &[String]); 13] {
-        [
-            ("started", &self.started),
-            ("theme_mode", &self.theme_mode),
-            ("dnd", &self.dnd),
-            ("battery_charge", &self.battery_charge),
-            ("battery_level", &self.battery_level),
-            ("power_profile", &self.power_profile),
-            ("network", &self.network),
-            ("vpn", &self.vpn),
-            ("bluetooth", &self.bluetooth),
-            ("privacy", &self.privacy),
-            ("displays", &self.displays),
-            ("shield", &self.shield),
-            ("failed_units", &self.failed_units),
-        ]
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.commands().iter().all(|(_, c)| c.is_empty())
-    }
-}
-
-/// `[hooks]` checked: a non-empty command has a non-blank program and no NUL in an argument.
-pub(super) fn check_hooks(h: &HooksConfig) -> Result<(), String> {
-    for (key, command) in h.commands() {
-        if command.first().is_some_and(|p| p.trim().is_empty()) {
-            return Err(format!("hooks.{key}: the program is blank"));
-        }
-        if command.iter().any(|a| a.contains('\0')) {
-            return Err(format!("hooks.{key}: an argument holds a NUL"));
-        }
-    }
-    Ok(())
-}
-
 /// The longest `[timer]` length, in minutes.
 pub const TIMER_MINUTES_MAX: u32 = 180;
 /// The most `[timer] rounds`.
 pub const TIMER_ROUNDS_MAX: u8 = 12;
-
-/// The chip when nothing runs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
-#[serde(rename_all = "lowercase")]
-pub enum TimerIdle {
-    /// One dim glyph, so the mouse can reach the popup.
-    #[default]
-    Glyph,
-    /// Nothing drawn.
-    Hidden,
-}
-
-/// `[clipboard]`: off by default, read at start.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct ClipboardConfig {
-    pub enabled: bool,
-}
-
-/// `[keyboard]`: how the keyboard module draws the layout and the mode.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct KeyboardConfig {
-    /// `English (US)` → `us` (`segments::short_layout`); false: the full name.
-    pub short: bool,
-    /// The bind mode after the layout when it is not `default`.
-    pub show_mode: bool,
-}
-
-impl Default for KeyboardConfig {
-    fn default() -> Self {
-        KeyboardConfig { short: true, show_mode: true }
-    }
-}
 
 /// `[timer]`. Lengths are minutes.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -154,7 +49,7 @@ impl Default for TimerConfig {
 
 /// `[timer]` checked: every length 1 to 180 minutes, `rounds` 1 to 12, a non-blank sound program
 /// with no NUL (as `[quick]`'s commands).
-pub(super) fn check_timer(t: &TimerConfig) -> Result<(), String> {
+pub(crate) fn check_timer(t: &TimerConfig) -> Result<(), String> {
     for (key, v) in
         [("timer.countdown", t.countdown), ("timer.work", t.work), ("timer.short_break", t.short_break), ("timer.long_break", t.long_break)]
     {

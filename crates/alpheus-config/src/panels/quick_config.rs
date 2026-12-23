@@ -1,21 +1,15 @@
 //! `[quick]` and `[power]`, with their checks.
 
-use super::*;
+use crate::panels::toggle_config::ToggleConfig;
+pub use alpheus_common::power_menu::{
+    POWER_COUNTDOWN_MAX, POWER_ENTRIES_MAX, POWER_NAME_MAX, POWER_SLEEP_WORDS, PowerConfig, PowerEntryConfig, check_power, sleep_word,
+};
 pub use alpheus_common::toggle_state::{StateForm, state_form};
+use serde::Deserialize;
+use std::path::PathBuf;
 
 /// The largest `[quick] step`, in percent.
 pub const QUICK_STEP_MAX: u8 = 25;
-
-/// One configured toggle of the panel: the command its row runs, and where its
-/// state is read from.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct ToggleConfig {
-    /// Run as given, never through a shell; empty: the row is hidden.
-    pub toggle: Vec<String>,
-    /// "", `"file:<path>"` or `"process:<name>"` (`state_form`).
-    pub state: String,
-}
 
 /// `[quick]`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -100,7 +94,7 @@ impl Default for QuickConfig {
 
 /// `[quick]` checked: `step` in range; every non-empty command with a non-blank program and no NUL; a toggle's
 /// `state` only with its `toggle`, and in one of the three forms.
-pub(super) fn check_quick(q: &QuickConfig) -> Result<(), String> {
+pub(crate) fn check_quick(q: &QuickConfig) -> Result<(), String> {
     if !(1..=QUICK_STEP_MAX).contains(&q.step) {
         return Err(format!("quick.step {} out of range 1 to {QUICK_STEP_MAX}", q.step));
     }
@@ -144,7 +138,3 @@ pub(super) fn check_quick(q: &QuickConfig) -> Result<(), String> {
     }
     Ok(())
 }
-
-pub use alpheus_common::power_menu::{
-    POWER_COUNTDOWN_MAX, POWER_ENTRIES_MAX, POWER_NAME_MAX, POWER_SLEEP_WORDS, PowerConfig, PowerEntryConfig, check_power, sleep_word,
-};

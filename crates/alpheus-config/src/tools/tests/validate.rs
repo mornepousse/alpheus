@@ -1,5 +1,9 @@
-use super::*;
-use crate::launcher::LauncherConfig;
+use crate::launcher::launcher_config::LauncherConfig;
+use crate::tools::category_config::CategoryConfig;
+use crate::tools::entry_config::EntryConfig;
+use crate::tools::limits::{BUILTIN_CATEGORIES, CHOICE_MAX, TOOL_NAME_MAX};
+use crate::tools::tools_config::ToolsConfig;
+use crate::tools::validate::{bounded, validate};
 
 fn parse(text: &str) -> Result<LauncherConfig, String> {
     LauncherConfig::from_text(text)

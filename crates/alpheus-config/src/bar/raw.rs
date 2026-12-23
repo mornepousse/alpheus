@@ -10,7 +10,36 @@
 //! - accept a key `set_key` does not list: the table in `alpheus_common::settings::keys` is the
 //!   rule, this match is its bar half.
 
-use super::*;
+use crate::bar::bar_config::{BarConfig, DEFAULT_HEIGHT, FontConfig};
+use crate::bar::errors::{at_line, with_line};
+use crate::bar::module_id::ModuleId;
+use crate::commands::actions_config::{ActionsConfig, check_commands};
+use crate::commands::auto_config::AutoConfig;
+use crate::commands::button_bindings::{ButtonBindings, check_bindings};
+use crate::commands::captures_config::{CapturesConfig, check_captures};
+use crate::commands::hooks_config::{HooksConfig, check_hooks};
+use crate::commands::shield_config::{ShieldConfig, check_shield};
+use crate::modules::battery_config::BatteryConfig;
+use crate::modules::clock_config::ClockConfig;
+use crate::modules::failed_config::FailedConfig;
+use crate::modules::keyboard_config::KeyboardConfig;
+use crate::modules::media_config::{MediaConfig, check_media};
+use crate::modules::network_config::{NetworkConfig, check_network};
+use crate::modules::privacy_config::PrivacyConfig;
+use crate::modules::resources::{ResourcesConfig, check_resources};
+use crate::modules::tray_config::{TrayConfig, tray_icons};
+use crate::modules::workspaces_config::WorkspacesConfig;
+use crate::notify::notifications_config::{NotificationsConfig, check_notifications};
+use crate::notify::osd_config::{OsdConfig, check_osd};
+use crate::panels::clipboard_config::ClipboardConfig;
+use crate::panels::displays_config::DisplaysConfig;
+use crate::panels::quick_config::{PowerConfig, QuickConfig, check_power, check_quick};
+use crate::panels::timer_config::{TimerConfig, check_timer};
+use alpheus_base::clock;
+use serde::Deserialize;
+use serde::de::IntoDeserializer;
+use std::collections::BTreeMap;
+use toml::de::DeTable;
 
 /// The section of the voice feature (read aloud, dictation), removed on 2026-12-23
 /// (`docs/decisions.md`).
@@ -18,11 +47,11 @@ const REMOVED_VOICE: &str = "voice";
 /// What a `[voice]` section left in the file is answered: a fixed sentence, not the unknown-field
 /// list, so the owner of the file knows the section is to delete and not a typo. The section is
 /// dropped and the rest of the file applies: a bar must not lose its settings to a removed feature.
-pub(super) const VOICE_REMOVED: &str = "the voice feature was removed: delete the [voice] section";
+pub(crate) const VOICE_REMOVED: &str = "the voice feature was removed: delete the [voice] section";
 
 /// One value read as `T`, the error reduced to its message.
 #[inline(never)]
-pub(super) fn read<'de, T: Deserialize<'de>>(value: impl IntoDeserializer<'de, toml::de::Error>) -> Result<T, String> {
+pub(crate) fn read<'de, T: Deserialize<'de>>(value: impl IntoDeserializer<'de, toml::de::Error>) -> Result<T, String> {
     T::deserialize(value.into_deserializer()).map_err(|e| e.message().to_string())
 }
 
@@ -97,7 +126,7 @@ raw! {
 }
 
 /// `n` with the app name of each rule trimmed.
-pub(super) fn with_trimmed_apps(n: &NotificationsConfig) -> NotificationsConfig {
+pub(crate) fn with_trimmed_apps(n: &NotificationsConfig) -> NotificationsConfig {
     let mut n = n.clone();
     for r in &mut n.rules {
         r.app = r.app.trim().to_string();
@@ -190,205 +219,40 @@ pub fn finish(mut b: Raw) -> Result<BarConfig, String> {
     })
 }
 
-/// A value as the wire and the center show it: one TOML value.
-trait Shown {
-    fn shown(&self) -> toml::Value;
-}
-
-macro_rules! shown_int {
-    ($($ty:ty),*) => {$(impl Shown for $ty {
-        fn shown(&self) -> toml::Value { toml::Value::Integer(i64::from(*self)) }
-    })*};
-}
-shown_int!(u8, u16, u32);
-
-impl Shown for f32 {
-    fn shown(&self) -> toml::Value {
-        toml::Value::Float(f64::from(*self))
-    }
-}
-
-impl Shown for bool {
-    fn shown(&self) -> toml::Value {
-        toml::Value::Boolean(*self)
-    }
-}
-
-impl Shown for String {
-    fn shown(&self) -> toml::Value {
-        toml::Value::String(self.clone())
-    }
-}
-
-impl Shown for Vec<String> {
-    fn shown(&self) -> toml::Value {
-        words(self.iter().map(String::as_str))
-    }
-}
-
-impl Shown for Vec<PathBuf> {
-    fn shown(&self) -> toml::Value {
-        words(self.iter().map(|p| p.to_str().unwrap_or_default()))
-    }
-}
-
-fn words<'a>(items: impl Iterator<Item = &'a str>) -> toml::Value {
-    toml::Value::Array(items.map(|s| toml::Value::String(s.to_string())).collect())
-}
-
-fn rule_value(r: &NotifyRule) -> toml::Value {
-    let mut t = toml::Table::new();
-    t.insert("app".into(), r.app.clone().into());
-    match r.action {
-        Some(RuleAction::Mute) => t.insert("action".into(), "mute".into()),
-        Some(RuleAction::Drop) => t.insert("action".into(), "drop".into()),
-        None => None,
-    };
-    match r.urgency {
-        Some(RuleUrgency::Low) => t.insert("urgency".into(), "low".into()),
-        Some(RuleUrgency::Normal) => t.insert("urgency".into(), "normal".into()),
-        Some(RuleUrgency::Critical) => t.insert("urgency".into(), "critical".into()),
-        None => None,
-    };
-    toml::Value::Table(t)
-}
-
-/// `auto.night_light` as a row shows it: `false` when off, else the table the file would hold.
-fn night_light_value(n: Option<&NightLightConfig>) -> toml::Value {
-    let Some(n) = n else { return false.into() };
-    let mut t = toml::Table::new();
-    let hhmm = |m: u16| format!("{:02}:{:02}", m / 60, m % 60);
-    match n.place {
-        Place::Sun { latitude, longitude } => {
-            t.insert("latitude".into(), latitude.into());
-            t.insert("longitude".into(), longitude.into());
-        }
-        Place::Hours { from, to } => {
-            t.insert("from".into(), hhmm(from).into());
-            t.insert("to".into(), hhmm(to).into());
+fn check_no_duplicate_modules(modules: &[ModuleId]) -> Result<(), String> {
+    for (i, m) in modules.iter().enumerate() {
+        if modules[..i].contains(m) {
+            return Err(format!("duplicate module \"{}\"", m.name()));
         }
     }
-    t.insert("temperature".into(), i64::from(n.temperature).into());
-    toml::Value::Table(t)
-}
-
-/// `auto.night_light`: `false` is off, a table is the file's own.
-fn set_night_light(raw: &mut Raw, v: toml::Value) -> Result<(), String> {
-    raw.auto.night_light = match v {
-        toml::Value::Boolean(false) => None,
-        v => Some(read(v)?),
-    };
     Ok(())
 }
 
-/// `battery.charge_limit` is the chooser's `on`/`off` as a row shows it (`""`: left alone, which sets it back to unset); a
-/// bool, the file's own form, is taken too.
-fn set_charge_limit(raw: &mut Raw, v: toml::Value) -> Result<(), String> {
-    raw.battery.charge_limit = match v.as_str() {
-        Some("") => None,
-        Some("on") => Some(true),
-        Some("off") => Some(false),
-        _ => Some(read(v)?),
-    };
-    Ok(())
-}
-
-/// `auto.shield.trusted_wifi`: an empty list is no automatic Shield at all (`auto.shield` unset),
-/// as the row cannot tell the two apart; Shield on a Wi-Fi with nothing trusted stays file-only.
-fn set_trusted_wifi(raw: &mut Raw, v: toml::Value) -> Result<(), String> {
-    let trusted_wifi: Vec<String> = read(v)?;
-    raw.auto.shield = (!trusted_wifi.is_empty()).then_some(ShieldAuto { trusted_wifi });
-    Ok(())
-}
-
-/// `auto.power_saver` is a slider that reads off at 0.
-fn set_power_saver(raw: &mut Raw, v: toml::Value) -> Result<(), String> {
-    let percent: u8 = read(v)?;
-    raw.auto.power_saver = (percent != 0).then_some(percent);
-    Ok(())
-}
-
-/// The keys the control center can set in `bar.toml`, each read (`get_key`: the value a row shows)
-/// and written (`set_key`: the value a change brings, read as the file reads it). One list for both,
-/// so a key cannot be settable and unreadable. `plain` keys are one field, `special` ones say how.
-macro_rules! bar_keys {
-    ($c:ident, $r:ident, $v:ident;
-     plain { $($path:literal => $($f:ident).+),* $(,)? }
-     special { $($spath:literal => ($get:expr, $set:expr)),* $(,)? }) => {
-        /// The value the key has in `c`, in the widget's own words; None for a key that is not a bar key.
-        pub fn get_key($c: &BarConfig, path: &str) -> Option<toml::Value> {
-            Some(match path {
-                $($path => $c.$($f).+.shown(),)*
-                $($spath => $get,)*
-                _ => return None,
-            })
-        }
-
-        /// Puts `value` in the key's place of the candidate, read as the file reads it; the checks
-        /// are `finish`'s.
-        pub fn set_key($r: &mut Raw, path: &str, $v: toml::Value) -> Result<(), String> {
-            match path {
-                $($path => $r.$($f).+ = read($v)?,)*
-                $($spath => $set?,)*
-                _ => return Err("not a setting".into()),
-            }
-            Ok(())
-        }
-    };
-}
-
-bar_keys! { c, r, v;
-    plain {
-        "height" => height,
-        "font.family" => font.family,
-        "font.size" => font.size,
-        "font.fallback" => font.fallback,
-        "clock.format" => clock.format,
-        "clock.date" => clock.date,
-        "clock.calendar" => clock.calendar,
-        "clock.week_numbers" => clock.week_numbers,
-        "resources.disk_mounts" => resources.disk_mounts,
-        "notifications.timeout" => notifications.timeout,
-        "notifications.timeout_min" => notifications.timeout_min,
-        "notifications.timeout_max" => notifications.timeout_max,
-        "notifications.max_visible" => notifications.max_visible,
-        "notifications.width" => notifications.width,
-        "notifications.history" => notifications.history,
-        "notifications.dnd_while_sharing" => notifications.dnd_while_sharing,
-        "failed.notify" => failed.notify,
-        "osd.timeout_ms" => osd.timeout_ms,
-        "auto.headset_pause" => auto.headset_pause,
-        "displays.auto" => displays.auto,
-        "clipboard.enabled" => clipboard.enabled,
-        "timer.work" => timer.work,
-        "timer.short_break" => timer.short_break,
-        "timer.long_break" => timer.long_break,
-        "timer.rounds" => timer.rounds,
+fn check_bar_basics(b: &Raw) -> Result<(), String> {
+    if !(12..=64).contains(&b.height) {
+        return Err(format!("height {} out of range 12 to 64 px", b.height));
     }
-    special {
-        "modules" => (words(c.modules.iter().map(|m| m.name())), Ok::<_, String>(r.modules = Some(read(v)?))),
-        "resources.show" => (words(c.resources.show.iter().map(|i| i.name())), Ok::<_, String>(r.resources.show = read(v)?)),
-        "notifications.rules" => (
-            toml::Value::Array(c.notifications.rules.iter().map(rule_value).collect()),
-            Ok::<_, String>(r.notifications.rules = read(v)?)
-        ),
-        "osd.kinds" => (words(c.osd.kinds.iter().map(|k| k.name())), Ok::<_, String>(r.osd.kinds = read(v)?)),
-        "auto.night_light" => (night_light_value(c.auto.night_light.as_ref()), set_night_light(r, v)),
-        "auto.power_saver" => (i64::from(c.auto.power_saver.unwrap_or(0)).into(), set_power_saver(r, v)),
-        "auto.shield.trusted_wifi" => (
-            c.auto.shield.as_ref().map_or_else(|| words(std::iter::empty()), |s| s.trusted_wifi.shown()),
-            set_trusted_wifi(r, v)
-        ),
-        "battery.charge_limit" => (
-            match c.battery.charge_limit {
-                Some(true) => "on".into(),
-                Some(false) => "off".into(),
-                None => "".into(),
-            },
-            set_charge_limit(r, v)
-        ),
+    b.font.check()?;
+    if b.clock.format.trim().is_empty() {
+        return Err("clock.format empty".into());
     }
+    clock::validate(&b.clock.format).map_err(|m| format!("clock.format: {m}"))?;
+    clock::validate(&b.clock.date).map_err(|m| format!("clock.date: {m}"))?;
+    if b.workspaces.command.first().is_none_or(|p| p.trim().is_empty()) {
+        return Err("workspaces.command empty (expected: [\"program\", \"argument\", …])".into());
+    }
+    Ok(())
 }
 
-#[cfg(test)]
-mod tests;
+fn check_dirs(b: &Raw) -> Result<(), String> {
+    if !b.privacy.dev_dir.is_absolute() {
+        return Err("privacy.dev_dir must be an absolute path".into());
+    }
+    if !b.privacy.proc_dir.is_absolute() {
+        return Err("privacy.proc_dir must be an absolute path".into());
+    }
+    if !b.displays.drm_dir.is_absolute() {
+        return Err("displays.drm_dir must be an absolute path".into());
+    }
+    Ok(())
+}

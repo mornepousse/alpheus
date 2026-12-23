@@ -1,6 +1,8 @@
 //! `[notifications]`, its rules and `[osd]`.
 
-use super::*;
+use crate::notify::notify_rule::{NOTIFY_RULE_APP_MAX, NOTIFY_RULES_MAX, NotifyRule};
+use crate::notify::rule_action::RuleAction;
+use serde::Deserialize;
 
 /// The bounds of `[notifications]`.
 pub const NOTIFY_TIMEOUT_LIMIT: u32 = 600;
@@ -31,41 +33,6 @@ pub struct NotificationsConfig {
     pub rules: Vec<NotifyRule>,
 }
 
-/// At most this many `[[notifications.rules]]`.
-pub const NOTIFY_RULES_MAX: usize = 32;
-/// An app name longer than this never matches (the codec caps and cleans names).
-pub const NOTIFY_RULE_APP_MAX: usize = 64;
-
-/// What a rule does with a matching notification.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum RuleAction {
-    /// No bubble; kept in the history and counted unread.
-    Mute,
-    /// Answered to the sender, never stored.
-    Drop,
-}
-
-/// The urgency a rule gives a matching notification.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum RuleUrgency {
-    Low,
-    Normal,
-    Critical,
-}
-
-/// One `[[notifications.rules]]` entry: the app's whole name (any case) and what to do.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct NotifyRule {
-    pub app: String,
-    #[serde(default)]
-    pub action: Option<RuleAction>,
-    #[serde(default)]
-    pub urgency: Option<RuleUrgency>,
-}
-
 impl Default for NotificationsConfig {
     fn default() -> Self {
         NotificationsConfig {
@@ -81,102 +48,40 @@ impl Default for NotificationsConfig {
     }
 }
 
-/// The bounds of `[osd]`.
-pub const OSD_TIMEOUT_MIN: u32 = 600;
-pub const OSD_TIMEOUT_MAX: u32 = 5000;
-pub const OSD_WIDTH_MIN: u16 = 24;
-pub const OSD_WIDTH_MAX: u16 = 60;
-pub const OSD_MARGIN_MAX: u32 = 400;
-
-/// What a pill can show (`[osd] kinds`). The three levels are on by default; the passive kinds are
-/// opt-in. See docs/decisions.md, "An OSD kind is opt-in and brings the source it reads".
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum OsdKind {
-    /// The default sink's level, and its name card on a switch.
-    Volume,
-    /// The default source's mute flip.
-    Mic,
-    /// The backlight, on `alpheus-launch --osd brightness`.
-    Brightness,
-    /// The adapter powered on or off.
-    Bluetooth,
-    /// Do-not-disturb on or off, while alpheus serves notifications.
-    Dnd,
-    /// The active power profile.
-    Profile,
-    /// The keyboard layout.
-    Layout,
-    /// A new track while playing.
-    Track,
-}
-
-impl OsdKind {
-    /// The word `bar.toml` uses.
-    pub fn name(self) -> &'static str {
-        match self {
-            OsdKind::Volume => "volume",
-            OsdKind::Mic => "mic",
-            OsdKind::Brightness => "brightness",
-            OsdKind::Bluetooth => "bluetooth",
-            OsdKind::Dnd => "dnd",
-            OsdKind::Profile => "profile",
-            OsdKind::Layout => "layout",
-            OsdKind::Track => "track",
+pub(crate) fn check_notifications(n: &NotificationsConfig) -> Result<(), String> {
+    if !((1..=n.timeout).contains(&n.timeout_min) && (n.timeout..=NOTIFY_TIMEOUT_LIMIT).contains(&n.timeout_max)) {
+        return Err(format!(
+            "notifications: need 1 ≤ timeout_min ≤ timeout ≤ timeout_max ≤ {NOTIFY_TIMEOUT_LIMIT} s (got {}, {}, {})",
+            n.timeout_min, n.timeout, n.timeout_max
+        ));
+    }
+    if !(1..=NOTIFY_VISIBLE_MAX).contains(&n.max_visible) {
+        return Err(format!("notifications.max_visible {} out of range 1 to {NOTIFY_VISIBLE_MAX}", n.max_visible));
+    }
+    if !(NOTIFY_WIDTH_MIN..=NOTIFY_WIDTH_MAX).contains(&n.width) {
+        return Err(format!("notifications.width {} out of range {NOTIFY_WIDTH_MIN} to {NOTIFY_WIDTH_MAX} cells", n.width));
+    }
+    if n.history > NOTIFY_HISTORY_MAX {
+        return Err(format!("notifications.history {} out of range 0 to {NOTIFY_HISTORY_MAX}", n.history));
+    }
+    if n.rules.len() > NOTIFY_RULES_MAX {
+        return Err(format!("notifications.rules: at most {NOTIFY_RULES_MAX} (got {})", n.rules.len()));
+    }
+    for (i, r) in n.rules.iter().enumerate() {
+        let at = i + 1;
+        let app = r.app.trim();
+        if app.is_empty() {
+            return Err(format!("notifications.rules[{at}]: app empty"));
+        }
+        if app.len() > NOTIFY_RULE_APP_MAX || app.chars().any(|c| c.is_control() || alpheus_base::text::invisible(c)) {
+            return Err(format!("notifications.rules[{at}]: app too long (over {NOTIFY_RULE_APP_MAX} bytes) or with control characters"));
+        }
+        if r.action.is_none() && r.urgency.is_none() {
+            return Err(format!("notifications.rules[{at}]: needs action or urgency"));
+        }
+        if r.action == Some(RuleAction::Drop) && r.urgency.is_some() {
+            return Err(format!("notifications.rules[{at}]: drop takes no urgency"));
         }
     }
-
-    /// The source the kind reads, started for it when `osd` is in `modules` (`modules::needs::needs_of`).
-    /// Brightness is read on request and do-not-disturb comes from the notifications module: none.
-    pub fn needs(self) -> Needs {
-        match self {
-            OsdKind::Volume | OsdKind::Mic => Needs::SOUND.or(Needs::OSD_SCOPE),
-            OsdKind::Bluetooth => Needs::BLUETOOTH,
-            OsdKind::Profile => Needs::POWER_PROFILE,
-            OsdKind::Track => Needs::MEDIA,
-            OsdKind::Layout => Needs::KEYBOARD,
-            OsdKind::Brightness | OsdKind::Dnd => Needs::NONE,
-        }
-    }
-}
-
-/// `[osd]`.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct OsdConfig {
-    /// Milliseconds the pill stays after the last change.
-    pub timeout_ms: u32,
-    /// Cells of the pill's row.
-    pub width: u16,
-    /// Logical px between the pill and the output's bottom edge.
-    pub margin: u32,
-    /// A device name in `backlight_dir`; empty: the first one in sorted order.
-    pub backlight: String,
-    /// Where the backlight devices are listed. Read only, and only on `alpheus-launch --osd brightness`.
-    pub backlight_dir: PathBuf,
-    /// Which pills show, each once.
-    pub kinds: Vec<OsdKind>,
-}
-
-impl Default for OsdConfig {
-    fn default() -> Self {
-        OsdConfig {
-            timeout_ms: 1300,
-            width: 32,
-            margin: 48,
-            backlight: String::new(),
-            backlight_dir: PathBuf::from("/sys/class/backlight"),
-            kinds: vec![OsdKind::Volume, OsdKind::Mic, OsdKind::Brightness],
-        }
-    }
-}
-
-/// A device name as sysfs lists it: no path, nothing hidden, short.
-pub(super) fn plain_device(name: &str) -> bool {
-    !name.is_empty()
-        && name.len() <= 64
-        && name != "."
-        && name != ".."
-        && !name.contains(['/', '\0'])
-        && !name.chars().any(char::is_control)
+    Ok(())
 }

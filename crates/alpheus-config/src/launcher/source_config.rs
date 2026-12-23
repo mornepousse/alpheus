@@ -26,7 +26,7 @@ pub struct SourceConfig {
 /// or U+FFFD, unique; `list` and `run`
 /// non-empty with a non-blank program; `run[0]` without "{line}"; "{line}" exactly once in `run`,
 /// as a whole element (no partial substitution: a line is never split nor reinterpreted).
-pub(super) fn check_sources(sources: &[SourceConfig]) -> Result<(), String> {
+pub(crate) fn check_sources(sources: &[SourceConfig]) -> Result<(), String> {
     if sources.len() > MAX_SOURCES {
         return Err(format!("sources: {} configured, at most {MAX_SOURCES}", sources.len()));
     }

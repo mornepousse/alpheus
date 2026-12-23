@@ -1,5 +1,6 @@
-use super::*;
-use crate::launcher::LauncherConfig;
+use crate::launcher::file_action_config::FileActionConfig;
+use crate::launcher::files_config::FilesConfig;
+use crate::launcher::launcher_config::LauncherConfig;
 
 fn actions(n: usize) -> String {
     (0..n).map(|i| format!("[[file_actions]]\nname = \"A{i}\"\nrun = [\"x\", \"{{path}}\"]\n")).collect()

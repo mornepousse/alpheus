@@ -1,4 +1,7 @@
-use super::*;
+use crate::bar::bar_config::BarConfig;
+use crate::bar::errors::unquoted;
+use crate::bar::keys::{get_key, set_key};
+use crate::bar::raw::{Raw, finish};
 use alpheus_common::settings::keys::{File, KEYS};
 
 /// `bar.toml` text of one key: `height = 20`, or `[font]` then `size = 20`.

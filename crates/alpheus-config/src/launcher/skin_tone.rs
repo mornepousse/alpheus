@@ -46,7 +46,7 @@ impl TryFrom<String> for SkinTone {
 }
 
 /// `type` is an argv like `copy`: a blank program is refused, `[]` types nothing.
-pub(super) fn check_type(argv: &[String]) -> Result<(), String> {
+pub(crate) fn check_type(argv: &[String]) -> Result<(), String> {
     if argv.first().is_some_and(|p| p.trim().is_empty()) {
         return Err("type: empty program (expected: [\"program\", \"argument\", …], or [] to type nothing)".into());
     }

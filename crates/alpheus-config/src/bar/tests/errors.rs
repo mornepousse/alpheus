@@ -1,6 +1,7 @@
 //! A configuration error names its line, and how the screen says it (`screen_text`).
 
-use super::super::*;
+use crate::bar::bar_config::BarConfig;
+use crate::bar::errors::screen_text;
 
 #[test]
 fn bar_unknown_key_names_its_line() {

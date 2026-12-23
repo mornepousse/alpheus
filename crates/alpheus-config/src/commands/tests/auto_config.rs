@@ -1,6 +1,9 @@
-use super::*;
-use crate::config::BarConfig;
-use crate::config::Needs;
+use crate::bar::bar_config::BarConfig;
+use crate::bar::needs::Needs;
+use crate::commands::auto_config::AutoConfig;
+use crate::commands::night_light_config::NightLightConfig;
+use crate::commands::place::Place;
+use crate::commands::shield_auto::ShieldAuto;
 
 const SHIELD: &str = "[shield]\nflag = \"/run/x\"\non = [\"a\"]\noff = [\"b\"]\n";
 

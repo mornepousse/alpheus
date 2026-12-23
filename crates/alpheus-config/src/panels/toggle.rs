@@ -1,6 +1,7 @@
 //! The two toggles of the quick panel, by name.
 
-use super::*;
+use crate::panels::quick_config::QuickConfig;
+use crate::panels::toggle_config::ToggleConfig;
 
 /// A configured toggle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

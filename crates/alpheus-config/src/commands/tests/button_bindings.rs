@@ -1,4 +1,4 @@
-use super::*;
+use crate::bar::bar_config::BarConfig;
 
 fn binding_err(text: &str) -> String {
     BarConfig::from_text(text).expect_err(text)

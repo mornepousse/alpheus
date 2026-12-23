@@ -1,65 +1,24 @@
 //! The button bindings of `[bindings.<module>]` and their checks.
 
-use super::*;
+use crate::bar::module_id::ModuleId;
+use crate::commands::binding::Binding;
+use crate::commands::captures_config::check_placeholders;
+use crate::commands::verb::Verb;
+use serde::Deserialize;
+use std::collections::BTreeMap;
 
-/// A built-in action a button can be bound to instead of a command (`[bindings.<module>]`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Verb {
-    /// Nothing: the button's default silenced.
-    None,
-    /// The module's own popup (it must have one; the quick panel needs `quick` in `modules`).
-    Popup,
-    /// The quick panel (needs `quick` in `modules`).
-    Quick,
-    /// `[actions] open_tab` with the module's control-center tab (it must have one).
-    OpenTab,
-    /// Toggles the launcher, as its button does.
-    Launcher,
-    /// Toggles do not disturb (needs `notifications` in `modules`).
-    Dnd,
-    /// Toggles the default sink's mute.
-    Mute,
-}
+/// The longest argv a binding takes, program included.
+pub const BINDING_ARGV_MAX: usize = 16;
 
-/// What one button of a module does: a verb (a TOML string) or an argv run as written (a list),
-/// `{tab}` and `{output}` replaced in it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Binding {
-    Verb(Verb),
-    Command(Vec<String>),
-}
+/// The words a binding's argv may not hold, as a whole word in any case: a suspend froze the
+/// DisplayLink dock, and the power rows never offer one either. `hybrid-sleep` is the word pair
+/// `hybrid` `sleep` or the one word `hybridsleep`; `rtcwake` and `zzz` are the suspend tools of
+/// util-linux and Void. A best-effort list, not a sandbox: a script of the user's own is not read.
+const SLEEP_WORDS: [&str; 5] = ["suspend", "hibernate", "hybridsleep", "rtcwake", "zzz"];
 
-impl<'de> Deserialize<'de> for Binding {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> serde::de::Visitor<'de> for V {
-            type Value = Binding;
-
-            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("a verb (none, popup, quick, open_tab, launcher, dnd, mute) or an argument list")
-            }
-
-            // Both errors are fixed words: serde's own would echo the value, and a string here may
-            // be a command written without its brackets, which the log must never carry.
-            fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<Binding, E> {
-                Verb::deserialize(serde::de::value::StrDeserializer::<E>::new(v)).map(Binding::Verb).map_err(|_| {
-                    E::custom("unknown verb (expected none, popup, quick, open_tab, launcher, dnd or mute; a command is a list)")
-                })
-            }
-
-            fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<Binding, A::Error> {
-                use serde::de::Error;
-                let mut argv = Vec::new();
-                while let Some(a) = seq.next_element::<String>().map_err(|_| A::Error::custom("every argument must be a string"))? {
-                    argv.push(a);
-                }
-                Ok(Binding::Command(argv))
-            }
-        }
-        d.deserialize_any(V)
-    }
-}
+/// `systemd-inhibit`'s options that only describe the lock it takes (`--what=handle-suspend-key`
+/// for keep-awake): their values are not read for sleep words.
+const INHIBIT_LABELS: [&str; 3] = ["--what", "--who", "--why"];
 
 /// `[bindings.<module>]`: the five buttons of one module; one left out keeps today's behaviour.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
@@ -84,19 +43,6 @@ impl ButtonBindings {
         ]
     }
 }
-
-/// The longest argv a binding takes, program included.
-pub const BINDING_ARGV_MAX: usize = 16;
-
-/// The words a binding's argv may not hold, as a whole word in any case: a suspend froze the
-/// DisplayLink dock, and the power rows never offer one either. `hybrid-sleep` is the word pair
-/// `hybrid` `sleep` or the one word `hybridsleep`; `rtcwake` and `zzz` are the suspend tools of
-/// util-linux and Void. A best-effort list, not a sandbox: a script of the user's own is not read.
-const SLEEP_WORDS: [&str; 5] = ["suspend", "hibernate", "hybridsleep", "rtcwake", "zzz"];
-
-/// `systemd-inhibit`'s options that only describe the lock it takes (`--what=handle-suspend-key`
-/// for keep-awake): their values are not read for sleep words.
-const INHIBIT_LABELS: [&str; 3] = ["--what", "--who", "--why"];
 
 /// The words of `arg`, lowercased: runs of letters, digits and `_`, also cut where a lowercase
 /// letter meets a capital (`SuspendThenHibernate` is three words, `HIBERNATE` one).
@@ -169,7 +115,7 @@ fn verb_is_sleep(rest: &[&str]) -> bool {
 /// non-blank program, no NUL, `{tab}` (only where the module has a tab) and `{output}` each a whole
 /// argument at most once; a verb only where what it acts on exists. A table for a module absent from
 /// `modules` is accepted (it costs nothing). The message names the key, never the command.
-pub(super) fn check_bindings(b: &BTreeMap<ModuleId, ButtonBindings>, modules: &[ModuleId]) -> Result<(), String> {
+pub(crate) fn check_bindings(b: &BTreeMap<ModuleId, ButtonBindings>, modules: &[ModuleId]) -> Result<(), String> {
     let has = |m: ModuleId| modules.contains(&m);
     for (&m, buttons) in b {
         if !m.bindable() {
@@ -216,6 +162,3 @@ pub(super) fn check_bindings(b: &BTreeMap<ModuleId, ButtonBindings>, modules: &[
     }
     Ok(())
 }
-
-#[cfg(test)]
-mod tests;

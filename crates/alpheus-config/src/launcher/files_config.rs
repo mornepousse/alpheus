@@ -1,7 +1,7 @@
 //! The recent files' keys of launcher.toml: `recent_files`, `query_history` and `[[file_actions]]`.
 //! (`prefixes.files` is with the other prefixes.)
 
-use serde::Deserialize;
+use crate::launcher::file_action_config::FileActionConfig;
 
 /// `recent_files`: 0 turns the files off, at most this many bookmarks are kept.
 pub const RECENT_MAX: usize = 2_000;
@@ -13,14 +13,6 @@ pub const FILE_ACTIONS_MAX: usize = 9;
 pub const NAME_MAX: usize = 32;
 /// The elements of `run` replaced by the file, whole: never part of an argument.
 pub const PLACEHOLDERS: [&str; 4] = ["{path}", "{uri}", "{name}", "{dir}"];
-
-/// One `[[file_actions]]` table: a program run on the selected file, no shell.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct FileActionConfig {
-    pub name: String,
-    pub run: Vec<String>,
-}
 
 /// The files' settings, checked.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -83,6 +75,3 @@ fn check_action(i: usize, a: &FileActionConfig, before: &[FileActionConfig]) -> 
     }
     Ok(())
 }
-
-#[cfg(test)]
-mod tests;

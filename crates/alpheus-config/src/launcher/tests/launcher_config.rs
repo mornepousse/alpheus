@@ -1,12 +1,19 @@
-use super::*;
+use crate::launcher::files_config::FilesConfig;
+use crate::launcher::launcher_config::{LauncherConfig, config_path, has_scheme, read_config};
+use crate::launcher::prefixes::Prefixes;
+use crate::launcher::skin_tone::SkinTone;
+use crate::launcher::source_config::{NAME_MAX, SourceConfig};
+use crate::tools::tools_config::ToolsConfig;
+use crate::wallpaper::WallpaperConfig;
 use alpheus_base::testing::TempDir;
 use alpheus_common::temp_path::TempPath;
+use std::path::{Path, PathBuf};
 
 /// The configuration reference's `launcher.toml` block (the one holding the Tools menu's keys)
 /// is valid as written: the test reads docs/configuration.md itself, so the example cannot drift.
 #[test]
 fn the_configuration_references_tools_example_parses() {
-    let reference = include_str!("../../../../docs/configuration.md");
+    let reference = include_str!("../../../../../docs/configuration.md");
     let block = reference
         .split("```toml\n")
         .skip(1)
@@ -335,7 +342,7 @@ fn skin_tone_reads_each_value() {
 /// parser. Three texts, both readers, the same answer.
 #[test]
 fn the_daemon_and_common_read_the_same_terminals() {
-    use crate::launcher::LauncherConfig;
+    use crate::launcher::launcher_config::LauncherConfig;
     use alpheus_common::config::terminals::launcher_terminals;
     let launcher_texts =
         ["", "terminal = [\"kitty\"]\nterminal_hold = [\"kitty\", \"--hold\"]\n", "terminal = [\"alacritty\", \"-e\"]\nrows = 6\n"];

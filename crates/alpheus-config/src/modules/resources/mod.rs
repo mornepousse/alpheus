@@ -1,6 +1,12 @@
 //! `[resources]`, `[media]`, `[privacy]` and `[failed]`.
 
-use super::*;
+pub mod gpu_metric;
+pub mod resource_item;
+
+use crate::modules::resources::gpu_metric::GpuMetric;
+use crate::modules::resources::resource_item::ResourceItem;
+use serde::Deserialize;
+use std::path::PathBuf;
 
 /// Paths the disk item can follow (`[resources] disk_mounts` holds at most this many).
 pub const DISKS: usize = 4;
@@ -10,45 +16,6 @@ pub const DISK_INTERVAL_MAX: u64 = 300;
 
 /// Longest interface name the kernel accepts (`IFNAMSIZ` 16, less the final NUL).
 pub const NET_INTERFACE_MAX: usize = 15;
-
-/// One figure of the resources module, in the order `[resources] show` lists them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum ResourceItem {
-    Cpu,
-    Memory,
-    Temperature,
-    Net,
-    Disk,
-    Gpu,
-}
-
-impl ResourceItem {
-    /// The word `bar.toml` uses.
-    pub fn name(self) -> &'static str {
-        match self {
-            ResourceItem::Cpu => "cpu",
-            ResourceItem::Memory => "memory",
-            ResourceItem::Temperature => "temperature",
-            ResourceItem::Net => "net",
-            ResourceItem::Disk => "disk",
-            ResourceItem::Gpu => "gpu",
-        }
-    }
-}
-
-/// What the `gpu` item shows: its usage (and VRAM in the popup), its temperature, or both. Decided
-/// once at start; only what it names is read.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum GpuMetric {
-    /// Usage when a card offering it is found at start, else the temperature.
-    #[default]
-    Auto,
-    Usage,
-    Temp,
-    Both,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -90,64 +57,42 @@ impl Default for ResourcesConfig {
     }
 }
 
-/// The narrowest and widest `[media] title_max`, in cells.
-pub const TITLE_MAX_MIN: u16 = 8;
-pub const TITLE_MAX_MAX: u16 = 80;
-
-/// `[media]`: the title's width in the bar, and the players never shown.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct MediaConfig {
-    /// Cells of the title in the bar (8 to 80), "…" included.
-    pub title_max: u16,
-    /// Substrings of a player's bus name: that player is never queried. playerctld is always
-    /// ignored, whatever this holds.
-    pub ignore: Vec<String>,
-}
-
-impl Default for MediaConfig {
-    fn default() -> Self {
-        MediaConfig { title_max: 30, ignore: vec!["kdeconnect".into()] }
+pub(crate) fn check_resources(r: &ResourcesConfig) -> Result<(), String> {
+    if !(1..=60).contains(&r.interval) {
+        return Err(format!("resources.interval {} out of range 1 to 60 s", r.interval));
     }
-}
-
-/// `[privacy]`: the apps never shown (`ignore`) and, for the camera scan, where
-/// devices and processes are listed (`dev_dir`, `proc_dir`).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct PrivacyConfig {
-    /// App names left out of the indicators, compared whole and case-insensitively.
-    pub ignore: Vec<String>,
-    /// Where video devices are listed (watched, never opened).
-    pub dev_dir: PathBuf,
-    /// Where processes are listed (their `comm` and open files are read).
-    pub proc_dir: PathBuf,
-}
-
-impl Default for PrivacyConfig {
-    fn default() -> Self {
-        PrivacyConfig { ignore: Vec::new(), dev_dir: PathBuf::from("/dev"), proc_dir: PathBuf::from("/proc") }
+    if r.show.is_empty() {
+        return Err("resources.show empty (remove \"resources\" from modules instead; or list at least one of cpu, memory, temperature, net, disk, gpu)".into());
     }
-}
-
-/// `[failed]`: how the failed-units count is followed.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct FailedConfig {
-    /// Also count the user manager's failed units (the session bus).
-    pub user_units: bool,
-    /// `Subscribe()` to systemd so that a change arrives at once (the icon is instant, and systemd
-    /// and dbus-daemon send a signal per unit change to every subscriber; the default); false: the
-    /// count is read on triggers only (a resume, `failed-refresh`, another domain's wake-up, a
-    /// piggyback). See docs/decisions.md, "The failed-units count is pushed by a subscription, and
-    /// read on triggers when it is off".
-    pub subscribe: bool,
-    /// A notification when the count rises.
-    pub notify: bool,
-}
-
-impl Default for FailedConfig {
-    fn default() -> Self {
-        FailedConfig { user_units: true, subscribe: true, notify: false }
+    for (i, item) in r.show.iter().enumerate() {
+        if r.show[..i].contains(item) {
+            return Err(format!("resources.show: duplicate {:?}", item.name()));
+        }
     }
+    let n = &r.net_interface;
+    if n.len() > NET_INTERFACE_MAX || n.contains(['/', ':']) || n.chars().any(char::is_whitespace) {
+        return Err("resources.net_interface: not an interface name (at most 15 bytes, no '/', ':' or space)".into());
+    }
+    // The paths stay out of the messages: a mount's name can be private (docs/decisions.md).
+    let mounts = &r.disk_mounts;
+    if mounts.len() > DISKS {
+        return Err(format!("resources.disk_mounts: {} entries, at most {DISKS}", mounts.len()));
+    }
+    for (i, path) in mounts.iter().enumerate() {
+        if !path.is_absolute() {
+            return Err(format!("resources.disk_mounts: entry {} is not an absolute path", i + 1));
+        }
+        // Never resolved (resolving could hang on a network mount), so a `..` would match the
+        // path against the wrong mount point.
+        if path.components().any(|c| c == std::path::Component::ParentDir) {
+            return Err(format!("resources.disk_mounts: entry {} holds a '..' component", i + 1));
+        }
+        if mounts[..i].contains(path) {
+            return Err(format!("resources.disk_mounts: entry {} repeats an earlier one", i + 1));
+        }
+    }
+    if !(1..=DISK_INTERVAL_MAX).contains(&r.disk_interval) {
+        return Err(format!("resources.disk_interval {} out of range 1 to {DISK_INTERVAL_MAX} s", r.disk_interval));
+    }
+    Ok(())
 }

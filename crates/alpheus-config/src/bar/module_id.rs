@@ -1,6 +1,6 @@
 //! The bar's modules: the name `modules` spells, and the few facts the checks of `[bindings]` read.
 
-use super::*;
+use serde::Deserialize;
 
 /// The bar's modules, left to right by default: `[bar] modules` both orders the bar and
 /// says which daemon features run at all, so the OSD, the quick panel and the screens are named
