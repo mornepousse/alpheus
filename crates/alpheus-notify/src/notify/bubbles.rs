@@ -18,7 +18,7 @@ use alpheus_base::clock::{DAY_MINUTES, SHORT_MONTHS, civil_from_days};
 use alpheus_base::width::truncate_title;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_common::wire::settings::MAX_APPS;
-use alpheus_config::config::{NOTIFY_RULE_APP_MAX, NotificationsConfig};
+use alpheus_config::notify::{notifications_config::NotificationsConfig, notify_rule::NOTIFY_RULE_APP_MAX};
 use std::time::Instant;
 
 /// Logical px between two bubbles, and between the bar and the first one.
@@ -273,7 +273,7 @@ mod tests {
     use super::*;
     use crate::notify::{Action, CloseReason, Effect, Incoming, Urgency};
     use alpheus_bar::layout::grid::text_width;
-    use alpheus_config::config::NotificationsConfig;
+    use alpheus_config::notify::notifications_config::NotificationsConfig;
     use std::time::Instant;
 
     /// A live notification as `Center` keeps it (fictional apps and texts), at 14:02.

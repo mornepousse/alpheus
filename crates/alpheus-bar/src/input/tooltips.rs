@@ -20,7 +20,9 @@ use crate::state::bar::Bar;
 use crate::state::feed::Feed;
 use crate::state::modules::row::ModuleRow as _;
 use alpheus_base::clock;
-use alpheus_config::config::{Binding, ModuleId, ResourceItem, Verb};
+use alpheus_config::{
+    bar::module_id::ModuleId, commands::binding::Binding, commands::verb::Verb, modules::resources::resource_item::ResourceItem,
+};
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::link::Link;
 use alpheus_sources::network::net_state::NetState;

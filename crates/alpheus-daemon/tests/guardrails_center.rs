@@ -122,7 +122,7 @@ fn center_signals_only_the_terminal_it_started() {
 fn full_bar() -> alpheus_bar::state::bar::Bar {
     use alpheus_bar::state::{bar::Bar, msg::Msg};
     use alpheus_compositor::state::{compositor_state::CompositorState, window::Window, workspace::Workspace};
-    use alpheus_config::config::{BarConfig, ModuleId};
+    use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
     use alpheus_sources::bluetooth::bt_device::BtDevice;
     use alpheus_sources::bluetooth::bt_state::BtState;
     use alpheus_sources::network::link::Link;
@@ -168,7 +168,7 @@ fn full_bar() -> alpheus_bar::state::bar::Bar {
 #[test]
 fn a_default_bar_click_only_asks_the_window_for_a_tab() {
     use alpheus_bar::input::actions::{Action, action};
-    use alpheus_config::config::ModuleId;
+    use alpheus_config::bar::module_id::ModuleId;
     let mut without_quick = full_bar();
     without_quick.config.modules.retain(|m| *m != ModuleId::Quick);
     let allowed = [

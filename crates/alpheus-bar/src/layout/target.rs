@@ -1,6 +1,6 @@
 //! `Target`, what a click on a zone reaches: a workspace, a module or a tray icon.
 
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 use alpheus_sources::session::tray::item_key::ItemKey;
 
 /// What a click targets.

@@ -4,8 +4,8 @@
 
 use super::*;
 use alpheus_bar::layout::grid::Hue;
-use alpheus_config::config::DISKS;
-use alpheus_config::config::ResourceItem::{Cpu, Disk, Gpu, Memory, Net, Temperature};
+use alpheus_config::modules::resources::DISKS;
+use alpheus_config::modules::resources::resource_item::ResourceItem::{Cpu, Disk, Gpu, Memory, Net, Temperature};
 use alpheus_sources::resources::gpu_busy::GpuBusy;
 use alpheus_sources::resources::history::HISTORY;
 use alpheus_sources::resources::net_rate::NetRate;

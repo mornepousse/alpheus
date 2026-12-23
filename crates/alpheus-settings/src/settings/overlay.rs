@@ -4,7 +4,12 @@
 
 use super::file::Saved;
 use alpheus_common::settings::keys::{File, KEYS};
-use alpheus_config::config::{BarConfig, Raw, Stale, finish, set_key};
+use alpheus_config::bar::{
+    bar_config::BarConfig,
+    keys::set_key,
+    raw::{Raw, finish},
+    stale::Stale,
+};
 
 /// `base` with the saved bar keys laid over it, and the keys that did not pass. The launcher's and
 /// the theme's keys are laid over their own files by their own readers.

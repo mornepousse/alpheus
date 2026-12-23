@@ -21,7 +21,11 @@ use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply, SettingsVerb};
 use alpheus_common::settings::keys::{self, File, KEYS, Key, Page};
 use alpheus_common::wire::settings::{self, Row, SettingsBody};
-use alpheus_config::config::{BarConfig, Raw, finish, get_key, set_key};
+use alpheus_config::bar::{
+    bar_config::BarConfig,
+    keys::{get_key, set_key},
+    raw::{Raw, finish},
+};
 
 /// The reply, and the keys whose running value has to follow.
 type Answer = (Reply, Vec<&'static Key>);

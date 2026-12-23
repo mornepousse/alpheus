@@ -135,14 +135,14 @@ fn the_harness_leaves_displays_out_for_a_base_build() {
             text.contains("rfkill_dir = \"/run/test/quick-rfkill\""),
             "the airplane mode row never reads the machine's /sys/class/rfkill (base {base}): {text}"
         );
-        assert!(alpheus_config::config::BarConfig::from_text(&text).is_ok(), "{text}");
+        assert!(alpheus_config::bar::bar_config::BarConfig::from_text(&text).is_ok(), "{text}");
     }
     let own = harness_bar_toml("[displays]\ndrm_dir = \"/x\"\n", runtime, false);
     assert_eq!(own.matches("drm_dir").count(), 1, "the test's own table is kept: {own}");
     let own = harness_bar_toml("[quick]\nkbd_backlight_dir = \"/y\"\nrfkill_dir = \"/z\"\n", runtime, false);
     assert_eq!(own.matches("kbd_backlight_dir").count(), 1, "the test's own directory is kept: {own}");
     assert_eq!(own.matches("rfkill_dir").count(), 1, "the test's own directory is kept: {own}");
-    assert!(alpheus_config::config::BarConfig::from_text(&own).is_ok(), "{own}");
+    assert!(alpheus_config::bar::bar_config::BarConfig::from_text(&own).is_ok(), "{own}");
     // A base binary without the keys gets neither (it would reject the file); this build has both.
     let before = std::env::temp_dir().join(format!("alpheus-{}-base-binary", std::process::id()));
     std::fs::write(&before, b"\x7fELF kbd_backlight rfkill").unwrap();

@@ -16,7 +16,7 @@ use alpheus_vocab::vocab::{Incoming, Urgency};
 #[cfg(test)]
 mod tests;
 
-use alpheus_config::config::NetworkConfig;
+use alpheus_config::modules::network_config::NetworkConfig;
 
 /// The address opened when NetworkManager reported no usable check URI.
 pub const FALLBACK_URL: &str = "http://nmcheck.gnome.org/check_network_status.txt";

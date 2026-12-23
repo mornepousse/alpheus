@@ -12,7 +12,7 @@ use alpheus_bar::launch::confirm;
 use alpheus_bar::widgets::list;
 use alpheus_common::launcher_ipc::{DmenuFlags, wipe};
 use alpheus_compositor::state::toplevel::Toplevel;
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::calc::{Calc, evaluate, looks_like_math};
 use alpheus_launcher_kit::clipboard::history::{ClipRow, MAX_PINS};
 use alpheus_launcher_kit::files::RecentFile;

@@ -8,7 +8,7 @@ use crate::state::msg::Msg;
 use alpheus_common::backends::Volume;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_compositor::state::example::example;
-use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::resources::sample::Sample;

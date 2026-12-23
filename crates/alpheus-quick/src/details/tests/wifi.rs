@@ -13,7 +13,7 @@ use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::session::LOCK;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_common::quick_argv::refused;
-use alpheus_config::config::QuickConfig;
+use alpheus_config::panels::quick_config::QuickConfig;
 use alpheus_sources::network::portal_ask::PortalAsk;
 use alpheus_sources::network::wifi::access_point::AccessPoint;
 use alpheus_sources::network::wifi::saved_wifi::SavedWifi;

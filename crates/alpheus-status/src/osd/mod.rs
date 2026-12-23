@@ -23,7 +23,7 @@ use alpheus_common::backends::Volume;
 #[cfg(test)]
 use alpheus_common::radios::parse_level;
 use alpheus_compositor::state::compositor_state::CompositorState;
-use alpheus_config::config::OsdConfig;
+use alpheus_config::notify::osd_config::OsdConfig;
 #[cfg(test)]
 use alpheus_sources::backlight::brightness_percent;
 use alpheus_sources::bluetooth::bt_state::BtState;

@@ -8,7 +8,7 @@ use alpheus_bar::state::bar::Bar;
 use alpheus_common::backends::Volume;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_config::config::{BarConfig, QuickConfig};
+use alpheus_config::{bar::bar_config::BarConfig, panels::quick_config::QuickConfig};
 use alpheus_quick::details::wifi::Wifi;
 use alpheus_quick::details::wifi::attempt::Attempt;
 use alpheus_quick::details::wifi::pick::Pick;
@@ -670,7 +670,7 @@ mod dnd_end {
     #[test]
     fn live_works_out_the_local_end_of_a_timed_dnd() {
         use alpheus_notify::dnd::Dnd;
-        let bar = Bar::new(alpheus_config::config::BarConfig::default());
+        let bar = Bar::new(alpheus_config::bar::bar_config::BarConfig::default());
         let until = 1_800_000_000u64;
         let lt = LocalTime::from_epoch(until as i64);
         let timed = Dnd { on: true, until: Some(until), by_sharing: false };
@@ -688,7 +688,7 @@ mod airplane_at_open {
     use crate::features::quick::app;
     use alpheus_bar::state::bar::Bar;
     use alpheus_common::radios::rfkill::Airplane;
-    use alpheus_config::config::{BarConfig, QuickConfig};
+    use alpheus_config::{bar::bar_config::BarConfig, panels::quick_config::QuickConfig};
     use alpheus_quick::layout::row::{Row, shown};
     use alpheus_quick::panel::focus::Focus;
     use alpheus_quick::panel::live::Live;

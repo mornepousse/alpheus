@@ -19,7 +19,7 @@ use alpheus_base::state_file::{read_wallpaper, save_wallpaper};
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
-use alpheus_config::launcher::{LauncherConfig, config_path};
+use alpheus_config::launcher::launcher_config::{LauncherConfig, config_path};
 use alpheus_config::wallpaper::{WallpaperConfig, parse_color};
 use alpheus_launcher_kit::scan::ScanEnv;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;

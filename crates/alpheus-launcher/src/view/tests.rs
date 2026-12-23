@@ -4,7 +4,7 @@ use alpheus_compositor::state::toplevel::Toplevel;
 
 use alpheus_surface::keys::Key;
 
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 
 use alpheus_launcher_kit::desktop::{DesktopAction, DesktopEntry};
 

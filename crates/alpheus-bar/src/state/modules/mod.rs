@@ -25,7 +25,7 @@ pub mod table;
 use crate::layout::grid::{GroupKind, Hue};
 use crate::layout::segment::Segment;
 use crate::state::bar::Bar;
-use alpheus_config::config::{ModuleId, Needs};
+use alpheus_config::bar::{module_id::ModuleId, needs::Needs};
 use alpheus_vocab::vocab::ModulePopup;
 
 /// One module's facts.

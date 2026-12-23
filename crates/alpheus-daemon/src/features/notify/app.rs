@@ -17,7 +17,7 @@ use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request};
-use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_notify::notify::Center;
 use alpheus_session_bus::session_bus::conn::BusOutput;
 use alpheus_session_bus::session_bus::hosting::{BusUser, Host};

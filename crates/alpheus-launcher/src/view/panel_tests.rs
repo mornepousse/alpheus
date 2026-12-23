@@ -11,7 +11,7 @@ use super::*;
 use crate::tools::ITEM_GAP;
 use alpheus_bar::widgets::list::EIGHTHS;
 use alpheus_common::theme::Roles;
-use alpheus_config::config::{DEFAULT_HEIGHT, FontConfig};
+use alpheus_config::bar::bar_config::{DEFAULT_HEIGHT, FontConfig};
 use alpheus_surface::keys::Key;
 use std::borrow::Cow;
 

@@ -8,7 +8,7 @@ use crate::layout::placement::FLOAT_SHADOW;
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_common::theme::{Rgb, Roles};
-use alpheus_config::config::DEFAULT_HEIGHT;
+use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
 /// Four blocks, two a side with one free joint cell between them (cells 2 and 9); the split is 6.
 /// Fills alternate `pill_bg`, `raised`, `pill_bg`, `raised` from the workspaces.

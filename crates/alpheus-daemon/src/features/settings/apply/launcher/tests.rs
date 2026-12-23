@@ -4,9 +4,9 @@ use crate::features::settings::app::answer;
 use alpheus_common::launcher_ipc::{Reply, SettingsVerb};
 use alpheus_common::settings::keys::key;
 use alpheus_common::temp_path::TempPath;
-use alpheus_config::config::BarConfig;
-use alpheus_config::launcher::SkinTone;
-use alpheus_config::launcher::read_config;
+use alpheus_config::bar::bar_config::BarConfig;
+use alpheus_config::launcher::launcher_config::read_config;
+use alpheus_config::launcher::skin_tone::SkinTone;
 use alpheus_launcher::queries::path_for as query_history_path;
 
 /// A started settings state with no `launcher.toml` (its own config folder) and a state directory
@@ -26,7 +26,7 @@ fn set(s: &mut SettingsApp, c: &mut BarConfig, key: &str, value: &str) {
 }
 
 /// What the next open reads: the held values over `launcher.toml`.
-fn open(s: &SettingsApp) -> alpheus_config::launcher::LauncherConfig {
+fn open(s: &SettingsApp) -> alpheus_config::launcher::launcher_config::LauncherConfig {
     read_config(&s.config_dir, &s.saved.launcher, &mut |_| {})
 }
 

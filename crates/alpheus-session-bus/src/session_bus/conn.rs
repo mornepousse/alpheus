@@ -35,7 +35,7 @@ pub use super::output::BusOutput;
 use super::router::{Role, Tray};
 use super::user_units::UserUnits;
 use alpheus_common::theme::Mode;
-use alpheus_config::config::MediaConfig;
+use alpheus_config::modules::media_config::MediaConfig;
 use alpheus_sources::session::centre::Centre;
 use alpheus_sources::session::tray::gesture::Gesture;
 use alpheus_sources::session::tray::item_key::ItemKey;

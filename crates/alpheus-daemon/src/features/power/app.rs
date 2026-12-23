@@ -176,7 +176,10 @@ mod tests {
     use super::*;
     use alpheus_bar::launch::session::Session;
     use alpheus_common::exec::{ExecError, fake::FakeExecutor};
-    use alpheus_config::config::{BarConfig, PowerEntryConfig, QuickConfig};
+    use alpheus_config::{
+        bar::bar_config::BarConfig,
+        panels::quick_config::{PowerEntryConfig, QuickConfig},
+    };
     use alpheus_popups::power::{countdown_log, power_refusal};
 
     /// A directory holding the executable `programs`, and one without systemd's socket.

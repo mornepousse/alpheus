@@ -1,5 +1,5 @@
 use super::super::session::*;
-use alpheus_config::config::QuickConfig;
+use alpheus_config::panels::quick_config::QuickConfig;
 
 /// The four commands set or not by the bits of `mask` (1 lock, 2 logout, 4 reboot, 8 poweroff).
 fn config(mask: u8) -> QuickConfig {

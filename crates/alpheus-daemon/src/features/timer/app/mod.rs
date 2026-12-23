@@ -28,7 +28,7 @@ use alpheus_base::state_file;
 use alpheus_common::exec::Watched;
 use alpheus_common::launcher_ipc::{Reply, Request, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb};
 use alpheus_common::paths;
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 use alpheus_notify::notify::CloseReason;
 use alpheus_surface::deadline::DeadlineTimer;
 use alpheus_timer::model::popup::{TimerAction, TimerPopup};
@@ -123,7 +123,7 @@ impl TimerApp {
         log(&format!("timer shown ({})", self.model.word()));
     }
 
-    pub(crate) fn new(config: &alpheus_config::config::BarConfig) -> TimerApp {
+    pub(crate) fn new(config: &alpheus_config::bar::bar_config::BarConfig) -> TimerApp {
         TimerApp {
             enabled: config.modules.contains(&ModuleId::Timer),
             model: Model::Idle { done: false },

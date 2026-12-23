@@ -8,7 +8,7 @@ use crate::layout::grid::{Grid, Group, GroupKind, Hue, Style};
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_common::theme::{Rgb, Roles};
-use alpheus_config::config::DEFAULT_HEIGHT;
+use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
 pub(super) const COLUMNS: u16 = 12;
 const CLEAR: [u8; 4] = [0, 0, 0, 0];

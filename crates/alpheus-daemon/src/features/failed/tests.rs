@@ -2,7 +2,7 @@
 //! system bus reader shares with the configuration.
 
 use super::*;
-use alpheus_config::config::{BarConfig, FailedConfig};
+use alpheus_config::{bar::bar_config::BarConfig, modules::failed_config::FailedConfig};
 
 #[test]
 fn the_user_managers_count_starts_only_on_a_bus_that_exists() {

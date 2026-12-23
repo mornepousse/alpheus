@@ -8,7 +8,7 @@
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::{exec_word, write as log};
 use alpheus_common::exec::Executor;
-use alpheus_config::config::BarConfig;
+use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_shield::auto::{AutoShield, HeadsetPause, Order, PowerActs, PowerSaver};
 use alpheus_sources::backlight::named_reading;
 use alpheus_sources::power::profile_state::ProfileState;

@@ -4,7 +4,7 @@
 use alpheus_bar::launch::run::RunContext;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::scope::Spawner;
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher::model::{Activation, Launcher, Outcome};
 use alpheus_launcher::run::{Done, Launch, perform, type_text};
 use alpheus_launcher_kit::history::History;

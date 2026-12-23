@@ -2,7 +2,7 @@ use super::feed::messages;
 use super::*;
 use alpheus_common::backends::Volume;
 use alpheus_compositor::state::example::example;
-use alpheus_config::config::{ModuleId, OsdKind, ResourcesConfig};
+use alpheus_config::{bar::module_id::ModuleId, modules::resources::ResourcesConfig, notify::osd_kind::OsdKind};
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::resources::sample::Sample;
@@ -144,7 +144,7 @@ fn only_the_sources_the_modules_need() {
 /// the `failed` module asks for it (both managers' counts).
 #[test]
 fn the_units_domain_follows_its_need_and_only_the_failed_module_has_it() {
-    use alpheus_config::config::Needs;
+    use alpheus_config::bar::needs::Needs;
     assert_eq!(wanted_for(Needs::UNITS).dbus, vec![Domain::Units]);
     assert_eq!(
         wanted_for(Needs::UNITS.or(Needs::NETWORK).or(Needs::POWER_PROFILE)).dbus,
@@ -485,8 +485,8 @@ fn the_quick_panel_reads_the_sound() {
     assert!(!wanted(&[ModuleId::Clock], &OsdConfig::default()).sound, "nothing else asks for it");
 }
 
-fn shield_in(flag: &str) -> alpheus_config::config::ShieldConfig {
-    alpheus_config::config::ShieldConfig {
+fn shield_in(flag: &str) -> alpheus_config::commands::shield_config::ShieldConfig {
+    alpheus_config::commands::shield_config::ShieldConfig {
         flag: flag.into(),
         on: vec!["x".into(), "on".into()],
         off: vec!["x".into(), "off".into()],
@@ -497,15 +497,15 @@ fn shield_in(flag: &str) -> alpheus_config::config::ShieldConfig {
 #[test]
 fn a_partial_shield_table_warns_and_turns_off() {
     let cfg = Path::new("/home/test/.config/alpheus");
-    let mut s = alpheus_config::config::ShieldConfig { flag: "/var/lib/test-shield/on".into(), ..Default::default() };
+    let mut s = alpheus_config::commands::shield_config::ShieldConfig { flag: "/var/lib/test-shield/on".into(), ..Default::default() };
     let w = resolve_shield(&mut s, cfg).expect("a warning");
     assert!(w.contains("needs flag, on and off"), "{w}");
-    assert!(!s.configured() && s == alpheus_config::config::ShieldConfig::default());
+    assert!(!s.configured() && s == alpheus_config::commands::shield_config::ShieldConfig::default());
     // Only an allow: partial too.
-    let mut s = alpheus_config::config::ShieldConfig { allow: vec!["x".into(), "{id}".into()], ..Default::default() };
+    let mut s = alpheus_config::commands::shield_config::ShieldConfig { allow: vec!["x".into(), "{id}".into()], ..Default::default() };
     assert!(resolve_shield(&mut s, cfg).is_some());
     // Nothing at all: silent.
-    let mut s = alpheus_config::config::ShieldConfig::default();
+    let mut s = alpheus_config::commands::shield_config::ShieldConfig::default();
     assert_eq!(resolve_shield(&mut s, cfg), None);
     // A complete one elsewhere: kept, silent.
     let mut s = shield_in("/var/lib/test-shield/on");

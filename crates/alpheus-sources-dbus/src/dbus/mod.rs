@@ -255,7 +255,7 @@ pub struct SessionOptions {
 
 impl SessionOptions {
     /// `[failed] subscribe`, and `[auto] shield`'s trusted list when the key is set.
-    pub fn of(config: &alpheus_config::config::BarConfig) -> SessionOptions {
+    pub fn of(config: &alpheus_config::bar::bar_config::BarConfig) -> SessionOptions {
         let trusted = config.auto.shield.as_ref().map(|s| Trusted::new(&s.trusted_wifi));
         SessionOptions { units: UnitsOptions { subscribe: config.failed.subscribe, ..Default::default() }, trusted }
     }

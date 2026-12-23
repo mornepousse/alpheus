@@ -11,7 +11,7 @@ use crate::layout::spacing::{
 use crate::state::bar::Bar;
 use crate::state::modules::row::ModuleRow as _;
 use alpheus_common::theme::settings::{BarStyle, Shape};
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 
 /// Order of disappearance when space runs short: resources, media, title, the keyboard layout
 /// (it says what the user set, not what changed), then the system indicators (their own order is not recorded); the tray goes right after resources, and

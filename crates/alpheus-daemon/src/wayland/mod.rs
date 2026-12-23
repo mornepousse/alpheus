@@ -47,7 +47,7 @@ use alpheus_bar::paint::{self, Background, BarGeometry, Rect};
 use alpheus_bar::state::bar::Bar;
 use alpheus_common::exec::Executor;
 use alpheus_common::theme::{Roles, settings::ThemeSettings};
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 use alpheus_paint::fonts::Fonts;
 use alpheus_sources::session::tray::item_key::ItemKey;
 use alpheus_vocab::vocab::{Anchor as PopupAnchor, ModulePopup};

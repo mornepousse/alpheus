@@ -2,7 +2,7 @@ use super::*;
 use alpheus_common::settings::keys::key;
 use alpheus_common::temp_path::TempPath;
 use alpheus_common::wire::settings::Origin;
-use alpheus_config::config::FontConfig;
+use alpheus_config::bar::bar_config::FontConfig;
 use std::path::Path;
 
 fn k(path: &str) -> &'static Key {
@@ -241,7 +241,7 @@ fn launcher_file(s: &SettingsApp, text: &str) {
 fn a_launcher_key_is_validated_by_the_launchers_checks_and_saved() {
     let (mut s, mut c, dir) = start("verbs-launcher", "");
     launcher_file(&s, "rows = 8\nhistory = 50\n");
-    let words = alpheus_config::launcher::LauncherConfig::from_text("rows = 99").unwrap_err();
+    let words = alpheus_config::launcher::launcher_config::LauncherConfig::from_text("rows = 99").unwrap_err();
     assert_eq!(answer(&mut s, &mut c, &set("launcher.rows", "99")).0, Reply::Error(words), "the file's own words");
     assert_eq!(answer(&mut s, &mut c, &check("launcher.rows", "12")).0, Reply::Done);
     assert_eq!((file(&dir), s.saved.is_empty()), (None, true), "a check and a refusal write nothing");

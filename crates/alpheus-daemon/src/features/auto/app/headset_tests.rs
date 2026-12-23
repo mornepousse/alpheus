@@ -3,7 +3,7 @@
 
 use super::*;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_config::config::MediaConfig;
+use alpheus_config::modules::media_config::MediaConfig;
 use alpheus_session_bus::session_bus::bus::testing::FakeOutbox;
 use alpheus_session_bus::session_bus::bus::{Call, CallId};
 use alpheus_session_bus::session_bus::codec::{Reply, Signal};

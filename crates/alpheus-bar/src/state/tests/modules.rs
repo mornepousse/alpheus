@@ -2,8 +2,8 @@ use super::super::modules::needs::NeedsOf as _;
 use super::super::modules::row::ModuleRow as _;
 use super::super::modules::table::MODULES;
 use crate::layout::grid::GroupKind;
-use alpheus_config::config::ModuleId;
-use alpheus_config::config::Needs;
+use alpheus_config::bar::module_id::ModuleId;
+use alpheus_config::bar::needs::Needs;
 use alpheus_vocab::vocab::ModulePopup;
 
 /// Every variant with the row it must have. The `match` is exhaustive: a variant added to
@@ -74,7 +74,7 @@ fn the_failed_module_reads_the_units_domain_and_opens_the_diag_tab() {
 #[test]
 fn names_are_the_bar_toml_spelling() {
     for spec in &MODULES {
-        let cfg = alpheus_config::config::BarConfig::from_text(&format!("modules = [\"{}\"]", spec.name))
+        let cfg = alpheus_config::bar::bar_config::BarConfig::from_text(&format!("modules = [\"{}\"]", spec.name))
             .unwrap_or_else(|e| panic!("{}: {e}", spec.name));
         assert_eq!(cfg.modules, [spec.id], "{}", spec.name);
     }

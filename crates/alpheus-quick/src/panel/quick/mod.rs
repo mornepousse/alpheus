@@ -38,7 +38,7 @@ use alpheus_bar::widgets::list;
 use alpheus_common::quick_argv;
 use alpheus_common::radios::kbd_backlight::{self, Kbd, KbdReread};
 use alpheus_common::radios::rfkill::Airplane;
-use alpheus_config::config::Toggle;
+use alpheus_config::panels::toggle::Toggle;
 use alpheus_sources::backlight::Reread;
 use alpheus_sources::bluetooth::act::act_call::ActCall;
 use alpheus_sources::bluetooth::act::act_error::ActError;

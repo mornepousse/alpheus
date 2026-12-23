@@ -2,7 +2,7 @@
 
 use crate::resources::gpu_busy::GpuBusy;
 use crate::resources::net_rate::NetRate;
-use alpheus_config::config::DISKS;
+use alpheus_config::modules::resources::DISKS;
 
 /// One reading of /proc and /sys. `cpu: None` on the first one (it takes two).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

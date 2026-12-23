@@ -1,6 +1,6 @@
 use super::*;
 use alpheus_common::launcher_ipc::{Reply, decode_reply};
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_surface::paint::row_y;
 use std::ffi::OsString;
 use std::io::Read;

@@ -3,7 +3,7 @@
 //! the time it wants.
 
 use super::*;
-use alpheus_config::config::TimerIdle;
+use alpheus_config::panels::timer_idle::TimerIdle;
 use alpheus_vocab::vocab::Urgency;
 
 /// Lengths used by every test: 25 minutes of work, 5 of short break, 15 of long break, 4 rounds.

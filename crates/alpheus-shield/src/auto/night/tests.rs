@@ -2,7 +2,7 @@ use super::ramp::whitepoint;
 use super::sun::{Sun, sun_times};
 use super::*;
 use alpheus_common::launcher_ipc::NightSet;
-use alpheus_config::config::Place;
+use alpheus_config::commands::place::Place;
 
 fn near(got: i32, want: i32) {
     assert!((got - want).abs() <= 3, "got {got}, want {want} (+-3)");

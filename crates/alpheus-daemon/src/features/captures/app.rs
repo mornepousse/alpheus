@@ -29,7 +29,7 @@ use alpheus_common::exec::Watched;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::theme::Rgb;
-use alpheus_config::launcher::read_config;
+use alpheus_config::launcher::launcher_config::read_config;
 use alpheus_surface::deadline::DeadlineTimer;
 use alpheus_vocab::vocab::{Incoming, Urgency};
 use smithay_client_toolkit::dispatch2::Dispatch2;

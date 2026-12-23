@@ -5,7 +5,7 @@
 //! it (`feed` takes `serving`, an alert held back stays armed); panic.
 //! See: docs/features/notifications.md, docs/decisions.md ("A battery alert is given only while the server serves")
 
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 use alpheus_sources::session::clamp::action;
 use alpheus_vocab::vocab::BATTERY_TAG;
 use alpheus_vocab::vocab::{Battery, Charge, Incoming, Urgency};

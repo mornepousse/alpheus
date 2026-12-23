@@ -1,7 +1,7 @@
 //! The sum of the modules' needs.
 
 use super::super::modules::needs::NeedsOf as _;
-use alpheus_config::config::{ModuleId, Needs};
+use alpheus_config::bar::{module_id::ModuleId, needs::Needs};
 
 #[test]
 fn needs_combine_and_test_by_flag() {

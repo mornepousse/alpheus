@@ -7,7 +7,7 @@
 //!   target")
 
 use crate::shell::socket::Pending;
-use alpheus_config::config::ShieldConfig;
+use alpheus_config::commands::shield_config::ShieldConfig;
 use alpheus_shield::shield::usb::Parsed;
 use alpheus_shield::shield::{ERR_SAME, ERR_UNKNOWN, Reason, Shield, VerbCtx};
 use alpheus_surface::deadline::DeadlineTimer;

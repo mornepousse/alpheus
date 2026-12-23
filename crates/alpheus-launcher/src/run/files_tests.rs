@@ -8,7 +8,7 @@ use alpheus_bar::launch::run::RunContext;
 use alpheus_base::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::scope::Spawner;
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 
 const SCOPE: &str = "systemd-run --user --scope --quiet --collect --";
 const REPORT: &str = "/home/user/Documents/report.pdf";

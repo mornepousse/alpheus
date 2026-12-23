@@ -42,7 +42,7 @@ use crate::state::feed::Feed;
 use alpheus_base::clock;
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_compositor::state::compositor_state::CompositorState;
-use alpheus_config::config::{BarConfig, KeyboardConfig, ModuleId};
+use alpheus_config::{bar::bar_config::BarConfig, bar::module_id::ModuleId, modules::keyboard_config::KeyboardConfig};
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::link::Link;
 use alpheus_sources::network::net_state::NetState;
@@ -106,7 +106,7 @@ pub fn power(c: &BarConfig) -> Option<Segment> {
 }
 
 /// The quick panel's button: `[quick] glyph` alone, one click zone; none when the glyph is empty.
-pub(crate) fn quick(c: &alpheus_config::config::QuickConfig) -> Option<Segment> {
+pub(crate) fn quick(c: &alpheus_config::panels::quick_config::QuickConfig) -> Option<Segment> {
     (!c.glyph.is_empty()).then(|| module_segment(ModuleId::Quick, vec![piece(c.glyph.clone(), Style::NORMAL)]))
 }
 

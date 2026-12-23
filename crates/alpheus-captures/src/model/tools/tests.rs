@@ -6,7 +6,7 @@ use crate::model::deliver::{Delivery, Work, remove_stale, run};
 use crate::model::{Finish, Goal, Job, Scope};
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
-use alpheus_config::config::CapturesConfig;
+use alpheus_config::commands::captures_config::CapturesConfig;
 use std::os::unix::fs::PermissionsExt;
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\nthe area";

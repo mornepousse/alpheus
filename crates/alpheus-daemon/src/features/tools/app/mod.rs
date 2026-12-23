@@ -30,10 +30,10 @@ use alpheus_common::launcher_ipc::{DndVerb, Reply, Request, TimerVerb};
 use alpheus_common::local_time::unix_secs;
 use alpheus_common::paths;
 use alpheus_common::scope::has_program;
-use alpheus_config::config::Toggle;
-use alpheus_config::config::{BarConfig, ModuleId, QuickConfig};
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
+use alpheus_config::panels::toggle::Toggle;
 use alpheus_config::wallpaper::WallpaperConfig;
+use alpheus_config::{bar::bar_config::BarConfig, bar::module_id::ModuleId, panels::quick_config::QuickConfig};
 use alpheus_launcher::model::Launcher;
 use alpheus_launcher::tools::binds;
 use alpheus_launcher::tools::catalog::{
@@ -441,7 +441,8 @@ impl App {
 
     /// `alpheus-launch --tools`: the Tools menu alone.
     pub(crate) fn launcher_open_tools(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
-        let config = alpheus_config::launcher::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
+        let config =
+            alpheus_config::launcher::launcher_config::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
         let now = unix_secs();
         let history = crate::features::launcher::load_history(&config, now);
         let (catalog, folder) = self.tools_catalog(&config, true);
@@ -461,7 +462,8 @@ impl App {
     /// drawn (a draw waits for the configure). No states read: the panel's root is never reached
     /// from here.
     pub(crate) fn launcher_open_binds(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
-        let config = alpheus_config::launcher::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
+        let config =
+            alpheus_config::launcher::launcher_config::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
         let now = unix_secs();
         let history = crate::features::launcher::load_history(&config, now);
         let (catalog, _folder) = self.tools_catalog(&config, true);

@@ -18,7 +18,7 @@ use alpheus_common::displays::wire::{ERROR_NO_MANAGER, ERROR_NO_TRIAL, ERROR_OFF
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::theme::settings::MAX_FILE;
-use alpheus_config::config::DisplaysConfig;
+use alpheus_config::panels::displays_config::DisplaysConfig;
 use alpheus_displays::control::{Action, Controller, Event, ReplyTo};
 use alpheus_displays::model::{Head, Target, to_output};
 use alpheus_surface::deadline::DeadlineTimer;

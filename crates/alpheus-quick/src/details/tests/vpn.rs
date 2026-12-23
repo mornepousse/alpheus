@@ -8,7 +8,7 @@ use crate::layout::line::Line;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
-use alpheus_config::config::QuickConfig;
+use alpheus_config::panels::quick_config::QuickConfig;
 use alpheus_sources::network::vpn::active_vpn::ActiveVpn;
 use alpheus_sources::network::vpn::vpn_kind::VpnKind;
 use alpheus_sources::network::vpn::vpn_profile::VpnProfile;

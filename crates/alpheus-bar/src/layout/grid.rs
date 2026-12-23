@@ -21,7 +21,7 @@ pub type Grid = alpheus_surface::grid::Grid<Target>;
 mod tests {
     use super::*;
     use crate::layout::zone::Zone;
-    use alpheus_config::config::ModuleId;
+    use alpheus_config::bar::module_id::ModuleId;
     use alpheus_sources::session::tray::item_key::ItemKey;
 
     #[test]

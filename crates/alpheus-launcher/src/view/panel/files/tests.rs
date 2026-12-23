@@ -6,7 +6,7 @@ use crate::matching::Mode;
 use crate::view::tests::{NOW, assert_no_raw_hostile_characters, draw_in, snapshot_with_shapes, tool_text};
 use crate::view::{BoxLayout, fit, launcher_layout};
 use alpheus_base::clock::LocalTime;
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::history::History;
 use alpheus_surface::keys::Key;
 

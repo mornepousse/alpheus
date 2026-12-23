@@ -342,7 +342,7 @@ impl App {
 pub(crate) mod tests {
     use super::*;
     use alpheus_bar::state::{bar::Bar, msg::Msg};
-    use alpheus_config::config::BarConfig;
+    use alpheus_config::bar::bar_config::BarConfig;
     use alpheus_quick::panel::focus::Focus;
     use alpheus_sources::bluetooth::act::agent_id::AgentId;
     use alpheus_sources::bluetooth::{bt_adapter::BtAdapter, bt_entry::BtEntry, bt_kind::BtKind, bt_state::BtState, bt_view::BtView};

@@ -2,7 +2,7 @@
 
 use crate::state::modules::ModuleSpec;
 use crate::state::modules::table::MODULES;
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 
 /// `ModuleId::spec`: the id is the config tree's type, the table is here, so the lookup is this
 /// trait's.

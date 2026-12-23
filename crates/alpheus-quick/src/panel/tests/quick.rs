@@ -37,9 +37,9 @@ use alpheus_bar::state::feed::Feed;
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_common::backends::Volume;
 use alpheus_common::launcher_ipc::CenterAsk;
-use alpheus_config::config::Toggle;
-use alpheus_config::config::ToggleConfig;
-use alpheus_config::config::{ModuleId, QuickConfig};
+use alpheus_config::panels::toggle::Toggle;
+use alpheus_config::panels::toggle_config::ToggleConfig;
+use alpheus_config::{bar::module_id::ModuleId, panels::quick_config::QuickConfig};
 use alpheus_sources::backlight::Reread;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::wifi::access_point::AccessPoint;
@@ -1409,7 +1409,7 @@ fn without_the_gamma_global_and_without_a_command_the_row_is_absent() {
 
 #[test]
 fn live_asks_for_the_login_row_and_the_check_by_the_network_state() {
-    use alpheus_config::config::BarConfig;
+    use alpheus_config::bar::bar_config::BarConfig;
 
     use alpheus_sources::network::link::Link;
     use alpheus_sources::network::net_state::NetState;

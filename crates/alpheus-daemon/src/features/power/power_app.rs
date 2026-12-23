@@ -10,7 +10,7 @@ use crate::features::power::app::pointer;
 use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::log::write as log;
-use alpheus_config::config::BarConfig;
+use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_popups::power::{Power, PowerAction, countdown_log};
 use alpheus_surface::deadline::DeadlineTimer;
 use alpheus_surface::keys::Key;
@@ -165,8 +165,13 @@ mod tests {
 
     #[test]
     fn a_menu_with_no_row_does_not_open() {
-        let quick =
-            alpheus_config::config::QuickConfig { lock: vec![], logout: vec![], reboot: vec![], poweroff: vec![], ..Default::default() };
+        let quick = alpheus_config::panels::quick_config::QuickConfig {
+            lock: vec![],
+            logout: vec![],
+            reboot: vec![],
+            poweroff: vec![],
+            ..Default::default()
+        };
         let mut p = PowerApp::new();
         assert!(p.open(&BarConfig { quick, ..BarConfig::default() }).is_none());
         assert!(p.rows().is_none());

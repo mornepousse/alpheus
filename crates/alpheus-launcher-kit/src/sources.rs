@@ -7,7 +7,7 @@
 
 use alpheus_base::text::invisible;
 use alpheus_common::exec::{CaptureEnd, CaptureLimits, ExecError, Executor};
-use alpheus_config::launcher::{LINE_MAX, LINE_PLACEHOLDER, SourceConfig};
+use alpheus_config::launcher::source_config::{LINE_MAX, LINE_PLACEHOLDER, SourceConfig};
 use std::collections::HashSet;
 use std::time::Duration;
 

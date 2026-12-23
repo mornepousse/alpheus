@@ -5,7 +5,7 @@ use super::super::*;
 use crate::layout::grid::Style;
 use alpheus_common::theme::Hues;
 use alpheus_common::theme::settings::ModuleColors;
-use alpheus_config::config::DEFAULT_HEIGHT;
+use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
 pub(super) fn fonts() -> Fonts {
     let (p, w) = Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT)
@@ -89,7 +89,7 @@ pub(super) fn text_row(columns: u16, text: &str) -> Grid {
 /// The layout tests' bar (launcher, workspaces, title, clock), hues on.
 pub(super) fn fixture_bar() -> crate::state::bar::Bar {
     use crate::state::{bar::Bar, msg::Msg};
-    let mut b = Bar::new(alpheus_config::config::BarConfig::default());
+    let mut b = Bar::new(alpheus_config::bar::bar_config::BarConfig::default());
     b.apply(Msg::Compositor(Some(alpheus_compositor::state::example::example())));
     b.apply(Msg::Clock(alpheus_base::clock::LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 }));
     b.module_colors = ModuleColors::Full;

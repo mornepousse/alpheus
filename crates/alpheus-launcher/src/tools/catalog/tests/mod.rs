@@ -1,6 +1,6 @@
 use super::*;
 use alpheus_common::launcher_ipc::{CaptureVerb, PopupVerb};
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 
 fn tools(text: &str) -> ToolsConfig {
     LauncherConfig::from_text(text).unwrap().tools

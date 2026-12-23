@@ -1,5 +1,5 @@
 use super::*;
-use alpheus_config::config::BarConfig;
+use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_sources::network::link::Link;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::network::reach::Reach;

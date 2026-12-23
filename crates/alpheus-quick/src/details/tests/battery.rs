@@ -10,7 +10,7 @@ use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_common::wire::battery::{BatteryBody, BatteryInfo};
-use alpheus_config::config::QuickConfig;
+use alpheus_config::panels::quick_config::QuickConfig;
 use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::{Battery, Charge, ChargeLimit, PowerState};

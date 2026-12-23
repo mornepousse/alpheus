@@ -10,7 +10,7 @@ use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
 use alpheus_common::path_dirs::path_dirs;
 use alpheus_common::scope::{has_program, is_executable_file};
-use alpheus_config::launcher::SourceConfig;
+use alpheus_config::launcher::source_config::SourceConfig;
 use std::collections::HashSet;
 use std::ffi::OsString;
 use std::fs::{self, File};

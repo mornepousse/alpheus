@@ -9,7 +9,7 @@
 use super::Out;
 use alpheus_bar::state::capture_view::CaptureView;
 use alpheus_bar::state::msg::Msg;
-use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_status::privacy::{Privacy, RenderPopup as _};
 use alpheus_surface::deadline::DeadlineTimer;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;

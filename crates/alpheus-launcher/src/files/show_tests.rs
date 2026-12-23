@@ -4,7 +4,7 @@
 use super::show::*;
 use crate::testing::file;
 use alpheus_common::scope::{SYSTEMD_RUN, Spawner};
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 
 fn config() -> LauncherConfig {
     LauncherConfig::from_text("open = [\"xdg-open\"]").unwrap()

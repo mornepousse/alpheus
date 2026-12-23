@@ -7,7 +7,7 @@ use crate::state::modules::table::MODULES;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::backends::Volume;
 use alpheus_compositor::state::{compositor_state::CompositorState, window::Window};
-use alpheus_config::config::{BarConfig, ModuleId, ResourceItem};
+use alpheus_config::{bar::bar_config::BarConfig, bar::module_id::ModuleId, modules::resources::resource_item::ResourceItem};
 use alpheus_sources::bluetooth::bt_device::BtDevice;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::link::Link;
@@ -244,7 +244,7 @@ fn the_volume_tooltip_names_its_clicks() {
 
 #[test]
 fn a_binding_changes_the_legend() {
-    use alpheus_config::config::{Binding, ButtonBindings, Verb};
+    use alpheus_config::commands::{binding::Binding, button_bindings::ButtonBindings, verb::Verb};
     let mut b = bar();
     ready_volume(&mut b, 40);
     let buttons = ButtonBindings {

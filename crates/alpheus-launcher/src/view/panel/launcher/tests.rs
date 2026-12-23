@@ -11,7 +11,7 @@ use crate::view::{BoxLayout, Click, GlyphCheck, SEARCH_ICON, fit, hit, launcher_
 use alpheus_bar::widgets::boxed::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;
 use alpheus_compositor::state::toplevel::Toplevel;
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::clipboard::history::ClipRow;
 use alpheus_launcher_kit::desktop::DesktopAction;
 use alpheus_launcher_kit::history::History;

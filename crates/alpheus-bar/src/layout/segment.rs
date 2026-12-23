@@ -5,7 +5,7 @@ use crate::layout::piece::Piece;
 use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::modules::row::ModuleRow as _;
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 
 /// Minimum title width before it disappears.
 const MIN_TITLE: u16 = 8;

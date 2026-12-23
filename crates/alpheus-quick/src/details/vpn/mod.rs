@@ -13,7 +13,7 @@ use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::confirm;
 use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
-use alpheus_config::config::QuickConfig;
+use alpheus_config::panels::quick_config::QuickConfig;
 use alpheus_sources::network::vpn::vpn_kind::VpnKind;
 use alpheus_sources::network::vpn::vpn_profile::VpnProfile;
 use alpheus_sources::network::vpn::vpn_scope::VpnScope;

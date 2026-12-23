@@ -51,9 +51,11 @@ use alpheus_common::exec::{Executor, SystemExecutor};
 use alpheus_common::launcher_ipc;
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, ThemeSource, effective_mode, resolve_dir};
-use alpheus_config::config::Needs;
-use alpheus_config::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
+use alpheus_config::bar::needs::Needs;
 use alpheus_config::wallpaper::WallpaperConfig;
+use alpheus_config::{
+    bar::bar_config::BarConfig, bar::module_id::ModuleId, modules::resources::ResourcesConfig, notify::osd_config::OsdConfig,
+};
 use alpheus_launcher::tools::{Counts, StateJob};
 use alpheus_launcher_kit::scan::Catalog;
 use alpheus_launcher_kit::sources::Entries;
@@ -142,8 +144,10 @@ pub enum Mail {
 /// start, and bar.toml's own warning again apart (said in a bubble, `features::config_errors`).
 pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig, Option<String>) {
     let (mut config, warning) = BarConfig::load(&directory.join("bar.toml"));
-    let (launcher, launcher_warning, _) =
-        alpheus_config::launcher::LauncherConfig::load_over(&alpheus_config::launcher::config_path(directory), &toml::Table::new());
+    let (launcher, launcher_warning, _) = alpheus_config::launcher::launcher_config::LauncherConfig::load_over(
+        &alpheus_config::launcher::launcher_config::config_path(directory),
+        &toml::Table::new(),
+    );
     let mut warnings: Vec<String> = warning.iter().cloned().chain(launcher_warning).collect();
     warnings.extend(resolve_shield(&mut config.shield, directory).into_iter().chain(std::mem::take(&mut config.notes)));
     (config, warnings, launcher.wallpaper, warning)
@@ -156,8 +160,8 @@ fn wallpaper_over_saved(directory: &Path, settings: &crate::features::settings::
     if settings.saved.launcher.is_empty() {
         return plain;
     }
-    let path = alpheus_config::launcher::config_path(directory);
-    let (launcher, _, stale) = alpheus_config::launcher::LauncherConfig::load_over(&path, &settings.saved.launcher);
+    let path = alpheus_config::launcher::launcher_config::config_path(directory);
+    let (launcher, _, stale) = alpheus_config::launcher::launcher_config::LauncherConfig::load_over(&path, &settings.saved.launcher);
     for s in &stale {
         log(&format!("settings: a saved setting was not applied: {}", s.key));
     }

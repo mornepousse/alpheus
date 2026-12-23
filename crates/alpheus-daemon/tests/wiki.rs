@@ -2,8 +2,8 @@
 
 use alpheus_common::config::Config;
 use alpheus_common::theme::settings::parse_settings;
-use alpheus_config::config::BarConfig;
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::bar::bar_config::BarConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 use std::path::{Path, PathBuf};
 
 const KINDS: [&str; 4] = ["bar", "launcher", "theme", "config"];

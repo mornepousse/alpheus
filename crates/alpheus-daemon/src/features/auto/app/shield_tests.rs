@@ -9,7 +9,7 @@ use crate::startup::route::ask_shield;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, Captured};
 use alpheus_common::temp_path::TempPath;
-use alpheus_config::config::ShieldConfig;
+use alpheus_config::commands::shield_config::ShieldConfig;
 use alpheus_shield::shield::run::run_job;
 use alpheus_shield::shield::{Edge, Finish, ShieldMail, read_flag};
 use alpheus_sources_dbus::dbus::Uplink;
@@ -42,7 +42,7 @@ fn rig(name: &str) -> Rig {
         ..Default::default()
     };
     let mut config = BarConfig::default();
-    config.auto.shield = Some(alpheus_config::config::ShieldAuto::default());
+    config.auto.shield = Some(alpheus_config::commands::shield_auto::ShieldAuto::default());
     let mut shield = ShieldApp::new(&shield_config).expect("configured");
     shield.model.observe(read_flag(shield.flag()));
     let exec = FakeExecutor::new();
@@ -201,6 +201,6 @@ fn nothing_is_judged_without_the_key() {
 fn with_the_key_the_machine_listens() {
     let mut config = BarConfig::default();
     assert!(AutoApp::new(&config).idle());
-    config.auto.shield = Some(alpheus_config::config::ShieldAuto::default());
+    config.auto.shield = Some(alpheus_config::commands::shield_auto::ShieldAuto::default());
     assert!(!AutoApp::new(&config).idle(), "an uplink message must reach the machine");
 }

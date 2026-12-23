@@ -6,7 +6,7 @@ use crate::layout::segment::Segment;
 use crate::layout::target::Target;
 use crate::state::feed::Feed;
 use alpheus_compositor::state::{compositor_state::CompositorState, workspace::Workspace};
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 
 /// Beyond this, a workspace's windows are summarized by "+" (the cut-off's reason is not recorded).
 const MAX_DOTS: u16 = 4;

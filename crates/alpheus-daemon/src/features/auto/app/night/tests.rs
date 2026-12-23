@@ -1,5 +1,5 @@
 use super::*;
-use alpheus_config::config::Place;
+use alpheus_config::commands::place::Place;
 
 fn plan() -> NightPlan {
     NightPlan::new(NightLightConfig { place: Place::Hours { from: 1260, to: 420 }, temperature: 4000 })

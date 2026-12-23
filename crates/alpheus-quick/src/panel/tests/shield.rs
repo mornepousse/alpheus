@@ -10,7 +10,7 @@ use crate::panel::quick::*;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::target::Target;
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::ShieldAsk;
 use std::time::{Duration, Instant};

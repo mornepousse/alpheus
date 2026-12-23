@@ -19,7 +19,9 @@
 use alpheus_bar::layout::grid::text_width;
 #[cfg(test)]
 use alpheus_bar::layout::icons;
-use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUrgency};
+use alpheus_config::notify::{
+    notifications_config::NotificationsConfig, notify_rule::NotifyRule, rule_action::RuleAction, rule_urgency::RuleUrgency,
+};
 use alpheus_sources::session::centre::Centre;
 use alpheus_sources::session::wire::Wire;
 use std::collections::VecDeque;

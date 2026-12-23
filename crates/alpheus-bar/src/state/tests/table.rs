@@ -2,7 +2,7 @@
 
 use super::super::modules::row::ModuleRow as _;
 use super::super::modules::table::MODULES;
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 
 #[test]
 fn all_follows_the_table_row_by_row() {

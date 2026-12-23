@@ -1,5 +1,5 @@
 use super::*;
-use alpheus_config::launcher::SourceConfig;
+use alpheus_config::launcher::source_config::SourceConfig;
 use alpheus_launcher_kit::desktop::{DesktopAction, DesktopEntry};
 use alpheus_launcher_kit::sources::SourceEntry;
 use std::path::PathBuf;

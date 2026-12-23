@@ -2,7 +2,7 @@
 //! on a fake history and a fake player. No bus and no daemon.
 
 use super::*;
-use alpheus_config::config::NotificationsConfig;
+use alpheus_config::notify::notifications_config::NotificationsConfig;
 use alpheus_sources::session::players::position_sync::PositionSync;
 use alpheus_sources::session::value::Value;
 use alpheus_vocab::vocab::{Action, Control, Incoming, Urgency};

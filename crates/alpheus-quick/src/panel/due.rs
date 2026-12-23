@@ -5,7 +5,7 @@
 
 use crate::details::bt::order::BtOrder;
 use crate::panel::quick_action::QuickAction;
-use alpheus_config::config::Toggle;
+use alpheus_config::panels::toggle::Toggle;
 
 /// went, a slider back on the level read), and the slider levels that waited for their window.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

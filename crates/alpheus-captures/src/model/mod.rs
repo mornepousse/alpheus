@@ -132,7 +132,7 @@ pub struct Tools {
 }
 
 /// Which external tools `config` names.
-pub fn tools_named(config: &alpheus_config::config::CapturesConfig) -> Tools {
+pub fn tools_named(config: &alpheus_config::commands::captures_config::CapturesConfig) -> Tools {
     Tools { annotate: !config.annotate.is_empty(), ocr: !config.ocr.is_empty(), record: !config.record.is_empty() }
 }
 

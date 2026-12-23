@@ -11,7 +11,7 @@ use alpheus_common::config::terminals::TermColors;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::scope::spawner;
-use alpheus_config::launcher::{LauncherConfig, config_path};
+use alpheus_config::launcher::launcher_config::{LauncherConfig, config_path};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction};
 

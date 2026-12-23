@@ -14,7 +14,7 @@ use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::clock::LocalTime;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
-use alpheus_config::config::ResourcesConfig;
+use alpheus_config::modules::resources::ResourcesConfig;
 use alpheus_popups::resources::{ResourcesAction, ResourcesPopup};
 use alpheus_sources::resources::readings::Resources;
 use alpheus_sources::resources::sample::Sample;

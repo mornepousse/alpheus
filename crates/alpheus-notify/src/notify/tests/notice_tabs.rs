@@ -6,7 +6,7 @@ use crate::notify::bubbles::click_action;
 use crate::notify::{Center, CloseReason};
 use alpheus_bar::input::actions::Action;
 use alpheus_common::launcher_ipc::CenterAsk;
-use alpheus_config::config::NotificationsConfig;
+use alpheus_config::notify::notifications_config::NotificationsConfig;
 use std::time::Instant;
 
 fn center() -> Center {

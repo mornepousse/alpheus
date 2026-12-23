@@ -5,7 +5,7 @@ use super::tests::{PINNED, TOOLS_CFG, every_builtin, launcher, panel_box, render
 use super::*;
 use alpheus_bar::widgets::boxed::Edge;
 use alpheus_common::theme::{Rgb, Roles};
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 
 /// `l` drawn in `b` and painted at `scale` with `roles`, in a surface sized as the host
 /// sizes it (`view::box_frame`, `view::layout_size`): the pixels (r, g, b), the width, the
@@ -30,7 +30,7 @@ pub(super) fn painted_with(
     roles: &Roles,
     text: bool,
 ) -> (Vec<Rgb>, u32, u32, alpheus_paint::frame::Frame) {
-    use alpheus_config::config::DEFAULT_HEIGHT;
+    use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
     use crate::view::{box_frame, layout_size};
     use alpheus_surface::paint::GridPaint;
@@ -62,7 +62,7 @@ pub(super) fn painted_with(
 /// not to letters (the project's rule: the same visual margin on every side).
 #[test]
 fn the_panel_s_content_is_as_far_from_the_frame_on_every_side() {
-    use alpheus_config::config::{DEFAULT_HEIGHT, FontConfig};
+    use alpheus_config::bar::bar_config::{DEFAULT_HEIGHT, FontConfig};
     let (mut fonts, _) = alpheus_paint::fonts::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     let roles = Roles::default();
     let (bg, line) = (roles.popup_bg, roles.border_over(roles.popup_bg));
@@ -90,7 +90,7 @@ fn the_panel_s_content_is_as_far_from_the_frame_on_every_side() {
 /// the frame the box was sized with is the one it is painted and hit with after `/`.
 #[test]
 fn every_launcher_box_measures_its_frame_to_shapes() {
-    use alpheus_config::config::{DEFAULT_HEIGHT, FontConfig};
+    use alpheus_config::bar::bar_config::{DEFAULT_HEIGHT, FontConfig};
 
     use crate::view::box_frame;
     let (mut fonts, _) = alpheus_paint::fonts::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
