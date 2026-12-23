@@ -256,9 +256,9 @@ modules and the walk through one event are in [`docs/ARCHITECTURE.md`](../ARCHIT
 - `state.rs`: the bar's pure state — what the sources have said, and nothing else.
 - `state/modules/table.rs`: every per-module fact, one row per module (its block, its hue, the control center tab
   of its click, its segment function, its popup, and the sources it needs).
-- `layout/segments.rs`: the segments of the system modules, each returning nothing when it has nothing to
+- `layout/segments/`: the segments of the system modules, each returning nothing when it has nothing to
   show. The whole segment is one click zone, except the tray's, which has one per icon.
-- `layout.rs`: from the state to a screen's grid — the segments laid out left to right in the
+- `layout/bar.rs`: from the state to a screen's grid — the segments laid out left to right in the
   configured order, the elastic window module, the narrow-screen removal order, and the blocks of the
   block styles. A segment with no click zone of its own (the window, the clock without the calendar)
   gets a `Passive` one when a button of its module is bound, or when the module has a tooltip and

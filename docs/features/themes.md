@@ -361,7 +361,7 @@ In the daemon:
   silhouettes of the split shapes, the band surfaces (ghost, gradient, stripe, fade, raised) and
   the decorations of the band styles (capsules, rails, wells, chips, dots, brackets, dividers).
   Nothing in them allocates per paint; the corner masks are cached and bounded.
-- `layout.rs`: the notch's centred clock (`lay_out_notch`).
+- `layout/bar.rs`: the notch's centred clock (`lay_out_notch`).
 
 ## Rules it keeps
 
@@ -384,7 +384,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   presets stay read-only data.
 - `the_theme_and_camera_watches_only_read` (`tests/guardrails.rs`): `watch/mod.rs` and `inotify.rs` never
   write, create or remove a file, and no other file of the daemon names inotify.
-- **The styles** (`paint/*_tests.rs`, `theme/settings/tests.rs`, `placement.rs`, `layout/tests/layout.rs`,
+- **The styles** (`paint/*_tests.rs`, `theme/settings/tests.rs`, `placement.rs`, `layout/tests/bar.rs`,
   `background.rs`): the tests walk `BarStyle::ALL`, so a new style is covered by them without a line
   of its own.
   - `every_style_is_read_and_flat_is_the_default`, `translucent_is_no_longer_a_name`,

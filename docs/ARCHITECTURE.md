@@ -720,7 +720,7 @@ The order is state, then grid, then painter, and only the last one knows pixels.
    `dirty` flag. `main_loop` calls `after_dispatch` once after each dispatch; it redraws if the
    flag was raised, so a burst of messages paints once (`a_burst_of_messages_redraws_only_once`).
 3. **Grid.** `App::draw` (`wayland/surfaces.rs`) asks `Bar::grid`
-   (`crates/alpheus-bar/src/layout/mod.rs`): each module's row of `MODULES` produces a
+   (`crates/alpheus-bar/src/layout/bar.rs`): each module's row of `MODULES` produces a
    [segment](GLOSSARY.md#segment), and the layout writes a `Grid` of cells, click zones and
    [blocks](GLOSSARY.md#block). The grid is the tested object. A grid equal to the last one drawn
    on that output stops here.

@@ -16,7 +16,7 @@ each term at its first use here) and [`tour.md`](tour.md) for how a message reac
 | the pure model | `crates/alpheus-timer/src/model/mod.rs` |
 | the popup's content | `crates/alpheus-timer/src/model/popup/mod.rs` |
 | the model's tests | `crates/alpheus-timer/src/model/tests.rs` |
-| the chip in the bar | `crates/alpheus-bar/src/layout/segments.rs` (`timer`) |
+| the chip in the bar | `crates/alpheus-bar/src/layout/segments/mod.rs` (`timer`) |
 | the configuration | `crates/alpheus-config/src/config/timer.rs` |
 | the glue | `crates/alpheus-daemon/src/features/timer/app/mod.rs` |
 
@@ -77,11 +77,11 @@ fail for the right reason.
 ## 2. `Msg` and the `Bar` field
 
 A module whose bar text lives in `state::bar::Bar` adds a `Msg` variant (`crates/alpheus-bar/src/state/msg.rs`, `enum Msg`) and an
-arm in `Bar::apply` returning whether the display changed, **even when no source thread feeds it**:
+arm in `Bar::apply` (`crates/alpheus-bar/src/state/bar.rs`) returning whether the display changed, **even when no source thread feeds it**:
 the timer sends `Msg::Timer` itself, from `timer_chip` in its glue. The timer's variant is
 `Msg::Timer(Option<TimerChip>)` with `Msg::Timer(chip) => set_if_changed(&mut self.timer, chip)`,
 and the latest value is kept in a `Bar` field (`pub timer: Option<TimerChip>`). The test
-`a_timer_message_redraws_only_on_change` is in that file.
+`a_timer_message_redraws_only_on_change` is in `crates/alpheus-bar/src/state/tests/bar.rs`.
 
 ## 3. Name it: `ModuleId`, `GroupKind`, its row, its place
 
@@ -114,15 +114,15 @@ The variant is in `alpheus-config`, the block in `alpheus-surface`, the row and 
   source thread or connection adds a flag, its reader goes in `alpheus-sources` (or
   `alpheus-sources-dbus` for the system bus), and `start_sources` or `start_modules` in
   `crates/alpheus-daemon/src/startup/mod.rs` starts it when the flag is set.
-- **A narrow bar.** `REMOVAL` in `crates/alpheus-bar/src/layout/mod.rs` lists the order in which modules disappear when
+- **A narrow bar.** `REMOVAL` in `crates/alpheus-bar/src/layout/bar.rs` lists the order in which modules disappear when
   space runs short; the timer is there (after `Launcher`, before `Failed`), pinned by
-  `the_timer_is_a_block_of_its_own_before_the_clock` (`crates/alpheus-bar/src/layout/tests/layout.rs`). A module missing from
+  `the_timer_is_a_block_of_its_own_before_the_clock` (`crates/alpheus-bar/src/layout/tests/bar.rs`). A module missing from
   `REMOVAL` is never dropped, like the clock.
 
 ## 4. The segment
 
 The segment is what the module draws in the bar: `segments::timer(chip, module_colors)` in
-`crates/alpheus-bar/src/layout/segments.rs` returns a `Segment` of styled pieces (the glyph, the text), using
+`crates/alpheus-bar/src/layout/segments/mod.rs` returns a `Segment` of styled pieces (the glyph, the text), using
 `module_segment(ModuleId::Timer, pieces)` so that it has one click zone aimed at
 `Target::Module(ModuleId::Timer)`. Colours come from the `Style` helpers and the hue (`icon_style`,
 `text_style`): states win over hues (dim when paused, warning when `done`). The tests are in
@@ -341,8 +341,8 @@ anything.
 | `ModuleId` variant, `ALL` | `crates/alpheus-config/src/config/module.rs` | `the_timer_module_sits_just_before_the_clock` |
 | `GroupKind` | `crates/alpheus-surface/src/grid/mod.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
 | row in `MODULES`, `Needs`, `tab` | `crates/alpheus-bar/src/state/modules/table.rs` | `one_row_per_module_in_variant_order`, `names_are_the_bar_toml_spelling` |
-| `REMOVAL` | `crates/alpheus-bar/src/layout/mod.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
-| segment | `crates/alpheus-bar/src/layout/segments.rs` (`timer`) | `crates/alpheus-bar/src/layout/tests/segments.rs` |
+| `REMOVAL` | `crates/alpheus-bar/src/layout/bar.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
+| segment | `crates/alpheus-bar/src/layout/segments/mod.rs` (`timer`) | `crates/alpheus-bar/src/layout/tests/segments.rs` |
 | config keys | `crates/alpheus-config/src/config/timer.rs` (`TimerConfig`) | `timer_defaults_and_bounds` |
 | glue, its `App` field | `crates/alpheus-daemon/src/features/timer/app/mod.rs`, `crates/alpheus-daemon/src/wayland/mod.rs` | `crates/alpheus-daemon/src/features/timer/app/tests.rs` |
 | clock tick, start | `crates/alpheus-daemon/src/features/timer/app/mod.rs` (`timer_check_clock`, `timer_load`) | `the_timer_is_wired_through_one_path` |

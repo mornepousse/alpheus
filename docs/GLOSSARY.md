@@ -210,7 +210,7 @@ at start does not run a hook; only later changes (edges) do.
 
 ### Segment
 
-What one module contributes to a bar: a `Segment` in `layout.rs` (pieces of text with styles and
+What one module contributes to a bar: a `Segment` in `layout/segment.rs` (pieces of text with styles and
 click targets). `layout` places the segments left to right; a module with nothing to show returns
 none.
 

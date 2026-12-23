@@ -172,7 +172,7 @@ each bar surface (one per output).
 ## 9. From state to a grid
 
 `App::draw` (`wayland/surfaces.rs`) asks the pure side for what to show: `Bar::grid`
-(`crates/alpheus-bar/src/layout/mod.rs`).
+(`crates/alpheus-bar/src/layout/bar.rs`).
 
 1. For each module in `config.modules`, `segment` calls the module's row of `MODULES`
    (`crates/alpheus-bar/src/state/modules/table.rs`). The battery's row has `segment: Some(|bar, _|
@@ -223,7 +223,7 @@ woke, and `0` is the number of wake-ups until the next event.
 | alerts | `features/battery/app/mod.rs`: `BatteryApp::on_reading`; `crates/alpheus-status/src/battery/mod.rs`: `BatteryAlerts::feed` | one per threshold, an `Out::Notice` the root posts |
 | state | `startup/feed.rs`: `on_message`, `dispatch_msg`; `crates/alpheus-bar/src/state/bar.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
 | redraw | `startup/feed.rs`: `after_dispatch`; `wayland/mod.rs`: `redraw_all`; `wayland/surfaces.rs`: `draw` | once per loop pass |
-| segment, grid | `crates/alpheus-bar/src/state/modules/table.rs` row; `crates/alpheus-bar/src/layout/battery.rs`: `chip`; `crates/alpheus-bar/src/layout/mod.rs`: `Bar::grid` | cells and zones |
+| segment, grid | `crates/alpheus-bar/src/state/modules/table.rs` row; `crates/alpheus-bar/src/layout/battery.rs`: `chip`; `crates/alpheus-bar/src/layout/bar.rs`: `Bar::grid` | cells and zones |
 | paint, commit | `crates/alpheus-bar/src/paint/mod.rs`: `Fonts::paint_bar`; `wayland/surfaces.rs`: `draw` | pixels, `attach_to`, `commit` |
 
 ## Where this is tested

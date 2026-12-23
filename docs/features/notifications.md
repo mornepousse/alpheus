@@ -150,7 +150,7 @@ glue, the server and the surfaces are `crates/alpheus-daemon/src/features/notify
   whole with the last, so nothing of it stays resident.
 - `panel.rs` and `panel_app.rs`: the panel's pure rows, selection and keys, and its wiring.
 - Elsewhere: `session_bus/notifications/mod.rs` (the server's D-Bus side), `session_bus/codec/mod.rs` (decoding
-  the calls and calling the cleaners), `state_file.rs` (the do-not-disturb file), `layout/segments.rs` (the
+  the calls and calling the cleaners), `state_file.rs` (the do-not-disturb file), `layout/segments/mod.rs` (the
   bell), `crates/alpheus-quick/src/model/dnd.rs` (the duration detail), `features/notify/service/` (`NotifyService`, the one door a notice goes
   through to the server), `startup/mod.rs` (the clock tick that re-checks a timed end).
 

@@ -1633,7 +1633,7 @@ bar wrote before styles existed, so a user who sets nothing sees no change, and 
 only a branch. The layout makes one block per group of modules (workspaces, title, status, resources,
 tray, clock, launcher); `flat` keeps its separators and the block styles drop them (`underline` has since moved to the block layout, with no dots). Under `module_colors = "pills"`, `flat` and `underline` behave like `full`.
 
-Date: 2026-10-08 · Source: tests `paint_bar_under_flat_is_paint_to_the_byte` (`paint/tests/painter.rs`), `every_style_is_read_and_flat_is_the_default` (`theme/settings/tests.rs`), `block_styles_drop_the_separators_and_pad_each_block`, `flat_records_no_group` and `flat_separates_with_a_dim_dot` and `underline_lays_out_like_the_block_styles_without_dots` (`layout/tests/layout.rs`) and `pills_paint_nothing_extra_under_flat_and_underline` (`paint/tests/bar_shapes.rs`)
+Date: 2026-10-08 · Source: tests `paint_bar_under_flat_is_paint_to_the_byte` (`paint/tests/painter.rs`), `every_style_is_read_and_flat_is_the_default` (`theme/settings/tests.rs`), `block_styles_drop_the_separators_and_pad_each_block`, `flat_records_no_group` and `flat_separates_with_a_dim_dot` and `underline_lays_out_like_the_block_styles_without_dots` (`layout/tests/bar.rs`) and `pills_paint_nothing_extra_under_flat_and_underline` (`paint/tests/bar_shapes.rs`)
 
 ### A restyle that moves the bar waits for the compositor's configure
 
