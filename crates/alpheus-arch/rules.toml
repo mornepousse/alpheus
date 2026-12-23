@@ -206,7 +206,8 @@ pins = [
 id = "R-24"
 text = "Wheel semantics: a half notch never carries into a popup (bar I9)"
 pins = [
-    "suite:crates/alpheus-bar/src/input/tests/actions.rs",
+    "suite:crates/alpheus-bar/src/input/tests/wheel.rs",
+    "suite:crates/alpheus-bar/src/input/tests/button.rs",
     "test:crates/alpheus-arch/tests/it/rules/text.rs::a_half_notch_never_carries_into_a_popup",
 ]
 

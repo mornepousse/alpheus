@@ -1,6 +1,26 @@
 # The bar's tree by role (2026-12-23): alpheus-bar's nineteen flat modules went under six role folders (state, layout,
 # input, paint, widgets, launch) and each role's tests under its tests/ folder. Pure moves: a test's body changed only
 # where it names a path. A map is undone from its top: a file's own lines are written above the crate's.
+# One type per file (2026-12-23): `input/actions.rs` became `input/button.rs` (`Button`, `PopupPointer`),
+# `input/wheel.rs` (`Wheel`, the tray gestures) and `input/actions/` (`mod.rs`, `bound.rs`, `run.rs`); the question of
+# `launch/session.rs` (`CONFIRM`, `CONFIRM_AFTER`, `Activation`, `activate`, `ask`, `expire`) became `launch/confirm.rs`.
+# Pure moves, no re-export: a test's body changed only where it names one of these paths. These lines are above the
+# first move's because they are undone first.
+[crates/alpheus-bar/src/input/tests/tooltips.rs]
+use crate::input::actions::{self, Button}; => use crate::input::actions; use crate::input::button::Button;
+actions::toggles_dnd( => actions::bound::toggles_dnd(
+actions::opens_tools( => actions::bound::opens_tools(
+actions::timer_middle( => actions::bound::timer_middle(
+actions::media_control( => actions::bound::media_control(
+[crates/alpheus-quick/src/model/bt/tests.rs crates/alpheus-launcher/src/tools/nav/tests/mod.rs crates/alpheus-daemon/tests/guardrails.rs]
+session::expire( => confirm::expire(
+session::CONFIRM => confirm::CONFIRM
+# The guard of the quick panel's panics lists the file the question went to, beside the one it left.
+[crates/alpheus-daemon/tests/guardrails_quick_panic.rs]
+"alpheus-bar/launch/session.rs", => "alpheus-bar/launch/session.rs", "alpheus-bar/launch/confirm.rs",
+[]
+alpheus_bar::input::actions::Button => alpheus_bar::input::button::Button
+alpheus_bar::input::actions::PopupPointer => alpheus_bar::input::button::PopupPointer
 # The tests of the segments were a child of the module they test and named its functions `super::volume(..)`; they
 # are now `layout/tests/segments.rs`, a sibling of it.
 [crates/alpheus-bar/src/layout/tests/segments.rs]
