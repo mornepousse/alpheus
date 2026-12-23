@@ -24,6 +24,17 @@ pub fn files_under(dir: &Path) -> Vec<(PathBuf, String)> {
         .collect()
 }
 
+/// Whether a file under a crate's `src/` is test code by its place: a `tests.rs`, or any file under
+/// a folder named `tests` (the judge's `every_tests_folder_is_declared_under_cfg_test` keeps
+/// production code out of such a folder). Only the path below the last `src` is read.
+#[allow(dead_code)]
+pub fn is_test_file(path: &Path) -> bool {
+    let parts: Vec<_> = path.components().map(|c| c.as_os_str()).collect();
+    let below = parts.iter().rposition(|c| *c == "src").map_or(&parts[..], |at| &parts[at + 1..]);
+    let Some((name, folders)) = below.split_last() else { return false };
+    *name == "tests.rs" || folders.iter().any(|c| *c == "tests")
+}
+
 /// The crates that took modules of the daemon (`alpheus-base`: `log`, `sys`, `clock`, `text`,
 /// `nonblocking`, `inotify`, `state_file`; `alpheus-config`: the config tree and the wallpaper, tools
 /// and launcher configs; `alpheus-vocab`: the words shared with the other crates; `alpheus-compositor`: the normalised model,

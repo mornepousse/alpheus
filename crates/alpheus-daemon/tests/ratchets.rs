@@ -374,8 +374,7 @@ fn production_files(only: Option<&str>) -> Vec<(String, String)> {
     let declared: Vec<String> = files.iter().flat_map(|(rel, text)| declared_test_modules(rel, text)).collect();
     let is_test = |rel: &str| {
         let no_ext = rel.strip_suffix(".rs").unwrap_or(rel);
-        rel.ends_with("/tests.rs")
-            || rel.contains("/tests/")
+        files::is_test_file(Path::new(rel))
             || declared.iter().any(|d| no_ext == d || no_ext == format!("{d}/mod") || rel.starts_with(&format!("{d}/")))
     };
     files.retain(|(rel, _)| !is_test(rel));

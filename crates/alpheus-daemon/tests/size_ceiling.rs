@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 #[path = "support/files.rs"]
 mod files;
-use files::files_under;
+use files::{files_under, is_test_file};
 
 const PRODUCTION_CEILING: usize = 800;
 const TEST_CEILING: usize = 1500;
@@ -14,7 +14,7 @@ const TEST_CEILING: usize = 1500;
 const SLACK: usize = 50;
 
 /// Production files over the ceiling, with their own ceiling (workspace-relative path, lines).
-const PRODUCTION_LISTED: &[(&str, usize)] = &[("crates/alpheus-bar/src/paint/tests/bar_shapes.rs", 902)];
+const PRODUCTION_LISTED: &[(&str, usize)] = &[];
 
 /// Test files over the ceiling (`guardrails.rs` stays whole: the one permanent exception), with their own ceiling (workspace-relative path, lines).
 const TEST_LISTED: &[(&str, usize)] = &[
@@ -41,7 +41,7 @@ fn root() -> PathBuf {
 }
 
 /// Every `.rs` file under `crates/*/src` and `crates/*/tests`, classed. A test file is any file
-/// under `tests/` or named `tests.rs` (or `tests/mod.rs`) under `src/`; the rest of `src/` is production.
+/// under `tests/`, or under `src/` one named `tests.rs` or under a `tests/` folder; the rest of `src/` is production.
 fn sources(root: &Path) -> Vec<Source> {
     let mut out = Vec::new();
     for krate in std::fs::read_dir(root.join("crates")).unwrap().flatten() {
@@ -51,7 +51,7 @@ fn sources(root: &Path) -> Vec<Source> {
                 continue;
             }
             for (path, text) in files_under(&dir) {
-                let is_test = whole_dir_is_test || path.file_name().is_some_and(|n| n == "tests.rs") || path.ends_with("tests/mod.rs");
+                let is_test = whole_dir_is_test || is_test_file(&path);
                 out.push(Source {
                     rel: path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/"),
                     class: if is_test { Class::Test } else { Class::Production },
