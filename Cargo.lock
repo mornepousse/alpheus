@@ -148,6 +148,7 @@ dependencies = [
  "alpheus-notify",
  "alpheus-paint",
  "alpheus-popups",
+ "alpheus-quick",
  "alpheus-session-bus",
  "alpheus-shield",
  "alpheus-sources",
@@ -276,6 +277,20 @@ dependencies = [
  "alpheus-surface",
  "insta",
  "libc",
+]
+
+[[package]]
+name = "alpheus-quick"
+version = "0.4.11"
+dependencies = [
+ "alpheus-bar",
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-compositor",
+ "alpheus-config",
+ "alpheus-sources",
+ "alpheus-surface",
+ "alpheus-vocab",
 ]
 
 [[package]]

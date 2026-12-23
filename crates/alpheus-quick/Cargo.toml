@@ -1,0 +1,22 @@
+[package]
+name = "alpheus-quick"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The quick settings panel's pure half: its rows, keys and drawing, the Wi-Fi, Bluetooth, VPN and Shield details and the battery panel."
+
+[dependencies]
+alpheus-bar.workspace = true
+alpheus-base.workspace = true
+alpheus-common.workspace = true
+alpheus-config.workspace = true
+alpheus-sources.workspace = true
+alpheus-surface.workspace = true
+alpheus-vocab.workspace = true
+
+[dev-dependencies]
+alpheus-compositor = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true
