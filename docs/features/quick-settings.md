@@ -375,11 +375,11 @@ The feature is split the way alpheus splits most: a pure model and pure details,
 touches the outside world, `crates/alpheus-daemon/src/features/quick/` (`app/`, `bt_app.rs`, `spawn.rs`). A bare
 name below is a file of the crate, except the wiring's `app.rs` (now `app/mod.rs`) and `bt_app.rs`.
 
-- `mod.rs`: the model. `Quick` is the open panel's state, `Live` borrows what the daemon knows and
-  `QuickAction` is what a key or a click asks of the wiring. It reads no clock (the wiring passes
+- `mod.rs`: the model. `Quick` is the open panel's state, `Live` (`live.rs`) borrows what the daemon knows and
+  `QuickAction` (`quick_action.rs`) is what a key or a click asks of the wiring. It reads no clock (the wiring passes
   `now`) and runs and starts nothing; the three files below are its `impl` and tables, split out.
-- `rows.rs`: `Row`, `Line`, and the `ROWS` table that says which rows exist and when each shows
-  (`shown`, `lines`).
+- `row.rs`, `line.rs` and `table.rs`: `Row`, `Line`, and the `ROWS` table that says which rows exist and when
+  each shows (`shown`, `lines`).
 - `keys.rs`: what a key, a click and the wheel do (`Quick::key`, `press`, `scroll`).
 - `follow.rs`: the details opening, and the states, scopes and answers the wiring hands the panel
   while one is open (`open_*`, `set_*`, `follow_*`, `bt_*`).
@@ -387,7 +387,7 @@ name below is a file of the crate, except the wiring's `app.rs` (now `app/mod.rs
 - `app.rs`: the wiring (`QuickApp` on the `App`, and the `quick_*` methods): opening, the reads,
   spawning commands, the timer, and the Wi-Fi attempt that outlives the panel.
 - `state.rs`: a configured toggle's state (`file:` or `process:`), one bounded read.
-- `crates/alpheus-quick/src/details/wifi/mod.rs` names the password's buffer (`Secret`): `alpheus_common::secret`, one page, locked.
+- `crates/alpheus-quick/src/details/wifi/secret.rs` names the password's buffer (`Secret`): `alpheus_common::secret`, one page, locked.
 - `crates/alpheus-quick/src/details/battery.rs`: the Battery row's text and its detail, the button's rule (`button`).
 - `dnd.rs` and `shield.rs`: the do-not-disturb detail and the Shield detail, each its own struct
   with its own state, rows and keys (the Shield detail also its tags).

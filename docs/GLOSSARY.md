@@ -55,7 +55,7 @@ still calls `keyboard_acquire` or `popup_paint`.
 
 A second page of the quick settings panel opened from one row (Wi-Fi, Bluetooth, VPN,
 do-not-disturb duration, outputs, Shield's blocked devices); in the code `crates/alpheus-quick/src/details/wifi/`,
-`crates/alpheus-quick/src/details/bt/mod.rs`, `crates/alpheus-quick/src/details/vpn.rs`, `crates/alpheus-quick/src/details/dnd.rs` and `crates/alpheus-quick/src/details/shield/mod.rs`.
+`crates/alpheus-quick/src/details/bt/mod.rs`, `crates/alpheus-quick/src/details/vpn/mod.rs`, `crates/alpheus-quick/src/details/dnd.rs` and `crates/alpheus-quick/src/details/shield/mod.rs`.
 
 ### Domain
 

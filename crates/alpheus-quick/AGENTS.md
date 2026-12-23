@@ -6,7 +6,7 @@ battery panel.
 - Layer: L5, a leaf. It may name L0 to L4, never another leaf, never the daemon
   (`crates/alpheus-arch/tests/it/edges.rs`). It names today: bar, base, common, config, sources, surface, vocab.
 - Read first: `crates/alpheus-quick/src/lib.rs` (the three roles: `panel`, `layout`, `details`),
-  `crates/alpheus-quick/src/panel/quick/mod.rs`, `crates/alpheus-quick/src/layout/rows.rs`.
+  `crates/alpheus-quick/src/panel/quick/mod.rs`, `crates/alpheus-quick/src/layout/row.rs`.
 - Its glue (the files that name `App`, Wayland, the loop, the socket): `crates/alpheus-daemon/src/features/quick/`.
 - Never in a log: an SSID, a password, a device name or address, a VPN profile name.
 
