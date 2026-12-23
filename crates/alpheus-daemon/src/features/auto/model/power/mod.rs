@@ -5,9 +5,9 @@
 //! moved after ours); fire again before the charger came back; act on a charge it cannot read.
 //! See: docs/features/auto.md
 
-use alpheus_vocab::vocab::{Battery, Charge};
 use alpheus_sources::backlight::BRIGHTNESS_MIN;
 use alpheus_sources::system::{Profile, ProfileState};
+use alpheus_vocab::vocab::{Battery, Charge};
 
 /// What a battery reading makes the glue do.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

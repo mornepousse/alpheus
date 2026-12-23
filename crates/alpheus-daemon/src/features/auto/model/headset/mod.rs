@@ -11,8 +11,8 @@
 //! See: docs/features/auto.md
 
 use alpheus_sources::players::{Players, Status};
-use alpheus_vocab::vocab::Control;
 use alpheus_sources::system::SoundState;
+use alpheus_vocab::vocab::Control;
 use std::time::{Duration, Instant};
 
 /// How long after it left a headset's return still resumes the players.

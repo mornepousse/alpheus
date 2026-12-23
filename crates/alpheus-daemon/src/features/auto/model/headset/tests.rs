@@ -1,7 +1,7 @@
 use super::*;
 use alpheus_sources::players::Status;
-use alpheus_sources::value::Value;
 use alpheus_sources::system::DeviceName;
+use alpheus_sources::value::Value;
 
 const HEADSET: &str = "bluez_output.00_11_22_33_44_55.1";
 const OTHER_HEADSET: &str = "bluez_output.66_77_88_99_AA_BB.1";
