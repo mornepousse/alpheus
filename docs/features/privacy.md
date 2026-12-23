@@ -99,7 +99,7 @@ Five files in `crates/alpheus-daemon/src/features/privacy/`, and the graph in
   `Camera::readable` drains it and moves the debounce; `camera_tick` runs the scan after it.
 - `pipewire/graph.rs` keeps the graph, only when the model is built for privacy: nodes' class, state
   and name fields, and links, at most 1,024 nodes and 4,096 links. The compositor sources
-  (`compositor/`) add what their cast events say.
+  (`crates/alpheus-compositor/src/models/`) add what their cast events say.
 
 Two timers, both armed only while something is pending: the off-delay's (`PrivacyApp`'s timer in `features/privacy/privacy_app.rs`, the bar's,
 whether the popup is open or not) and the camera scan's debounce (`camera.timer`: 300 ms after a

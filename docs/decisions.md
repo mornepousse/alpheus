@@ -1653,7 +1653,7 @@ A Mango line over 1 MiB or a Sway reply over 4 MiB ends the session, which is th
 shows `–`, then the backoff). No new thread, no wake-up at rest, no child process: Mango is read on two
 sockets in one blocking `poll`, and `mmsg` is never spawned.
 
-Date: 2026-10-13 · Source: tests `bounds_and_labels` (`compositor/mango.rs`, `compositor/sway.rs`), `the_walk_stops_at_max_depth` and `a_deep_reply_is_bounded_on_the_compositor_stack`; guardrail `the_mango_and_sway_backends_have_no_panicking_path`; memory `at_rest_no_wakeups_under_sway_and_mango` (`tests/memory.rs`)
+Date: 2026-10-13 · Source: tests `bounds_and_labels` (`crates/alpheus-compositor/src/models/mango/tests.rs`, `crates/alpheus-compositor/src/models/sway/tests.rs`), `the_walk_stops_at_max_depth` and `a_deep_reply_is_bounded_on_the_compositor_stack`; guardrail `the_mango_and_sway_backends_have_no_panicking_path`; memory `at_rest_no_wakeups_under_sway_and_mango` (`tests/memory.rs`)
 
 ### Mango's socket path is read again at each session
 
@@ -1995,7 +1995,7 @@ time that differs sends nothing; `kill(2)` by pid is the fallback only for a ker
 as the power menu asks. The outcome is said in the box only: no log line or notification carries a
 name, a pid or a command line.
 
-Date: 2026-11-24 · Source: tests `only_the_users_processes_are_listed`, `pid_1_alpheus_and_the_session_leader_are_never_offered`, `the_compositor_and_the_user_manager_are_never_offered_by_name`, `a_reused_pid_is_never_signalled`, `a_pid_that_could_reach_a_group_or_init_is_refused`, `an_excluded_pid_is_refused_even_when_asked_for` (`crates/alpheus-launcher-kit/src/processes/tests.rs`), `ctrl_enter_asks_then_a_second_enter_kills`, `a_reused_pid_says_so_and_sends_nothing`, `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`, `only_a_kernel_without_pidfd_falls_back_to_kill`, `a_signal_without_a_pinned_process_sends_nothing` (`features/processes/app/tests.rs`), `the_pid_is_the_peer_of_the_socket`, `a_wedged_compositor_never_blocks_the_caller` (`crates/alpheus-compositor/src/peer/tests.rs`), `the_kill_list_has_no_panicking_path_and_logs_fixed_words` (`tests/guardrails.rs`), `kill_list_opens_and_signals_by_enter` (`tests/headless_session.rs`)
+Date: 2026-11-24 · Source: tests `only_the_users_processes_are_listed`, `pid_1_alpheus_and_the_session_leader_are_never_offered`, `the_compositor_and_the_user_manager_are_never_offered_by_name`, `a_reused_pid_is_never_signalled`, `a_pid_that_could_reach_a_group_or_init_is_refused`, `an_excluded_pid_is_refused_even_when_asked_for` (`crates/alpheus-launcher-kit/src/processes/tests.rs`), `ctrl_enter_asks_then_a_second_enter_kills`, `a_reused_pid_says_so_and_sends_nothing`, `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`, `only_a_kernel_without_pidfd_falls_back_to_kill`, `a_signal_without_a_pinned_process_sends_nothing` (`features/processes/app/tests.rs`), `the_pid_is_the_peer_of_the_socket`, `a_wedged_compositor_never_blocks_the_caller` (`crates/alpheus-compositor/src/sessions/tests/peer.rs`), `the_kill_list_has_no_panicking_path_and_logs_fixed_words` (`tests/guardrails.rs`), `kill_list_opens_and_signals_by_enter` (`tests/headless_session.rs`)
 
 ### A scheduled shutdown always warns a minute before, even when its time has passed
 
@@ -2275,7 +2275,7 @@ snapshot, but it publishes nothing, so the main loop does not wake. The
 Caps Lock and Num Lock indicators are left out: no source is both event-driven and private without
 keyboard focus (see the spec).
 
-Date: 2026-11-27 · Source: tests `mango_the_monitors_carry_keymode_and_keyboardlayout`, `mango_layout_comes_from_the_active_monitor`, `mango_without_keyboard_publishes_no_layout_nor_mode` (`compositor/mango.rs`), `a_layout_change_without_keyboard_publishes_nothing`, `a_layout_change_with_keyboard_publishes_it` (`crates/alpheus-compositor/src/mango.rs`), `keyboard_wanted_follows_needs` (`startup/tests.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
+Date: 2026-11-27 · Source: tests `mango_the_monitors_carry_keymode_and_keyboardlayout`, `mango_layout_comes_from_the_active_monitor`, `mango_without_keyboard_publishes_no_layout_nor_mode` (`crates/alpheus-compositor/src/models/mango/tests.rs`), `a_layout_change_without_keyboard_publishes_nothing`, `a_layout_change_with_keyboard_publishes_it` (`crates/alpheus-compositor/src/sessions/tests/mango.rs`), `keyboard_wanted_follows_needs` (`startup/tests.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
 
 ### Sway is asked for its inputs once per session, and only with the keyboard
 
@@ -2291,7 +2291,7 @@ start (neither `GET_INPUTS` nor the tree says it), so none is shown until the fi
 With several keyboards, the first one with a layout name gives the start, and then the last one
 that changed wins. Still never the command message nor any other request.
 
-Date: 2026-11-27 · Source: tests `sway_writes_only_its_messages`, `compositor_requests_are_read_only` (`tests/guardrails.rs`), `keyboard_off_subscribes_to_two_events_and_never_asks_inputs`, `keyboard_on_subscribes_to_four_events_and_asks_inputs_once`, `an_input_event_updates_the_layout_without_reading_the_tree` (`crates/alpheus-compositor/src/sway/tests.rs`), `sway_get_inputs_picks_the_first_keyboards_active_name`, `sway_no_mode_before_the_first_mode_event` (`compositor/sway.rs`)
+Date: 2026-11-27 · Source: tests `sway_writes_only_its_messages`, `compositor_requests_are_read_only` (`tests/guardrails.rs`), `keyboard_off_subscribes_to_two_events_and_never_asks_inputs`, `keyboard_on_subscribes_to_four_events_and_asks_inputs_once`, `an_input_event_updates_the_layout_without_reading_the_tree` (`crates/alpheus-compositor/src/sessions/tests/sway.rs`), `sway_get_inputs_picks_the_first_keyboards_active_name`, `sway_no_mode_before_the_first_mode_event` (`crates/alpheus-compositor/src/models/sway/tests.rs`)
 
 ### An OSD kind is opt-in and brings the source it reads
 

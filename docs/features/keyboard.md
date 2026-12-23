@@ -75,7 +75,8 @@ show_mode = false  # never the bind mode
   module's row of `state/modules/table.rs` and the `layout` kind (`OsdKind::needs`) ask for, and passes it to
   `sources::start`. Without either, Mango's two fields are parsed and dropped, so a layout
   switch publishes nothing and the main loop does not wake.
-- **Under Sway** (`crates/alpheus-compositor/src/sway/mod.rs`, `compositor/sway.rs`), the module changes what the source
+- **Under Sway** (`crates/alpheus-compositor/src/sessions/sway.rs`,
+  `crates/alpheus-compositor/src/models/sway/mod.rs`), the module changes what the source
   sends: its subscription adds the `input` and `mode` events, and it reads `GET_INPUTS` once at the
   start of each session, where the first keyboard with a layout name gives the layout. Then each
   `input` event (`xkb_layout`, or `xkb_keymap`) carries the keyboard's new active layout, and each
@@ -110,12 +111,14 @@ headless tests under a fake Mango (`keyboard_under_mango_shows_the_layout_and_fo
 `keyboard_off_under_mango_redraws_nothing_on_a_layout_change`); `a_layout_or_mode_only_change_redraws`
 (`state.rs`) for the redraw check. Under Sway: `sway_get_inputs_*`, `sway_input_*`, `sway_mode_*`,
 `sway_no_mode_before_the_first_mode_event`, `sway_keyboard_fields_stay_none_without_keyboard` and
-`sway_inputs_unreadable_or_too_deep_changes_nothing` (`compositor/sway.rs`);
+`sway_inputs_unreadable_or_too_deep_changes_nothing`
+(`crates/alpheus-compositor/src/models/sway/tests.rs`);
 `keyboard_off_subscribes_to_two_events_and_never_asks_inputs`,
 `keyboard_on_subscribes_to_four_events_and_asks_inputs_once`,
 `an_input_event_updates_the_layout_without_reading_the_tree`,
 `a_mode_event_is_published_without_reading_the_tree` and
-`a_burst_of_input_and_window_events_reads_the_tree_once` (`crates/alpheus-compositor/src/sway/tests.rs`, a fake Sway);
+`a_burst_of_input_and_window_events_reads_the_tree_once`
+(`crates/alpheus-compositor/src/sessions/tests/sway.rs`, a fake Sway);
 and two headless tests on the isolated Sway, where the harness's virtual keyboard has two layouts
 and the harness switches them, or enters a mode, on its private socket
 (`keyboard_under_sway_follows_a_layout_switch`, `keyboard_under_sway_shows_a_mode`).
@@ -129,7 +132,8 @@ and the harness switches them, or enters a mode, on its private socket
   (`sway_writes_only_its_messages`, `tests/guardrails.rs`).
 - Off costs nothing at run time: without the module or the kind the source publishes no layout
   (`keyboard_off_under_mango_redraws_nothing_on_a_layout_change`, and
-  `a_layout_change_without_keyboard_publishes_nothing` in `crates/alpheus-compositor/src/mango.rs`); under Sway it
+  `a_layout_change_without_keyboard_publishes_nothing` in
+  `crates/alpheus-compositor/src/sessions/tests/mango.rs`); under Sway it
   subscribes to no keyboard event and never asks for the inputs
   (`keyboard_off_subscribes_to_two_events_and_never_asks_inputs`).
 - No click: `every_click_on_a_full_bar_stays_on_the_allowlist` (`tests/guardrails.rs`) draws the
