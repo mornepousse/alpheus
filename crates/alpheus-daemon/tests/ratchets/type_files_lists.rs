@@ -106,7 +106,7 @@ pub const CROWDED: &[(&str, usize)] = &[
     ("crates/alpheus-session-bus/src/session_bus/mod.rs", 1),
     ("crates/alpheus-sources/src/tray.rs", 1),
     ("crates/alpheus-sources-dbus/src/dbus/bluetooth/bt.rs", 1),
-    ("crates/alpheus-sources-dbus/src/dbus/bt_act/mod.rs", 2),
+    ("crates/alpheus-sources/src/bt_act.rs", 1),
     ("crates/alpheus-sources-dbus/src/dbus/dbusrs_bus/mod.rs", 1),
     ("crates/alpheus-sources-dbus/src/dbus/mod.rs", 1),
     ("crates/alpheus-sources-dbus/src/dbus/tap.rs", 2),

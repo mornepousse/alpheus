@@ -71,7 +71,7 @@ fn act_method_names_pinned() {
             "UnregisterAgent"
         ]
     );
-    let interfaces: Vec<&str> = ActMethod::ALL.iter().map(|m| m.interface()).collect();
+    let interfaces: Vec<&str> = ActMethod::ALL.iter().map(|m| interface(*m)).collect();
     assert_eq!(
         interfaces,
         [

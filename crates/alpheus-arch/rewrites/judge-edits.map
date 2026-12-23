@@ -66,3 +66,5 @@ for name in listed( "features/notify", &[], [ "alpheus-notify/notify/mod.rs", "a
 if !(name.starts_with("features/portal/") || name == "alpheus-config/config/network.rs") { => if !(name.starts_with("features/portal/") || name.starts_with("alpheus-notify/portal/") || name == "alpheus-config/config/network.rs") {
 # alpheus-shield: the automatic behaviours' log guard reads the machines in alpheus-shield beside the glue left in the daemon.
 if !name.starts_with("features/auto/") && name != "alpheus-sources-dbus/dbus/uplink/mod.rs" { => if !(name.starts_with("features/auto/") || name.starts_with("alpheus-shield/auto/") || name == "alpheus-sources-dbus/dbus/uplink/mod.rs") {
+# Bluetooth's plain calls went down to alpheus-sources; the interface of a method, which names the D-Bus crate's constants, is a function of alpheus-sources-dbus.
+ActMethod::ALL.iter().map(|m| m.interface()).collect(); => ActMethod::ALL.iter().map(|m| interface(*m)).collect();
