@@ -1508,7 +1508,15 @@ The cause, measured on unstripped builds: `.text` +85,712 bytes, of which
 The notification generic is not instantiated twice, and the crates' `testing` features do not
 reach the release build.
 
-The size and the startup PSS of the whole split so far (`split/pre-A`, 50f28604, against the tip
-of wave C; `startup_tray::startup_pss_per_source`, three alternated runs under the measurement
-lock, each side in its own worktree and target directory) are not measured yet: the run is
-written and waits for the orchestrator.
+The size and the startup PSS of the whole split so far, `split/pre-A` (50f28604) against the tip
+of wave C after its close (11895d1e), on the build machine, release, `nice -n 19`, under the
+measurement lock, each side in its own worktree and target directory:
+
+- `alpheus-demon`, release, as built: 10,576,824 → 10,539,960 bytes (−36,864, −0.35%). The base
+  still holds what wave A removed, so this is the net of that removal and of the split's growth,
+  not the split's cost alone (wave B's own step is above);
+- `startup_tray::startup_pss_per_source`, run alone, three alternated pairings, `bar only`:
+  10,129 / 10,125 / 10,125 KB → 10,097 / 10,097 / 10,097 KB (medians 10,125 → 10,097, −28 KB);
+- the same runs' `everything` row, read on two runs a side: 11,001 / 11,001 KB → 11,225 / 11,225 KB
+  (+224 KB), steady. Not split by `smaps_rollup` and not explained here: it is the row to look at
+  before a release.
