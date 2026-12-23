@@ -1,0 +1,9 @@
+# The control center's tree by role (2026-12-24), one role folder at a time: alpheus-center's `theme.rs` and `theme_file.rs`
+# went under `look` (`theme.rs` with `Theme`, `shape.rs` with `Shape`, `entry.rs` with the theme list, `theme_file.rs` with
+# the one write, `writable.rs` with `Where`), their inline tests under `look/tests/`, one file per file tested. Pure moves
+# and cuts, no re-export: a test's body changed only where it names a path. This file's name sorts first, beside the other
+# trees': the maps are undone in the files' order, and these paths are the newest. The roles that follow (`state`, `input`,
+# `tabs`, `run`, `ui`, `views`) add their pairs above these, newest first.
+[crates/alpheus-center/]
+crate::theme::Shape => crate::look::shape::Shape
+use alpheus_center::theme::Theme; => use alpheus_center::look::theme::Theme;
