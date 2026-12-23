@@ -6,7 +6,6 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A slider sends one level per 150 ms window
 //!   and keeps showing it")
 
-use crate::features::auto::NightRow;
 use crate::features::battery::{BatteryDetail, PowerState};
 use crate::features::dnd::Dnd;
 use crate::features::osd::PERCENT_CELLS;
@@ -15,7 +14,7 @@ use crate::features::quick::dnd::{DndChoice, DndDetail};
 pub(crate) use crate::features::quick::shield::ShieldAsk;
 use crate::features::quick::shield::ShieldPanel;
 use crate::features::quick::vpn::Vpn;
-use crate::features::{portal::PortalAsk, wifi::Wifi};
+use crate::features::wifi::Wifi;
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
 use crate::rfkill::Airplane;
@@ -30,10 +29,12 @@ use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_common::quick_argv;
 use alpheus_config::config::{ModuleId, QuickConfig};
 use alpheus_sources::backlight::Reread;
+pub use alpheus_sources::system::PortalAsk;
 use alpheus_sources::system::{
     BtState, BtView, Headset, HeadsetMode, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState,
 };
 use alpheus_sources_dbus::dbus::bt_act::{ActCall, ActError, AgentId, AgentRequest};
+pub use alpheus_vocab::vocab::NightRow;
 pub use draw::rows;
 pub use rows::{Line, Row, Toggle, lines, shown};
 use rows::{ROWS, present};
@@ -67,12 +68,9 @@ pub const NIGHT_LIGHT: char = '\u{f0594}';
 pub const MIXER: char = '\u{f066a}'; // md-tune_vertical
 pub const KBD_BACKLIGHT: char = '\u{f030c}'; // md-keyboard
 pub const AIRPLANE: char = '\u{f001d}'; // md-airplane
+pub use alpheus_sources::backlight::BRIGHTNESS_MIN;
+pub use alpheus_vocab::vocab::FAILED_SHOWN;
 pub use follow::{BRIGHTNESS_REREAD, COALESCE, SETTLE, TOGGLE_REREAD};
-/// The backlight's floor from the panel: never a black screen. See docs/decisions.md, "The quick
-/// panel never sets the backlight below 1 %".
-pub const BRIGHTNESS_MIN: u8 = 1;
-/// How long a list's entry shows `failed` after what ran on it failed.
-pub const FAILED_SHOWN: Duration = Duration::from_secs(4);
 /// The tag a list's entry shows while what was asked of it runs.
 pub(crate) const RUNNING_TAG: &str = "…";
 /// The tag a list's entry shows for `FAILED_SHOWN` after what ran on it failed.

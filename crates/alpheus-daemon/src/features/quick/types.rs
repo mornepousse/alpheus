@@ -100,7 +100,7 @@ pub fn live_with<'a>(bar: &'a Bar, dnd: &Dnd, night: Option<NightRow>) -> Live<'
         },
         charge_limit: bar.config.battery.charge_limit,
         night,
-        portal: PortalAsk::of(&bar.network, &bar.config.network),
+        portal: crate::features::portal::ask_of(&bar.network, &bar.config.network),
     }
 }
 

@@ -2,6 +2,9 @@
 //!
 //! See: docs/features/quick-settings.md
 
+use std::fmt;
+use std::time::Duration;
+
 /// wpctl's target for the default input.
 pub const SOURCE: &str = "@DEFAULT_AUDIO_SOURCE@";
 
@@ -28,4 +31,30 @@ pub enum Focus {
     Battery,
     /// The do-not-disturb detail: `--quick dnd`.
     Dnd,
+}
+
+/// How long a list's entry shows `failed` after what ran on it failed.
+pub const FAILED_SHOWN: Duration = Duration::from_secs(4);
+
+/// What the night light's quick settings row says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NightRow {
+    Auto,
+    /// Held on until this minute of the day.
+    OnUntil(u16),
+    /// Held off until this minute of the day.
+    OffUntil(u16),
+    /// Another gamma client holds an output: alpheus does nothing.
+    InUse,
+}
+
+impl fmt::Display for NightRow {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match *self {
+            NightRow::Auto => f.write_str("auto"),
+            NightRow::OnUntil(m) => write!(f, "on until {:02}:{:02}", m / 60, m % 60),
+            NightRow::OffUntil(m) => write!(f, "off until {:02}:{:02}", m / 60, m % 60),
+            NightRow::InUse => f.write_str("in use"),
+        }
+    }
 }

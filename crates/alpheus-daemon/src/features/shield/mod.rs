@@ -5,12 +5,12 @@
 //!   panic.
 //! See: docs/features/shield.md, docs/decisions.md ("An unknown Shield state is never read as off")
 
-use crate::features::quick::FAILED_SHOWN;
 use crate::features::shield::usb::Parsed;
 pub(crate) use crate::features::shield::usb::UsbDevice;
 use alpheus_common::launcher_ipc::{MAX_SHIELD_BODY, Reply, ShieldVerb};
 use alpheus_common::wire::shield::{BlockedDevice, DEVICES_SHOWN, ShieldBody};
 use alpheus_config::config::ShieldConfig;
+use alpheus_vocab::vocab::FAILED_SHOWN;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -198,7 +198,7 @@ pub enum VerbPlan {
 pub const PICKER_PROMPT: &str = "Allow a blocked USB device";
 /// The words of a refusal (`shield: not started (<why>)` in the log, the client's error line): one
 /// wording per condition, whoever asked (a verb, the panel, the picker).
-pub const ERR_BUSY: &str = "a shield command is already running";
+pub use alpheus_vocab::vocab::ERR_BUSY;
 pub const ERR_UNKNOWN: &str = "the shield state is unknown";
 pub const ERR_SAME: &str = "already in that state";
 pub const ERR_NO_ALLOW: &str = "allow is not configured";
@@ -630,7 +630,9 @@ fn reason_of(outcome: RunOutcome, switch: bool) -> Reason {
 pub mod app;
 pub mod run;
 pub mod usb;
-pub(crate) use app::{Out, QuickOut, ShieldApp, Step};
+#[cfg(test)]
+pub(crate) use app::QuickOut;
+pub(crate) use app::{Out, ShieldApp, Step};
 pub(crate) use run::spawn_job;
 
 #[cfg(test)]

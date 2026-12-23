@@ -23,6 +23,6 @@ pub use indicator::{Indicator, MAX_NAMES};
 pub use media::{Control, MediaView};
 pub use notify::{Action, BATTERY_TAG, FAILED_TAG, Incoming, NotifyView, Urgency};
 pub use popup::{Anchor, ModulePopup, OverlayKind, Placement, PopupKind};
-pub use quick::{Focus, SOURCE};
-pub use shield::{ShieldAsk, ShieldView};
+pub use quick::{FAILED_SHOWN, Focus, NightRow, SOURCE};
+pub use shield::{ERR_BUSY, QuickOut, ShieldAsk, ShieldView, UsbDevice};
 pub use timer::{ChipLook, DONE, TIMER, TimerChip};

@@ -6,7 +6,7 @@
 //! See: docs/features/auto.md
 
 use crate::features::battery::{Battery, Charge};
-use crate::features::quick::BRIGHTNESS_MIN;
+use alpheus_sources::backlight::BRIGHTNESS_MIN;
 use alpheus_sources::system::{Profile, ProfileState};
 
 /// What a battery reading makes the glue do.

@@ -6,18 +6,12 @@
 //! See: docs/features/shield.md, docs/decisions.md ("The picker line starts with the checked vendor and
 //!   product ids")
 
+pub use alpheus_vocab::vocab::UsbDevice;
+
 /// At most this many devices are kept.
 pub const DEVICES_MAX: usize = 64;
 /// A device name is cut to this many characters.
 pub const NAME_CHARS: usize = 64;
-
-/// One blocked device: USBGuard's id for it, its `vid:pid` and its cleaned name.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UsbDevice {
-    pub id: u32,
-    pub vid_pid: String,
-    pub name: String,
-}
 
 /// The devices of one listing.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

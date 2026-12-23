@@ -10,6 +10,7 @@
 use crate::features::notify::action;
 use crate::features::notify::{Incoming, Urgency};
 use alpheus_bar::state::Feed;
+pub use alpheus_sources::system::PortalAsk;
 use alpheus_sources::system::{Link, NetState, Reach};
 
 mod app;
@@ -47,23 +48,13 @@ pub fn bubble(wifi: bool) -> Incoming {
 }
 
 /// What the network's state asks of the Wi-Fi detail, read by `live_with`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct PortalAsk {
-    /// A portal and an opener in `[network] portal`: the `Log in…` row.
-    pub login: bool,
-    /// A portal or limited connectivity: opening the detail asks NetworkManager to check again.
-    pub recheck: bool,
-}
-
-impl PortalAsk {
-    pub fn of(net: &Feed<NetState>, config: &NetworkConfig) -> PortalAsk {
-        let reach = match net {
-            Feed::Ready(NetState::Online { reach, .. }) => Some(reach),
-            _ => None,
-        };
-        let portal = matches!(reach, Some(Reach::Portal { .. }));
-        PortalAsk { login: portal && !config.portal.is_empty(), recheck: portal || matches!(reach, Some(Reach::Limited)) }
-    }
+pub fn ask_of(net: &Feed<NetState>, config: &NetworkConfig) -> PortalAsk {
+    let reach = match net {
+        Feed::Ready(NetState::Online { reach, .. }) => Some(reach),
+        _ => None,
+    };
+    let portal = matches!(reach, Some(Reach::Portal { .. }));
+    PortalAsk { login: portal && !config.portal.is_empty(), recheck: portal || matches!(reach, Some(Reach::Limited)) }
 }
 
 /// What the machine asks of its wiring.

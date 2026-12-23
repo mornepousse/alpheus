@@ -126,7 +126,9 @@ mod step;
 #[cfg(test)]
 pub(crate) use leaf::toggle_target;
 pub(crate) use out::Out;
-pub(crate) use step::{QuickOut, Step};
+#[cfg(test)]
+pub(crate) use step::QuickOut;
+pub(crate) use step::Step;
 
 #[cfg(test)]
 mod tests;
