@@ -1,11 +1,13 @@
 //! The bar's painting: the painter, the per-style passes it runs, the look it reads and the background's geometry.
 
 pub mod background;
+pub mod bar_geometry;
 mod decorations;
 #[cfg(test)]
 pub(crate) mod doc_renders;
 mod look;
 pub mod painter;
+pub mod rect;
 pub(crate) mod styles;
 mod surfaces;
 #[cfg(any(test, feature = "testing"))]
@@ -17,7 +19,9 @@ use crate::layout::grid::{CONT, Hue};
 use crate::layout::grid::{Grid, Group, Tint};
 #[cfg(test)]
 use crate::layout::placement::{band_inset, band_top};
-pub use crate::paint::background::{Background, BarGeometry, Rect, opaque_rects};
+pub use crate::paint::background::Background;
+pub use crate::paint::bar_geometry::{BarGeometry, opaque_rects};
+pub use crate::paint::rect::Rect;
 #[cfg(test)]
 use crate::widgets::list::{Boxed, Edge, Graph, Shape, ShapeKind};
 #[cfg(test)]

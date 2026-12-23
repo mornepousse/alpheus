@@ -1,6 +1,7 @@
 //! The painter's tests, one file per tested file; `support` holds what they share.
 
 mod background;
+mod bar_geometry;
 pub(in crate::paint) mod bar_shapes;
 mod decorations;
 /// Whole-frame checksums of a flat bar, an island bar and a boxed panel.

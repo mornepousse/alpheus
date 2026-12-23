@@ -16,7 +16,7 @@ use super::super::Background;
 use super::blocks::{CLEAR, fill_px, fitted_radius, opaque, round_corners};
 use super::floating::{FLOAT_RADIUS, pills_blocks, shadow};
 use crate::layout::grid::{Group, GroupKind};
-use crate::paint::background::Rect;
+use crate::paint::rect::Rect;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::Shape;
 use alpheus_paint::masks::MaskCache;

@@ -5,7 +5,7 @@ use super::super::*;
 use super::bar_shapes::{Painted, background, fonts, group, opaque, split_grid, two_blocks};
 use crate::layout::grid::{Group, GroupKind, Hue};
 use crate::layout::placement::{FLOAT_MARGIN, FLOAT_SHADOW, Placement};
-use crate::paint::background::{BarGeometry, opaque_rects};
+use crate::paint::bar_geometry::{BarGeometry, opaque_rects};
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_config::config::DEFAULT_HEIGHT;
