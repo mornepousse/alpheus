@@ -13,5 +13,6 @@ mod reach;
 mod reexports;
 mod rules;
 mod source;
+mod test_folders;
 mod tripwires;
 mod vocab;
