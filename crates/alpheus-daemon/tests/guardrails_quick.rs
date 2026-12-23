@@ -196,11 +196,11 @@ fn every_quick_command_stays_on_the_allowlist() {
             d.saved.get_or_insert_with(Vec::new).push(SavedWifi { uuid: UUID_NEW.into(), ssid: b"Bureau-Test".to_vec() });
             d.state = 60;
         }
-        record(q.set_wifi(Some(failing.clone()), t).action);
+        record(q.set_wifi(Some(failing.clone()), t).into_action());
         if let Some(d) = failing.device.as_mut() {
             d.state = 30;
         }
-        record(q.set_wifi(Some(failing), t).action);
+        record(q.set_wifi(Some(failing), t).into_action());
         record(q.due(t + alpheus_daemon::features::wifi::CONNECT_TIMEOUT).run.into_iter().next().unwrap_or(QuickAction::Nothing));
     }
     // The VPN row and its detail with one profile of each kind, active or not; every

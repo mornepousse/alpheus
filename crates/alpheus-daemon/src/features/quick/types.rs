@@ -187,14 +187,6 @@ pub struct Due {
     pub shield_failed: bool,
 }
 
-/// What a Wi-Fi state brought (`Quick::set_wifi`): the action to take (a rescan, a cleanup), and why
-/// a connection failed, for the log.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WifiNews {
-    pub action: QuickAction,
-    pub failed: Option<&'static str>,
-}
-
 /// What the network's state asks of the Wi-Fi detail, read by `live_with`.
 fn ask_of(net: &Feed<NetState>, config: &NetworkConfig) -> PortalAsk {
     let reach = match net {

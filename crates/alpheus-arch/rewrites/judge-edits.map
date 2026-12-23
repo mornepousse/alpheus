@@ -49,3 +49,12 @@ production_code_without_comments( &std::fs::read_to_string(Path::new(env!("CARGO
 # The steps the glue calls are `pub` in alpheus-timer: a crate's boundary has no `pub(crate)` across it.
 function_body(&app, "pub(crate) fn shutdown_step(") => function_body(&app, "pub fn shutdown_step(")
 function_body(&app, "pub(crate) fn spawn_poweroff(") => function_body(&app, "pub fn spawn_poweroff(")
+# WifiNews is beside what makes it (features/quick/follow.rs), its two fields private behind `failed()` and `into_action()`:
+# features/quick/types.rs falls from 28 public fields to 26 (the ceiling was raised to 28 once; never again).
+assert_eq!(news.failed, Some("the activation failed")); => assert_eq!(news.failed(), Some("the activation failed"));
+assert_eq!(news.action, rescan, "the detail opened"); => assert_eq!(news.into_action(), rescan, "the detail opened");
+assert_eq!(news.action, QuickAction::Redraw, "the detail opened"); => assert_eq!(news.into_action(), QuickAction::Redraw, "the detail opened");
+assert_eq!(news.action, run_of( => assert_eq!(news.into_action(), run_of(
+assert_eq!(again.action, QuickAction::Redraw, "once only"); => assert_eq!(again.into_action(), QuickAction::Redraw, "once only");
+record(q.set_wifi(Some(failing.clone()), t).action); => record(q.set_wifi(Some(failing.clone()), t).into_action());
+record(q.set_wifi(Some(failing), t).action); => record(q.set_wifi(Some(failing), t).into_action());

@@ -78,7 +78,8 @@ pub(crate) const FAILED_TAG: &str = "failed";
 
 mod types;
 pub(crate) use dnd_read::DndRead;
-pub use types::{Backlight, Due, Focus, Live, Question, QuickAction, WifiNews, focus_of};
+pub use follow::WifiNews;
+pub use types::{Backlight, Due, Focus, Live, Question, QuickAction, focus_of};
 pub(crate) use types::{live, live_with};
 
 /// A slider's move: by a step, or to a level.

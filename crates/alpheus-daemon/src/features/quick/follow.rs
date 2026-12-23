@@ -19,6 +19,26 @@ pub const COALESCE: Duration = BRIGHTNESS_REREAD;
 /// to apply it.
 pub const SETTLE: Duration = Duration::from_secs(1);
 
+/// What a Wi-Fi state brought (`Quick::set_wifi`): the action to take (a rescan, a cleanup), and why
+/// a connection failed, for the log.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WifiNews {
+    action: QuickAction,
+    failed: Option<&'static str>,
+}
+
+impl WifiNews {
+    /// The action to take, once the failure is read.
+    pub fn into_action(self) -> QuickAction {
+        self.action
+    }
+
+    /// Why the attempt failed, for the log.
+    pub(crate) fn failed(&self) -> Option<&'static str> {
+        self.failed
+    }
+}
+
 impl Quick {
     /// `›`, or Enter on the volume: the outputs in place of the rows, the default chosen.
     /// With a single sink, nothing.
@@ -99,7 +119,7 @@ impl Quick {
     }
 
     /// What the D-Bus thread is to read while the panel is open.
-    pub fn wifi_scope(&self) -> WifiScope {
+    pub(crate) fn wifi_scope(&self) -> WifiScope {
         self.wifi.scope()
     }
 
@@ -149,7 +169,7 @@ impl Quick {
     }
 
     /// What the D-Bus thread is to read for the VPNs while the panel is open.
-    pub fn vpn_scope(&self) -> VpnScope {
+    pub(crate) fn vpn_scope(&self) -> VpnScope {
         self.vpn.scope()
     }
 

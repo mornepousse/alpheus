@@ -643,10 +643,10 @@ fn quick_take_wifi(app: &mut App, open: Option<u64>, state: Option<WifiState>) {
         }
     };
     if let Some(news) = news {
-        if let Some(why) = news.failed {
+        if let Some(why) = news.failed() {
             log(&format!("quick: wifi connection failed ({why})"));
         }
-        let out = app.quick_action(news.action);
+        let out = app.quick_action(news.into_action());
         app.map_quick(out);
     }
 }
@@ -681,10 +681,10 @@ fn quick_take_vpn(app: &mut App, open: Option<u64>, state: Option<VpnState>) {
         _ => None,
     };
     if let Some(news) = news {
-        if let Some(why) = news.failed {
+        if let Some(why) = news.failed() {
             log(&format!("quick: vpn connection failed ({why})"));
         }
-        let out = app.quick_action(news.action);
+        let out = app.quick_action(news.into_action());
         app.map_quick(out);
     }
 }

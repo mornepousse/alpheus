@@ -40,12 +40,12 @@ fn the_state_arriving_never_moves_the_selection() {
     let mut q = panel_opened_on(&w, Focus::Wifi);
     q.key(&l, Key::Down, false, t);
     let news = q.follow_wifi(&l, Some(wifi_state(true, true, false)), t);
-    assert_eq!(news.action, run_of(&["nmcli", "device", "wifi", "rescan"], "wifi rescan"), "the first state rescans, once");
+    assert_eq!(news.into_action(), run_of(&["nmcli", "device", "wifi", "rescan"], "wifi rescan"), "the first state rescans, once");
     assert!(q.wifi.open && q.selected == Row::Wifi && !q.detail, "the user's key: nothing moved, nothing closed");
     assert!(!q.wifi.awaiting);
     assert!(!texts(&w, &q).iter().any(|l| l.trim() == "…"), "the list is the state's now");
     let again = q.follow_wifi(&l, Some(wifi_state(true, true, false)), t);
-    assert_eq!(again.action, QuickAction::Redraw, "once only");
+    assert_eq!(again.into_action(), QuickAction::Redraw, "once only");
     assert!(q.wifi.open && q.selected == Row::Wifi);
 }
 

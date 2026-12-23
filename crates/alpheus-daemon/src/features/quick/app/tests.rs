@@ -121,7 +121,7 @@ fn only_a_state_read_for_this_open_reaches_the_panel() {
     assert_eq!(panel_wifi(&mut q, &live, Some(6), Some(wifi_around()), current, t), None, "the open before's: dropped");
     assert!(q.wifi.awaiting && q.wifi.state.is_none(), "nothing taken");
     let news = panel_wifi(&mut q, &live, Some(7), Some(wifi_around()), current, t).expect("this open's");
-    assert_eq!(news.action, rescan, "the detail opened");
+    assert_eq!(news.into_action(), rescan, "the detail opened");
     assert!(q.wifi.open && q.selected == Row::Wifi);
     let mut q = Quick::new(Focus::Wifi, &live, vec![], None, [None, None], 20);
     panel_wifi(&mut q, &live, Some(7), Some(wifi_around()), current, t);
@@ -483,7 +483,7 @@ fn a_vpn_state_of_an_earlier_open_is_dropped() {
     assert_eq!(panel_vpn(&mut q, &live, Some(6), None, current, t), None, "the close's None: dropped");
     assert!(q.vpn.awaiting && q.vpn.state.is_none(), "nothing taken");
     let news = panel_vpn(&mut q, &live, Some(7), Some(vpn_around()), current, t).expect("this open's");
-    assert_eq!(news.action, QuickAction::Redraw, "the detail opened");
+    assert_eq!(news.into_action(), QuickAction::Redraw, "the detail opened");
     assert!(q.vpn.open && q.selected == Row::Vpn);
     assert!(panel_vpn(&mut q, &live, None, None, current, t).is_some(), "the bus down: the panel hears it");
     assert!(!q.vpn.shows());

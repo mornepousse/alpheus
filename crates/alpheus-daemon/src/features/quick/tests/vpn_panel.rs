@@ -194,7 +194,7 @@ fn a_vpn_state_attempt_failure_reaches_the_news() {
     q.key(&l, Key::Char(' '), false, t);
     q.follow_vpn(&l, Some(vpn_state(2, &[(2, 1)])), t);
     let news = q.follow_vpn(&l, Some(vpn_state(2, &[])), t);
-    assert_eq!(news.failed, Some("the activation failed"));
+    assert_eq!(news.failed(), Some("the activation failed"));
 }
 
 #[test]
