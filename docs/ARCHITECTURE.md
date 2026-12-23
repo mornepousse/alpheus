@@ -27,8 +27,9 @@ control center. It is split in three programs that share a foundation:
 
 Two ideas run through all the code. The first is a split inside every feature: a **pure model**
 (plain data and functions of their arguments, tested without Wayland, a clock or a process) and
-the [glue](GLOSSARY.md#glue) that connects it to the outside. In a feature folder the model is
-`mod.rs` and the glue is `app.rs` (a `surface.rs` holds the Wayland side where there is one); a
+the [glue](GLOSSARY.md#glue) that connects it to the outside. The model is a leaf crate or a module
+of a family crate, and the glue is the feature's folder in the daemon
+([How a feature is laid out](#how-a-feature-is-laid-out)); a
 model never reads a clock, a file or starts anything. The second is that lightness is a checked
 rule, not a wish: a module that is not in `modules` creates no thread, connection or timer, and
 at rest there are no [wake-ups](GLOSSARY.md#wake-up) (see [Threads](#threads) and
@@ -651,270 +652,82 @@ checked". Their figures only go down.
 | [Tray](features/tray.md) | `crates/alpheus-session-bus/src/session_bus/` (the watcher, `the host`, `the menu sessions)` | `features/tray/` |
 | [Wallpaper](features/wallpaper.md) | none: whole in the daemon | `features/wallpaper/` |
 
-### The core
+### Inside the root's folders
 
-> The three lists below (the core, the sources, the features) were written before the split and
-> name files by their old place in the daemon. The crates' table, "What the root still holds" and
-> "Where each feature is" above are the present map; these lists are to be cut down to it.
+"What the root still holds" says why each folder is in the root; this says what to open in it. The
+crates below the daemon are not listed again: the [Crates](#crates) table says what each holds, and
+each crate's `AGENTS.md` names the files to read first and the tests that guard it.
 
-- **`startup/mod.rs`, `startup/`.** Assembles the daemon and owns the loop. `Mail` is what the other
-  threads send the loop; `App::on_bar_message` is where a bar message (`Msg`) is applied, and where
-  the hooks, the battery alerts and the privacy feed are fed from.
-  **Architecture invariant:** the panic hook is installed before any thread starts
-  (`the_panic_hook_is_installed_before_anything_else`), and the `started` hook runs only once the
-  launcher socket is watched (`hooks_start_after_the_launcher_socket_watch`).
-- **`state.rs`, `system.rs`, `config.rs`, `modules/mod.rs`.** `state::Bar` is the pure state: what the
-  sources said, nothing else. `system.rs` holds the normalized readings (sound, network, Bluetooth,
-  profiles, resources; the battery's types are in `features/battery/`). `config.rs` reads `bar.toml` once at start and defines
-  `ModuleId` (the bar's modules in their default order); the sections' structs and checks live in
-  `config/` (one file each). `modules/mod.rs` has one row per module (`MODULES`) and the `Needs`
-  flags: the sources a module asks for, so that an absent module costs nothing.
-- **`layout.rs`, `segments/mod.rs`, `grid.rs`** (the grid is `alpheus-surface`'s, the bar names its zones' `Target`). From state to a screen: each module produces a
-  [segment](GLOSSARY.md#segment), `layout` places them left to right in `bar.toml` order and writes
-  a `Grid` of cells and click zones, with one `Group` per [block](GLOSSARY.md#block) under the
-  block styles. The grid is the tested object; the painter only copies it.
-- **`painter/mod.rs`, `painter/`, `background.rs`, `placement.rs`.** Draws a grid into a shared-memory
-  buffer with cosmic-text (`Fonts::paint_bar`), then the per-style background pass, the corner
-  masks and the opaque region; `placement.rs` says where a bar's
-  [layer surface](GLOSSARY.md#layer-surface) sits per style.
-  **Architecture invariant:** the legacy 7-colour `Palette` is never named in the daemon's sources
-  (`the_daemon_paints_with_roles_never_the_legacy_palette`; the test checks only that).
-- **`wayland/mod.rs`, `wayland/`, `shell/popup/`, `list/mod.rs`, `keys.rs`, `retired.rs`.** `App` and its
-  Wayland handlers (one `Top` layer surface per output, the pointer, the keyboard); `shell/popup/` has
-  `Popups` (the host: the open popup, the shared keyboard, its painting), `OpenPopup` and the [popup body](GLOSSARY.md#popup-body) `PopupBody`; `list/mod.rs` (its `Boxed`, shapes and `padded` are `alpheus-surface`'s) the rows the
-  launcher, the menus and the calendar share; `keys/mod.rs` (in `alpheus-surface`, re-exported) the
-  keys the surfaces understand; `retired/mod.rs` (same) the Wayland objects that must not be dropped
-  inside the loop's dispatch.
-  **Architecture invariant:** a released keyboard is retired, then dropped after the dispatch
-  (`a_released_keyboard_is_retired_then_dropped_after_the_dispatch`).
-- **`deadline.rs`** (in `alpheus-surface`, re-exported). The [deadline timer](GLOSSARY.md#deadline-timer) `DeadlineTimer`: one calloop
-  timer at the earliest deadline while there is one, none otherwise. Every feature that needs a time
-  owns one; none ticks.
-- **`actions/mod.rs`, `nonblocking.rs`.** Click and wheel to command (the workspace command is
-  configurable); `NonBlocking` wraps the daemon's only executor and refuses the blocking `run`.
-  **Architecture invariant:** every command a click on a full bar can start is on an allowlist
-  (`every_click_on_a_full_bar_stays_on_the_allowlist`) and the only system executor is built inside
-  `NonBlocking` (`the_only_system_executor_is_wrapped_in_non_blocking`).
-- **Small shared files.** `clock.rs`, `inotify.rs` and `watch/mod.rs` (the one inotify wrapper and the
-  theme's hot reload), `state_file.rs` (the hardened writer of small state files), `memory.rs`, `sys.rs` (the one `poll`
-  wrapper), `lock.rs`, `log.rs`, `text.rs`, `icons.rs`, `backlight.rs`, `session.rs`.
-  **Architecture invariant:** inotify lives in `inotify.rs`, `watch/mod.rs` and `crates/alpheus-status/src/privacy/camera.rs`
-  alone, and only watches (`the_theme_and_camera_watches_only_read`).
+- **`startup/`** assembles the daemon and owns the loop ([Entry points](#entry-points)). It is glue
+  because it names the calloop loop and `App`.
+  - `startup/mod.rs` holds `Mail`, the one channel the other threads send the loop, and
+    `insert_core_sources`, whose callback matches each variant: `Mail::Bar` goes to
+    `App::on_bar_message`; the launcher's scan, the Tools reader, Shield's worker, the capture and
+    wallpaper threads each reach their own feature; `Mail::Stop`, from the `guard` thread, ends the
+    loop. The panic hook is installed before any thread starts
+    (`the_panic_hook_is_installed_before_anything_else`).
+  - `startup/wanted.rs` turns the configured modules into what must start. A module's row of
+    `MODULES` (`crates/alpheus-bar/src/modules/mod.rs`) carries its `Needs` flags
+    (`crates/alpheus-config/src/config/needs.rs`); a module that is not shown starts no thread,
+    child, timer or connection.
+  - `startup/route/mod.rs` is the fan-out of one bar message: `on_bar_message` walks `FEED_ORDER`,
+    each feeder under its own panic guard, and the bar keeps the message after the feeders have
+    read it ("The feed orders"). `startup/route/outs.rs` has one `map_<feature>` per leaf: it maps
+    the leaf's `Out` and decides nothing (`the_mappers_route_and_do_not_decide`).
+  - `startup/feed.rs` keeps the bar to one redraw per loop pass ("From state to pixels" below);
+    `startup/stop.rs` is the shutdown.
+  - `startup/bus/` is the daemon's side of the session bus: `BusApp` is the `bus` field of `App`,
+    and `bus_output` tells the features what the connection delivered, in the order of `BUS_ORDER`
+    (`startup/bus/order.rs`). The connection is `SessionConn`
+    (`crates/alpheus-session-bus/src/session_bus/conn.rs`), the one owner ("One session bus owner,
+    one notification service").
+- **`wayland/`** is `App` and the Wayland handlers (`wayland/mod.rs`). `wayland/surfaces.rs` places,
+  drops and draws one bar surface per output; `wayland/surface_id.rs` is the one lookup that says
+  whose surface an event is for ("The surface lookup"); `wayland/restore.rs` and
+  `wayland/clicks.rs` are pure decisions, tested without a connection.
+- **`shell/`** is what every feature shares and none owns.
+  - `shell/host/` is the popup and overlay host: a Wayland-free state machine and its applier
+    (`refresh` and `settle` in `shell/host/apply.rs`). `main_loop` calls `settle` once after each
+    dispatch ("The host").
+  - `shell/popup/` is the open popup: `Popups` (the `xdg_popup` on the bar's surface, its painting)
+    and the keyboard the overlays share. A released keyboard is retired and dropped after the
+    dispatch (`a_released_keyboard_is_retired_then_dropped_after_the_dispatch`).
+  - `shell/socket/` is the daemon's side of the launcher socket: owner-only, never blocking, every
+    request bounded (`the_launcher_socket_is_bound_only_in_socket_rs`).
+  - `shell/guard.rs` is `guarded`: a panic inside an entry point is logged and swallowed, so one
+    feature's fault does not end the bar.
+- **`features/`** has one folder per feature, its glue ("Where each feature is").
+- **`sources/`** starts the compositor's session thread through `spawn_source`
+  (`crates/alpheus-sources/src/supervise.rs`: a small-stack thread, a backoff of 1 s doubling to
+  30 s, a `None` sent when the source goes down). The sessions and readers are in the L3 crates.
+- **`watch/`** is the theme's hot reload: one inotify descriptor on the loop, no thread, no timer
+  (`the_theme_and_camera_watches_only_read`). **`appearance/`** follows the portal's light or dark
+  preference on the one session connection.
 
-### Sources: what feeds the loop
+The daemon's only system executor is built inside `NonBlocking`
+(`crates/alpheus-base/src/nonblocking.rs`), which refuses the blocking `run`
+(`the_only_system_executor_is_wrapped_in_non_blocking`). A feature that needs a time owns a
+[deadline timer](GLOSSARY.md#deadline-timer) (`crates/alpheus-surface/src/deadline.rs`): one
+calloop timer at the earliest deadline while there is one, none otherwise.
 
-- **`sources/`.** The supervised threads that read the outside world and send bar messages:
-  `spawn_source` gives a source its own small-stack thread, a backoff (1 s doubling to 30 s) and a
-  "-" on a panic. Here live the compositor sessions (`hypr.rs`, `niri.rs`, `mango.rs`, `sway.rs`),
-  the sound source (`sound.rs`, which reads a `pw-dump -m -N -R` child), the resources reader
-  (`resources.rs`, no thread: it runs on the loop), the compositor's pid for the kill list
-  (`peer/mod.rs`: the kernel's peer credentials of a connection made and dropped at once, on the loop)
-  and the system D-Bus thread (`dbus/`, one file per [domain](GLOSSARY.md#domain) plus the taps the
-  panels use, see [scope and tap](GLOSSARY.md#scope-and-tap)). Compositor detection is
-  `alpheus-common::compositor`; see [`compositors.md`](compositors.md).
-  **Architecture invariant:** the compositor's requests are fixed lists and read-only
-  (`compositor_requests_are_read_only`, `mango_writes_only_its_request_lines`,
-  `sway_writes_only_its_messages`) and its sockets are opened only under `sources/`
-  (`compositor_sockets_opened_only_in_sources`); the D-Bus rules are in [Rules](#rules), 4, and
-  systemd is held to them too: `crates/alpheus-sources-dbus/src/dbus/` and `features/` name no acting systemd method and calls
-  `subscribe_units(` only from `units.rs` and the files that define or fake it
-  (`no_acting_systemd1_method_in_the_daemon`); the only command the daemon keeps running is the
-  sound source's `pw-dump` (`the_only_stream_is_pw_dump_monitor`).
-- **`compositor/`, `pipewire/`.** The normalized compositor state and its four parsers; the model
-  of what `pw-dump -m` says (sinks, sources, defaults and, only when built for privacy, the capture
-  graph in `graph.rs`; `tap.rs` is the `SoundTap` the quick panel shares with the sound thread).
-  The rest of the daemon sees only these models.
-- **`session_bus/` and `tray/`.** The tray and every other session-bus feature on a second,
-  non-blocking dbus-rs connection driven by the loop: `conn.rs` (`SessionConn`) owns the one connection and the clients (media, notifications, portal, failed units, the tray); the
-  status-notifier watcher (`router.rs`, `Tray`) and host, the dbusmenu menus and the MPRIS and notification codecs live
-  here; `features/tray/bridge/mod.rs` and `features/tray/menu_app/mod.rs` connect it to the bar. No thread.
-  **Architecture invariant:** the tray's D-Bus is confined and allowlisted
-  (`tray_d_bus_is_confined_and_allowlisted`), the portal is read through exactly two members
-  (`the_portal_is_read_through_exactly_two_members`), and the files of the tray, the popups and
-  the calendar start no thread and no command (`the_tray_spawns_no_thread`, despite its name: it
-  checks every file on the `NO_THREAD_NOR_COMMAND` list, which spans several features).
-- **`appearance/mod.rs`.** The desktop's light or dark preference, from the portal, on the one
-  session-bus connection.
+### From state to pixels
 
-### Features
+The order is state, then grid, then painter, and only the last one knows pixels.
 
-Each has a page in [`features/`](features/README.md) unless noted.
+1. **State.** `Bar` (`crates/alpheus-bar/src/state.rs`) holds what the sources said and nothing
+   else. `Bar::apply` stores one message and says whether it changed anything.
+2. **One redraw per pass.** `on_message` (`startup/feed.rs`) applies a message and only raises the
+   `dirty` flag. `main_loop` calls `after_dispatch` once after each dispatch; it redraws if the
+   flag was raised, so a burst of messages paints once (`a_burst_of_messages_redraws_only_once`).
+3. **Grid.** `App::draw` (`wayland/surfaces.rs`) asks `Bar::grid`
+   (`crates/alpheus-bar/src/layout/mod.rs`): each module's row of `MODULES` produces a
+   [segment](GLOSSARY.md#segment), and the layout writes a `Grid` of cells, click zones and
+   [blocks](GLOSSARY.md#block). The grid is the tested object. A grid equal to the last one drawn
+   on that output stops here.
+4. **Painter.** `paint_bar` (`crates/alpheus-bar/src/painter/mod.rs`) copies the grid into a
+   shared-memory buffer with cosmic-text, from the theme's roles; `draw` then commits it.
 
-- **`features/quick/`** ([quick settings](features/quick-settings.md)). The panel under the bar's right end:
-  rows and a [detail](GLOSSARY.md#detail) for each list (Wi-Fi is in `crates/alpheus-quick/src/model/wifi/`; `bt.rs`, `vpn.rs`, `dnd.rs`,
-  `shield.rs`). `mod.rs` holds `Quick`, with `rows.rs`, `keys.rs` and `follow.rs` beside it; `app.rs` the wiring; `state.rs` the state reader;
-  `bt_app.rs` Bluetooth's glue. The D-Bus thread reads only while the panel is open, through a
-  `PanelScope` and a `Tap`. It never runs a command that is not configured or on the allowlist,
-  never puts a password on an argument line, never logs a name.
-  **Architecture invariant:** `every_quick_command_stays_on_the_allowlist`,
-  `the_quick_model_and_its_state_reader_only_read`,
-  `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`.
-- **`features/launcher/`** ([launcher](features/launcher.md), keys in [`configuration.md`](configuration.md), verbs in [`cli.md`](cli.md)).
-  The application launcher: a centred Overlay box created at open and freed at close. `host.rs`
-  decides the socket's requests; `surface.rs` is the Wayland side; `shell/socket/` (and its `glue/`)
-  the socket; `scan/mod.rs` the catalog built on a short-lived thread at each open; `features/tools/` (the
-  [Tools menu](features/tools-menu.md), a feature of its own) is a mode of the box, `join.rs` there is the one file
-  that names the clipboard, Shield and diagnostics for it, and `crates/alpheus-launcher/src/tools/diag/mod.rs` (the menu's pure half is `crates/alpheus-launcher/src/tools/`) builds the
-  diagnostics tools' argv (the scans, the USB events). The kill list (`alpheus-launch --kill`) is
-  another mode: `crates/alpheus-daemon/src/features/processes/mod.rs` is pure (the `/proc` snapshot, the rows, the exclusions, the one
-  `send`, through a `Signaller` seam) and `features/processes/app/mod.rs` the wiring, with one `DeadlineTimer`
-  armed only while the list is open and its second sample or a force-kill question is pending.
-  The recent files are another: `files/xbel/mod.rs` (a hand scanner of GTK's `recently-used.xbel`) and
-  `files/mounts/mod.rs` are pure, `files/recent/mod.rs` reads and `stat`s the entries on the scan thread
-  (delivered as `Mail::Files`, after the catalog), `crates/alpheus-daemon/src/features/launcher/show/mod.rs` starts Open folder's `gdbus` as a
-  watched child whose pidfd lives only until it ends, and `files/preview/mod.rs` (with `md5/mod.rs`) is
-  Quick Look, loaded on one short-lived `alpheus-preview` thread. `actions.rs` is the list of a row's
-  actions that its card and its keys both read; `queries/mod.rs` the opt-in query history.
-  **Architecture invariant:** `the_launcher_socket_is_bound_only_in_socket_rs`,
-  `every_launcher_activation_stays_on_the_allowlist`,
-  `every_tool_run_is_a_configured_argv_with_the_choice_whole`,
-  `the_parallel_branches_are_named_only_in_tools_join`,
-  `the_kill_list_has_no_panicking_path_and_logs_fixed_words`, `open_folder_watches_only_gdbus`,
-  `the_query_history_is_written_only_by_queries_rs`, `the_preview_loader_starts_only_behind_its_running_flag`.
-- **`features/notify/`** ([notifications](features/notifications.md)). The model of alpheus's own
-  `org.freedesktop.Notifications` server, the bubbles (`bubbles_surface.rs`), the panel under the
-  bell and the battery alerts; the server itself is `session_bus/notifications/mod.rs`. It never
-  panics on a client's text and never logs it.
-  **Architecture invariant:** `every_dnd_change_goes_through_dnd_apply` (`DndApp::apply`),
-  `the_notification_server_has_no_panicking_path`, `the_notification_rules_log_nothing`.
-- **`features/config_errors/`**. Says a configuration error on screen once: `bar.toml` ignored at startup
-  (a bubble held until alpheus serves the notifications) and a bar click whose program cannot start (one
-  bubble per module and button). The text of the error reaches the screen only; the log keeps fixed words.
-- **`features/osd/`** ([the on-screen display](features/osd.md)). `Watch` decides when a sound change shows
-  the [pill](GLOSSARY.md#pill); `surface.rs` is its Overlay surface, with an empty input region,
-  dropped after 1.3 s. It reads sysfs and shows; it never writes.
-  **Architecture invariant:** `the_osd_only_reads`,
-  `the_osd_and_the_bubbles_are_created_on_the_overlay_layer`.
-- **`features/media/`** ([media](features/media.md)). The MPRIS players and the popup, fed from
-  `session_bus/mpris`.
-  **Architecture invariant:** `the_media_files_have_no_panicking_path`.
-- **`features/privacy/`** ([privacy](features/privacy.md)). Who holds the microphone, the camera or the
-  screen, from the PipeWire capture graph, the compositor's screencast events and (`camera.rs`,
-  `camera_app.rs`) a watch on `/dev/video*` plus one debounced `/proc/*/fd` scan.
-  **Architecture invariant:** `the_camera_watch_opens_nothing_under_dev`,
-  `the_camera_logs_name_no_process`, `the_privacy_module_has_no_panicking_path`.
-- **`features/timer/`** ([the focus timer](features/timer.md), the reference feature: `mod.rs` model,
-  `app.rs` glue, `popup.rs`) and the scheduled shutdown beside it (`shutdown.rs`, pure). Two
-  `DeadlineTimer`s: the timer's, armed only while a timer runs, and the shutdown's, armed only while a
-  shutdown is scheduled; the models read no clock.
-  **Architecture invariant:** `the_timer_is_wired_through_one_path`,
-  `the_shutdown_is_wired_through_one_path`, `the_timer_has_no_panicking_path`.
-- **`captures/`** ([captures](features/captures.md)). Screenshots, the area selector, the colour
-  picker, and the external annotation, OCR and recording tools. `mod.rs` is the pure flow (one
-  capture at a time); `screencopy.rs` the only file that speaks `zwlr_screencopy_manager_v1`;
-  `select/mod.rs` and `select_app/mod.rs` the area selector (model and layer surface), `pick/mod.rs` and
-  `pick_app/mod.rs` the colour picker; `encode.rs` writes the PNG, `deliver/mod.rs` copies or saves it,
-  `paths.rs` names the files; `tools.rs` runs the annotation and OCR tools and `record/mod.rs` the
-  recorder, each as a watched child; `app.rs` wires it to the daemon. Nothing is held at rest: the
-  frame, the buffers and the surfaces live only while their capture does, the short-lived
-  `alpheus-capture` thread only while it encodes and copies, the frame's 5 s `DeadlineTimer` only
-  while a frame is awaited, and a watched child's pidfd only while the child runs. The clipboard is
-  touched only when the capture succeeded.
-  **Architecture invariant:** `screencopy_only_in_screencopy_rs`,
-  `the_frame_deadline_is_armed_only_while_a_frame_is_awaited`,
-  `the_capture_worker_always_mails_its_ending`,
-  `the_recording_signal_reaches_only_the_recorder_alpheus_started`,
-  `the_capture_logs_fixed_words_only`.
-- **`features/resources/`** ([resources](features/resources.md)). The popup's rows and graphs, from the ring
-  of the last 60 samples in `system::Resources`.
-  **Architecture invariant:** `the_resources_popup_has_no_panicking_path`,
-  `a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading`.
-- **`features/power/`** ([the power menu](features/power.md)). The power button's menu; it runs only a
-  `[quick]` session command that is set, and reboot and power off ask first.
-  **Architecture invariant:** `every_power_menu_activation_is_a_configured_session`,
-  `the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry`.
-- **`features/failed/`** ([failed units](features/failed.md)). The count: the system manager's is a domain
-  of the D-Bus thread (`crates/alpheus-sources-dbus/src/dbus/units.rs`), the user manager's is read in `crates/alpheus-session-bus/src/session_bus/user_units/mod.rs`.
-  **Architecture invariant:** the user manager is asked for one property (`NFailedUnits`, never
-  `GetAll`) and told `Subscribe`, nothing else of systemd's
-  (`the_user_manager_is_asked_for_one_property_and_subscribed_to`).
-- **`features/shield/`** ([Shield mode](features/shield.md)). A flag file's state, its switch and the
-  blocked USB devices, all through commands the user configures; one job at a time on a short-lived
-  thread (`run.rs`). It does no root work.
-  **Architecture invariant:** `a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands`,
-  `the_shield_logs_name_nothing`, `the_shield_watch_is_the_theme_watchs_instance`.
-- **`features/hooks/`** ([event hooks](features/hooks.md)). A command of the user's per event, with the data
-  in the environment; each event's first value is a [seed](GLOSSARY.md#seed) and the
-  [quiet window](GLOSSARY.md#quiet-window) of the first 3 s fires nothing.
-  **Architecture invariant:** `hook_logs_carry_fixed_words_only`,
-  `the_hooks_are_fed_where_state_changes`.
-- **`crates/alpheus-daemon/src/features/displays/`** ([displays](features/displays.md)). The screens' layout through
-  `zwlr_output_manager_v1`: `wlr/mod.rs` speaks the protocol, `model.rs` and `control.rs` are the pure
-  model and controller (the trial, profiles on hotplug), `app.rs` the glue. It is the one place
-  alpheus changes the screens' layout.
-  **Architecture invariant:** `outputs_protocol_only_in_wlr_rs`,
-  `output_power_management_never_appears`, `the_displays_are_restored_before_the_app_is_dropped`.
-- **`features/calendar/`** ([calendar](features/calendar.md)). A month grid under the clock, dates worked out
-  in the file (no date crate). It is on the `NO_THREAD_NOR_COMMAND` list.
-- **`features/notes/`** (the pad of `alpheus-launch --notes`, [notes](features/notes.md)). A
-  plain-text pad of up to nine tabs in the launcher's box; its files are written only through
-  `state_file`, their names come from `tabs.rs` alone, and its save timer, paste pipe and tab list
-  live only while it is open.
-  **Architecture invariant:** `notes_files_are_written_only_through_state_file`,
-  `the_notes_timer_and_pipe_live_only_while_open`, `nothing_of_the_tabs_is_resident_while_closed`.
-- **`features/auto/`** ([automatic behaviours](features/auto.md)). One pure machine per behaviour (power
-  saving, Shield on an untrusted Wi-Fi, the headset pause, the night light), each armed by its own
-  `[auto]` key and absent otherwise; `app.rs` feeds them from messages the daemon already receives and
-  carries out their orders through the executor. `gamma/mod.rs` is the only file that names the gamma
-  protocol. None of them has a timer or a thread of its own: the night light follows the clock's tick.
-- **`clipboard/`** (the history, off unless enabled, [clipboard](features/clipboard.md)).
-  `control.rs` is the one file that names the data-control protocols and the only `set_selection`;
-  text only, bounded, memory only.
-  **Architecture invariant:** `data_control_only_in_control_rs`,
-  `the_clipboard_selection_is_set_only_by_the_own_source`,
-  `the_clipboard_sensitive_hint_type_is_never_received`.
-
-## The control center (`crates/alpheus-center/src`)
-
-- **`app/`** is the state and logic: the `App` that every key, mouse event, worker answer and tick
-  changes. `tab.rs` has one `TabSpec` per tab; each tab has `app/<tab>.rs` (items and keys) and
-  `ui/<tab>.rs` (rows and shortcut hints). `input.rs` and `keymap.rs` route keys, `mouse.rs` the
-  mouse. `worker/mod.rs` is the one place that runs the backends while the program is up, on its own
-  thread. `run.rs` is the real program; closing reverts an open display trial through the daemon.
-- **`ui/`** draws an `App` (`ui::render`) and returns the map of clickable regions; `rail/mod.rs` is the
-  wide layout, `shape.rs` applies the theme's style, `tabs.rs` dispatches to each tab's drawing.
-  `theme.rs` and `theme_file.rs` (the one file the Theme tab writes), `external_tools.rs` (handing
-  the terminal to a tool such as wiremix) and `fuzzy.rs` sit beside them.
-
-The control center never talks to Wayland or writes to the compositor; every command goes through
-the executor. The Diagnostics tab reads `systemctl`, `journalctl` and `coredumpctl` through the executor's
-bounded `capture` on the worker, and a system unit's restart runs in the tab's own window so that
-the polkit agent can ask (alpheus never runs `sudo` or `pkexec`); see
-[the control center](features/control-center.md).
-**Architecture invariant:** `every_launched_command_is_on_the_allowlist`,
-`systemctl_never_starts_stops_or_changes_the_environment` and
-`the_source_never_talks_to_the_compositor_or_the_displays_directly`, in
-`crates/alpheus-center/tests/guardrails.rs`.
-
-## The core (`crates/alpheus-paint/src`)
-
-What the bar and the daemon's overlays paint with.
-`fonts.rs` loads the font database once (only the faces that prove useful) and shapes and
-rasterizes glyphs through cosmic-text; its glyph cache and shape memo are capped (`MAX_CACHE`).
-`pixels.rs` has the premultiplied ARGB8888 primitives, `masks.rs` the rounded-corner masks (made on
-first use), `frame.rs` the frame of a boxed surface, `memory.rs` the call that hands a peak's freed pages back to the system. `overlay.rs`
-holds the pieces every overlay surface is made of: the output's cell grid, the redraw and configure
-decisions, the box's size and hit test in cells, the keyboard binding with its repeat, and `Scrim`,
-the transparent layer surface that catches a click outside. It is pure but `Scrim`; it knows
-neither a grid nor a widget, and what drives it (state, the event loop) stays in each program. It
-depends on Wayland only through smithay-client-toolkit, for the overlay pieces, and on neither
-ratatui nor D-Bus. It is resident code, so it starts no thread, arms no timer, watches no fd and
-runs no command (`the_painting_crate_starts_no_thread_timer_watch_or_command`). Its start-up cost
-is measured in `docs/measurements.md`.
-
-**Architecture invariant:** `the_paint_crate_carries_neither_ratatui_nor_dbus` and
-`the_painting_crate_starts_no_thread_timer_watch_or_command`.
-
-## The foundation and the client
-
-`alpheus-common` holds `exec/` (the `Executor` trait, `SystemExecutor`, `FakeExecutor`), `config.rs`
-(`config.toml`), `theme/` (the 16 roles, hues, presets, `theme.toml`), `backends/` (one trait per
-domain), `displays/`, `diagnostics/` (parsers, redaction, the bug report), `compositor.rs` (which
-compositor, from its environment variables; it opens no socket) and `launcher_ipc/mod.rs` (the wire
-protocol: std only, every size bounded as soon as it is known). `alpheus-launch` is one `run`
-function: parse a verb, send one request on `$XDG_RUNTIME_DIR/alpheus-launcher.sock` (owner-only,
-mode 0600; the daemon's side is `shell/socket/mod.rs`), print the answer. The control center is its
-second client (the Displays tab's verbs, the Diagnostics tab's `failed-refresh`).
+[`tour.md`](tour.md) walks these steps for one battery change.
 
 ## Threads
 
@@ -922,19 +735,18 @@ The daemon is one event loop plus a few threads that block without a timeout:
 
 | Thread | What it does | Started in | Lives |
 |---|---|---|---|
-| main (the loop) | calloop: Wayland, mail, deadline timers, the socket, inotify, a watched child's pidfd | `startup::main_loop` | always |
-| `guard` | waits for SIGTERM, SIGHUP and SIGINT; asks the loop to stop; forces the exit after 1 s (3 s while alpheus records) | `startup::start_guard` | always |
-| `compositor` | one compositor session, read-only | `sources::start` (`spawn_source`) | always |
+| main (the loop) | calloop: Wayland, mail, deadline timers, the socket, inotify, a watched child's pidfd | `main_loop` (`startup/mod.rs`) | always |
+| `guard` | waits for SIGTERM, SIGHUP and SIGINT; asks the loop to stop; forces the exit after 1 s (3 s while alpheus records) | `start_guard` (`startup/mod.rs`) | always |
+| `compositor` | one compositor session, read-only | `sources/mod.rs` (`spawn_source`) | always |
 | `sound` | reads the `pw-dump -m -N -R` child's output | `crates/alpheus-sources/src/sound.rs` (`spawn_source`) | when the sound source is needed |
 | `D-Bus` | the system bus, one connection, blocked on it | `crates/alpheus-sources-dbus/src/dbus/mod.rs` | when a domain is needed |
-| a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `startup::build_app` | always |
+| a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `build_app` (`startup/mod.rs`) | always |
 | the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `crates/alpheus-launcher-kit/src/scan/mod.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
-| `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `alpheus-launcher`'s `files/preview/mod.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
-| `alpheus-tools` | one Tools entry's state or choices | `alpheus-launcher`'s `tools/read/mod.rs` | only while the Tools box is open |
+| `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `crates/alpheus-launcher/src/files/preview/mod.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
+| `alpheus-tools` | one Tools entry's state or choices | `crates/alpheus-launcher/src/tools/read/mod.rs` | only while the Tools box is open |
 | `alpheus-shield` | one Shield command or device read | `crates/alpheus-shield/src/shield/run/mod.rs` | until it has reported |
 | `alpheus-capture` | cuts, encodes and copies or saves one capture's frame (or copies a tool's result) | `features/captures/app.rs` | until it has reported (one capture at a time) |
 | `alpheus-wallpaper` | decodes the image once and mails one frame per distinct buffer size, waiting for the loop's go after each | `features/wallpaper/app/mod.rs` | until the set ends or goes stale (one at a time) |
-| pipe readers | drain a command's output so a full pipe cannot block it | `alpheus-common/src/exec/system.rs` (`drain`) | until the command ends |
 
 At rest, with every module on, the daemon has **six threads**: the loop, `guard`, `compositor`, the
 font thread, `sound` and `D-Bus`; everything else exists only while it has work. The count is
@@ -945,16 +757,14 @@ plus transient command reapers).
 
 ## Tests
 
-Unit tests sit beside the code. Guardrail tests read the *source files*
-(`crates/alpheus-daemon/tests/guardrails.rs`, `crates/alpheus-center/tests/guardrails.rs`,
-`crates/alpheus-common/tests/boundaries.rs`). The ratchets of `crates/alpheus-daemon/tests/ratchets.rs`
-count what is not tidied yet (`App`'s fields, methods and free functions over it, the files at the daemon's root, the
-functions over 60 lines, the readability counts of [`STYLE.md`](STYLE.md)) and fail when a figure
-moves or a new offender appears; each only goes down. An inline test module over 80 lines moves out in one of
-the shapes of "Inside a feature". Integration tests use a private `dbus-daemon` (never
-the session or system bus), fake Hyprland and Mango sockets, a headless sway and fake `pw-dump` and
-MPRIS peers; those that need sway are `#[ignore]`d. The [budget tests](GLOSSARY.md#budget-test)
-(`crates/alpheus-daemon/tests/memory.rs` and `memory/`) measure [PSS](GLOSSARY.md#pss) and wake-ups of the real
-daemon in a release build, see [`measurements.md`](measurements.md). Fixtures are anonymized
-captures. Every test must *bite*: [prove-it-bites](GLOSSARY.md#prove-it-bites) and
-[`CONTRIBUTING.md`](../CONTRIBUTING.md).
+Unit tests sit beside the code, in each crate ("Inside a feature" gives the shapes). Guardrail tests
+read the *source files* (`crates/alpheus-daemon/tests/guardrails.rs`,
+`crates/alpheus-center/tests/guardrails.rs`, `crates/alpheus-common/tests/boundaries.rs`). The
+ratchets (`crates/alpheus-daemon/tests/ratchets.rs`) count what is not tidied yet; each figure only
+goes down. The judge (`crates/alpheus-arch/`) reads the whole workspace: the layers, the moved
+files, the living documents. Integration tests use a private `dbus-daemon`, fake compositor
+sockets, a headless sway and fake `pw-dump` and MPRIS peers; those that need sway are
+`#[ignore]`d. The [budget tests](GLOSSARY.md#budget-test) (`crates/alpheus-daemon/tests/memory.rs`)
+measure [PSS](GLOSSARY.md#pss) and wake-ups of the real daemon in a release build
+([`measurements.md`](measurements.md)). Every test must *bite*:
+[prove-it-bites](GLOSSARY.md#prove-it-bites) and [`CONTRIBUTING.md`](../CONTRIBUTING.md).
