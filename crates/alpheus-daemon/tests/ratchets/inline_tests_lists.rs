@@ -10,7 +10,6 @@ pub const OVER: &[(&str, usize)] = &[
     ("crates/alpheus-center/src/app/keymap.rs", 108),
     ("crates/alpheus-center/src/app/mouse.rs", 261),
     ("crates/alpheus-center/src/app/run/mod.rs", 408),
-    ("crates/alpheus-center/src/external_tools.rs", 229),
     ("crates/alpheus-center/src/ui/controls.rs", 129),
     ("crates/alpheus-center/src/ui/shape.rs", 163),
     ("crates/alpheus-common/src/backends/battery.rs", 93),
