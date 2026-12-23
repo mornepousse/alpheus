@@ -23,7 +23,9 @@ fn raw(kelvin: f64) -> [f64; 3] {
 pub fn whitepoint(kelvin: u16) -> [f64; 3] {
     let day = raw(f64::from(DAY_KELVIN));
     let c = raw(f64::from(kelvin));
-    [0, 1, 2].map(|i| (c[i] / day[i]).min(1.0))
+    let [r, g, b] = c;
+    let [dr, dg, db] = day;
+    [(r / dr).min(1.0), (g / dg).min(1.0), (b / db).min(1.0)]
 }
 
 /// Entry `i` of a table of `size` entries for a channel that lets `channel` (0.0 to 1.0) through.
