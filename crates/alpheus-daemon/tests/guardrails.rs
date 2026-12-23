@@ -3267,7 +3267,7 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
 fn tooltips_name_no_private_field() {
     let files = source_files();
     let read = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    for name in ["alpheus-bar/tooltips/mod.rs", "alpheus-bar/segments/battery/mod.rs"] {
+    for name in ["alpheus-bar/input/tooltips.rs", "alpheus-bar/layout/battery.rs"] {
         let production = production_code(read(name));
         let words = "ssid sink_name source_name sinks toplevels identity bus_name class app_name summary sender label";
         for word in words.split(' ') {
@@ -3277,7 +3277,7 @@ fn tooltips_name_no_private_field() {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
         let code = production_code_without_comments(read(name));
-        let code = if name == "alpheus-bar/tooltips/mod.rs" {
+        let code = if name == "alpheus-bar/input/tooltips.rs" {
             code
         } else {
             function_body(&code, "fn tooltip(").to_string() + function_body(&code, "fn kind(")
@@ -4467,12 +4467,12 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
             "the launcher's message box (the user's own screen), not the log",
         ),
         (
-            "alpheus-bar/run.rs",
+            "alpheus-bar/launch/run.rs",
             "{program}: program not found",
             "the launcher's message box (a launch failure shows in the box), not the log",
         ),
-        ("alpheus-bar/run.rs", "{program}: timed out", "the same"),
-        ("alpheus-bar/run.rs", "{program}: {m}", "the same"),
+        ("alpheus-bar/launch/run.rs", "{program}: timed out", "the same"),
+        ("alpheus-bar/launch/run.rs", "{program}: {m}", "the same"),
         ("shell/socket/mod.rs", "read: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/surface/open.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
         ("alpheus-launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),

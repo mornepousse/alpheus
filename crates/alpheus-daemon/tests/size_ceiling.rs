@@ -14,7 +14,7 @@ const TEST_CEILING: usize = 1500;
 const SLACK: usize = 50;
 
 /// Production files over the ceiling, with their own ceiling (workspace-relative path, lines).
-const PRODUCTION_LISTED: &[(&str, usize)] = &[("crates/alpheus-bar/src/painter/shape_tests.rs", 902)];
+const PRODUCTION_LISTED: &[(&str, usize)] = &[("crates/alpheus-bar/src/paint/tests/bar_shapes.rs", 902)];
 
 /// Test files over the ceiling (`guardrails.rs` stays whole: the one permanent exception), with their own ceiling (workspace-relative path, lines).
 const TEST_LISTED: &[(&str, usize)] = &[

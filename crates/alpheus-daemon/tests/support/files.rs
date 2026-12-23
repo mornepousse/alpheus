@@ -163,7 +163,8 @@ pub const LEFT: &[(&str, &[&str])] = &[
     ("features/privacy", &["alpheus-status/privacy"]),
     (
         "features/battery",
-        &["alpheus-status/battery", "alpheus-sources-dbus/dbus/charge", "alpheus-bar/segments/battery", "alpheus-quick/model/battery"],
+        // The bar's chip is one file now (`alpheus-bar/layout/battery.rs`), named by the lists themselves: no folder is left to watch.
+        &["alpheus-status/battery", "alpheus-sources-dbus/dbus/charge", "alpheus-quick/model/battery"],
     ),
     ("features/resources", &["alpheus-popups/resources"]),
     ("features/power", &["alpheus-popups/power"]),
