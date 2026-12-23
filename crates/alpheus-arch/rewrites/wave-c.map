@@ -24,3 +24,6 @@ assert_eq!(checked, 4, "features/osd/mod.rs, its app and surface and backlight.r
 "features/privacy/mod.rs" => "alpheus-status/privacy/mod.rs"
 "features/privacy/camera.rs" => "alpheus-status/privacy/camera.rs"
 "features/osd/mod.rs" => "alpheus-status/osd/mod.rs"
+tray.start_media(&MediaConfig::default()); => tray.start_media(&MediaConfig::default(), view);
+link.start_media(&MediaConfig::default()); => link.start_media(&MediaConfig::default(), view);
+link.start_media(&MediaConfig::default()); => link.start_media(&MediaConfig::default(), alpheus_daemon::features::media::view);
