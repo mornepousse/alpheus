@@ -244,7 +244,7 @@ thread. The inline module, when it stays, is the last item of the file. `ratchet
 counts the first, `ratchets/test_layout.rs` the second and third.
 ## A tidied crate
 
-A crate that has been tidied is held to five rules more, with no list of offenders (the owner's
+A crate that has been tidied is held to six rules more, with no list of offenders (the owner's
 rules of 2026-12-23). `TIDY` in `crates/alpheus-arch/tests/it/tidy.rs` names these crates; the
 table only grows, one crate per tidying batch.
 
@@ -255,6 +255,10 @@ table only grows, one crate per tidying batch.
   comes after the first free `fn` of a file (`types_come_before_functions`). An `impl` is not a
   function here: a type, its `impl`, then a second small type is still "types at the top". A type
   found below a function is moved up, or the file is cut.
+- **One public type per file.** A production file declares at most one `pub` type, and the file is
+  named after it, even when the type is small (`a_file_holds_one_public_type`). A helper type that
+  is private or restricted (`pub(super)`, `pub(crate)`, `pub(in ..)`) may stay at the top of the
+  file it serves.
 - **No folder for one module and its tests.** A folder that holds only `mod.rs` and `tests.rs` or
   a `tests/` folder is a file of its role's folder (`no_folder_holds_only_a_module_and_its_tests`);
   this replaces rule 8's `<name>/mod.rs` and `<name>/tests.rs` there.
