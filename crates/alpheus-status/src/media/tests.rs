@@ -142,14 +142,11 @@ fn a_100_kb_title_is_capped() {
     let huge = "é".repeat(50_000);
     assert!(huge.len() >= 100_000);
     let t = track_from(&[("xesam:title", string_value(&huge)), ("xesam:artist", string_list_value(&[huge.as_str()]))]);
-    assert_eq!(t.title.as_deref().map(|x| x.chars().count()), Some(alpheus_session_bus::session_bus::MAX_TEXT));
-    assert_eq!(t.artists[0].chars().count(), alpheus_session_bus::session_bus::MAX_TEXT);
+    assert_eq!(t.title.as_deref().map(|x| x.chars().count()), Some(alpheus_base::text::MAX_TEXT));
+    assert_eq!(t.artists[0].chars().count(), alpheus_base::text::MAX_TEXT);
     let mut p = players_from(&[("spotify", ":1.4", "Playing")]);
     p.set_identity(":1.4", &huge);
-    assert_eq!(
-        p.get(":1.4").and_then(|x| x.identity.as_ref()).map(|x| x.chars().count()),
-        Some(alpheus_session_bus::session_bus::MAX_TEXT)
-    );
+    assert_eq!(p.get(":1.4").and_then(|x| x.identity.as_ref()).map(|x| x.chars().count()), Some(alpheus_base::text::MAX_TEXT));
 }
 
 /// A newline in a title never reaches the bar (cleaned to a space, like the tray).

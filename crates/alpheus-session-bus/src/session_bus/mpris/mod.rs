@@ -20,7 +20,7 @@
 //! See: docs/features/media.md ("How it is built"), docs/features/notifications.md (the panel's
 //! card).
 
-pub mod players;
+pub use alpheus_sources::players;
 
 use super::bus::{Call, CallError, CallId, Outbox};
 use super::codec::{Reply, Signal, Value};

@@ -26,7 +26,7 @@ pub const DEEP: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/launcher/scan/mod.rs::scan_apps_capped", 5),
     ("crates/alpheus-daemon/src/features/launcher/surface/open.rs::prepare_builtin", 5),
     ("crates/alpheus-daemon/src/features/tools/app/mod.rs::tools_start", 6),
-    ("crates/alpheus-session-bus/src/session_bus/mpris/players/mod.rs::apply", 5),
+    ("crates/alpheus-sources/src/players/mod.rs::apply", 5),
     ("crates/alpheus-daemon/src/features/notes/surface.rs::notes_pointer", 6),
     ("crates/alpheus-daemon/src/features/notify/mod.rs::arm", 5),
     ("crates/alpheus-daemon/src/features/quick/bt_app.rs::bt_readable", 6),

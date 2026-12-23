@@ -314,7 +314,6 @@ dependencies = [
  "alpheus-common",
  "alpheus-compositor",
  "alpheus-config",
- "alpheus-session-bus",
  "alpheus-sources",
  "alpheus-surface",
  "alpheus-vocab",

@@ -11,7 +11,7 @@
 
 pub mod track;
 
-use crate::session_bus::codec::Value;
+use crate::value::Value;
 use alpheus_vocab::vocab::Control;
 use std::time::Instant;
 pub use track::{MAX_ARTISTS, MAX_RATE, Track};

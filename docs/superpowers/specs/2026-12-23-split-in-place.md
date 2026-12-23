@@ -423,7 +423,8 @@ problem in a later one, the fix goes forward on a fix commit, or the branch retu
 Debt carried to wave F, counted at the end of wave C (2026-12-23): 110 `pub use` lines in the daemon's `src/`, 55 of them
 re-exports of a moved crate kept so old paths compile (71 lines at the end of wave B); 26 symlinked fixtures in
 `crates/alpheus-daemon/tests/fixtures/`; `alpheus-status` linking `dbus` through `alpheus-session-bus` for media's
-players (an exception the edge test does not check: the crate names no `dbus` itself), which `alpheus-bar` does not.
+players, paid at the wave's close (the players' wire state, `Value` and `clamp` moved to `alpheus-sources`; the
+crate links no bus and `dbus_stays_in_the_daemon` holds it with no exception row).
 Wave F removes the first two; its done includes the 55 shims and the 26 links at zero.
 
 Every wave is a branch `refactor/wave-<id>` cut from the integration branch; the integration branch is merged to `main`

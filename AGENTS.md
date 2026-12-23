@@ -30,7 +30,9 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
   that read it (`hypr`, `niri`, `mango`, `sway`) and `peer` (wave B of the split). Its fixtures are
   in its `tests/fixtures/`; its fakes and example state are behind its `testing` feature.
 - `crates/alpheus-sources`: the readers below the buses (wave B of the split): `system`,
-  `resources`, `backlight`, `sound`, `pipewire/`, and `supervise`, the supervision of a source thread.
+  `resources`, `backlight`, `sound`, `pipewire/`, and `supervise`, the supervision of a source thread;
+  and the plain data the bus crates fill, kept there so that the bar and the status leaves link no
+  D-Bus (`tray`, `uplink`, `players/`, `value`, `clamp`).
 - `crates/alpheus-sources-dbus`: the system bus readers and the battery's charge-limit core, under
   `dbus/` (wave B of the split); the daemon still names them `sources::dbus`. Its recorded answers
   are in its `tests/fixtures/`; its fake bus is behind its `testing` feature.
@@ -50,8 +52,8 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
   feature's glue stays in the daemon's `features/<name>/`.
 - `crates/alpheus-status`: a family of leaves (wave C), one module each: the battery's alert
   (`battery/`), the media players and their popup (`media/`), the privacy indicators and the
-  camera's watch (`privacy/`), the on-screen display's pill (`osd/`). It links `alpheus-session-bus`
-  (the players are MPRIS's) and names no `dbus`. In both families a module never names the module
+  camera's watch (`privacy/`), the on-screen display's pill (`osd/`). It links no bus crate:
+  the players' wire state is `alpheus-sources`'s. In both families a module never names the module
   beside it (`alpheus-arch`, `family.rs`).
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.

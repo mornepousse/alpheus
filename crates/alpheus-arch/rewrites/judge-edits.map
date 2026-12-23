@@ -24,3 +24,6 @@ link.start_media(&MediaConfig::default()); => link.start_media(&MediaConfig::def
 Alert { threshold: 20, percent: 19, critical: false } => Alert::new(20, 19, false)
 Alert { threshold: 5, percent: 5, critical: true } => Alert::new(5, 5, true)
 Alert { threshold: 5, percent: 5, critical } => Alert::new(5, 5, critical)
+# alpheus-status no longer links the bus crate: its tests read the cap where it is defined.
+Some(alpheus_session_bus::session_bus::MAX_TEXT) => Some(alpheus_base::text::MAX_TEXT)
+t.artists[0].chars().count(), alpheus_session_bus::session_bus::MAX_TEXT => t.artists[0].chars().count(), alpheus_base::text::MAX_TEXT
