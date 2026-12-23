@@ -198,6 +198,9 @@ pub(crate) fn tooltip_row(text: &str, max_columns: u16) -> Grid {
 }
 
 #[cfg(test)]
+mod update_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -382,33 +385,6 @@ mod tests {
         let k7 = key(7);
         assert!(!zone_moved(&g, HoverRef::Tray(&k7), &anchor(6, 7)), "a tray icon by its item");
         assert!(zone_moved(&g, HoverRef::Tray(&key(8)), &anchor(6, 7)), "another item: gone");
-    }
-
-    /// The Waybar regression class: a module that redraws under the pointer (a clock's minute, a
-    /// neighbour that grows elsewhere) must not close or re-arm its tooltip; only its own cells
-    /// moving does.
-    #[test]
-    fn a_tooltip_stays_shown_while_its_module_updates() {
-        let t0 = Instant::now();
-        let mut h = Hover::new();
-        h.moved(over(true, &module_grid(), 2), "HDMI-A-1", t0);
-        let (_, shown_at) = h.fire(t0 + TOOLTIP_DELAY).expect("the tooltip is shown");
-        // The clock ticks and the window's title grows: the clock keeps its cells.
-        let mut updated = module_grid();
-        updated.write(0, 5, "12:01", Style::NORMAL);
-        updated.write(10, 18, "a longer", Style::NORMAL);
-        updated.zone(10, 18, Target::Passive(ModuleId::Window));
-        let clock = HoverRef::Module(ModuleId::Clock);
-        assert_eq!(h.target(), Some((clock, &shown_at)), "still tracked once shown");
-        assert!(!zone_moved(&updated, clock, &shown_at), "an update in place never moves the tooltip's zone");
-        let later = t0 + TOOLTIP_DELAY + Duration::from_secs(1);
-        assert_eq!(h.moved(over(true, &updated, 3), "HDMI-A-1", later), HoverChange::Nothing, "neither closed nor armed again");
-        assert_eq!(h.fire(later + TOOLTIP_DELAY), None, "and never shown twice");
-        // Its own cells moving is what ends it.
-        let mut wider = Grid::empty(40);
-        wider.write(0, 8, "12:01:30", Style::NORMAL);
-        wider.zone(0, 8, Target::Module(ModuleId::Clock));
-        assert!(zone_moved(&wider, clock, &shown_at));
     }
 
     #[test]

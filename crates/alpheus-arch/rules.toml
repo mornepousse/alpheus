@@ -368,7 +368,7 @@ pins = [
 id = "R-42"
 text = "A tooltip stays shown while its module updates (Waybar regression class, WS)"
 pins = [
-    "test:crates/alpheus-daemon/src/features/tray/hover/mod.rs::a_tooltip_stays_shown_while_its_module_updates",
+    "test:crates/alpheus-daemon/src/features/tray/hover/update_tests.rs::a_tooltip_stays_shown_while_its_module_updates",
 ]
 
 [[rule]]
