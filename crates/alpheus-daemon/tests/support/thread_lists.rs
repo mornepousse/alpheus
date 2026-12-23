@@ -49,6 +49,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-quick/panel/quick/mod.rs",
     "features/quick/mod.rs",
     "alpheus-quick/layout/rows.rs",
+    "alpheus-quick/layout/table.rs",
     "alpheus-quick/panel/quick/keys.rs",
     "alpheus-quick/panel/quick/follow.rs",
     "alpheus-quick/layout/draw.rs",

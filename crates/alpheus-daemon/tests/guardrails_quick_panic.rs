@@ -22,6 +22,7 @@ fn the_quick_panel_has_no_panicking_path() {
             "alpheus-quick/details/mod.rs",
             "alpheus-quick/panel/quick/mod.rs",
             "alpheus-quick/layout/rows.rs",
+            "alpheus-quick/layout/table.rs",
             "alpheus-quick/panel/quick/keys.rs",
             "alpheus-quick/panel/quick/follow.rs",
             "alpheus-quick/layout/draw.rs",

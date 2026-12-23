@@ -30,6 +30,10 @@ alpheus_quick::model::DndRead => alpheus_quick::panel::dnd_read::DndRead
 # the two guards that list the whole crate name the three beside `lib.rs`.
 [crates/alpheus-daemon/tests/guardrails.rs crates/alpheus-daemon/tests/guardrails_quick_panic.rs]
 "alpheus-quick/lib.rs", => "alpheus-quick/lib.rs", "alpheus-quick/panel/mod.rs", "alpheus-quick/layout/mod.rs", "alpheus-quick/details/mod.rs",
+# The rows' table (`RowSpec`, `ROWS`, `present`) left `layout/rows.rs` for `layout/table.rs`: the guards that list the
+# rows' file name both.
+[crates/alpheus-daemon/tests/guardrails.rs crates/alpheus-daemon/tests/guardrails_quick_panic.rs crates/alpheus-daemon/tests/guardrails_secret.rs]
+"alpheus-quick/layout/rows.rs", => "alpheus-quick/layout/rows.rs", "alpheus-quick/layout/table.rs",
 # `Listing` left the Shield detail's file for `details/shield/listing.rs`: the guards that list the detail name both.
 [crates/alpheus-daemon/tests/guardrails.rs crates/alpheus-daemon/tests/guardrails_quick_panic.rs crates/alpheus-daemon/tests/guardrails_shield.rs]
 "alpheus-quick/details/shield/mod.rs", => "alpheus-quick/details/shield/mod.rs", "alpheus-quick/details/shield/listing.rs",

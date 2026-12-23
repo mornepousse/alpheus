@@ -31,9 +31,8 @@ use alpheus_compositor::compositor::{CompositorState, Toplevel, Window, Workspac
 use alpheus_compositor::{hypr::Request, mango, niri::REQUEST, sway};
 use alpheus_config::config::{BarConfig, ModuleId, PowerEntryConfig, QuickConfig};
 use alpheus_config::launcher::{LauncherConfig, SourceConfig};
-use alpheus_launcher::matching::Mode;
 use alpheus_launcher::model::{Activation, Launcher, Outcome};
-use alpheus_launcher::run::{Launch, perform};
+use alpheus_launcher::{matching::Mode, run::Launch, run::perform};
 use alpheus_launcher_kit::desktop::{DesktopAction, DesktopEntry};
 use alpheus_launcher_kit::sources::{Entries, SourceEntry};
 use alpheus_launcher_kit::{history::History, scan::Catalog};
@@ -44,8 +43,7 @@ use alpheus_session_bus::session_bus::{
     APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, NOTIFICATIONS_NAME, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE, SYSTEMD_MANAGER,
     SYSTEMD_NAME, SYSTEMD_PATH, WATCHER_NAME,
 };
-use alpheus_sources::bt_act::ActMethod;
-use alpheus_sources::system::*;
+use alpheus_sources::{bt_act::ActMethod, system::*};
 use alpheus_sources_dbus::dbus::bt_act::{AGENT_PATH, CAPABILITY};
 use alpheus_sources_dbus::dbus::dbusrs_bus::{LOGIN1_RULE, MATCH_RULES, Method, WIFI_RULES};
 use alpheus_surface::keys::Key;
@@ -2550,6 +2548,7 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "alpheus-quick/details/mod.rs",
         "alpheus-quick/panel/quick/mod.rs",
         "alpheus-quick/layout/rows.rs",
+        "alpheus-quick/layout/table.rs",
         "alpheus-quick/panel/quick/keys.rs",
         "alpheus-quick/panel/quick/follow.rs",
         "alpheus-quick/layout/draw.rs",

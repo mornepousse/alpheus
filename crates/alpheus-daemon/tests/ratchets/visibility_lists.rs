@@ -184,7 +184,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-quick/src/details/dnd.rs", 2),
     ("crates/alpheus-quick/src/panel/quick/keys.rs", 3),
     ("crates/alpheus-quick/src/panel/quick/mod.rs", 34),
-    ("crates/alpheus-quick/src/layout/rows.rs", 4),
+    ("crates/alpheus-quick/src/layout/table.rs", 4),
     ("crates/alpheus-quick/src/details/shield/mod.rs", 8),
     ("crates/alpheus-quick/src/panel/types.rs", 26),
     ("crates/alpheus-quick/src/details/vpn.rs", 15),
