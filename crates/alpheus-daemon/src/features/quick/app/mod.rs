@@ -30,7 +30,7 @@ pub(crate) use out::Out;
 
 use super::spawn::{How, quick_spawn_secret, start};
 use crate::features::notify::verb as notify_verb;
-use crate::features::quick::wifi::Outcome;
+use crate::features::quick::wifi::outcome::Outcome;
 use crate::features::quick::{self};
 use crate::shell::debounce::verb_debounced;
 use crate::shell::host::{Asked, OpenAsk, PopupAsk, Refusal};

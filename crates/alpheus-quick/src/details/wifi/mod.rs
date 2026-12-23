@@ -38,19 +38,26 @@ use std::ops::RangeInclusive;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-mod attempt;
+pub mod attempt;
+pub mod field;
+pub mod kind;
+pub mod network;
+pub mod outcome;
+pub mod pick;
 pub(super) mod rows;
+pub mod secret;
 
 use alpheus_common::quick_argv::share_argv;
 
-/// Bytes a Wi-Fi password may take.
-pub const CAPACITY: usize = 256;
-
-/// The password's buffer: the common one, on a page of its own.
-pub type Secret = alpheus_common::secret::Secret<CAPACITY>;
-pub use attempt::{Attempt, Field, Kind, Outcome, Pick};
+use attempt::Attempt;
+use field::Field;
+use kind::Kind;
+use network::Network;
+use outcome::Outcome;
+use pick::Pick;
 use rows::{SAVED_TAG, network_row, password_row};
 pub use rows::{SHARE_TAG, qr_argv, tag_columns};
+use secret::Secret;
 
 pub use rows::{bars, hidden, label, steps};
 
@@ -103,30 +110,6 @@ pub const NM_GONE: &str = "NetworkManager went away";
 /// Why an attempt failed on a state kept through another domain's outage: its profile is kept. See
 /// docs/decisions.md, "A failed Wi-Fi attempt deletes its new profile only when sure".
 const STALE: &str = "no fresh state since an outage";
-/// Whether `what` (the short word an action carries for the log) is one of the actions that start
-/// an attempt (`Wifi::enter` and `send_password` build them).
-pub fn starts_attempt(what: &str) -> bool {
-    what.starts_with("wifi connect")
-}
-
-/// `More…`: `wifi_more` as given, else the managed window on the network tool; then the panel
-/// closes. Nothing when it is empty.
-fn run_more(config: &QuickConfig) -> QuickAction {
-    crate::panel::more::wifi(config).action("wifi more")
-}
-
-/// One row of the detail: an SSID at its strongest access point.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Network {
-    pub ssid: Vec<u8>,
-    pub label: String,
-    pub strength: u8,
-    pub security: Security,
-    /// The first saved profile's uuid for this SSID.
-    pub saved: Option<String>,
-    pub connected: bool,
-}
-
 /// The panel's Wi-Fi, one field of `Quick`: dropped whole with the panel (an attempt that must
 /// outlive it is first handed to `WifiFollow`).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -155,6 +138,18 @@ pub struct Wifi {
     /// The QR program, when it is beside the daemon (set at the panel's open): the connected row
     /// then offers `share`.
     pub share: Option<PathBuf>,
+}
+
+/// Whether `what` (the short word an action carries for the log) is one of the actions that start
+/// an attempt (`Wifi::enter` and `send_password` build them).
+pub fn starts_attempt(what: &str) -> bool {
+    what.starts_with("wifi connect")
+}
+
+/// `More…`: `wifi_more` as given, else the managed window on the network tool; then the panel
+/// closes. Nothing when it is empty.
+fn run_more(config: &QuickConfig) -> QuickAction {
+    crate::panel::more::wifi(config).action("wifi more")
 }
 
 impl Wifi {

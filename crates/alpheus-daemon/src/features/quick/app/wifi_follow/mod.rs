@@ -8,7 +8,9 @@
 //! See: docs/decisions.md ("A Wi-Fi attempt on a new network outlives the quick panel").
 
 use crate::features::quick::spawn_logged;
-use crate::features::quick::wifi::{Attempt, NM_GONE, Outcome, Wifi};
+use crate::features::quick::wifi::attempt::Attempt;
+use crate::features::quick::wifi::outcome::Outcome;
+use crate::features::quick::wifi::{NM_GONE, Wifi};
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
 use alpheus_quick::panel::quick::Quick;

@@ -3,7 +3,8 @@
 //! made-up uuids); no D-Bus and no command: each test passes the times it wants.
 
 use super::*;
-use crate::features::quick::wifi::{ACTIVATED, ACTIVATION_BOUND, CONNECT_TIMEOUT, Pick};
+use crate::features::quick::wifi::pick::Pick;
+use crate::features::quick::wifi::{ACTIVATED, ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use alpheus_bar::layout::grid::Grid;
 use alpheus_config::config::QuickConfig;
 use alpheus_quick::layout::line::Line;

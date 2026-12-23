@@ -1,81 +1,9 @@
-//! The Wi-Fi connection attempt: the field a password is typed in, and the states NetworkManager and
-//! the clock walk it through to its end.
+//! `Attempt`, a Wi-Fi connection under way: the states NetworkManager and the clock walk it through.
 //!
 //! Never: format the password or the field with `Debug`, run a command (it is handed back as a
 //! `QuickAction`), read a clock, panic. Same guardrails as `mod.rs`.
 
 use super::*;
-
-/// What Enter does on a network.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Kind {
-    /// The one the device is on: disconnect, by its active connection's uuid (None: not known).
-    Connected(Option<String>),
-    /// A saved profile (by uuid): whatever its SSID.
-    Saved(String),
-    /// No key, an SSID nmcli can take.
-    Open,
-    /// WPA personal, not saved: the password field.
-    Secured,
-    /// 802.1X, WEP, other, or an SSID that cannot be an argument: `More…` instead.
-    Unsupported,
-}
-
-/// The detail's selection, kept by identity (the SSID), not by position: the list reorders as
-/// signals change.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub enum Pick {
-    #[default]
-    None,
-    Network(Vec<u8>),
-    /// The password field, under its network.
-    Password,
-    /// `Log in…`, above `More…`.
-    Login,
-    More,
-}
-
-/// The password field, under the network `ap`.
-///
-/// `Secret` shows no byte and cannot be copied, so `Debug` is written by hand (a fixed word for
-/// the password) and the field is not `Clone`.
-pub struct Field {
-    /// Its network as listed when the field opened: listed still while the field waits for it.
-    pub ap: AccessPoint,
-    pub secret: Secret,
-    /// A character did not fit: Enter is refused until Ctrl+U.
-    pub overflow: bool,
-    /// Since when its network is missing from the access points read: FIELD_KEPT later, the field
-    /// goes.
-    pub missing: Option<Instant>,
-}
-
-impl std::fmt::Debug for Field {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Field").field("ap", &self.ap).field("secret", &"…").field("overflow", &self.overflow).finish()
-    }
-}
-
-/// Two fields are equal when their network and flags are; the password is never compared.
-impl PartialEq for Field {
-    fn eq(&self, other: &Self) -> bool {
-        (&self.ap, self.overflow, self.missing) == (&other.ap, other.overflow, other.missing)
-    }
-}
-
-impl Eq for Field {}
-
-/// The panel is cloned by the tests (and by nothing else); the copy's password is typed again,
-/// character by character, into a buffer and a page of its own, wiped on its own drop.
-impl Clone for Field {
-    fn clone(&self) -> Self {
-        let mut secret = Secret::new();
-        for c in std::str::from_utf8(self.secret.bytes()).unwrap_or_default().chars() {
-            secret.push(c);
-        }
-        Field { ap: self.ap.clone(), secret, overflow: self.overflow, missing: self.missing }
-    }
-}
 
 /// A connection under way, followed by the panel (`Wifi`) or, once the panel
 /// closed, by `WifiFollow` in `app.rs`: it needs nothing of the panel, only the states read and the
@@ -97,21 +25,6 @@ pub struct Attempt {
     /// `nmcli device wifi connect` (an open network, a password), which may leave a new profile
     /// behind: followed after the panel closes. A saved network's `connection up` is not.
     pub creates: bool,
-}
-
-/// Where an attempt stands after a state or the clock.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Outcome {
-    Waiting,
-    /// Activated on its SSID: done.
-    Connected,
-    /// NetworkManager (or its Wi-Fi device) went: nothing left to clean.
-    Gone,
-    /// Why, for the log, and the cleanup to run: its new profile, while still saved.
-    Failed {
-        why: &'static str,
-        cleanup: Option<QuickAction>,
-    },
 }
 
 /// The Wi-Fi device in `state`, if there is a state and a device.
