@@ -12,3 +12,15 @@ crate::features::osd::pill => alpheus_status::osd
 "../../../tests/fixtures/pw-dump-initial.json => "../../tests/fixtures/pw-dump-initial.json
 model.changed(true) => changed(&model, true)
 model.changed(false) => changed(&model, false)
+["features/media/mod.rs", "features/media/media_app.rs", "features/media/popup/mod.rs", "features/media/app.rs"], => ["alpheus-status/media/mod.rs", "features/media/mod.rs", "features/media/media_app.rs", "alpheus-status/media/popup/mod.rs", "features/media/app.rs",],
+listed("features/resources", &[], ["features/resources/mod.rs", "features/resources/app.rs"]) => listed("features/resources", &[], ["alpheus-popups/resources/mod.rs", "features/resources/mod.rs", "features/resources/app.rs"])
+listed("features/power", &[], ["features/power/mod.rs", "features/power/app.rs", "features/power/power_app.rs"]) => listed("features/power", &[], ["alpheus-popups/power/mod.rs", "features/power/mod.rs", "features/power/app.rs", "features/power/power_app.rs"],)
+let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap(); => let text = text_of(file);
+for text in ["alert.rs", "app/mod.rs"].map(|f| production_code(raw(&format!("features/battery/{f}")))) { => for text in ["alpheus-status/battery.rs", "features/battery/app/mod.rs"].map(|f| production_code(raw(f))) {
+assert_eq!(checked, 4, "features/osd/mod.rs, its app and surface and backlight.rs"); => assert_eq!(checked, 5, "the osd's model, its glue (mod.rs, app, surface) and backlight.rs");
+"session.rs" => "alpheus-bar/session.rs"
+"features/power/mod.rs" => "alpheus-popups/power/mod.rs"
+"features/battery/alert.rs" => "alpheus-status/battery.rs"
+"features/privacy/mod.rs" => "alpheus-status/privacy/mod.rs"
+"features/privacy/camera.rs" => "alpheus-status/privacy/camera.rs"
+"features/osd/mod.rs" => "alpheus-status/osd/mod.rs"
