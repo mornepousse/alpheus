@@ -14,6 +14,16 @@
 # `glyphs.rs`; the scopes below and in close-out.map that named the old test files name the new ones. Pure moves, no
 # re-export: a test's body changed only where it names a glyph (now `segments::glyphs::`) or the resources' builder (now
 # `segments::resources::resources`). These lines are above the first batch's because they are undone first.
+# The clicks' files by subject (2026-12-23): the five questions of `input/actions/bound.rs` that do not serve `Bound`
+# (`toggles_launcher`, `opens_tools`, `toggles_dnd`, `timer_middle`, `media_control`) became `input/actions/direct.rs`;
+# `click`, `clicked` (of `run.rs`) and `target_module` (of `mod.rs`) became `input/actions/click.rs`. Their tests are
+# `input/tests/direct.rs` and `input/tests/click.rs`, bodies unchanged. Pure moves, no re-export: one base test's body
+# changed, where it names the four questions it asks. These lines are above the earlier batches' because they are undone first.
+[crates/alpheus-bar/src/input/tests/tooltips.rs]
+actions::bound::toggles_dnd( => actions::direct::toggles_dnd(
+actions::bound::opens_tools( => actions::direct::opens_tools(
+actions::bound::timer_middle( => actions::direct::timer_middle(
+actions::bound::media_control( => actions::direct::media_control(
 [crates/alpheus-bar/src/layout/tests/bar.rs]
 segments::LAUNCHER => glyphs::LAUNCHER
 segments::WIFI => glyphs::WIFI
