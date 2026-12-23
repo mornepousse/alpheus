@@ -390,7 +390,7 @@ The drawing is the launcher's view: `crates/alpheus-launcher/src/view/panel/mod.
 or a chip; `crates/alpheus-launcher/src/view/binds.rs` draws the Keybindings level in the same box with the same pieces
 (the tab strip takes names, so the groups are its tabs) and maps a click to a tab or a binding;
 `view::tools_layout` sizes the box once per open. Its rounded parts are the painter's
-shapes (`list::ShapeKind`: `Card` for the detail card, `Tile` for a tool's tile, `Chip` for a
+shapes (`boxed::ShapeKind`: `Card` for the detail card, `Tile` for a tool's tile, `Chip` for a
 capsule, `Ringed` for the search field and the tabs (a chip inside the tile's ring), `Key` for the
 `Super` and `X` capsules inside a ringed field (inset so the ring passes them unbroken), `Band` for
 the selection over a tool's two lines, `Switch` for a known state), drawn in pixels under the

@@ -77,7 +77,7 @@ surface on its answer.
 
 ### Feed
 
-`Feed<T>` in `state.rs`: what the bar knows of one source, `Waiting` (nothing received yet, drawn as
+`Feed<T>` in `state/feed.rs`: what the bar knows of one source, `Waiting` (nothing received yet, drawn as
 nothing), `Down` (the source is gone, drawn as a dimmed dash) or `Ready(T)`.
 
 ### Glue
@@ -211,7 +211,7 @@ at start does not run a hook; only later changes (edges) do.
 ### Segment
 
 What one module contributes to a bar: a `Segment` in `layout/segment.rs` (pieces of text with styles and
-click targets). `layout` places the segments left to right; a module with nothing to show returns
+click targets: `Piece`, `layout/piece.rs`). `layout` places the segments left to right; a module with nothing to show returns
 none.
 
 ### Source

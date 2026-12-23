@@ -108,7 +108,7 @@ Two files in `crates/alpheus-daemon/src/features/resources/`, and the figures th
   for `disk`, each with its index into `Sample::disks`; `render`, its graphs and `monitor_row` all
   count these), `mount_label` (a path cut from the left), `series` (one block's history as points
   in permille), `net_top` (the network graph's top), `figure` (one block's current text) and `render`, which returns the rows and the
-  graphs' descriptions (`list::Boxed`). The tests are in `tests.rs`.
+  graphs' descriptions (`boxed::Boxed`). The tests are in `tests.rs`.
 - `app.rs`: the wiring. `OPS` is the popup's row in the table of popups (`popup::POPUPS`).
   `resources_toggle` opens it, `resources_key` and `resources_pointer` hand input to the model,
   `resources_action` closes the popup or runs `Monitor…` through the daemon's executor

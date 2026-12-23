@@ -200,7 +200,7 @@ Back in `App::draw`:
 2. `pick_buffer` finds a free buffer of the surface's shared-memory pool (or makes one).
 3. `Fonts::paint_bar` (`crates/alpheus-bar/src/paint/painter.rs`) draws the grid into it: the per-style background pass, then
    each cell's glyph with cosmic-text. The painter reads the theme's 16 roles and nothing else.
-4. `opaque_rects` (`crates/alpheus-bar/src/paint/background.rs`) and `send_opaque` (`wayland/mod.rs`) tell
+4. `opaque_rects` (`crates/alpheus-bar/src/paint/bar_geometry.rs`) and `send_opaque` (`wayland/mod.rs`) tell
    the compositor which part is opaque.
 5. `surface.set_buffer_scale`, `damage_buffer`, `attach_to` (the buffer onto the surface) and
    `s.layer.commit()`: the Wayland requests that make the new pixels visible. `s.last` is updated
