@@ -6,7 +6,7 @@
 mod common;
 
 use alpheus_daemon::features::captures::Rect;
-use alpheus_daemon::features::captures::encode::encode_png;
+use alpheus_daemon::features::captures::model::encode::encode_png;
 use alpheus_daemon::features::captures::screencopy::{CaptureError, Frame, Screencopy, to_rgba};
 use alpheus_daemon::memory::release_memory;
 use common::Sway;

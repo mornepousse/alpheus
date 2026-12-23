@@ -12,7 +12,7 @@ use super::Rect;
 /// frame's maths name no protocol.
 #[allow(non_camel_case_types)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Transform {
+pub enum Transform {
     Normal,
     _90,
     _180,
@@ -95,7 +95,7 @@ fn clip(frame: &Frame, area: Rect) -> (i64, i64, i64, i64) {
 }
 
 /// The width and height of what `to_rgba` returns for `area`: the part of it inside the frame.
-pub(crate) fn cut_size(frame: &Frame, area: Rect) -> (u32, u32) {
+pub fn cut_size(frame: &Frame, area: Rect) -> (u32, u32) {
     let (x0, y0, x1, y1) = clip(frame, area);
     ((x1 - x0) as u32, (y1 - y0) as u32)
 }
@@ -104,7 +104,7 @@ pub(crate) fn cut_size(frame: &Frame, area: Rect) -> (u32, u32) {
 /// scaled, and turned back through the output's `transform`. wlroots hands the buffer in the
 /// output's native orientation, as `grim` reads it, so a rotated output is un-rotated here:
 /// the compositor shows `transform(buffer)`.
-pub(crate) fn map_area(logical: Rect, scale: f64, transform: Transform, logical_size: (u32, u32)) -> Rect {
+pub fn map_area(logical: Rect, scale: f64, transform: Transform, logical_size: (u32, u32)) -> Rect {
     let (dw, dh) = (f64::from(logical_size.0), f64::from(logical_size.1));
     // Continuous coordinates: the two corners map, and the box between them is the answer.
     let corner = |dx: f64, dy: f64| -> (f64, f64) {
@@ -130,14 +130,14 @@ pub(crate) fn map_area(logical: Rect, scale: f64, transform: Transform, logical_
 }
 
 /// Whether `transform` turns the output a quarter: its buffer's width is then its shown height.
-pub(crate) fn turned_a_quarter(transform: Transform) -> bool {
+pub fn turned_a_quarter(transform: Transform) -> bool {
     matches!(transform, Transform::_90 | Transform::_270 | Transform::Flipped90 | Transform::Flipped270)
 }
 
 /// The buffer pixel of the pixel (x, y) as the output shows it, `shown` (width, height) being the
 /// output's size in shown pixels: `map_area` of a 1 × 1 area at scale 1, without the floats, for the
 /// colour picker, which reads one pixel at a time.
-pub(crate) fn buffer_pixel(transform: Transform, (x, y): (i64, i64), shown: (u32, u32)) -> (i64, i64) {
+pub fn buffer_pixel(transform: Transform, (x, y): (i64, i64), shown: (u32, u32)) -> (i64, i64) {
     let (w, h) = (i64::from(shown.0), i64::from(shown.1));
     match transform {
         Transform::_90 => (h - y - 1, x),
@@ -153,7 +153,7 @@ pub(crate) fn buffer_pixel(transform: Transform, (x, y): (i64, i64), shown: (u32
 
 /// The pixel (x, y) of `frame`, in buffer pixels with the top row first, as RGBA; None outside the
 /// frame or past a `data` too short for it.
-pub(crate) fn pixel(frame: &Frame, x: i64, y: i64) -> Option<[u8; 4]> {
+pub fn pixel(frame: &Frame, x: i64, y: i64) -> Option<[u8; 4]> {
     if x < 0 || y < 0 || x >= i64::from(frame.width) || y >= i64::from(frame.height) {
         return None;
     }
@@ -168,7 +168,7 @@ pub(crate) fn pixel(frame: &Frame, x: i64, y: i64) -> Option<[u8; 4]> {
 /// is turned a quarter), so a fractional scale maps exactly. Without a `logical_size` (the compositor
 /// gave no xdg-output) the output's integer `scale_factor` (below 1 read as 1) is the scale and the
 /// logical size follows from the frame.
-pub(crate) fn buffer_area(
+pub fn buffer_area(
     frame: (u32, u32),
     logical_area: Rect,
     logical_size: Option<(u32, u32)>,

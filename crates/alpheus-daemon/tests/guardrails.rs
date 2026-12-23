@@ -5090,7 +5090,7 @@ fn the_shutdown_ends_the_recording_before_anything_goes() {
     for later in ["stop_running()", "drop(core.state)"] {
         assert!(captures < shut.find(later).expect(later), "the recording ends before {later}");
     }
-    assert!(function_body(&startup, "fn start_guard(").contains("shutdown_grace(crate::features::captures::record::LIVE.load("));
+    assert!(function_body(&startup, "fn start_guard(").contains("shutdown_grace(crate::features::captures::model::record::LIVE.load("));
     let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(
         function_body(&app, "pub(crate) fn capture_shutdown(").contains("capture_guarded(\"shutdown\""),

@@ -5,11 +5,9 @@
 //! a buffer or a pixel once the capture is answered; log a size, a format or an output name.
 //! See: docs/features/captures.md
 
-use super::frame::Transform;
-pub(crate) use super::frame::buffer_area;
-#[cfg(test)]
-pub(crate) use super::frame::map_area;
-pub use super::frame::{Format, Frame, to_rgba};
+use super::model::frame::Transform;
+pub(crate) use super::model::frame::buffer_area;
+pub use super::model::frame::{Format, Frame, to_rgba};
 use crate::wayland::App;
 use smithay_client_toolkit::dispatch2::Dispatch2;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;

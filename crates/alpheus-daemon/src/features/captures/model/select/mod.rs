@@ -5,7 +5,7 @@
 //! See: docs/features/captures.md
 
 use super::Rect;
-use crate::keys::Mods;
+use alpheus_surface::keys::Mods;
 
 /// Pixels an arrow key moves the selection, and with Shift.
 const NUDGE: i32 = 1;

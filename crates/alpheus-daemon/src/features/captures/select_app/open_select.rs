@@ -5,7 +5,7 @@
 //! See: docs/features/captures.md
 
 use super::super::Rect;
-use super::super::select::{SelInput, SelState, Selection, label_origin};
+use super::super::model::select::{SelInput, SelState, Selection, label_origin};
 use super::{BORDER, SelectClose, SelectOut, lay_over, paint_dim};
 use crate::shell::popup::box_size;
 use crate::wayland::{Pick, any_buffer_free, pick_buffer_or_wait};

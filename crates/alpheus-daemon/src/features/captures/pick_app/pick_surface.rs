@@ -5,7 +5,7 @@
 //! See: docs/features/captures.md
 
 use super::super::PickAnswer;
-use super::super::pick::{PickInput, PickState};
+use super::super::model::pick::{PickInput, PickState};
 use super::{OpenPick, PickClose, pick_key, pick_pointer_input};
 use crate::features::captures::Lost;
 use alpheus_bar::painter::Fonts;

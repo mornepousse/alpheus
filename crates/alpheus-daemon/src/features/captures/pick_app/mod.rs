@@ -8,11 +8,11 @@
 //! it succeeded")
 
 use super::PickAnswer;
-use super::frame::Transform;
-use super::pick::{DEFAULT_FORMAT, LENS, PickInput, Picker, Shot, ZOOM, lens_origin, value_text};
+use super::model::frame::Transform;
+use super::model::pick::{DEFAULT_FORMAT, LENS, PickInput, Picker, Shot, ZOOM, lens_origin, value_text};
+use super::model::select::LABEL_GAP;
 use super::screencopy::Frame;
 use super::screencopy::transform_of;
-use super::select::LABEL_GAP;
 use super::select_app::{fill_rect, guarded, lay_over};
 use crate::shell::host::{OpenAsk, OverlayKind};
 use crate::shell::popup::box_size;

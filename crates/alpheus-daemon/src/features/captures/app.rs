@@ -8,14 +8,14 @@
 //! See: docs/features/captures.md, docs/decisions.md ("A capture waits for the selector's removal",
 //! "A capture never touches the clipboard unless it succeeded")
 
-use super::deliver::{Delivery, Work, remove_unrun, run};
-use super::frame::Transform;
-use super::paths::{file_name, geometry, save_dir, user_dir, video_name, videos_dir};
-use super::pick::value_text;
-use super::record::{LIVE, Recording, STOP_LIMIT};
+use super::model::deliver::{Delivery, Work, remove_unrun, run};
+use super::model::frame::Transform;
+use super::model::paths::{file_name, geometry, save_dir, user_dir, video_name, videos_dir};
+use super::model::pick::value_text;
+use super::model::record::{LIVE, Recording, STOP_LIMIT};
+use super::model::tools::{Tool, ToolFiles, judge, start as start_tool};
 use super::screencopy::{CaptureDone, CaptureError, Frame, PendingFrame, buffer_area, transform_of};
 use super::select_app::{focused_output, guarded};
-use super::tools::{Tool, ToolFiles, judge, start as start_tool};
 use super::{Finish, Flow, GRAB_LIMIT, Goal, Job, PickAnswer, Plan, Rect, Refusal, Scope, SelectorAnswer, Step, ToolEnd, notice, plan};
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::Posting;
