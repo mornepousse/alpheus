@@ -16,7 +16,9 @@ use std::os::fd::{AsRawFd, OwnedFd};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
-use smithay_client_toolkit::reexports::calloop::channel::{self, Channel};
+use smithay_client_toolkit::reexports::calloop::channel;
+
+use super::ask::Ask;
 
 /// The lock file, under `$XDG_RUNTIME_DIR`.
 pub const LOCK_FILE: &str = "alpheus-card.lock";
@@ -24,13 +26,6 @@ pub const LOCK_FILE: &str = "alpheus-card.lock";
 /// The right to show a card; dropping it lets the next program show its own.
 pub struct Turn {
     _fd: OwnedFd,
-}
-
-pub enum Ask {
-    /// Nobody else had it.
-    Now(Turn),
-    /// Another card is up: the turn comes on this channel when it closes.
-    Later(Channel<Turn>),
 }
 
 /// `flock(fd, op)`, again while a signal interrupts it.
@@ -74,6 +69,3 @@ pub fn ask_turn(runtime_dir: &Path) -> io::Result<Ask> {
     })?;
     Ok(Ask::Later(receiver))
 }
-
-#[cfg(test)]
-mod tests;

@@ -1,8 +1,15 @@
 //! Tests of the shell's pure parts: the keys, what a key means on each kind of card, the view.
 
-use super::*;
-use crate::card::Body;
-use crate::field::Echo;
+use std::time::{Duration, Instant};
+
+use smithay_client_toolkit::seat::keyboard::Keysym;
+
+use super::super::body_kind::BodyKind;
+use super::super::keys::*;
+use crate::input::action::Action;
+use crate::input::field::Field;
+use crate::input::field::echo::Echo;
+use crate::input::key::Key;
 
 #[test]
 fn key_of_maps_enter_escape_tab_backspace_and_text() {
@@ -52,41 +59,6 @@ fn a_field_card_hands_keys_to_the_field() {
     assert_eq!(action_of(BodyKind::Field, Key::Enter, &mut f, 1), Action::Submit);
 }
 
-/// A driver whose view lends its own text: nothing is copied to draw a card.
-struct Lender {
-    message: String,
-    users: Vec<String>,
-    confirm: bool,
-}
-
-impl Driver for Lender {
-    fn view<'a>(&'a self, field: &'a Field) -> View<'a> {
-        View {
-            title: "Title",
-            message: &self.message,
-            users: &self.users,
-            chosen: 1,
-            notice: field.notice_ref(),
-            body: if self.confirm { Body::Confirm } else { Body::Field(field.view()) },
-            keys: "Keys",
-        }
-    }
-    fn action(&mut self, _: Action, _: &mut Field) -> Next {
-        Next::Stay
-    }
-}
-
-#[test]
-fn kind_of_reads_the_body_a_driver_lends() {
-    let f = Field::new();
-    let mut d = Lender { message: "Message".into(), users: vec!["one".into(), "two".into()], confirm: false };
-    let v = d.view(&f);
-    assert_eq!((v.message, v.users.len()), ("Message", 2));
-    assert_eq!(kind_of(&v.body), BodyKind::Field);
-    d.confirm = true;
-    assert_eq!(kind_of(&d.view(&f).body), BodyKind::Confirm);
-}
-
 #[test]
 fn wipe_text_zeroes_the_typed_text_in_place() {
     let mut text = Some(String::from("hunter2"));
@@ -106,23 +78,6 @@ fn picture_keys() {
     assert_eq!(action_of(BodyKind::Picture, Key::Text('q'), &mut f, 0), Action::Cancel);
     assert_eq!(action_of(BodyKind::Picture, Key::Text('a'), &mut f, 0), Action::None);
     assert!(f.secret().is_empty(), "no text reaches the buffer");
-}
-
-#[test]
-fn a_driver_without_clicks_binds_no_pointer() {
-    let mut d = Lender { message: String::new(), users: Vec::new(), confirm: true };
-    assert!(!d.clicks(), "the polkit card's driver does not override it");
-    assert_eq!(d.click(), Next::Stay);
-}
-
-#[test]
-fn the_rows_of_a_draw_are_wiped() {
-    use crate::card::{Span, Tone, wipe_rows};
-    let mut rows = vec![vec![Span { text: "Password  hunter2".into(), tone: Tone::Text }]];
-    let ptr = rows[0][0].text.as_ptr();
-    wipe_rows(&mut rows);
-    assert_eq!(rows[0][0].text.as_ptr(), ptr);
-    assert!(rows[0][0].text.bytes().all(|b| b == 0));
 }
 
 #[test]
@@ -146,21 +101,4 @@ fn a_repeat_never_answers_a_confirm_card() {
     // A press begun inside the delay is dropped, and its auto-repeat must not answer after it.
     let t = Instant::now();
     assert!(held_back(BodyKind::Confirm, &Key::Enter, true, Some(t), t + ARM_DELAY * 10));
-}
-
-#[test]
-fn the_card_passes_the_saved_theme() {
-    use alpheus_common::temp_path::TempPath;
-    let config = TempPath::dir("card-theme-config");
-    let state = TempPath::dir("card-theme-state");
-    let none = TempPath::dir("card-theme-none");
-    std::fs::write(state.join("settings.toml"), "[theme]\nmode = \"light\"\n").unwrap();
-    std::fs::write(config.join("theme.toml"), "mode = \"dark\"\n").unwrap();
-    let saved = roles_in(&config, &state, None);
-    std::fs::write(config.join("theme.toml"), "mode = \"light\"\n").unwrap();
-    let light = roles_in(&config, &none, None);
-    std::fs::write(config.join("theme.toml"), "mode = \"dark\"\n").unwrap();
-    let dark = roles_in(&config, &none, None);
-    assert_ne!(light, dark);
-    assert_eq!(saved, light, "the saved mode wins over theme.toml's");
 }

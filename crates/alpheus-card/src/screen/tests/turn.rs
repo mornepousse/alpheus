@@ -6,9 +6,10 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use smithay_client_toolkit::reexports::calloop::EventLoop;
-use smithay_client_toolkit::reexports::calloop::channel::Event;
+use smithay_client_toolkit::reexports::calloop::channel::{Channel, Event};
 
-use super::*;
+use super::super::ask::Ask;
+use super::super::turn::*;
 
 const WITHIN: Duration = Duration::from_secs(1);
 

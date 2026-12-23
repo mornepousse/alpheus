@@ -16,13 +16,9 @@
 //!
 //! See: docs/features/keyring-prompt.md.
 
-use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use alpheus_common::theme::Roles;
-use alpheus_common::theme::mode_file::{read_mode, runtime_from};
-use alpheus_common::theme::saved::ThemeSaved;
-use alpheus_common::theme::settings::resolve_dir;
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::overlay::{Scrim, ScrimFill, keyboard_with_repeat};
 use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState, FrameCallbackData};
@@ -46,120 +42,23 @@ use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
 use smithay_client_toolkit::shm::{Shm, ShmHandler};
 use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_handlers};
 
-use crate::card::{self, Body, COLUMNS, View};
-use crate::draw;
-use crate::field::{Action, Field, Key};
+use super::body_kind::kind_of;
+use super::driver::Driver;
+use super::keys::{action_of, held_back, key_of, wipe_text};
+use super::next::Next;
+use super::theme::load_style;
+use super::unavailable::Unavailable;
+use crate::card::body::Body;
+use crate::card::picture::picture_view::{PictureView, picture_after};
+use crate::card::span::{self, Span};
+use crate::card::view::{self, COLUMNS};
+use crate::input::action::Action;
+use crate::input::field::Field;
 use crate::log::log;
-use crate::style::{ROW_HEIGHT, font_config};
+use crate::paint::draw;
 
 /// What `run` returns when the loop itself fails.
 pub const EXIT_FAILED: i32 = 2;
-
-/// What sits under the notice, without the field it borrows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BodyKind {
-    Field,
-    Confirm,
-    Picture,
-}
-
-/// The kind of card a view is: the body without what it borrows.
-pub fn kind_of(body: &Body) -> BodyKind {
-    match body {
-        Body::Field(_) => BodyKind::Field,
-        Body::Confirm => BodyKind::Confirm,
-        Body::Picture(_) => BodyKind::Picture,
-    }
-}
-
-/// What the shell does after a driver answered.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Next {
-    Stay,
-    Redraw,
-    Hide,
-    Exit(i32),
-}
-
-/// The program behind a card: what it shows and what its keys do.
-pub trait Driver: 'static {
-    /// What the card shows now, lent from the driver and the field; called on every redraw.
-    fn view<'a>(&'a self, field: &'a Field) -> View<'a>;
-    /// A key's meaning, already decoded by the field; returns what the shell does next. A
-    /// compositor closing the card comes as `Action::Cancel`.
-    fn action(&mut self, action: Action, field: &mut Field) -> Next;
-    /// A key before the field reads it; `Some` keeps it from the field (the polkit prompt's Enter
-    /// with no helper session left starts one).
-    fn key(&mut self, key: &Key, field: &mut Field) -> Option<Next> {
-        let _ = (key, field);
-        None
-    }
-    /// Whether a press of the pointer means something to the driver; the shell binds the seat's
-    /// pointer only when it does.
-    fn clicks(&self) -> bool {
-        false
-    }
-    /// A button pressed on the card or a scrim.
-    fn click(&mut self) -> Next {
-        Next::Stay
-    }
-}
-
-/// Why no card can be shown.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Unavailable {
-    /// No compositor to talk to.
-    NoDisplay,
-    /// The compositor lacks what the card needs (layer shell, shared memory), or the card could
-    /// not be set up on it (font, loop, buffer pool).
-    MissingGlobal,
-}
-
-/// Zeroes our copy of what a key typed once it is read. sctk built it and keeps its own copy until
-/// the next key (decisions.md, "The typed text passes through sctk"): this wipes ours only.
-fn wipe_text(text: &mut Option<String>) {
-    if let Some(s) = text {
-        // SAFETY: zero bytes are valid UTF-8, so the String stays well formed.
-        crate::secret::wipe_bytes(unsafe { s.as_bytes_mut() });
-    }
-}
-
-/// What a key means to the card: Return and keypad Enter, Escape, Tab (and Shift-Tab), BackSpace,
-/// Ctrl+U (the control character U+0015), else the first character it typed.
-pub fn key_of(sym: Keysym, utf8: Option<&str>) -> Option<Key> {
-    match sym {
-        Keysym::Return | Keysym::KP_Enter => Some(Key::Enter),
-        Keysym::Escape => Some(Key::Escape),
-        Keysym::Tab | Keysym::ISO_Left_Tab => Some(Key::Tab),
-        Keysym::BackSpace => Some(Key::Backspace),
-        _ if utf8.is_some_and(|t| t.starts_with('\u{15}')) => Some(Key::ClearLine),
-        _ => utf8.and_then(|t| t.chars().next()).map(Key::Text),
-    }
-}
-
-/// What `key` means on a card of `kind`: a confirmation answers Enter and Escape and takes nothing
-/// else (no text reaches the buffer); a picture card closes on Enter, Escape and `q`; a field card
-/// hands it to the field.
-pub fn action_of(kind: BodyKind, key: Key, field: &mut Field, users: usize) -> Action {
-    match (kind, key) {
-        (BodyKind::Confirm | BodyKind::Picture, Key::Enter) => Action::Submit,
-        (BodyKind::Confirm | BodyKind::Picture, Key::Escape) | (BodyKind::Picture, Key::Text('q')) => Action::Cancel,
-        (BodyKind::Confirm | BodyKind::Picture, _) => Action::None,
-        (BodyKind::Field, key) => field.key(key, users),
-    }
-}
-
-/// How long a confirmation card must have had the keyboard before its Enter answers (the power
-/// menu's `CONFIRM_AFTER`, docs/decisions.md): the Enter of a command typed in another window,
-/// landing as the card takes the keyboard, must not allow what the card asks.
-pub const ARM_DELAY: Duration = Duration::from_millis(400);
-
-/// Whether `key` is held back: on a confirmation card Enter answers only as a fresh press (never a
-/// repeat, which may belong to a press begun inside the delay) at least `ARM_DELAY` after the card
-/// took the keyboard (`since`). Escape and the other cards are never held back.
-fn held_back(kind: BodyKind, key: &Key, repeat: bool, since: Option<Instant>, now: Instant) -> bool {
-    kind == BodyKind::Confirm && matches!(key, Key::Enter) && (repeat || since.is_none_or(|t| now.saturating_duration_since(t) < ARM_DELAY))
-}
 
 pub struct Shell<D: Driver> {
     pub driver: D,
@@ -217,7 +116,7 @@ impl<D: Driver> Shell<D> {
         let mut rows = self.rows();
         let picture = self.picture_size();
         self.size = draw::card_size(&mut self.fonts, rows.len(), picture, self.scale);
-        card::wipe_rows(&mut rows);
+        span::wipe_rows(&mut rows);
         let surface = self.compositor.create_surface(&self.qh);
         let card = self.layers.create_layer_surface(&self.qh, surface, Layer::Overlay, Some(self.namespace), None);
         card.set_size(self.size.0, self.size.1);
@@ -260,13 +159,13 @@ impl<D: Driver> Shell<D> {
         } else {
             self.draw(&rows);
         }
-        card::wipe_rows(&mut rows);
+        span::wipe_rows(&mut rows);
     }
 
     /// The side, in modules, of the picture the driver shows now.
     fn picture_size(&self) -> Option<u16> {
         match self.driver.view(&self.field).body {
-            Body::Picture(card::PictureView { picture, .. }) => picture.map(|p| p.size()),
+            Body::Picture(PictureView { picture, .. }) => picture.map(|p| p.size()),
             _ => None,
         }
     }
@@ -290,11 +189,11 @@ impl<D: Driver> Shell<D> {
         }
     }
 
-    fn rows(&self) -> Vec<Vec<card::Span>> {
-        card::rows(&self.driver.view(&self.field), COLUMNS)
+    fn rows(&self) -> Vec<Vec<Span>> {
+        view::rows(&self.driver.view(&self.field), COLUMNS)
     }
 
-    fn draw(&mut self, rows: &[Vec<card::Span>]) {
+    fn draw(&mut self, rows: &[Vec<Span>]) {
         if !self.configured {
             return;
         }
@@ -308,8 +207,8 @@ impl<D: Driver> Shell<D> {
             return;
         };
         let view = self.driver.view(&self.field);
-        let picture = match (&view.body, card::picture_after(&view)) {
-            (Body::Picture(card::PictureView { picture: Some(p), .. }), Some(at)) => Some((*p, at)),
+        let picture = match (&view.body, picture_after(&view)) {
+            (Body::Picture(PictureView { picture: Some(p), .. }), Some(at)) => Some((*p, at)),
             _ => None,
         };
         draw::paint(&mut self.fonts, &self.roles, rows, picture, px, w, h, self.scale);
@@ -421,7 +320,7 @@ impl<D: Driver> LayerShellHandler for Shell<D> {
             }
             let mut rows = self.rows();
             self.draw(&rows);
-            card::wipe_rows(&mut rows);
+            span::wipe_rows(&mut rows);
         } else if let Some(i) = self.scrims.iter().position(|s| s.layer == *layer) {
             let Shell { scrims, pool, .. } = self;
             if scrims[i].show(pool, configure.new_size).is_err() {
@@ -540,25 +439,6 @@ fn announce<D: Driver>(queue: &mut EventQueue<Shell<D>>, shell: &mut Shell<D>) -
     Ok(())
 }
 
-/// The card's fonts and colours, read from the user's configuration; `Unavailable` when no font loads.
-fn load_style() -> Result<(Fonts, Roles), Unavailable> {
-    let config = alpheus_common::paths::config_dir();
-    let runtime = runtime_from(|k| std::env::var_os(k));
-    let roles = roles_in(&config, &alpheus_common::paths::state_dir(), runtime.as_deref());
-    let Ok((fonts, _)) = Fonts::load(&font_config(&config), ROW_HEIGHT) else {
-        log("no font");
-        return Err(Unavailable::MissingGlobal);
-    };
-    Ok((fonts, roles))
-}
-
-/// The card's colours: theme.toml of `config` with the settings file's saved theme keys (from
-/// `state`) over it, the mode from the daemon's file under `runtime` in mode auto.
-fn roles_in(config: &Path, state: &Path, runtime: Option<&Path>) -> Roles {
-    let saved = ThemeSaved::read(state);
-    resolve_dir(config, &saved, || Some(read_mode(runtime))).1.roles
-}
-
 /// The compositor, layer shell and shared memory globals; `Unavailable` when one is missing.
 fn bind_shell<D: Driver>(globals: &GlobalList, qh: &QueueHandle<Shell<D>>) -> Result<(CompositorState, LayerShell, Shm), Unavailable> {
     let (Ok(compositor), Ok(layers), Ok(shm)) = (CompositorState::bind(globals, qh), LayerShell::bind(globals, qh), Shm::bind(globals, qh))
@@ -653,6 +533,3 @@ pub fn run<D: Driver>(mut event_loop: EventLoop<'static, Shell<D>>, mut shell: S
     drop(event_loop);
     code
 }
-
-#[cfg(test)]
-mod tests;
