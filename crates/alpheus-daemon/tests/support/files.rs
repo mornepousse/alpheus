@@ -28,9 +28,10 @@ pub fn files_under(dir: &Path) -> Vec<(PathBuf, String)> {
 /// `nonblocking`, `inotify`, `state_file`; `alpheus-config`: the config tree and the wallpaper, tools
 /// and launcher configs; `alpheus-vocab`: the words shared with the other crates; `alpheus-compositor`: the normalised model,
 /// the four sessions and `peer`; `alpheus-sources`: `system`, `backlight`, `pipewire`, `resources`,
-/// `sound` and `supervise`; `alpheus-sources-dbus`: the system bus readers and the charge-limit core,
+/// `sound`, `supervise`, and the plain data the bus crates fill (`tray`, `uplink`, `players/`, `value`, `clamp`); `alpheus-sources-dbus`: the system bus readers and the charge-limit core,
 /// under `dbus/`; `alpheus-session-bus`: the session bus, under `session_bus/`; `alpheus-bar`: what the bar paints, `state` to `painter`;
-/// wave C's leaves, each its pure files: `alpheus-displays`: `model/` and `control/`): the guards that read
+/// wave C's leaves, each its pure files: `alpheus-displays`: `model/` and `control/`; `alpheus-popups`: `calendar/`,
+/// `resources/` and `power/`; `alpheus-status`: `battery/`, `media/`, `privacy/` and `osd/`): the guards that read
 /// every file of the daemon still read these, named `<crate>/<path>` (`alpheus-config/config/mod.rs`).
 #[allow(dead_code)]
 pub const MOVED: &[&str] = &[

@@ -1,4 +1,4 @@
-//! The resources popup: the rows it draws (`rows/`) and the feature's object on `App`.
+//! The resources popup: the rows it draws (`alpheus-popups`, `resources/`) and the feature's object on `App`.
 
 pub mod app;
 use alpheus_popups::resources as rows;

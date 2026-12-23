@@ -1,4 +1,4 @@
-//! The calendar popup: the month it draws (`month/`) and the feature's object on `App`.
+//! The calendar popup: the month it draws (`alpheus-popups`, `calendar/`) and the feature's object on `App`.
 
 pub mod app;
 use alpheus_popups::calendar as month;

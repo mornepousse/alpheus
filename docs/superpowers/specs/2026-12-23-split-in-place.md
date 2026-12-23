@@ -156,7 +156,7 @@ Why these cuts and not 35: the research counts families, not features (CL §6). 
 dependency** (`-sources-dbus` and `-session-bus` for `dbus`; `-paint` for `cosmic-text`; the launcher for
 `nucleo-matcher`) and the rest sit where **a second consumer** reads the data (`-vocab`, `-config`, `-bar`).
 `alpheus-popups`, `-notify`, `-shield`, `-tools` are families because their members import each other or share a
-kit; a family inside one crate keeps the text test `leaf_imports_no_sibling` for its members. `alpheus-launcher` at
+kit; a family inside one crate keeps the text test `the_leaves_of_a_family_crate_name_no_sibling` (`alpheus-arch`, `family.rs`) for its members. `alpheus-launcher` at
 ~10 k is at the review trigger CL §6 names, not a cap. There is no residual crate.
 
 ### a.3 The graph the code has today, and what it asks of the cut
