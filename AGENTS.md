@@ -49,7 +49,7 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
   (`calendar/`), the resources rows (`resources/`), the power menu (`power/`). Pure halves only; each
   feature's glue stays in the daemon's `features/<name>/`.
 - `crates/alpheus-status`: a family of leaves (wave C), one module each: the battery's alert
-  (`battery.rs`), the media players and their popup (`media/`), the privacy indicators and the
+  (`battery/`), the media players and their popup (`media/`), the privacy indicators and the
   camera's watch (`privacy/`), the on-screen display's pill (`osd/`). It links `alpheus-session-bus`
   (the players are MPRIS's) and names no `dbus`. In both families a module never names the module
   beside it (`alpheus-arch`, `family.rs`).

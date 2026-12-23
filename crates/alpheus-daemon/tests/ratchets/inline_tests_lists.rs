@@ -45,7 +45,7 @@ pub const OVER: &[(&str, usize)] = &[
     ("crates/alpheus-compositor/src/compositor/hypr.rs", 258),
     ("crates/alpheus-compositor/src/compositor/mango.rs", 366),
     ("crates/alpheus-compositor/src/compositor/sway.rs", 457),
-    ("crates/alpheus-status/src/battery.rs", 118),
+    ("crates/alpheus-status/src/battery/mod.rs", 118),
     ("crates/alpheus-sources-dbus/src/dbus/upower.rs", 213),
     ("crates/alpheus-popups/src/calendar/mod.rs", 195),
     ("crates/alpheus-daemon/src/features/captures/screencopy.rs", 149),

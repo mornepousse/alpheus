@@ -12,6 +12,8 @@ crate::features::osd::pill => alpheus_status::osd
 "../../../tests/fixtures/pw-dump-initial.json => "../../tests/fixtures/pw-dump-initial.json
 "session.rs" => "alpheus-bar/session.rs"
 "features/power/mod.rs" => "alpheus-popups/power/mod.rs"
+# The file of the alert became a folder after the wave; undone first, so it stands above the line of the move.
+"alpheus-status/battery.rs" => "alpheus-status/battery/mod.rs"
 "features/battery/alert.rs" => "alpheus-status/battery.rs"
 "features/privacy/mod.rs" => "alpheus-status/privacy/mod.rs"
 "features/privacy/camera.rs" => "alpheus-status/privacy/camera.rs"

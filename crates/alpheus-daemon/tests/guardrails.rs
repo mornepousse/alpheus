@@ -344,7 +344,7 @@ fn the_notification_rules_log_nothing() {
         [
             "features/notify/mod.rs",
             "features/notify/text.rs",
-            "alpheus-status/battery.rs",
+            "alpheus-status/battery/mod.rs",
             "features/notify/bubbles.rs",
             "features/dnd/mod.rs",
             "features/notify/service/mod.rs",
@@ -2454,7 +2454,7 @@ fn the_notification_server_has_no_panicking_path() {
             "features/notify/service/types.rs",
             "features/notify/service/click.rs",
             "features/notify/service/changed.rs",
-            "alpheus-status/battery.rs",
+            "alpheus-status/battery/mod.rs",
             "features/battery/app/mod.rs",
             "alpheus-base/state_file.rs",
             "alpheus-session-bus/session_bus/codec/mod.rs",
@@ -4034,7 +4034,7 @@ fn on_bar_message_feeds_the_battery_alerts() {
     let body = function_body(&route, "pub(crate) fn on_bar_message(");
     assert!(body.contains("self.battery.on_reading(Some("), "the battery's reading is a feeder: {body}");
     assert!(feeder_before_bar(&route, "Battery"), "the battery is fed before the bar keeps the message");
-    for text in ["alpheus-status/battery.rs", "features/battery/app/mod.rs"].map(|f| production_code(raw(f))) {
+    for text in ["alpheus-status/battery/mod.rs", "features/battery/app/mod.rs"].map(|f| production_code(raw(f))) {
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!text.contains(p), "{p} in the battery alerts");
         }

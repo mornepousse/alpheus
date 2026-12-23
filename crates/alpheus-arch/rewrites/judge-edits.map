@@ -12,7 +12,7 @@ listed("features/power", &[], ["features/power/mod.rs", "features/power/app.rs",
 # The guardrails read a file through `text_of`, which finds one that moved to another crate.
 let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap(); => let text = text_of(file);
 # The battery's alert is one file of alpheus-status, its glue stays in the daemon.
-for text in ["alert.rs", "app/mod.rs"].map(|f| production_code(raw(&format!("features/battery/{f}")))) { => for text in ["alpheus-status/battery.rs", "features/battery/app/mod.rs"].map(|f| production_code(raw(f))) {
+for text in ["alert.rs", "app/mod.rs"].map(|f| production_code(raw(&format!("features/battery/{f}")))) { => for text in ["alpheus-status/battery/mod.rs", "features/battery/app/mod.rs"].map(|f| production_code(raw(f))) {
 # The osd's model moved, so the guardrail checks five files, one more than before.
 assert_eq!(checked, 4, "features/osd/mod.rs, its app and surface and backlight.rs"); => assert_eq!(checked, 5, "the osd's model, its glue (mod.rs, app, surface) and backlight.rs");
 # 2d139bac: start_media takes the view function, set_media_view went.
