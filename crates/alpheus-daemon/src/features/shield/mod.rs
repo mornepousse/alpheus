@@ -10,7 +10,7 @@ pub(crate) use crate::features::shield::usb::UsbDevice;
 use alpheus_common::launcher_ipc::{MAX_SHIELD_BODY, Reply, ShieldVerb};
 use alpheus_common::wire::shield::{BlockedDevice, DEVICES_SHOWN, ShieldBody};
 use alpheus_config::config::ShieldConfig;
-use alpheus_vocab::vocab::FAILED_SHOWN;
+use alpheus_vocab::vocab::{FAILED_SHOWN, Incoming, Urgency};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -116,6 +116,25 @@ pub enum NoticeKind {
     Allowed(String),
     AllowFailed,
     NothingBlocked,
+}
+
+/// A notice as the server takes it: app `alpheus`, normal urgency, the server's default timeout.
+pub fn incoming(kind: &NoticeKind, config: &ShieldConfig) -> Incoming {
+    let (summary, body) = notice(kind, config);
+    Incoming {
+        app_name: "alpheus".into(),
+        replaces_id: 0,
+        summary,
+        body,
+        actions: Vec::new(),
+        urgency: Urgency::Normal,
+        expire_ms: -1,
+        desktop_entry: None,
+        category: None,
+        transient: false,
+        resident: false,
+        tag: None,
+    }
 }
 
 /// A notice's summary and body.

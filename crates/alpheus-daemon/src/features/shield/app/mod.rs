@@ -8,7 +8,7 @@
 
 use crate::deadline::DeadlineTimer;
 use crate::features::shield::usb::Parsed;
-use crate::features::shield::{ERR_BUSY, ERR_SAME, ERR_UNKNOWN, NoticeKind, Reason, Shield, VerbCtx};
+use crate::features::shield::{ERR_BUSY, ERR_SAME, ERR_UNKNOWN, Reason, Shield, VerbCtx};
 use crate::shell::socket::Pending;
 use alpheus_config::config::ShieldConfig;
 use std::path::Path;
@@ -101,24 +101,8 @@ impl ShieldApp {
     }
 }
 
-/// A notice as the server takes it: app `alpheus`, normal urgency, the server's default timeout.
-pub(crate) fn incoming(kind: &NoticeKind, config: &ShieldConfig) -> crate::features::notify::Incoming {
-    let (summary, body) = crate::features::shield::notice(kind, config);
-    crate::features::notify::Incoming {
-        app_name: "alpheus".into(),
-        replaces_id: 0,
-        summary,
-        body,
-        actions: Vec::new(),
-        urgency: crate::features::notify::Urgency::Normal,
-        expire_ms: -1,
-        desktop_entry: None,
-        category: None,
-        transient: false,
-        resident: false,
-        tag: None,
-    }
-}
+#[cfg(test)]
+use crate::features::shield::incoming;
 
 mod leaf;
 mod out;
