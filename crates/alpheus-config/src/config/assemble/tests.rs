@@ -63,10 +63,6 @@ night_light = { from = "22:00", to = "06:30", temperature = 3800 }
 [auto.shield]
 trusted_wifi = ["home-5g", "cafe-guest"]
 
-[voice]
-tts = ["tts-example", "{out}"]
-player = ["play-example", "{file}"]
-
 [network]
 "#
     .to_string()

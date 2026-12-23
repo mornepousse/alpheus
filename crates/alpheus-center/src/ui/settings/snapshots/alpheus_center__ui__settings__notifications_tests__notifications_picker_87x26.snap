@@ -23,8 +23,8 @@ expression: "draw(&a, 87, 26).0.join(\"\\n\")"
                        Notify on failed units        [ ] off  inactive                 
   󰃤 Diagnostics 8      Pills shown                   ▸ 2 shown  bar.toml               
                        Pill time                     ░░░░░░░░░░ 600                    
-  󰔊 Voice       9      [ Reset this page ]                                             
+ ▌󰒓 Settings    9      [ Reset this page ]                                             
                        [ Show as TOML ]                                                
- ▌󰒓 Settings    0                                                                      
-  ● ready              ←/→ action · Enter urgency · x deletes · Shift+↑/↓ moves        
+  ● ready                                                                              
+                       ←/→ action · Enter urgency · x deletes · Shift+↑/↓ moves        
                       -/+  Change    Enter  Edit    r  Reset    Ctrl+PgUp/PgDn  Page

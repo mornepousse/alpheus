@@ -129,15 +129,6 @@
 //! # shield = { trusted_wifi = ["Home"] }                    # Shield on any other Wi-Fi; needs [shield]; exact, case-sensitive names, [] allowed
 //! # headset_pause = true                                    # pause when a Bluetooth headset leaves, resume within 10 minutes of its return
 //! # night_light = { latitude = 48.85, longitude = 2.35, temperature = 4000 }   # or { from = "21:00", to = "07:00" }, or {}; not with [quick] night_light
-//! [voice]                                                  # read aloud and dictation; each half off while its engine's argv is absent
-//! # tts = ["my-tts", "--out", "{out}"]                      # the sentence on standard input; {out} once, {speed} at most once; absent or []: read aloud off
-//! player = ["pw-play", "{file}"]                            # {file} once, {speed} at most once ({speed} in tts or here, not both)
-//! speed = 1.0                                               # the starting speed, 0.5 to 3.0
-//! # lexicon = "~/.config/alpheus/lexicon.txt"               # one `word = replacement` per line; absolute
-//! # stt = ["whisper-cli", "-m", "/path/model.bin", "-f", "{file}"]   # {file} once; the text on its standard output; absent or []: dictation off
-//! record = ["pw-record", "--rate", "16000", "--channels", "1", "{out}"]   # {out} once
-//! type = ["wtype", "-"]                                     # the text on standard input; []: always copy
-//! max_seconds = 60                                          # a recording is stopped there, 5 to 300
 //! [network]                                                # the captive portal's login page
 //! # portal = ["xdg-open"]                                  # the opener's argv, the URL appended; []: no bubble and no Log in… row
 //! [hooks]                                                   # a command run on an event, its data in ALPHEUS_* variables (none set: nothing runs)
@@ -164,6 +155,10 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use toml::de::DeTable;
 
+/// How the warning of a file that is kept and applied starts (`BarConfig::load`): a section was
+/// dropped, the rest is in use. An invalid file's starts with `bar.toml invalid: `.
+pub const KEPT: &str = "bar.toml: ";
+
 mod assemble;
 mod auto;
 pub use auto::{AutoConfig, NightLightConfig, Place, ShieldAuto};
@@ -172,8 +167,6 @@ pub use battery::{BatteryConfig, BatteryVisibility};
 mod network;
 pub use network::NetworkConfig;
 pub use network::check_network;
-mod voice;
-pub use voice::{Feed, Speed, SpeedAt, VoiceArg, VoiceConfig, VoiceEntry};
 mod needs;
 pub use assemble::{Raw, finish, get_key, set_key};
 pub use needs::Needs;
@@ -343,7 +336,6 @@ pub struct BarConfig {
     pub shield: ShieldConfig,
     pub captures: CapturesConfig,
     pub auto: AutoConfig,
-    pub voice: VoiceConfig,
     pub network: NetworkConfig,
     /// `[bindings.<module>]`: the buttons bound to a command or a verb; empty: today's clicks.
     pub bindings: BTreeMap<ModuleId, ButtonBindings>,
@@ -380,7 +372,6 @@ impl Default for BarConfig {
             shield: ShieldConfig::default(),
             captures: CapturesConfig::default(),
             auto: AutoConfig::default(),
-            voice: VoiceConfig::default(),
             network: NetworkConfig::default(),
             bindings: BTreeMap::new(),
             tooltips: true,
@@ -390,20 +381,30 @@ impl Default for BarConfig {
 }
 
 impl BarConfig {
-    /// Absent → defaults with no message; unreadable or invalid → defaults + message.
+    /// Absent → defaults with no message; unreadable or invalid → defaults + message; a `[voice]`
+    /// section left in a valid file → the file without it + a message that starts with `KEPT`.
     pub fn load(path: &Path) -> (BarConfig, Option<String>) {
         match std::fs::read_to_string(path) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (BarConfig::default(), None),
             Err(e) => (BarConfig::default(), Some(format!("bar.toml unreadable: {}", alpheus_base::log::kind_word(e.kind())))),
-            Ok(s) => match Self::from_text(&s) {
-                Ok(c) => (c, None),
+            Ok(s) => match Self::read(&s) {
+                Ok((c, removed)) => (c, removed.map(|m| format!("{KEPT}{m}"))),
                 Err(m) => (BarConfig::default(), Some(format!("bar.toml invalid: {m}"))),
             },
         }
     }
 
+    /// The file's configuration; a `[voice]` section left in it is dropped without a word (`read`
+    /// says it).
     pub fn from_text(s: &str) -> Result<BarConfig, String> {
-        finish(Raw::from_table(s)?)
+        Self::read(s).map(|(c, _)| c)
+    }
+
+    /// The file's configuration, and what a dropped `[voice]` section is answered: the one error
+    /// that does not cost the file its other sections.
+    pub fn read(s: &str) -> Result<(BarConfig, Option<String>), String> {
+        let (raw, removed) = Raw::from_table(s)?;
+        Ok((finish(raw)?, removed))
     }
 }
 
@@ -608,11 +609,11 @@ pub fn unquoted(message: &str) -> String {
     out
 }
 
-/// A file's warning as the screen says it: without its `bar.toml invalid: ` (or `launcher.toml …`)
-/// prefix, and without the derive's `, expected one of …` list of every valid key or variant, its
+/// A file's warning as the screen says it: without its `bar.toml invalid: ` (or `launcher.toml …`,
+/// or a kept file's `bar.toml: `) prefix, and without the derive's `, expected one of …` list of every valid key or variant, its
 /// `, line N` kept; a short expectation (`expected a boolean`) stays, it says how to fix the value.
 pub fn screen_text(warning: &str) -> String {
-    let mut text = warning;
+    let mut text = warning.strip_prefix(KEPT).unwrap_or(warning);
     for file in ["bar.toml ", "launcher.toml "] {
         if let Some(rest) = text.strip_prefix(file) {
             text = rest.strip_prefix("invalid: ").unwrap_or(rest);

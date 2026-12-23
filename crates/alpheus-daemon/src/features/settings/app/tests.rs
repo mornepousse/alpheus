@@ -288,7 +288,7 @@ fn the_listing_says_where_each_value_comes_from() {
     );
     assert_eq!((row("font.size").origin, row("font.size").file_value.clone()), (Origin::File, None));
     assert_eq!(row("clock.format").origin, Origin::Default);
-    assert_eq!((body.shield, body.stt), (false, false));
+    assert!(!body.shield);
     settings::encode(&body).unwrap();
 }
 

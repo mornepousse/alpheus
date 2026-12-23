@@ -245,21 +245,6 @@ tray: the menu could not open
 tray: the session bus closed; the tray stays empty
 unlocked
 upower: activation asked
-voice: child could not be watched
-voice: dictation failed
-voice: lexicon skipped
-voice: no data-control protocol; the selection is not read
-voice: pill buffer busy
-voice: pill gone
-voice: pill shown
-voice: pill: no shared buffer, not shown
-voice: reading failed
-voice: saved voice not offered
-voice: state not ours
-voice: state not removed (io)
-voice: state not removed (refused)
-voice: state not saved (io)
-voice: state not saved (refused)
 wallpaper: applied
 wallpaper: colour not painted
 wallpaper: could not start

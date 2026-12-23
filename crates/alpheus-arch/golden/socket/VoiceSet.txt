@@ -1,6 +1,0 @@
-# bare
-> alpheus-launcher/1 voice-set speed 1\n
-< error read aloud is off: [voice] tts is not set\n
-# on
-> alpheus-launcher/1 voice-set speed 1\n
-< error read aloud is off: [voice] tts is not set\n

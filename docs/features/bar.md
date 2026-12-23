@@ -228,7 +228,9 @@ is missing) name the key, never the command, and make the file fall back to its 
 An invalid `bar.toml` is said once on screen, not only in the log: when alpheus's own notification
 server first holds the name, one bubble says `bar.toml ignored, defaults in use` with the first
 error and its line (`unknown field `modles`, line 4`), without the list of every valid key, then
-`Fix it, then Reload the bar (Tools)`. A quoted
+`Fix it, then Reload the bar (Tools)`. A `[voice]` section left from the removed voice feature is
+the one error that keeps the file: the bubble's title is then `bar.toml: a section is ignored`, its
+body `the voice feature was removed: delete the [voice] section, line N`. A quoted
 value is shown as `"…"`, in the bubble and the log alike. Under another notification server (mako,
 dunst) only the log has it.
 

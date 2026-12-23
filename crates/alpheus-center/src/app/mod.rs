@@ -46,7 +46,6 @@ pub mod settings;
 mod sound;
 pub mod tab;
 mod updates;
-pub mod voice;
 pub mod worker;
 
 #[cfg(test)]
@@ -68,7 +67,6 @@ use ratatui::layout::Rect;
 pub use settings::{SettingItem, SettingsTab};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
-pub use voice::VoiceItem;
 #[cfg(test)]
 use worker::Update;
 use worker::{Domain, Op, Request};
@@ -269,7 +267,6 @@ pub struct App {
     pub wifi_share: Option<std::path::PathBuf>,
     pub appearance: AppearanceTab,
     pub diag: DiagnosticsTab,
-    pub voice: voice::VoiceTab,
     pub settings: SettingsTab,
     /// Slider currently being dragged with the mouse, and its bar.
     pub(crate) dragging: Option<(SliderId, Rect)>,
@@ -326,7 +323,6 @@ impl App {
             wifi_share: None,
             appearance: AppearanceTab::default(),
             diag: DiagnosticsTab::default(),
-            voice: voice::VoiceTab::default(),
             settings: SettingsTab::default(),
             dragging: None,
             focused: true,
@@ -482,7 +478,6 @@ impl App {
             Domain::Airplane => self.data.airplane.is_failed(),
             Domain::Vpn => self.data.vpn.is_failed(),
             Domain::Wifi => self.data.wifi.is_failed(),
-            Domain::Voice => self.data.voice.is_failed(),
             Domain::Settings => self.settings.body.is_failed(),
             Domain::Failed => self.domain_diag_failing(d),
             Domain::Health => false,
@@ -543,7 +538,6 @@ impl App {
             Tab::Appearance => appearance::items(),
             Tab::Diagnostics => self.diag_items(),
             Tab::Displays => displays::items(self),
-            Tab::Voice => voice::items(&self.data.voice),
             Tab::Settings => self.settings.items(),
         }
     }
@@ -660,7 +654,6 @@ impl App {
             Some(Item::WifiMore) => self.run_command(Command::Open(External::Network), now),
             Some(Item::WifiShare) => self.wifi_share(),
             Some(Item::WifiLogin) => self.send_op(Op::PortalLogin),
-            Some(Item::Voice(item)) => voice::activate(self, &item, &*run::process_env(), now),
             Some(Item::Setting(item)) => self.settings_activate(&item),
             _ => {}
         }
@@ -674,8 +667,6 @@ impl App {
             Some(Item::Toggle(ToggleId::Dnd)) if dir > 0 => self.dnd_open(),
             Some(Item::DisplayProfiles) => self.profile_bar_move(dir),
             Some(Item::NightLight) => displays::night_adjust(self, dir),
-            Some(Item::Voice(VoiceItem::Speed)) => voice::adjust(self, dir > 0),
-            Some(Item::Voice(VoiceItem::Choice)) => voice::choose(self, dir > 0),
             Some(Item::Setting(item)) => self.settings_adjust(&item, dir),
             _ => {}
         }

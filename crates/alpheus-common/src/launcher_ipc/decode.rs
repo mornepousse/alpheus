@@ -38,8 +38,6 @@ enum Header {
     Shield(ShieldVerb),
     Capture(CaptureVerb),
     Wallpaper(WallpaperVerb),
-    Read(ReadVerb),
-    Dictate(DictateVerb),
     Center(CenterAsk),
     Battery,
     BatteryAsk(bool),
@@ -48,12 +46,6 @@ enum Header {
     ShieldDevices,
     ShieldAllowId(u32),
     PortalLogin,
-    VoiceSettings,
-    VoiceSetSpeed(u16),
-    VoiceSetReset,
-    VoiceSetVoice {
-        name: usize,
-    },
     Settings(SettingsVerb),
     /// `settings check|set <key> <len>`: the key is one of the table's.
     SettingsValue {
@@ -120,14 +112,6 @@ impl RequestDecoder {
                 Some(data) => Ok(Some(Request::OutputsTry(text(data, "outputs body")?))),
                 None => Ok(None),
             },
-            Header::VoiceSetVoice { name } => {
-                let Some(data) = self.fill(bytes, name)? else { return Ok(None) };
-                let name = text(data, "voice name")?;
-                if name.chars().any(char::is_control) {
-                    return Err(IpcError::Malformed("voice name has a control character".into()));
-                }
-                Ok(Some(Request::VoiceSet(VoiceSet::Voice(name))))
-            }
             Header::SettingsValue { check, key, body } => {
                 let Some(data) = self.fill(bytes, body)? else { return Ok(None) };
                 let value = text(data, "settings value")?;
@@ -164,7 +148,7 @@ impl RequestDecoder {
             // Bounded by the header check; the pages are only touched as the body arrives.
             self.buf.reserve_exact(prompt.unwrap_or(0) + body);
         }
-        if let Header::OutputsTry { body } | Header::VoiceSetVoice { name: body } | Header::SettingsValue { body, .. } = h {
+        if let Header::OutputsTry { body } | Header::SettingsValue { body, .. } = h {
             self.buf.reserve_exact(body);
         }
         self.header = Some(h.clone());
@@ -252,8 +236,6 @@ fn bare_request(h: Header) -> Option<Request> {
         Header::Shield(v) => Some(Request::Shield(v)),
         Header::Capture(v) => Some(Request::Capture(v)),
         Header::Wallpaper(v) => Some(Request::Wallpaper(v)),
-        Header::Read(v) => Some(Request::Read(v)),
-        Header::Dictate(v) => Some(Request::Dictate(v)),
         Header::Center(ask) => Some(Request::Center(ask)),
         Header::Battery => Some(Request::Battery),
         Header::BatteryAsk(full) => Some(Request::BatteryAsk(full)),
@@ -262,11 +244,8 @@ fn bare_request(h: Header) -> Option<Request> {
         Header::ShieldDevices => Some(Request::ShieldDevices),
         Header::ShieldAllowId(id) => Some(Request::ShieldAllowId(id)),
         Header::PortalLogin => Some(Request::PortalLogin),
-        Header::VoiceSettings => Some(Request::VoiceSettings),
-        Header::VoiceSetSpeed(n) => Some(Request::VoiceSet(VoiceSet::Speed(n))),
-        Header::VoiceSetReset => Some(Request::VoiceSet(VoiceSet::Reset)),
         Header::Settings(v) => Some(Request::Settings(v)),
-        Header::Dmenu { .. } | Header::OutputsTry { .. } | Header::VoiceSetVoice { .. } | Header::SettingsValue { .. } => None,
+        Header::Dmenu { .. } | Header::OutputsTry { .. } | Header::SettingsValue { .. } => None,
     }
 }
 
@@ -311,8 +290,6 @@ fn parse_word_header(kind: &str, word: &str) -> Result<Header, IpcError> {
         "portal" => (word == "login").then_some(Header::PortalLogin),
         "capture" => CaptureVerb::parse(word).map(Header::Capture),
         "wallpaper" => WallpaperVerb::parse(word).map(Header::Wallpaper),
-        "read" => ReadVerb::parse(word).map(Header::Read),
-        "dictate" => DictateVerb::parse(word).map(Header::Dictate),
         "popup" => PopupVerb::parse(word).map(Header::Popup),
         _ => None,
     };
@@ -362,7 +339,7 @@ fn parse_header(line: &[u8]) -> Result<Header, IpcError> {
         ["timer", word] => {
             TimerVerb::parse_word(word).map(Header::Timer).ok_or_else(|| IpcError::Malformed(format!("unknown timer word {:?}", cut(word))))
         }
-        [kind @ ("shield" | "capture" | "wallpaper" | "read" | "dictate"), word] => parse_word_header(kind, word),
+        [kind @ ("shield" | "capture" | "wallpaper"), word] => parse_word_header(kind, word),
         ["outputs"] => Ok(Header::Outputs),
         ["outputs-keep"] => Ok(Header::OutputsKeep),
         ["outputs-revert"] => Ok(Header::OutputsRevert),
@@ -401,7 +378,7 @@ fn parse_dmenu_header(prompt: &str, body: &str, flags: &[&str]) -> Result<Header
 }
 
 /// The control center's verbs (`battery`, `night-light`, `shield devices|allow <id>`,
-/// `voice-set`, `voice-settings`, `portal login`), then the refusal of any other first word.
+/// `portal login`), then the refusal of any other first word.
 fn parse_feature_header(words: &[&str]) -> Result<Header, IpcError> {
     match words {
         ["shield", "allow", id] => Ok(Header::ShieldAllowId(
@@ -411,20 +388,7 @@ fn parse_feature_header(words: &[&str]) -> Result<Header, IpcError> {
         [kind @ ("battery" | "night-light" | "portal"), word] => parse_word_header(kind, word),
         ["battery"] => Ok(Header::Battery),
         ["night-light"] => Ok(Header::NightLight),
-        ["voice-settings"] => Ok(Header::VoiceSettings),
-        ["voice-set", "reset"] => Ok(Header::VoiceSetReset),
-        ["voice-set", "speed", n] => u16::try_from(number(n, "voice speed")?)
-            .map(Header::VoiceSetSpeed)
-            .map_err(|_| IpcError::Malformed(format!("voice speed out of range: {:?}", cut(n)))),
-        ["voice-set", "voice", len] => {
-            let name = number(len, "voice name length")?;
-            if !(1..=MAX_VOICE_NAME).contains(&name) {
-                return Err(IpcError::TooLarge("voice name"));
-            }
-            Ok(Header::VoiceSetVoice { name })
-        }
         ["settings", rest @ ..] => parse_settings(rest),
-        ["voice-set", word, ..] => Err(IpcError::Malformed(format!("unknown voice-set word {:?}", cut(word)))),
         [verb, ..] => Err(IpcError::Malformed(format!("unknown request {:?}", cut(verb)))),
         [] => Err(IpcError::Malformed("empty request".into())),
     }
@@ -549,13 +513,12 @@ pub fn decode_reply(bytes: &[u8]) -> Result<Reply, IpcError> {
             }
             alone(Reply::Restart(t.to_string()))
         }
-        Some((kind @ ("battery" | "night-light" | "shield-devices" | "voice"), len)) => {
+        Some((kind @ ("battery" | "night-light" | "shield-devices"), len)) => {
             let body = sized_body(rest, len, kind, "feature body", MAX_FEATURE_BODY)?;
             Ok(match kind {
                 "battery" => Reply::Battery(body),
                 "night-light" => Reply::NightLight(body),
-                "shield-devices" => Reply::ShieldDevices(body),
-                _ => Reply::Voice(body),
+                _ => Reply::ShieldDevices(body),
             })
         }
         Some((verb, _)) => Err(IpcError::Malformed(format!("unknown reply {:?}", cut(verb)))),
@@ -567,8 +530,8 @@ mod word_tests {
     use super::*;
 
     #[test]
-    fn a_kind_without_a_word_list_is_an_error_not_a_dictate_word() {
-        assert!(matches!(parse_word_header("dictate", "cancel"), Ok(Header::Dictate(_))));
+    fn a_kind_without_a_word_list_is_an_error_not_a_portal_word() {
+        assert!(matches!(parse_word_header("portal", "login"), Ok(Header::PortalLogin)));
         assert!(matches!(parse_word_header("bogus", "cancel"), Err(IpcError::Malformed(_))));
     }
 }

@@ -189,10 +189,10 @@ fn the_header_names_the_theme_and_the_mode() {
 #[test]
 fn the_regions_and_the_tab_title() {
     let (a, _dir) = open("hits", &[]);
-    let (rows, hits) = draw(&a, 100, 24);
-    // Ten tabs: 100 columns carry the short titles; the full ones need more room.
+    let (rows, hits) = draw(&a, 80, 24);
+    // Nine tabs: 80 columns carry the short titles; the full ones need more room.
     assert!(rows[0].contains(" 7 Theme "), "{:?}", rows[0]);
-    assert!(draw(&a, 120, 24).0[0].contains(" 7 Appearance "));
+    assert!(draw(&a, 100, 24).0[0].contains(" 7 Appearance "));
     assert!(hits.find(Target::Tab(Tab::Appearance)).is_some());
     assert_eq!(hits.find(Target::AppearanceTheme(3)).map(|r| (r.y, r.width)), Some((6, 30)));
     for m in ModeSetting::ALL {

@@ -1,5 +1,5 @@
 //! The Automations page as a snapshot: the night light group open on its hours, a saved power
-//! saver, a charge limit left alone, a dictation limit that is dim, and a timer that is not there.
+//! saver, a charge limit left alone, and a timer that is not there.
 
 use crate::app::Item;
 use crate::app::settings::SettingItem;
@@ -15,7 +15,6 @@ fn settings_automations_page() {
     set(&mut b, "auto.night_light", Origin::Saved, r#"{ from = "22:00", temperature = 4000, to = "06:30" }"#, Some("false"));
     set(&mut b, "auto.power_saver", Origin::Saved, "20", None);
     set(&mut b, "battery.charge_limit", Origin::Default, "\"\"", None);
-    b.stt = false;
     let mut a = app(b);
     a.settings.set_page(Page::Automations);
     a.settings.open = Some("auto.night_light");

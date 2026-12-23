@@ -1,7 +1,6 @@
 use super::*;
 use alpheus_common::launcher_ipc::{
-    CaptureVerb, CenterAsk, DictateVerb, DmenuFlags, DndEnd, DndVerb, OsdVerb, PopupVerb, QuickVerb, ReadVerb, ShieldVerb, TimerVerb,
-    WallpaperVerb,
+    CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, OsdVerb, PopupVerb, QuickVerb, ShieldVerb, TimerVerb, WallpaperVerb,
 };
 use std::io;
 
@@ -11,8 +10,6 @@ use std::io;
 fn each_verb_goes_to_its_handler() {
     let cases = [
         (Request::Popup(PopupVerb::Media), Route::Popup),
-        (Request::Read(ReadVerb::Stop), Route::Voice),
-        (Request::Dictate(DictateVerb::Toggle), Route::Voice),
         (Request::Outputs, Route::Displays),
         (Request::OutputsTry("step\tDP-1\toff\n".into()), Route::Displays),
         (Request::OutputsKeep, Route::Displays),
@@ -51,7 +48,7 @@ fn each_verb_goes_to_its_handler() {
 /// (which would open or close on it).
 #[test]
 fn every_new_verb_is_routed_and_answers_not_yet() {
-    use alpheus_common::launcher_ipc::{NightSet, VoiceSet};
+    use alpheus_common::launcher_ipc::NightSet;
     let cases = [
         (Request::Battery, Route::Battery),
         (Request::BatteryAsk(true), Route::Battery),
@@ -60,11 +57,6 @@ fn every_new_verb_is_routed_and_answers_not_yet() {
         (Request::NightLightSet(NightSet::On), Route::NightLight),
         (Request::ShieldDevices, Route::Shield),
         (Request::ShieldAllowId(7), Route::Shield),
-        (Request::VoiceSettings, Route::Voice),
-        (Request::VoiceSet(VoiceSet::Reset), Route::Voice),
-        (Request::VoiceSet(VoiceSet::Speed(150)), Route::Voice),
-        (Request::VoiceSet(VoiceSet::Voice("Alpha".into())), Route::Voice),
-        (Request::Read(ReadVerb::Sample), Route::Voice),
         (Request::PortalLogin, Route::Portal),
     ];
     for (request, want) in cases {
@@ -174,15 +166,4 @@ fn a_panic_while_reading_a_request_is_a_failed_request() {
     let progress = guarded_progress(|| panic!("decoder bug"));
     assert!(matches!(progress, Progress::Failed(ref m) if m == "internal error"), "{progress:?}");
     assert!(matches!(guarded_progress(|| Progress::Pending), Progress::Pending));
-}
-
-/// Every `--read` and `--dictate` word goes to the voice feature, never the launcher's guard.
-#[test]
-fn voice_requests_route_to_voice() {
-    for v in ReadVerb::ALL {
-        assert_eq!(route(&Request::Read(v)), Route::Voice, "{v:?}");
-    }
-    for v in DictateVerb::ALL {
-        assert_eq!(route(&Request::Dictate(v)), Route::Voice, "{v:?}");
-    }
 }

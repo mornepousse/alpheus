@@ -991,8 +991,7 @@ fn only_the_runners_capture_and_never_through_a_shell() {
 #[test]
 fn adding_a_request_variant_must_update_this_exhaustive_match() {
     use alpheus_common::launcher_ipc::{
-        CaptureVerb, CenterAsk, DictateVerb, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, ReadVerb, Request, ShieldVerb, TimerVerb,
-        WallpaperVerb,
+        CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, Request, ShieldVerb, TimerVerb, WallpaperVerb,
     };
     fn verb(r: &Request) -> &'static str {
         match r {
@@ -1022,13 +1021,10 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             Request::Shield(_) => "shield",
             Request::Capture(_) => "capture",
             Request::Wallpaper(_) => "wallpaper",
-            Request::Read(_) => "read",
-            Request::Dictate(_) => "dictate",
             Request::Center(_) => "center",
             Request::Battery | Request::BatteryAsk(_) => "battery",
             Request::NightLight | Request::NightLightSet(_) => "night-light",
             Request::ShieldDevices | Request::ShieldAllowId(_) => "shield-devices",
-            Request::VoiceSettings | Request::VoiceSet(_) => "voice",
             Request::PortalLogin | Request::Settings(_) => "control-center",
         }
     }
@@ -1059,17 +1055,14 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
         Request::Shield(ShieldVerb::Status),
         Request::Capture(CaptureVerb::Select),
         Request::Wallpaper(WallpaperVerb::Next),
-        Request::Read(ReadVerb::Stop),
-        Request::Dictate(DictateVerb::Toggle),
         Request::Center(CenterAsk::default()),
         Request::Battery,
         Request::NightLight,
         Request::ShieldDevices,
-        Request::VoiceSettings,
     ];
     assert_eq!(
         all.iter().map(verb).collect::<Vec<_>>(),
-        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper read dictate center battery night-light shield-devices voice"
+        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper center battery night-light shield-devices"
             .split(' ')
             .collect::<Vec<_>>()
     );
@@ -1221,10 +1214,6 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // it runs, and the recorder while it records, each removed with the child's end. A pidfd turns
         // readable only when its process ends, so it never wakes the loop before.
         ("features/captures/app.rs", "Generic::new", 1),
-        // The voice feature's child watch (a pidfd, readable only when its child ends) and a fed engine's answers (only while
-        // its reading runs), and its one DeadlineTimer (the cap, a note's end), armed only while pending (owner's go, 2026-12-15).
-        ("features/voice/app/mod.rs", "Generic::new", 2),
-        ("features/voice/app/mod.rs", "Timer::", 1),
         // The managed control-center window's terminal: its pidfd is on the loop from its start to its
         // end, readable only then (`center/app.rs`).
         ("features/center/app.rs", "Generic::new", 1),
@@ -4771,17 +4760,15 @@ fn data_control_only_in_control_rs() {
     assert!(seen, "the protocol file names the protocol");
 }
 
-/// Off (the default): no manager is bound. It is bound only when something asks (`Wants`: the history
-/// under `clipboard.enabled`, voice's selections under `voice.reads()`).
+/// Off (the default): no manager is bound. It is bound only under `clipboard.enabled`.
 #[test]
 fn the_manager_is_bound_only_when_enabled() {
     let src = |name: &str| production_code_without_comments(&captures_file(name));
-    let (wayland, device) = (src("wayland/mod.rs"), src("features/clipboard/device/mod.rs"));
+    let wayland = src("wayland/mod.rs");
     let at = wayland.find("let clipboard =").expect("the clipboard binding in App::new");
     let stmt = &wayland[at..at + wayland[at..].find(';').expect("end of the statement")];
-    let (gate, bind) = (stmt.find("Wants::of(&bar.config).any()"), stmt.find("ClipboardApp::bind("));
-    let wants = ["history: config.clipboard.enabled", "voice: config.voice.reads()"].iter().all(|w| device.contains(w));
-    assert!(gate.is_some() && gate < bind && wants, "bound only under what asks: {stmt}");
+    let (gate, bind) = (stmt.find("bar.config.clipboard.enabled.then("), stmt.find("ClipboardApp::bind("));
+    assert!(gate.is_some() && gate < bind, "bound only when enabled: {stmt}");
 }
 
 /// The read deadline is armed by every function that starts or ends a read, and disarmed with it.

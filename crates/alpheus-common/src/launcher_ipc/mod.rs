@@ -48,12 +48,10 @@ pub const OUTPUTS_TRY_TIMEOUT: Duration = Duration::from_secs(7);
 pub const STATUS_TIMEOUT: Duration = Duration::from_secs(4);
 /// The `shield status` text, in bytes.
 pub const MAX_SHIELD_BODY: usize = 16 * 1024;
-/// The most a battery, night light, Shield device or voice reply carries (`wire/`).
+/// The most a battery, night light, or Shield device reply carries (`wire/`).
 pub const MAX_FEATURE_BODY: usize = 8 * 1024;
 /// The most a settings reply carries (the rules and the trusted Wi-Fi names are the long lines).
 pub const MAX_SETTINGS_BODY: usize = 32 * 1024;
-/// The longest voice name `voice-set voice` carries (and `[voice] voices` allows).
-pub const MAX_VOICE_NAME: usize = 48;
 /// What a verb whose daemon side is not built yet answers; the client shows it as is.
 pub const NOT_YET: &str = "not yet";
 
@@ -150,12 +148,6 @@ pub enum Request {
     /// The wallpaper picker: answered Done once the image was asked of the daemon (a decode that fails is logged), or an error when `[wallpaper]`
     /// is off or the folder holds no image. An older daemon refuses it as an unknown request.
     Wallpaper(WallpaperVerb),
-    /// Reading aloud: answered Done, or an error naming why it was refused (off, nothing being
-    /// read, dictation running). An older daemon refuses it as an unknown request.
-    Read(ReadVerb),
-    /// Dictation: answered Done, or an error when it is off. An older daemon refuses it as an
-    /// unknown request.
-    Dictate(DictateVerb),
     /// The managed terminal window: started, focused, closed or switched to a tab by the daemon.
     /// Answered Done. An older daemon refuses it as an unknown request.
     Center(CenterAsk),
@@ -174,10 +166,6 @@ pub enum Request {
     ShieldDevices,
     /// Allows one device of the last listing, by its id: answered Done, or an error.
     ShieldAllowId(u32),
-    /// The Voice tab's settings: answered `Reply::Voice`.
-    VoiceSettings,
-    /// Changes what the Voice tab saves: answered Done, or an error.
-    VoiceSet(VoiceSet),
     /// Opens the captive portal's page, as the bubble's click does: answered Done.
     PortalLogin,
     /// The control center's settings: answered `Reply::Settings` (a listing, the apps, a page's
@@ -222,8 +210,6 @@ pub enum Reply {
     NightLight(String),
     /// `shield devices`: the encoded body (`wire::shield`).
     ShieldDevices(String),
-    /// `voice-settings`: the encoded body (`wire::voice`).
-    Voice(String),
     /// `settings`, `settings apps`, `settings toml`: the encoded body (`wire::settings`).
     Settings(String),
     /// `settings check` of a change that makes the daemon restart itself: why, in one phrase.
@@ -278,13 +264,10 @@ fn encode_center(ask: &CenterAsk) -> Vec<u8> {
 /// alpheus-launcher/1 shield <ShieldVerb>\n
 /// alpheus-launcher/1 capture <CaptureVerb>\n
 /// alpheus-launcher/1 wallpaper <WallpaperVerb>\n
-/// alpheus-launcher/1 read <ReadVerb>\n | alpheus-launcher/1 dictate <DictateVerb>\n
 /// alpheus-launcher/1 center[ <tab>][ preset=<word>| tool=<word>]\n
 /// alpheus-launcher/1 outputs|outputs-keep|outputs-revert\n
 /// alpheus-launcher/1 battery\n | battery full|keep\n | night-light\n | night-light auto|on|off\n
 /// alpheus-launcher/1 shield devices\n | shield allow <id>\n | portal login\n
-/// alpheus-launcher/1 voice-settings\n | voice-set speed <n>\n | voice-set reset\n
-/// alpheus-launcher/1 voice-set voice <name_len>\n<name bytes>
 /// alpheus-launcher/1 settings\n | settings apps\n | settings reset <key>\n | settings check-reset <key>\n | settings reset-page|check-reset-page|toml <page>\n
 /// alpheus-launcher/1 settings check|set <key> <value_len>\n<one line of TOML>
 /// alpheus-launcher/1 outputs-try <body_len>\n<body bytes>
@@ -332,8 +315,6 @@ pub fn encode_request(r: &Request) -> Vec<u8> {
         Request::Shield(v) => format!("{MAGIC} shield {}\n", v.word()).into_bytes(),
         Request::Capture(v) => format!("{MAGIC} capture {}\n", v.word()).into_bytes(),
         Request::Wallpaper(v) => format!("{MAGIC} wallpaper {}\n", v.word()).into_bytes(),
-        Request::Read(v) => format!("{MAGIC} read {}\n", v.word()).into_bytes(),
-        Request::Dictate(v) => format!("{MAGIC} dictate {}\n", v.word()).into_bytes(),
         Request::Center(ask) => encode_center(ask),
         Request::Outputs => format!("{MAGIC} outputs\n").into_bytes(),
         Request::OutputsKeep => format!("{MAGIC} outputs-keep\n").into_bytes(),
@@ -372,20 +353,12 @@ fn encode_feature_request(r: &Request) -> Vec<u8> {
         Request::ShieldDevices => format!("{MAGIC} shield devices\n").into_bytes(),
         Request::ShieldAllowId(id) => format!("{MAGIC} shield allow {id}\n").into_bytes(),
         Request::PortalLogin => format!("{MAGIC} portal login\n").into_bytes(),
-        Request::VoiceSettings => format!("{MAGIC} voice-settings\n").into_bytes(),
-        Request::VoiceSet(VoiceSet::Speed(n)) => format!("{MAGIC} voice-set speed {n}\n").into_bytes(),
-        Request::VoiceSet(VoiceSet::Reset) => format!("{MAGIC} voice-set reset\n").into_bytes(),
-        Request::VoiceSet(VoiceSet::Voice(name)) => {
-            let mut out = format!("{MAGIC} voice-set voice {}\n", name.len()).into_bytes();
-            out.extend_from_slice(name.as_bytes());
-            out
-        }
         Request::Settings(v) => encode_settings(v),
         _ => Vec::new(),
     }
 }
 
-/// `settings`'s verbs: the value of `check` and `set` follows its length, as `voice-set voice`'s name.
+/// `settings`'s verbs: the value of `check` and `set` follows its length.
 fn encode_settings(v: &SettingsVerb) -> Vec<u8> {
     match v {
         SettingsVerb::List => format!("{MAGIC} settings\n").into_bytes(),
@@ -407,7 +380,7 @@ fn encode_settings(v: &SettingsVerb) -> Vec<u8> {
 /// ```text
 /// done\n | cancelled\n | busy\n | error <text>\n
 /// chosen <len>\n<bytes> | outputs <len>\n<bytes> | shield <len>\n<bytes>
-/// battery <len>\n<bytes> | night-light <len>\n<bytes> | shield-devices <len>\n<bytes> | voice <len>\n<bytes>
+/// battery <len>\n<bytes> | night-light <len>\n<bytes> | shield-devices <len>\n<bytes>
 /// settings <len>\n<bytes> | restart <reason>\n
 /// index <n>\n | index -\n
 /// ```
@@ -433,7 +406,6 @@ pub fn encode_reply(r: &Reply) -> Vec<u8> {
         Reply::Battery(s) => sized("battery", s),
         Reply::NightLight(s) => sized("night-light", s),
         Reply::ShieldDevices(s) => sized("shield-devices", s),
-        Reply::Voice(s) => sized("voice", s),
         Reply::Settings(s) => sized("settings", s),
         Reply::Restart(t) => format!("restart {}\n", one_line(t)).into_bytes(),
     }

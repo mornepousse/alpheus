@@ -85,10 +85,10 @@ outright read the comments too — and fails on a forbidden pattern.
    connection's files name no acting method (`d_bus_is_confined_to_sources_and_read_only`).
 5. **No command by hand.** `alpheus-common::exec::Executor` is the **only** way alpheus launches a
    system tool (`run`, `spawn`, `stream`, `capture`, `run_silent`, `spawn_with_input`,
-   `run_with_stdin_file`, `spawn_with_env`, `spawn_watched`, `spawn_watched_with_input`, `spawn_fed`). `SystemExecutor` takes argument
+   `run_with_stdin_file`, `spawn_with_env`, `spawn_watched`, `spawn_watched_free`). `SystemExecutor` takes argument
    vectors, never a shell, and kills and reaps the process group on timeout; `spawn_watched` starts a
    long-running program (a capture's annotation editor or recognizer, the recorder) as the daemon's
-   own child (a capture's tools, the recorder, voice's engines and the launcher's Open folder `gdbus`) and hands the loop its pidfd, which turns readable only when the program ends, so
+   own child (a capture's tools, the recorder and the launcher's Open folder `gdbus`) and hands the loop its pidfd, which turns readable only when the program ends, so
    nothing polls or waits for it; tests use `FakeExecutor`, which records the command lines, so no
    test calls a real `wpctl`, `nmcli` or `systemctl`. In the daemon it is wrapped in `NonBlocking`,
    which refuses `run` (it would freeze every bar).
@@ -147,7 +147,8 @@ words. Code leaves it by scripted moves, folder by folder; the compiler then hol
 because a crate's `Cargo.toml` names only crates below it.
 
 **What is true today, and what is the target.** Wave A has begun: `alpheus-base` holds the
-daemon's `log`, `sys`, `clock`, `text` and `nonblocking`, and `alpheus-config` exists, still empty;
+daemon's `log`, `state_file`, `sys`, `inotify`, `clock`, `text` and `nonblocking`, and `alpheus-config`
+holds `config/`, the launcher's, the tools' and the wallpaper's configuration;
 the rest of the daemon is one crate, laid out as "The daemon's codemap" says, and the judge crate
 `alpheus-vocab` holds the views and asks the bar's model names (`PaintCtx` stays with the popup
 host, since it names a paint type; the privacy merge stays in its feature, named by `state.rs`
@@ -164,8 +165,22 @@ after its wave is a finding.
 | B | `alpheus-compositor`, `alpheus-sources`, `alpheus-sources-dbus`, `alpheus-session-bus`, `alpheus-bar` | target |
 | C | the 13 leaves that name no other feature: calendar, resources, power, displays, media, privacy, tray, dnd, battery, osd, hooks, portal, config errors | target |
 | D | notify (with failed), shield (with auto), timer, quick (with Wi-Fi) | target |
-| E | clipboard, captures, voice | target |
+| E | clipboard, captures | target |
 | F | `alpheus-launcher-kit`, the launcher, wallpaper, tools, notes; the close-out | target |
+
+**The debt wave A leaves**, listed by its review, each with the wave that pays it:
+
+- the daemon's `lib.rs` still re-exports what moved, so the old paths compile: `pub use
+  alpheus_config::config` and `pub use alpheus_base::{clock, log, state_file}`, and
+  `features/launcher/mod.rs` keeps `pub use alpheus_config::launcher as config`. These shims go in
+  wave F (the close-out), when the callers name the crates themselves;
+- the bar still names a feature: `state.rs` and `segments/mod.rs` import
+  `features::privacy::Privacy`. The cut is wave B's, when `alpheus-bar` is made and the merge is
+  fed to it;
+- the battery chip sits in `segments/battery`, in the bar, and not with the battery leaf: it moves
+  with `segments/` to `alpheus-bar` in wave B, and is the battery leaf's to take or leave in wave C;
+- `alpheus-base` names `alpheus-common` (and `unicode-normalization`, `unicode-width` for `text`
+  and `width`), not std and libc alone as first planned: `nonblocking` wraps common's executor.
 
 Each wave ends in a tag, one review of its whole diff and a **real-use stop**: the owner runs the
 daemon built at the wave's end on his session and says go before the next wave starts. No agent
@@ -370,7 +385,7 @@ them, never in a sweep.
   a small fixed struct whose `steps()` come in a fixed order, with no `Vec` per event; the root runs each step
   under its own guard, and a worker that cannot start is told to the loop as a failed report, never run inside
   the step. The failed-units feature keeps nine bus-orchestration methods in the route (a figure that only goes
-  down). Not leaves yet: the clipboard and voice (see the plan's L1b note).
+  down). Not a leaf yet: the clipboard (see the plan's L1b note).
 - The Wayland handlers route by `surface_id` (`wayland/surface_id.rs`, I7): one lookup over each
   owner's `owns*`, then one exhaustive `match SurfaceId` in `layer.rs`, `pointer.rs` and the keyboard's
   `leave`. `seat.rs` and `outputs.rs` still ask the owners directly.
@@ -599,8 +614,11 @@ batch X)" means the rule is written and its test comes with that batch.
    `QueueHandle<App>` parameter), in a listed file. `features_name_app_only_in_glue`, a text
    ratchet over a shrinking list that counts every occurrence of the words `App` and `wayland`
    (not lines, so a second `App` on a line costs too; the methods of an `impl App` block are held
-   per file by `app_gets_no_new_method`): 345 occurrences in 67 files outside the glue, 20 files
-   hold glue; launcher 58, voice 52, quick 35, settings 22, clipboard 20 and notify 20 heaviest. (enforced; each
+   per file by `app_gets_no_new_method`): 282 occurrences in 63 files outside the glue, 20 files
+   hold glue; launcher 58, quick 35, settings 22, notify 20 and captures 16 heaviest (measured on
+   2026-12-23, after voice went; the ratchet's list is the code's count to the unit, so its sum is
+   the figure: `awk -F'[(,)]' '/APP_NAMED_BY_FILE/{a=1;next} /^\];/{a=0} a&&NF>2{s+=$3;n++} END{print s, n}'
+   crates/alpheus-daemon/tests/ratchets/features_name_app_lists.rs`). (enforced; each
    leaf batch shrinks the list) `app_is_never_renamed` makes the count sound: no `use ... as`, no
    `type X = ...App`, anywhere in the daemon (a wall, zero today).
    **I1b. A feature never touches another feature's state**: no access to another feature's
@@ -742,14 +760,14 @@ checked". Their figures only go down.
 Done: the host (`shell/host/`) with its step bound, guards and tests; the leaves listed under "Where
 each feature stands"; the one session-bus fan-out; the ratchets above, including the trait and the
 mapper ones. Waiting in the plan (`docs/superpowers/plans/2026-12-22-features-as-leaves.md`): the
-captures' flow behind a `Children` handle (designed in the notes, not built), the clipboard, voice,
+captures' flow behind a `Children` handle (designed in the notes, not built), the clipboard,
 L3 (the launcher as one object, the notification and quick panels' state back to their features) and L4 (the `draw/` folder or its removal). A new
 feature must be a leaf from its first commit: its object, its `Out`, one mapper in `startup/route/`;
 in the crate target, in its own crate.
 
 #### Where each feature stands
 
-Each move updates its row. "Moved" means the feature lives in `features/`; it does not mean it is a leaf yet. Leaves today (an `Out` answered through a mapper of `startup/route/`, or its own object): battery, auto, privacy, hooks, dnd, displays, config errors, Shield, the OSD, the wallpaper, the calendar, resources, power, timer and media popups, and the area selector and colour picker; the launcher, quick settings, notifications, the notepad's key and the failed-units notice are partly converted; the clipboard, voice, tray, tools, settings and Wi-Fi are not. A new feature must be a leaf.
+Each move updates its row. "Moved" means the feature lives in `features/`; it does not mean it is a leaf yet. Leaves today (an `Out` answered through a mapper of `startup/route/`, or its own object): battery, auto, privacy, hooks, dnd, displays, config errors, Shield, the OSD, the wallpaper, the calendar, resources, power, timer and media popups, and the area selector and colour picker; the launcher, quick settings, notifications, the notepad's key and the failed-units notice are partly converted; the clipboard, tray, tools, settings and Wi-Fi are not. A new feature must be a leaf.
 
 | Feature | Where it is | Moved |
 |---|---|---|
@@ -759,7 +777,6 @@ Each move updates its row. "Moved" means the feature lives in `features/`; it do
 | [Calendar](features/calendar.md) | `features/calendar/` | yes |
 | [Captures](features/captures.md) | `features/captures/` (`mod.rs` the pure flow, `screencopy.rs` the one file that speaks the protocol, `select/mod.rs` and `pick/mod.rs` the models, `select_app/mod.rs` and `pick_app/mod.rs` their surfaces, `encode.rs`, `deliver/mod.rs`, `paths.rs`, `tools.rs`, `record/mod.rs`, `app.rs` the glue) | yes |
 | [Clipboard](features/clipboard.md) | `features/clipboard/` (`control.rs` the one file that names the protocol, `device/mod.rs` the device's owner, `offer/mod.rs` and `history.rs` the pure parts, `app.rs` the glue) | yes |
-| [Voice](features/voice.md) | `features/voice/` (`config.rs`, `argv/mod.rs`, `split.rs`, `lexicon/mod.rs`, `reader/mod.rs`, `dictation/mod.rs`, `pill/mod.rs` the pure parts; `app.rs`, `app/read/mod.rs`, `app/dictate/mod.rs`, `surface.rs`, `files.rs` the glue) | yes |
 | [Control center](features/control-center.md) (its terminal window) | `features/center/` (`mod.rs` the pure press, `run.rs` the terminal's start and end, `app.rs` the glue) | yes |
 | [Displays](features/displays.md) | `features/displays/` (`wlr/mod.rs` the one file that speaks the protocol, `model.rs` and `control.rs` the pure parts, `app.rs` the glue) | yes |
 | [Failed units](features/failed.md) | `features/failed/`, `sources/dbus/units.rs` | yes |

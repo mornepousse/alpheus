@@ -12,6 +12,14 @@
 
 use super::*;
 
+/// The section of the voice feature (read aloud, dictation), removed on 2026-12-23
+/// (`docs/decisions.md`).
+const REMOVED_VOICE: &str = "voice";
+/// What a `[voice]` section left in the file is answered: a fixed sentence, not the unknown-field
+/// list, so the owner of the file knows the section is to delete and not a typo. The section is
+/// dropped and the rest of the file applies: a bar must not lose its settings to a removed feature.
+pub(super) const VOICE_REMOVED: &str = "the voice feature was removed: delete the [voice] section";
+
 /// One value read as `T`, the error reduced to its message.
 #[inline(never)]
 pub(super) fn read<'de, T: Deserialize<'de>>(value: impl IntoDeserializer<'de, toml::de::Error>) -> Result<T, String> {
@@ -35,12 +43,16 @@ macro_rules! raw {
         pub struct Raw { $(pub(super) $key: $ty,)* }
 
         impl Raw {
-            pub(super) fn from_table(text: &str) -> Result<Raw, String> {
+            /// The sections of the file, and what a dropped `[voice]` is answered (`VOICE_REMOVED`
+            /// with its line): that section alone is not an error of the file.
+            pub(super) fn from_table(text: &str) -> Result<(Raw, Option<String>), String> {
                 let table = DeTable::parse(text).map_err(|e| with_line(text, &e))?.into_inner();
                 let mut raw = Raw { $($key: $default,)* };
+                let mut removed = None;
                 for (key, value) in table {
                     match &**key.get_ref() {
                         $(stringify!($key) => raw.$key = read_at(text, value)?,)*
+                        REMOVED_VOICE => removed = Some(at_line(text, key.span().start, VOICE_REMOVED)),
                         _ => {
                             const KEYS: &[&str] = &[$(stringify!($key)),*];
                             let e = <toml::de::Error as serde::de::Error>::unknown_field(key.get_ref(), KEYS);
@@ -48,7 +60,7 @@ macro_rules! raw {
                         }
                     }
                 }
-                Ok(raw)
+                Ok((raw, removed))
             }
         }
     };
@@ -79,7 +91,6 @@ raw! {
     shield: ShieldConfig = Default::default(),
     captures: CapturesConfig = Default::default(),
     auto: AutoConfig = Default::default(),
-    voice: VoiceConfig = Default::default(),
     network: NetworkConfig = Default::default(),
     bindings: BTreeMap<ModuleId, ButtonBindings> = Default::default(),
     tooltips: bool = true,
@@ -122,7 +133,6 @@ impl Raw {
             shield: c.shield.clone(),
             captures: c.captures.clone(),
             auto: c.auto.clone(),
-            voice: c.voice.clone(),
             network: c.network.clone(),
             bindings: c.bindings.clone(),
             tooltips: c.tooltips,
@@ -146,7 +156,6 @@ pub fn finish(mut b: Raw) -> Result<BarConfig, String> {
     check_hooks(&b.hooks)?;
     check_shield(&b.shield)?;
     check_captures(&b.captures)?;
-    let voice = b.voice.checked()?;
     check_timer(&b.timer)?;
     check_bindings(&b.bindings, &modules)?;
     Ok(BarConfig {
@@ -175,7 +184,6 @@ pub fn finish(mut b: Raw) -> Result<BarConfig, String> {
         hooks: b.hooks,
         shield: b.shield,
         captures: b.captures,
-        voice,
         bindings: b.bindings,
         tooltips: b.tooltips,
         notes: Vec::new(),
@@ -356,7 +364,6 @@ bar_keys! { c, r, v;
         "timer.short_break" => timer.short_break,
         "timer.long_break" => timer.long_break,
         "timer.rounds" => timer.rounds,
-        "voice.max_seconds" => voice.max_seconds,
     }
     special {
         "modules" => (words(c.modules.iter().map(|m| m.name())), Ok::<_, String>(r.modules = Some(read(v)?))),

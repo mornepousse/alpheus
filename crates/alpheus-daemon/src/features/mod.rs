@@ -27,6 +27,5 @@ pub mod shield;
 pub mod timer;
 pub mod tools;
 pub mod tray;
-pub mod voice;
 pub mod wallpaper;
 pub mod wifi;

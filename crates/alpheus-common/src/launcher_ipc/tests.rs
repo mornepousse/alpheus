@@ -77,10 +77,6 @@ fn requests() -> Vec<Request> {
         Request::Capture(CaptureVerb::AreaSave),
         Request::Capture(CaptureVerb::RecordArea),
         Request::Wallpaper(WallpaperVerb::Next),
-        Request::Read(ReadVerb::Selection),
-        Request::Read(ReadVerb::Stop),
-        Request::Dictate(DictateVerb::Toggle),
-        Request::Dictate(DictateVerb::Cancel),
     ]
 }
 
@@ -747,35 +743,6 @@ fn a_center_tab_may_carry_a_page() {
     assert!(matches!(decode(&line), Err(IpcError::Malformed(_))), "a preset or a tool word stays a plain word");
 }
 
-#[test]
-fn read_and_dictate_round_trip() {
-    for v in ReadVerb::ALL {
-        let r = Request::Read(v);
-        assert_eq!(encode_request(&r), format!("alpheus-launcher/1 read {}\n", v.word()).into_bytes());
-        assert_eq!(decode(&encode_request(&r)), Ok(Some(r.clone())));
-        assert_eq!(ReadVerb::parse(v.word()), Some(v));
-    }
-    for v in DictateVerb::ALL {
-        let r = Request::Dictate(v);
-        assert_eq!(encode_request(&r), format!("alpheus-launcher/1 dictate {}\n", v.word()).into_bytes());
-        assert_eq!(decode(&encode_request(&r)), Ok(Some(r.clone())));
-    }
-}
-
-#[test]
-fn the_voice_words_are_exact() {
-    let words: Vec<_> = ReadVerb::ALL.iter().map(|v| v.word()).collect();
-    assert_eq!(words, ["selection", "area", "pause", "faster", "slower", "next", "stop", "sample"]);
-    assert_eq!(DictateVerb::ALL.map(DictateVerb::word), ["toggle", "cancel"]);
-    assert_eq!(ReadVerb::parse("Selection"), None);
-    assert_eq!(DictateVerb::parse("Toggle"), None);
-    assert!(matches!(decode(b"alpheus-launcher/1 read\n"), Err(IpcError::Malformed(_))));
-    assert!(matches!(decode(b"alpheus-launcher/1 dictate\n"), Err(IpcError::Malformed(_))));
-    assert_eq!(decode(b"alpheus-launcher/1 read loudly\n"), Err(IpcError::Malformed("unknown read word \"loudly\"".into())));
-    assert_eq!(decode(b"alpheus-launcher/1 dictate now\n"), Err(IpcError::Malformed("unknown dictate word \"now\"".into())));
-    assert!(matches!(decode(b"alpheus-launcher/1 read stop now\n"), Err(IpcError::Malformed(_))));
-}
-
 fn new_requests() -> Vec<Request> {
     vec![
         Request::Battery,
@@ -788,13 +755,6 @@ fn new_requests() -> Vec<Request> {
         Request::ShieldDevices,
         Request::ShieldAllowId(0),
         Request::ShieldAllowId(u32::MAX),
-        Request::VoiceSettings,
-        Request::VoiceSet(VoiceSet::Speed(150)),
-        Request::VoiceSet(VoiceSet::Voice("Alpha".into())),
-        Request::VoiceSet(VoiceSet::Voice("Développeuse ☕".into())),
-        Request::VoiceSet(VoiceSet::Voice("x".repeat(MAX_VOICE_NAME))),
-        Request::VoiceSet(VoiceSet::Reset),
-        Request::Read(ReadVerb::Sample),
         Request::PortalLogin,
     ]
 }
@@ -804,7 +764,7 @@ fn every_new_request_round_trips() {
     for r in new_requests() {
         let bytes = encode_request(&r);
         assert_eq!(decode(&bytes), Ok(Some(r.clone())), "{r:?}");
-        // Byte by byte: the voice name's body arrives in pieces.
+        // Byte by byte: a request arrives in pieces.
         let mut d = RequestDecoder::new();
         let mut got = None;
         for b in &bytes {
@@ -812,16 +772,13 @@ fn every_new_request_round_trips() {
         }
         assert_eq!(got, Some(r));
     }
-    assert!(ReadVerb::ALL.contains(&ReadVerb::Sample));
-    assert_eq!(ReadVerb::parse("sample"), Some(ReadVerb::Sample));
 }
 
 #[test]
 fn every_new_reply_round_trips() {
     let max = "x".repeat(MAX_FEATURE_BODY);
     for body in ["", "off\n", "listed 1\n7\t1234:abcd\tExample Mouse\n", "café ☕ 日本\n", max.as_str()] {
-        for r in [Reply::Battery(body.into()), Reply::NightLight(body.into()), Reply::ShieldDevices(body.into()), Reply::Voice(body.into())]
-        {
+        for r in [Reply::Battery(body.into()), Reply::NightLight(body.into()), Reply::ShieldDevices(body.into())] {
             assert_eq!(decode_reply(&encode_reply(&r)), Ok(r.clone()), "{r:?}");
         }
     }
@@ -829,31 +786,13 @@ fn every_new_reply_round_trips() {
 
 #[test]
 fn new_verbs_refuse_what_is_out_of_bounds() {
-    for line in [
-        "shield allow 12a",
-        "shield allow 99999999999",
-        "shield allow -1",
-        "voice-set speed 3x",
-        "voice-set speed 70000",
-        "voice-set speed",
-        "voice-set voice 49",
-        "voice-set voice 0",
-        "voice-set voice x",
-        "voice-set loud",
-        "night-light dim",
-        "battery now",
-        "portal logout",
-    ] {
+    for line in ["shield allow 12a", "shield allow 99999999999", "shield allow -1", "night-light dim", "battery now", "portal logout"] {
         let bytes = format!("{MAGIC} {line}\n");
         assert!(matches!(decode(bytes.as_bytes()), Err(IpcError::Malformed(_) | IpcError::TooLarge(_))), "{line}");
     }
-    for name in ["A\nB", "A\0B", "A\tB"] {
-        let bytes = format!("{MAGIC} voice-set voice {}\n{name}", name.len());
-        assert!(matches!(decode(bytes.as_bytes()), Err(IpcError::Malformed(_))), "{name:?}");
-    }
     let over = format!("battery {}\n{}", MAX_FEATURE_BODY + 1, "x".repeat(MAX_FEATURE_BODY + 1));
     assert_eq!(decode_reply(over.as_bytes()), Err(IpcError::TooLarge("feature body")));
-    assert_eq!(decode_reply(b"voice 5\nabc"), Err(IpcError::Truncated));
+    assert_eq!(decode_reply(b"battery 5\nabc"), Err(IpcError::Truncated));
     assert!(matches!(decode_reply(b"night-light 2\nabc"), Err(IpcError::Malformed(_))));
 }
 
@@ -865,11 +804,30 @@ fn an_older_daemon_refuses_with_an_unknown_word_or_request() {
     for (line, refusal) in [
         ("frobnicate", "unknown request \"frobnicate\""),
         ("shield bogus", "unknown shield word \"bogus\""),
-        ("read bogus", "unknown read word \"bogus\""),
+        ("capture bogus", "unknown capture word \"bogus\""),
     ] {
         let err = decode(format!("{MAGIC} {line}\n").as_bytes()).unwrap_err();
         assert_eq!(err, IpcError::Malformed(refusal.into()), "{line}");
     }
+}
+
+/// The verbs of the voice feature, removed on 2026-12-23: an older `alpheus-launch` or control
+/// center that still sends one is answered as for any request the daemon does not know.
+#[test]
+fn a_removed_voice_verb_is_an_unknown_request() {
+    for (line, verb) in [
+        ("read selection", "read"),
+        ("read stop", "read"),
+        ("dictate toggle", "dictate"),
+        ("voice-settings", "voice-settings"),
+        ("voice-set reset", "voice-set"),
+        ("voice-set speed 150", "voice-set"),
+        ("voice-set voice 5", "voice-set"),
+    ] {
+        let err = decode(format!("{MAGIC} {line}\n").as_bytes()).unwrap_err();
+        assert_eq!(err, IpcError::Malformed(format!("unknown request {verb:?}")), "{line}");
+    }
+    assert_eq!(decode_reply(b"voice 3\nabc"), Err(IpcError::Malformed("unknown reply \"voice\"".into())));
 }
 
 #[test]

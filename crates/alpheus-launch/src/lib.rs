@@ -23,9 +23,9 @@ use alpheus_common::backends::daemon::is_older_refusal;
 #[cfg(test)]
 use alpheus_common::launcher_ipc::CenterThen;
 use alpheus_common::launcher_ipc::{
-    CaptureVerb, CenterAsk, DND_MAX_SECS, DND_MIN_SECS, DictateVerb, DmenuFlags, DndEnd, DndVerb, MAX_DMENU_BYTES, MAX_LINES, MAX_PROMPT,
-    OsdVerb, PopupVerb, QuickVerb, REPLY_TIMEOUT, ReadVerb, Reply, Request, ShieldVerb, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb,
-    WallpaperVerb, exchange_waiting, numbered_lines, wipe,
+    CaptureVerb, CenterAsk, DND_MAX_SECS, DND_MIN_SECS, DmenuFlags, DndEnd, DndVerb, MAX_DMENU_BYTES, MAX_LINES, MAX_PROMPT, OsdVerb,
+    PopupVerb, QuickVerb, REPLY_TIMEOUT, Reply, Request, ShieldVerb, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb, WallpaperVerb,
+    exchange_waiting, numbered_lines, wipe,
 };
 use alpheus_common::local_time;
 pub use alpheus_common::local_time::parse_clock;
@@ -83,8 +83,6 @@ pub enum Invocation {
     Shield(ShieldVerb),
     Capture(CaptureVerb),
     Wallpaper(WallpaperVerb),
-    Read(ReadVerb),
-    Dictate(DictateVerb),
     Help,
 }
 
@@ -156,8 +154,6 @@ pub fn request_of(i: Invocation, now: i64) -> Result<Request, String> {
         Invocation::Shield(v) => Request::Shield(v),
         Invocation::Capture(v) => Request::Capture(v),
         Invocation::Wallpaper(v) => Request::Wallpaper(v),
-        Invocation::Read(v) => Request::Read(v),
-        Invocation::Dictate(v) => Request::Dictate(v),
         Invocation::Help | Invocation::Dmenu { .. } => return Err("not a plain request".into()),
     })
 }
@@ -245,15 +241,12 @@ fn timer_arg<'a>(it: &mut impl Iterator<Item = &'a OsString>) -> Result<TimerVer
     TimerVerb::parse_word(word).ok_or_else(|| format!("--timer takes {WORDS}, not {word:?}"))
 }
 
-/// The options that take one word of a closed list: `--shield`, `--capture`, `--wallpaper`, `--read`
-/// and `--dictate` (whose word is optional).
+/// The options that take one word of a closed list: `--shield`, `--capture` and `--wallpaper`.
 fn verb_option<'a>(flag: &str, it: &mut std::iter::Peekable<impl Iterator<Item = &'a OsString>>) -> Result<Invocation, String> {
     Ok(match flag {
         "--shield" => Invocation::Shield(verb_arg(it, "--shield", "on, off, toggle, status or allow", ShieldVerb::parse)?),
         "--capture" => Invocation::Capture(verb_arg(it, "--capture", CAPTURE_WORDS, CaptureVerb::parse)?),
-        "--wallpaper" => Invocation::Wallpaper(verb_arg(it, "--wallpaper", "next", WallpaperVerb::parse)?),
-        "--read" => Invocation::Read(verb_arg(it, "--read", READ_WORDS, ReadVerb::parse)?),
-        _ => Invocation::Dictate(dictate_arg(it)?),
+        _ => Invocation::Wallpaper(verb_arg(it, "--wallpaper", "next", WallpaperVerb::parse)?),
     })
 }
 
@@ -268,16 +261,6 @@ fn verb_arg<'a, T>(
     parse(value).ok_or_else(|| format!("{flag} takes {words}, not {value:?}"))
 }
 
-/// The words `--read` takes, for the usage errors.
-const READ_WORDS: &str = "selection, area, pause, faster, slower, next, stop or sample";
-
-/// `--dictate`'s optional word: absent (or followed by another option) is a toggle.
-fn dictate_arg<'a>(it: &mut std::iter::Peekable<impl Iterator<Item = &'a OsString>>) -> Result<DictateVerb, String> {
-    let Some(arg) = it.next_if(|a| !a.as_encoded_bytes().starts_with(b"-")) else { return Ok(DictateVerb::Toggle) };
-    let word = utf8(arg)?;
-    DictateVerb::parse(word).filter(|v| *v == DictateVerb::Cancel).ok_or_else(|| format!("--dictate takes cancel or nothing, not {word:?}"))
-}
-
 fn utf8(arg: &OsString) -> Result<&str, String> {
     arg.to_str().ok_or_else(|| format!("argument is not valid UTF-8: {}", arg.to_string_lossy()))
 }
@@ -285,7 +268,7 @@ fn utf8(arg: &OsString) -> Result<&str, String> {
 fn choose(slot: &mut Option<Invocation>, i: Invocation) -> Result<(), String> {
     if slot.is_some() {
         return Err(
-            "only one of --toggle, --close, --dmenu, --dnd, --clear-notifications, --failed-refresh, --osd, --quick, --popup, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --read, --dictate, --help"
+            "only one of --toggle, --close, --dmenu, --dnd, --clear-notifications, --failed-refresh, --osd, --quick, --popup, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help"
                 .into(),
         );
     }
@@ -389,9 +372,7 @@ pub fn run(args: &[OsString], socket: &Path, stdin: &mut dyn Read, stdout: &mut 
             | Invocation::Power
             | Invocation::Shield(_)
             | Invocation::Capture(_)
-            | Invocation::Wallpaper(_)
-            | Invocation::Read(_)
-            | Invocation::Dictate(_)),
+            | Invocation::Wallpaper(_)),
         ) => match request_of(i, local_time::unix_secs() as i64) {
             Ok(request) => request,
             Err(m) => return fail(stderr, &m),
@@ -447,8 +428,6 @@ fn answers_done(request: &Request) -> bool {
             | Request::Shield(_)
             | Request::Capture(_)
             | Request::Wallpaper(_)
-            | Request::Read(_)
-            | Request::Dictate(_)
     )
 }
 
@@ -551,8 +530,6 @@ fn option_of(request: &Request) -> &'static str {
         Request::Shield(_) => "--shield",
         Request::Capture(_) => "--capture",
         Request::Wallpaper(_) => "--wallpaper",
-        Request::Read(_) => "--read",
-        Request::Dictate(_) => "--dictate",
         Request::Center(_) => "--center",
         // The control center's own verbs: this client never sends them.
         Request::Battery
@@ -561,8 +538,6 @@ fn option_of(request: &Request) -> &'static str {
         | Request::NightLightSet(_)
         | Request::ShieldDevices
         | Request::ShieldAllowId(_)
-        | Request::VoiceSettings
-        | Request::VoiceSet(_)
         | Request::PortalLogin
         | Request::Settings(_) => "the control center",
     }

@@ -570,7 +570,7 @@ pub fn brightness_percent(brightness: &str, max: &str) -> Option<u8> {
 }
 
 mod app;
-pub(crate) use app::{OsdApp, Out, osd_expire, pill_height};
+pub(crate) use app::{OsdApp, Out, osd_expire};
 
 #[cfg(test)]
 mod tests;

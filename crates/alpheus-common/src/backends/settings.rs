@@ -224,7 +224,6 @@ mod tests {
         SettingsBody {
             rows: vec![Row { key, origin: Origin::Saved, value: "26".into(), file_value: Some("24".into()), note: None }],
             shield: false,
-            stt: true,
         }
     }
 

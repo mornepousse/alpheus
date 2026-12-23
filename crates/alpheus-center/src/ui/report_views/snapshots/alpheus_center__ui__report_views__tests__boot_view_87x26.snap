@@ -23,8 +23,8 @@ expression: "rows(&a, 87, 26)"
                                                                                        
  ▌󰃤 Diagnostics 8                                                                      
                                                                                        
-  󰔊 Voice       9                                                                      
+  󰒓 Settings    9                                                                      
                                                                                        
-  󰒓 Settings    0                                                                      
   ● ready                                                                              
+                                                                                       
                       PgUp/PgDn  Scroll    q  Quit    F1  Help    Ctrl+P  Palette

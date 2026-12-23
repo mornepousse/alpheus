@@ -15,7 +15,6 @@
 use super::{OsdApp, Place, place};
 use crate::features::notify::focused_output;
 use crate::features::notify::{bubble_holds, bubble_start_scale};
-use crate::features::osd::{Pill, rows};
 use crate::list::Boxed;
 use crate::painter::{Fonts, FrameInk, GridPaint};
 use crate::shell::popup::box_size;
@@ -302,12 +301,6 @@ impl App {
             shown: 1,
         });
     }
-}
-
-/// The height, in logical px, of the OSD's one-row pill at `scale`: the voice pill sits above its place.
-pub(crate) fn pill_height(app: &mut App, scale: i32) -> u32 {
-    let one_row = rows(&Pill::Brightness(0), app.bar.config.osd.width);
-    pill_size(&mut app.fonts, app.bar.config.height, &one_row, scale).1
 }
 
 #[cfg(test)]

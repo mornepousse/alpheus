@@ -115,15 +115,6 @@ fn trusted_wifi_hidden_without_shield() {
 }
 
 #[test]
-fn dictation_limit_dim_without_stt() {
-    let mut b = body();
-    b.stt = false;
-    let a = page(b);
-    assert_eq!(row(&a, "voice.max_seconds").dim, Some("[voice] stt is not set in bar.toml"), "the reason is the hint");
-    assert_eq!(row(&page(body()), "voice.max_seconds").dim, None);
-}
-
-#[test]
 fn rows_of_a_module_that_is_not_there_say_so() {
     let mut b = body();
     set(&mut b, "modules", Origin::Default, r#"["clock"]"#, None);

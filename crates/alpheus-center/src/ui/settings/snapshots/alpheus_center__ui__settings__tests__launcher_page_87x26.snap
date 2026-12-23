@@ -23,8 +23,8 @@ expression: "draw(a, *w, *h).0.join(\"\\n\")"
                                                                                        
   󰃤 Diagnostics 8                                                                      
                                                                                        
-  󰔊 Voice       9                                                                      
+ ▌󰒓 Settings    9                                                                      
                                                                                        
- ▌󰒓 Settings    0                                                                      
-  ● ready              launcher.toml says 8 · Reset: 8 from launcher.toml              
+  ● ready                                                                              
+                       launcher.toml says 8 · Reset: 8 from launcher.toml              
                       -/+  Change    Enter  Edit    r  Reset    Ctrl+PgUp/PgDn  Page

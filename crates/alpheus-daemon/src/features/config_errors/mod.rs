@@ -1,5 +1,6 @@
 //! Configuration errors said on screen, once (docs/features/bar.md, "When a file is wrong"):
-//! an invalid `bar.toml` in one bubble when the daemon's own server first holds the name, and a bar
+//! an invalid `bar.toml` (or its `[voice]` section left from a removed feature, the file kept) in
+//! one bubble when the daemon's own server first holds the name, and a bar
 //! click whose command could not start in one bubble per module and button.
 //!
 //! Never:
@@ -26,6 +27,11 @@ pub struct ConfigErrorsApp {
 /// The bar.toml notice's last line: how a fixed file is applied (the Tools menu's Reload).
 const FIXED: &str = "Fix it, then Reload the bar (Tools)";
 
+/// The bar.toml notice's title when the file is wrong: nothing of it is in use.
+const IGNORED_TITLE: &str = "bar.toml ignored, defaults in use";
+/// Its title when the file is kept without a section of a removed feature (`[voice]`).
+const KEPT_TITLE: &str = "bar.toml: a section is ignored";
+
 impl ConfigErrorsApp {
     pub fn new(bar_toml_warning: Option<String>) -> Self {
         Self { bar_toml: bar_toml_warning, said: Vec::new() }
@@ -36,7 +42,8 @@ impl ConfigErrorsApp {
     pub(crate) fn take_bar_notice(&mut self, serving: bool) -> Out {
         let Some(warning) = self.bar_toml.take_if(|_| serving) else { return Out::Nothing };
         let body = format!("{}\n{FIXED}", alpheus_config::config::screen_text(&warning));
-        Out::say(bubble("bar.toml ignored, defaults in use".into(), body))
+        let kept = warning.starts_with(alpheus_config::config::KEPT);
+        Out::say(bubble(if kept { KEPT_TITLE } else { IGNORED_TITLE }.into(), body))
     }
 }
 

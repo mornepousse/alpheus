@@ -23,9 +23,9 @@ expression: "draw(&a, 100, 28).0.join(\"\\n\")"
                        1 Laptop     eDP-1     [■] on        2560×1600@60  position 0, 1080          
   󰃤 Diagnostics 8    ▌ 2 Alpha      DVI-I-1 ⚠ [■] on        1920×1080@60  origin                    
                        3 Bravo      HDMI-A-1  [■] on        1920×1080@240 right of Alpha            
-  󰔊 Voice       9                                                                                   
+  󰒓 Settings    9                                                                                   
                        Night light   ‹ auto ›                                                       
-  󰒓 Settings    0                                                                                   
+                                                                                                    
                                                                                                     
   ● ready                                                                                           
                                                                                                     

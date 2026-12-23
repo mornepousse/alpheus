@@ -487,32 +487,3 @@ fn a_refused_capture_sends_the_flows_ignored_notice() {
     assert!(refused < asked && asked < sent, "{body}");
     assert!(body[refused..asked].contains("return;") || body[asked..].contains("return;"), "a refused capture still ends there: {body}");
 }
-
-/// Read area plans like the recognition: an area, refused without screencopy or without `ocr`.
-#[test]
-fn read_area_plans_like_ocr() {
-    assert_eq!(plan_read(true, EVERY_TOOL), Plan::Capture(job(Scope::Area, Goal::Read)));
-    assert_eq!(plan_read(false, EVERY_TOOL), Plan::Refuse(Refusal::NoScreencopy));
-    assert_eq!(plan_read(true, Tools { ocr: false, ..EVERY_TOOL }), Plan::Refuse(Refusal::NoTool));
-    assert_eq!(plan_read(false, Tools { ocr: false, ..EVERY_TOOL }), Plan::Refuse(Refusal::NoScreencopy), "no screencopy first");
-}
-
-/// The text a read capture's tool printed goes back to the caller, never to the clipboard; a tool
-/// closed with no output reads nothing; the end of another capture's tool is none of this one's.
-#[test]
-fn a_read_capture_hands_its_text_on() {
-    let (mut flow, g) = tool_running(Goal::Read);
-    assert_eq!(flow.tool_ended(g + 1, ToolEnd::Text("x".into())), Step::Nothing, "a stale generation");
-    assert_eq!(flow.tool_ended(g, ToolEnd::Text("x".into())), Step::Read("x".into()));
-    assert!(!flow.is_busy(), "the flow is at rest again");
-    let (mut flow, g) = tool_running(Goal::Read);
-    assert_eq!(flow.tool_ended(g, ToolEnd::Cancelled), Step::Read(String::new()));
-    assert!(!flow.is_busy());
-}
-
-/// A failed recognition for a reading says so, like any recognition.
-#[test]
-fn a_failed_read_ocr_says_so() {
-    let n = notice(&Finish::ToolFailed, job(Scope::Area, Goal::Read)).unwrap();
-    assert_eq!((n.summary, n.body.as_str(), n.critical), ("Text from area", "Text recognition failed", true));
-}

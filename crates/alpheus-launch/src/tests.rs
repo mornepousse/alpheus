@@ -114,13 +114,13 @@ fn refused_invocations() {
         (&["--quick", "--close"], "only one of"),
         (
             &["--calc", "--toggle"],
-            "--quick, --popup, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --read, --dictate, --help",
+            "--quick, --popup, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help",
         ),
         (&["--windows", "--toggle"], "--windows"),
         (&["--notes", "--toggle"], "--notes"),
         (
             &["--clipboard", "--toggle"],
-            "--notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --read, --dictate, --help",
+            "--notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help",
         ),
         (&["--tools", "--power"], "only one of"),
         (&["--binds", "--tools"], "only one of"),
@@ -481,8 +481,6 @@ fn an_unknown_request_exits_3_naming_the_option() {
         (Request::Kill, "--kill"),
         (Request::Capture(CaptureVerb::Full), "--capture"),
         (Request::Wallpaper(WallpaperVerb::Next), "--wallpaper"),
-        (Request::Read(ReadVerb::Stop), "--read"),
-        (Request::Dictate(DictateVerb::Toggle), "--dictate"),
         (Request::Center(CenterAsk::default()), "--center"),
         (Request::Shield(ShieldVerb::On), "--shield"),
     ] {
@@ -508,8 +506,6 @@ fn an_unknown_word_exits_3_naming_the_option() {
         (Request::Timer(TimerVerb::Pause), "timer", "pause", "--timer"),
         (Request::Capture(CaptureVerb::AreaSave), "capture", "area-save", "--capture"),
         (Request::Shield(ShieldVerb::Allow), "shield", "allow", "--shield"),
-        (Request::Read(ReadVerb::Area), "read", "area", "--read"),
-        (Request::Dictate(DictateVerb::Cancel), "dictate", "cancel", "--dictate"),
     ] {
         let (code, err) = old_daemon_answer(&request, &format!("malformed request: unknown {kind} word \"{word}\""));
         assert_eq!(code, EXIT_UNREACHABLE, "{request:?}");
@@ -532,55 +528,6 @@ fn another_daemon_error_keeps_its_own_exit() {
         assert!(err.contains(error), "{err}");
         assert!(!err.contains("older"), "{err}");
     }
-}
-
-/// Every `--read` word parses to its verb, and any other word is refused naming the choices.
-#[test]
-fn every_read_word_parses() {
-    for v in ReadVerb::ALL {
-        assert_eq!(parse_args(&args(&["--read", v.word()])), Ok(Invocation::Read(v)));
-        assert_eq!(request_of(Invocation::Read(v), 0), Ok(Request::Read(v)));
-    }
-    let e = parse_args(&args(&["--read", "loudly"])).unwrap_err();
-    assert!(e.contains("selection") && e.contains("slower"), "{e}");
-    assert!(parse_args(&args(&["--read"])).unwrap_err().contains("needs"), "the word is required");
-    assert!(parse_args(&args(&["--read", "stop", "--toggle"])).unwrap_err().contains("--read"), "one verb at a time");
-    assert!(USAGE.contains("--read selection") && USAGE.contains("--dictate"));
-}
-
-/// `--dictate` alone toggles; `cancel` is the one word; anything else is refused naming it.
-#[test]
-fn dictate_alone_is_toggle_and_cancel_is_a_word() {
-    assert_eq!(parse_args(&args(&["--dictate"])), Ok(Invocation::Dictate(DictateVerb::Toggle)));
-    assert_eq!(parse_args(&args(&["--dictate", "cancel"])), Ok(Invocation::Dictate(DictateVerb::Cancel)));
-    let e = parse_args(&args(&["--dictate", "now"])).unwrap_err();
-    assert!(e.contains("cancel") && e.contains("now"), "{e}");
-    assert!(parse_args(&args(&["--dictate", "--toggle"])).unwrap_err().contains("only one of"), "an option is not a word");
-    assert_eq!(request_of(Invocation::Dictate(DictateVerb::Toggle), 0), Ok(Request::Dictate(DictateVerb::Toggle)));
-}
-
-/// An older daemon's refusal names the voice options (a current daemon's own refusals are the
-/// generic exit 2, covered with the other verbs).
-#[test]
-fn an_older_daemon_names_the_voice_options() {
-    for (request, word, option) in
-        [(Request::Read(ReadVerb::Selection), "read", "--read"), (Request::Dictate(DictateVerb::Toggle), "dictate", "--dictate")]
-    {
-        let (code, err) = old_daemon_answer(&request, &format!("malformed request: unknown request \"{word}\""));
-        assert_eq!(code, EXIT_UNREACHABLE);
-        assert!(err.contains(&format!("`{option}`")), "{err}");
-    }
-}
-
-/// `--read sample` reaches a daemon that predates it as an unknown read word: exit 3, naming the option.
-#[test]
-fn an_older_daemon_does_not_know_read_sample() {
-    assert_eq!(parse_args(&args(&["--read", "sample"])), Ok(Invocation::Read(ReadVerb::Sample)));
-    assert!(parse_args(&args(&["--read", "loudly"])).unwrap_err().contains("sample"), "the usage error names it");
-    assert!(USAGE.contains("--read sample"), "the usage says it");
-    let (code, err) = old_daemon_answer(&Request::Read(ReadVerb::Sample), "malformed request: unknown read word \"sample\"");
-    assert_eq!(code, EXIT_UNREACHABLE);
-    assert!(err.contains("`--read`"), "{err}");
 }
 
 #[test]
@@ -629,4 +576,15 @@ fn usage_lists_popup() {
 fn an_older_daemon_refuses_popup_with_exit_3() {
     let (code, err) = old_daemon_answer(&Request::Popup(PopupVerb::Media), "malformed request: unknown request \"popup\"");
     assert!(code == EXIT_UNREACHABLE && err.contains("`--popup`") && err.contains("older"), "{err}");
+}
+
+/// The voice options were removed with the feature (2026-12-23): they are refused like any option
+/// the program does not know, before anything is sent.
+#[test]
+fn the_removed_voice_options_are_unknown() {
+    for old in [&["--read", "selection"][..], &["--dictate"], &["--dictate", "cancel"]] {
+        let (said, any) = (parse_args(&args(old)).unwrap_err(), parse_args(&args(&["--no-such-option"])).unwrap_err());
+        assert_eq!(said.replace(old[0], "--no-such-option"), any, "{old:?}");
+    }
+    assert!(!USAGE.contains("--read") && !USAGE.contains("--dictate"));
 }

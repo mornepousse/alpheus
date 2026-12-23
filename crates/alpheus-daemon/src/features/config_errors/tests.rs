@@ -19,6 +19,21 @@ fn given_once_when_served() {
     assert!(check(c.take_bar_notice(true)).is_none(), "said once");
 }
 
+/// A `[voice]` section left in a file that is kept is said as such: not "defaults in use".
+#[test]
+fn a_kept_file_is_not_said_ignored() {
+    let mut c = ConfigErrorsApp::new(Some("bar.toml: the voice feature was removed: delete the [voice] section, line 7".into()));
+    let n = check(c.take_bar_notice(true)).expect("first");
+    assert_eq!(
+        (n.summary.as_str(), n.body.as_str()),
+        (
+            "bar.toml: a section is ignored",
+            "the voice feature was removed: delete the [voice] section, line 7\nFix it, then Reload the bar (Tools)"
+        )
+    );
+    assert!(check(c.take_bar_notice(true)).is_none(), "said once");
+}
+
 /// Without the daemon's own server holding the name, the notice is not taken: it waits, and goes
 /// out the first time the server holds it.
 #[test]

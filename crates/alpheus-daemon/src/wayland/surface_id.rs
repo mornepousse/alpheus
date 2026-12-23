@@ -18,7 +18,6 @@ pub(crate) enum SurfaceId {
     Select,
     Pick,
     Wallpaper,
-    Voice,
     Bubbles,
     Osd,
     Popup,
@@ -27,13 +26,12 @@ pub(crate) enum SurfaceId {
 
 /// Every kind but the bars, in the order the lookup asks them. The surfaces are disjoint, so the
 /// order only decides which owner answers first, and an owner asked late costs nothing.
-const ASKED: [SurfaceId; 9] = [
+const ASKED: [SurfaceId; 8] = [
     SurfaceId::Launcher,
     SurfaceId::Notes,
     SurfaceId::Select,
     SurfaceId::Pick,
     SurfaceId::Wallpaper,
-    SurfaceId::Voice,
     SurfaceId::Bubbles,
     SurfaceId::Osd,
     SurfaceId::Popup,
@@ -53,7 +51,6 @@ impl App {
             SurfaceId::Select => self.select.owns(surface),
             SurfaceId::Pick => self.pick.owns(surface),
             SurfaceId::Wallpaper => self.wallpaper.owns(surface),
-            SurfaceId::Voice => crate::features::voice::surface::owns(self, surface),
             SurfaceId::Bubbles => self.bubbles.owns(surface),
             SurfaceId::Osd => self.osd.owns(surface),
             SurfaceId::Popup => self.popup.owns(surface),
@@ -99,7 +96,6 @@ mod tests {
             SurfaceId::Select,
             SurfaceId::Pick,
             SurfaceId::Wallpaper,
-            SurfaceId::Voice,
             SurfaceId::Bubbles,
             SurfaceId::Osd,
             SurfaceId::Popup,
@@ -111,7 +107,6 @@ mod tests {
                 | SurfaceId::Select
                 | SurfaceId::Pick
                 | SurfaceId::Wallpaper
-                | SurfaceId::Voice
                 | SurfaceId::Bubbles
                 | SurfaceId::Osd
                 | SurfaceId::Popup

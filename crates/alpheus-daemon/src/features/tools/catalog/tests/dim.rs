@@ -10,8 +10,6 @@ fn dim() -> Context<'static> {
         annotate: Program::Unset,
         ocr: Program::Missing("/nix/store/x/bin/tesseract"),
         record: Program::Missing("wf-recorder"),
-        tts: false,
-        stt: false,
         wallpaper: false,
         clipboard: Clip::Off,
         ..all()
@@ -37,8 +35,6 @@ fn each_dim_row_says_why() {
         ("capture.ocr", "needs tesseract"),
         ("capture.record", "needs wf-recorder"),
         ("capture.record_area", "needs wf-recorder"),
-        ("voice.read", "set up in Voice"),
-        ("voice.dictate", "set up in Voice"),
         ("wallpaper.pick", "set a folder · Settings"),
         ("clipboard", "off · Settings"),
     ];
@@ -48,7 +44,7 @@ fn each_dim_row_says_why() {
     let (cat, _) = build("", &Context { clipboard: Clip::NoProtocol, ..dim() });
     assert_eq!(reason(&cat, "clipboard"), "no clipboard protocol");
     let dims = cat.entries.iter().filter(|e| e.blocked.is_some()).count();
-    assert_eq!(dims, 8, "no other row dims");
+    assert_eq!(dims, 6, "no other row dims");
 }
 
 #[test]
@@ -83,15 +79,12 @@ fn hide_wins_and_the_old_hiding_rules_stay() {
 
 #[test]
 fn a_reason_with_a_place_names_its_tab_row() {
-    assert_eq!(Blocked::Voice.tab(), Some("tab.voice"));
     assert_eq!(Blocked::Folder.tab(), Some("tab.settings"));
     assert_eq!(Blocked::ClipboardOff.tab(), Some("tab.settings"));
     assert_eq!(Blocked::NoProtocol.tab(), None);
     assert_eq!(Blocked::Off("ocr").tab(), None);
     assert_eq!(Blocked::Missing("x".into()).tab(), None);
-    for id in ["tab.voice", "tab.settings"] {
-        assert!(BUILTINS.iter().any(|b| b.id == id), "{id}");
-    }
+    assert!(BUILTINS.iter().any(|b| b.id == "tab.settings"));
 }
 
 #[test]

@@ -60,7 +60,7 @@
 <text x="36" y="160">one process, one event loop</text>
 <text class="s" x="36" y="186">the bar, the launcher, notifications,</text>
 <text class="s" x="36" y="204">the OSD, quick settings, the notepad,</text>
-<text class="s" x="36" y="222">the voice pill, the wallpaper</text>
+<text class="s" x="36" y="222">the wallpaper</text>
 <text class="s" x="36" y="240">panels built on open, freed on close</text>
 <text x="36" y="272">≈ 12 MB · 6 threads</text>
 <text x="36" y="292">0 wake-ups at rest</text>
@@ -123,7 +123,7 @@
 <ul>
 <li>A module that is not in <code>modules</code> creates no thread, connection or timer.</li>
 <li>The launcher, the quick panel and the notepad hold nothing while closed: no surface, no keyboard, no timer.</li>
-<li>Voice, the clipboard history, the wallpaper and each automatic behaviour are off until their own key is set.</li>
+<li>The clipboard history, the wallpaper and each automatic behaviour are off until their own key is set.</li>
 <li>A bar style nobody picks costs nothing, and none wakes the bar at rest.</li>
 </ul>
 <p>These are rules the tests check: memory and wake-up budgets on a headless Sway, on release builds.</p>

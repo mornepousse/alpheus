@@ -8,7 +8,7 @@ use crate::features::auto::NightRow;
 use crate::features::quick::Toggle;
 use crate::grid::Hue;
 use alpheus_common::diagnostics::query::Preset;
-use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, DictateVerb, PopupVerb, QuickVerb, ReadVerb, Reply, Request};
+use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, PopupVerb, QuickVerb, Reply};
 use std::borrow::Cow;
 
 mod blocked;
@@ -67,22 +67,6 @@ pub enum BuiltinAction {
     Binds,
     /// A bar module's popup (`--popup <word>`), replayed after the box closed.
     Popup(PopupVerb),
-    /// Read aloud (`--read <word>`), replayed after the box closed.
-    Read(ReadVerb),
-    /// Dictation (`--dictate <word>`), replayed after the box closed.
-    Dictate(DictateVerb),
-}
-
-impl BuiltinAction {
-    /// The socket request a verb-replaying built-in sends itself; None for the rest.
-    pub fn request(self) -> Option<Request> {
-        match self {
-            BuiltinAction::Popup(v) => Some(Request::Popup(v)),
-            BuiltinAction::Read(v) => Some(Request::Read(v)),
-            BuiltinAction::Dictate(v) => Some(Request::Dictate(v)),
-            _ => None,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -157,7 +141,7 @@ const DIAGNOSTICS: &str = "Diagnostics";
 
 /// The built-in table, in its order: one row per line, read as a table.
 #[rustfmt::skip]
-pub const BUILTINS: [Builtin; 51] = [
+pub const BUILTINS: [Builtin; 48] = [
     b("quick", "Quick settings", QUICK, "Open the quick settings panel", '\u{F062E}', BuiltinAction::Quick(QuickVerb::Top)),
     b("quick.sound", "Sound", QUICK, "Set the volume in quick settings", '\u{F057E}', BuiltinAction::Quick(QuickVerb::Sound)),
     b("quick.wifi", "Wi-Fi", QUICK, "Pick a Wi-Fi network in quick settings", '\u{F05A9}', BuiltinAction::Quick(QuickVerb::Wifi)).with_key('w'),
@@ -173,15 +157,12 @@ pub const BUILTINS: [Builtin; 51] = [
     b("tab.displays", "Displays", CONTROL, "Open the control center's Displays tab", '\u{F0379}', BuiltinAction::Tab),
     b("tab.appearance", "Appearance", CONTROL, "Open the control center's Appearance tab", '\u{F03D8}', BuiltinAction::Tab).with_words("theme"),
     b("tab.diagnostics", "Diagnostics", CONTROL, "Open Diagnostics in the control center", '\u{F04D9}', BuiltinAction::Tab).with_words("diag"),
-    b("tab.voice", "Voice", CONTROL, "Open the control center's Voice tab", '\u{F05CB}', BuiltinAction::Tab),
     b("tab.settings", "Settings", CONTROL, "Open the control center's Settings tab", '\u{F0493}', BuiltinAction::Tab).with_words("prefs preferences"),
     b("notes", "Notes", UTILITIES, "Jot down a note", '\u{F039E}', BuiltinAction::Notes).with_key('n'),
     b("timer", "Timer", UTILITIES, "Set a focus timer", '\u{F051B}', BuiltinAction::Timer).with_key('t'),
     b("clipboard", "Clipboard", UTILITIES, "Pick from the clipboard history", '\u{F014C}', BuiltinAction::Clipboard).with_key('c'),
     b("emoji", "Emoji", UTILITIES, "Find an emoji and copy it", '\u{F0C68}', BuiltinAction::Emoji).with_key('m'),
     b("notifications", "Notifications", UTILITIES, "Open the notification history", '\u{F009A}', BuiltinAction::Popup(PopupVerb::Notifications)),
-    b("voice.read", "Read selection", UTILITIES, "Read the selected text aloud", '\u{F04C3}', BuiltinAction::Read(ReadVerb::Selection)),
-    b("voice.dictate", "Dictate", UTILITIES, "Turn your speech into text", '\u{F036C}', BuiltinAction::Dictate(DictateVerb::Toggle)),
     b("wallpaper.pick", "Wallpaper", UTILITIES, "Pick a wallpaper from your folder", '\u{F0E09}', BuiltinAction::Wallpaper),
     b("capture.full", "Screenshot", CAPTURES, "Copy a screenshot of this screen", '\u{F0E51}', BuiltinAction::Capture(CaptureVerb::Full)).with_key('f'),
     b("capture.area", "Area", CAPTURES, "Select an area, copy it", '\u{F0489}', BuiltinAction::Capture(CaptureVerb::Area)).with_key('a'),
@@ -260,10 +241,6 @@ pub struct Context<'a> {
     pub wallpaper: bool,
     /// The session's compositor is one whose key bindings `binds/` reads (Mango, Sway).
     pub binds: bool,
-    /// `[voice] tts` is set: read aloud is on.
-    pub tts: bool,
-    /// `[voice] stt` is set: dictation is on.
-    pub stt: bool,
 }
 
 /// How the row of capture `verb` shows, the compositor having screencopy: a row whose external tool
@@ -312,8 +289,6 @@ pub fn availability(b: &Builtin, c: &Context) -> Availability {
             Clip::NoProtocol => Availability::Dim(Blocked::NoProtocol),
         },
         BuiltinAction::Wallpaper => dim_unless(c.wallpaper, Blocked::Folder),
-        BuiltinAction::Read(_) => dim_unless(c.tts, Blocked::Voice),
-        BuiltinAction::Dictate(_) => dim_unless(c.stt, Blocked::Voice),
         _ if shown(b, c) => Availability::Shown,
         _ => Availability::Hidden,
     }
@@ -344,8 +319,6 @@ pub fn shown(b: &Builtin, c: &Context) -> bool {
         BuiltinAction::Wallpaper => c.wallpaper,
         BuiltinAction::Binds => c.binds,
         BuiltinAction::Popup(_) => false,
-        BuiltinAction::Read(_) => c.tts,
-        BuiltinAction::Dictate(_) => c.stt,
     }
 }
 

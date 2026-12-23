@@ -39,7 +39,7 @@ pub struct TabSpec {
 
 /// One row per tab, in tab order. The order is the order of the tab bar and of the keys 1 to 9,
 /// so Displays comes before Theme and Diag, as in `Tab`.
-pub const TABS: [TabSpec; 10] = [
+pub const TABS: [TabSpec; 9] = [
     TabSpec {
         tab: Tab::Home,
         title: "Home",
@@ -131,16 +131,6 @@ pub const TABS: [TabSpec; 10] = [
         searchable: false,
         refresh: Some(Duration::from_secs(5)),
         domains: &[Domain::Failed, Domain::Health],
-        label_width: 20,
-    },
-    TabSpec {
-        tab: Tab::Voice,
-        title: "Voice",
-        slug: "voice",
-        aliases: &["read", "speech"],
-        searchable: false,
-        refresh: None,
-        domains: &[Domain::Voice],
         label_width: 20,
     },
     TabSpec {

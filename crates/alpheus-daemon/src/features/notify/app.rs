@@ -178,8 +178,6 @@ pub(crate) fn verb(request: &Request, config: &BarConfig, now: u64) -> Out {
         | Request::Shield(_)
         | Request::Capture(_)
         | Request::Wallpaper(_)
-        | Request::Read(_)
-        | Request::Dictate(_)
         | Request::Center(_)
         | Request::Battery
         | Request::BatteryAsk(_)
@@ -187,8 +185,6 @@ pub(crate) fn verb(request: &Request, config: &BarConfig, now: u64) -> Out {
         | Request::NightLightSet(_)
         | Request::ShieldDevices
         | Request::ShieldAllowId(_)
-        | Request::VoiceSettings
-        | Request::VoiceSet(_)
         | Request::PortalLogin
         | Request::Settings(_) => Out::Reply(Reply::Done),
     }

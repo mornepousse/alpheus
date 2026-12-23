@@ -32,7 +32,6 @@ export const GROUPS = [
     pages: [
       { path: "features/launcher.md", title: "Launcher" },
       { path: "features/notes.md", title: "Quick notepad" },
-      { path: "features/voice.md", title: "Voice" },
       { path: "features/clipboard.md", title: "Clipboard history" },
       { path: "features/quick-settings.md", title: "Quick settings panel" },
       { path: "features/notifications.md", title: "Notifications" },

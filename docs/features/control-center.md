@@ -2,10 +2,10 @@
 
 `alpheus` is the control center: a ratatui program that runs in a terminal (the daemon's managed
 window, or one you open yourself), with
-ten tabs (Home, Sound, Network,
-Bluetooth, Power, Displays, Appearance, Diagnostics, Voice, Settings). This page is written one tab at a time, in the order the
+nine tabs (Home, Sound, Network,
+Bluetooth, Power, Displays, Appearance, Diagnostics, Settings). This page is written one tab at a time, in the order the
 tabs are brought to the house standard (`docs/STYLE.md`); today it holds the Sound, Network,
-Bluetooth, Power, Home, Displays, Appearance, Diagnostics, Voice and Settings tabs, which is all of them.
+Bluetooth, Power, Home, Displays, Appearance, Diagnostics and Settings tabs, which is all of them.
 
 How the program is laid out, for every tab. The state lives in `crates/alpheus-center/src/app/` (one
 `App` that every key, mouse event and worker answer changes, with no terminal and no thread of its
@@ -119,15 +119,15 @@ are in `docs/measurements.md`.
 
 | Key | Action |
 |---|---|
-| `1`…`9`, `0`, `Tab` / `Shift+Tab` | switch tabs (`0` is Settings) |
+| `1`…`9`, `Tab` / `Shift+Tab` | switch tabs (`9` is Settings) |
 | `Ctrl+P` | command palette (fuzzy search) |
 | `/`, `Ctrl+F` | search a list |
 | `F1`, `?` | help |
 | `Esc` | go back; `q` quits |
 
 `alpheus --tab <name>` opens directly on a tab (`home`, `sound`, `network`, `bluetooth`, `power`,
-`displays`, `appearance`, `diagnostics`, `voice`, `settings`; `theme` is accepted for `appearance`, `diag` for
-`diagnostics`, `read` and `speech` for `voice`, `prefs` and `preferences` for `settings`; see [../cli.md](../cli.md)). `alpheus --tab diagnostics --preset <slug>` opens the Diagnostics
+`displays`, `appearance`, `diagnostics`, `settings`; `theme` is accepted for `appearance`, `diag` for
+`diagnostics`, `prefs` and `preferences` for `settings`; see [../cli.md](../cli.md)). `alpheus --tab diagnostics --preset <slug>` opens the Diagnostics
 tab on one journal preset, as Enter on its row would: the slugs are `errors`, `usb`, `suspend`, `oom`,
 `thermal`, `network`, `live` and `service` (`Preset::slug` in `alpheus-common/src/diagnostics/query.rs`;
 the Tools menu's Diagnostics entries use them). A preset without `--tab diagnostics`, or an unknown
@@ -136,7 +136,7 @@ one, is refused (exit 2).
 **Rail and hues.** In a terminal of at least 84 columns and 26 rows (an 87×26 window is enough) the
 tabs become a left rail: the brand, then icon, name and number per tab, the active one filled with the
 theme's accent container, and the status line at its foot. Each tab has its own hue (Home the accent,
-Sound blue, Network cyan, Bluetooth purple, Power red, Displays green, Appearance orange, Diagnostics yellow, Voice the second accent) for its
+Sound blue, Network cyan, Bluetooth purple, Power red, Displays green, Appearance orange, Diagnostics yellow) for its
 header, headings, gauges and switches; a hue is only ever the ink of a glyph or a heading, never of text
 on a fill (labels on a button, a chip or a tag are `fg`). Below that size the classic top tab bar and
 rows are drawn, as before except for three changes: the keycaps' order, the Displays row dropping its
@@ -288,7 +288,7 @@ Below 30 by 8 only a message is drawn.
 
 ## Settings
 
-The tenth tab (`0`, `--tab settings`, optionally `--page bar|launcher|notifications|automations`)
+The ninth tab (`9`, `--tab settings`, optionally `--page bar|launcher|notifications|automations`)
 changes the everyday settings of the bar, the launcher, the notifications and the automations from
 menus. The full page is [settings.md](settings.md); in short:
 
@@ -1511,72 +1511,3 @@ escape sequence.
 Nothing while the tab is not shown. Shown, three reads every 5 seconds (the failed units of both managers and the health); the once-per-showing reads run through the executor's `capture` on the
 tab's worker, with fixed deadlines and caps. The tab's first render is
 209–491 µs ([measurements](../measurements.md)). The journal view makes no read while it is closed and no child outlives it.
-
-## Voice
-
-### What it does
-
-The ninth tab sets how alpheus reads aloud (the daemon's `[voice]`, see
-[voice.md](voice.md#the-control-centers-voice-page)): the default speed, the voice among
-`[voice] voices`, a sample read with them, the pronunciation file and a reset. It asks the daemon for
-everything (`voice-settings`, `voice-set`, `read sample`) and keeps nothing but the voice the chooser
-stands on; the engine's own values never reach the window, only the names.
-
-```
- Read aloud          on · fed engine
- ▶ Speed             ×1.50  ██████░░░░░░░░░  saved
-   Voice             ‹ Alpha ›  saved
-   Try               [ Read a sample ]
-   Pronunciations    ~/.config/alpheus/lexicon.txt  [ Edit ]
-   Reset             [ Back to bar.toml's speed and voice ]
-```
-
-Off (`[voice] tts` unset), the tab says `Read aloud is off: [voice] tts is not set in bar.toml`. A
-fixed speed (no `{speed}` in `tts` or `player`) hides the Speed row and says so; no `voices` hides the
-Voice row; no `lexicon` shows `not set in bar.toml`. Without the daemon the tab shows `the alpheus
-daemon is not running`, with an older one `the alpheus daemon is older than the control center;
-restart it`.
-
-### Using it
-
-`9` or `Tab`; `-`/`+` or ←/→ on Speed (one step of ×0.25 from ×0.50 to ×3.00, saved at once), ←/→ on
-Voice to move and Enter to save, Enter on Try, Edit or Reset. Edit opens the lexicon in `$VISUAL`,
-else `$EDITOR`, in the window (the window suspends while it runs); with neither set the status line
-says `set $EDITOR to edit` and nothing runs. A refusal of the daemon is shown as it says it
-(`dictation is running`, `no such voice`).
-
-### Configuration
-
-None of its own: `[voice]` in `bar.toml` (`tts`, `voices`, `speed`, `sample`, `lexicon`;
-[configuration](../configuration.md#voice)). What the page chooses is in
-`$XDG_STATE_HOME/alpheus/voice`, written by the daemon only.
-
-### How it is built
-
-`app/voice/mod.rs` (the items, the speed step, the chooser, the three buttons and the editor's argv, over
-`Item::Voice(VoiceItem)`), `ui/voice/mod.rs` (the rows: the tab draws its own, so `draw_item` is
-untouched), `Domain::Voice`, `Update::Voice` and `Op::VoiceSet`, `Op::VoiceSample` in `app/worker/mod.rs`,
-the client `DaemonVoice` and the body `wire/voice/mod.rs` in `alpheus-common`. Each speed step is shown at
-once and sent as one `voice-set` (the stale read of the domain is dropped while it is in flight); the
-editor goes through `Foreground` (`app/foreground.rs`).
-
-### Rules it keeps
-
-- `voice_items_follow_the_body` (`app/voice/tests.rs`): off, a fixed speed, no voices, no lexicon and
-  everything give exactly their rows.
-- `speed_steps_send_one_set_each`, `the_speed_stops_at_its_edges`: one `voice-set` per step, clamped to
-  50 and 300, nothing sent at an edge.
-- `enter_on_a_voice_sends_its_name`, `a_stale_voice_is_overwritten_by_enter_on_the_first`: the name, never
-  a value; a stale voice is overwritten.
-- `edit_hands_the_editor_the_lexicon`, `edit_without_an_editor_says_so`: `$VISUAL` before `$EDITOR`, the
-  path whole; no editor, no foreground.
-- `each_change_reads_the_tab_again`, `a_read_that_left_before_a_change_does_not_undo_it`,
-  `the_page_is_never_read_on_a_period`: a read after each change, none on a tick.
-- `ui/voice/tests.rs`: the whole screen at 80 by 24 and 87 by 26 for off, everything, a stale voice, a
-  fixed speed, the configuration's speed with no lexicon, no daemon, an older daemon and loading.
-
-### What it costs
-
-Nothing while the tab is not shown. Shown, one read of the daemon's socket when it is entered and after
-each change; never on a period, so it adds no wake-up to the window's own 100 ms turn
-([measurements](../measurements.md#control-center-parity-voice-2026-12-16)).

@@ -86,7 +86,6 @@ fn each_page_has_its_keys_in_the_spec_order() {
             "timer.short_break",
             "timer.long_break",
             "timer.rounds",
-            "voice.max_seconds",
         ]
     );
     assert_eq!(paths(Page::Appearance), ["theme.opacity", "theme.theme", "theme.mode", "theme.style", "theme.module_colors"]);
@@ -132,7 +131,6 @@ fn slider_bounds_match_the_spec() {
     assert_eq!(slider("font.size"), (6.0, 48.0, 0.5, None));
     assert_eq!(slider("osd.timeout_ms"), (600.0, 5000.0, 100.0, None));
     assert_eq!(slider("theme.opacity"), (0.3, 1.0, 0.05, None));
-    assert_eq!(slider("voice.max_seconds"), (5.0, 300.0, 5.0, None));
     assert_eq!((slider("notifications.history").0, slider("notifications.history").1), (0.0, 200.0));
     assert_eq!(slider("auto.power_saver"), (5.0, 50.0, 1.0, Some(0.0)));
     assert_eq!(slider("launcher.rows").0, 3.0);

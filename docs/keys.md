@@ -25,7 +25,7 @@ the **cards** (polkit, keyring, pinentry, and the lock screen's field) and the *
 | `Ctrl+W` | Erase a word in the launcher's field. | The launcher. | **The notepad's `Ctrl+W` closes the tab** (asking first when it has text). |
 | `Ctrl+Backspace` | Erase a word. | The notepad. | |
 | `Ctrl+Enter` | The row's other action: run detached (launcher), force kill (Tools), pin (clipboard), tick a box (notepad). | Launcher, Tools menu, notepad. | |
-| `1` to `9`, `0` | Pick a row by its number: the power menu's rows, the control center's tabs (`0` is the tenth, Settings). | Power menu, control center. | The notepad's tabs are `Alt+1` to `Alt+9`; in the launcher a digit types. |
+| `1` to `9` | Pick a row by its number: the power menu's rows, the control center's tabs (`9` is Settings). | Power menu, control center. | The notepad's tabs are `Alt+1` to `Alt+9`; in the launcher a digit types. |
 | `Shift+↑` `Shift+↓` | Move the selected entry of an ordered list one place: the Settings tab's modules, fonts, resources, disks and notification rules (the first matching rule wins). | The control center's Settings tab. | |
 | `Ctrl+PageUp` `Ctrl+PageDown` | Previous and next page of the Settings tab, from anywhere in it. | The control center's Settings tab. | |
 | `r` | Reset the selected row of the Settings and Appearance tabs to your file's value or the default (only when it holds a saved value). | Settings, Appearance. | Elsewhere in the control center `r` restarts a unit (Diagnostics). |

@@ -39,14 +39,12 @@ use crate::displays::Plan;
 use crate::displays::wire::Snapshot;
 use alpheus_common::launcher_ipc::DndEnd;
 use alpheus_common::launcher_ipc::NightSet;
-use alpheus_common::launcher_ipc::VoiceSet;
 use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::radios::rfkill::Airplane;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::night::NightBody;
 use alpheus_common::wire::settings::SettingsBody;
 use alpheus_common::wire::shield::ShieldBody;
-use alpheus_common::wire::voice::VoiceBody;
 use std::ffi::OsString;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -82,8 +80,6 @@ pub enum Domain {
     Vpn,
     /// The Wi-Fi list (Network): read when the tab is shown and after an action, never on its period.
     Wifi,
-    /// The Voice tab's settings, asked of the daemon.
-    Voice,
     /// The Settings tab's rows (`settings`), read when shown and after a change.
     Settings,
     /// The failed units of both managers.
@@ -101,7 +97,7 @@ impl Domain {
     }
 
     /// Every domain.
-    pub const ALL: [Domain; 22] = [
+    pub const ALL: [Domain; 21] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
@@ -120,7 +116,6 @@ impl Domain {
         Domain::Airplane,
         Domain::Vpn,
         Domain::Wifi,
-        Domain::Voice,
         Domain::Settings,
         Domain::Failed,
         Domain::Health,
@@ -194,10 +189,6 @@ pub enum Op {
     ShieldAllow(u32),
     /// Restarts or clears a user unit (never a system one: those run in the TUI's own window).
     UnitUser(UnitAction, String),
-    /// Saves a reading speed or a voice, or forgets them: asked of the daemon.
-    VoiceSet(VoiceSet),
-    /// Asks the daemon to read the configured sample with the chosen settings.
-    VoiceSample,
     /// A change, a reset or a question about the Settings tab's rows, asked of the daemon.
     Settings(SettingsOp),
     /// Asks the alpheus daemon to re-read its failed-units count; answered by `Update::Poke`.
@@ -277,7 +268,6 @@ pub enum Update {
     Wifi(BResult<Vec<WifiNetwork>>),
     /// Read with the Wi-Fi list (one update more for `Domain::Wifi`).
     Portal(BResult<bool>),
-    Voice(Result<VoiceBody, String>),
     Settings(Result<SettingsBody, String>),
     /// The answer of a settings question that has one (`SettingsOp::answers`).
     SettingsAnswer(SettingsOp, Result<SettingsAnswer, String>),
@@ -320,7 +310,6 @@ impl Op {
             Op::ShieldToggle | Op::ShieldAllow(_) => &[Domain::Shield],
             Op::NightSet(_) => &[Domain::NightAuto],
             Op::UnitUser(..) => &[Domain::Failed],
-            Op::VoiceSet(_) => &[Domain::Voice],
             Op::Settings(_) => &[Domain::Settings],
             Op::Power(_)
             | Op::PowerEntry(_)
@@ -328,8 +317,7 @@ impl Op {
             | Op::Copy { .. }
             | Op::WifiRescan
             | Op::WifiShare(_)
-            | Op::PortalLogin
-            | Op::VoiceSample => &[],
+            | Op::PortalLogin => &[],
         }
     }
 }
@@ -381,7 +369,6 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::Airplane => Update::Airplane(b.airplane.read()),
         Domain::Vpn => Update::Vpn(b.network.vpn_profiles()),
         Domain::Wifi => Update::Wifi(b.network.wifi_list()),
-        Domain::Voice => Update::Voice(b.voice.read()),
         Domain::Settings => Update::Settings(b.settings.list().map_err(|e| e.to_string())),
         Domain::Failed => Update::Failed(Scope::System, b.diagnostics.failed(Scope::System)),
         Domain::Health => Update::Health(health(b, var)),
@@ -473,8 +460,6 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::ShieldAllow(id) => b.shield.allow(*id).map_err(BackendError::Daemon),
         Op::UnitUser(a, unit) => b.diagnostics.user_action(*a, unit),
         Op::Copy { argv, text } => b.diagnostics.copy(argv, text),
-        Op::VoiceSet(to) => b.voice.set(to).map_err(BackendError::Daemon),
-        Op::VoiceSample => b.voice.sample().map_err(BackendError::Daemon),
         Op::Settings(op) => settings::ask(&*b.settings, op).map(drop),
         Op::FailedRefresh => match b.poke.failed_refresh() {
             PokeAnswer::Done => Ok(()),

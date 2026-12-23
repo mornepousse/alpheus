@@ -93,8 +93,6 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         wallpaper: false,
         // The session's compositor is the daemon's, added by `tools_context`.
         binds: false,
-        tts: bar.voice.reads(),
-        stt: bar.voice.dictates(),
     }
 }
 
@@ -232,8 +230,6 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
         | BuiltinAction::Wallpaper
         | BuiltinAction::Binds
         | BuiltinAction::Popup(_)
-        | BuiltinAction::Read(_)
-        | BuiltinAction::Dictate(_)
         | BuiltinAction::Preset(_) => return Ok(None),
     };
     let Some(program) = argv.first() else { return Err("nothing to run".to_string()) };
@@ -357,14 +353,6 @@ impl ToolsApp {
 impl Default for ToolsApp {
     fn default() -> Self {
         ToolsApp::new()
-    }
-}
-
-/// The reply of a built-in that replays a key's verb (`--popup`, `--read`, `--dictate`).
-fn key_verb(app: &mut App, qh: &QueueHandle<App>, action: BuiltinAction) -> Option<Reply> {
-    match action {
-        BuiltinAction::Popup(verb) => Some(crate::shell::popup::popup_verb(app, qh, verb)),
-        other => other.request().map(|request| crate::features::voice::request(app, &request)),
     }
 }
 
@@ -658,7 +646,7 @@ impl App {
                 None
             }
             BuiltinAction::Capture(verb) => Some(self.capture_verb(&Request::Capture(verb))),
-            BuiltinAction::Popup(_) | BuiltinAction::Read(_) | BuiltinAction::Dictate(_) => key_verb(self, qh, b.action),
+            BuiltinAction::Popup(verb) => Some(crate::shell::popup::popup_verb(self, qh, verb)),
         };
         if reply.as_ref().is_some_and(is_refusal) {
             log(&format!("tools: built-in {id} refused"));

@@ -67,9 +67,9 @@ fn shell_never_names_the_launcher_and_enters_a_feature_by_its_front_door() {
 #[test]
 fn the_check_tells_a_front_door_from_a_submodule_and_the_launcher() {
     let faults = |code: &str| feature_paths(code).iter().filter_map(|p| fault(p)).count();
-    assert_eq!(faults("crate::features::voice::request(state, &r)"), 0, "an item of the front door");
+    assert_eq!(faults("crate::features::timer::request(state, &r)"), 0, "an item of the front door");
     assert_eq!(faults("crate::features::dnd::Dnd::default()"), 0, "a type's associated function");
     assert_eq!(faults("crate::features::settings::app::request(state, verb)"), 1, "a submodule");
     assert_eq!(faults("use crate::features::launcher::ScanEnv;"), 1, "the launcher");
-    assert_eq!(faults("use crate::features::{voice, wifi};"), 1, "a brace group");
+    assert_eq!(faults("use crate::features::{timer, wifi};"), 1, "a brace group");
 }

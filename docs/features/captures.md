@@ -14,7 +14,6 @@ which rules the tests enforce on it and what it costs.
   its colour as text (`#RRGGBB` by default).
 - `--capture annotate` lets you drag an area and opens it in the annotation tool (satty by default);
   the image you save there is copied.
-- `--read area` (see [voice](voice.md)) uses the same selector and recognizer and reads the text aloud instead of copying it; it stops a reading at the request, and is refused as `--capture ocr` is.
 - `--capture ocr` lets you drag an area and copies the text the recognizer (tesseract by default)
   reads in it.
 - `--capture record` records the focused output, `--capture record-area` a dragged area, with the

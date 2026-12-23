@@ -224,76 +224,6 @@ impl WallpaperVerb {
     }
 }
 
-/// `--read`'s words: what the reading aloud is asked to do.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReadVerb {
-    /// Read the newer of the selection and the clipboard.
-    Selection,
-    /// Select an area, recognise its text, read it.
-    Area,
-    Pause,
-    Faster,
-    Slower,
-    Next,
-    Stop,
-    /// Read the configured sample sentence with the chosen settings (the control center's Voice tab).
-    Sample,
-}
-
-impl ReadVerb {
-    pub const ALL: [ReadVerb; 8] = [
-        ReadVerb::Selection,
-        ReadVerb::Area,
-        ReadVerb::Pause,
-        ReadVerb::Faster,
-        ReadVerb::Slower,
-        ReadVerb::Next,
-        ReadVerb::Stop,
-        ReadVerb::Sample,
-    ];
-
-    pub fn word(self) -> &'static str {
-        match self {
-            ReadVerb::Selection => "selection",
-            ReadVerb::Area => "area",
-            ReadVerb::Pause => "pause",
-            ReadVerb::Faster => "faster",
-            ReadVerb::Slower => "slower",
-            ReadVerb::Next => "next",
-            ReadVerb::Stop => "stop",
-            ReadVerb::Sample => "sample",
-        }
-    }
-
-    pub fn parse(s: &str) -> Option<ReadVerb> {
-        ReadVerb::ALL.into_iter().find(|v| v.word() == s)
-    }
-}
-
-/// `--dictate`'s words.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DictateVerb {
-    /// Start recording, or stop it and transcribe.
-    Toggle,
-    /// Stop and throw the recording away.
-    Cancel,
-}
-
-impl DictateVerb {
-    pub const ALL: [DictateVerb; 2] = [DictateVerb::Toggle, DictateVerb::Cancel];
-
-    pub fn word(self) -> &'static str {
-        match self {
-            DictateVerb::Toggle => "toggle",
-            DictateVerb::Cancel => "cancel",
-        }
-    }
-
-    pub fn parse(s: &str) -> Option<DictateVerb> {
-        DictateVerb::ALL.into_iter().find(|v| v.word() == s)
-    }
-}
-
 /// The shortest and the longest countdown `--timer start` asks for, in seconds.
 pub const TIMER_MIN_SECS: u32 = 1;
 pub const TIMER_MAX_SECS: u32 = 86_400;
@@ -408,17 +338,6 @@ impl NightSet {
     pub fn parse(s: &str) -> Option<NightSet> {
         NightSet::ALL.into_iter().find(|v| v.word() == s)
     }
-}
-
-/// `voice-set`: what the control center's Voice tab changes. The voice goes by name, never by
-/// the engine's value (which never crosses the socket).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum VoiceSet {
-    /// The default speed, in the engine's unit, as the state file holds it.
-    Speed(u16),
-    Voice(String),
-    /// Forget what the page saved: back to the configuration's speed and first voice.
-    Reset,
 }
 
 /// `--popup`'s word: the bar module whose left click opens a popup from a key.

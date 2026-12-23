@@ -154,7 +154,7 @@ returned by value and mapped by the root in one `match`. It may embed the three 
 ### Pill
 
 The small bar of the on-screen display that shows a volume, microphone or brightness level for a
-moment (`features/osd/`), and the one that shows the reading of [voice](features/voice.md) (`features/voice/pill/mod.rs`); also the module-colours mode `pills` (`module_colors = "pills"`), which fills a
+moment (`features/osd/`); also the module-colours mode `pills` (`module_colors = "pills"`), which fills a
 block with its hue.
 
 ### Popup body

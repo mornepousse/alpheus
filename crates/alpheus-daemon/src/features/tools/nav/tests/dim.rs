@@ -16,15 +16,12 @@ fn trail_of(l: &Launcher, name: &str) -> Trail {
 
 #[test]
 fn enter_on_a_dim_row_with_a_place_runs_that_tab() {
-    for (typed_text, tab) in [("wallpaper", "tab.settings"), ("read selection", "tab.voice"), ("dictate", "tab.voice")] {
-        let mut l = apps("");
-        typed(&mut l, typed_text);
-        assert_eq!(
-            l.key(Key::Enter),
-            Outcome::Activate(Activation::Tool(ToolAction::Builtin { index: builtin_index(tab), choice: None, text: None })),
-            "{typed_text}"
-        );
-    }
+    let mut l = apps("");
+    typed(&mut l, "wallpaper");
+    assert_eq!(
+        l.key(Key::Enter),
+        Outcome::Activate(Activation::Tool(ToolAction::Builtin { index: builtin_index("tab.settings"), choice: None, text: None })),
+    );
 }
 
 #[test]

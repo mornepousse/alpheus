@@ -23,8 +23,8 @@ expression: "draw(a, *w, *h).0.join(\"\\n\")"
                        [ Reset this page ]                                             
   󰃤 Diagnostics 8      [ Show as TOML ]                                                
                                                                                        
-  󰔊 Voice       9                                                                      
+ ▌󰒓 Settings    9                                                                      
                                                                                        
- ▌󰒓 Settings    0                                                                      
-  ● ready              bar.toml says 24 · Reset: 24 from bar.toml                      
+  ● ready                                                                              
+                       bar.toml says 24 · Reset: 24 from bar.toml                      
                       -/+  Change    Enter  Edit    r  Reset    Ctrl+PgUp/PgDn  Page

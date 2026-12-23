@@ -26,10 +26,10 @@ pub fn files_under(dir: &Path) -> Vec<(PathBuf, String)> {
 
 /// The crates that took modules of the daemon (`alpheus-base`: `log`, `sys`, `clock`, `text`,
 /// `nonblocking`, `inotify`, `state_file`; `alpheus-config`: the config tree and the wallpaper, tools
-/// and launcher configs): the guards that read
+/// and launcher configs; `alpheus-vocab`: the words shared with the other crates): the guards that read
 /// every file of the daemon still read these, named `<crate>/<path>` (`alpheus-config/config/mod.rs`).
 #[allow(dead_code)]
-pub const MOVED: &[&str] = &["alpheus-base", "alpheus-config"];
+pub const MOVED: &[&str] = &["alpheus-base", "alpheus-config", "alpheus-vocab"];
 
 /// Every `.rs` file of the daemon's `src/`, then every one of each `MOVED` crate's `src/`, with its
 /// text: what a guard over "every file of the daemon" reads. A missing or near-empty crate fails.

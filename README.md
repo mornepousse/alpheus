@@ -83,7 +83,7 @@ cards below.
 - [**The OSD**](docs/features/osd.md): a pill for volume, microphone and brightness.
 - [**Quick settings**](docs/features/quick-settings.md): volume, brightness, Wi-Fi, Bluetooth, VPN,
   do-not-disturb, power profile, session buttons.
-- [**The control center**](docs/features/control-center.md): ten tabs from Sound to Settings, in a terminal (the daemon's managed window); [Settings](docs/features/settings.md) changes the everyday settings without touching your files.
+- [**The control center**](docs/features/control-center.md): nine tabs from Sound to Settings, in a terminal (the daemon's managed window); [Settings](docs/features/settings.md) changes the everyday settings without touching your files.
 - [**Displays**](docs/features/displays.md): screen layouts and profiles, with a "keep these settings?" trial.
 - [**Themes and bar styles**](docs/features/themes.md): fifteen presets or your wallpaper, light and dark, 23 bar styles.
 - [**Shield mode**](docs/features/shield.md): a public-network security mode, shown and switched by alpheus.
@@ -91,8 +91,6 @@ cards below.
 - [**Automatic behaviours**](docs/features/auto.md): each off until its own `[auto]` key is set: power saving
   on a low battery, Shield on an untrusted Wi-Fi, pausing the players when a Bluetooth headset goes, and a
   night light through the compositor's gamma.
-- [**Voice**](docs/features/voice.md): read the selection aloud, with a pill to pause and change the speed,
-  and dictate at the cursor, with engines of your own; off unless `[voice]` is set.
 - [**The Wi-Fi QR code and the captive portal**](docs/features/network.md): `alpheus-wifi-qr` shows the
   connected network's QR code for a phone to scan; a notification opens the login page of a captive portal.
 - [**The lock screen**](docs/features/lock.md): `alpheus-lock`, on `ext-session-lock-v1`, checked by PAM; nothing
@@ -218,8 +216,7 @@ for_window [app_id="alpheus"] floating enable, resize set 1000 700
 
 `alpheus-launch` exits 3 when the daemon is not running, which lets a bind fall back to another
 menu. Other verbs open the Tools menu, the window switcher, the calculator, the notepad or the clipboard
-history, set do-not-disturb, drive the timer, read the selection aloud (`--read selection`) or
-dictate (`--dictate`); `--dmenu` makes it a menu for your scripts. They are all
+history, set do-not-disturb or drive the timer; `--dmenu` makes it a menu for your scripts. They are all
 in [`docs/cli.md`](docs/cli.md), and a bind for every surface, for Mango, Sway, Hyprland and niri, in [`docs/install.md`](docs/install.md#compositor-wiring).
 
 ## How this is built

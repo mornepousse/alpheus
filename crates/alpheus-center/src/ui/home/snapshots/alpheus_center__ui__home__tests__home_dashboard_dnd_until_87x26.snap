@@ -23,8 +23,8 @@ expression: all
                       󰖩 MON_WIFI_1    󰂯 CasqueBT      󰂛 until 09:30   󰅶 off            
   󰃤 Diagnostics 8                                                                      
                      ┌ 󰛳 Connections ──────────────┐ ┌ 󰂯 Devices ───────────────────┐  
-  󰔊 Voice       9    │ 󰖩 MON_WIFI_1         Wi-Fi  │ │ 󰂱 CasqueBT       ● connected │  
+  󰒓 Settings    9    │ 󰖩 MON_WIFI_1         Wi-Fi  │ │ 󰂱 CasqueBT       ● connected │  
                      │ 󰈀 Wired connection 1        │ │                              │  
-  󰒓 Settings    0    │                             │ │                              │  
-  ● ready            └─────────────────────────────┘ └──────────────────────────────┘  
+  ● ready            │                             │ │                              │  
+                     └─────────────────────────────┘ └──────────────────────────────┘  
                       Space  Toggle    -/+  Adjust    q  Quit    F1  Help
