@@ -6,8 +6,9 @@
 //!   the whole row")
 
 use crate::layout::rows::{Line, Row, lines};
+use crate::panel::live::Live;
+use crate::panel::question::Question;
 use crate::panel::quick::{AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, MORE_AT, NIGHT_LIGHT, PERCENT_AT, Quick, RUNNING_TAG, WIDTH};
-use crate::panel::types::{Live, Question};
 use alpheus_bar::launch::session::Session;
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
 use alpheus_bar::layout::icons::PROFILE;

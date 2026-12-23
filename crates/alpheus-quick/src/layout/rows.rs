@@ -4,9 +4,8 @@
 //! Never: what `mod.rs` never does (a command, a thread, a clock, a panic).
 
 use crate::layout::table::{ROWS, RowSpec, present};
+use crate::panel::live::Live;
 use crate::panel::quick::Quick;
-use crate::panel::types::Live;
-use alpheus_config::config::QuickConfig;
 
 /// One row of the panel. The declaration order is the panel's top-to-bottom order, and `ROWS` is
 /// indexed by the variant (`Row::spec`).
@@ -54,27 +53,6 @@ impl Row {
     /// Its block: the sliders, the toggles, the session buttons (a 1 px line between two).
     fn group(self) -> u8 {
         self.spec().group
-    }
-}
-
-impl<'a> Live<'a> {
-    /// Nothing read yet: no row but the ones `config` alone shows. A test names the parts it needs.
-    pub fn bare(config: &'a QuickConfig) -> Live<'a> {
-        Live {
-            sound: None,
-            dnd: None,
-            dnd_end: None,
-            profile: None,
-            config,
-            bluetooth: None,
-            shield: None,
-            battery: None,
-            charge_limit: None,
-            night: None,
-            session_builtins: true,
-            session_countdown: 0,
-            portal: Default::default(),
-        }
     }
 }
 

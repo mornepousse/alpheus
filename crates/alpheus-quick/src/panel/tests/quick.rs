@@ -8,11 +8,16 @@ use crate::layout::draw::session_cells;
 use crate::layout::draw::{LabelForm, session_form, session_label, slider};
 use crate::layout::rows::{Line, Row, lines, shown};
 use crate::layout::table::ROWS;
+use crate::panel::backlight::Backlight;
 use crate::panel::dnd_read::DndRead;
+use crate::panel::due::Due;
+use crate::panel::focus::{Focus, focus_of};
+use crate::panel::live::Live;
+use crate::panel::live::live;
+use crate::panel::question::Question;
 use crate::panel::quick::follow::{BRIGHTNESS_REREAD, COALESCE, SETTLE, TOGGLE_REREAD};
 use crate::panel::quick::*;
-use crate::panel::types::live;
-use crate::panel::types::{Backlight, Due, Focus, Live, Question, QuickAction, focus_of};
+use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::session;
 use alpheus_bar::launch::{

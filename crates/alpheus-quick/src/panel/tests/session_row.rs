@@ -4,8 +4,9 @@
 use super::quick::*;
 use crate::layout::draw::rows;
 use crate::layout::rows::{Row, shown};
+use crate::panel::focus::Focus;
 use crate::panel::quick::*;
-use crate::panel::types::{Focus, QuickAction};
+use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::session::{REBOOT, Session};
 use alpheus_surface::keys::Key;

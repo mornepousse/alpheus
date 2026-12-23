@@ -3,8 +3,9 @@
 
 use crate::details::bt::*;
 use crate::layout::rows::Line;
+use crate::panel::question::Question;
 use crate::panel::quick::{WIDTH, argv};
-use crate::panel::types::{Question, QuickAction};
+use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::confirm;
 use alpheus_bar::launch::confirm::{CONFIRM, CONFIRM_AFTER};

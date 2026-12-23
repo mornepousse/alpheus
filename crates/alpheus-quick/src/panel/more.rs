@@ -1,7 +1,7 @@
 //! The panel's `More…` and `Mixer…` rows: a command the user set runs as given, an absent one opens
 //! the managed window on the matching tool (docs/decisions.md, "A tab opens in the managed window").
 
-use crate::panel::types::QuickAction;
+use crate::panel::quick_action::QuickAction;
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
 use alpheus_config::config::QuickConfig;
 

@@ -679,8 +679,9 @@ mod airplane_at_open {
     use alpheus_common::radios::rfkill::Airplane;
     use alpheus_config::config::{BarConfig, QuickConfig};
     use alpheus_quick::layout::rows::{Row, shown};
+    use alpheus_quick::panel::focus::Focus;
+    use alpheus_quick::panel::live::Live;
     use alpheus_quick::panel::quick::Quick;
-    use alpheus_quick::panel::types::{Focus, Live};
 
     /// The bar as it starts, read as the panel reads it.
     struct World {
@@ -693,7 +694,7 @@ mod airplane_at_open {
         }
 
         fn live(&self) -> Live<'_> {
-            alpheus_quick::panel::types::live(&self.bar, alpheus_quick::panel::dnd_read::DndRead::default())
+            alpheus_quick::panel::live::live(&self.bar, alpheus_quick::panel::dnd_read::DndRead::default())
         }
     }
 

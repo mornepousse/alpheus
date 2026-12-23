@@ -12,7 +12,7 @@ use crate::features::quick::wifi::{Attempt, NM_GONE, Outcome, Wifi};
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
 use alpheus_quick::panel::quick::Quick;
-use alpheus_quick::panel::types::QuickAction;
+use alpheus_quick::panel::quick_action::QuickAction;
 use alpheus_sources::system::{WifiScope, WifiState};
 use alpheus_sources_dbus::dbus::wifi::WifiTap;
 use std::time::Instant;

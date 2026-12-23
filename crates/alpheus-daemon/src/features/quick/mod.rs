@@ -8,10 +8,10 @@ use alpheus_quick::details;
 mod spawn;
 use alpheus_quick::layout::draw::rows;
 use alpheus_quick::panel::dnd_read::DndRead;
+use alpheus_quick::panel::live::{live, live_with};
 use alpheus_quick::panel::quick::describe;
 #[cfg(test)]
 use alpheus_quick::panel::quick::{argv, run};
-use alpheus_quick::panel::types::{live, live_with};
 #[cfg(test)]
 use details::bt;
 use details::wifi;

@@ -7,8 +7,9 @@
 
 use crate::layout::draw::text_row;
 use crate::layout::rows::Line;
+use crate::panel::live::Live;
 use crate::panel::quick::Quick;
-use crate::panel::types::{Live, QuickAction};
+use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::{Grid, Style};
 use alpheus_common::wire::battery::{BatteryBody, BatteryInfo};

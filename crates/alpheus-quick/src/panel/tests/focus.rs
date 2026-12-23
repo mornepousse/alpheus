@@ -5,8 +5,9 @@ use super::quick::*;
 use super::vpn_panel::vpn_state;
 use crate::layout::draw::rows;
 use crate::layout::rows::Row;
+use crate::panel::focus::{Focus, focus_of};
 use crate::panel::quick::*;
-use crate::panel::types::{Focus, QuickAction, focus_of};
+use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::actions::{action, module_popup_of};
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::target::Target;
@@ -175,7 +176,7 @@ fn full() -> Bar {
 
 #[test]
 fn quick_cell_left_opens_the_whole_panel() {
-    use crate::panel::types::Focus;
+    use crate::panel::focus::Focus;
     let t = Target::Module(ModuleId::Quick);
     assert_eq!(focus_of(&t), Focus::Top);
     assert_eq!(module_popup_of(&t, Button::Left, true), Some(ModulePopup::Quick));
@@ -184,7 +185,7 @@ fn quick_cell_left_opens_the_whole_panel() {
 
 #[test]
 fn battery_left_click_with_quick_opens_the_panel_on_battery() {
-    use crate::panel::types::Focus;
+    use crate::panel::focus::Focus;
     let t = Target::Module(ModuleId::Battery);
     assert_eq!(module_popup_of(&t, Button::Left, true), Some(ModulePopup::Quick));
     assert_eq!(focus_of(&t), Focus::Battery);

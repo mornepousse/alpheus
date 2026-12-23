@@ -7,7 +7,7 @@ use crate::details::wifi::rows::BARS;
 use crate::details::wifi::*;
 use crate::layout::rows::Line;
 use crate::panel::quick::argv;
-use crate::panel::types::QuickAction;
+use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::session::LOCK;
 use alpheus_bar::layout::grid::Grid;

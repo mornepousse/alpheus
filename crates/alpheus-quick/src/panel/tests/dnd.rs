@@ -3,7 +3,8 @@
 use super::quick::*;
 use crate::layout::draw::rows;
 use crate::layout::rows::Row;
-use crate::panel::types::{Focus, QuickAction};
+use crate::panel::focus::Focus;
+use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_common::dnd_choices::DndChoice;
 use alpheus_surface::keys::Key;

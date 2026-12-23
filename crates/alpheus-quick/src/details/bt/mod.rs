@@ -9,8 +9,9 @@
 use crate::details::wifi::VALUE_CELLS;
 use crate::layout::draw::{note_row, text_row};
 use crate::layout::rows::Line;
+use crate::panel::question::Question;
 use crate::panel::quick::{FAILED_TAG, RUNNING_TAG, moved, nav, run};
-use crate::panel::types::{Question, QuickAction};
+use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::confirm::{self, Activation};
 use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};

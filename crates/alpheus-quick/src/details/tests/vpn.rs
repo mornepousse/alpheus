@@ -4,7 +4,7 @@
 use crate::details::vpn::*;
 use crate::details::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::layout::rows::Line;
-use crate::panel::types::QuickAction;
+use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
 use alpheus_config::config::QuickConfig;

@@ -2,9 +2,12 @@
 
 use super::quick::*;
 use crate::layout::rows::{Line, Row, lines, shown};
+use crate::panel::due::Due;
+use crate::panel::focus::Focus;
+use crate::panel::live::Live;
 use crate::panel::quick::follow::{COALESCE, SETTLE};
 use crate::panel::quick::*;
-use crate::panel::types::{Due, Focus, Live, QuickAction};
+use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_common::radios::kbd_backlight::{Kbd, KbdReread};
 use alpheus_surface::keys::Key;

@@ -2,9 +2,11 @@
 
 use super::quick::*;
 use crate::layout::rows::{Line, Row, lines, shown};
+use crate::panel::due::Due;
+use crate::panel::focus::Focus;
 use crate::panel::quick::follow::TOGGLE_REREAD;
 use crate::panel::quick::*;
-use crate::panel::types::{Due, Focus, QuickAction};
+use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_common::radios::rfkill::Airplane;
 use alpheus_sources::system::{BtState, BtView};

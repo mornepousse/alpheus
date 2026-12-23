@@ -9,8 +9,8 @@ use crate::layout::draw::{
     draw_shield, draw_volume, draw_vpn, draw_wifi, session_row, text_row, write_cell,
 };
 use crate::layout::rows::Row;
+use crate::panel::live::Live;
 use crate::panel::quick::{KEEP_AWAKE, MIXER, Quick};
-use crate::panel::types::Live;
 use alpheus_bar::launch::session;
 use alpheus_bar::layout::grid::{Grid, Style};
 use alpheus_bar::layout::segments::glyphs::BELL;

@@ -3,8 +3,9 @@
 use super::quick::*;
 use crate::layout::draw::rows;
 use crate::layout::rows::Row;
+use crate::panel::focus::Focus;
 use crate::panel::quick::*;
-use crate::panel::types::{Focus, QuickAction};
+use crate::panel::quick_action::QuickAction;
 use alpheus_bar::launch::session::Session;
 use alpheus_sources::system::Profile;
 use alpheus_sources::system::ProfileState;

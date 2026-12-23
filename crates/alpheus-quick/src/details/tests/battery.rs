@@ -2,8 +2,10 @@
 
 use crate::details::battery::*;
 use crate::layout::rows::{Line, Row, lines, shown};
+use crate::panel::focus::Focus;
+use crate::panel::live::Live;
 use crate::panel::quick::Quick;
-use crate::panel::types::{Focus, Live, QuickAction};
+use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_common::wire::battery::{BatteryBody, BatteryInfo};

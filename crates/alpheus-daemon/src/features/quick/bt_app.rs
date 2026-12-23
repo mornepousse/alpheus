@@ -13,8 +13,8 @@ use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_quick::details::bt::{Bt, BtOrder};
 use alpheus_quick::panel::quick::Quick;
+use alpheus_quick::panel::quick_action::QuickAction;
 use alpheus_quick::panel::taken::bt_scope_for;
-use alpheus_quick::panel::types::QuickAction;
 use alpheus_sources::bt_act::{ActCall, ActError, AgentReply, AgentRequest};
 use alpheus_sources_dbus::dbus::bt_act::{BtAct, BtEvent};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
@@ -339,7 +339,7 @@ pub(crate) mod tests {
     use super::*;
     use alpheus_bar::state::{bar::Bar, msg::Msg};
     use alpheus_config::config::BarConfig;
-    use alpheus_quick::panel::types::Focus;
+    use alpheus_quick::panel::focus::Focus;
     use alpheus_sources::bt_act::AgentId;
     use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtState, BtView};
     use std::time::Instant;

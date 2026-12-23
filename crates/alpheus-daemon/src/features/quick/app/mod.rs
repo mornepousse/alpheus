@@ -47,11 +47,14 @@ use alpheus_config::config::Toggle;
 use alpheus_config::config::{ModuleId, OsdConfig, QuickConfig};
 use alpheus_popups::power::{PowerAction, PowerEntry, countdown_log};
 use alpheus_quick::details::dnd::dnd_word;
+use alpheus_quick::panel::backlight::Backlight;
+use alpheus_quick::panel::focus::Focus;
+use alpheus_quick::panel::live::Live;
 use alpheus_quick::panel::quick::Quick;
+use alpheus_quick::panel::quick_action::QuickAction;
 use alpheus_quick::panel::taken::{
     bluez_left, open_current, opened_sound, panel_bt, panel_vpn, panel_wifi, taken_bt, taken_headset, taken_sinks, taken_vpn, taken_wifi,
 };
-use alpheus_quick::panel::types::{Backlight, Focus, Live, QuickAction};
 use alpheus_sources::backlight::{self, Reread};
 use alpheus_sources::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
 use alpheus_sources_dbus::dbus::wifi::WifiTap;

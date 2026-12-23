@@ -3,8 +3,11 @@
 use super::quick::*;
 use crate::layout::draw::rows;
 use crate::layout::rows::{Line, Row, lines, shown};
+use crate::panel::due::Due;
+use crate::panel::focus::Focus;
+use crate::panel::question::Question;
 use crate::panel::quick::*;
-use crate::panel::types::{Due, Focus, Question, QuickAction};
+use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::{
     confirm::{CONFIRM, CONFIRM_AFTER},

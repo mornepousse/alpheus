@@ -64,7 +64,7 @@ fn popup_battery_with_quick_opens_the_panel_on_battery() {
     let (click, _, target) = resolve(&b, "DP-1", Some(&g), PopupVerb::Battery).unwrap();
     assert_eq!(target, Target::Module(ModuleId::Battery));
     assert_eq!(click, Click::Popup(ModulePopup::Quick), "the battery follows its own left click");
-    assert_eq!(alpheus_quick::panel::types::focus_of(&target), alpheus_quick::panel::types::Focus::Battery, "on the Battery row");
+    assert_eq!(alpheus_quick::panel::focus::focus_of(&target), alpheus_quick::panel::focus::Focus::Battery, "on the Battery row");
 }
 
 #[test]
