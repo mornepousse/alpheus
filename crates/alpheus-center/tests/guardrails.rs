@@ -471,7 +471,7 @@ fn only_the_real_worker_builds_the_system_backends() {
     assert!(!text.contains("kernel "), "no kernel release was read: {text}");
 }
 
-/// The control center starts a process of its own in two places only: `external_tools.rs` (the
+/// The control center starts a process of its own in two places only: `process_launcher.rs` (the
 /// tool a tab hands the terminal to) and the binary's `main.rs` (the terminal when no daemon runs).
 /// The tools it can start by default are the four known ones, whatever `[commands]` says later.
 #[test]
@@ -503,5 +503,5 @@ fn the_control_center_starts_the_known_tools_only() {
         }
     }
     starters.sort();
-    assert_eq!(starters, ["external_tools.rs", "main.rs"], "a process is started outside the two known places");
+    assert_eq!(starters, ["main.rs", "process_launcher.rs"], "a process is started outside the two known places");
 }

@@ -14,7 +14,7 @@
 //!
 //! Never:
 //! - run a tool: `bluetoothctl` (the lists, `connect`, `disconnect`) is run by the worker, and the pairing tool (`bluetui` by default)
-//!   by `external_tools.rs`;
+//!   by `run/tools/`;
 //! - draw anything: `ui/bluetooth/mod.rs` draws the tab from the same items, in the same order.
 //!
 //! See: docs/features/control-center.md.

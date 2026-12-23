@@ -27,8 +27,9 @@ use crate::config::Config;
 use crate::diagnostics::query::Preset;
 use crate::displays::profiles;
 use crate::exec::SystemExecutor;
-use crate::external_tools::{self, ProcessLauncher};
 use crate::look::theme::Theme;
+use crate::run::tools::newt;
+use crate::run::tools::process_launcher::ProcessLauncher;
 use crate::ui;
 use alpheus_common::center_control;
 pub use alpheus_common::paths::{config_dir, runtime_dir};
@@ -262,9 +263,9 @@ pub fn process_env() -> worker::Env {
 }
 
 /// The launcher for a tool, with the newt palette decided once from `env` (the environment
-/// `process_env` reads, so `external_tools` reads none).
+/// `process_env` reads, so `run/tools` reads none).
 fn launcher(env: &worker::Env) -> ProcessLauncher {
-    ProcessLauncher::new(external_tools::newt_colors(|k| env(k)))
+    ProcessLauncher::new(newt::newt_colors(|k| env(k)))
 }
 
 /// Runs the control center until the user quits or a stop signal arrives.
@@ -381,7 +382,7 @@ mod tests {
 
     #[test]
     fn the_launcher_is_fed_the_palette_decision_of_the_environment() {
-        assert_eq!(launcher(&fake_env(&[])).newt_colors(), Some(external_tools::NEWT_PALETTE));
+        assert_eq!(launcher(&fake_env(&[])).newt_colors(), Some(newt::NEWT_PALETTE));
         assert_eq!(launcher(&fake_env(&[("NEWT_COLORS", "")])).newt_colors(), None);
         assert_eq!(launcher(&fake_env(&[("NEWT_COLORS_FILE", "/x")])).newt_colors(), None);
     }

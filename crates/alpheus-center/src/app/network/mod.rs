@@ -12,7 +12,7 @@
 //!
 //! Never:
 //! - run a tool: `nmcli` is run by the worker, and the network tool (`nmtui` by default) by
-//!   `external_tools.rs`;
+//!   `run/tools/`;
 //! - draw anything: `ui/network/mod.rs` draws the tab from the same items, in the same order.
 //!
 //! See: docs/features/control-center.md.
