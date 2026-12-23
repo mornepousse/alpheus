@@ -81,7 +81,7 @@ pub fn daemon_path(p: &Path) -> String {
 }
 
 /// The `.rs` files under `folder` that a guard's file list neither names nor excludes, named
-/// relative to the nearest ancestor of `folder` called `src` (`launcher/tools/app/mod.rs` for
+/// relative to `folder` itself when it is a `src`, else to its nearest ancestor called `src` (`launcher/tools/app/mod.rs` for
 /// `src/launcher/tools/app.rs`, as the lists write them), else relative to `folder`'s parent. A list entry names one file, or every file under it when it ends in `/`; so does an
 /// `excluded` entry, `(name, reason)`, whose reason must say why the file is out of the guard
 /// (an empty one panics). Test code (`tests.rs`, a `tests/` folder) is not production code and is
@@ -95,7 +95,6 @@ pub fn folder_fully_listed(list: &[&str], folder: &Path, excluded: &[(&str, &str
     let names = |entry: &str, name: &str| if entry.ends_with('/') { name.starts_with(entry) } else { name == entry };
     let base = folder
         .ancestors()
-        .skip(1)
         .find(|a| a.file_name().is_some_and(|n| n == "src"))
         .or_else(|| folder.parent())
         .expect("a folder below a parent");
@@ -120,7 +119,36 @@ pub fn folder_fully_listed(list: &[&str], folder: &Path, excluded: &[(&str, &str
 pub fn assert_listed(list: &[&str], folder: &str, excluded: &[(&str, &str)]) {
     let missing = folder_fully_listed(list, &Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(folder), excluded);
     assert!(missing.is_empty(), "{folder}/ holds files its list does not name: {missing:?}: list it or exclude it with a reason");
+    for (_, went) in LEFT.iter().filter(|(from, _)| *from == folder) {
+        for moved in *went {
+            assert_moved_listed(list, moved, excluded);
+        }
+    }
 }
+
+/// Where the files of a guarded folder of the daemon went when the split moved them out: the folder
+/// (below `src/`), then the folders of the `MOVED` crates that took its files (a bare crate name is
+/// its whole `src/`). `assert_listed` reads it, so a guard that lists `features/timer` still sees
+/// every file of `alpheus-timer`: a new file there fails the guard until it is listed or excluded,
+/// as it did when the model lived in the folder. A family whose files leave the daemon gets its
+/// row here in the commit that moves them.
+#[allow(dead_code)]
+pub const LEFT: &[(&str, &[&str])] = &[
+    ("features/timer", &["alpheus-timer"]),
+    ("features/notify", &["alpheus-notify"]),
+    ("features/shield", &["alpheus-shield"]),
+    ("features/quick", &["alpheus-quick"]),
+    ("features/media", &["alpheus-status/media"]),
+    ("features/osd", &["alpheus-status/osd"]),
+    ("features/privacy", &["alpheus-status/privacy"]),
+    (
+        "features/battery",
+        &["alpheus-status/battery", "alpheus-sources-dbus/dbus/charge", "alpheus-bar/segments/battery", "alpheus-quick/model/battery"],
+    ),
+    ("features/resources", &["alpheus-popups/resources"]),
+    ("features/power", &["alpheus-popups/power"]),
+    ("features/tools", &["alpheus-config/tools"]),
+];
 
 /// `assert_listed` for a folder of a `MOVED` crate (`alpheus-quick/model`): the files are named as the
 /// lists write them, `<crate>/<path under its src/>`, in `list` and in `excluded` alike. A model that
@@ -193,7 +221,12 @@ pub fn common_sources(names: &[&str]) -> Vec<(String, String)> {
 /// (`the_notification_server_has_no_panicking_path`): the model in `alpheus-notify`, the glue in the
 /// daemon, the server and its codec on the session bus.
 #[allow(dead_code)]
-pub const NOTIFY_NO_PANIC: [&str; 22] = [
+pub const NOTIFY_NO_PANIC: [&str; 27] = [
+    "alpheus-notify/lib.rs",
+    "alpheus-notify/config_errors/mod.rs",
+    "alpheus-notify/config_errors/out.rs",
+    "alpheus-notify/failed/mod.rs",
+    "alpheus-notify/portal/mod.rs",
     "alpheus-notify/notify/mod.rs",
     "features/notify/mod.rs",
     "alpheus-notify/notify/text.rs",

@@ -139,6 +139,27 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notify/service/click.rs",
     "features/notify/service/changed.rs",
     "features/battery/",
+    // What left `features/battery/` (the folder entry above named it whole before the split).
+    "alpheus-status/battery/",
+    "alpheus-sources-dbus/dbus/charge/",
+    "alpheus-sources-dbus/dbus/upower.rs",
+    "alpheus-bar/segments/battery/",
+    "alpheus-config/config/battery.rs",
+    // The rest of the family crates: every file of a crate that took a feature's pure files is
+    // named here or in `THREAD_OR_COMMAND_FILES` (alpheus-arch's `guards.rs` reads both lists).
+    "alpheus-timer/lib.rs",
+    "alpheus-notify/lib.rs",
+    "alpheus-notify/config_errors/out.rs",
+    "alpheus-notify/failed/",
+    "alpheus-notify/portal/",
+    "alpheus-shield/lib.rs",
+    "alpheus-shield/auto/",
+    "alpheus-quick/lib.rs",
+    "alpheus-displays/lib.rs",
+    "alpheus-displays/control/",
+    "alpheus-displays/model/",
+    "alpheus-popups/lib.rs",
+    "alpheus-status/lib.rs",
 ];
 
 /// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or runs a command, and says which.
@@ -149,6 +170,10 @@ pub const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     (
         "alpheus-timer/model/steps.rs",
         "spawns the alarm sound and the poweroff command through the executor (`spawn_sound`, `spawn_poweroff`)",
+    ),
+    (
+        "alpheus-notify/config_errors/mod.rs",
+        "starts a bar click's command through the executor it is handed (`clicked`, `actions::run`), to say its failure",
     ),
     ("features/notes/app.rs", "runs the copy program through the executor (copy_call)"),
     ("alpheus-shield/shield/run/mod.rs", "the shield's worker thread and its executor calls"),

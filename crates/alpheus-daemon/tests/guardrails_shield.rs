@@ -22,7 +22,15 @@ fn relative_path(p: &Path) -> String {
 }
 
 /// The files of Shield mode whose guardrails read them all.
-const SHIELD_FILES: [&str; 9] = [
+const SHIELD_FILES: [&str; 17] = [
+    "alpheus-shield/lib.rs",
+    "alpheus-shield/auto/mod.rs",
+    "alpheus-shield/auto/headset/mod.rs",
+    "alpheus-shield/auto/night/mod.rs",
+    "alpheus-shield/auto/night/ramp.rs",
+    "alpheus-shield/auto/night/sun.rs",
+    "alpheus-shield/auto/power/mod.rs",
+    "alpheus-shield/auto/shield/mod.rs",
     "features/shield/mod.rs",
     "features/shield/app/mod.rs",
     "features/shield/app/leaf.rs",

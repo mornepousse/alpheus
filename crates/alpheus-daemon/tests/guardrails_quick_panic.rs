@@ -6,7 +6,7 @@ mod code;
 use code::production_code;
 #[path = "support/files.rs"]
 mod files;
-use files::{assert_moved_listed, common_sources, listed, production_sources as source_files};
+use files::{common_sources, listed, production_sources as source_files};
 
 /// No panic in the panel's production code.
 #[test]
@@ -16,6 +16,7 @@ fn the_quick_panel_has_no_panicking_path() {
         "features/quick",
         &[],
         [
+            "alpheus-quick/lib.rs",
             "alpheus-quick/model/mod.rs",
             "alpheus-quick/model/rows.rs",
             "alpheus-quick/model/keys.rs",
@@ -44,7 +45,6 @@ fn the_quick_panel_has_no_panicking_path() {
             "features/quick/mod.rs",
         ],
     );
-    assert_moved_listed(&names, "alpheus-quick/model", &[]);
     for name in names {
         let t = &files.iter().find(|(p, _)| p == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);

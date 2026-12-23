@@ -340,6 +340,10 @@ fn the_notification_rules_log_nothing() {
             ),
             ("features/notify/bubble_ctx.rs", "the bubbles' painting borrow: it logs; the same guard reads it"),
             (
+                "alpheus-notify/failed/mod.rs",
+                "the failed units' notice logs one literal word and no value; the headless suite's failed_units counts it",
+            ),
+            (
                 "features/notify/panel_app.rs",
                 "the panel's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
             ),
@@ -351,6 +355,10 @@ fn the_notification_rules_log_nothing() {
             "alpheus-status/battery/mod.rs",
             "alpheus-notify/notify/bubbles.rs",
             "alpheus-notify/dnd.rs",
+            "alpheus-notify/lib.rs",
+            "alpheus-notify/config_errors/mod.rs",
+            "alpheus-notify/config_errors/out.rs",
+            "alpheus-notify/portal/mod.rs",
             "features/notify/service/mod.rs",
             "features/notify/service/types.rs",
             "features/notify/service/click.rs",
@@ -1696,7 +1704,10 @@ fn the_tray_spawns_no_thread() {
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
     }
-    assert_moved_listed(NO_THREAD_NOR_COMMAND, "alpheus-quick/model", THREAD_OR_COMMAND_FILES);
+    // The folders that are gone from the daemon, or that no guard listed before the split.
+    for moved in ["alpheus-quick/model/wifi", "alpheus-displays", "alpheus-popups", "alpheus-status"] {
+        assert_moved_listed(NO_THREAD_NOR_COMMAND, moved, THREAD_OR_COMMAND_FILES);
+    }
     let mut checked = 0;
     for (name, t) in source_files().into_iter().map(|(p, t)| (relative_path(&p), t)).chain(common) {
         if !NO_THREAD_NOR_COMMAND.iter().any(|f| entry_names(f, &name)) {
@@ -2530,11 +2541,12 @@ fn the_quick_model_and_its_state_reader_only_read() {
             ("features/quick/spawn.rs", w),
             ("features/quick/app/center.rs", w),
             ("features/quick/app/wifi_follow/mod.rs", w),
+            ("alpheus-quick/model/taken.rs", w),
         ],
     );
-    assert_moved_listed(QUICK_MODEL_FILES, "alpheus-quick/model", &[("alpheus-quick/model/taken.rs", w)]);
     const QUICK_MODEL_FILES: &[&str] = &[
         "features/quick/mod.rs",
+        "alpheus-quick/lib.rs",
         "alpheus-quick/model/mod.rs",
         "alpheus-quick/model/rows.rs",
         "alpheus-quick/model/keys.rs",
@@ -3175,6 +3187,7 @@ fn the_timer_has_no_panicking_path() {
         "features/timer",
         &[],
         [
+            "alpheus-timer/lib.rs",
             "alpheus-timer/model/mod.rs",
             "features/timer/mod.rs",
             "features/timer/app/mod.rs",
