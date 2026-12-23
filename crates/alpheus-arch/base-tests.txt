@@ -7630,9 +7630,9 @@ count	alpheus-common lib:alpheus_common	637	0
 count	alpheus-common test:boundaries	15	0
 count	alpheus-common test:durability	63	0
 count	alpheus-compositor lib:alpheus_compositor	108	0
-count	alpheus-config lib:alpheus_config	159	0
+count	alpheus-config lib:alpheus_config	164	0
 count	alpheus-daemon bin:alpheus-demon	0	0
-count	alpheus-daemon lib:alpheus_daemon	2143	5
+count	alpheus-daemon lib:alpheus_daemon	2138	5
 count	alpheus-daemon test:appearance_private_bus	7	7
 count	alpheus-daemon test:bluetooth_private_bus	19	19
 count	alpheus-daemon test:calendar_locale	2	2

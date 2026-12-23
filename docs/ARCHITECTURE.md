@@ -283,14 +283,14 @@ today `alpheus-card` and `alpheus-center` are kits (L4) under their programs, th
 | Layer | Crate | Role | Takes, from `crates/alpheus-daemon/src` today |
 |---|---|---|---|
 | L0 | `alpheus-common`, `alpheus-paint`, `alpheus-surface` | exist (see [Crates](#crates)) | nothing |
-| L0 | `alpheus-base` | the daemon's plain helpers, no feature | `log.rs`, `state_file.rs`, `sys.rs`, `nonblocking.rs`, `inotify.rs`, `clock.rs`, `text.rs`, a `TempDir` behind a `testing` feature |
+| L0 | `alpheus-base` | the daemon's plain helpers, no feature | `log.rs`, `state_file.rs`, `sys.rs`, `nonblocking.rs`, `inotify.rs`, `clock.rs`, `text.rs`, `argv.rs` (filling an argv template), `images.rs` (a folder's images by name), a `TempDir` behind a `testing` feature |
 | L1 | `alpheus-config` | every config struct and its parser, nothing that acts on one | `config/` and every feature's `config.rs` |
 | L2 | `alpheus-vocab` | data two crates need and neither owns: the views the bar paints, the asks, `Incoming`, `HookEvent`, `Reads`, `PopupKind`, `OverlayKind`, `ModulePopup`, `Placement`, `Anchor` | the view and ask types; `shell/popup`'s shared types |
 | L3 | `alpheus-compositor` | the normalised compositor model and the four sessions | `compositor/`, the Hyprland, niri, Mango and Sway sources, `sources/peer/` |
 | L3 | `alpheus-sources` | the other reading threads and parsers, and the supervision of a source thread | `system.rs`, `tray.rs`, `uplink.rs`, `players/`, `value.rs`, `clamp.rs`, resources, backlight, sound, `pipewire/`, `sources/supervise.rs`; the parsers of `watch/` are still to come |
 | L3 | `alpheus-sources-dbus` | the system bus's readers and the battery's charge-limit core | `sources/dbus/` |
 | L3 | `alpheus-session-bus` | the session bus: codec, MPRIS, the tray's watcher, the notification server's wire | `session_bus/` |
-| L4 | `alpheus-bar` | what the bar paints, and the logic it needs about a leaf's data | `state.rs`, `modules/`, `layout/`, `segments/`, `actions/`, `tooltips/`, `placement.rs`, the pointer's geometry, `painter/`, `background.rs` |
+| L4 | `alpheus-bar` | what the bar paints, and the logic it needs about a leaf's data | `state.rs`, `modules/`, `layout/`, `segments/`, `actions/`, `tooltips/`, `placement.rs`, the pointer's geometry, `painter/`, `background.rs`, `switch.rs` (a row's switch), `shutdown.rs` (the scheduled shutdown's words) |
 | L4 | `alpheus-launcher-kit` | what the launcher's modes share: `ScanEnv`, `Mode`, `Origin`, rows, the query history | parts of `features/launcher/` |
 | L5 | `alpheus-<feature>` | one leaf per feature, or per family whose members import each other (`alpheus-popups`: calendar, resources, power; `alpheus-notify`: notify, dnd, portal, failed, config errors; `alpheus-shield`: shield and auto; `alpheus-quick`: quick and Wi-Fi; `alpheus-tools`: tools, processes, center, settings) | `features/<name>/`, its pure files |
 | L6 | `alpheus-daemon` | the binary: `wayland/` (every protocol file, `Dispatch for App`), `shell/`, `startup/`, `appearance`, the pointer's glue, the watch attach code, one mapper per leaf | what stays |

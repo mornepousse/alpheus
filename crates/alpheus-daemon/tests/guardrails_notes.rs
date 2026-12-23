@@ -83,6 +83,7 @@ fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
         "features/notes",
         &[
             ("features/notes/app.rs", glue),
+            ("features/notes/keep.rs", glue),
             ("features/notes/paste.rs", glue),
             ("features/notes/surface.rs", glue),
             ("features/notes/switch/mod.rs", glue),
@@ -182,7 +183,13 @@ fn the_notes_glue_never_logs_the_text() {
     for name in listed(
         "features/notes",
         &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
-        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs", "features/notes/switch/mod.rs"],
+        [
+            "features/notes/surface.rs",
+            "features/notes/app.rs",
+            "features/notes/keep.rs",
+            "features/notes/paste.rs",
+            "features/notes/switch/mod.rs",
+        ],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let prod = production_code_without_comments(t);
@@ -234,7 +241,13 @@ fn the_notes_glue_has_no_panicking_path() {
     for name in listed(
         "features/notes",
         &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
-        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs", "features/notes/switch/mod.rs"],
+        [
+            "features/notes/surface.rs",
+            "features/notes/app.rs",
+            "features/notes/keep.rs",
+            "features/notes/paste.rs",
+            "features/notes/switch/mod.rs",
+        ],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
@@ -277,7 +290,8 @@ fn the_notes_scrims_are_created_before_the_box() {
 /// the kept text its tab's number, and `Tabs` is named only by the files that build or draw the list.
 #[test]
 fn nothing_of_the_tabs_is_resident_while_closed() {
-    let app = production_code_without_comments(&file("features/notes/app.rs"));
+    let app = production_code_without_comments(&file("features/notes/app.rs"))
+        + &production_code_without_comments(&file("features/notes/keep.rs"));
     let fields = |name: &str| -> Vec<String> {
         let at = app.find(name).unwrap_or_else(|| panic!("{name}"));
         let body = &app[at..];

@@ -5,7 +5,7 @@
 use super::feature_paths::{feature_of, feature_paths};
 
 /// The pairs that use each other today, each sorted, the list sorted. A pair only leaves.
-pub const PAIRS: &[(&str, &str)] = &[("captures", "launcher"), ("clipboard", "launcher"), ("launcher", "processes"), ("launcher", "tools")];
+pub const PAIRS: &[(&str, &str)] = &[("clipboard", "launcher"), ("launcher", "processes"), ("launcher", "tools")];
 
 /// The directed edges of the files (workspace path, text): `(from, to)` as feature names, each
 /// once, sorted. `is_feature` tells a feature's name from another item of `crate::features`.

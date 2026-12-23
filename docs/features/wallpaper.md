@@ -72,8 +72,9 @@ autostart; for any other session, its own autostart.
 
 ## How it is built
 
-- `features/wallpaper/mod.rs`, pure: the configuration and its checks, the folder's listing, the name guard
-  (`is_plain_name`, `is_image_name`), `fill` (the element `{file}` of `then` replaced whole), `next_after`.
+- `features/wallpaper/mod.rs`, pure: `fill` (the element `{file}` of `then` replaced whole), `next_after`.
+  It names what lives below it: the configuration and its checks (`alpheus-config/wallpaper.rs`), the folder's
+  listing and the name guard (`alpheus-base/images.rs`: `list`, `resolve_dir`, `is_image_name`; `is_plain_name`).
 - `features/wallpaper/decode/mod.rs`, pure: `decode(path, sizes, under, deliver)` opens the file, refuses
   anything that is not a regular file (`fstat` of the opened file: a FIFO swapped in after the
   listing would block the thread), decodes through `png` or `jpeg-decoder` under the limits above,
@@ -92,7 +93,7 @@ autostart; for any other session, its own autostart.
 - The Tools menu (`features/tools/`): `BuiltinAction::Wallpaper`, ready when `[wallpaper] dir` is
   set, dim (`set a folder · Settings`, Enter opens Settings) otherwise (no syscall on the event loop, a missing folder is the reader's to find). Its choices are
   `Choices::Command`: never in the flat search, never recorded. Enter on it hands the reader a
-  `Job::Folder`, listed by `wallpaper::list` on the `alpheus-tools` thread. The chosen name is
+  `Job::Folder`, listed by `images::list` on the `alpheus-tools` thread. The chosen name is
   recorded as `tool:builtin:wallpaper.pick` alone and handed to `wallpaper_apply` once the box
   closed. A folder that cannot be read logs `tools: folder read failed` and its level shows empty;
   one over 2,000 images logs `tools: folder cut, 2000 kept`.

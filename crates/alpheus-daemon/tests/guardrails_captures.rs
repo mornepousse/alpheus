@@ -176,7 +176,11 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
         }
         // A fed child, or a watched one with input: the executor has neither since voice went.
         assert!(!code.contains("spawn_fed(") && !code.contains("spawn_watched_with_input("), "a fed child in {name}");
-        if name.starts_with("features/captures/") || name.starts_with("features/wallpaper/") || name == "alpheus-config/wallpaper.rs" {
+        if name.starts_with("features/captures/")
+            || name.starts_with("features/wallpaper/")
+            || name == "alpheus-config/wallpaper.rs"
+            || name == "alpheus-base/images.rs"
+        {
             for p in ["kill(", "SIGINT", "SIGTERM", "SIGKILL", "pkill", "killall", "pgrep", "pidof", "/proc/"] {
                 assert!(!code.contains(p), "{p} in {name}");
             }
@@ -249,6 +253,7 @@ fn the_capture_logs_fixed_words_only() {
             "features/captures/tools/mod.rs",
             "features/captures/record/mod.rs",
             "features/captures/encode.rs",
+            "features/captures/frame/mod.rs",
             "features/captures/lost.rs",
             "features/captures/pick/mod.rs",
             "features/captures/pick_app/mod.rs",
@@ -286,6 +291,7 @@ fn the_capture_logs_fixed_words_only() {
             "features/captures/paths/mod.rs",
             "features/captures/screencopy.rs",
             "features/captures/encode.rs",
+            "features/captures/frame/mod.rs",
             "features/captures/lost.rs",
             "features/captures/pick/mod.rs",
             "features/captures/tools/mod.rs",
@@ -317,6 +323,7 @@ fn the_capture_flow_and_paths_are_pure() {
             "features/captures/mod.rs",
             "features/captures/paths/mod.rs",
             "features/captures/encode.rs",
+            "features/captures/frame/mod.rs",
             "features/captures/lost.rs",
             "features/captures/pick/mod.rs",
             "features/captures/pick_app/mod.rs",

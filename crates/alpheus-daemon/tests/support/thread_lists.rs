@@ -107,6 +107,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notes/text/mod.rs",
     "features/notes/lines/mod.rs",
     "features/notes/keys.rs",
+    "features/notes/keep.rs",
     "features/notes/model/mod.rs",
     "features/notes/marks.rs",
     "features/notes/tabs/mod.rs",

@@ -69,7 +69,7 @@ const FEATURE_PUB_MODS: usize = 69;
 /// Paths `crate::features::<f>::<m>` into a submodule `<m>` of another feature, in production
 /// code; a re-exported module is a submodule. 2026-12-23: 53 did not see notify's six paths into
 /// `media::popup` (wave C) nor tools' three into `timer::shutdown` (wave D); it was 64 before wave D.
-const DEEP_PATHS: usize = 62;
+const DEEP_PATHS: usize = 60;
 /// `.rs` files at the root of the daemon's `src/`.
 const ROOT_FILES: usize = 4;
 

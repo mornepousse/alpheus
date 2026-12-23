@@ -10,8 +10,9 @@
 //! passed").
 
 use super::{MINUTE_MS, SAVED_AHEAD_MS, countdown_tick, minutes_text, num};
-pub use alpheus_config::config::shutdown_labels as labels;
-use alpheus_config::config::{SHUTDOWN_CANCEL, SHUTDOWN_DURATIONS};
+use alpheus_bar::shutdown::SHUTDOWN_CANCEL;
+pub use alpheus_bar::shutdown::shutdown_labels as labels;
+use alpheus_config::config::SHUTDOWN_DURATIONS;
 use alpheus_sources::clamp::action;
 use alpheus_vocab::vocab::{Incoming, Urgency};
 use std::time::Duration;

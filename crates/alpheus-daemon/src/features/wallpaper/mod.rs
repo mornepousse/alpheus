@@ -9,9 +9,10 @@ pub mod decode;
 pub mod job;
 pub(crate) mod surface;
 
+pub use alpheus_base::images::{EXTENSIONS, Listing, MAX_FILES, is_image_name, list, resolve_dir};
 use alpheus_config::wallpaper as config;
 pub(crate) use app::Out;
-pub use config::{EXTENSIONS, FILE_PLACEHOLDER, Listing, MAX_FILES, WallpaperConfig, is_image_name, list, parse_color, resolve_dir, validate};
+pub use config::{FILE_PLACEHOLDER, WallpaperConfig, parse_color, validate};
 
 pub use alpheus_base::state_file::is_plain_name;
 use std::path::Path;

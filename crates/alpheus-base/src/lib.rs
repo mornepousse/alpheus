@@ -1,6 +1,7 @@
 //! The daemon's plain helpers: nothing that names a feature, a surface, a bus or a protocol.
 pub mod argv;
 pub mod clock;
+pub mod images;
 pub mod inotify;
 pub mod log;
 pub mod nonblocking;

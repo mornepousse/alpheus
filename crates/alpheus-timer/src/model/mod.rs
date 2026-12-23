@@ -9,7 +9,7 @@
 
 use alpheus_bar::segments::PAUSE;
 use alpheus_bar::session::POWER;
-pub use alpheus_config::config::minutes_text;
+pub use alpheus_bar::shutdown::minutes_text;
 use alpheus_config::config::{TimerConfig, TimerIdle};
 use alpheus_vocab::vocab::{Incoming, Urgency};
 use shutdown::Shutdown;
