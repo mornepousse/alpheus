@@ -14,7 +14,7 @@ use alpheus_sources::system::{BtState, ProfileState, SoundState};
 use alpheus_sources::system::{NetState, Reach};
 use alpheus_vocab::vocab::NightRow;
 use alpheus_vocab::vocab::PowerState;
-use alpheus_vocab::vocab::ShieldView;
+pub use alpheus_vocab::vocab::ShieldView;
 
 /// What the panel reads from the rest of the daemon, borrowed at each use (`live`).
 #[derive(Debug, Clone, Copy)]
