@@ -18,6 +18,7 @@ impl From<&crate::features::dnd::Dnd> for quick::DndRead {
     }
 }
 
+mod center;
 mod out;
 pub(crate) use out::Out;
 

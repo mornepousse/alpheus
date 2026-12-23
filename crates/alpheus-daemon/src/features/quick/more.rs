@@ -2,10 +2,7 @@
 //! the managed window on the matching tool (docs/decisions.md, "A tab opens in the managed window").
 
 use super::QuickAction;
-use crate::shell::host::PopupKind;
-use crate::shell::popup::PopupClose;
-use crate::wayland::App;
-use alpheus_common::launcher_ipc::{CenterAsk, CenterThen, Request};
+use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
 use alpheus_config::config::QuickConfig;
 
 /// What a `More…`-like row does.
@@ -62,15 +59,6 @@ pub fn vpn(config: &QuickConfig) -> More<'_> {
 /// The `Mixer…` row.
 pub fn mixer(config: &QuickConfig) -> More<'_> {
     more(config.mixer.as_deref(), ask("sound", "mixer"))
-}
-
-impl App {
-    /// The managed window (`center/app.rs`), as `alpheus-launch --center` would ask it, then the
-    /// panel closes.
-    pub(super) fn quick_center(&mut self, ask: CenterAsk) {
-        self.center_verb(&Request::Center(ask));
-        self.popup.host_mut().close_popup(PopupKind::QUICK, PopupClose::Activated);
-    }
 }
 
 #[cfg(test)]
