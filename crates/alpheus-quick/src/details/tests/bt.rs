@@ -2,6 +2,7 @@
 //! deadlines, the pairing codes; no D-Bus.
 
 use crate::details::bt::*;
+use crate::details::bt::{action::Action, code::Code, order::BtOrder, step::Step};
 use crate::layout::line::Line;
 use crate::panel::question::Question;
 use crate::panel::quick::{WIDTH, argv};

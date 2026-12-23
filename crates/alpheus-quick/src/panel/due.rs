@@ -3,7 +3,7 @@
 //! Never: read a clock, run a command, or panic.
 //! See: docs/features/quick-settings.md
 
-use crate::details::bt::BtOrder;
+use crate::details::bt::order::BtOrder;
 use crate::panel::quick_action::QuickAction;
 use alpheus_config::config::Toggle;
 

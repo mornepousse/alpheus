@@ -24,6 +24,11 @@ use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::FAILED_SHOWN;
 use std::time::{Duration, Instant};
 
+use action::Action;
+use code::Code;
+use order::BtOrder;
+use step::Step;
+
 /// The most devices the detail lists, paired and nearby together.
 pub const ROWS_MAX: usize = 32;
 /// The row's glyph for an adapter that is off or blocked: `md-bluetooth-off` (Nerd Font's Material
@@ -51,50 +56,6 @@ const FORGET_TAG: &str = "Forget? ⏎";
 pub const CALL_DEADLINE: Duration = Duration::from_secs(30);
 /// BlueZ's answer for an object that went (a device removed meanwhile): the action ends silently.
 const UNKNOWN_OBJECT: &str = "org.freedesktop.DBus.Error.UnknownObject";
-
-/// What the panel asks of the acting connection: a call to BlueZ, the agent's answer to one of
-/// BlueZ's requests, or to stop waiting for a call's answer.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum BtOrder {
-    Call(ActCall),
-    Reply(AgentId, AgentReply),
-    /// Stop waiting for this call's answer (the acting connection's `forget`): nothing goes on the
-    /// bus, and the answer, if it comes late, is dropped.
-    Forget(ActCall),
-}
-
-/// Where an action is: the call it is waiting on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Step {
-    Power,
-    Connect,
-    Disconnect,
-    Pair,
-    /// The `Trusted` property set after a pairing.
-    Trust,
-    /// The connect that follows a pairing's trust.
-    ConnectAfterPair,
-    Forget,
-}
-
-/// The one action running: its device (None: the adapter's power), its step, the call waiting for
-/// its answer, and until when. A deadline of None means either suspended (a code shows) or not
-/// armed yet (`arm` gives it one).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Action {
-    pub device: Option<String>,
-    pub step: Step,
-    pub call: ActCall,
-    pub deadline: Option<Instant>,
-}
-
-/// A pairing's code: shown to be typed on the device, or asked to be compared with the
-/// one the device shows (`id` names the BlueZ request the answer goes to).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Code {
-    Shown { device: String, text: String },
-    Question { device: String, passkey: u32, id: AgentId },
-}
 
 /// The panel's Bluetooth state: dropped whole with the panel.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -768,4 +729,8 @@ fn device_row(g: &mut Grid, d: &BtEntry, tag: &str, tag_style: Style, selected: 
     text_row(g, Some(mark), &text, tag, tag_style, selected);
 }
 
+pub mod action;
+pub mod code;
 mod input;
+pub mod order;
+pub mod step;

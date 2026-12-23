@@ -3,7 +3,7 @@
 //! Never: read a clock, run a command, or panic.
 //! See: docs/features/quick-settings.md
 
-use crate::details::bt::BtOrder;
+use crate::details::bt::order::BtOrder;
 use alpheus_common::dnd_choices::DndChoice;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_vocab::vocab::ShieldAsk;

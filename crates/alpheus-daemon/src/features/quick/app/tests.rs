@@ -423,7 +423,7 @@ fn bluez_restarting_closes_the_detail_and_lets_the_connection_go() {
     assert!(!q.bt.open, "the detail closed");
     assert!(!adapter_seen(&q) && !connection_wanted(Some(&q), 0));
     assert!(!opens_for(&q.bt_leaving(), adapter_seen(&q)), "nothing reopened toward the old owner");
-    let late = quick::bt::BtOrder::Call(alpheus_sources::bt_act::ActCall::StopDiscovery { adapter: HCI0.into() });
+    let late = quick::bt::order::BtOrder::Call(alpheus_sources::bt_act::ActCall::StopDiscovery { adapter: HCI0.into() });
     assert!(!opens_for(&[late], adapter_seen(&q)), "nor by a call still made before the new owner shows");
     panel_bt(&mut q, &live, Some(3), Some(bt_view()), Some(3), t).expect("the new owner");
     assert!(adapter_seen(&q) && shown(&live, &q).contains(&Row::Bluetooth), "the row back");

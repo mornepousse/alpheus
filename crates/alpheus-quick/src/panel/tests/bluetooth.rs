@@ -53,7 +53,7 @@ fn focus_bluetooth_opens_the_detail() {
 /// The D-Bus thread's view while the detail is open: discovery, BlueZ lost, the row gone.
 #[test]
 fn the_bluetooth_detail_follows_its_view() {
-    use crate::details::bt::BtOrder;
+    use crate::details::bt::order::BtOrder;
     use alpheus_sources::bt_act::ActCall;
     use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtView};
     let mut w = World::full();
@@ -110,7 +110,7 @@ fn clavier_view() -> BtView {
 /// A double Enter (or a held one) on a device makes one call.
 #[test]
 fn a_double_enter_on_a_device_calls_once() {
-    use crate::details::bt::BtOrder;
+    use crate::details::bt::order::BtOrder;
     use alpheus_sources::bt_act::ActCall;
     let mut w = World::full();
     w.bluetooth = Some(BtState::On { devices: vec![] });
@@ -128,7 +128,8 @@ fn a_double_enter_on_a_device_calls_once() {
 /// arrived is never rejected by a key pressed before it.
 #[test]
 fn a_held_key_never_answers_a_code_question() {
-    use crate::details::bt::{BtOrder, Code};
+    use crate::details::bt::code::Code;
+    use crate::details::bt::order::BtOrder;
     use alpheus_sources::bt_act::{ActCall, AgentId, AgentReply, AgentRequest};
     let mut w = World::full();
     w.bluetooth = Some(BtState::On { devices: vec![] });
@@ -155,7 +156,7 @@ fn a_held_key_never_answers_a_code_question() {
 /// A code question cancels a pending `Forget?`; leaving drops it too.
 #[test]
 fn the_question_cancels_forget() {
-    use crate::details::bt::BtOrder;
+    use crate::details::bt::order::BtOrder;
     use alpheus_sources::bt_act::{ActCall, AgentId, AgentReply, AgentRequest};
     let mut w = World::full();
     w.bluetooth = Some(BtState::On { devices: vec![] });
@@ -188,7 +189,8 @@ fn the_question_cancels_forget() {
 /// The Bluetooth timers join the panel's: the earliest deadline, and what `due` finds.
 #[test]
 fn bluetooth_deadlines_and_logs_go_through_due() {
-    use crate::details::bt::{BtOrder, CALL_DEADLINE};
+    use crate::details::bt::CALL_DEADLINE;
+    use crate::details::bt::order::BtOrder;
     use alpheus_sources::bt_act::ActCall;
     let mut w = World::full();
     w.bluetooth = Some(BtState::On { devices: vec![] });
@@ -219,7 +221,7 @@ fn bluetooth_deadlines_and_logs_go_through_due() {
 /// a press on any other line cancels it.
 #[test]
 fn a_press_on_the_asking_device_confirms_forget() {
-    use crate::details::bt::BtOrder;
+    use crate::details::bt::order::BtOrder;
     use alpheus_sources::bt_act::ActCall;
     let mut w = World::full();
     w.bluetooth = Some(BtState::On { devices: vec![] });
@@ -256,7 +258,8 @@ fn a_left_click_on_the_bluetooth_row_opens_the_detail() {
 /// Space on the Bluetooth row is a power action with its 30 s deadline.
 #[test]
 fn the_rows_power_toggle_is_armed() {
-    use crate::details::bt::{CALL_DEADLINE, Step};
+    use crate::details::bt::CALL_DEADLINE;
+    use crate::details::bt::step::Step;
     let mut w = World::full();
     w.bluetooth = Some(BtState::On { devices: vec![] });
     let t = Instant::now();

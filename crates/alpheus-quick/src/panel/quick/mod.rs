@@ -7,7 +7,9 @@
 //!   and keeps showing it")
 
 use crate::details::battery::BatteryDetail;
-use crate::details::bt::{Bt, BtOrder, Code};
+use crate::details::bt::Bt;
+use crate::details::bt::code::Code;
+use crate::details::bt::order::BtOrder;
 use crate::details::dnd::DndDetail;
 use crate::details::shield::ShieldPanel;
 use crate::details::vpn::Vpn;
