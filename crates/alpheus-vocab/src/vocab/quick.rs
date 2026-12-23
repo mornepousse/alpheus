@@ -52,9 +52,13 @@ impl fmt::Display for NightRow {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match *self {
             NightRow::Auto => f.write_str("auto"),
-            NightRow::OnUntil(m) => write!(f, "on until {:02}:{:02}", m / 60, m % 60),
-            NightRow::OffUntil(m) => write!(f, "off until {:02}:{:02}", m / 60, m % 60),
             NightRow::InUse => f.write_str("in use"),
+            NightRow::OnUntil(m) | NightRow::OffUntil(m) => write!(f, "{} until {:02}:{:02}", held(*self), m / 60, m % 60),
         }
     }
+}
+
+/// The word of a held state: `on` or `off`.
+fn held(row: NightRow) -> &'static str {
+    if matches!(row, NightRow::OnUntil(_)) { "on" } else { "off" }
 }
