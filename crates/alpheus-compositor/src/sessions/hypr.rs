@@ -18,12 +18,24 @@
 //! See: docs/compositors.md ("Hyprland"), docs/features/bar.md, docs/decisions.md (the entries on
 //! a compositor that fires a key bind twice).
 
-use crate::compositor::CompositorState;
-use crate::compositor::hypr::{Effect, Model, Responses, Snapshot, parse_line};
+use crate::models::hypr::Model;
+use crate::models::hypr::effect::Effect;
+use crate::models::hypr::event::parse_line;
+use crate::models::hypr::responses::Responses;
+use crate::models::hypr::snapshot::Snapshot;
+use crate::state::compositor_state::CompositorState;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::time::{Duration, Instant};
+
+/// Calm expected after a structure event before rereading the state: a burst
+/// (ten windows closed at once) only costs one reread.
+pub const CALM: Duration = Duration::from_millis(40);
+/// Forced reread if the stream never calms down (a terminal's title updated
+/// continuously).
+pub const MAX_WAIT: Duration = Duration::from_millis(250);
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(2);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Request {
@@ -45,14 +57,6 @@ impl Request {
         }
     }
 }
-
-/// Calm expected after a structure event before rereading the state: a burst
-/// (ten windows closed at once) only costs one reread.
-pub const CALM: Duration = Duration::from_millis(40);
-/// Forced reread if the stream never calms down (a terminal's title updated
-/// continuously).
-pub const MAX_WAIT: Duration = Duration::from_millis(250);
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// Stream read delay: none as long as nothing is pending (the thread sleeps
 /// without ever waking), `CALM` when a reread is due.
@@ -140,10 +144,10 @@ pub mod fake {
     use std::sync::{Arc, Mutex};
     use std::time::{Duration, Instant};
 
-    pub const MONITORS: &str = include_str!("../tests/fixtures/hypr-monitors.json");
-    pub const WORKSPACES: &str = include_str!("../tests/fixtures/hypr-workspaces.json");
-    pub const CLIENTS: &str = include_str!("../tests/fixtures/hypr-clients.json");
-    pub const ACTIVE: &str = include_str!("../tests/fixtures/hypr-activewindow.json");
+    pub const MONITORS: &str = include_str!("../../tests/fixtures/hypr-monitors.json");
+    pub const WORKSPACES: &str = include_str!("../../tests/fixtures/hypr-workspaces.json");
+    pub const CLIENTS: &str = include_str!("../../tests/fixtures/hypr-clients.json");
+    pub const ACTIVE: &str = include_str!("../../tests/fixtures/hypr-activewindow.json");
 
     pub struct FakeHyprland {
         pub directory: PathBuf,
@@ -227,84 +231,5 @@ pub mod fake {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.directory);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::fake::FakeHyprland;
-    use super::*;
-    use std::sync::mpsc;
-
-    const DELAY: Duration = Duration::from_secs(5);
-
-    #[test]
-    fn four_fixed_read_only_requests() {
-        // Guardrail: only these four JSON reads go out on .socket.sock.
-        let texts: Vec<&str> = Request::ALL.iter().map(|r| r.text()).collect();
-        assert_eq!(texts, ["j/monitors", "j/workspaces", "j/clients", "j/activewindow"]);
-    }
-
-    #[test]
-    fn no_delay_when_nothing_pending() {
-        assert_eq!(read_delay(false), None, "no wakeup for nothing");
-        assert_eq!(read_delay(true), Some(CALM));
-    }
-
-    #[test]
-    fn session_publishes_state_then_follows_stream() {
-        let f = FakeHyprland::start("follows");
-        let (tx, rx) = mpsc::channel();
-        let d = f.directory.clone();
-        let h = std::thread::spawn(move || session(&d, &mut |e| tx.send(e).is_ok()));
-        let e0 = rx.recv_timeout(DELAY).unwrap();
-        assert_eq!(e0.workspaces.len(), 3);
-        assert_eq!(f.requests().len(), 4);
-        f.write("activewindow>>Alacritty,~/projets — zsh\n");
-        assert_eq!(rx.recv_timeout(DELAY).unwrap().window.unwrap().class, "Alacritty");
-        f.write("openwindow>>583d9c8a1b20,2,Alacritty,~\n");
-        let _ = rx.recv_timeout(DELAY).unwrap(); // state reread
-        assert_eq!(f.requests().len(), 8, "a full reread after a structure event");
-        for r in f.requests() {
-            assert!(Request::ALL.iter().any(|q| q.text() == r), "request outside the list: {r}");
-        }
-        f.close_stream();
-        let end = h.join().unwrap();
-        assert_eq!(end.unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
-    }
-
-    #[test]
-    fn reread_even_under_a_flood_of_titles() {
-        let f = FakeHyprland::start("flood");
-        let (tx, rx) = mpsc::channel();
-        let d = f.directory.clone();
-        std::thread::spawn(move || session(&d, &mut |e| tx.send(e).is_ok()));
-        rx.recv_timeout(DELAY).unwrap();
-        f.write("openwindow>>583d9c8a1b20,2,Alacritty,~\n");
-        let t = Instant::now();
-        while t.elapsed() < Duration::from_millis(600) {
-            f.write("windowtitlev2>>583d9c8a1b20,compiling\n");
-            std::thread::sleep(Duration::from_millis(10)); // never 40 ms of calm
-        }
-        assert!(f.requests().len() >= 8, "the reread must not wait for a calm that never comes");
-    }
-
-    #[test]
-    fn invalid_utf8_title_does_not_break_state() {
-        let clients = fake::CLIENTS.replacen("\"title\": \"~/projets", "\"title\": \"\u{1}~/projets", 1).into_bytes();
-        // An invalid UTF-8 byte in place of the marker.
-        let clients: Vec<u8> = clients.into_iter().map(|o| if o == 1 { 0xff } else { o }).collect();
-        assert!(std::str::from_utf8(&clients).is_err());
-        let f = FakeHyprland::start_with("utf8", &clients, false);
-        let (tx, rx) = mpsc::channel();
-        let d = f.directory.clone();
-        std::thread::spawn(move || session(&d, &mut |e| tx.send(e).is_ok()));
-        assert_eq!(rx.recv_timeout(DELAY).unwrap().workspaces.len(), 3);
-    }
-
-    #[test]
-    fn hyprland_absent_error() {
-        let r = session(Path::new("/nonexistent/hypr/x"), &mut |_| true);
-        assert!(r.is_err());
     }
 }

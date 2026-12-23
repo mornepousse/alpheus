@@ -1,6 +1,8 @@
+use crate::models::sway::tree::windows;
 use crate::models::sway::{MAX_DEPTH, MAX_WINDOWS, MAX_WORKSPACES, Model, state};
 use crate::state::compositor_state::CompositorState;
 use crate::state::nesting::MAX_NESTING;
+use crate::state::window::Window;
 use serde_json::Value;
 
 const WORKSPACES: &[u8] = include_bytes!("../../../tests/fixtures/sway-workspaces.json");
@@ -144,8 +146,7 @@ fn focus_event(id: u64) -> String {
 /// container `focus` arrays alone would give B, A, C.
 #[test]
 fn toplevels_follow_one_global_focus_history() {
-    let ws =
-        br#"[{"num":1,"name":"1","output":"HEADLESS-1"},{"num":2,"name":"2","output":"HEADLESS-1","focused":true,"visible":true}]"#;
+    let ws = br#"[{"num":1,"name":"1","output":"HEADLESS-1"},{"num":2,"name":"2","output":"HEADLESS-1","focused":true,"visible":true}]"#;
     let order = |e: &CompositorState| e.toplevels.iter().map(|t| t.selector.clone()).collect::<Vec<_>>();
     assert_eq!(order(&state(ws, two_workspaces(21).as_bytes()).unwrap()), ["id:20", "id:10", "id:21"], "no history: the arrays");
     let mut m = Model::default();
@@ -159,8 +160,7 @@ fn toplevels_follow_one_global_focus_history() {
     m.event(focus_event(10).as_bytes());
     assert_eq!(order(&m.state(ws, two_workspaces(10).as_bytes()).unwrap()), ["id:20", "id:21", "id:10"]);
     // B closed: dropped from the history; an unreadable event changes nothing.
-    let without_b =
-        two_workspaces(10).replace(r#"{"id":20,"type":"con","name":"b","pid":1,"app_id":"b","focused":false,"nodes":[]},"#, "");
+    let without_b = two_workspaces(10).replace(r#"{"id":20,"type":"con","name":"b","pid":1,"app_id":"b","focused":false,"nodes":[]},"#, "");
     m.event(b"not json");
     assert_eq!(order(&m.state(ws, without_b.as_bytes()).unwrap()), ["id:21", "id:10"]);
     assert_eq!(m.mru, [21, 10], "the history holds only windows of the last tree");
@@ -438,8 +438,7 @@ fn sway_inputs_unreadable_or_too_deep_changes_nothing() {
         m.mode_event(bad);
         assert_eq!(keys(&mut m), named(Some("English (US)"), Some("resize")), "{}", String::from_utf8_lossy(bad));
     }
-    let deep_keyboard =
-        format!(r#"{{"change":"xkb_layout","input":{{"type":"keyboard","xkb_active_layout_name":"French","x":{deep}}}}}"#);
+    let deep_keyboard = format!(r#"{{"change":"xkb_layout","input":{{"type":"keyboard","xkb_active_layout_name":"French","x":{deep}}}}}"#);
     m.input_event(deep_keyboard.as_bytes());
     assert_eq!(keys(&mut m).0.as_deref(), Some("English (US)"), "refused before serde_json recurses");
 }

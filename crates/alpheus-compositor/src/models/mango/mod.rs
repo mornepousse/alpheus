@@ -16,7 +16,7 @@ use crate::state::workspace::Workspace;
 use alpheus_base::text::clean;
 use std::collections::{HashMap, HashSet};
 use watch::Watch;
-use wire::{Client, Line, Monitor};
+use wire::{Client, Line, Monitor, Tag};
 
 /// Bounds: what is past them is dropped, never an error.
 pub const MAX_OUTPUTS: usize = 16;
@@ -30,7 +30,7 @@ pub struct Model {
     /// The focused client of the last clients snapshot.
     focused: Option<u64>,
     /// Ids that had focus, oldest first, the most recent last; only ids of the last snapshot.
-    mru: Vec<u64>,
+    pub(super) mru: Vec<u64>,
     /// The keyboard is wanted: `state` carries the layout and the mode. Off, a layout switch
     /// changes no state: the compositor thread still reads and parses the snapshot, but it
     /// publishes nothing, so the main loop does not wake.

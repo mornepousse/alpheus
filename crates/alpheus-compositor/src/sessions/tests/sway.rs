@@ -1,7 +1,10 @@
-use super::fake::{FakeSway, REFUSED, Script, TREE, WORKSPACES, reply};
-use super::*;
+use crate::sessions::sway::fake::{FakeSway, REFUSED, Script, TREE, WORKSPACES, reply};
+use crate::sessions::sway::*;
+use crate::state::compositor_state::CompositorState;
+use std::io;
+use std::path::Path;
 use std::sync::mpsc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 const DELAY: Duration = Duration::from_secs(5);
 const QUIET: Duration = Duration::from_millis(300);
@@ -79,7 +82,7 @@ fn subscribe_first_then_the_two_reads() {
     let f = FakeSway::start("order", Script::default());
     let r = run(&f);
     let e = r.states.recv_timeout(DELAY).unwrap();
-    assert_eq!(e, crate::compositor::sway::state(WORKSPACES, TREE).unwrap());
+    assert_eq!(e, crate::models::sway::state(WORKSPACES, TREE).unwrap());
     let received = f.received();
     assert_eq!(received[0], (0, 2, SUBSCRIPTION.as_bytes().to_vec()));
     assert_eq!(received[1..], [(1, 1, Vec::new()), (1, 4, Vec::new())]);
@@ -178,12 +181,12 @@ fn nested(levels: usize) -> Vec<u8> {
 /// unreadable, before serde_json recurses.
 #[test]
 fn a_deep_reply_is_bounded_on_the_compositor_stack() {
-    let f = FakeSway::start("deep", Script { tree: nested(crate::compositor::MAX_NESTING), ..Script::default() });
+    let f = FakeSway::start("deep", Script { tree: nested(crate::state::nesting::MAX_NESTING), ..Script::default() });
     let r = Run::start(&f, Some(256 * 1024));
     let e = r.states.recv_timeout(DELAY).expect("a tree at MAX_NESTING is read");
     assert!(e.toplevels.is_empty());
 
-    let f = FakeSway::start("deeper", Script { tree: nested(crate::compositor::MAX_NESTING + 1), ..Script::default() });
+    let f = FakeSway::start("deeper", Script { tree: nested(crate::state::nesting::MAX_NESTING + 1), ..Script::default() });
     let r = Run::start(&f, Some(256 * 1024));
     let e = r.ended();
     assert!(e.to_string().contains("unreadable sway tree"), "{e}");

@@ -16,8 +16,8 @@
 //!
 //! See: docs/compositors.md ("Sway"), docs/features/bar.md.
 
-use crate::compositor::CompositorState;
-use crate::compositor::sway::Model;
+use crate::models::sway::Model;
+use crate::state::compositor_state::CompositorState;
 use std::io::{self, BufReader, Read, Write};
 use std::os::fd::AsRawFd;
 use std::os::unix::net::UnixStream;
@@ -40,7 +40,7 @@ const INPUT_EVENT: u32 = 0x8000_0015;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(2);
 /// Events drained in one go before the state is read again: an endless stream of events still
 /// refreshes the bar.
-const MAX_BURST: usize = 256;
+pub(super) const MAX_BURST: usize = 256;
 
 /// Every message the daemon ever sends to sway.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -345,6 +345,3 @@ pub mod fake {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

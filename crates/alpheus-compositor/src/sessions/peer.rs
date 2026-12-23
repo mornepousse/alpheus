@@ -62,6 +62,3 @@ pub fn peer_pid(socket: &Path) -> Option<i32> {
     };
     if r == 0 && cred.pid > 1 { Some(cred.pid) } else { None }
 }
-
-#[cfg(test)]
-mod tests;

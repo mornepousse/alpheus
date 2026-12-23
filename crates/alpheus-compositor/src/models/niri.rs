@@ -6,14 +6,17 @@
 //! types are not stable from one version to another (hence a hand-rolled
 //! parser rather than the niri-ipc crate).
 
-use super::{CompositorState, Toplevel, Window, Workspace};
+use crate::state::compositor_state::CompositorState;
+use crate::state::toplevel::Toplevel;
+use crate::state::window::Window;
+use crate::state::workspace::Workspace;
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
 /// Casts kept; a new id past it is ignored.
-const MAX_CASTS: usize = 64;
+pub(super) const MAX_CASTS: usize = 64;
 
 #[derive(Debug, Clone, Deserialize)]
 struct WorkspaceN {
@@ -56,7 +59,7 @@ pub struct Model {
     /// lists the previous window first); only ids still in `windows`.
     recent: Vec<u64>,
     /// `stream_id → is_active` of the casts niri reports; casting is any active one.
-    casts: HashMap<u64, bool>,
+    pub(super) casts: HashMap<u64, bool>,
 }
 
 fn field_u64(body: &Value, key: &str) -> Result<u64, String> {
@@ -270,6 +273,3 @@ impl Model {
         CompositorState { workspaces, window, toplevels, casting: self.casting(), cast_hold: Duration::ZERO, ..Default::default() }
     }
 }
-
-#[cfg(test)]
-mod tests;

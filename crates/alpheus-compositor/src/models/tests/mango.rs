@@ -2,6 +2,8 @@ use crate::models::mango::watch::Watch;
 use crate::models::mango::{MAX_CLIENTS, MAX_OUTPUTS, MAX_TAGS, Model};
 use crate::state::compositor_state::CompositorState;
 use crate::state::nesting::MAX_NESTING;
+use crate::state::window::Window;
+use alpheus_base::text::clean;
 
 const MONITORS: &str = include_str!("../../../tests/fixtures/mango-all-monitors.json");
 const CLIENTS: &str = include_str!("../../../tests/fixtures/mango-all-clients.json");
@@ -160,11 +162,7 @@ fn an_empty_output_in_the_overview_keeps_one_tag_of_its_own() {
     let e = model(&format!(r#"{{"monitors":[{first},{second}]}}"#), CLIENTS).state();
     assert_eq!(
         summary(&e),
-        [
-            w("1", "HDMI-A-1", 2, false, false, false),
-            w("2", "HDMI-A-1", 1, false, false, false),
-            w("1", "eDP-1", 0, false, false, false)
-        ]
+        [w("1", "HDMI-A-1", 2, false, false, false), w("2", "HDMI-A-1", 1, false, false, false), w("1", "eDP-1", 0, false, false, false)]
     );
     let names = |o: &str| e.workspaces_of(o).iter().map(|w| (w.name.clone(), w.output.clone())).collect::<Vec<_>>();
     assert_eq!(names("eDP-1"), [("1".to_string(), "eDP-1".to_string())], "its own tag only");
@@ -290,9 +288,8 @@ fn error_replies_and_unreadable_lines_are_errors() {
         let e = m.apply(watch, ERROR).unwrap_err();
         assert!(e.contains("mango refused") && e.contains("unknown command"), "{e}");
         assert!(m.apply(watch, "not json").unwrap_err().contains("unreadable mango line"));
-        let secret = m
-            .apply(watch, r#"{"clients":[{"title":"x","tags":"hunter2"}],"monitors":[{"name":"hunter2","tags":"hunter2"}]}"#)
-            .unwrap_err();
+        let secret =
+            m.apply(watch, r#"{"clients":[{"title":"x","tags":"hunter2"}],"monitors":[{"name":"hunter2","tags":"hunter2"}]}"#).unwrap_err();
         assert!(secret.contains("unreadable mango line") && !secret.contains("hunter2"), "no line content in the error: {secret}");
         assert!(m.apply(watch, "42").unwrap_err().contains("unreadable mango line"), "not an object");
     }

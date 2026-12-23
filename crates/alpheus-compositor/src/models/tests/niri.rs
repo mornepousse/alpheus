@@ -1,4 +1,7 @@
-use super::*;
+use crate::models::niri::*;
+use crate::state::compositor_state::CompositorState;
+use crate::state::window::Window;
+use std::time::Duration;
 
 #[test]
 fn casts_follow_the_event_stream() {

@@ -7,14 +7,16 @@
 //! with `Model::keyboard(true)` only, the keyboard layout (GET_INPUTS once, then the `input`
 //! events) and the bind mode (the `mode` events: none before the first).
 
-mod tree;
+pub(super) mod tree;
 mod wire;
 
 use crate::state::compositor_state::CompositorState;
+use crate::state::nesting::too_deep;
 use crate::state::toplevel::Toplevel;
 use crate::state::window::Window;
 use crate::state::workspace::Workspace;
 use alpheus_base::text::clean;
+use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use tree::{Found, flag, parse, text, windows};
 use wire::{Input, InputEvent, ModeEvent, WindowEvent, read};
@@ -32,7 +34,7 @@ const SCRATCH_OUTPUT: &str = "__i3";
 pub struct Model {
     /// Con ids that had focus, oldest first, the most recent last; at most MAX_WINDOWS, and after
     /// each tree only ids it holds.
-    mru: Vec<u64>,
+    pub(super) mru: Vec<u64>,
     /// The keyboard is wanted: `inputs`, `input_event` and `mode_event` are read, and the states
     /// carry `layout` and `mode`. Off, they read nothing.
     keyboard: bool,
