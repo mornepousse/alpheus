@@ -14,57 +14,20 @@
 //!
 //! See: docs/features/polkit.md.
 
+use self::echo::Echo;
+use self::field_view::FieldView;
+use self::notice::Notice;
+use self::shown::Shown;
+use self::stage::Stage;
+use crate::input::action::Action;
+use crate::input::key::Key;
 use crate::secret::Secret;
 
-pub enum Key {
-    Enter,
-    Escape,
-    Tab,
-    Backspace,
-    /// Ctrl+U: clear what is typed (the lock screen's meaning of the chord).
-    ClearLine,
-    Text(char),
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Echo {
-    Hidden,
-    Visible,
-}
-
-pub enum Notice {
-    Info(String),
-    Error(String),
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub enum Action {
-    None,
-    Redraw,
-    Submit,
-    Cancel,
-    NextUser,
-    /// The repeated new password differed: both entries are wiped, the first is asked again.
-    Mismatch,
-}
-
-/// Where a new password is: a single entry, the first of two, or its repeat.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Stage {
-    Single,
-    NewFirst,
-    NewRepeat,
-}
-
-pub enum Shown<'a> {
-    Dots(usize),
-    Text(&'a str),
-}
-
-pub struct FieldView<'a> {
-    pub prompt: &'a str,
-    pub shown: Shown<'a>,
-}
+pub mod echo;
+pub mod field_view;
+pub mod notice;
+pub mod shown;
+pub mod stage;
 
 pub struct Field {
     secret: Secret,
