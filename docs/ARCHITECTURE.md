@@ -263,7 +263,7 @@ the Wayland handlers.
 
 **The control center.** `crates/alpheus/src/main.rs` calls `app::run::run` (in `crates/alpheus-center/src`), which builds the `App`,
 starts the worker (`worker::spawn_with`) and loops: send the requests the `App` queued, draw
-(`ui::render`), wait up to 100 ms for an event, hand over the worker's answers, `App::on_tick`.
+(`ui::render::render`), wait up to 100 ms for an event, hand over the worker's answers, `App::on_tick`.
 
 Without a TTY `alpheus` sends the daemon the `center` verb (`alpheus-common`'s `launcher_ipc`) and exits: the
 daemon starts, focuses or closes the managed terminal window that runs `alpheus --managed <token>`, and a

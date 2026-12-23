@@ -1832,7 +1832,7 @@ Home tab as a dashboard when its body is at least 64 by 20; below those sizes it
 bar and rows. The sizes were set after measuring a real 87 by 26 window, and the existing 80 by 24 tests
 cover the classic layout.
 
-Date: 2026-11-15 · Source: tests `the_rail_needs_84_columns_and_26_rows`, `an_87_by_26_window_shows_the_rail` and `resizing_across_the_threshold_keeps_hits_honest` (`ui/rail/tests.rs`), `the_dashboard_needs_a_64x20_body` and `a_90_by_26_window_shows_the_whole_dashboard` (`ui/home`)
+Date: 2026-11-15 · Source: tests `the_rail_needs_84_columns_and_26_rows`, `an_87_by_26_window_shows_the_rail` and `resizing_across_the_threshold_keeps_hits_honest` (`ui/tests/rail.rs`), `the_dashboard_needs_a_64x20_body` and `a_90_by_26_window_shows_the_whole_dashboard` (`ui/home`)
 
 ### Screenshots are encoded by the `png` crate, on a short-lived thread, and nothing of a capture is kept
 

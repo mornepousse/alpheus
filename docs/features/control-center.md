@@ -13,9 +13,9 @@ own) and the drawing in `crates/alpheus-center/src/ui/` (`render` draws the whol
 map of clickable regions). A tab that has code of its own has a file of the same name in each
 folder: `app/sound/mod.rs` and `ui/sound/mod.rs`, `app/network/mod.rs` and `ui/network/mod.rs`, and so on. What
 every tab shares stays in `app/mod.rs` (what the worker's answers do is in `app/updates.rs`), `state/tab_spec.rs` (one row of plain data per tab),
-`ui/tabs.rs` (the item rows), `ui/rail/mod.rs` (the rail, the tab hues) and `ui/mod.rs` (the frame
+`ui/row.rs` (the item rows), `ui/rail.rs` (the rail, the tab hues) and `ui/render.rs` (the frame
 and the shortcut hints). The hints are drawn on the shortcut bar, the last row of the classic
-layout; in the layout with the rail they are the keycaps row (`ui/rail/mod.rs`). The status line, above
+layout; in the layout with the rail they are the keycaps row (`ui/rail.rs`). The status line, above
 the shortcut bar, shows the tab's name and the last message.
 
 The default keymap moves with the arrow keys. Dvorak navigation, `d`, `h`, `t`, `n` for left, down,
@@ -181,7 +181,7 @@ of the loop:
 
 0. at the top of each turn it checks `should_exit` (a stop signal) and, if set, closes;
 1. it sends the worker the requests the `App` has queued (`take_requests`);
-2. it draws the whole screen (`ui::render`), which returns the map of clickable regions;
+2. it draws the whole screen (`ui::render::render`), which returns the map of clickable regions;
    If the `App` has quit (`should_quit`) it closes here, right after the draw;
 3. if the `App` asked for an external tool (`take_external`: wiremix, nmtui, bluetui) or a system
    unit's action (`take_system_unit`), it hands the terminal over, runs it in the foreground
@@ -272,18 +272,18 @@ after each write the Appearance tab makes, through the same resolver the daemon 
 roles (16 colours and 7 hues) into ratatui colours (`Theme`). In mode `auto` it reads the mode the daemon
 publishes in `$XDG_RUNTIME_DIR/alpheus/mode` (dark when there is no file); it never uses D-Bus. The
 bar's `style` also gives the controls a `Shape` (square, round caps, arrow tips, underline, double
-frames), which `ui/shape.rs` applies. The drawing only ever reads the `Theme`. The program writes two files of its own:
+frames), which `ui/ink.rs` applies. The drawing only ever reads the `Theme`. The program writes two files of its own:
 theme.toml (the Appearance tab, `look/theme_file.rs`) and displays.toml (the Displays tab's save box,
 `app/displays/mod.rs` through `profiles::save`).
 
-**The drawing (`ui/`).** `ui::render` draws two layouts: the classic one (tab bar, body, status
-line, shortcut bar) in a small terminal, and from 84 by 26 the rail layout (`ui/rail/mod.rs`: the
+**The drawing (`ui/`).** `ui::render::render` draws two layouts: the classic one (tab bar, body, status
+line, shortcut bar) in a small terminal, and from 84 by 26 the rail layout (`ui/rail.rs`: the
 rail, a header, the keycaps row), where Home becomes a dashboard when its body is at least 64 by
-20. The body of a tab is a list of rows (`ui/tabs.rs`) that the tab's own `ui/<tab>.rs` builds; the
+20. The body of a tab is a list of rows (`ui/row.rs`) that the tab's own `ui/<tab>.rs` builds; the
 overlays are drawn last so their regions win a click. Plain text is written through `ui/draw.rs`,
 which clips to the area it was given (the frames of the overlays and the dashboard are ratatui
 `Block`s rendered inside their rectangle, and the rail's buttons recolour one cell after their own
-clip check), and every clickable region goes into the `HitMap` (`ui/hit.rs`).
+clip check), and every clickable region goes into the `HitMap` (`ui/hit_map.rs`).
 Below 30 by 8 only a message is drawn.
 
 ## Settings
@@ -383,7 +383,7 @@ Two files, one per layer, and the tab's row in `state/tab_spec.rs`.
   `nudge_slider`; a node's slider is a `SliderId::Node`) are in `app/mod.rs`, beside the volume
   and brightness sliders of Home.
 - `ui/sound/mod.rs`: `rows` (the heading, node and button rows) and `hints` (the keys named on the
-  shortcut bar, or the keycaps row in the rail). A row is drawn by the shared item drawing in `ui/tabs.rs`.
+  shortcut bar, or the keycaps row in the rail). A row is drawn by the shared item drawing in `ui/row.rs`.
 - `state/tab_spec.rs`: the tab's row says it is searchable, that it is read every 2 seconds while it is
   shown, from the `Domain::Audio` domain, and that its label column is 34 cells wide.
 
@@ -413,7 +413,7 @@ most every 15 seconds (a broken tool must not be relaunched every second: a comm
   kept inside the list.
 - `items_per_tab` (`app/tests.rs`): the order of the items, with the mixer button last.
 - `volume_above_100_is_never_lowered_by_plus` (`app/tests.rs`).
-- `the_sound_tab_shows_both_lists_the_mixer_button_and_its_hints` (`ui/tests.rs`): the rows, the clickable regions and the hints on the shortcut bar.
+- `the_sound_tab_shows_both_lists_the_mixer_button_and_its_hints` (`ui/tests/render.rs`): the rows, the clickable regions and the hints on the shortcut bar.
 - `the_sound_tab_at_80_by_24_matches_its_snapshot` (`ui/sound/tests.rs`, its snapshot in
   `ui/sound/snapshots/`): the whole 80 by 24 screen.
 - `every_launched_command_is_on_the_allowlist` (`tests/guardrails.rs`): every command the backends
@@ -587,7 +587,7 @@ wait for the daemon's listing; `Op::ShieldToggle` and `Op::ShieldAllow(id)`).
   button run the same command).
 - `ui/network/mod.rs`: `rows` (the switch, the heading, the connection lines, the buttons) and `hints`
   (the keys named on the shortcut bar, or the keycaps row in the rail). The switch and the buttons
-  are drawn by the shared item drawing in `ui/tabs.rs`. A connection line is the kind (padded to
+  are drawn by the shared item drawing in `ui/row.rs`. A connection line is the kind (padded to
   10), the name and the device in parentheses in the classic layout; in the rail, a glyph, the
   name (padded to 24), the kind (padded to 10) and the device.
 - `state/tab_spec.rs`: the tab's row says it is searchable, that it is read every 2 seconds while it is
@@ -640,9 +640,9 @@ at most every 15 seconds (a broken tool must not be relaunched every second: a c
   itself, and a key or mouse event sets the focus back.
 - `an_open_home_tab_spawns_few_processes_a_minute` (`app/worker/tests.rs`): the exact process
   spawns of a simulated minute of an open Home tab, per command.
-- `network_bluetooth_power_tabs` (`ui/tests.rs`): the heading, a connection and the button are on
+- `network_bluetooth_power_tabs` (`ui/tests/render.rs`): the heading, a connection and the button are on
   screen.
-- `headings_take_the_tab_hue` (`ui/tests.rs`): the heading is drawn in the tab's cyan.
+- `headings_take_the_tab_hue` (`ui/tests/render.rs`): the heading is drawn in the tab's cyan.
 - `the_network_tab_at_80_by_24_matches_its_snapshot` (`ui/network/tests.rs`, its snapshot in
   `ui/network/snapshots/`): the whole 80 by 24 screen.
 - `exact_commands` (`alpheus-common`, `backends/network/mod.rs`): the exact `nmcli` lines, and no
@@ -764,7 +764,7 @@ Two files, one per layer, and the tab's row in `state/tab_spec.rs`.
 - `ui/bluetooth/mod.rs`: `rows` (the switch, the heading, the device lines, the button), `draw_device`
   and `hints`
   (the keys named on the shortcut bar, or the keycaps row in the rail). The switch and the button
-  are drawn by the shared item drawing in `ui/tabs.rs`, a device by `draw_device`. A device line is the name and the address
+  are drawn by the shared item drawing in `ui/row.rs`, a device by `draw_device`. A device line is the name and the address
   in parentheses in the classic layout; in the rail, a glyph, the name (padded to 24) and the
   address.
 - `state/tab_spec.rs`: the tab's row says it is searchable, that it is read every 2 seconds while it is
@@ -785,7 +785,7 @@ and `Op::SetBluetooth(false)`; the worker runs `bluetoothctl power off`
   `connected_devices_come_first_then_by_name`, `enter_connects_or_disconnects` (`app/bluetooth/tests.rs`)
   and `a_malformed_mac_runs_nothing` (`alpheus-common`, `bluetooth.rs`): the order, the two exact
   lines, and no run on a malformed address.
-  `network_bluetooth_power_tabs` (`ui/tests.rs`) checks that the heading, a device and the button
+  `network_bluetooth_power_tabs` (`ui/tests/render.rs`) checks that the heading, a device and the button
   are drawn.
 - `optimistic_toggle`, `stale_read_ignored_during_a_toggle`, `two_toggles_wait_for_both_responses`
   (`app/tests.rs`): the switch rule, tested on the Wi-Fi switch, the same code.
@@ -915,7 +915,7 @@ Two small files, the tab's row in `state/tab_spec.rs`, and `SessionCommands` in 
   Cancel, it sends nothing). The question is drawn by `ui/overlays.rs`.
 - `ui/power/mod.rs`: `hints` only (the one key named on the shortcut bar, or the keycaps row in the
   rail). The rows are not here: Home and Power list one row per item with a blank row between
-  them, and that one arm is in `ui/tabs.rs` (`Tab::Home | Tab::Power`).
+  them, and that one arm is in `ui/row.rs` (`Tab::Home | Tab::Power`).
 - `state/tab_spec.rs`: the tab's row says it is not searchable, that it is never read (no domain, no
   period), and that its label column is 20 cells wide.
 
@@ -946,7 +946,7 @@ Two small files, the tab's row in `state/tab_spec.rs`, and `SessionCommands` in 
   not even after a minute.
 - `only_reboot_and_power_off_ask` and `configured_commands_run_as_given` (`alpheus-common`,
   `backends/power.rs`): the two actions that ask, and the commands that run.
-- `power_buttons_with_glyphs` (`ui/tests.rs`): each button has its glyph, and the focused one is
+- `power_buttons_with_glyphs` (`ui/tests/render.rs`): each button has its glyph, and the focused one is
   filled with the tab's red.
 - `the_power_tab_at_80_by_24_matches_its_snapshot` (`ui/power/tests.rs`, its snapshot in
   `ui/power/snapshots/`): the whole 80 by 24 screen.
@@ -1058,8 +1058,8 @@ Two files and the tab's row in `state/tab_spec.rs`.
   profile), `App::toggle` (the three or four switches), `Command::SetProfile`. Their data is in `App::data` (volume, brightness, Wi-Fi, Bluetooth, Dnd,
   Keep awake, profiles, and the two lists).
 - `ui/home/mod.rs`: the dashboard (`render`, and one function per card, tile and list), the clock
-  (`LocalTime`, passed in by `ui::render_at` so a test can draw at any time) and the shortcut hints.
-  The rows used without the rail or below 64 by 20 are the shared arm `Tab::Home | Tab::Power` of `ui/tabs.rs`, which
+  (`LocalTime`, passed in by `ui::render::render_at` so a test can draw at any time) and the shortcut hints.
+  The rows used without the rail or below 64 by 20 are the shared arm `Tab::Home | Tab::Power` of `ui/row.rs`, which
   stays there because Power draws its rows with the same code (see the Power section); the items are
   drawn by the shared item drawing in the same file.
 - `state/tab_spec.rs`: the tab's row says it is not searchable, that it is read while it is shown (each domain
@@ -1200,7 +1200,7 @@ The tab sends the daemon's socket verbs through the worker (`Op::TryDisplays`, `
   the countdown (`displays_tick`), Keep and Cancel (`keep_answer`).
 - `ui/displays/mod.rs`: `rows`, `hints`, the map (`map_canvas`), `draw_profiles`, `draw_output` and the
   three boxes (`keep`, `panel`, `save`), which `ui/overlays.rs` calls. The item rows are drawn by the
-  shared item drawing in `ui/tabs.rs`.
+  shared item drawing in `ui/row.rs`.
 - `state/tab_spec.rs`: the tab's row says it is not searchable, that it is read every 2 seconds while
   shown, from `Domain::Displays`, and that its label column is 20 cells wide.
 
@@ -1230,7 +1230,7 @@ The tab sends the daemon's socket verbs through the worker (`Op::TryDisplays`, `
 - `an_output_row_gives_up_its_scale_then_its_connector_as_the_placement_needs_room`,
   `a_reference_screen_that_is_not_connected_shows_the_brand_from_its_description` and
   `the_displays_tab_at_80_by_24_matches_its_snapshot` (`ui/displays/tests.rs`, its snapshot in
-  `ui/displays/snapshots/`); the rest of the tab's drawing in `ui/tests.rs` (`displays_tab_rendering`,
+  `ui/displays/snapshots/`); the rest of the tab's drawing in `ui/tests/render.rs` (`displays_tab_rendering`,
   `displays_fit_an_87_by_26_window`, `displays_snapshots`).
 
 ### What it costs
