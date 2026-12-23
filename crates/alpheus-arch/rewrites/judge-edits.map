@@ -68,3 +68,6 @@ if !(name.starts_with("features/portal/") || name == "alpheus-config/config/netw
 if !name.starts_with("features/auto/") && name != "alpheus-sources-dbus/dbus/uplink/mod.rs" { => if !(name.starts_with("features/auto/") || name.starts_with("alpheus-shield/auto/") || name == "alpheus-sources-dbus/dbus/uplink/mod.rs") {
 # Bluetooth's plain calls went down to alpheus-sources; the interface of a method, which names the D-Bus crate's constants, is a function of alpheus-sources-dbus.
 ActMethod::ALL.iter().map(|m| m.interface()).collect(); => ActMethod::ALL.iter().map(|m| interface(*m)).collect();
+# quick, before its crate: two tests of the Shield row name vocab's Shield view and USB device, not the shield feature's re-exports.
+crate::features::shield::ShieldView => alpheus_vocab::vocab::ShieldView
+crate::features::shield::usb::UsbDevice => alpheus_vocab::vocab::UsbDevice

@@ -22,3 +22,5 @@ crate::features::failed::incoming => crate::failed::incoming
 "features/shield/run/mod.rs" => "alpheus-shield/shield/run/mod.rs"
 "features/shield/usb/mod.rs" => "alpheus-shield/shield/usb/mod.rs"
 crate::features::shield::usb => crate::shield::usb
+# quick, before its crate: its pure tests name the plain Bluetooth calls of alpheus-sources.
+crate::sources::dbus::bt_act:: => alpheus_sources::bt_act::
