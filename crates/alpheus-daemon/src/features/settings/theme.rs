@@ -3,11 +3,11 @@
 //! asked for, as the launcher's file is, never on a period; the saved values lie over it as the
 //! resolver lays them (`ThemeSaved::lay_over`).
 
-use super::SettingsApp;
-use super::file::inline;
+use super::file::{Saved, inline};
 use alpheus_common::settings::keys::{File, KEYS, Key};
 use alpheus_common::theme::settings::{ThemeSettings, ThemeSource, apply_key, load_settings, load_settings_over};
 use alpheus_common::wire::settings::{Origin, Row};
+use std::path::Path;
 use toml::Value;
 
 /// `key`'s name in theme.toml and in the settings file's `[theme]` table.
@@ -44,14 +44,14 @@ fn value_of(s: &ThemeSettings, key: &Key) -> Option<Value> {
 
 /// One row per theme key: the value in effect, where it comes from, and what theme.toml says under
 /// a saved value.
-pub(super) fn rows(s: &SettingsApp) -> Vec<Row> {
-    let (effective, _) = load_settings_over(&s.config_dir, &s.saved.theme);
-    let (file, _) = load_settings(&s.config_dir);
+pub(super) fn rows(saved: &Saved, config_dir: &Path) -> Vec<Row> {
+    let (effective, _) = load_settings_over(config_dir, &saved.theme);
+    let (file, _) = load_settings(config_dir);
     let default = ThemeSettings::default();
     KEYS.iter()
         .filter(|k| k.file == File::Theme)
         .filter_map(|key| {
-            let saved = s.saved.get(key);
+            let saved = saved.get(key);
             // A saved value the checks refuse is stale: shown as saved, with their words.
             let stale = saved.and_then(|v| refusal(key, v));
             let shown = match (&stale, saved) {

@@ -2,19 +2,19 @@
 //! and listed with the value an open would read. launcher.toml is read when a launcher key is
 //! checked or the listing is asked for, as an open reads it, never on a period.
 
-use super::SettingsApp;
-use super::file::inline;
+use super::file::{Saved, inline};
 use alpheus_common::settings::keys::{File, KEYS, Key};
 use alpheus_common::wire::settings::{Origin, Row};
 use alpheus_config::launcher::{LauncherConfig, SkinTone, config_path};
+use std::path::Path;
 use toml::Value;
 
 /// The words of the launcher's check when `value` for `key` would not pass over what is saved and
-/// launcher.toml; nothing to say when it passes.
-pub(super) fn refusal(s: &SettingsApp, key: &'static Key, value: &Value) -> Option<String> {
-    let mut trial = s.saved.clone();
+/// the launcher.toml of `config_dir`; nothing to say when it passes.
+pub(super) fn refusal(saved: &Saved, config_dir: &Path, key: &'static Key, value: &Value) -> Option<String> {
+    let mut trial = saved.clone();
     trial.set(key, value.clone());
-    let (_, _, stale) = LauncherConfig::load_over(&config_path(&s.config_dir), &trial.launcher);
+    let (_, _, stale) = LauncherConfig::load_over(&config_path(config_dir), &trial.launcher);
     stale.into_iter().find(|x| x.key == key.path).map(|x| x.words)
 }
 
@@ -47,16 +47,16 @@ fn skin_tone_word(t: SkinTone) -> &'static str {
 
 /// One row per launcher key: what an open would read, where it comes from, and what launcher.toml
 /// says under a saved value.
-pub(super) fn rows(s: &SettingsApp) -> Vec<Row> {
-    let path = config_path(&s.config_dir);
-    let (effective, _, stale) = LauncherConfig::load_over(&path, &s.saved.launcher);
+pub(super) fn rows(saved: &Saved, config_dir: &Path) -> Vec<Row> {
+    let path = config_path(config_dir);
+    let (effective, _, stale) = LauncherConfig::load_over(&path, &saved.launcher);
     let (file, _) = LauncherConfig::load(&path);
     let default = LauncherConfig::default();
     KEYS.iter()
         .filter(|k| k.file == File::Launcher)
         .filter_map(|key| {
             let stale = stale.iter().find(|x| x.key == key.path);
-            let saved = s.saved.get(key);
+            let saved = saved.get(key);
             let shown = match (stale, saved) {
                 (Some(_), Some(v)) => v.clone(),
                 _ => value_of(&effective, key.path)?,

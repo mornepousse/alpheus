@@ -99,7 +99,7 @@ fn candidate(
     let value = table.remove("v").ok_or("not a TOML value")?;
     // The launcher's and the theme's keys are checked by their own files' checks: no bar change.
     let refused = match key.file {
-        File::Launcher => Some(launcher::refusal(s, key, &value)),
+        File::Launcher => Some(launcher::refusal(&s.saved, &s.config_dir, key, &value)),
         File::Theme => Some(theme::refusal(key, &value)),
         File::Bar => None,
     };
@@ -211,8 +211,8 @@ pub(crate) fn body_of(s: &SettingsApp, config: &BarConfig) -> SettingsBody {
             let note = stale.map(|x| x.words.chars().map(|c| if c.is_control() { ' ' } else { c }).collect());
             Some(Row { key, origin, value, file_value, note })
         })
-        .chain(launcher::rows(s))
-        .chain(theme::rows(s))
+        .chain(launcher::rows(&s.saved, &s.config_dir))
+        .chain(theme::rows(&s.saved, &s.config_dir))
         .collect();
     SettingsBody { rows, shield: config.shield.configured() }
 }
