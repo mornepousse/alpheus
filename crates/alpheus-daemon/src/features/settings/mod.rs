@@ -23,19 +23,16 @@ use std::path::{Path, PathBuf};
 
 pub mod app;
 pub mod apply;
-pub mod class;
 pub mod clock_tick;
-pub mod file;
-mod launcher;
-pub mod overlay;
+mod model;
 #[cfg(test)]
 mod tests;
-mod theme;
 
 pub use alpheus_config::config::Stale;
 pub(crate) use app::request as settings_request;
-pub use file::{ReadFile, Saved, parse, print, read, write};
-pub use overlay::overlay;
+use model::file::{ReadFile, Saved, read};
+use model::overlay::overlay;
+use model::{class, file, launcher, theme};
 
 /// How a change reached what is running.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -17,7 +17,7 @@ fn name_of(key: &Key) -> &str {
 
 /// The words of theme.toml's check when `value` for `key` would not pass; nothing to say when it
 /// passes. The checks warn instead of refusing (a bad value falls back); here a warning refuses.
-pub(super) fn refusal(key: &Key, value: &Value) -> Option<String> {
+pub fn refusal(key: &Key, value: &Value) -> Option<String> {
     let mut warnings = Vec::new();
     apply_key(&mut ThemeSettings::default(), &mut warnings, name_of(key), value);
     (!warnings.is_empty()).then(|| warnings.join("; "))
@@ -44,7 +44,7 @@ fn value_of(s: &ThemeSettings, key: &Key) -> Option<Value> {
 
 /// One row per theme key: the value in effect, where it comes from, and what theme.toml says under
 /// a saved value.
-pub(super) fn rows(saved: &Saved, config_dir: &Path) -> Vec<Row> {
+pub fn rows(saved: &Saved, config_dir: &Path) -> Vec<Row> {
     let (effective, _) = load_settings_over(config_dir, &saved.theme);
     let (file, _) = load_settings(config_dir);
     let default = ThemeSettings::default();

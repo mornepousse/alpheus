@@ -11,7 +11,7 @@ use toml::Value;
 
 /// The words of the launcher's check when `value` for `key` would not pass over what is saved and
 /// the launcher.toml of `config_dir`; nothing to say when it passes.
-pub(super) fn refusal(saved: &Saved, config_dir: &Path, key: &'static Key, value: &Value) -> Option<String> {
+pub fn refusal(saved: &Saved, config_dir: &Path, key: &'static Key, value: &Value) -> Option<String> {
     let mut trial = saved.clone();
     trial.set(key, value.clone());
     let (_, _, stale) = LauncherConfig::load_over(&config_path(config_dir), &trial.launcher);
@@ -47,7 +47,7 @@ fn skin_tone_word(t: SkinTone) -> &'static str {
 
 /// One row per launcher key: what an open would read, where it comes from, and what launcher.toml
 /// says under a saved value.
-pub(super) fn rows(saved: &Saved, config_dir: &Path) -> Vec<Row> {
+pub fn rows(saved: &Saved, config_dir: &Path) -> Vec<Row> {
     let path = config_path(config_dir);
     let (effective, _, stale) = LauncherConfig::load_over(&path, &saved.launcher);
     let (file, _) = LauncherConfig::load(&path);

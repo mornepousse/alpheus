@@ -168,7 +168,7 @@ fn key_text(name: &str) -> String {
 }
 
 /// A value on one line, a table as an inline table.
-pub(super) fn inline(value: &Value) -> String {
+pub fn inline(value: &Value) -> String {
     match value {
         Value::Table(t) => {
             let items: Vec<String> = t.iter().map(|(k, v)| format!("{} = {}", key_text(k), inline(v))).collect();
