@@ -86,7 +86,7 @@ The counts come from two places, joined in one total.
 
 **The path of one change.** The D-Bus thread reads the system count and mails `Msg::Units`, then
 `Msg::UnitsRead`. `on_bar_message` (`startup/route/mod.rs`) gives the message to the hooks, then calls
-`failed_units_read`, which reads the user count again; the answer comes back to `failed_user`, which
+`failed_after_bar` (`startup/route/outs.rs`), which reads the user count again; the answer comes back to `failed_user`, which
 tells the hooks, applies `Msg::UserUnits` to the bar and calls `failed_deliver(false)`, which asks `Notice::deliver` and posts the bubble it answers (`startup/route/outs.rs`).
 
 The tests are next to the files: `features/failed/tests.rs` (the model), `crates/alpheus-session-bus/src/session_bus/user_units/tests.rs` (the user

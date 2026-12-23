@@ -122,7 +122,7 @@ Files in `crates/alpheus-daemon/src/features/shield/`, and the parts of other fi
   `Mail::Shield`, and a worker that panics still reports.
 - `app.rs`: the wiring on the daemon's state. `ShieldApp` (the model, the configuration, the timer, who
   waits for the read, and the ids and names of the last listing answered, at most 32) and the methods
-  of `App` that carry out what the model answers; `shield_devices_verb` answers the control center's two
+  of `App` that carry out what the model answers; `ShieldApp::verb` (`app/leaf.rs`) answers the control center's two
   verbs. `mod.rs` holds their pure rules: `plan_devices`, `devices_body`, `allow_known`, `plan_allow_id`.
 - Elsewhere: `watch/mod.rs` arms the flag's directory in the theme watch's inotify instance;
   `crates/alpheus-quick/src/model/shield/mod.rs` is the row and the detail; `startup::resolve_shield` turns a partial table, or a flag whose directory or its

@@ -279,7 +279,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   `a_locked_session_is_never_warned_or_powered_off_until_it_unlocks`,
   `the_lock_is_looked_at_only_when_a_step_is_due_or_a_warning_is_in_force`, `only_a_non_zero_exit_is_a_failed_power_off`, `a_power_off_still_running_is_released_never_killed_when_dropped`, `a_lock_inside_the_warning_minute_gives_a_fresh_minute_at_the_unlock`,
   `the_power_off_runs_the_configured_command_and_logs_no_command` (`app/tests.rs`),
-  `the_failure_notice_is_critical_and_says_the_shutdown_failed` (`shutdown/tests.rs`); the lookup's own
+  `power_off_failure_notice_words` (`shutdown/tests.rs`); the lookup's own
   (`lockscreen/tests.rs`: the names, the owner, numeric folders only, an unreadable `/proc` reads as
   not locked); and, headless, `shutdown_warns_then_runs_poweroff`,
   `a_shutdown_due_while_locked_waits_for_the_unlock_then_warns` (its locker is an entry of a fake

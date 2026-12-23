@@ -249,7 +249,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   `a_full_pad_refuses_a_continued_box_whole`, `a_full_pad_refuses_a_box_made_at_the_cap_whole`. In
   `view/tests.rs`: `each_mark_styles_its_line`, `a_wrapped_marked_line_styles_every_row`,
   `selection_and_caret_are_drawn_over_a_mark`, `a_read_only_pad_still_draws_its_marks` and
-  `the_help_row_names_the_tick_and_fills_its_width`. `a_notes_click_starts_the_save_clock`
+  `the_help_row_names_the_tabs_and_the_tick_and_fits_its_width`. `a_notes_click_starts_the_save_clock`
   (`tests/guardrails_notes.rs`) reads the source: a click that ticks a box stamps the save clock before
   it syncs the timer.
 - `the_notes_glue_has_no_panicking_path` and `the_notes_glue_never_logs_the_text`: the glue does not

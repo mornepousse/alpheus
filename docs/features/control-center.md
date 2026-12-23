@@ -944,8 +944,8 @@ Two small files, the tab's row in `app/tab.rs`, and `SessionCommands` in alpheus
   does nothing; a click on Cancel has no test.
 - `tick_reads_nothing_on_power` and `changing_tab` (`app/tests.rs`): nothing is read on this tab,
   not even after a minute.
-- `confirmation_for_logout_reboot_and_poweroff` and `exact_commands` (`alpheus-common`,
-  `backends/power.rs`): the three actions that ask, and the exact commands.
+- `only_reboot_and_power_off_ask` and `configured_commands_run_as_given` (`alpheus-common`,
+  `backends/power.rs`): the two actions that ask, and the commands that run.
 - `power_buttons_with_glyphs` (`ui/tests.rs`): each button has its glyph, and the focused one is
   filled with the tab's red.
 - `the_power_tab_at_80_by_24_matches_its_snapshot` (`ui/power/tests.rs`, its snapshot in
@@ -1337,7 +1337,7 @@ roles and the styles are described in [the `theme.toml` reference](../configurat
   `enter_on_a_setting_row_also_applies_a_theme_the_cursor_moved_to` and
   `a_failed_write_is_one_status_line_and_changes_nothing_else`: exactly what Enter writes.
 - `the_wallpaper_is_read_once_per_mode_not_per_move`: the wallpaper's files are not read on each move.
-- `the_style_row_is_drawn_under_the_colours_with_six_values_and_regions`,
+- `the_style_rows_list_every_style_once_by_family`,
   `the_module_colours_row_is_drawn_with_its_four_values_and_regions` and
   `short_terminals_scroll_the_list_and_never_expose_a_hidden_hit` (`ui/appearance/tests.rs`): the rows,
   their regions, and no clickable region outside what is drawn.

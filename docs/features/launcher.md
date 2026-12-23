@@ -412,7 +412,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   `the_launcher_files_log_fixed_words` and `the_query_history_logs_a_fixed_word`: no path, name, query,
   file text or thumbnail name in a log line. `the_query_history_is_written_only_by_queries_rs` pins
   the file's one writer and that the key at 0 opens nothing.
-- `the_draw_syncs_the_preview_before_it_renders`, `the_draw_is_not_skipped_while_a_thumbnail_shows` and
+- `the_draw_syncs_the_preview_before_it_renders`, `the_draw_is_skipped_only_when_the_rows_and_the_thumbnail_are_unchanged` and
   `the_preview_loader_starts_only_behind_its_running_flag`: Quick Look is loaded off the loop, one
   loader at a time.
 - `the_launcher_socket_is_bound_only_in_socket_rs`: the socket is bound in exactly one place, and its

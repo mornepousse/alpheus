@@ -193,7 +193,7 @@ on or off changed, repaints the quick panel's row and moves the timer. A state r
   list).
 - `every_dnd_change_goes_through_dnd_apply`, `the_dnd_tick_fires_before_checking` and
   `the_clock_rechecks_a_timed_dnd`: one path for the flag, a timer's callback clears its own record before
-  anything arms it again, and the clock's tick calls `dnd_check_clock`.
+  anything arms it again, and the clock's tick calls `DndApp::check_clock`.
 - `the_osd_and_the_bubbles_are_created_on_the_overlay_layer`: the bubbles' surface is on `Overlay`.
 - `the_panel_marks_read_only_after_it_opened`: the panel marks the history read only once its popup opened
   (a refused open leaves the count on the bell).

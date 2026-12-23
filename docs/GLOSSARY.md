@@ -71,8 +71,9 @@ which refuses the call that would block the event loop.
 
 ### Facade
 
-A synchronous wrapper (`popup_open_now`) that lets a caller not yet converted to a leaf ask the host and
-get the result at once. Marked `// facade:` and counted; it goes when its feature converts.
+A synchronous wrapper that lets a caller ask the host and get the result at once. One is left,
+`ask_open_now` (`shell/popup/applier.rs`), marked `// facade:`: the overlays' owners open their
+surface on its answer.
 
 ### Feed
 
