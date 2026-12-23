@@ -1,8 +1,9 @@
 //! The shape a tidied crate keeps: the owner's rules of 2026-12-23, held for every crate of `TIDY`
-//! and for no other. Constants come first in a file and its types before its first function, a
-//! module that is one file and its tests is a file and not a folder, and the files sit in folders
-//! named by role: a role folder's `mod.rs` is a list of modules, and so is the `mod.rs` of its
-//! `tests/` folder, which holds the folder's tests. See docs/STYLE.md ("A tidied crate").
+//! and for no other. Constants come first in a file and its types before its first function, a file
+//! holds one public type, a module that is one file and its tests is a file and not a folder, and
+//! the files sit in folders named by role: a role folder's `mod.rs` is a list of modules, and so is
+//! the `mod.rs` of its `tests/` folder, which holds the folder's tests. See docs/STYLE.md ("A tidied
+//! crate").
 //!
 //! The readings are by line: an item is a line of a file's top level that starts at the margin, so
 //! an item a macro writes, or one indented at the top level, is not seen.
@@ -124,6 +125,13 @@ fn late_types(src: &str) -> Vec<(String, usize)> {
     late
 }
 
+/// The module-level types a production source declares `pub`, by name. A restricted visibility
+/// (`pub(crate)`, `pub(super)`, `pub(in ..)`) is not public here, nor is a private type: a helper
+/// that serves its file may stay in it.
+fn public_types(src: &str) -> Vec<String> {
+    top_level(src).iter().filter(|(_, text)| text.starts_with("pub ")).filter_map(|(_, text)| type_of(text)).collect()
+}
+
 /// What a module file holds besides its doc, its attributes and its `mod` and `use` lines, as (the
 /// line's first words, line): a list of modules holds none. A module written inline is not a line
 /// of the list.
@@ -229,6 +237,28 @@ fn types_come_before_functions() {
                 faults.push(format!(
                     "{}:{line}: `{name}` comes after the first `fn`: in a tidied crate a file's types are above its functions; cut the file, or move the helper type to the top",
                     rel(&root, file)
+                ));
+            }
+        }
+    }
+    assert!(seen >= 30, "the production files were read: {seen}");
+    assert!(faults.is_empty(), "{}", faults.join("\n"));
+}
+
+#[test]
+fn a_file_holds_one_public_type() {
+    let root = root();
+    let (mut faults, mut seen) = (Vec::new(), 0);
+    for (_, src) in tidied(&root) {
+        for file in rust_files(&src).iter().filter(|f| !is_test_file(&rel(&src, f))) {
+            seen += 1;
+            let types = public_types(&read(file));
+            if types.len() > 1 {
+                faults.push(format!(
+                    "{} declares {} public types ({}): in a tidied crate a file holds one; give each public type its own file, named after it",
+                    rel(&root, file),
+                    types.len(),
+                    types.iter().map(|t| format!("`{t}`")).collect::<Vec<_>>().join(", ")
                 ));
             }
         }
@@ -358,6 +388,39 @@ fn the_types_reading_bites() {
         "a string, a comment, a name"
     );
     assert!(late("fn f() {}\nconst A: u8 = 1;\nuse a::b;\nmod m;\n").is_empty(), "no type at all");
+}
+
+#[test]
+fn the_public_types_reading_bites() {
+    assert_eq!(public_types("/// Doc.\n#[derive(Debug)]\npub enum A {\n    X,\n}\n\npub struct B(u8);\nimpl B {}\n"), ["A", "B"]);
+    assert_eq!(
+        public_types("pub type A<'a> = &'a u8;\npub trait T {\n    fn f(&self);\n}\npub unsafe trait U {}\npub union V {\n    a: u8,\n}\n"),
+        ["A", "T", "U", "V"]
+    );
+    assert_eq!(
+        public_types("pub struct Kept;\npub(crate) struct C;\npub(super) enum S {}\npub(in crate::paint) type P = u8;\nstruct Private;\n"),
+        ["Kept"],
+        "a restricted or private helper"
+    );
+    assert_eq!(
+        public_types("pub struct A;\nimpl A {\n    pub const N: u8 = 1;\n}\npub fn f() {\n    pub struct Local;\n}\n"),
+        ["A"],
+        "inside a block"
+    );
+    assert_eq!(
+        public_types("pub struct A;\n#[cfg(test)]\npub struct Fake;\n#[cfg(test)]\nmod tests {\n    pub struct T;\n}\n"),
+        ["A"],
+        "test code"
+    );
+    assert_eq!(
+        public_types("pub struct A;\n// pub struct Gone;\npub fn types() {\n    let s = \"\npub enum X {}\n\";\n}\n"),
+        ["A"],
+        "a comment, a string"
+    );
+    assert!(
+        public_types("pub fn f() {}\npub const A: u8 = 1;\npub mod m;\npub use a::B;\npub static S: u8 = 2;\n").is_empty(),
+        "no type at all"
+    );
 }
 
 #[test]
