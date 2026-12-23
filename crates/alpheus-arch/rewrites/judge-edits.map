@@ -42,3 +42,11 @@ assert_listed( QUICK_MODEL_FILES, "features/quick", &[ => let follow = "the wiri
 features/tools features/battery features/wifi" => features/tools features/battery"
 # The no-panic guard reads the two new files of features/quick as well.
 "features/quick/app/out.rs", "features/quick/spawn.rs", => "features/quick/app/out.rs", "features/quick/app/center.rs", "features/quick/dnd_read.rs", "features/quick/spawn.rs",
+# alpheus-timer: the shutdown guard reads the glue in the daemon and the steps and the lock screen's lookup in the crate, through `text_of`.
+let read = |f: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("src/features/timer/{f}"))).unwrap(); let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/state.rs") + &read("steps.rs"))); => let read = |f: &str| text_of(f); let app = production_code_without_comments( &(read("features/timer/app/mod.rs") + &read("features/timer/app/state.rs") + &read("alpheus-timer/model/steps.rs")), );
+production_code_without_comments( &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/timer/lockscreen/mod.rs")).unwrap(), ); => production_code_without_comments(&text_of("alpheus-timer/model/lockscreen/mod.rs"));
+# The no-panic guard reads the timer's new mod.rs in the daemon (the glue's lines) beside the model that moved.
+"alpheus-timer/model/mod.rs", "features/timer/app/mod.rs", => "alpheus-timer/model/mod.rs", "features/timer/mod.rs", "features/timer/app/mod.rs",
+# The steps the glue calls are `pub` in alpheus-timer: a crate's boundary has no `pub(crate)` across it.
+function_body(&app, "pub(crate) fn shutdown_step(") => function_body(&app, "pub fn shutdown_step(")
+function_body(&app, "pub(crate) fn spawn_poweroff(") => function_body(&app, "pub fn spawn_poweroff(")

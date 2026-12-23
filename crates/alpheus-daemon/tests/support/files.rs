@@ -46,6 +46,7 @@ pub const MOVED: &[&str] = &[
     "alpheus-displays",
     "alpheus-popups",
     "alpheus-status",
+    "alpheus-timer",
 ];
 
 /// Every `.rs` file of the daemon's `src/`, then every one of each `MOVED` crate's `src/`, with its

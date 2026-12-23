@@ -3020,8 +3020,10 @@ fn the_timer_is_wired_through_one_path() {
 /// `shutdown_step` yields after a warning; and the state is written whenever it changes.
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
-    let read = |f: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("src/features/timer/{f}"))).unwrap();
-    let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/state.rs") + &read("steps.rs")));
+    let read = |f: &str| text_of(f);
+    let app = production_code_without_comments(
+        &(read("features/timer/app/mod.rs") + &read("features/timer/app/state.rs") + &read("alpheus-timer/model/steps.rs")),
+    );
     let tick = function_body(&app, "fn shutdown_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("shutdown_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3036,7 +3038,7 @@ fn the_shutdown_is_wired_through_one_path() {
     let warn = check.find("Some(ShutdownStep::Warn").expect("the warning's arm");
     assert!(warn < arm && arm < power, "the power off is spawned in its own arm, after the warning's: {check}");
     assert_eq!(app.matches("spawn_poweroff(app.").count(), 1, "one place powers off");
-    let step = function_body(&app, "pub(crate) fn shutdown_step(");
+    let step = function_body(&app, "pub fn shutdown_step(");
     assert!(step.contains("warned_at(now)"), "a warning moves the end a minute away at least: {step}");
     let do_ = function_body(&app, "pub(crate) fn shutdown_do(");
     assert!(do_.contains("self.timer.save()"), "a change is saved: {do_}");
@@ -3083,16 +3085,14 @@ fn the_shutdown_is_wired_through_one_path() {
     assert!(failed.contains("bus.post(shutdown::failure(), Posting::exempt("), "the failure ignores the rules: {failed}");
     // The power off command never dies with the daemon: started free (no signal when its launcher
     // ends), and let run on when its owner is dropped.
-    let spawn = function_body(&app, "pub(crate) fn spawn_poweroff(");
+    let spawn = function_body(&app, "pub fn spawn_poweroff(");
     assert!(spawn.contains("spawn_watched_free("), "the power off is started free: {spawn}");
     let drop_run = function_body(&app, "fn drop(&mut self)");
     assert!(drop_run.contains(".release()") && !drop_run.contains("kill"), "dropped, it is released: {drop_run}");
     let watch = function_body(&app, "fn shutdown_watch(");
     assert!(watch.contains("Interest::READ") && !watch.contains(".wait_exit("), "a pidfd on the loop, never a wait: {watch}");
     // What the lookup reads is a process's name, the user's business: it logs nothing.
-    let lock = production_code_without_comments(
-        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/timer/lockscreen/mod.rs")).unwrap(),
-    );
+    let lock = production_code_without_comments(&text_of("alpheus-timer/model/lockscreen/mod.rs"));
     for p in ["log(", "log::write", "println!", "dbg!"] {
         assert!(!lock.contains(p), "{p} in the lock lookup: it logs nothing");
     }
@@ -3198,13 +3198,14 @@ fn the_timer_has_no_panicking_path() {
         "features/timer",
         &[],
         [
+            "alpheus-timer/model/mod.rs",
             "features/timer/mod.rs",
             "features/timer/app/mod.rs",
             "features/timer/app/state.rs",
-            "features/timer/steps.rs",
-            "features/timer/popup/mod.rs",
-            "features/timer/shutdown/mod.rs",
-            "features/timer/lockscreen/mod.rs",
+            "alpheus-timer/model/steps.rs",
+            "alpheus-timer/model/popup/mod.rs",
+            "alpheus-timer/model/shutdown/mod.rs",
+            "alpheus-timer/model/lockscreen/mod.rs",
         ],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;

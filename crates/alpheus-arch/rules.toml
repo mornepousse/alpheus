@@ -110,11 +110,8 @@ text = "Clock skew: timed DND and focus timer are re-checked by wall clock (core
 pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_clock_rechecks_a_timed_dnd",
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_dnd_tick_fires_before_checking",
+    "test:crates/alpheus-daemon/src/startup/tests.rs::a_compositor_event_or_a_resources_tick_resets_the_clock",
 ]
-missing = ["a_compositor_message_also_applies_the_clock"]
-until = "C"
-moves = "D"
-why = "the clock pass lives on App until the root's passes are cut"
 
 [[rule]]
 id = "R-14"

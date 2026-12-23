@@ -55,6 +55,9 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
   camera's watch (`privacy/`), the on-screen display's pill (`osd/`). It links no bus crate:
   the players' wire state is `alpheus-sources`'s. In both families a module never names the module
   beside it (`alpheus-arch`, `family.rs`).
+- `crates/alpheus-timer`: the focus timer's pure half (wave D): the model, its steps, the popup, the
+  shutdown countdown and the lock screen's lookup, under `model/`. The glue stays in the daemon's
+  `features/timer/app/`.
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.
 - `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): layer-shell through

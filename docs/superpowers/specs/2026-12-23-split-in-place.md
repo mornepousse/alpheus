@@ -136,7 +136,7 @@ cut is listed in §a.3.
 | L5 | `alpheus-status` | the pure halves of `features/battery/` (the alert), `media/` (players, popup), `privacy/` (indicators, the camera's watch), `osd/` (the pill): one top-level module per leaf. **Replaces `alpheus-battery`, `-media`, `-privacy` and `-osd`** (the orchestrator's decision at wave C: each pure half is 1 to 4 files, under the floor of 5 files that `daemon_files` asks of a moved crate, and the research note counts families, not features); `alpheus-arch`'s `family.rs` forbids a module to name its sibling, so a leaf still cannot reach a leaf. The battery's panel stays in the daemon (it names quick) | ~3.9 k with tests | session-bus (media's players, the alert's clamp), sources, compositor, bar, surface, vocab, config, base, common |
 | L5 | `alpheus-notify` | `features/notify/`, `dnd/`, `portal/`, `failed/`, `config_errors/` (kept as one family) | 4.5 k | session-bus, vocab, config |
 | L5 | `alpheus-shield` | `features/shield/`, `auto/` (the pure machines; gamma file stays in the root) | 3.4 k | vocab, config |
-| L5 | `alpheus-timer` | `features/timer/` | 2.4 k | vocab, config |
+| L5 | `alpheus-timer` | the pure half of `features/timer/` as one module `model` (the model, `steps.rs`, `popup/`, `shutdown/`, `lockscreen/`: five files, the floor of `daemon_files`); the glue `app/` stays in the daemon. Made at wave D | 2.4 k with tests | bar, base, common, config, sources (the clamp's `action`), surface, vocab; no bus crate |
 | L5 | `alpheus-popups` | the pure halves of `features/calendar/`, `resources/`, `power/`: one top-level module per leaf, under the same `family.rs` rule as `alpheus-status` | 2.3 k | bar (with `session`, moved there at wave C), surface, sources, config, base, common |
 | L5 | `alpheus-displays` | `features/displays/` (model, control; the wlr file stays in the root as it is) | 1.9 k | vocab |
 | L5 | `alpheus-wallpaper` | `features/wallpaper/` (picker, decode, job) | 1.5 k | launcher-kit |
@@ -144,8 +144,8 @@ cut is listed in §a.3.
 | L5 | `alpheus-captures` | `features/captures/` | 4.2 k | vocab |
 | L5 | `alpheus-voice` | `features/voice/` | 3.6 k | vocab |
 | L5 | `alpheus-notes` | `features/notes/` | 3.6 k | launcher-kit |
-| L5 | `alpheus-tray` | `features/tray/` | 0.5 k | session-bus |
-| L5 | `alpheus-hooks` | `features/hooks/` | 0.9 k | vocab |
+| L5 | `alpheus-tray` | `features/tray/`. **Stays in the daemon** (the orchestrator's decision at wave D: too small for a crate; debt) | 0.5 k | session-bus |
+| L5 | `alpheus-hooks` | `features/hooks/`. **Stays in the daemon** (the orchestrator's decision at wave D: too small for a crate; debt) | 0.9 k | vocab |
 | L5 | `alpheus-quick` | `features/quick/` and `wifi/` (they import each other 12 and 14 times: one crate) | 7.1 k | vocab, config |
 | L5 | `alpheus-launcher` | `features/launcher/` modes | ~10 k | launcher-kit, config |
 | L5 | `alpheus-launcher-files` | the recent-files mode: split only when it brings a dependency the rest lacks | ~1.5 k | launcher-kit |

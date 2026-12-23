@@ -23,7 +23,7 @@ pub const TOUCHES_BY_FEATURE: &[(&str, usize, usize)] = &[
     ("settings", 2, 1),
     ("shield", 0, 0),
     ("timer", 1, 0),
-    ("tools", 13, 5),
+    ("tools", 13, 2),
     ("wallpaper", 2, 0),
 ];
 

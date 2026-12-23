@@ -5,3 +5,8 @@
 "features/wifi/rows.rs" => "features/quick/wifi/rows.rs"
 "features/battery/panel/mod.rs" => "features/quick/battery/mod.rs"
 "features/wifi" => "features/quick/wifi"
+"features/timer/lockscreen/mod.rs" => "alpheus-timer/model/lockscreen/mod.rs"
+"features/timer/mod.rs" => "alpheus-timer/model/mod.rs"
+"features/timer/popup/mod.rs" => "alpheus-timer/model/popup/mod.rs"
+"features/timer/shutdown/mod.rs" => "alpheus-timer/model/shutdown/mod.rs"
+"features/timer/steps.rs" => "alpheus-timer/model/steps.rs"
