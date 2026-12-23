@@ -6,8 +6,8 @@
 //! See: docs/features/shield.md, docs/decisions.md ("Shield commands and reads run on a short-lived
 //!   thread")
 
-use crate::features::shield::usb::parse_blocked;
-use crate::features::shield::{Job, RunOutcome, ShieldMail};
+use super::usb::parse_blocked;
+use super::{Job, RunOutcome, ShieldMail};
 use alpheus_common::exec::{CaptureEnd, CaptureLimits, ExecError, Executor};
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};

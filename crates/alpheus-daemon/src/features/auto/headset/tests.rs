@@ -1,5 +1,6 @@
 use super::*;
-use crate::features::media::{Status, Value};
+use alpheus_sources::players::Status;
+use alpheus_sources::value::Value;
 use alpheus_sources::system::DeviceName;
 
 const HEADSET: &str = "bluez_output.00_11_22_33_44_55.1";

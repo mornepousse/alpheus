@@ -1,5 +1,5 @@
 use super::*;
-use crate::features::battery::Charge;
+use alpheus_vocab::vocab::Charge;
 
 fn at(percent: u8, charge: Charge) -> Option<Battery> {
     Some(Battery { percent, charge })
