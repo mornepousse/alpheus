@@ -27,6 +27,9 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 
+/// The months' short names, for an entry of another day.
+const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 /// The keys the shortcut bar (the keycaps row in the rail) offers in the journal view: a picker, the filter being typed, or the
 /// view itself.
 pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, j: &JournalView) {
@@ -44,9 +47,6 @@ pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, j: &JournalView) {
         pairs.push(("PgUp/Dn/End".into(), "Scroll"));
     }
 }
-
-/// The months' short names, for an entry of another day.
-const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /// "14:02:11", or "Nov 20 14:02:11" when the entry is not from today. In the tests the zone is
 /// UTC, so a snapshot does not depend on the machine it was taken on.
