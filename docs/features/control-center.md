@@ -185,7 +185,7 @@ of the loop:
    If the `App` has quit (`should_quit`) it closes here, right after the draw;
 3. if the `App` asked for an external tool (`take_external`: wiremix, nmtui, bluetui) or a system
    unit's action (`take_system_unit`), it hands the terminal over, runs it in the foreground
-   and takes the screen back (`external_tools.rs`); the loop then starts its next turn and skips
+   and takes the screen back (`run/tools/hand_over.rs`); the loop then starts its next turn and skips
    steps 4 to 6 for this one;
 4. it waits up to 100 ms for a key or mouse event and gives it to the `App` (`on_key`, `on_mouse`);
 5. it hands the `App` every answer the worker has sent (`on_update`);
@@ -576,7 +576,7 @@ device's line), asking the daemon through `backends::Shield` (`Domain::Shield`, 
 wait for the daemon's listing; `Op::ShieldToggle` and `Op::ShieldAllow(id)`).
 
 - `app/run/mod.rs`: `launcher` decides the newt palette from the environment `run.rs` already reads
-  (`process_env`, at each opening) and hands it to `ProcessLauncher`; `external_tools.rs` holds the
+  (`process_env`, at each opening) and hands it to `ProcessLauncher`; `run/tools/newt.rs` holds the
   palette and the decision (`NEWT_PALETTE`, `newt_colors`) but reads no environment, as the
   guardrail on environment reads requires.
 - `app/network/mod.rs`: `items` (the Wi-Fi switch, then the two buttons). Three things are in `app/mod.rs`
