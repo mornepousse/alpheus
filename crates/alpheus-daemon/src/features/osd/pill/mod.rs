@@ -554,8 +554,5 @@ pub fn describe(pill: &Pill) -> String {
     }
 }
 
-mod app;
-pub(crate) use app::{OsdApp, Out, osd_expire};
-
 #[cfg(test)]
 mod tests;
