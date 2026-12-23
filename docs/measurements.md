@@ -1520,3 +1520,48 @@ measurement lock, each side in its own worktree and target directory:
 - the same runs' `everything` row, read on two runs a side: 11,001 / 11,001 KB → 11,225 / 11,225 KB
   (+224 KB), steady. Not split by `smaps_rollup` and not explained here: it is the row to look at
   before a release.
+
+## The split, at the end of wave F (2026-12-23)
+
+Wave F made the last two crates, `alpheus-launcher-kit` and `alpheus-launcher`. The whole split,
+measured on the build machine, release, `nice -n 19`, each side in its own worktree and target
+directory, the memory runs under the measurement lock. The tip is b9f1a1fe. Two bases: `split/pre-A`
+(50f28604), the tree before the split, which still holds the voice feature wave A removed, and
+`split/post-A` (e75128d9), the same features as the tip. The memory figures are against
+`split/post-A`: against `split/pre-A` they would compare unlike things.
+
+| | `split/pre-A` | `split/post-A` | tip | tip − post-A | bound |
+| --- | --- | --- | --- | --- | --- |
+| `alpheus-demon`, release, as built (bytes) | 10,576,824 | 10,412,984 | 10,650,552 | +237,568 (+2.28%); +73,728 (+0.70%) over pre-A | none |
+| clean release build of `alpheus-daemon`, wall (user) | 2 min 43 s (5 min 16 s) | 2 min 27 s (5 min 14 s) | 1 min 56 s (5 min 29 s) | −31 s wall, +15 s user | none |
+| `startup_pss_per_source`, `bar only` (KB) | not run | 9,904 ×3 | 9,944 ×3 | +40 | 15,360 |
+| same test, `+ launcher` (KB) | not run | 9,904 ×3 | 9,944 ×3 | +40 | 15,360 |
+| same test, `everything` (KB) | not run | 10,972 ×3 | 11,012 / 11,012 / 11,016 | +40 | 15,360 |
+| `pss_under_budget_and_stable`, at startup (KB) | not run | 11,436 / 11,445 / 11,449 | 11,777 / 11,680 / 11,680 | +235 (medians 11,445 → 11,680) | 15,360 |
+| same test, after about 8,270 events (KB) | not run | 12,796 / 12,776 / 12,780 | 13,057 / 13,012 / 12,996 | +232 (medians 12,780 → 13,012) | 15,360, and start + 2,048 |
+| `launcher_open_close_cycles_no_growth`, closed (KB) | not run | 10,534 / 10,534 / 10,538 | 10,766 ×3 | +232 | none |
+| same test, open over closed (KB) | not run | +3,401 / +3,353 / +3,333 | +3,469 / +3,461 / +3,441 | +108 (medians 3,353 → 3,461) | 6,144 |
+
+The three tests are `startup_tray::` tests of the memory suite, each run alone (`--exact`), three
+pairings, base then tip. The build is timed once a side in a fresh target directory, on 24 threads:
+the crates compile side by side, so the wall time falls while the work done rises a little.
+
+**Anonymous memory does not move.** `startup_pss_per_source` reads it: `bar only` 960 → 964 KB,
+`everything` 1,096 → 1,100 KB (one run 1,104), every run. A temporary print (not kept) of
+`Pss_Anon` at the launcher test's closed point gave 1,064 / 1,060 KB on the base and 1,064 /
+1,068 KB on the tip, where the total PSS reads +232 KB. So the +232…+235 KB of the two tests that
+start a busier daemon (the resources at 1 s with a busy `pw-dump`; the launcher's applications) is
+the binary's own file pages: the same code laid out over more pages, read at start. Nothing the
+daemon keeps grew. This is the step wave C saw on `everything` (+224 KB against `split/pre-A`, two
+runs): against `split/post-A` that row now reads +40 KB, and the step of about 230 KB shows in the
+two tests above instead, all of it file pages.
+
+**Wave F's own step in the binary** is +32,768 bytes: `split/post-E` (8df0a797, also
+`split/pre-F`) builds to 10,617,784 bytes on the same machine, by the same method. On unstripped
+builds of the two: `.text` +29,296, `.eh_frame` +4,720, `.eh_frame_hdr` +584, `.rela.dyn` +360,
+`.gcc_except_table` +240, `.data.rel.ro` +176, `.rodata` −336. By symbol, the project's own code
+is unchanged in sum (the daemon −399,625, `alpheus_launcher` +287,409, `alpheus_launcher_kit`
++112,128: −88 bytes); the growth is `core` +19,884, `alloc` +3,884 and `std` +2,273, generic code
+instantiated again in the two new crates (sorts, drops, formatting), which fat LTO does not merge,
+as in wave B. `png` 0.18.1 and `nucleo-matcher` 0.3.1 are linked once each, with the features they
+had (`cargo tree -e normal -i`).

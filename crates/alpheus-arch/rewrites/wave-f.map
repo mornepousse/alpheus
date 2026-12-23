@@ -1,0 +1,163 @@
+# Wave F: the path rewrites of the folds that made the launcher's family one block (the kill list's pure half, the
+# clipboard's history and the Tools menu's pure half went under features/launcher/), then of what moved after them.
+# A map is undone from its top: a crate's lines are written above the lines of the crates made before it.
+# alpheus-launcher: the launcher's pure half (actions, files, matching, model, prefix, queries, run, tools, view), each a
+# module of the crate under its own name. Its own tests name its modules from its root.
+[crates/alpheus-launcher/]
+crate::features::launcher::actions:: => crate::actions::
+crate::features::launcher::files:: => crate::files::
+crate::features::launcher::matching:: => crate::matching::
+crate::features::launcher::model:: => crate::model::
+crate::features::launcher::prefix:: => crate::prefix::
+crate::features::launcher::queries:: => crate::queries::
+crate::features::launcher::run:: => crate::run::
+crate::features::launcher::tools:: => crate::tools::
+crate::features::launcher::view:: => crate::view::
+# The daemon's glue tests and its integration tests name the crate.
+[crates/alpheus-daemon/src/]
+crate::features::launcher::actions:: => alpheus_launcher::actions::
+crate::features::launcher::files:: => alpheus_launcher::files::
+crate::features::launcher::matching:: => alpheus_launcher::matching::
+crate::features::launcher::model:: => alpheus_launcher::model::
+crate::features::launcher::prefix:: => alpheus_launcher::prefix::
+crate::features::launcher::queries:: => alpheus_launcher::queries::
+crate::features::launcher::run:: => alpheus_launcher::run::
+crate::features::launcher::tools:: => alpheus_launcher::tools::
+crate::features::launcher::view:: => alpheus_launcher::view::
+[crates/alpheus-daemon/tests/]
+alpheus_daemon::features::launcher::actions:: => alpheus_launcher::actions::
+alpheus_daemon::features::launcher::files:: => alpheus_launcher::files::
+alpheus_daemon::features::launcher::matching:: => alpheus_launcher::matching::
+alpheus_daemon::features::launcher::model:: => alpheus_launcher::model::
+alpheus_daemon::features::launcher::prefix:: => alpheus_launcher::prefix::
+alpheus_daemon::features::launcher::queries:: => alpheus_launcher::queries::
+alpheus_daemon::features::launcher::run:: => alpheus_launcher::run::
+alpheus_daemon::features::launcher::tools:: => alpheus_launcher::tools::
+alpheus_daemon::features::launcher::view:: => alpheus_launcher::view::
+# The guards' file names follow the files, named `<crate>/<path under its src/>`.
+[]
+crates/alpheus-daemon/src/features/launcher/actions/ => crates/alpheus-launcher/src/actions/
+features/launcher/actions/ => alpheus-launcher/actions/
+crates/alpheus-daemon/src/features/launcher/files/ => crates/alpheus-launcher/src/files/
+features/launcher/files/ => alpheus-launcher/files/
+crates/alpheus-daemon/src/features/launcher/matching/ => crates/alpheus-launcher/src/matching/
+features/launcher/matching/ => alpheus-launcher/matching/
+crates/alpheus-daemon/src/features/launcher/model/ => crates/alpheus-launcher/src/model/
+features/launcher/model/ => alpheus-launcher/model/
+crates/alpheus-daemon/src/features/launcher/prefix.rs => crates/alpheus-launcher/src/prefix.rs
+features/launcher/prefix.rs => alpheus-launcher/prefix.rs
+crates/alpheus-daemon/src/features/launcher/queries/ => crates/alpheus-launcher/src/queries/
+features/launcher/queries/ => alpheus-launcher/queries/
+crates/alpheus-daemon/src/features/launcher/run/ => crates/alpheus-launcher/src/run/
+features/launcher/run/ => alpheus-launcher/run/
+crates/alpheus-daemon/src/features/launcher/tools/ => crates/alpheus-launcher/src/tools/
+features/launcher/tools/ => alpheus-launcher/tools/
+crates/alpheus-daemon/src/features/launcher/view/ => crates/alpheus-launcher/src/view/
+features/launcher/view/ => alpheus-launcher/view/
+# The fold before alpheus-launcher: Open folder's pure items are files/show.rs and its glue launcher/show/; the review
+# renders are a test file by their name.
+features/launcher/files/show/items.rs => features/launcher/files/show.rs
+features/launcher/files/show/ => features/launcher/show/
+alpheus_daemon::features::launcher::files::show:: => alpheus_daemon::features::launcher::show::
+# alpheus-launcher-kit: the sources the launcher lists (calc, desktop, clipboard, processes, sources, files, symbols,
+# scan, history), each a module of the crate under its own name; the files' readers (files/read/) are its `files`.
+# The clipboard glue's `pure` alias is gone: its tests name the kit's clipboard.
+[crates/alpheus-daemon/src/features/clipboard/]
+crate::features::clipboard::pure:: => alpheus_launcher_kit::clipboard::
+# The launcher's re-exports of the kit's names are gone: a test names the history's cap in the kit.
+[crates/alpheus-launcher/src/tools/]
+crate::features::launcher::ID_MAX => alpheus_launcher_kit::history::ID_MAX
+# The kit's own tests name its modules from its root.
+[crates/alpheus-launcher-kit/]
+crate::features::launcher::files::read:: => crate::files::
+crate::features::launcher::calc:: => crate::calc::
+crate::features::launcher::desktop:: => crate::desktop::
+crate::features::launcher::clipboard:: => crate::clipboard::
+crate::features::launcher::processes:: => crate::processes::
+crate::features::launcher::sources:: => crate::sources::
+crate::features::launcher::symbols:: => crate::symbols::
+crate::features::launcher::scan:: => crate::scan::
+crate::features::launcher::history:: => crate::history::
+# The daemon's unit tests, the launcher's and the integration tests name the kit.
+[crates/alpheus-daemon/src/ crates/alpheus-launcher/]
+crate::features::launcher::files::read:: => alpheus_launcher_kit::files::
+crate::features::launcher::calc:: => alpheus_launcher_kit::calc::
+crate::features::launcher::desktop:: => alpheus_launcher_kit::desktop::
+crate::features::launcher::clipboard:: => alpheus_launcher_kit::clipboard::
+crate::features::launcher::processes:: => alpheus_launcher_kit::processes::
+crate::features::launcher::sources:: => alpheus_launcher_kit::sources::
+crate::features::launcher::symbols:: => alpheus_launcher_kit::symbols::
+crate::features::launcher::scan:: => alpheus_launcher_kit::scan::
+crate::features::launcher::history:: => alpheus_launcher_kit::history::
+[crates/alpheus-daemon/tests/]
+alpheus_daemon::features::launcher::files::read:: => alpheus_launcher_kit::files::
+alpheus_daemon::features::launcher::calc:: => alpheus_launcher_kit::calc::
+alpheus_daemon::features::launcher::desktop:: => alpheus_launcher_kit::desktop::
+alpheus_daemon::features::launcher::clipboard:: => alpheus_launcher_kit::clipboard::
+alpheus_daemon::features::launcher::processes:: => alpheus_launcher_kit::processes::
+alpheus_daemon::features::launcher::sources:: => alpheus_launcher_kit::sources::
+alpheus_daemon::features::launcher::symbols:: => alpheus_launcher_kit::symbols::
+alpheus_daemon::features::launcher::scan:: => alpheus_launcher_kit::scan::
+alpheus_daemon::features::launcher::history:: => alpheus_launcher_kit::history::
+# The guards' file names follow the files, named `<crate>/<path under its src/>`.
+features/launcher/files/read/ => alpheus-launcher-kit/files/
+features/launcher/sources.rs => alpheus-launcher-kit/sources.rs
+features/launcher/calc/ => alpheus-launcher-kit/calc/
+features/launcher/desktop/ => alpheus-launcher-kit/desktop/
+features/launcher/clipboard/ => alpheus-launcher-kit/clipboard/
+features/launcher/processes/ => alpheus-launcher-kit/processes/
+features/launcher/symbols/ => alpheus-launcher-kit/symbols/
+features/launcher/scan/ => alpheus-launcher-kit/scan/
+features/launcher/history/ => alpheus-launcher-kit/history/
+[]
+# The fold before alpheus-launcher-kit: the files' readers (the types, xbel, mounts, md5, recent) went under
+# files/read/, and the symbols' ranking, which names the launcher's matching, beside it (matching/symbol_rank/).
+features::launcher::files:: => features::launcher::files::read::
+features/launcher/files/xbel/ => features/launcher/files/read/xbel/
+features/launcher/files/mounts/ => features/launcher/files/read/mounts/
+features/launcher/files/md5/ => features/launcher/files/read/md5/
+features/launcher/files/recent/ => features/launcher/files/read/recent/
+features/launcher/symbols/rank/ => features/launcher/matching/symbol_rank/
+# alpheus-bar's `run`: the runner every feature shares (the scope, `RunContext`, `launch`) went down from shell/run.rs.
+"shell/run.rs" => "alpheus-bar/run.rs"
+[crates/alpheus-daemon/src/ crates/alpheus-launcher/]
+crate::shell::run:: => alpheus_bar::run::
+[crates/alpheus-daemon/tests/]
+alpheus_daemon::shell::run:: => alpheus_bar::run::
+[]
+# The guards' file names follow the files (the lists and the pins of rules.toml were rewritten with them).
+features/processes/mod.rs => features/launcher/processes/mod.rs
+features/clipboard/history/ => features/launcher/clipboard/history/
+features/clipboard/offer/ => features/launcher/clipboard/offer/
+features/tools/binds/ => features/launcher/tools/binds/
+features/tools/catalog/ => features/launcher/tools/catalog/
+features/tools/diag/ => features/launcher/tools/diag/
+features/tools/nav/ => features/launcher/tools/nav/
+features/tools/panel/ => features/launcher/tools/panel/
+features/tools/read/ => features/launcher/tools/read/
+# The unit tests name the pure halves where they are: the glue's own re-exports of them are gone.
+[crates/alpheus-daemon/src/features/launcher/ crates/alpheus-daemon/src/features/tools/ crates/alpheus-launcher-kit/ crates/alpheus-launcher/]
+crate::features::tools:: => crate::features::launcher::tools::
+crate::features::clipboard::history:: => crate::features::launcher::clipboard::history::
+crate::features::processes:: => crate::features::launcher::processes::
+# The launcher's view test named the switch through the quick feature's re-export: it is the bar's.
+quick::switch( => alpheus_bar::switch::switch(
+# The Tools glue's tests name the pure half through the one path of the glue's mod.rs (`pure`).
+[crates/alpheus-daemon/src/features/tools/]
+tools::config::EntryConfig => tools::pure::config::EntryConfig
+tools::catalog::shown( => tools::pure::catalog::shown(
+# The clipboard's glue names its pure half through the one path of its mod.rs (`pure`).
+[crates/alpheus-daemon/src/features/clipboard/]
+crate::features::clipboard::offer:: => crate::features::clipboard::pure::offer::
+crate::features::clipboard::history:: => crate::features::clipboard::pure::history::
+# The integration tests name the pure halves in the launcher (the glue's `Commands` and `builtin_argv` stay).
+[crates/alpheus-daemon/tests/]
+alpheus_daemon::features::tools::BuiltinCommands => alpheus_daemon::features::launcher::tools::BuiltinCommands
+alpheus_daemon::features::tools::Subnet => alpheus_daemon::features::launcher::tools::Subnet
+alpheus_daemon::features::tools::{BUILTINS, BuiltinAction} => alpheus_daemon::features::launcher::tools::{BUILTINS, BuiltinAction}
+alpheus_daemon::features::tools::{Catalog as ToolsCatalog, Context} => alpheus_daemon::features::launcher::tools::{Catalog as ToolsCatalog, Context}
+alpheus_daemon::features::tools::BUILTINS => alpheus_daemon::features::launcher::tools::BUILTINS
+alpheus_daemon::features::clipboard::history::ClipRow => alpheus_daemon::features::launcher::clipboard::history::ClipRow
+[]
+# The judge, after the move: the four pure tests of Open folder (path_uri, show_items) left the glue's launcher/show/tests.rs
+# for alpheus-launcher's files/show_tests.rs, bodies unchanged, so no pair; the two lib counts follow (936 and 713).

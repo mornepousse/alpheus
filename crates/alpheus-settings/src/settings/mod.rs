@@ -7,3 +7,6 @@ pub mod file;
 pub mod launcher;
 pub mod overlay;
 pub mod theme;
+
+#[cfg(test)]
+mod tests;

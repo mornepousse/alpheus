@@ -7,7 +7,7 @@
 use std::path::Path;
 
 fn view_dir() -> std::path::PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/launcher/view")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-launcher/src/view")
 }
 
 /// `text` without its comment lines.
@@ -34,10 +34,7 @@ fn the_launcher_box_has_one_drawing() {
     // The list view's rows are the Tools mode's alone: `drawn` is every mode but Tools, its branch
     // returns the panel's sheet, so a list path for another mode would have to sit before it.
     let panel = code(&std::fs::read_to_string(view_dir().join("panel/launcher/mod.rs")).unwrap());
-    assert!(
-        body(&panel, "pub(in crate::features::launcher::view) fn drawn(").contains("l.mode != Mode::Tools"),
-        "`drawn` is every mode but Tools"
-    );
+    assert!(body(&panel, "pub(in crate::view) fn drawn(").contains("l.mode != Mode::Tools"), "`drawn` is every mode but Tools");
     let drawn = render.find("panel::launcher_drawn(l)").expect("the panel's branch");
     for list in ["result_row(", "tools_chip("] {
         assert_eq!(render.matches(list).count(), 1, "one list path in render: {render}");

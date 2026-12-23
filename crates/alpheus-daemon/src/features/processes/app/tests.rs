@@ -6,9 +6,14 @@ use crate::features::launcher::LauncherConfig;
 use crate::features::launcher::Mode;
 use crate::features::launcher::Outcome;
 use crate::features::launcher::testing::TempDir;
-use crate::features::processes::ProcRow;
 use crate::keys::Key;
+use alpheus_launcher_kit::processes::ProcRow;
 use std::cell::RefCell;
+
+/// The pure half's `send`, under the name the tests wrote before it moved below the launcher.
+mod processes {
+    pub(super) use alpheus_launcher_kit::processes::send;
+}
 
 /// A `Signaller` that records each signal and answers as told.
 struct Fake {

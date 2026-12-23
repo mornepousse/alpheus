@@ -1,0 +1,27 @@
+[package]
+name = "alpheus-launcher-kit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The sources the launcher lists, each self-contained: the calculator, the desktop entries and their scan, the lists of the configured sources, the recent files' readers, the symbol tables, the usage history, the clipboard's history and the rules of an offer, and the kill list's process table."
+
+[features]
+# `symbols::rows`, every row of a set with its lines, for the tests of this crate and of the ranking above it; never in a binary.
+testing = []
+
+[dependencies]
+alpheus-base.workspace = true
+alpheus-common.workspace = true
+alpheus-config.workspace = true
+libc.workspace = true
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+alpheus-base = { workspace = true, features = ["testing"] }
+alpheus-common = { workspace = true, features = ["testing"] }
+serde_json.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

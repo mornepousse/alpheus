@@ -10,12 +10,13 @@
 # A new test target holding `#[ignore]` goes in the table below; the `ignored_suites_are_listed`
 # rule of crates/alpheus-common/tests/durability.rs fails until it does.
 #
-# `lib` is the crate's unit tests. Its three lines exist so that every target holding an `#[ignore]`
+# `lib` is the crate's unit tests. Its lines exist so that every target holding an `#[ignore]`
 # test has a line; their filters pick tests that are inert here: `render_every_style_for_the_docs`
-# (the bar's) and `render_the_tools_panel_for_review` (the daemon's) write images only when
+# (the bar's) and `render_the_tools_panel_for_review` (the launcher's) write images only when
 # ALPHEUS_RENDER_DIR is set (the line unsets it, so a caller's shell cannot
 # make it write), and `refused_mlock_child` is the child of its parent test. The `regenerate_the_*`
 # tests are generators that need downloaded Unicode and CLDR files: they stay out of the filter.
+# The kit's lib holds only those generators: its line runs `nerd_detection`, a plain test of the tables.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -57,7 +58,8 @@ alpheus-daemon tray_private_bus debug - - -
 alpheus-daemon wifi_qr_headless debug - - -
 alpheus-daemon wifi_qr_memory release 1 - -
 alpheus-bar lib debug - - render_every_style_for_the_docs
-alpheus-daemon lib debug - - render_the_tools_panel_for_review
+alpheus-launcher lib debug - - render_the_tools_panel_for_review
+alpheus-launcher-kit lib debug - - nerd_detection
 alpheus-keyring-prompt private_bus debug - - -
 alpheus-lock acceptance release - fake-auth -
 alpheus-lock headless_lock debug 1 fake-auth -

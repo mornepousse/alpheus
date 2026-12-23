@@ -4,7 +4,7 @@
 //! a value with spaces or a leading dash stays one argument.
 
 /// `template` with each element that is exactly one of `values`' placeholders replaced by its value,
-/// whole: a placeholder inside a longer element stays as written (`[captures]` refuses one anyway).
+/// whole: a placeholder inside a longer element stays as written (a caller that reads templates from a file refuses one at the read).
 pub fn fill(template: &[String], values: &[(&str, &str)]) -> Vec<String> {
     let mut argv = Vec::with_capacity(template.len());
     for element in template {

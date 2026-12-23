@@ -13,8 +13,8 @@
 //! environment, never the arguments").
 
 use crate::features::hooks::{Event, Fire, HookId, Hooks, Verdict};
-use crate::shell::run::{SYSTEMD_RUN, Spawner, spawner};
 use crate::wayland::App;
+use alpheus_bar::run::{SYSTEMD_RUN, Spawner, spawner};
 use alpheus_bar::state::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};

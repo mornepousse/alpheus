@@ -167,6 +167,7 @@ const MADE_IN: &[(&str, &[&str])] = &[
     ("C", &["alpheus-displays", "alpheus-popups", "alpheus-status"]),
     ("D", &["alpheus-timer", "alpheus-notify", "alpheus-shield", "alpheus-quick"]),
     ("E", &["alpheus-captures", "alpheus-notes", "alpheus-settings"]),
+    ("F", &["alpheus-launcher-kit", "alpheus-launcher"]),
 ];
 
 /// What is wrong between `step` and the crates that exist: a crate of no wave, or a crate of a wave

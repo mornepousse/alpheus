@@ -36,9 +36,7 @@
 //! codes and the lock), docs/measurements.md (the per-source figures).
 
 use crate::features::captures::SelectOut;
-use crate::features::launcher::sources::Entries;
-use crate::features::launcher::{launcher_scan_mail, scan::Catalog};
-use crate::features::tools::{Counts, StateJob};
+use crate::features::launcher::launcher_scan_mail;
 use crate::features::wallpaper::WallpaperConfig;
 use crate::lock;
 use crate::shell::overlay::CloseReason;
@@ -57,6 +55,9 @@ use alpheus_common::launcher_ipc;
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, ThemeSource, effective_mode, resolve_dir};
 use alpheus_config::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
+use alpheus_launcher::tools::{Counts, StateJob};
+use alpheus_launcher_kit::scan::Catalog;
+use alpheus_launcher_kit::sources::Entries;
 use alpheus_sources::pipewire::Scope;
 use alpheus_sources_dbus::dbus::Domain;
 // `Scheme`: calloop's `Mode` is already in scope.
@@ -102,8 +103,8 @@ pub enum Mail {
         generation: u64,
         entries: Entries,
     },
-    Files(u64, Vec<crate::features::launcher::files::RecentFile>), // the recent files: `host::launcher_files`
-    Preview(crate::features::launcher::files::preview::Loaded),    // Quick Look's loader: `host::launcher_scan_mail`
+    Files(u64, Vec<alpheus_launcher_kit::files::RecentFile>), // the recent files: `host::launcher_files`
+    Preview(alpheus_launcher::files::preview::Loaded),        // Quick Look's loader: `host::launcher_scan_mail`
     /// One entry's `state`, read for the open Tools menu: adopted by the open
     /// launcher with this generation only.
     ToolState {

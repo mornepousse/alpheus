@@ -142,3 +142,72 @@ ActMethod::ALL.iter().map(|m| m.interface()).collect(); => ActMethod::ALL.iter()
 # quick, before its crate: two tests of the Shield row name vocab's Shield view and USB device, not the shield feature's re-exports.
 crate::features::shield::ShieldView => alpheus_vocab::vocab::ShieldView
 crate::features::shield::usb::UsbDevice => alpheus_vocab::vocab::UsbDevice
+# Wave F: three guards scanned a folder by its prefix and went blind when its pure files were folded under
+# features/launcher/: they read `files::is_of`, which follows the `LEFT` table (tests/support/files.rs).
+[crates/alpheus-daemon/tests/]
+if !name.starts_with("features/tools/") || name == "features/tools/join.rs" { => if !files::is_of(&name, "features/tools") || name == "features/tools/join.rs" {
+if !name.starts_with("features/clipboard/") { => if !files::is_of(&name, "features/clipboard") {
+if !relative_path(&p).starts_with("features/clipboard/") { => if !files::is_of(&relative_path(&p), "features/clipboard") {
+# Open folder's pure items (`show_items`) were cut out of show/mod.rs into show/items.rs: the guard reads the argv there.
+let items = function_body(&code, "pub fn show_items("); => let pure = production_code_without_comments(&file("alpheus-launcher/files/show.rs")); let items = function_body(&pure, "pub fn show_items(");
+# rustfmt sorted one test's imports again once the tools' path was the launcher's.
+[crates/alpheus-launcher/src/view/panel/launcher/tests.rs]
+use crate::features::launcher::view::tests::TOOLS_CFG; use crate::features::launcher::tools::{Catalog, Context}; => use crate::tools::{Catalog, Context}; use crate::view::tests::TOOLS_CFG;
+# The runner is alpheus-bar's `run`: rustfmt sorted the imports of two tests again and broke one row of a table
+# (a trailing comma) once the path was the bar's.
+[crates/alpheus-daemon/tests/guardrails_launcher.rs]
+use alpheus_daemon::features::launcher::files::{FileKind, RecentFile}; use alpheus_daemon::features::launcher::model::FileAction; use alpheus_bar::run::SYSTEMD_RUN; => use alpheus_bar::run::SYSTEMD_RUN; use alpheus_launcher::model::FileAction; use alpheus_launcher_kit::files::{FileKind, RecentFile};
+use alpheus_daemon::features::launcher::files::show::begin; use alpheus_daemon::features::launcher::files::{FileKind, RecentFile}; use alpheus_daemon::features::launcher::model::FileAction; use alpheus_bar::run::SYSTEMD_RUN; => use alpheus_bar::run::SYSTEMD_RUN; use alpheus_daemon::features::launcher::show::begin; use alpheus_launcher::model::FileAction; use alpheus_launcher_kit::files::{FileKind, RecentFile};
+[crates/alpheus-daemon/tests/guardrails.rs]
+(a launch failure shows in the box), not the log"), ("alpheus-bar/run.rs", "{program}: timed out" => (a launch failure shows in the box), not the log", ), ("alpheus-bar/run.rs", "{program}: timed out"
+# alpheus-captures (wave E): rustfmt joined one call the shorter path lets fit on a line: its trailing comma went.
+[crates/alpheus-captures/]
+Transform::_90, (30, 40), ); assert_eq!(turned.colour_at => Transform::_90, (30, 40)); assert_eq!(turned.colour_at
+[]
+# Wave F, before alpheus-launcher-kit: the history's test names the two caps of a tool's key where they are defined
+# (alpheus-config's tools), not through the launcher's tools module, which the kit may not name.
+[crates/alpheus-daemon/src/features/launcher/history/ crates/alpheus-launcher-kit/src/history/]
+use crate::features::launcher::tools::{CHOICE_MAX, TOOL_NAME_MAX}; => use alpheus_config::tools::{CHOICE_MAX, TOOL_NAME_MAX};
+# alpheus-launcher-kit: the calculator's and the symbols' folders are the kit's: their two guards list them there
+# (`assert_moved_listed`), and the symbols' guard also lists the ranking's folder, which stayed with the matching.
+[crates/alpheus-daemon/tests/guardrails_launcher.rs]
+for folder in ["features/launcher/calc", "features/hooks"] { assert_listed(&list, folder, &[]); } => assert_moved_listed(&list, "alpheus-launcher-kit/calc", &[]); assert_listed(&list, "features/hooks", &[]);
+assert_listed(&list, "features/launcher/symbols", &[]); => assert_moved_listed(&list, "alpheus-launcher-kit/symbols", &[]); assert_moved_listed(&list, "alpheus-launcher/matching/symbol_rank", &[]);
+[]
+# alpheus-launcher (wave F): what the crate's tests name that is not the launcher's. The keys are alpheus-surface's (the
+# daemon's root re-exported them), the temporary folders alpheus-base's (the launcher's `testing` re-exported them), the
+# model's `Origin` is named by its module, and a reader's test names the image cap where it is defined.
+[crates/alpheus-launcher/]
+crate::keys:: => alpheus_surface::keys::
+crate::features::launcher::testing:: => alpheus_base::testing::
+crate::features::launcher::Origin::Apps => crate::model::Origin::Apps
+crate::features::wallpaper::MAX_FILES => alpheus_base::images::MAX_FILES
+# The box's frame, its size and the cell under a pointer are the view's (they named no surface): the view's pixel tests
+# name them there, and one names `box_frame` bare, in scope through its module.
+use crate::features::launcher::surface::{box_frame, layout_size}; => use crate::view::{box_frame, layout_size};
+use crate::features::launcher::surface::{box_frame, hit_cell, layout_size}; => use crate::view::{box_frame, hit_cell, layout_size};
+use crate::features::launcher::surface::box_frame; => use crate::view::box_frame;
+let sized = crate::features::launcher::surface::box_frame( => let sized = box_frame(
+# The Tools glue's tests name the entry's config where it is defined and the catalog in the launcher's crate: the
+# glue's `pure` alias is gone.
+[crates/alpheus-daemon/src/features/tools/]
+tools::pure::config::EntryConfig => alpheus_config::tools::EntryConfig
+tools::pure::catalog::shown( => alpheus_launcher::tools::catalog::shown(
+# rustfmt sorted one test's imports again once the Tools names were the launcher's crate's, and broke one array over
+# lines (a trailing comma) once the keys were named in alpheus-surface.
+[crates/alpheus-daemon/tests/guardrails_tools.rs]
+use alpheus_launcher::tools::BuiltinCommands; use alpheus_launcher::tools::Subnet; use alpheus_launcher::tools::{BUILTINS, BuiltinAction}; use alpheus_daemon::features::tools::{Commands, builtin_argv}; => use alpheus_daemon::features::tools::{Commands, builtin_argv}; use alpheus_launcher::tools::BuiltinCommands; use alpheus_launcher::tools::Subnet; use alpheus_launcher::tools::{BUILTINS, BuiltinAction};
+[crates/alpheus-launcher/src/run/tests.rs]
+crate::keys::Key::ShiftEnter] { assert_eq!(l.key(k), => crate::keys::Key::ShiftEnter, ] { assert_eq!(l.key(k),
+# Three of the launcher's guards scanned the daemon's `src/` (or its launcher folder) alone and went blind on the files
+# that moved: they read every file of the daemon and of the moved crates (`daemon_files`), named `<crate>/<path>`.
+[crates/alpheus-daemon/tests/guardrails_launcher.rs]
+let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/launcher"); for (p, text) in files_under(&src) { if p.ends_with("files/preview/mod.rs") || => for (p, text) in files::daemon_files() { let name = files::daemon_path(&p); if !files::is_of(&name, "features/launcher") { continue; } if name == "alpheus-launcher/files/preview/mod.rs" ||
+if p.starts_with(src.join("files")) { => if name.starts_with("alpheus-launcher/files/") || name.starts_with("alpheus-launcher-kit/files/") {
+let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src"); let mut users = Vec::new(); for (p, t) in files_under(&src) => let mut users = Vec::new(); for (p, t) in files::daemon_files()
+let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src"); for (p, t) in files_under(&src) => for (p, t) in files::daemon_files()
+let name = p.strip_prefix(&src).expect("path outside src/").to_string_lossy().into_owned(); => let name = files::daemon_path(&p);
+# The one-drawing test reads the view in the launcher's crate.
+[crates/alpheus-daemon/tests/launcher_one_drawing.rs]
+pub(in crate::features::launcher::view) fn drawn( => pub(in crate::view) fn drawn(
+[]

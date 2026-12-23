@@ -9,9 +9,8 @@
 //! docs/decisions.md ("A scheduled shutdown always warns a minute before, even when its time has
 //! passed").
 
-use super::{MINUTE_MS, SAVED_AHEAD_MS, countdown_tick, minutes_text, num};
-use alpheus_bar::shutdown::SHUTDOWN_CANCEL;
-pub use alpheus_bar::shutdown::shutdown_labels as labels;
+use super::{MINUTE_MS, SAVED_AHEAD_MS, countdown_tick, num};
+use alpheus_bar::shutdown::{SHUTDOWN_CANCEL, minutes_text};
 use alpheus_config::config::SHUTDOWN_DURATIONS;
 use alpheus_sources::clamp::action;
 use alpheus_vocab::vocab::{Incoming, Urgency};

@@ -81,7 +81,8 @@ pub struct Notes {
 
 impl Notes {
     /// A pad on tab 1's `text`: `new_for` its file. Production opens through `new_for`; the tests of
-    /// the pad and of its glue, which is another crate's, open through this.
+    /// the pad and of its glue, which is another crate's, open through this (the `testing` feature).
+    #[cfg(any(test, feature = "testing"))]
     pub fn new(text: String, read_only: Option<Refusal>) -> Notes {
         Notes::new_for(text, read_only, crate::pad::tabs::FIRST)
     }

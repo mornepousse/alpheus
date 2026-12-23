@@ -2,8 +2,6 @@
 # A map is undone from its top: a crate's lines are written above the lines of the crates made before it.
 # alpheus-captures: the pure half of features/captures as one module `model` (the flow that was the folder's
 # mod.rs is model/mod.rs; Format, Frame and map_area were named through screencopy.rs and are frame's).
-# rustfmt joined one call the shorter path lets fit on a line: its trailing comma went.
-Transform::_90, (30, 40), ); assert_eq!(turned.colour_at => Transform::_90, (30, 40)); assert_eq!(turned.colour_at
 # The crate's own tests name `crate::model::`, as alpheus-quick's do: each such pair is scoped to its crate.
 [crates/alpheus-captures/]
 crate::features::captures::screencopy::Format => crate::model::frame::Format

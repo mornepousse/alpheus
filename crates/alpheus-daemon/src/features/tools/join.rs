@@ -12,8 +12,8 @@
 //! docs/decisions.md ("The Tools menu reaches the clipboard, the shield and the diagnostics tab
 //! through one file").
 
-use crate::features::tools::catalog::Clip;
 use crate::wayland::App;
+use alpheus_launcher::tools::catalog::Clip;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::time::Instant;
 

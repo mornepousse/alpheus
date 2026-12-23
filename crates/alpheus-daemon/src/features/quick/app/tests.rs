@@ -7,7 +7,7 @@ use crate::features::quick::taken::bt_scope_for;
 use crate::features::quick::{Row, shown};
 use crate::features::wifi::{Attempt, Pick, Wifi};
 use crate::keys::Key;
-use crate::shell::run;
+use alpheus_bar::run;
 use alpheus_bar::state::Bar;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;

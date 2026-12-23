@@ -3,18 +3,18 @@
 
 use super::*;
 use crate::features::launcher::LauncherConfig;
-use crate::features::tools::binds::{Dialect, Files};
-use crate::features::tools::catalog::Clip;
-use crate::features::tools::catalog::{BUILTINS, Builtin, Catalog, Context, EntryKind};
-use crate::features::tools::diag::Subnet;
-use crate::features::tools::nav::{Counts, StateJob};
-use crate::features::tools::read::{JobEvent, run_job};
-use crate::shell::run::{self, RunContext, Spawner, launch};
+use alpheus_bar::run::{self, RunContext, Spawner, launch};
 use alpheus_common::compositor::Compositor;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, Captured};
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
 use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_launcher::tools::binds::{Dialect, Files};
+use alpheus_launcher::tools::catalog::Clip;
+use alpheus_launcher::tools::catalog::{BUILTINS, Builtin, Catalog, Context, EntryKind};
+use alpheus_launcher::tools::diag::Subnet;
+use alpheus_launcher::tools::nav::{Counts, StateJob};
+use alpheus_launcher::tools::read::{JobEvent, run_job};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
@@ -207,12 +207,12 @@ fn the_context_tells_the_quick_and_notifications_modules_apart() {
 fn the_states_the_daemon_knows_are_dnd_and_the_toggles_that_answer() {
     use alpheus_config::config::{BarConfig, ModuleId};
 
-    use crate::features::tools::catalog::Catalog;
+    use alpheus_launcher::tools::catalog::Catalog;
     let mut bar = BarConfig { modules: vec![ModuleId::Quick, ModuleId::Notifications], ..Default::default() };
     bar.quick.keep_awake.toggle = strings(&["ka"]);
     bar.quick.night_light.toggle = strings(&["nl"]);
     let mut launcher = LauncherConfig::default();
-    launcher.tools.entries.push(tools::config::EntryConfig {
+    launcher.tools.entries.push(alpheus_config::tools::EntryConfig {
         name: "Mine".into(),
         run: strings(&["mine"]),
         position: 1,
@@ -421,7 +421,7 @@ fn a_refused_verb_reply_is_a_refusal() {
 #[test]
 fn the_clipboard_builtin_needs_the_history_on_and_bound() {
     use crate::features::clipboard::app::availability;
-    use crate::features::tools::catalog::{Catalog, EntryKind};
+    use alpheus_launcher::tools::catalog::{Catalog, EntryKind};
     let shows = |enabled, bound| {
         let ctx = context(
             &BarConfig::default(),
@@ -452,7 +452,7 @@ fn diag_with<'a>(
 
 #[test]
 fn each_scan_runs_in_the_held_terminal_with_its_target_whole() {
-    use crate::features::tools::diag::Scan;
+    use alpheus_launcher::tools::diag::Scan;
     let bin = Bin::new("scan", &["foot"]);
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();
@@ -483,7 +483,7 @@ fn each_scan_runs_in_the_held_terminal_with_its_target_whole() {
 
 #[test]
 fn host_discovery_without_a_subnet_says_so_and_runs_nothing() {
-    use crate::features::tools::diag::Scan;
+    use alpheus_launcher::tools::diag::Scan;
     let bin = Bin::new("nosubnet", &["foot"]);
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();
@@ -725,7 +725,7 @@ fn the_tools_entry_follows_the_native_light() {
     let c = context(&bar, &launcher, true, native);
     assert!(c.night_light, "the native light shows the entry with no command");
     let b = builtin_by_id("night_light");
-    assert!(tools::catalog::shown(b, &c));
+    assert!(alpheus_launcher::tools::catalog::shown(b, &c));
     assert!(drives_native_night(b, true), "and the daemon toggles it, no command");
     assert!(!drives_native_night(b, false), "with a command the command runs");
     assert!(!drives_native_night(builtin_by_id("keep_awake"), true), "only the night light");

@@ -157,6 +157,8 @@ dependencies = [
  "alpheus-displays",
  "alpheus-keyring-prompt",
  "alpheus-launch",
+ "alpheus-launcher",
+ "alpheus-launcher-kit",
  "alpheus-notes",
  "alpheus-notify",
  "alpheus-paint",
@@ -177,7 +179,6 @@ dependencies = [
  "jpeg-decoder",
  "jpeg-encoder",
  "libc",
- "nucleo-matcher",
  "png",
  "serde",
  "serde_json",
@@ -215,6 +216,39 @@ name = "alpheus-launch"
 version = "0.4.11"
 dependencies = [
  "alpheus-common",
+]
+
+[[package]]
+name = "alpheus-launcher"
+version = "0.4.11"
+dependencies = [
+ "alpheus-bar",
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-compositor",
+ "alpheus-config",
+ "alpheus-launcher-kit",
+ "alpheus-paint",
+ "alpheus-sources",
+ "alpheus-surface",
+ "alpheus-vocab",
+ "insta",
+ "libc",
+ "nucleo-matcher",
+ "png",
+]
+
+[[package]]
+name = "alpheus-launcher-kit"
+version = "0.4.11"
+dependencies = [
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-config",
+ "libc",
+ "serde_json",
+ "sha2",
+ "unicode-normalization",
 ]
 
 [[package]]

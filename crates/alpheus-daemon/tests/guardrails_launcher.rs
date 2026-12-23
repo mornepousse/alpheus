@@ -1,26 +1,26 @@
 //! The launcher's guardrails that read the daemon's sources, apart from `guardrails.rs`, which sits at
 //! its ceiling; the scanners are the same (`support/code.rs`).
 
+use alpheus_bar::run::{RunContext, Spawner};
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_daemon::features::launcher::config::LauncherConfig;
-use alpheus_daemon::features::launcher::history::History;
-use alpheus_daemon::features::launcher::model::{Activation, Launcher, Outcome};
-use alpheus_daemon::features::launcher::run::{Done, perform, type_text};
 use alpheus_daemon::keys::Key;
-use alpheus_daemon::shell::run::{RunContext, Spawner};
-use std::path::Path;
+use alpheus_launcher::model::{Activation, Launcher, Outcome};
+use alpheus_launcher::run::{Done, perform, type_text};
+use alpheus_launcher_kit::history::History;
+use std::path::{Path, PathBuf};
 
 #[path = "support/code.rs"]
 mod code;
-use code::{both_bodies, function_body, panicking_index, production_code, production_code_without_comments};
+use code::{both_bodies, call_texts, function_body, panicking_index, production_code, production_code_without_comments, without_comments};
 #[path = "support/files.rs"]
 mod files;
-use files::{assert_listed, files_under};
+use files::{assert_listed, assert_moved_listed};
 
-/// The text of one production file of `src/`, by its path under it.
+/// The text of one production file, by its name: its path under the daemon's `src/`, or
+/// `<crate>/<path under its src/>` for a file of a moved crate (`alpheus-launcher-kit/calc/mod.rs`).
 fn file(name: &str) -> String {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let found = files_under(&src).into_iter().find(|(p, _)| p.strip_prefix(&src).is_ok_and(|r| r == Path::new(name)));
+    let found = files::daemon_files().into_iter().find(|(p, _)| files::daemon_path(p) == name);
     found.unwrap_or_else(|| panic!("{name}")).1
 }
 
@@ -28,10 +28,10 @@ fn file(name: &str) -> String {
 /// query and must never panic, whatever is typed. Production code only.
 #[test]
 fn the_calculator_has_no_panicking_path() {
-    let list = ["features/launcher/calc/mod.rs", "features/launcher/calc/units.rs", "features/hooks/mod.rs", "features/hooks/app/mod.rs"];
-    for folder in ["features/launcher/calc", "features/hooks"] {
-        assert_listed(&list, folder, &[]);
-    }
+    let list =
+        ["alpheus-launcher-kit/calc/mod.rs", "alpheus-launcher-kit/calc/units.rs", "features/hooks/mod.rs", "features/hooks/app/mod.rs"];
+    assert_moved_listed(&list, "alpheus-launcher-kit/calc", &[]);
+    assert_listed(&list, "features/hooks", &[]);
     for name in list {
         let production = production_code(&file(name));
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -45,20 +45,21 @@ fn the_calculator_has_no_panicking_path() {
 #[test]
 fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
     let list = [
-        "features/launcher/prefix.rs",
-        "features/launcher/symbols/mod.rs",
-        "features/launcher/symbols/tables/emoji.rs",
-        "features/launcher/symbols/tables/emoji_fr.rs",
-        "features/launcher/symbols/tables/unicode.rs",
-        "features/launcher/symbols/tables/unicode_fr.rs",
-        "features/launcher/symbols/tables/nerd.rs",
-        "features/launcher/symbols/fold.rs",
-        "features/launcher/symbols/line.rs",
-        "features/launcher/symbols/tables/mod.rs",
-        "features/launcher/symbols/rank/mod.rs",
-        "features/launcher/symbols/tone.rs",
+        "alpheus-launcher/prefix.rs",
+        "alpheus-launcher-kit/symbols/mod.rs",
+        "alpheus-launcher-kit/symbols/tables/emoji.rs",
+        "alpheus-launcher-kit/symbols/tables/emoji_fr.rs",
+        "alpheus-launcher-kit/symbols/tables/unicode.rs",
+        "alpheus-launcher-kit/symbols/tables/unicode_fr.rs",
+        "alpheus-launcher-kit/symbols/tables/nerd.rs",
+        "alpheus-launcher-kit/symbols/fold.rs",
+        "alpheus-launcher-kit/symbols/line.rs",
+        "alpheus-launcher-kit/symbols/tables/mod.rs",
+        "alpheus-launcher/matching/symbol_rank/mod.rs",
+        "alpheus-launcher-kit/symbols/tone.rs",
     ];
-    assert_listed(&list, "features/launcher/symbols", &[]);
+    assert_moved_listed(&list, "alpheus-launcher-kit/symbols", &[]);
+    assert_moved_listed(&list, "alpheus-launcher/matching/symbol_rank", &[]);
     for name in list {
         let production = production_code(&file(name));
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -125,7 +126,7 @@ fn typing_a_symbol_keeps_the_copy_rule() {
 /// from its own history first), and no key or click on the rows reaches an executor.
 #[test]
 fn a_clipboard_row_spawns_nothing_from_the_launcher() {
-    use alpheus_daemon::features::clipboard::history::ClipRow;
+    use alpheus_launcher_kit::clipboard::history::ClipRow;
     let rows = || {
         (0..3).map(|i| ClipRow { id: i, preview: format!("row {i}"), first: format!("row {i}"), more_lines: 0, pinned: i == 0 }).collect()
     };
@@ -150,11 +151,10 @@ fn a_clipboard_row_spawns_nothing_from_the_launcher() {
 #[test]
 fn the_launcher_socket_is_bound_only_in_socket_rs() {
     let mut binds = 0;
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     for (p, t) in
-        files_under(&src).into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
+        files::daemon_files().into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
     {
-        let name = p.strip_prefix(&src).expect("path outside src/").to_string_lossy().into_owned();
+        let name = files::daemon_path(&p);
         let prod = production_code(&t);
         if prod.contains("UnixListener::bind") {
             assert_eq!(name, "shell/socket/mod.rs", "a listening socket bound in {name}");
@@ -170,11 +170,11 @@ fn the_launcher_socket_is_bound_only_in_socket_rs() {
 #[test]
 fn the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing() {
     let list = [
-        "features/launcher/files/xbel/mod.rs",
-        "features/launcher/files/mounts/mod.rs",
-        "features/launcher/files/md5/mod.rs",
-        "features/launcher/files/preview/mod.rs",
-        "features/launcher/queries/mod.rs",
+        "alpheus-launcher-kit/files/xbel/mod.rs",
+        "alpheus-launcher-kit/files/mounts/mod.rs",
+        "alpheus-launcher-kit/files/md5/mod.rs",
+        "alpheus-launcher/files/preview/mod.rs",
+        "alpheus-launcher/queries/mod.rs",
     ];
     for name in list {
         let production = production_code(&file(name));
@@ -224,7 +224,7 @@ fn log_statements(code: &str) -> Vec<String> {
 #[test]
 fn the_launcher_files_log_fixed_words() {
     let fixed = ["launcher files: unreadable", "launcher files: too large"];
-    let production = production_code_without_comments(&file("features/launcher/files/recent/mod.rs"));
+    let production = production_code_without_comments(&file("alpheus-launcher-kit/files/recent/mod.rs"));
     let logs = log_statements(&production);
     assert!(!logs.is_empty());
     for l in &logs {
@@ -235,14 +235,146 @@ fn the_launcher_files_log_fixed_words() {
     assert!(!fixed.iter().any(|w| leak[0] == format!("log(\"{w}\")")), "the check bites on a leak");
 }
 
+/// The files of one crate's `src/` that `lib.rs` reaches through its `mod` lines: the production ones
+/// (a `#[cfg(test)] mod` is not followed) or, with `tests`, all of them.
+fn module_files(src: &Path, tests: bool) -> Vec<PathBuf> {
+    let mut found = vec![src.join("lib.rs")];
+    let mut at = 0;
+    while let Some(file) = found.get(at).cloned() {
+        at += 1;
+        let text = std::fs::read_to_string(&file).unwrap_or_else(|_| panic!("{}", file.display()));
+        let code = if tests { without_comments(&text) } else { production_code_without_comments(&text) };
+        let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        let folder = file.parent().unwrap_or(src);
+        let folder = if stem == "lib" || stem == "mod" { folder.to_path_buf() } else { folder.join(stem) };
+        for line in code.lines() {
+            let line = line.trim().rsplit("] ").next().unwrap_or("");
+            let line = ["pub(crate) ", "pub(super) ", "pub "].iter().find_map(|p| line.strip_prefix(p)).unwrap_or(line);
+            let Some(name) = line.strip_prefix("mod ").and_then(|m| m.strip_suffix(';')) else { continue };
+            let flat = folder.join(format!("{name}.rs"));
+            found.push(if flat.is_file() { flat } else { folder.join(name).join("mod.rs") });
+        }
+    }
+    found
+}
+
+/// What in `code` could carry a text to the log and is not a fixed word: a `log(`, `note(` or
+/// `log::write(` call whose argument is not one plain string literal, a print, and the log module
+/// reached by another name than the three the crates use. The relay `|m| log(m)` (the notes of the
+/// pure code handed to the log) is the one variable allowed: the `note(` calls it relays are read.
+fn unfixed_logs(code: &str) -> Vec<String> {
+    let code = code.replace("|m| log(m)", "");
+    let mut out: Vec<String> =
+        ["println!(", "eprintln!(", "print!(", "eprint!(", "dbg!("].iter().filter(|w| code.contains(**w)).map(|w| w.to_string()).collect();
+    let known = ["use alpheus_base::log::write as log;", "alpheus_base::log::error_word(", "alpheus_base::log::kind_word("];
+    if known.iter().fold(code.clone(), |c, k| c.replace(k, "")).contains("alpheus_base::log") {
+        out.push("alpheus_base::log".to_string());
+    }
+    for call in call_texts(&code, &["log(", "note(", "log::write("]) {
+        let call = call.split_whitespace().collect::<Vec<_>>().join(" ");
+        let arg = call.split_once('(').map_or("", |(_, a)| a).strip_suffix(')').unwrap_or("").trim();
+        let inner = arg.strip_prefix('"').and_then(|a| a.strip_suffix('"'));
+        if !inner.is_some_and(|w| !w.contains('"') && !w.contains('{')) {
+            out.push(call);
+        }
+    }
+    out
+}
+
+/// The log lines of the two launcher crates that format something, whole, each file with what its
+/// lines carry and why that is no private text. Any other line of the crates is one plain literal.
+const LAUNCHER_FORMATTED_LOGS: [(&str, &str, &[&str]); 4] = [
+    (
+        "alpheus-launcher/run/mod.rs",
+        "an error's fixed word (`error_word`) and a Tools entry's index",
+        &[
+            "log(&format!(\"launcher history not saved ({})\", alpheus_base::log::error_word(&e)))",
+            "log(&format!(\"tools: entry {i} run\"))",
+        ],
+    ),
+    (
+        "alpheus-launcher/tools/read/mod.rs",
+        "indices, counts and `Why`'s fixed words; the_tools_logs_are_fixed_words pins the placeholders",
+        &[
+            "note(&format!(\"tools: entry {i}: state {why}\"))",
+            "note(&format!(\"tools: states read ({on} on, {off} off, {unknown} unknown)\"))",
+            "note(&format!(\"tools: entry {i}: choices {why}, {k} kept\"))",
+            "note(&format!(\"tools: folder cut, {n} kept\"))",
+        ],
+    ),
+    (
+        "alpheus-launcher/tools/binds/mod.rs",
+        "counts only",
+        &[
+            "note(&format!(\"tools: binds shown ({n} binds, {groups} groups)\"))",
+            "note(&format!(\"tools: binds {skipped} lines not understood\"))",
+            "note(&format!(\"tools: binds cut (files {files}, bytes {bytes}, binds {binds}, groups {groups}, lines {lines}, vars {vars})\"))",
+        ],
+    ),
+    (
+        "alpheus-launcher-kit/sources.rs",
+        "a source's configured name, which docs/configuration.md says is logged, with fixed words and a count: never a line",
+        &[
+            "log(&format!(\"launcher source {:?}: {}\", source.name, refusal(&e)))",
+            "log(&format!(\"launcher source {:?}: {why}, {} lines kept\", source.name, kept.len()))",
+        ],
+    ),
+];
+
+/// No file of the launcher's two crates logs a query, a file's name or a row: every log line of
+/// every production file `lib.rs` reaches is one fixed literal, or one of the listed formatted
+/// lines. The files are walked, not listed, so a new file is read from its first commit.
+#[test]
+fn every_file_of_the_launcher_crates_logs_fixed_words() {
+    let (mut read, mut calls, mut listed) = (0, 0, Vec::new());
+    for krate in ["alpheus-launcher", "alpheus-launcher-kit"] {
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(krate).join("src");
+        assert_eq!(module_files(&src, true).len(), files::files_under(&src).len(), "a file of {krate} that no `mod` line reaches");
+        for file in module_files(&src, false) {
+            let name = format!("{krate}/{}", file.strip_prefix(&src).expect("under src").to_string_lossy());
+            let code = production_code_without_comments(&std::fs::read_to_string(&file).expect("read"));
+            let entry = LAUNCHER_FORMATTED_LOGS.iter().find(|(f, _, _)| *f == name);
+            let allowed = entry.map_or(&[][..], |(_, _, lines)| lines);
+            let unfixed = unfixed_logs(&code);
+            for line in &unfixed {
+                assert!(allowed.contains(&line.as_str()), "{name}: a log line that is not fixed words: {line}");
+            }
+            for line in allowed {
+                assert!(unfixed.iter().any(|u| u == line), "{name}: a listed line that is gone: {line}");
+            }
+            if let Some((f, why, _)) = entry {
+                assert!(!why.is_empty() && !allowed.is_empty(), "{f}");
+                listed.push(*f);
+            }
+            calls += call_texts(&code, &["log(", "note(", "log::write("]).len();
+            read += 1;
+        }
+    }
+    assert_eq!(listed.len(), LAUNCHER_FORMATTED_LOGS.len(), "every listed file was read: {listed:?}");
+    assert!(read >= 60 && calls >= 30, "the files and their log calls were found: {read} files, {calls} calls");
+    // The scanner bites on each way a text could leave, and passes a fixed word.
+    assert_eq!(unfixed_logs("fn f() { log(\"launcher: symbol not typed\"); note(\"tools: binds no source\"); }"), [""; 0]);
+    for leak in [
+        "log::write(&format!(\"{query}\"));",
+        "alpheus_base::log::write(&self.query);",
+        "log(&format!(\"launcher files: {}\", file.name));",
+        "note(&name);",
+        "log(\"launcher: \".to_owned() + q + \"\");",
+        "eprintln!(\"{query}\");",
+        "use alpheus_base::log::write as tell;",
+    ] {
+        assert!(!unfixed_logs(leak).is_empty(), "the scanner bites on {leak}");
+    }
+}
+
 /// A recent file's row runs three shapes and no other: Open (in a scope or bare), a user action with
 /// the file as one whole argument, and the copies on the copy program's stdin, never on its argv.
 /// (Apart from `every_launcher_activation_stays_on_the_allowlist`, which sits in a file at its ceiling.)
 #[test]
 fn a_file_row_stays_on_its_allowlist() {
-    use alpheus_daemon::features::launcher::files::{FileKind, RecentFile};
-    use alpheus_daemon::features::launcher::model::FileAction;
-    use alpheus_daemon::shell::run::SYSTEMD_RUN;
+    use alpheus_bar::run::SYSTEMD_RUN;
+    use alpheus_launcher::model::FileAction;
+    use alpheus_launcher_kit::files::{FileKind, RecentFile};
     use std::os::unix::fs::PermissionsExt;
     let bin = std::env::temp_dir().join(format!("alpheus-guardrails-files-{}-bin", std::process::id()));
     std::fs::create_dir_all(&bin).unwrap();
@@ -308,10 +440,10 @@ fn a_file_row_stays_on_its_allowlist() {
 /// or bare). Nothing is spawned by `perform` itself: the box closes first.
 #[test]
 fn open_folder_stays_on_its_allowlist() {
-    use alpheus_daemon::features::launcher::files::show::begin;
-    use alpheus_daemon::features::launcher::files::{FileKind, RecentFile};
-    use alpheus_daemon::features::launcher::model::FileAction;
-    use alpheus_daemon::shell::run::SYSTEMD_RUN;
+    use alpheus_bar::run::SYSTEMD_RUN;
+    use alpheus_daemon::features::launcher::show::begin;
+    use alpheus_launcher::model::FileAction;
+    use alpheus_launcher_kit::files::{FileKind, RecentFile};
     use std::os::unix::fs::PermissionsExt;
     let bin = std::env::temp_dir().join(format!("alpheus-guardrails-folder-{}-bin", std::process::id()));
     std::fs::create_dir_all(&bin).unwrap();
@@ -372,13 +504,14 @@ fn open_folder_stays_on_its_allowlist() {
 /// argv, which `show_items` starts with the literal `"gdbus"`, and no signal of any kind.
 #[test]
 fn open_folder_watches_only_gdbus() {
-    let code = production_code_without_comments(&file("features/launcher/files/show/mod.rs"));
+    let code = production_code_without_comments(&file("features/launcher/show/mod.rs"));
     assert_eq!(code.matches("spawn_watched(").count(), 1, "one watched child in show.rs");
     assert_eq!(code.matches("spawn_watched_free(").count(), 0);
     let begin = function_body(&code, "pub fn begin(");
     assert!(begin.contains("items.gdbus.split_first()"), "the program is the gdbus argv's first element: {begin}");
     assert!(begin.contains("exec.spawn_watched(prog, "), "{begin}");
-    let items = function_body(&code, "pub fn show_items(");
+    let pure = production_code_without_comments(&file("alpheus-launcher/files/show.rs"));
+    let items = function_body(&pure, "pub fn show_items(");
     let argv = items.split_once("let gdbus = [").expect("the gdbus argv").1.trim_start();
     assert!(argv.starts_with("\"gdbus\","), "the argv starts with gdbus: {argv}");
     for signal in [".interrupt()", ".terminate()", "kill(", "SIGTERM", "SIGKILL"] {
@@ -404,7 +537,7 @@ fn the_launcher_guard_never_logs_a_panic_payload() {
     }
     assert!(!production_code(host).contains("panic_text"), "shell/guard.rs formats no panic payload");
     // The scan threads read .desktop files and source lines: a payload there can quote them.
-    let scan = production_code(&file("features/launcher/scan/mod.rs"));
+    let scan = production_code(&file("alpheus-launcher-kit/scan/mod.rs"));
     for leak in LEAKS.iter().chain(["|p|"].iter()) {
         assert!(!scan.contains(leak), "features/launcher/scan.rs must never read a panic's message ({leak})");
     }
@@ -415,15 +548,14 @@ fn the_launcher_guard_never_logs_a_panic_payload() {
 /// `queries::path_for`, which is `None` with the key at 0.
 #[test]
 fn the_query_history_is_written_only_by_queries_rs() {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut users = Vec::new();
-    for (p, t) in files_under(&src)
+    for (p, t) in files::daemon_files()
         .into_iter()
         .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs") && n != "files_tests.rs"))
     {
-        let name = p.strip_prefix(&src).expect("path outside src/").to_string_lossy().into_owned();
+        let name = files::daemon_path(&p);
         let prod = production_code(&t);
-        if name != "features/launcher/queries/mod.rs" {
+        if name != "alpheus-launcher/queries/mod.rs" {
             assert!(!prod.contains("launcher-queries") && !prod.contains("queries::FILE_NAME"), "the file's name in {name}");
             if prod.contains("Queries") {
                 for w in ["write_private(", "fs::write(", "File::create(", "OpenOptions", "rename("] {
@@ -434,8 +566,8 @@ fn the_query_history_is_written_only_by_queries_rs() {
         }
     }
     users.sort();
-    assert_eq!(users, ["features/launcher/run/mod.rs", "features/launcher/surface/outcome.rs"], "who touches the query history");
-    let q = production_code_without_comments(&file("features/launcher/queries/mod.rs"));
+    assert_eq!(users, ["alpheus-launcher/run/mod.rs", "features/launcher/surface/outcome.rs"], "who touches the query history");
+    let q = production_code_without_comments(&file("alpheus-launcher/queries/mod.rs"));
     assert_eq!(q.matches("write_private(").count(), 1, "one write, through state_file");
     // Both loads go through `read`, the one place the file is opened.
     for f in ["pub fn load(", "pub fn load_for_update("] {
@@ -457,17 +589,17 @@ fn the_query_history_is_written_only_by_queries_rs() {
 /// A query is never in a log line: the history logs one fixed word, and nothing formatted.
 #[test]
 fn the_query_history_logs_a_fixed_word() {
-    for name in ["features/launcher/run/mod.rs", "features/launcher/surface/outcome.rs"] {
+    for name in ["alpheus-launcher/run/mod.rs", "features/launcher/surface/outcome.rs"] {
         let code = production_code_without_comments(&file(name));
         for l in log_statements(&code).into_iter().filter(|l| l.contains("queries")) {
             assert_eq!(l, "log(\"launcher queries: unwritable\")", "{name}");
         }
     }
-    let q = production_code(&file("features/launcher/queries/mod.rs"));
+    let q = production_code(&file("alpheus-launcher/queries/mod.rs"));
     assert!(!q.contains("log(") && !q.contains("alpheus_base::log"), "queries.rs logs nothing");
     // Nothing in the record and forget paths formats, prints or logs anything but the fixed word:
     // the query is a local there, and a `{}` or `{q}` would carry it out.
-    let run = production_code_without_comments(&file("features/launcher/run/mod.rs"));
+    let run = production_code_without_comments(&file("alpheus-launcher/run/mod.rs"));
     let outcome = production_code_without_comments(&file("features/launcher/surface/outcome.rs"));
     let paths = [
         ("queries.rs", q.clone()),
@@ -539,7 +671,7 @@ fn the_draw_is_skipped_only_when_the_rows_and_the_thumbnail_are_unchanged() {
 /// after the running flag was taken, and nothing else in the launcher's folder starts a thread.
 #[test]
 fn the_preview_loader_starts_only_behind_its_running_flag() {
-    let prod = production_code_without_comments(&file("features/launcher/files/preview/mod.rs"));
+    let prod = production_code_without_comments(&file("alpheus-launcher/files/preview/mod.rs"));
     let body = function_body(&prod, "fn spawn_with(");
     let flag = body.find("LOADER_RUNNING.swap(true").expect("the flag is taken first");
     let spawn = body.find("thread::Builder").expect("the loader is spawned here");
@@ -547,16 +679,20 @@ fn the_preview_loader_starts_only_behind_its_running_flag() {
     assert!(body[..flag].contains("return") || body[flag..spawn].contains("return Started::Busy"), "a taken flag spawns nothing: {body}");
     assert_eq!(prod.matches("thread::Builder").count(), 1);
     assert_eq!(prod.matches("spawn_with(").count(), 2, "its definition and spawn_loader's one call");
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/launcher");
-    for (p, text) in files_under(&src) {
-        if p.ends_with("files/preview/mod.rs") || p.file_name().is_some_and(|n| n == "tests.rs" || p.ends_with("tests/mod.rs")) {
+    for (p, text) in files::daemon_files() {
+        let name = files::daemon_path(&p);
+        if !files::is_of(&name, "features/launcher") {
+            continue;
+        }
+        if name == "alpheus-launcher/files/preview/mod.rs" || p.file_name().is_some_and(|n| n == "tests.rs" || p.ends_with("tests/mod.rs"))
+        {
             continue;
         }
         let code = production_code(&text);
         for token in ["LOADER_RUNNING", "alpheus-preview"] {
             assert!(!code.contains(token), "{} names the loader's {token}", p.display());
         }
-        if p.starts_with(src.join("files")) {
+        if name.starts_with("alpheus-launcher/files/") || name.starts_with("alpheus-launcher-kit/files/") {
             assert!(!code.contains("thread::"), "{} starts a thread beside the loader", p.display());
         }
     }

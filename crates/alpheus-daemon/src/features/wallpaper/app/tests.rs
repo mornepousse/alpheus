@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::features::launcher::testing::TempDir;
-use crate::shell::run::{RunContext, Spawner};
+use alpheus_bar::run::{RunContext, Spawner};
 use alpheus_base::state_file::{read_wallpaper, save_wallpaper};
 use alpheus_common::exec::fake::FakeExecutor;
 use std::os::unix::fs::PermissionsExt;

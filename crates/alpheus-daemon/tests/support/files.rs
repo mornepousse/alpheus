@@ -31,7 +31,9 @@ pub fn files_under(dir: &Path) -> Vec<(PathBuf, String)> {
 /// `sound`, `supervise`, and the plain data the bus crates fill (`tray`, `uplink`, `players/`, `value`, `clamp`); `alpheus-sources-dbus`: the system bus readers and the charge-limit core,
 /// under `dbus/`; `alpheus-session-bus`: the session bus, under `session_bus/`; `alpheus-bar`: what the bar paints, `state` to `painter`;
 /// wave C's leaves, each its pure files: `alpheus-displays`: `model/` and `control/`; `alpheus-popups`: `calendar/`,
-/// `resources/` and `power/`; `alpheus-status`: `battery/`, `media/`, `privacy/` and `osd/`): the guards that read
+/// `resources/` and `power/`; `alpheus-status`: `battery/`, `media/`, `privacy/` and `osd/`; wave F's kit, `alpheus-launcher-kit`:
+/// the sources the launcher lists, `calc/` to `symbols/`, and its last crate, `alpheus-launcher`: the launcher's pure half,
+/// `actions/` to `view/`): the guards that read
 /// every file of the daemon still read these, named `<crate>/<path>` (`alpheus-config/config/mod.rs`).
 #[allow(dead_code)]
 pub const MOVED: &[&str] = &[
@@ -53,6 +55,8 @@ pub const MOVED: &[&str] = &[
     "alpheus-captures",
     "alpheus-notes",
     "alpheus-settings",
+    "alpheus-launcher-kit",
+    "alpheus-launcher",
 ];
 
 /// Every `.rs` file of the daemon's `src/`, then every one of each `MOVED` crate's `src/`, with its
@@ -124,14 +128,28 @@ pub fn assert_listed(list: &[&str], folder: &str, excluded: &[(&str, &str)]) {
     assert!(missing.is_empty(), "{folder}/ holds files its list does not name: {missing:?}: list it or exclude it with a reason");
     for (_, went) in LEFT.iter().filter(|(from, _)| *from == folder) {
         for moved in *went {
-            assert_moved_listed(list, moved, excluded);
+            if moved.starts_with("features/") {
+                let missing = folder_fully_listed(list, &Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(moved), excluded);
+                assert!(missing.is_empty(), "{moved}/ (once in {folder}/) holds files its list does not name: {missing:?}");
+            } else {
+                assert_moved_listed(list, moved, excluded);
+            }
         }
     }
 }
 
+/// Whether the file `name` (as `daemon_path` writes it) is of the guarded folder `folder`: under it,
+/// or under one of the folders `LEFT` says its files went to. A guard that scans a folder by its
+/// prefix reads this, so the files that were folded elsewhere stay in its sight.
+#[allow(dead_code)]
+pub fn is_of(name: &str, folder: &str) -> bool {
+    let under = |dir: &str| name.strip_prefix(dir).is_some_and(|rest| rest.starts_with('/'));
+    under(folder) || LEFT.iter().filter(|(from, _)| *from == folder).any(|(_, went)| went.iter().any(|w| under(w)))
+}
+
 /// Where the files of a guarded folder of the daemon went when the split moved them out: the folder
 /// (below `src/`), then the folders of the `MOVED` crates that took its files (a bare crate name is
-/// its whole `src/`). `assert_listed` reads it, so a guard that lists `features/timer` still sees
+/// its whole `src/`), or another crate's folder that took them (`alpheus-launcher/tools`, for `features/tools`). `assert_listed` and `is_of` read it, so a guard that lists `features/timer` still sees
 /// every file of `alpheus-timer`: a new file there fails the guard until it is listed or excluded,
 /// as it did when the model lived in the folder. A family whose files leave the daemon gets its
 /// row here in the commit that moves them.
@@ -154,7 +172,10 @@ pub const LEFT: &[(&str, &[&str])] = &[
     ),
     ("features/resources", &["alpheus-popups/resources"]),
     ("features/power", &["alpheus-popups/power"]),
-    ("features/tools", &["alpheus-config/tools"]),
+    ("features/tools", &["alpheus-config/tools", "alpheus-launcher/tools"]),
+    ("features/clipboard", &["alpheus-launcher-kit/clipboard"]),
+    ("features/processes", &["alpheus-launcher-kit/processes"]),
+    ("features/launcher", &["alpheus-launcher-kit", "alpheus-launcher"]),
 ];
 
 /// `assert_listed` for a folder of a `MOVED` crate (`alpheus-quick/model`): the files are named as the

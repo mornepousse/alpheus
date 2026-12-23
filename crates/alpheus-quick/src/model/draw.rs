@@ -15,7 +15,7 @@ use alpheus_bar::level::{self, PERCENT_CELLS, volume_glyph};
 use alpheus_bar::list::{self, Boxed};
 use alpheus_bar::segments::SHIELD;
 use alpheus_bar::session::Session;
-pub use alpheus_bar::switch::switch;
+use alpheus_bar::switch::switch;
 use alpheus_common::radios::rfkill::Airplane;
 use alpheus_config::config::Toggle;
 use alpheus_sources::system::{HeadsetMode, Volume};

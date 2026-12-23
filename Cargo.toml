@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab", "crates/alpheus-compositor", "crates/alpheus-sources", "crates/alpheus-sources-dbus", "crates/alpheus-session-bus", "crates/alpheus-bar", "crates/alpheus-displays", "crates/alpheus-popups", "crates/alpheus-status", "crates/alpheus-timer", "crates/alpheus-notify", "crates/alpheus-shield", "crates/alpheus-quick", "crates/alpheus-captures", "crates/alpheus-notes", "crates/alpheus-settings"]
+members = ["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab", "crates/alpheus-compositor", "crates/alpheus-sources", "crates/alpheus-sources-dbus", "crates/alpheus-session-bus", "crates/alpheus-bar", "crates/alpheus-displays", "crates/alpheus-popups", "crates/alpheus-status", "crates/alpheus-timer", "crates/alpheus-notify", "crates/alpheus-shield", "crates/alpheus-quick", "crates/alpheus-captures", "crates/alpheus-notes", "crates/alpheus-settings", "crates/alpheus-launcher-kit", "crates/alpheus-launcher"]
 
 [workspace.package]
 version = "0.4.11"
@@ -32,6 +32,8 @@ alpheus-quick = { path = "crates/alpheus-quick" }
 alpheus-captures = { path = "crates/alpheus-captures" }
 alpheus-notes = { path = "crates/alpheus-notes" }
 alpheus-settings = { path = "crates/alpheus-settings" }
+alpheus-launcher-kit = { path = "crates/alpheus-launcher-kit" }
+alpheus-launcher = { path = "crates/alpheus-launcher" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"

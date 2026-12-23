@@ -14,7 +14,7 @@ use super::model::paths::{file_name, geometry, save_dir, user_dir, video_name, v
 use super::model::pick::value_text;
 use super::model::record::{LIVE, Recording, STOP_LIMIT};
 use super::model::tools::{Tool, ToolFiles, judge, start as start_tool};
-use super::screencopy::{CaptureDone, CaptureError, Frame, PendingFrame, buffer_area, transform_of};
+use super::screencopy::{CaptureDone, CaptureError, Frame, PendingFrame, transform_of};
 use super::select_app::{focused_output, guarded};
 use super::{Finish, Flow, GRAB_LIMIT, Goal, Job, PickAnswer, Plan, Rect, Refusal, Scope, SelectorAnswer, Step, ToolEnd, notice, plan};
 use crate::deadline::DeadlineTimer;
@@ -24,6 +24,7 @@ use crate::startup::Mail;
 use crate::wayland::App;
 use alpheus_base::clock::LocalTime;
 use alpheus_base::log::write as log;
+use alpheus_captures::model::frame::buffer_area;
 use alpheus_common::exec::Watched;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;

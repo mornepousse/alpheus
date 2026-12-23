@@ -20,21 +20,13 @@
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::Launcher;
 use crate::features::launcher::LauncherConfig;
-use crate::features::launcher::scan::ScanEnv;
 use crate::features::notify::verb as notify_verb;
 use crate::features::timer::shutdown::ShutdownChoice;
 use crate::features::tools;
-use crate::features::tools::binds;
-use crate::features::tools::catalog::{
-    BUILTINS, Builtin, BuiltinAction, Catalog, Clip, Context, Program, drives_native_night, known_builtin_states, night_reply,
-};
-use crate::features::tools::diag::{self, Scan, Subnet};
-use crate::features::tools::nav::{Counts, Job, StateJob};
-use crate::features::tools::read::{self, JobEvent};
-use crate::shell::run::{self, RunContext};
 use crate::startup::Mail;
 use crate::wayland::App;
 use alpheus_bar::actions::substitute;
+use alpheus_bar::run::{self, RunContext};
 use alpheus_base::images::resolve_dir;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::ExecError;
@@ -45,6 +37,14 @@ use alpheus_common::scope::has_program;
 use alpheus_config::config::Toggle;
 use alpheus_config::config::{BarConfig, ModuleId, QuickConfig};
 use alpheus_config::wallpaper::WallpaperConfig;
+use alpheus_launcher::tools::binds;
+use alpheus_launcher::tools::catalog::{
+    BUILTINS, Builtin, BuiltinAction, Catalog, Clip, Context, Program, drives_native_night, known_builtin_states, night_reply,
+};
+use alpheus_launcher::tools::diag::{self, Scan, Subnet};
+use alpheus_launcher::tools::nav::{Counts, Job, StateJob};
+use alpheus_launcher::tools::read::{self, JobEvent};
+use alpheus_launcher_kit::scan::ScanEnv;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -341,7 +341,7 @@ impl Default for Scheduler {
 pub struct ToolsApp {
     pub(crate) timer: DeadlineTimer,
     pub(crate) scheduler: Scheduler,
-    /// Open folder's `gdbus` call while it runs (`files::show`): the glue that outlives the box.
+    /// Open folder's `gdbus` call while it runs (`launcher::show`): the glue that outlives the box.
     pub(crate) show: Option<crate::features::launcher::ShowRun>,
 }
 
@@ -439,7 +439,7 @@ impl App {
 
     /// `alpheus-launch --tools`: the Tools menu alone.
     pub(crate) fn launcher_open_tools(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
-        let config = crate::features::launcher::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
+        let config = alpheus_config::launcher::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
         let now = unix_secs();
         let history = crate::features::launcher::load_history(&config, now);
         let (catalog, folder) = self.tools_catalog(&config, true);
@@ -459,7 +459,7 @@ impl App {
     /// drawn (a draw waits for the configure). No states read: the panel's root is never reached
     /// from here.
     pub(crate) fn launcher_open_binds(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
-        let config = crate::features::launcher::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
+        let config = alpheus_config::launcher::read_config(&paths::config_dir(), &self.settings.saved.launcher, &mut |m| log(m));
         let now = unix_secs();
         let history = crate::features::launcher::load_history(&config, now);
         let (catalog, _folder) = self.tools_catalog(&config, true);

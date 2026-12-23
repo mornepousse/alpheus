@@ -6,12 +6,10 @@ pub(crate) use app::{Out, toggle_state};
 pub mod bt_app;
 use alpheus_quick::model;
 mod spawn;
-#[cfg(test)]
-pub(crate) use model::switch;
 use model::wifi;
 pub use model::{
-    BAR, BAR_START, Backlight, COALESCE, CONFIRM_AFTER, Focus, Line, Live, Quick, QuickAction, Row, Toggle, WIDTH, describe, focus_of,
-    lines, rows, shown,
+    BAR, BAR_START, Backlight, COALESCE, CONFIRM_AFTER, Focus, Line, Live, Quick, QuickAction, Row, WIDTH, describe, focus_of, lines, rows,
+    shown,
 };
 pub(crate) use model::{DndRead, ShieldAsk, battery_body, live, live_with, taken};
 #[cfg(test)]

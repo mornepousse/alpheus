@@ -3,9 +3,9 @@
 
 use alpheus_shield::auto as model;
 use model::night;
-pub(crate) use model::{AutoShield, HeadsetPause, NightLightConfig, NightRow, Order, PowerActs, PowerSaver};
+pub(crate) use model::{AutoShield, HeadsetPause, NightLightConfig, Order, PowerActs, PowerSaver};
 #[cfg(test)]
-pub(crate) use model::{Place, ShieldAuto};
+pub(crate) use model::{NightRow, Place, ShieldAuto};
 
 mod app;
 mod gamma;

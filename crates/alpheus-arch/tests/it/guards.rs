@@ -20,7 +20,10 @@ const FOUNDATION: &[(&str, &str)] = &[
     ("alpheus-sources", "the readers: each owns its thread or its child process"),
     ("alpheus-sources-dbus", "the system bus readers: they own the bus thread"),
     ("alpheus-session-bus", "the session bus: named whole by NO_THREAD_NOR_COMMAND, its panics by NOTIFY_NO_PANIC and the tray's guards"),
-    ("alpheus-bar", "what the bar paints: `actions` runs the click commands, the painter indexes its own buffers"),
+    (
+        "alpheus-bar",
+        "what the bar paints: `actions` runs the click commands and `run` starts a program (its row of THREAD_OR_COMMAND_FILES), the painter indexes its own buffers",
+    ),
 ];
 
 /// The crates the daemon links that took none of its files.

@@ -122,7 +122,10 @@ const EXCEPTIONS: &[(&str, &str)] = &[
 ];
 
 /// The crates that may carry `nucleo-matcher` besides the daemon.
-const NUCLEO_EXCEPTIONS: &[(&str, &str)] = &[];
+const NUCLEO_EXCEPTIONS: &[(&str, &str)] = &[(
+    "alpheus-launcher",
+    "the launcher's ranker moved there from the daemon with its matcher (wave F): the daemon carries it through this crate",
+)];
 
 /// Every workspace crate but the daemon, which holds `dep`, is free of it unless `exceptions` names it
 /// (and then it really carries it: an exception that went stale is a failure too).

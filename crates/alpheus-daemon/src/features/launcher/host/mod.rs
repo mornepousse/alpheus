@@ -2,13 +2,7 @@
 //! scan's catalog, the compositor's windows and a dmenu client's hang-up, every entry point behind
 //! `guarded`: a launcher error closes the launcher, never the bar.
 
-use crate::features::launcher::files::recent::RecentPlan;
-use crate::features::launcher::history::History;
-use crate::features::launcher::model::{Launcher, Origin, Outcome};
-use crate::features::launcher::queries;
-use crate::features::launcher::scan::{Catalog, ScanEnv, SourcePlan};
 use crate::features::launcher::surface::{history_path_for, reply_on_close};
-use crate::features::launcher::symbols;
 use crate::features::tools::clipboard_state;
 #[cfg(test)]
 use crate::shell::debounce::TOGGLE_DEBOUNCE;
@@ -24,7 +18,13 @@ use alpheus_common::paths;
 use alpheus_compositor::compositor::Toplevel;
 use alpheus_config::config::FontConfig;
 use alpheus_config::launcher::LauncherConfig;
-pub(crate) use alpheus_config::launcher::read_config;
+use alpheus_config::launcher::read_config;
+use alpheus_launcher::model::{Launcher, Origin, Outcome};
+use alpheus_launcher::queries;
+use alpheus_launcher_kit::files::recent::RecentPlan;
+use alpheus_launcher_kit::history::History;
+use alpheus_launcher_kit::scan::{Catalog, ScanEnv, SourcePlan};
+use alpheus_launcher_kit::symbols;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction};
 use smithay_client_toolkit::reexports::client::QueueHandle;
@@ -99,13 +99,13 @@ pub fn opened(model: &Launcher) -> Opened {
         Opened::Script
     } else if model.is_switcher() {
         Opened::Switcher
-    } else if model.mode == crate::features::launcher::matching::Mode::Clipboard {
+    } else if model.mode == alpheus_launcher::matching::Mode::Clipboard {
         Opened::Clipboard
-    } else if model.mode == crate::features::launcher::matching::Mode::Processes {
+    } else if model.mode == alpheus_launcher::matching::Mode::Processes {
         Opened::Processes
     } else if model.at_binds() {
         Opened::Binds
-    } else if model.mode == crate::features::launcher::matching::Mode::Tools {
+    } else if model.mode == alpheus_launcher::matching::Mode::Tools {
         // A Mod+Space open that jumped in with `/` counts: `--tools` closes it.
         Opened::Tools
     } else {

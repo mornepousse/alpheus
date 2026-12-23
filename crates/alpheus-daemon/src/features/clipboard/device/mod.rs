@@ -4,8 +4,8 @@
 
 use crate::deadline::DeadlineTimer;
 use crate::features::clipboard::control::{self, Control};
-use crate::features::clipboard::offer::READ_DEADLINE;
 use crate::wayland::{App, Binder};
+use alpheus_launcher_kit::clipboard::offer::READ_DEADLINE;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::protocol::wl_seat::WlSeat;

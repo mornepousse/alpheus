@@ -20,7 +20,9 @@ enum Layer {
 }
 
 /// Today's crates. `Leaf` holds wave C's: a leaf names the layers below and no other leaf.
-/// The card and the control center's library are kits under their programs, so `Model`.
+/// The card and the control center's library are kits under their programs, so `Model`; so is the
+/// launcher's kit (the sources it lists), beside `alpheus-bar` and below every leaf; the launcher's
+/// pure half above it is a leaf.
 const CRATES: &[(&str, Layer)] = &[
     ("alpheus-common", Layer::Base),
     ("alpheus-paint", Layer::Base),
@@ -35,6 +37,7 @@ const CRATES: &[(&str, Layer)] = &[
     ("alpheus-bar", Layer::Model),
     ("alpheus-card", Layer::Model),
     ("alpheus-center", Layer::Model),
+    ("alpheus-launcher-kit", Layer::Model),
     ("alpheus-displays", Layer::Leaf),
     ("alpheus-popups", Layer::Leaf),
     ("alpheus-status", Layer::Leaf),
@@ -45,6 +48,7 @@ const CRATES: &[(&str, Layer)] = &[
     ("alpheus-captures", Layer::Leaf),
     ("alpheus-notes", Layer::Leaf),
     ("alpheus-settings", Layer::Leaf),
+    ("alpheus-launcher", Layer::Leaf),
     ("alpheus", Layer::Root),
     ("alpheus-arch", Layer::Root),
     ("alpheus-daemon", Layer::Root),
@@ -101,7 +105,8 @@ const CONFINED: &[(&str, &[&str])] = &[
     ),
     // The bar's painter shapes its text itself (`alpheus-bar/painter`).
     ("cosmic-text", &["alpheus-bar", "alpheus-daemon", "alpheus-paint", "alpheus-surface"]),
-    ("nucleo-matcher", &["alpheus-daemon"]),
+    // The launcher's ranker went to its crate with the matcher: the daemon names it no more.
+    ("nucleo-matcher", &["alpheus-launcher"]),
 ];
 
 /// A workspace package and the names of its dependencies, every kind (normal, dev, build).

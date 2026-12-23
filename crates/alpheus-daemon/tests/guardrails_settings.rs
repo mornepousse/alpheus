@@ -136,6 +136,13 @@ fn daemon_files() -> Vec<(String, String)> {
     files.extend(named(&notify, "alpheus-notify/"));
     // The settings' pure half, the launcher keys' reader with it, is `alpheus-settings`.
     files.extend(named(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-settings/src"), "alpheus-settings/"));
+    // `read_config`, the one launcher read the features call, went down to `alpheus-config` with the launcher's keys.
+    let launcher = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-config/src/launcher");
+    files.extend(named(&launcher, "alpheus-config/launcher/"));
+    assert!(
+        files.iter().any(|(name, code)| name == "alpheus-config/launcher/mod.rs" && code.contains("pub fn read_config(")),
+        "read_config"
+    );
     files
 }
 

@@ -39,10 +39,10 @@ impl Drop for RemoveOnDrop {
 #[test]
 fn every_builtin_argv_stays_on_the_allowlist() {
     use alpheus_daemon::config::QuickConfig;
-    use alpheus_daemon::features::tools::BuiltinCommands;
-    use alpheus_daemon::features::tools::Subnet;
-    use alpheus_daemon::features::tools::{BUILTINS, BuiltinAction};
     use alpheus_daemon::features::tools::{Commands, builtin_argv};
+    use alpheus_launcher::tools::BuiltinCommands;
+    use alpheus_launcher::tools::Subnet;
+    use alpheus_launcher::tools::{BUILTINS, BuiltinAction};
     struct Net;
     impl Subnet for Net {
         fn default_v4(&self) -> Option<String> {
@@ -138,20 +138,21 @@ fn every_builtin_argv_stays_on_the_allowlist() {
 /// The Tools menu's pure parts: no panicking path (a name, a command or a choice
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
-const TOOLS_PURE: [&str; 13] = [
+const TOOLS_PURE: [&str; 14] = [
     "features/tools/mod.rs",
+    "alpheus-launcher/tools/mod.rs",
     "features/tools/app/binds_disk.rs",
     "alpheus-config/tools/mod.rs",
-    "features/tools/catalog/mod.rs",
-    "features/tools/catalog/blocked.rs",
-    "features/tools/nav/mod.rs",
-    "features/tools/nav/steps.rs",
-    "features/tools/diag/mod.rs",
-    "features/tools/panel/mod.rs",
-    "features/tools/binds/mod.rs",
-    "features/tools/binds/mango.rs",
-    "features/tools/binds/sway.rs",
-    "features/tools/binds/describe.rs",
+    "alpheus-launcher/tools/catalog/mod.rs",
+    "alpheus-launcher/tools/catalog/blocked.rs",
+    "alpheus-launcher/tools/nav/mod.rs",
+    "alpheus-launcher/tools/nav/steps.rs",
+    "alpheus-launcher/tools/diag/mod.rs",
+    "alpheus-launcher/tools/panel/mod.rs",
+    "alpheus-launcher/tools/binds/mod.rs",
+    "alpheus-launcher/tools/binds/mango.rs",
+    "alpheus-launcher/tools/binds/sway.rs",
+    "alpheus-launcher/tools/binds/describe.rs",
 ];
 
 #[test]
@@ -161,7 +162,7 @@ fn the_tools_pure_parts_have_no_panicking_path_and_log_nothing() {
     assert_listed(
         &TOOLS_PURE,
         "features/tools",
-        &[("features/tools/read/mod.rs", logs), ("features/tools/app/mod.rs", logs), ("features/tools/join.rs", join)],
+        &[("alpheus-launcher/tools/read/mod.rs", logs), ("features/tools/app/mod.rs", logs), ("features/tools/join.rs", join)],
     );
     let files = source_files();
     for name in TOOLS_PURE.iter().copied() {
@@ -236,7 +237,7 @@ fn the_tools_logs_are_fixed_words() {
     for name in listed(
         "features/tools",
         &TOOLS_PURE.map(|f| (f, "a pure file: it logs nothing, TOOLS_PURE reads it")),
-        ["features/tools/read/mod.rs", "features/tools/app/mod.rs", "features/tools/join.rs"],
+        ["alpheus-launcher/tools/read/mod.rs", "features/tools/app/mod.rs", "features/tools/join.rs"],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         // The code alone: a commented example of a line that would leak is not read as a log call,
@@ -247,7 +248,7 @@ fn the_tools_logs_are_fixed_words() {
         all += &code;
     }
     assert_placeholders_reached(&TOOLS_LOG_PLACEHOLDERS, &all, &["log(", "note("]);
-    let run = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/run/mod.rs").expect("run.rs").1;
+    let run = &files.iter().find(|(p, _)| relative_path(p) == "alpheus-launcher/run/mod.rs").expect("run.rs").1;
     // `perform_tool`'s body in the code view: a comment can neither end it early nor pass for a log
     // call.
     let mut found = false;
@@ -268,7 +269,7 @@ fn binds_logs_are_fixed_words_and_counts() {
     let text = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let pure = text("features/tools/binds/mod.rs");
+    let pure = text("alpheus-launcher/tools/binds/mod.rs");
     let mut notes = function_body(&pure, "pub fn notes(").to_string();
     for line in ["tools: binds no source", "tools: binds shown (", "lines not understood", "tools: binds cut ("] {
         assert!(notes.contains(line), "binds::notes says {line:?}");
@@ -298,7 +299,7 @@ fn the_tools_log_guardrail_helper_bites() {
     assert!(tools_unfixed_log("log(\"a\"); log(&format!(\"{choice}\"));").is_some());
 }
 
-/// The keybinding cheatsheet's parser (`features/tools/binds/`) is pure: it reads only through
+/// The keybinding cheatsheet's parser (`alpheus-launcher/tools/binds/`) is pure: it reads only through
 /// its `Files` seam (the glue fills it), never writes, runs, spawns or logs, and has no panicking
 /// path (a config line, a path or a command may sit in a message). Production code only; every
 /// file of the folder, present and future.
@@ -307,7 +308,7 @@ fn the_binds_folder_is_pure() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !name.starts_with("features/tools/binds/") {
+        if !name.starts_with("alpheus-launcher/tools/binds/") {
             continue;
         }
         seen += 1;

@@ -86,6 +86,16 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
   theme's keys) and `center/` (the managed control-center window's press). No Wayland, no loop, no socket: the
   daemon's `features/settings/` (`SettingsApp`, `app/`, `apply/`, `clock_tick.rs`) and `features/center/` (`run.rs`,
   `app.rs`) are the glue.
+- `crates/alpheus-launcher-kit`: the sources the launcher lists (wave F), a kit beside `alpheus-bar` and below every
+  leaf, each module self-contained: `calc/`, `desktop/`, `scan/`, `sources.rs`, `files/` (the recent files' readers),
+  `symbols/` (the tables), `history/`, `clipboard/` (the history and the rules of an offer), `processes/` (the kill
+  list's table). It names base, common and config; no Wayland, no bus, not `alpheus-bar`.
+- `crates/alpheus-launcher`: the launcher's pure half (wave F), a leaf above the kit: `matching/` (the ranker, the
+  symbols' ranking), `model/` (the modes), `queries/`, `run/` (what a choice runs, through the executor it is handed),
+  `actions/`, `files/` (the recent files' rank, preview and Open folder's items), `tools/` (the Tools menu's catalog,
+  navigation, readers and key binds), `view/`. It names the kit, `alpheus-bar`, the compositor's model, the readers,
+  config, base, common, paint and surface; no Wayland, no bus, no other leaf. The daemon's `features/launcher/`
+  (`host/`, `surface/`, `show/`), `features/tools/`, `features/clipboard/` and `features/processes/` are the glue.
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.
 - `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): layer-shell through

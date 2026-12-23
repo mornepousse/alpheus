@@ -4,7 +4,6 @@
 //!   the timer armed once the menu is gone.
 //! See: docs/features/power.md, docs/decisions.md ("The power menu has its own timer")
 
-use crate::features::launcher::ScanEnv;
 use crate::features::power::{Power, PowerAction, PowerEntry, power_open_refusal};
 use crate::shell::debounce::verb_debounced;
 use crate::shell::host::{OpenAsk, PopupKind};
@@ -17,6 +16,7 @@ use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::scope;
+use alpheus_launcher_kit::scan::ScanEnv;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 

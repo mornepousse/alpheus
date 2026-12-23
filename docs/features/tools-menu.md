@@ -246,7 +246,7 @@ from a key (see "From a key"); then Esc, or ← on an empty query, closes the bo
   panel's key hints, `Tab Group · type to search · Esc Back`, without `Tab Group` for one group;
   the empty pane says `No keybindings found` (nothing read) or `no match` (a search), dim, and
   `N lines not understood` takes the pane's last line. The phrases for a bind without a comment
-  are two closed tables in `features/tools/binds/describe.rs`, one per dialect (Mango's functions,
+  are two closed tables in `features/launcher/tools/binds/describe.rs`, one per dialect (Mango's functions,
   Sway's commands); anything else shows as written.
 
 ### The diagnostics tools
@@ -439,7 +439,7 @@ inside its ring.
 
 The kill list is a mode of the launcher (`Mode::Processes`), not a file of the Tools folder:
 
-- `features/processes/mod.rs`: pure. The snapshot of one user's processes from a `/proc`-shaped folder,
+- `alpheus-launcher-kit/processes/mod.rs`: pure. The snapshot of one user's processes from a `/proc`-shaped folder,
   the rows built from one or two snapshots, the exclusions, and `send`, the one way a signal leaves,
   through the `Signaller` seam (a test records the signal instead of sending it).
 - `features/processes/app/mod.rs`: the wiring. The first read at open, the second 300 ms later, the
@@ -541,7 +541,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   `a_short_card_draws_nothing_under_its_bottom` the card and `every_drawn_tool_is_hit_where_it_is_painted` that a click lands on the row drawn; `every_description_starts_with_a_verb` the
   descriptions' style. The view's snapshots (`panel_home`, `panel_category`, `panel_search`) and
   `a_panel_drawn_in_a_narrower_box_keeps_its_shapes_inside` keep the drawing inside the box.
-- `features/tools/panel/mod.rs` is in the pure files of
+- `features/launcher/tools/panel/mod.rs` is in the pure files of
   `the_tools_pure_parts_have_no_panicking_path_and_log_nothing`.
 - The headless tests `tools_a_letter_runs_its_builtin_after_the_box_closed`,
   `tools_panel_slash_then_letters_search` (after `/` or Space a letter is text; the letters taken

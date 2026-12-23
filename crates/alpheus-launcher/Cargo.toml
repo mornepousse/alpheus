@@ -1,0 +1,37 @@
+[package]
+name = "alpheus-launcher"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The launcher's pure half: the matching and its ranker, the model and its modes, the queries, the run of a choice, the recent files' rank and preview, the Tools menu's catalog, navigation, readers and key binds, and the view."
+
+[features]
+# `testing::file`, the recent file this crate's tests and the tests of the launcher's glue build their lists from; never in a binary.
+testing = []
+
+[dependencies]
+alpheus-launcher-kit.workspace = true
+alpheus-bar.workspace = true
+alpheus-compositor.workspace = true
+alpheus-sources.workspace = true
+alpheus-vocab.workspace = true
+alpheus-config.workspace = true
+alpheus-base.workspace = true
+alpheus-common.workspace = true
+alpheus-paint.workspace = true
+alpheus-surface.workspace = true
+libc.workspace = true
+nucleo-matcher.workspace = true
+png.workspace = true
+
+[dev-dependencies]
+alpheus-base = { workspace = true, features = ["testing"] }
+alpheus-common = { workspace = true, features = ["testing"] }
+alpheus-bar = { workspace = true, features = ["testing"] }
+alpheus-compositor = { workspace = true, features = ["testing"] }
+alpheus-launcher-kit = { workspace = true, features = ["testing"] }
+insta.workspace = true
+
+[lints]
+workspace = true

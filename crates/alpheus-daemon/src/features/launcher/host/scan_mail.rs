@@ -1,14 +1,14 @@
 //! The open launcher's scan, as mail: how the deliveries start and where each one lands.
 
 use super::{catalog_is_current, entries_are_current, takes_scan_deliveries};
-use crate::features::launcher::files::RecentFile;
-use crate::features::launcher::files::preview::{Job, Loaded, PreviewEnv, Started, adopt, spawn_loader};
-use crate::features::launcher::model::Launcher;
-use crate::features::launcher::scan::{self, Catalog, ScanEnv, SourcePlan};
-use crate::features::launcher::sources::Entries;
 use crate::startup::Mail;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
+use alpheus_launcher::files::preview::{Job, Loaded, PreviewEnv, Started, adopt, spawn_loader};
+use alpheus_launcher::model::Launcher;
+use alpheus_launcher_kit::files::RecentFile;
+use alpheus_launcher_kit::scan::{self, Catalog, ScanEnv, SourcePlan};
+use alpheus_launcher_kit::sources::Entries;
 use smithay_client_toolkit::reexports::calloop::channel;
 use std::io;
 

@@ -4,10 +4,10 @@
 //! Never: log, or show an offer's types or text.
 //! See: docs/decisions.md ("One file names the clipboard protocol, and only it sets the selection")
 
-use crate::features::clipboard::offer::{MARKER, ReadBuffer, SENSITIVE, Step, TEXT_TYPES, own_offer_types, step};
 use crate::wayland::{App, Binder};
 use alpheus_base::sys::set_nonblocking;
 use alpheus_common::launcher_ipc::wipe;
+use alpheus_launcher_kit::clipboard::offer::{MARKER, ReadBuffer, SENSITIVE, Step, TEXT_TYPES, own_offer_types, step};
 use smithay_client_toolkit::data_device_manager::ReadPipe;
 use smithay_client_toolkit::reexports::calloop::{PostAction, RegistrationToken};
 use smithay_client_toolkit::reexports::client::backend::ObjectId;
@@ -582,7 +582,7 @@ mod tests {
 
     #[test]
     fn a_password_hint_past_the_type_cap_is_still_seen() {
-        use crate::features::clipboard::offer::{Skip, Verdict, verdict};
+        use alpheus_launcher_kit::clipboard::offer::{Skip, Verdict, verdict};
         let data = OfferData::default();
         for i in 0..MAX_TYPES {
             data.push(format!("application/x-filler-{i}"));

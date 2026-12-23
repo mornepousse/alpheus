@@ -2,6 +2,7 @@
 //! text, the state line and the choices. No clock, no file, no daemon.
 
 use super::*;
+use alpheus_bar::shutdown::shutdown_labels as labels;
 use alpheus_vocab::vocab::Urgency;
 
 /// The instant every test starts from (Unix milliseconds).

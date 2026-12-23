@@ -200,8 +200,8 @@ fn open_path_dirs_uses_the_scan_s_path_for_the_app_launcher_only() {
 
 // --- the panel's box size (docs/features/tools-menu.md, "The command panel") ---
 
-use crate::features::tools::{Catalog, Context};
 use crate::keys::Key;
+use alpheus_launcher::tools::{Catalog, Context};
 
 /// Every built-in a default launcher.toml shows with these answers.
 fn builtins() -> Context<'static> {

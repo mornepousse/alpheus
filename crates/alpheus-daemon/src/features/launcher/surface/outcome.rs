@@ -2,15 +2,15 @@
 //! dmenu client's reply and a symbol typed after the box closes.
 
 use super::*;
-use crate::features::launcher::queries::Queries;
+use alpheus_launcher::queries::Queries;
 use smithay_client_toolkit::reexports::client::Proxy;
 use smithay_client_toolkit::registry::ProvidesRegistryState;
 
 /// Quick Look: the file the selection now names is asked of the loader thread before the draw (the
 /// pane shows an ellipsis until its mail comes; nothing when the preview is off or the box closed).
 pub(super) fn preview_sync(app: &mut App) {
-    use crate::features::launcher::files::preview::{PreviewEnv, sync};
     use crate::features::launcher::host::start_loader;
+    use alpheus_launcher::files::preview::{PreviewEnv, sync};
     if app.launcher.as_ref().is_none_or(|o| o.model.preview.is_none()) {
         return;
     }
@@ -63,10 +63,10 @@ pub(super) fn type_after_close(app: &mut App, (argv, text, record): (&[String], 
     run::type_recorded(app.exec.as_ref(), (argv, text, record), at.as_ref().map(|(p, n, t)| (p.as_path(), *n, *t)));
 }
 
-/// Open folder: the box closes, then the file manager is asked (`files::show::start`).
-pub(super) fn show_after_close(app: &mut App, items: crate::features::launcher::files::show::ShowItems) {
+/// Open folder: the box closes, then the file manager is asked (`show::start`).
+pub(super) fn show_after_close(app: &mut App, items: alpheus_launcher::files::show::ShowItems) {
     app.launcher_close(CloseReason::Activated);
-    crate::features::launcher::files::show::start(app, items);
+    crate::features::launcher::show::start(app, items);
 }
 
 /// Ctrl+R with the history on: the file is read now, never kept by the box, and the rows go to the

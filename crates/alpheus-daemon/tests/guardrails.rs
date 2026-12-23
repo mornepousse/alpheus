@@ -20,6 +20,7 @@ use code::{
 };
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
 
+use alpheus_bar::run::{RunContext, SYSTEMD_RUN, Spawner};
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream};
 use alpheus_daemon::actions::{Bound, Button, bound, command, run};
@@ -28,13 +29,6 @@ use alpheus_daemon::compositor::{CompositorState, Toplevel, Window, Workspace};
 use alpheus_daemon::config::{BarConfig, ModuleId, PowerEntryConfig, QuickConfig};
 use alpheus_daemon::features::battery::{Battery, Charge, PowerState};
 use alpheus_daemon::features::launcher::config::{LauncherConfig, SourceConfig};
-use alpheus_daemon::features::launcher::desktop::{DesktopAction, DesktopEntry};
-use alpheus_daemon::features::launcher::history::History;
-use alpheus_daemon::features::launcher::matching::Mode;
-use alpheus_daemon::features::launcher::model::{Activation, Launcher, Outcome};
-use alpheus_daemon::features::launcher::run::perform;
-use alpheus_daemon::features::launcher::scan::Catalog;
-use alpheus_daemon::features::launcher::sources::{Entries, SourceEntry};
 use alpheus_daemon::features::notify::NotifyView;
 use alpheus_daemon::features::power::{Power, PowerAction, PowerEntry};
 use alpheus_daemon::features::privacy::{Capture, Indicator};
@@ -45,12 +39,18 @@ use alpheus_daemon::session_bus::{
     APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, NOTIFICATIONS_NAME, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE, SYSTEMD_MANAGER,
     SYSTEMD_NAME, SYSTEMD_PATH, WATCHER_NAME,
 };
-use alpheus_daemon::shell::run::{RunContext, SYSTEMD_RUN, Spawner};
 use alpheus_daemon::sources::dbus::bt_act::{AGENT_PATH, ActMethod, CAPABILITY};
 use alpheus_daemon::sources::dbus::dbusrs_bus::{LOGIN1_RULE, MATCH_RULES, Method, WIFI_RULES};
 use alpheus_daemon::sources::{hypr::Request, mango, niri::REQUEST, sway};
 use alpheus_daemon::state::{Bar, Msg};
 use alpheus_daemon::system::*;
+use alpheus_launcher::matching::Mode;
+use alpheus_launcher::model::{Activation, Launcher, Outcome};
+use alpheus_launcher::run::perform;
+use alpheus_launcher_kit::desktop::{DesktopAction, DesktopEntry};
+use alpheus_launcher_kit::history::History;
+use alpheus_launcher_kit::scan::Catalog;
+use alpheus_launcher_kit::sources::{Entries, SourceEntry};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -987,7 +987,7 @@ fn only_the_runners_capture_and_never_through_a_shell() {
             assert!(
                 matches!(
                     name.as_str(),
-                    "features/launcher/sources.rs" | "alpheus-shield/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"
+                    "alpheus-launcher-kit/sources.rs" | "alpheus-shield/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"
                 ),
                 ".capture( in {name}: it blocks"
             );
@@ -999,16 +999,16 @@ fn only_the_runners_capture_and_never_through_a_shell() {
                 ".run_silent( in {name}: it blocks"
             );
         }
-        if name == "features/launcher/sources.rs" {
+        if name == "alpheus-launcher-kit/sources.rs" {
             runner = Some(prod);
         } else if name == "alpheus-shield/shield/run/mod.rs" {
             shield = Some(prod);
         }
     }
-    let runner = runner.expect("features/launcher/sources.rs");
+    let runner = runner.expect("alpheus-launcher-kit/sources.rs");
     assert!(runner.contains(".capture("), "the runner reads through the executor");
     for never in ["shell_argv", "\"sh\"", "\"-c\"", "spawn("] {
-        assert!(!runner.contains(never), "{never} in features/launcher/sources.rs");
+        assert!(!runner.contains(never), "{never} in alpheus-launcher-kit/sources.rs");
     }
     // The Shield runner: a configured argv through `capture`, on its own worker
     // thread (`thread::Builder` is its one way to start it), never a shell and never a detached spawn.
@@ -1204,7 +1204,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // A dmenu client's hang-up watch: only while its menu is open.
         ("features/launcher/host/mod.rs", "Generic::new", 1),
         // Open folder's `gdbus` pidfd: only until that `gdbus` ends (D-Bus's default timeout plus 2 s), removed with its answer.
-        ("features/launcher/files/show/mod.rs", "Generic::new", 1),
+        ("features/launcher/show/mod.rs", "Generic::new", 1),
         // The theme's inotify fd: readable only when theme.toml or a colour file
         // changes; `drain` reads it to EAGAIN, so it never wakes the loop at rest.
         ("watch/mod.rs", "Generic::new", 1),
@@ -1221,11 +1221,11 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // its calls is pending.
         ("startup/bus/mod.rs", "Generic::new", 1),
         // The scan: started at open, ends once its catalog is delivered.
-        ("features/launcher/scan/mod.rs", "thread::Builder", 1),
+        ("alpheus-launcher-kit/scan/mod.rs", "thread::Builder", 1),
         // Quick Look's loader (owner's decision, 2026-12-16; "Quick Look loads off the loop" in `docs/decisions.md`): one short-lived thread, behind its running flag.
-        ("features/launcher/files/preview/mod.rs", "thread::Builder", 1),
+        ("alpheus-launcher/files/preview/mod.rs", "thread::Builder", 1),
         // The Tools menu's reader: one short-lived thread per read of states or of a `choices_cmd`, while the menu is open.
-        ("features/tools/read/mod.rs", "thread::Builder", 1),
+        ("alpheus-launcher/tools/read/mod.rs", "thread::Builder", 1),
         // The keyboard, shared by the launcher and the grabbing popups: bound
         // while one of them is open, released once neither is, except after a launcher close, which
         // keeps it (no wake-up; see "The launcher keeps its keyboard after a close" in
@@ -2072,12 +2072,12 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 for c in "6*7".chars() {
                     l.key(Key::Char(c));
                 }
-                assert_eq!(l.selected_hit().map(|h| h.source), Some(alpheus_daemon::features::launcher::matching::Source::Calc));
+                assert_eq!(l.selected_hit().map(|h| h.source), Some(alpheus_launcher::matching::Source::Calc));
                 let Outcome::Activate(a) = l.key(key) else { panic!("{key:?} on the calculator row activates nothing") };
                 let fake = FakeExecutor::new();
                 fake.ok("wl-copy", "");
                 let ctx = RunContext { exec: &fake, spawner, history_path: None, path_dirs: &copy_dirs };
-                assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_daemon::features::launcher::run::Done::Close));
+                assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_launcher::run::Done::Close));
                 assert_eq!(fake.calls(), ["wl-copy"], "{spawner:?}: one call, the copy program alone: no scope, no shell, no text in argv");
                 assert_eq!(fake.inputs(), [("wl-copy".to_string(), input.as_bytes().to_vec())], "{spawner:?} {key:?}");
                 let spy = ArgvSpy::default();
@@ -2105,12 +2105,12 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 l
             };
             let mut l = fresh();
-            assert!(matches!(l.selected_hit().map(|h| h.source), Some(alpheus_daemon::features::launcher::matching::Source::Symbol(_))));
+            assert!(matches!(l.selected_hit().map(|h| h.source), Some(alpheus_launcher::matching::Source::Symbol(_))));
             let Outcome::Activate(a) = l.key(key) else { panic!("{key:?} on an emoji row activates nothing") };
             let fake = FakeExecutor::new();
             fake.ok("wl-copy", "");
             let ctx = RunContext { exec: &fake, spawner, history_path: None, path_dirs: &copy_dirs };
-            assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_daemon::features::launcher::run::Done::Close));
+            assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_launcher::run::Done::Close));
             assert_eq!(fake.calls(), ["wl-copy"], "{spawner:?}: one call, the copy program alone: no scope, no shell, no text in argv");
             assert_eq!(fake.inputs(), [("wl-copy".to_string(), input.as_bytes().to_vec())], "{spawner:?} {key:?}");
             let spy = ArgvSpy::default();
@@ -2136,19 +2136,18 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 l.key(Key::Char(c));
             }
             // Type is reached only from a symbol row, whatever the mode or the query.
-            let on_symbol =
-                matches!(l.selected_hit().map(|h| h.source), Some(alpheus_daemon::features::launcher::matching::Source::Symbol(_)));
+            let on_symbol = matches!(l.selected_hit().map(|h| h.source), Some(alpheus_launcher::matching::Source::Symbol(_)));
             if let Outcome::Activate(a) = l.key(Key::ShiftEnter) {
                 assert!(on_symbol || !format!("{a:?}").starts_with("Type"), "{mode:?} {query:?}: Type from a row that is no symbol");
             }
             for i in 0..l.results.len() {
                 for secondary in [false, true] {
                     let source = l.results[i].source;
-                    let is_calc = source == alpheus_daemon::features::launcher::matching::Source::Calc;
+                    let is_calc = source == alpheus_launcher::matching::Source::Calc;
                     let o = l.click(i, secondary);
                     let copies = matches!(&o, Outcome::Activate(a) if format!("{a:?}").starts_with("Copy"));
                     assert!(
-                        !copies || is_calc || matches!(source, alpheus_daemon::features::launcher::matching::Source::Symbol(_)),
+                        !copies || is_calc || matches!(source, alpheus_launcher::matching::Source::Symbol(_)),
                         "{mode:?} {query:?}: Copy from a result that is neither the calculator nor an emoji"
                     );
                     if is_calc {
@@ -3214,13 +3213,13 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
     let files = source_files();
     let production_of =
         |name: &str| production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
-    for name in ["features/processes/mod.rs", "features/processes/app/mod.rs", "alpheus-compositor/peer/mod.rs"] {
+    for name in ["alpheus-launcher-kit/processes/mod.rs", "features/processes/app/mod.rs", "alpheus-compositor/peer/mod.rs"] {
         let production = production_of(name);
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
-    for name in ["features/processes/mod.rs", "alpheus-compositor/peer/mod.rs"] {
+    for name in ["alpheus-launcher-kit/processes/mod.rs", "alpheus-compositor/peer/mod.rs"] {
         let production = production_of(name);
         for p in ["log(", "log::write", "alpheus_base::log", "println!", "dbg!"] {
             assert!(!production.contains(p), "{p} in {name}'s production code: it logs nothing");
@@ -3329,7 +3328,7 @@ fn the_parallel_branches_are_named_only_in_tools_join() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !name.starts_with("features/tools/") || name == "features/tools/join.rs" {
+        if !files::is_of(&name, "features/tools") || name == "features/tools/join.rs" {
             continue;
         }
         seen += 1;
@@ -3362,11 +3361,12 @@ fn the_join_hooks_are_filled_in() {
 /// message embeds the text), slice a string by range nor log (a copy is private). Production code
 /// only; Tasks 2 and 3 append theirs.
 const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] = &[
-    "features/clipboard/history/mod.rs",
-    "features/clipboard/offer/mod.rs",
+    "alpheus-launcher-kit/clipboard/history/mod.rs",
+    "alpheus-launcher-kit/clipboard/offer/mod.rs",
     "features/clipboard/control.rs",
     "features/clipboard/device/mod.rs",
     "features/clipboard/mod.rs",
+    "alpheus-launcher-kit/clipboard/mod.rs",
 ];
 
 #[test]
@@ -3468,7 +3468,7 @@ fn nothing_under_clipboard_prints() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !name.starts_with("features/clipboard/") {
+        if !files::is_of(&name, "features/clipboard") {
             continue;
         }
         seen += 1;
@@ -3505,7 +3505,7 @@ fn the_clipboard_sensitive_hint_type_is_never_received() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         let production = production_code(&t);
-        if name == "features/clipboard/offer/mod.rs" {
+        if name == "alpheus-launcher-kit/clipboard/offer/mod.rs" {
             let mut rest = production.clone();
             let start = rest.find("pub const SENSITIVE").expect("SENSITIVE");
             let end = start + rest[start..].find("];").expect("end of SENSITIVE") + 2;
@@ -4463,14 +4463,18 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
             "could not scan applications: {e}",
             "the launcher's message box (the user's own screen), not the log",
         ),
-        ("shell/run.rs", "{program}: program not found", "the launcher's message box (a launch failure shows in the box), not the log"),
-        ("shell/run.rs", "{program}: timed out", "the same"),
-        ("shell/run.rs", "{program}: {m}", "the same"),
+        (
+            "alpheus-bar/run.rs",
+            "{program}: program not found",
+            "the launcher's message box (a launch failure shows in the box), not the log",
+        ),
+        ("alpheus-bar/run.rs", "{program}: timed out", "the same"),
+        ("alpheus-bar/run.rs", "{program}: {m}", "the same"),
         ("shell/socket/mod.rs", "read: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/surface/open.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
-        ("features/launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
+        ("alpheus-launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
         (
-            "features/tools/catalog/blocked.rs",
+            "alpheus-launcher/tools/catalog/blocked.rs",
             "needs {program}",
             "a dim Tools row's reason, drawn in the box (the user's own screen), never logged",
         ),
@@ -4702,7 +4706,7 @@ fn clipboard_logs_only_fixed_words() {
     ];
     let (mut calls, mut used) = (0, Vec::new());
     for (p, t) in source_files() {
-        if !relative_path(&p).starts_with("features/clipboard/") {
+        if !files::is_of(&relative_path(&p), "features/clipboard") {
             continue;
         }
         let prod = production_code(&t);
@@ -4763,7 +4767,7 @@ fn the_clipboard_shutdown_wipes_pins_too() {
 /// never through a shell alpheus builds; and each shape is reached.
 #[test]
 fn every_tool_run_is_a_configured_argv_with_the_choice_whole() {
-    use alpheus_daemon::features::tools::{Catalog as ToolsCatalog, Context};
+    use alpheus_launcher::tools::{Catalog as ToolsCatalog, Context};
     let text = r#"
 [[tools.category]]
 name = "Nix"

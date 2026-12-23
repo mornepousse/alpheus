@@ -106,10 +106,11 @@ pins = [
 
 [[rule]]
 id = "R-13"
-text = "Clock skew: a compositor or a resources message also applies the bar's clock; the timed DND and the focus timer are re-checked by wall clock on the clock tick (core §3)"
+text = "Clock skew: a compositor or a resources message also applies the bar's clock; the timed DND and the focus timer are re-checked by wall clock on the clock tick (core §3). What a compositor message does to the clock is the owner's to change (it is asked of him)"
 pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_clock_rechecks_a_timed_dnd",
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_dnd_tick_fires_before_checking",
+    "test:crates/alpheus-daemon/tests/guardrails.rs::the_timer_is_wired_through_one_path",
     "test:crates/alpheus-daemon/src/startup/tests.rs::a_compositor_event_or_a_resources_tick_resets_the_clock",
     "test:crates/alpheus-daemon/tests/guardrails_shell.rs::the_apps_pass_applies_the_bars_clock_with_a_compositor_message",
 ]
@@ -248,8 +249,8 @@ pins = [
 id = "R-29"
 text = "Confirmation delay 0.4 to 3 s; a held key never acts twice (ovl 0.2-0.3)"
 pins = [
-    "test:crates/alpheus-daemon/src/features/tools/nav/tests/mod.rs::a_held_enter_does_nothing_in_tools",
-    "test:crates/alpheus-daemon/src/features/launcher/model/tools/tests.rs::a_held_letter_space_or_slash_runs_and_types_nothing",
+    "test:crates/alpheus-launcher/src/tools/nav/tests/mod.rs::a_held_enter_does_nothing_in_tools",
+    "test:crates/alpheus-launcher/src/model/tools/tests.rs::a_held_letter_space_or_slash_runs_and_types_nothing",
 ]
 
 [[rule]]
@@ -264,9 +265,9 @@ id = "R-31"
 text = "Clipboard privacy: a password prompt silences history five seconds; a sensitive offer is never requested (ovl §5)"
 pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::clipboard_logs_only_fixed_words",
-    "test:crates/alpheus-daemon/src/features/clipboard/offer/tests.rs::quiet_window_rules",
+    "test:crates/alpheus-launcher-kit/src/clipboard/offer/tests.rs::quiet_window_rules",
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_clipboard_sensitive_hint_type_is_never_received",
-    "test:crates/alpheus-daemon/src/features/clipboard/offer/tests.rs::sensitive_hint_wins_over_text",
+    "test:crates/alpheus-launcher-kit/src/clipboard/offer/tests.rs::sensitive_hint_wins_over_text",
 ]
 
 [[rule]]
@@ -285,9 +286,9 @@ text = "Signals checked at the last moment; only the recorder alpheus started is
 pins = [
     "test:crates/alpheus-daemon/tests/guardrails_captures.rs::the_recording_signal_reaches_only_the_recorder_alpheus_started",
     "test:crates/alpheus-arch/tests/it/rules/pinned.rs::a_signal_is_sent_by_one_file",
-    "test:crates/alpheus-daemon/src/features/processes/tests.rs::an_excluded_pid_is_refused_even_when_asked_for",
-    "test:crates/alpheus-daemon/src/features/processes/tests.rs::a_matching_start_time_sends_the_signal",
-    "test:crates/alpheus-daemon/src/features/processes/tests.rs::a_pid_that_is_gone_is_never_signalled",
+    "test:crates/alpheus-launcher-kit/src/processes/tests.rs::an_excluded_pid_is_refused_even_when_asked_for",
+    "test:crates/alpheus-launcher-kit/src/processes/tests.rs::a_matching_start_time_sends_the_signal",
+    "test:crates/alpheus-launcher-kit/src/processes/tests.rs::a_pid_that_is_gone_is_never_signalled",
     "test:crates/alpheus-arch/tests/it/rules/pinned.rs::a_test_proc_dir_is_under_the_temp_dir",
 ]
 

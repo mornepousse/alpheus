@@ -3,7 +3,6 @@
 //! Never: keep anything after close (`OpenNotes` is dropped whole), panic, or log the text.
 //! See: docs/features/notes.md
 
-use crate::features::launcher::ScanEnv;
 use crate::features::notes::app::NotesApp;
 use crate::shell::host::{OpenAsk, OverlayKind};
 use crate::shell::overlay::{CloseReason, owns_surface};
@@ -17,6 +16,7 @@ use alpheus_base::log::write as log;
 use alpheus_common::paths;
 use alpheus_common::theme::Roles;
 use alpheus_config::launcher::read_config;
+use alpheus_launcher_kit::scan::ScanEnv;
 use alpheus_notes::pad::keep::Fingerprint;
 use alpheus_notes::pad::model::{Notes, NotesOutcome};
 use alpheus_notes::pad::switch::{self, Moved, Opened};

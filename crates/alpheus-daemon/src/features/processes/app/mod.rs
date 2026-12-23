@@ -15,10 +15,13 @@
 
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::Launcher;
-use crate::features::processes::{self, Excluded, MAX_PROCESSES, ProcSample, Sig, SignalError, Signaller};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::compositor::Compositor;
+use alpheus_launcher_kit::processes::{
+    Excluded, MAX_PROCESSES, ProcSample, Sig, SignalError, Signaller, ancestors, rows as process_rows, send as send_signal,
+    snapshot as process_snapshot, start_time_in,
+};
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::cell::RefCell;
 use std::io;
@@ -140,7 +143,7 @@ impl Signaller for RealSignaller {
             PidfdOpen::Gone => return None,
             PidfdOpen::Failed => Pin::Failed,
         };
-        let start = processes::start_time_in(&self.root, pid)?;
+        let start = start_time_in(&self.root, pid)?;
         *self.pinned.borrow_mut() = pin;
         Some(start)
     }
@@ -171,9 +174,9 @@ pub fn excluded(own: i32, leader: i32, compositor: Option<i32>, compositor_name:
 
 /// `excluded`, with the ancestors of `own` and of the compositor read from `root` (the real `/proc`, but in a test).
 pub fn excluded_in(root: &Path, own: i32, leader: i32, compositor: Option<i32>, compositor_name: Option<&str>) -> Excluded {
-    let mut parents = processes::ancestors(root, own);
+    let mut parents = ancestors(root, own);
     if let Some(pid) = compositor {
-        parents.extend(processes::ancestors(root, pid));
+        parents.extend(ancestors(root, pid));
     }
     excluded(own, leader, compositor, compositor_name, &parents)
 }
@@ -190,7 +193,7 @@ pub fn wanted(model: Option<&Launcher>, sample_due: Option<Instant>) -> Option<I
 
 /// Sends `sig` to `pid` (if it still started at `start`) and says what happened in `model`'s box.
 pub fn apply_signal(model: &mut Launcher, signaller: &dyn Signaller, excluded: &Excluded, pid: i32, start: u64, sig: Sig) {
-    let result = processes::send(signaller, pid, start, sig, excluded);
+    let result = send_signal(signaller, pid, start, sig, excluded);
     model.signal_result(pid, sig, result);
 }
 
@@ -247,9 +250,9 @@ impl App {
         self.processes.root = config.proc_dir.clone();
         // SAFETY: getuid(2) takes nothing and cannot fail.
         let uid = unsafe { libc::getuid() };
-        let samples = processes::snapshot(&self.processes.root, uid, MAX_PROCESSES);
+        let samples = process_snapshot(&self.processes.root, uid, MAX_PROCESSES);
         self.processes.excluded = self.processes_excluded();
-        let rows = processes::rows(None, &samples, &self.processes.excluded);
+        let rows = process_rows(None, &samples, &self.processes.excluded);
         // A count, never a name: how many rows the box opens with.
         log(&format!("kill list: {count} listed", count = rows.len()));
         let model = Launcher::for_processes(config, rows);
@@ -299,8 +302,8 @@ impl App {
         let Some(first) = self.processes.first.take() else { return false };
         // SAFETY: getuid(2) takes nothing and cannot fail.
         let uid = unsafe { libc::getuid() };
-        let samples = processes::snapshot(&self.processes.root, uid, MAX_PROCESSES);
-        let rows = processes::rows(Some(&first), &samples, &self.processes.excluded);
+        let samples = process_snapshot(&self.processes.root, uid, MAX_PROCESSES);
+        let rows = process_rows(Some(&first), &samples, &self.processes.excluded);
         let Some(open) = self.launcher.as_mut().filter(|o| o.model.mode == crate::features::launcher::Mode::Processes) else {
             return false;
         };

@@ -2,30 +2,28 @@
 //! focus, one transparent scrim per output to catch a click outside, a pool of its own. All of it
 //! lives in `OpenLauncher`, dropped whole on close.
 
-use crate::features::launcher::history;
 use crate::features::launcher::host::ScriptOwner;
-use crate::features::launcher::matching::Mode;
-use crate::features::launcher::model::{Activation, Launcher, Origin, Outcome};
-use crate::features::launcher::run::{self, Done};
-use crate::features::launcher::scan::ScanEnv;
-use crate::features::launcher::view::{self, BoxLayout, Click};
-use crate::features::tools::ToolAction;
 use crate::keys;
 use crate::shell::host::{OpenAsk, OverlayKind};
 use crate::shell::overlay::CloseReason;
-use crate::shell::popup::box_size;
-use crate::shell::run::{RunContext, Spawner, spawner};
 use crate::shell::socket::Pending;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_bar::actions::{self, Button};
 use alpheus_bar::list::Boxed;
 use alpheus_bar::painter::{self, Fonts, Frame, GridPaint};
+use alpheus_bar::run::{RunContext, Spawner, spawner};
 use alpheus_bar::state::Feed;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::paths;
 use alpheus_config::launcher::LauncherConfig;
-use alpheus_paint::overlay::cell_and_eighth_under_fitted;
+use alpheus_launcher::matching::Mode;
+use alpheus_launcher::model::{Activation, Launcher, Origin, Outcome};
+use alpheus_launcher::run::{self, Done};
+use alpheus_launcher::tools::ToolAction;
+use alpheus_launcher::view::{self, BoxLayout, Click, box_frame, hit_cell, layout_size};
+use alpheus_launcher_kit::history;
+use alpheus_launcher_kit::scan::ScanEnv;
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, plan_configure, plan_redraw, pool_size};
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
@@ -43,35 +41,6 @@ use open::{OpenTarget, activate, launcher_pool_failed, launcher_refused, open_bo
 
 const NAMESPACE: &str = "alpheus-launcher";
 const SCRIM_NAMESPACE: &str = "alpheus-launcher-scrim";
-/// The pixel frame `model`'s box is sized, hit and painted with (`view::edge`).
-pub(crate) fn box_frame(fonts: &mut Fonts, scale: i32, model: &Launcher) -> Frame {
-    fonts.boxed_frame(scale, view::edge(model))
-}
-
-/// The box's logical size: the layout's cells without the ring of one blank cell its numbers count
-/// (`view`), plus the pixel frame's room around them.
-pub(crate) fn layout_size(layout: &BoxLayout, advance_phys: f32, row_height: u32, scale: i32, frame: &Frame) -> (u32, u32) {
-    box_size(layout.columns.saturating_sub(2), layout.rows.saturating_sub(2), advance_phys, row_height, scale, frame)
-}
-
-/// The layout's cell (column, row), in `view::hit`'s coordinates (the layout's ring of one blank
-/// cell included), under a pointer at `position` (logical px) on the box; None in the frame's
-/// margin, where no cell is. The third value is the eighth of the cell's row (`0..8`) the pointer
-/// is on, from the row's top in the frame as painted (`view::hit`'s `eighth`).
-pub(crate) fn hit_cell(
-    position: (f64, f64),
-    scale: i32,
-    advance_phys: f32,
-    row_height: u32,
-    frame: &Frame,
-    layout: &BoxLayout,
-    size: (u32, u32),
-) -> Option<(u16, u16, u8)> {
-    let cells = (layout.columns.saturating_sub(2), layout.rows.saturating_sub(2));
-    cell_and_eighth_under_fitted(position.0, position.1, scale, advance_phys, row_height, frame, cells, size)
-        .map(|(column, row, eighth)| (column + 1, row + 1, eighth))
-}
-
 /// The box's layout, decided once per open (2026-10-05): the panel's size for every mode
 /// (`view::launcher_layout`, `rows` caps the results listed, not the box), so the box never
 /// changes size as the selection moves; a menu with one mode (dmenu, the switcher, the

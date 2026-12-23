@@ -14,3 +14,25 @@ fn a_refused_capture_sends_the_flows_ignored_notice() {
     assert!(refused < asked && asked < sent, "{body}");
     assert!(body[refused..asked].contains("return;") || body[asked..].contains("return;"), "a refused capture still ends there: {body}");
 }
+
+/// The protocol's eight transforms land on the frame's own eight, one to one: a swapped pair would
+/// turn a capture of a rotated screen the wrong way.
+#[test]
+fn each_output_transform_is_the_frame_s_transform_of_the_same_name() {
+    use crate::features::captures::screencopy::transform_of;
+    use alpheus_captures::model::frame::Transform;
+    use smithay_client_toolkit::reexports::client::protocol::wl_output::Transform as Wl;
+    let pairs = [
+        (Wl::Normal, Transform::Normal),
+        (Wl::_90, Transform::_90),
+        (Wl::_180, Transform::_180),
+        (Wl::_270, Transform::_270),
+        (Wl::Flipped, Transform::Flipped),
+        (Wl::Flipped90, Transform::Flipped90),
+        (Wl::Flipped180, Transform::Flipped180),
+        (Wl::Flipped270, Transform::Flipped270),
+    ];
+    for (wl, own) in pairs {
+        assert_eq!(transform_of(wl), own, "{wl:?}");
+    }
+}

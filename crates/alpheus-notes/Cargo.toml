@@ -6,6 +6,10 @@ rust-version.workspace = true
 license.workspace = true
 description = "The notepad's pure half: the text and its lines, the marks, the keys, the model of one pad, the tabs and their files, the switch between them, what a pad keeps across a close, and the drawing."
 
+[features]
+# `Notes::new`, the pad the tests of this crate and of its glue open; never in a binary.
+testing = []
+
 [dependencies]
 alpheus-bar.workspace = true
 alpheus-base.workspace = true

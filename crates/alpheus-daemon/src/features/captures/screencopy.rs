@@ -6,7 +6,6 @@
 //! See: docs/features/captures.md
 
 use super::model::frame::Transform;
-pub(crate) use super::model::frame::buffer_area;
 pub use super::model::frame::{Format, Frame, to_rgba};
 use crate::wayland::App;
 use smithay_client_toolkit::dispatch2::Dispatch2;

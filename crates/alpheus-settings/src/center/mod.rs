@@ -93,3 +93,6 @@ pub fn managed_argv(ask: &CenterAsk, token: &str) -> Vec<String> {
     }
     argv
 }
+
+#[cfg(test)]
+mod tests;

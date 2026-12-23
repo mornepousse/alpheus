@@ -161,14 +161,14 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
             );
         }
         if code.contains("spawn_watched(") {
-            // `features/launcher/files/show/mod.rs`: Open folder's `gdbus`, pinned to that one call by
+            // `features/launcher/show/mod.rs`: Open folder's `gdbus`, pinned to that one call by
             // `open_folder_watches_only_gdbus` (guardrails_launcher.rs); the owner's go, 2026-12-16.
             assert!(
                 [
                     "alpheus-captures/model/tools/mod.rs",
                     "alpheus-captures/model/record/mod.rs",
                     "alpheus-base/nonblocking.rs",
-                    "features/launcher/files/show/mod.rs"
+                    "features/launcher/show/mod.rs"
                 ]
                 .contains(&name.as_str()),
                 "a watched child in {name}"

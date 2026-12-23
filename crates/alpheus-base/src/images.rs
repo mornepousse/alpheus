@@ -1,4 +1,4 @@
-//! A folder's images by name: the wallpaper picker's listing and the name guard.
+//! A folder's images by name: the listing, capped, and the name guard.
 //!
 //! Never: read a file's content, follow a folder, or log (a file name or the folder never reaches a log).
 

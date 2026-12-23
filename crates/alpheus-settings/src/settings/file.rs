@@ -26,22 +26,51 @@ pub struct Saved {
     pub theme: ThemeSaved,
 }
 
-/// The segments of `key`'s place in its table.
-fn place(key: &Key) -> Vec<&str> {
+/// `key`'s place in its table: the tables above it, outermost first, and its own name. A key always
+/// has a name, so the type holds it apart: no caller meets an empty place.
+fn place(key: &Key) -> (Vec<&str>, &str) {
     let path = match key.file {
         File::Bar => key.path,
         File::Launcher => key.path.strip_prefix("launcher.").unwrap_or(key.path),
         File::Theme => key.path.strip_prefix("theme.").unwrap_or(key.path),
     };
-    path.split('.').collect()
+    match path.rsplit_once('.') {
+        Some((parents, last)) => (parents.split('.').collect(), last),
+        None => (Vec::new(), path),
+    }
 }
 
-fn dig<'a>(mut table: &'a Table, place: &[&str]) -> Option<&'a Value> {
-    let (last, parents) = place.split_last()?;
+fn dig<'a>(mut table: &'a Table, (parents, last): &(Vec<&str>, &str)) -> Option<&'a Value> {
     for part in parents {
         table = table.get(*part)?.as_table()?;
     }
     table.get(*last)
+}
+
+/// `value` at `last` below the tables `parents` of `table`; a parent that is absent, or not a table,
+/// becomes one.
+fn put(table: &mut Table, parents: &[&str], last: &str, value: Value) {
+    let Some((first, rest)) = parents.split_first() else {
+        table.insert(last.to_string(), value);
+        return;
+    };
+    let mut below = match table.remove(*first) {
+        Some(Value::Table(below)) => below,
+        _ => Table::new(),
+    };
+    put(&mut below, rest, last, value);
+    table.insert(first.to_string(), Value::Table(below));
+}
+
+/// `last` below `parents` taken out of `table`, and the tables it leaves empty with it. Whether it was there.
+fn take(table: &mut Table, parents: &[&str], last: &str) -> bool {
+    let Some((first, rest)) = parents.split_first() else { return table.remove(last).is_some() };
+    let Some(inner) = table.get_mut(*first).and_then(Value::as_table_mut) else { return false };
+    let removed = take(inner, rest, last);
+    if inner.is_empty() {
+        table.remove(*first);
+    }
+    removed
 }
 
 impl Saved {
@@ -68,37 +97,14 @@ impl Saved {
 
     /// `value` saved for `key`, replacing what was.
     pub fn set(&mut self, key: &Key, value: Value) {
-        let place = place(key);
-        // A key's place is never empty: its own name at least.
-        let Some((last, parents)) = place.split_last() else { return };
-        let mut table = self.table_mut(key.file);
-        for part in parents {
-            let entry = table.entry(part.to_string()).or_insert_with(|| Value::Table(Table::new()));
-            if !entry.is_table() {
-                *entry = Value::Table(Table::new());
-            }
-            // Just made a table when it was not one.
-            let Value::Table(below) = entry else { return };
-            table = below;
-        }
-        table.insert(last.to_string(), value);
+        let (parents, last) = place(key);
+        put(self.table_mut(key.file), &parents, last, value);
     }
 
     /// `key` no longer saved; the tables it leaves empty go too. Whether it was saved.
     pub fn remove(&mut self, key: &Key) -> bool {
-        fn go(table: &mut Table, place: &[&str]) -> bool {
-            let Some((first, rest)) = place.split_first() else { return false };
-            if rest.is_empty() {
-                return table.remove(*first).is_some();
-            }
-            let Some(inner) = table.get_mut(*first).and_then(Value::as_table_mut) else { return false };
-            let removed = go(inner, rest);
-            if inner.is_empty() {
-                table.remove(*first);
-            }
-            removed
-        }
-        go(self.table_mut(key.file), &place(key))
+        let (parents, last) = place(key);
+        take(self.table_mut(key.file), &parents, last)
     }
 
     /// How many of the table's keys are saved.
