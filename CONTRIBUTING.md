@@ -108,7 +108,7 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   the functions it changes and moves nothing. A move and a change are never in one commit. The
   layout is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - **Moves are scripted.** The daemon was split into layered crates this way
-  ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "The layers"), and a later move follows it. A move
+  ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "Crates"), and a later move follows it. A move
   is the orchestrator running `scripts/split/move.sh` (a `git mv` and a rewrite map of paths,
   checked by `cargo check`), committed as `refactor(<crate>): move X (scripted)`. Its commit is
   the script's output and nothing else, and a commit that changes code moves nothing;
@@ -117,11 +117,12 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
 - **Ratchets.** `crates/alpheus-daemon/tests/ratchets.rs` counts what makes the daemon costly to
   read: `App`'s fields, methods and free functions, the files at the daemon's root and the
   functions over 60 lines. Each figure only goes down: a count that rises fails, and one that
-  falls asks for its constant to be lowered. The `App` counts are reported, not targeted. The
-  ratchet that leads is the leaf rule: outside a short, shrinking list of Wayland-glue files, no
-  file under `features/` names `App` or another feature's state (target; see
-  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "The ratchets"). Between crates, a
-  manifest and the judge's edge test (`cargo test -q -p alpheus-arch`) do that work.
+  falls asks for its constant to be lowered. The `App` counts are reported, not targeted. Inside
+  the daemon they count the glue: `App` named under `features/` outside the glue files, one
+  feature reaching another's object
+  ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "The ratchets"). Between crates, a
+  manifest and the judge's edge test (`cargo test -q -p alpheus-arch`) do that work: a leaf cannot
+  name `App` or another leaf, so nothing is left to count there.
   A ratchet changes only in a judge commit ("Files and who may edit them").
 - **A new feature is a leaf.** Its pure half is `crates/alpheus-<name>`, or a module of a family
   crate when it is small, at layer L5; its glue is `crates/alpheus-daemon/src/features/<name>/`. The
@@ -138,6 +139,24 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   exclusion are derived by the refresh pass, not commanded. The rules and invariants are in
   [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "How a feature is laid out" and "The rules of
   the root".
+- **Where tests go.** Beside the code they test, in the same crate: the foot of the file while
+  they are short, then a `tests.rs` beside the folder's `mod.rs`, a `<subject>_tests.rs` for a
+  subject of its own, or a `tests/` folder inside the module for a big suite
+  ([`docs/STYLE.md`](docs/STYLE.md), rule 8). A leaf's tests need no Wayland and no `App`; a test
+  that needs them belongs to the glue, in the daemon. A test that reads source files or runs the
+  binary is in a crate's `tests/`.
+- **What the judge asks of something new.** `crates/alpheus-arch` holds only tests; a missing row
+  fails with its name. A new crate has its layer in `CRATES` (`every_crate_is_classified`), an
+  `AGENTS.md` of at most 25 lines (`every_crate_has_a_short_page_for_agents`) and, when the daemon
+  links it, its row in the lists the guards read
+  (`every_crate_the_daemon_links_is_moved_or_says_why_not`). A new file of a leaf is under the
+  no-thread and no-panic guards
+  (`every_file_of_a_family_crate_is_under_the_no_thread_and_no_panic_guards`). A new socket
+  request or bar module is classified in `crates/alpheus-arch/classify.toml`
+  (`every_request_is_classified`, `every_module_is_classified`), and a new log word is in the
+  golden list (`every_log_word_is_golden`). A document names only paths and tests that exist
+  (`the_living_documents_name_only_what_exists`). The steps of a new feature are in
+  [`AGENTS.md`](AGENTS.md) ("The code") and [`docs/adding-a-module.md`](docs/adding-a-module.md).
 - **Restructuring.** When a plan moves code toward that target, the owner's rule applies: tests
   run at the end of a batch (clippy, workspace tests, fmt), not at each step, and a move needs no
   mutation proof. New design logic is still tested first and mutated once, at the end of its
