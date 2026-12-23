@@ -9,7 +9,7 @@ pub const DEEP: &[(&str, usize)] = &[
     ("crates/alpheus-center/src/app/settings/picker/mod.rs::key_app_picker", 5),
     ("crates/alpheus-center/src/app/worker/mod.rs::coalesce", 5),
     ("crates/alpheus-center/src/app/worker/mod.rs::spawn_with", 5),
-    ("crates/alpheus-center/src/ui/network/mod.rs::rows", 5),
+    ("crates/alpheus-center/src/views/network/mod.rs::rows", 5),
     ("crates/alpheus-common/src/backends/sound.rs::parse_status", 5),
     ("crates/alpheus-common/src/displays/profiles/mod.rs::to_toml", 5),
     ("crates/alpheus-common/src/displays/profiles/mod.rs::assign", 5),
