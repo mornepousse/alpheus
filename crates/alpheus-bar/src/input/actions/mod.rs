@@ -28,7 +28,7 @@
 use crate::input::button::Button;
 use crate::layout::grid::Target;
 use crate::state::modules::ModuleRow as _;
-use crate::state::{Bar, Feed};
+use crate::state::{bar::Bar, msg::Feed};
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_compositor::compositor::Workspace;
 use alpheus_config::config::ModuleId;

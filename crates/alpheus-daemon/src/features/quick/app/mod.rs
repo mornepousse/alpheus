@@ -8,7 +8,11 @@
 
 /// The lines of the panel as it is drawn: the bar's state with the do-not-disturb state and the
 /// native night row, so what a message follows (`follow_selection`) is what the user sees.
-fn panel_live<'a>(bar: &'a alpheus_bar::state::Bar, dnd: &alpheus_notify::dnd::Dnd, auto: &crate::features::auto::AutoApp) -> Live<'a> {
+fn panel_live<'a>(
+    bar: &'a alpheus_bar::state::bar::Bar,
+    dnd: &alpheus_notify::dnd::Dnd,
+    auto: &crate::features::auto::AutoApp,
+) -> Live<'a> {
     quick::live_with(bar, dnd_read(dnd), crate::features::auto::night_row_now(auto))
 }
 
@@ -33,7 +37,7 @@ use crate::shell::host::{Asked, OpenAsk, PopupAsk, Refusal};
 use crate::shell::popup::{Input, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::App;
 use alpheus_bar::input::button::PopupPointer;
-use alpheus_bar::state::Msg;
+use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::dnd_choices::dnd_request;
 use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};

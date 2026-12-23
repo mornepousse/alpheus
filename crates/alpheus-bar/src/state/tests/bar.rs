@@ -1,7 +1,11 @@
-use super::super::*;
+use super::super::bar::*;
+use super::super::msg::*;
+use alpheus_base::clock::LocalTime;
 use alpheus_common::backends::Volume;
 use alpheus_compositor::compositor::example;
+use alpheus_config::config::{BarConfig, ModuleId};
 use alpheus_sources::system::*;
+use alpheus_vocab::vocab::PowerState;
 
 /// The system manager's count is kept (and says when it changed); the word that it
 /// was read again is no state and no redraw.

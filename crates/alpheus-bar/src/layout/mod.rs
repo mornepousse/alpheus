@@ -35,7 +35,7 @@ pub mod segments;
 use crate::layout::grid::{Grid, Hue, Style, Target, text_width, truncate};
 pub use crate::layout::grid::{Group, GroupKind};
 use crate::state::modules::ModuleRow as _;
-use crate::state::{Bar, Feed};
+use crate::state::{bar::Bar, msg::Feed};
 use alpheus_base::clock;
 use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape};
 use alpheus_compositor::compositor::{CompositorState, Workspace};

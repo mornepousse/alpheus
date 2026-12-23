@@ -50,7 +50,7 @@ pub enum ModuleId {
 }
 
 impl ModuleId {
-    /// Every module, in declaration order (the default bar, left to right); `modules::MODULES` has one row
+    /// Every module, in declaration order (the default bar, left to right); `modules::table::MODULES` has one row
     /// each in this order, which `modules::tests` pins.
     pub const ALL: [ModuleId; 21] = [
         ModuleId::Launcher,
@@ -103,12 +103,12 @@ impl ModuleId {
         }
     }
 
-    /// Whether a left click opens a control center tab (`modules::MODULES`' `tab`).
+    /// Whether a left click opens a control center tab (`modules::table::MODULES`' `tab`).
     pub const fn has_tab(self) -> bool {
         matches!(self, ModuleId::Shield | ModuleId::Failed | ModuleId::Volume | ModuleId::Network | ModuleId::Bluetooth | ModuleId::Battery)
     }
 
-    /// Whether a left press toggles a popup (`modules::MODULES`' `popup`).
+    /// Whether a left press toggles a popup (`modules::table::MODULES`' `popup`).
     pub const fn has_popup(self) -> bool {
         matches!(
             self,

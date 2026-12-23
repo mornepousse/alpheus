@@ -2,7 +2,7 @@
 //! order, the panels when the bus is down, and the uplink riding last. A fake bus.
 
 use super::feed::messages as feed_messages;
-use alpheus_bar::state::Msg;
+use alpheus_bar::state::msg::Msg;
 use alpheus_sources::system::*;
 use alpheus_sources_dbus::dbus::fake::FakeBus;
 use alpheus_sources_dbus::dbus::props::Prop;
@@ -81,7 +81,7 @@ fn messages_for_the_bar() {
 mod session {
     use super::super::feed::messages;
     use super::{AP, names, on};
-    use alpheus_bar::state::Msg;
+    use alpheus_bar::state::msg::Msg;
     use alpheus_sources_dbus::dbus::fake::{FakeBus, signal};
     use alpheus_sources_dbus::dbus::network::PATH;
     use alpheus_sources_dbus::dbus::props::Prop;

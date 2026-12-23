@@ -2,7 +2,7 @@
 //! `float-islands`' layout.
 
 use super::super::*;
-use crate::state::Msg;
+use crate::state::msg::Msg;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::BarStyle;
 use alpheus_compositor::compositor::example;

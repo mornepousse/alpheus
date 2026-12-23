@@ -20,7 +20,7 @@ pub use alpheus_bar::launch::{
     session::{LOCK, LOGOUT, POWER, REBOOT, Session},
 };
 use alpheus_bar::layout::grid::{Target, text_width};
-use alpheus_bar::state::{Bar, Feed};
+use alpheus_bar::state::{bar::Bar, msg::Feed};
 use alpheus_bar::widgets::level::PERCENT_CELLS;
 use alpheus_bar::widgets::list;
 use alpheus_base::clock::LocalTime;

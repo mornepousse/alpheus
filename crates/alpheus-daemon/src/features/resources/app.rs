@@ -9,7 +9,7 @@ use crate::shell::popup::{Input, PopupBody, PopupClose};
 use crate::startup::on_message;
 use crate::wayland::App;
 use alpheus_bar::input::button::PopupPointer;
-use alpheus_bar::state::Msg;
+use alpheus_bar::state::msg::Msg;
 use alpheus_bar::widgets::list::Boxed;
 use alpheus_base::clock::LocalTime;
 use alpheus_base::log::write as log;

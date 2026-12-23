@@ -4,7 +4,7 @@ use super::{Action, action, target_module};
 use crate::input::button::Button;
 use crate::layout::grid::Grid;
 use crate::paint::column_under;
-use crate::state::Bar;
+use crate::state::bar::Bar;
 use alpheus_common::exec::Executor;
 use alpheus_config::config::ModuleId;
 

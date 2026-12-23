@@ -4,7 +4,7 @@
 use super::{Action, SINK, open_tab, substitute, tab, wpctl};
 use crate::input::button::Button;
 use crate::layout::grid::Target;
-use crate::state::Bar;
+use crate::state::bar::Bar;
 use crate::state::modules::ModuleRow as _;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_config::config::{Binding, ModuleId, Verb};

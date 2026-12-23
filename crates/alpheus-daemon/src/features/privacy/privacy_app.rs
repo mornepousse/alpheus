@@ -7,8 +7,8 @@
 //! See: docs/features/privacy.md
 
 use super::Out;
-use alpheus_bar::state::Msg;
 use alpheus_bar::state::capture_view::CaptureView;
+use alpheus_bar::state::msg::Msg;
 use alpheus_config::config::{BarConfig, ModuleId};
 use alpheus_status::privacy::{Privacy, RenderPopup as _};
 use alpheus_surface::deadline::DeadlineTimer;

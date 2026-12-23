@@ -24,7 +24,7 @@ use alpheus_bar::input::actions::{bound::Bound, bound::bound, command, run::run}
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::run::{RunContext, SYSTEMD_RUN, Spawner};
 use alpheus_bar::launch::{confirm, session};
-use alpheus_bar::state::{Bar, Msg};
+use alpheus_bar::state::{bar::Bar, msg::Msg};
 use alpheus_common::backends::Volume;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream};

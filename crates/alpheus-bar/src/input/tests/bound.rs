@@ -3,7 +3,7 @@ use super::super::actions::{SINK, command};
 use super::super::button::Button;
 use super::actions::{bar, full, workspace};
 use crate::layout::grid::Target;
-use crate::state::Bar;
+use crate::state::bar::Bar;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_config::config::{BarConfig, ModuleId};
 use alpheus_vocab::vocab::ModulePopup;

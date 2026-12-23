@@ -20,7 +20,7 @@ use crate::features::notify::Notifications;
 use crate::features::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
 use crate::wayland::{App, pick_buffer};
 use alpheus_bar::input::button::{self, Button};
-use alpheus_bar::state::Feed;
+use alpheus_bar::state::msg::Feed;
 use alpheus_base::log::write as log;
 use alpheus_compositor::compositor::CompositorState as CompositorFeed;
 use alpheus_notify::notify::CloseReason;

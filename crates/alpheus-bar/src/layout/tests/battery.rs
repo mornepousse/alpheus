@@ -3,8 +3,8 @@
 use super::super::battery::*;
 use crate::layout::Segment;
 use crate::layout::lay_out;
-use crate::state::Bar;
-use crate::state::Feed;
+use crate::state::bar::Bar;
+use crate::state::msg::Feed;
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::config::BarConfig;
 use alpheus_config::config::{BatteryConfig, BatteryVisibility};

@@ -6,7 +6,7 @@
 //! See: docs/features/quick-settings.md
 
 use crate::model::{Live, Quick, QuickAction, WifiNews};
-use alpheus_bar::state::{Bar, Msg};
+use alpheus_bar::state::{bar::Bar, msg::Msg};
 use alpheus_sources::system::{BtScope, BtView, Headset, Sink, SoundState, VpnState, WifiState};
 use std::time::Instant;
 

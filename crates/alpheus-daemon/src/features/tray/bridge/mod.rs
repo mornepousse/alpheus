@@ -10,7 +10,7 @@ use crate::wayland::{App, eligible_for_frame};
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::Target;
 use alpheus_bar::paint;
-use alpheus_bar::state::Msg;
+use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;
 use alpheus_session_bus::session_bus::icons;
 use alpheus_sources::tray::{Gesture, ItemKey};

@@ -1,8 +1,8 @@
 use super::super::tooltips::*;
-use crate::state::Bar;
-use crate::state::modules::MODULES;
+use crate::state::bar::Bar;
 use crate::state::modules::ModuleRow as _;
-use crate::state::{Failed, Feed};
+use crate::state::modules::table::MODULES;
+use crate::state::{bar::Failed, msg::Feed};
 use alpheus_base::clock::LocalTime;
 use alpheus_common::backends::Volume;
 use alpheus_compositor::compositor::{CompositorState, Window};

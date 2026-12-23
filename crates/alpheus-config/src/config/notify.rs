@@ -126,7 +126,7 @@ impl OsdKind {
         }
     }
 
-    /// The source the kind reads, started for it when `osd` is in `modules` (`modules::needs_of`).
+    /// The source the kind reads, started for it when `osd` is in `modules` (`modules::needs::needs_of`).
     /// Brightness is read on request and do-not-disturb comes from the notifications module: none.
     pub fn needs(self) -> Needs {
         match self {

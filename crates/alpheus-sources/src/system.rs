@@ -1,7 +1,7 @@
 //! What the system sources say, normalised for the bar: the sound, the network, Bluetooth, the
 //! power and the resources.
 //!
-//! Pure data. A source fills one of these (`sources/`), `state::Bar` keeps it, `segments` draws it.
+//! Pure data. A source fills one of these (`sources/`), `state::bar::Bar` keeps it, `segments` draws it.
 //! `Feed` is how a module tells "no reading yet" from "the service is down", so a module that has
 //! lost its service keeps its last figure rather than disappearing. `Resources` also holds the
 //! `History` of the last 60 samples, a fixed ring written in place, which is what the resources

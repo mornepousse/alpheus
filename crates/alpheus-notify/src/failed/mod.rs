@@ -5,7 +5,7 @@
 //!   failed-units notice waits for both managers")
 
 #[cfg(test)]
-use alpheus_bar::state::Failed;
+use alpheus_bar::state::bar::Failed;
 use alpheus_config::config::{BarConfig, ModuleId};
 use alpheus_sources::clamp::action;
 use alpheus_vocab::vocab::{FAILED_TAG, Incoming, Urgency};

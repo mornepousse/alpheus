@@ -7,7 +7,7 @@ use super::testing::write_png;
 use super::tests::bar_shapes::fonts;
 use super::*;
 use crate::layout::placement::Placement;
-use crate::state::{Bar, Msg};
+use crate::state::{bar::Bar, msg::Msg};
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::presets::preset;
 use alpheus_common::theme::settings::ModuleColors;

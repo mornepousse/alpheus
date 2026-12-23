@@ -4,7 +4,7 @@
 use super::*;
 use crate::features::quick::spawn::{spawn_logged, spawn_logged_scoped};
 use alpheus_bar::launch::run;
-use alpheus_bar::state::Bar;
+use alpheus_bar::state::bar::Bar;
 use alpheus_common::backends::Volume;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
@@ -675,7 +675,7 @@ mod dnd_end {
 /// The radios' switches read at open, on a panel the wiring's own state opens.
 mod airplane_at_open {
     use crate::features::quick::app;
-    use alpheus_bar::state::Bar;
+    use alpheus_bar::state::bar::Bar;
     use alpheus_common::radios::rfkill::Airplane;
     use alpheus_config::config::{BarConfig, QuickConfig};
     use alpheus_quick::model::{Focus, Live, Quick, Row, shown};

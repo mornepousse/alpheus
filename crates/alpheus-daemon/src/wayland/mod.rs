@@ -42,7 +42,7 @@ use alpheus_bar::input::wheel::{self, Wheel};
 use alpheus_bar::layout::grid::{Grid, Target};
 use alpheus_bar::layout::placement::{Placement, band_inset};
 use alpheus_bar::paint::{self, Background, BarGeometry, BarPaint, Rect};
-use alpheus_bar::state::Bar;
+use alpheus_bar::state::bar::Bar;
 use alpheus_common::exec::Executor;
 use alpheus_common::theme::{Roles, settings::ThemeSettings};
 use alpheus_config::config::ModuleId;

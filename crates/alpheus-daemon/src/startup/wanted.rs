@@ -4,7 +4,7 @@
 //! See: docs/ARCHITECTURE.md ("The core").
 
 use super::*;
-use alpheus_bar::state::modules::NeedsOf as _;
+use alpheus_bar::state::modules::needs::NeedsOf as _;
 
 /// The sources this bar.toml needs: a module that isn't shown costs nothing
 /// (no thread, no child process, no timer).
@@ -30,7 +30,7 @@ pub struct Wanted {
     pub failed: bool,
 }
 
-/// The sources `modules` and, with `osd` among them, the OSD's kinds ask for (`modules::needs_of`).
+/// The sources `modules` and, with `osd` among them, the OSD's kinds ask for (`modules::needs::needs_of`).
 pub fn wanted(modules: &[ModuleId], osd: &OsdConfig) -> Wanted {
     wanted_for(needs_of(modules, osd))
 }

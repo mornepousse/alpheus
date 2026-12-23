@@ -7,7 +7,7 @@ use crate::input::tooltips::{JOIN, unavailable};
 use crate::layout::grid::{Hue, Style};
 use crate::layout::segments::{KEYBOARD, down, icon_style, module_segment, text_style};
 use crate::layout::{Segment, piece};
-use crate::state::{Bar, Feed};
+use crate::state::{bar::Bar, msg::Feed};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::config::{BatteryConfig, BatteryVisibility, ModuleId};
 use alpheus_vocab::vocab::{BATTERY_FULL, Battery, Charge, PeripheralKind, PowerState};

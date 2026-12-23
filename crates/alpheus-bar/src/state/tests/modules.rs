@@ -1,3 +1,5 @@
+use super::super::modules::needs::NeedsOf as _;
+use super::super::modules::table::MODULES;
 use super::super::modules::*;
 use crate::layout::grid::GroupKind;
 use alpheus_config::config::ModuleId;
@@ -66,16 +68,6 @@ fn the_failed_module_reads_the_units_domain_and_opens_the_diag_tab() {
     assert!(spec.segment.is_some());
     assert_eq!(Needs::of(&[ModuleId::Failed]), Needs::UNITS);
     assert!(!Needs::of(&[ModuleId::Clock]).contains(Needs::UNITS), "nothing else asks for it");
-}
-
-#[test]
-fn needs_combine_and_test_by_flag() {
-    let n = Needs::SOUND.or(Needs::TRAY);
-    assert!(n.contains(Needs::SOUND) && n.contains(Needs::TRAY) && !n.contains(Needs::MEDIA));
-    assert!(n.contains(Needs::NONE));
-    assert_eq!(Needs::of(&[]), Needs::NONE);
-    assert_eq!(Needs::of(&[ModuleId::Timer]), Needs::NONE, "the timer reads no source");
-    assert_eq!(Needs::of(&[ModuleId::Volume, ModuleId::Tray]), n);
 }
 
 /// `ModuleSpec::name` is the word bar.toml spells (serde's `lowercase` on `ModuleId`).

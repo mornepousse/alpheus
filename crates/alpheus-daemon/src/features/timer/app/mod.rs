@@ -22,7 +22,7 @@ use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Input, PopupBody, PopupClose};
 use crate::wayland::App;
 use alpheus_bar::layout::grid::Target;
-use alpheus_bar::state::Msg;
+use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;
 use alpheus_base::state_file;
 use alpheus_common::exec::Watched;

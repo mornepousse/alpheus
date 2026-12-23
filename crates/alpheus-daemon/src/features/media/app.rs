@@ -13,7 +13,7 @@ use crate::features::media::{self};
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Input, PopupBody, PopupClose};
 use crate::wayland::App;
-use alpheus_bar::state::Msg;
+use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;
 use alpheus_session_bus::session_bus::mpris::Mpris;
 use alpheus_status::media::popup::MediaAction;

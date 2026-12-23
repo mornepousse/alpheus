@@ -336,7 +336,7 @@ impl App {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use alpheus_bar::state::{Bar, Msg};
+    use alpheus_bar::state::{bar::Bar, msg::Msg};
     use alpheus_config::config::BarConfig;
     use alpheus_quick::model::Focus;
     use alpheus_sources::bt_act::AgentId;

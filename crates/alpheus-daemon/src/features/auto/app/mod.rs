@@ -5,7 +5,7 @@
 //! command through a shell; log a name, an address or a percentage other than the battery's.
 //! See: docs/features/auto.md
 
-use alpheus_bar::state::Msg;
+use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::{exec_word, write as log};
 use alpheus_common::exec::Executor;
 use alpheus_config::config::BarConfig;

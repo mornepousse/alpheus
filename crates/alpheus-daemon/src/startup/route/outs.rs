@@ -22,7 +22,7 @@ use crate::features::wallpaper::Out as WallpaperOut;
 use crate::shell::popup::PopupClose;
 use crate::startup::route::ask_shield;
 use crate::wayland::App;
-use alpheus_bar::state::Msg;
+use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_notify::config_errors::Out as ConfigOut;
@@ -298,7 +298,7 @@ impl App {
     pub(crate) fn failed_deliver(&mut self, again: bool) {
         let serving = serving(self.notifications());
         let Some(notice) = self.failed_notice.as_mut() else { return };
-        if let FailedOut::Notice(n) = notice.deliver(again, alpheus_bar::state::failed_total(&self.bar.failed), serving) {
+        if let FailedOut::Notice(n) = notice.deliver(again, alpheus_bar::state::bar::failed_total(&self.bar.failed), serving) {
             self.bus.post(*n, Posting::PLAIN);
         }
     }

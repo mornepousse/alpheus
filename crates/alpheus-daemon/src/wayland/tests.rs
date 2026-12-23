@@ -1,6 +1,6 @@
 use super::restore::should_restore;
 use super::*;
-use alpheus_bar::state::Msg;
+use alpheus_bar::state::msg::Msg;
 
 /// The opaque region is sent only when it changes; a region that cannot be made
 /// clears the surface's claim (never a stale one over transparent gaps) and is retried later.

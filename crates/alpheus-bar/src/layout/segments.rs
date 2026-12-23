@@ -5,12 +5,12 @@
 //! One function per module, each answering None when it has nothing to show — waiting for its first
 //! reading, or nothing to report. A source that is down shows its icon and then `–`, so a module
 //! never disappears because a service went away. The whole segment is one click zone, except the
-//! tray's, which has one per icon. The hue a module wears comes from `modules::MODULES`, and how
+//! tray's, which has one per icon. The hue a module wears comes from `modules::table::MODULES`, and how
 //! much of it is worn from `module_colors`; a state (a low battery, a hot sensor, a muted sink)
 //! wins over the hue.
 //!
 //! Never:
-//! - draw a figure the state does not hold: every number comes from `state::Bar`, never from a
+//! - draw a figure the state does not hold: every number comes from `state::bar::Bar`, never from a
 //!   reading made here;
 //! - lose a state to a hue: the `withhold_hue` segments (the Shield's green, the failed count's
 //!   error colour) and the state colours are pinned by the themes tests
@@ -25,7 +25,7 @@ use crate::layout::grid::{Hue, Style, Target, truncate};
 use crate::layout::icons::POWER;
 use crate::layout::{Piece, Segment, piece};
 use crate::state::capture_view::CaptureView;
-use crate::state::{Failed, Feed};
+use crate::state::{bar::Failed, msg::Feed};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_compositor::compositor::CompositorState;
 use alpheus_config::config::{BarConfig, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
@@ -170,7 +170,7 @@ pub fn any_power_rows(c: &BarConfig) -> bool {
 /// The failed units: `󰀦 N` in the error role, whatever `module_colors` says,
 /// one click zone, no block hue. None at 0 and while neither manager's count is known.
 pub(crate) fn failed(f: &Failed) -> Option<Segment> {
-    let n = crate::state::failed_total(f).filter(|n| *n > 0)?;
+    let n = crate::state::bar::failed_total(f).filter(|n| *n > 0)?;
     Some(module_segment(ModuleId::Failed, vec![piece(format!("{FAILED} {n}"), Style::ERROR)]))
 }
 
