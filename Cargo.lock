@@ -149,6 +149,7 @@ dependencies = [
  "alpheus-paint",
  "alpheus-popups",
  "alpheus-session-bus",
+ "alpheus-shield",
  "alpheus-sources",
  "alpheus-sources-dbus",
  "alpheus-status",
@@ -288,6 +289,17 @@ dependencies = [
  "alpheus-sources-dbus",
  "alpheus-vocab",
  "dbus",
+]
+
+[[package]]
+name = "alpheus-shield"
+version = "0.4.11"
+dependencies = [
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-config",
+ "alpheus-sources",
+ "alpheus-vocab",
 ]
 
 [[package]]

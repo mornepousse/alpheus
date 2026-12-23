@@ -12,6 +12,7 @@ name = "alpheus-demon"
 path = "src/main.rs"
 
 [dependencies]
+alpheus-shield.workspace = true
 alpheus-notify.workspace = true
 alpheus-timer.workspace = true
 alpheus-status.workspace = true
