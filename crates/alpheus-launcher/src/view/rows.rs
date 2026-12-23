@@ -79,7 +79,7 @@ pub(super) fn tool_row(l: &Launcher, b: &BoxLayout, g: &mut Grid, i: usize, grou
             // included, with one blank cell between.
             let (switch, shown) = match row.trail {
                 Trail::Switch(on) => {
-                    let (text, style) = alpheus_bar::switch::switch(Some(on));
+                    let (text, style) = alpheus_bar::widgets::switch::switch(Some(on));
                     (
                         Some((text, style)),
                         truncate(&row.text, end.saturating_sub(start + text_width(text) + 3 + 2 * u16::from(row.icon.is_some()))),

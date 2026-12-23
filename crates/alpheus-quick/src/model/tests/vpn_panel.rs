@@ -40,10 +40,10 @@ fn the_vpn_row_sits_under_bluetooth_and_hides_without_profiles() {
     assert_eq!(shown(&l, &q), [Row::Volume, Row::Brightness, Row::Bluetooth, Row::Vpn, Row::Mic, Row::Dnd, Row::Profile, Row::Session]);
     let at = lines(&l, &q).iter().position(|x| *x == Line::Row(Row::Vpn)).expect("the row");
     assert_eq!(lines(&l, &q)[at - 1], Line::Row(Row::Bluetooth), "right under Bluetooth, one block with it");
-    assert_eq!(row_texts(&rows(&l, &q))[at], format!(" {} VPN{}VPN-Test-2 ›", alpheus_bar::segments::VPN, " ".repeat(15)));
+    assert_eq!(row_texts(&rows(&l, &q))[at], format!(" {} VPN{}VPN-Test-2 ›", alpheus_bar::layout::segments::VPN, " ".repeat(15)));
     assert!(describe(&l, &q).starts_with("rows: volume brightness bluetooth vpn mic"), "{}", describe(&l, &q));
     q.set_vpn(Some(vpn_state(2, &[])), t);
-    assert_eq!(row_texts(&rows(&l, &q))[at], format!(" {} VPN{}off ›", alpheus_bar::segments::VPN, " ".repeat(22)));
+    assert_eq!(row_texts(&rows(&l, &q))[at], format!(" {} VPN{}off ›", alpheus_bar::layout::segments::VPN, " ".repeat(22)));
     q.set_vpn(None, t);
     assert!(!shown(&l, &q).contains(&Row::Vpn), "NetworkManager gone: hidden");
 }

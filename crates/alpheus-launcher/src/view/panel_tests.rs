@@ -9,7 +9,7 @@ use super::tests::{
 };
 use super::*;
 use crate::tools::ITEM_GAP;
-use alpheus_bar::list::EIGHTHS;
+use alpheus_bar::widgets::list::EIGHTHS;
 use alpheus_common::theme::Roles;
 use alpheus_config::config::{DEFAULT_HEIGHT, FontConfig};
 use alpheus_surface::keys::Key;
@@ -31,7 +31,7 @@ pub(super) fn draw_in(l: &Launcher, b: &BoxLayout) -> Boxed {
     for (slot, line) in std::mem::take(&mut rows.overlay) {
         for (x, c) in line.cells().iter().enumerate().filter(|(_, c)| c.ch != ' ' || c.style != Style::NORMAL) {
             let x = u16::try_from(x).unwrap();
-            if c.ch == alpheus_bar::grid::CONT {
+            if c.ch == alpheus_bar::layout::grid::CONT {
                 continue;
             }
             rows.rows[slot].write(x, x + 2, &c.ch.to_string(), c.style);
@@ -578,7 +578,7 @@ fn chip_px(fonts: &alpheus_paint::fonts::Fonts, frame: &alpheus_paint::frame::Fr
 /// Ink and the default theme at both scales.
 #[test]
 fn the_field_and_each_tab_have_a_ring() {
-    use alpheus_bar::list::ShapeKind;
+    use alpheus_bar::widgets::list::ShapeKind;
     use alpheus_common::theme::contrast::ratio;
     use alpheus_common::theme::presets::preset;
     let (mut fonts, _) = alpheus_paint::fonts::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
@@ -610,7 +610,7 @@ fn the_field_and_each_tab_have_a_ring() {
 #[test]
 fn the_keybindings_field_and_tabs_have_a_ring() {
     use super::tests::{binds_panel, three_groups};
-    use alpheus_bar::list::ShapeKind;
+    use alpheus_bar::widgets::list::ShapeKind;
     use alpheus_common::theme::contrast::ratio;
     use alpheus_common::theme::presets::preset;
     let (mut fonts, _) = alpheus_paint::fonts::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
@@ -642,7 +642,7 @@ fn the_keybindings_field_and_tabs_have_a_ring() {
 /// them, the chip's top and bottom pixel rows are the ring's colour, as beside them.
 #[test]
 fn the_field_s_ring_is_unbroken_past_its_capsules() {
-    use alpheus_bar::list::ShapeKind;
+    use alpheus_bar::widgets::list::ShapeKind;
     use alpheus_common::theme::presets::preset;
     use alpheus_paint::frame::CHIP_INSET;
     let (mut fonts, _) = alpheus_paint::fonts::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
@@ -676,7 +676,7 @@ fn the_field_s_ring_is_unbroken_past_its_capsules() {
 /// in Ink and the default theme at both scales.
 #[test]
 fn the_field_s_key_capsules_hold_their_descenders() {
-    use alpheus_bar::list::ShapeKind;
+    use alpheus_bar::widgets::list::ShapeKind;
     use alpheus_common::theme::presets::preset;
     let (mut fonts, _) = alpheus_paint::fonts::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     for (theme, roles) in [("ink", preset("ink").expect("ink").dark), ("default", Roles::default())] {
@@ -709,7 +709,7 @@ fn the_field_s_key_capsules_hold_their_descenders() {
 /// Outside the panel's look the field, its keys and the tabs stay plain chips.
 #[test]
 fn under_the_classic_look_the_field_and_tabs_stay_chips() {
-    use alpheus_bar::list::ShapeKind;
+    use alpheus_bar::widgets::list::ShapeKind;
     let (_, b) = panel_box("");
     let names = [Cow::Borrowed("All"), Cow::Borrowed("Net")];
     let mut shapes = Vec::new();

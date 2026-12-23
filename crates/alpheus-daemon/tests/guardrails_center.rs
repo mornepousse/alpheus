@@ -2,7 +2,7 @@
 //! below), never a command, tool, tab, path or token, and signal nothing but the terminal the
 //! daemon started, through its handle. Separate from `guardrails.rs`, which sits at its ceiling.
 
-use alpheus_bar::actions::Button;
+use alpheus_bar::input::actions::Button;
 use alpheus_common::backends::Volume;
 use std::path::Path;
 
@@ -150,7 +150,7 @@ fn full_bar() -> alpheus_bar::state::Bar {
     b.apply(Msg::Battery(Some(PowerState { laptop: Some(Battery { percent: 60, charge: Charge::Discharging }), ..Default::default() })));
     b.apply(Msg::Resources(Sample { cpu: Some(12), memory: Some(61), temperature: Some(60), ..Sample::default() }));
     let mic = Capture { mic: Indicator { names: vec!["firefox".into()], unnamed: false }, ..Capture::default() };
-    b.privacy = alpheus_bar::segments::CaptureView::new(mic, false);
+    b.privacy = alpheus_bar::state::capture_view::CaptureView::new(mic, false);
     b
 }
 
@@ -161,7 +161,7 @@ fn full_bar() -> alpheus_bar::state::Bar {
 /// `foot -e alpheus --tab …` would be a regression).
 #[test]
 fn a_default_bar_click_only_asks_the_window_for_a_tab() {
-    use alpheus_bar::actions::{Action, action};
+    use alpheus_bar::input::actions::{Action, action};
     use alpheus_config::config::ModuleId;
     let mut without_quick = full_bar();
     without_quick.config.modules.retain(|m| *m != ModuleId::Quick);
@@ -185,7 +185,7 @@ fn a_default_bar_click_only_asks_the_window_for_a_tab() {
                                 Some(tab) => assert!(["power", "sound", "network", "bluetooth", "diagnostics"].contains(&tab), "{tab}"),
                                 // No tab only from the quick button's right click: the window as it opens.
                                 None => assert!(
-                                    z.target == alpheus_bar::grid::Target::Module(ModuleId::Quick) && bt == Button::Right,
+                                    z.target == alpheus_bar::layout::grid::Target::Module(ModuleId::Quick) && bt == Button::Right,
                                     "a bar click without a tab: {:?} {bt:?}",
                                     z.target
                                 ),

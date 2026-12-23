@@ -1,6 +1,6 @@
 //! What one activation of the launcher runs with.
 
-use alpheus_bar::run::RunContext;
+use alpheus_bar::launch::run::RunContext;
 use std::path::Path;
 
 /// The context of a launch every feature shares (`alpheus-bar`'s `RunContext`: the executor, the

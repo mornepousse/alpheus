@@ -16,11 +16,11 @@
 //! outlives the quick panel", "The Wi-Fi password lives in one boxed buffer that is wiped").
 
 use crate::model::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, argv, moved, nav, note_row, run, text_row};
-use alpheus_bar::actions::Button;
-use alpheus_bar::grid::{Grid, Style, text_width, truncate};
-use alpheus_bar::list;
-use alpheus_bar::session;
-use alpheus_bar::session::LOCK;
+use alpheus_bar::input::actions::Button;
+use alpheus_bar::launch::session;
+use alpheus_bar::launch::session::LOCK;
+use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
+use alpheus_bar::widgets::list;
 use alpheus_base::text;
 use alpheus_common::backends::WifiSecurity;
 use alpheus_common::backends::network::{EnterKind, EnterView, enter_kind};

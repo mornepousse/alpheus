@@ -21,8 +21,8 @@ use crate::features::notify::verb as notify_verb;
 use crate::features::tools;
 use crate::startup::Mail;
 use crate::wayland::App;
-use alpheus_bar::actions::substitute;
-use alpheus_bar::run::{self, RunContext};
+use alpheus_bar::input::actions::substitute;
+use alpheus_bar::launch::run::{self, RunContext};
 use alpheus_base::images::resolve_dir;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::ExecError;
@@ -76,7 +76,7 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         night_light: join.night || !Toggle::NightLight.config(&bar.quick).toggle.is_empty(),
         wifi_qr: false,
         lock: !bar.quick.lock.is_empty(),
-        session: alpheus_bar::segments::any_power_rows(bar),
+        session: alpheus_bar::layout::segments::any_power_rows(bar),
         shield: join.shield,
         clipboard: join.clipboard,
         diagnostics: join.diagnostics,

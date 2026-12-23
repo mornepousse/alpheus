@@ -6,10 +6,10 @@
 //!   `Grid::split`) point right, from the free cell after them; right-side blocks
 //!   point left, from the free cell before them.
 
-use super::Background;
+use super::super::Background;
 use super::blocks::{Px, block_fill, block_x, fill_px, opaque, over};
-use crate::background::cell_edge;
-use crate::grid::{Group, GroupKind};
+use crate::layout::grid::{Group, GroupKind};
+use crate::paint::background::cell_edge;
 use alpheus_common::theme::{Rgb, Roles};
 
 /// Which way an arrow points.
@@ -64,7 +64,7 @@ fn free(groups: &[Group], col: u16) -> bool {
 
 /// The fill of `groups[i]` before pills: `pill_bg` or `raised` by the parity of its distance to the
 /// workspaces block (the first block when there is none), which is on `pill_bg`.
-pub(super) fn base(roles: &Roles, groups: &[Group], i: usize) -> Rgb {
+pub(in crate::paint) fn base(roles: &Roles, groups: &[Group], i: usize) -> Rgb {
     let anchor = groups.iter().position(|g| g.kind == GroupKind::Workspaces).unwrap_or(0);
     if i.abs_diff(anchor) % 2 == 0 { roles.pill_bg } else { roles.raised }
 }

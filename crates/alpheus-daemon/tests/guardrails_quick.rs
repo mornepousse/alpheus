@@ -1,7 +1,7 @@
 //! The quick panel's command allowlist: every command it can build is one of the exact shapes.
 //! Separate from `guardrails.rs`, which sits at its ceiling.
 
-use alpheus_bar::actions::Button;
+use alpheus_bar::input::actions::Button;
 use alpheus_common::backends::Volume;
 use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::radios::rfkill::Airplane;

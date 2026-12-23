@@ -11,7 +11,7 @@ use super::surface::{Backdrop, Frame};
 use super::{fill, next_after};
 use crate::startup::Mail;
 use crate::wayland::App;
-use alpheus_bar::run::{self, RunContext};
+use alpheus_bar::launch::run::{self, RunContext};
 use alpheus_base::images::{MAX_FILES, is_image_name, list, resolve_dir};
 use alpheus_base::log::write as log;
 use alpheus_base::state_file::is_plain_name;

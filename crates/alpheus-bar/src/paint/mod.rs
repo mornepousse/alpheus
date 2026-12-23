@@ -24,42 +24,23 @@
 //! See: docs/ARCHITECTURE.md ("The core"), docs/features/themes.md (the styles and their passes),
 //! docs/features/resources.md (the graphs), docs/measurements.md (the per-style figures).
 
-pub(crate) mod blocks;
-#[cfg(test)]
-mod decoration_tests;
+pub mod background;
 mod decorations;
 #[cfg(test)]
 pub(crate) mod doc_renders;
-pub(crate) mod floating;
-mod halo;
-#[cfg(test)]
-mod halo_tests;
-#[cfg(test)]
-mod join_tests;
 mod look;
-mod powerline;
-mod roundcaps;
-#[cfg(test)]
-mod shape_tests;
-pub(crate) mod split;
-#[cfg(test)]
-mod split_tests;
-#[cfg(test)]
-mod style_tests;
-#[cfg(test)]
-mod surface_tests;
+pub(crate) mod styles;
 mod surfaces;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 
-use crate::background;
-pub use crate::background::{Background, BarGeometry, Rect, opaque_rects};
 #[cfg(test)]
-use crate::grid::{CONT, Hue};
-use crate::grid::{Grid, Group, Tint};
+use crate::layout::grid::{CONT, Hue};
+use crate::layout::grid::{Grid, Group, Tint};
+use crate::layout::placement::{band_inset, band_top, shadow_rows, shadowed};
+pub use crate::paint::background::{Background, BarGeometry, Rect, opaque_rects};
 #[cfg(test)]
-use crate::list::{Boxed, Edge, Graph, Shape, ShapeKind};
-use crate::placement::{band_inset, band_top, shadow_rows, shadowed};
+use crate::widgets::list::{Boxed, Edge, Graph, Shape, ShapeKind};
 #[cfg(test)]
 use alpheus_common::theme::settings::Shape as StyleShape;
 use alpheus_common::theme::settings::{BarStyle, Decoration};
@@ -92,6 +73,7 @@ use cosmic_text::{Color, Shaping, Weight, fontdb};
 use look::Look;
 #[cfg(test)]
 use std::path::{Path, PathBuf};
+use styles::{blocks, floating, halo, powerline, roundcaps, split};
 
 /// Cell under a point (x in logical px, like the Wayland pointer).
 pub fn column_under(x_logical: f64, scale: i32, advance: f32) -> u16 {

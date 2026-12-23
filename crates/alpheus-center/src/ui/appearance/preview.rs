@@ -135,7 +135,7 @@ fn on_hue(p: &Roles, hue: Rgb) -> Rgb {
 }
 
 /// Whether `module_colors = "pills"` does anything under `style`: the daemon's table
-/// (`painter::blocks::pills`), the styles that draw a block per group and floating.
+/// (`paint::styles::blocks::pills`), the styles that draw a block per group and floating.
 fn pills_apply(style: BarStyle) -> bool {
     let parts = style.parts();
     matches!(parts.shape, StyleShape::Islands | StyleShape::TwoBands)

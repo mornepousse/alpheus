@@ -1,11 +1,11 @@
 //! Pixel tests of the split shapes (`float-islands`, `wings`, `tab`): each paints a 12-column bar
 //! through `Fonts::paint_bar` into a buffer pre-filled with 0x11, at scales 1 and 2.
 
-use super::shape_tests::{Painted, background, fonts, group, opaque, split_grid, two_blocks};
-use super::*;
-use crate::background::{BarGeometry, opaque_rects};
-use crate::grid::{Group, GroupKind, Hue};
-use crate::placement::{FLOAT_MARGIN, FLOAT_SHADOW, Placement};
+use super::super::*;
+use super::bar_shapes::{Painted, background, fonts, group, opaque, split_grid, two_blocks};
+use crate::layout::grid::{Group, GroupKind, Hue};
+use crate::layout::placement::{FLOAT_MARGIN, FLOAT_SHADOW, Placement};
+use crate::paint::background::{BarGeometry, opaque_rects};
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_config::config::DEFAULT_HEIGHT;

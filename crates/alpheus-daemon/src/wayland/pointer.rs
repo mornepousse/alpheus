@@ -212,7 +212,7 @@ impl App {
         let busy = self.popup.grabbing() || self.launcher_is_open() || self.notes_is_open();
         let tooltips = self.bar.config.tooltips && !busy;
         let e = self.surfaces[i].scale;
-        let column = painter::column_under(x, e, self.fonts.advance(e));
+        let column = paint::column_under(x, e, self.fonts.advance(e));
         // Borrowed from `self.surfaces[i]`: resting on the same
         // zone allocates nothing, `Hover::moved` only clones the key and the output name on Arm.
         let found = self.surfaces[i].last.as_ref().and_then(|g| crate::features::tray::over(tooltips, g, column));
@@ -294,7 +294,7 @@ impl App {
         let text = match &key {
             HoverKey::Tray(k) => app.bus.conn().and_then(|t| t.item(k)).and_then(|i| i.tooltip_text()).map(str::to_owned),
             // Taken now, never refreshed while shown.
-            HoverKey::Module(m) => alpheus_bar::tooltips::module(&app.bar, *m),
+            HoverKey::Module(m) => alpheus_bar::input::tooltips::module(&app.bar, *m),
         };
         // Clean and capped before it is kept (the row draws it so, and the body holds no more);
         // nothing left to read shows nothing.
@@ -312,7 +312,7 @@ impl App {
         // is wider, and a long tooltip must still fit the output.
         let e = app.surfaces[i].scale.max(1);
         let room = crate::features::tray::tooltip_columns(columns, app.fonts.frame(e).extra().0, app.fonts.advance(e));
-        let rows = alpheus_bar::list::padded(&[crate::features::tray::tooltip_row(&text, room)]);
+        let rows = alpheus_bar::widgets::list::padded(&[crate::features::tray::tooltip_row(&text, room)]);
         let (columns, height) = rows.cells();
         let ask = PopupAsk::new(PopupKind::Tooltip, anchor, (columns, height), Input::Tooltip, PopupBody::Tooltip(text));
         app.popup.host_mut().ask_open(OpenAsk::Popup(ask.painted(rows)));

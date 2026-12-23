@@ -7,7 +7,7 @@
 //!   module that stays another's user of it changes nothing;
 //! - start or stop anything here: this only decides, the caller restarts after the reply.
 
-use alpheus_bar::modules::needs_of;
+use alpheus_bar::state::modules::needs_of;
 use alpheus_config::config::Needs;
 use alpheus_config::config::{BarConfig, ModuleId};
 

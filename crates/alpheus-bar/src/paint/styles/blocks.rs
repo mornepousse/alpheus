@@ -4,9 +4,9 @@
 //! premultiplied pixel helpers the powerline and floating passes share. Every pixel written here
 //! is premultiplied ARGB8888 (wl_shm: B, G, R, A).
 
-use super::Background;
-use crate::background::cell_edge;
-use crate::grid::{Group, Tint};
+use super::super::Background;
+use crate::layout::grid::{Group, Tint};
+use crate::paint::background::cell_edge;
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape};
 use alpheus_common::theme::{Rgb, Roles};
@@ -168,13 +168,13 @@ pub(crate) fn round_islands(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::ModuleRow as _;
+    use crate::state::modules::ModuleRow as _;
 
     /// Every hued block gets its ink, even with each hued module in a block of its own (the most a
     /// bar can have: bar.toml rejects duplicates): none is left in `fg` on its hue.
     #[test]
     fn every_hued_block_gets_its_pills_ink() {
-        use crate::grid::GroupKind;
+        use crate::layout::grid::GroupKind;
         let roles = Roles::default();
         let groups: Vec<Group> = (0u16..)
             .zip(ModuleId::ALL.iter().filter_map(|&m| m.spec().hue))

@@ -1,5 +1,8 @@
-use super::*;
-use crate::grid::GroupKind;
+use super::super::modules::*;
+use crate::layout::grid::GroupKind;
+use alpheus_config::config::ModuleId;
+use alpheus_config::config::Needs;
+use alpheus_vocab::vocab::ModulePopup;
 
 /// Every variant with the row it must have. The `match` is exhaustive: a variant added to
 /// `ModuleId` stops this file compiling until it is listed here, and listed, its row must exist.

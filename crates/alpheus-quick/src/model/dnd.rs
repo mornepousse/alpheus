@@ -6,8 +6,8 @@
 //!   by the current state")
 
 use crate::model::{Line, Live, QuickAction, moved, nav, text_row};
-use alpheus_bar::actions::Button;
-use alpheus_bar::grid::{Grid, Style};
+use alpheus_bar::input::actions::Button;
+use alpheus_bar::layout::grid::{Grid, Style};
 use alpheus_common::dnd_choices::{CHOICES, DndChoice, label, marked};
 use alpheus_surface::keys::Key;
 

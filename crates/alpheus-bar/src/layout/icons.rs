@@ -101,7 +101,7 @@ pub fn glyph(class: &str) -> char {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::grid::text_width;
+    use crate::layout::grid::text_width;
 
     #[test]
     fn a_class_or_app_id_finds_its_glyph() {

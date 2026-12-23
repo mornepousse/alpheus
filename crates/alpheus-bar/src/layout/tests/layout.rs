@@ -1,4 +1,4 @@
-use super::*;
+use super::super::*;
 use crate::state::Msg;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::backends::Volume;
@@ -358,7 +358,7 @@ fn bar_with_right_modules() -> Bar {
 /// been written before it).
 fn tail_from(g: &Grid, target: &Target) -> (u16, String) {
     let start = (0..g.width()).find(|&x| g.target_at(x) == Some(target)).expect("segment not found");
-    let tail = g.cells()[start as usize..].iter().filter(|c| c.ch != crate::grid::CONT).map(|c| c.ch).collect();
+    let tail = g.cells()[start as usize..].iter().filter(|c| c.ch != grid::CONT).map(|c| c.ch).collect();
     (start, tail)
 }
 
@@ -528,7 +528,7 @@ fn a_block_holds_consecutive_modules_of_one_kind() {
     let g = styled(bar_with_right_modules(), BarStyle::Islands).grid("HDMI-A-1", 100);
     let status: Vec<&Group> = g.groups().iter().filter(|x| x.kind == GroupKind::Status).collect();
     assert_eq!(status, [&group(GroupKind::Status, 64, 81, Some(Hue::Blue))], "volume, network and battery: one block");
-    let t: String = g.cells()[64..81].iter().filter(|c| c.ch != crate::grid::CONT).map(|c| c.ch).collect();
+    let t: String = g.cells()[64..81].iter().filter(|c| c.ch != grid::CONT).map(|c| c.ch).collect();
     assert_eq!(t, " \u{f0580} 55%  \u{f05a9}  \u{f0081} 80% ");
     insta::assert_snapshot!("blocks_right_modules_100", snapshot(&g));
     // Without volume, the block starts with the network: cyan.
@@ -623,7 +623,7 @@ fn blocks_sit_on_one_side_of_the_split_even_with_a_truncated_title() {
 
 fn with_mic(mut b: Bar) -> Bar {
     let held = Indicator { names: vec!["firefox".into()], unnamed: false };
-    b.privacy = segments::CaptureView::new(Capture { mic: held, ..Capture::default() }, false);
+    b.privacy = crate::state::capture_view::CaptureView::new(Capture { mic: held, ..Capture::default() }, false);
     b
 }
 
@@ -760,11 +760,8 @@ fn media_is_a_block_of_its_own_in_purple() {
         assert_eq!(kinds, [GroupKind::Workspaces, GroupKind::Title, GroupKind::Media, GroupKind::Status, GroupKind::Clock], "{style:?}");
         let (media, status) = (g.groups()[2], g.groups()[3]);
         assert_eq!((media.hue, status.hue), (Some(Hue::Purple), Some(Hue::Blue)), "{style:?}: the volume opens a block of its own");
-        let cells: String = g.cells()[usize::from(media.start)..usize::from(media.end)]
-            .iter()
-            .filter(|c| c.ch != crate::grid::CONT)
-            .map(|c| c.ch)
-            .collect();
+        let cells: String =
+            g.cells()[usize::from(media.start)..usize::from(media.end)].iter().filter(|c| c.ch != grid::CONT).map(|c| c.ch).collect();
         assert_eq!(cells, " \u{f040a} Bohemian Rhapsody ", "{style:?}: the block wraps the mark and the title, its pads included");
     }
     let g = styled(bar_with_media(true), BarStyle::Islands).grid("HDMI-A-1", 100);
@@ -837,11 +834,8 @@ fn the_bell_joins_the_status_block_and_takes_no_hue() {
         assert_eq!(kinds, [GroupKind::Workspaces, GroupKind::Title, GroupKind::Status, GroupKind::Clock], "{style:?}");
         let status = g.groups()[2];
         assert_eq!(status.hue, Some(Hue::Blue), "{style:?}: the volume opens the block");
-        let cells: String = g.cells()[usize::from(status.start)..usize::from(status.end)]
-            .iter()
-            .filter(|c| c.ch != crate::grid::CONT)
-            .map(|c| c.ch)
-            .collect();
+        let cells: String =
+            g.cells()[usize::from(status.start)..usize::from(status.end)].iter().filter(|c| c.ch != grid::CONT).map(|c| c.ch).collect();
         assert!(cells.contains('\u{f057e}') && (cells.ends_with("\u{f009a} 3") || cells.ends_with("\u{f009a} 3 ")), "{style:?}: {cells:?}");
     }
     for mc in [ModuleColors::None, ModuleColors::Icons, ModuleColors::Full, ModuleColors::Pills] {

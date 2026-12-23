@@ -6,7 +6,7 @@
 use super::Geometry;
 use crate::tools::{HEAD_LIFT, pane_eighths, panel_page, window_of};
 use crate::view::sheet::{Look, Sheet, SheetRow};
-use alpheus_bar::list::EIGHTHS;
+use alpheus_bar::widgets::list::EIGHTHS;
 
 impl Look {
     /// The eighths of a row the rows from the blank row under the field down to the footer's line

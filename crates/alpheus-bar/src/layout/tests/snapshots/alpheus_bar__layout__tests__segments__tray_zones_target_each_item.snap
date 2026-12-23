@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-daemon/src/segments/tests.rs
+source: crates/alpheus-bar/src/layout/tests/segments.rs
 expression: snapshot(&g)
 ---
  󰓓 K                ·  Sun 4 Oct 14:05 

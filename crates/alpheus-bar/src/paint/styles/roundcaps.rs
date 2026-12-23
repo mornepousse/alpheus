@@ -12,11 +12,11 @@
 //! - The edge is anti-aliased by the signed distance to the ellipse, as `arrow_coverage` does for
 //!   the arrow.
 
-use super::Background;
+use super::super::Background;
 use super::blocks::{Px, block_fill, block_x, fill_px, opaque, over};
 use super::powerline::{Point, base, joints};
-use crate::background::cell_edge;
-use crate::grid::Group;
+use crate::layout::grid::Group;
+use crate::paint::background::cell_edge;
 use alpheus_common::theme::{Rgb, Roles};
 
 /// Coverage (0.0..=1.0) at (x, y) of the half-ellipse whose flat side is x = 0, bulging toward

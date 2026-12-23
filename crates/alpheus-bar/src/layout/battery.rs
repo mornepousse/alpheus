@@ -3,11 +3,11 @@
 //! Never: tell in the tooltip more than the chip draws (a peripheral's kind, never its name); log; panic.
 //! See: docs/features/bar.md, docs/decisions.md ("A tooltip spells out only what the bar draws")
 
-use crate::grid::{Hue, Style};
+use crate::input::tooltips::{JOIN, unavailable};
+use crate::layout::grid::{Hue, Style};
+use crate::layout::segments::{KEYBOARD, down, icon_style, module_segment, text_style};
 use crate::layout::{Segment, piece};
-use crate::segments::{KEYBOARD, down, icon_style, module_segment, text_style};
 use crate::state::{Bar, Feed};
-use crate::tooltips::{JOIN, unavailable};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::config::{BatteryConfig, BatteryVisibility, ModuleId};
 use alpheus_vocab::vocab::{BATTERY_FULL, Battery, Charge, PeripheralKind, PowerState};
@@ -15,7 +15,7 @@ use alpheus_vocab::vocab::{BATTERY_FULL, Battery, Charge, PeripheralKind, PowerS
 /// Below this, a battery is low (warn tint).
 const LOW: u8 = 20;
 /// Below this a battery is critical (error), below LOW only low (warn).
-const CRITICAL: u8 = 10;
+pub(super) const CRITICAL: u8 = 10;
 
 /// By tens (index = (percent + 5) / 10): outline, 10 … 90, full.
 const BATTERY: [char; 11] = [
@@ -48,7 +48,7 @@ const BATTERY_CHARGING: [char; 11] = [
 /// distinct from the laptop battery's full icon (checked in the font's post
 /// table like the others: advance 600, same as the other Material glyphs
 /// here — one cell wide).
-const DEVICE: char = '\u{f0fb0}'; // md-devices
+pub(super) const DEVICE: char = '\u{f0fb0}'; // md-devices
 
 /// A battery's state tint by its charge: error when critical, warn when low, None otherwise.
 fn charge_state(percent: u8) -> Option<Style> {
@@ -65,12 +65,12 @@ fn charge_state(percent: u8) -> Option<Style> {
 pub(crate) fn charge_style(percent: u8, normal: Style) -> Style {
     charge_state(percent).unwrap_or(normal)
 }
-fn battery_icon(b: Battery) -> char {
+pub(super) fn battery_icon(b: Battery) -> char {
     let i = (usize::from(b.percent.min(100)) + 5) / 10;
     if b.charge == Charge::Charging { BATTERY_CHARGING[i] } else { BATTERY[i] }
 }
 
-fn peripheral_icon(k: PeripheralKind) -> char {
+pub(super) fn peripheral_icon(k: PeripheralKind) -> char {
     match k {
         PeripheralKind::Mouse => '\u{f037d}', // md-mouse
         PeripheralKind::Keyboard => KEYBOARD,
@@ -182,6 +182,3 @@ pub(crate) fn tooltip(bar: &Bar) -> Option<String> {
     // Every setting hides what there is: the bar draws nothing either.
     (!parts.is_empty()).then(|| parts.join(JOIN))
 }
-
-#[cfg(test)]
-mod tests;

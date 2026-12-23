@@ -7,9 +7,9 @@
 //! See: docs/features/timer.md, and
 //! docs/decisions.md ("The timer counts wall-clock time", "A late end is applied once").
 
-use alpheus_bar::segments::PAUSE;
-use alpheus_bar::session::POWER;
-use alpheus_bar::shutdown::minutes_text;
+use alpheus_bar::launch::session::POWER;
+use alpheus_bar::launch::shutdown::minutes_text;
+use alpheus_bar::layout::segments::PAUSE;
 use alpheus_config::config::{TimerConfig, TimerIdle};
 use alpheus_vocab::vocab::{Incoming, Urgency};
 use shutdown::Shutdown;
@@ -27,7 +27,7 @@ const ROUNDS_MAX: u8 = 12;
 
 use alpheus_vocab::vocab::{ChipLook, DONE, TIMER, TimerChip};
 // The rest of the chip's glyphs are the bar's (`icons.rs`).
-use alpheus_bar::icons::{BREAK, STOPWATCH, WORK};
+use alpheus_bar::layout::icons::{BREAK, STOPWATCH, WORK};
 
 /// The parts of a Pomodoro: a work session, a short break, and the long break that closes a set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

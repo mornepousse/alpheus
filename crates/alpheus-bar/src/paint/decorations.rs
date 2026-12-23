@@ -29,8 +29,8 @@ use super::blocks::{
     round_block,
 };
 use super::surfaces::tint;
-use crate::background::cell_edge;
-use crate::grid::{Cell, Group, Hue, Tint};
+use crate::layout::grid::{Cell, Group, Hue, Tint};
+use crate::paint::background::cell_edge;
 use alpheus_common::theme::settings::Decoration;
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::masks::{CornerMask, MaskCache};

@@ -4,7 +4,7 @@
 
 use super::Setup;
 use crate::wayland::App;
-use alpheus_bar::actions::{self, Action};
+use alpheus_bar::input::actions::{self, Action};
 use alpheus_bar::state::Feed;
 use alpheus_common::center_control;
 use alpheus_common::config::terminals::TermColors;

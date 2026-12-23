@@ -2,7 +2,7 @@
 //! slot, and the overlay of rows painted over the main ones.
 
 use super::*;
-use crate::list::{Shape, ShapeKind};
+use crate::widgets::list::{Shape, ShapeKind};
 
 /// `b` painted with `distinct()` roles at `scale`, in a box of its cells plus the frame.
 fn paint(p: &mut Fonts, b: &Boxed, scale: i32) -> (Vec<u8>, u32, u32, u32, Frame) {

@@ -5,8 +5,8 @@
 //! See: docs/features/privacy.md, docs/decisions.md ("Every stream that records the microphone
 //!   lights it")
 
-use alpheus_bar::grid::{Grid, Hue, Style, text_width};
-use alpheus_bar::list::{self, Boxed};
+use alpheus_bar::layout::grid::{Grid, Hue, Style, text_width};
+use alpheus_bar::widgets::list::{self, Boxed};
 #[cfg(test)]
 use alpheus_compositor::compositor::hypr::CAST_HOLD;
 use std::borrow::Cow;

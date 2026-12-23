@@ -3,8 +3,8 @@
 //! pre-filled with 0x11, so an unpainted pixel shows. Pixels are read back as (r, g, b, a),
 //! premultiplied as stored.
 
-use super::*;
-use crate::grid::{Grid, Group, GroupKind, Hue, Style};
+use super::super::*;
+use crate::layout::grid::{Grid, Group, GroupKind, Hue, Style};
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_common::theme::{Rgb, Roles};
@@ -13,7 +13,7 @@ use alpheus_config::config::DEFAULT_HEIGHT;
 pub(super) const COLUMNS: u16 = 12;
 const CLEAR: [u8; 4] = [0, 0, 0, 0];
 
-pub(super) fn fonts() -> Fonts {
+pub(in crate::paint) fn fonts() -> Fonts {
     let (p, w) = Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT)
         .expect("no monospace font available: run the tests inside `nix develop` (ALPHEUS_POLICES)");
     assert_eq!(w, None, "JetBrainsMono Nerd Font Mono expected (nix develop)");
@@ -605,7 +605,7 @@ fn muted_cells_in_pills_are_the_ink_halfway_to_the_fill() {
     }
 }
 
-use crate::placement::FLOAT_SHADOW;
+use crate::layout::placement::FLOAT_SHADOW;
 
 /// A floating bar's surface: the default bar plus its shadow, logical px.
 const FLOATING: u32 = DEFAULT_HEIGHT + FLOAT_SHADOW;
@@ -847,7 +847,7 @@ fn every_claimed_opaque_px_is_painted_opaque() {
     for style in styles {
         for mc in [ModuleColors::Icons, ModuleColors::Pills] {
             for scale in [1, 2] {
-                let rows = crate::placement::Placement::for_style(style, DEFAULT_HEIGHT).surface_height;
+                let rows = crate::layout::placement::Placement::for_style(style, DEFAULT_HEIGHT).surface_height;
                 let s = Painted::new(&mut p, &grid, &roles, &background(style, 0.8, mc, &groups), scale, rows);
                 let g = BarGeometry { width: s.w / s.e, height: DEFAULT_HEIGHT, advance: s.advance, scale, split: 12, centred: false };
                 opaque_rects(style, &groups, &g, &mut rects);

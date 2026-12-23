@@ -49,7 +49,7 @@ fn the_shield_row_draws_its_switch() {
         let at = lines(&l, &q).iter().position(|x| *x == Line::Row(Row::Shield)).unwrap();
         row_texts(&rows(&l, &q))[at].clone()
     };
-    let glyph = alpheus_bar::segments::SHIELD;
+    let glyph = alpheus_bar::layout::segments::SHIELD;
     assert_eq!(text(shield_view(Some(true), true, true)), format!(" {glyph} Shield{} ON  ●", " ".repeat(17)));
     assert_eq!(text(shield_view(Some(false), true, true)), format!(" {glyph} Shield{} ○ off", " ".repeat(17)));
     assert!(text(shield_view(None, true, true)).ends_with(" ·"));

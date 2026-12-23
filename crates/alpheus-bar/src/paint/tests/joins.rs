@@ -1,10 +1,10 @@
 //! Pixel tests of the looks: `powerline`'s joins, `powerline-round`'s caps and
-//! `underline`'s lines and glow. The helpers are `shape_tests`'.
+//! `underline`'s lines and glow. The helpers are `bar_shapes`'.
 
-use super::shape_tests::{COLUMNS, Painted, background, fonts, group, opaque, split_grid, two_blocks};
-use super::*;
-use crate::grid::{Grid, Group, GroupKind, Hue, Style};
-use crate::placement::FLOAT_SHADOW;
+use super::super::*;
+use super::bar_shapes::{COLUMNS, Painted, background, fonts, group, opaque, split_grid, two_blocks};
+use crate::layout::grid::{Grid, Group, GroupKind, Hue, Style};
+use crate::layout::placement::FLOAT_SHADOW;
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_common::theme::{Rgb, Roles};

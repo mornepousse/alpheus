@@ -1,10 +1,10 @@
 //! Pixel tests over `BarStyle::ALL`: every style paints through its parts, tiny and at scale 2.
-//! The per-look tests of each lot live in their own files; the helpers are `shape_tests`'.
+//! The per-look tests of each lot live in their own files; the helpers are `bar_shapes`'.
 
-use super::shape_tests::{Painted, background, fonts, powerline_groups, split_grid, two_blocks};
-use super::*;
-use crate::grid::Hue;
-use crate::placement::Placement;
+use super::super::*;
+use super::bar_shapes::{Painted, background, fonts, powerline_groups, split_grid, two_blocks};
+use crate::layout::grid::Hue;
+use crate::layout::placement::Placement;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_config::config::DEFAULT_HEIGHT;

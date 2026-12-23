@@ -1,11 +1,20 @@
 //! Tests of the battery's chip and tooltip (`chip/mod.rs`): icons, tints, what each setting shows.
 
-use super::*;
+use super::super::battery::*;
+use crate::layout::Segment;
 use crate::layout::lay_out;
+use crate::state::Bar;
+use crate::state::Feed;
+use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::config::BarConfig;
 use alpheus_config::config::{BatteryConfig, BatteryVisibility};
 use alpheus_sources::system::{BtDevice, BtState};
+use alpheus_vocab::vocab::BATTERY_FULL;
+use alpheus_vocab::vocab::Battery;
+use alpheus_vocab::vocab::Charge;
 use alpheus_vocab::vocab::Peripheral;
+use alpheus_vocab::vocab::PeripheralKind;
+use alpheus_vocab::vocab::PowerState;
 
 // The chip under `module_colors = "none"` (no module takes its hue), shadowing the real one.
 fn battery(f: &Feed<PowerState>, c: &BatteryConfig) -> Option<Segment> {
@@ -13,7 +22,7 @@ fn battery(f: &Feed<PowerState>, c: &BatteryConfig) -> Option<Segment> {
 }
 
 fn bluetooth(f: &Feed<BtState>) -> Option<Segment> {
-    crate::segments::bluetooth(f, ModuleColors::None)
+    crate::layout::segments::bluetooth(f, ModuleColors::None)
 }
 
 fn on(devices: &[(&str, Option<u8>)]) -> Feed<BtState> {

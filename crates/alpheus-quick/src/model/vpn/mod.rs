@@ -8,9 +8,9 @@
 use crate::model::wifi::NM_GONE;
 pub use crate::model::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::model::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, text_row};
-use alpheus_bar::actions::Button;
-use alpheus_bar::grid::{Grid, Style, text_width, truncate};
-use alpheus_bar::session;
+use alpheus_bar::input::actions::Button;
+use alpheus_bar::launch::session;
+use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
 use alpheus_config::config::QuickConfig;
 use alpheus_sources::system::{VpnKind, VpnProfile, VpnScope, VpnState};
 use alpheus_surface::keys::Key;
@@ -536,7 +536,7 @@ impl Vpn {
 fn profile_row(g: &mut Grid, p: &Listed, tag: &str, tag_style: Style, selected: bool) {
     let end = g.width();
     let room = [RUNNING_TAG, FAILED_TAG].into_iter().map(text_width).max().unwrap_or(0);
-    let glyph = if p.kind == VpnKind::WireGuard { WIREGUARD } else { alpheus_bar::segments::VPN };
+    let glyph = if p.kind == VpnKind::WireGuard { WIREGUARD } else { alpheus_bar::layout::segments::VPN };
     // The mark and its space (3 cells with the pad), the gap, the tag column, the last cell.
     let cells = end.saturating_sub(3 + 1 + room + 1);
     let text = truncate(&format!("{glyph} {}", p.label), cells);

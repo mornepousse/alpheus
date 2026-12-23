@@ -1,5 +1,5 @@
 use super::*;
-use alpheus_bar::grid::Style;
+use alpheus_bar::layout::grid::Style;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_config::config::{BarConfig, Binding, ButtonBindings, Verb};
 

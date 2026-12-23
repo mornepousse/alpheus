@@ -27,7 +27,7 @@ use crate::features::captures::SelectOut;
 use crate::shell::popup::Popups;
 use crate::startup::describe;
 use crate::wayland::App;
-use alpheus_bar::placement::Placement;
+use alpheus_bar::layout::placement::Placement;
 use alpheus_base::inotify::{Events, Inotify};
 use alpheus_base::log::write as log;
 use alpheus_common::paths;

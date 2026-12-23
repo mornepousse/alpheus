@@ -26,11 +26,16 @@
 //! See: docs/features/bar.md ("On a narrow screen"), docs/features/themes.md (the six styles and
 //! their blocks), docs/ARCHITECTURE.md ("The core").
 
-use crate::grid::{Grid, Hue, Style, Target, text_width, truncate};
-pub use crate::grid::{Group, GroupKind};
-use crate::modules::ModuleRow as _;
+pub mod battery;
+pub mod grid;
+pub mod icons;
+pub mod placement;
+pub mod segments;
+
+use crate::layout::grid::{Grid, Hue, Style, Target, text_width, truncate};
+pub use crate::layout::grid::{Group, GroupKind};
+use crate::state::modules::ModuleRow as _;
 use crate::state::{Bar, Feed};
-use crate::{icons, segments};
 use alpheus_base::clock;
 use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape};
 use alpheus_compositor::compositor::{CompositorState, Workspace};
@@ -429,7 +434,5 @@ fn lay_out_capped(segs: &[Segment], columns: u16, gap_at: Option<usize>, style: 
     g
 }
 
-#[cfg(test)]
-mod notch_tests;
 #[cfg(test)]
 mod tests;

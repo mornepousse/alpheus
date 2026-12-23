@@ -9,13 +9,13 @@ use super::{
     AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, Line, Live, MORE_AT, NIGHT_LIGHT, PERCENT_AT, PROFILE, Question, Quick, RUNNING_TAG,
     Row, WIDTH, lines,
 };
-use alpheus_bar::grid::{Grid, Style, text_width};
-use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
-use alpheus_bar::level::{self, PERCENT_CELLS, volume_glyph};
-use alpheus_bar::list::{self, Boxed};
-use alpheus_bar::segments::SHIELD;
-use alpheus_bar::session::Session;
-use alpheus_bar::switch::switch;
+use alpheus_bar::launch::session::Session;
+use alpheus_bar::layout::grid::{Grid, Style, text_width};
+use alpheus_bar::layout::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
+use alpheus_bar::layout::segments::SHIELD;
+use alpheus_bar::widgets::level::{self, PERCENT_CELLS, volume_glyph};
+use alpheus_bar::widgets::list::{self, Boxed};
+use alpheus_bar::widgets::switch::switch;
 use alpheus_common::backends::Volume;
 use alpheus_common::radios::rfkill::Airplane;
 use alpheus_config::config::Toggle;
@@ -134,7 +134,7 @@ pub(super) fn draw_bluetooth(g: &mut Grid, live: &Live, q: &Quick, selected: boo
 
 /// The VPN row: its value, with `›` for the detail.
 pub(super) fn draw_vpn(g: &mut Grid, _: &Live, q: &Quick, selected: bool) {
-    text_row(g, Some(alpheus_bar::segments::VPN), "VPN", &format!("{} ›", q.vpn.value()), Style::NORMAL, selected);
+    text_row(g, Some(alpheus_bar::layout::segments::VPN), "VPN", &format!("{} ›", q.vpn.value()), Style::NORMAL, selected);
 }
 
 /// The Shield row: `failed` in warn after a failed switch, `…` while one runs, else the switch.

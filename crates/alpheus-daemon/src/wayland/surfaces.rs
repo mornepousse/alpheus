@@ -139,7 +139,7 @@ impl App {
             split: grid.split(),
             centred: grid.centred(),
         };
-        painter::opaque_rects(bar.style, grid.groups(), &geometry, opaque_scratch);
+        paint::opaque_rects(bar.style, grid.groups(), &geometry, opaque_scratch);
         let sent = send_opaque(
             &mut s.opaque,
             opaque_scratch,

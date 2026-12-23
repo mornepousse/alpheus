@@ -5,7 +5,7 @@
 //! See: docs/features/control-center.md
 
 use super::{GRACE, Seen, Step, managed_argv, press};
-use alpheus_bar::run::focus_argv;
+use alpheus_bar::launch::run::focus_argv;
 use alpheus_base::log::write as log;
 use alpheus_common::center_control::{self, Show};
 use alpheus_common::config::terminals::{TermColors, window_argv};

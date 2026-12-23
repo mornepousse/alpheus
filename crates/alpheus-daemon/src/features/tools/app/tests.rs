@@ -2,7 +2,7 @@
 //! built-in, the spawn scope, and the reader's schedule. Every program is a fake; no `App`.
 
 use super::*;
-use alpheus_bar::run::{self, RunContext, launch};
+use alpheus_bar::launch::run::{self, RunContext, launch};
 use alpheus_common::compositor::Compositor;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, Captured};

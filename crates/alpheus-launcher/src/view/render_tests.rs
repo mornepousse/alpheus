@@ -4,7 +4,7 @@
 
 use super::frame_tests::painted;
 use super::tests::{PINNED, panel_box, typed};
-use alpheus_bar::painter::testing::write_png;
+use alpheus_bar::paint::testing::write_png;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::presets::preset;
 use alpheus_config::config::{DEFAULT_HEIGHT, FontConfig};

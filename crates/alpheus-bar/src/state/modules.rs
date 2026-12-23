@@ -18,11 +18,12 @@
 //! See: docs/adding-a-module.md (the recipe, step by step), docs/features/bar.md (the table of
 //! modules a reader sees), docs/ARCHITECTURE.md ("The core").
 
-use crate::grid::{GroupKind, Hue};
+use crate::input::tooltips;
+use crate::layout::battery;
+use crate::layout::grid::{GroupKind, Hue};
+use crate::layout::segments;
 use crate::layout::{Segment, bar_clock, window, workspaces};
-use crate::segments;
 use crate::state::Bar;
-use crate::tooltips;
 use alpheus_config::config::{ModuleId, OsdConfig};
 use alpheus_vocab::vocab::ModulePopup;
 
@@ -201,11 +202,11 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     ModuleSpec {
         hue: Some(Hue::Green),
         tab: Some("power"),
-        segment: Some(|bar, _| segments::battery::chip(&bar.battery, &bar.config.battery, bar.module_colors)),
+        segment: Some(|bar, _| battery::chip(&bar.battery, &bar.config.battery, bar.module_colors)),
         popup: Some(ModulePopup::Quick),
         popup_needs_quick: true,
         needs: Needs::BATTERY,
-        tooltip: Some(segments::battery::tooltip),
+        tooltip: Some(battery::tooltip),
         ..row(ModuleId::Battery, "battery", GroupKind::Status)
     },
     ModuleSpec {
@@ -263,8 +264,3 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
         ..row(ModuleId::Power, "power", GroupKind::Power)
     },
 ];
-
-#[cfg(test)]
-mod facts_tests;
-#[cfg(test)]
-mod tests;

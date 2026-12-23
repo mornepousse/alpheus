@@ -6,7 +6,7 @@
 use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::overlay::CloseReason;
 use crate::wayland::App;
-use alpheus_bar::run;
+use alpheus_bar::launch::run;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{Reply, Request};

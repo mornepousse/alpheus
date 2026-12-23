@@ -9,8 +9,8 @@ use crate::shell::host::OpenAsk;
 use crate::shell::overlay::CloseReason;
 use crate::shell::popup::{Input, PopupBody, PopupClose};
 use crate::wayland::App;
-use alpheus_bar::actions::Button;
-use alpheus_bar::actions::PopupPointer;
+use alpheus_bar::input::actions::Button;
+use alpheus_bar::input::actions::PopupPointer;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
@@ -174,7 +174,7 @@ mod tests {
     //! guardrails and the headless tests.
 
     use super::*;
-    use alpheus_bar::session::Session;
+    use alpheus_bar::launch::session::Session;
     use alpheus_common::exec::{ExecError, fake::FakeExecutor};
     use alpheus_config::config::{BarConfig, PowerEntryConfig, QuickConfig};
     use alpheus_popups::power::{countdown_log, power_refusal};
@@ -242,10 +242,10 @@ mod tests {
         let mut c = BarConfig::default();
         c.power.builtins = false;
         assert_eq!(power_refusal(&c), Some(REFUSED), "the [quick] commands hidden: no row");
-        assert!(alpheus_bar::segments::power(&c).is_none());
+        assert!(alpheus_bar::layout::segments::power(&c).is_none());
         c.power.entry = vec![user("Quit", &["fake-quit"])];
         assert_eq!(power_refusal(&c), None);
-        assert!(alpheus_bar::segments::power(&c).is_some(), "the ⏻ button shows");
+        assert!(alpheus_bar::layout::segments::power(&c).is_some(), "the ⏻ button shows");
         let mut none = no_session();
         none.power.entry = vec![user("Quit", &["fake-quit"])];
         assert_eq!(power_refusal(&none), None, "a user row alone is enough");

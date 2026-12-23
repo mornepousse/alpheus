@@ -4,7 +4,7 @@
 use crate::notify::BATTERY_TAG;
 use crate::notify::bubbles::click_action;
 use crate::notify::{Center, CloseReason};
-use alpheus_bar::actions::Action;
+use alpheus_bar::input::actions::Action;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_config::config::NotificationsConfig;
 use std::time::Instant;

@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-daemon/src/layout/tests.rs
+source: crates/alpheus-bar/src/layout/tests/layout.rs
 expression: snapshot(&without_window)
 ---
  󰍉  ·   2·  4!····+  5                                 ·  󰖀 55%  ·  󰖩  ·  󰂁 80%  ·  Sun 4 Oct 14:05 

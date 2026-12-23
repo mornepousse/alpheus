@@ -6,9 +6,9 @@
 //! - the shadow is black, its alpha falling from 0.35 to 0 downward, following the bar's rounded
 //!   silhouette horizontally.
 
-use super::Background;
+use super::super::Background;
 use super::blocks::{CLEAR, block_fill, block_x, fill_px, fitted_radius, island_radius, island_y, opaque, pills, round_block};
-use crate::grid::Cell;
+use crate::layout::grid::Cell;
 use alpheus_common::theme::Roles;
 use alpheus_paint::masks::{CornerMask, MaskCache};
 
@@ -31,14 +31,14 @@ pub(crate) fn shadow_alpha(k: u32, rows: u32) -> f32 {
 /// rectangle in the island rows (rounded by `edges`).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background, cells: &[Cell]) {
-    super::surfaces::fill(px, width, band, roles, bg);
+    super::super::surfaces::fill(px, width, band, roles, bg);
     if pills(bg) {
         let rows = island_y(band, scale);
         for g in bg.groups.iter().filter(|g| g.hue.is_some()) {
             fill_px(px, width, band, block_x(g, advance), rows, opaque(block_fill(roles, bg, g, roles.bar_bg)));
         }
     }
-    super::decorations::background(px, width, band, scale, advance, roles, bg, cells);
+    super::super::decorations::background(px, width, band, scale, advance, roles, bg, cells);
 }
 
 /// Edges pass, over the cell backgrounds and under the glyphs (no glyph pixel is ever erased),
@@ -61,7 +61,7 @@ pub(crate) fn edges(
     pills_blocks(masks, px, width, band, scale, advance, roles, bg);
     let mask = masks.get(fitted_radius(FLOAT_RADIUS, width, band, scale), scale);
     round_block(px, width, band, (0, width), (0, band), mask, CLEAR, None);
-    shadow(px, width, height, band, (0, width), mask, [true, true], super::surfaces::shadow_peak(bg.style.parts().surface));
+    shadow(px, width, height, band, (0, width), mask, [true, true], super::super::surfaces::shadow_peak(bg.style.parts().surface));
 }
 
 /// Under pills, each hued block rounded against `bar_bg` (its hue rectangle is `background`'s).
@@ -77,7 +77,7 @@ pub(crate) fn pills_blocks(
     roles: &Roles,
     bg: &Background,
 ) {
-    if !pills(bg) || super::decorations::draws_blocks(bg) {
+    if !pills(bg) || super::super::decorations::draws_blocks(bg) {
         return;
     }
     let radius = island_radius(band / scale.max(1) as u32);

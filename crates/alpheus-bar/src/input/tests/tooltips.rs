@@ -1,5 +1,7 @@
-use super::*;
-use crate::modules::MODULES;
+use super::super::tooltips::*;
+use crate::state::Bar;
+use crate::state::modules::MODULES;
+use crate::state::modules::ModuleRow as _;
 use crate::state::{Failed, Feed};
 use alpheus_base::clock::LocalTime;
 use alpheus_common::backends::Volume;
@@ -173,7 +175,7 @@ fn waiting_feeds_have_no_tooltip() {
     let b = bar();
     for (name, f) in [
         ("clock", clock as fn(&Bar) -> Option<String>),
-        ("battery", segments::battery::tooltip),
+        ("battery", crate::layout::battery::tooltip),
         ("volume", volume),
         ("network", network),
         ("bluetooth", bluetooth),
@@ -262,8 +264,8 @@ fn the_launcher_button_names_its_right_click() {
 
 #[test]
 fn the_legend_follows_the_dispatch() {
-    use crate::actions::{self, Button};
-    use crate::grid::Target;
+    use crate::input::actions::{self, Button};
+    use crate::layout::grid::Target;
     let b = bar();
     for spec in MODULES.iter().filter(|s| s.tooltip.is_some()) {
         let m = spec.id;
@@ -316,7 +318,7 @@ fn media_privacy_shield_and_the_timer_say_what_they_are_and_their_clicks() {
 fn a_capture_reads_in_progress_and_names_no_app() {
     let mut b = bar();
     let screen = alpheus_vocab::vocab::Indicator { names: Vec::new(), unnamed: true };
-    b.privacy = segments::CaptureView::new(alpheus_vocab::vocab::Capture { screen, ..Default::default() }, false);
+    b.privacy = crate::state::capture_view::CaptureView::new(alpheus_vocab::vocab::Capture { screen, ..Default::default() }, false);
     let text = module(&b, ModuleId::Privacy).expect("a capture shows");
     assert!(text.starts_with("Capture in progress"), "{text}");
     assert!(text.ends_with("middle: mute microphone"), "{text}");

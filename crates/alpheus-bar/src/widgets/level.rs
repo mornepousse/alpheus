@@ -1,8 +1,8 @@
 //! The level row both the on-screen display's pill and the quick panel's sliders draw: a glyph, a
 //! bar, the percentage.
 
-use crate::grid::{Grid, Style, Tint};
-use crate::segments::{VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
+use crate::layout::grid::{Grid, Style, Tint};
+use crate::layout::segments::{VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
 use alpheus_common::backends::Volume;
 
 /// Cells the percentage takes: "100%", " 64%", "255%".

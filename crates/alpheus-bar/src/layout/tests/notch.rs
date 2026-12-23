@@ -1,7 +1,7 @@
 //! `notch`: the clock leaves the order for a tab centred on the bar, or the bar falls back to
 //! `float-islands`' layout.
 
-use super::*;
+use super::super::*;
 use crate::state::Msg;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::BarStyle;

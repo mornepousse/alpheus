@@ -12,11 +12,11 @@
 //!
 //! See: docs/features/themes.md ("Bar styles").
 
-use super::Background;
+use super::super::Background;
 use super::blocks::{CLEAR, fill_px, fitted_radius, opaque, round_corners};
 use super::floating::{FLOAT_RADIUS, pills_blocks, shadow};
-use crate::background::Rect;
-use crate::grid::{Group, GroupKind};
+use crate::layout::grid::{Group, GroupKind};
+use crate::paint::background::Rect;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::Shape;
 use alpheus_paint::masks::MaskCache;
@@ -95,7 +95,7 @@ pub(crate) fn edges(
     bands: &[Option<Band>; 3],
 ) {
     pills_blocks(masks, px, width, band, scale, advance, roles, bg);
-    let edge = |col: u16| crate::background::cell_edge(col, advance);
+    let edge = |col: u16| crate::paint::background::cell_edge(col, advance);
     // Between the bands, and beyond them, transparent; and nothing under the band but the shadow.
     let mut at = 0;
     for b in bands.iter().flatten() {
@@ -105,7 +105,7 @@ pub(crate) fn edges(
     }
     fill_px(px, width, height, (at, width), (0, band), CLEAR);
     fill_px(px, width, height, (0, width), (band, height), CLEAR);
-    let peak = super::surfaces::shadow_peak(bg.style.parts().surface);
+    let peak = super::super::surfaces::shadow_peak(bg.style.parts().surface);
     for b in bands.iter().flatten() {
         let span = b.span(edge, width);
         let mask = masks.get(fitted_radius(FLOAT_RADIUS, span.1.saturating_sub(span.0), band, scale), scale);

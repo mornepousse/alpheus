@@ -2,8 +2,8 @@
 //! (`alpheus-sources`, `clamp.rs`): the glyph of a category and the name of an app.
 
 use super::{CHAT, DEVICE, DOWNLOAD, EMAIL, NETWORK};
-use alpheus_bar::grid::text_width;
-use alpheus_bar::icons;
+use alpheus_bar::layout::grid::text_width;
+use alpheus_bar::layout::icons;
 
 pub use alpheus_sources::clamp::{action, app_text, body_text, cap_bytes, hint_text, strip_markup, summary_text};
 

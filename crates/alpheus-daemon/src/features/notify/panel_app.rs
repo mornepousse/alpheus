@@ -19,7 +19,7 @@ use crate::features::notify::panel::{self, Panel, PanelAction};
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Input, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::App;
-use alpheus_bar::actions::PopupPointer;
+use alpheus_bar::input::actions::PopupPointer;
 use alpheus_base::log::write as log;
 use alpheus_notify::notify::Center;
 use alpheus_session_bus::session_bus::mpris::Mpris;

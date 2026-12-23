@@ -3,7 +3,7 @@
 //! no command, no log.
 
 use super::diag::{PORTS_PROMPT, Scan, TARGET_PROMPT};
-use alpheus_bar::grid::Hue;
+use alpheus_bar::layout::grid::Hue;
 use alpheus_common::diagnostics::query::Preset;
 use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, PopupVerb, QuickVerb, Reply};
 use alpheus_config::config::Toggle;
@@ -41,7 +41,7 @@ pub enum BuiltinAction {
     Tab,
     Notes,
     Timer,
-    /// The scheduled shutdown: its choices are the durations (and a cancel), see `alpheus_bar::shutdown::shutdown_labels`.
+    /// The scheduled shutdown: its choices are the durations (and a cancel), see `alpheus_bar::launch::shutdown::shutdown_labels`.
     Shutdown,
     Clipboard,
     Emoji,
@@ -430,7 +430,9 @@ fn builtin_shape(action: BuiltinAction, c: &Context) -> Shape {
         },
         // A restart drops the histories: a second Enter, as a Settings restart asks first.
         BuiltinAction::UsbReset | BuiltinAction::Reload => Shape { confirm: true, ..plain },
-        BuiltinAction::Shutdown => Shape { choices: Choices::Fixed(alpheus_bar::shutdown::shutdown_labels(c.shutdown_left)), ..plain },
+        BuiltinAction::Shutdown => {
+            Shape { choices: Choices::Fixed(alpheus_bar::launch::shutdown::shutdown_labels(c.shutdown_left)), ..plain }
+        }
         // The folder is read when its level opens (`nav/mod.rs`'s `Job::Folder`): never in the flat
         // search, never recorded, as a `choices_cmd`.
         BuiltinAction::Wallpaper => Shape { choices: Choices::Command, ..plain },

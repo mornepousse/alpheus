@@ -8,7 +8,7 @@
 use super::model::select::{SelInput, SelKey};
 use crate::shell::host::OpenAsk;
 use crate::wayland::App;
-use alpheus_bar::actions::{self, Button};
+use alpheus_bar::input::actions::{self, Button};
 use alpheus_bar::state::Feed;
 use alpheus_base::log::write as log;
 use alpheus_captures::model::{Rect, SelectorAnswer};

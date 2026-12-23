@@ -6,8 +6,8 @@
 //! See: docs/features/quick-settings.md, docs/features/shield.md
 
 use crate::model::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, note_row, text_row};
-use alpheus_bar::actions::Button;
-use alpheus_bar::grid::{Grid, Style, text_width, truncate};
+use alpheus_bar::input::actions::Button;
+use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::FAILED_SHOWN;
 use alpheus_vocab::vocab::{QuickOut, ShieldView, UsbDevice};

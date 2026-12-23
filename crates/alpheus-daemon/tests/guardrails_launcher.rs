@@ -1,7 +1,7 @@
 //! The launcher's guardrails that read the daemon's sources, apart from `guardrails.rs`, which sits at
 //! its ceiling; the scanners are the same (`support/code.rs`).
 
-use alpheus_bar::run::RunContext;
+use alpheus_bar::launch::run::RunContext;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::scope::Spawner;
 use alpheus_config::launcher::LauncherConfig;

@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-daemon/src/segments.rs
+source: crates/alpheus-bar/src/layout/tests/segments.rs
 expression: "snapshot(&lay_out(std::slice::from_ref(&s), s.width() + 2, None))"
 ---
  󰓓 K 󰙯 N 

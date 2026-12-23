@@ -42,9 +42,9 @@
 use crate::features::notify::Panel;
 use crate::features::tray::{Menu, MenuAction};
 use crate::wayland::{App, position_by};
-use alpheus_bar::actions::{Button, Wheel, module_popup_of};
-use alpheus_bar::grid::Target;
-use alpheus_bar::list::Boxed;
+use alpheus_bar::input::actions::{Button, Wheel, module_popup_of};
+use alpheus_bar::layout::grid::Target;
+use alpheus_bar::widgets::list::Boxed;
 use alpheus_base::log::write as log;
 #[cfg(test)]
 use alpheus_paint::frame::Frame;
@@ -225,7 +225,7 @@ impl PopupBody {
     }
 }
 
-use alpheus_bar::actions::PopupPointer;
+use alpheus_bar::input::actions::PopupPointer;
 
 /// Everything one open popup holds; dropped whole on close.
 pub struct OpenPopup {

@@ -2,8 +2,8 @@
 //! and its tick. No bus, no clock: each test passes the instant it wants.
 
 use super::*;
-use alpheus_bar::grid::text_width;
-use alpheus_bar::segments::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
+use alpheus_bar::layout::grid::text_width;
+use alpheus_bar::layout::segments::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
 use alpheus_sources::players::PositionSync;
 use alpheus_sources::value::Value;
 

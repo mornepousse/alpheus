@@ -3,10 +3,10 @@
 //! to write `style-<name>.png` into (`docs/images/`). Not a test of the painter: the pixel tests
 //! are the others'.
 
-use super::shape_tests::fonts;
 use super::testing::write_png;
+use super::tests::bar_shapes::fonts;
 use super::*;
-use crate::placement::Placement;
+use crate::layout::placement::Placement;
 use crate::state::{Bar, Msg};
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::presets::preset;

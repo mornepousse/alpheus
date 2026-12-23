@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::features::quick::spawn::{spawn_logged, spawn_logged_scoped};
-use alpheus_bar::run;
+use alpheus_bar::launch::run;
 use alpheus_bar::state::Bar;
 use alpheus_common::backends::Volume;
 use alpheus_common::exec::ExecError;

@@ -16,7 +16,7 @@
 
 use crate::shell::overlay::CloseReason;
 use crate::shell::popup::{Input, PopupBody, PopupClose};
-use alpheus_bar::list::Boxed;
+use alpheus_bar::widgets::list::Boxed;
 use alpheus_vocab::vocab::Anchor;
 
 mod apply;

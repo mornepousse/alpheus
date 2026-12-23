@@ -16,9 +16,9 @@ use crate::view::{
     AllDrawn, BoxLayout, CALC_ICON, CLIPBOARD_PLACEHOLDER, COMMAND_ICON, Click, GlyphCheck, Hint, PIN_ICON, PROCESSES_PLACEHOLDER,
     SEARCH_ICON,
 };
-use alpheus_bar::grid::{Hue, Style, Tint, text_width};
-use alpheus_bar::icons;
-use alpheus_bar::list::Boxed;
+use alpheus_bar::layout::grid::{Hue, Style, Tint, text_width};
+use alpheus_bar::layout::icons;
+use alpheus_bar::widgets::list::Boxed;
 use alpheus_launcher_kit::processes::Sig;
 use alpheus_launcher_kit::symbols::{self, Row, Set};
 use alpheus_paint::fonts::is_ignorable;

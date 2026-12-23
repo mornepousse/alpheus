@@ -7,9 +7,9 @@
 
 use crate::shell::popup::{PopupBody, PopupClose};
 use crate::wayland::{App, eligible_for_frame};
-use alpheus_bar::actions::Button;
-use alpheus_bar::grid::Target;
-use alpheus_bar::painter;
+use alpheus_bar::input::actions::Button;
+use alpheus_bar::layout::grid::Target;
+use alpheus_bar::paint;
 use alpheus_bar::state::Msg;
 use alpheus_base::log::write as log;
 use alpheus_session_bus::session_bus::icons;
@@ -45,7 +45,7 @@ impl App {
     /// The tray icon under `x` on bar `i`, if any.
     pub(crate) fn tray_key_at(&mut self, i: usize, x: f64) -> Option<ItemKey> {
         let e = self.surfaces[i].scale;
-        let col = painter::column_under(x, e, self.fonts.advance(e));
+        let col = paint::column_under(x, e, self.fonts.advance(e));
         // Each `?` ends the function with None when there is no grid yet or no zone at that column.
         match self.surfaces[i].last.as_ref()?.target_at(col)? {
             Target::TrayItem(key) => Some(key.clone()),
@@ -73,7 +73,7 @@ impl App {
     /// The tray icon under `x` on bar `i`, and the cells it occupies.
     fn icon_anchor(&mut self, i: usize, x: f64) -> Option<(ItemKey, PopupAnchor)> {
         let e = self.surfaces[i].scale;
-        let column = painter::column_under(x, e, self.fonts.advance(e));
+        let column = paint::column_under(x, e, self.fonts.advance(e));
         let s = &self.surfaces[i];
         // Each `?` ends the function with None when there is no grid yet or no zone at that column.
         let zone = s.last.as_ref()?.zone_at(column)?;

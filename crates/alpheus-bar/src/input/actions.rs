@@ -25,9 +25,9 @@
 //! See: docs/features/bar.md ("Using it": what each click does), docs/configuration.md
 //! (`[actions]`, `[workspaces]`), docs/compositors.md (`alpheus-wm` and what it stands for).
 
-use crate::grid::{Grid, Target};
-use crate::modules::ModuleRow as _;
-use crate::painter::column_under;
+use crate::layout::grid::{Grid, Target};
+use crate::paint::column_under;
+use crate::state::modules::ModuleRow as _;
 use crate::state::{Bar, Feed};
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::CenterAsk;
@@ -112,7 +112,7 @@ fn wpctl(args: &[&str]) -> Vec<String> {
 }
 
 /// TUI tab opened by a left click on a module (alpheus `--tab`).
-fn tab(m: ModuleId) -> Option<&'static str> {
+pub(super) fn tab(m: ModuleId) -> Option<&'static str> {
     m.spec().tab
 }
 
@@ -158,7 +158,7 @@ fn popup_applies(bar: &Bar, m: ModuleId) -> bool {
     spec.popup.is_some() && (!spec.popup_needs_quick || bar.config.modules.contains(&ModuleId::Quick))
 }
 
-fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action> {
+pub(super) fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action> {
     let run = |argv: Vec<String>| Some(Action::Run(argv));
     match (m, b) {
         // Opens the launcher inside the daemon (`toggles_launcher`): no command.
@@ -311,7 +311,7 @@ pub fn run(exec: &dyn Executor, argv: &[String]) -> Result<(), &'static str> {
 
 /// `run`, its log line handed to `log`. The line is a fixed word with the error's kind, never the
 /// command (its program or arguments may name the user) nor the error's own text.
-fn run_logged(exec: &dyn Executor, argv: &[String], log: &mut dyn FnMut(&str)) -> Result<(), &'static str> {
+pub(super) fn run_logged(exec: &dyn Executor, argv: &[String], log: &mut dyn FnMut(&str)) -> Result<(), &'static str> {
     let Some((prog, args)) = argv.split_first() else { return Ok(()) };
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     exec.spawn(prog, &args).map_err(|e| {
@@ -442,6 +442,3 @@ impl Wheel {
         self.accumulated120 = 0;
     }
 }
-
-#[cfg(test)]
-mod tests;

@@ -43,7 +43,7 @@ use crate::shell::socket::Server;
 use crate::shell::socket::glue::{launcher_socket_outcome, watch_launcher_socket};
 use crate::sources;
 use crate::wayland::App;
-use alpheus_bar::modules::needs_of;
+use alpheus_bar::state::modules::needs_of;
 use alpheus_bar::state::{Bar, Msg};
 use alpheus_base::clock::{self, LocalTime};
 use alpheus_base::nonblocking::NonBlocking;

@@ -16,7 +16,7 @@
 //! See: docs/ARCHITECTURE.md ("The core"), docs/features/launcher.md, docs/features/tray.md
 //! (the menus), docs/features/quick-settings.md (the rows and their details).
 
-use crate::grid::{Grid, Style, Target, text_width, truncate};
+use crate::layout::grid::{Grid, Style, Target, text_width, truncate};
 
 /// Most cells a right-aligned kind takes (the launcher's KIND_MAX).
 pub const RIGHT_MAX: u16 = 20;
@@ -146,6 +146,3 @@ pub fn keep_visible(selected: usize, top: usize, rows: usize, len: usize) -> usi
     };
     top.min(last_top)
 }
-
-#[cfg(test)]
-mod tests;

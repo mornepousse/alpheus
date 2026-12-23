@@ -1,5 +1,5 @@
 use super::*;
-use alpheus_bar::run::RunContext;
+use alpheus_bar::launch::run::RunContext;
 use alpheus_base::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::launcher_ipc::DmenuFlags;

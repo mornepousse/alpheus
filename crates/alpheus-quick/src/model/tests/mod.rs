@@ -4,11 +4,11 @@
 use super::draw::{LabelForm, session_form, session_label, slider};
 use super::*;
 use crate::model::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
-use alpheus_bar::grid::{Grid, Tint};
-use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
-use alpheus_bar::list::Boxed;
-use alpheus_bar::segments::VOLUME_MEDIUM;
-use alpheus_bar::segments::{BELL, BLUETOOTH_CONNECTED};
+use alpheus_bar::layout::grid::{Grid, Tint};
+use alpheus_bar::layout::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
+use alpheus_bar::layout::segments::VOLUME_MEDIUM;
+use alpheus_bar::layout::segments::{BELL, BLUETOOTH_CONNECTED};
+use alpheus_bar::widgets::list::Boxed;
 use alpheus_common::backends::Volume;
 use alpheus_common::dnd_choices::DndChoice;
 use alpheus_config::config::ToggleConfig;
@@ -1338,7 +1338,7 @@ fn the_in_use_word_is_drawn_dim_like_hard_blocked() {
     q.selected = Row::Dnd;
     let b = rows(&w.live(), &q);
     let night = b.rows.iter().find(|g| g.text().contains("Night light")).unwrap();
-    let dim = alpheus_bar::grid::Style::MUTED.code();
+    let dim = alpheus_bar::layout::grid::Style::MUTED.code();
     assert_eq!(night.styles().chars().rev().nth(1), Some(dim), "{:?}", night.styles());
     let w = native_night(NightRow::Auto);
     let b = rows(&w.live(), &q);

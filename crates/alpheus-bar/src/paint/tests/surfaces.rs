@@ -1,10 +1,10 @@
 //! Pixel tests of the band surfaces: `ghost`, `gradient`, `stripe`, `fade` and `raised`
-//! (`surfaces.rs`), at scales 1 and 2. The helpers are `shape_tests`'.
+//! (`surfaces.rs`), at scales 1 and 2. The helpers are `bar_shapes`'.
 
-use super::shape_tests::{COLUMNS, Painted, background, fonts, opaque, two_blocks};
-use super::*;
-use crate::grid::Grid;
-use crate::placement::Placement;
+use super::super::*;
+use super::bar_shapes::{COLUMNS, Painted, background, fonts, opaque, two_blocks};
+use crate::layout::grid::Grid;
+use crate::layout::placement::Placement;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_config::config::DEFAULT_HEIGHT;
@@ -224,7 +224,7 @@ fn raised_shadow_is_deeper_and_unreserved() {
 /// flat, on top of the outline, the stripe and the highlight.
 #[test]
 fn no_glyph_pixel_is_erased_by_the_band_surfaces() {
-    use crate::grid::Style;
+    use crate::layout::grid::Style;
     let roles = Roles { fg: Rgb(0xff, 0x00, 0xff), ..Roles::default() }; // unlike every role the surfaces use
     let groups = two_blocks(None);
     let mut grid = Grid::empty(COLUMNS);

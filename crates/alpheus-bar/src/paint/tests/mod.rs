@@ -1,5 +1,5 @@
 use super::*;
-use crate::grid::Style;
+use crate::layout::grid::Style;
 use alpheus_common::theme::Hues;
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::config::DEFAULT_HEIGHT;
@@ -622,12 +622,20 @@ fn uncovered_character_is_masked_with_a_consistent_width() {
 /// The glyphs the daemon's own modules draw are in the bar's font: shaped, never masked.
 #[test]
 fn the_glyphs_the_modules_draw_are_in_the_font() {
-    use crate::icons::{BREAK, STOPWATCH, WORK};
-    use crate::icons::{PLUS, STOP};
+    use crate::layout::icons::{BREAK, STOPWATCH, WORK};
+    use crate::layout::icons::{PLUS, STOP};
     use alpheus_vocab::vocab::{DONE, TIMER};
     let sets: [(&str, &[char]); 3] = [
-        ("osd", &[crate::icons::MIC_ON, crate::icons::MIC_OFF, crate::icons::BRIGHTNESS]),
-        ("resource", &[crate::segments::DOWNLOAD, crate::segments::UPLOAD, crate::segments::HARDDISK, crate::segments::GPU]),
+        ("osd", &[crate::layout::icons::MIC_ON, crate::layout::icons::MIC_OFF, crate::layout::icons::BRIGHTNESS]),
+        (
+            "resource",
+            &[
+                crate::layout::segments::DOWNLOAD,
+                crate::layout::segments::UPLOAD,
+                crate::layout::segments::HARDDISK,
+                crate::layout::segments::GPU,
+            ],
+        ),
         ("timer", &[TIMER, WORK, BREAK, STOPWATCH, DONE, PLUS, STOP]),
     ];
     let mut p = fonts();
@@ -1048,7 +1056,7 @@ fn opaque(c: Rgb) -> [u8; 4] {
 /// A 20-cell grid: an active workspace on cells 1..4, blanks elsewhere; one status block on
 /// cells 6..12 (hue blue) and one clock block on 14..19 (no hue).
 fn underline_fixture() -> (Grid, Vec<Group>) {
-    use crate::grid::{Group, GroupKind};
+    use crate::layout::grid::{Group, GroupKind};
     let mut g = Grid::empty(20);
     g.write(1, 20, "   ", Style::ACTIVE);
     let groups = vec![
@@ -1109,7 +1117,7 @@ fn underline_paints_blocks_a_bottom_line_and_the_active_underline() {
 /// An urgent workspace keeps its colour.
 #[test]
 fn underline_marks_the_active_workspace_by_its_text_and_line_not_a_fill() {
-    use crate::grid::{Group, GroupKind};
+    use crate::layout::grid::{Group, GroupKind};
     let pal = distinct();
     let mut p = fonts();
     let mut grid = Grid::empty(20);
@@ -1159,10 +1167,15 @@ fn paint_bar_with_a_short_buffer_paints_nothing_and_never_panics() {
     }
 }
 
+mod background;
+pub(in crate::paint) mod bar_shapes;
+mod decorations;
 /// Whole-frame checksums of a flat bar, an island bar and a boxed panel.
 mod frames;
 
 mod graphs;
+mod halo;
+mod joins;
 
 /// Rows, shapes and separators nudged by eighths of a row, and the overlay of rows.
 mod nudge;
@@ -1170,3 +1183,6 @@ mod nudge;
 /// The rounded shapes of a `Boxed` (cards, chips, the selection band, switches), painted under
 /// its cells.
 mod shapes;
+mod split;
+mod styles;
+mod surfaces;

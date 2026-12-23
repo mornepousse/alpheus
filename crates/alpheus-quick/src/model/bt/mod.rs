@@ -8,10 +8,10 @@
 
 use crate::model::wifi::VALUE_CELLS;
 use crate::model::{FAILED_TAG, Line, Question, QuickAction, RUNNING_TAG, moved, nav, note_row, run, text_row};
-use alpheus_bar::actions::Button;
-use alpheus_bar::grid::{Grid, Style, text_width, truncate};
-use alpheus_bar::segments::{BLUETOOTH, BLUETOOTH_CONNECTED};
-use alpheus_bar::session::{self, Activation};
+use alpheus_bar::input::actions::Button;
+use alpheus_bar::launch::session::{self, Activation};
+use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
+use alpheus_bar::layout::segments::{BLUETOOTH, BLUETOOTH_CONNECTED};
 use alpheus_base::text;
 use alpheus_common::backends::bluetooth::{PowerPlan, connect_after_pairing, connect_already_done, paired_key, power_plan};
 use alpheus_sources::bt_act::{ActCall, ActError, AgentId, AgentReply, AgentRequest};

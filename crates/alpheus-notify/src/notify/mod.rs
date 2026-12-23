@@ -16,9 +16,9 @@
 //! that id", "A rule is matched on the whole app name, any case").
 
 #[cfg(test)]
-use alpheus_bar::grid::text_width;
+use alpheus_bar::layout::grid::text_width;
 #[cfg(test)]
-use alpheus_bar::icons;
+use alpheus_bar::layout::icons;
 use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUrgency};
 use alpheus_sources::centre::{Centre, Wire};
 use std::collections::VecDeque;

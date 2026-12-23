@@ -3,7 +3,7 @@
 //! `/proc`, no clock, no daemon: each test builds the samples it wants.
 
 use super::*;
-use alpheus_bar::grid::Hue;
+use alpheus_bar::layout::grid::Hue;
 use alpheus_config::config::DISKS;
 use alpheus_config::config::ResourceItem::{Cpu, Disk, Gpu, Memory, Net, Temperature};
 use alpheus_sources::system::{GpuBusy, HISTORY, NetRate, Sample};

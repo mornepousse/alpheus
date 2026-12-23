@@ -34,11 +34,11 @@ use crate::features::tray::{HoverChange, HoverKey, HoverRef};
 use crate::shell::overlay::CloseReason;
 use crate::shell::popup::{Input, PopupBody, PopupClose};
 use crate::startup::Mail;
-use alpheus_bar::actions::PopupPointer;
-use alpheus_bar::actions::{self, Action, Bound, Button, Wheel};
-use alpheus_bar::grid::{Grid, Target};
-use alpheus_bar::painter::{self, Background, BarGeometry, BarPaint, Rect};
-use alpheus_bar::placement::{Placement, band_inset};
+use alpheus_bar::input::actions::PopupPointer;
+use alpheus_bar::input::actions::{self, Action, Bound, Button, Wheel};
+use alpheus_bar::layout::grid::{Grid, Target};
+use alpheus_bar::layout::placement::{Placement, band_inset};
+use alpheus_bar::paint::{self, Background, BarGeometry, BarPaint, Rect};
 use alpheus_bar::state::Bar;
 use alpheus_common::exec::Executor;
 use alpheus_common::theme::{Roles, settings::ThemeSettings};
@@ -163,7 +163,7 @@ pub(crate) struct Surface {
     /// invalidated by a pool recreation (`shrink_pool_if_needed`: a buffer
     /// only belongs to the pool that created it).
     pub(crate) buffers: Vec<(Buffer, u32, u32)>,
-    /// The opaque region last sent (logical px, `painter::opaque_rects`): sent again only when it
+    /// The opaque region last sent (logical px, `paint::opaque_rects`): sent again only when it
     /// changes. Empty before the first draw.
     opaque: Vec<Rect>,
     /// The last attempt to send the opaque region failed: retried on every frame, logged once (`first_failure`).
@@ -576,7 +576,7 @@ impl App {
     /// The zone under `x` on bar `i`: its cells (a popup's anchor) and its target.
     fn zone_anchor(&mut self, i: usize, x: f64) -> Option<(PopupAnchor, Target)> {
         let e = self.surfaces[i].scale;
-        let column = painter::column_under(x, e, self.fonts.advance(e));
+        let column = paint::column_under(x, e, self.fonts.advance(e));
         let s = &self.surfaces[i];
         let zone = s.last.as_ref()?.zone_at(column)?;
         Some((PopupAnchor { output: s.name.clone(), start: zone.start, end: zone.end }, zone.target.clone()))
@@ -644,7 +644,7 @@ impl App {
         let advance = self.fonts.advance(e);
         let (toggles, tools, media, dnd, timer) = {
             let Some(grid) = &self.surfaces[i].last else { return };
-            let target = grid.target_at(painter::column_under(x, e, advance));
+            let target = grid.target_at(paint::column_under(x, e, advance));
             (
                 target.is_some_and(|t| actions::toggles_launcher(t, b)),
                 target.is_some_and(|t| actions::opens_tools(t, b)),

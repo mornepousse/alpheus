@@ -20,9 +20,9 @@ use code::{
 };
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
 
-use alpheus_bar::actions::{Bound, Button, bound, command, run};
-use alpheus_bar::run::{RunContext, SYSTEMD_RUN, Spawner};
-use alpheus_bar::session;
+use alpheus_bar::input::actions::{Bound, Button, bound, command, run};
+use alpheus_bar::launch::run::{RunContext, SYSTEMD_RUN, Spawner};
+use alpheus_bar::launch::session;
 use alpheus_bar::state::{Bar, Msg};
 use alpheus_common::backends::Volume;
 use alpheus_common::exec::fake::FakeExecutor;
@@ -116,7 +116,7 @@ fn full_bar() -> Bar {
     b.apply(Msg::Notifications(NotifyView { unread: 2, dnd: false, serving: true }));
     // A shown microphone, so the privacy module has a zone.
     let mic = Capture { mic: Indicator { names: vec!["firefox".into()], unnamed: false }, ..Capture::default() };
-    b.privacy = alpheus_bar::segments::CaptureView::new(mic, false);
+    b.privacy = alpheus_bar::state::capture_view::CaptureView::new(mic, false);
     b
 }
 
@@ -172,7 +172,7 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
 /// above pins the defaults; this one pins that a user's argv is run as it stands.
 #[test]
 fn every_user_binding_runs_as_written() {
-    use alpheus_bar::grid::Target;
+    use alpheus_bar::layout::grid::Target;
     #[rustfmt::skip]
     let tabs = [
         (ModuleId::Failed, "diagnostics"), (ModuleId::Volume, "sound"), (ModuleId::Network, "network"),

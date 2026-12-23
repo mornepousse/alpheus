@@ -1,6 +1,6 @@
 use super::*;
 use alpheus_bar::layout::bar_clock;
-use alpheus_bar::placement::Placement;
+use alpheus_bar::layout::placement::Placement;
 use alpheus_bar::state::{Bar, Msg};
 use alpheus_common::theme::settings::BarStyle;
 use alpheus_config::config::FontConfig;

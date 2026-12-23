@@ -12,7 +12,7 @@
 //! reaches it through the environment, never the arguments", "Each hook has a token bucket",
 //! "A source that is down is not a state").
 
-use alpheus_bar::modules::needs_of;
+use alpheus_bar::state::modules::needs_of;
 use alpheus_bar::state::{Failed, Msg};
 use alpheus_base::text;
 use alpheus_common::theme::Mode;

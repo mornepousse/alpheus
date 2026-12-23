@@ -16,8 +16,8 @@
 //!
 //! See: docs/features/bar.md (what each module's tooltip says), docs/decisions.md.
 
-use crate::modules::ModuleRow as _;
-use crate::segments;
+use crate::layout::segments;
+use crate::state::modules::ModuleRow as _;
 use crate::state::{Bar, Feed};
 use alpheus_base::clock;
 use alpheus_config::config::{Binding, ModuleId, ResourceItem, Verb};
@@ -282,6 +282,3 @@ fn bound_word(m: ModuleId, b: &Binding) -> Option<String> {
         Binding::Verb(Verb::Dnd) => "do not disturb".to_string(),
     })
 }
-
-#[cfg(test)]
-mod tests;

@@ -7,7 +7,7 @@ use crate::model::{Activation, FileAction, Launcher};
 use crate::queries::Queries;
 use crate::tools::ToolAction;
 use crate::tools::{BUILTINS, BuiltinAction, Choices, EntryKind};
-use alpheus_bar::run::{failure, focus_argv, launch, spawn};
+use alpheus_bar::launch::run::{failure, focus_argv, launch, spawn};
 use alpheus_base::argv::fill;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};

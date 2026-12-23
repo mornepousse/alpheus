@@ -1,6 +1,8 @@
 //! Tests of the list rows and the selection arithmetic.
 
-use super::*;
+use super::super::list::*;
+use crate::layout::grid::Grid;
+use crate::layout::grid::Style;
 
 #[test]
 fn step_skips_unselectable_rows_and_never_wraps() {

@@ -8,7 +8,7 @@ use crate::view::tests::{
     NOW, app, assert_no_raw_hostile_characters, clip_box, clip_row, draw_in, kill_box, snapshot_with_shapes, tool_text,
 };
 use crate::view::{BoxLayout, Click, GlyphCheck, SEARCH_ICON, fit, hit, launcher_layout, render_with};
-use alpheus_bar::list::{Boxed, ShapeKind};
+use alpheus_bar::widgets::list::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;
 use alpheus_compositor::compositor::Toplevel;
 use alpheus_config::launcher::LauncherConfig;
@@ -400,7 +400,7 @@ fn hostile_names_never_misalign_the_panel() {
         fit(l, &b);
         let rows = draw_in(l, &b);
         for r in &rows.rows {
-            assert!(r.cells().iter().all(|c| !c.ch.is_control() || c.ch == alpheus_bar::grid::CONT), "{:?}", r.text());
+            assert!(r.cells().iter().all(|c| !c.ch.is_control() || c.ch == alpheus_bar::layout::grid::CONT), "{:?}", r.text());
             assert!(!r.text().contains(['\u{2028}', '\u{2029}']), "{:?}", r.text());
         }
         assert_no_raw_hostile_characters(&rows);

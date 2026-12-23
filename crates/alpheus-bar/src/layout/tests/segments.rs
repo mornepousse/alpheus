@@ -1,33 +1,54 @@
-use super::*;
-use crate::grid::Grid;
+use super::super::segments::*;
+use crate::layout::Segment;
+use crate::layout::battery;
+use crate::layout::grid::Grid;
+use crate::layout::grid::Target;
 use crate::layout::lay_out;
-use crate::modules::ModuleRow as _;
+use crate::state::Failed;
+use crate::state::Feed;
+use crate::state::capture_view::CaptureView;
+use crate::state::modules::ModuleRow as _;
 use crate::state::{Bar, Msg};
 use alpheus_base::clock::LocalTime;
 use alpheus_common::backends::Volume;
+use alpheus_common::theme::settings::ModuleColors;
+use alpheus_compositor::compositor::CompositorState;
 use alpheus_compositor::compositor::example;
+use alpheus_config::config::ModuleId;
+use alpheus_config::config::Passive;
+use alpheus_config::config::TrayConfig;
 use alpheus_config::config::{BarConfig, BatteryConfig, KeyboardConfig, ResourceItem, ResourcesConfig};
+use alpheus_sources::system::BtState;
+use alpheus_sources::system::Link;
+use alpheus_sources::system::NetState;
+use alpheus_sources::system::SoundState;
 use alpheus_sources::system::{BtDevice, NetRate, Reach, Resources, Sample};
+use alpheus_sources::tray::Icon;
 use alpheus_sources::tray::ItemKey;
+use alpheus_sources::tray::Status;
+use alpheus_sources::tray::TrayIcon;
 use alpheus_sources::tray::{DISCORD, STEAM, TELEGRAM};
+use alpheus_vocab::vocab::ChipLook;
+use alpheus_vocab::vocab::MediaView;
+use alpheus_vocab::vocab::TimerChip;
 use alpheus_vocab::vocab::{Battery, Capture, Charge, Indicator, NotifyView, Peripheral, PeripheralKind, PowerState};
 
 // The segments under `module_colors = "none"` (no module takes its hue), shadowing the real ones: the
 // tests of the modules' own shapes stay as they were; the hue tests call `super::…` with a setting.
 fn volume(f: &Feed<SoundState>) -> Option<Segment> {
-    super::volume(f, ModuleColors::None)
+    super::super::segments::volume(f, ModuleColors::None)
 }
 fn network(f: &Feed<NetState>) -> Option<Segment> {
-    super::network(f, ModuleColors::None)
+    super::super::segments::network(f, ModuleColors::None)
 }
 fn bluetooth(f: &Feed<BtState>) -> Option<Segment> {
-    super::bluetooth(f, ModuleColors::None)
+    super::super::segments::bluetooth(f, ModuleColors::None)
 }
 fn battery(f: &Feed<PowerState>, c: &BatteryConfig) -> Option<Segment> {
     battery::chip(f, c, ModuleColors::None)
 }
 fn resources(r: &Resources) -> Option<Segment> {
-    super::resources(r, &ResourcesConfig::default().show, ModuleColors::None)
+    super::super::segments::resources(r, &ResourcesConfig::default().show, ModuleColors::None)
 }
 
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
@@ -72,9 +93,9 @@ fn volume_icon_and_percent() {
         "muted: crossed out, dimmed, no figure"
     );
     let f = sound(62, false);
-    assert_eq!(draw(&super::volume(&f, ModuleColors::None).unwrap()).1, ".....");
-    assert_eq!(draw(&super::volume(&f, ICONS).unwrap()).1, "BB...", "icon style under icons");
-    assert_eq!(draw(&super::volume(&f, FULL).unwrap()).1, "BBBBB", "icon and text style under full");
+    assert_eq!(draw(&super::super::segments::volume(&f, ModuleColors::None).unwrap()).1, ".....");
+    assert_eq!(draw(&super::super::segments::volume(&f, ICONS).unwrap()).1, "BB...", "icon style under icons");
+    assert_eq!(draw(&super::super::segments::volume(&f, FULL).unwrap()).1, "BBBBB", "icon and text style under full");
 }
 
 #[test]
@@ -228,7 +249,7 @@ fn launcher_button_is_one_glyph_and_one_click_zone() {
     assert_eq!(draw(&s), ("\u{f0349}".into(), ".".into()));
     assert_eq!(s.width(), 1, "one cell, like the other icons");
     assert_eq!(s.target, Some(Target::Module(ModuleId::Launcher)));
-    assert_eq!(crate::grid::text_width(&LAUNCHER.to_string()), 1);
+    assert_eq!(crate::layout::grid::text_width(&LAUNCHER.to_string()), 1);
 }
 
 fn song(playing: bool, title: &str) -> MediaView {
@@ -358,7 +379,7 @@ fn the_media_and_bell_glyphs_are_one_cell_each() {
     assert_eq!([PLAY, PAUSE, SKIP_PREVIOUS, SKIP_NEXT], ['\u{f040a}', '\u{f03e4}', '\u{f04ae}', '\u{f04ad}']);
     assert_eq!([BELL, BELL_OFF], ['\u{f009a}', '\u{f009b}']);
     for g in [PLAY, PAUSE, SKIP_PREVIOUS, SKIP_NEXT, BELL, BELL_OFF] {
-        assert_eq!(crate::grid::text_width(&g.to_string()), 1, "{g:?}");
+        assert_eq!(crate::layout::grid::text_width(&g.to_string()), 1, "{g:?}");
     }
 }
 
@@ -472,17 +493,17 @@ fn discharging(percent: u8) -> Feed<PowerState> {
 #[test]
 fn none_tints_nothing_and_icons_tints_only_the_icons() {
     let v = sound(84, false);
-    assert_eq!(draw(&super::volume(&v, ModuleColors::None).unwrap()).1, ".....");
-    assert_eq!(draw(&super::volume(&v, ICONS).unwrap()).1, "BB...", "blue icon (and its space), the number as before");
-    assert_eq!(draw(&super::volume(&v, FULL).unwrap()).1, "BBBBB", "the number takes the blue too");
+    assert_eq!(draw(&super::super::segments::volume(&v, ModuleColors::None).unwrap()).1, ".....");
+    assert_eq!(draw(&super::super::segments::volume(&v, ICONS).unwrap()).1, "BB...", "blue icon (and its space), the number as before");
+    assert_eq!(draw(&super::super::segments::volume(&v, FULL).unwrap()).1, "BBBBB", "the number takes the blue too");
     let n = online(Link::Wifi, 1, false);
-    assert_eq!(draw(&super::network(&n, ModuleColors::None).unwrap()).1, ".aa");
-    assert_eq!(draw(&super::network(&n, ICONS).unwrap()).1, "caa", "cyan icon, the VPN keeps its accent");
-    assert_eq!(draw(&super::network(&n, FULL).unwrap()).1, "caa", "no text beside the icons");
+    assert_eq!(draw(&super::super::segments::network(&n, ModuleColors::None).unwrap()).1, ".aa");
+    assert_eq!(draw(&super::super::segments::network(&n, ICONS).unwrap()).1, "caa", "cyan icon, the VPN keeps its accent");
+    assert_eq!(draw(&super::super::segments::network(&n, FULL).unwrap()).1, "caa", "no text beside the icons");
     let b = on(&[("CasqueBT", Some(72))]);
-    assert_eq!(draw(&super::bluetooth(&b, ModuleColors::None).unwrap()).1, "aa........mmmm");
-    assert_eq!(draw(&super::bluetooth(&b, ICONS).unwrap()).1, "pp........mmmm", "purple icon in the accent's place");
-    assert_eq!(draw(&super::bluetooth(&b, FULL).unwrap()).1, "ppppppppppmmmm", "and the name; the battery stays dim");
+    assert_eq!(draw(&super::super::segments::bluetooth(&b, ModuleColors::None).unwrap()).1, "aa........mmmm");
+    assert_eq!(draw(&super::super::segments::bluetooth(&b, ICONS).unwrap()).1, "pp........mmmm", "purple icon in the accent's place");
+    assert_eq!(draw(&super::super::segments::bluetooth(&b, FULL).unwrap()).1, "ppppppppppmmmm", "and the name; the battery stays dim");
 }
 
 #[test]
@@ -494,9 +515,9 @@ fn battery_and_resources_take_their_hues() {
     assert_eq!(draw(&battery::chip(&f, d, FULL).unwrap()).1, "ggggg", "green icon and number");
     let s = Sample { cpu: Some(50), memory: Some(61), temperature: Some(67), ..Sample::default() };
     let r = resources_with(s);
-    let none = draw(&super::resources(&r, &ResourcesConfig::default().show, ModuleColors::None).unwrap());
-    let (text, icons) = draw(&super::resources(&r, &ResourcesConfig::default().show, ICONS).unwrap());
-    let (_, full) = draw(&super::resources(&r, &ResourcesConfig::default().show, FULL).unwrap());
+    let none = draw(&super::super::segments::resources(&r, &ResourcesConfig::default().show, ModuleColors::None).unwrap());
+    let (text, icons) = draw(&super::super::segments::resources(&r, &ResourcesConfig::default().show, ICONS).unwrap());
+    let (_, full) = draw(&super::super::segments::resources(&r, &ResourcesConfig::default().show, FULL).unwrap());
     assert_eq!(text, none.0, "the text never changes");
     assert_eq!(none.1, "......................", "none: no hue at all");
     assert_eq!(icons, "oo...yyyy.....rrrr....", "the three icons (their leading spaces too)");
@@ -522,18 +543,26 @@ fn states_win_over_the_hues() {
         assert_eq!(draw(&battery::chip(&charging, d, mc).unwrap()).1, want, "charging: accent under None, green otherwise ({mc:?})");
         let hot = Sample { cpu: Some(50), memory: None, temperature: Some(85), ..Sample::default() };
         assert_eq!(
-            draw(&super::resources(&resources_with(hot), &ResourcesConfig::default().show, mc).unwrap()).1[5..],
+            draw(&super::super::segments::resources(&resources_with(hot), &ResourcesConfig::default().show, mc).unwrap()).1[5..],
             *"eeeeeeee",
             "hot temperature stays error under {mc:?}"
         );
         assert_eq!(
-            draw(&super::network(&online(Link::Wifi, 0, true), mc).unwrap()).1,
+            draw(&super::super::segments::network(&online(Link::Wifi, 0, true), mc).unwrap()).1,
             "eee",
             "limited connectivity stays error under {mc:?}"
         );
-        assert_eq!(draw(&super::volume(&sound(84, true), mc).unwrap()).1, "mmmmmmm", "muted stays dim under {mc:?}");
-        assert_eq!(draw(&super::network(&Feed::Ready(NetState::Offline), mc).unwrap()).1, "m", "offline stays dim under {mc:?}");
-        assert_eq!(draw(&super::bluetooth(&Feed::Down, mc).unwrap()).1, "mmm", "a source that is down stays dim under {mc:?}");
+        assert_eq!(draw(&super::super::segments::volume(&sound(84, true), mc).unwrap()).1, "mmmmmmm", "muted stays dim under {mc:?}");
+        assert_eq!(
+            draw(&super::super::segments::network(&Feed::Ready(NetState::Offline), mc).unwrap()).1,
+            "m",
+            "offline stays dim under {mc:?}"
+        );
+        assert_eq!(
+            draw(&super::super::segments::bluetooth(&Feed::Down, mc).unwrap()).1,
+            "mmm",
+            "a source that is down stays dim under {mc:?}"
+        );
     }
 }
 
@@ -558,7 +587,7 @@ fn the_grid_of_pills_is_the_grid_of_full() {
         assert_eq!(snapshot(&pills), snapshot(&full), "{w} columns");
     }
     let v = sound(84, false);
-    assert_eq!(draw(&super::volume(&v, ModuleColors::Pills).unwrap()).1, "BBBBB", "the number in blue, as under full");
+    assert_eq!(draw(&super::super::segments::volume(&v, ModuleColors::Pills).unwrap()).1, "BBBBB", "the number in blue, as under full");
 }
 
 #[test]
@@ -778,7 +807,7 @@ fn a_full_bar_with_a_tray_on_the_hdmi_screen() {
 }
 
 fn items(r: &Resources, show: &[ResourceItem], mc: ModuleColors) -> Option<(String, String)> {
-    super::resources(r, show, mc).map(|s| draw(&s))
+    super::super::segments::resources(r, show, mc).map(|s| draw(&s))
 }
 
 #[test]

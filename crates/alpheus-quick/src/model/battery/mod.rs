@@ -6,8 +6,8 @@
 //! alpheus reasserts it at start")
 
 use crate::model::{Line, Live, Quick, QuickAction, text_row};
-use alpheus_bar::actions::Button;
-use alpheus_bar::grid::{Grid, Style};
+use alpheus_bar::input::actions::Button;
+use alpheus_bar::layout::grid::{Grid, Style};
 use alpheus_common::wire::battery::{BatteryBody, BatteryInfo};
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::{BATTERY_FULL, ChargeLimit, PowerState};

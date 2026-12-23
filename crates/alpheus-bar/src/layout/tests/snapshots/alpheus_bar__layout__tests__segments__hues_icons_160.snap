@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-daemon/src/segments/tests.rs
+source: crates/alpheus-bar/src/layout/tests/segments.rs
 expression: "snapshot(&hue_bar(ICONS).grid(\"HDMI-A-1\", 160))"
 ---
  󰍉  ·   2·  4!····+  5   ·  󰈹 Web page — Mozilla Firefox   ·  󰕾 84%  ·  󰈀 󰖂 2  ·  󰂱 CasqueBT 72%  ·  󰁿 55%  ·  󰘚 90%   󰍛 6.1G   󰔏 67°  ·  Sun 4 Oct 14:05  ·  ⏻ 

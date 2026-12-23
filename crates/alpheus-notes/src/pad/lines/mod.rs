@@ -3,7 +3,7 @@
 //! Never: panic, or slice a string by range (only `str::get`).
 //! See: docs/features/notes.md
 
-use alpheus_bar::grid::char_width;
+use alpheus_bar::layout::grid::char_width;
 
 /// One visual row: the byte range shown on it (a `\n` is never inside).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

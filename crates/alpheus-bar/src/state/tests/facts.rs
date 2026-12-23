@@ -1,6 +1,7 @@
 //! The facts `ModuleId` holds for the config tree (`config/module.rs`) agree with the table.
 
-use super::*;
+use super::super::modules::*;
+use alpheus_config::config::ModuleId;
 
 #[test]
 fn all_follows_the_table_row_by_row() {

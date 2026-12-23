@@ -3,7 +3,7 @@
 //! leads to. No process runs: a `FakeExecutor` plays `then`.
 
 use super::*;
-use alpheus_bar::run::RunContext;
+use alpheus_bar::launch::run::RunContext;
 use alpheus_base::state_file::{read_wallpaper, save_wallpaper};
 use alpheus_base::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;

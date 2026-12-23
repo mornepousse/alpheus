@@ -6,8 +6,8 @@
 //! See: docs/features/bar.md, docs/cli.md.
 
 use super::*;
-use alpheus_bar::actions::{self, Action, Bound};
-use alpheus_bar::grid::Grid;
+use alpheus_bar::input::actions::{self, Action, Bound};
+use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::state::Bar;
 use alpheus_common::launcher_ipc::{PopupVerb, Reply};
 use alpheus_config::config::ModuleId;

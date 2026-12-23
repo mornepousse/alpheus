@@ -12,13 +12,13 @@ use crate::model::dnd::DndDetail;
 use crate::model::shield::ShieldPanel;
 use crate::model::vpn::Vpn;
 use crate::model::wifi::Wifi;
-use alpheus_bar::actions::Button;
-use alpheus_bar::grid::{Target, text_width};
-use alpheus_bar::level::PERCENT_CELLS;
-use alpheus_bar::list;
-use alpheus_bar::session::{self, Activation};
-pub use alpheus_bar::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
+use alpheus_bar::input::actions::Button;
+use alpheus_bar::launch::session::{self, Activation};
+pub use alpheus_bar::launch::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
+use alpheus_bar::layout::grid::{Target, text_width};
 use alpheus_bar::state::{Bar, Feed};
+use alpheus_bar::widgets::level::PERCENT_CELLS;
+use alpheus_bar::widgets::list;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::dnd_choices::DndChoice;
 use alpheus_common::launcher_ipc::CenterAsk;
@@ -59,11 +59,11 @@ const _: () = assert!(PERCENT_AT + PERCENT_CELLS - GLYPH_AT - 3 - PERCENT_CELLS 
 /// The volume's `›` (the outputs detail), on the column where the text rows end.
 pub const MORE_AT: u16 = 32;
 /// wpctl's targets: the default output, as the bar's own clicks name it, and the default input.
-pub const SINK: &str = alpheus_bar::actions::SINK;
+pub const SINK: &str = alpheus_bar::input::actions::SINK;
 use alpheus_vocab::vocab::SOURCE;
 // The row glyphs: Nerd Font Material Design icons; the session row's are
 // session.rs's (shared with the power menu).
-use alpheus_bar::icons::PROFILE;
+use alpheus_bar::layout::icons::PROFILE;
 pub const KEEP_AWAKE: char = '\u{f0176}';
 pub const NIGHT_LIGHT: char = '\u{f0594}';
 pub const MIXER: char = '\u{f066a}'; // md-tune_vertical

@@ -1,10 +1,10 @@
 //! Pixel tests of the decorations (`decorations.rs`), at scales 1 and 2. The helpers are
-//! `shape_tests`'.
+//! `bar_shapes`'.
 
-use super::shape_tests::{COLUMNS, Painted, background, fonts, two_blocks};
-use super::*;
-use crate::grid::{Grid, Hue, Style, Tint};
-use crate::placement::Placement;
+use super::super::*;
+use super::bar_shapes::{COLUMNS, Painted, background, fonts, two_blocks};
+use crate::layout::grid::{Grid, Hue, Style, Tint};
+use crate::layout::placement::Placement;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_config::config::DEFAULT_HEIGHT;
@@ -195,8 +195,8 @@ fn brackets_hug_each_group() {
 /// of each hue and for one with none reads on the bar of every light preset: 1.5:1 at least.
 #[test]
 fn every_stroke_reads_on_light_presets() {
-    use super::shape_tests::group;
-    use crate::grid::GroupKind;
+    use super::bar_shapes::group;
+    use crate::layout::grid::GroupKind;
     use alpheus_common::theme::contrast::ratio;
     let hues = [Hue::Red, Hue::Orange, Hue::Yellow, Hue::Green, Hue::Cyan, Hue::Blue, Hue::Purple];
     // Eight groups, each with a free cell before and after it; the last has no hue.
@@ -443,8 +443,8 @@ fn dots_allocate_nothing_per_paint() {
 }
 
 fn neighbours() -> Vec<Group> {
-    use super::shape_tests::group;
-    use crate::grid::GroupKind;
+    use super::bar_shapes::group;
+    use crate::layout::grid::GroupKind;
     vec![group(GroupKind::Workspaces, 1, 4, None), group(GroupKind::Clock, 5, 9, Some(Hue::Blue)), group(GroupKind::Status, 11, 13, None)]
 }
 

@@ -29,7 +29,7 @@ impl Popups {
     /// The host and what it paints with, out of one `&mut App`: different fields, so both borrow.
     pub(crate) fn split(app: &mut App) -> (&mut Popups, PaintCtx<'_>) {
         let App { popup, fonts, roles, bar, .. } = app;
-        (popup, PaintCtx::new(fonts, roles, bar.config.height, alpheus_bar::placement::band_offset(bar.style)))
+        (popup, PaintCtx::new(fonts, roles, bar.config.height, alpheus_bar::layout::placement::band_offset(bar.style)))
     }
 
     /// Paints `rows` (resizing when their size changed: reposition when xdg_wm_base ≥ 3, else a new

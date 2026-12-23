@@ -20,9 +20,11 @@
 //! See: docs/features/bar.md (what each module draws), docs/features/themes.md (the hues and what
 //! `module_colors` does), docs/decisions.md ("A source that is down is not a state").
 
-use crate::grid::{Hue, Style, Target, truncate};
-use crate::icons::POWER;
+use crate::layout::battery;
+use crate::layout::grid::{Hue, Style, Target, truncate};
+use crate::layout::icons::POWER;
 use crate::layout::{Piece, Segment, piece};
+use crate::state::capture_view::CaptureView;
 use crate::state::{Failed, Feed};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_compositor::compositor::CompositorState;
@@ -454,12 +456,6 @@ pub(crate) fn tray(icons: &[TrayIcon], config: &TrayConfig) -> Option<Segment> {
     }
     Some(Segment { module: ModuleId::Tray, pieces, elastic: false, target: None, withhold_hue: false })
 }
-
-mod capture_view;
-pub use capture_view::CaptureView;
-pub(crate) mod battery;
-#[cfg(test)]
-mod tests;
 
 /// A layout's short name: the two or three ASCII letters in its parentheses (`English (US)` →
 /// `us`), else its first two characters (`French (AZERTY)` → `fr`), lower case.

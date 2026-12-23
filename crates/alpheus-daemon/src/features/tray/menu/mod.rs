@@ -1,6 +1,6 @@
 //! A tray item's menu as the bar draws it: rows of
 //! cells inside a pixel frame (the painter's), the launcher's list rendering and keys
-//! (`alpheus_bar::list`, `alpheus_surface::keys`), one level at a time — a submenu replaces
+//! (`alpheus_bar::widgets::list`, `alpheus_surface::keys`), one level at a time — a submenu replaces
 //! the list in the same popup, its first row `◂ <parent>` (drill-down; see
 //! docs/decisions.md, "A submenu opens in the same popup"). Pure: it reads the session's `Layout` and answers with a
 //! `MenuAction`; the D-Bus calls and the popup are the wiring's.
@@ -10,14 +10,14 @@
 //! - run anything itself: choosing an entry sends the application a `clicked` event, and the bar
 //!   runs no command of its own (docs/features/tray.md);
 //! - draw an item's icon, or let a label's mnemonic or a control character into a cell
-//!   (`alpheus_bar::list` writes every row through `Grid::write`);
+//!   (`alpheus_bar::widgets::list` writes every row through `Grid::write`);
 //! - graft a late submenu once the selection has moved (docs/decisions.md, "A late submenu graft is
 //!   refused once the selection has moved").
 //!
 //! See: docs/features/tray.md ("Menus"), docs/decisions.md ("A submenu opens in the same popup").
 
-use alpheus_bar::grid::{Grid, Style, text_width};
-use alpheus_bar::list::{self, Boxed, Row};
+use alpheus_bar::layout::grid::{Grid, Style, text_width};
+use alpheus_bar::widgets::list::{self, Boxed, Row};
 use alpheus_session_bus::session_bus::codec::{Layout, MenuNode, Toggle};
 use alpheus_surface::keys::Key;
 

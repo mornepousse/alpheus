@@ -8,7 +8,7 @@
 //! - repeat a click's bubble while the same click keeps failing: a start forgets it;
 //! - keep anything beyond the warning and the clicks already said: no timer, no watch.
 
-use alpheus_bar::actions::Button;
+use alpheus_bar::input::actions::Button;
 use alpheus_config::config::ModuleId;
 use alpheus_vocab::vocab::{Incoming, Urgency};
 
@@ -59,7 +59,7 @@ impl ConfigErrorsApp {
         argv: &[String],
         serving: bool,
     ) -> Out {
-        self.click_result(module, button, alpheus_bar::actions::run(exec, argv), serving)
+        self.click_result(module, button, alpheus_bar::input::actions::run(exec, argv), serving)
     }
 
     /// A click's command, run: see `click_result` for what is said.

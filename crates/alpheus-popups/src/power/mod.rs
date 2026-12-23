@@ -5,9 +5,9 @@
 //! See: docs/features/power.md, docs/decisions.md ("The power menu runs the `[quick]` commands, and
 //!   `[power]` adds rows")
 
-use alpheus_bar::grid::{Grid, Style, Tint, text_width};
-use alpheus_bar::list::{self, Boxed, Row, Shape, ShapeKind};
-use alpheus_bar::session::{self, Activation, Session};
+use alpheus_bar::launch::session::{self, Activation, Session};
+use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width};
+use alpheus_bar::widgets::list::{self, Boxed, Row, Shape, ShapeKind};
 use alpheus_config::config::BarConfig;
 use alpheus_surface::keys::{KEY_1, KEY_9, Key, Mods};
 use std::borrow::Cow;
@@ -445,7 +445,7 @@ impl Power {
 /// What `--power` answers when the menu has nothing to show (no `[quick]` session command shown
 /// and no `[[power.entry]]`).
 pub fn power_refusal(config: &BarConfig) -> Option<&'static str> {
-    if !alpheus_bar::segments::any_power_rows(config) {
+    if !alpheus_bar::layout::segments::any_power_rows(config) {
         return Some("no power menu row is set ([quick] lock, logout, reboot, poweroff, or [[power.entry]])");
     }
     None

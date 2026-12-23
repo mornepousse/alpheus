@@ -1,5 +1,5 @@
 //! A pointer event on a bar: the glue between the seat's event and the band's geometry
-//! (`alpheus_bar::pointer`).
+//! (`alpheus_bar::input::pointer`).
 //!
 //! An event off the band is not the bar's; one on it is handed on with its x in the band's
 //! coordinates. Under `dividers` the block under the pointer is followed (`Bar::hover`): a repaint
@@ -7,8 +7,8 @@
 
 use crate::wayland::App;
 use crate::wayland::bar_index;
-use alpheus_bar::painter::column_under;
-use alpheus_bar::pointer::{band_x, hover_group, on_band};
+use alpheus_bar::input::pointer::{band_x, hover_group, on_band};
+use alpheus_bar::paint::column_under;
 use smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface;
 use smithay_client_toolkit::seat::pointer::PointerEvent;
 

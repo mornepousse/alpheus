@@ -4,7 +4,7 @@
 use super::*;
 use crate::files::rank::tests::file;
 use crate::model::FileAction;
-use alpheus_bar::run::RunContext;
+use alpheus_bar::launch::run::RunContext;
 use alpheus_base::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::scope::Spawner;

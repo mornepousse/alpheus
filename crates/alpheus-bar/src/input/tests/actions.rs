@@ -1,4 +1,6 @@
-use super::*;
+use super::super::actions::*;
+use crate::layout::grid::Target;
+use crate::state::Bar;
 use crate::state::Msg;
 use alpheus_common::backends::Volume;
 use alpheus_common::exec::ExecError;
@@ -7,6 +9,9 @@ use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_compositor::compositor::example;
 use alpheus_config::config::{BarConfig, ModuleId};
 use alpheus_sources::system::*;
+use alpheus_sources::tray::Gesture;
+use alpheus_sources::tray::Orientation;
+use alpheus_vocab::vocab::ModulePopup;
 use alpheus_vocab::vocab::{Battery, Charge, PowerState};
 
 #[test]
@@ -366,7 +371,7 @@ fn a_right_click_on_the_launcher_button_opens_the_tools_menu() {
 fn middle_click_on_the_drawn_volume_mutes() {
     let b = without_quick(full());
     let g = b.grid("HDMI-A-1", 160);
-    let col = g.cells().iter().position(|c| c.ch == crate::segments::VOLUME_HIGH).unwrap();
+    let col = g.cells().iter().position(|c| c.ch == crate::layout::segments::VOLUME_HIGH).unwrap();
     let x = col as f64 * 8.0 + 4.0;
     assert_eq!(click(&b, "HDMI-A-1", &g, x, 1, 8.0, Button::Middle), act(&["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]));
     assert_eq!(

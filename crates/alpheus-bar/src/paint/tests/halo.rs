@@ -1,9 +1,9 @@
-//! Pixel tests of `halo` (`halo.rs`), at scales 1 and 2. The helpers are `shape_tests`'.
+//! Pixel tests of `halo` (`halo.rs`), at scales 1 and 2. The helpers are `bar_shapes`'.
 
-use super::shape_tests::{COLUMNS, Painted, background, fonts, two_blocks};
-use super::*;
-use crate::grid::Grid;
-use crate::placement::Placement;
+use super::super::*;
+use super::bar_shapes::{COLUMNS, Painted, background, fonts, two_blocks};
+use crate::layout::grid::Grid;
+use crate::layout::placement::Placement;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_config::config::DEFAULT_HEIGHT;

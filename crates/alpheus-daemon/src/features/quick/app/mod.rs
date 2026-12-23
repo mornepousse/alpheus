@@ -32,7 +32,7 @@ use crate::shell::debounce::verb_debounced;
 use crate::shell::host::{Asked, OpenAsk, PopupAsk, Refusal};
 use crate::shell::popup::{Input, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::App;
-use alpheus_bar::actions::PopupPointer;
+use alpheus_bar::input::actions::PopupPointer;
 use alpheus_bar::state::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::dnd_choices::dnd_request;
@@ -728,7 +728,7 @@ fn quick_build(
     sinks: Vec<Sink>,
     headset: Option<Headset>,
     room: u16,
-) -> Option<(Quick, alpheus_bar::list::Boxed, String)> {
+) -> Option<(Quick, alpheus_bar::widgets::list::Boxed, String)> {
     let backlight = backlight_at_open(&app.bar.config.osd);
     let toggles = [toggle_state(&app.bar.config.quick, Toggle::KeepAwake), toggle_state(&app.bar.config.quick, Toggle::NightLight)];
     let live = panel_live(&app.bar, &app.dnd.model(), &app.auto);

@@ -12,12 +12,12 @@
 //! percent", "Brightness is shown on request, read once", "An OSD kind is opt-in and brings the
 //! source it reads").
 
-use alpheus_bar::grid::{Grid, Style, text_width};
-use alpheus_bar::icons::PROFILE;
-use alpheus_bar::list::{self, Boxed};
-use alpheus_bar::segments::{BELL, BELL_OFF, BLUETOOTH, KEYBOARD, PLAY};
+use alpheus_bar::layout::grid::{Grid, Style, text_width};
+use alpheus_bar::layout::icons::PROFILE;
+use alpheus_bar::layout::segments::{BELL, BELL_OFF, BLUETOOTH, KEYBOARD, PLAY};
 #[cfg(test)]
-use alpheus_bar::segments::{VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
+use alpheus_bar::layout::segments::{VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
+use alpheus_bar::widgets::list::{self, Boxed};
 use alpheus_base::width::truncate_title;
 use alpheus_common::backends::Volume;
 #[cfg(test)]
@@ -34,9 +34,9 @@ use std::time::{Duration, Instant};
 /// device shows nothing".
 pub const GRACE: Duration = Duration::from_secs(1);
 // The pill's glyphs are the bar's (`icons.rs`): the painter draws them.
-use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
+use alpheus_bar::layout::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 // The level row is shared with the quick panel's sliders, so it lives with the bar.
-use alpheus_bar::level::{PERCENT_CELLS, glyph_style, level, percent, volume_glyph};
+use alpheus_bar::widgets::level::{PERCENT_CELLS, glyph_style, level, percent, volume_glyph};
 
 /// What the pill says. One at a time: a newer one replaces it.
 #[derive(Debug, Clone, PartialEq, Eq)]

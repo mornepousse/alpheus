@@ -635,7 +635,7 @@ fn the_preview_of_each_family_matches_its_snapshot() {
 }
 
 /// Under `pills` the preview fills a hued block with its hue exactly where the daemon does
-/// (`painter::blocks::pills`): the styles that draw a block per group and floating; the other band
+/// (`paint::styles::blocks::pills`): the styles that draw a block per group and floating; the other band
 /// styles keep the bar's own background behind it.
 #[test]
 fn the_preview_draws_pills_where_the_daemon_does() {

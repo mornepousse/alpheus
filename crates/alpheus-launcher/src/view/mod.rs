@@ -5,8 +5,8 @@
 use crate::matching::{Mode, Source};
 use crate::model::{Launcher, Origin};
 use crate::tools::{RowId, ToolsState, Trail};
-use alpheus_bar::grid::{Grid, Style, Tint, text_width, truncate};
-use alpheus_bar::list::{self, Boxed, Edge, Row, Shape, ShapeKind};
+use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width, truncate};
+use alpheus_bar::widgets::list::{self, Boxed, Edge, Row, Shape, ShapeKind};
 use alpheus_compositor::compositor::Toplevel;
 use alpheus_paint::frame::FrameInk;
 use alpheus_paint::overlay::{box_size, cell_and_eighth_under_fitted};
