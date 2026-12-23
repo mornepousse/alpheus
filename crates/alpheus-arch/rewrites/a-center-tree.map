@@ -14,6 +14,9 @@
 # starts a process by its new name, and the two names are sorted.
 # `views/` (each tab drawn, from `ui/<tab>`): the tests are in `views/tests/`, one file per tab; a body that named a tab's drawing under `ui`
 # names it under `views`, and its imports sort the other way (the pair is both statements; the judge reads no comment).
+# The views cut by type: the map of the screens is `views/displays/map.rs`, and the one test body that imports it names it there.
+[crates/alpheus-center/]
+use crate::views::displays::{MAP_ROWS, map_canvas}; => use crate::views::displays::map::{MAP_ROWS, map_canvas};
 [crates/alpheus-center/]
 use crate::ui::journal::entry_time; use crate::ui::testing::T; => use crate::ui::testing::T; use crate::views::journal::entry_time;
 # `ui/` (the frame and the shared controls): the items of `ui/mod.rs` are in `render.rs` (`Chrome`, `render`, the shortcut pairs),
