@@ -1,0 +1,6 @@
+# bare
+> alpheus-launcher/1 battery full\n
+< error the charge limit is not asked here: charge_limit is not true in [battery]\n
+# on
+> alpheus-launcher/1 battery full\n
+< error the charge limit is not asked here: charge_limit is not true in [battery]\n

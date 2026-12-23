@@ -1,0 +1,276 @@
+D-Bus Units: Subscribe refused
+Wayland lost
+Wayland source: could not insert
+another prompter runs
+appearance: no portal (unexpected answer); dark
+appearance: no session bus; dark
+appearance: the session bus closed; the mode stays as it is
+authentication check timed out: no child left; the session stays locked
+authentication check timed out: the spare takes over
+authentication child lost: the spare takes over
+authentication child: an answer nobody asked for (ignored)
+authentication child: the attempt could not be sent
+authentication failed
+authentication refused the account
+authentication unavailable: no child left; the session stays locked
+bad argument
+bad arguments
+bad request
+battery: charge limit refused
+bubbles: closed again by the compositor; shown again when they change
+bus lost
+cannot watch the Wayland connection
+capture: already recording
+capture: annotated image copied
+capture: area selected
+capture: busy
+capture: cancelled
+capture: colour copied
+capture: copied
+capture: copy failed
+capture: failed
+capture: frame asked
+capture: frame buffer failed
+capture: frame failed
+capture: frame timed out
+capture: frame unsupported
+capture: late frame ignored
+capture: no notification (not serving)
+capture: no shared buffer, picker not opened
+capture: no shared buffer, selector not opened
+capture: not recording
+capture: nothing selected
+capture: picker buffer unexpectedly busy
+capture: picker closed (reset)
+capture: picker could not draw
+capture: picker not opened
+capture: picker opened
+capture: picker shown
+capture: prepared
+capture: recording could not be watched
+capture: recording could not start
+capture: recording could not start (no folder)
+capture: recording could not start (no output)
+capture: recording failed
+capture: recording failed (daemon stopping)
+capture: recording not confirmed (daemon stopping)
+capture: recording saved
+capture: recording saved (daemon stopping)
+capture: recording started
+capture: refused
+capture: save failed
+capture: saved
+capture: selector buffer unexpectedly busy
+capture: selector not opened
+capture: selector opened
+capture: selector shown
+capture: stopping the recording
+capture: text copied
+capture: tool closed (shutdown)
+capture: tool closed with nothing
+capture: tool could not be watched
+capture: tool could not start
+capture: tool failed
+capture: tool printed text
+capture: tool started
+capture: tool wrote an image
+capture: waiting for the compositor
+center: busy
+center: closed
+center: ended
+center: focused
+center: not watched
+center: opened
+center: starting
+center: switch not delivered
+center: terminal not started
+checking a password
+clipboard: a read timed out
+clipboard: ext-data-control-v1
+clipboard: history cleared (row)
+clipboard: history cleared (verb)
+clipboard: the compositor offers no data-control protocol; no history
+clipboard: the data device finished
+clipboard: wlr-data-control-unstable-v1
+displays: a head has more than 256 modes; the rest are ignored
+displays: configuration not sent (invalid)
+displays: configuration refused by the compositor
+displays: displays.toml invalid
+displays: lowered a DisplayLink screen to 120 Hz
+displays: no answer from the compositor
+displays: no profile for these screens
+displays: profile not re-applied (too many changes)
+displays: two screens look the same
+event loop failed
+event loop: resources timer refused
+event loop: source refused
+failed: the session bus closed
+guard thread failed
+hooks: quiet window over
+host: step bound
+keyboard kept
+kill list: signal
+launcher closed (error)
+launcher files failed
+launcher files: folder fallback failed
+launcher files: the previous open's are still being read
+launcher files: too large
+launcher files: unreadable
+launcher queries: unwritable
+launcher scan failed
+launcher scan: a scan is already running, waiting for it
+launcher scan: started
+launcher socket ready
+launcher socket: accepting again
+launcher socket: request not complete in time, dropped
+launcher socket: request refused
+launcher socket: too many connections at once, one refused
+launcher sources failed
+launcher sources: the previous open's are still being read; this open adopts them
+launcher: no wp_viewporter, a click outside will not close it
+launcher: not opened
+launcher: symbol not typed
+launcher: the dmenu client hung up
+media popup shown
+media: no session bus
+media: the session bus closed
+menu shown
+night light: a gamma control failed
+night light: a gamma table could not be written
+night light: the compositor offers no gamma control
+nmcli failed
+no Wayland registry
+no Wayland session
+no Wayland source
+no bus source
+no card turn
+no deadline
+no event loop
+no font
+no idle timer
+no input region: the clock takes pointer events
+no input source
+no keyboard
+no layer shell
+no owner watch
+no pointer
+no prompt possible
+no secret
+no session
+no session bus
+no shared buffer
+no signalfd
+no standard streams
+no system bus
+no timer
+no usable identity
+not hardened
+notes closed (error)
+notes: kept edit dropped (the file changed)
+notes: no wp_viewporter, a click outside will not close it
+notes: not opened
+notes: paste failed (no loop)
+notes: toggle debounced
+notifications: another server holds the name; waiting in the queue
+notifications: cleared
+notifications: no session bus
+notifications: serving
+notifications: the name was lost
+notifications: the session bus closed
+osd: a pointer event reached the pill
+osd: brightness asked, but brightness is not in osd.kinds
+osd: brightness asked, but the osd module is not in modules
+osd: no backlight device, nothing shown
+osd: sound baseline
+panel: cleared
+panel: entry removed
+polkit not ready
+polkit restarted
+power: toggle debounced
+privacy popup shown
+privacy: camera devices not watched (event loop refused the source)
+privacy: process scan bound reached; some processes skipped
+prompt failed
+quick: asked, but the quick module is not in modules
+quick: bluetooth connection lost
+quick: chain bound
+quick: charge limit asked
+quick: do not disturb refused (no such local time)
+quick: no bar to open under
+quick: nothing to show
+quick: toggle debounced
+refused
+registered
+registration refused
+session locked
+settings: restart failed (InvalidInput)
+settings: restarting
+shield: allow
+shield: flag not watched (shares the config directory's watch)
+shield: more than 64 blocked devices; the rest not listed
+shield: no notification (not serving)
+shield: now off
+shield: now on
+shield: the flag cannot be read
+shown
+shutdown
+stopped
+systemd-run not found: launching detached
+the password buffer is not locked in memory
+theme: event loop refused the inotify source; theme files read at startup only
+theme: keeping the current colours until the colour file is usable
+theme: mask not restored; watching again
+theme: theme.toml is empty, keeping the current settings until it is written
+timer: ended while not running
+timer: no bar to open under
+timer: no notification (not serving)
+timer: nothing to shutdown-cancel
+timer: popup debounced
+timer: saved state unreadable, dropped
+timer: shutdown cancelled
+timer: shutdown failure not shown (not serving)
+timer: shutdown power off
+timer: shutdown power off not watched
+timer: shutdown restored
+timer: shutdown warning
+timer: shutdown warning not shown (not serving)
+tools read failed
+tooltip shown
+tray: a menu was asked for an icon no longer under the pointer
+tray: menu not shown (timeout)
+tray: menu session closed
+tray: no menu for this item
+tray: on the session bus
+tray: the menu could not open
+tray: the session bus closed; the tray stays empty
+unlocked
+upower: activation asked
+voice: child could not be watched
+voice: dictation failed
+voice: lexicon skipped
+voice: no data-control protocol; the selection is not read
+voice: pill buffer busy
+voice: pill gone
+voice: pill shown
+voice: pill: no shared buffer, not shown
+voice: reading failed
+voice: saved voice not offered
+voice: state not ours
+voice: state not removed (io)
+voice: state not removed (refused)
+voice: state not saved (io)
+voice: state not saved (refused)
+wallpaper: applied
+wallpaper: colour not painted
+wallpaper: could not start
+wallpaper: frame not painted
+wallpaper: next refused
+wallpaper: not saved
+wallpaper: refused, not a file
+wallpaper: refused, not an image
+wallpaper: refused, too large
+wallpaper: refused, unreadable
+wallpaper: refused, unsupported
+wallpaper: remembered name not listed
+wallpaper: surface closed
+wallpaper: then could not start

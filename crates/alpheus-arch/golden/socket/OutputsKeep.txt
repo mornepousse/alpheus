@@ -1,0 +1,6 @@
+# bare
+> alpheus-launcher/1 outputs-keep\n
+< error no trial in progress (the daemon restarted)\n
+# on
+> alpheus-launcher/1 outputs-keep\n
+< error displays are off in bar.toml\n

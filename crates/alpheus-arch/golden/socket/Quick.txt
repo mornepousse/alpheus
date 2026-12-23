@@ -1,0 +1,12 @@
+# bare
+> alpheus-launcher/1 quick\n
+< done\n
+# bare
+> alpheus-launcher/1 quick sound\n
+< done\n
+# on
+> alpheus-launcher/1 quick\n
+< done\n
+# on
+> alpheus-launcher/1 quick sound\n
+< done\n

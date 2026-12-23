@@ -38,9 +38,12 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
 - `crates/alpheus-keyring-prompt`: gcr's prompter on the session bus (the keyring unlock card, the
   `sx-aes-1` crypto).
 - `crates/alpheus-pinentry`: gpg-agent's PIN card (Assuan on stdin and stdout).
+- `crates/alpheus-arch`: the judge, dev-only: tests over the workspace's sources, manifests and test set
+  (tripwires, rule rows, the edge test); implementers do not edit it.
 
-A new feature of the daemon goes in `crates/alpheus-daemon/src/features/<name>/`; the layout, the table
-of what has moved and the ratchets are in `docs/ARCHITECTURE.md`.
+The daemon is being split into crates, wave by wave; the target, the layers and the ratchets are in
+`docs/ARCHITECTURE.md` ("Target: the daemon split into crates"), and where a new feature goes is in
+`CONTRIBUTING.md`.
 
 The map of modules and the walk through one event are in `docs/ARCHITECTURE.md` and `docs/tour.md`.
 
@@ -107,13 +110,22 @@ anonymized fixtures, budgets, one change per commit, English) are in `CONTRIBUTI
   are removed after the merge. Agents working in parallel each use their own `mktemp -d` for
   scratch files and check `git diff --cached` before committing.
 - **Never loosen a guardrail test to make a change pass.** Open an issue or ask the owner.
+- **Judge, spec and tool files are not yours.** The classes are in `CONTRIBUTING.md` ("Files and
+  who may edit them"): tests and snapshots that exist at the base, `crates/alpheus-arch/`, the
+  test-shaping keys of a `Cargo.toml`, the docs and `AGENTS.md` files, `scripts/split/`, `.claude/`
+  and the flake. A hook blocks an implementer's or a reviewer's edit of one; when a task needs
+  one changed, stop and ask the orchestrator, never work around the hook. Scripted moves are the
+  orchestrator's too.
+- **A real-use stop closes each wave of the split.** The owner runs the daemon built at the end of
+  the wave on his session and says go; no agent starts it, and the next wave waits for him.
 - **Prior art first.** Before designing a feature, look at how other bars and shells do it (ironbar,
   ashell, waybar, i3status-rust, cosmic-applets...): reuse ideas and signal lists, not heavy
   dependencies.
 - **Consult the owner on product-visible choices** a feature page or `docs/decisions.md` does not settle: stop and ask,
   with a recommendation. Purely technical choices are yours; say which you made.
 - **Tidy as you work, never in a sweep; new code follows the leaf rule.** A new feature is a leaf
-  in `crates/alpheus-daemon/src/features/<name>/`: it never names `App` and never touches another
+  (in the target its own crate at L5, `CONTRIBUTING.md`; ask the orchestrator where it goes before
+  wave A): it never names `App` and never touches another
   feature's state, takes what it reads as explicit arguments, and returns its own small `Out`
   that the root maps in one `match`. It adds nothing new on `App` (no field, no method, no free
   function over `App`); the root holds the leaf's object and calls it. Its only `App` contact is
@@ -147,7 +159,7 @@ Every turn re-sends the whole context, and every subagent starts without the par
   orchestrating session ends (`/clear`) and the next one restarts from the plan file and its
   progress notes, not from the conversation.
 - **Subagent-driven execution works in batches.** This overrides the per-task loop of the
-  `subagent-driven-development` skill: one `alpheus-implementer` takes 3 to 5 related tasks,
+  `subagent-driven-development` skill: one `alpheus-implementer` takes 2 to 3 related tasks,
   then one `alpheus-reviewer` reviews the batch; the final review of the whole branch stays.
   A product-visible question or a BLOCKED task still stops the batch.
 - **Read narrow.** `grep -n` first, then ranges of at most ~80 lines; never `cat` a whole source

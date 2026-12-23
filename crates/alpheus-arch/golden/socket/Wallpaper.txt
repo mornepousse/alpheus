@@ -1,0 +1,6 @@
+# bare
+> alpheus-launcher/1 wallpaper next\n
+< error wallpaper is off\n
+# on
+> alpheus-launcher/1 wallpaper next\n
+< error wallpaper is off\n

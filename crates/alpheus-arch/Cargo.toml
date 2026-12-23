@@ -1,0 +1,20 @@
+[package]
+name = "alpheus-arch"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "alpheus's judge crate: workspace-wide tripwires, rule rows and the edge test (dev only)"
+publish = false
+
+# No runtime dependency: the crate is its tests. It reads the other crates' sources, their
+# Cargo.toml files and `cargo metadata`; it never links the daemon.
+[dependencies]
+
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,6 @@
+# bare
+> alpheus-launcher/1 clipboard\n
+< error the clipboard history is off ([clipboard] enabled in bar.toml)\n
+# on
+> alpheus-launcher/1 clipboard\n
+< error the clipboard history is off ([clipboard] enabled in bar.toml)\n

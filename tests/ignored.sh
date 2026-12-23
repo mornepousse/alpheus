@@ -38,6 +38,7 @@ alpheus-daemon headless_settings debug 1 - -
 alpheus-daemon keyring_memory release 1 - -
 alpheus-daemon keyring_prompt_headless debug - - -
 alpheus-daemon launch_memory release 1 - -
+alpheus-daemon layer_golden debug 1 - -
 alpheus-daemon media_private_bus debug - - -
 alpheus-daemon memory release 1 - -
 alpheus-daemon notifications_private_bus debug - - -
@@ -48,6 +49,8 @@ alpheus-daemon polkit_private_bus debug - - -
 alpheus-daemon polkit_prompt_headless debug - - -
 alpheus-daemon screencopy_headless debug - - -
 alpheus-daemon session_lock_viewport debug - - -
+alpheus-daemon soak release 1 - -
+alpheus-daemon socket_goldens debug 1 - -
 alpheus-daemon tray_private_bus debug - - -
 alpheus-daemon wifi_qr_headless debug - - -
 alpheus-daemon wifi_qr_memory release 1 - -

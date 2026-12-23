@@ -1,0 +1,6 @@
+# bare
+> alpheus-launcher/1 outputs\n
+< outputs 113\nstatus ready\ntrial none\noutput\tHEADLESS-1\tHeadless output 1\tHeadless output 1\t0\t1280x720@0 0 0 1000 0\t1280x720@0\n
+# on
+> alpheus-launcher/1 outputs\n
+< error displays are off in bar.toml\n

@@ -1,0 +1,12 @@
+# bare
+> alpheus-launcher/1 shield status\n
+< error shield is not configured in bar.toml\n
+# bare
+> alpheus-launcher/1 shield on\n
+< error shield is not configured in bar.toml\n
+# on
+> alpheus-launcher/1 shield status\n
+< error shield is not configured in bar.toml\n
+# on
+> alpheus-launcher/1 shield on\n
+< error shield is not configured in bar.toml\n
