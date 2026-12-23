@@ -136,7 +136,7 @@ impl Quick {
     }
 
     /// Enter, →, or a click on the VPN row: its detail in place of the rows.
-    pub(super) fn open_vpn(&mut self, live: &Live) -> QuickAction {
+    pub(in crate::panel) fn open_vpn(&mut self, live: &Live) -> QuickAction {
         if !present(Row::Vpn, live, self) {
             return QuickAction::Nothing;
         }

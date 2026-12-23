@@ -7,7 +7,7 @@ use std::ops::Range;
 use std::path::Path;
 
 /// The four bars of a network row, from the weakest step to the strongest.
-pub(super) const BARS: [char; 4] = ['▂', '▄', '▆', '█'];
+pub(in crate::details) const BARS: [char; 4] = ['▂', '▄', '▆', '█'];
 /// A saved network's tag.
 pub(super) const SAVED_TAG: &str = "saved";
 

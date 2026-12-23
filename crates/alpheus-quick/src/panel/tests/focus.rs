@@ -1,18 +1,29 @@
 //! Tests of the sections the panel opens on (`Focus`): each detail asked for is open at once, the
 //! state arriving never moves it, and a section without its row falls back to the first row.
 
+use super::quick::*;
 use super::vpn_panel::vpn_state;
-use super::*;
+use crate::layout::draw::rows;
+use crate::layout::rows::Row;
+use crate::panel::quick::*;
+use crate::panel::types::{Focus, QuickAction, focus_of};
 use alpheus_bar::input::actions::{action, module_popup_of};
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::target::Target;
-use alpheus_bar::state::{bar::Bar, msg::Msg};
+use alpheus_bar::state::bar::Bar;
+use alpheus_bar::state::msg::Msg;
+use alpheus_common::backends::Volume;
 use alpheus_compositor::compositor::example;
-use alpheus_config::config::{BarConfig, ModuleId};
-use alpheus_sources::system::{BtState, NetState, Sample, SoundState};
+use alpheus_config::config::BarConfig;
+use alpheus_config::config::ModuleId;
+use alpheus_sources::system::{BtState, SoundState, VpnState, WifiScope, WifiState};
+use alpheus_sources::system::{NetState, Sample};
+use alpheus_surface::keys::Key;
+use alpheus_vocab::vocab::ModulePopup;
+use alpheus_vocab::vocab::PowerState;
 use alpheus_vocab::vocab::ShieldView;
 use alpheus_vocab::vocab::{Battery, Charge, ChargeLimit};
-use alpheus_vocab::vocab::{ModulePopup, PowerState};
+use std::time::Instant;
 
 fn texts(w: &World, q: &Quick) -> Vec<String> {
     row_texts(&rows(&w.live(), q))
@@ -164,7 +175,7 @@ fn full() -> Bar {
 
 #[test]
 fn quick_cell_left_opens_the_whole_panel() {
-    use crate::model::Focus;
+    use crate::panel::types::Focus;
     let t = Target::Module(ModuleId::Quick);
     assert_eq!(focus_of(&t), Focus::Top);
     assert_eq!(module_popup_of(&t, Button::Left, true), Some(ModulePopup::Quick));
@@ -173,7 +184,7 @@ fn quick_cell_left_opens_the_whole_panel() {
 
 #[test]
 fn battery_left_click_with_quick_opens_the_panel_on_battery() {
-    use crate::model::Focus;
+    use crate::panel::types::Focus;
     let t = Target::Module(ModuleId::Battery);
     assert_eq!(module_popup_of(&t, Button::Left, true), Some(ModulePopup::Quick));
     assert_eq!(focus_of(&t), Focus::Battery);

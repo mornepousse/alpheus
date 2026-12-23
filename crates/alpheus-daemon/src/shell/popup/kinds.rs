@@ -9,7 +9,7 @@
 use super::*;
 use alpheus_base::clock::LocalTime;
 use alpheus_popups::calendar::{Calendar, locale_first_day};
-use alpheus_quick::model::focus_of;
+use alpheus_quick::panel::focus_of;
 
 impl App {
     /// A press on its module (`click`, wayland/mod.rs): asks to open `p` under `anchor`, or closes

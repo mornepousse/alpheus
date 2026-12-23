@@ -1,7 +1,15 @@
 //! Tests of the session row inside the quick panel: `[power] builtins = false` hides its four
 //! buttons, as it hides the four fixed rows of the ⏻ menu.
 
-use super::*;
+use super::quick::*;
+use crate::layout::draw::rows;
+use crate::layout::rows::{Row, shown};
+use crate::panel::quick::*;
+use crate::panel::types::{Focus, QuickAction};
+use alpheus_bar::input::button::Button;
+use alpheus_bar::launch::session::{REBOOT, Session};
+use alpheus_surface::keys::Key;
+use std::time::{Duration, Instant};
 
 /// The rows the panel shows for `w`, and its drawn session buttons.
 fn session_of(w: &World) -> (Vec<Row>, Vec<Session>) {

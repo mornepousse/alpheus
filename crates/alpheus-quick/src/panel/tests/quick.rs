@@ -1,74 +1,87 @@
 //! Tests of the quick panel's model (`mod.rs`) and its cells (`draw.rs`): rows, selection, keys,
 //! clicks, pacing; no file, no command, no waiting.
 
-use super::draw::{LabelForm, session_form, session_label, slider};
-use super::*;
-use crate::model::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
+use crate::details::wifi;
+use crate::details::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
+use crate::layout::draw::rows;
+use crate::layout::draw::session_cells;
+use crate::layout::draw::{LabelForm, session_form, session_label, slider};
+use crate::layout::rows::{Line, ROWS, Row, lines, shown};
+use crate::panel::dnd_read::DndRead;
+use crate::panel::quick::follow::{BRIGHTNESS_REREAD, COALESCE, SETTLE, TOGGLE_REREAD};
+use crate::panel::quick::*;
+use crate::panel::types::live;
+use crate::panel::types::{Backlight, Due, Focus, Live, Question, QuickAction, focus_of};
+use alpheus_bar::input::button::Button;
+use alpheus_bar::launch::session;
+use alpheus_bar::launch::{
+    confirm::{CONFIRM, CONFIRM_AFTER},
+    session::{LOCK, POWER, REBOOT, Session},
+};
+use alpheus_bar::layout::grid::text_width;
 use alpheus_bar::layout::grid::{Grid, Tint};
+use alpheus_bar::layout::icons::PROFILE;
 use alpheus_bar::layout::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
+use alpheus_bar::layout::segments::glyphs::BELL;
 use alpheus_bar::layout::segments::glyphs::VOLUME_MEDIUM;
-use alpheus_bar::layout::segments::glyphs::{BELL, BLUETOOTH_CONNECTED};
+use alpheus_bar::layout::target::Target;
+use alpheus_bar::state::bar::Bar;
+use alpheus_bar::state::feed::Feed;
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_common::backends::Volume;
-use alpheus_common::dnd_choices::DndChoice;
+use alpheus_common::launcher_ipc::CenterAsk;
+use alpheus_config::config::Toggle;
 use alpheus_config::config::ToggleConfig;
-use alpheus_sources::system::BtScope;
-use alpheus_sources::system::{
-    AccessPoint, ActiveVpn, BtDevice, Headset, HeadsetMode, Profile, SavedWifi, Security, VpnKind, VpnProfile, VpnScope, VpnState,
-    WifiDevice, WifiState,
-};
+use alpheus_config::config::{ModuleId, QuickConfig};
+use alpheus_sources::backlight::Reread;
+use alpheus_sources::system::{AccessPoint, Profile, SavedWifi, Security, WifiDevice};
+use alpheus_sources::system::{BtState, Headset, HeadsetMode, ProfileState, Sink, SoundState, WifiScope, WifiState};
+use alpheus_surface::keys::Key;
+use alpheus_vocab::vocab::FAILED_SHOWN;
+use alpheus_vocab::vocab::NightRow;
 use alpheus_vocab::vocab::PowerState;
-
-mod airplane;
-mod bluetooth;
-mod dnd;
-mod focus;
-mod kbd_backlight;
-mod keys_rows;
-mod session_row;
-mod shield;
-mod vpn_panel;
+use std::time::{Duration, Instant};
 
 /// A volume at `percent`, muted or not.
-fn a_volume_of(percent: u8, muted: bool) -> Option<Volume> {
+pub(super) fn a_volume_of(percent: u8, muted: bool) -> Option<Volume> {
     Some(Volume { percent, muted })
 }
 
 /// An output (a sink) with pw-dump's node id and label, the default or not.
-fn an_output(id: u32, label: &str, default: bool) -> Sink {
+pub(super) fn an_output(id: u32, label: &str, default: bool) -> Sink {
     Sink { id, label: label.into(), default }
 }
 
 /// Speaker (99) and the default AG06 (122).
-fn two_sinks() -> Vec<Sink> {
+pub(super) fn two_sinks() -> Vec<Sink> {
     vec![an_output(99, "Speaker", false), an_output(122, "AG06/AG03", true)]
 }
 
 /// A backlight at `percent`.
-fn a_backlight(percent: u8) -> Option<Backlight> {
+pub(super) fn a_backlight(percent: u8) -> Option<Backlight> {
     Some(Backlight { device: "intel_backlight".into(), percent })
 }
 
 /// What the rest of the daemon says, owned, so a test changes one part.
-struct World {
-    sound: SoundState,
-    dnd: Option<bool>,
-    dnd_end: Option<(u8, u8)>,
-    profile: ProfileState,
-    config: QuickConfig,
-    bluetooth: Option<BtState>,
-    shield: Option<alpheus_vocab::vocab::ShieldView>,
-    battery: Option<PowerState>,
-    charge_limit: Option<bool>,
-    night: Option<NightRow>,
-    builtins: bool,
-    countdown: u8,
+pub(super) struct World {
+    pub(super) sound: SoundState,
+    pub(super) dnd: Option<bool>,
+    pub(super) dnd_end: Option<(u8, u8)>,
+    pub(super) profile: ProfileState,
+    pub(super) config: QuickConfig,
+    pub(super) bluetooth: Option<BtState>,
+    pub(super) shield: Option<alpheus_vocab::vocab::ShieldView>,
+    pub(super) battery: Option<PowerState>,
+    pub(super) charge_limit: Option<bool>,
+    pub(super) night: Option<NightRow>,
+    pub(super) builtins: bool,
+    pub(super) countdown: u8,
 }
 
 impl World {
     /// Everything present: the sink at 64 %, the microphone live, do-not-disturb off, the balanced
     /// profile of three, the default config (lock, reboot, power off; no toggle).
-    fn full() -> World {
+    pub(super) fn full() -> World {
         World {
             sound: SoundState { sink: a_volume_of(64, false), source: a_volume_of(100, false), ..SoundState::default() },
             dnd: Some(false),
@@ -86,7 +99,7 @@ impl World {
         }
     }
 
-    fn live(&self) -> Live<'_> {
+    pub(super) fn live(&self) -> Live<'_> {
         Live {
             sound: Some(&self.sound),
             dnd: self.dnd,
@@ -106,28 +119,28 @@ impl World {
 }
 
 /// The panel as it opens on `w`: two sinks, the backlight at 75 %, toggles unknown, room for 40 rows.
-fn panel_opened_on(w: &World, focus: Focus) -> Quick {
+pub(super) fn panel_opened_on(w: &World, focus: Focus) -> Quick {
     Quick::new(focus, &w.live(), two_sinks(), a_backlight(75), [None, None], 40)
 }
 
 /// `rows`, under another name: a test's `rows` local shadows the function.
-fn rows_of(l: &Live, q: &Quick) -> Boxed {
+pub(super) fn rows_of(l: &Live, q: &Quick) -> Boxed {
     rows(l, q)
 }
 
 /// The text of each row, trailing spaces trimmed.
-fn row_texts(b: &Boxed) -> Vec<String> {
+pub(super) fn row_texts(b: &Boxed) -> Vec<String> {
     b.rows.iter().map(|g| g.text().trim_end().to_string()).collect()
 }
 
 /// `s` centred in `w` cells (the left side takes the smaller half).
-fn centred(s: &str, w: u16) -> String {
+pub(super) fn centred(s: &str, w: u16) -> String {
     let pad = usize::from(w.saturating_sub(text_width(s)));
     format!("{}{s}{}", " ".repeat(pad / 2), " ".repeat(pad - pad / 2))
 }
 
 /// The session row's text as `session_cells(34, n)` lays it out, trailing spaces trimmed.
-fn session_text(buttons: &[Session]) -> String {
+pub(super) fn session_text(buttons: &[Session]) -> String {
     let mut out = String::from(" ");
     let cells = session_cells(WIDTH + 2, buttons.len());
     let form = session_form(buttons, &cells);
@@ -596,19 +609,19 @@ fn re_reads_replace_the_backlight_and_the_toggles() {
     assert_eq!(q.toggles, [None, Some(true)]);
 }
 
-const DND_LINE: u16 = 4;
-const SESSION_LINE: u16 = 7;
+pub(super) const DND_LINE: u16 = 4;
+pub(super) const SESSION_LINE: u16 = 7;
 
 /// The `i`-th instant a slider may send again: each a full COALESCE after the one before.
-fn later(t: Instant, i: u32) -> Instant {
+pub(super) fn later(t: Instant, i: u32) -> Instant {
     t + COALESCE * i
 }
 
-fn set_volume(n: u8) -> QuickAction {
+pub(super) fn set_volume(n: u8) -> QuickAction {
     run(&["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", &format!("{n}%")], &format!("volume {n}%"))
 }
 
-fn set_brightness(n: u8) -> QuickAction {
+pub(super) fn set_brightness(n: u8) -> QuickAction {
     run(&["brightnessctl", "--class=backlight", "--device=intel_backlight", "set", &format!("{n}%")], &format!("brightness {n}%"))
 }
 
@@ -960,15 +973,15 @@ fn a_program_that_fails_is_noted_once_per_open() {
     assert!(q.note_failure("brightnessctl"));
 }
 
-const HOME: &str = "11111111-2222-4333-8444-555555555555";
+pub(super) const HOME: &str = "11111111-2222-4333-8444-555555555555";
 
-fn home() -> AccessPoint {
+pub(super) fn home() -> AccessPoint {
     AccessPoint { ssid: b"Maison-Test".to_vec(), strength: 80, security: Security::Psk }
 }
 
 /// Maison-Test (80 %, saved), Bureau-Test (60 %, WPA2); `connected` to the first; `listed`: the
 /// detail's lists read.
-fn wifi_state(enabled: bool, connected: bool, listed: bool) -> WifiState {
+pub(super) fn wifi_state(enabled: bool, connected: bool, listed: bool) -> WifiState {
     let aps = vec![home(), AccessPoint { ssid: b"Bureau-Test".to_vec(), strength: 60, security: Security::Psk }];
     WifiState {
         enabled,
@@ -983,7 +996,7 @@ fn wifi_state(enabled: bool, connected: bool, listed: bool) -> WifiState {
     }
 }
 
-fn run_of(parts: &[&str], what: &str) -> QuickAction {
+pub(super) fn run_of(parts: &[&str], what: &str) -> QuickAction {
     QuickAction::Run { argv: argv(parts), what: what.into() }
 }
 
@@ -1159,7 +1172,7 @@ fn backspace_repeats_in_the_password_field_only() {
     assert_eq!(q.key(&l, Key::Backspace, true, t), QuickAction::Nothing, "no field: no repeat");
 }
 
-fn casque(active: HeadsetMode) -> Option<Headset> {
+pub(super) fn casque(active: HeadsetMode) -> Option<Headset> {
     Some(Headset { device: 61, label: "CasqueBT".into(), active, hifi: 1, mic: 3 })
 }
 
@@ -1306,13 +1319,13 @@ fn the_mixer_row_runs_its_command_then_closes() {
     assert_eq!(q.key(&l, Key::Left, false, t), QuickAction::Nothing, "arrows do nothing");
 }
 
-fn mixer_ask() -> CenterAsk {
+pub(super) fn mixer_ask() -> CenterAsk {
     use alpheus_common::launcher_ipc::CenterThen;
     CenterAsk { tab: Some("sound".into()), then: Some(CenterThen::Tool("mixer".into())) }
 }
 
 /// The world with the native night light: no command configured, the gamma global bound.
-fn native_night(night: NightRow) -> World {
+pub(super) fn native_night(night: NightRow) -> World {
     World { night: Some(night), ..World::full() }
 }
 

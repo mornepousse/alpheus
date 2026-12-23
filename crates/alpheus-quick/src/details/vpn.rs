@@ -5,9 +5,12 @@
 //!   beyond `nmcli connection up|down uuid` and `vpn_more`, log a profile, or panic.
 //! See: docs/features/quick-settings.md, docs/decisions.md ("alpheus never handles a VPN secret")
 
-use crate::model::wifi::NM_GONE;
-pub use crate::model::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
-use crate::model::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, text_row};
+use crate::details::wifi::NM_GONE;
+pub use crate::details::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
+use crate::layout::draw::text_row;
+use crate::layout::rows::Line;
+use crate::panel::quick::{FAILED_TAG, RUNNING_TAG, moved, nav};
+use crate::panel::types::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::confirm;
 use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
@@ -90,7 +93,7 @@ fn advance_rank(state: u32) -> u8 {
 /// fails a fresh attempt once the new entry is listed. Known limit: a snapshot holding only the stale
 /// deactivated entry still fails the attempt at once. See docs/decisions.md, "Several active connections for one VPN profile
 /// count by the most advanced state".
-fn active_state(state: &VpnState, uuid: &str) -> Option<u32> {
+pub(super) fn active_state(state: &VpnState, uuid: &str) -> Option<u32> {
     state.active.iter().filter(|a| a.uuid == uuid).map(|a| a.state).min_by_key(|s| advance_rank(*s))
 }
 
@@ -398,14 +401,14 @@ impl Vpn {
 /// `More…`: `vpn_more` as given, else the managed window on the connection editor; then the panel
 /// closes. Nothing when it is empty.
 fn run_more(config: &QuickConfig) -> QuickAction {
-    crate::model::more::vpn(config).action("vpn more")
+    crate::panel::more::vpn(config).action("vpn more")
 }
 
 impl Vpn {
     /// The picks in order: the profiles listed, then `More…` when shown.
     fn picks(&self, config: &QuickConfig) -> Vec<Pick> {
         let mut v: Vec<Pick> = self.listed().into_iter().map(|p| Pick::Profile(p.uuid)).collect();
-        if crate::model::more::vpn(config).shown() {
+        if crate::panel::more::vpn(config).shown() {
             v.push(Pick::More);
         }
         v
@@ -434,7 +437,7 @@ impl Vpn {
     pub fn lines(&self, config: &QuickConfig) -> Vec<Line> {
         let mut v = vec![Line::VpnHeader, Line::Separator];
         v.extend((0..self.listed().len()).map(Line::VpnProfile));
-        if crate::model::more::vpn(config).shown() {
+        if crate::panel::more::vpn(config).shown() {
             v.push(Line::Separator);
             v.push(Line::VpnMore);
         }
@@ -546,6 +549,3 @@ fn profile_row(g: &mut Grid, p: &Listed, tag: &str, tag_style: Style, selected: 
         g.write(end.saturating_sub(room + 1), end, tag, if selected { Style::SELECTED } else { tag_style });
     }
 }
-
-#[cfg(test)]
-mod tests;

@@ -5,7 +5,9 @@
 //!   line, or panic.
 //! See: docs/features/quick-settings.md
 
-use crate::model::{Live, Quick, QuickAction, WifiNews};
+use crate::panel::quick::Quick;
+use crate::panel::quick::follow::WifiNews;
+use crate::panel::types::{Live, QuickAction};
 use alpheus_bar::state::{bar::Bar, msg::Msg};
 use alpheus_sources::system::{BtScope, BtView, Headset, Sink, SoundState, VpnState, WifiState};
 use std::time::Instant;

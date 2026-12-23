@@ -53,7 +53,7 @@ use alpheus_paint::frame::Frame;
 use alpheus_paint::frame::FrameInk;
 use alpheus_paint::overlay;
 use alpheus_paint::overlay::{box_size, cell_under_fitted};
-use alpheus_quick::model::Quick;
+use alpheus_quick::panel::Quick;
 use alpheus_session_bus::session_bus::codec::Layout;
 use alpheus_session_bus::session_bus::menu_session::MenuSession;
 use alpheus_surface::keys::{self, Key, Mods};

@@ -4,7 +4,22 @@
 //! Never: read a clock, run a command, or panic.
 //! See: docs/features/quick-settings.md
 
-use super::*;
+use crate::details::bt::BtOrder;
+use crate::panel::dnd_read::DndRead;
+use alpheus_bar::launch::session::Session;
+use alpheus_bar::layout::target::Target;
+use alpheus_bar::state::bar::Bar;
+use alpheus_bar::state::feed::Feed;
+use alpheus_base::clock::LocalTime;
+use alpheus_common::dnd_choices::DndChoice;
+use alpheus_common::launcher_ipc::CenterAsk;
+use alpheus_config::config::Toggle;
+use alpheus_config::config::{ModuleId, QuickConfig};
+use alpheus_sources::system::PortalAsk;
+use alpheus_sources::system::{BtState, ProfileState, SoundState};
+use alpheus_vocab::vocab::NightRow;
+use alpheus_vocab::vocab::PowerState;
+use alpheus_vocab::vocab::ShieldAsk;
 
 use alpheus_config::config::NetworkConfig;
 use alpheus_sources::system::{NetState, Reach};

@@ -12,7 +12,7 @@ use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::paths;
 use alpheus_common::scope;
-use alpheus_quick::model::Quick;
+use alpheus_quick::panel::quick::Quick;
 use std::path::{Path, PathBuf};
 
 /// How the panel starts a command: bare, or in its own scope under systemd.

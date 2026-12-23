@@ -1,6 +1,13 @@
 //! Tests of the do-not-disturb row and detail inside the quick panel: Space, Enter and a click on its switch, a choice, the marks and the timed end.
 
-use super::*;
+use super::quick::*;
+use crate::layout::draw::rows;
+use crate::layout::rows::Row;
+use crate::panel::types::{Focus, QuickAction};
+use alpheus_bar::input::button::Button;
+use alpheus_common::dnd_choices::DndChoice;
+use alpheus_surface::keys::Key;
+use std::time::Instant;
 
 #[test]
 fn enter_and_right_open_the_dnd_detail_and_space_still_toggles() {

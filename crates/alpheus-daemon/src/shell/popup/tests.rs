@@ -46,7 +46,7 @@ fn every_module_body_names_its_popup_and_the_others_none() {
     use alpheus_config::config::{NotificationsConfig, QuickConfig};
 
     use alpheus_notify::notify::Center;
-    use alpheus_quick::model::Live;
+    use alpheus_quick::panel::types::Live;
     let config = QuickConfig::default();
     let live = Live {
         sound: None,
@@ -69,7 +69,7 @@ fn every_module_body_names_its_popup_and_the_others_none() {
         (PopupBody::Media, Some(ModulePopup::Media)),
         (PopupBody::Panel(Panel::new(&center, None, 40)), Some(ModulePopup::Panel)),
         (
-            PopupBody::Quick(Box::new(Quick::new(alpheus_quick::model::Focus::Top, &live, Vec::new(), None, [None; 2], 40))),
+            PopupBody::Quick(Box::new(Quick::new(alpheus_quick::panel::types::Focus::Top, &live, Vec::new(), None, [None; 2], 40))),
             Some(ModulePopup::Quick),
         ),
         (PopupBody::Power, Some(ModulePopup::Power)),

@@ -1,6 +1,14 @@
 //! Tests of the keyboard backlight row inside the quick panel: shown only with a device, the `brightnessctl` leds-class commands, the keys, the pacing and the re-read.
 
-use super::*;
+use super::quick::*;
+use crate::layout::rows::{Line, Row, lines, shown};
+use crate::panel::quick::follow::{COALESCE, SETTLE};
+use crate::panel::quick::*;
+use crate::panel::types::{Due, Focus, Live, QuickAction};
+use alpheus_bar::input::button::Button;
+use alpheus_common::radios::kbd_backlight::{Kbd, KbdReread};
+use alpheus_surface::keys::Key;
+use std::time::{Duration, Instant};
 
 /// A keyboard backlight at `level` of `max`.
 fn a_kbd(level: u8, max: u8) -> Option<Kbd> {

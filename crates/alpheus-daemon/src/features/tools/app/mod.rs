@@ -211,7 +211,7 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
         }
         BuiltinAction::Scan => return scan_in_terminal(c),
         BuiltinAction::WifiQr => {
-            return alpheus_quick::model::qr_argv(alpheus_common::quick_argv::qr_path(std::env::current_exe()).as_deref());
+            return alpheus_quick::details::qr_argv(alpheus_common::quick_argv::qr_path(std::env::current_exe()).as_deref());
         }
         BuiltinAction::UsbEvents => return in_terminal(c.terminal_hold, "terminal_hold", diag::usb_events_argv(), c.path_dirs),
         BuiltinAction::UsbReset => {

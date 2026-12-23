@@ -1,6 +1,15 @@
 //! Tests of the keys on two rows of the quick panel: the Power profile row's both-way steps, and Space on the session row.
 
-use super::*;
+use super::quick::*;
+use crate::layout::draw::rows;
+use crate::layout::rows::Row;
+use crate::panel::quick::*;
+use crate::panel::types::{Focus, QuickAction};
+use alpheus_bar::launch::session::Session;
+use alpheus_sources::system::Profile;
+use alpheus_sources::system::ProfileState;
+use alpheus_surface::keys::Key;
+use std::time::{Duration, Instant};
 
 /// The panel open on the Power profile row, the daemon offering all three profiles with `active` on.
 fn profile_panel(active: Profile) -> (World, Quick) {

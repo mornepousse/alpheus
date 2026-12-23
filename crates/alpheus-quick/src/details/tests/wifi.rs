@@ -3,12 +3,21 @@
 //! what NetworkManager reports (fictional networks and made-up uuids); no D-Bus and no command:
 //! each test passes the times it wants.
 
-use super::rows::BARS;
-use super::*;
-use alpheus_sources::system::PortalAsk;
-use alpheus_sources::system::{SavedWifi, WifiDevice};
+use crate::details::wifi::rows::BARS;
+use crate::details::wifi::*;
+use crate::layout::rows::Line;
+use crate::panel::quick::argv;
+use crate::panel::types::QuickAction;
+use alpheus_bar::input::button::Button;
+use alpheus_bar::launch::session::LOCK;
+use alpheus_bar::layout::grid::Grid;
+use alpheus_common::quick_argv::refused;
+use alpheus_config::config::QuickConfig;
+use alpheus_sources::system::{AccessPoint, PortalAsk, SavedWifi, Security, WifiDevice, WifiScope, WifiState};
+use alpheus_surface::keys::Key;
+use alpheus_vocab::vocab::FAILED_SHOWN;
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const HOME: &str = "11111111-2222-4333-8444-555555555555";
 const CAFE: &str = "33333333-4444-4555-8666-777777777777";
@@ -106,7 +115,7 @@ fn a_network_row_shows_its_mark_signal_lock_and_tag() {
     let w = open(state());
     let nets = w.networks();
     let row = |line: Line, selected: bool| {
-        let mut g = Grid::empty(crate::model::WIDTH + 2);
+        let mut g = Grid::empty(crate::panel::quick::WIDTH + 2);
         w.draw(&mut g, line, &nets, selected);
         g
     };
@@ -278,14 +287,14 @@ fn saved_added(w: &mut Wifi, uuid: &str, ssid: &str, t: Instant) {
 fn row_of(w: &Wifi, label: &str) -> Grid {
     let nets = w.networks();
     let i = nets.iter().position(|n| n.label == label).expect("listed");
-    let mut g = Grid::empty(crate::model::WIDTH + 2);
+    let mut g = Grid::empty(crate::panel::quick::WIDTH + 2);
     w.draw(&mut g, Line::Network(i), &nets, false);
     g
 }
 
 fn password_row_text(w: &Wifi) -> String {
     let nets = w.networks();
-    let mut g = Grid::empty(crate::model::WIDTH + 2);
+    let mut g = Grid::empty(crate::panel::quick::WIDTH + 2);
     w.draw(&mut g, Line::Password, &nets, false);
     g.text().trim_end().to_string()
 }
@@ -426,7 +435,7 @@ fn the_bars_and_the_lock_sit_in_one_column() {
     let (at, _) = column("Cafe-Libre");
     assert_eq!(column("Labo-Test"), (at, LOCK), "untagged: the same column");
     assert_eq!(column("Maison-Test"), (at, LOCK), "saved: the same column");
-    let end = usize::from(crate::model::WIDTH + 2);
+    let end = usize::from(crate::panel::quick::WIDTH + 2);
     assert_eq!(at, end - 1 - (4 + 1 + 1 + 1 + 6), "room for the widest tag, `failed`");
     let mut long = state();
     device(&mut long).access_points.as_mut().expect("aps")[0].ssid = b"Sixteen-Cells-Id-and-more".to_vec();
@@ -895,7 +904,7 @@ fn share_run() -> QuickAction {
 #[test]
 fn the_share_tag_only_on_the_connected_row_with_the_program() {
     let tag = |w: &Wifi, i: usize| {
-        let mut g = Grid::empty(crate::model::WIDTH + 2);
+        let mut g = Grid::empty(crate::panel::quick::WIDTH + 2);
         w.draw(&mut g, Line::Network(i), &w.networks(), false);
         (g.text().trim_end().to_string(), g.styles()[27..32].to_string())
     };

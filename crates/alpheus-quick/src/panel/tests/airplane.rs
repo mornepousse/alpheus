@@ -1,6 +1,15 @@
 //! Tests of the airplane row inside the quick panel: its place, the one `rfkill` command, the hard block, and the re-read after a radio row.
 
-use super::*;
+use super::quick::*;
+use crate::layout::rows::{Line, Row, lines, shown};
+use crate::panel::quick::follow::TOGGLE_REREAD;
+use crate::panel::quick::*;
+use crate::panel::types::{Due, Focus, QuickAction};
+use alpheus_bar::input::button::Button;
+use alpheus_common::radios::rfkill::Airplane;
+use alpheus_sources::system::{BtState, BtView};
+use alpheus_surface::keys::Key;
+use std::time::Instant;
 
 fn airplane_command_of(block: bool) -> QuickAction {
     let verb = if block { "block" } else { "unblock" };

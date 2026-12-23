@@ -3,13 +3,14 @@
 //!
 //! Never: what `mod.rs` never does (a command, a thread, a clock, a panic).
 
-use super::battery;
-use super::draw::{
+use crate::details::battery;
+use crate::details::bt::Bt;
+use crate::layout::draw::{
     dnd_switch, draw_airplane, draw_bluetooth, draw_brightness, draw_headset, draw_kbd, draw_mark, draw_mic, draw_night, draw_profile,
     draw_shield, draw_volume, draw_vpn, draw_wifi, session_row, text_row, write_cell,
 };
-use super::{KEEP_AWAKE, Live, MIXER, Quick};
-use crate::model::bt::Bt;
+use crate::panel::quick::{KEEP_AWAKE, MIXER, Quick};
+use crate::panel::types::Live;
 use alpheus_bar::launch::session;
 use alpheus_bar::layout::grid::{Grid, Style};
 use alpheus_bar::layout::segments::glyphs::BELL;
@@ -144,17 +145,17 @@ pub enum Line {
 }
 
 /// One row of the panel's table.
-pub(super) struct RowSpec {
+pub(crate) struct RowSpec {
     /// The variant this row is for; also its index (a test pins it).
-    pub(super) row: Row,
+    pub(crate) row: Row,
     /// For the log line "quick shown (rows: …)".
-    pub(super) name: &'static str,
+    pub(crate) name: &'static str,
     /// Its block: the sliders, the toggles, the session buttons (a 1 px line between two).
-    pub(super) group: u8,
+    pub(crate) group: u8,
     /// Whether it shows: a row whose tool, hardware or command is missing does not.
     present: fn(&Live, &Quick) -> bool,
     /// Draws it, `selected` for the band.
-    pub(super) draw: fn(&mut Grid, &Live, &Quick, bool),
+    pub(crate) draw: fn(&mut Grid, &Live, &Quick, bool),
 }
 
 /// Every row, top to bottom: also the order a selection falls back along when its row
@@ -165,7 +166,7 @@ pub(super) struct RowSpec {
 /// - a configured toggle (like keep awake): also a `Toggle` variant with its `index`, `config` and
 ///   `word` arms, its `QuickConfig` field in config.rs (default, argv and state checks, the bar.toml
 ///   header) and its state read in `app.rs`. The per-toggle arrays follow `Toggle::ALL`.
-pub(super) const ROWS: [RowSpec; 17] = [
+pub(crate) const ROWS: [RowSpec; 17] = [
     RowSpec {
         row: Row::Volume,
         name: "volume",
@@ -186,7 +187,7 @@ pub(super) const ROWS: [RowSpec; 17] = [
         row: Row::Mixer,
         name: "mixer",
         group: 1,
-        present: |live, _| super::more::mixer(live.config).shown(),
+        present: |live, _| crate::panel::more::mixer(live.config).shown(),
         draw: |g, _, _, selected| text_row(g, Some(MIXER), "Mixer…", "", Style::NORMAL, selected),
     },
     RowSpec {
@@ -232,7 +233,7 @@ pub(super) const ROWS: [RowSpec; 17] = [
 ];
 
 /// Whether `r` shows: a row whose tool, hardware or command is missing does not.
-pub(super) fn present(r: Row, live: &Live, q: &Quick) -> bool {
+pub(crate) fn present(r: Row, live: &Live, q: &Quick) -> bool {
     (r.spec().present)(live, q)
 }
 

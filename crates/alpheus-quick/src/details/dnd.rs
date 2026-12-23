@@ -5,7 +5,10 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("The do-not-disturb detail marks and opens
 //!   by the current state")
 
-use crate::model::{Line, Live, QuickAction, moved, nav, text_row};
+use crate::layout::draw::text_row;
+use crate::layout::rows::Line;
+use crate::panel::quick::{moved, nav};
+use crate::panel::types::{Live, QuickAction};
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::{Grid, Style};
 use alpheus_common::dnd_choices::{CHOICES, DndChoice, label, marked};

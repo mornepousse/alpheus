@@ -5,7 +5,10 @@
 //!   line, or panic.
 //! See: docs/features/quick-settings.md, docs/features/shield.md
 
-use crate::model::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, note_row, text_row};
+use crate::layout::draw::{note_row, text_row};
+use crate::layout::rows::Line;
+use crate::panel::quick::{FAILED_TAG, RUNNING_TAG, moved, nav};
+use crate::panel::types::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
 use alpheus_surface::keys::Key;
@@ -24,25 +27,6 @@ pub const NOTE_OFF: &str = "Shield is off";
 pub const NOTE_UNKNOWN: &str = "Shield state unknown";
 /// The tag column: `vid:pid` (nine cells) is the widest tag.
 const TAG_ROOM: u16 = 9;
-
-/// What the detail knows of the blocked devices.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Listing {
-    Reading,
-    Devices(Vec<UsbDevice>),
-    Failed,
-    /// The mode is off: nothing is run, nothing listed.
-    Off,
-    /// The flag cannot be read: nothing is run, nothing listed, and the note does not say "off".
-    Unknown,
-}
-
-impl Listing {
-    /// What the detail says while nothing is listed: off, or unknown (never "off" on a guess).
-    fn idle(state: Option<bool>) -> Listing {
-        if state.is_none() { Listing::Unknown } else { Listing::Off }
-    }
-}
 
 /// The detail's own state, dropped with the panel.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -289,6 +273,9 @@ fn device_row(g: &mut Grid, d: &UsbDevice, tag: &str, tag_style: Style, selected
     let w = text_width(tag).min(TAG_ROOM);
     g.write(end.saturating_sub(TAG_ROOM + 1) + (TAG_ROOM - w), end, tag, if selected { Style::SELECTED } else { tag_style });
 }
+
+pub mod listing;
+use listing::Listing;
 
 #[cfg(test)]
 mod tests;

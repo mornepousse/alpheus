@@ -5,12 +5,12 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("The selected slider row is banded across
 //!   the whole row")
 
-use super::{
-    AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, Line, Live, MORE_AT, NIGHT_LIGHT, PERCENT_AT, PROFILE, Question, Quick, RUNNING_TAG,
-    Row, WIDTH, lines,
-};
+use crate::layout::rows::{Line, Row, lines};
+use crate::panel::quick::{AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, MORE_AT, NIGHT_LIGHT, PERCENT_AT, Quick, RUNNING_TAG, WIDTH};
+use crate::panel::types::{Live, Question};
 use alpheus_bar::launch::session::Session;
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
+use alpheus_bar::layout::icons::PROFILE;
 use alpheus_bar::layout::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use alpheus_bar::layout::segments::glyphs::SHIELD;
 use alpheus_bar::widgets::boxed::Boxed;
@@ -209,7 +209,7 @@ pub(super) fn write_cell(g: &mut Grid, text: &str, style: Style) {
 /// the glyph dim when muted; filled in the accent, the rest dim; muted, all dim; above 100 %, the
 /// whole bar in warn. Selected: the band across the whole row, the track included; the bar
 /// keeps its own foreground on it.
-pub(super) fn slider(g: &mut Grid, glyph: char, v: Volume, more: bool, selected: bool) {
+pub(crate) fn slider(g: &mut Grid, glyph: char, v: Volume, more: bool, selected: bool) {
     let end = g.width();
     if selected {
         g.write(0, end, &" ".repeat(usize::from(end)), Style::SELECTED);

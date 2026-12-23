@@ -15,7 +15,10 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A Wi-Fi attempt on a new network
 //! outlives the quick panel", "The Wi-Fi password lives in one boxed buffer that is wiped").
 
-use crate::model::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, argv, moved, nav, note_row, run, text_row};
+use crate::layout::draw::{note_row, text_row};
+use crate::layout::rows::Line;
+use crate::panel::quick::{FAILED_TAG, RUNNING_TAG, argv, moved, nav, run};
+use crate::panel::types::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::confirm;
 use alpheus_bar::launch::session::LOCK;
@@ -36,7 +39,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 mod attempt;
-mod rows;
+pub(super) mod rows;
 
 use alpheus_common::quick_argv::share_argv;
 
@@ -49,8 +52,6 @@ pub use attempt::{Attempt, Field, Kind, Outcome, Pick};
 use rows::{SAVED_TAG, network_row, password_row};
 pub use rows::{SHARE_TAG, qr_argv, tag_columns};
 
-#[cfg(test)]
-use alpheus_common::quick_argv::refused;
 pub use rows::{bars, hidden, label, steps};
 
 /// The most networks the detail lists.
@@ -111,7 +112,7 @@ pub fn starts_attempt(what: &str) -> bool {
 /// `More…`: `wifi_more` as given, else the managed window on the network tool; then the panel
 /// closes. Nothing when it is empty.
 fn run_more(config: &QuickConfig) -> QuickAction {
-    crate::model::more::wifi(config).action("wifi more")
+    crate::panel::more::wifi(config).action("wifi more")
 }
 
 /// One row of the detail: an SSID at its strongest access point.
@@ -434,7 +435,7 @@ impl Wifi {
     }
 
     /// The attempt on `ssid` begins: the saved profiles noted, no `failed` mark.
-    fn begin(&mut self, ssid: &[u8], creates: bool, now: Instant) {
+    pub(super) fn begin(&mut self, ssid: &[u8], creates: bool, now: Instant) {
         self.attempt = Some(Attempt::new(ssid, creates, self.state.as_ref(), now));
         self.failed = None;
     }
@@ -451,7 +452,7 @@ impl Wifi {
         if self.login {
             v.push(Pick::Login);
         }
-        if crate::model::more::wifi(config).shown() {
+        if crate::panel::more::wifi(config).shown() {
             v.push(Pick::More);
         }
         v
@@ -515,7 +516,7 @@ impl Wifi {
                 }
             }
         }
-        let more = crate::model::more::wifi(config).shown();
+        let more = crate::panel::more::wifi(config).shown();
         if self.login || more {
             v.push(Line::Separator);
         }
@@ -659,7 +660,7 @@ impl Wifi {
                 self.pick = Pick::Password;
                 QuickAction::Redraw
             }
-            Kind::Unsupported if crate::model::more::wifi(config).shown() => {
+            Kind::Unsupported if crate::panel::more::wifi(config).shown() => {
                 self.pick = Pick::More;
                 QuickAction::Redraw
             }
@@ -684,7 +685,7 @@ impl Wifi {
             Line::Network(i) => {
                 let nets = self.networks();
                 let Some(n) = nets.get(i) else { return QuickAction::Nothing };
-                if tag_columns(crate::model::WIDTH + 2).contains(&x)
+                if tag_columns(crate::panel::quick::WIDTH + 2).contains(&x)
                     && let Some(share) = self.share_shown(n)
                 {
                     self.pick = Pick::Network(n.ssid.clone());
@@ -730,7 +731,7 @@ impl Wifi {
     /// The tag after a network's marks: `…` during its attempt, `failed` (warn) for `FAILED_SHOWN`
     /// after, `share` on the connected network when the QR program is there, else `saved` (dimmed) or nothing. See docs/decisions.md, "A row under connection reads
     /// `…`".
-    fn tag(&self, n: &Network) -> (&'static str, Style) {
+    pub(super) fn tag(&self, n: &Network) -> (&'static str, Style) {
         if self.attempt.as_ref().is_some_and(|a| a.ssid == n.ssid) {
             (RUNNING_TAG, Style::MUTED)
         } else if self.failed.as_ref().is_some_and(|(s, _)| *s == n.ssid) {
@@ -766,5 +767,3 @@ impl Wifi {
         }
     }
 }
-#[cfg(test)]
-mod tests;

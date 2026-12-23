@@ -10,7 +10,7 @@ use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{NOT_YET, Reply, Request};
 use alpheus_common::wire::battery::{BatteryBody, encode};
 use alpheus_config::config::BarConfig;
-use alpheus_quick::model::battery_body;
+use alpheus_quick::details::battery_body;
 use alpheus_sources_dbus::dbus::ChargeTap;
 use alpheus_sources_dbus::dbus::charge::tap_for;
 use alpheus_status::battery::{Alert, BatteryAlerts, alert_notification, alerts_wanted};

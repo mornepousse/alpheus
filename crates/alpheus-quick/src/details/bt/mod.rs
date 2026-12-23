@@ -6,8 +6,11 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A pairing is answered by alpheus's own
 //!   agent, for that device only")
 
-use crate::model::wifi::VALUE_CELLS;
-use crate::model::{FAILED_TAG, Line, Question, QuickAction, RUNNING_TAG, moved, nav, note_row, run, text_row};
+use crate::details::wifi::VALUE_CELLS;
+use crate::layout::draw::{note_row, text_row};
+use crate::layout::rows::Line;
+use crate::panel::quick::{FAILED_TAG, RUNNING_TAG, moved, nav, run};
+use crate::panel::types::{Question, QuickAction};
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::confirm::{self, Activation};
 use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
@@ -765,6 +768,3 @@ fn device_row(g: &mut Grid, d: &BtEntry, tag: &str, tag_style: Style, selected: 
 }
 
 mod input;
-
-#[cfg(test)]
-mod tests;

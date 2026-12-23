@@ -5,7 +5,10 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("The charge limit goes through UPower, and
 //! alpheus reasserts it at start")
 
-use crate::model::{Line, Live, Quick, QuickAction, text_row};
+use crate::layout::draw::text_row;
+use crate::layout::rows::Line;
+use crate::panel::quick::Quick;
+use crate::panel::types::{Live, QuickAction};
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::{Grid, Style};
 use alpheus_common::wire::battery::{BatteryBody, BatteryInfo};
@@ -15,7 +18,7 @@ use alpheus_vocab::vocab::{BATTERY_FULL, ChargeLimit, PowerState};
 /// The row's state column: the limit's end threshold, the one-shot's `100 %`, or no limit. The
 /// one-shot is checked first: it holds the limit off (`limited` is false) or, in the instant before
 /// UPower answers, still on.
-fn row_text(l: &ChargeLimit) -> String {
+pub(super) fn row_text(l: &ChargeLimit) -> String {
     if l.one_shot {
         "Charging to 100 %".into()
     } else if l.limited {
@@ -43,7 +46,7 @@ pub(crate) fn draw_row(g: &mut Grid, live: &Live, _: &Quick, selected: bool) {
 /// The button's label, or None when there is none: `Keep the limit` during the one-shot; `Charge to
 /// 100 % until unplugged` with `charge_limit = true`, the limit on and the laptop on mains (on battery
 /// a full charge means nothing). Without the key nothing in the detail asks for a change.
-fn button(live: &Live) -> Option<&'static str> {
+pub(super) fn button(live: &Live) -> Option<&'static str> {
     button_of(live.battery, live.charge_limit)
 }
 
@@ -168,6 +171,3 @@ fn pressed(live: &Live) -> QuickAction {
         _ => QuickAction::Nothing,
     }
 }
-
-#[cfg(test)]
-mod tests;

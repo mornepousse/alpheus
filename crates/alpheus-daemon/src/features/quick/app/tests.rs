@@ -9,9 +9,9 @@ use alpheus_common::backends::Volume;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_config::config::{BarConfig, QuickConfig};
-use alpheus_quick::model::taken::bt_scope_for;
-use alpheus_quick::model::wifi::{Attempt, Pick, Wifi};
-use alpheus_quick::model::{Row, shown};
+use alpheus_quick::details::wifi::{Attempt, Pick, Wifi};
+use alpheus_quick::layout::rows::{Row, shown};
+use alpheus_quick::panel::taken::bt_scope_for;
 use alpheus_sources::system::{BtView, Headset, Sink, SoundState, VpnState, WifiState};
 use alpheus_surface::keys::Key;
 
@@ -678,7 +678,9 @@ mod airplane_at_open {
     use alpheus_bar::state::bar::Bar;
     use alpheus_common::radios::rfkill::Airplane;
     use alpheus_config::config::{BarConfig, QuickConfig};
-    use alpheus_quick::model::{Focus, Live, Quick, Row, shown};
+    use alpheus_quick::layout::rows::{Row, shown};
+    use alpheus_quick::panel::quick::Quick;
+    use alpheus_quick::panel::types::{Focus, Live};
 
     /// The bar as it starts, read as the panel reads it.
     struct World {
@@ -691,7 +693,7 @@ mod airplane_at_open {
         }
 
         fn live(&self) -> Live<'_> {
-            alpheus_quick::model::live(&self.bar, alpheus_quick::model::DndRead::default())
+            alpheus_quick::panel::types::live(&self.bar, alpheus_quick::panel::dnd_read::DndRead::default())
         }
     }
 

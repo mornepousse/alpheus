@@ -1,10 +1,20 @@
 //! Tests of the quick panel's Bluetooth model (`bt.rs`): the row, the devices, the actions and their
 //! deadlines, the pairing codes; no D-Bus.
 
-use super::*;
-use crate::model::{WIDTH, argv};
-use alpheus_bar::launch::confirm::{self, CONFIRM, CONFIRM_AFTER};
-use alpheus_sources::system::BtDevice;
+use crate::details::bt::*;
+use crate::layout::rows::Line;
+use crate::panel::quick::{WIDTH, argv};
+use crate::panel::types::{Question, QuickAction};
+use alpheus_bar::input::button::Button;
+use alpheus_bar::launch::confirm;
+use alpheus_bar::launch::confirm::{CONFIRM, CONFIRM_AFTER};
+use alpheus_bar::layout::grid::{Grid, text_width};
+use alpheus_bar::layout::segments::glyphs::{BLUETOOTH, BLUETOOTH_CONNECTED};
+use alpheus_sources::bt_act::{ActCall, ActError, AgentId, AgentReply, AgentRequest};
+use alpheus_sources::system::{BtAdapter, BtDevice, BtEntry, BtKind, BtScope, BtState, BtView};
+use alpheus_surface::keys::Key;
+use alpheus_vocab::vocab::FAILED_SHOWN;
+use std::time::{Duration, Instant};
 
 const ADAPTER: &str = "/org/bluez/hci0";
 

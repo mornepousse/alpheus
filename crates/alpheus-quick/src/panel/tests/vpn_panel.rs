@@ -1,6 +1,18 @@
 //! Tests of the VPN row and detail inside the quick panel: its place under Bluetooth, Space and Enter, the focus, the one timer and the window over its lines.
 
-use super::*;
+use super::quick::*;
+use crate::details::vpn;
+use crate::layout::draw::rows;
+use crate::layout::rows::{Line, Row, lines, shown};
+use crate::panel::quick::*;
+use crate::panel::types::{Focus, QuickAction};
+use alpheus_bar::input::button::Button;
+use alpheus_config::config::QuickConfig;
+use alpheus_sources::system::{ActiveVpn, VpnKind, VpnProfile};
+use alpheus_sources::system::{BtState, VpnScope, VpnState};
+use alpheus_surface::keys::Key;
+use alpheus_vocab::vocab::FAILED_SHOWN;
+use std::time::{Duration, Instant};
 
 pub(super) fn vpn_uuid(n: usize) -> String {
     format!("00000000-0000-4000-8000-{n:012}")

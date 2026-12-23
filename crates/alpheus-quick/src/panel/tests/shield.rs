@@ -1,6 +1,16 @@
 //! Tests of the Shield row and detail inside the quick panel: its place, its switch, Space and Enter, the detail, the tags and their deadlines.
 
-use super::*;
+use super::quick::*;
+use crate::layout::draw::rows;
+use crate::layout::rows::{Line, ROWS, Row, lines, shown};
+use crate::panel::quick::*;
+use crate::panel::types::{Focus, QuickAction, focus_of};
+use alpheus_bar::input::button::Button;
+use alpheus_bar::layout::target::Target;
+use alpheus_config::config::ModuleId;
+use alpheus_surface::keys::Key;
+use alpheus_vocab::vocab::ShieldAsk;
+use std::time::{Duration, Instant};
 
 #[test]
 fn a_click_on_the_shield_module_asks_for_the_shield_focus() {

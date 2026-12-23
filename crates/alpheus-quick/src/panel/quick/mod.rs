@@ -6,12 +6,16 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A slider sends one level per 150 ms window
 //!   and keeps showing it")
 
-use crate::model::battery::BatteryDetail;
-use crate::model::bt::{Bt, BtOrder, Code};
-use crate::model::dnd::DndDetail;
-use crate::model::shield::ShieldPanel;
-use crate::model::vpn::Vpn;
-use crate::model::wifi::Wifi;
+use crate::details::battery::BatteryDetail;
+use crate::details::bt::{Bt, BtOrder, Code};
+use crate::details::dnd::DndDetail;
+use crate::details::shield::ShieldPanel;
+use crate::details::vpn::Vpn;
+use crate::details::wifi::Wifi;
+use crate::layout::draw::{dnd_switch, session_cells};
+use crate::layout::rows::{Line, ROWS, Row, lines, present, shown};
+use crate::panel::more;
+use crate::panel::types::{Backlight, Due, Focus, Live, Question, QuickAction};
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::confirm::{self, Activation};
 use alpheus_bar::launch::session;
@@ -20,33 +24,18 @@ pub use alpheus_bar::launch::{
     session::{LOCK, LOGOUT, POWER, REBOOT, Session},
 };
 use alpheus_bar::layout::grid::text_width;
-use alpheus_bar::layout::target::Target;
-use alpheus_bar::state::bar::Bar;
-use alpheus_bar::state::feed::Feed;
 use alpheus_bar::widgets::level::PERCENT_CELLS;
 use alpheus_bar::widgets::list;
-use alpheus_base::clock::LocalTime;
-use alpheus_common::dnd_choices::DndChoice;
-use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_common::quick_argv;
 use alpheus_common::radios::kbd_backlight::{self, Kbd, KbdReread};
 use alpheus_common::radios::rfkill::Airplane;
 use alpheus_config::config::Toggle;
-use alpheus_config::config::{ModuleId, QuickConfig};
 use alpheus_sources::backlight::Reread;
 use alpheus_sources::bt_act::{ActCall, ActError, AgentId, AgentRequest};
-use alpheus_sources::system::PortalAsk;
-use alpheus_sources::system::{
-    BtState, BtView, Headset, HeadsetMode, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState,
-};
+use alpheus_sources::system::{BtView, Headset, HeadsetMode, Sink, VpnScope, VpnState, WifiScope, WifiState};
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::NightRow;
-use alpheus_vocab::vocab::PowerState;
 use alpheus_vocab::vocab::ShieldAsk;
-pub use draw::rows;
-pub(crate) use draw::{dnd_switch, note_row, session_cells, text_row};
-pub use rows::{Line, Row, lines, shown};
-use rows::{ROWS, present};
 use std::time::{Duration, Instant};
 
 /// Content width in cells; a row is two more (a blank pad cell each side, as the other popups').
@@ -69,26 +58,17 @@ pub const SINK: &str = alpheus_bar::input::actions::SINK;
 use alpheus_vocab::vocab::SOURCE;
 // The row glyphs: Nerd Font Material Design icons; the session row's are
 // session.rs's (shared with the power menu).
-use alpheus_bar::layout::icons::PROFILE;
 pub const KEEP_AWAKE: char = '\u{f0176}';
 pub const NIGHT_LIGHT: char = '\u{f0594}';
 pub const MIXER: char = '\u{f066a}'; // md-tune_vertical
 pub const KBD_BACKLIGHT: char = '\u{f030c}'; // md-keyboard
 pub const AIRPLANE: char = '\u{f001d}'; // md-airplane
 use alpheus_sources::backlight::BRIGHTNESS_MIN;
-#[cfg(test)]
-use alpheus_vocab::vocab::FAILED_SHOWN;
-pub use follow::{BRIGHTNESS_REREAD, COALESCE, SETTLE, TOGGLE_REREAD};
+use follow::{COALESCE, SETTLE, TOGGLE_REREAD};
 /// The tag a list's entry shows while what was asked of it runs.
 pub(crate) const RUNNING_TAG: &str = "…";
 /// The tag a list's entry shows for `FAILED_SHOWN` after what ran on it failed.
 pub(crate) const FAILED_TAG: &str = "failed";
-
-mod types;
-pub use dnd_read::DndRead;
-pub use follow::WifiNews;
-pub use types::{Backlight, Due, Focus, Live, Question, QuickAction, focus_of};
-pub use types::{live, live_with};
 
 /// A slider's move: by a step, or to a level.
 #[derive(Debug, Clone, Copy)]
@@ -388,7 +368,7 @@ impl Quick {
     }
 
     /// The session buttons drawn, left to right.
-    fn buttons(&self, live: &Live) -> Vec<Session> {
+    pub(crate) fn buttons(&self, live: &Live) -> Vec<Session> {
         session::panel_buttons(live.config, live.session_builtins)
     }
 
@@ -497,12 +477,12 @@ impl Quick {
     }
 
     /// How many lines the window shows: the room the popup has under the bar, at least 3.
-    fn visible(&self) -> usize {
+    pub(crate) fn visible(&self) -> usize {
         usize::from(self.room).max(3)
     }
 
     /// The selected line's index among `all` (the lines shown), if any.
-    fn selected_line(&self, all: &[Line]) -> Option<usize> {
+    pub(in crate::panel) fn selected_line(&self, all: &[Line]) -> Option<usize> {
         let nets = if self.wifi.open { self.wifi.networks() } else { Vec::new() };
         let devices = if self.bt.open { self.bt.devices() } else { Vec::new() };
         let profiles = if self.vpn.open { self.vpn.listed() } else { Vec::new() };
@@ -759,22 +739,5 @@ pub fn describe(live: &Live, q: &Quick) -> String {
     format!("rows: {}; sinks: {}", names.join(" "), q.sinks.len())
 }
 
-mod battery;
-pub use battery::battery_body;
-pub mod bt;
-pub mod dnd;
-mod dnd_read;
-mod draw;
-mod follow;
-mod keys;
-mod more;
-mod rows;
-pub mod shield;
-pub mod taken;
-pub mod vpn;
-pub mod wifi;
-/// The front door of the Wi-Fi QR card: what another feature's glue (the Tools menu) names.
-pub use wifi::qr_argv;
-
-#[cfg(test)]
-mod tests;
+pub mod follow;
+pub(crate) mod keys;
