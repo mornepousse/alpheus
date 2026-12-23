@@ -1832,7 +1832,7 @@ Home tab as a dashboard when its body is at least 64 by 20; below those sizes it
 bar and rows. The sizes were set after measuring a real 87 by 26 window, and the existing 80 by 24 tests
 cover the classic layout.
 
-Date: 2026-11-15 · Source: tests `the_rail_needs_84_columns_and_26_rows`, `an_87_by_26_window_shows_the_rail` and `resizing_across_the_threshold_keeps_hits_honest` (`ui/tests/rail.rs`), `the_dashboard_needs_a_64x20_body` and `a_90_by_26_window_shows_the_whole_dashboard` (`ui/home`)
+Date: 2026-11-15 · Source: tests `the_rail_needs_84_columns_and_26_rows`, `an_87_by_26_window_shows_the_rail` and `resizing_across_the_threshold_keeps_hits_honest` (`ui/tests/rail.rs`), `the_dashboard_needs_a_64x20_body` and `a_90_by_26_window_shows_the_whole_dashboard` (`views/tests/home.rs`)
 
 ### Screenshots are encoded by the `png` crate, on a short-lived thread, and nothing of a capture is kept
 
@@ -2975,7 +2975,7 @@ Date: 2026-12-19 · Source: tests `each_dim_row_says_why` (`tools/catalog/tests/
 
 A row that cannot act now (its module is not in `modules`, no `[shield]`) stays on its page, dim, tagged `inactive`, with the reason and what to add on the hint line: never hidden, so a person can find out why. The command palette lists every setting by its label and lands on its row (the Appearance keys on that tab).
 
-Date: 2026-12-18 · Source: tests `a_long_value_leaves_its_tag_whole` (`ui/settings/tests.rs`), `a_setting_chosen_in_the_palette_lands_on_its_row_on_its_page` (`app/settings/land/tests.rs`)
+Date: 2026-12-18 · Source: tests `a_long_value_leaves_its_tag_whole` (`views/tests/settings.rs`), `a_setting_chosen_in_the_palette_lands_on_its_row_on_its_page` (`app/settings/land/tests.rs`)
 
 ### One password buffer
 

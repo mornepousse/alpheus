@@ -145,7 +145,7 @@ every theme resolve, so the daemon, the control center, the cards and the lock s
 - `alpheus-daemon/src/features/settings/`, the glue: `mod.rs` (the held values and where each came
   from), `apply/` (one function per page that carries a change to the feature owning it),
   `app/mod.rs` (the verbs).
-- `alpheus-center/src/app/settings/` and `ui/settings/mod.rs`: the pages' rows from the table, the
+- `alpheus-center/src/app/settings/` and `views/settings/mod.rs`: the pages' rows from the table, the
   widgets, the boxes and questions; the center holds no validator of its own, it asks the daemon.
 - The verbs (`alpheus-launch` is not involved; the control center speaks to the daemon's socket):
   `settings`, `settings check|set <key> <len>`, `settings reset <key>`, `settings reset-page <page>`, `settings check-reset <key>`, `settings check-reset-page <page>` (a dry run: would it restart?),

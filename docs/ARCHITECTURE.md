@@ -126,7 +126,7 @@ layers below it.** The table is the judge's (`CRATES` in `crates/alpheus-arch/te
 | L4 models | `alpheus-bar` | what the bar paints (state and messages, the modules' table, layout, segments, actions, tooltips, placement, the pointer's geometry, the painter, the background, the list rows) and the launch of a command (`run`) | L0 to L3; no bus crate |
 | L4 models | `alpheus-launcher-kit` | the sources the launcher lists, each self-contained: calculator, desktop entries and their scan, configured sources, recent files' readers, symbol tables, usage history, clipboard history and offer rules, process table | L0 and L1 today; not `alpheus-bar` |
 | L4 models | `alpheus-card` | the card the prompts draw: rows, field, `Secret`, the layer-shell loop, `harden` | common, paint; no crypto, no D-Bus |
-| L4 models | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`), a ratatui library | common; no Wayland |
+| L4 models | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`, `views/`), a ratatui library | common; no Wayland |
 | L5 leaves | `alpheus-displays` | the outputs' model and the decisions of the displays control | L0 to L4, no other leaf (so for every leaf) |
 | L5 leaves | `alpheus-popups` | a family: the calendar's month, the resources rows, the power menu | as above |
 | L5 leaves | `alpheus-status` | a family: the battery's alert, the media players and their popup, the privacy indicators, the on-screen display's pill | as above |
