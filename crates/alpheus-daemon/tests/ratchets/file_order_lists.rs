@@ -15,7 +15,6 @@ pub const OUT_OF_ORDER: &[(&str, usize)] = &[
     ("crates/alpheus-center/src/ui/displays/mod.rs", 1),
     ("crates/alpheus-center/src/ui/home/mod.rs", 7),
     ("crates/alpheus-center/src/ui/journal/mod.rs", 1),
-    ("crates/alpheus-center/src/ui/mod.rs", 1),
     ("crates/alpheus-common/src/backends/network/mod.rs", 1),
     ("crates/alpheus-common/src/compositor.rs", 1),
     ("crates/alpheus-common/src/config/terminals.rs", 2),
