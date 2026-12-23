@@ -724,7 +724,7 @@ The order is state, then grid, then painter, and only the last one knows pixels.
    [segment](GLOSSARY.md#segment), and the layout writes a `Grid` of cells, click zones and
    [blocks](GLOSSARY.md#block). The grid is the tested object. A grid equal to the last one drawn
    on that output stops here.
-4. **Painter.** `paint_bar` (`crates/alpheus-bar/src/paint/mod.rs`) copies the grid into a
+4. **Painter.** `paint_bar` (`crates/alpheus-bar/src/paint/painter.rs`) copies the grid into a
    shared-memory buffer with cosmic-text, from the theme's roles; `draw` then commits it.
 
 [`tour.md`](tour.md) walks these steps for one battery change.

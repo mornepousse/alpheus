@@ -198,7 +198,7 @@ Back in `App::draw`:
    one drawn (a state change that draws the same cells, such as a peripheral's reading the bar does
    not show), it stops. Here the text changed from `54%` to `53%`, so it goes on.
 2. `pick_buffer` finds a free buffer of the surface's shared-memory pool (or makes one).
-3. `Fonts::paint_bar` (`crates/alpheus-bar/src/paint/mod.rs`) draws the grid into it: the per-style background pass, then
+3. `Fonts::paint_bar` (`crates/alpheus-bar/src/paint/painter.rs`) draws the grid into it: the per-style background pass, then
    each cell's glyph with cosmic-text. The painter reads the theme's 16 roles and nothing else.
 4. `opaque_rects` (`crates/alpheus-bar/src/paint/background.rs`) and `send_opaque` (`wayland/mod.rs`) tell
    the compositor which part is opaque.
@@ -224,7 +224,7 @@ woke, and `0` is the number of wake-ups until the next event.
 | state | `startup/feed.rs`: `on_message`, `dispatch_msg`; `crates/alpheus-bar/src/state/bar.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
 | redraw | `startup/feed.rs`: `after_dispatch`; `wayland/mod.rs`: `redraw_all`; `wayland/surfaces.rs`: `draw` | once per loop pass |
 | segment, grid | `crates/alpheus-bar/src/state/modules/table.rs` row; `crates/alpheus-bar/src/layout/battery.rs`: `chip`; `crates/alpheus-bar/src/layout/bar.rs`: `Bar::grid` | cells and zones |
-| paint, commit | `crates/alpheus-bar/src/paint/mod.rs`: `Fonts::paint_bar`; `wayland/surfaces.rs`: `draw` | pixels, `attach_to`, `commit` |
+| paint, commit | `crates/alpheus-bar/src/paint/painter.rs`: `Fonts::paint_bar`; `wayland/surfaces.rs`: `draw` | pixels, `attach_to`, `commit` |
 
 ## Where this is tested
 
