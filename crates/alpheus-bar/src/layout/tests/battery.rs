@@ -1,8 +1,8 @@
 //! Tests of the battery's chip and tooltip (`chip/mod.rs`): icons, tints, what each setting shows.
 
 use super::super::battery::*;
-use crate::layout::Segment;
-use crate::layout::lay_out;
+use crate::layout::bar::lay_out;
+use crate::layout::segment::Segment;
 use crate::state::bar::Bar;
 use crate::state::msg::Feed;
 use alpheus_common::theme::settings::ModuleColors;

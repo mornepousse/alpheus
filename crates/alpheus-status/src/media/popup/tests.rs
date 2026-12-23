@@ -3,7 +3,7 @@
 
 use super::*;
 use alpheus_bar::layout::grid::text_width;
-use alpheus_bar::layout::segments::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
+use alpheus_bar::layout::segments::glyphs::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
 use alpheus_sources::players::PositionSync;
 use alpheus_sources::value::Value;
 

@@ -1,0 +1,133 @@
+//! The resources' segment: its items, their order and hues, the byte rate.
+
+use super::super::segments::resources::*;
+use super::segments::{ICONS, draw, resources, resources_with};
+use alpheus_common::theme::settings::ModuleColors;
+use alpheus_config::config::ResourceItem;
+use alpheus_sources::system::{NetRate, Resources, Sample};
+
+#[test]
+fn resources_cpu_memory_temperature() {
+    let s = Sample { cpu: Some(12), memory: Some(61), temperature: Some(45), ..Sample::default() };
+    assert_eq!(
+        draw(&resources(&resources_with(s)).unwrap()),
+        ("\u{f061a} 12%   \u{f035b} 6.1G   \u{f050f} 45\u{b0}".into(), "......................".into())
+    );
+    let first = Sample { cpu: None, memory: None, temperature: Some(91), ..Sample::default() };
+    let (t, st) = draw(&resources(&resources_with(first)).unwrap());
+    assert!(t.starts_with("\u{f061a} \u{2026}%"), "first reading: no CPU yet, no padding: {t}");
+    assert!(st.ends_with("eeeeeeee"), "hot: error tint ({st})");
+    assert!(resources(&Resources::default()).is_none(), "nothing read yet");
+    let small = Sample { cpu: Some(9), memory: Some(5), temperature: None, ..Sample::default() };
+    assert_eq!(draw(&resources(&resources_with(small)).unwrap()).0, "\u{f061a} 9%   \u{f035b} 0.5G");
+}
+
+fn items(r: &Resources, show: &[ResourceItem], mc: ModuleColors) -> Option<(String, String)> {
+    super::super::segments::resources::resources(r, show, mc).map(|s| draw(&s))
+}
+
+#[test]
+fn rate_units() {
+    for (b, want) in [
+        (0, "0B"),
+        (512, "512B"),
+        (999, "999B"),
+        (1000, "1.0K"),
+        (1229, "1.2K"),
+        (10_240, "10K"),
+        (81_920, "80K"),
+        (1_022_976, "999K"),
+        (1_023_488, "1.0M"),
+        (1_258_291, "1.2M"),
+        (5_368_709_120, "5.0G"),
+        (2_000_000_000_000, "1863G"),
+        (u64::MAX, "9999G"),
+    ] {
+        assert_eq!(rate(b), want, "{b}");
+    }
+}
+
+#[test]
+fn resources_extra_items_in_the_order_written() {
+    use ResourceItem::*;
+    let s = Sample {
+        cpu: Some(12),
+        memory: Some(61),
+        temperature: Some(45),
+        net: Some(NetRate { down: 1_258_291, up: 81_920 }),
+        disks: [Some(62), None, None, None],
+        gpu: Some(54),
+        ..Sample::default()
+    };
+    let (t, _) = items(&resources_with(s), &[Gpu, Net, Disk, Cpu], ModuleColors::None).unwrap();
+    assert_eq!(t, "\u{f08ae} 54\u{b0}   \u{f01da} 1.2M \u{f0552} 80K   \u{f02ca} 62%   \u{f061a} 12%");
+}
+
+#[test]
+fn the_bar_shows_the_fullest_disk() {
+    let s = Sample { disks: [Some(40), Some(87), None, None], ..Sample::default() };
+    let (t, _) = items(&resources_with(s), &[ResourceItem::Disk], ModuleColors::None).unwrap();
+    assert_eq!(t, "\u{f02ca} 87%");
+    let s = Sample { cpu: Some(12), disks: [None; alpheus_config::config::DISKS], ..Sample::default() };
+    let (t, _) = items(&resources_with(s), &[ResourceItem::Cpu, ResourceItem::Disk], ModuleColors::None).unwrap();
+    assert_eq!(t, "\u{f061a} 12%", "no reading, no disk figure");
+}
+
+#[test]
+fn a_missing_source_hides_its_item() {
+    use ResourceItem::*;
+    let s = Sample { cpu: Some(12), ..Sample::default() };
+    let (t, _) = items(&resources_with(s), &[Cpu, Net, Disk], ModuleColors::None).unwrap();
+    assert_eq!(t, "\u{f061a} 12%");
+    assert!(items(&resources_with(s), &[Net], ModuleColors::None).is_none());
+}
+
+#[test]
+fn the_gpu_errs_from_85() {
+    let at = |t| {
+        let s = Sample { gpu: Some(t), ..Sample::default() };
+        items(&resources_with(s), &[ResourceItem::Gpu], ModuleColors::None).unwrap().1
+    };
+    assert_eq!(at(84), ".".repeat(5));
+    assert_eq!(at(85), "e".repeat(5));
+}
+
+#[test]
+fn the_bar_shows_gpu_usage_then_both() {
+    use alpheus_sources::system::GpuBusy;
+    let busy = Some(GpuBusy { percent: 23, idle_based: false });
+    let s = Sample { gpu_busy: busy, ..Sample::default() };
+    let (t, _) = items(&resources_with(s), &[ResourceItem::Gpu], ModuleColors::None).unwrap();
+    assert_eq!(t, "\u{f08ae} 23%");
+    let s = Sample { gpu_busy: busy, gpu: Some(90), ..Sample::default() };
+    let (t, st) = items(&resources_with(s), &[ResourceItem::Gpu], ModuleColors::None).unwrap();
+    assert_eq!(t, "\u{f08ae} 23% 90\u{b0}");
+    assert_eq!(st, ".".repeat(5) + &"e".repeat(4), "the degrees alone in the error colour");
+    let s = Sample { gpu_busy: busy, gpu: Some(54), ..Sample::default() };
+    let (_, st) = items(&resources_with(s), &[ResourceItem::Gpu], ModuleColors::Full).unwrap();
+    assert_eq!(st, "p".repeat(9));
+}
+
+#[test]
+fn extra_items_take_their_hues() {
+    use ResourceItem::*;
+    let s = Sample {
+        net: Some(NetRate { down: 1_258_291, up: 81_920 }),
+        disks: [Some(62), None, None, None],
+        gpu: Some(54),
+        ..Sample::default()
+    };
+    let r = resources_with(s);
+    let (_, st) = items(&r, &[Net, Disk, Gpu], ModuleColors::Full).unwrap();
+    assert_eq!(st, "c".repeat(12) + &"B".repeat(8) + &"p".repeat(8));
+    let (_, st) = items(&r, &[Net, Disk, Gpu], ModuleColors::None).unwrap();
+    assert_eq!(st, ".".repeat(28));
+}
+
+#[test]
+fn net_icons_are_tinted_under_icons_and_the_figures_plain() {
+    let s = Sample { net: Some(NetRate { down: 1_258_291, up: 81_920 }), ..Sample::default() };
+    let (t, st) = items(&resources_with(s), &[ResourceItem::Net], ICONS).unwrap();
+    assert_eq!(t, "\u{f01da} 1.2M \u{f0552} 80K");
+    assert_eq!(st, "c......c....");
+}

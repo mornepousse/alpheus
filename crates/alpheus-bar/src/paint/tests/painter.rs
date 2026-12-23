@@ -554,10 +554,10 @@ fn the_glyphs_the_modules_draw_are_in_the_font() {
         (
             "resource",
             &[
-                crate::layout::segments::DOWNLOAD,
-                crate::layout::segments::UPLOAD,
-                crate::layout::segments::HARDDISK,
-                crate::layout::segments::GPU,
+                crate::layout::segments::glyphs::DOWNLOAD,
+                crate::layout::segments::glyphs::UPLOAD,
+                crate::layout::segments::glyphs::HARDDISK,
+                crate::layout::segments::glyphs::GPU,
             ],
         ),
         ("timer", &[TIMER, WORK, BREAK, STOPWATCH, DONE, PLUS, STOP]),

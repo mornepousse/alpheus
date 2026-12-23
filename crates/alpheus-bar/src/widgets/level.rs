@@ -2,7 +2,7 @@
 //! bar, the percentage.
 
 use crate::layout::grid::{Grid, Style, Tint};
-use crate::layout::segments::{VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
+use crate::layout::segments::glyphs::{VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
 use alpheus_common::backends::Volume;
 
 /// Cells the percentage takes: "100%", " 64%", "255%".

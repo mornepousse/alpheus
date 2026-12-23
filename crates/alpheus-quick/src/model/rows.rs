@@ -12,7 +12,7 @@ use super::{KEEP_AWAKE, Live, MIXER, Quick};
 use crate::model::bt::Bt;
 use alpheus_bar::launch::session;
 use alpheus_bar::layout::grid::{Grid, Style};
-use alpheus_bar::layout::segments::BELL;
+use alpheus_bar::layout::segments::glyphs::BELL;
 use alpheus_config::config::{QuickConfig, Toggle};
 
 /// One row of the panel. The declaration order is the panel's top-to-bottom order, and `ROWS` is

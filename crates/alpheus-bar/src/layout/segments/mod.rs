@@ -20,67 +20,34 @@
 //! See: docs/features/bar.md (what each module draws), docs/features/themes.md (the hues and what
 //! `module_colors` does), docs/decisions.md ("A source that is down is not a state").
 
+pub mod glyphs;
+pub mod resources;
+pub mod tray;
+pub mod workspaces;
+
 use crate::layout::battery;
 use crate::layout::grid::{Hue, Style, Target, truncate};
-use crate::layout::icons::POWER;
-use crate::layout::{Piece, Segment, piece};
+use crate::layout::icons::{self, POWER};
+use crate::layout::segment::{Piece, Segment, piece};
+use crate::layout::segments::glyphs::{
+    BELL, BELL_OFF, BLUETOOTH, BLUETOOTH_CONNECTED, ETHERNET, FAILED, KEYBOARD, LAUNCHER, NETWORK_DOWN, NETWORK_OTHER, OFFLINE, PAUSE,
+    PLAY, SHIELD, VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF, VPN, WIFI,
+};
+use crate::state::bar::{Bar, Failed};
 use crate::state::capture_view::CaptureView;
-use crate::state::{bar::Failed, msg::Feed};
+use crate::state::msg::Feed;
+use alpheus_base::clock;
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_compositor::compositor::CompositorState;
-use alpheus_config::config::{BarConfig, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
-use alpheus_sources::system::{BtState, Link, NetState, Reach, Resources, SoundState};
-use alpheus_sources::tray::Status;
-use alpheus_sources::tray::{Icon, TrayIcon};
+use alpheus_config::config::{BarConfig, KeyboardConfig, ModuleId};
+use alpheus_sources::system::{BtState, Link, NetState, Reach, SoundState};
 use alpheus_vocab::vocab::{CAMERA, ChipLook, MIC, MediaView, NotifyView, SCREEN, TimerChip};
 
-// Material Design glyphs of the Nerd Font, checked by name in the post table
-// of JetBrainsMonoNerdFontMono-Regular.ttf (3.4.0).
-pub const VOLUME_HIGH: char = '\u{f057e}'; // md-volume_high
-pub const VOLUME_MEDIUM: char = '\u{f0580}'; // md-volume_medium
-pub const VOLUME_LOW: char = '\u{f057f}'; // md-volume_low
-pub const VOLUME_OFF: char = '\u{f0581}'; // md-volume_off (crossed out)
-pub const WIFI: char = '\u{f05a9}'; // md-wifi
-pub const ETHERNET: char = '\u{f0200}'; // md-ethernet
-/// Down: a neutral link icon, never Wi-Fi-specific (a wired machine has no
-/// radio to show while the source hasn't said which link it has).
-pub const NETWORK_DOWN: char = '\u{f0317}'; // md-lan
-pub const VPN: char = '\u{f0582}'; // md-vpn
-pub const NETWORK_OTHER: char = '\u{f059f}'; // md-web
-pub const OFFLINE: char = '\u{f0c9b}'; // md-network_off
-pub const BLUETOOTH: char = '\u{f00af}'; // md-bluetooth
-pub const BLUETOOTH_CONNECTED: char = '\u{f00b1}'; // md-bluetooth_connect
-/// The launcher's button, left of the workspaces.
-pub const LAUNCHER: char = '\u{f0349}'; // md-magnify
-/// The media module: the bar's mark, the popup's buttons.
-pub const PLAY: char = '\u{f040a}'; // md-play
-pub const PAUSE: char = '\u{f03e4}'; // md-pause
-pub const SKIP_PREVIOUS: char = '\u{f04ae}'; // md-skip_previous
-pub const SKIP_NEXT: char = '\u{f04ad}'; // md-skip_next
-/// The Shield module's glyph: on while the mode is on, nothing drawn off.
-pub const SHIELD: char = '\u{f0498}'; // md-shield
-/// The notifications bell, checked in the 3.4.0 post table.
-pub const BELL: char = '\u{f009a}'; // md-bell
-pub const BELL_OFF: char = '\u{f009b}'; // md-bell_off (crossed)
-/// The keyboard module, and a keyboard among the peripherals.
-pub const KEYBOARD: char = '\u{f030c}'; // md-keyboard
-/// The failed-units count.
-pub const FAILED: char = '\u{f0026}'; // md-alert
 /// The most unread notifications the bell counts; beyond, "99+".
 pub const UNREAD_MAX: u16 = 99;
 
 /// Longest Bluetooth device name, in cells (then "…").
 pub const DEVICE_MAX: u16 = 16;
-
-pub const MEMORY: char = '\u{f035b}'; // md-memory
-pub const CPU: char = '\u{f061a}'; // md-chip
-pub const THERMOMETER: char = '\u{f050f}'; // md-thermometer
-pub const DOWNLOAD: char = '\u{f01da}'; // md-download
-pub const UPLOAD: char = '\u{f0552}'; // md-upload
-pub const HARDDISK: char = '\u{f02ca}'; // md-harddisk
-pub const GPU: char = '\u{f08ae}'; // md-expansion-card
-/// From this temperature (°C), the error tint (waybar's critical threshold).
-pub const HOT: i16 = 85;
 
 /// A module's icon: its fixed hue when `module_colors` is `icons` or `full`,
 /// `base` otherwise. Only for a module in its normal state: warn, error and the dimmed states
@@ -287,97 +254,37 @@ pub(crate) fn bluetooth(feed: &Feed<BtState>, mc: ModuleColors) -> Option<Segmen
     Some(module_segment(ModuleId::Bluetooth, pieces))
 }
 
-/// A byte rate, at most five cells: `0B`..`999B`, then `K`, `M`, `G` (1024 steps, one decimal under
-/// 10, none above), the number capped at 9999 (`9999G`).
-pub fn rate(bytes_per_s: u64) -> String {
-    if bytes_per_s < 1000 {
-        return format!("{bytes_per_s}B");
-    }
-    let mut v = bytes_per_s as f64 / 1024.0;
-    for unit in ['K', 'M', 'G'] {
-        if unit == 'G' {
-            v = v.min(9999.0);
-        }
-        if unit == 'G' || v.round() < 1000.0 {
-            return if (v * 10.0).round() < 100.0 { format!("{v:.1}{unit}") } else { format!("{v:.0}{unit}") };
-        }
-        v /= 1024.0;
-    }
-    unreachable!()
+/// `None` with no active window: no empty segment (no separator pair around nothing),
+/// rather than an empty text piece.
+pub(crate) fn window(state: &Feed<CompositorState>, mc: ModuleColors) -> Option<Segment> {
+    let pieces = match state {
+        Feed::Waiting => vec![piece("…", Style::NORMAL)],
+        Feed::Down => vec![piece("–", Style::NORMAL)],
+        Feed::Ready(CompositorState { window: Some(w), .. }) => vec![
+            piece(icons::glyph(&w.class).to_string(), icon_style(mc, Hue::Purple, Style::NORMAL)),
+            piece(format!(" {}", w.title), text_style(mc, Hue::Purple, Style::NORMAL)),
+        ],
+        Feed::Ready(_) => return None,
+    };
+    Some(Segment { module: ModuleId::Window, pieces, elastic: true, target: None, withhold_hue: false })
 }
 
-fn figure(pieces: &mut Vec<Piece>, gap: &str, icon: char, hue: Hue, text: String, mc: ModuleColors) {
-    pieces.push(piece(format!("{gap}{icon}"), icon_style(mc, hue, Style::NORMAL)));
-    pieces.push(piece(format!(" {text}"), text_style(mc, hue, Style::NORMAL)));
-}
-
-/// A temperature: its hue, the error tint as a whole from `HOT`.
-fn temperature_figure(pieces: &mut Vec<Piece>, gap: &str, icon: char, t: i16, hue: Hue, mc: ModuleColors) {
-    if t >= HOT {
-        pieces.push(piece(format!("{gap}{icon} {t}°"), Style::ERROR));
-    } else {
-        figure(pieces, gap, icon, hue, format!("{t}°"), mc);
-    }
-}
-
-/// The resources: an icon and a figure each, in the order `show` lists them, nothing padded. An item
-/// whose source has no figure is skipped (the CPU alone shows `…%` before its first reading); None
-/// when no item is left.
-pub(crate) fn resources(r: &Resources, show: &[ResourceItem], mc: ModuleColors) -> Option<Segment> {
-    let s = r.last()?;
-    let mut pieces: Vec<Piece> = Vec::new();
-    for &item in show {
-        // The first piece has no leading gap; the others are three cells apart.
-        let gap = if pieces.is_empty() { "" } else { "   " };
-        match item {
-            ResourceItem::Cpu => {
-                let text = s.cpu.map_or_else(|| "…%".to_string(), |p| format!("{p}%"));
-                // The CPU's icon owns its trailing space (the bar has always drawn it so).
-                pieces.push(piece(format!("{gap}{CPU} "), icon_style(mc, Hue::Orange, Style::NORMAL)));
-                pieces.push(piece(text, text_style(mc, Hue::Orange, Style::NORMAL)));
+/// The clock is a click zone only when a left click opens the calendar (`[clock] calendar`).
+pub fn bar_clock(bar: &Bar) -> Segment {
+    let pieces = match &bar.clock {
+        None => vec![piece("…", Style::MUTED)],
+        Some(h) => {
+            let c = &bar.config.clock;
+            let mut v = Vec::new();
+            if !c.date.is_empty() {
+                v.push(piece(format!("{} ", clock::format(&c.date, h)), Style::MUTED));
             }
-            // Tenths of GiB, one decimal (the decimal part is always ".D").
-            ResourceItem::Memory => {
-                if let Some(m) = s.memory {
-                    figure(&mut pieces, gap, MEMORY, Hue::Yellow, format!("{}.{}G", m / 10, m % 10), mc);
-                }
-            }
-            ResourceItem::Temperature => {
-                if let Some(t) = s.temperature {
-                    temperature_figure(&mut pieces, gap, THERMOMETER, t, Hue::Red, mc);
-                }
-            }
-            ResourceItem::Net => {
-                if let Some(n) = s.net {
-                    figure(&mut pieces, gap, DOWNLOAD, Hue::Cyan, format!("{} ", rate(n.down)), mc);
-                    figure(&mut pieces, "", UPLOAD, Hue::Cyan, rate(n.up), mc);
-                }
-            }
-            // The fullest of the listed paths: see docs/decisions.md, "The bar shows the fullest
-            // disk, the popup one block per path".
-            ResourceItem::Disk => {
-                if let Some(d) = s.disks.iter().flatten().max() {
-                    figure(&mut pieces, gap, HARDDISK, Hue::Blue, format!("{d}%"), mc);
-                }
-            }
-            // Usage when read, the degrees when read, both one after the other (`gpu_metric`).
-            ResourceItem::Gpu => match (s.gpu_busy, s.gpu) {
-                (Some(b), t) => {
-                    figure(&mut pieces, gap, GPU, Hue::Purple, format!("{}%", b.percent), mc);
-                    if let Some(t) = t {
-                        let style = if t >= HOT { Style::ERROR } else { text_style(mc, Hue::Purple, Style::NORMAL) };
-                        pieces.push(piece(format!(" {t}°"), style));
-                    }
-                }
-                (None, Some(t)) => temperature_figure(&mut pieces, gap, GPU, t, Hue::Purple, mc),
-                (None, None) => {}
-            },
+            v.push(piece(clock::format(&c.format, h), Style::BOLD_ACCENT));
+            v
         }
-    }
-    if pieces.is_empty() {
-        return None;
-    }
-    Some(module_segment(ModuleId::Resources, pieces))
+    };
+    let target = bar.config.clock.calendar.then_some(Target::Module(ModuleId::Clock));
+    Segment { module: ModuleId::Clock, pieces, elastic: false, target, withhold_hue: false }
 }
 
 /// The media module: `▶ Title` while playing, in the purple as `module_colors`
@@ -420,41 +327,6 @@ pub(crate) fn notifications(view: Option<&NotifyView>) -> Option<Segment> {
         vec![piece(glyph.to_string(), Style::NORMAL), piece(count, Style::ACCENT)]
     };
     Some(module_segment(ModuleId::Notifications, pieces))
-}
-
-/// One tray icon: a glyph NORMAL, a letter BOLD_ACCENT (the
-/// clock's style: "bold accent colour, no background"); NeedsAttention ERROR
-/// whatever it is; Passive MUTED (`dim`), as Active (`show`) or not drawn
-/// (`hide`). Its own zone: the gestures go to that item.
-fn tray_piece(i: &TrayIcon, passive: Passive) -> Option<Piece> {
-    let (text, style) = match &i.icon {
-        Icon::Glyph(g) => (g.clone(), Style::NORMAL),
-        Icon::Letter(c) => (c.to_string(), Style::BOLD_ACCENT),
-    };
-    let style = match (i.status, passive) {
-        (Status::NeedsAttention, _) => Style::ERROR,
-        (Status::Passive, Passive::Hide) => return None,
-        (Status::Passive, Passive::Dim) => Style::MUTED,
-        _ => style,
-    };
-    Some(Piece { text, style, target: Some(Target::TrayItem(i.key.clone())) })
-}
-
-/// None when nothing is drawn (no icon, or all passive and hidden). One
-/// piece per icon, separated by one blank cell, each its own
-/// zone (Target::TrayItem); no zone over the whole segment.
-pub(crate) fn tray(icons: &[TrayIcon], config: &TrayConfig) -> Option<Segment> {
-    let mut pieces = Vec::new();
-    for p in icons.iter().filter_map(|i| tray_piece(i, config.passive)) {
-        if !pieces.is_empty() {
-            pieces.push(piece(" ", Style::NORMAL));
-        }
-        pieces.push(p);
-    }
-    if pieces.is_empty() {
-        return None;
-    }
-    Some(Segment { module: ModuleId::Tray, pieces, elastic: false, target: None, withhold_hue: false })
 }
 
 /// A layout's short name: the two or three ASCII letters in its parentheses (`English (US)` →

@@ -7,7 +7,11 @@
 
 use alpheus_bar::input::button::{Button, PopupPointer};
 use alpheus_bar::layout::grid::{Grid, Hue, Style, Tint, char_width, text_width};
-use alpheus_bar::layout::segments::{CPU, DOWNLOAD, GPU, HARDDISK, HOT, MEMORY, THERMOMETER, UPLOAD, icon_style, rate};
+use alpheus_bar::layout::segments::{
+    glyphs::{CPU, DOWNLOAD, GPU, HARDDISK, MEMORY, THERMOMETER, UPLOAD},
+    icon_style,
+    resources::{HOT, rate},
+};
 use alpheus_bar::widgets::list::{self, Boxed, Graph, Row, Series};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::config::DISKS;

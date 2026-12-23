@@ -5,8 +5,8 @@
 
 use crate::input::tooltips::{JOIN, unavailable};
 use crate::layout::grid::{Hue, Style};
-use crate::layout::segments::{KEYBOARD, down, icon_style, module_segment, text_style};
-use crate::layout::{Segment, piece};
+use crate::layout::segment::{Segment, piece};
+use crate::layout::segments::{down, glyphs::KEYBOARD, icon_style, module_segment, text_style};
 use crate::state::{bar::Bar, msg::Feed};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::config::{BatteryConfig, BatteryVisibility, ModuleId};

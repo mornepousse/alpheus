@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-bar/src/layout/tests/layout.rs
+source: crates/alpheus-bar/src/layout/tests/bar.rs
 expression: snapshot(&g)
 ---
  󰍉  ·   2·  4!····+  5   ·  󰈹 Web page — Mozilla Firefox                   ·  Sun 4 Oct 14:05  ·  ⏻ 

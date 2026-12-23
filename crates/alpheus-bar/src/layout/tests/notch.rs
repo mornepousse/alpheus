@@ -1,12 +1,16 @@
 //! `notch`: the clock leaves the order for a tab centred on the bar, or the bar falls back to
 //! `float-islands`' layout.
 
-use super::super::*;
+use super::super::bar::*;
+use crate::layout::grid::{Grid, Group, GroupKind, Style, Target};
+use crate::layout::segment::{Segment, piece};
+use crate::layout::segments::bar_clock;
+use crate::state::bar::Bar;
 use crate::state::msg::Msg;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::BarStyle;
 use alpheus_compositor::compositor::example;
-use alpheus_config::config::BarConfig;
+use alpheus_config::config::{BarConfig, ModuleId};
 
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
 

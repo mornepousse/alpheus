@@ -14,9 +14,9 @@
 
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
 use alpheus_bar::layout::icons::PROFILE;
-use alpheus_bar::layout::segments::{BELL, BELL_OFF, BLUETOOTH, KEYBOARD, PLAY};
+use alpheus_bar::layout::segments::glyphs::{BELL, BELL_OFF, BLUETOOTH, KEYBOARD, PLAY};
 #[cfg(test)]
-use alpheus_bar::layout::segments::{VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
+use alpheus_bar::layout::segments::glyphs::{VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
 use alpheus_bar::widgets::list::{self, Boxed};
 use alpheus_base::width::truncate_title;
 use alpheus_common::backends::Volume;

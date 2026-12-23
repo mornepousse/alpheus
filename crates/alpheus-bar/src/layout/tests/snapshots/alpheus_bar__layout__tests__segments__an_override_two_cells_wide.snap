@@ -1,6 +1,0 @@
----
-source: crates/alpheus-bar/src/layout/tests/segments.rs
-expression: snapshot(&g)
----
- 日 K 
-....G.

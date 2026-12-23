@@ -367,7 +367,7 @@ fn the_detail_lines_are_the_header_the_profiles_and_more() {
     assert!(!crate::model::more::vpn(&hidden).shown());
     // The rows as drawn: ● on the activated one, the glyph by kind.
     assert_eq!(row(&v, VpnProfile(0), false).text().trim_end(), format!(" ● {WIREGUARD} WG-Test"));
-    assert_eq!(row(&v, VpnProfile(1), false).text().trim_end(), format!("   {} VPN-Test-1", alpheus_bar::layout::segments::VPN));
+    assert_eq!(row(&v, VpnProfile(1), false).text().trim_end(), format!("   {} VPN-Test-1", alpheus_bar::layout::segments::glyphs::VPN));
     assert_eq!(row(&v, VpnHeader, false).text().trim_end(), " ‹ VPN");
     assert_eq!(row(&v, VpnMore, false).text().trim_end(), "   More…");
     assert!(row(&v, VpnProfile(1), true).styles().chars().all(|c| c == 'S'), "selected: the band across the row");
@@ -422,7 +422,10 @@ fn the_tag_after_a_name_follows_the_attempt_the_state_and_the_failure() {
     }
     // Activated: ●, no tag.
     let v = opened(three(&[(1, ACTIVATED)]));
-    assert_eq!(row(&v, Line::VpnProfile(0), false).text().trim_end(), format!(" ● {} VPN-Test-1", alpheus_bar::layout::segments::VPN));
+    assert_eq!(
+        row(&v, Line::VpnProfile(0), false).text().trim_end(),
+        format!(" ● {} VPN-Test-1", alpheus_bar::layout::segments::glyphs::VPN)
+    );
     // `failed` in warn for FAILED_SHOWN, then nothing.
     let mut v = opened(three(&[]));
     v.enter(&uuid(1), t);

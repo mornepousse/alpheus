@@ -536,7 +536,7 @@ impl Vpn {
 fn profile_row(g: &mut Grid, p: &Listed, tag: &str, tag_style: Style, selected: bool) {
     let end = g.width();
     let room = [RUNNING_TAG, FAILED_TAG].into_iter().map(text_width).max().unwrap_or(0);
-    let glyph = if p.kind == VpnKind::WireGuard { WIREGUARD } else { alpheus_bar::layout::segments::VPN };
+    let glyph = if p.kind == VpnKind::WireGuard { WIREGUARD } else { alpheus_bar::layout::segments::glyphs::VPN };
     // The mark and its space (3 cells with the pad), the gap, the tag column, the last cell.
     let cells = end.saturating_sub(3 + 1 + room + 1);
     let text = truncate(&format!("{glyph} {}", p.label), cells);

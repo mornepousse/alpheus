@@ -1,9 +1,14 @@
-use super::super::*;
+use super::super::bar::*;
+use crate::layout::grid::{self, Grid, Group, GroupKind, Hue, Target};
+use crate::layout::segments::glyphs;
+use crate::layout::spacing::{Spacing, spacing};
+use crate::state::bar::Bar;
+use crate::state::modules::ModuleRow as _;
 use crate::state::msg::Msg;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::backends::Volume;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
-use alpheus_compositor::compositor::{Window, example};
+use alpheus_compositor::compositor::{CompositorState, Window, example};
 use alpheus_config::config::{BarConfig, BatteryConfig, BatteryVisibility, ModuleId};
 use alpheus_sources::system::{Link, NetState, Reach, SoundState};
 use alpheus_vocab::vocab::{Battery, Capture, Charge, Indicator, MediaView, NotifyView, Peripheral, PeripheralKind, PowerState};
@@ -218,18 +223,18 @@ fn launcher_button_on_every_output_and_dropped_last() {
     for output in ["eDP-1", "HDMI-A-1", "DVI-I-1", "HEADLESS-1"] {
         for w in [70u16, 100] {
             let g = b.grid(output, w);
-            assert_eq!(g.cells()[1].ch, segments::LAUNCHER, "{output} at {w}: {}", g.text());
+            assert_eq!(g.cells()[1].ch, glyphs::LAUNCHER, "{output} at {w}: {}", g.text());
             assert_eq!(g.target_at(1), Some(&Target::Module(ModuleId::Launcher)), "{output} at {w}");
         }
     }
     let g = b.grid("HDMI-A-1", 50);
     assert_eq!(g.target_at(1), Some(&Target::Module(ModuleId::Launcher)), "50 columns: title gone, the button kept");
     let g = b.grid("HDMI-A-1", 49);
-    assert!(!g.text().contains(segments::LAUNCHER), "49 columns: the button dropped, after every module but ⏻: {}", g.text());
+    assert!(!g.text().contains(glyphs::LAUNCHER), "49 columns: the button dropped, after every module but ⏻: {}", g.text());
     assert!((0..49).all(|x| g.target_at(x) != Some(&Target::Module(ModuleId::Launcher))), "and its click zone");
     let mut b = bar();
     b.config.modules = vec![ModuleId::Workspaces, ModuleId::Clock];
-    assert!(!b.grid("HDMI-A-1", 60).text().contains(segments::LAUNCHER), "removed from bar.toml: gone");
+    assert!(!b.grid("HDMI-A-1", 60).text().contains(glyphs::LAUNCHER), "removed from bar.toml: gone");
 }
 
 /// The power button is its own block with no hue, the last module removed, and
@@ -406,7 +411,7 @@ fn narrow_screen_keeps_the_gap_at_the_window_slot_as_modules_are_removed() {
         .rev()
         .find(|&w| {
             let t = b.grid("HDMI-A-1", w).text();
-            !t.contains(segments::WIFI) && t.contains('%')
+            !t.contains(glyphs::WIFI) && t.contains('%')
         })
         .expect("no width drops exactly the network module while keeping volume and battery");
     let got = b.grid("HDMI-A-1", narrow);
@@ -786,7 +791,7 @@ fn media_leaves_after_the_tray_and_before_the_title() {
     let b = bar_with_media(true);
     let shown = |w: u16| {
         let t = b.grid("HDMI-A-1", w).text();
-        (t.contains(segments::PLAY), t.contains("Web"))
+        (t.contains(glyphs::PLAY), t.contains("Web"))
     };
     let gone = (20u16..=100).rev().find(|&w| !shown(w).0).expect("narrow enough, the media leaves");
     assert_eq!(shown(gone), (false, true), "the title is still there at {gone} columns");
@@ -1022,13 +1027,5 @@ fn the_timer_leaves_after_the_launcher_and_before_privacy() {
             }
         }
         assert!(timer_gone && privacy_gone, "{style:?}: narrow enough to lose both");
-    }
-}
-
-#[test]
-fn only_flat_uses_separators() {
-    for style in BarStyle::ALL {
-        let want = if style == BarStyle::Flat { Spacing::Separators } else { Spacing::Blocks };
-        assert_eq!(spacing(style), want, "{style:?}");
     }
 }

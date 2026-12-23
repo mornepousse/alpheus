@@ -4,8 +4,8 @@
 use crate::input::tooltips;
 use crate::layout::battery;
 use crate::layout::grid::{GroupKind, Hue};
-use crate::layout::segments;
-use crate::layout::{bar_clock, window, workspaces};
+use crate::layout::segments::workspaces::workspaces;
+use crate::layout::segments::{self, bar_clock, window};
 use crate::state::modules::{ModuleSpec, row};
 use alpheus_config::config::{ModuleId, Needs};
 use alpheus_vocab::vocab::ModulePopup;
@@ -109,14 +109,14 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     },
     ModuleSpec {
         hue: Some(Hue::Orange),
-        segment: Some(|bar, _| segments::resources(&bar.resources, &bar.config.resources.show, bar.module_colors)),
+        segment: Some(|bar, _| segments::resources::resources(&bar.resources, &bar.config.resources.show, bar.module_colors)),
         popup: Some(ModulePopup::Resources),
         needs: Needs::RESOURCES,
         tooltip: Some(tooltips::resources),
         ..row(ModuleId::Resources, "resources", GroupKind::Resources)
     },
     ModuleSpec {
-        segment: Some(|bar, _| segments::tray(&bar.tray, &bar.config.tray)),
+        segment: Some(|bar, _| segments::tray::tray(&bar.tray, &bar.config.tray)),
         needs: Needs::TRAY,
         ..row(ModuleId::Tray, "tray", GroupKind::Tray)
     },

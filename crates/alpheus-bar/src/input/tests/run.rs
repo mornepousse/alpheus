@@ -29,7 +29,7 @@ fn run_through_the_injected_executor() {
 fn middle_click_on_the_drawn_volume_mutes() {
     let b = without_quick(full());
     let g = b.grid("HDMI-A-1", 160);
-    let col = g.cells().iter().position(|c| c.ch == crate::layout::segments::VOLUME_HIGH).unwrap();
+    let col = g.cells().iter().position(|c| c.ch == crate::layout::segments::glyphs::VOLUME_HIGH).unwrap();
     let x = col as f64 * 8.0 + 4.0;
     assert_eq!(click(&b, "HDMI-A-1", &g, x, 1, 8.0, Button::Middle), act(&["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]));
     assert_eq!(

@@ -11,7 +11,7 @@ use crate::model::{FAILED_TAG, Line, Question, QuickAction, RUNNING_TAG, moved, 
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::confirm::{self, Activation};
 use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
-use alpheus_bar::layout::segments::{BLUETOOTH, BLUETOOTH_CONNECTED};
+use alpheus_bar::layout::segments::glyphs::{BLUETOOTH, BLUETOOTH_CONNECTED};
 use alpheus_base::text;
 use alpheus_common::backends::bluetooth::{PowerPlan, connect_after_pairing, connect_already_done, paired_key, power_plan};
 use alpheus_sources::bt_act::{ActCall, ActError, AgentId, AgentReply, AgentRequest};
@@ -24,7 +24,7 @@ use std::time::{Duration, Instant};
 pub const ROWS_MAX: usize = 32;
 /// The row's glyph for an adapter that is off or blocked: `md-bluetooth-off` (Nerd Font's Material
 /// Design set; the bar's module has no glyph for off, it hides). The on and connected glyphs are the
-/// module's own (`segments::BLUETOOTH`, `segments::BLUETOOTH_CONNECTED`), so the row draws as the
+/// module's own (`glyphs::BLUETOOTH`, `glyphs::BLUETOOTH_CONNECTED`), so the row draws as the
 /// module does.
 pub const BT_OFF: char = '\u{f00b2}';
 /// A device's glyph by its kind: headphones, keyboard, mouse, speaker, cellphone, and the

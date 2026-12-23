@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-bar/src/layout/tests/segments.rs
+source: crates/alpheus-bar/src/layout/tests/tray.rs
 expression: snapshot(&g)
 ---
  󰍉  ·   2·  4!····+  5   ·  󰈹 Web page — Mozil…  ·  󰕾 84%  ·  󰈀 󰖂 2  ·  󰂱 CasqueBT 72%  ·  󰂋 93%  ·  󰘚 90%   󰍛 6.1G   󰔏 67°  ·  󰓓 󰙯 K  ·  Sun 4 Oct 14:05  ·  ⏻ 

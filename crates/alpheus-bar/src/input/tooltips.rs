@@ -109,7 +109,9 @@ pub(crate) fn resources(bar: &Bar) -> Option<String> {
             ResourceItem::Cpu => Some(s.cpu.map_or_else(|| "CPU …".to_string(), |p| format!("CPU {p} %"))),
             ResourceItem::Memory => s.memory.map(|m| format!("Memory {}.{} GiB", m / 10, m % 10)),
             ResourceItem::Temperature => s.temperature.map(|t| format!("Temperature {t} °C")),
-            ResourceItem::Net => s.net.map(|n| format!("Download {}/s, upload {}/s", segments::rate(n.down), segments::rate(n.up))),
+            ResourceItem::Net => {
+                s.net.map(|n| format!("Download {}/s, upload {}/s", segments::resources::rate(n.down), segments::resources::rate(n.up)))
+            }
             // The fullest listed path, as the bar draws it; never the path itself.
             ResourceItem::Disk => s.disks.iter().flatten().max().map(|d| format!("Disk {d} %")),
             // Usage then degrees when both are read, as the bar draws them (`gpu_metric`).

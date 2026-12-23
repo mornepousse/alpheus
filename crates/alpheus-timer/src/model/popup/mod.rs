@@ -11,7 +11,7 @@
 use crate::model::{Change, Lengths, MINUTE_MS, Phase, Timer as Model, clock_text};
 use alpheus_bar::layout::grid::{Grid, Style};
 use alpheus_bar::layout::icons::{BREAK, STOPWATCH, WORK};
-use alpheus_bar::layout::segments::{PAUSE, PLAY, SKIP_NEXT};
+use alpheus_bar::layout::segments::glyphs::{PAUSE, PLAY, SKIP_NEXT};
 use alpheus_bar::widgets::list::{self, Boxed, Row};
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::{DONE, TIMER};

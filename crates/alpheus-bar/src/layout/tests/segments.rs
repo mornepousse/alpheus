@@ -1,9 +1,10 @@
+use super::super::segments::glyphs::*;
 use super::super::segments::*;
-use crate::layout::Segment;
+use crate::layout::bar::lay_out;
 use crate::layout::battery;
 use crate::layout::grid::Grid;
 use crate::layout::grid::Target;
-use crate::layout::lay_out;
+use crate::layout::segment::Segment;
 use crate::state::bar::Failed;
 use crate::state::capture_view::CaptureView;
 use crate::state::modules::ModuleRow as _;
@@ -15,19 +16,12 @@ use alpheus_common::theme::settings::ModuleColors;
 use alpheus_compositor::compositor::CompositorState;
 use alpheus_compositor::compositor::example;
 use alpheus_config::config::ModuleId;
-use alpheus_config::config::Passive;
-use alpheus_config::config::TrayConfig;
-use alpheus_config::config::{BarConfig, BatteryConfig, KeyboardConfig, ResourceItem, ResourcesConfig};
+use alpheus_config::config::{BarConfig, BatteryConfig, KeyboardConfig, ResourcesConfig};
 use alpheus_sources::system::BtState;
 use alpheus_sources::system::Link;
 use alpheus_sources::system::NetState;
 use alpheus_sources::system::SoundState;
-use alpheus_sources::system::{BtDevice, NetRate, Reach, Resources, Sample};
-use alpheus_sources::tray::Icon;
-use alpheus_sources::tray::ItemKey;
-use alpheus_sources::tray::Status;
-use alpheus_sources::tray::TrayIcon;
-use alpheus_sources::tray::{DISCORD, STEAM, TELEGRAM};
+use alpheus_sources::system::{BtDevice, Reach, Resources, Sample};
 use alpheus_vocab::vocab::ChipLook;
 use alpheus_vocab::vocab::MediaView;
 use alpheus_vocab::vocab::TimerChip;
@@ -47,20 +41,20 @@ fn bluetooth(f: &Feed<BtState>) -> Option<Segment> {
 fn battery(f: &Feed<PowerState>, c: &BatteryConfig) -> Option<Segment> {
     battery::chip(f, c, ModuleColors::None)
 }
-fn resources(r: &Resources) -> Option<Segment> {
-    super::super::segments::resources(r, &ResourcesConfig::default().show, ModuleColors::None)
+pub(super) fn resources(r: &Resources) -> Option<Segment> {
+    resources::resources(r, &ResourcesConfig::default().show, ModuleColors::None)
 }
 
-const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
+pub(super) const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
 
 /// A segment alone, laid out: its text (margins removed) and one style code per cell.
-fn draw(s: &Segment) -> (String, String) {
+pub(super) fn draw(s: &Segment) -> (String, String) {
     let w = s.width();
     let g = lay_out(std::slice::from_ref(s), w + 2, None);
     (g.text()[1..].trim_end().to_string(), g.styles()[1..1 + w as usize].to_string())
 }
 
-fn snapshot(g: &Grid) -> String {
+pub(super) fn snapshot(g: &Grid) -> String {
     format!("{}\n{}", g.text(), g.styles())
 }
 
@@ -374,15 +368,6 @@ fn failed_is_hidden_at_zero_and_unknown() {
     assert!(failed(&Failed::default()).is_none(), "neither known: nothing");
 }
 
-#[test]
-fn the_media_and_bell_glyphs_are_one_cell_each() {
-    assert_eq!([PLAY, PAUSE, SKIP_PREVIOUS, SKIP_NEXT], ['\u{f040a}', '\u{f03e4}', '\u{f04ae}', '\u{f04ad}']);
-    assert_eq!([BELL, BELL_OFF], ['\u{f009a}', '\u{f009b}']);
-    for g in [PLAY, PAUSE, SKIP_PREVIOUS, SKIP_NEXT, BELL, BELL_OFF] {
-        assert_eq!(crate::layout::grid::text_width(&g.to_string()), 1, "{g:?}");
-    }
-}
-
 fn bell(unread: u16, dnd: bool, serving: bool) -> NotifyView {
     NotifyView { unread, dnd, serving }
 }
@@ -438,29 +423,13 @@ fn each_module_segment_is_one_click_zone() {
     insta::assert_snapshot!("sound_network_bluetooth_100", snapshot(&g));
 }
 
-fn resources_with(last: Sample) -> Resources {
+pub(super) fn resources_with(last: Sample) -> Resources {
     let mut r = Resources::default();
     r.push(last);
     r
 }
 
-#[test]
-fn resources_cpu_memory_temperature() {
-    let s = Sample { cpu: Some(12), memory: Some(61), temperature: Some(45), ..Sample::default() };
-    assert_eq!(
-        draw(&resources(&resources_with(s)).unwrap()),
-        ("\u{f061a} 12%   \u{f035b} 6.1G   \u{f050f} 45\u{b0}".into(), "......................".into())
-    );
-    let first = Sample { cpu: None, memory: None, temperature: Some(91), ..Sample::default() };
-    let (t, st) = draw(&resources(&resources_with(first)).unwrap());
-    assert!(t.starts_with("\u{f061a} \u{2026}%"), "first reading: no CPU yet, no padding: {t}");
-    assert!(st.ends_with("eeeeeeee"), "hot: error tint ({st})");
-    assert!(resources(&Resources::default()).is_none(), "nothing read yet");
-    let small = Sample { cpu: Some(9), memory: Some(5), temperature: None, ..Sample::default() };
-    assert_eq!(draw(&resources(&resources_with(small)).unwrap()).0, "\u{f061a} 9%   \u{f035b} 0.5G");
-}
-
-fn full_bar() -> Bar {
+pub(super) fn full_bar() -> Bar {
     // Without the quick button (`quick_cell_draws_its_glyph` is about it): the snapshots are of the other modules.
     let mut config = BarConfig::default();
     config.quick.glyph = String::new();
@@ -483,8 +452,8 @@ fn full_bar() -> Bar {
 
 // ---- module colours ----
 
-const ICONS: ModuleColors = ModuleColors::Icons;
-const FULL: ModuleColors = ModuleColors::Full;
+pub(super) const ICONS: ModuleColors = ModuleColors::Icons;
+pub(super) const FULL: ModuleColors = ModuleColors::Full;
 
 fn discharging(percent: u8) -> Feed<PowerState> {
     Feed::Ready(PowerState { laptop: Some(Battery { percent, charge: Charge::Discharging }), peripherals: vec![], ..Default::default() })
@@ -515,9 +484,9 @@ fn battery_and_resources_take_their_hues() {
     assert_eq!(draw(&battery::chip(&f, d, FULL).unwrap()).1, "ggggg", "green icon and number");
     let s = Sample { cpu: Some(50), memory: Some(61), temperature: Some(67), ..Sample::default() };
     let r = resources_with(s);
-    let none = draw(&super::super::segments::resources(&r, &ResourcesConfig::default().show, ModuleColors::None).unwrap());
-    let (text, icons) = draw(&super::super::segments::resources(&r, &ResourcesConfig::default().show, ICONS).unwrap());
-    let (_, full) = draw(&super::super::segments::resources(&r, &ResourcesConfig::default().show, FULL).unwrap());
+    let none = draw(&resources::resources(&r, &ResourcesConfig::default().show, ModuleColors::None).unwrap());
+    let (text, icons) = draw(&resources::resources(&r, &ResourcesConfig::default().show, ICONS).unwrap());
+    let (_, full) = draw(&resources::resources(&r, &ResourcesConfig::default().show, FULL).unwrap());
     assert_eq!(text, none.0, "the text never changes");
     assert_eq!(none.1, "......................", "none: no hue at all");
     assert_eq!(icons, "oo...yyyy.....rrrr....", "the three icons (their leading spaces too)");
@@ -543,7 +512,7 @@ fn states_win_over_the_hues() {
         assert_eq!(draw(&battery::chip(&charging, d, mc).unwrap()).1, want, "charging: accent under None, green otherwise ({mc:?})");
         let hot = Sample { cpu: Some(50), memory: None, temperature: Some(85), ..Sample::default() };
         assert_eq!(
-            draw(&super::super::segments::resources(&resources_with(hot), &ResourcesConfig::default().show, mc).unwrap()).1[5..],
+            draw(&resources::resources(&resources_with(hot), &ResourcesConfig::default().show, mc).unwrap()).1[5..],
             *"eeeeeeee",
             "hot temperature stays error under {mc:?}"
         );
@@ -642,278 +611,6 @@ fn narrow_screens_drop_modules_in_order() {
     }
     insta::assert_snapshot!("full_160", snapshot(&b.grid("HDMI-A-1", 160)));
     insta::assert_snapshot!("full_120", snapshot(&b.grid("HDMI-A-1", 120)));
-}
-
-fn tray_icon(n: u32, icon: Icon, status: Status) -> TrayIcon {
-    TrayIcon { key: ItemKey { owner: format!(":1.{n}"), path: "/StatusNotifierItem".into() }, icon, status }
-}
-
-fn glyph(c: char) -> Icon {
-    Icon::Glyph(c.to_string())
-}
-
-#[test]
-fn tray_glyphs_letters_and_attention() {
-    let icons = [
-        tray_icon(1, glyph(STEAM), Status::Active),
-        tray_icon(2, Icon::Letter('K'), Status::Active),
-        tray_icon(3, glyph(DISCORD), Status::NeedsAttention),
-        tray_icon(4, Icon::Letter('N'), Status::NeedsAttention),
-    ];
-    let s = tray(&icons, &TrayConfig::default()).unwrap();
-    assert_eq!(
-        draw(&s),
-        ("\u{f04d3} K \u{f066f} N".into(), "..G.e.e".into()),
-        "glyph normal, letter bold accent, attention red whatever it is, one blank cell between"
-    );
-    insta::assert_snapshot!("tray_glyphs_letters_and_attention", snapshot(&lay_out(std::slice::from_ref(&s), s.width() + 2, None)));
-}
-
-#[test]
-fn passive_dim_show_hide() {
-    let icons = [
-        tray_icon(1, glyph(STEAM), Status::Passive),
-        tray_icon(2, Icon::Letter('K'), Status::Active),
-        tray_icon(3, Icon::Letter('N'), Status::Passive),
-    ];
-    let with = |passive| tray(&icons, &TrayConfig { passive, ..TrayConfig::default() });
-    let dim = draw(&with(Passive::Dim).unwrap());
-    let show = draw(&with(Passive::Show).unwrap());
-    let hide = draw(&with(Passive::Hide).unwrap());
-    assert_eq!(dim, ("\u{f04d3} K N".into(), "m.G.m".into()), "dim: muted");
-    assert_eq!(show, ("\u{f04d3} K N".into(), "..G.G".into()), "show: as active");
-    assert_eq!(hide, ("K".into(), "G".into()), "hide: not drawn, no blank cell left behind");
-    let only_passive = [tray_icon(1, glyph(STEAM), Status::Passive)];
-    assert!(tray(&only_passive, &TrayConfig { passive: Passive::Hide, ..TrayConfig::default() }).is_none(), "nothing left");
-    let lines = [("dim", dim), ("show", show), ("hide", hide)].map(|(m, (t, st))| format!("{m:4} {t}\n{m:4} {st}"));
-    insta::assert_snapshot!("passive_dim_show_hide", lines.join("\n"));
-}
-
-#[test]
-fn an_override_two_cells_wide() {
-    let icons = [tray_icon(1, Icon::Glyph("日".into()), Status::Active), tray_icon(2, Icon::Letter('K'), Status::Active)];
-    let s = tray(&icons, &TrayConfig::default()).unwrap();
-    assert_eq!(s.width(), 4);
-    let g = lay_out(std::slice::from_ref(&s), 6, None);
-    let first = Target::TrayItem(icons[0].key.clone());
-    assert_eq!((g.target_at(1), g.target_at(2)), (Some(&first), Some(&first)), "both cells of the wide glyph");
-    assert_eq!(g.target_at(3), None, "the blank cell");
-    assert_eq!(g.target_at(4), Some(&Target::TrayItem(icons[1].key.clone())));
-    assert_eq!(g.target_at(5), None, "the right margin");
-    insta::assert_snapshot!("an_override_two_cells_wide", snapshot(&g));
-}
-
-#[test]
-fn a_fallback_letter_can_be_two_cells_wide() {
-    // U+65E5 (日) is both alphanumeric and East Asian wide: a plausible
-    // fallback letter for an unrecognised CJK application, drawn over
-    // two cells, both bold accent like any other letter.
-    let icons = [tray_icon(1, Icon::Letter('日'), Status::Active), tray_icon(2, Icon::Letter('K'), Status::Active)];
-    let s = tray(&icons, &TrayConfig::default()).unwrap();
-    assert_eq!(s.width(), 4, "日 (2 cells) + a blank + K (1 cell)");
-    let g = lay_out(std::slice::from_ref(&s), s.width() + 2, None);
-    let first = Target::TrayItem(icons[0].key.clone());
-    assert_eq!((g.target_at(1), g.target_at(2)), (Some(&first), Some(&first)), "both cells of the wide letter target the item");
-    assert_eq!(&g.styles()[1..3], "GG", "a letter is bold accent, whatever its width");
-}
-
-#[test]
-fn empty_tray_draws_no_segment() {
-    assert!(tray(&[], &TrayConfig::default()).is_none());
-    let mut b = Bar::new(BarConfig::default());
-    b.config.modules = vec![ModuleId::Workspaces, ModuleId::Tray, ModuleId::Clock];
-    b.apply(Msg::Compositor(Some(example())));
-    b.apply(Msg::Clock(SUN));
-    let t = b.grid("HDMI-A-1", 60).text();
-    assert_eq!(t.matches("  ·  ").count(), 1, "no \"· ·\" for an empty tray: {t}");
-    b.config.tray.passive = Passive::Hide;
-    b.apply(Msg::Tray(vec![tray_icon(1, glyph(STEAM), Status::Passive)]));
-    let t = b.grid("HDMI-A-1", 60).text();
-    assert_eq!(t.matches("  ·  ").count(), 1, "every icon hidden: no segment either: {t}");
-    assert!(!t.contains(STEAM));
-}
-
-#[test]
-fn tray_zones_target_each_item() {
-    let mut b = Bar::new(BarConfig::default());
-    b.config.modules = vec![ModuleId::Tray, ModuleId::Clock];
-    b.apply(Msg::Clock(SUN));
-    let icons = vec![
-        tray_icon(1, glyph(STEAM), Status::Active),
-        tray_icon(2, Icon::Letter('K'), Status::Passive),
-        tray_icon(3, glyph(TELEGRAM), Status::NeedsAttention),
-    ];
-    b.apply(Msg::Tray(icons.clone()));
-    let g = b.grid("HDMI-A-1", 40);
-    assert!(g.text().starts_with(" \u{f04d3} K \u{f2c6}"), "{}", g.text());
-    for (col, i) in [(1u16, 0usize), (3, 1), (5, 2)] {
-        assert_eq!(g.target_at(col), Some(&Target::TrayItem(icons[i].key.clone())), "icon {i} at {col}");
-    }
-    for blank in [0u16, 2, 4, 6] {
-        assert_eq!(g.target_at(blank), None, "no zone on the margin, the blank cells or the separator ({blank})");
-    }
-    // Counted among the tray's own targets only: other modules may have zones of their own.
-    let tray_zones = g.zones().iter().filter(|z| matches!(z.target, Target::TrayItem(_))).count();
-    assert_eq!(tray_zones, 3, "one zone per icon");
-    assert!(!g.zones().iter().any(|z| z.target == Target::Module(ModuleId::Tray)), "none over the whole segment");
-    insta::assert_snapshot!("tray_zones_target_each_item", snapshot(&g));
-}
-
-fn full_bar_with_a_tray() -> Bar {
-    let mut b = full_bar();
-    b.apply(Msg::Tray(vec![
-        tray_icon(1, glyph(STEAM), Status::Active),
-        tray_icon(2, glyph(DISCORD), Status::NeedsAttention),
-        tray_icon(3, Icon::Letter('K'), Status::Passive),
-    ]));
-    b
-}
-
-#[test]
-fn narrow_output_drops_the_tray_in_order() {
-    // Widths measured on this bar (with the launcher button ahead of the workspaces, the 5-cell
-    // separators and no gauge or graph): every module is present from 152 columns; the tray
-    // stays down to 125; the title stays down to 115 — truncated below that, not removed. The
-    // window title's "Web page" mark alone needs at least 11 title cells, so a narrowing title
-    // can lose the mark well before the module itself is dropped (seen here too, briefly, just
-    // under 152); the widths below are chosen clear of that truncation band.
-    const WIDE: u16 = 160;
-    const NO_RESOURCES: u16 = 135;
-    const NO_TRAY: u16 = 118;
-    const NO_TITLE: u16 = 90;
-    let (window, tray, battery, resources) = (ModuleId::Window, ModuleId::Tray, ModuleId::Battery, ModuleId::Resources);
-    let b = full_bar_with_a_tray();
-    let marks = [(window, "Web page"), (tray, "\u{f04d3}"), (battery, "\u{f008b}"), (resources, "\u{f061a}")];
-    let shown = |w: u16| {
-        let t = b.grid("HDMI-A-1", w).text();
-        marks.iter().filter(|(_, s)| t.contains(s)).map(|(m, _)| *m).collect::<Vec<_>>()
-    };
-    assert_eq!(shown(WIDE), [window, tray, battery, resources]);
-    assert_eq!(shown(NO_RESOURCES), [window, tray, battery], "resources leave first");
-    assert_eq!(shown(NO_TRAY), [window, battery], "then the tray, before the title");
-    assert_eq!(shown(NO_TITLE), [battery], "then the title");
-    for w in [WIDE, NO_RESOURCES, NO_TRAY, NO_TITLE] {
-        let g = b.grid("HDMI-A-1", w);
-        assert_eq!(g.width(), w);
-        assert!(g.text().ends_with(" 14:05  ·  \u{23fb} "), "the clock and ⏻ whole at {w}: {}", g.text());
-    }
-}
-
-#[test]
-fn a_full_bar_with_a_tray_on_the_hdmi_screen() {
-    let g = full_bar_with_a_tray().grid("HDMI-A-1", 160);
-    assert!(g.text().contains("  ·  \u{f04d3} \u{f066f} K  ·  "), "between resources and the clock: {}", g.text());
-    insta::assert_snapshot!("full_tray_160", snapshot(&g));
-}
-
-fn items(r: &Resources, show: &[ResourceItem], mc: ModuleColors) -> Option<(String, String)> {
-    super::super::segments::resources(r, show, mc).map(|s| draw(&s))
-}
-
-#[test]
-fn rate_units() {
-    for (b, want) in [
-        (0, "0B"),
-        (512, "512B"),
-        (999, "999B"),
-        (1000, "1.0K"),
-        (1229, "1.2K"),
-        (10_240, "10K"),
-        (81_920, "80K"),
-        (1_022_976, "999K"),
-        (1_023_488, "1.0M"),
-        (1_258_291, "1.2M"),
-        (5_368_709_120, "5.0G"),
-        (2_000_000_000_000, "1863G"),
-        (u64::MAX, "9999G"),
-    ] {
-        assert_eq!(rate(b), want, "{b}");
-    }
-}
-
-#[test]
-fn resources_extra_items_in_the_order_written() {
-    use ResourceItem::*;
-    let s = Sample {
-        cpu: Some(12),
-        memory: Some(61),
-        temperature: Some(45),
-        net: Some(NetRate { down: 1_258_291, up: 81_920 }),
-        disks: [Some(62), None, None, None],
-        gpu: Some(54),
-        ..Sample::default()
-    };
-    let (t, _) = items(&resources_with(s), &[Gpu, Net, Disk, Cpu], ModuleColors::None).unwrap();
-    assert_eq!(t, "\u{f08ae} 54\u{b0}   \u{f01da} 1.2M \u{f0552} 80K   \u{f02ca} 62%   \u{f061a} 12%");
-}
-
-#[test]
-fn the_bar_shows_the_fullest_disk() {
-    let s = Sample { disks: [Some(40), Some(87), None, None], ..Sample::default() };
-    let (t, _) = items(&resources_with(s), &[ResourceItem::Disk], ModuleColors::None).unwrap();
-    assert_eq!(t, "\u{f02ca} 87%");
-    let s = Sample { cpu: Some(12), disks: [None; alpheus_config::config::DISKS], ..Sample::default() };
-    let (t, _) = items(&resources_with(s), &[ResourceItem::Cpu, ResourceItem::Disk], ModuleColors::None).unwrap();
-    assert_eq!(t, "\u{f061a} 12%", "no reading, no disk figure");
-}
-
-#[test]
-fn a_missing_source_hides_its_item() {
-    use ResourceItem::*;
-    let s = Sample { cpu: Some(12), ..Sample::default() };
-    let (t, _) = items(&resources_with(s), &[Cpu, Net, Disk], ModuleColors::None).unwrap();
-    assert_eq!(t, "\u{f061a} 12%");
-    assert!(items(&resources_with(s), &[Net], ModuleColors::None).is_none());
-}
-
-#[test]
-fn the_gpu_errs_from_85() {
-    let at = |t| {
-        let s = Sample { gpu: Some(t), ..Sample::default() };
-        items(&resources_with(s), &[ResourceItem::Gpu], ModuleColors::None).unwrap().1
-    };
-    assert_eq!(at(84), ".".repeat(5));
-    assert_eq!(at(85), "e".repeat(5));
-}
-
-#[test]
-fn the_bar_shows_gpu_usage_then_both() {
-    use alpheus_sources::system::GpuBusy;
-    let busy = Some(GpuBusy { percent: 23, idle_based: false });
-    let s = Sample { gpu_busy: busy, ..Sample::default() };
-    let (t, _) = items(&resources_with(s), &[ResourceItem::Gpu], ModuleColors::None).unwrap();
-    assert_eq!(t, "\u{f08ae} 23%");
-    let s = Sample { gpu_busy: busy, gpu: Some(90), ..Sample::default() };
-    let (t, st) = items(&resources_with(s), &[ResourceItem::Gpu], ModuleColors::None).unwrap();
-    assert_eq!(t, "\u{f08ae} 23% 90\u{b0}");
-    assert_eq!(st, ".".repeat(5) + &"e".repeat(4), "the degrees alone in the error colour");
-    let s = Sample { gpu_busy: busy, gpu: Some(54), ..Sample::default() };
-    let (_, st) = items(&resources_with(s), &[ResourceItem::Gpu], ModuleColors::Full).unwrap();
-    assert_eq!(st, "p".repeat(9));
-}
-
-#[test]
-fn extra_items_take_their_hues() {
-    use ResourceItem::*;
-    let s = Sample {
-        net: Some(NetRate { down: 1_258_291, up: 81_920 }),
-        disks: [Some(62), None, None, None],
-        gpu: Some(54),
-        ..Sample::default()
-    };
-    let r = resources_with(s);
-    let (_, st) = items(&r, &[Net, Disk, Gpu], ModuleColors::Full).unwrap();
-    assert_eq!(st, "c".repeat(12) + &"B".repeat(8) + &"p".repeat(8));
-    let (_, st) = items(&r, &[Net, Disk, Gpu], ModuleColors::None).unwrap();
-    assert_eq!(st, ".".repeat(28));
-}
-
-#[test]
-fn net_icons_are_tinted_under_icons_and_the_figures_plain() {
-    let s = Sample { net: Some(NetRate { down: 1_258_291, up: 81_920 }), ..Sample::default() };
-    let (t, st) = items(&resources_with(s), &[ResourceItem::Net], ICONS).unwrap();
-    assert_eq!(t, "\u{f01da} 1.2M \u{f0552} 80K");
-    assert_eq!(st, "c......c....");
 }
 
 fn chip(glyph: char, text: Option<&str>, look: ChipLook) -> TimerChip {

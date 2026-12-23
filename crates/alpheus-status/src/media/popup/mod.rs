@@ -11,7 +11,7 @@
 
 use super::{self as media};
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
-use alpheus_bar::layout::segments::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
+use alpheus_bar::layout::segments::glyphs::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
 use alpheus_bar::widgets::list::{self, Boxed};
 use alpheus_base::width::truncate_title;
 use alpheus_sources::players::{Player, Players, Status};

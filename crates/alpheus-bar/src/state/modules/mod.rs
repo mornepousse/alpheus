@@ -5,8 +5,8 @@
 //! the control center tab a click opens, the function that builds its segment, the popup a left
 //! press toggles, whether that popup needs the quick panel, and the sources the module asks for
 //! (`Needs`, read by `startup::wanted`). Adding a module: a `ModuleId` variant (`config.rs`), one
-//! row here, its place in `layout::REMOVAL` if a narrow bar may drop it, a segment in
-//! `layout/segments.rs`, a row of `popup::POPUPS` if it has a popup, and a `Needs` flag if it brings a
+//! row here, its place in `layout::bar::REMOVAL` if a narrow bar may drop it, a segment in
+//! `layout/segments/`, a row of `popup::POPUPS` if it has a popup, and a `Needs` flag if it brings a
 //! source. The clicks stay `match`es in `input/actions/mod.rs`, because their arms hold logic, not data.
 //!
 //! Never:
@@ -21,8 +21,8 @@
 pub mod needs;
 pub mod table;
 
-use crate::layout::Segment;
 use crate::layout::grid::{GroupKind, Hue};
+use crate::layout::segment::Segment;
 use crate::state::bar::Bar;
 use crate::state::modules::table::MODULES;
 use alpheus_config::config::{ModuleId, Needs};
