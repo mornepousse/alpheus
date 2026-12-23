@@ -6,13 +6,14 @@ and the function that does it, so you can open the code and read along. The map 
 in [`ARCHITECTURE.md`](ARCHITECTURE.md); words in the [glossary](GLOSSARY.md) are linked at their
 first use.
 
-Names are given rather than lines, search for them.
-Lines are not given because they move; search for the name. All paths are under
-`crates/alpheus-daemon/src/`.
+Lines are not given because they move; search for the name. A short path (`startup/mod.rs`) is
+under `crates/alpheus-daemon/src/`; a path in another crate is written in full.
 
 The path is the common one for every bar module that a source feeds: a source thread reads the
 outside world, sends one [message](GLOSSARY.md#message) to the loop, the loop updates a pure state,
-and a redraw turns that state into pixels. The battery is a good example because it also feeds two
+and a redraw turns that state into pixels. The event crosses the layers on its way: a reader of
+L3 (`alpheus-sources-dbus`), the daemon's root, a leaf (`alpheus-status`), then the bar's model
+and painter in L4 (`alpheus-bar`). The battery is a good example because it also feeds two
 side paths (the [hooks](features/hooks.md) and the low-battery alerts), which show how a message
 fans out.
 
@@ -21,7 +22,8 @@ fans out.
 The daemon has one event loop, and nothing on it may block. D-Bus calls can, so the system bus has
 its own thread, named `D-Bus`, started only when a configured module [needs](GLOSSARY.md#needs) one
 of its [domains](GLOSSARY.md#domain). `battery` in `modules` sets `Needs::BATTERY` (the `battery`
-row of `MODULES` in `modules/mod.rs`); with no such module, `sources::dbus::start` returns before
+row of `MODULES` in `crates/alpheus-bar/src/modules/mod.rs`); with no such module,
+`alpheus_sources_dbus::dbus::start` (`crates/alpheus-sources-dbus/src/dbus/mod.rs`) returns before
 creating a thread or a connection. UPower is read on this thread, not on the loop, because a D-Bus
 call can block. The connection reads and calls by unique name, so a read never starts a service.
 The one exception: at a session's start, if UPower has no owner, one `StartServiceByName` is sent
@@ -75,17 +77,20 @@ The result is a `PowerState`, stored in `SystemState::battery`.
 
 ## 4. Publish only if something changed
 
-`publish_if_changed` (same file) compares the new `SystemState` with the last one published and
+`publish_if_changed` (`crates/alpheus-sources-dbus/src/dbus/session.rs`) compares the new
+`SystemState` with the last one published and
 calls `publish` only when they differ. A signal that leaves the battery as it was (UPower sends a
 few) stops here: the loop is never woken. 54 % to 53 % differs, so it goes on. `publish` is the
-closure `sources::dbus::start` was given by the loop.
+closure `alpheus_sources_dbus::dbus::start` was given by the loop. Here the event leaves the reader's
+crate: the crate knows a `SystemState`, not the bar's messages.
 
 ## 5. The whole state, as eight messages, through the channel
 
-That closure is built in `startup/mod.rs`, in `start_sources` (the call to `sources::dbus::start`). It
-calls `sources::dbus::messages` (`crates/alpheus-sources-dbus/src/dbus/session.rs`), which always expands a `SystemState`
-into all eight `Msg` values (network, Bluetooth, battery, power profile, Wi-Fi, Bluetooth detail,
-VPN, failed units), `Msg::Battery(s.battery)` among them, and sends each as `Mail::Bar(msg)` on the
+That closure is built in `startup/mod.rs`, in `start_sources` (the call to
+`alpheus_sources_dbus::dbus::start`). It calls `messages` (`startup/feed.rs`), which always expands a
+`SystemState` into all eight `Msg` values (network, Bluetooth, battery, power profile, Wi-Fi,
+Bluetooth detail, VPN, failed units), `Msg::Battery(s.battery)` among them, plus the uplink's when
+it was read, and sends each as `Mail::Bar(msg)` on the
 calloop channel (`Mail` is defined in `startup/mod.rs`). Each receiver keeps only what differs from its
 last value (`set_if_changed`), so the seven others change nothing here. Sending on that channel is
 what wakes the event loop; this is the only wake-up the whole chain costs.
@@ -98,57 +103,62 @@ state and raises a `dirty` flag (steps 7 and 8), so a burst of messages in one p
 
 ## 7. `on_bar_message`: who sees the message, in what order
 
-> **Today and target.** The route below is today's: a comment defends its order and no test pins
-> it. In the target the order is one commented constant, `FEED_ORDER`, tested, and each feeder is
-> a leaf that returns its own `Out`, which the root maps in one `match`
-> ([`ARCHITECTURE.md`](ARCHITECTURE.md), "The feed orders"; batch N of the plan).
-
-`App::on_bar_message` (`startup/mod.rs`) is where one message is shown to everybody who cares, in a
-fixed order, *before* the bar keeps it, so that those who compare it with the previous value still
-see the previous one:
+`App::on_bar_message` (`startup/route/mod.rs`) is the root's routing: one message is shown to
+everybody who cares, in the order of one constant, `FEED_ORDER`, *before* the bar keeps it, so that
+those who compare it with the previous value still see the previous one. Each feeder is one `match`
+arm, run under its own panic guard: the arm calls the feature, the feature answers, and the root
+maps the answer. The constant's comment gives the reason of each position
+([`ARCHITECTURE.md`](ARCHITECTURE.md), "The feed orders"):
 
 ```rust
-let quick = self.quick_take(&mut m);      // the quick panel takes what is its own
-...
-self.hooks_msg(&m);                       // event hooks
-self.privacy_feed(&m);                    // the privacy indicators (sound, compositor only)
-self.battery_feed(&m);                    // low-battery alerts
-note_compositor_message(self, &m);        // the launcher's window list
-...
-on_message(self, m, || LocalTime::now().0);   // the bar's own state
+pub(crate) const FEED_ORDER: [Feeder; 10] = [
+    Feeder::Quick,      // the quick panel takes what is its own
+    Feeder::Osd,
+    Feeder::Hooks,      // event hooks
+    Feeder::Privacy,
+    Feeder::Battery,    // low-battery alerts
+    Feeder::Auto,
+    Feeder::Portal,
+    Feeder::Compositor,
+    Feeder::Bar,        // the bar's own state
+    Feeder::Failed,
+];
 ```
 
 For `Msg::Battery` three of them matter.
 
-**The hooks feed.** `App::hooks_msg` (`features/hooks/app/mod.rs`) calls `Hooks::on_msg` (`features/hooks/mod.rs`), the
+**The hooks feed.** The arm calls `HooksApp::on_message` (`features/hooks/app/mod.rs`), which
+calls `Hooks::on_msg` (`features/hooks/mod.rs`), the
 pure model. For `Msg::Battery(Some(PowerState { laptop: Some(b), .. }))` it compares the charge
 state and the percentage with the last ones seen, and returns `Event::BatteryCharge` or
 `Event::BatteryLevel` only for a change; the first value of each is a [seed](GLOSSARY.md#seed) and
 fires nothing, and neither does an edge during the [quiet window](GLOSSARY.md#quiet-window) after
 start. Only events whose hook is set are produced (`wants`). Each event goes through
-`App::hooks_event`, which asks the model whether it may fire now (`Hooks::fire`, with its token
+`HooksApp::fire`, which asks the model whether it may fire now (`Hooks::fire`, with its token
 bucket) and, if so, starts the configured command through `hook_spawn`. With no `[hooks]` in
-`bar.toml`, `self.hooks` is `None` and the function returns at its first line.
+`bar.toml`, `App`'s `hooks` field is `None` and the arm does nothing. The hooks are one of the
+features that stayed whole in the daemon: model and glue are both under `features/hooks/`.
 
-**The battery-alert feed.** `App::battery_feed` (`features/battery/app/mod.rs`) passes the reading to
-`battery_deliver`, which asks `BatteryApp::alert` (same file) and so `BatteryAlerts::feed`
-(`crates/alpheus-status/src/battery/alert.rs`): one alert per `[battery] warn` threshold crossed while discharging,
-re-armed by any charge. When it returns an `Alert`, `alert_notification` (`alert.rs`) makes the
-notification and `notify_act` hands it to the notification server;
-the log line is `battery: alert at N %`. (Today `battery_deliver` is an `impl App` method that reads
-the server and syncs bubbles itself. In the target `BatteryApp::on_reading` returns
-`Out::Notice(Box<Incoming>)`, the root posts it to the notification service, and the bubbles are
-synced once in the refresh pass. The code has not caught up.) It counts an alert as given only while the daemon holds
-the notification name (`serving`), per [`decisions.md`](decisions.md) ("A battery alert is given
-only while the server serves"). `BatteryApp` (`App`'s `battery` field) holds the alerts only when `alerts_wanted` (`alert.rs`) is true:
+**The battery-alert feed.** This one is cut in two. The glue is `BatteryApp`
+(`features/battery/app/mod.rs`), `App`'s `battery` field; the decision is a leaf's,
+`BatteryAlerts` in `crates/alpheus-status/src/battery/mod.rs`. The arm hands the laptop's reading
+to `BatteryApp::on_reading`, which asks `BatteryAlerts::feed`: one alert per `[battery] warn`
+threshold crossed while discharging, re-armed by any charge. The leaf names neither `App` nor the
+notification server; it is told `serving` as a plain bool. When it returns an `Alert`,
+`alert_notification` (same file) makes the notification and `on_reading` answers
+`Out::Notice`; the log line is `battery: alert at N %`. The root maps that answer in the same arm:
+it posts the notice to the notification service (`self.bus.post`). An alert counts as given only
+while the daemon holds the notification name (`serving`), per [`decisions.md`](decisions.md) ("A
+battery alert is given only while the server serves"). `BatteryApp` holds the alerts only when
+`alerts_wanted` (same leaf file) is true:
 `battery` and `notifications` both in `modules` and a non-empty `warn`.
 
 Both feeds are read-only with respect to the message: neither changes `m`.
 
 **The bar's own state.** `on_message` (`startup/feed.rs`) calls `dispatch_msg`, which calls `Bar::apply`
-(`state.rs`). The arm `Msg::Battery(s) => update(&mut self.battery, s)` stores the reading as a
+(`crates/alpheus-bar/src/state.rs`). The arm `Msg::Battery(s) => update(&mut self.battery, s)` stores the reading as a
 `Feed::Ready(PowerState)` (or `Feed::Down` for `None`) and returns whether it differs from the
-stored one (`set_if_changed`). `state::Bar` holds only what the sources said; it has no idea how
+stored one (`set_if_changed`). `Bar` holds only what the sources said; it has no idea how
 it will be drawn. When `apply` returns true, `on_message` sets `*target.dirty_mut() = true`.
 
 ## 8. Back to the end of the pass
@@ -161,11 +171,12 @@ each bar surface (one per output).
 
 ## 9. From state to a grid
 
-`App::draw` (`wayland/surfaces.rs`) asks the pure side for what to show: `Bar::grid` (`layout.rs`).
+`App::draw` (`wayland/surfaces.rs`) asks the pure side for what to show: `Bar::grid`
+(`crates/alpheus-bar/src/layout/mod.rs`).
 
 1. For each module in `config.modules`, `segment` calls the module's row of `MODULES`
-   (`modules/mod.rs`). The battery's row has `segment: Some(|bar, _| battery::chip(&bar.battery,
-   &bar.config.battery, bar.module_colors))`.
+   (`crates/alpheus-bar/src/modules/mod.rs`). The battery's row has `segment: Some(|bar, _|
+   segments::battery::chip(&bar.battery, &bar.config.battery, bar.module_colors))`.
 2. `battery::chip` (`crates/alpheus-bar/src/segments/battery/mod.rs`) builds a [segment](GLOSSARY.md#segment): the icon chosen by
    `battery_icon` (a glyph per ten percent, a charging variant), the `53%` text, each piece with a
    `Style` (warn or error colour below the thresholds, green with `module_colors`), plus the
@@ -187,9 +198,10 @@ Back in `App::draw`:
    one drawn (a state change that draws the same cells, such as a peripheral's reading the bar does
    not show), it stops. Here the text changed from `54%` to `53%`, so it goes on.
 2. `pick_buffer` finds a free buffer of the surface's shared-memory pool (or makes one).
-3. `Fonts::paint_bar` (`painter/mod.rs`) draws the grid into it: the per-style background pass, then
+3. `Fonts::paint_bar` (`crates/alpheus-bar/src/painter/mod.rs`) draws the grid into it: the per-style background pass, then
    each cell's glyph with cosmic-text. The painter reads the theme's 16 roles and nothing else.
-4. `background::opaque_rects` and `send_opaque` tell the compositor which part is opaque.
+4. `opaque_rects` (`crates/alpheus-bar/src/background.rs`) and `send_opaque` (`wayland/mod.rs`) tell
+   the compositor which part is opaque.
 5. `surface.set_buffer_scale`, `damage_buffer`, `attach_to` (the buffer onto the surface) and
    `s.layer.commit()`: the Wayland requests that make the new pixels visible. `s.last` is updated
    with the grid.
@@ -205,14 +217,14 @@ woke, and `0` is the number of wake-ups until the next event.
 | decode | `dbusrs_bus::signal`, `signal.rs`: `Signal::domain`, `relevant` | names only, an allowlist |
 | read | `session.rs`: `read`, `crates/alpheus-sources-dbus/src/dbus/upower.rs`: `read_limitable` | `GetNameOwner`, `GetAll` on unique names |
 | dedupe | `session.rs`: `publish_if_changed` | nothing published if equal |
-| to the loop | `session.rs`: `messages`; `startup/mod.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
-| dispatch | `startup/mod.rs`: `insert_core_sources`, `App::on_bar_message` | hooks, alerts, then the bar |
-| hooks | `features/hooks/app/mod.rs`: `hooks_msg`; `features/hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
-| alerts | `features/battery/app/mod.rs`: `battery_feed`; `crates/alpheus-status/src/battery/alert.rs`: `BatteryAlerts::feed` | one per threshold |
-| state | `startup/feed.rs`: `on_message`, `dispatch_msg`; `state.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
+| to the loop | `startup/feed.rs`: `messages`; `startup/mod.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
+| dispatch | `startup/mod.rs`: `insert_core_sources`; `startup/route/mod.rs`: `App::on_bar_message`, `FEED_ORDER` | hooks, alerts, then the bar |
+| hooks | `features/hooks/app/mod.rs`: `HooksApp::on_message`; `features/hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
+| alerts | `features/battery/app/mod.rs`: `BatteryApp::on_reading`; `crates/alpheus-status/src/battery/mod.rs`: `BatteryAlerts::feed` | one per threshold, an `Out::Notice` the root posts |
+| state | `startup/feed.rs`: `on_message`, `dispatch_msg`; `crates/alpheus-bar/src/state.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
 | redraw | `startup/feed.rs`: `after_dispatch`; `wayland/mod.rs`: `redraw_all`; `wayland/surfaces.rs`: `draw` | once per loop pass |
-| segment, grid | `modules/mod.rs` row; `crates/alpheus-bar/src/segments/battery/mod.rs`: `chip`; `layout.rs`: `Bar::grid` | cells and zones |
-| paint, commit | `painter/mod.rs`: `Fonts::paint_bar`; `wayland/surfaces.rs`: `draw` | pixels, `attach_to`, `commit` |
+| segment, grid | `crates/alpheus-bar/src/modules/mod.rs` row; `crates/alpheus-bar/src/segments/battery/mod.rs`: `chip`; `crates/alpheus-bar/src/layout/mod.rs`: `Bar::grid` | cells and zones |
+| paint, commit | `crates/alpheus-bar/src/painter/mod.rs`: `Fonts::paint_bar`; `wayland/surfaces.rs`: `draw` | pixels, `attach_to`, `commit` |
 
 ## Where this is tested
 
@@ -221,11 +233,14 @@ woke, and `0` is the number of wake-ups until the next event.
   `crates/alpheus-sources-dbus/src/dbus/fake.rs`; no test touches the system bus).
 - The read: the tests at the end of `crates/alpheus-sources-dbus/src/dbus/upower.rs`; the chip:
   `crates/alpheus-bar/src/segments/battery/tests.rs`; the alerts: the tests at the end of
-  `crates/alpheus-status/src/battery/alert.rs` and `features/battery/app/tests.rs`.
-- The bar's state and its single redraw: the tests of `state.rs` and `startup/mod.rs`
-  (`on_message` with a counting `DeferredRedraw`, no Wayland).
-- The alerts' place in `on_bar_message`: the guardrail `on_bar_message_feeds_the_battery_alerts`
-  (`tests/guardrails.rs`); a real run with a private bus is
-  `quick::battery_low_at_start_alerts_once_for_the_lowest_threshold` (`tests/headless_session/quick.rs`).
+  `crates/alpheus-status/src/battery/mod.rs` and `features/battery/app/tests.rs`.
+- The bar's state and its single redraw: the tests at the end of
+  `crates/alpheus-bar/src/state.rs` and `startup/tests.rs`
+  (`a_burst_of_messages_redraws_only_once`, with a counting `DeferredRedraw`, no Wayland).
+- The order of the feeders: `feed_order_is_the_documented_order` (`startup/route/tests.rs`). The
+  alerts' place in it: the guardrail `on_bar_message_feeds_the_battery_alerts`
+  (`crates/alpheus-daemon/tests/guardrails.rs`); a real run with a private bus is
+  `battery_low_at_start_alerts_once_for_the_lowest_threshold`
+  (`crates/alpheus-daemon/tests/headless_session/quick.rs`).
 
 For what a new module has to touch, read [`adding-a-module.md`](adding-a-module.md).
