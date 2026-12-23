@@ -15,7 +15,8 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
 
 The daemon is split into layered crates; a crate names only layers below it (the judge's tables,
 `crates/alpheus-arch/tests/it/edges.rs`). Before changing a crate, read its `crates/<name>/AGENTS.md`
-(25 lines: what it is, the files to read first, its tests, what it must never log).
+(25 lines: what it is, the files to read first, its tests, what it must never log). A tidied crate
+also has a `crates/<name>/MAP.md`: its files as a tree, one line each; read it before any source.
 
 - **L0, base.** `crates/alpheus-common`: the executor (`exec`), configuration, theme, backends; no UI.
   `crates/alpheus-paint`: fonts, glyph caches, pixel primitives. `crates/alpheus-surface`: the cell grid, keys, the

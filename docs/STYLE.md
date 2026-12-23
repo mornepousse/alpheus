@@ -271,6 +271,14 @@ table only grows, one crate per tidying batch.
   (`a_role_folder_s_module_file_is_a_list`). A deeper folder's `mod.rs` may hold its folder's main
   type and functions.
 
+A tidied crate has a `MAP.md` beside its `AGENTS.md`: a tree of its production files, one line
+each, read before any source. A file's line is the first sentence of its `//!` header, so that
+sentence is short (90 characters at most), says what the file holds and starts with the public
+type's name where the file has one. A new file gets its `//!` first sentence and its line in the
+crate's `MAP.md`; a folder directly under `src/` has its `mod.rs`'s sentence on its own line
+(`the_map_lists_every_file`, `the_map_says_what_the_file_says`, in
+`crates/alpheus-arch/tests/it/map.rs`).
+
 When to cut a file: it holds one important type, with its `impl` and the functions that serve it.
 It is cut when a second type arrives with functions of its own, each type taking its functions to
 the file named after it. Data (a table, the constants, a plain struct) stays apart from the

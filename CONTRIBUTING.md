@@ -248,7 +248,8 @@ displays.
   code, [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and that file.
 - A release follows [`docs/releasing.md`](docs/releasing.md).
 - Each module's `//!` header says what it is and what it never does; keep it
-  true.
+  true. In a tidied crate a new file gets its `//!` first sentence and its line in the crate's
+  `MAP.md` (`the_map_lists_every_file`, `the_map_says_what_the_file_says`).
 
 ## What a comment and a doc may say
 
