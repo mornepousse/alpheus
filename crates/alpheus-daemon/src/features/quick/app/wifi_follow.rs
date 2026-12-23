@@ -7,7 +7,7 @@
 //!
 //! See: docs/decisions.md ("A Wi-Fi attempt on a new network outlives the quick panel").
 
-use super::*;
+use crate::features::quick::wifi::{Attempt, NM_GONE, Outcome, Wifi};
 use crate::features::quick::spawn_logged;
 use crate::features::quick::{Quick, QuickAction};
 use crate::wayland::App;

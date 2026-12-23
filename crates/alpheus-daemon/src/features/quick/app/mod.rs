@@ -19,6 +19,8 @@ impl From<&crate::features::dnd::Dnd> for quick::DndRead {
 }
 
 mod center;
+mod wifi_follow;
+pub(crate) use wifi_follow::{WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};
 mod out;
 pub(crate) use out::Out;
 
@@ -31,7 +33,7 @@ use crate::features::notify::verb as notify_verb;
 use crate::features::power::{PowerAction, PowerEntry, countdown_log};
 use crate::features::quick::dnd::{dnd_request, dnd_word};
 use crate::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle};
-use crate::features::quick::wifi::{Outcome, WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};
+use crate::features::quick::wifi::Outcome;
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
 use crate::rfkill::{self, Airplane};

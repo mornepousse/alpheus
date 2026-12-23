@@ -35,7 +35,6 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 mod attempt;
-mod follow;
 mod rows;
 
 pub use alpheus_common::quick_argv::{PROGRAM, qr_path, qr_program, share_argv};
@@ -50,7 +49,6 @@ use rows::{SAVED_TAG, network_row, password_row};
 pub use rows::{SHARE_TAG, qr_argv, tag_columns};
 
 pub use alpheus_common::quick_argv::refused;
-pub(crate) use follow::{WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};
 pub use rows::{bars, hidden, label, steps};
 
 /// The most networks the detail lists.
@@ -766,6 +764,9 @@ impl Wifi {
         }
     }
 }
+// The tests of the follower (glue, `quick/app/wifi_follow.rs`) still live in `tests.rs`.
+#[cfg(test)]
+use crate::features::quick::app::WifiFollow;
 // The tests wait at their old place until the orchestrator moves them beside this file.
 #[cfg(test)]
 #[path = "../../wifi/tests.rs"]
