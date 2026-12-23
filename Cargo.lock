@@ -157,6 +157,7 @@ dependencies = [
  "alpheus-displays",
  "alpheus-keyring-prompt",
  "alpheus-launch",
+ "alpheus-notes",
  "alpheus-notify",
  "alpheus-paint",
  "alpheus-popups",
@@ -224,6 +225,17 @@ dependencies = [
  "alpheus-surface",
  "libc",
  "smithay-client-toolkit",
+]
+
+[[package]]
+name = "alpheus-notes"
+version = "0.4.11"
+dependencies = [
+ "alpheus-bar",
+ "alpheus-base",
+ "alpheus-common",
+ "alpheus-surface",
+ "xkeysym",
 ]
 
 [[package]]
