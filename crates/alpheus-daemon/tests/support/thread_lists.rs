@@ -9,9 +9,9 @@
 /// entry would otherwise skip its file without a word (`unmatched_entries`).
 pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-session-bus/session_bus/",
-    "alpheus-sources/players/",
-    "alpheus-sources/clamp.rs",
-    "alpheus-sources/value.rs",
+    "alpheus-sources/session/players/",
+    "alpheus-sources/session/clamp.rs",
+    "alpheus-sources/session/value.rs",
     "features/tray/",
     "alpheus-status/media/mod.rs",
     "alpheus-notify/notify/mod.rs",

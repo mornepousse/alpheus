@@ -46,7 +46,9 @@ use alpheus_session_bus::session_bus::{
     APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, NOTIFICATIONS_NAME, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE, SYSTEMD_MANAGER,
     SYSTEMD_NAME, SYSTEMD_PATH, WATCHER_NAME,
 };
-use alpheus_sources::{bt_act::ActMethod, system::*};
+use alpheus_sources::bluetooth::{act::act_method::ActMethod, bt_device::BtDevice, bt_state::BtState};
+use alpheus_sources::network::{link::Link, net_state::NetState, reach::Reach};
+use alpheus_sources::{resources::sample::Sample, sound::sound_state::SoundState};
 use alpheus_sources_dbus::dbus::bt_act::{AGENT_PATH, CAPABILITY};
 use alpheus_sources_dbus::dbus::dbusrs_bus::{LOGIN1_RULE, MATCH_RULES, Method, WIFI_RULES};
 use alpheus_surface::keys::Key;
@@ -424,7 +426,7 @@ fn connection_allowed_in_the_sessions_of_alpheus_compositor_and_not_in_its_model
     assert!(compositor_connection_allowed("alpheus-compositor/hypr.rs"));
     assert!(compositor_connection_allowed("alpheus-compositor/peer/mod.rs"));
     assert!(!compositor_connection_allowed("alpheus-compositor/compositor/sway.rs"), "a parser opens nothing");
-    assert!(!compositor_connection_allowed("alpheus-sources/sound.rs"), "the readers below the buses name no compositor");
+    assert!(!compositor_connection_allowed("alpheus-sources/sound/session.rs"), "the readers below the buses name no compositor");
 }
 
 #[test]
@@ -1126,11 +1128,14 @@ fn the_only_system_executor_is_wrapped_in_non_blocking() {
 /// only by the sound source (the executor wrapper merely delegates).
 #[test]
 fn the_only_stream_is_pw_dump_monitor() {
-    assert_eq!(alpheus_sources::sound::COMMAND, ["pw-dump", "-m", "-N", "-R"]);
+    assert_eq!(alpheus_sources::sound::session::COMMAND, ["pw-dump", "-m", "-N", "-R"]);
     for (p, t) in source_files() {
         let name = relative_path(&p);
         if production_code(&t).contains(".stream(") {
-            assert!(["alpheus-sources/sound.rs", "alpheus-base/nonblocking.rs"].contains(&name.as_str()), "a stream started in {name}");
+            assert!(
+                ["alpheus-sources/sound/session.rs", "alpheus-base/nonblocking.rs"].contains(&name.as_str()),
+                "a stream started in {name}"
+            );
         }
     }
 }
@@ -1264,7 +1269,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("features/wallpaper/app/mod.rs", "thread::Builder", 1),
         // The bar's sources (compositor, sound; D-Bus).
         ("alpheus-sources-dbus/dbus/mod.rs", "thread::Builder", 1),
-        ("alpheus-sources/supervise.rs", "thread::Builder", 1),
+        ("alpheus-sources/supervise/source.rs", "thread::Builder", 1),
     ];
     let mut found: Vec<(String, &str, usize)> = Vec::new();
     for (p, t) in source_files() {
@@ -3604,7 +3609,7 @@ fn the_privacy_module_has_no_panicking_path() {
     // The graph's privacy functions only: each body in both views, so neither a token in a comment
     // nor a comment's brace ending a body early can hide a line from the scan.
     for f in ["fn flag(", "fn graph_node(", "pub fn apply_privacy(", "fn track(", "fn bound(", "fn bound_line(", "fn held("] {
-        texts.extend(both_bodies(raw("alpheus-sources/pipewire/graph.rs"), f));
+        texts.extend(both_bodies(raw("alpheus-sources/sound/pipewire/graph.rs"), f));
     }
     for (i, text) in texts.iter().enumerate() {
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -4454,7 +4459,7 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
             "a dim Tools row's reason, drawn in the box (the user's own screen), never logged",
         ),
         ("features/displays/app/mod.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
-        ("alpheus-sources/pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
+        ("alpheus-sources/sound/pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
         (
             "alpheus-session-bus/session_bus/codec/mod.rs",
             "{what}: {e}",
@@ -4471,7 +4476,7 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
             "a String already made of fixed words (`Inotify::new`, a kind's word)",
         ),
         ("watch/mod.rs", "shield: flag not watched ({e})", "the same: that test's closed list names this literal"),
-        ("alpheus-sources/sound.rs", "pw-dump: {e:?}", "an io::Error of the sound thread: logged as `error_word`"),
+        ("alpheus-sources/sound/session.rs", "pw-dump: {e:?}", "an io::Error of the sound thread: logged as `error_word`"),
     ];
     let mut checked = 0;
     let mut unlisted = Vec::new();
@@ -4502,7 +4507,7 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
     }
     // The two catch sites keep only the word "panic" (the hook already logged the thread and the place).
     let files = source_files();
-    for name in ["alpheus-sources/supervise.rs", "alpheus-sources-dbus/dbus/run.rs"] {
+    for name in ["alpheus-sources/supervise/source.rs", "alpheus-sources-dbus/dbus/run.rs"] {
         let code =
             production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
         assert!(code.contains("panicked = true;") && code.contains("\"panic\""), "{name}: a caught panic is logged as the word `panic`");
