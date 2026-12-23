@@ -3,6 +3,7 @@
 //! and each has a canary: a synthetic input it must flag.
 
 mod edges;
+mod family;
 mod goldens;
 mod keep;
 mod reach;
