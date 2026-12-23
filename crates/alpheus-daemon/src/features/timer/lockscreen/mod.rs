@@ -10,7 +10,7 @@
 //! docs/decisions.md ("A scheduled shutdown always warns a minute before, even when its time has
 //! passed").
 
-use crate::features::processes::owner;
+use alpheus_base::sys::owner;
 use std::fs;
 use std::path::Path;
 
