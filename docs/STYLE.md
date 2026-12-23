@@ -285,6 +285,8 @@ arrives, with or without functions of its own: each public type takes its functi
 named after it. A helper type that is private or restricted may stay at the top of the file it
 serves. Data (a table, the constants, a plain struct) stays apart from the mechanics that read it.
 
+How to tidy a crate: [`docs/tidying-a-crate.md`](tidying-a-crate.md).
+
 ## The rules that stay
 
 **Plain forms over clever ones, when both compile to the same thing.** Early returns, `match` and

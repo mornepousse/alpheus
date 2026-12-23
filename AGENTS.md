@@ -185,6 +185,7 @@ The conversation with the owner is in French.
 - [`docs/features/`](docs/features/README.md): one page per feature (what, use, configuration,
   construction, the rules its tests enforce, cost).
 - [`docs/adding-a-module.md`](docs/adding-a-module.md): the recipe for a bar module.
+- [`docs/tidying-a-crate.md`](docs/tidying-a-crate.md): the recipe for tidying a crate, in batches.
 - [`docs/configuration.md`](docs/configuration.md): every key and default (from `config.rs`).
 - [`docs/cli.md`](docs/cli.md), [`docs/compositors.md`](docs/compositors.md),
   [`docs/measurements.md`](docs/measurements.md), [`CHANGELOG.md`](CHANGELOG.md).

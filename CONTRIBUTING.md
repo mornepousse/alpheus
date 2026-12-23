@@ -242,6 +242,7 @@ displays.
   [`docs/comparison.md`](docs/comparison.md), and
   [`docs/measurements.md`](docs/measurements.md) when it costs anything.
 - A new module follows [`docs/adding-a-module.md`](docs/adding-a-module.md).
+- A crate is tidied by [`docs/tidying-a-crate.md`](docs/tidying-a-crate.md).
 - The design of a delivery's size is discussed in an issue (or the pull request) before the
   code. Settled choices go to [`docs/decisions.md`](docs/decisions.md) with the tests that pin
   them, and the feature page documents the result. The authority on what ships today is the
