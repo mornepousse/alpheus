@@ -1798,7 +1798,7 @@ cost a process or never change on their own are the slow ones, and an action or 
 at once, so nothing is shown stale after a gesture; out of focus every period is five times longer, never stopped: a tiled window may stay in view), a domain that failed is retried at most every 15 s (`FAILED_RETRY`), nothing runs in the
 background and nothing when the window is closed.
 
-Date: 2026-10-03 · Source: tests `tick_refreshes_home_by_domain`, `home_reads_each_domain_at_its_own_period`, `tick_refreshes_each_tab_at_its_own_period`, `an_action_and_entering_a_tab_read_at_once`, `an_open_home_tab_spawns_few_processes_a_minute` (`app/worker/tests.rs`), `an_unfocused_terminal_reads_at_five_times_the_period`, `a_key_or_a_mouse_event_proves_the_focus`, `tick_reads_nothing_on_power`, `tick_does_not_reread_a_failed_domain` and `a_failed_domain_never_read_is_read_at_the_next_tick` (`app/tests.rs`)
+Date: 2026-10-03 · Source: tests `tick_refreshes_home_by_domain`, `home_reads_each_domain_at_its_own_period`, `tick_refreshes_each_tab_at_its_own_period`, `an_action_and_entering_a_tab_read_at_once`, `an_open_home_tab_spawns_few_processes_a_minute` (`run/tests/worker.rs`), `an_unfocused_terminal_reads_at_five_times_the_period`, `a_key_or_a_mouse_event_proves_the_focus`, `tick_reads_nothing_on_power`, `tick_does_not_reread_a_failed_domain` and `a_failed_domain_never_read_is_read_at_the_next_tick` (`app/tests.rs`)
 
 ### The control center reads Shield on entry, after an action and on refresh, never on the period
 

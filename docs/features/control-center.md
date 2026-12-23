@@ -206,7 +206,7 @@ then reloads the theme) and displays.toml (the Displays tab's save box, `profile
 why nearly everything is tested by calling methods on an `App` with no worker thread; the fake
 backends are for the worker's own tests.
 
-**The worker (`app/worker/mod.rs`).** It is the only place that runs the backends, so a slow tool
+**The worker (`run/worker/`).** It is the only place that runs the backends, so a slow tool
 never freezes the screen (a tool is killed after 2 seconds) while the program is up; at closing
 `run.rs` itself asks the daemon to revert an open display trial. The `App` sends a `Request`:
 
@@ -637,7 +637,7 @@ at most every 15 seconds (a broken tool must not be relaunched every second: a c
 - `an_unfocused_terminal_reads_at_five_times_the_period` and `a_key_or_a_mouse_event_proves_the_focus`
   (`app/tests.rs`): out of focus the periods are five times longer, the return reads nothing by
   itself, and a key or mouse event sets the focus back.
-- `an_open_home_tab_spawns_few_processes_a_minute` (`app/worker/tests.rs`): the exact process
+- `an_open_home_tab_spawns_few_processes_a_minute` (`run/tests/worker.rs`): the exact process
   spawns of a simulated minute of an open Home tab, per command.
 - `network_bluetooth_power_tabs` (`ui/tests/render.rs`): the heading, a connection and the button are on
   screen.
@@ -653,7 +653,7 @@ at most every 15 seconds (a broken tool must not be relaunched every second: a c
   `shield_hidden_87x26` (`views/tests/snapshots/`) pin the drawing at 80 by 24 and 87 by 26, and
   `the_words_of_the_states_without_devices` (`views/tests/network.rs`) the panel's words.
 - `the_shield_domain_reads_the_daemons_answer_and_its_refusal` and
-  `the_shield_actions_go_to_the_daemon_only` (`app/worker/tests.rs`): the daemon's words reach the tab
+  `the_shield_actions_go_to_the_daemon_only` (`run/tests/worker.rs`): the daemon's words reach the tab
   whole, and no tool runs.
 - `every_launched_command_is_on_the_allowlist` (`tests/guardrails.rs`): every command the backends
   run is on the allowed list, `nmcli` included. That no test runs the real tool is the rule "Never a real session tool in a test" in
