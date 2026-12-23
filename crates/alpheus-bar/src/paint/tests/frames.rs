@@ -2,7 +2,10 @@
 //! The figures were recorded at 4bdcab79, before the surface crate took the painting, and never change with a
 //! move: a different hash is a different pixel.
 
-use super::*;
+use super::super::*;
+use super::support::*;
+use alpheus_common::theme::settings::ModuleColors;
+use alpheus_config::config::DEFAULT_HEIGHT;
 
 const FLAT_BAR: u64 = 5_361_023_570_165_661_550;
 const ISLAND_BAR: u64 = 8_674_957_292_989_395_138;

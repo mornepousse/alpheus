@@ -1,8 +1,11 @@
 //! Pixel tests of the rounded shapes of a `Boxed`.
 
-use super::*;
+use super::super::*;
+use super::support::*;
+use crate::layout::grid::Style;
 use crate::widgets::list::{Shape, ShapeKind};
 use alpheus_common::theme::contrast::ratio;
+use alpheus_config::config::DEFAULT_HEIGHT;
 
 /// `b` painted with `distinct()` roles at `scale`, in a box of its cells plus the frame.
 struct Painted {

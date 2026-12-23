@@ -1,8 +1,11 @@
 //! Pixel tests of the vertical nudge: rows, shapes and separators drawn eighths of a row off their
 //! slot, and the overlay of rows painted over the main ones.
 
-use super::*;
+use super::super::*;
+use super::support::*;
+use crate::layout::grid::Style;
 use crate::widgets::list::{Shape, ShapeKind};
+use alpheus_config::config::DEFAULT_HEIGHT;
 
 /// `b` painted with `distinct()` roles at `scale`, in a box of its cells plus the frame.
 fn paint(p: &mut Fonts, b: &Boxed, scale: i32) -> (Vec<u8>, u32, u32, u32, Frame) {

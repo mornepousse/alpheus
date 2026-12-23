@@ -1,6 +1,7 @@
 //! Pixel tests of the resources popup's graphs (`plot`) and of `mix` and `pixel`.
 
-use super::*;
+use super::super::*;
+use super::support::*;
 use crate::widgets::list::Series;
 
 const BG: Rgb = Rgb(10, 20, 30);

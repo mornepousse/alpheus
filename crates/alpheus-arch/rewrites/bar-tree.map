@@ -18,7 +18,7 @@ segments::battery::tooltip => crate::layout::battery::tooltip
 [crates/alpheus-bar/src/paint/tests/]
 super::shape_tests:: => super::bar_shapes::
 # rustfmt broke one row of a table that the longer paths made too wide, and closed it with commas.
-[crates/alpheus-bar/src/paint/tests/mod.rs]
+[crates/alpheus-bar/src/paint/tests/painter.rs]
 crate::layout::segments::GPU]), => crate::layout::segments::GPU,],),
 # The daemon's guards name the bar's files by their path under its src/.
 [crates/alpheus-daemon/tests/]
