@@ -3,10 +3,10 @@
 
 use crate::features::clipboard::control::{self, Offer, Reading, is_current, read_once};
 use crate::features::clipboard::device::{ClipMove, DataDevice, clipboard_move, read_deadline};
-use crate::features::launcher::ClipEdit;
 use crate::wayland::{App, Binder};
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, Request};
+use alpheus_launcher::model::ClipEdit;
 use alpheus_launcher_kit::clipboard::history::History;
 use alpheus_launcher_kit::clipboard::offer::{PasswordQuiet, Step, Verdict, verdict};
 use smithay_client_toolkit::reexports::calloop::PostAction;
@@ -170,7 +170,7 @@ impl ClipboardApp {
         if apply_edit(&mut self.history, edit) {
             log("clipboard: history cleared (row)");
             // The cleared entries' pages go back to the system (glibc keeps freed ones otherwise).
-            crate::memory::release_memory();
+            alpheus_paint::memory::release_memory();
         }
     }
 
@@ -206,7 +206,7 @@ pub(crate) fn clear_verb(enabled: bool, clipboard: Option<&mut ClipboardApp>, re
     let (reply, cleared) = verb_reply(enabled, clipboard.map(|c| &mut c.history), request);
     if cleared {
         log("clipboard: history cleared (verb)");
-        crate::memory::release_memory();
+        alpheus_paint::memory::release_memory();
     }
     reply
 }

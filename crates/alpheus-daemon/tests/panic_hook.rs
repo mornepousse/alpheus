@@ -11,7 +11,7 @@ const CHILD: &str = "ALPHEUS_PANIC_HOOK_CHILD";
 #[test]
 fn the_installed_hook_logs_the_place_never_the_payload() {
     if std::env::var_os(CHILD).is_some() {
-        alpheus_daemon::log::install_panic_hook();
+        alpheus_base::log::install_panic_hook();
         let joined = std::thread::Builder::new()
             .name("hook-probe".into())
             .spawn(|| panic!("byte index 3 is not a char boundary of `secret zq note`"))

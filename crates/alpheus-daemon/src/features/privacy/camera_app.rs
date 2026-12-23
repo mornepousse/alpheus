@@ -4,10 +4,10 @@
 //!   thread, a process or a command.
 //! See: docs/features/privacy.md, docs/decisions.md ("The camera scan runs on the event loop")
 
-use crate::deadline::DeadlineTimer;
-use crate::features::privacy::camera::{CameraWatch, scan, scan_deadline};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
+use alpheus_status::privacy::camera::{CameraWatch, scan, scan_deadline};
+use alpheus_surface::deadline::DeadlineTimer;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode as Trigger, PostAction};
 use std::path::Path;

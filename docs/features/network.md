@@ -66,7 +66,7 @@ host, if any, is your choice.
 
 ### How the portal is built
 
-- **The read** is nothing new: `sources/dbus/network.rs` already reads the root's properties with one
+- **The read** is nothing new: `crates/alpheus-sources-dbus/src/dbus/network.rs` already reads the root's properties with one
   `GetAll`, and `Connectivity` is among the watched ones. `NetState::Online` carries a `Reach` (`Full`,
   `Limited`, `Portal { uri }`); the URI is copied from the same answer and only in portal state.
 - **`features/portal/`**: `mod.rs` the pure machine (the state in, a bubble, a close or nothing out;

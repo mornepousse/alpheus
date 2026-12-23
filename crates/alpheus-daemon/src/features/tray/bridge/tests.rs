@@ -1,7 +1,7 @@
 //! Tests of the tray's bridge (`bridge/mod.rs`): the remembered icon press that a menu answer uses up.
 
 use super::*;
-use crate::shell::popup::Anchor as PopupAnchor;
+use alpheus_vocab::vocab::Anchor as PopupAnchor;
 
 /// The press remembered for an Activate answer is used up by the first answer that uses it. A
 /// second, late answer, or one for another icon, finds nothing.

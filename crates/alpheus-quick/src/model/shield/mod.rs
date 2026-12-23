@@ -9,11 +9,11 @@ use crate::model::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, note_
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style, text_width, truncate};
 use alpheus_surface::keys::Key;
-pub use alpheus_vocab::vocab::FAILED_SHOWN;
+use alpheus_vocab::vocab::FAILED_SHOWN;
 use alpheus_vocab::vocab::{QuickOut, ShieldView, UsbDevice};
 use std::time::Instant;
 
-pub use alpheus_vocab::vocab::ShieldAsk;
+use alpheus_vocab::vocab::ShieldAsk;
 
 /// The most device rows the detail lists (the Bluetooth detail's bound).
 pub const ROWS_MAX: usize = 32;

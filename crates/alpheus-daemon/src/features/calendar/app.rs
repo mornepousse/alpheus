@@ -9,11 +9,13 @@
 //!
 //! See: docs/features/calendar.md.
 
-use crate::features::calendar::Calendar;
-use crate::keys::Key;
-use crate::shell::popup::{Anchor as PopupAnchor, PopupClose, PopupPointer};
+use crate::shell::popup::PopupClose;
+use alpheus_bar::actions::PopupPointer;
 use alpheus_bar::list::Boxed;
 use alpheus_base::log::write as log;
+use alpheus_popups::calendar::Calendar;
+use alpheus_surface::keys::Key;
+use alpheus_vocab::vocab::Anchor as PopupAnchor;
 
 /// What the calendar asks of the root.
 #[must_use]

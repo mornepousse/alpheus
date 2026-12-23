@@ -1,12 +1,14 @@
 //! The notifications server with this feature's centre: what a call, a lost name, an act of the bar
 //! and the bubbles' timer make it send and report. A fake outbox, no bus.
 
-use crate::features::notify::{Action, Center, CloseReason, Incoming, Notifications, NotifyView, Urgency};
+use crate::features::notify::Notifications;
 use alpheus_config::config::NotificationsConfig;
+use alpheus_notify::notify::{Center, CloseReason};
 use alpheus_session_bus::session_bus::bus::testing::FakeOutbox;
 use alpheus_session_bus::session_bus::bus::{self, Message};
 use alpheus_session_bus::session_bus::codec::{Reply, Signal};
 use alpheus_session_bus::session_bus::{NOTIFICATIONS_INTERFACE, NOTIFICATIONS_NAME, NOTIFICATIONS_PATH};
+use alpheus_vocab::vocab::{Action, Incoming, NotifyView, Urgency};
 use std::time::Instant;
 
 fn note(summary: &str) -> Incoming {

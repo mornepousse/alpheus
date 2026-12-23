@@ -539,7 +539,7 @@ fn tools_at_rest_no_wakeups_after_a_cycle() {
     // The box left open after a question expired: no timer keeps ticking (wtype's keyboard stays up).
     // Started early in the minute and held 25 s, so the hold outlives the window whatever
     // `away_from_the_minute` waits for (no step of the keyboard's leaving inside it).
-    while !(2..=20).contains(&alpheus_daemon::clock::LocalTime::now().0.second) {
+    while !(2..=20).contains(&alpheus_base::clock::LocalTime::now().0.second) {
         thread::sleep(Duration::from_millis(200));
     }
     assert_eq!(launcher(&sway, &Request::Tools), Reply::Done);

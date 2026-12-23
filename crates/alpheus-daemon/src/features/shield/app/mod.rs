@@ -6,11 +6,12 @@
 //! See: docs/features/shield.md, docs/decisions.md ("A Shield switch succeeds when the flag reaches its
 //!   target")
 
-use crate::deadline::DeadlineTimer;
-use crate::features::shield::usb::Parsed;
-use crate::features::shield::{ERR_BUSY, ERR_SAME, ERR_UNKNOWN, Reason, Shield, VerbCtx};
 use crate::shell::socket::Pending;
 use alpheus_config::config::ShieldConfig;
+use alpheus_shield::shield::usb::Parsed;
+use alpheus_shield::shield::{ERR_SAME, ERR_UNKNOWN, Reason, Shield, VerbCtx};
+use alpheus_surface::deadline::DeadlineTimer;
+use alpheus_vocab::vocab::ERR_BUSY;
 use std::path::Path;
 use std::time::Instant;
 
@@ -102,7 +103,7 @@ impl ShieldApp {
 }
 
 #[cfg(test)]
-use crate::features::shield::incoming;
+use alpheus_shield::shield::incoming;
 
 mod leaf;
 mod out;
@@ -110,8 +111,6 @@ mod step;
 #[cfg(test)]
 pub(crate) use leaf::toggle_target;
 pub(crate) use out::Out;
-#[cfg(test)]
-pub(crate) use step::QuickOut;
 pub(crate) use step::Step;
 
 #[cfg(test)]

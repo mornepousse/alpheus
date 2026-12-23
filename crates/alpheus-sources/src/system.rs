@@ -18,7 +18,7 @@
 //! module shows), docs/features/resources.md (the ring and the graphs).
 
 pub use crate::portal_ask::PortalAsk;
-pub use alpheus_common::backends::Volume;
+use alpheus_common::backends::Volume;
 
 /// The default output and input (PipeWire), as the bar and the OSD read them.
 /// `sink: None`: no output at all (the volume module hidden).
@@ -386,7 +386,7 @@ pub struct NetRate {
     pub up: u64,
 }
 
-pub use alpheus_config::config::DISKS;
+use alpheus_config::config::DISKS;
 
 /// GPU usage, percent: the busy share the driver reports (amdgpu), or one minus the idle share
 /// (`idle_based`, Intel's estimate, labelled `active` in the popup).

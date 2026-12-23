@@ -5,12 +5,12 @@
 use super::Setup;
 use crate::wayland::App;
 use alpheus_bar::actions::{self, Action};
-use alpheus_bar::run::spawner;
 use alpheus_bar::state::Feed;
 use alpheus_common::center_control;
 use alpheus_common::config::terminals::TermColors;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
+use alpheus_common::scope::spawner;
 use alpheus_config::launcher::{LauncherConfig, config_path};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction};

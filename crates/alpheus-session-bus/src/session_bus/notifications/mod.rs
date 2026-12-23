@@ -32,7 +32,7 @@ use alpheus_base::log::write as log;
 use alpheus_vocab::vocab::{Incoming, NotifyView};
 use std::time::Instant;
 
-pub use alpheus_sources::centre::{Centre, Wire};
+use alpheus_sources::centre::{Centre, Wire};
 
 /// The centre of a connection that serves no notifications: it has no value, so such a connection
 /// cannot start the server.

@@ -5,7 +5,8 @@
 
 use super::*;
 use crate::features::captures::crosshair;
-use crate::shell::host::{OpenAsk, PopupAsk, PopupKind};
+use crate::shell::host::{OpenAsk, PopupAsk};
+use alpheus_vocab::vocab::PopupKind;
 
 impl PointerHandler for App {
     fn pointer_frame(&mut self, conn: &Connection, qh: &QueueHandle<Self>, _: &wl_pointer::WlPointer, events: &[PointerEvent]) {

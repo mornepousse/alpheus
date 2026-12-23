@@ -4,17 +4,16 @@
 
 mod common;
 
-use alpheus_daemon::features::battery::{ChargeLimit, PowerState};
-use alpheus_daemon::sources::dbus::UnitsTap;
-use alpheus_daemon::sources::dbus::bt::BtTap;
-use alpheus_daemon::sources::dbus::dbusrs_bus::{DbusRsBus, WIFI_RULES};
-use alpheus_daemon::sources::dbus::units::UnitsOptions;
-use alpheus_daemon::sources::dbus::vpn::VpnTap;
-use alpheus_daemon::sources::dbus::wifi::WifiTap;
-use alpheus_daemon::sources::dbus::{Bus, DOMAINS, Domain, DomainLog, NM};
-use alpheus_daemon::system::{
+use alpheus_sources::system::{
     ActiveVpn, BtState, NetState, Profile, ProfileState, Reach, SavedWifi, Security, VpnKind, VpnScope, WifiScope,
 };
+use alpheus_sources_dbus::dbus::bt::BtTap;
+use alpheus_sources_dbus::dbus::dbusrs_bus::{DbusRsBus, WIFI_RULES};
+use alpheus_sources_dbus::dbus::units::UnitsOptions;
+use alpheus_sources_dbus::dbus::vpn::VpnTap;
+use alpheus_sources_dbus::dbus::wifi::WifiTap;
+use alpheus_sources_dbus::dbus::{Bus, DOMAINS, Domain, DomainLog, NM, UnitsTap};
+use alpheus_vocab::vocab::{ChargeLimit, PowerState};
 use common::{
     FakeAp, FakeNetworkManager, FakePowerProfiles, FakeSystemd, FakeVpn, NmChange, Peer, PrivateBus, UUID_HOME, UUID_NEW, Workstation,
     process_alive, vpn_uuid,
@@ -274,8 +273,9 @@ fn upower_absent_is_asked_for_once_and_the_battery_comes_in_when_it_appears() {
 #[test]
 #[ignore = "dbus-daemon (nix develop)"]
 fn the_recorded_workstation_reads_the_same_over_the_wire() {
-    use alpheus_daemon::features::battery::{Battery, Charge, Peripheral, PeripheralKind};
-    use alpheus_daemon::system::Link;
+    use alpheus_vocab::vocab::{Battery, Charge, Peripheral, PeripheralKind};
+
+    use alpheus_sources::system::Link;
     let b = PrivateBus::start("workstation");
     let _workstation = Workstation::serve(&b);
     let mut bus = DbusRsBus::at(&b.address, &DOMAINS).unwrap();
@@ -471,7 +471,7 @@ fn the_wifi_detail_is_read_followed_and_let_go_on_a_private_bus() {
         );
     });
     let next = || rx.recv_timeout(Duration::from_secs(5)).expect("a publication");
-    let device = |w: Option<alpheus_daemon::system::WifiState>| w.and_then(|w| w.device).expect("the Wi-Fi device");
+    let device = |w: Option<alpheus_sources::system::WifiState>| w.and_then(|w| w.device).expect("the Wi-Fi device");
     assert_eq!(next(), None);
     tap.set(WifiScope::Detail);
     let d = device(next());
@@ -597,7 +597,7 @@ fn units_session(b: &PrivateBus, domains: Vec<Domain>, opts: UnitsOptions) -> (m
     let (tx, rx) = mpsc::channel();
     let seen = tap.clone();
     std::thread::spawn(move || {
-        let _ = alpheus_daemon::sources::dbus::session(
+        let _ = alpheus_sources_dbus::dbus::session(
             &mut bus,
             &domains,
             &mut DomainLog::default(),
@@ -605,7 +605,7 @@ fn units_session(b: &PrivateBus, domains: Vec<Domain>, opts: UnitsOptions) -> (m
             &BtTap::default(),
             &VpnTap::default(),
             &seen,
-            alpheus_daemon::sources::dbus::SessionOptions { units: opts, trusted: None },
+            alpheus_sources_dbus::dbus::SessionOptions { units: opts, trusted: None },
             &mut |s| tx.send(s.units).is_ok(),
             &mut || true,
             None,
@@ -691,7 +691,7 @@ fn a_failing_systemd_leaves_the_other_domains_flowing() {
     let (tx, rx) = mpsc::channel();
     let (end_tx, end_rx) = mpsc::channel();
     std::thread::spawn(move || {
-        let r = alpheus_daemon::sources::dbus::session(
+        let r = alpheus_sources_dbus::dbus::session(
             &mut bus,
             &domains,
             &mut DomainLog::default(),
@@ -699,7 +699,7 @@ fn a_failing_systemd_leaves_the_other_domains_flowing() {
             &BtTap::default(),
             &VpnTap::default(),
             &tap,
-            alpheus_daemon::sources::dbus::SessionOptions {
+            alpheus_sources_dbus::dbus::SessionOptions {
                 units: UnitsOptions { subscribe: false, piggyback: Duration::from_secs(1) },
                 trusted: None,
             },

@@ -15,8 +15,9 @@
 //! - run an owner's call unguarded (`apply::refresh`).
 
 use crate::shell::overlay::CloseReason;
-use crate::shell::popup::{Anchor, Input, PopupBody, PopupClose};
+use crate::shell::popup::{Input, PopupBody, PopupClose};
 use alpheus_bar::list::Boxed;
+use alpheus_vocab::vocab::Anchor;
 
 mod apply;
 mod ask;
@@ -30,7 +31,7 @@ mod tests;
 mod types;
 mod wanted;
 
-pub(crate) use alpheus_vocab::vocab::{OverlayKind, PopupKind};
+use alpheus_vocab::vocab::{OverlayKind, PopupKind};
 #[cfg(test)]
 pub(crate) use apply::refresh;
 pub(crate) use apply::{Applier, settle};

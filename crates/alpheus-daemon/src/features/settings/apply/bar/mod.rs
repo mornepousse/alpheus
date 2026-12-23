@@ -11,10 +11,10 @@
 
 use crate::features::settings::Applied;
 use crate::wayland::App;
-use alpheus_bar::painter::Fonts;
 use alpheus_base::clock::has_seconds;
 use alpheus_common::settings::keys::Key;
 use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_paint::fonts::Fonts;
 
 /// What the change of one key has to reach (the layout and the surfaces are always repainted).
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -71,7 +71,7 @@ pub(super) fn apply(app: &mut App, key: &'static Key) -> Applied {
 fn rebuild_fonts(app: &mut App) -> bool {
     let Some(fonts) = fresh_fonts(&app.bar.config) else { return false };
     app.fonts = fonts;
-    crate::memory::release_memory();
+    alpheus_paint::memory::release_memory();
     true
 }
 

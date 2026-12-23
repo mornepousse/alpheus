@@ -3,10 +3,11 @@
 //! leads to. No process runs: a `FakeExecutor` plays `then`.
 
 use super::*;
-use crate::features::launcher::testing::TempDir;
-use alpheus_bar::run::{RunContext, Spawner};
+use alpheus_bar::run::RunContext;
 use alpheus_base::state_file::{read_wallpaper, save_wallpaper};
+use alpheus_base::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_common::scope::Spawner;
 use std::os::unix::fs::PermissionsExt;
 
 fn argv(a: &[&str]) -> Vec<String> {
@@ -46,7 +47,7 @@ fn the_remembered_wallpaper_is_applied_at_start_without_then() {
     std::fs::write(bin[0].join("matugen"), b"#!/bin/sh\n").unwrap();
     std::fs::set_permissions(bin[0].join("matugen"), std::fs::Permissions::from_mode(0o755)).unwrap();
     let exec = FakeExecutor::new();
-    let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, history_path: None, path_dirs: &bin };
+    let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, path_dirs: &bin };
     let purpose = Purpose::Set { run_then: choice.run_then, remember: true };
     let (save, run_then) = after(purpose, true);
     let then = if run_then { w.then.clone() } else { Vec::new() };
@@ -68,7 +69,7 @@ fn a_set_that_worked_saves_the_name_and_starts_then_with_the_file() {
     let exec = FakeExecutor::new();
     let file = walls.join("a.png");
     exec.ok(&format!("matugen image {}", file.display()), "");
-    let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, history_path: None, path_dirs: &bin };
+    let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, path_dirs: &bin };
     let then = argv(&["matugen", "image", "{file}"]);
     let outcome = apply_outcome(&ctx, &state, "a.png", &walls.join("a.png"), &then, true);
     assert_eq!(outcome, Outcome { saved: Some(true), then: Some(true) });
@@ -236,7 +237,7 @@ fn next_without_remember_steps_from_the_name_last_applied() {
     for want in ["a.png", "b.png", "c.png", "a.png"] {
         let choice = next_choice(&w, &state, None, last.as_deref()).unwrap();
         assert_eq!(choice.name, want, "steps from the name last applied");
-        let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, history_path: None, path_dirs: &[] };
+        let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, path_dirs: &[] };
         let (save, _) = after(Purpose::Set { run_then: false, remember: w.remember }, true);
         assert_eq!(apply_outcome(&ctx, &state, &choice.name, &walls.join(&choice.name), &[], save).saved, None, "nothing saved");
         last = Some(choice.name.into());
@@ -259,7 +260,7 @@ fn next_with_a_failed_save_steps_from_the_name_last_applied() {
     for want in ["a.png", "b.png"] {
         let choice = next_choice(&w, &state, None, last.as_deref()).unwrap();
         assert_eq!(choice.name, want, "steps from the name last applied, not the stale one");
-        let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, history_path: None, path_dirs: &[] };
+        let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, path_dirs: &[] };
         assert_eq!(apply_outcome(&ctx, &state, &choice.name, &walls.join(&choice.name), &[], true).saved, Some(false), "the save fails");
         last = Some(choice.name.into());
     }

@@ -5,9 +5,10 @@
 //! sink's and source's volume and label, and the default sink's and source's
 //! names.
 
-use crate::system::{DeviceName, Headset, HeadsetMode, Sink, SoundState, Volume};
+use crate::system::{DeviceName, Headset, HeadsetMode, Sink, SoundState};
 use alpheus_base::log::write as log;
 use alpheus_base::text::clean;
+use alpheus_common::backends::Volume;
 use std::collections::HashMap;
 use std::io::{self, Read};
 use std::sync::{Mutex, MutexGuard, PoisonError};

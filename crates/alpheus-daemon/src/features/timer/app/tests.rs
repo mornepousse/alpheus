@@ -3,11 +3,11 @@
 //! executor stands in for the real one, so no program is ever started.
 
 use super::*;
-use crate::features::timer::shutdown::{LOCK_SAMPLE_MS, WARN_MS};
-use crate::features::timer::steps::*;
-use crate::features::timer::{MAX_MS, MINUTE_MS, Phase, Run, saved_pair};
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_timer::model::shutdown::{LOCK_SAMPLE_MS, WARN_MS};
+use alpheus_timer::model::steps::*;
+use alpheus_timer::model::{MAX_MS, MINUTE_MS, Phase, Run, saved_pair};
 
 /// The same lengths as the model's tests: 25 minutes of work, 5 and 15 of break, 4 rounds.
 const L: Lengths = Lengths { work: 25 * MINUTE_MS, short: 5 * MINUTE_MS, long: 15 * MINUTE_MS, rounds: 4 };
@@ -522,7 +522,8 @@ fn the_warning_minute_is_still_sampled_every_few_seconds() {
 fn a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off() {
     use alpheus_config::config::NotificationsConfig;
 
-    use crate::features::notify::{Center, Incoming};
+    use alpheus_notify::notify::Center;
+    use alpheus_vocab::vocab::Incoming;
     use std::time::Instant;
     let now = Instant::now();
     let mut c = Center::new(&NotificationsConfig { history: 0, ..NotificationsConfig::default() }, false);
@@ -561,9 +562,9 @@ fn a_power_off_nobody_can_hear_is_released_and_not_kept() {
 /// The popup's state alone: a timer app with no daemon, which key or press answers what.
 mod popup_leaf {
     use super::*;
-    use crate::keys::Key;
-    use crate::shell::popup::PopupPointer;
     use alpheus_bar::actions::Button;
+    use alpheus_bar::actions::PopupPointer;
+    use alpheus_surface::keys::Key;
 
     fn app() -> TimerApp {
         TimerApp::new(&alpheus_config::config::BarConfig::default())

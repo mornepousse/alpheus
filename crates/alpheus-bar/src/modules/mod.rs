@@ -26,7 +26,7 @@ use crate::tooltips;
 use alpheus_config::config::{ModuleId, OsdConfig};
 use alpheus_vocab::vocab::ModulePopup;
 
-pub use alpheus_config::config::Needs;
+use alpheus_config::config::Needs;
 
 /// `Needs::of`: the needs are the config tree's type, which knows no module's row, so the sum over
 /// `MODULES` is this trait's.

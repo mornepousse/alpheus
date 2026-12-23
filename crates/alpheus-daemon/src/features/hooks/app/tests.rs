@@ -2,7 +2,7 @@
 //! the start-up lines say, how a `$PATH` is split. They use `FakeExecutor`, never a real program.
 
 use super::*;
-use crate::features::launcher::testing::TempDir;
+use alpheus_base::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_config::config::OsdConfig;
 

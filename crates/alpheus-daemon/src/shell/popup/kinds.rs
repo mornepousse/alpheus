@@ -7,9 +7,9 @@
 //! the kind (the compiler lists them), and the module's `popup` in `modules/mod.rs`.
 
 use super::*;
-use crate::features::calendar::{Calendar, locale_first_day};
-use crate::features::quick::focus_of;
 use alpheus_base::clock::LocalTime;
+use alpheus_popups::calendar::{Calendar, locale_first_day};
+use alpheus_quick::model::focus_of;
 
 impl App {
     /// A press on its module (`click`, wayland/mod.rs): asks to open `p` under `anchor`, or closes

@@ -17,12 +17,14 @@
 
 use super::bus::{Call, CallError, Property};
 use super::{
-    APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, ITEM_INTERFACE, MAX_ITEMS, MAX_MENU_DEPTH, MAX_MENU_ENTRIES, MAX_TEXT, MENU_INTERFACE,
-    MPRIS_PATH, MPRIS_PLAYER_INTERFACE, NOTIFICATIONS_INTERFACE, NOTIFICATIONS_PATH, PORTAL_PATH, PROPERTIES_INTERFACE, Prop, PropSet,
-    PropValue, SETTINGS_INTERFACE, SYSTEMD_MANAGER, SYSTEMD_PATH, Status, WATCHER_INTERFACE,
+    APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, ITEM_INTERFACE, MAX_ITEMS, MAX_MENU_DEPTH, MAX_MENU_ENTRIES, MENU_INTERFACE, MPRIS_PATH,
+    MPRIS_PLAYER_INTERFACE, NOTIFICATIONS_INTERFACE, NOTIFICATIONS_PATH, PORTAL_PATH, PROPERTIES_INTERFACE, Prop, PropSet, PropValue,
+    SETTINGS_INTERFACE, SYSTEMD_MANAGER, SYSTEMD_PATH, WATCHER_INTERFACE,
 };
+use alpheus_base::text::MAX_TEXT;
 /// Moved to `text` (shared with the sound model); kept here for the codec and its callers.
-pub use alpheus_base::text::{clean, invisible};
+use alpheus_base::text::clean;
+use alpheus_sources::tray::Status;
 use alpheus_sources_dbus::dbus::BUS_DRIVER;
 use alpheus_sources_dbus::dbus::dbusrs_bus::sig;
 use alpheus_vocab::vocab::{Action, Incoming, Urgency};
@@ -445,12 +447,12 @@ pub fn label(s: &str) -> String {
     clean(&out)
 }
 
-pub use alpheus_sources::clamp;
+use alpheus_sources::clamp;
 mod menu;
 pub use menu::{Layout, MenuNode, MenuProps, Toggle};
 use menu::{MENU_PROPERTY_NAMES, layout, menu_props};
 mod signal;
-pub use alpheus_sources::value::Value;
+use alpheus_sources::value::Value;
 use signal::color_scheme;
 pub use signal::{Signal, signal};
 

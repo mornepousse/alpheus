@@ -31,6 +31,8 @@ mod module_paths;
 mod names;
 #[path = "ratchets/nesting.rs"]
 mod nesting;
+#[path = "ratchets/reexports.rs"]
+mod reexports;
 #[path = "ratchets/test_layout.rs"]
 mod test_layout;
 #[path = "ratchets/test_places.rs"]
@@ -54,6 +56,8 @@ mod features_name_app;
 mod features_name_startup;
 #[path = "ratchets/features_touch.rs"]
 mod features_touch;
+#[path = "ratchets/leaf_crates.rs"]
+mod leaf_crates;
 #[path = "ratchets/map_routing.rs"]
 mod map_routing;
 use app_methods_by_file::{APP_METHODS_BY_FILE, app_methods_by_file as per_file, daemon_sources, differences};
@@ -62,13 +66,20 @@ use app_methods_by_file::{APP_METHODS_BY_FILE, app_methods_by_file as per_file, 
 const APP_FIELDS: usize = 36;
 /// Methods in the `impl App` blocks.
 const APP_METHODS: usize = 326;
-/// `pub mod` and `pub(crate) mod` items at the top level of the features' `mod.rs` files, and the
-/// modules they re-export from a workspace crate (`pub use model::{popup, steps}`). 2026-12-23: 53
-/// was the count gone blind to the re-exports of waves C and D; 69 is the figure of before wave C.
-const FEATURE_PUB_MODS: usize = 49;
-/// Paths `crate::features::<f>::<m>` into a submodule `<m>` of another feature, in production
-/// code; a re-exported module is a submodule. 2026-12-23: 53 did not see notify's six paths into
-/// `media::popup` (wave C) nor tools' three into `timer::shutdown` (wave D); it was 64 before wave D.
+/// `pub mod` and `pub(crate) mod` items at the top level of the features' `mod.rs` files (33), and
+/// the modules of the features' crates that the daemon's production code reaches from outside the
+/// feature's own glue (3: `media::popup`, `captures::model::record`, `launcher::files::preview`).
+/// 2026-12-23: 49 at the end of wave F counted the modules a `mod.rs` re-exported from its crate
+/// (16); with the re-exports gone 33 saw none of the crates. A crate's own `pub mod`s are not the
+/// measure: its boundary makes `pub` what was private to the feature (55 of them).
+const FEATURE_PUB_MODS: usize = 36;
+/// Paths into a submodule of another feature, in the daemon's production code: `crate::features::<f>::<m>`
+/// with `<m>` a submodule of `<f>`'s glue, and `alpheus_<crate>::<root>::<m>` with `<m>` a module
+/// below a root of `<f>`'s crate (`leaf_crates.rs` says which feature a root is). A feature's glue
+/// naming its own crate is not counted. 2026-12-23: 48 at the end of wave F, of which 40 are into
+/// a glue; 40 was the count gone blind to the crates when the re-exports went, 53 the count with
+/// its sight back (it also sees four paths of `startup/` that named a crate before wave F's end and
+/// `quick`'s `wifi`, a feature of its own while re-exported), 48 after five of them took a front door.
 const DEEP_PATHS: usize = 48;
 /// `.rs` files at the root of the daemon's `src/`.
 const ROOT_FILES: usize = 4;
@@ -576,7 +587,25 @@ fn submodules() -> Vec<(String, Vec<String>)> {
     for (name, dir, file, _) in reexported_features() {
         out.push((name, modules_below(&dir, &std::fs::read_to_string(file).unwrap())));
     }
+    out.extend(leaf_crates::submodules(leaf_crates::roots()));
     out
+}
+
+/// Every deep path of the daemon's production code, as (feature, submodule): a submodule of a
+/// feature's glue by its name, one of its crate by its full path (`alpheus_status::media::popup`).
+fn all_deep_paths() -> Vec<(String, String)> {
+    let known = submodules();
+    let is_submodule = |f: &str, m: &str| known.iter().any(|(name, mods)| name == f && mods.iter().any(|x| x == m));
+    production_files(Some("alpheus-daemon")).iter().flat_map(|(rel, text)| deep_paths(rel, text, feature_of(rel), &is_submodule)).collect()
+}
+
+/// The modules of the features' crates that the daemon reaches from outside the feature's own
+/// glue, each once: what a `mod.rs` re-exported for the others before the re-exports went.
+fn reached_in_crates() -> usize {
+    let mut reached: Vec<(String, String)> = all_deep_paths().into_iter().filter(|(_, m)| m.starts_with("alpheus_")).collect();
+    reached.sort();
+    reached.dedup();
+    reached.len()
 }
 
 #[test]
@@ -600,6 +629,7 @@ fn features_get_no_new_public_submodule() {
         let text = std::fs::read_to_string(entry.path().join("mod.rs")).unwrap_or_else(|_| panic!("{:?} has no mod.rs", entry.path()));
         found += pub_mods(&text) + reexported_modules(&text).len();
     }
+    found += reached_in_crates();
     check("the features' public submodules", found, FEATURE_PUB_MODS, "keep it private and re-export what other features use");
 }
 

@@ -27,7 +27,7 @@ pub mod clock_tick;
 #[cfg(test)]
 mod tests;
 
-pub use alpheus_config::config::Stale;
+use alpheus_config::config::Stale;
 use alpheus_settings::settings::file::{ReadFile, Saved, read};
 use alpheus_settings::settings::overlay::overlay;
 use alpheus_settings::settings::{class, file, launcher, theme};

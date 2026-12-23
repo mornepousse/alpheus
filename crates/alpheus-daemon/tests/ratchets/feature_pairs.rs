@@ -1,10 +1,11 @@
 //! The graph between features: two features that use each other are listed, and a new pair fails.
-//! An edge is any `crate::features::<g>` named in the production code of `features/<f>/`, with
-//! `f != g`. See docs/ARCHITECTURE.md, "Who may call whom".
+//! An edge is any `crate::features::<g>`, or any path into `<g>`'s crate (`alpheus_notify::dnd::Dnd`
+//! is `dnd`'s, `leaf_crates.rs`), named in the production code of `features/<f>/`, with `f != g`. See docs/ARCHITECTURE.md, "Who may call whom".
 
 use super::feature_paths::{feature_of, feature_paths};
 
 /// The pairs that use each other today, each sorted, the list sorted. A pair only leaves.
+/// 2026-12-23: clipboard-launcher was unseen while the counter did not read the crates' paths.
 pub const PAIRS: &[(&str, &str)] = &[("clipboard", "launcher"), ("launcher", "tools")];
 
 /// The directed edges of the files (workspace path, text): `(from, to)` as feature names, each

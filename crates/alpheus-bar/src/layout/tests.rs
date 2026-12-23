@@ -1,10 +1,11 @@
 use super::*;
 use crate::state::Msg;
 use alpheus_base::clock::LocalTime;
+use alpheus_common::backends::Volume;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_compositor::compositor::{Window, example};
 use alpheus_config::config::{BarConfig, BatteryConfig, BatteryVisibility, ModuleId};
-use alpheus_sources::system::{Link, NetState, Reach, SoundState, Volume};
+use alpheus_sources::system::{Link, NetState, Reach, SoundState};
 use alpheus_vocab::vocab::{Battery, Capture, Charge, Indicator, MediaView, NotifyView, Peripheral, PeripheralKind, PowerState};
 
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
@@ -935,7 +936,7 @@ fn the_quick_module_draws_its_glyph_only() {
 fn the_displays_row_draws_nothing() {
     let spec = ModuleId::Displays.spec();
     assert!(spec.segment.is_none() && spec.popup.is_none() && spec.hue.is_none() && spec.tab.is_none());
-    assert_eq!(spec.needs, crate::modules::Needs::NONE);
+    assert_eq!(spec.needs, alpheus_config::config::Needs::NONE);
     let mut with = bar();
     assert!(with.config.modules.contains(&ModuleId::Displays), "on by default");
     with.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 84, muted: false }), ..SoundState::default() })));

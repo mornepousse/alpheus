@@ -6,13 +6,15 @@
 mod common;
 
 use alpheus_common::theme::Mode;
-use alpheus_daemon::config::MediaConfig;
-use alpheus_daemon::features::media::{Control, MAX_PLAYERS, MediaView, view};
-use alpheus_daemon::session_bus::bus::{Call, Incoming, SessionBus, refusal};
-use alpheus_daemon::session_bus::codec;
-use alpheus_daemon::session_bus::conn::{BusOutput, SessionConn};
-use alpheus_daemon::session_bus::mpris::Mpris;
-use alpheus_daemon::session_bus::router::Role;
+use alpheus_config::config::MediaConfig;
+use alpheus_session_bus::session_bus::bus::{Call, Incoming, SessionBus, refusal};
+use alpheus_session_bus::session_bus::codec;
+use alpheus_session_bus::session_bus::conn::{BusOutput, SessionConn};
+use alpheus_session_bus::session_bus::mpris::Mpris;
+use alpheus_session_bus::session_bus::router::Role;
+use alpheus_sources::players::MAX_PLAYERS;
+use alpheus_status::media::view;
+use alpheus_vocab::vocab::{Control, MediaView};
 use common::mpris::{FakePlayer, Spec, metadata};
 use common::portal::FakePortal;
 use common::sni::FakeWatcher;

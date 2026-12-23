@@ -2,9 +2,9 @@
 //!
 //! Never: carry a decision of the mode: a step says what to do, the leaf already decided.
 
-use crate::features::shield::{Edge, Job, NoticeKind};
 use crate::shell::socket::Pending;
-pub(crate) use alpheus_vocab::vocab::QuickOut;
+use alpheus_shield::shield::{Edge, Job, NoticeKind};
+use alpheus_vocab::vocab::QuickOut;
 
 /// One thing the root carries out.
 pub(crate) enum Step {

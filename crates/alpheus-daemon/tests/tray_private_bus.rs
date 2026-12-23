@@ -4,8 +4,8 @@
 
 mod common;
 
-use alpheus_daemon::session_bus::Prop;
-use alpheus_daemon::session_bus::bus::{Call, CallError, CallId, Incoming, Outbox, Property, SessionBus, TIMEOUT, session_address};
+use alpheus_session_bus::session_bus::Prop;
+use alpheus_session_bus::session_bus::bus::{Call, CallError, CallId, Incoming, Outbox, Property, SessionBus, TIMEOUT, session_address};
 use common::{Peer, PrivateBus};
 use dbus::arg::Variant;
 use std::ffi::OsString;
@@ -220,7 +220,7 @@ fn the_xdg_runtime_bus_socket_is_found() {
 
 // ---- The fakes themselves, driven by a plain Peer ----
 
-use alpheus_daemon::session_bus::{DEFAULT_ITEM_PATH, ITEM_INTERFACE, MENU_INTERFACE, WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH};
+use alpheus_session_bus::session_bus::{DEFAULT_ITEM_PATH, ITEM_INTERFACE, MENU_INTERFACE, WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH};
 use common::sni::{FakeItem, FakeMenu, FakeWatcher, Registration, Spec, Value};
 use dbus::Message;
 
@@ -683,9 +683,9 @@ fn an_icon_pixmap_value_is_available_though_never_read() {
 
 // ---- The watcher and the router ----
 
-use alpheus_daemon::session_bus::conn::{BusOutput, SessionConn};
-use alpheus_daemon::session_bus::router::Role;
-use alpheus_daemon::session_bus::{ItemKey, host::Item};
+use alpheus_session_bus::session_bus::conn::{BusOutput, SessionConn};
+use alpheus_session_bus::session_bus::host::Item;
+use alpheus_session_bus::session_bus::router::Role;
 use std::collections::HashSet;
 use std::os::fd::AsRawFd;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -1349,7 +1349,7 @@ fn the_menu_closes_when_its_app_leaves() {
 
 // ---- Gestures ----
 
-use alpheus_daemon::session_bus::Gesture;
+use alpheus_sources::tray::{Gesture, ItemKey};
 
 /// Steam's libappindicator has no Activate: the left click's
 /// UnknownMethod answer opens its menu instead.

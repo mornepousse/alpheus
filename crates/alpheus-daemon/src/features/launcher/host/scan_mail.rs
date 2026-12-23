@@ -50,7 +50,7 @@ fn launcher_catalog(app: &mut App, generation: u64, catalog: Catalog) {
         if app.launcher.as_mut().is_some_and(|open| adopt_catalog(&mut open.model, open.generation, generation, catalog)) {
             app.launcher_redraw();
         } else {
-            crate::memory::release_memory();
+            alpheus_paint::memory::release_memory();
         }
     });
 }
@@ -60,7 +60,7 @@ fn launcher_catalog(app: &mut App, generation: u64, catalog: Catalog) {
 fn launcher_entries(app: &mut App, generation: u64, entries: Entries) {
     app.launcher_guarded("entries", move |app| {
         let Some(open) = app.launcher.as_mut() else {
-            crate::memory::release_memory();
+            alpheus_paint::memory::release_memory();
             return;
         };
         let (count, waited) = (entries.items.len(), open.requested_at.elapsed().as_millis());
@@ -68,7 +68,7 @@ fn launcher_entries(app: &mut App, generation: u64, entries: Entries) {
             log(&format!("launcher sources: {count} entries, {waited} ms after the request"));
             app.launcher_redraw();
         } else {
-            crate::memory::release_memory();
+            alpheus_paint::memory::release_memory();
         }
     });
 }
@@ -102,7 +102,7 @@ pub fn launcher_files(app: &mut App, generation: u64, files: Vec<RecentFile>) {
         if adopted {
             app.launcher_redraw();
         } else {
-            crate::memory::release_memory();
+            alpheus_paint::memory::release_memory();
         }
     });
 }

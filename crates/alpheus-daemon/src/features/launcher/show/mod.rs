@@ -9,9 +9,9 @@
 //! is taken on any end but a clean exit 0, whichever way it ended.
 
 use crate::wayland::App;
-use alpheus_bar::run::SYSTEMD_RUN;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor, Watched};
+use alpheus_common::scope::SYSTEMD_RUN;
 use alpheus_launcher::files::show::ShowItems;
 #[cfg(test)]
 use alpheus_launcher::files::show::show_items;

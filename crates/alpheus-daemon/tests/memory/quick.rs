@@ -804,7 +804,7 @@ fn bluetooth_headset_row_cost() {
     let wired = d.pss_kb();
     quick();
     assert!(d.wait_for_count("popup closed", 2, DELAY), "{:?}", d.log());
-    let fixture = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/pw-dump-bluez-headset.json")).unwrap();
+    let fixture = std::fs::read_to_string(common::fixtures::path("pw-dump-bluez-headset.json")).unwrap();
     pw_dump_send(&sway.runtime, &fixture);
     std::thread::sleep(TRAY_SETTLE);
     let wired_closed = d.pss_kb();

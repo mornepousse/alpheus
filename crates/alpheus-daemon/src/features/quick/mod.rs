@@ -6,13 +6,11 @@ pub(crate) use app::{Out, toggle_state};
 pub mod bt_app;
 use alpheus_quick::model;
 mod spawn;
-use model::wifi;
-pub use model::{
-    BAR, BAR_START, Backlight, COALESCE, CONFIRM_AFTER, Focus, Line, Live, Quick, QuickAction, Row, WIDTH, describe, focus_of, lines, rows,
-    shown,
-};
-pub(crate) use model::{DndRead, ShieldAsk, battery_body, live, live_with, taken};
 #[cfg(test)]
-pub(crate) use model::{argv, run};
-pub use model::{bt, dnd, shield, vpn};
+use model::bt;
+use model::wifi;
+use model::{DndRead, live, live_with};
+#[cfg(test)]
+use model::{argv, run};
+use model::{describe, rows};
 pub(crate) use spawn::spawn_logged;

@@ -23,9 +23,10 @@
 pub use alpheus_sources::players;
 
 use super::bus::{Call, CallError, CallId, Outbox};
-use super::codec::{Reply, Signal, Value};
+use super::codec::{Reply, Signal};
 use super::{MPRIS_OWNER_RULE, MPRIS_PROPERTIES_RULE, MPRIS_SEEKED_RULE};
 use alpheus_config::config::MediaConfig;
+use alpheus_sources::value::Value;
 use alpheus_vocab::vocab::{Control, MediaView};
 use players::{MAX_PLAYERS, MPRIS_PREFIX, Need, Players, PositionSync, Status};
 use std::collections::HashMap;

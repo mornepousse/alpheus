@@ -61,7 +61,7 @@ const INVALID_ARGS: &str = "org.freedesktop.DBus.Error.InvalidArgs";
 /// The bus's answer when a call's recipient left without replying, or a timeout: told apart by
 /// asking BlueZ's owner again (`recheck`).
 const NO_REPLY: &str = "org.freedesktop.DBus.Error.NoReply";
-pub use alpheus_sources::bt_act::{ActCall, ActError, ActMethod, AgentId, AgentReply, AgentRequest};
+use alpheus_sources::bt_act::{ActCall, ActError, ActMethod, AgentId, AgentReply, AgentRequest};
 
 /// The interface a method is called on.
 fn interface(method: ActMethod) -> &'static str {

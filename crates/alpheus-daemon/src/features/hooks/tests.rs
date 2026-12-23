@@ -3,9 +3,9 @@
 //! wants.
 
 use super::*;
-use crate::features::privacy::Indicator;
 use alpheus_config::config::{HooksConfig, OsdConfig};
 use alpheus_sources::system::{BtDevice, Reach};
+use alpheus_vocab::vocab::Indicator;
 
 /// The `[hooks]` table with the given keys set, each to a command named after it.
 fn config_with(keys: &[&str]) -> HooksConfig {

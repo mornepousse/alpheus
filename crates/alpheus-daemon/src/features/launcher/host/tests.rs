@@ -335,9 +335,9 @@ fn a_model_in_the_tools_mode_is_opened_tools() {
     let mut m = apps_model();
     assert_eq!(opened(&m), Opened::Apps);
     m.set_tools(catalog());
-    m.key(crate::keys::Key::Char('/'));
+    m.key(alpheus_surface::keys::Key::Char('/'));
     assert_eq!(opened(&m), Opened::Tools);
-    m.key(crate::keys::Key::Backspace);
+    m.key(alpheus_surface::keys::Key::Backspace);
     assert_eq!(opened(&m), Opened::Apps);
 }
 
@@ -359,7 +359,7 @@ fn an_apps_open_keeps_its_deliveries_in_tools() {
     let catalog = Catalog::build(&config.tools, &Context::default(), &mut |_| {});
     let mut m = Launcher::for_apps(config.clone(), Vec::new(), History::empty(200), 0);
     m.set_tools(Catalog::build(&config.tools, &Context::default(), &mut |_| {}));
-    m.key(crate::keys::Key::Char('/'));
+    m.key(alpheus_surface::keys::Key::Char('/'));
     assert_eq!(m.mode, alpheus_launcher::matching::Mode::Tools);
     assert!(takes_scan_deliveries(&m), "the jump keeps them");
     assert!(feeds_windows(Some(&m)));

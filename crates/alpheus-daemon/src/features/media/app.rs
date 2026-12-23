@@ -9,14 +9,16 @@
 //! See: docs/features/media.md, and
 //! docs/decisions.md ("The media popup computes the position, and reads it only while open").
 
-use crate::features::media::popup::MediaAction;
-use crate::features::media::{self, MediaView};
+use crate::features::media::{self};
 use crate::shell::host::OpenAsk;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose};
+use crate::shell::popup::{Input, PopupBody, PopupClose};
 use crate::wayland::App;
 use alpheus_bar::state::Msg;
 use alpheus_base::log::write as log;
 use alpheus_session_bus::session_bus::mpris::Mpris;
+use alpheus_status::media::popup::MediaAction;
+use alpheus_vocab::vocab::Anchor as PopupAnchor;
+use alpheus_vocab::vocab::MediaView;
 use std::time::Instant;
 
 impl App {

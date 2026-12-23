@@ -1,14 +1,16 @@
 //! The quick panel's command allowlist: every command it can build is one of the exact shapes.
 //! Separate from `guardrails.rs`, which sits at its ceiling.
 
-use alpheus_daemon::actions::Button;
-use alpheus_daemon::config::{QuickConfig, ToggleConfig};
-use alpheus_daemon::features::portal::PortalAsk;
-use alpheus_daemon::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction};
-use alpheus_daemon::kbd_backlight::Kbd;
-use alpheus_daemon::keys::Key;
-use alpheus_daemon::rfkill::Airplane;
-use alpheus_daemon::system::*;
+use alpheus_bar::actions::Button;
+use alpheus_common::backends::Volume;
+use alpheus_common::radios::kbd_backlight::Kbd;
+use alpheus_common::radios::rfkill::Airplane;
+use alpheus_config::config::{QuickConfig, ToggleConfig};
+use alpheus_quick::model as quick;
+use alpheus_quick::model::{Backlight, Focus, Live, Quick, QuickAction};
+use alpheus_sources::system::PortalAsk;
+use alpheus_sources::system::*;
+use alpheus_surface::keys::Key;
 use std::time::{Duration, Instant};
 
 /// Every command the panel can build — every key on every row (twice: the
@@ -231,7 +233,7 @@ fn every_quick_command_stays_on_the_allowlist() {
         // The password field, then a failure with the profile nmcli made: `--ask`, then the cleanup.
         const UUID_NEW: &str = "22222222-3333-4444-8555-666666666666";
         let mut q = opened.clone();
-        q.wifi.pick = alpheus_daemon::features::wifi::Pick::Network(b"Bureau-Test".to_vec());
+        q.wifi.pick = alpheus_quick::model::wifi::Pick::Network(b"Bureau-Test".to_vec());
         record(q.key(&live, Key::Enter, false, t));
         for ch in "fake-pass".chars() {
             record(q.key(&live, Key::Char(ch), false, t));
@@ -247,7 +249,7 @@ fn every_quick_command_stays_on_the_allowlist() {
             d.state = 30;
         }
         record(q.set_wifi(Some(failing), t).into_action());
-        record(q.due(t + alpheus_daemon::features::wifi::CONNECT_TIMEOUT).run.into_iter().next().unwrap_or(QuickAction::Nothing));
+        record(q.due(t + alpheus_quick::model::wifi::CONNECT_TIMEOUT).run.into_iter().next().unwrap_or(QuickAction::Nothing));
     }
     // The VPN row and its detail with one profile of each kind, active or not; every
     // key on every pick (twice), every press of every cell with every button (twice).

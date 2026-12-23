@@ -12,14 +12,16 @@
 
 use crate::features::dnd::dnd_end_unix;
 use crate::features::notify::Notifications;
-use crate::features::notify::{Center, NotifyView, Posting};
+use crate::features::notify::Posting;
 use crate::wayland::App;
 use alpheus_bar::state::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request};
 use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_notify::notify::Center;
 use alpheus_session_bus::session_bus::conn::BusOutput;
 use alpheus_session_bus::session_bus::hosting::{BusUser, Host};
+use alpheus_vocab::vocab::NotifyView;
 
 /// The bell's log lines for a new view: what changed (both, for the first view: `before` is None
 /// then). The headless tests wait on them.
@@ -100,13 +102,13 @@ impl App {
 
     /// A Shield notice, through the server only while it serves: app `alpheus`,
     /// normal urgency; under do-not-disturb it goes to the history like every notice.
-    pub(crate) fn shield_notice(&mut self, kind: crate::features::shield::NoticeKind) {
+    pub(crate) fn shield_notice(&mut self, kind: alpheus_shield::shield::NoticeKind) {
         let Some(sh) = self.shield.as_ref() else { return };
         if !self.notifications().is_some_and(|n| n.held()) {
             log("shield: no notification (not serving)");
             return;
         }
-        let n = crate::features::shield::incoming(&kind, &sh.config);
+        let n = alpheus_shield::shield::incoming(&kind, &sh.config);
         self.bus.post(n, Posting::PLAIN);
     }
 

@@ -17,7 +17,7 @@ pub(super) fn launcher_pool_failed(e: &smithay_client_toolkit::shm::CreatePoolEr
             }
         },
         || drop(model),
-        crate::memory::release_memory,
+        alpheus_paint::memory::release_memory,
     );
 }
 
@@ -77,7 +77,7 @@ pub(super) fn open_geometry(
 pub(super) fn reset_script_path(model: &mut Launcher) {
     // The single copy of the scan's $PATH lives on the model
     // (`Launcher::path_dirs`, read by both the preview and
-    // `RunContext`). For the app launcher and the calculator (which
+    // `Launch`). For the app launcher and the calculator (which
     // also sets `path_dirs`), `launcher_open_apps`
     // (host.rs) already set it, on `model`, from the one `ScanEnv` it
     // reads for the scan itself — read a second time here, it would
@@ -144,13 +144,9 @@ pub(super) fn activate(app: &mut App, a: Activation) -> Out {
     // single source of truth (`Launcher::path_dirs`)
     // would otherwise keep borrowed immutably for `ctx`.
     let path_dirs = open.model.path_dirs.clone();
-    let ctx = RunContext {
-        exec: exec.as_ref(),
-        spawner: open.spawner,
-        history_path: open.history_path.as_deref(),
-        // The scan's $PATH: a program missing from it is reported in the box.
-        path_dirs: &path_dirs,
-    };
+    // The scan's $PATH: a program missing from it is reported in the box.
+    let run = RunContext { exec: exec.as_ref(), spawner: open.spawner, path_dirs: &path_dirs };
+    let ctx = Launch::new(run, open.history_path.as_deref());
     match run::perform(&mut open.model, a, &ctx) {
         Err(m) => {
             // A launch failure shows in the box, which stays open.

@@ -29,7 +29,7 @@ fn timer_a_click_opens_the_popup_and_enter_starts_a_countdown() {
 #[ignore = "headless sway, grim, dbus-daemon and wtype (nix develop)"]
 fn timer_the_popups_second_tick_stops_at_close() {
     // The whole test fits between two minute turns (the clock's redraw is a wake-up of its own).
-    while !(2..=35).contains(&alpheus_daemon::clock::LocalTime::now().0.second) {
+    while !(2..=35).contains(&alpheus_base::clock::LocalTime::now().0.second) {
         thread::sleep(Duration::from_millis(200));
     }
     let (_bus, sway, _hypr, d) = timer_daemon("timer-tick", "[\"timer\", \"clock\"]", "");

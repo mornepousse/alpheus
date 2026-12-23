@@ -8,15 +8,15 @@
 //!
 //! See: docs/features/osd.md and docs/decisions.md ("Brightness is shown on request, read once").
 
-use super::{Heard, Osd, Pill, describe, rows, timeout};
-use crate::deadline::DeadlineTimer;
-use crate::features::notify::bubble_moves;
 use alpheus_bar::list::Boxed;
 use alpheus_bar::state::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{OsdVerb, Request};
 use alpheus_config::config::{BarConfig, ModuleId, OsdKind};
+use alpheus_notify::notify::bubble_moves;
 use alpheus_sources::backlight;
+use alpheus_status::osd::{Heard, Osd, Pill, describe, rows, timeout};
+use alpheus_surface::deadline::DeadlineTimer;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::Instant;
 use surface::OpenOsd;

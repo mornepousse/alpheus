@@ -118,7 +118,7 @@ the kind `program not found`, `systemd-run failed` or `could not start`; `hook: 
 fires (needs <modules>)`; and `hooks: quiet window over` once, when the first event after the
 window is handed to the hooks. Never a command, an argument, a variable's value or a name.
 
-**The path of one change.** A source's message reaches `on_bar_message` (`startup/mod.rs`), which calls
+**The path of one change.** A source's message reaches `on_bar_message` (`startup/route/mod.rs`), which calls
 the hooks first (`FEED_ORDER`), so a source going down is known before the privacy
 indicators it clears are read; the hooks' `on_message` gives the message to `Hooks::on_msg`, which returns the
 edges; each goes to `hooks_event`, which asks `Hooks::fire` for a verdict, then calls `hook_spawn`

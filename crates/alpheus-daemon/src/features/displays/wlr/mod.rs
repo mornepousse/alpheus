@@ -5,9 +5,9 @@
 //! exactly once, valid modes).
 //! See: docs/features/displays.md
 
-use super::model::{Head, HeadMode, KEEP, MAX_MODES, Target};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
+use alpheus_displays::model::{Head, HeadMode, KEEP, MAX_MODES, Target};
 use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::Transform;
 use smithay_client_toolkit::reexports::client::{Connection, Dispatch, Proxy, QueueHandle, WEnum, event_created_child};

@@ -15,6 +15,7 @@ pub const TOUCHES_BY_FEATURE: &[(&str, usize, usize)] = &[
     ("media", 0, 0),
     ("notes", 2, 0),
     // 2026-12-23: the six paths into `media::popup`, unseen since wave C re-exported it (7 before).
+    // 2026-12-23: the six paths into `alpheus_status::media::popup`, seen again.
     ("notify", 6, 6),
     ("osd", 0, 0),
     ("power", 0, 0),
@@ -24,8 +25,9 @@ pub const TOUCHES_BY_FEATURE: &[(&str, usize, usize)] = &[
     ("settings", 2, 1),
     ("shield", 0, 0),
     ("timer", 1, 0),
-    // 2026-12-23: the three paths into `timer::shutdown`, unseen since wave D re-exported it (5 before).
-    ("tools", 13, 3),
+    // 2026-12-23: 3 at the end of wave F; the two into `timer::shutdown` and the one into quick's `wifi` took the
+    // crates' front doors (`alpheus_timer::model::ShutdownChoice`, `alpheus_quick::model::qr_argv`).
+    ("tools", 13, 1),
     ("wallpaper", 2, 0),
 ];
 

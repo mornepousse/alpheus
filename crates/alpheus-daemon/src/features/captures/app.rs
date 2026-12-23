@@ -16,20 +16,22 @@ use super::model::record::{LIVE, Recording, STOP_LIMIT};
 use super::model::tools::{Tool, ToolFiles, judge, start as start_tool};
 use super::screencopy::{CaptureDone, CaptureError, Frame, PendingFrame, transform_of};
 use super::select_app::{focused_output, guarded};
-use super::{Finish, Flow, GRAB_LIMIT, Goal, Job, PickAnswer, Plan, Rect, Refusal, Scope, SelectorAnswer, Step, ToolEnd, notice, plan};
-use crate::deadline::DeadlineTimer;
 use crate::features::notify::Posting;
-use crate::features::notify::{Incoming, Urgency};
 use crate::startup::Mail;
 use crate::wayland::App;
 use alpheus_base::clock::LocalTime;
 use alpheus_base::log::write as log;
 use alpheus_captures::model::frame::buffer_area;
+use alpheus_captures::model::{
+    Finish, Flow, GRAB_LIMIT, Goal, Job, PickAnswer, Plan, Rect, Refusal, Scope, SelectorAnswer, Step, ToolEnd, notice, plan,
+};
 use alpheus_common::exec::Watched;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::theme::Rgb;
 use alpheus_config::launcher::read_config;
+use alpheus_surface::deadline::DeadlineTimer;
+use alpheus_vocab::vocab::{Incoming, Urgency};
 use smithay_client_toolkit::dispatch2::Dispatch2;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction, RegistrationToken};
@@ -163,7 +165,7 @@ impl App {
     /// why (the reply is an error, exit 2); one asked while another runs is ignored, with a log word.
     pub(crate) fn capture_verb(&mut self, request: &Request) -> Reply {
         let Request::Capture(verb) = request else { return Reply::Done };
-        match plan(*verb, self.screencopy.is_some(), super::tools_named(&self.bar.config.captures)) {
+        match plan(*verb, self.screencopy.is_some(), alpheus_captures::model::tools_named(&self.bar.config.captures)) {
             Plan::Refuse(why) => {
                 log("capture: refused");
                 Reply::Error(why.text().into())
@@ -366,7 +368,7 @@ impl App {
         if generation != self.capture.flow.generation() || !self.capture.flow.waits_for_frame() {
             log("capture: late frame ignored");
             drop(result);
-            crate::memory::release_memory();
+            alpheus_paint::memory::release_memory();
             return;
         }
         // It answered: nothing is pending, nothing is due.
@@ -378,7 +380,7 @@ impl App {
                 Step::Pick => self.pick_open(frame, generation),
                 step => {
                     drop(frame);
-                    crate::memory::release_memory();
+                    alpheus_paint::memory::release_memory();
                     self.capture_step(step);
                 }
             },
@@ -488,7 +490,7 @@ impl App {
         if let Some(n) = notice(&finish, self.capture.flow.last_job()) {
             self.capture_notify(n);
         }
-        crate::memory::release_memory();
+        alpheus_paint::memory::release_memory();
     }
 
     /// Starts the external tool of the capture in progress on the image the worker wrote, and
@@ -691,7 +693,7 @@ impl App {
 
     /// The notice, through alpheus's own server only while it serves: app `alpheus`, critical for a
     /// failure. Under do-not-disturb it goes to the history like every notice.
-    fn capture_notify(&mut self, n: super::Notice) {
+    fn capture_notify(&mut self, n: alpheus_captures::model::Notice) {
         if !self.notifications().is_some_and(|n| n.held()) {
             log("capture: no notification (not serving)");
             return;

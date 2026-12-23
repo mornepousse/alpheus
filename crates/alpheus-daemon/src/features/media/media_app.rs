@@ -8,13 +8,13 @@
 //! See: docs/features/media.md, docs/decisions.md ("The media popup computes the position, and
 //! reads it only while open")
 
-use crate::deadline::DeadlineTimer;
-use crate::features::media::Players;
-use crate::features::media::popup::{self, MediaAction, MediaPopup, next_deadline};
-use crate::keys::Key;
-use crate::shell::popup::PopupPointer;
 use alpheus_bar::actions::Button;
+use alpheus_bar::actions::PopupPointer;
 use alpheus_bar::list::Boxed;
+use alpheus_sources::players::Players;
+use alpheus_status::media::popup::{self, MediaAction, MediaPopup, next_deadline};
+use alpheus_surface::deadline::DeadlineTimer;
+use alpheus_surface::keys::Key;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::{Duration, Instant};
 

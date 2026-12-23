@@ -8,7 +8,6 @@
 //! See: docs/features/displays.md, docs/decisions.md ("The displays are changed by the daemon, and its
 //! trial lives there")
 
-use crate::deadline::DeadlineTimer;
 use crate::features::displays::wlr::Wlr;
 use crate::shell::guard::guarded;
 use crate::shell::socket::Pending;
@@ -22,6 +21,7 @@ use alpheus_common::theme::settings::MAX_FILE;
 use alpheus_config::config::DisplaysConfig;
 use alpheus_displays::control::{Action, Controller, Event, ReplyTo};
 use alpheus_displays::model::{Head, Target, to_output};
+use alpheus_surface::deadline::DeadlineTimer;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode, PostAction, RegistrationToken};
 use smithay_client_toolkit::reexports::client::QueueHandle;
@@ -390,7 +390,7 @@ fn profile_line(name: &str) -> String {
 /// (None when absent or valid). At most `MAX_FILE` bytes of a regular file are read; the open
 /// never blocks (a FIFO is opened non-blocking, then refused).
 pub(crate) fn read_profiles(path: &Path) -> (Vec<Profile>, Option<u64>) {
-    read_profiles_with(path, &mut crate::memory::release_memory)
+    read_profiles_with(path, &mut alpheus_paint::memory::release_memory)
 }
 
 /// `read_profiles`; `release` runs after a parse of more than `RELEASE_AFTER` bytes.

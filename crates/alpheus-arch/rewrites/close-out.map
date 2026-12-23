@@ -1,0 +1,207 @@
+# The lower crates: a re-export of another crate's item that was no documented API of the crate is deleted too, and
+# its callers name the owner. Each pair is undone only in the files the rewrite changed, and before the daemon's pairs:
+# a daemon test may have named the item through both (`crate::features::quick::dnd::DndChoice`).
+[crates/alpheus-daemon/src/features/timer/app/tests.rs]
+use alpheus_notify::notify::{Center, Incoming}; => use alpheus_notify::notify::Center; use alpheus_vocab::vocab::Incoming;
+[crates/alpheus-daemon/tests/guardrails_tools.rs]
+alpheus_launcher::tools::BuiltinCommands => alpheus_config::tools::BuiltinCommands
+[crates/alpheus-daemon/src/features/quick/app/tests.rs]
+alpheus_quick::model::dnd::DndChoice => alpheus_common::dnd_choices::DndChoice
+[crates/alpheus-quick/src/model/tests/mod.rs]
+crate::model::dnd::DndChoice => alpheus_common::dnd_choices::DndChoice
+[crates/alpheus-bar/src/background.rs]
+crate::painter::fitted_radius => alpheus_surface::paint::fitted_radius
+[crates/alpheus-daemon/src/features/tools/app/tests.rs]
+alpheus_quick::model::wifi::qr_path => alpheus_common::quick_argv::qr_path
+[crates/alpheus-daemon/tests/guardrails_launcher.rs]
+alpheus_bar::run::SYSTEMD_RUN => alpheus_common::scope::SYSTEMD_RUN
+[crates/alpheus-daemon/tests/guardrails_quick.rs]
+alpheus_notify::portal::PortalAsk => alpheus_sources::system::PortalAsk
+[crates/alpheus-daemon/src/features/auto/app/shield_tests.rs]
+alpheus_shield::auto::ShieldAuto => alpheus_config::config::ShieldAuto
+[crates/alpheus-session-bus/src/session_bus/host/mod.rs]
+crate::session_bus::Orientation => alpheus_sources::tray::Orientation
+[crates/alpheus-launcher/src/view/frame_tests.rs]
+alpheus_bar::painter::GridPaint => alpheus_surface::paint::GridPaint
+[crates/alpheus-daemon/src/features/media/media_app.rs]
+alpheus_status::media::Players => alpheus_sources::players::Players
+[crates/alpheus-daemon/src/features/auto/app/tests.rs crates/alpheus-daemon/src/features/osd/app/tests.rs crates/alpheus-daemon/src/features/portal/app/tests.rs crates/alpheus-daemon/src/startup/bus/tests.rs crates/alpheus-daemon/tests/guardrails.rs]
+alpheus_notify::notify::NotifyView => alpheus_vocab::vocab::NotifyView
+[crates/alpheus-daemon/src/features/quick/app/tests.rs]
+alpheus_shield::shield::ShieldView => alpheus_vocab::vocab::ShieldView
+[crates/alpheus-bar/src/state.rs]
+alpheus_sources::system::Volume => alpheus_common::backends::Volume
+[crates/alpheus-daemon/src/features/quick/app/tests.rs]
+alpheus_sources_dbus::dbus::bt_act::ActCall => alpheus_sources::bt_act::ActCall
+[crates/alpheus-daemon/src/features/quick/bt_app.rs]
+alpheus_sources_dbus::dbus::bt_act::AgentId => alpheus_sources::bt_act::AgentId
+[crates/alpheus-sources/src/sound.rs]
+crate::system::Volume => alpheus_common::backends::Volume
+[crates/alpheus-daemon/src/features/shield/app/tests.rs]
+alpheus_quick::model::ShieldAsk => alpheus_vocab::vocab::ShieldAsk
+[crates/alpheus-daemon/src/features/hooks/tests.rs crates/alpheus-daemon/src/features/privacy/privacy_app.rs]
+alpheus_status::privacy::Indicator => alpheus_vocab::vocab::Indicator
+[crates/alpheus-bar/src/painter/powerline.rs crates/alpheus-bar/src/painter/roundcaps.rs]
+super::columns => alpheus_paint::overlay::columns
+[crates/alpheus-daemon/src/features/center/tests.rs crates/alpheus-launcher/src/run/files_tests.rs crates/alpheus-launcher/src/run/tests.rs]
+alpheus_bar::run::Spawner => alpheus_common::scope::Spawner
+[crates/alpheus-daemon/tests/tray_private_bus.rs]
+alpheus_session_bus::session_bus::Gesture => alpheus_sources::tray::Gesture
+[crates/alpheus-daemon/src/features/tray/hover/mod.rs crates/alpheus-daemon/src/startup/bus/tests.rs]
+alpheus_session_bus::session_bus::ItemKey => alpheus_sources::tray::ItemKey
+[crates/alpheus-daemon/src/startup/tests.rs]
+alpheus_bar::modules::Needs => alpheus_config::config::Needs
+[crates/alpheus-daemon/src/features/launcher/surface/tests.rs crates/alpheus-launcher/src/view/panel_tests.rs]
+alpheus_bar::painter::row_y => alpheus_surface::paint::row_y
+[crates/alpheus-daemon/src/features/shield/app/tests.rs]
+alpheus_notify::notify::Urgency => alpheus_vocab::vocab::Urgency
+[crates/alpheus-daemon/src/features/auto/app/night/tests.rs]
+alpheus_shield::auto::Place => alpheus_config::config::Place
+[crates/alpheus-bar/src/segments/tests.rs]
+alpheus_sources::system::DISKS => alpheus_config::config::DISKS
+[crates/alpheus-daemon/src/features/auto/app/headset_tests.rs]
+alpheus_status::media::Value => alpheus_sources::value::Value
+[crates/alpheus-bar/src/layout/tests.rs]
+crate::modules::Needs => alpheus_config::config::Needs
+[crates/alpheus-bar/src/background.rs]
+crate::painter::color => alpheus_surface::paint::color
+[crates/alpheus-session-bus/src/session_bus/mpris/tests.rs]
+crate::session_bus::codec::Value => alpheus_sources::value::Value
+[crates/alpheus-daemon/src/features/captures/select_app/tests.rs crates/alpheus-launcher/src/view/frame_tests.rs crates/alpheus-launcher/src/view/list_tests.rs crates/alpheus-launcher/src/view/panel_tests.rs crates/alpheus-launcher/src/view/render_tests.rs]
+alpheus_bar::painter::Fonts => alpheus_paint::fonts::Fonts
+[crates/alpheus-launcher/src/view/frame_tests.rs crates/alpheus-launcher/src/view/panel_tests.rs]
+alpheus_bar::painter::Frame => alpheus_paint::frame::Frame
+[crates/alpheus-session-bus/src/session_bus/mpris/tests.rs]
+crate::session_bus::mpris::players => alpheus_sources::players
+[]
+# Close-out: the shims are gone. A re-export of a moved crate's item under its old path in the daemon (`crate::log`,
+# `crate::features::timer::Timer`, `crate::sources::dbus`) is deleted and its callers name the owning crate. Written by
+# the rewrite that removed them; a longer new side is undone before a shorter one that begins it.
+# Imports written inside a test's body, as a group whose items no longer share a parent: the whole line is undone,
+# before the pairs below would undo a part of it.
+[crates/alpheus-daemon/src/features/timer/app/tests.rs]
+use crate::features::notify::{Center, Incoming}; => use alpheus_notify::notify::{Center, Incoming};
+[crates/alpheus-daemon/src/shell/popup/tests.rs]
+use crate::shell::host::{Asked, PopupKind, Refusal}; => use crate::shell::host::{Asked, Refusal}; use alpheus_vocab::vocab::PopupKind;
+[crates/alpheus-daemon/tests/dbus_private_bus.rs]
+use alpheus_daemon::features::battery::{Battery, Charge, Peripheral, PeripheralKind}; => use alpheus_vocab::vocab::{Battery, Charge, Peripheral, PeripheralKind};
+[crates/alpheus-daemon/src/]
+crate::features::config_errors::ConfigErrorsApp => alpheus_notify::config_errors::ConfigErrorsApp
+crate::features::wallpaper::WallpaperConfig => alpheus_config::wallpaper::WallpaperConfig
+crate::features::resources::monitor_row => alpheus_popups::resources::monitor_row
+crate::features::auto::NightLightConfig => alpheus_shield::auto::NightLightConfig
+crate::features::failed::notice_wanted => alpheus_notify::failed::notice_wanted
+crate::features::power::position_digit => alpheus_popups::power::position_digit
+crate::features::shield::PICKER_PROMPT => alpheus_shield::shield::PICKER_PROMPT
+crate::features::notify::bubble_moves => alpheus_notify::notify::bubble_moves
+crate::features::power::countdown_log => alpheus_popups::power::countdown_log
+crate::features::launcher::query_history_path => alpheus_launcher::queries::path_for
+crate::features::notify::CloseReason => alpheus_notify::notify::CloseReason
+crate::features::config_errors::Out => alpheus_notify::config_errors::Out
+crate::features::notify::NotifyView => alpheus_notify::notify::NotifyView
+crate::features::calendar::Calendar => alpheus_popups::calendar::Calendar
+crate::features::quick::battery_body => alpheus_quick::model::battery_body
+crate::features::shield::NoticeKind => alpheus_shield::shield::NoticeKind
+crate::features::shield::ShieldMail => alpheus_shield::shield::ShieldMail
+crate::features::shield::ShieldView => alpheus_shield::shield::ShieldView
+crate::features::media::MediaAction => alpheus_status::media::MediaAction
+crate::features::privacy::Indicator => alpheus_status::privacy::Indicator
+crate::features::privacy::OFF_DELAY => alpheus_status::privacy::OFF_DELAY
+crate::features::launcher::ClipEdit => alpheus_launcher::model::ClipEdit
+crate::features::launcher::Launcher => alpheus_launcher::model::Launcher
+crate::shell::popup::ModulePopup => alpheus_vocab::vocab::ModulePopup
+crate::features::launcher::Outcome => alpheus_launcher::model::Outcome
+crate::features::notify::Incoming => alpheus_notify::notify::Incoming
+crate::shell::popup::box_size => alpheus_paint::overlay::box_size
+crate::features::auto::ShieldAuto => alpheus_shield::auto::ShieldAuto
+crate::features::shield::incoming => alpheus_shield::shield::incoming
+crate::features::privacy::Capture => alpheus_status::privacy::Capture
+crate::features::privacy::Privacy => alpheus_status::privacy::Privacy
+crate::features::timer::lockscreen => alpheus_timer::model::lockscreen
+crate::features::battery::PowerState => alpheus_vocab::vocab::PowerState
+crate::features::notify::Urgency => alpheus_notify::notify::Urgency
+crate::features::quick::ShieldAsk => alpheus_quick::model::ShieldAsk
+crate::shell::popup::Placement => alpheus_vocab::vocab::Placement
+crate::shell::host::PopupKind => alpheus_vocab::vocab::PopupKind
+crate::features::launcher::testing::TempDir => alpheus_base::testing::TempDir
+crate::features::failed::Notice => alpheus_notify::failed::Notice
+crate::features::notify::Center => alpheus_notify::notify::Center
+crate::features::quick::focus_of => alpheus_quick::model::focus_of
+crate::features::auto::NightRow => alpheus_shield::auto::NightRow
+crate::features::media::Players => alpheus_status::media::Players
+crate::features::timer::shutdown => alpheus_timer::model::shutdown
+crate::features::quick::DndRead => alpheus_quick::model::DndRead
+crate::features::timer::Lengths => alpheus_timer::model::Lengths
+crate::features::battery::Battery => alpheus_vocab::vocab::Battery
+crate::features::media::Value => alpheus_status::media::Value
+crate::features::media::popup => alpheus_status::media::popup
+crate::features::osd::timeout => alpheus_status::osd::timeout
+crate::features::timer::Change => alpheus_timer::model::Change
+crate::shell::popup::Anchor => alpheus_vocab::vocab::Anchor
+crate::features::quick::Focus => alpheus_quick::model::Focus
+crate::features::quick::Quick => alpheus_quick::model::Quick
+crate::features::quick::taken => alpheus_quick::model::taken
+crate::features::auto::Place => alpheus_shield::auto::Place
+crate::features::shield::run => alpheus_shield::shield::run
+crate::features::shield::usb => alpheus_shield::shield::usb
+crate::features::media::view => alpheus_status::media::view
+crate::features::timer::steps => alpheus_timer::model::steps
+crate::features::quick::Live => alpheus_quick::model::Live
+crate::features::quick::live => alpheus_quick::model::live
+crate::features::wifi => alpheus_quick::model::wifi
+crate::sources::resources => alpheus_sources::resources
+crate::features::osd::GRACE => alpheus_status::osd::GRACE
+crate::features::quick::dnd => alpheus_quick::model::dnd
+crate::features::osd::Pill => alpheus_status::osd::Pill
+crate::deadline => alpheus_surface::deadline
+crate::sources::peer => alpheus_compositor::peer
+crate::features::dnd::Dnd => alpheus_notify::dnd::Dnd
+crate::retired => alpheus_surface::retired
+crate::memory => alpheus_paint::memory
+[crates/alpheus-daemon/tests/]
+alpheus_daemon::appearance::SETTING_RULE => alpheus_session_bus::session_bus::appearance::SETTING_RULE
+alpheus_daemon::kbd_backlight => alpheus_common::radios::kbd_backlight
+alpheus_daemon::features::notify::NotifyView => alpheus_notify::notify::NotifyView
+alpheus_daemon::features::portal::PortalAsk => alpheus_notify::portal::PortalAsk
+alpheus_daemon::session_bus => alpheus_session_bus::session_bus
+alpheus_daemon::features::privacy::camera => alpheus_status::privacy::camera
+alpheus_daemon::rfkill => alpheus_common::radios::rfkill
+alpheus_daemon::compositor => alpheus_compositor::compositor
+alpheus_daemon::features::captures::Rect => alpheus_captures::model::Rect
+alpheus_daemon::features::quick::WIDTH => alpheus_quick::model::WIDTH
+alpheus_daemon::features::media::view => alpheus_status::media::view
+alpheus_daemon::sources::dbus => alpheus_sources_dbus::dbus
+alpheus_daemon::state_file => alpheus_base::state_file
+alpheus_daemon::features::launcher::config => alpheus_config::launcher
+alpheus_daemon::system => alpheus_sources::system
+alpheus_daemon::config => alpheus_config::config
+alpheus_daemon::sources::sound => alpheus_sources::sound
+alpheus_daemon::segments => alpheus_bar::segments
+alpheus_daemon::memory => alpheus_paint::memory
+alpheus_daemon::keys => alpheus_surface::keys
+alpheus_daemon::actions => alpheus_bar::actions
+alpheus_daemon::session => alpheus_bar::session
+alpheus_daemon::clock => alpheus_base::clock
+alpheus_daemon::state => alpheus_bar::state
+alpheus_daemon::grid => alpheus_bar::grid
+# Paths a file wrote from its own place (`super::`): undone in that file alone.
+[crates/alpheus-daemon/src/features/privacy/privacy_app.rs]
+super::Indicator => alpheus_status::privacy::Indicator
+# Pairs whose new side some other file of the daemon already wrote: undone only in the files the rewrite changed.
+[crates/alpheus-daemon/src/features/calendar/app.rs crates/alpheus-daemon/src/features/launcher/host/tests.rs crates/alpheus-daemon/src/features/launcher/surface/tests.rs crates/alpheus-daemon/src/features/media/media_app.rs crates/alpheus-daemon/src/features/notes/app.rs crates/alpheus-daemon/src/features/notes/tests.rs crates/alpheus-daemon/src/features/power/power_app.rs crates/alpheus-daemon/src/features/processes/app/tests.rs crates/alpheus-daemon/src/features/quick/app/tests.rs crates/alpheus-daemon/src/features/resources/app.rs crates/alpheus-daemon/src/features/timer/app/tests.rs]
+crate::keys => alpheus_surface::keys
+[crates/alpheus-daemon/src/features/media/media_app.rs crates/alpheus-daemon/src/features/power/power_app.rs crates/alpheus-daemon/src/features/timer/app/tests.rs]
+crate::shell::popup::PopupPointer => alpheus_bar::actions::PopupPointer
+[crates/alpheus-daemon/src/features/processes/app/tests.rs]
+crate::features::launcher::Mode => alpheus_launcher::matching::Mode
+[crates/alpheus-daemon/src/features/processes/app/tests.rs crates/alpheus-daemon/src/features/tools/app/tests.rs]
+crate::features::launcher::LauncherConfig => alpheus_config::launcher::LauncherConfig
+[crates/alpheus-daemon/tests/panic_hook.rs]
+alpheus_daemon::log => alpheus_base::log
+[crates/alpheus-daemon/tests/guardrails_quick.rs]
+alpheus_daemon::features::wifi => alpheus_quick::model::wifi
+# The pointer's geometry and its seven tests left the daemon's `bar_pointer.rs` for the bar's `pointer.rs`: the pair
+# that reads the daemon's `src/` is read there too (the bar's own `crate::placement` is the base's text again).
+[crates/alpheus-bar/src/pointer.rs]
+crate::shell::popup::Placement => alpheus_vocab::vocab::Placement
+[]

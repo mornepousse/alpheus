@@ -4,19 +4,21 @@
 //!   panic.
 //! See: docs/features/resources.md, docs/decisions.md ("The resources popup has no timer of its own")
 
-use crate::features::resources::{ResourcesAction, ResourcesPopup};
-use crate::keys::Key;
 use crate::shell::host::OpenAsk;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer};
+use crate::shell::popup::{Input, PopupBody, PopupClose};
 use crate::startup::on_message;
 use crate::wayland::App;
+use alpheus_bar::actions::PopupPointer;
 use alpheus_bar::list::Boxed;
 use alpheus_bar::state::Msg;
 use alpheus_base::clock::LocalTime;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
 use alpheus_config::config::ResourcesConfig;
+use alpheus_popups::resources::{ResourcesAction, ResourcesPopup};
 use alpheus_sources::system::{Resources, Sample};
+use alpheus_surface::keys::Key;
+use alpheus_vocab::vocab::Anchor as PopupAnchor;
 
 /// Runs `argv` (`[actions] resources`, as written), never waiting for it, and returns the log line
 /// to write: "resources: monitor", or `"resources: monitor could not start (<kind word>)"`. The line
@@ -178,7 +180,7 @@ mod tests {
 
     #[test]
     fn only_a_press_on_the_monitor_row_runs_it() {
-        let on = crate::features::resources::monitor_row(&ResourcesConfig::default());
+        let on = alpheus_popups::resources::monitor_row(&ResourcesConfig::default());
         assert_eq!(check(true, &[], Some(on)), ResourcesAction::Monitor);
         assert_eq!(check(true, &[], Some(on + 3)), ResourcesAction::Nothing);
     }

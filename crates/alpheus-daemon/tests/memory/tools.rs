@@ -405,7 +405,7 @@ fn wallpaper_mem_setup(sway: &Sway, remembered: Option<&str>) -> String {
         std::fs::write(walls.join(f), common::images::small_png()).unwrap();
     }
     if let Some(name) = remembered {
-        alpheus_daemon::state_file::save_wallpaper(&sway.runtime.join("state/alpheus"), name).unwrap();
+        alpheus_base::state_file::save_wallpaper(&sway.runtime.join("state/alpheus"), name).unwrap();
     }
     format!("[wallpaper]\ndir = {:?}\n", walls.display().to_string())
 }

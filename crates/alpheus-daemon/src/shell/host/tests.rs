@@ -2,7 +2,8 @@
 //! operations is run and the invariants of docs/ARCHITECTURE.md are read after each refresh.
 
 use super::*;
-use crate::shell::popup::{Anchor, Input, ModulePopup, PopupBody};
+use crate::shell::popup::{Input, PopupBody};
+use alpheus_vocab::vocab::{Anchor, ModulePopup};
 
 const QUICK: PopupKind = PopupKind::Module(ModulePopup::Quick);
 const CALENDAR: PopupKind = PopupKind::Module(ModulePopup::Calendar);

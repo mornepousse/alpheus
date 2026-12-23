@@ -125,7 +125,7 @@ Files in `crates/alpheus-daemon/src/features/shield/`, and the parts of other fi
   of `App` that carry out what the model answers; `shield_devices_verb` answers the control center's two
   verbs. `mod.rs` holds their pure rules: `plan_devices`, `devices_body`, `allow_known`, `plan_allow_id`.
 - Elsewhere: `watch/mod.rs` arms the flag's directory in the theme watch's inotify instance;
-  `features/quick/shield/mod.rs` is the row and the detail; `startup::resolve_shield` turns a partial table, or a flag whose directory or its
+  `crates/alpheus-quick/src/model/shield/mod.rs` is the row and the detail; `startup::resolve_shield` turns a partial table, or a flag whose directory or its
   parent equals the configuration directory or its parent, into a warning and no Shield; `features/notify/app.rs`'s
   `shield_notice` hands a notice to the server only while it serves; `features/hooks/app/mod.rs`'s `hooks_shield`
   feeds the hook.
@@ -166,14 +166,14 @@ The guardrails that read Shield's sources are in `crates/alpheus-daemon/tests/gu
   never panic, because a USB name is hostile text.
 - `the_shield_watch_is_the_theme_watchs_instance`: the Shield's files create no inotify instance;
   `watch/mod.rs` has one and carries both targets.
-- `only_the_runners_capture_and_never_through_a_shell`: only `alpheus-launcher-kit/sources.rs` and `features/shield/run/mod.rs`
-  call `capture`, only `features/shield/run/mod.rs` calls `run_silent` (the executor's `NonBlocking` delegate apart), and
+- `only_the_runners_capture_and_never_through_a_shell`: only `alpheus-launcher-kit/sources.rs` and `crates/alpheus-shield/src/shield/run/mod.rs`
+  call `capture`, only `crates/alpheus-shield/src/shield/run/mod.rs` calls `run_silent` (the executor's `NonBlocking` delegate apart), and
   neither builds a shell command.
 - `a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands`: an action never goes through a
   pipe that could be cut; `shield_mail` and the timer's tick read the flag before judging a failed
   switch or the deadline; shutdown stops the commands it can still reach.
 - `devices_plan_follows_the_state`, `the_listing_becomes_the_body` and
-  `allow_by_id_refuses_an_id_not_in_the_last_listing` (`features/shield/tests.rs`): what `shield devices` answers
+  `allow_by_id_refuses_an_id_not_in_the_last_listing` (`crates/alpheus-shield/src/shield/tests.rs`): what `shield devices` answers
   in each state, and that an allow by id runs only for an id of the last listing;
   `shield_devices_round_trip` (headless) does it over the socket.
 - `the_hooks_are_fed_where_state_changes`: `shield_readable` calls the hook.

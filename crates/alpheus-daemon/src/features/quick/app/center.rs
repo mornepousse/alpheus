@@ -1,9 +1,9 @@
 //! The panel's `More…` and `Mixer…` rows that open the managed window.
 
-use crate::shell::host::PopupKind;
 use crate::shell::popup::PopupClose;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{CenterAsk, Request};
+use alpheus_vocab::vocab::PopupKind;
 
 impl App {
     /// The managed window (`center/app.rs`), asked as the launcher's `--center` verb does, then the

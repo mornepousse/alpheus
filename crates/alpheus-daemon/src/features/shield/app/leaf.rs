@@ -8,20 +8,20 @@
 //!
 //! See: docs/features/shield.md, docs/decisions.md ("The quiet features are leaves").
 
-use super::step::QuickOut;
 use super::{ListFor, Out, ShieldApp, Waiter};
-use crate::features::quick::ShieldAsk;
-use crate::features::shield::usb::{Parsed, allow_argv};
-use crate::features::shield::{
-    DevicesPlan, ERR_BUSY, ERR_NO_ALLOW, ERR_NOT_CONFIGURED, ERR_OFF, ERR_UNKNOWN, Edge, Finish, Job, NoticeKind, Reason, RunOutcome,
-    ShieldMail, ShieldView, VerbPlan, device_name, devices_body, picked, picker, plan_allow_id, plan_devices, plan_verb, read_flag,
-    status_text,
-};
 use crate::shell::socket::glue::reply_guarded;
 use crate::shell::socket::{Conn, Pending};
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::wire::shield::{DEVICES_SHOWN, encode};
+use alpheus_shield::shield::usb::{Parsed, allow_argv};
+use alpheus_shield::shield::{
+    DevicesPlan, ERR_NO_ALLOW, ERR_NOT_CONFIGURED, ERR_OFF, ERR_UNKNOWN, Edge, Finish, Job, NoticeKind, Reason, RunOutcome, ShieldMail,
+    VerbPlan, device_name, devices_body, picked, picker, plan_allow_id, plan_devices, plan_verb, read_flag, status_text,
+};
+use alpheus_vocab::vocab::QuickOut;
+use alpheus_vocab::vocab::ShieldAsk;
+use alpheus_vocab::vocab::{ERR_BUSY, ShieldView};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::Instant;
 

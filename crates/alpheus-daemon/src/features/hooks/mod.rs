@@ -12,14 +12,15 @@
 //! reaches it through the environment, never the arguments", "Each hook has a token bucket",
 //! "A source that is down is not a state").
 
-use crate::features::battery::{Battery, Charge, PowerState};
-use crate::features::privacy::Capture;
-use alpheus_bar::modules::{Needs, needs_of};
+use alpheus_bar::modules::needs_of;
 use alpheus_bar::state::{Failed, Msg};
 use alpheus_base::text;
 use alpheus_common::theme::Mode;
+use alpheus_config::config::Needs;
 use alpheus_config::config::{HooksConfig, ModuleId, OsdConfig};
 use alpheus_sources::system::{BtState, Link, NetState, Profile, ProfileState};
+use alpheus_vocab::vocab::Capture;
+use alpheus_vocab::vocab::{Battery, Charge, PowerState};
 use std::time::{Duration, Instant};
 
 /// How many events there are: the length of `HookId::ALL`.

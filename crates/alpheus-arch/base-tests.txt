@@ -7619,7 +7619,7 @@ count	alpheus bin:alpheus	0	0
 count	alpheus lib:alpheus	15	0
 count	alpheus test:cpu	7	1
 count	alpheus test:memory	2	1
-count	alpheus-bar lib:alpheus_bar	401	1
+count	alpheus-bar lib:alpheus_bar	408	1
 count	alpheus-base lib:alpheus_base	37	0
 count	alpheus-captures lib:alpheus_captures	93	0
 count	alpheus-card lib:alpheus_card	78	0
@@ -7633,7 +7633,7 @@ count	alpheus-common test:durability	63	0
 count	alpheus-compositor lib:alpheus_compositor	108	0
 count	alpheus-config lib:alpheus_config	164	0
 count	alpheus-daemon bin:alpheus-demon	0	0
-count	alpheus-daemon lib:alpheus_daemon	936	0
+count	alpheus-daemon lib:alpheus_daemon	929	0
 count	alpheus-daemon test:appearance_private_bus	7	7
 count	alpheus-daemon test:bluetooth_private_bus	19	19
 count	alpheus-daemon test:calendar_locale	2	2

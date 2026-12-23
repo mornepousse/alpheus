@@ -146,7 +146,7 @@ fn bluetooth_forget_removes_a_device() {
 #[ignore = "headless sway, grim, dbus-daemon and wtype (nix develop)"]
 fn bluetooth_headset_row_switches_profile() {
     let (_bus, _bluez, sway, _hypr, d) = bt_daemon("bt-headset", "\"volume\", \"bluetooth\", \"quick\", \"clock\"");
-    let fixture = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/pw-dump-bluez-headset.json");
+    let fixture = common::fixtures::path("pw-dump-bluez-headset.json");
     pw_dump_send(&sway.runtime, &std::fs::read_to_string(fixture).unwrap());
     // The sound thread publishes nothing to wait for: the panel is opened until it shows the
     // headset row (a slow pw-dump read under load), closed again in between.

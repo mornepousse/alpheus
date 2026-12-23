@@ -4,9 +4,9 @@
 
 use super::*;
 use crate::features::quick::wifi::{ACTIVATED, ACTIVATION_BOUND, CONNECT_TIMEOUT, Pick};
-use crate::features::quick::{Line, WIDTH};
 use alpheus_bar::grid::Grid;
 use alpheus_config::config::QuickConfig;
+use alpheus_quick::model::{Line, WIDTH};
 use alpheus_sources::system::{AccessPoint, PortalAsk, SavedWifi, Security, WifiDevice};
 use alpheus_surface::keys::Key;
 use std::time::Duration;

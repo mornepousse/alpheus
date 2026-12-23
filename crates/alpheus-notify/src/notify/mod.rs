@@ -26,7 +26,8 @@ use std::time::{Duration, Instant};
 
 pub use alpheus_vocab::vocab::{Action, Incoming, NotifyView, Urgency};
 
-pub use alpheus_sources::clamp::{MAX_ACTIONS, MAX_APP, MAX_BODY, MAX_HINT, MAX_KEY, MAX_LABEL, MAX_SUMMARY, RAW_MAX};
+#[cfg(test)]
+use alpheus_sources::clamp::{MAX_APP, MAX_BODY, MAX_HINT, MAX_KEY, MAX_LABEL};
 /// An identical notification arriving within this long of the last one is merged into it; the
 /// window slides with each merge.
 pub const MERGE_WINDOW: Duration = Duration::from_secs(1);

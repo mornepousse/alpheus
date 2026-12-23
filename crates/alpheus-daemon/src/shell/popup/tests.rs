@@ -45,8 +45,8 @@ fn the_power_menu_reads_the_top_rows_digits_by_position() {
 fn every_module_body_names_its_popup_and_the_others_none() {
     use alpheus_config::config::{NotificationsConfig, QuickConfig};
 
-    use crate::features::notify::Center;
-    use crate::features::quick::Live;
+    use alpheus_notify::notify::Center;
+    use alpheus_quick::model::Live;
     let config = QuickConfig::default();
     let live = Live {
         sound: None,
@@ -69,7 +69,7 @@ fn every_module_body_names_its_popup_and_the_others_none() {
         (PopupBody::Media, Some(ModulePopup::Media)),
         (PopupBody::Panel(Panel::new(&center, None, 40)), Some(ModulePopup::Panel)),
         (
-            PopupBody::Quick(Box::new(Quick::new(crate::features::quick::Focus::Top, &live, Vec::new(), None, [None; 2], 40))),
+            PopupBody::Quick(Box::new(Quick::new(alpheus_quick::model::Focus::Top, &live, Vec::new(), None, [None; 2], 40))),
             Some(ModulePopup::Quick),
         ),
         (PopupBody::Power, Some(ModulePopup::Power)),
@@ -363,7 +363,8 @@ fn a_popup_reads_shift_enter_as_enter() {
 #[test]
 fn a_refusal_undoes_the_leafs_state_unless_its_own_kind_replaced_it() {
     use super::applier::nothing_to_undo;
-    use crate::shell::host::{Asked, PopupKind, Refusal};
+    use crate::shell::host::{Asked, Refusal};
+    use alpheus_vocab::vocab::PopupKind;
     let asked = |m| Asked::Popup(PopupKind::Module(m));
     assert!(nothing_to_undo(Refusal::Superseded(asked(ModulePopup::Timer)), ModulePopup::Timer), "the same kind holds the state");
     assert!(!nothing_to_undo(Refusal::Superseded(asked(ModulePopup::Power)), ModulePopup::Timer), "another kind: undo");

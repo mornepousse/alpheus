@@ -229,7 +229,7 @@ nor the launcher's logs it (`notes error in <what>`, `launcher error in <what>`)
 
 These are enforced by tests, so a change that breaks one fails the build.
 
-- `the_notes_pure_parts_have_no_panicking_path_and_log_nothing` (`tests/guardrails.rs`): the nine pure
+- `the_notes_pure_parts_have_no_panicking_path_and_log_nothing` (`tests/guardrails_notes.rs`): the nine pure
   files never panic, never slice a string by range (a boundary panic's message would embed the text)
   and never log, the note being private.
 - Marks and boxes. `marks_need_their_space`, `a_box_then_a_mark_and_the_tick_wins` and

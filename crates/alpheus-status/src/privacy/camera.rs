@@ -5,10 +5,11 @@
 //! See: docs/features/privacy.md, docs/decisions.md ("The camera is read from `/proc` after a trigger,
 //!   never counted")
 
-use crate::privacy::{Holders as _, Indicator};
+use crate::privacy::Holders as _;
 use alpheus_base::inotify::{Event, Events, Inotify};
 use alpheus_base::log::write as log;
 use alpheus_sources::pipewire::drawable;
+use alpheus_vocab::vocab::Indicator;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;

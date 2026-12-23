@@ -4,10 +4,10 @@
 
 use super::binds::{self, Binds};
 use super::catalog::{BUILTINS, Blocked, BuiltinAction, Catalog, Choices, EntryKind, Item};
-use super::config::ToolsConfig;
 use super::panel::{self, Panel, PanelRow, window};
 use crate::matching::ToolHitRow;
 use alpheus_bar::session::{self, Activation as Ask};
+use alpheus_config::tools::ToolsConfig;
 use alpheus_launcher_kit::sources::PATH_JOIN;
 use std::path::PathBuf;
 use std::time::Instant;

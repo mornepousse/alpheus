@@ -13,7 +13,6 @@ mod shape;
 mod shape_kind;
 
 use crate::grid::{CONT, Grid};
-pub use alpheus_paint::overlay::EIGHTHS;
 pub use edge::Edge;
 pub use graph::Graph;
 pub use series::Series;

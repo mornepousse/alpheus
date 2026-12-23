@@ -8,13 +8,13 @@
 
 /// The lines of the panel as it is drawn: the bar's state with the do-not-disturb state and the
 /// native night row, so what a message follows (`follow_selection`) is what the user sees.
-fn panel_live<'a>(bar: &'a alpheus_bar::state::Bar, dnd: &crate::features::dnd::Dnd, auto: &crate::features::auto::AutoApp) -> Live<'a> {
+fn panel_live<'a>(bar: &'a alpheus_bar::state::Bar, dnd: &alpheus_notify::dnd::Dnd, auto: &crate::features::auto::AutoApp) -> Live<'a> {
     quick::live_with(bar, dnd_read(dnd), crate::features::auto::night_row_now(auto))
 }
 
 /// What the panel reads of do-not-disturb, from the mode's own state: the panel's crate names no
 /// other feature.
-pub(crate) fn dnd_read(dnd: &crate::features::dnd::Dnd) -> quick::DndRead {
+pub(crate) fn dnd_read(dnd: &alpheus_notify::dnd::Dnd) -> quick::DndRead {
     quick::DndRead::new(dnd.on, dnd.until, dnd.by_sharing)
 }
 
@@ -25,30 +25,35 @@ mod out;
 pub(crate) use out::Out;
 
 use super::spawn::{How, quick_spawn_secret, start};
-use super::taken::{
-    bluez_left, open_current, opened_sound, panel_bt, panel_vpn, panel_wifi, taken_bt, taken_headset, taken_sinks, taken_vpn, taken_wifi,
-};
-use crate::deadline::DeadlineTimer;
 use crate::features::notify::verb as notify_verb;
-use crate::features::power::{PowerAction, PowerEntry, countdown_log};
-use crate::features::quick::dnd::{dnd_request, dnd_word};
 use crate::features::quick::wifi::Outcome;
-use crate::features::quick::{self, Backlight, Focus, Live, Quick, QuickAction};
-use crate::kbd_backlight::{self, Kbd, KbdReread};
-use crate::keys::Key;
-use crate::rfkill::{self, Airplane};
+use crate::features::quick::{self};
 use crate::shell::debounce::verb_debounced;
-use crate::shell::host::{Asked, OpenAsk, PopupAsk, PopupKind, Refusal};
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
+use crate::shell::host::{Asked, OpenAsk, PopupAsk, Refusal};
+use crate::shell::popup::{Input, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::App;
+use alpheus_bar::actions::PopupPointer;
 use alpheus_bar::state::Msg;
 use alpheus_base::log::write as log;
+use alpheus_common::dnd_choices::dnd_request;
 use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
+use alpheus_common::radios::kbd_backlight::{self, Kbd, KbdReread};
+use alpheus_common::radios::rfkill::{self, Airplane};
 use alpheus_config::config::Toggle;
 use alpheus_config::config::{ModuleId, OsdConfig, QuickConfig};
+use alpheus_popups::power::{PowerAction, PowerEntry, countdown_log};
+use alpheus_quick::model::dnd::dnd_word;
+use alpheus_quick::model::taken::{
+    bluez_left, open_current, opened_sound, panel_bt, panel_vpn, panel_wifi, taken_bt, taken_headset, taken_sinks, taken_vpn, taken_wifi,
+};
+use alpheus_quick::model::{Backlight, Focus, Live, Quick, QuickAction};
 use alpheus_sources::backlight::{self, Reread};
 use alpheus_sources::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
 use alpheus_sources_dbus::dbus::wifi::WifiTap;
+use alpheus_surface::deadline::DeadlineTimer;
+use alpheus_surface::keys::Key;
+use alpheus_vocab::vocab::PopupKind;
+use alpheus_vocab::vocab::{Anchor as PopupAnchor, ModulePopup};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::path::Path;
 use std::sync::Arc;
@@ -732,7 +737,7 @@ fn quick_build(
     q.set_kbd(kbd_at_open(&app.bar.config.quick));
     q.set_airplane(airplane_at_open(&app.bar.config.quick));
     // The one stat of the open: the Wi-Fi QR program beside the daemon.
-    q.wifi.share = quick::wifi::qr_program(std::env::current_exe(), Path::is_file);
+    q.wifi.share = alpheus_common::quick_argv::qr_program(std::env::current_exe(), Path::is_file);
     if q.is_empty(&live) {
         None
     } else {

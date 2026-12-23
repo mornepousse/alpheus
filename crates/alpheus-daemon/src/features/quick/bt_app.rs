@@ -7,13 +7,15 @@
 //!   one blocking connect and asks for BlueZ's owner itself")
 
 use crate::features::quick::app::QuickApp;
-use crate::features::quick::bt::{Bt, BtOrder};
-use crate::features::quick::taken::bt_scope_for;
-use crate::features::quick::{self, Quick, QuickAction};
+use crate::features::quick::{self};
 use crate::shell::popup::Popups;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
-use alpheus_sources_dbus::dbus::bt_act::{ActCall, ActError, AgentReply, AgentRequest, BtAct, BtEvent};
+use alpheus_quick::model::bt::{Bt, BtOrder};
+use alpheus_quick::model::taken::bt_scope_for;
+use alpheus_quick::model::{Quick, QuickAction};
+use alpheus_sources::bt_act::{ActCall, ActError, AgentReply, AgentRequest};
+use alpheus_sources_dbus::dbus::bt_act::{BtAct, BtEvent};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode as Trigger, PostAction};
 use std::time::Instant;
@@ -334,11 +336,11 @@ impl App {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::features::quick::{self, Focus};
     use alpheus_bar::state::{Bar, Msg};
     use alpheus_config::config::BarConfig;
+    use alpheus_quick::model::Focus;
+    use alpheus_sources::bt_act::AgentId;
     use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtState, BtView};
-    use alpheus_sources_dbus::dbus::bt_act::AgentId;
     use std::time::Instant;
 
     pub(crate) const HCI0: &str = "/org/bluez/hci0";

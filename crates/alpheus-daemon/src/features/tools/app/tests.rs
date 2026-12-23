@@ -2,13 +2,14 @@
 //! built-in, the spawn scope, and the reader's schedule. Every program is a fake; no `App`.
 
 use super::*;
-use crate::features::launcher::LauncherConfig;
-use alpheus_bar::run::{self, RunContext, Spawner, launch};
+use alpheus_bar::run::{self, RunContext, launch};
 use alpheus_common::compositor::Compositor;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, Captured};
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
+use alpheus_common::scope::Spawner;
 use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_config::launcher::LauncherConfig;
 use alpheus_launcher::tools::binds::{Dialect, Files};
 use alpheus_launcher::tools::catalog::Clip;
 use alpheus_launcher::tools::catalog::{BUILTINS, Builtin, Catalog, Context, EntryKind};
@@ -262,7 +263,7 @@ fn a_built_in_that_spawns_runs_in_its_own_scope() {
         let argv = builtin_argv(builtin_by_id(id), &c).unwrap().unwrap();
         let fake = FakeExecutor::new();
         fake.ok(&run::wrap(Spawner::SystemdScope, argv.clone()).join(" "), "");
-        let ctx = RunContext { exec: &fake, spawner: Spawner::SystemdScope, history_path: None, path_dirs: &dirs };
+        let ctx = RunContext { exec: &fake, spawner: Spawner::SystemdScope, path_dirs: &dirs };
         launch(&ctx, argv.clone()).unwrap();
         let calls = fake.calls();
         assert_eq!(calls.len(), 1, "{id}");
@@ -735,7 +736,7 @@ fn the_tools_entry_follows_the_native_light() {
 /// "in use", as the quick row does; otherwise the toggle answers nothing.
 #[test]
 fn the_night_entry_says_in_use_while_every_gamma_control_is_dead() {
-    use crate::features::auto::NightRow;
+    use alpheus_shield::auto::NightRow;
     assert_eq!(night_reply(Some(NightRow::InUse)), Some(Reply::Error("in use".into())));
     assert!(is_refusal(&night_reply(Some(NightRow::InUse)).unwrap()), "logged as refused");
     for row in [None, Some(NightRow::Auto), Some(NightRow::OnUntil(0)), Some(NightRow::OffUntil(0))] {
@@ -748,6 +749,6 @@ fn the_wifi_qr_entry_spawns_the_program_alone() {
     // The program is the one beside the running executable, with no argument and no PATH lookup.
     let (quick, dirs) = (QuickConfig::default(), Vec::new());
     let c = commands_with(&quick, &[], &[], &dirs);
-    let beside = crate::features::wifi::qr_path(std::env::current_exe()).and_then(|p| p.into_os_string().into_string().ok());
+    let beside = alpheus_common::quick_argv::qr_path(std::env::current_exe()).and_then(|p| p.into_os_string().into_string().ok());
     assert_eq!(builtin_argv(builtin_by_id("wifi.qr"), &c), Ok(Some(vec![beside.expect("a path")])));
 }

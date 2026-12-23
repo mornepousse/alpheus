@@ -7,8 +7,8 @@ use crate::model::{Launcher, Origin};
 use crate::tools::{RowId, ToolsState, Trail};
 use alpheus_bar::grid::{Grid, Style, Tint, text_width, truncate};
 use alpheus_bar::list::{self, Boxed, Edge, Row, Shape, ShapeKind};
-use alpheus_bar::painter::FrameInk;
 use alpheus_compositor::compositor::Toplevel;
+use alpheus_paint::frame::FrameInk;
 use alpheus_paint::overlay::{box_size, cell_and_eighth_under_fitted};
 
 pub const BOX_COLUMNS: u16 = 60;
@@ -144,7 +144,7 @@ impl GlyphCheck for AllDrawn {
     }
 }
 
-impl GlyphCheck for alpheus_bar::painter::Fonts {
+impl GlyphCheck for alpheus_paint::fonts::Fonts {
     fn has_glyphs(&mut self, text: &str) -> bool {
         alpheus_paint::fonts::Fonts::has_glyphs(self, text)
     }
@@ -345,13 +345,13 @@ pub(crate) use rows::window_title;
 use rows::*;
 
 /// The pixel frame `model`'s box is sized, hit and painted with (`edge`).
-pub fn box_frame(fonts: &mut alpheus_bar::painter::Fonts, scale: i32, model: &Launcher) -> alpheus_bar::painter::Frame {
-    alpheus_bar::painter::GridPaint::boxed_frame(fonts, scale, edge(model))
+pub fn box_frame(fonts: &mut alpheus_paint::fonts::Fonts, scale: i32, model: &Launcher) -> alpheus_paint::frame::Frame {
+    alpheus_surface::paint::GridPaint::boxed_frame(fonts, scale, edge(model))
 }
 
 /// The box's logical size: the layout's cells without the ring of one blank cell its numbers count
 /// (the ring of `BoxLayout`), plus the pixel frame's room around them.
-pub fn layout_size(layout: &BoxLayout, advance_phys: f32, row_height: u32, scale: i32, frame: &alpheus_bar::painter::Frame) -> (u32, u32) {
+pub fn layout_size(layout: &BoxLayout, advance_phys: f32, row_height: u32, scale: i32, frame: &alpheus_paint::frame::Frame) -> (u32, u32) {
     box_size(layout.columns.saturating_sub(2), layout.rows.saturating_sub(2), advance_phys, row_height, scale, frame)
 }
 
@@ -364,7 +364,7 @@ pub fn hit_cell(
     scale: i32,
     advance_phys: f32,
     row_height: u32,
-    frame: &alpheus_bar::painter::Frame,
+    frame: &alpheus_paint::frame::Frame,
     layout: &BoxLayout,
     size: (u32, u32),
 ) -> Option<(u16, u16, u8)> {

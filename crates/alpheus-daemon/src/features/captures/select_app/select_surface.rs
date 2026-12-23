@@ -7,10 +7,11 @@
 use super::super::model::select::{SelInput, SelState};
 use super::open_select::OpenSelect;
 use super::{SelectClose, pointer_input, released_input, sel_key};
-use crate::features::captures::{Lost, SelectorAnswer};
-use crate::keys::Mods;
-use alpheus_bar::painter::Fonts;
+use crate::features::captures::Lost;
+use alpheus_captures::model::SelectorAnswer;
 use alpheus_common::theme::Roles;
+use alpheus_paint::fonts::Fonts;
+use alpheus_surface::keys::Mods;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::seat::keyboard::Keysym;
 use smithay_client_toolkit::seat::pointer::PointerEventKind;

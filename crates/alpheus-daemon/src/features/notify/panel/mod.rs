@@ -7,18 +7,18 @@
 //!
 //! See: docs/features/notifications.md.
 
-use crate::features::media::{self, Players};
-use crate::features::media::{MediaAction, MediaPopup};
 use crate::features::notify::bubbles::{DEFAULT_ACTION, clock};
-use crate::features::notify::{Center, Entry};
-use crate::keys::Key;
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style};
 use alpheus_bar::list::{self, Boxed, Row};
+use alpheus_notify::notify::{Center, Entry};
+use alpheus_sources::players::Players;
+use alpheus_status::media::{MediaAction, MediaPopup};
+use alpheus_surface::keys::Key;
 use std::time::Instant;
 
-/// Content width in cells: the media card's, since `media::popup::press` hit-tests its buttons at it.
-pub const WIDTH: u16 = media::popup::WIDTH;
+/// Content width in cells: the media card's, since `alpheus_status::media::popup::press` hit-tests its buttons at it.
+pub const WIDTH: u16 = alpheus_status::media::popup::WIDTH;
 /// Rows outside the history and the card: a separator, "Do not disturb", "Clear all", the keys.
 const FOOTER: usize = 4;
 /// The last row, muted, never selected: what the panel's keys do.
@@ -35,7 +35,7 @@ pub enum Item {
 }
 
 /// What is selected, by what it is rather than by its row: arrivals and removals above it move
-/// its row, never the selection off it (as `media::popup::Chosen`).
+/// its row, never the selection off it (as `alpheus_status::media::popup::Chosen`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Chosen {
     Card,
@@ -95,7 +95,7 @@ pub enum PanelAction {
 /// The card's rows: the media popup's lines, none without a shown player.
 fn card_rows(players: Option<&Players>) -> usize {
     match players {
-        Some(p) => media::popup::lines(p).len(),
+        Some(p) => alpheus_status::media::popup::lines(p).len(),
         None => 0,
     }
 }
@@ -246,7 +246,7 @@ pub fn rows(center: &Center, players: Option<&Players>, p: &Panel, now: Instant,
             // The card's band only while the card holds the selection: otherwise its own selection
             // is moved off every row (`usize::MAX`), and the rest of `p.media` is kept.
             let focus = if selected == Some(Item::Card) { p.media.clone() } else { MediaPopup { selected: usize::MAX, ..p.media.clone() } };
-            media::popup::rows(pl, &focus, now, WIDTH)
+            alpheus_status::media::popup::rows(pl, &focus, now, WIDTH)
         }
         _ => Boxed::default(),
     };
@@ -358,7 +358,7 @@ fn key_on(p: &mut Panel, center: &Center, players: Option<&Players>, items: &[It
     if let (Some(Item::Card), Some(pl)) = (items.get(p.selected), players)
         && matches!(k, Key::Up | Key::Down | Key::CtrlP | Key::CtrlN | Key::Left | Key::Right | Key::Enter)
     {
-        let a = media::popup::key(&mut p.media, pl, k);
+        let a = alpheus_status::media::popup::key(&mut p.media, pl, k);
         if a != MediaAction::Nothing {
             return PanelAction::Media(a);
         }
@@ -406,7 +406,7 @@ pub fn press(p: &mut Panel, center: &Center, players: Option<&Players>, cell: (u
     match (line, button) {
         (Some(Line::Card(_)), Button::Left) => {
             let Some(pl) = players else { return PanelAction::Nothing };
-            match media::popup::press(&mut p.media, pl, cell, WIDTH) {
+            match alpheus_status::media::popup::press(&mut p.media, pl, cell, WIDTH) {
                 MediaAction::Nothing => PanelAction::Nothing,
                 a => {
                     select(p, center, &items, Item::Card);
@@ -442,7 +442,7 @@ pub fn hover(p: &mut Panel, center: &Center, players: Option<&Players>, cell: (u
     let line = layout(center, players, p).get(usize::from(cell.1)).copied();
     let moved = match (line, players) {
         (Some(Line::Card(_)), Some(pl)) => {
-            let buttons = media::popup::hover(&mut p.media, pl, cell, WIDTH) != MediaAction::Nothing;
+            let buttons = alpheus_status::media::popup::hover(&mut p.media, pl, cell, WIDTH) != MediaAction::Nothing;
             select(p, center, &items, Item::Card) || buttons
         }
         (Some(Line::Entry(i, _)), _) => select(p, center, &items, Item::Entry(i)),

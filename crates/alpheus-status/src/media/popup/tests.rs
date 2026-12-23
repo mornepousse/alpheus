@@ -2,9 +2,10 @@
 //! and its tick. No bus, no clock: each test passes the instant it wants.
 
 use super::*;
-use crate::media::{PositionSync, Value};
 use alpheus_bar::grid::text_width;
 use alpheus_bar::segments::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
+use alpheus_sources::players::PositionSync;
+use alpheus_sources::value::Value;
 
 const PREFIX: &str = "org.mpris.MediaPlayer2.";
 const LEN: i64 = 245_000_000; // 4:05

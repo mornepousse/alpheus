@@ -5,10 +5,10 @@
 
 mod common;
 
-use alpheus_daemon::features::battery::{ChargeAct, DbusChargeAct};
-use alpheus_daemon::sources::dbus::dbusrs_bus::DbusRsBus;
-use alpheus_daemon::sources::dbus::tap::Wake;
-use alpheus_daemon::sources::dbus::{Bus, Domain, UnitsTap};
+use alpheus_sources_dbus::dbus::charge::{ChargeAct, DbusChargeAct};
+use alpheus_sources_dbus::dbus::dbusrs_bus::DbusRsBus;
+use alpheus_sources_dbus::dbus::tap::Wake;
+use alpheus_sources_dbus::dbus::{Bus, Domain, UnitsTap};
 use common::{Peer, PrivateBus};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -96,12 +96,12 @@ fn a_refusal_is_an_error_and_a_call_to_nobody_is_one_too() {
 }
 
 /// `next_signal` on a thread with a deadline: the bus comes back with what it returned.
-fn wait(bus: DbusRsBus) -> (DbusRsBus, std::io::Result<alpheus_daemon::sources::dbus::Signal>) {
+fn wait(bus: DbusRsBus) -> (DbusRsBus, std::io::Result<alpheus_sources_dbus::dbus::Signal>) {
     waited(bus, Duration::from_secs(5)).expect("next_signal woke within 5 s")
 }
 
 /// None: still asleep at the deadline (the thread is left asleep, the test ends).
-fn waited(mut bus: DbusRsBus, deadline: Duration) -> Option<(DbusRsBus, std::io::Result<alpheus_daemon::sources::dbus::Signal>)> {
+fn waited(mut bus: DbusRsBus, deadline: Duration) -> Option<(DbusRsBus, std::io::Result<alpheus_sources_dbus::dbus::Signal>)> {
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let r = bus.next_signal();

@@ -299,8 +299,13 @@ configured in `bar.toml`; the box itself works without it, through the verbs.
 
 ## How it is built
 
-The files are in `crates/alpheus-daemon/src/features/launcher/`, the pure parts first, the Wayland side last
-(the Tools menu's own files are in `features/tools/`; see [the Tools menu](tools-menu.md)). The box is
+The pure parts first, the Wayland side last. The sources the box lists are the crate `alpheus-launcher-kit`
+(`crates/alpheus-launcher-kit/src/`: `history/`, `desktop/`, `scan/`, `sources.rs`, `calc/`, `files/`, `symbols/`);
+the state, the matching, the drawing and the launch are the crate `alpheus-launcher` (`crates/alpheus-launcher/src/`:
+`matching/`, `prefix.rs`, `actions/`, `queries/`, `model/`, `view/`, `run/`); the configuration is
+`crates/alpheus-config/src/launcher/`; and the glue is `crates/alpheus-daemon/src/features/launcher/` (`host/`,
+`show/`, `surface/`). A bare name below is a file of one of these, and a file named below is often a folder of that name since the split
+(the Tools menu's own files are in `crates/alpheus-launcher/src/tools/`; see [the Tools menu](tools-menu.md)). The box is
 one more layer-shell surface of the daemon, with a transparent scrim per output, built at open and
 freed at close.
 
@@ -340,7 +345,7 @@ freed at close.
   folds a needle and a keyword the same way, `rank.rs` is the tier logic (`rank/tests.rs`) that
   `Ranker::rank_symbols` calls, and `tone.rs` applies a skin tone to a symbol with one base.
   The Nerd table is the last slice, left out of the search when no Nerd Font is configured, so its
-  pages are never read. `type` and `skin_tone` are read in `config/symbols.rs`.
+  pages are never read. `type` and `skin_tone` are read in `crates/alpheus-config/src/launcher/symbols.rs`.
 - `model.rs`: the state and every key rule — the query, the mode and the prefixes that jump to one,
   the selection, the visible window of results, and what Enter and Ctrl+Enter activate. The Wayland
   side feeds it keys and clicks and applies the `Outcome`. Its methods sit in `model/`: `keys.rs`
@@ -351,7 +356,7 @@ freed at close.
   panel's sheet: `view/panel/launcher/mod.rs` turns the model into a `Sheet` (the tabs, the two-line
   rows, the card, the footer's keys) and `view/panel/mod.rs` draws it; `view/rows.rs` keeps the rows of
   the Tools mode's list below its panel's root.
-- `run/mod.rs` (and `alpheus-bar`'s `run.rs` for the scope, `RunContext` and `launch` every feature shares): the only place the launcher builds a command line. Apps start in their own systemd scope
+- `run/mod.rs` (and `alpheus-bar`'s `run.rs` for the scope, `RunContext` and `launch` every feature shares; `run/launch.rs` holds `Launch`, that context with the launch history's path, which the bar does not know): the only place the launcher builds a command line. Apps start in their own systemd scope
   when a user manager exists, fully detached otherwise, and `Exec` is expanded per the Desktop Entry
   specification.
 - `shell/socket/mod.rs` and `shell/socket/glue/mod.rs`: the daemon's side of the launcher socket, owner-only (mode 0600

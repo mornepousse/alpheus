@@ -1,7 +1,7 @@
 //! Tests of the session bus's wiring: who opens the connection, the idle claims, and the order of
 //! the fan-out.
 use super::*;
-use alpheus_session_bus::session_bus::ItemKey;
+use alpheus_sources::tray::ItemKey;
 
 #[test]
 fn one_connection_at_most_whoever_asks_first() {
@@ -49,7 +49,7 @@ fn bus_order_is_the_documented_order() {
         bus_closed: true,
         appearance: Some(alpheus_common::theme::Mode::Dark),
         media: Some(None),
-        notifications: Some(crate::features::notify::NotifyView { unread: 0, dnd: false, serving: true }),
+        notifications: Some(alpheus_vocab::vocab::NotifyView { unread: 0, dnd: false, serving: true }),
         bubbles: true,
         user_units: Some(None),
         ..BusOutput::default()

@@ -6,8 +6,8 @@
 //!   the whole row")
 
 use super::{
-    AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, Line, Live, MORE_AT, NIGHT_LIGHT, NightRow, PERCENT_AT, PROFILE, Question, Quick,
-    RUNNING_TAG, Row, WIDTH, lines,
+    AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, Line, Live, MORE_AT, NIGHT_LIGHT, PERCENT_AT, PROFILE, Question, Quick, RUNNING_TAG,
+    Row, WIDTH, lines,
 };
 use alpheus_bar::grid::{Grid, Style, text_width};
 use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
@@ -16,9 +16,11 @@ use alpheus_bar::list::{self, Boxed};
 use alpheus_bar::segments::SHIELD;
 use alpheus_bar::session::Session;
 use alpheus_bar::switch::switch;
+use alpheus_common::backends::Volume;
 use alpheus_common::radios::rfkill::Airplane;
 use alpheus_config::config::Toggle;
-use alpheus_sources::system::{HeadsetMode, Volume};
+use alpheus_sources::system::HeadsetMode;
+use alpheus_vocab::vocab::NightRow;
 
 /// The panel's cells: `WIDTH + 2` wide, the lines in the window, the separators for the painter.
 pub fn rows(live: &Live, q: &Quick) -> Boxed {

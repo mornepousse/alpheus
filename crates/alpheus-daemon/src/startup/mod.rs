@@ -37,16 +37,13 @@
 
 use crate::features::captures::SelectOut;
 use crate::features::launcher::launcher_scan_mail;
-use crate::features::wallpaper::WallpaperConfig;
 use crate::lock;
 use crate::shell::overlay::CloseReason;
 use crate::shell::socket::Server;
 use crate::shell::socket::glue::{launcher_socket_outcome, watch_launcher_socket};
 use crate::sources;
-use crate::sources::resources;
 use crate::wayland::App;
-use alpheus_bar::modules::{Needs, needs_of};
-use alpheus_bar::painter::Fonts;
+use alpheus_bar::modules::needs_of;
 use alpheus_bar::state::{Bar, Msg};
 use alpheus_base::clock::{self, LocalTime};
 use alpheus_base::nonblocking::NonBlocking;
@@ -54,11 +51,15 @@ use alpheus_common::exec::{Executor, SystemExecutor};
 use alpheus_common::launcher_ipc;
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, ThemeSource, effective_mode, resolve_dir};
+use alpheus_config::config::Needs;
 use alpheus_config::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
+use alpheus_config::wallpaper::WallpaperConfig;
 use alpheus_launcher::tools::{Counts, StateJob};
 use alpheus_launcher_kit::scan::Catalog;
 use alpheus_launcher_kit::sources::Entries;
+use alpheus_paint::fonts::Fonts;
 use alpheus_sources::pipewire::Scope;
+use alpheus_sources::resources;
 use alpheus_sources_dbus::dbus::Domain;
 // `Scheme`: calloop's `Mode` is already in scope.
 use alpheus_common::theme::{Mode as Scheme, Roles};
@@ -129,7 +130,7 @@ pub enum Mail {
         failed: bool,
     },
     /// A Shield worker's report.
-    Shield(crate::features::shield::ShieldMail),
+    Shield(alpheus_shield::shield::ShieldMail),
     /// A capture's frame, or the worker's ending.
     Capture(crate::features::captures::app::CaptureMail),
     Wallpaper(crate::features::wallpaper::app::WallpaperMail),
@@ -422,7 +423,7 @@ fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel:
         }
     };
     (state.theme.warnings, state.settings) = (theme_warnings, settings);
-    state.config_errors = crate::features::config_errors::ConfigErrorsApp::new(bar_warning);
+    state.config_errors = alpheus_notify::config_errors::ConfigErrorsApp::new(bar_warning);
     let event_loop: EventLoop<'static, App> = match EventLoop::try_new() {
         Ok(b) => b,
         Err(e) => {
@@ -565,7 +566,7 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
     state.timer_load(crate::features::timer::app::unix_ms());
     state.start_notifications(want.notifications);
     // A capture's private file left by a daemon that was killed mid-copy.
-    alpheus_captures::model::deliver::remove_stale(&paths::runtime_dir().join("alpheus"));
+    alpheus_captures::model::remove_stale(&paths::runtime_dir().join("alpheus"));
     // The mode file for the TUI: $XDG_RUNTIME_DIR/alpheus/mode, nothing when unset.
     state.theme.mode_runtime = alpheus_common::theme::mode_file::runtime_from(|k| std::env::var_os(k));
     // mode = "auto": the portal on the session bus (shared with the media
@@ -585,7 +586,7 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
 fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec: &Arc<dyn Executor>) {
     let want = &plan.want;
     let tx_compositor = tx.clone();
-    sources::start(sources::detect(|k| std::env::var_os(k)), plan.keyboard, move |e| {
+    sources::start(alpheus_common::compositor::detect(|k| std::env::var_os(k)), plan.keyboard, move |e| {
         tx_compositor.send(Mail::Bar(Msg::Compositor(e))).is_ok()
     });
     if want.sound {
@@ -593,25 +594,25 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
         // Shared with the quick panel: the loop keeps a clone (`App::quick.sound_tap`).
         let tap = Arc::new(alpheus_sources::pipewire::SoundTap::new(plan.privacy));
         state.quick.sound_tap = Some(tap.clone());
-        sources::sound::start(exec.clone(), plan.scope, tap, move |s| tx.send(Mail::Bar(Msg::Sound(s))).is_ok());
+        alpheus_sources::sound::start(exec.clone(), plan.scope, tap, move |s| tx.send(Mail::Bar(Msg::Sound(s))).is_ok());
     }
     if !want.dbus.is_empty() {
         let tx = tx.clone();
         // The quick panel's Wi-Fi: the loop asks the D-Bus thread through this tap, two fds at rest, no thread, no timer (the panel and the network domain only).
         if state.quick_enabled() && want.dbus.contains(&Domain::Network) {
-            match sources::dbus::wifi::WifiTap::new() {
+            match alpheus_sources_dbus::dbus::wifi::WifiTap::new() {
                 Ok(t) => state.quick.wifi_tap = Some(Arc::new(t)),
                 Err(e) => log(&format!("quick: no Wi-Fi tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
             // The VPN row and detail: read on the network domain, with the Wi-Fi's.
-            match sources::dbus::vpn::VpnTap::new() {
+            match alpheus_sources_dbus::dbus::vpn::VpnTap::new() {
                 Ok(t) => state.quick.vpn_tap = Some(Arc::new(t)),
                 Err(e) => log(&format!("quick: no VPN tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
         }
         // The Bluetooth row and detail, the same way as the Wi-Fi tap above.
         if state.quick_enabled() && want.dbus.contains(&Domain::Bluetooth) {
-            match sources::dbus::bt::BtTap::new() {
+            match alpheus_sources_dbus::dbus::bt::BtTap::new() {
                 Ok(t) => state.quick.bt_tap = Some(Arc::new(t)),
                 Err(e) => log(&format!("quick: no Bluetooth tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
@@ -620,19 +621,19 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
         state.battery.make_tap(state.bar.config.battery.charge_limit, state.quick_enabled());
         // The failed-units count's word (`failed-refresh`), only with its domain.
         if want.dbus.contains(&Domain::Units) {
-            match sources::dbus::UnitsTap::new() {
+            match alpheus_sources_dbus::dbus::UnitsTap::new() {
                 Ok(t) => state.units_tap = Some(Arc::new(t)),
                 Err(e) => log(&format!("failed: no units tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
         }
         let tx_read = tx.clone();
-        sources::dbus::start(
+        alpheus_sources_dbus::dbus::start(
             want.dbus.clone(),
             state.quick.wifi_tap.clone(),
             state.quick.bt_tap.clone(),
             state.quick.vpn_tap.clone(),
             state.units_tap.clone(),
-            sources::dbus::SessionOptions::of(&state.bar.config),
+            alpheus_sources_dbus::dbus::SessionOptions::of(&state.bar.config),
             state.bar.config.battery.charge_limit,
             state.battery.tap(),
             move |s| messages(s).into_iter().all(|m| tx.send(Mail::Bar(m)).is_ok()),

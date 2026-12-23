@@ -6,16 +6,17 @@
 //! See: docs/features/captures.md
 
 use super::model::select::{SelInput, SelKey};
-use super::{Rect, SelectorAnswer};
-use crate::keys::Mods;
-use crate::shell::host::{OpenAsk, OverlayKind};
+use crate::shell::host::OpenAsk;
 use crate::wayland::App;
 use alpheus_bar::actions::{self, Button};
 use alpheus_bar::state::Feed;
 use alpheus_base::log::write as log;
+use alpheus_captures::model::{Rect, SelectorAnswer};
 use alpheus_common::theme::Rgb;
 use alpheus_compositor::compositor::CompositorState;
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, pool_size};
+use alpheus_surface::keys::Mods;
+use alpheus_vocab::vocab::OverlayKind;
 use smithay_client_toolkit::output::OutputState;
 use smithay_client_toolkit::reexports::client::protocol::wl_output;
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};

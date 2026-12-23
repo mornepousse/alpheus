@@ -17,12 +17,19 @@
 
 use std::time::Instant;
 
-pub use alpheus_base::width::truncate_title;
+use alpheus_base::width::truncate_title;
+use alpheus_sources::players::track::Track;
 use alpheus_sources::players::track::clean_text;
-pub use alpheus_sources::players::track::{MAX_ARTISTS, MAX_RATE, Track};
-pub use alpheus_sources::players::{Applied, Caps, MAX_PLAYERS, MPRIS_PREFIX, Need, Player, Players, PositionSync, Status};
-pub use alpheus_sources::value::Value;
-pub use alpheus_vocab::vocab::{Control, MediaView};
+#[cfg(test)]
+use alpheus_sources::players::track::{MAX_ARTISTS, MAX_RATE};
+#[cfg(test)]
+use alpheus_sources::players::{Caps, MAX_PLAYERS, Need, PositionSync};
+use alpheus_sources::players::{MPRIS_PREFIX, Player, Players, Status};
+#[cfg(test)]
+use alpheus_sources::value::Value;
+#[cfg(test)]
+use alpheus_vocab::vocab::Control;
+use alpheus_vocab::vocab::MediaView;
 
 /// The bar's view of the active player; None when there is none (the module takes no cell).
 pub fn view(players: &Players, title_max: u16) -> Option<MediaView> {

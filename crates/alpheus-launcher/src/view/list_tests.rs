@@ -23,7 +23,7 @@ fn a_choice_under_its_entry_leaves_its_glyph_cell_blank() {
 /// hit (`view::box_frame`) with the edge the box had before the jump.
 #[test]
 fn the_slash_jump_is_painted_in_the_frame_the_box_was_sized_with() {
-    let (mut fonts, _) = alpheus_bar::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    let (mut fonts, _) = alpheus_paint::fonts::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     let config = LauncherConfig::from_text(TOOLS_CFG).unwrap();
     let mut l = launcher();
     l.set_tools(crate::tools::Catalog::build(&config.tools, &every_builtin(), &mut |_| {}));

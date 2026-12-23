@@ -15,6 +15,10 @@ pub mod record;
 pub mod select;
 pub mod tools;
 
+/// The front door: what the daemon's startup names of the delivery and of the recorder.
+pub use deliver::remove_stale;
+pub use record::STOP_LIMIT as RECORD_STOP_LIMIT;
+
 use alpheus_common::theme::Rgb;
 
 /// A rectangle of whole pixels, `x` and `y` of its top-left corner. A logical area (origin at the

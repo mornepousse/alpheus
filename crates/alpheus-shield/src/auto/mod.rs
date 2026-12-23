@@ -10,7 +10,6 @@ pub mod night;
 mod power;
 mod shield;
 
-pub use alpheus_config::config::{AutoConfig, NightLightConfig, Place, ShieldAuto};
 pub use headset::{HeadsetPause, bt_address};
 pub use night::{LocalMinute, NightLight, NightRow, Window, kelvin_at, window};
 pub use power::{PowerActs, PowerSaver};

@@ -6,11 +6,12 @@
 //!
 //! See: docs/features/privacy.md
 
-use super::{Out, Privacy, RenderPopup as _};
-use crate::deadline::DeadlineTimer;
+use super::Out;
 use alpheus_bar::segments::CaptureView;
 use alpheus_bar::state::Msg;
 use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_status::privacy::{Privacy, RenderPopup as _};
+use alpheus_surface::deadline::DeadlineTimer;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::{Duration, Instant};
 
@@ -49,7 +50,7 @@ impl PrivacyApp {
     }
 
     /// The cameras a scan found held, at `now`. True when what is shown changed.
-    pub(crate) fn set_devices(&mut self, camera: super::Indicator, now: Instant) -> bool {
+    pub(crate) fn set_devices(&mut self, camera: alpheus_vocab::vocab::Indicator, now: Instant) -> bool {
         self.machine.set_devices(camera, now)
     }
 
@@ -154,7 +155,7 @@ mod tests {
         assert!(p.view().shown().screen.active(), "the off-delay still applies");
         p.feed(&Msg::Compositor(None), on, now);
         assert!(p.machine.deadline().is_some());
-        assert!(p.due(now + crate::features::privacy::OFF_DELAY));
+        assert!(p.due(now + alpheus_status::privacy::OFF_DELAY));
         assert!(!p.view().shown().screen.active());
     }
 

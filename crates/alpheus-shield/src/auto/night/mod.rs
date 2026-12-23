@@ -12,9 +12,9 @@
 mod ramp;
 mod sun;
 
-use super::{NightLightConfig, Place};
 use alpheus_base::clock::{civil_from_days, days_from_civil};
 use alpheus_common::launcher_ipc::NightSet;
+use alpheus_config::config::{NightLightConfig, Place};
 pub use alpheus_vocab::vocab::NightRow;
 pub use ramp::{DAY_KELVIN, ramp_entry, whitepoint};
 use sun::Sun;

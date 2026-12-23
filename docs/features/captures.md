@@ -189,9 +189,9 @@ picker opens over it → a click → the picker closes, its frame with it → th
 
 - A cancel is silent and never copies; a failure is critical and never copies; the success notice
   follows a capture that happened: `a_cancel_is_silent_and_never_copies`,
-  `the_notices_say_what_happened_and_only_a_success_is_a_calm_one` (`alpheus-captures/model/tests.rs`),
+  `the_notices_say_what_happened_and_only_a_success_is_a_calm_one` (`crates/alpheus-captures/src/model/tests.rs`),
   `an_area_outside_the_frame_is_a_capture_failure_and_nothing_is_copied`,
-  `a_copy_that_cannot_start_is_a_copy_failure_and_no_file_stays` (`alpheus-captures/model/deliver/tests.rs`),
+  `a_copy_that_cannot_start_is_a_copy_failure_and_no_file_stays` (`crates/alpheus-captures/src/model/deliver/tests.rs`),
   `a_cancelled_capture_is_silent_and_copies_nothing` (headless); a selector that fails is a failure,
   not a cancel: `a_selector_that_fails_ends_the_capture_as_a_critical_failure`,
   `only_the_users_gestures_are_a_silent_cancel`, `a_selector_that_cannot_open_fails_its_capture`;
@@ -202,7 +202,7 @@ picker opens over it → a click → the picker closes, its frame with it → th
   `one_capture_at_a_time`, `a_late_frame_from_an_old_generation_is_ignored`,
   `a_frame_that_never_comes_fails_the_capture`, `a_second_capture_while_one_runs_is_ignored` (headless,
   the debug `select` verb included); the deadline is armed only while a frame is awaited:
-  `the_frame_deadline_is_armed_only_while_a_frame_is_awaited` (`tests/guardrails.rs`).
+  `the_frame_deadline_is_armed_only_while_a_frame_is_awaited` (`tests/guardrails_captures.rs`).
 - The frame is asked only after the compositor dealt with the removal, for an area and for a whole
   screen: `a_selection_waits_for_the_compositor_before_the_frame_is_asked`,
   `every_scope_waits_for_the_compositor_before_its_frame`,

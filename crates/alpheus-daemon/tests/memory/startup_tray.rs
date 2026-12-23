@@ -355,7 +355,7 @@ fn startup_with_a_remembered_wallpaper(bus: &PrivateBus) -> (u64, u64) {
     for f in ["a.png", "b.png"] {
         std::fs::write(walls.join(f), common::images::small_png()).unwrap();
     }
-    alpheus_daemon::state_file::save_wallpaper(&sway.runtime.join("state/alpheus"), "b.png").unwrap();
+    alpheus_base::state_file::save_wallpaper(&sway.runtime.join("state/alpheus"), "b.png").unwrap();
     let launcher_toml = format!("[wallpaper]\ndir = {:?}\n", walls.display().to_string());
     let bar_toml = format!("modules = [{}]\n", every_module!());
     let d = start_daemon_with(
@@ -432,7 +432,7 @@ fn at_rest_no_wakeups() {
 /// The local time of day `minutes` from now, as `HH:MM`.
 fn hhmm_from_now(minutes: i64) -> String {
     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64;
-    let t = alpheus_daemon::clock::LocalTime::from_epoch(now + minutes * 60);
+    let t = alpheus_base::clock::LocalTime::from_epoch(now + minutes * 60);
     format!("{:02}:{:02}", t.hour, t.minute)
 }
 

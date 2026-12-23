@@ -6,15 +6,14 @@
 //!
 //! See: docs/features/power.md, docs/decisions.md ("The power menu has its own timer")
 
-use crate::deadline::DeadlineTimer;
 use crate::features::power::app::pointer;
-use crate::features::power::countdown_log;
-use crate::features::power::{Power, PowerAction};
-use crate::keys::Key;
-use crate::shell::popup::PopupPointer;
+use alpheus_bar::actions::PopupPointer;
 use alpheus_bar::list::Boxed;
 use alpheus_base::log::write as log;
 use alpheus_config::config::BarConfig;
+use alpheus_popups::power::{Power, PowerAction, countdown_log};
+use alpheus_surface::deadline::DeadlineTimer;
+use alpheus_surface::keys::Key;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::Instant;
 

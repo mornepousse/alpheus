@@ -4,19 +4,22 @@
 //!   the timer armed once the menu is gone.
 //! See: docs/features/power.md, docs/decisions.md ("The power menu has its own timer")
 
-use crate::features::power::{Power, PowerAction, PowerEntry, power_open_refusal};
 use crate::shell::debounce::verb_debounced;
-use crate::shell::host::{OpenAsk, PopupKind};
+use crate::shell::host::OpenAsk;
 use crate::shell::overlay::CloseReason;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer};
+use crate::shell::popup::{Input, PopupBody, PopupClose};
 use crate::wayland::App;
 use alpheus_bar::actions::Button;
+use alpheus_bar::actions::PopupPointer;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::scope;
 use alpheus_launcher_kit::scan::ScanEnv;
+use alpheus_popups::power::{Power, PowerAction, PowerEntry, power_open_refusal};
+use alpheus_vocab::vocab::PopupKind;
+use alpheus_vocab::vocab::{Anchor as PopupAnchor, ModulePopup};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -171,10 +174,10 @@ mod tests {
     //! guardrails and the headless tests.
 
     use super::*;
-    use crate::features::power::{countdown_log, power_refusal};
     use alpheus_bar::session::Session;
     use alpheus_common::exec::{ExecError, fake::FakeExecutor};
     use alpheus_config::config::{BarConfig, PowerEntryConfig, QuickConfig};
+    use alpheus_popups::power::{countdown_log, power_refusal};
 
     /// A directory holding the executable `programs`, and one without systemd's socket.
     fn bin(name: &str, programs: &[&str]) -> (alpheus_common::temp_path::TempPath, Vec<PathBuf>) {

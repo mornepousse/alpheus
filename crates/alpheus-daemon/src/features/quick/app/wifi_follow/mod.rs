@@ -9,9 +9,9 @@
 
 use crate::features::quick::spawn_logged;
 use crate::features::quick::wifi::{Attempt, NM_GONE, Outcome, Wifi};
-use crate::features::quick::{Quick, QuickAction};
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
+use alpheus_quick::model::{Quick, QuickAction};
 use alpheus_sources::system::{WifiScope, WifiState};
 use alpheus_sources_dbus::dbus::wifi::WifiTap;
 use std::time::Instant;

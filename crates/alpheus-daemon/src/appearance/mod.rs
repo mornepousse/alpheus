@@ -27,7 +27,8 @@ use alpheus_base::state_file;
 use alpheus_common::theme::Mode;
 use alpheus_common::theme::mode_file::{MODE_DIR, MODE_FILE, mode_text};
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, effective_mode};
-pub use alpheus_session_bus::session_bus::appearance::SETTING_RULE;
+#[cfg(test)]
+use alpheus_session_bus::session_bus::appearance::SETTING_RULE;
 use alpheus_session_bus::session_bus::conn::BusOutput;
 use alpheus_session_bus::session_bus::hosting::{BusUser, Host};
 use std::io;

@@ -105,6 +105,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-launcher/matching/",
     "alpheus-launcher/model/",
     "alpheus-launcher/queries/",
+    "alpheus-launcher/run/launch.rs",
     "alpheus-launcher/view/",
     "alpheus-launcher-kit/symbols/mod.rs",
     "alpheus-launcher-kit/symbols/",

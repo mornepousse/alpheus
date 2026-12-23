@@ -2,7 +2,5 @@
 //! See: docs/features/displays.md
 
 pub mod app;
-pub use alpheus_displays::control;
-pub use alpheus_displays::model;
 pub mod wlr;
 pub(crate) use app::{Out, OutputsApp};

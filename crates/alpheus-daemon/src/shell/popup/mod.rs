@@ -40,21 +40,22 @@
 //! the same popup").
 
 use crate::features::notify::Panel;
-use crate::features::quick::Quick;
 use crate::features::tray::{Menu, MenuAction};
-use crate::keys::{self, Key, Mods};
 use crate::wayland::{App, position_by};
 use alpheus_bar::actions::{Button, Wheel, module_popup_of};
 use alpheus_bar::grid::Target;
 use alpheus_bar::list::Boxed;
-#[cfg(test)]
-use alpheus_bar::painter::Frame;
-use alpheus_bar::painter::{FrameInk, GridPaint};
 use alpheus_base::log::write as log;
+#[cfg(test)]
+use alpheus_paint::frame::Frame;
+use alpheus_paint::frame::FrameInk;
 use alpheus_paint::overlay;
-pub use alpheus_paint::overlay::{box_size, cell_under_fitted};
+use alpheus_paint::overlay::{box_size, cell_under_fitted};
+use alpheus_quick::model::Quick;
 use alpheus_session_bus::session_bus::codec::Layout;
 use alpheus_session_bus::session_bus::menu_session::MenuSession;
+use alpheus_surface::keys::{self, Key, Mods};
+use alpheus_surface::paint::GridPaint;
 use held::{KeysDown, Release, release_decision};
 use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, Proxy, QueueHandle};
@@ -68,7 +69,7 @@ use smithay_client_toolkit::shell::xdg::{XdgPositioner, XdgShell};
 use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
 use std::time::Instant;
 
-pub use alpheus_vocab::vocab::{Anchor, ModulePopup, Placement};
+use alpheus_vocab::vocab::{Anchor, ModulePopup, Placement};
 
 /// `xdg_popup.reposition` exists from `xdg_wm_base` version 3.
 const REPOSITION_VERSION: u32 = 3;
@@ -224,7 +225,7 @@ impl PopupBody {
     }
 }
 
-pub use alpheus_bar::actions::PopupPointer;
+use alpheus_bar::actions::PopupPointer;
 
 /// Everything one open popup holds; dropped whole on close.
 pub struct OpenPopup {
@@ -315,7 +316,7 @@ pub(crate) fn popup_key_of(event: &KeyEvent, mods: Mods, power: bool) -> Option<
             Some(Key::Char(c)) => !c.is_ascii_alphanumeric(),
             Some(_) => false,
         };
-    if by_position && let Some(digit) = crate::features::power::position_digit(event.raw_code, mods) {
+    if by_position && let Some(digit) = alpheus_popups::power::position_digit(event.raw_code, mods) {
         return Some(digit);
     }
     typed
@@ -336,7 +337,7 @@ pub(crate) struct Keyboard {
     /// `keyboard_release` was asked while a key was down: done at its release or a leave.
     release_deferred: bool,
     /// Released keyboards still held elsewhere (`retired`): dropped after a `dispatch`, never in one.
-    retired: crate::retired::Retired<wl_keyboard::WlKeyboard>,
+    retired: alpheus_surface::retired::Retired<wl_keyboard::WlKeyboard>,
     /// The key being handled is SCTK's repeat, not a press (the panel repeats the arrows only).
     repeat: bool,
     /// The last key's time (dbusmenu Event's timestamp).
@@ -405,7 +406,7 @@ impl App {
         }
         log(&format!("popup closed ({})", why.text()));
         // The popup's pool and whatever its body built: give the pages back.
-        crate::memory::release_memory();
+        alpheus_paint::memory::release_memory();
     }
 
     /// A key while a grabbing popup is open (the launcher is closed).

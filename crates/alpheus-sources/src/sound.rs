@@ -61,7 +61,7 @@ pub fn start(exec: Arc<dyn Executor>, scope: Scope, tap: Arc<SoundTap>, send: im
 mod tests {
     use super::*;
     use crate::supervise::supervise;
-    use crate::system::Volume;
+    use alpheus_common::backends::Volume;
     use alpheus_common::exec::fake::FakeExecutor;
     use std::cell::RefCell;
     use std::time::Instant;

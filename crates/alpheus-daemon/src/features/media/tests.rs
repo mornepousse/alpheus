@@ -1,8 +1,11 @@
 //! Tests of the leaf alone (`MediaApp`): the popup's state and what it answers, with the players
 //! handed in. No bus, no clock: each test passes the instant it wants.
 
-use super::{MediaAction, MediaApp, Players, PositionSync, Value};
+use super::MediaApp;
 use alpheus_bar::actions::PopupPointer;
+use alpheus_sources::players::{Players, PositionSync};
+use alpheus_sources::value::Value;
+use alpheus_status::media::MediaAction;
 use alpheus_surface::keys::Key;
 use std::time::Instant;
 

@@ -6,8 +6,8 @@
 //!
 //! See: docs/ARCHITECTURE.md ("One session bus owner").
 
-use super::ItemKey;
 use alpheus_common::theme::Mode;
+use alpheus_sources::tray::ItemKey;
 use alpheus_vocab::vocab::{MediaView, NotifyView};
 
 /// What the wiring must do after a callback of the connection.

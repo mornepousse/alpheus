@@ -15,16 +15,17 @@
 
 mod order;
 
-use crate::deadline::DeadlineTimer;
-use crate::features::notify::{Incoming, NotifyService, Posting};
 use crate::features::notify::{Notifications, SessionConn};
+use crate::features::notify::{NotifyService, Posting};
 use crate::features::tray::{tray_icons_redraw, tray_menu_closed, tray_menu_gone_with_bus, tray_menu_open};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_session_bus::session_bus::bus::SessionBus;
 use alpheus_session_bus::session_bus::conn::BusOutput;
-pub(crate) use alpheus_session_bus::session_bus::hosting::{BusUser, Host, host};
+use alpheus_session_bus::session_bus::hosting::{BusUser, Host, host};
 use alpheus_session_bus::session_bus::mpris::Mpris;
+use alpheus_surface::deadline::DeadlineTimer;
+use alpheus_vocab::vocab::Incoming;
 pub(crate) use order::{BUS_ORDER, BusStep};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode as Trigger, PostAction};
@@ -100,7 +101,7 @@ impl BusApp {
 
     /// Lends the media consumer's players to `f`; with no consumer `f` never runs. A read: nothing is
     /// sent, so no flush and no sync follow (`App::mpris_do` is the path of a call).
-    pub(crate) fn read_players(&self, f: &mut dyn FnMut(&crate::features::media::Players)) {
+    pub(crate) fn read_players(&self, f: &mut dyn FnMut(&alpheus_sources::players::Players)) {
         if let Some(media) = self.conn.as_ref().and_then(SessionConn::media) {
             f(media.players());
         }
@@ -272,7 +273,7 @@ impl App {
                     return;
                 }
                 if let Some(conn) = self.bus.conn_mut() {
-                    conn.start_media(&self.bar.config.media, crate::features::media::view);
+                    conn.start_media(&self.bar.config.media, alpheus_status::media::view);
                 }
                 log(if self.bus.carries_tray() { "media: on the tray's session bus" } else { "media: on the bar's session bus" });
                 // Its ListNames is pending: the deadline timer is armed for it.

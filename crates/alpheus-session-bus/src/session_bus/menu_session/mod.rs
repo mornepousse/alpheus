@@ -15,9 +15,10 @@
 //!
 //! See: docs/features/tray.md ("Menus"), docs/measurements.md (what a menu costs).
 
+use super::MENU_INTERFACE;
 use super::bus::{Call, CallError, CallId, Outbox};
 use super::codec::{Layout, MenuNode, Reply, Signal};
-use super::{ItemKey, MENU_INTERFACE};
+use alpheus_sources::tray::ItemKey;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuUpdate {

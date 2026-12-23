@@ -1,5 +1,7 @@
 # Splitting alpheus-daemon in place, family by family
 
+2026-12-23: done. The present layout is described in `docs/ARCHITECTURE.md` ("Crates", "How a feature is laid out") and in each crate's `AGENTS.md`; this file is the record of the design.
+
 Date: 2026-12-23. Status: design for the owner's review; nothing is built. Branch `docs/shell-design`.
 Companions: `2026-12-23-harness.md` (the oracle, built first) and `2026-12-23-agent-rules.md` (how agents work,
 proposal). Supersedes `2026-12-23-alpheus-shell.md` ("beside"), which stays as the record of what was weighed.

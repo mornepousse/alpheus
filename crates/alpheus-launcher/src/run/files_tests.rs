@@ -4,9 +4,10 @@
 use super::*;
 use crate::files::rank::tests::file;
 use crate::model::FileAction;
-use alpheus_bar::run::Spawner;
+use alpheus_bar::run::RunContext;
 use alpheus_base::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_common::scope::Spawner;
 use alpheus_config::launcher::LauncherConfig;
 
 const SCOPE: &str = "systemd-run --user --scope --quiet --collect --";
@@ -66,7 +67,7 @@ fn run_on(
     static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let bin = stubs(&CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed).to_string(), programs);
     let dirs = [bin.to_path_buf()];
-    let ctx = RunContext { exec: fake, spawner, history_path: history, path_dirs: &dirs };
+    let ctx = Launch::new(RunContext { exec: fake, spawner, path_dirs: &dirs }, history);
     perform(l, Activation::File { index: 0, action }, &ctx)
 }
 
@@ -193,7 +194,7 @@ fn type_and_enter(l: &mut Launcher, text: &str, fake: &FakeExecutor) -> Result<D
     static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let bin = stubs(&format!("queries-{}", CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)), &["fox"]);
     let dirs = [bin.to_path_buf()];
-    let ctx = RunContext { exec: fake, spawner: Spawner::Detached, history_path: None, path_dirs: &dirs };
+    let ctx = Launch::new(RunContext { exec: fake, spawner: Spawner::Detached, path_dirs: &dirs }, None);
     match l.key(alpheus_surface::keys::Key::Enter) {
         crate::model::Outcome::Activate(a) => perform(l, a, &ctx),
         o => panic!("not an activation: {o:?}"),
@@ -233,7 +234,7 @@ fn an_acted_query_is_recorded_and_an_esc_closed_one_is_not() {
         crate::model::Outcome::Activate(a) => a,
         o => panic!("{o:?}"),
     };
-    let ctx = RunContext { exec: &none, spawner: Spawner::Detached, history_path: None, path_dirs: &[] };
+    let ctx = Launch::new(RunContext { exec: &none, spawner: Spawner::Detached, path_dirs: &[] }, None);
     assert!(perform(&mut l, a, &ctx).is_err());
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "fo\n");
 }
@@ -282,7 +283,7 @@ fn dmenu_and_password_queries_never_reach_disk() {
     let d = private_dir("run-queries-dmenu");
     let path = d.join("launcher-queries");
     let fake = FakeExecutor::new();
-    let ctx = RunContext { exec: &fake, spawner: Spawner::Detached, history_path: None, path_dirs: &[] };
+    let ctx = Launch::new(RunContext { exec: &fake, spawner: Spawner::Detached, path_dirs: &[] }, None);
     let config = LauncherConfig::from_text("query_history = 50").unwrap();
     let mut menu = Launcher::for_script(config.clone(), None, vec!["alpha".into()]);
     menu.queries_path = Some(path.clone());
@@ -312,7 +313,7 @@ fn launcher_history_still_holds_ids_only() {
     l.history = History::empty(200);
     let bin = stubs("queries-ids", &["fox"]);
     let dirs = [bin.to_path_buf()];
-    let ctx = RunContext { exec: &fake, spawner: Spawner::Detached, history_path: Some(&history), path_dirs: &dirs };
+    let ctx = Launch::new(RunContext { exec: &fake, spawner: Spawner::Detached, path_dirs: &dirs }, Some(&history));
     for c in "fo".chars() {
         l.key(alpheus_surface::keys::Key::Char(c));
     }

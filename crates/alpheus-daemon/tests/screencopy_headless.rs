@@ -5,10 +5,10 @@
 
 mod common;
 
+use alpheus_captures::model::Rect;
 use alpheus_captures::model::encode::encode_png;
-use alpheus_daemon::features::captures::Rect;
 use alpheus_daemon::features::captures::screencopy::{CaptureError, Frame, Screencopy, to_rgba};
-use alpheus_daemon::memory::release_memory;
+use alpheus_paint::memory::release_memory;
 use common::Sway;
 use smithay_client_toolkit::delegate_dispatch2;
 use smithay_client_toolkit::reexports::client::globals::{GlobalListContents, registry_queue_init};

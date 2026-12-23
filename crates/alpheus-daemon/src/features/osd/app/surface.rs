@@ -14,14 +14,16 @@
 
 use super::{OsdApp, Place, place};
 use crate::features::notify::focused_output;
-use crate::features::notify::{bubble_holds, bubble_start_scale};
-use crate::shell::popup::box_size;
 use crate::wayland::{App, pick_buffer};
 use alpheus_bar::list::Boxed;
-use alpheus_bar::painter::{Fonts, FrameInk, GridPaint};
 use alpheus_base::log::write as log;
 use alpheus_common::theme::Roles;
+use alpheus_notify::notify::{bubble_holds, bubble_start_scale};
+use alpheus_paint::fonts::Fonts;
+use alpheus_paint::frame::FrameInk;
+use alpheus_paint::overlay::box_size;
 use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};
+use alpheus_surface::paint::GridPaint;
 use smithay_client_toolkit::compositor::Region;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
@@ -114,7 +116,7 @@ impl OsdApp {
         drop(open);
         log(&format!("osd surface dropped ({why}, {shown} shown)"));
         // The pool and its buffers: give the pages back.
-        crate::memory::release_memory();
+        alpheus_paint::memory::release_memory();
     }
 
     /// Whether `surface` is the pill's (checked by identity, before the bar's own handling).
@@ -306,7 +308,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::features::osd::Pill;
+    use alpheus_status::osd::Pill;
     use std::time::Duration;
 
     #[test]

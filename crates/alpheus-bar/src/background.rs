@@ -102,7 +102,7 @@ pub fn opaque_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, o
 /// the block's physical size), so the claim never covers a corner pixel.
 fn island_rects(groups: &[Group], geometry: &BarGeometry, out: &mut Vec<Rect>) {
     use crate::painter::blocks::{island_radius, island_y};
-    use crate::painter::fitted_radius;
+    use alpheus_surface::paint::fitted_radius;
     let e = geometry.scale.max(1) as u32;
     // The painter's physical rows, shrunk to whole logical px (a tiny bar's odd inset).
     let (y0, y1) = island_y(geometry.height.saturating_mul(e), geometry.scale);
@@ -128,8 +128,8 @@ fn island_rects(groups: &[Group], geometry: &BarGeometry, out: &mut Vec<Rect>) {
 /// the painter's own, fitted to the band's physical size.
 fn split_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, out: &mut Vec<Rect>) {
     let shape = style.parts().shape;
-    use crate::painter::fitted_radius;
     use crate::painter::floating::FLOAT_RADIUS;
+    use alpheus_surface::paint::fitted_radius;
     let e = geometry.scale.max(1) as u32;
     let top = crate::placement::band_top(style) as i32;
     for b in crate::painter::split::bands(shape, groups, geometry.split, geometry.centred).iter().flatten() {
@@ -150,8 +150,8 @@ fn split_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, out: &
 /// `halo`'s band sits `band_inset` px inside the surface, off its top, left and right: the
 /// claim is offset by it and as wide as the band.
 fn band_rects(style: BarStyle, geometry: &BarGeometry, out: &mut Vec<Rect>) {
-    use crate::painter::fitted_radius;
     use crate::painter::floating::FLOAT_RADIUS;
+    use alpheus_surface::paint::fitted_radius;
     let e = geometry.scale.max(1) as u32;
     let inset = crate::placement::band_inset(style);
     let bw = geometry.width.saturating_sub(2 * inset);
@@ -202,7 +202,7 @@ pub fn underline_lines(
     let reach = height as f32 * GLOW_REACH;
     for g in bg.groups {
         let hue = match g.hue {
-            Some(h) => crate::painter::color(roles, roles.bar_bg, crate::grid::Tint::Hue(h)),
+            Some(h) => alpheus_surface::paint::color(roles, roles.bar_bg, crate::grid::Tint::Hue(h)),
             None => roles.accent,
         };
         let x = (edge(g.start).min(width), edge(g.end).min(width));

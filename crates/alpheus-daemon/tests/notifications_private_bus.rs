@@ -6,14 +6,14 @@
 mod common;
 
 use alpheus_common::theme::Mode;
-use alpheus_daemon::config::{MediaConfig, NotificationsConfig};
-use alpheus_daemon::features::notify::{Center, CloseReason, Effect, NotifyView, Urgency};
-use alpheus_daemon::session_bus::bus::{Incoming, SessionBus, refusal};
-use alpheus_daemon::session_bus::codec;
-use alpheus_daemon::session_bus::conn::{BusOutput, SessionConn};
-use alpheus_daemon::session_bus::notifications::{self, Notifications};
-use alpheus_daemon::session_bus::router::Role;
-use alpheus_daemon::session_bus::{WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH};
+use alpheus_config::config::{MediaConfig, NotificationsConfig};
+use alpheus_notify::notify::{Center, CloseReason, Effect};
+use alpheus_session_bus::session_bus::bus::{Incoming, SessionBus, refusal};
+use alpheus_session_bus::session_bus::conn::{BusOutput, SessionConn};
+use alpheus_session_bus::session_bus::notifications::{self, Notifications};
+use alpheus_session_bus::session_bus::router::Role;
+use alpheus_session_bus::session_bus::{WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH, codec};
+use alpheus_vocab::vocab::{NotifyView, Urgency};
 use common::PrivateBus;
 use common::mpris::{FakePlayer, Spec as PlayerSpec};
 use common::notify::{FakeClient, FakeMako, Heard, Hint, INTERFACE, MAKO_FIRST_ID, NAME, Note, PATH};
@@ -800,7 +800,7 @@ fn one_link_serves_the_players_the_portal_and_the_notifications() {
     let _tidewave = FakePlayer::start(&bus, PlayerSpec::playing("tidewave", "Harbor Lights"));
     let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
     // The bar's order at startup: media, notifications, then the portal joins.
-    link.start_media(&MediaConfig::default(), alpheus_daemon::features::media::view);
+    link.start_media(&MediaConfig::default(), alpheus_status::media::view);
     link.start_notifications(Center::new(&quick(), false));
     link.start_notifications(Center::new(&quick(), false)); // a second call is a no-op
     link.start_appearance();
@@ -840,7 +840,7 @@ fn a_link_without_the_module_never_asks_for_the_name() {
     let bus = PrivateBus::start("notify-link-none");
     let _tidewave = FakePlayer::start(&bus, PlayerSpec::playing("tidewave", "Harbor Lights"));
     let mut link = SessionConn::new(SessionBus::at(&bus.address).unwrap());
-    link.start_media(&MediaConfig::default(), alpheus_daemon::features::media::view);
+    link.start_media(&MediaConfig::default(), alpheus_status::media::view);
     let pump = Pump::start(LinkDriver { link, outs: Vec::new() });
     pump.until("the player read", |l| l.link.pending() == 0 && l.link.media().is_some_and(|m| m.view().is_some()));
     let client = FakeClient::connect(&bus);

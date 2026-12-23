@@ -21,6 +21,10 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Changed
 
+- **The daemon is split into layered crates** (23). Internal, no change of behaviour: each
+  feature's pure half is a crate of its own or a module of a family crate, and
+  `crates/alpheus-daemon` keeps the loop, Wayland, the socket and the glue. The layers are in
+  [the architecture](docs/ARCHITECTURE.md).
 - **Setting a wallpaper no longer stalls the bar** (22). The decode thread makes the shared-memory
   frame and draws into it; the loop only attaches it. The loop thread's 6 ms burst of a set is gone
   and the peak holds one 4K frame less ([wallpaper](docs/features/wallpaper.md)).

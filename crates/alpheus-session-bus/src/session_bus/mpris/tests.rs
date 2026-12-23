@@ -1,8 +1,8 @@
 use super::*;
 use crate::session_bus::bus::Method;
 use crate::session_bus::bus::testing::FakeOutbox;
-use crate::session_bus::codec::Value;
-use crate::session_bus::mpris::players::Status;
+use alpheus_sources::players::Status;
+use alpheus_sources::value::Value;
 use std::cell::RefCell;
 
 thread_local! {

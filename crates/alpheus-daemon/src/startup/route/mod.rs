@@ -10,9 +10,10 @@
 
 use super::*;
 use crate::features::battery::Out;
-use crate::features::notify::{CloseReason, NoticeOwner, Posting, serving};
-use crate::features::portal::{Order as PortalOrder, bubble};
+use crate::features::notify::{NoticeOwner, Posting, serving};
 use crate::shell::guard::guarded;
+use alpheus_notify::notify::CloseReason;
+use alpheus_notify::portal::{Order as PortalOrder, bubble};
 use std::time::Instant;
 
 /// One reader of a bar message. The order is `FEED_ORDER`.

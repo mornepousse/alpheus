@@ -1,7 +1,7 @@
 use super::*;
 
-use alpheus_bar::run::{SYSTEMD_RUN, Spawner};
 use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_common::scope::{SYSTEMD_RUN, Spawner};
 use alpheus_config::launcher::LauncherConfig;
 use alpheus_launcher::testing::file;
 use smithay_client_toolkit::reexports::calloop::EventLoop;

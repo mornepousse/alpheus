@@ -5,7 +5,6 @@
 //!   in a log line.
 //! See: docs/features/quick-settings.md
 
-use super::Quick;
 use crate::features::quick::wifi::starts_attempt;
 use crate::shell::popup::PopupBody;
 use crate::wayland::App;
@@ -13,6 +12,7 @@ use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::paths;
 use alpheus_common::scope;
+use alpheus_quick::model::Quick;
 use std::path::{Path, PathBuf};
 
 /// How the panel starts a command: bare, or in its own scope under systemd.

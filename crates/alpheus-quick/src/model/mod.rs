@@ -8,8 +8,7 @@
 
 use crate::model::battery::BatteryDetail;
 use crate::model::bt::{Bt, BtOrder, Code};
-use crate::model::dnd::{DndChoice, DndDetail};
-pub use crate::model::shield::ShieldAsk;
+use crate::model::dnd::DndDetail;
 use crate::model::shield::ShieldPanel;
 use crate::model::vpn::Vpn;
 use crate::model::wifi::Wifi;
@@ -21,6 +20,7 @@ use alpheus_bar::session::{self, Activation};
 pub use alpheus_bar::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
 use alpheus_bar::state::{Bar, Feed};
 use alpheus_base::clock::LocalTime;
+use alpheus_common::dnd_choices::DndChoice;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_common::quick_argv;
 use alpheus_common::radios::kbd_backlight::{self, Kbd, KbdReread};
@@ -29,13 +29,14 @@ use alpheus_config::config::Toggle;
 use alpheus_config::config::{ModuleId, QuickConfig};
 use alpheus_sources::backlight::Reread;
 use alpheus_sources::bt_act::{ActCall, ActError, AgentId, AgentRequest};
-pub use alpheus_sources::system::PortalAsk;
+use alpheus_sources::system::PortalAsk;
 use alpheus_sources::system::{
     BtState, BtView, Headset, HeadsetMode, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState,
 };
 use alpheus_surface::keys::Key;
-pub use alpheus_vocab::vocab::NightRow;
+use alpheus_vocab::vocab::NightRow;
 use alpheus_vocab::vocab::PowerState;
+use alpheus_vocab::vocab::ShieldAsk;
 pub use draw::rows;
 pub(crate) use draw::{dnd_switch, note_row, session_cells, text_row};
 pub use rows::{Line, Row, lines, shown};
@@ -59,7 +60,7 @@ const _: () = assert!(PERCENT_AT + PERCENT_CELLS - GLYPH_AT - 3 - PERCENT_CELLS 
 pub const MORE_AT: u16 = 32;
 /// wpctl's targets: the default output, as the bar's own clicks name it, and the default input.
 pub const SINK: &str = alpheus_bar::actions::SINK;
-pub use alpheus_vocab::vocab::SOURCE;
+use alpheus_vocab::vocab::SOURCE;
 // The row glyphs: Nerd Font Material Design icons; the session row's are
 // session.rs's (shared with the power menu).
 use alpheus_bar::icons::PROFILE;
@@ -68,8 +69,9 @@ pub const NIGHT_LIGHT: char = '\u{f0594}';
 pub const MIXER: char = '\u{f066a}'; // md-tune_vertical
 pub const KBD_BACKLIGHT: char = '\u{f030c}'; // md-keyboard
 pub const AIRPLANE: char = '\u{f001d}'; // md-airplane
-pub use alpheus_sources::backlight::BRIGHTNESS_MIN;
-pub use alpheus_vocab::vocab::FAILED_SHOWN;
+use alpheus_sources::backlight::BRIGHTNESS_MIN;
+#[cfg(test)]
+use alpheus_vocab::vocab::FAILED_SHOWN;
 pub use follow::{BRIGHTNESS_REREAD, COALESCE, SETTLE, TOGGLE_REREAD};
 /// The tag a list's entry shows while what was asked of it runs.
 pub(crate) const RUNNING_TAG: &str = "…";
@@ -765,6 +767,8 @@ pub mod shield;
 pub mod taken;
 pub mod vpn;
 pub mod wifi;
+/// The front door of the Wi-Fi QR card: what another feature's glue (the Tools menu) names.
+pub use wifi::qr_argv;
 
 #[cfg(test)]
 mod tests;

@@ -12,9 +12,12 @@ use alpheus_compositor::compositor::hypr::CAST_HOLD;
 use std::borrow::Cow;
 use std::time::{Duration, Instant};
 
-pub use alpheus_sources::pipewire::capture::{MAX_LINKS, MAX_NODES};
-pub use alpheus_sources::pipewire::{GraphLink, GraphNode, capture, hold, kept};
-pub use alpheus_vocab::vocab::{CAMERA, Capture, Indicator, MAX_NAMES, MIC, SCREEN};
+use alpheus_sources::pipewire::hold;
+#[cfg(test)]
+use alpheus_sources::pipewire::{GraphLink, GraphNode, capture, kept};
+#[cfg(test)]
+use alpheus_vocab::vocab::MAX_NAMES;
+use alpheus_vocab::vocab::{CAMERA, Capture, Indicator, MIC, SCREEN};
 
 /// An indicator going off stays shown this long, so that a stream that renegotiates
 /// never blinks. See docs/decisions.md, "An indicator going off stays shown for half a

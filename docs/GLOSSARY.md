@@ -54,12 +54,12 @@ still calls `keyboard_acquire` or `popup_paint`.
 ### Detail
 
 A second page of the quick settings panel opened from one row (Wi-Fi, Bluetooth, VPN,
-do-not-disturb duration, outputs, Shield's blocked devices); in the code `features/wifi/`,
-`features/quick/bt/mod.rs`, `features/quick/vpn/mod.rs`, `features/quick/dnd.rs` and `features/quick/shield/mod.rs`.
+do-not-disturb duration, outputs, Shield's blocked devices); in the code `crates/alpheus-quick/src/model/wifi/`,
+`crates/alpheus-quick/src/model/bt/mod.rs`, `crates/alpheus-quick/src/model/vpn/mod.rs`, `crates/alpheus-quick/src/model/dnd.rs` and `crates/alpheus-quick/src/model/shield/mod.rs`.
 
 ### Domain
 
-One system service the D-Bus thread follows, the `Domain` enum in `sources/dbus/mod.rs`: network,
+One system service the D-Bus thread follows, the `Domain` enum in `crates/alpheus-sources-dbus/src/dbus/mod.rs`: network,
 Bluetooth, battery, power profile and systemd's failed-units count. A signal re-reads only its own
 domain.
 
@@ -198,7 +198,7 @@ The 16 colour *roles* (`bar_bg`, `fg`, `accent`, ...) and 7 *hues* (red to purpl
 
 ### Scope and tap
 
-A `Tap` (`sources/dbus/tap.rs`) is how the loop tells the D-Bus thread what to read for an open
+A `Tap` (`crates/alpheus-sources-dbus/src/dbus/tap.rs`) is how the loop tells the D-Bus thread what to read for an open
 quick panel: a `PanelScope` (`Closed`, `Row` or `Detail`) plus a socket pair the thread polls beside
 the bus. The thread reads and follows only what the scope covers, and nothing when it is `Closed`.
 

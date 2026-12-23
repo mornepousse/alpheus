@@ -1,6 +1,43 @@
 # Reviewed hand edits of base test bodies: not path rewrites of a move script (those are in wave-*.map).
 # Each line is one `old text, arrow, new text` pair that a person or an agent wrote and a review accepted;
 # the comment above it says why the body had to change. keep.rs undoes these like the path rewrites.
+# The close-out (2026-12-23): the bar's `RunContext` no longer holds the launcher's history path. The launcher's
+# `perform` takes its own `Launch` (that context and the path); the other features' contexts lose the field they set to None.
+[crates/alpheus-launcher/src/run/ crates/alpheus-daemon/tests/guardrails.rs crates/alpheus-daemon/tests/guardrails_launcher.rs]
+RunContext { exec: &f, spawner: Spawner::SystemdScope, history_path: Some(&h), path_dirs: &only_htop } => Launch::new(RunContext { exec: &f, spawner: Spawner::SystemdScope, path_dirs: &only_htop }, Some(&h))
+RunContext { exec: &fake, spawner, history_path: None, path_dirs: &copy_dirs } => Launch::new(RunContext { exec: &fake, spawner, path_dirs: &copy_dirs }, None)
+RunContext { exec: &fake, spawner, history_path: None, path_dirs: &dirs } => Launch::new(RunContext { exec: &fake, spawner, path_dirs: &dirs }, None)
+RunContext { exec: &fake, spawner, history_path: None, path_dirs: &path_dirs } => Launch::new(RunContext { exec: &fake, spawner, path_dirs: &path_dirs }, None)
+RunContext { exec: &fake, spawner: Spawner::Detached, history_path: None, path_dirs: &[] } => Launch::new(RunContext { exec: &fake, spawner: Spawner::Detached, path_dirs: &[] }, None)
+RunContext { exec: &fake, spawner: Spawner::Detached, history_path: Some(&history), path_dirs: &dirs } => Launch::new(RunContext { exec: &fake, spawner: Spawner::Detached, path_dirs: &dirs }, Some(&history))
+RunContext { exec: &none, spawner: Spawner::Detached, history_path: None, path_dirs: &[] } => Launch::new(RunContext { exec: &none, spawner: Spawner::Detached, path_dirs: &[] }, None)
+RunContext { exec: &spy, spawner, history_path: None, path_dirs: &copy_dirs } => Launch::new(RunContext { exec: &spy, spawner, path_dirs: &copy_dirs }, None)
+RunContext { exec: &spy, spawner, history_path: None, path_dirs: &path_dirs } => Launch::new(RunContext { exec: &spy, spawner, path_dirs: &path_dirs }, None)
+RunContext { exec: fake, spawner, history_path: history, path_dirs: &dirs } => Launch::new(RunContext { exec: fake, spawner, path_dirs: &dirs }, history)
+RunContext { exec: fake, spawner: Spawner::Detached, history_path: None, path_dirs: &dirs } => Launch::new(RunContext { exec: fake, spawner: Spawner::Detached, path_dirs: &dirs }, None)
+[crates/alpheus-daemon/src/features/wallpaper/app/tests.rs]
+spawner: Spawner::Detached, history_path: None, path_dirs => spawner: Spawner::Detached, path_dirs
+[crates/alpheus-daemon/src/features/tools/app/tests.rs]
+spawner: Spawner::SystemdScope, history_path: None, path_dirs => spawner: Spawner::SystemdScope, path_dirs
+[]
+# The close-out (2026-12-23): no fixture is a symbolic link into another crate. The tests that read a recording of
+# alpheus-compositor or alpheus-sources name the owning crate's file, the daemon's through `common::fixtures`.
+[crates/alpheus-daemon/tests/headless_session/bluetooth.rs]
+let fixture = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/pw-dump-bluez-headset.json"); => let fixture = common::fixtures::path("pw-dump-bluez-headset.json");
+[crates/alpheus-daemon/tests/memory/quick.rs]
+std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/pw-dump-bluez-headset.json")).unwrap(); => std::fs::read_to_string(common::fixtures::path("pw-dump-bluez-headset.json")).unwrap();
+[crates/alpheus-daemon/tests/headless_session/sources_and_backends.rs]
+let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures"); => let fixtures = common::fixtures::of("alpheus-compositor");
+[crates/alpheus-daemon/src/sources/tests.rs]
+include_str!("../../tests/fixtures/niri-events.jsonl") => include_str!("../../../alpheus-compositor/tests/fixtures/niri-events.jsonl")
+[crates/alpheus-status/src/osd/tests.rs]
+include_str!("../../tests/fixtures/pw-dump-initial.json") => include_str!("../../../alpheus-sources/tests/fixtures/pw-dump-initial.json")
+[]
+# The close-out (2026-12-23): with the daemon's re-exports gone, the public-submodule ratchet also counts the modules
+# of the features' crates that the daemon reaches from outside the feature's own glue.
+[crates/alpheus-daemon/tests/ratchets.rs]
+} check("the features' public submodules", => } found += reached_in_crates(); check("the features' public submodules",
+[]
 # alpheus-settings (wave E). The settings' guards read the pure half where it went: the file that holds the settings
 # file's name and the one owner of the plain launcher load are named in the crate, by the names settings_files()
 # and daemon_files() give them there.

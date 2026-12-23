@@ -17,7 +17,7 @@ use alpheus_common::backends::bluetooth::{PowerPlan, connect_after_pairing, conn
 use alpheus_sources::bt_act::{ActCall, ActError, AgentId, AgentReply, AgentRequest};
 use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtScope, BtState, BtView};
 use alpheus_surface::keys::Key;
-pub use alpheus_vocab::vocab::FAILED_SHOWN;
+use alpheus_vocab::vocab::FAILED_SHOWN;
 use std::time::{Duration, Instant};
 
 /// The most devices the detail lists, paired and nearby together.

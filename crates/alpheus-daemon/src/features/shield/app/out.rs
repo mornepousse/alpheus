@@ -4,9 +4,10 @@
 //!
 //! Never: grow a field into a `Vec` (a repeated step is merged: a publish twice is one publish).
 
-use super::step::{QuickOut, Step};
-use crate::features::shield::{Edge, Job, NoticeKind};
+use super::step::Step;
 use crate::shell::socket::Pending;
+use alpheus_shield::shield::{Edge, Job, NoticeKind};
+use alpheus_vocab::vocab::QuickOut;
 
 type Spawn = (Job, u64, Vec<String>);
 type Picker = (Vec<String>, Vec<(u32, String)>, Pending);

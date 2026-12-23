@@ -14,9 +14,7 @@
 //! "The bubbles move to the focused output only when the stack changes", "A bubble's timeout starts
 //! when it first shows").
 
-use crate::deadline::DeadlineTimer;
 use crate::features::notify::BubbleCtx;
-use crate::features::notify::CloseReason;
 use crate::features::notify::NoticeOwner;
 use crate::features::notify::Notifications;
 use crate::features::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
@@ -25,7 +23,9 @@ use alpheus_bar::actions::{self, Button};
 use alpheus_bar::state::Feed;
 use alpheus_base::log::write as log;
 use alpheus_compositor::compositor::CompositorState as CompositorFeed;
+use alpheus_notify::notify::CloseReason;
 use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};
+use alpheus_surface::deadline::DeadlineTimer;
 use smithay_client_toolkit::output::OutputState;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::Connection;
@@ -344,7 +344,7 @@ impl BubbleSurface {
         drop(open);
         log(&format!("bubbles surface dropped ({why})"));
         // The pool and its buffers: give the pages back.
-        crate::memory::release_memory();
+        alpheus_paint::memory::release_memory();
     }
 
     /// A changed stack on the open surface: nothing when it did not change; otherwise new spans,
@@ -524,11 +524,11 @@ mod tests {
     }
 
     fn served(held: bool) -> Notifications {
-        use crate::features::notify::{Incoming, Urgency};
         use alpheus_session_bus::session_bus::bus::testing::FakeOutbox;
         use alpheus_session_bus::session_bus::codec::Reply;
+        use alpheus_vocab::vocab::{Incoming, Urgency};
         let mut out = FakeOutbox::default();
-        let mut n = Notifications::start(&mut out, crate::features::notify::Center::new(&Default::default(), false));
+        let mut n = Notifications::start(&mut out, alpheus_notify::notify::Center::new(&Default::default(), false));
         if held {
             n.answer(out.calls[0].0, Ok(Reply::RequestName(1)));
         }

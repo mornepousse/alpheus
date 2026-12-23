@@ -9,12 +9,14 @@
 //! docs/decisions.md ("The media popup computes the position, and reads it only while open", "The
 //! active media player is the pinned one, else the best status").
 
-use super::{self as media, Control, Player, Players, Status};
+use super::{self as media};
 use alpheus_bar::grid::{Grid, Style, text_width};
 use alpheus_bar::list::{self, Boxed};
 use alpheus_bar::segments::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
 use alpheus_base::width::truncate_title;
+use alpheus_sources::players::{Player, Players, Status};
 use alpheus_surface::keys::Key;
+use alpheus_vocab::vocab::Control;
 use std::time::{Duration, Instant};
 
 /// Content width in cells (`list::padded` adds one

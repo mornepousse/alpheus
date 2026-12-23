@@ -7,18 +7,18 @@
 //! See: docs/features/timer.md
 
 use super::{PowerOffRun, TimerApp, shutdown_tick, timer_tick, unix_ms};
-use crate::features::timer::popup::{TimerAction, TimerPopup};
-use crate::features::timer::steps::{SERVER_GRACE, same_deadline, seen_at_close, shutdown_at, wait_for};
-use crate::features::timer::{Change, Timer as Model, saved_pair};
-use crate::keys::Key;
-use crate::shell::popup::PopupPointer;
 use crate::wayland::App;
 use alpheus_bar::actions::Button;
+use alpheus_bar::actions::PopupPointer;
 use alpheus_bar::list::Boxed;
 use alpheus_base::log::write as log;
 use alpheus_base::state_file;
 use alpheus_common::exec::Watched;
 use alpheus_common::paths;
+use alpheus_surface::keys::Key;
+use alpheus_timer::model::popup::{TimerAction, TimerPopup};
+use alpheus_timer::model::steps::{SERVER_GRACE, same_deadline, seen_at_close, shutdown_at, wait_for};
+use alpheus_timer::model::{Change, Timer as Model, saved_pair};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode};
 use std::time::{Duration, Instant};

@@ -211,7 +211,7 @@ it follows the profile when WirePlumber switches it on its own. The device and i
 **How it talks to BlueZ.** What the panel shows is read on the D-Bus thread's read-only connection,
 only while the panel is open: a tap with a scope (Closed, Row or Detail) and its own socket pair, and
 a reader that adds no match rule. What the panel changes goes through `bt_act/mod.rs` in
-`sources/dbus/`, a second connection to the system bus on the event loop, opened only while the detail
+`crates/alpheus-sources-dbus/src/dbus/`, a second connection to the system bus on the event loop, opened only while the detail
 is open or a call is in flight and closed with its agent unregistered first. Its calls are a pinned
 list (the power and trust properties, discovery, removal, connect, disconnect, pair, cancel, and the
 agent's registration), each sent to BlueZ's unique name with auto-start off, plus `GetNameOwner` to
@@ -370,8 +370,10 @@ dnd_until = "07:30"
 
 ## How it is built
 
-The files are in `crates/alpheus-daemon/src/features/quick/`, split the way alpheus splits most features: a
-pure model, pure details, and the wiring that touches the outside world.
+The feature is split the way alpheus splits most: a pure model and pure details, which are the crate
+`alpheus-quick` (`crates/alpheus-quick/src/model/`, no Wayland object, loop or socket), and the wiring that
+touches the outside world, `crates/alpheus-daemon/src/features/quick/` (`app/`, `bt_app.rs`, `spawn.rs`). A bare
+name below is a file of the crate's `model/`, except the wiring's `app.rs` (now `app/mod.rs`) and `bt_app.rs`.
 
 - `mod.rs`: the model. `Quick` is the open panel's state, `Live` borrows what the daemon knows and
   `QuickAction` is what a key or a click asks of the wiring. It reads no clock (the wiring passes
@@ -385,13 +387,13 @@ pure model, pure details, and the wiring that touches the outside world.
 - `app.rs`: the wiring (`QuickApp` on the `App`, and the `quick_*` methods): opening, the reads,
   spawning commands, the timer, and the Wi-Fi attempt that outlives the panel.
 - `state.rs`: a configured toggle's state (`file:` or `process:`), one bounded read.
-- `features/wifi/mod.rs` names the password's buffer (`Secret`): `alpheus_common::secret`, one page, locked.
-- `features/battery/panel/mod.rs`: the Battery row's text and its detail, the button's rule (`button`).
+- `crates/alpheus-quick/src/model/wifi/mod.rs` names the password's buffer (`Secret`): `alpheus_common::secret`, one page, locked.
+- `crates/alpheus-quick/src/model/battery/mod.rs`: the Battery row's text and its detail, the button's rule (`button`).
 - `dnd.rs` and `shield.rs`: the do-not-disturb detail and the Shield detail, each its own struct
   with its own state, rows and keys (the Shield detail also its tags).
-- `features/wifi/`, `bt.rs`, `vpn.rs` and `bt_app.rs`: the Wi-Fi, Bluetooth and VPN lists. Their reads are
-  on the D-Bus thread (`sources/dbus/wifi/mod.rs`, `bt.rs`, `vpn.rs`); Bluetooth's calls go through its
-  own connection (`sources/dbus/bt_act/mod.rs`).
+- `crates/alpheus-quick/src/model/wifi/`, `bt.rs`, `vpn.rs` and `bt_app.rs`: the Wi-Fi, Bluetooth and VPN lists. Their reads are
+  on the D-Bus thread (`crates/alpheus-sources-dbus/src/dbus/wifi/mod.rs`, `bt.rs`, `vpn.rs`); Bluetooth's calls go through its
+  own connection (`crates/alpheus-sources-dbus/src/dbus/bt_act/mod.rs`).
 - `kbd_backlight.rs` (outside this folder, next to `backlight.rs`): the keyboard backlight's LED,
   found and re-read in sysfs (at most 64 names, capped reads), and its steps, cycle and nearest
   level. Read only, no command: the row's `brightnessctl` is a `QuickAction` like the others.
@@ -401,7 +403,7 @@ pure model, pure details, and the wiring that touches the outside world.
   schedules the 300 ms re-read on the panel's one timer.
 - `session.rs` (outside this folder): the session entries and the confirmation rule, shared with the
   power menu.
-- The tests sit next to each file (`tests.rs`, `app/tests.rs`, `dnd/tests.rs`, `features/shield/tests.rs`,
+- The tests sit next to each file (`tests.rs`, `app/tests.rs`, `crates/alpheus-quick/src/model/tests/dnd.rs`, `crates/alpheus-shield/src/shield/tests.rs`,
   and so on); the panel's own tests are `tests.rs` and its children in `tests/` (one per row or
   detail: `airplane.rs`, `bluetooth.rs`, `dnd.rs`, `kbd_backlight.rs`, `shield.rs`, `vpn_panel.rs`).
 
@@ -449,10 +451,10 @@ These are enforced by tests, so a change that breaks one fails the build.
   given.
 - `the_quick_panel_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the production code
   of the panel's files (`mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `draw.rs`, `state.rs`, `app.rs`, `bt.rs`,
-  `vpn.rs`, `dnd.rs`, `shield.rs`, `session.rs`, `bt_app.rs`, `features/wifi/` and `features/battery/panel/mod.rs`).
+  `vpn.rs`, `dnd.rs`, `shield.rs`, `session.rs`, `bt_app.rs`, `crates/alpheus-quick/src/model/wifi/` and `crates/alpheus-quick/src/model/battery/mod.rs`).
 - `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`: the password is written to `nmcli`'s
   standard input, followed by a newline, and then the field closes; `features/quick/mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`,
-  `features/wifi/`, `secret.rs`, `app.rs`, `draw.rs` and `popup.rs` format no key, secret, password or field with
+  `crates/alpheus-quick/src/model/wifi/`, `secret.rs`, `app.rs`, `draw.rs` and `popup.rs` format no key, secret, password or field with
   `Debug`; the password buffer derives neither `Debug` nor `Clone` and has one `unsafe` block, the
   volatile wipe.
 - `the_vpn_logs_name_no_profile`: no log line of the VPN files or the VPN lines of `app.rs` names a
@@ -465,7 +467,7 @@ These are enforced by tests, so a change that breaks one fails the build.
 - `the_bluetooth_logs_name_no_device`: no log line of the Bluetooth files names a device, and their
   glue formats nothing with `Debug` but an `io::ErrorKind`.
 - `the_panel_readers_have_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the production
-  code of the Wi-Fi and VPN readers on the D-Bus thread (`sources/dbus/wifi/mod.rs`, `vpn.rs`).
+  code of the Wi-Fi and VPN readers on the D-Bus thread (`crates/alpheus-sources-dbus/src/dbus/wifi/mod.rs`, `vpn.rs`).
 - `the_tray_spawns_no_thread`: the quick panel's model files and `bt_app.rs` are on its
   `NO_THREAD_NOR_COMMAND` list, so they run no command and start no thread.
 - `the_radio_readers_only_read` and `the_radio_readers_have_no_panicking_path`: `kbd_backlight.rs`
@@ -476,7 +478,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   and off; the harness points `kbd_backlight_dir` and `rfkill_dir` at empty folders and keeps
   `brightnessctl` and `rfkill` off its `PATH` (`rfkill` acts by type on the machine whatever
   directory a test names).
-- The Battery row's tests (`features/battery/panel/tests.rs`): its text follows the limit and the one-shot wins;
+- The Battery row's tests (`crates/alpheus-quick/src/model/battery/tests.rs`): its text follows the limit and the one-shot wins;
   it shows only for a limitable laptop battery the feed has read; the button needs the key `true`, the
   limit on and the mains (or the one-shot); with the key unset or `false` no key and no click of the row
   or the detail asks a change; the detail closes when its row goes.

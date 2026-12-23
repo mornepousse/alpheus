@@ -104,11 +104,11 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   (`docs: the bar page in the house layout`, `fix(tui): Dvorak navigation keys
   off by default`), and a body that says why. A
   move or rename is its own commit and changes nothing else.
-- **When code is tidied.** A new feature is born as a leaf crate (below). A small fix tidies only
+- **When code is tidied.** A new feature is a leaf crate or a module of a family crate (below). A small fix tidies only
   the functions it changes and moves nothing. A move and a change are never in one commit. The
   layout is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-- **Moves are scripted.** The daemon is being split into crates in waves
-  ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "Target: the daemon split into crates"). A move
+- **Moves are scripted.** The daemon was split into layered crates this way
+  ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "The layers"), and a later move follows it. A move
   is the orchestrator running `scripts/split/move.sh` (a `git mv` and a rewrite map of paths,
   checked by `cargo check`), committed as `refactor(<crate>): move X (scripted)`. Its commit is
   the script's output and nothing else, and a commit that changes code moves nothing;
@@ -120,22 +120,24 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   falls asks for its constant to be lowered. The `App` counts are reported, not targeted. The
   ratchet that leads is the leaf rule: outside a short, shrinking list of Wayland-glue files, no
   file under `features/` names `App` or another feature's state (target; see
-  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "The ratchets"). As the daemon is split, a
-  crate's manifest replaces most of them, and the table there says until which wave each lives.
+  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "The ratchets"). Between crates, a
+  manifest and the judge's edge test (`cargo test -q -p alpheus-arch`) do that work.
   A ratchet changes only in a judge commit ("Files and who may edit them").
-- **A new feature is a leaf crate.** It is `crates/alpheus-<name>`, at layer L5, and depends only
-  on the layers below it (the edge test of `alpheus-arch` fails otherwise). It never names `App`,
+- **A new feature is a leaf.** Its pure half is `crates/alpheus-<name>`, or a module of a family
+  crate when it is small, at layer L5; its glue is `crates/alpheus-daemon/src/features/<name>/`. The
+  crate depends only on the layers below it (the edge test of `alpheus-arch` fails otherwise). It never names `App`,
   never touches another feature's state and never touches `App`: its manifest cannot name
   `alpheus-daemon`. It takes explicit arguments and returns its own small `Out`, which the root
   maps in one mapper of `startup/route/`. The root holds one field of the leaf's type, its
   Wayland glue and that mapper, and nothing else new goes on `App`: no method, no free function
   over `App`. Its crate is created by the orchestrator (the `alpheus-arch` table line is a judge
-  edit). Until wave A has made `alpheus-config` and `alpheus-vocab`, a leaf crate has nothing to
-  name its configuration and its `Out` with: ask the orchestrator where a new feature goes. A popup or overlay
+  edit). What two leaves share goes down, never sideways: plain data to `alpheus-vocab`, a model a
+  reader fills to `alpheus-sources`, shared drawing and command launch to `alpheus-bar`; each
+  crate's `AGENTS.md` says what it holds. A popup or overlay
   is asked of the host and answered by event; the keyboard, the repaint and the overlay
   exclusion are derived by the refresh pass, not commanded. The rules and invariants are in
-  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "The leaf contract" and "The target and its
-  rules".
+  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "How a feature is laid out" and "The rules of
+  the root".
 - **Restructuring.** When a plan moves code toward that target, the owner's rule applies: tests
   run at the end of a batch (clippy, workspace tests, fmt), not at each step, and a move needs no
   mutation proof. New design logic is still tested first and mutated once, at the end of its
@@ -196,6 +198,7 @@ libdbus, libxkbcommon, fonts, sway, `wtype`, `grim` and `wl-clipboard`:
 nix develop -c cargo fmt --all --check
 nix develop -c cargo clippy --workspace --all-targets -- -D warnings
 nix develop -c cargo test --workspace
+nix develop -c cargo test -q -p alpheus-arch      # the judge: layers, moved files, living documents
 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --include-ignored
 nix develop -c cargo test -q -p alpheus-daemon --test '*_private_bus' --test screencopy_headless -- --include-ignored
 RUSTDOCFLAGS="-D warnings" nix develop -c cargo doc --workspace --no-deps --document-private-items

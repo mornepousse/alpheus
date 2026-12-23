@@ -7,14 +7,15 @@
 
 use crate::features::tray::{HoverKey, Menu, MenuAction};
 use crate::shell::host::OpenAsk;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, MenuBody, PopupBody, PopupClose, Popups, popup_room};
+use crate::shell::popup::{Input, MenuBody, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::{App, position_by};
 use alpheus_bar::actions::Button;
 use alpheus_base::log::write as log;
-use alpheus_session_bus::session_bus::ItemKey;
 use alpheus_session_bus::session_bus::codec::Layout;
 use alpheus_session_bus::session_bus::conn::SessionConn;
-use alpheus_session_bus::session_bus::notifications::Centre;
+use alpheus_sources::centre::Centre;
+use alpheus_sources::tray::ItemKey;
+use alpheus_vocab::vocab::Anchor as PopupAnchor;
 use smithay_client_toolkit::shell::WaylandSurface;
 use std::time::Instant;
 

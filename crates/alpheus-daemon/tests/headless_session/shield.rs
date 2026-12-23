@@ -68,7 +68,7 @@ fn warn_under_the_bar(s: &Ppm) -> bool {
 
 /// Seconds 2 to 35 of the minute: room for a rest window that must not meet the clock's turn.
 fn early_in_the_minute() {
-    while !(2..=35).contains(&alpheus_daemon::clock::LocalTime::now().0.second) {
+    while !(2..=35).contains(&alpheus_base::clock::LocalTime::now().0.second) {
         thread::sleep(Duration::from_millis(200));
     }
 }

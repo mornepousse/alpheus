@@ -25,9 +25,9 @@ const SAVED_AHEAD_MS: u64 = 25 * 3_600_000;
 /// The most Pomodoro rounds (`[timer] rounds`); a saved round above it is refused.
 const ROUNDS_MAX: u8 = 12;
 
-pub use alpheus_vocab::vocab::{ChipLook, DONE, TIMER, TimerChip};
+use alpheus_vocab::vocab::{ChipLook, DONE, TIMER, TimerChip};
 // The rest of the chip's glyphs are the bar's (`icons.rs`).
-pub use alpheus_bar::icons::{BREAK, STOPWATCH, WORK};
+use alpheus_bar::icons::{BREAK, STOPWATCH, WORK};
 
 /// The parts of a Pomodoro: a work session, a short break, and the long break that closes a set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -591,6 +591,8 @@ pub fn incoming(end: End, l: &Lengths) -> Option<Incoming> {
 pub mod lockscreen;
 pub mod popup;
 pub mod shutdown;
+/// The front door of the countdown: what another feature's glue (the Tools menu) names.
+pub use shutdown::{ShutdownChoice, choice_of};
 pub mod steps;
 
 #[cfg(test)]

@@ -1,5 +1,6 @@
 use super::*;
 use crate::state::Msg;
+use alpheus_common::backends::Volume;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::launcher_ipc::CenterAsk;

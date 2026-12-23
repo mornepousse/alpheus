@@ -7,23 +7,26 @@
 //! See: docs/features/captures.md, docs/decisions.md ("A capture never touches the clipboard unless
 //! it succeeded")
 
-use super::PickAnswer;
 use super::model::frame::Transform;
 use super::model::pick::{DEFAULT_FORMAT, LENS, PickInput, Picker, Shot, ZOOM, lens_origin, value_text};
 use super::model::select::LABEL_GAP;
 use super::screencopy::Frame;
 use super::screencopy::transform_of;
 use super::select_app::{fill_rect, guarded, lay_over};
-use crate::shell::host::{OpenAsk, OverlayKind};
-use crate::shell::popup::box_size;
+use crate::shell::host::OpenAsk;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_bar::actions::{self, Button};
 use alpheus_bar::grid::{Grid, Style, text_width};
 use alpheus_bar::list;
-use alpheus_bar::painter::{Fonts, FrameInk, GridPaint};
 use alpheus_base::log::write as log;
+use alpheus_captures::model::PickAnswer;
 use alpheus_common::theme::{Rgb, Roles};
+use alpheus_paint::fonts::Fonts;
+use alpheus_paint::frame::FrameInk;
+use alpheus_paint::overlay::box_size;
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, pool_size};
+use alpheus_surface::paint::GridPaint;
+use alpheus_vocab::vocab::OverlayKind;
 use smithay_client_toolkit::reexports::client::protocol::wl_buffer;
 use smithay_client_toolkit::reexports::client::protocol::wl_output;
 use smithay_client_toolkit::seat::keyboard::Keysym;

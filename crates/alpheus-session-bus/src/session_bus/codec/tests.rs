@@ -1,7 +1,7 @@
 use super::*;
 use crate::session_bus::DEFAULT_ITEM_PATH;
-use crate::session_bus::codec::clamp::{MAX_ACTIONS, MAX_APP, MAX_BODY, MAX_LABEL, MAX_SUMMARY};
 use crate::session_bus::{NOTIFICATIONS_NAME, WATCHER_NAME};
+use alpheus_sources::clamp::{MAX_ACTIONS, MAX_APP, MAX_BODY, MAX_LABEL, MAX_SUMMARY};
 use alpheus_vocab::vocab::{Action, Control, Incoming, Urgency};
 use dbus::arg::{IterAppend, Variant};
 use dbus::strings::Signature;

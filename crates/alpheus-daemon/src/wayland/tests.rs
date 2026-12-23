@@ -101,7 +101,7 @@ fn a_press_right_after_a_race_closed_popup_only_closes_too() {
 
 #[test]
 fn a_press_on_a_module_right_after_its_popup_was_done_does_not_reopen_it() {
-    use crate::shell::popup::ModulePopup::Calendar;
+    use alpheus_vocab::vocab::ModulePopup::Calendar;
     let t0 = Instant::now();
     let mut rec = Some((Calendar, t0));
     assert!(closed_by_done(&mut rec, Some(Calendar), t0 + Duration::from_millis(50)), "within the window: only closes");

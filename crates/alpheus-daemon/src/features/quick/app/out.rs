@@ -6,7 +6,7 @@
 //! See: docs/ARCHITECTURE.md ("Leaves"), docs/decisions.md ("Asks between features travel as an `Out`").
 
 use super::Open;
-use crate::features::quick::ShieldAsk;
+use alpheus_vocab::vocab::ShieldAsk;
 use alpheus_vocab::vocab::ShieldView;
 
 /// The ask of one entry. `Nothing` at rest.

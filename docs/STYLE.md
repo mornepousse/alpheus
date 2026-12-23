@@ -116,7 +116,7 @@ enum or trait name (`names.rs`); a name that is a real domain term (polkit's
 `polkit-agent-helper-1`) is an exception with its reason.
 
 Before: `system.rs` holds the sound, Bluetooth, link and battery types of the daemon, one after
-the other. After: `timer/shutdown/mod.rs` holds `Shutdown`, its steps and its choices, and nothing
+the other. After: `crates/alpheus-timer/src/model/shutdown/mod.rs` holds `Shutdown`, its steps and its choices, and nothing
 else.
 
 ### 4. The least visibility that compiles
@@ -146,8 +146,8 @@ ceilings stay: 800 lines, and 1 500 for a test file. A folder holds at most 12 s
 that its files are grouped by subject into subfolders, not left flat.
 
 Before: `quick/app/mod.rs` has 1 019 lines and is listed in `size_ceiling.rs`. After: the launcher's
-panel drawing is `features/launcher/view/panel/mod.rs` for what the cards share, and one file per card in the
-folder `features/launcher/view/panel/` (`launcher.rs`, `layout.rs`, `tools.rs`).
+panel drawing is `crates/alpheus-launcher/src/view/panel/mod.rs` for what the cards share, and one file per card in the
+folder `crates/alpheus-launcher/src/view/panel/` (`launcher.rs`, `layout.rs`, `tools.rs`).
 
 ### 6. A short header
 
@@ -218,21 +218,21 @@ over its inline test modules). Past that, they move out, in one of three shapes 
 - a `tests.rs` inside a **folder module**, beside its `mod.rs`, tests that folder; a subject of its
   own is `<subject>_tests.rs` in that folder, declared from its `mod.rs`; a big suite is a
   `tests/` folder inside it;
-- a **file module** (`x.rs`) whose tests outgrow the foot of the file becomes a folder
-  (`x/mod.rs`, `x/tests.rs`), or its tests are `x_tests.rs` beside it, declared from the parent's
-  `mod.rs` (they then reach what `x` shares with its parent, `pub(super)`, not what it keeps private);
-- never a file `x.rs` **and** a folder `x/` holding its tests (`quick/app/mod.rs` and
+- a **file module** (`<name>.rs`) whose tests outgrow the foot of the file becomes a folder
+  (`<name>/mod.rs`, `<name>/tests.rs`), or its tests are `<name>_tests.rs` beside it, declared from the parent's
+  `mod.rs` (they then reach what the module shares with its parent, `pub(super)`, not what it keeps private);
+- never a file `<name>.rs` **and** a folder `<name>/` holding its tests (`quick/app/mod.rs` and
   `quick/app/tests.rs`), and no `#[path]` on a module, test or not.
 
 A `#[test]` sits only in those places: a module named `tests` at the foot of a file, a `tests.rs`,
 a `*_tests.rs`, a file under a `tests/` folder.
 
 **Decision (2026-12-21): `mod.rs` everywhere.** A module with children is a folder with a
-`mod.rs` (as rustc and zed lay out theirs), never `x.rs` beside `x/`; the lint
+`mod.rs` (as rustc and zed lay out theirs), never `<name>.rs` beside `<name>/`; the lint
 `clippy::self_named_module_files` is `deny` in `[workspace.lints.clippy]` (Lot 1b of the
 architecture plan moved the 251 files). One style; and the tests beside a `mod.rs` are
 unambiguous: `tests.rs` there tests that folder. `test_layout.rs`'s list is empty, and
-`module_paths.rs` lists one `#[path]` (`sources/dbus/mod.rs`, which shares a file with the
+`module_paths.rs` lists one `#[path]` (`crates/alpheus-sources-dbus/src/dbus/mod.rs`, which shares a file with the
 integration tests).
 
 Why: whoever reads the code, a person or a model, should not pay for 400 lines of tests to read
@@ -290,7 +290,7 @@ fn pomo(end: u64, phase: Phase, round: u8) -> Timer { ... }
 fn chip(t: Timer, now: u64) -> Option<(char, Option<&'static str>, ChipLook)> { ... }
 ```
 
-After (`timer/tests.rs`):
+After (`crates/alpheus-timer/src/model/tests.rs`):
 
 ```rust
 /// A Pomodoro phase that is running and ends at `end`.
@@ -302,7 +302,7 @@ fn chip_parts(t: Timer, now: u64) -> Option<(char, Option<&'static str>, ChipLoo
 **Tests have names that are sentences of behaviour, one behaviour each.** A failure reads as a
 sentence, not as `texts`. Tests use fakes (`FakeExecutor`), never a real session tool.
 
-From `timer/tests.rs`:
+From `crates/alpheus-timer/src/model/tests.rs`:
 
 ```rust
 fn minutes_clock_and_length_texts_read_as_written()

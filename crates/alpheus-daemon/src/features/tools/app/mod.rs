@@ -17,11 +17,7 @@
 //! "Everything a built-in spawns runs in its own scope", "The Tools menu reads states and choices one
 //! job at a time on a short-lived thread").
 
-use crate::deadline::DeadlineTimer;
-use crate::features::launcher::Launcher;
-use crate::features::launcher::LauncherConfig;
 use crate::features::notify::verb as notify_verb;
-use crate::features::timer::shutdown::ShutdownChoice;
 use crate::features::tools;
 use crate::startup::Mail;
 use crate::wayland::App;
@@ -36,7 +32,9 @@ use alpheus_common::paths;
 use alpheus_common::scope::has_program;
 use alpheus_config::config::Toggle;
 use alpheus_config::config::{BarConfig, ModuleId, QuickConfig};
+use alpheus_config::launcher::LauncherConfig;
 use alpheus_config::wallpaper::WallpaperConfig;
+use alpheus_launcher::model::Launcher;
 use alpheus_launcher::tools::binds;
 use alpheus_launcher::tools::catalog::{
     BUILTINS, Builtin, BuiltinAction, Catalog, Clip, Context, Program, drives_native_night, known_builtin_states, night_reply,
@@ -45,6 +43,8 @@ use alpheus_launcher::tools::diag::{self, Scan, Subnet};
 use alpheus_launcher::tools::nav::{Counts, Job, StateJob};
 use alpheus_launcher::tools::read::{self, JobEvent};
 use alpheus_launcher_kit::scan::ScanEnv;
+use alpheus_surface::deadline::DeadlineTimer;
+use alpheus_timer::model::ShutdownChoice;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -210,7 +210,9 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
             };
         }
         BuiltinAction::Scan => return scan_in_terminal(c),
-        BuiltinAction::WifiQr => return crate::features::wifi::qr_argv(crate::features::wifi::qr_path(std::env::current_exe()).as_deref()),
+        BuiltinAction::WifiQr => {
+            return alpheus_quick::model::qr_argv(alpheus_common::quick_argv::qr_path(std::env::current_exe()).as_deref());
+        }
         BuiltinAction::UsbEvents => return in_terminal(c.terminal_hold, "terminal_hold", diag::usb_events_argv(), c.path_dirs),
         BuiltinAction::UsbReset => {
             if c.usb_reset.is_empty() {
@@ -249,7 +251,7 @@ pub fn spawn_builtin(
     path_dirs: &[PathBuf],
     argv: Vec<String>,
 ) -> Result<(), String> {
-    let ctx = RunContext { exec, spawner: run::spawner(runtime_dir), history_path: None, path_dirs };
+    let ctx = RunContext { exec, spawner: run::spawner(runtime_dir), path_dirs };
     run::launch(&ctx, argv)
 }
 
@@ -377,7 +379,7 @@ impl App {
             annotate: program_state(&tools.annotate, &path_dirs),
             ocr: program_state(&tools.ocr, &path_dirs),
             record: program_state(&tools.record, &path_dirs),
-            wifi_qr: crate::features::wifi::qr_program(std::env::current_exe(), Path::is_file).is_some(),
+            wifi_qr: alpheus_common::quick_argv::qr_program(std::env::current_exe(), Path::is_file).is_some(),
             ..context(&self.bar.config, launcher, self.timer.enabled, join)
         };
         // A shutdown pending: the entry's first choice cancels it, with the time left.
@@ -666,7 +668,7 @@ impl App {
             self.wallpaper_apply(wallpaper, choice, true);
             return;
         }
-        let verb = match (b.action, crate::features::timer::shutdown::choice_of(choice)) {
+        let verb = match (b.action, alpheus_timer::model::choice_of(choice)) {
             (BuiltinAction::Shutdown, Some(ShutdownChoice::Cancel)) => TimerVerb::ShutdownCancel,
             (BuiltinAction::Shutdown, Some(ShutdownChoice::After(ms))) => {
                 // At most 3 h: far inside a u32 of seconds.

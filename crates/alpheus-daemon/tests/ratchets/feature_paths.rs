@@ -1,4 +1,5 @@
-//! The paths a file names into `crate::features::`, read from its production code: the `use`
+//! The paths a file names into `crate::features::` and into the features' crates (`leaf_crates.rs`),
+//! read from its production code: the `use`
 //! trees are expanded, a comment, a string and a `#[cfg(test)]` item are not read. The ratchets on
 //! public submodules, deep paths and the graph between features stand on it. See
 //! docs/ARCHITECTURE.md, "When code is tidied".
@@ -79,10 +80,14 @@ fn tree(b: &[u8], i: usize, prefix: &[String], out: &mut Vec<Leaf>) -> usize {
 }
 
 /// The offsets of `word` in `code` that start a path: not the end of an identifier or of a longer
-/// path (`other_crate::`, `a::super::`).
+/// path (`other_crate::`, `a::super::`). A leading `::` (`::alpheus_notify::notify`) starts one.
 fn starts(code: &str, word: &str) -> Vec<usize> {
     let b = code.as_bytes();
-    code.match_indices(word).map(|(at, _)| at).filter(|&at| at == 0 || !(is_ident(b[at - 1]) || b[at - 1] == b':')).collect()
+    let leading = |at: usize| at >= 2 && b[at - 2] == b':' && (at == 2 || !(is_ident(b[at - 3]) || b[at - 3] == b'>'));
+    code.match_indices(word)
+        .map(|(at, _)| at)
+        .filter(|&at| at == 0 || !(is_ident(b[at - 1]) || b[at - 1] == b':' && !leading(at)))
+        .collect()
 }
 
 /// The module path of a daemon file (`["features", "osd", "surface"]`), `None` elsewhere.
@@ -148,6 +153,65 @@ pub fn feature_paths(rel: &str, text: &str) -> Vec<Vec<String>> {
             tree(b, at + word.len(), &prefix, &mut leaves);
             out.extend(leaves.into_iter().map(|l| l.path));
         }
+    }
+    let roots = super::leaf_crates::roots();
+    let below = |path: &[String]| super::leaf_crates::modules_below(roots, path);
+    out.extend(crate_paths(&code, &below).iter().filter_map(|p| super::leaf_crates::feature_path(roots, p)));
+    out
+}
+
+/// Whether the path at `at` is the tree of a `use` item: a name it brings in is followed.
+fn in_use(code: &str, at: usize) -> bool {
+    let before = code[..at].trim_end();
+    before.strip_suffix("::").unwrap_or(before).trim_end().ends_with("use")
+}
+
+/// Every path of `code` that starts in an `alpheus_*` crate, one entry per leaf, the crate first
+/// (`["alpheus_notify", "notify", "bubbles", "X"]`): written in full, or through a module name
+/// that a `use` of the file brought in (`use alpheus_notify::notify as model;` then
+/// `model::bubbles::X`), a `use` of such a name included. A name that `as` gives is followed
+/// whatever its case (`use alpheus_x::r::m as M;`), and a glob in a `use` brings in every module
+/// `below` knows under its path (`use alpheus_notify::notify::*;` then `bubbles::Rows`).
+pub fn crate_paths(code: &str, below: &dyn Fn(&[String]) -> Vec<String>) -> Vec<Vec<String>> {
+    let b = code.as_bytes();
+    let mut out: Vec<Vec<String>> = Vec::new();
+    let mut names: Vec<(String, Vec<String>)> = Vec::new();
+    let mut read = |start: usize, at: usize, prefix: &[String], names: &mut Vec<(String, Vec<String>)>| {
+        let mut leaves = Vec::new();
+        tree(b, at, prefix, &mut leaves);
+        for leaf in leaves {
+            let used = in_use(code, start);
+            let parent = &leaf.path[..leaf.path.len() - 1];
+            let brought: Vec<(String, Vec<String>)> = match leaf.alias {
+                Some(name) => vec![(name, leaf.path.clone())],
+                None if leaf.path.ends_with(&["*".to_string()]) && used => {
+                    below(parent).into_iter().map(|m| (m.clone(), [parent, &[m]].concat())).collect()
+                }
+                None => {
+                    let name = leaf.path[leaf.path.len() - 1].clone();
+                    let module = name.starts_with(|c: char| c.is_ascii_lowercase());
+                    if module { vec![(name, leaf.path.clone())] } else { Vec::new() }
+                }
+            };
+            for (name, path) in brought {
+                if used && !names.iter().any(|(n, _)| *n == name) {
+                    names.push((name, path));
+                }
+            }
+            out.push(leaf.path);
+        }
+    };
+    for at in starts(code, "alpheus_") {
+        read(at, at, &[], &mut names);
+    }
+    let mut next = 0;
+    while next < names.len() && next < 64 {
+        let (name, prefix) = names[next].clone();
+        let word = format!("{name}::");
+        for at in starts(code, &word) {
+            read(at, at + word.len(), &prefix, &mut names);
+        }
+        next += 1;
     }
     out
 }
@@ -341,6 +405,68 @@ fn a_use_into_a_workspace_crate_is_read_with_its_reach_and_through_a_private_nam
             row("lockscreen", "alpheus_timer::model::lockscreen", true),
             row("off", "alpheus_timer::model::shutdown", true),
             row("usb", "alpheus_shield::shield::usb", true),
+        ]
+    );
+}
+
+#[test]
+fn a_path_into_a_workspace_crate_is_read_in_full_and_through_a_name_a_use_brought_in() {
+    let text = "use alpheus_notify::notify as model;\nuse alpheus_status::media::{popup, Players};\nuse model::bubbles;\n// alpheus_x::y\nfn f() {\n    let _ = model::rules::R;\n    popup::rows();\n    bubbles::Row::new();\n    alpheus_timer::model::steps::step();\n    step::x();\n}\n";
+    let found = crate_joined(text);
+    assert_eq!(
+        found,
+        [
+            "alpheus_notify::notify",
+            "alpheus_status::media::popup",
+            "alpheus_status::media::Players",
+            "alpheus_timer::model::steps::step",
+            "alpheus_notify::notify::bubbles",
+            "alpheus_notify::notify::rules::R",
+            "alpheus_status::media::popup::rows",
+            "alpheus_notify::notify::bubbles::Row::new",
+        ]
+    );
+}
+
+#[cfg(test)]
+fn crate_joined(text: &str) -> Vec<String> {
+    // The tree the canaries read: one crate, its root `notify` over `bubbles` and `rules`.
+    let below = |path: &[String]| -> Vec<String> {
+        let names: &[&str] = match path.join("::").as_str() {
+            "alpheus_notify" => &["notify"],
+            "alpheus_notify::notify" => &["bubbles", "rules"],
+            _ => &[],
+        };
+        names.iter().map(|s| s.to_string()).collect()
+    };
+    crate_paths(&blanked(&production_code_without_comments(text)), &below).iter().map(|p| p.join("::")).collect()
+}
+
+#[test]
+fn a_path_with_a_leading_double_colon_is_read() {
+    let text = "use ::alpheus_notify::notify as model;\nfn f() {\n    ::alpheus_notify::notify::bubbles::rows();\n    model::rules::R;\n    x::alpheus_notify::notify::bubbles::no();\n}\n";
+    assert_eq!(crate_joined(text), ["alpheus_notify::notify", "alpheus_notify::notify::bubbles::rows", "alpheus_notify::notify::rules::R"]);
+}
+
+#[test]
+fn a_glob_brings_in_every_module_below_its_path() {
+    let root = "use alpheus_notify::notify::*;\nfn f() {\n    bubbles::Rows::new();\n    other::x();\n}\n";
+    assert_eq!(crate_joined(root), ["alpheus_notify::notify::*", "alpheus_notify::notify::bubbles::Rows::new"]);
+    let krate = "use alpheus_notify::*;\nuse notify::rules;\nfn f() { rules::R; }\n";
+    assert_eq!(crate_joined(krate), ["alpheus_notify::*", "alpheus_notify::notify::rules", "alpheus_notify::notify::rules::R"]);
+}
+
+#[test]
+fn a_module_renamed_with_a_capital_is_followed() {
+    let text =
+        "use alpheus_notify::notify::bubbles as B;\nuse alpheus_notify::notify as N;\nfn f() {\n    B::rows();\n    N::rules::R;\n}\n";
+    assert_eq!(
+        crate_joined(text),
+        [
+            "alpheus_notify::notify::bubbles",
+            "alpheus_notify::notify",
+            "alpheus_notify::notify::bubbles::rows",
+            "alpheus_notify::notify::rules::R"
         ]
     );
 }

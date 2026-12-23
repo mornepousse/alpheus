@@ -15,11 +15,12 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A Wi-Fi attempt on a new network
 //! outlives the quick panel", "The Wi-Fi password lives in one boxed buffer that is wiped").
 
-use crate::model::{FAILED_TAG, LOCK, Line, QuickAction, RUNNING_TAG, argv, moved, nav, note_row, run, text_row};
+use crate::model::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, argv, moved, nav, note_row, run, text_row};
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style, text_width, truncate};
 use alpheus_bar::list;
 use alpheus_bar::session;
+use alpheus_bar::session::LOCK;
 use alpheus_base::text;
 use alpheus_common::backends::WifiSecurity;
 use alpheus_common::backends::network::{EnterKind, EnterView, enter_kind};
@@ -28,7 +29,7 @@ use alpheus_config::config::QuickConfig;
 use alpheus_sources::system::PortalAsk;
 use alpheus_sources::system::{AccessPoint, SavedWifi, Security, WifiDevice, WifiScope, WifiState};
 use alpheus_surface::keys::Key;
-pub use alpheus_vocab::vocab::FAILED_SHOWN;
+use alpheus_vocab::vocab::FAILED_SHOWN;
 use std::cmp::Reverse;
 use std::ops::RangeInclusive;
 use std::path::PathBuf;
@@ -37,7 +38,7 @@ use std::time::{Duration, Instant};
 mod attempt;
 mod rows;
 
-pub use alpheus_common::quick_argv::{PROGRAM, qr_path, qr_program, share_argv};
+use alpheus_common::quick_argv::share_argv;
 
 /// Bytes a Wi-Fi password may take.
 pub const CAPACITY: usize = 256;
@@ -48,7 +49,8 @@ pub use attempt::{Attempt, Field, Kind, Outcome, Pick};
 use rows::{SAVED_TAG, network_row, password_row};
 pub use rows::{SHARE_TAG, qr_argv, tag_columns};
 
-pub use alpheus_common::quick_argv::refused;
+#[cfg(test)]
+use alpheus_common::quick_argv::refused;
 pub use rows::{bars, hidden, label, steps};
 
 /// The most networks the detail lists.

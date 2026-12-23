@@ -326,7 +326,7 @@ fn scan_times(proc: &Path, dev: &Path) -> (Duration, Duration) {
     let mut times: Vec<Duration> = (0..21)
         .map(|_| {
             let t = Instant::now();
-            let scan = alpheus_daemon::features::privacy::camera::scan(proc, dev, uid, std::process::id());
+            let scan = alpheus_status::privacy::camera::scan(proc, dev, uid, std::process::id());
             let took = t.elapsed();
             assert_eq!(scan.camera.names, ["worker"], "the one holder, found");
             assert!(!scan.bounded);

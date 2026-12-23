@@ -16,12 +16,12 @@
 //!
 //! See: docs/features/tray.md ("Tooltips"), docs/features/bar.md.
 
-use crate::shell::popup::Anchor;
 use alpheus_bar::grid::{Grid, Style, Target, text_width, truncate};
 use alpheus_bar::modules::ModuleRow as _;
 use alpheus_base::text::clean;
 use alpheus_config::config::ModuleId;
-use alpheus_session_bus::session_bus::ItemKey;
+use alpheus_sources::tray::ItemKey;
+use alpheus_vocab::vocab::Anchor;
 use std::time::{Duration, Instant};
 
 pub(crate) const TOOLTIP_DELAY: Duration = Duration::from_millis(500);

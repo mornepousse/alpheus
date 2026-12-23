@@ -15,9 +15,9 @@
 //!
 //! See: docs/ARCHITECTURE.md ("One session bus owner, one notification service", I9).
 
-use crate::features::notify::Incoming;
 use crate::features::notify::{Notifications, SessionConn};
 use alpheus_session_bus::session_bus::notifications::minute_now;
+use alpheus_vocab::vocab::Incoming;
 use std::time::Instant;
 
 mod changed;

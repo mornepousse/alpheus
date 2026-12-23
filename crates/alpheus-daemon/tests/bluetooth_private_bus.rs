@@ -4,13 +4,14 @@
 
 mod common;
 
-use alpheus_daemon::sources::dbus::bt::BtTap;
-use alpheus_daemon::sources::dbus::bt_act::{AGENT_PATH, ActCall, ActError, AgentId, AgentReply, AgentRequest, BtAct, BtEvent};
-use alpheus_daemon::sources::dbus::dbusrs_bus::DbusRsBus;
-use alpheus_daemon::sources::dbus::vpn::VpnTap;
-use alpheus_daemon::sources::dbus::wifi::WifiTap;
-use alpheus_daemon::sources::dbus::{Domain, DomainLog};
-use alpheus_daemon::system::{BtEntry, BtScope, BtState, BtView};
+use alpheus_sources::bt_act::{ActCall, ActError, AgentId, AgentReply, AgentRequest};
+use alpheus_sources::system::{BtEntry, BtScope, BtState, BtView};
+use alpheus_sources_dbus::dbus::bt::BtTap;
+use alpheus_sources_dbus::dbus::bt_act::{AGENT_PATH, BtAct, BtEvent};
+use alpheus_sources_dbus::dbus::dbusrs_bus::DbusRsBus;
+use alpheus_sources_dbus::dbus::vpn::VpnTap;
+use alpheus_sources_dbus::dbus::wifi::WifiTap;
+use alpheus_sources_dbus::dbus::{Domain, DomainLog};
 use common::bluez::FakeBluez;
 use common::{Peer, PrivateBus};
 use std::sync::{Arc, mpsc};

@@ -3,9 +3,9 @@
 //! No Wayland: the buffers are plain byte vectors.
 
 use super::*;
-use alpheus_bar::painter::Fonts;
 use alpheus_captures::model::select::SelState;
 use alpheus_common::theme::Roles;
+use alpheus_paint::fonts::Fonts;
 use smithay_client_toolkit::seat::pointer::PointerEventKind;
 
 const ACCENT: Rgb = Rgb(10, 20, 30);

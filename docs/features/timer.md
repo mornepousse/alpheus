@@ -264,7 +264,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   goes before any warning; and the check looks for a locker in one place, which logs nothing.
 - `the_timer_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the five files' production
   code (the state file is not ours, and the arithmetic is on wall-clock times).
-- `the_tray_spawns_no_thread`: `features/timer/mod.rs`, `features/timer/popup/mod.rs` and `features/timer/shutdown/mod.rs` start no
+- `the_tray_spawns_no_thread`: `features/timer/mod.rs`, `crates/alpheus-timer/src/model/popup/mod.rs` and `crates/alpheus-timer/src/model/shutdown/mod.rs` start no
   thread, process or command. The list it reads is itself checked: an entry that names no file fails
   the test.
 - `nothing_resident_while_the_launcher_is_closed`: two `DeadlineTimer`s are built in `features/timer/app/mod.rs`

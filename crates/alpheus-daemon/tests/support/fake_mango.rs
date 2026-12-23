@@ -16,9 +16,9 @@ pub struct FakeMango {
     held: Arc<Mutex<Vec<(String, UnixStream)>>>,
 }
 
-/// A fixture of tests/fixtures as one line, its outputs renamed after headless sway's.
+/// A fixture (the daemon's or the compositor crate's) as one line, its outputs renamed after headless sway's.
 fn renamed(name: &str) -> String {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(name)).unwrap();
+    let text = std::fs::read_to_string(super::fixtures::path(name)).unwrap();
     format!("{}\n", text.trim_end().replace("HDMI-A-1", "HEADLESS-1").replace("eDP-1", "HEADLESS-2"))
 }
 

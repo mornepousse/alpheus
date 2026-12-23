@@ -1530,21 +1530,35 @@ directory, the memory runs under the measurement lock. The tip is b9f1a1fe. Two 
 `split/post-A` (e75128d9), the same features as the tip. The memory figures are against
 `split/post-A`: against `split/pre-A` they would compare unlike things.
 
-| | `split/pre-A` | `split/post-A` | tip | tip − post-A | bound |
-| --- | --- | --- | --- | --- | --- |
-| `alpheus-demon`, release, as built (bytes) | 10,576,824 | 10,412,984 | 10,650,552 | +237,568 (+2.28%); +73,728 (+0.70%) over pre-A | none |
-| clean release build of `alpheus-daemon`, wall (user) | 2 min 43 s (5 min 16 s) | 2 min 27 s (5 min 14 s) | 1 min 56 s (5 min 29 s) | −31 s wall, +15 s user | none |
-| `startup_pss_per_source`, `bar only` (KB) | not run | 9,904 ×3 | 9,944 ×3 | +40 | 15,360 |
-| same test, `+ launcher` (KB) | not run | 9,904 ×3 | 9,944 ×3 | +40 | 15,360 |
-| same test, `everything` (KB) | not run | 10,972 ×3 | 11,012 / 11,012 / 11,016 | +40 | 15,360 |
-| `pss_under_budget_and_stable`, at startup (KB) | not run | 11,436 / 11,445 / 11,449 | 11,777 / 11,680 / 11,680 | +235 (medians 11,445 → 11,680) | 15,360 |
-| same test, after about 8,270 events (KB) | not run | 12,796 / 12,776 / 12,780 | 13,057 / 13,012 / 12,996 | +232 (medians 12,780 → 13,012) | 15,360, and start + 2,048 |
-| `launcher_open_close_cycles_no_growth`, closed (KB) | not run | 10,534 / 10,534 / 10,538 | 10,766 ×3 | +232 | none |
-| same test, open over closed (KB) | not run | +3,401 / +3,353 / +3,333 | +3,469 / +3,461 / +3,441 | +108 (medians 3,353 → 3,461) | 6,144 |
+| | `split/pre-A` | `split/post-A` | tip | tip − post-A | final tip, alone | bound |
+| --- | --- | --- | --- | --- | --- | --- |
+| `alpheus-demon`, release, as built (bytes) | 10,576,824 | 10,412,984 | 10,650,552 | +237,568 (+2.28%); +73,728 (+0.70%) over pre-A | 10,650,552 (the tip's size) | none |
+| clean release build of `alpheus-daemon`, wall (user) | 2 min 43 s (5 min 16 s) | 2 min 27 s (5 min 14 s) | 1 min 56 s (5 min 29 s) | −31 s wall, +15 s user | not timed | none |
+| `startup_pss_per_source`, `bar only` (KB) | not run | 9,904 ×3 | 9,944 ×3 | +40 | 9,708 / 9,597 / 9,526 | 15,360 |
+| same test, `+ launcher` (KB) | not run | 9,904 ×3 | 9,944 ×3 | +40 | 9,592 / 9,688 / 9,630 | 15,360 |
+| same test, `everything` (KB) | not run | 10,972 ×3 | 11,012 / 11,012 / 11,016 | +40 | 10,809 / 10,810 / 10,717 | 15,360 |
+| `pss_under_budget_and_stable`, at startup (KB) | not run | 11,436 / 11,445 / 11,449 | 11,777 / 11,680 / 11,680 | +235 (medians 11,445 → 11,680) | 11,488 / 12,089 / 11,636 | 15,360 |
+| same test, after about 8,270 events (KB) | not run | 12,796 / 12,776 / 12,780 | 13,057 / 13,012 / 12,996 | +232 (medians 12,780 → 13,012) | 12,634 / 12,634 / 12,651 (about 7,900 events) | 15,360, and start + 2,048 |
+| `launcher_open_close_cycles_no_growth`, closed (KB) | not run | 10,534 / 10,534 / 10,538 | 10,766 ×3 | +232 | 10,817 / 10,825 / 10,814 | none |
+| same test, open over closed (KB) | not run | +3,401 / +3,353 / +3,333 | +3,469 / +3,461 / +3,441 | +108 (medians 3,353 → 3,461) | +3,473 / +3,454 / +3,505 | 6,144 |
 
 The three tests are `startup_tray::` tests of the memory suite, each run alone (`--exact`), three
 pairings, base then tip. The build is timed once a side in a fresh target directory, on 24 threads:
 the crates compile side by side, so the wall time falls while the work done rises a little.
+
+**The final tip** (853a8f8d, the split's close-out and the fixes of its final review) was measured the same day by the same three tests, each alone, three
+times, with no base beside it; the binary has the wave F tip's size to the byte. The build machine was not
+idle: another project's builds held its load average between 85 and 128, and with memory under that
+pressure fewer of the binary's file pages were resident, so the total PSS reads 100 to 400 KB under
+the tip's column and moves from run to run; these figures are against their bounds, not a delta.
+Anonymous memory is the tip's: `bar only` 960 / 964 KB, `everything` 1,100 / 1,104 KB. Under that
+noise `startup_pss_per_source` failed two of its three runs on its comparison of one source against
+`everything` (`+ privacy` 11,265 and `+ failed` 11,138 KB, over 256 KB above it), never on a total;
+it is to be run again on an idle machine before a release. At rest, three runs each:
+`backends::at_rest_no_wakeups_under_sway_and_mango` 0 wake-ups in 5 s under Sway and under Mango,
+`bar_modules::at_rest_no_wakeups_under_each_style` 0 for every style on three outputs (the `cpu`
+suite has no test at rest: the wake-ups are counted by the memory suite). The reference laptop was
+not measured at the final tip: it is the owner's machine and his call.
 
 **Anonymous memory does not move.** `startup_pss_per_source` reads it: `bar only` 960 → 964 KB,
 `everything` 1,096 → 1,100 KB (one run 1,104), every run. A temporary print (not kept) of

@@ -38,9 +38,11 @@ impl Drop for RemoveOnDrop {
 /// control center with `--preset` (bare: it opens its own surface), and the ten nmap lines, each target behind `--`.
 #[test]
 fn every_builtin_argv_stays_on_the_allowlist() {
-    use alpheus_daemon::config::QuickConfig;
+    use alpheus_config::config::QuickConfig;
     use alpheus_daemon::features::tools::{Commands, builtin_argv};
-    use alpheus_launcher::tools::BuiltinCommands;
+
+    use alpheus_config::tools::BuiltinCommands;
+
     use alpheus_launcher::tools::Subnet;
     use alpheus_launcher::tools::{BUILTINS, BuiltinAction};
     struct Net;

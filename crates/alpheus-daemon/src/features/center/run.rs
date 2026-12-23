@@ -5,12 +5,13 @@
 //! See: docs/features/control-center.md
 
 use super::{GRACE, Seen, Step, managed_argv, press};
-use alpheus_bar::run::{Spawner, focus_argv, wrap};
+use alpheus_bar::run::focus_argv;
 use alpheus_base::log::write as log;
 use alpheus_common::center_control::{self, Show};
 use alpheus_common::config::terminals::{TermColors, window_argv};
 use alpheus_common::exec::{Executor, Watched};
 use alpheus_common::launcher_ipc::{CenterAsk, Reply};
+use alpheus_common::scope::{Spawner, wrap};
 use alpheus_compositor::compositor::CompositorState;
 use smithay_client_toolkit::reexports::calloop::RegistrationToken;
 use std::os::fd::OwnedFd;

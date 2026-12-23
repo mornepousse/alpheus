@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use usb::Parsed;
 pub use usb::UsbDevice;
 
-pub use alpheus_vocab::vocab::ShieldView;
+use alpheus_vocab::vocab::ShieldView;
 
 /// A switch may wait this long for its flag, counted from the command's start: long enough to type
 /// a password. It judges the switch only; the command itself is never killed at this deadline (see
@@ -217,7 +217,7 @@ pub enum VerbPlan {
 pub const PICKER_PROMPT: &str = "Allow a blocked USB device";
 /// The words of a refusal (`shield: not started (<why>)` in the log, the client's error line): one
 /// wording per condition, whoever asked (a verb, the panel, the picker).
-pub use alpheus_vocab::vocab::ERR_BUSY;
+use alpheus_vocab::vocab::ERR_BUSY;
 pub const ERR_UNKNOWN: &str = "the shield state is unknown";
 pub const ERR_SAME: &str = "already in that state";
 pub const ERR_NO_ALLOW: &str = "allow is not configured";

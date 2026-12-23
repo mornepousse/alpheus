@@ -24,7 +24,8 @@ pub const RIGHT_MAX: u16 = 20;
 /// A boxed surface's content with the bar's zone targets.
 pub type Boxed = alpheus_surface::boxed::Boxed<Target>;
 
-pub use alpheus_surface::boxed::{EIGHTHS, Edge, Graph, Series, Shape, ShapeKind, boxed, padded};
+pub use alpheus_paint::overlay::EIGHTHS;
+pub use alpheus_surface::boxed::{Edge, Graph, Series, Shape, ShapeKind, boxed, padded};
 
 /// One list row's content.
 pub struct Row<'a> {

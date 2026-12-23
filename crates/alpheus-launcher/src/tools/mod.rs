@@ -4,7 +4,6 @@
 
 pub mod binds;
 pub mod catalog;
-pub(crate) use alpheus_config::tools as config;
 pub mod diag;
 pub mod nav;
 pub mod panel;
@@ -17,8 +16,6 @@ pub use binds::{Binds, group_hits};
 pub use catalog::Program;
 pub use catalog::{BUILTINS, BuiltinAction, Catalog, Context};
 pub use catalog::{Choices, Clip, Entry, EntryKind, FOLDER};
-pub use config::BuiltinCommands;
-pub use config::{CHOICE_PLACEHOLDER, EntryConfig, TEXT_PLACEHOLDER};
 pub use diag::Subnet;
 pub use nav::{Counts, Job, Level, RowId, StateJob, Step, ToolAction, ToolRow, ToolsState, Trail};
 #[cfg(test)]

@@ -154,7 +154,7 @@ fn sway_fixtures_match_a_live_headless_sway() {
     let workspaces = sway.ipc_raw(1, b"");
     let tree = sway.ipc_raw(4, b"");
     let refused = sway.ipc_raw(2, b"[\"no-such-event\"]");
-    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let fixtures = common::fixtures::of("alpheus-compositor");
     if let Some(dir) = std::env::var_os("ALPHEUS_CAPTURE_SWAY") {
         let dir = Path::new(&dir);
         std::fs::write(dir.join("sway-workspaces.json"), &workspaces).unwrap();
@@ -162,9 +162,9 @@ fn sway_fixtures_match_a_live_headless_sway() {
         std::fs::write(dir.join("sway-subscribe-refused.json"), &refused).unwrap();
     }
     let read = |name: &str| std::fs::read(fixtures.join(name)).unwrap_or_else(|e| panic!("{name}: {e} (capture first)"));
-    let live = alpheus_daemon::compositor::sway::state(&workspaces, &tree).unwrap();
-    let fixture = alpheus_daemon::compositor::sway::state(&read("sway-workspaces.json"), &read("sway-tree.json")).unwrap();
-    let shape = |e: &alpheus_daemon::compositor::CompositorState| {
+    let live = alpheus_compositor::compositor::sway::state(&workspaces, &tree).unwrap();
+    let fixture = alpheus_compositor::compositor::sway::state(&read("sway-workspaces.json"), &read("sway-tree.json")).unwrap();
+    let shape = |e: &alpheus_compositor::compositor::CompositorState| {
         let tops: Vec<_> = e.toplevels.iter().map(|t| (t.class.clone(), t.title.clone(), t.workspace.clone(), t.focused)).collect();
         // Which of the two headless outputs sway calls HEADLESS-1 is its own (1.12 and 1.9 differ):
         // the outputs compare by first appearance, the grouping of workspaces is what the fixtures pin.

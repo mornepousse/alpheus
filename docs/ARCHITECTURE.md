@@ -76,12 +76,12 @@ outright read the comments too — and fails on a forbidden pattern.
    heard: one with a destination is dropped (decisions: "A system-bus signal is heard only when it
    is a broadcast"). Two exceptions are named
    and pinned. One: at a session's start, if the battery is wanted and UPower has no owner, one
-   `StartServiceByName` goes to the bus driver (`battery::activate_if_absent`; decisions: "UPower is
+   `StartServiceByName` goes to the bus driver (`upower::activate_if_absent`; decisions: "UPower is
    the one service the daemon may start"), and `start_service_by_name_names_upower_alone`
-   (`sources/dbus/dbusrs_bus/tests.rs`) pins that it can name UPower and nothing else. Two: Bluetooth's
-   acting connection, `sources/dbus/bt_act/mod.rs`.
+   (`crates/alpheus-sources-dbus/src/dbus/dbusrs_bus/tests.rs`) pins that it can name UPower and nothing else. Two: Bluetooth's
+   acting connection, `crates/alpheus-sources-dbus/src/dbus/bt_act/mod.rs`.
    **Architecture invariant:** the `dbus` crate is named only in the files of `DBUS_FILES` (the
-   system bus's `dbusrs_bus/mod.rs`, `bt_act/mod.rs`, `features/battery/charge/act/mod.rs` and four files of `session_bus/`) and the system
+   system bus's `dbusrs_bus/mod.rs`, `bt_act/mod.rs`, `crates/alpheus-sources-dbus/src/dbus/charge/act/mod.rs` and four files of `session_bus/`) and the system
    connection's files name no acting method (`d_bus_is_confined_to_sources_and_read_only`).
 5. **No command by hand.** `alpheus-common::exec::Executor` is the **only** way alpheus launches a
    system tool (`run`, `spawn`, `stream`, `capture`, `run_silent`, `spawn_with_input`,
@@ -104,43 +104,55 @@ outright read the comments too — and fails on a forbidden pattern.
 
 ## Crates
 
-One Cargo workspace; the table names all twenty-three:
+One Cargo workspace of thirty-five crates in seven layers. **A crate names only crates of the
+layers below it.** The table is the judge's (`CRATES` in `crates/alpheus-arch/tests/it/edges.rs`);
+`the_graph_only_depends_down` reads `cargo metadata` and fails on an edge that does not go down,
+`every_crate_is_classified` on a crate with no layer. The few edges inside a layer are rows of
+`ALLOWED`, a list that only shrinks. Each crate's `AGENTS.md` says what to read first.
 
-| Crate | What it is | Does not depend on |
-|---|---|---|
-| `alpheus-common` | the shared foundation: the [executor](GLOSSARY.md#executor) (`exec`), configuration, theme model, the control center's backends (sound, network, Bluetooth, brightness, energy, power, displays, diagnostics), compositor detection and the launcher's wire protocol (which also carries the Displays tab's verbs) | ratatui, Wayland |
-| `alpheus-paint` | the painting core of the bar and the daemon's overlays: the fonts and their capped glyph caches, the pixel primitives, the corner masks, the frame of a boxed surface, and the overlay pieces (cell grid, box size, hit test, the scrim) | ratatui, D-Bus |
-| `alpheus-surface` | what a layer-shell surface of alpheus shares, for the bar and the lock: the cell grid and its painting (`grid/`), the keys a surface understands (`keys/`), the [deadline timer](GLOSSARY.md#deadline-timer) (`deadline.rs`) and the retired Wayland objects (`retired.rs`) | ratatui, D-Bus |
-| `alpheus-base` | the daemon's plain helpers, moved out of it by wave A of the split: the log (`log.rs`), the system calls (`sys.rs`), the clock and text re-exports, the non-blocking executor (`nonblocking.rs`) | features, surfaces, buses, protocols |
-| `alpheus-config` | where every config struct and its parser goes (wave A of the split); empty until the config split is done | features, surfaces, buses, protocols |
-| `alpheus-vocab` | the data that crosses from one crate to another and that neither side defines (wave A of the split): the views the bar paints, the battery state, the privacy indicators, the notification ask, the popup kinds and placement (`vocab/`); types, constants and accessors of at most five lines | logic, I/O, features, surfaces, buses, paint types |
-| `alpheus-compositor` | the normalised compositor model (`compositor/`), the four sessions that read a compositor's socket (`hypr.rs`, `niri.rs`, `mango.rs`, `sway/`) and the socket's peer lookup (`peer/`), moved by wave B of the split; the example state and the fake sessions sit behind its `testing` feature, which only tests enable | features, surfaces, buses, the vocabulary |
-| `alpheus-sources` | the readers below the buses, moved by wave B of the split: the readings' types (`system.rs`), the resources reader (`resources/`), the backlight (`backlight.rs`), the sound thread (`sound.rs`) and the PipeWire graph (`pipewire/`), and the supervision of a source thread (`supervise.rs`); and two models the bus crates fill and the bar paints, kept here so that the bar links no D-Bus: the tray's (`tray.rs`: `ItemKey`, `Status`, `Gesture`, `Orientation`, `Icon`, `TrayIcon`, the glyphs) and the uplink (`uplink.rs`); and what the session bus decodes into and the status leaves read, kept here so that `alpheus-status` links no D-Bus: the followed players and their track (`players/`), the decoded variant (`value.rs`) and the notification text's caps (`clamp.rs`) | features, surfaces, buses, the compositor |
-| `alpheus-sources-dbus` | the system bus readers, moved by wave B of the split (`dbus/`, the daemon's `sources::dbus`): NetworkManager, UPower, BlueZ, power profiles, systemd's units, and the battery's charge-limit core. It may name `alpheus-sources`; `dbus` is linked here, in `alpheus-session-bus`, in the daemon and in the keyring and polkit programs, nowhere else |
-| `alpheus-session-bus` | the session bus, moved by wave B of the split (`session_bus/`, the daemon's `session_bus`): the one connection (`SessionConn`), its codec, the tray's watcher and host, MPRIS, the notification server's wire, the user's units and the appearance setting. It may name `alpheus-sources`, whose tray models, players, `Value` and `clamp` it fills and re-exports, and `alpheus-sources-dbus`, which holds the D-Bus plumbing both buses share (the orchestrator's decision, one way only), and names three things of it: `PROPERTIES`, `BUS_DRIVER` and `dbusrs_bus::sig` |
-| `alpheus-bar` | what the bar paints, moved by wave B of the split: its state and messages (`state.rs`), the modules' table, `layout/`, `segments/`, `actions/`, `tooltips/`, `placement.rs`, the `painter/`, `background.rs`, and the three they all name (`grid.rs`, `icons.rs`, `list/`); the daemon re-exports `actions`, `grid`, `segments` and `state` under their old paths; the painter's PNG writer is behind its `testing` feature. It depends on `alpheus-base`, `-common`, `-compositor`, `-config`, `-paint`, `-sources`, `-surface` and `-vocab`, and on no bus crate: the tray's models and `Uplink` come from `alpheus-sources`. Its 21 snapshots (10 of `layout`, 11 of `segments`) moved with it | the daemon, any feature, a bus crate, `dbus`, smithay-client-toolkit |
-| `alpheus-displays` | the outputs' model and the decisions of the displays control, moved by wave C of the split (`model/`, `control/`); no Wayland: the wlr protocol file and `app/` stay in the daemon |
-| `alpheus-popups` | a family of leaves, one top-level module each, moved by wave C: the calendar's month (`calendar/`), the resources rows (`resources/`), the power menu (`power/`); the glue (`app.rs`, `power_app.rs`) stays in the daemon |
-| `alpheus-status` | a family of leaves, one top-level module each, moved by wave C: the battery's alert (`battery/`), the media players and their popup (`media/`), the privacy indicators and the camera's watch (`privacy/`), the osd's pill (`osd/`); it links no bus crate (the players' wire state is `alpheus-sources`'s); the glue and the battery's panel (it names quick) stay in the daemon |
-| `alpheus-timer` | the focus timer's pure half, moved by wave D: the model (`model/mod.rs`), the steps the wiring takes (`steps.rs`), the popup (`popup/`), the shutdown countdown (`shutdown/`), the lock screen's lookup (`lockscreen/`); the glue (`app/`) stays in the daemon's `features/timer/`. No bus crate |
-| `alpheus-notify` | a family of leaves, moved by wave D, one module each: the notifications centre with its text and the bubbles' rows (`notify/`), do-not-disturb (`dnd.rs`), the failed-units notice (`failed/`), the captive portal's machine (`portal/`), the configuration errors (`config_errors/`). No bus crate: the centre implements `alpheus-sources`'s `Centre`. The glue of each (`app`, `service/`, the bubbles' surface, the server's aliases) and `notify/panel/` (it names the media card of `alpheus-status`: debt) stay in the daemon; `family.rs` forbids a module to name its sibling |
-| `alpheus-shield` | a family of two leaves, moved by wave D, one module each: Shield mode's model, its worker and the USB listing (`shield/`), and the automatic behaviours' machines (`auto/`: `power/`, `shield/`, `headset/`, `night/`). No bus crate: the uplink's model is `alpheus-sources`'s. The glue (`shield/app/`, `auto/app/`) and the gamma controls (`auto/gamma/`, which names `wayland`) stay in the daemon; `family.rs` forbids a module to name its sibling |
-| `alpheus-quick` | the quick settings panel's pure half, moved by wave D: one leaf, one module (`model/`). The panel's root (`mod.rs`), its rows, keys, drawing and follow-up (`rows.rs`, `keys.rs`, `draw.rs`, `follow.rs`, `types.rs`, `more.rs`), its details as modules of it (`wifi/`, `bt/`, `vpn/`, `shield/`, `dnd.rs`, the battery panel `battery/`) and the plain reads the wiring fills (`dnd_read.rs`, `taken.rs`). No bus crate (Bluetooth's plain calls are `alpheus-sources`'s) and no other leaf: do-not-disturb reaches the panel as `DndRead`, three plain values. The glue (`app/` with `center` and `wifi_follow`, `bt_app.rs`, `spawn.rs`) stays in the daemon's `features/quick/` |
-| `alpheus-captures` | the captures' pure half, moved by wave E: one leaf, one module (`model/`). The flow of one capture (`mod.rs`: `plan`, `Flow`, `Finish`, `notice`), the frame and its maths (`frame/`, with its own `Transform`), `paths/`, `deliver/`, `encode.rs`, the selector's and the picker's models (`select/`, `pick/`), `record/` and `tools/`. The daemon's `features/captures/` keeps the glue: `app.rs`, `screencopy.rs` (the protocol, and the protocol's transform turned into the frame's), the two overlays (`select_app/`, `pick_app/`) and `lost.rs` | Wayland, calloop, the daemon's `Mail` and socket, buses, other leaves |
-| `alpheus-notes` | the notepad's pure half, moved by wave E: one leaf, one module (`pad/`). The buffer (`text/`), the soft wrap (`lines/`), the marks (`marks.rs`), the keys (`keys.rs`), the model of one pad (`model/`), the tab list (`tabs/`), the files (`store/`), the switch between tabs (`switch/`), what a pad keeps across a close (`keep.rs`) and the drawing (`view/`). The daemon's `features/notes/` keeps the glue: `app.rs`, `surface.rs` and `paste.rs` | Wayland, calloop, the daemon's `Mail` and socket, buses, other leaves |
-| `alpheus-settings` | a family of two leaves, moved by wave E, one module each: the saved settings (`settings/`: `file.rs` the file and its values, `overlay.rs` their laying over `bar.toml`, `class/` what a change restarts, `launcher.rs` and `theme.rs` the launcher's and the theme's keys, which take the saved values and the configuration directory) and the managed control-center window's press (`center/`: `press`, `managed_argv`). The daemon keeps the glue: `features/settings/` (`mod.rs` with `SettingsApp`, which holds the clock's loop source, `app/` the verbs, `apply/`, `clock_tick.rs`) and `features/center/` (`run.rs`, `app.rs`), with both glues' tests; `family.rs` forbids a module to name its sibling | Wayland, calloop, the daemon's `Mail` and socket, buses, other leaves |
-| `alpheus-launcher-kit` | the sources the launcher lists, moved by wave F: a kit at L4, each module self-contained and naming nothing else of the launcher. The calculator (`calc/`), the desktop entries (`desktop/`) and their scan with the scan thread (`scan/`), the configured sources' lists (`sources.rs`, which runs their commands through the executor), the recent files' readers (`files/`: the types, `xbel/`, `mounts/`, `md5/`, `recent/`), the symbol tables (`symbols/`; the ranking stayed with the matching), the usage history (`history/`), the clipboard's history and the rules of an offer (`clipboard/`), the kill list's process table (`processes/`). It names `alpheus-base`, `alpheus-common` and `alpheus-config` | Wayland, D-Bus, `alpheus-bar`, any leaf |
-| `alpheus-launcher` | the launcher's pure half, moved by wave F: a leaf at L5 above the kit. The matching and its ranker with the symbols' ranking (`matching/`), the model and its modes (`model/`), the query history (`queries/`), what a choice runs through the executor it is handed (`run/`), the action list (`actions/`), the recent files' rank, preview (its loader thread) and Open folder's items (`files/`), the Tools menu's catalog, navigation, panel, readers and key binds (`tools/`), the view (`view/`). It names the kit, `alpheus-bar` (the grid, the lists, the painter, the shared command launch), `alpheus-compositor`, `alpheus-sources`, `alpheus-vocab`, `alpheus-config`, `alpheus-base`, `alpheus-common`, `alpheus-paint` and `alpheus-surface` | Wayland, D-Bus, calloop, `App`, any other leaf |
-| `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`), a library: ratatui, no terminal handling, no Wayland | Wayland |
-| `alpheus` | the control center program, the terminal version (re-exports `alpheus-center`); without a TTY it asks the daemon for its managed terminal window (the `center` verb). It carries no Wayland and no painting | D-Bus, Wayland, fonts |
-| `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: bar, launcher, notifications, OSD, tray, quick settings, privacy indicators, Shield mode, displays (the screens' layout through `zwlr_output_manager_v1`, profiles on hotplug) and the [wallpaper](features/wallpaper.md): one background layer surface per output (`features/wallpaper/surface.rs`), the image decoded once on a short-lived `alpheus-wallpaper` thread (`features/wallpaper/decode/mod.rs`, scheduled by `job/mod.rs`) that mails one frame per distinct buffer size | ratatui |
-| `alpheus-launch` | a small client for the daemon's socket (`--toggle`, `--dmenu`, `--quick`, ...) | Wayland, fonts |
-| `alpheus-card` | the card the three prompts draw: card, field, `Secret`, drawing, style, the layer-shell loop, the lock that keeps one card on screen, and `harden` | crypto, D-Bus |
-| `alpheus-polkit-prompt`, `alpheus-keyring-prompt`, `alpheus-pinentry` | the three card programs, each started per request over `alpheus-card`: the polkit card, gcr's prompter on the session bus (with the `sx-aes-1` crypto), gpg-agent's PIN card (Assuan on stdin and stdout) | each other; the crypto crates are in the keyring prompt only |
-| `alpheus-wifi-qr` | the [Wi-Fi QR card](features/network.md) (binary `alpheus-wifi-qr`): the connected network's profile and password read through `nmcli`, encoded with `qrcodegen`, drawn over `alpheus-card`; started per use | D-Bus, the daemon, ratatui; `qrcodegen` is in its tree alone |
-| `alpheus-polkit` | the [polkit agent](features/polkit.md)'s resident: dbus-rs on the system bus, one `poll`, no Wayland, no font, no thread; it starts `alpheus-polkit-prompt` per request | Wayland, fonts |
-| `alpheus-lock` | the [lock screen](features/lock.md) (binary `alpheus-lock`): `ext-session-lock-v1`, PAM in forked authentication children, drawing through `alpheus-paint` and `alpheus-surface` (the grid, keys and timers it shares with the bar; the lock does not depend on `alpheus-daemon`, `the_lock_depends_on_no_daemon`) | ratatui, D-Bus, the daemon |
-| `alpheus-arch` | the judge, dev-only: tests over the workspace's sources, manifests and test set (coverage tripwires, rule rows, the edge test); no code of its own runs in a session | any runtime crate; it reads the others as text |
+| Layer | Crate | What it holds | It may name |
+|---|---|---|---|
+| L0 base | `alpheus-common` | the [executor](GLOSSARY.md#executor) (`exec`), configuration, theme model, the control center's backends, compositor detection, the socket's wire protocol | no crate; no ratatui, no Wayland |
+| L0 base | `alpheus-paint` | fonts and their capped glyph caches, pixel primitives, corner masks, the frame of a boxed surface | `alpheus-common` (`ALLOWED`) |
+| L0 base | `alpheus-base` | the log, the clock, state files, system calls, inotify, text width, the non-blocking executor | `alpheus-common` (`ALLOWED`) |
+| L0 base | `alpheus-surface` | what a layer-shell surface shares: the cell grid and its painting, keys, the [deadline timer](GLOSSARY.md#deadline-timer), retired Wayland objects | common, base, paint (`ALLOWED`) |
+| L1 config | `alpheus-config` | every config struct and its parser; nothing that acts on one | L0 |
+| L2 vocab | `alpheus-vocab` | plain data two crates share and neither owns: the views the bar paints, the asks, the popup kinds and placement. Types, constants, accessors of at most five lines, at most 14 files (`vocab_is_data`, `vocab_api_is_snapshotted`) | L0 and L1; it names none |
+| L3 sources | `alpheus-compositor` | the normalised compositor model, the four sessions (Hyprland, niri, Mango, Sway), the socket's peer lookup | L0 to L2 |
+| L3 sources | `alpheus-sources` | the readers (resources, backlight, sound, the PipeWire graph), the supervision of a source thread, and the models the bus crates fill so that readers link no D-Bus (the tray's, the uplink, the players, the notification centre's contract, Bluetooth's calls) | L0 to L2 |
+| L3 sources | `alpheus-sources-dbus` | the system bus readers (NetworkManager, UPower, BlueZ, power profiles, systemd's units) and the battery's charge-limit core | L0 to L2, and `alpheus-sources` (`ALLOWED`) |
+| L3 sources | `alpheus-session-bus` | the one session connection, its codec, the tray's watcher and host, MPRIS, the notification server's wire, the user's units, the appearance setting | L0 to L2, `alpheus-sources`, and `alpheus-sources-dbus` for the D-Bus plumbing (`ALLOWED`, one way only) |
+| L4 models | `alpheus-bar` | what the bar paints (state and messages, the modules' table, layout, segments, actions, tooltips, placement, the pointer's geometry, the painter, the background, the list rows) and the launch of a command (`run`) | L0 to L3; no bus crate |
+| L4 models | `alpheus-launcher-kit` | the sources the launcher lists, each self-contained: calculator, desktop entries and their scan, configured sources, recent files' readers, symbol tables, usage history, clipboard history and offer rules, process table | L0 and L1 today; not `alpheus-bar` |
+| L4 models | `alpheus-card` | the card the prompts draw: rows, field, `Secret`, the layer-shell loop, `harden` | common, paint; no crypto, no D-Bus |
+| L4 models | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`), a ratatui library | common; no Wayland |
+| L5 leaves | `alpheus-displays` | the outputs' model and the decisions of the displays control | L0 to L4, no other leaf (so for every leaf) |
+| L5 leaves | `alpheus-popups` | a family: the calendar's month, the resources rows, the power menu | as above |
+| L5 leaves | `alpheus-status` | a family: the battery's alert, the media players and their popup, the privacy indicators, the on-screen display's pill | as above |
+| L5 leaves | `alpheus-timer` | the focus timer's model, steps, popup, shutdown countdown, lock-screen lookup | as above |
+| L5 leaves | `alpheus-notify` | a family: the notification centre and its bubbles' rows, do-not-disturb, the failed-units notice, the captive portal's machine, the configuration errors | as above |
+| L5 leaves | `alpheus-shield` | a family: Shield mode's model, worker and USB listing; the automatic behaviours' machines | as above |
+| L5 leaves | `alpheus-quick` | the quick settings panel: rows, keys, drawing, the Wi-Fi, Bluetooth, VPN and Shield details, the battery panel | as above |
+| L5 leaves | `alpheus-captures` | the flow of one capture, the frame and its maths, paths, delivery, the selector's and picker's models, the recorder, the external tools | as above |
+| L5 leaves | `alpheus-notes` | the notepad: text, lines, marks, keys, the model of one pad, tabs and their files, the drawing | as above |
+| L5 leaves | `alpheus-settings` | a family: the saved settings laid over `bar.toml`, and the managed control-center window's press | as above |
+| L5 leaves | `alpheus-launcher` | the launcher: matching and ranking, the modes, the queries, the run of a choice, the recent files' rank and preview, the Tools menu, the view | as above, and the kit |
+| L6 programs | `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: the loop, Wayland, the socket, startup, and the glue of every feature; it also draws the [wallpaper](features/wallpaper.md) | every layer below; no ratatui |
+| L6 programs | `alpheus` | the control center program over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window | center, common; no Wayland, no fonts |
+| L6 programs | `alpheus-launch` | the small client of the daemon's socket (`--toggle`, `--dmenu`, `--quick`, ...) | common only |
+| L6 programs | `alpheus-lock` | the [lock screen](features/lock.md): `ext-session-lock-v1`, PAM in forked authentication children | common, paint, surface; not the daemon (`the_lock_depends_on_no_daemon`) |
+| L6 programs | `alpheus-polkit` | the [polkit agent](features/polkit.md)'s resident: one `poll`, no Wayland, no font, no thread | common |
+| L6 programs | `alpheus-polkit-prompt` | the polkit card, one process per request | card, common; no D-Bus |
+| L6 programs | `alpheus-keyring-prompt` | gcr's prompter on the session bus, with the `sx-aes-1` crypto | card, common; the crypto crates are here only |
+| L6 programs | `alpheus-pinentry` | gpg-agent's PIN card (Assuan on stdin and stdout) | card, common |
+| L6 programs | `alpheus-wifi-qr` | the [Wi-Fi QR card](features/network.md): the profile read through `nmcli`, encoded with `qrcodegen` | card, common; no D-Bus |
+| L6 programs | `alpheus-arch` | the judge, dev-only: tests over the workspace's sources, manifests, documents and test set | no crate; it reads the others as text |
+
+The same test confines some dependencies to a few crates (`CONFINED`): `dbus` to the two bus
+crates, the daemon and the keyring and polkit programs; smithay-client-toolkit to the crates that
+draw a surface; `cosmic-text` to `alpheus-paint`, `alpheus-surface`, `alpheus-bar` and the daemon;
+`nucleo-matcher` to `alpheus-launcher`. The daemon's end-to-end tests name `alpheus-launch` and
+`alpheus-keyring-prompt`, two rows of `ALLOWED`.
 
 `crates/alpheus-common/tests/boundaries.rs` enforces these boundaries from `Cargo.lock`. The control
 center re-exports the shared modules (`alpheus::backends`, `config`, `diagnostics`, `displays`,
@@ -153,214 +165,80 @@ center re-exports the shared modules (`alpheus::backends`, `config`, `diagnostic
 `alpheus-launch` only `alpheus-common` (`alpheus_launch_stays_tiny`), and the D-Bus library stays
 in the daemon (`dbus_stays_in_the_daemon`, `neither_zbus_nor_blocking_is_in_the_daemon`).
 
-## Target: the daemon split into crates
+## How a feature is laid out
 
-The daemon is being split **in place** into crates of the same workspace (the spec is
-[`superpowers/specs/2026-12-23-split-in-place.md`](superpowers/specs/2026-12-23-split-in-place.md),
-the agents' rules
-[`superpowers/specs/2026-12-23-agent-rules.md`](superpowers/specs/2026-12-23-agent-rules.md)).
-`crates/alpheus-daemon` stays the one binary, `alpheus-demon`, with the same lock, socket and log
-words. Code leaves it by scripted moves, folder by folder; the compiler then holds each boundary,
-because a crate's `Cargo.toml` names only crates below it.
+A feature is two halves in two crates.
 
-**What is true today, and what is the target.** Wave A has begun: `alpheus-base` holds the
-daemon's `log`, `state_file`, `sys`, `inotify`, `clock`, `text` and `nonblocking`, and `alpheus-config`
-holds `config/`, the launcher's, the tools' and the wallpaper's configuration;
-the rest of the daemon is one crate, laid out as "The daemon's codemap" says, and the judge crate
-`alpheus-vocab` holds the views and asks the bar's model names (`PaintCtx` stays with the popup
-host, since it names a paint type; the privacy merge stays in its feature, named by `state.rs`
-until the bar stops feeding it);
-`alpheus-arch` runs its edge test over today's crates. Wave B has begun too: `alpheus-compositor`
-holds `compositor/`, the four sessions and `peer`, and `alpheus-sources` holds `system`, `resources`,
-`backlight`, `sound`, `pipewire/` and `supervise`, and `alpheus-sources-dbus` holds `sources/dbus/` as its
-`dbus/` (a path written `sources/dbus/…` below is read there), and `alpheus-session-bus` holds `session_bus/`
-under the same name (a path written `session_bus/…` below is read there), and `alpheus-bar` holds `state.rs`, `modules/`, `layout/`, `segments/`, `actions/`, `tooltips/`, `placement.rs`, `painter/`, `background.rs`, `grid.rs`, `icons.rs` and `list/` (a path so written below is read there); the daemon's `sources/mod.rs` keeps `start`,
-`describe` and `mango_path`, and re-exports the moved modules under their old paths. Everything else here
-is the target. Waves A to F make it true one by one; each wave updates this section in its docs
-commit, moving a line from "target" to "today". A line of this section that the code contradicts
-after its wave is a finding.
+- **The pure half** is a leaf crate (`crates/alpheus-timer/`), or one module of a family crate when
+  the feature is small (`crates/alpheus-status/src/media/`). It holds the state, the decisions and
+  the drawing, with its tests beside each file. It names no Wayland type, no loop, no socket, no
+  bus and never `App`: the daemon is above it, so the compiler refuses.
+- **The glue** is the feature's folder in the daemon, `crates/alpheus-daemon/src/features/<name>/`:
+  the files that name `App`, Wayland, the loop or the socket. It holds the feature's object in
+  one field of `App`, feeds it and carries out what it answers.
 
-| Wave | Crates it creates | State |
-|---|---|---|
-| 0 | `alpheus-arch` (the judge), the harness's goldens, the hook | built |
-| A | `alpheus-base`, `alpheus-config`, `alpheus-vocab` | in progress: the base moves done, the knots left |
-| B | `alpheus-compositor`, `alpheus-sources`, `alpheus-sources-dbus`, `alpheus-session-bus`, `alpheus-bar` | the five crates made; the bar links no D-Bus (the tray's models and `Uplink` are in `alpheus-sources`). Debt: the pointer's geometry (`bar_pointer`) still sits with its glue in the daemon, because two of its seven tests name the root's `shell::popup::Placement` and its functions are `pub(crate)`, so it does not move by script |
-| C | the 13 leaves that name no other feature: calendar, resources, power, displays, media, privacy, tray, dnd, battery, osd, hooks, portal, config errors | begun: `alpheus-displays` holds `features/displays/model/` and `control/` (a path so written below is read there); the feature's glue stays in the daemon Then by family, not one crate per leaf (the orchestrator's decision, 2026-12-23): the pure half of a small leaf is one to four files, under the five files the guards ask of a moved crate (`daemon_files`), and the research note already groups leaves by family. `alpheus-popups` holds calendar, resources and power; `alpheus-status` holds battery, media, privacy and osd (in place of the spec's four crates); one top-level module per leaf, and `alpheus-arch`'s `family.rs` keeps a module from naming the one beside it. `session` went down to `alpheus-bar`. Not moved yet: hooks, tray, and the notify family (dnd, portal, failed, config errors). |
-| D | notify (with failed), shield (with auto), timer, quick (with Wi-Fi) | made: `alpheus-timer` holds `features/timer/`'s model, `alpheus-notify` the models of notify, dnd, failed, portal and config_errors, `alpheus-shield` the models of shield and auto, and `alpheus-quick` the quick panel's model with Wi-Fi and the battery panel as its modules. Debt left in the daemon: `hooks` and `tray` (too small for a crate), `notify/panel/` (it names the media card of `alpheus-status`), failed's `start_plan`, and `auto/gamma/` (it names `wayland`) |
-| E | captures, notes, settings with center | made: `alpheus-captures` holds `features/captures/`'s model, `alpheus-notes` the notepad's pad, `alpheus-settings` the settings' model and the center's press (a family of two leaves). `captures/screencopy.rs` was split (the frame and its maths are the crate's `frame/`, with its own `Transform`) and deliberately **not** moved into `wayland/`: captures is to become an on-demand program, so its protocol file stays with its glue. The voice feature no longer exists (removed on 2026-12-23), and the clipboard goes with the launcher in wave F. Debt, left in the daemon: `wallpaper` (3 pure files, under the floor of 5 for a crate), `hooks` and `tray` (too small), `notify/panel/` (it names the media card of `alpheus-status`), failed's `start_plan`, `auto/gamma/` (it names `wayland`), captures' `lost.rs` (it names the overlays' close reasons), and the settings' knotted files: `features/settings/mod.rs` (`SettingsApp` holds `clock_tick::ClockTick`, a calloop source), `app/mod.rs` (`answer` takes the `App`), `apply/` and `clock_tick.rs` |
-| F | `alpheus-launcher-kit`, then `alpheus-launcher`; the close-out | made: `alpheus-launcher-kit` (L4, about 4k lines: the sources the launcher lists) and `alpheus-launcher` (L5, about 11k lines: the rest of the pure block of `features/launcher/`: matching with the symbols' ranking, model, view, run, the recent files' rank and preview, the Tools menu's pure files), above the kit; the Tools glue's `pure` alias went with it. The daemon keeps the glue: `features/launcher/` (`host/`, `surface/`, `show/`), `features/tools/`, `features/clipboard/`, `features/processes/`. Target as first written: one crate holding the launcher, tools, processes and the clipboard's history as modules. The modes are variants of one `Mode`, so there is no crate per mode; a kit below it (`alpheus-launcher-kit`) only if size calls for it. Then the close-out: the shims, the symlinked fixtures, `bar_pointer` |
+**Leaves do not name each other.** Between crates the manifest says so. Inside a family crate
+(`alpheus-popups`, `alpheus-status`, `alpheus-notify`, `alpheus-shield`, `alpheus-settings`) the
+modules are leaves too, and `the_leaves_of_a_family_crate_name_no_sibling`
+(`crates/alpheus-arch/tests/it/family.rs`) fails when one names the module beside it.
 
-**The debt waves B and C leave**, counted on 2026-12-23 at the end of wave C, all of it paid in
-wave F (the close-out):
+**What two features share goes down, never sideways:**
 
-- 110 `pub use` lines in the daemon's `src/` (`grep -rn "^\s*pub use" crates/alpheus-daemon/src`),
-  of which 55 re-export a moved crate (`pub use alpheus_...`) so that the old paths compile (71
-  lines at the end of wave B). They go when the callers name the crates themselves;
-- 26 symlinked fixtures in `crates/alpheus-daemon/tests/fixtures/`: the files moved with their
-  readers into the crates' own `tests/fixtures/`, and the daemon's tests that still read them go
-  through a link. They go with those tests' move or rewrite;
-- `alpheus-status` linked `dbus` through `alpheus-session-bus` at the end of wave C, for the media
-  leaf's players. Paid at the wave's close: the players' wire state, `Value` and `clamp` sit in
-  `alpheus-sources`, the crate depends on no bus crate, and `dbus_stays_in_the_daemon`
-  (`alpheus-common`, `tests/boundaries.rs`) checks it like any other crate, with no exception row.
-  `alpheus-bar` links none either: what it paints comes from `alpheus-vocab`.
+| What is shared | Where it goes |
+|---|---|
+| plain data that crosses from one crate to another (a view the bar paints, an ask, a popup kind) | `alpheus-vocab` |
+| a model a reader fills and a feature reads (the players, the uplink, the tray's items) | `alpheus-sources` |
+| shared drawing (the grid's zones, the list rows, the painter) and the launch of a command | `alpheus-bar` |
+| a configuration struct | `alpheus-config` |
 
-**At the end of wave D** (2026-12-23), the same counts and what the wave's review added:
-
-- 81 `pub use` lines in the daemon's `src/`, 38 of them re-exports of a moved crate (110 and 55 at
-  the end of wave C): the callers of timer, notify, shield and quick name the crates. The shims
-  with no user at all are gone (`portal`'s `FALLBACK_URL` and `login_url`);
-- 26 symlinked fixtures, unchanged;
-- `alpheus-sources` is no longer only "the readers below the buses". It also holds contracts
-  that are nobody's reading: `Centre` and `Wire` (`centre.rs`), what the session bus's
-  notification server asks of the notification centre, and Bluetooth's call and agent types
-  (`bt_act.rs`: `ActCall`, `ActMethod`, `ActError`, `AgentRequest`, `AgentReply`), plain data the
-  bus crate carries out and the quick panel builds; with them `PortalAsk` (`portal_ask.rs`). They
-  sit there because it is the lowest crate both sides link, not because they belong. If a fourth
-  such contract comes, they move together to a small home of their own (an
-  `alpheus-contracts`-style crate) or, for the plain data, to the vocabulary; no crate is made
-  for three files. `alpheus-vocab` cannot take them today: it is at its cap of 14 files
-  (`vocab_is_data`);
-- `features/shield/app/tests.rs` still names `features::notify` (`Urgency`): a test of one
-  feature's glue reaching another feature, to rewrite on the vocabulary's word in wave F;
-- the folder guards follow the moved files (`LEFT` in the daemon's `tests/support/files.rs`, and
-  `alpheus-arch`'s `guards.rs` for every crate of `MOVED`), and the features' ratchets count a
-  module a `mod.rs` re-exports from its crate: 62 deep paths into another feature and 69 public
-  submodules are the true figures (53 and 53 were the counts gone blind), both to bring down;
-- R-13's row is open until wave E: on a compositor message the App puts the bar's clock right,
-  but re-checks neither the timed do-not-disturb nor the focus timer (`rules.toml`);
-- the log-word golden (`every_log_word_is_golden`) reads `log("...")` and `LOG_` constants, not a
-  literal handed to `log::write("...")`: `failed: notice` is in no golden.
-
-**At the end of wave E** (2026-12-23), the same counts:
-
-- 82 `pub use` lines in the daemon's `src/`, 39 of them re-exports of a moved crate (81 and 38 at
-  the end of wave D). `alpheus-notes` and `alpheus-settings` added none: their glue names the
-  crates' paths, and the settings' front door lost its two (`file`'s items and `overlay`);
-- 26 symlinked fixtures, unchanged;
-- `alpheus-settings`' center leaf holds no test of its own: `features/center/tests.rs` mixes the
-  press's tests with the glue's (a `Center` over a fake executor) and stayed whole in the daemon,
-  as `features/settings/tests.rs` did (it opens a `SettingsApp`). Both read the crate through the
-  glue's imports. Splitting the two files is wave F's;
-- the features' public submodules are 59 (62 before the settings' three left).
-
-**The debt wave A leaves**, listed by its review, each with the wave that pays it:
-
-- the daemon's `lib.rs` still re-exports what moved, so the old paths compile: `pub use
-  alpheus_config::config` and `pub use alpheus_base::{clock, log, state_file}`, and
-  `features/launcher/mod.rs` keeps `pub use alpheus_config::launcher as config`. These shims go in
-  wave F (the close-out), when the callers name the crates themselves;
-- the bar still names a feature: `state.rs` and `segments/mod.rs` import
-  `features::privacy::Privacy`. The cut is wave B's, when `alpheus-bar` is made and the merge is
-  fed to it;
-- the battery chip sits in `segments/battery`, in the bar, and not with the battery leaf: it moves
-  with `segments/` to `alpheus-bar` in wave B, and is the battery leaf's to take or leave in wave C;
-- `alpheus-base` names `alpheus-common` (and `unicode-normalization`, `unicode-width` for `text`
-  and `width`), not std and libc alone as first planned: `nonblocking` wraps common's executor.
-
-Each wave ends in a tag, one review of its whole diff and a **real-use stop**: the owner runs the
-daemon built at the wave's end on his session and says go before the next wave starts. No agent
-starts it.
-
-### The layers
-
-```
-L6 root      alpheus-daemon            Wayland, the loop, the host, the socket, the bar's pointer and
-                                       appearance glue, the watch attach code, one mapper per leaf
-L5 leaves    alpheus-<feature> ...     one crate per feature or per family; private state; its `Out`
-L4 models    alpheus-bar                what the bar paints (a launcher kit only if wave F's size calls for it)
-L3 sources   alpheus-compositor, -sources, -sources-dbus, -session-bus      readers, and the normalised
-                                       compositor model
-L2 vocab     alpheus-vocab             data that crosses from one crate to another, owned by neither side
-L1 config    alpheus-config            every config struct and its parser, built from moves only
-L0 base      alpheus-common, -paint, -surface (exist), -base (new)
-```
-
-**The rule: a crate depends only on the layers below it.** Two crates of one layer never name each
-other: the bar and the launcher kit do not, nor do the four source crates; what two of them share
-goes to `alpheus-vocab`. The rule is held by `alpheus-arch`'s edge test
-(`crates/alpheus-arch/tests/it/edges.rs`): `the_graph_only_depends_down` reads `cargo metadata`,
-`every_crate_is_classified` fails on a crate with no layer, and `the_rule_bites` is its canary. The
-rule is `layer(from) > layer(to)`, so an extraction never adds an exception row; the only edit is
-"this crate exists, in this layer", made by the orchestrator in the commit that creates the crate.
-The same test confines some dependencies to a few crates: `dbus` to the two bus crates and the
-root, `cosmic-text` to `alpheus-paint`, `nucleo-matcher` to the launcher, the toolkit and
-`alpheus-surface` to the crates that draw a surface.
-
-Today the edge test holds a transition: the three base crates depend on each other
-(`alpheus-paint` and `alpheus-surface` on `alpheus-common`, `alpheus-surface` on `alpheus-paint`),
-the daemon's end-to-end tests name `alpheus-keyring-prompt` and `alpheus-launch`, and `cosmic-text`
-and the toolkit are named by more crates than the target allows. These are rows of its `ALLOWED`
-and `CONFINED` tables, which only shrink. The programs outside the daemon are classified too:
-today `alpheus-card` and `alpheus-center` are kits (L4) under their programs, the programs and
-`alpheus-arch` are L6.
-
-### The crates
-
-| Layer | Crate | Role | Takes, from `crates/alpheus-daemon/src` today |
-|---|---|---|---|
-| L0 | `alpheus-common`, `alpheus-paint`, `alpheus-surface` | exist (see [Crates](#crates)) | nothing |
-| L0 | `alpheus-base` | the daemon's plain helpers, no feature | `log.rs`, `state_file.rs`, `sys.rs`, `nonblocking.rs`, `inotify.rs`, `clock.rs`, `text.rs`, `argv.rs` (filling an argv template), `images.rs` (a folder's images by name), a `TempDir` behind a `testing` feature |
-| L1 | `alpheus-config` | every config struct and its parser, nothing that acts on one | `config/` and every feature's `config.rs` |
-| L2 | `alpheus-vocab` | data two crates need and neither owns: the views the bar paints, the asks, `Incoming`, `HookEvent`, `Reads`, `PopupKind`, `OverlayKind`, `ModulePopup`, `Placement`, `Anchor` | the view and ask types; `shell/popup`'s shared types |
-| L3 | `alpheus-compositor` | the normalised compositor model and the four sessions | `compositor/`, the Hyprland, niri, Mango and Sway sources, `sources/peer/` |
-| L3 | `alpheus-sources` | the other reading threads and parsers, and the supervision of a source thread | `system.rs`, `tray.rs`, `uplink.rs`, `players/`, `value.rs`, `clamp.rs`, resources, backlight, sound, `pipewire/`, `sources/supervise.rs`; the parsers of `watch/` are still to come |
-| L3 | `alpheus-sources-dbus` | the system bus's readers and the battery's charge-limit core | `sources/dbus/` |
-| L3 | `alpheus-session-bus` | the session bus: codec, MPRIS, the tray's watcher, the notification server's wire | `session_bus/` |
-| L4 | `alpheus-bar` | what the bar paints, and the logic it needs about a leaf's data | `state.rs`, `modules/`, `layout/`, `segments/`, `actions/`, `tooltips/`, `placement.rs`, the pointer's geometry, `painter/`, `background.rs`, `switch.rs` (a row's switch), `shutdown.rs` (the scheduled shutdown's words) |
-| L4 | `alpheus-launcher-kit` | made in wave F (the launcher's family is about 15k lines, over one crate's guide): the sources the launcher lists, each self-contained | `calc`, `desktop`, `scan`, `sources`, `files`, `symbols`, `history`, `clipboard`, `processes` |
-| L5 | `alpheus-<feature>` | one leaf per feature, or per family whose members import each other (`alpheus-popups`: calendar, resources, power; `alpheus-notify`: notify, dnd, portal, failed, config errors; `alpheus-shield`: shield and auto; `alpheus-quick`: quick and Wi-Fi; `alpheus-settings`: settings and center; wave F's `alpheus-launcher`: the launcher, tools, processes and the clipboard's history as modules of one crate, the modes being variants of one `Mode`) | `features/<name>/`, its pure files |
-| L6 | `alpheus-daemon` | the binary: `wayland/` (every protocol file, `Dispatch for App`), `shell/`, `startup/`, `appearance`, the pointer's glue, the watch attach code, one mapper per leaf | what stays |
-
-The full list, with sizes and what each crate may name, is §a.2 of the spec. `alpheus-common`,
-`alpheus-base` and `alpheus-config` carry a charter as the first line of their `lib.rs` ("nothing
-that names a feature, a surface, a bus or a protocol"); `alpheus-vocab`'s is "data that two crates
-both need and neither owns; no logic, no I/O": types, constants and accessors of at most five
-lines, in at most 14 files, its public lines pinned by a snapshot in `alpheus-arch`.
-
-### The leaf contract
-
-A leaf crate is a plain library. Each clause names what holds it, the compiler first.
+**The leaf contract.** Each clause names what holds it, the compiler first.
 
 | Clause | Held by |
 |---|---|
-| It depends on lower layers only: no `alpheus-daemon`, no sibling, no Wayland, no `calloop`, no `dbus` | the compiler (the manifest) and the edge test |
-| Its state is private; `lib.rs` re-exports the front door only | the compiler (`pub(crate)`, `unreachable_pub` denied) |
-| It never learns `App`, `Pass`, the host, a surface or a loop handle | the compiler: those types live in the root |
-| It receives what it reads as arguments: `Reads { now, exec, serving }` from `alpheus-vocab`, and plain values | the compiler: nothing else is reachable |
-| It answers with one small `#[must_use] enum Out` of its own, by value, no `Vec` per event | a text test in `alpheus-arch` (`leaf_front_door_shape`) |
-| An `Out` variant names a request (open, notice, ask, spawn) and never carries the leaf's state | review |
-| The root maps the `Out` in one mapper, at most five lines per arm, with no branch on a leaf's state | `map_routing` |
-| Its tests build the leaf and its arguments, feed events and compare `Out`s | review, and the crate's own tests |
+| It depends on lower layers only: no `alpheus-daemon`, no other leaf, no Wayland, no `calloop`, no `dbus` | the manifest and the edge test |
+| It never learns `App`, the host, a surface or a loop handle | the compiler: those types live in the daemon |
+| It receives what it reads as arguments (the time, the executor, plain values) | the compiler: nothing else is reachable |
+| It answers with a small `Out` of its own, by value; a variant names a request and never carries the leaf's state | review |
+| The root maps the `Out` in one mapper of `startup/route/`, with no decision on a leaf's state | `the_mappers_route_and_do_not_decide` |
+| Every file of a leaf crate starts no thread and has no panicking call | `every_file_of_a_family_crate_is_under_the_no_thread_and_no_panic_guards`, over the daemon's lists |
 
-On `App` a leaf keeps one field of its type, its Wayland glue in the root and one mapper
-(`startup/route/`). `App` neither gains nor loses a field by a move; it shrinks when the glue is
-rewritten in wave F.
+**How one feature asks another.** A leaf cannot name another leaf. Either it returns a variant of
+its `Out` that names the request with a type of `alpheus-vocab`, and the root's mapper hands it to
+the other leaf (and hands the answer back as an input when one is needed); or it reads a fact of
+the other as an argument the root evaluates (a view from `alpheus-vocab`, a bool). An ask is never
+dropped.
 
-### How one feature asks another
+**A new crate, request or module** needs its row in the judge: `CRATES` for a crate,
+`crates/alpheus-arch/classify.toml` for a request or a bar module, `MOVED` in
+`crates/alpheus-daemon/tests/support/files.rs` for a crate the daemon links. The test that fails
+names the row. A move is scripted (`scripts/split/move.sh`) and is its own commit;
+`tests_are_kept` checks that it kept every test.
 
-A leaf cannot name another leaf, so there is no lender (a closure that lends one leaf the root's
-access to another): its receiving type cannot be named in the sender's crate. There are two ways
-left:
+## Target: what is not done
 
-1. The asking leaf returns a variant of its `Out` naming the request, with a type from
-   `alpheus-vocab` (`Out::Shield(ShieldAsk)`). The root's mapper hands it to the other leaf and,
-   when the first needs the answer, hands that back as an input (`on_shield_started(result)`).
-2. The leaf reads a fact of the other as an explicit argument the root evaluates (a `&ShieldView`
-   from `alpheus-vocab`, a bool).
+The split is done: the layers above are the code. What is left is written here and nowhere else.
 
-The type of an ask lives in `alpheus-vocab` and names its sender and receiver in its `//!` header;
-`asks_are_a_dag` fails on a cycle. An ask is never dropped, in debug or release.
+- **The glue is still `impl App`-shaped.** The files of `crates/alpheus-daemon/src/features/` hold
+  about 22 000 production lines, most of them methods on `App`: 326 methods and 36 fields that
+  are not feature objects (`APP_METHODS`, `APP_FIELDS` in `crates/alpheus-daemon/tests/ratchets.rs`).
+  The counts only go down; no plan rewrites the glue as a whole.
+- **Four features stayed whole in the daemon**, pure half and glue together (see "What the root
+  still holds"): the wallpaper, the hooks, the tray's bridge and the notification panel.
+- **Captures and notes are to become on-demand programs**, started per use as the cards are, so
+  that the resident daemon stops carrying their glue. Not designed yet; this is why the
+  screencopy protocol file stayed in the captures' glue and did not move to `wayland/`.
+- **Two re-exports are kept** in the daemon, the objects `App` holds
+  (`features::config_errors::ConfigErrorsApp`, `features::failed::Notice`); `REEXPORTS` in
+  `crates/alpheus-daemon/tests/ratchets/reexports.rs` says why.
+- **Three judge tests the design named were not written**: a check of a leaf's front door
+  (`leaf_front_door_shape` in the spec), one that the asks form no cycle (`asks_are_a_dag`), and
+  one that a new crate gets no exception row in the readability ratchets
+  (`new_crates_have_no_exceptions`). Review holds the three today.
+- **The watch's parsers** (`crates/alpheus-daemon/src/watch/`) did not go down to
+  `alpheus-sources`: the theme's hot reload is still one module of the root.
 
-### The waves, and what a wave may contain
-
-A pure move is the orchestrator running `scripts/split/move.sh` (to be written before wave A): a
-`git mv` and a rewrite map of paths, checked by `cargo check`. Its commit is `refactor(<crate>):
-move X (scripted)` and changes no code. A move that does not compile after its map is a knot: an
-agent cuts it (a call becomes an `Out` variant, a type goes to vocab, glue is split by hand) in
-commits that change code and move nothing. Before each wave the integration branch is tagged
-`split/pre-<wave>`, its rollback point. What each wave must show before its tag is §d.1 of the
-spec.
+How the split was made, wave by wave, is history:
+[`superpowers/specs/2026-12-23-split-in-place.md`](superpowers/specs/2026-12-23-split-in-place.md).
 
 ## Entry points
 
@@ -391,152 +269,62 @@ its return code (see [`cli.md`](cli.md)).
 
 ## The daemon's codemap
 
-`crates/alpheus-daemon/src`, by what a file is for. Most folders are *features*: `mod.rs` is the
-model, `app.rs` the glue, and the feature's page in [`features/`](features/README.md) says what it
+`crates/alpheus-daemon/src`, by what a file is for. Most folders are the glue of a *feature*; its
+pure half is in its crate ([How a feature is laid out](#how-a-feature-is-laid-out)), and the feature's page in [`features/`](features/README.md) says what it
 does for the user.
 
-### Two parts: as it is today, and the target
+### What the root still holds, and why
 
-The daemon is being rebuilt around one rule (the spec is
-[`superpowers/specs/2026-12-21-features-as-leaves.md`](superpowers/specs/2026-12-21-features-as-leaves.md),
-the plan [`superpowers/plans/2026-12-22-features-as-leaves.md`](superpowers/plans/2026-12-22-features-as-leaves.md)).
-The code is not there yet. This section keeps the two apart:
+`crates/alpheus-daemon/src` after the split, counted on 2026-12-23 (`find <folder> -name '*.rs' |
+xargs wc -l`; the second figure leaves the test files out):
 
-- **As it is today** says what the code does now, including where it breaks the target.
-- **The target and its rules** says what every new line must follow, and which test enforces each rule.
-
-Where the two differ, new code follows the target and the difference is listed in "As it is today".
-Batches are named as in the plan: pilot (P), B1, N, L1 to L4.
-
-That plan stopped on 2026-12-23 and is followed by the split into crates
-([Target: the daemon split into crates](#target-the-daemon-split-into-crates)). Its rule stays:
-a leaf never names `App` and never touches another's state. What changes is where a leaf lives: in
-its own crate, where the compiler holds the rule, instead of `features/` under text ratchets. Below,
-"the target" is the shape a feature has inside the daemon before its wave moves it out; where the
-crate target says otherwise, it wins.
-
-### As it is today
-
-#### The layout
-
-```
-src/
-  features/   one folder per feature: battery, bluetooth, wifi, timer, launcher...
-  shell/      the popup host's code, the guard, an overlay's close reason, the socket, the runner
-  wayland/    the Wayland handlers and surfaces of App
-  startup/    assembling the daemon, the loop, the routing of bar messages
-  sources/    the machinery the threads and D-Bus share
-```
-
-The bar's drawing (`painter/`, `background.rs`, `layout/`, and `grid.rs`, which names the zones' targets over the cell grid of `alpheus-surface`) is still at the root: there
-is no `draw/` folder. `lib.rs` and `main.rs` stay at the root. Files move as real work touches
-them, never in a sweep.
-
-#### Five places where the code does not match the old text of this file
-
-| What the old text said | What the code does | Fixed by |
+| Folder | Lines | What it is, and why it is in the root |
 |---|---|---|
-| The layout has a `draw/` folder | It does not exist; bar drawing is at the root. `layout` is a folder, not `layout.rs` | Create it or drop it from the layout, decided in batch L4 |
-| One field per feature | 36 `App` fields are not feature objects (`APP_FIELDS`). The launcher is three loose fields | `App` keeps Wayland handles, `host`, `notify`, `bus` and one object per feature; the launcher is one object (batch L3) |
-| A feature does not reach into its host | Features call `popup_*`, `launcher_guarded` and `notify_act` freely: two-way pairs through `App` methods, 15 of them listed in `PAIRS` | The leading rule and its ratchet (below); `PAIRS` goes with the pairs |
-| One owner for the session bus | Was two (the tray's `Tray` and `link.rs`, each with its own fan-out). **Fixed in batch N1:** `SessionConn` (`session_bus/conn.rs`) owns the one connection, the tray is a client of it, and `bus_output` (`startup/bus/`) is the one fan-out | Done |
-| `shell/` is never a feature's state | `shell/popup` holds the popup's state: `PopupBody` has the state of the menu, the tooltip, the notification panel and the quick panel, plus the keyboard; the calendar, resources, power, timer and media panels are leaves (batch L1a: their state is `CalendarApp`, `ResourcesApp`, `PowerApp`, `TimerApp` and `MediaApp`'s, `PopupBody` names them by a unit variant; each has its own field on `App`, called through the popup routing in `shell/popup/mod.rs` and `kinds.rs`, as the owner decided on 2026-12-23). The `POPUPS` table is gone: `module_toggle` and `module_closed` in `kinds.rs` are `match`es on the kind | `shell/host/` holds the host's state by design; the notification and quick panels' state goes back to their features (L1b, L3) |
+| `features/` | 32 888 (22 236) | the glue of every feature, one folder each: the files that name `App`, Wayland, the loop or the socket |
+| `shell/` | 4 985 (3 576) | the popup host (`shell/host/`), the guard, an overlay's close reason, the socket: they own surfaces and the loop |
+| `startup/` | 3 310 (2 266) | assembling the daemon, the loop, the routing of bar and bus messages, one mapper per leaf (`startup/route/`), the stop |
+| `wayland/` | 2 689 (2 317) | `App`, the Wayland handlers, the surfaces, the seat and the pointer |
+| `watch/` | 1 225 (627) | the theme's hot reload: one inotify descriptor on the loop; it repaints `App`'s surfaces |
+| `sources/` | 501 (84) | starting the compositor's session thread and describing the session; the readers themselves are in the L3 crates |
+| `appearance/` | 371 (183) | the portal's light or dark preference, followed on the session connection |
+| `bar_pointer.rs` | 45 | the glue between the seat's pointer event and the band's geometry (`alpheus_bar::pointer`) |
+| `lock.rs` | 107 | one daemon at a time: the `flock` |
+| `lib.rs`, `main.rs` | 34 | the modules' list and the entry point |
 
-#### What else is true today
+The root gets no new file (`the_daemon_s_root_gets_no_new_file`).
 
-- `on_bar_message` feeds ten readers in `FEED_ORDER` (batch N3). Of them battery, auto, privacy, hooks and
-  the OSD answer from their own object (`on_reading`, `on_message`, `heard`, `privacy_at`) and the root maps the
-  answer in an arm; `quick_take`, the portal's mapper and `failed_after_bar` stay `App` methods, since they
-  need the panel, the bus and the notice together.
-- Batch L1b: do-not-disturb, the displays, the failed-units notice, the configuration errors and Shield mode are
-  leaves: `DndApp` (`set`, `apply`, `verb`, `sharing_follow`, `load`, `check_clock`), `OutputsApp` (`done`,
-  `event`, `tick`, `verb_guarded`), `Notice::deliver`, `ConfigErrorsApp` and `ShieldApp` (`start`, `readable`,
-  `switch`, `allow`, `list`, `mail`, `tick`, `verb`, `picked`, `ask`, ...) answer their own small `Out`, which the
-  root maps in `startup/route/outs.rs` and `startup/route/shield.rs` (arms of at most five lines). Batch L1c:
-  the dispatch sites (the socket's `Route`, the `Mail` match, the timers, the popups) call the leaf's field and
-  hand its answer to the feature's one `map_<feature>` (`map_dnd`, `map_displays`, `map_config_errors`,
-  `map_shield`); the pass-through entry methods are gone (`ratchets.rs`, `the_route_holds_one_mapper_per_leaf`).
-  A timer's callback is a non-capturing closure given to the leaf's `sync` (`fn(&mut D, Instant)`). Shield takes
-  what it reads as explicit arguments (flag watched, panel open, the instant), no `Ctx`, and answers one `Out`,
-  a small fixed struct whose `steps()` come in a fixed order, with no `Vec` per event; the root runs each step
-  under its own guard, and a worker that cannot start is told to the loop as a failed report, never run inside
-  the step. The failed-units feature keeps nine bus-orchestration methods in the route (a figure that only goes
-  down). Not a leaf yet: the clipboard (see the plan's L1b note).
-- The Wayland handlers route by `surface_id` (`wayland/surface_id.rs`, I7): one lookup over each
-  owner's `owns*`, then one exhaustive `match SurfaceId` in `layer.rs`, `pointer.rs` and the keyboard's
-  `leave`. `seat.rs` and `outputs.rs` still ask the owners directly.
-- The notification server has no handle of its own. `notifications()` resolves it through the
-  tray's connection (`SessionConn`), and `notify_act` has 11 call sites in 7 files, each needing all of `App`.
-- The keyboard request is derived by the host (`Step::Keyboard`, `keyboard_acquire` has two call
-  sites: `seat.rs` and the host's applier). A feature still paints a popup (`popup_paint`: 8 call
-  sites in `timer`, `resources`, `power`, `tray`, `notify`, `media`, the route and the applier) and
-  the host closes the other overlays when an ask needs it; the target hands these back as an `Out`.
-- `App` has 327 methods and its free functions are listed too (`APP_METHODS`, `APP_FREE_FNS`); the
-  figures are in `ratchets/`. By file the rows add to 333 (243 under `features/`, 90 in the root: the
-  mappers of `startup/route/`, the dispatch, the Wayland glue); the target is about 60 in all. The
-  projection from here is 150 to 200: what is left in `features/` are the methods that need
-  more than two other objects, and they leave only when their leaf takes its reads as arguments.
-  The mappers route and do not decide (`the_mappers_route_and_do_not_decide`: no `if` or `match` on a
-  feature's state in a `map_` body; `map_displays` 1, `map_dnd` 1, `map_shield` 2 are left).
-  The OSD is a leaf (`osd/app/mod.rs`, `OsdApp` and its `Out`; its Wayland glue is the child module
-  `surface.rs`, so the fields are private); the wallpaper's backdrop events and the pad's key are the
-  leaves' (`wallpaper::Out`, `NotesApp::key`); the area selector and the colour picker are leaves too
-  (`SelectSurface` and `PickSurface` answer `SelectOut` and `PickOut`; `map_select` and `map_pick`
-  route; the surfaces' creation stays glue); what stays glue and why is in the plan's L2a and L2b notes.
-  The bell's view and the active player still reach the OSD through `osd_hear`, a counted transition.
-- Features still name `App` in their `app.rs`, and the methods that must stay on `App` live there
-  (`battery_deliver` is one). That is the old rule at work; the target removes it, feature by feature.
+Four features kept their pure code in `features/`, beside their glue:
 
-#### Who may call whom
+| Folder | Lines | Why it was not cut |
+|---|---|---|
+| `features/wallpaper/` | 2 628 (1 344) | its picker, decode and job are tied to the surface and the decode thread they feed; no other feature names them |
+| `features/tray/` | 1 946 (1 383) | what is left is the bridge between the session bus and the bar; the tray's model is `alpheus-session-bus`'s and `alpheus-sources`'s. Too small for a crate (the orchestrator's decision at wave D) |
+| `features/hooks/` | 1 571 (886) | too small for a crate (the same decision) |
+| `features/notify/panel/` | 901 | the notification panel draws the media card of `alpheus-status`: inside `alpheus-notify` it would name another leaf |
 
-Visibility holds today and in the target.
+In a feature's folder `mod.rs` declares the files and re-exports what the root needs, and `app.rs`
+or `app/` is the glue. A feature's submodules are private: the compiler keeps one feature out of
+another's insides. An item only the feature's own files use is `pub(super)`.
 
-- A feature's submodules are private; `mod.rs` re-exports what others need. The compiler then
-  keeps one feature out of another's insides. Where an integration test needs an item, it is
-  re-exported `pub`; the submodule stays private. A re-export used only by tests is
-  `#[cfg(test)]`, and one used inside the crate is `pub(crate)`. Inside a private submodule an item
-  may say `pub`: the re-export in `mod.rs` sets how far it reaches. An item only the feature's own
-  files use is `pub(super)`.
-- `sources/` keeps the threads, the bus connections and their supervision. What is read and what
-  it means belong to the feature.
-- What the threads and taps of several features share stays in `sources/`: the charge tap
-  (`ChargeTap`, `sources/dbus/tap.rs`) is made by the battery and held in `BatteryApp`, but its
-  machinery is the taps' common one. The same holds of `signal.rs` and `fake.rs`.
-- A bar message stays in `state.rs` (`Msg::Battery`, `Bar.battery`): the bar's state is what the
-  sources said, and a feature's object does not hold it.
+### The rules of the root
 
-### The target and its rules
+These rules were written before the split, for features inside the daemon. They hold for the root
+and for the glue. Where a paragraph below says "target" or names a batch (P, B1, N, L1 to L4), the
+rule holds and the batch is history; a leaf's own half is now held by its crate's manifest
+([How a feature is laid out](#how-a-feature-is-laid-out)).
 
-> **A feature never names `App`, and never touches another feature's state.**
+> **A feature never names `App` outside its glue, and never touches another feature's state.**
 
-A feature is a leaf object. It owns its state, takes what it reads as explicit arguments and
-returns what it wants done. It does not call a sibling, post a bubble, open a popup, bind a
-keyboard or arm a timer by itself. The root (`wayland/`, `startup/`, `shell/`) is wiring: it calls
-the leaf, maps the answer in one `match`, and runs one refresh pass. `APP_METHODS` is a symptom,
-not a goal: it is reported and only goes down.
-
-#### The target layout
-
-The root that remains when the waves are done (the crates it leaves are in
-[the crate target](#the-crates)):
-
-```
-src/
-  shell/      the host (shell/host/), the guard, the socket, the runner
-  wayland/    App, the Wayland handlers and every protocol file, surface_id: wiring
-  startup/    assembling the daemon, the loop, the refresh pass, one mapper per leaf crate
-  features/   until its wave, a feature's leaf; afterwards only its glue (`app.rs`, `surface.rs`)
-```
-
-The bar's drawing goes to `alpheus-bar` (wave B), so there is no `draw/` folder; `sources/`,
-`compositor/` and `session_bus/` go to the L3 crates.
+A feature's pure half owns its state, takes what it reads as explicit arguments and returns what
+it wants done. It does not call a sibling, post a bubble, open a popup, bind a keyboard or arm a
+timer by itself. The root (`wayland/`, `startup/`, `shell/`) is wiring: it calls the leaf, maps the
+answer in one `match`, and runs one refresh pass.
 
 #### `App` only hands out
 
 `App` holds Wayland handles, `host`, `bus` (the notification service is in it today) and one object per feature, typed with its
-full path: `crate::features::` while the feature is in the daemon, its crate's path once its wave
-has moved it. Nothing else is added: no method, no free function over `App`.
-Today it holds far more (see "As it is today"); the ratchets keep it from growing.
+full path. Nothing else is added: no method, no free function over `App`.
+Today it holds far more ([Target: what is not done](#target-what-is-not-done)); the ratchets keep it from growing.
 
 #### The leaf and its `Out`
 
@@ -547,15 +335,15 @@ Today it holds far more (see "As it is today"); the ratchets keep it from growin
 - The root maps each `Out` in one `match` in the router (`startup/route/`), at most five lines per arm.
 - Three shared types may appear in an `Out`, because they truly target the host: `PopupAsk`
   (open, close, repaint), `Incoming` (a notice) and `HookEvent`. A fourth needs a line in
-  [`decisions.md`](decisions.md). In the crate target these types live in `alpheus-vocab`.
+  [`decisions.md`](decisions.md). These types live in `alpheus-vocab`.
   No global `Effect` enum, no `Box<dyn FnOnce(&mut App)>`, no
   publish/subscribe between features, no free function over `App`.
 - A feature that needs another's answer gets it as an argument from the root; a feature that
   wants another to act returns a variant of its `Out`, and the root calls the other.
 - The one place a feature may name `App` is its Wayland glue: a `Dispatch` impl or a function that
   takes `QueueHandle<App>`, in a file listed by the ratchet (the orphan rule keeps those impls
-  with `App`). The list only shrinks. In the crate target a leaf crate cannot name `App` at all:
-  its glue stays in the root (`features/<name>/` or `wayland/`), and the list goes in wave F.
+  with `App`). The list only shrinks. A leaf crate cannot name `App` at all:
+  its glue is in the root (`features/<name>/` or `wayland/`).
 - Tests: one `check(events, expected_out)` helper per feature builds the leaf and compares its
   `Out` by equality; only the routers need `App`.
 
@@ -753,11 +541,11 @@ changes with them.
 
 #### The ratchets
 
-Today's ratchets hold the shape of the one daemon crate: their figures only go down, and a rise
-fails. `ratchets.rs` and `ratchets/` hold them. In the crate target most of them become compile
-errors: a rule the compiler can say replaces its ratchet, a ratchet that stays is a wall (target 0)
-or reported only, and no ratchet is a goal. A ratchet changes only in a judge commit. The table is
-the target (§e of the split spec); the third column says how long today's ratchet lives.
+The ratchets hold the shape of the daemon crate: their figures only go down, and a rise fails.
+`ratchets.rs` and `ratchets/` hold them. Between crates a manifest says what a ratchet counted;
+inside the daemon the ratchets still count the glue. A ratchet changes only in a judge commit. The
+table was written as the split's plan (§e of its spec) and is kept as written: the second column
+is what the split did, the third the wave that did it.
 
 | Ratchet today | After the split | Until |
 |---|---|---|
@@ -768,14 +556,15 @@ the target (§e of the split spec); the third column says how long today's ratch
 | `ratchets/features_name_startup.rs` (`NAMED_BY_FILE`): `crate::startup` named by a feature | replaced by the manifest: a leaf cannot name the root | the feature's wave |
 | `ratchets/app_methods.rs` (`APP_METHODS_BY_FILE`), `ratchets/app_free_fns.rs` (`APP_FREE_FNS_BY_FILE`), `APP_FIELDS` | stay **reported only**, never a goal; a new method or field still fails; they fall as the glue is rewritten | wave F, removed with the old root's shape |
 | `ratchets/map_routing.rs` (`DECISIONS_BY_MAPPER`, `the_mappers_route_and_do_not_decide`), `app_gets_no_new_trait` (`APP_TRAITS`) | stay: root-side text tests; the root cannot read a leaf's private state, which closes the largest hole. Known hole: a decision on a local bound from state, or a condition on a second line | kept |
-| the readability set: long functions, nesting, inline tests, type files, folder width, visibility, names, test layout, file order, `size_ceiling.rs` | stay, moved into `alpheus-arch` and run over every crate of the daemon's family; a new crate gets no exception row (`new_crates_have_no_exceptions`) | moved before the first new crate needs it |
+| the readability set: long functions, nesting, inline tests, type files, folder width, visibility, names, test layout, file order, `size_ceiling.rs` | stay, moved into `alpheus-arch` and run over every crate of the daemon's family; a new crate gets no exception row (by review: the test was not written) | moved before the first new crate needs it |
 | the 29 `guardrails*.rs` files and the log-word tests | stay, as judge files; their file walker is derived from the workspace members, never from a path, so a moved file is read the day it appears, and a canary per rule makes an empty tree fail | kept |
 | the memory, `cpu`, headless and private-bus suites | unchanged: they run the one binary | kept |
 
-The new rules, each with a canary, all in `alpheus-arch`: the edge test (written), the vocab
-snapshot and `vocab_is_data` (a placeholder waits for the crate), `asks_are_a_dag`,
-`leaf_front_door_shape`, `new_crates_have_no_exceptions`, and the tripwires over the test set
-(`tests_are_kept`, `test_counts_hold` and `cargo_tomls_are_judged`, written).
+The judge's own rules, each with a canary, all in `alpheus-arch`: the edge test, the vocab
+snapshot and `vocab_is_data`, the family rule, the guards over the moved crates, the living
+documents, and the tripwires over the test set (`tests_are_kept`, `test_counts_hold` and
+`cargo_tomls_are_judged`). Three the design named were not written
+([Target: what is not done](#target-what-is-not-done)).
 
 #### Inside a feature
 
@@ -803,9 +592,9 @@ the file while they are short (80 lines at most, `alert.rs`, `bus.rs`). Past tha
   (`charge/session_tests.rs`), and a big suite is a `tests/` folder inside it. A child module sees
   its parent's private items, so a test reaches what the module keeps private and nothing is made
   `pub` for it.
-- a **file module** becomes a folder (`chip/mod.rs`, `chip/tests.rs`), or its tests are
-  `chip_tests.rs` beside it, declared from the parent's `mod.rs`.
-- **never** a file `chip.rs` with a folder `chip/` holding its tests: a folder named like a file
+- a **file module** becomes a folder (`<name>/mod.rs`, `<name>/tests.rs`), or its tests are
+  `<name>_tests.rs` beside it, declared from the parent's `mod.rs`.
+- **never** a file `<name>.rs` with a folder `<name>/` holding its tests: a folder named like a file
   suggests code, not tests. `clippy::self_named_module_files` (`deny`, STYLE rule 8) makes the
   shape impossible and `ratchets/test_layout.rs` keeps its list at 0. No `#[path]` on a module
   (`module_paths.rs`), and a `#[test]` only in the places above (`test_places.rs`).
@@ -816,10 +605,10 @@ The feature's own `tests.rs` holds only what crosses its files.
 
 | The work | What is tidied |
 |---|---|
-| A new feature | Born as a leaf crate at L5 (`crates/alpheus-<name>`, see [`CONTRIBUTING.md`](../CONTRIBUTING.md)); its glue and mapper in the root |
-| Real work on a feature (it has a spec and a plan) | Its first batch moves the feature to `features/`, then the work starts |
+| A new feature | Born as a leaf crate at L5, or a module of a family crate (see [`CONTRIBUTING.md`](../CONTRIBUTING.md)); its glue and mapper in the root |
+| Real work on a feature that is still whole in the daemon | Its first batch cuts its pure half out, then the work starts |
 | A small fix | Only the functions it changes; nothing moves |
-| A wave of the split | Its scripted moves, then the knots its agents cut, never in one commit |
+| A move between crates | The scripted move, then the knots cut by hand, never in one commit |
 
 Moving and changing are never in the same commit. A move changes no behaviour. The guardrails a moved file keeps are in
 [`CONTRIBUTING.md`](../CONTRIBUTING.md) ("A move keeps the guardrails"), its header in [`STYLE.md`](STYLE.md). The ratchets in
@@ -831,51 +620,38 @@ what makes code costly to read: functions over 60 lines or nested over 4 blocks,
 files, a bare `pub` field or feature item, a name like `helper`. See [`STYLE.md`](STYLE.md), "What is
 checked". Their figures only go down.
 
-#### Where the restructuring stopped (2026-12-23)
+#### Where each feature is
 
-Done: the host (`shell/host/`) with its step bound, guards and tests; the leaves listed under "Where
-each feature stands"; the one session-bus fan-out; the ratchets above, including the trait and the
-mapper ones. Waiting in the plan (`docs/superpowers/plans/2026-12-22-features-as-leaves.md`): the
-captures' flow behind a `Children` handle (designed in the notes, not built), the clipboard,
-L3 (the launcher as one object, the notification and quick panels' state back to their features) and L4 (the `draw/` folder or its removal). A new
-feature must be a leaf from its first commit: its object, its `Out`, one mapper in `startup/route/`;
-in the crate target, in its own crate.
-
-#### Where each feature stands
-
-Each move updates its row. "Moved" means the feature lives in `features/`; it does not mean it is a leaf yet. Leaves today (an `Out` answered through a mapper of `startup/route/`, or its own object): battery, auto, privacy, hooks, dnd, displays, config errors, Shield, the OSD, the wallpaper, the calendar, resources, power, timer and media popups, and the area selector and colour picker; the launcher, quick settings, notifications, the notepad's key and the failed-units notice are partly converted; the clipboard, tray, tools, settings and Wi-Fi are not. A new feature must be a leaf.
-
-| Feature | Where it is | Moved |
+| Feature | Pure half | Glue in `crates/alpheus-daemon/src/` |
 |---|---|---|
-| Battery (the model, a feature of the bar and the panel) | `features/battery/` (`mod.rs` the model, `config.rs`, `bus.rs` the UPower reader, `charge/mod.rs` and `charge/act/mod.rs` the charge limit, `alert.rs` the low-battery alerts, `app/mod.rs` the object that holds the alerts and the charge tap and feeds them, `chip/mod.rs` the bar's chip and tooltip, `panel/mod.rs` the quick settings row) | yes |
-| [Automatic behaviours](features/auto.md) | `features/auto/` (`config.rs` the `[auto]` table; `power.rs`, `shield.rs`, `headset/mod.rs`, `night.rs` the pure machines; `gamma/mod.rs` the one file that speaks `zwlr_gamma_control_v1`; `app.rs` the glue, `AutoApp`) | yes |
-| [Bar](features/bar.md) | `segments/mod.rs`, `modules/mod.rs`, `layout.rs`, `grid.rs`, `painter/mod.rs`, `background.rs`, `state.rs` | no |
-| [Calendar](features/calendar.md) | `features/calendar/` | yes |
-| [Captures](features/captures.md) | `features/captures/` (`mod.rs` the pure flow, `screencopy.rs` the one file that speaks the protocol, `select/mod.rs` and `pick/mod.rs` the models, `select_app/mod.rs` and `pick_app/mod.rs` their surfaces, `encode.rs`, `deliver/mod.rs`, `paths.rs`, `tools.rs`, `record/mod.rs`, `app.rs` the glue) | yes |
-| [Clipboard](features/clipboard.md) | `features/clipboard/` (`control.rs` the one file that names the protocol, `device/mod.rs` the device's owner, `app.rs` the glue) and `alpheus-launcher-kit`'s `clipboard/` (`offer/` and `history/`, the pure parts) | yes |
-| [Control center](features/control-center.md) (its terminal window) | `alpheus-settings`' `center/` (the pure press) and `features/center/` (`run.rs` the terminal's start and end, `app.rs` the glue) | yes |
-| [Displays](features/displays.md) | `features/displays/` (`wlr/mod.rs` the one file that speaks the protocol, `model.rs` and `control.rs` the pure parts, `app.rs` the glue) | yes |
-| [Failed units](features/failed.md) | `features/failed/`, `sources/dbus/units.rs` | yes |
-| Configuration errors (said on screen once) | `features/config_errors/` (`mod.rs` the once-only rules, `out.rs` its answer; the root posts the bubble) | yes |
-| [Hooks](features/hooks.md) | `features/hooks/` | yes |
-| [Keyboard](features/keyboard.md) | `segments/mod.rs`, `compositor/`, `sources/mango.rs`, `sources/sway/mod.rs` | no |
-| [Launcher](features/launcher.md) | `features/launcher/` (the glue: `host/`, `surface/`, `show/`), `alpheus-launcher` (the pure half: `matching/`, `model/`, `run/`, `view/`, `files/` the recent files and Quick Look, `actions/` the action list, `queries/` the query history) and `alpheus-launcher-kit` (the sources it lists, `symbols/` the `:` tables) | yes |
-| [Media](features/media.md) | `features/media/`, `session_bus/mpris/mod.rs` | yes |
-| [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store/mod.rs`, `marks.rs`, `tabs.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs`, `switch/mod.rs` the glue) | yes |
-| [Notifications](features/notifications.md) | `features/notify/`, `features/dnd/` (the do-not-disturb model), `session_bus/`, `features/quick/dnd.rs` | yes |
-| [On-screen display](features/osd.md) | `features/osd/` | yes |
-| [Portal](features/network.md) (the captive portal's bubble) | `features/portal/` (`mod.rs` the pure machine, `config.rs` `[network]`, `app.rs` the wiring) | yes |
-| [Power menu and profiles](features/power.md) | `features/power/`, `sources/dbus/power.rs` | yes |
-| [Privacy](features/privacy.md) | `features/privacy/`, `pipewire/graph.rs` | yes |
-| [Quick settings](features/quick-settings.md) | `features/quick/` | yes |
-| [Resources](features/resources.md) | `features/resources/`, `sources/resources/mod.rs`, `config/resources.rs` | yes |
-| [Shield](features/shield.md) | `features/shield/`, `features/quick/shield/mod.rs` | yes |
-| [Themes](features/themes.md) | `appearance/mod.rs`, `painter/`, `background.rs`, `placement.rs` | no |
-| [Timer](features/timer.md) | `features/timer/` | yes |
-| [Tools menu](features/tools-menu.md) | `features/tools/` (the glue) and `alpheus-launcher`'s `tools/` (the pure half) | yes |
-| [Tray](features/tray.md) | `features/tray/` (`app/mod.rs`, `bridge/mod.rs`, `menu_app/mod.rs`), `session_bus/` | yes |
-| [Wallpaper](features/wallpaper.md) | `features/wallpaper/` (`mod.rs` the pure picker, `decode/mod.rs` and `job/mod.rs` the pure parts, `surface.rs` a backdrop, `app/mod.rs` the leaf); `state_file.rs` stays at the root, shared by several features | yes |
-| [Wi-Fi](features/quick-settings.md) (the quick panel's list) | `features/wifi/` (`mod.rs` the list, `attempt.rs` the connection attempt, `follow.rs` the attempt that outlives the panel, `rows.rs` the rows and the `share` tag), `alpheus-wifi-qr` for the QR card, `sources/dbus/wifi/mod.rs` | yes |
+| [Automatic behaviours](features/auto.md) | `crates/alpheus-shield/src/auto/` | `features/auto/` (with `gamma/`, `the one file that speaks `zwlr_gamma_control_v1`)` |
+| [Bar](features/bar.md), [keyboard](features/keyboard.md), [themes](features/themes.md) | `crates/alpheus-bar/src/` | `wayland/`, `bar_pointer.rs`, `appearance/` |
+| Battery (the alert, the chip, the panel, the charge limit) | `crates/alpheus-status/src/battery/`, `crates/alpheus-bar/src/segments/battery/`, `crates/alpheus-quick/src/model/battery/`, `crates/alpheus-sources-dbus/src/dbus/charge/` | `features/battery/` |
+| [Calendar](features/calendar.md) | `crates/alpheus-popups/src/calendar/` | `features/calendar/` |
+| [Captures](features/captures.md) | `crates/alpheus-captures/src/model/` | `features/captures/` |
+| [Clipboard](features/clipboard.md) | `crates/alpheus-launcher-kit/src/clipboard/` | `features/clipboard/` |
+| Configuration errors | `crates/alpheus-notify/src/config_errors/` | `features/config_errors/` |
+| [Control center](features/control-center.md) (its terminal window) | `crates/alpheus-settings/src/center/` | `features/center/` |
+| [Displays](features/displays.md) | `crates/alpheus-displays/src/` | `features/displays/` |
+| Do not disturb | `crates/alpheus-notify/src/dnd.rs` | `features/dnd/` |
+| [Failed units](features/failed.md) | `crates/alpheus-notify/src/failed/`, `crates/alpheus-sources-dbus/src/dbus/units.rs`, `crates/alpheus-session-bus/src/session_bus/user_units/` | `features/failed/` |
+| [Hooks](features/hooks.md) | none: whole in the daemon | `features/hooks/` |
+| [Launcher](features/launcher.md) | `crates/alpheus-launcher/src/`, `crates/alpheus-launcher-kit/src/` | `features/launcher/`, `features/processes/` |
+| [Media](features/media.md) | `crates/alpheus-status/src/media/`, `crates/alpheus-session-bus/src/session_bus/mpris/` | `features/media/` |
+| [Notes](features/notes.md) | `crates/alpheus-notes/src/pad/` | `features/notes/` |
+| [Notifications](features/notifications.md) | `crates/alpheus-notify/src/notify/`, `crates/alpheus-session-bus/src/session_bus/notifications/` | `features/notify/` |
+| [On-screen display](features/osd.md) | `crates/alpheus-status/src/osd/` | `features/osd/` |
+| [Portal](features/network.md) | `crates/alpheus-notify/src/portal/` | `features/portal/` |
+| [Power menu](features/power.md) | `crates/alpheus-popups/src/power/`, `crates/alpheus-sources-dbus/src/dbus/power.rs` | `features/power/` |
+| [Privacy](features/privacy.md) | `crates/alpheus-status/src/privacy/`, `crates/alpheus-sources/src/pipewire/` | `features/privacy/` |
+| [Quick settings](features/quick-settings.md), Wi-Fi, Bluetooth, VPN | `crates/alpheus-quick/src/model/` | `features/quick/` |
+| [Resources](features/resources.md) | `crates/alpheus-popups/src/resources/`, `crates/alpheus-sources/src/resources/` | `features/resources/` |
+| [Settings](features/settings.md) | `crates/alpheus-settings/src/settings/` | `features/settings/` |
+| [Shield](features/shield.md) | `crates/alpheus-shield/src/shield/` | `features/shield/` |
+| [Timer](features/timer.md) | `crates/alpheus-timer/src/model/` | `features/timer/` |
+| [Tools menu](features/tools-menu.md) | `crates/alpheus-launcher/src/tools/` | `features/tools/` |
+| [Tray](features/tray.md) | `crates/alpheus-session-bus/src/session_bus/` (the watcher, `the host`, `the menu sessions)` | `features/tray/` |
+| [Wallpaper](features/wallpaper.md) | none: whole in the daemon | `features/wallpaper/` |
 
 ### The core
 
@@ -920,7 +696,7 @@ Each move updates its row. "Moved" means the feature lives in `features/`; it do
 - **Small shared files.** `clock.rs`, `inotify.rs` and `watch/mod.rs` (the one inotify wrapper and the
   theme's hot reload), `state_file.rs` (the hardened writer of small state files), `memory.rs`, `sys.rs` (the one `poll`
   wrapper), `lock.rs`, `log.rs`, `text.rs`, `icons.rs`, `backlight.rs`, `session.rs`.
-  **Architecture invariant:** inotify lives in `inotify.rs`, `watch/mod.rs` and `features/privacy/camera.rs`
+  **Architecture invariant:** inotify lives in `inotify.rs`, `watch/mod.rs` and `crates/alpheus-status/src/privacy/camera.rs`
   alone, and only watches (`the_theme_and_camera_watches_only_read`).
 
 ### Sources: what feeds the loop
@@ -938,7 +714,7 @@ Each move updates its row. "Moved" means the feature lives in `features/`; it do
   (`compositor_requests_are_read_only`, `mango_writes_only_its_request_lines`,
   `sway_writes_only_its_messages`) and its sockets are opened only under `sources/`
   (`compositor_sockets_opened_only_in_sources`); the D-Bus rules are in [Rules](#rules), 4, and
-  systemd is held to them too: `sources/dbus/` and `features/` name no acting systemd method and calls
+  systemd is held to them too: `crates/alpheus-sources-dbus/src/dbus/` and `features/` name no acting systemd method and calls
   `subscribe_units(` only from `units.rs` and the files that define or fake it
   (`no_acting_systemd1_method_in_the_daemon`); the only command the daemon keeps running is the
   sound source's `pw-dump` (`the_only_stream_is_pw_dump_monitor`).
@@ -963,7 +739,7 @@ Each move updates its row. "Moved" means the feature lives in `features/`; it do
 Each has a page in [`features/`](features/README.md) unless noted.
 
 - **`features/quick/`** ([quick settings](features/quick-settings.md)). The panel under the bar's right end:
-  rows and a [detail](GLOSSARY.md#detail) for each list (Wi-Fi is in `features/wifi/`; `bt.rs`, `vpn.rs`, `dnd.rs`,
+  rows and a [detail](GLOSSARY.md#detail) for each list (Wi-Fi is in `crates/alpheus-quick/src/model/wifi/`; `bt.rs`, `vpn.rs`, `dnd.rs`,
   `shield.rs`). `mod.rs` holds `Quick`, with `rows.rs`, `keys.rs` and `follow.rs` beside it; `app.rs` the wiring; `state.rs` the state reader;
   `bt_app.rs` Bluetooth's glue. The D-Bus thread reads only while the panel is open, through a
   `PanelScope` and a `Tap`. It never runs a command that is not configured or on the allowlist,
@@ -976,14 +752,14 @@ Each has a page in [`features/`](features/README.md) unless noted.
   decides the socket's requests; `surface.rs` is the Wayland side; `shell/socket/` (and its `glue/`)
   the socket; `scan/mod.rs` the catalog built on a short-lived thread at each open; `features/tools/` (the
   [Tools menu](features/tools-menu.md), a feature of its own) is a mode of the box, `join.rs` there is the one file
-  that names the clipboard, Shield and diagnostics for it, and `launcher/tools/diag/mod.rs` (the menu's pure half is `launcher/tools/`) builds the
+  that names the clipboard, Shield and diagnostics for it, and `crates/alpheus-launcher/src/tools/diag/mod.rs` (the menu's pure half is `crates/alpheus-launcher/src/tools/`) builds the
   diagnostics tools' argv (the scans, the USB events). The kill list (`alpheus-launch --kill`) is
-  another mode: `launcher/processes/mod.rs` is pure (the `/proc` snapshot, the rows, the exclusions, the one
+  another mode: `crates/alpheus-daemon/src/features/processes/mod.rs` is pure (the `/proc` snapshot, the rows, the exclusions, the one
   `send`, through a `Signaller` seam) and `features/processes/app/mod.rs` the wiring, with one `DeadlineTimer`
   armed only while the list is open and its second sample or a force-kill question is pending.
   The recent files are another: `files/xbel/mod.rs` (a hand scanner of GTK's `recently-used.xbel`) and
   `files/mounts/mod.rs` are pure, `files/recent/mod.rs` reads and `stat`s the entries on the scan thread
-  (delivered as `Mail::Files`, after the catalog), `files/show/mod.rs` starts Open folder's `gdbus` as a
+  (delivered as `Mail::Files`, after the catalog), `crates/alpheus-daemon/src/features/launcher/show/mod.rs` starts Open folder's `gdbus` as a
   watched child whose pidfd lives only until it ends, and `files/preview/mod.rs` (with `md5/mod.rs`) is
   Quick Look, loaded on one short-lived `alpheus-preview` thread. `actions.rs` is the list of a row's
   actions that its card and its keys both read; `queries/mod.rs` the opt-in query history.
@@ -1046,7 +822,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   **Architecture invariant:** `every_power_menu_activation_is_a_configured_session`,
   `the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry`.
 - **`features/failed/`** ([failed units](features/failed.md)). The count: the system manager's is a domain
-  of the D-Bus thread (`sources/dbus/units.rs`), the user manager's is read in `features/failed/app/mod.rs`.
+  of the D-Bus thread (`crates/alpheus-sources-dbus/src/dbus/units.rs`), the user manager's is read in `crates/alpheus-session-bus/src/session_bus/user_units/mod.rs`.
   **Architecture invariant:** the user manager is asked for one property (`NFailedUnits`, never
   `GetAll`) and told `Subscribe`, nothing else of systemd's
   (`the_user_manager_is_asked_for_one_property_and_subscribed_to`).
@@ -1060,7 +836,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   [quiet window](GLOSSARY.md#quiet-window) of the first 3 s fires nothing.
   **Architecture invariant:** `hook_logs_carry_fixed_words_only`,
   `the_hooks_are_fed_where_state_changes`.
-- **`outputs/`** ([displays](features/displays.md)). The screens' layout through
+- **`crates/alpheus-daemon/src/features/displays/`** ([displays](features/displays.md)). The screens' layout through
   `zwlr_output_manager_v1`: `wlr/mod.rs` speaks the protocol, `model.rs` and `control.rs` are the pure
   model and controller (the trial, profiles on hotplug), `app.rs` the glue. It is the one place
   alpheus changes the screens' layout.
@@ -1147,13 +923,13 @@ The daemon is one event loop plus a few threads that block without a timeout:
 | main (the loop) | calloop: Wayland, mail, deadline timers, the socket, inotify, a watched child's pidfd | `startup::main_loop` | always |
 | `guard` | waits for SIGTERM, SIGHUP and SIGINT; asks the loop to stop; forces the exit after 1 s (3 s while alpheus records) | `startup::start_guard` | always |
 | `compositor` | one compositor session, read-only | `sources::start` (`spawn_source`) | always |
-| `sound` | reads the `pw-dump -m -N -R` child's output | `sources/sound.rs` (`spawn_source`) | when the sound source is needed |
-| `D-Bus` | the system bus, one connection, blocked on it | `sources/dbus/mod.rs` | when a domain is needed |
+| `sound` | reads the `pw-dump -m -N -R` child's output | `crates/alpheus-sources/src/sound.rs` (`spawn_source`) | when the sound source is needed |
+| `D-Bus` | the system bus, one connection, blocked on it | `crates/alpheus-sources-dbus/src/dbus/mod.rs` | when a domain is needed |
 | a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `startup::build_app` | always |
-| the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `features/launcher/scan/mod.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
+| the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `crates/alpheus-launcher-kit/src/scan/mod.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
 | `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `alpheus-launcher`'s `files/preview/mod.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
 | `alpheus-tools` | one Tools entry's state or choices | `alpheus-launcher`'s `tools/read/mod.rs` | only while the Tools box is open |
-| `alpheus-shield` | one Shield command or device read | `features/shield/run/mod.rs` | until it has reported |
+| `alpheus-shield` | one Shield command or device read | `crates/alpheus-shield/src/shield/run/mod.rs` | until it has reported |
 | `alpheus-capture` | cuts, encodes and copies or saves one capture's frame (or copies a tool's result) | `features/captures/app.rs` | until it has reported (one capture at a time) |
 | `alpheus-wallpaper` | decodes the image once and mails one frame per distinct buffer size, waiting for the loop's go after each | `features/wallpaper/app/mod.rs` | until the set ends or goes stale (one at a time) |
 | pipe readers | drain a command's output so a full pipe cannot block it | `alpheus-common/src/exec/system.rs` (`drain`) | until the command ends |

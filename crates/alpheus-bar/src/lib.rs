@@ -9,6 +9,7 @@ pub mod list;
 pub mod modules;
 pub mod painter;
 pub mod placement;
+pub mod pointer;
 pub mod run;
 pub mod segments;
 pub mod session;

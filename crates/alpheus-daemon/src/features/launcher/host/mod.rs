@@ -335,7 +335,7 @@ impl App {
             return;
         }
         log("launcher closed (error)");
-        crate::memory::release_memory();
+        alpheus_paint::memory::release_memory();
     }
 
     /// From the socket: Toggle/Close answered Done; a second Dmenu while a script is open → Busy.
@@ -562,7 +562,7 @@ impl App {
             }
             let config = read_config(&paths::config_dir(), &app.settings.saved.launcher, &mut |m| log(m));
             let flags = DmenuFlags { index: true, ..DmenuFlags::default() };
-            let model = Launcher::for_dmenu(config, Some(crate::features::shield::PICKER_PROMPT.into()), lines, flags);
+            let model = Launcher::for_dmenu(config, Some(alpheus_shield::shield::PICKER_PROMPT.into()), lines, flags);
             app.launcher_open(&qh, model, Some(pending), Instant::now());
             if let Some(open) = app.launcher.as_mut() {
                 open.owner = ScriptOwner::Shield(ids);

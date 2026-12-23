@@ -30,13 +30,14 @@ use super::codec::{self, Reply, Signal};
 use super::host::Item;
 use super::menu_session::MenuSession;
 use super::mpris::{Mpris, ViewFn};
-use super::notifications::{self, Centre, NoCentre, Notifications};
+use super::notifications::{self, NoCentre, Notifications};
 pub use super::output::BusOutput;
 use super::router::{Role, Tray};
 use super::user_units::UserUnits;
-use super::{Gesture, ItemKey};
 use alpheus_common::theme::Mode;
 use alpheus_config::config::MediaConfig;
+use alpheus_sources::centre::Centre;
+use alpheus_sources::tray::{Gesture, ItemKey};
 
 use std::io;
 use std::os::fd::OwnedFd;

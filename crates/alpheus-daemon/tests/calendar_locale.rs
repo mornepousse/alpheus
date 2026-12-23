@@ -8,7 +8,7 @@
 //! skipped on its own, never faked.
 //! `nice -n 19 nix develop -c env CARGO_BUILD_JOBS=4 cargo test -p alpheus-daemon --test calendar_locale -- --ignored`
 
-use alpheus_daemon::features::calendar::{MONDAY, locale_first_day};
+use alpheus_popups::calendar::{MONDAY, locale_first_day};
 use std::ffi::OsStr;
 use std::process::Command;
 

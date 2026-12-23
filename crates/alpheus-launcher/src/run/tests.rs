@@ -1,8 +1,9 @@
 use super::*;
-use alpheus_bar::run::Spawner;
+use alpheus_bar::run::RunContext;
 use alpheus_base::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::launcher_ipc::DmenuFlags;
+use alpheus_common::scope::Spawner;
 use alpheus_compositor::compositor::Toplevel;
 use alpheus_config::launcher::{LauncherConfig, SourceConfig};
 use alpheus_launcher_kit::desktop::DesktopAction;
@@ -75,8 +76,8 @@ fn bin(name: &str) -> TempDir {
     stubs(name, &["firefox", "foot", "nautilus", "htop", "nvim", "sh"])
 }
 
-fn ctx<'a>(exec: &'a FakeExecutor, spawner: Spawner, history: Option<&'a Path>, path_dirs: &'a [PathBuf]) -> RunContext<'a> {
-    RunContext { exec, spawner, history_path: history, path_dirs }
+fn ctx<'a>(exec: &'a FakeExecutor, spawner: Spawner, history: Option<&'a Path>, path_dirs: &'a [PathBuf]) -> Launch<'a> {
+    Launch::new(RunContext { exec, spawner, path_dirs }, history)
 }
 
 fn app(index: usize, action: Option<usize>) -> Activation {
@@ -190,7 +191,7 @@ fn a_missing_program_is_reported_before_systemd_run() {
     for c in ["firefox", "foot -e btop", "foot --hold -e htop", "/opt/none/abs", "sh -c -- ls"] {
         f.ok(&format!("{SCOPE} {c}"), ""); // systemd-run itself would start: the failure would come later, unseen
     }
-    let c = RunContext { exec: &f, spawner: Spawner::SystemdScope, history_path: Some(&h), path_dirs: &only_htop };
+    let c = Launch::new(RunContext { exec: &f, spawner: Spawner::SystemdScope, path_dirs: &only_htop }, Some(&h));
     let mut l = launcher();
     assert_eq!(perform(&mut l, app(0, None), &c), Err("firefox: program not found".to_string()));
     assert_eq!(perform(&mut l, app(1, None), &c), Err("foot: program not found".to_string()), "Terminal=true: the terminal");

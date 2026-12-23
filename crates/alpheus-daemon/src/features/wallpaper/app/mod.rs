@@ -8,16 +8,19 @@
 use super::decode::{Deliver, Refused, Size, decode};
 use super::job::{Intent, Job, Purpose, View, after, refresh_wanted, repair, sizes_to_paint, stranded};
 use super::surface::{Backdrop, Frame};
-use super::{MAX_FILES, WallpaperConfig, fill, is_image_name, is_plain_name, list, next_after, parse_color, resolve_dir};
+use super::{fill, next_after};
 use crate::startup::Mail;
 use crate::wayland::App;
 use alpheus_bar::run::{self, RunContext};
+use alpheus_base::images::{MAX_FILES, is_image_name, list, resolve_dir};
 use alpheus_base::log::write as log;
+use alpheus_base::state_file::is_plain_name;
 use alpheus_base::state_file::{read_wallpaper, save_wallpaper};
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_config::launcher::{LauncherConfig, config_path};
+use alpheus_config::wallpaper::{WallpaperConfig, parse_color};
 use alpheus_launcher_kit::scan::ScanEnv;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use smithay_client_toolkit::reexports::client::QueueHandle;
@@ -227,7 +230,7 @@ impl Wallpaper {
         }
         let then = if run_then { self.then.clone() } else { Vec::new() };
         let path_dirs = if then.is_empty() { Vec::new() } else { ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs };
-        let ctx = RunContext { exec, spawner: run::spawner(&paths::runtime_dir()), history_path: None, path_dirs: &path_dirs };
+        let ctx = RunContext { exec, spawner: run::spawner(&paths::runtime_dir()), path_dirs: &path_dirs };
         let file = self.dir.join(name);
         let outcome = apply_outcome(&ctx, &paths::state_dir(), name, &file, &then, save);
         if outcome.saved == Some(false) {

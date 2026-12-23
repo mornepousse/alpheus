@@ -5,8 +5,8 @@
 
 use super::*;
 use crate::wayland::pick_buffer;
-use alpheus_bar::painter::Fonts;
 use alpheus_common::theme::Roles;
+use alpheus_paint::fonts::Fonts;
 
 /// What painting a popup reads of the rest of `App`: the fonts (their glyph caches change), the
 /// roles, the bar's row height and its band offset (`placement::band_offset`). A borrow made at the

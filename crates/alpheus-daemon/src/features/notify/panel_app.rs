@@ -14,17 +14,19 @@
 //!
 //! See: docs/features/notifications.md.
 
-use crate::features::media::MediaAction;
-use crate::features::media::Players;
-use crate::features::notify::Center;
 use crate::features::notify::Out as NotifyOut;
 use crate::features::notify::panel::{self, Panel, PanelAction};
-use crate::keys::Key;
 use crate::shell::host::OpenAsk;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer, Popups, popup_room};
+use crate::shell::popup::{Input, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::App;
+use alpheus_bar::actions::PopupPointer;
 use alpheus_base::log::write as log;
+use alpheus_notify::notify::Center;
 use alpheus_session_bus::session_bus::mpris::Mpris;
+use alpheus_sources::players::Players;
+use alpheus_status::media::MediaAction;
+use alpheus_surface::keys::Key;
+use alpheus_vocab::vocab::Anchor as PopupAnchor;
 use std::time::Instant;
 
 /// The panel is open (answered `Opened`): the log says its entries and whether the card heads it.

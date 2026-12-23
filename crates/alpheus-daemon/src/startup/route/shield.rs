@@ -9,11 +9,12 @@
 
 use crate::features::auto::AutoApp;
 use crate::features::quick::Out as QuickOut;
-use crate::features::shield::{ERR_NOT_CONFIGURED, Edge, Job, Out as ShieldOut, ShieldApp, ShieldMail, Step, spawn_job};
+use crate::features::shield::{Out as ShieldOut, ShieldApp, Step};
 use crate::shell::guard::guarded;
 use crate::shell::popup::PopupBody;
 use crate::startup::Mail;
 use crate::wayland::App;
+use alpheus_shield::shield::{ERR_NOT_CONFIGURED, Edge, Job, ShieldMail, spawn_job};
 use std::time::Instant;
 
 /// Auto's order to switch Shield, asked of Shield (`None`: Shield is not configured): its `Out` goes

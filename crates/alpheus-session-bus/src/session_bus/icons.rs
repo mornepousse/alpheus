@@ -14,7 +14,9 @@
 
 use super::host::Item;
 use alpheus_base::width::text_width;
-pub use alpheus_sources::tray::{BLUETOOTH, DISCORD, Icon, KDE_CONNECT, NETWORK, SPOTIFY, STEAM, TELEGRAM, TrayIcon};
+#[cfg(test)]
+use alpheus_sources::tray::Status;
+use alpheus_sources::tray::{BLUETOOTH, DISCORD, Icon, KDE_CONNECT, NETWORK, SPOTIFY, STEAM, TELEGRAM, TrayIcon};
 use std::collections::BTreeMap;
 
 /// (lower-case needle, glyph), first match wins.
@@ -98,7 +100,7 @@ pub(crate) mod testing {
     use crate::session_bus::bus::{Call, CallError, Property};
     use crate::session_bus::codec::Reply;
     use crate::session_bus::host::{Host, Item};
-    use crate::session_bus::{Prop, PropValue, Status};
+    use crate::session_bus::{Prop, PropValue};
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -147,7 +149,7 @@ pub(crate) mod testing {
 
     fn value(p: Prop, v: &str) -> PropValue {
         match p {
-            Prop::Status => PropValue::Status(Status::parse(v)),
+            Prop::Status => PropValue::Status(alpheus_sources::tray::Status::parse(v)),
             Prop::Menu => PropValue::Path(v.into()),
             Prop::ItemIsMenu => PropValue::Bool(v == "true"),
             _ => PropValue::Text(v.into()),
@@ -225,7 +227,7 @@ pub(crate) mod testing {
 mod tests {
     use super::testing::{Answers, Fake, items};
     use super::*;
-    use crate::session_bus::{Prop, Status};
+    use crate::session_bus::Prop;
     use alpheus_base::width::text_width;
 
     fn no_overrides() -> BTreeMap<String, String> {

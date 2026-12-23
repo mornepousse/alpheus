@@ -1,13 +1,14 @@
 //! The launcher's guardrails that read the daemon's sources, apart from `guardrails.rs`, which sits at
 //! its ceiling; the scanners are the same (`support/code.rs`).
 
-use alpheus_bar::run::{RunContext, Spawner};
+use alpheus_bar::run::RunContext;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_daemon::features::launcher::config::LauncherConfig;
-use alpheus_daemon::keys::Key;
+use alpheus_common::scope::Spawner;
+use alpheus_config::launcher::LauncherConfig;
 use alpheus_launcher::model::{Activation, Launcher, Outcome};
-use alpheus_launcher::run::{Done, perform, type_text};
+use alpheus_launcher::run::{Done, Launch, perform, type_text};
 use alpheus_launcher_kit::history::History;
+use alpheus_surface::keys::Key;
 use std::path::{Path, PathBuf};
 
 #[path = "support/code.rs"]
@@ -110,7 +111,7 @@ fn typing_a_symbol_keeps_the_copy_rule() {
         let Outcome::Activate(a) = l.key(Key::ShiftEnter) else { panic!("Shift+Enter on an emoji row activates nothing") };
         let fake = FakeExecutor::new();
         fake.ok("wtype -", "");
-        let ctx = RunContext { exec: &fake, spawner, history_path: None, path_dirs: &dirs };
+        let ctx = Launch::new(RunContext { exec: &fake, spawner, path_dirs: &dirs }, None);
         let Ok(Done::Type { argv, text, .. }) = perform(&mut l, a, &ctx) else { panic!("{spawner:?}: not a Type") };
         assert!(fake.calls().is_empty(), "{spawner:?}: perform spawns nothing, the box closes first");
         assert_eq!(argv, config.type_argv, "the argv is `type` unchanged");
@@ -131,7 +132,7 @@ fn a_clipboard_row_spawns_nothing_from_the_launcher() {
         (0..3).map(|i| ClipRow { id: i, preview: format!("row {i}"), first: format!("row {i}"), more_lines: 0, pinned: i == 0 }).collect()
     };
     let fake = FakeExecutor::new();
-    let ctx = RunContext { exec: &fake, spawner: Spawner::Detached, history_path: None, path_dirs: &[] };
+    let ctx = Launch::new(RunContext { exec: &fake, spawner: Spawner::Detached, path_dirs: &[] }, None);
     for secondary in [false, true] {
         for i in 0..4 {
             let mut l = Launcher::for_clipboard(LauncherConfig::default(), rows());
@@ -372,7 +373,7 @@ fn every_file_of_the_launcher_crates_logs_fixed_words() {
 /// (Apart from `every_launcher_activation_stays_on_the_allowlist`, which sits in a file at its ceiling.)
 #[test]
 fn a_file_row_stays_on_its_allowlist() {
-    use alpheus_bar::run::SYSTEMD_RUN;
+    use alpheus_common::scope::SYSTEMD_RUN;
     use alpheus_launcher::model::FileAction;
     use alpheus_launcher_kit::files::{FileKind, RecentFile};
     use std::os::unix::fs::PermissionsExt;
@@ -409,7 +410,7 @@ fn a_file_row_stays_on_its_allowlist() {
             let _ = perform(
                 &mut l,
                 Activation::File { index: 0, action },
-                &RunContext { exec: &fake, spawner, history_path: None, path_dirs: &path_dirs },
+                &Launch::new(RunContext { exec: &fake, spawner, path_dirs: &path_dirs }, None),
             );
             for c in fake.calls() {
                 let unwrapped = c.strip_prefix(&scope).unwrap_or(&c);
@@ -440,7 +441,7 @@ fn a_file_row_stays_on_its_allowlist() {
 /// or bare). Nothing is spawned by `perform` itself: the box closes first.
 #[test]
 fn open_folder_stays_on_its_allowlist() {
-    use alpheus_bar::run::SYSTEMD_RUN;
+    use alpheus_common::scope::SYSTEMD_RUN;
     use alpheus_daemon::features::launcher::show::begin;
     use alpheus_launcher::model::FileAction;
     use alpheus_launcher_kit::files::{FileKind, RecentFile};
@@ -471,7 +472,7 @@ fn open_folder_stays_on_its_allowlist() {
         fake.watch_ok("gdbus", None);
         fake.ok(&format!("{scope}xdg-open {parent}"), "");
         fake.ok(&format!("xdg-open {parent}"), "");
-        let ctx = RunContext { exec: &fake, spawner, history_path: None, path_dirs: &path_dirs };
+        let ctx = Launch::new(RunContext { exec: &fake, spawner, path_dirs: &path_dirs }, None);
         let done = perform(&mut l, Activation::File { index: 0, action: FileAction::OpenFolder }, &ctx);
         assert!(fake.calls().is_empty(), "perform spawns nothing");
         let Ok(Done::ShowFolder(items)) = done else { panic!("{done:?}") };

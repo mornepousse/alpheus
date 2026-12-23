@@ -10,8 +10,9 @@ use alpheus_bar::grid::{Grid, Hue, Style, Tint, char_width, text_width};
 use alpheus_bar::list::{self, Boxed, Graph, Row, Series};
 use alpheus_bar::segments::{CPU, DOWNLOAD, GPU, HARDDISK, HOT, MEMORY, THERMOMETER, UPLOAD, icon_style, rate};
 use alpheus_common::theme::settings::ModuleColors;
+use alpheus_config::config::DISKS;
 use alpheus_config::config::{ResourceItem, ResourcesConfig};
-use alpheus_sources::system::{DISKS, HISTORY, History, Resources, Sample};
+use alpheus_sources::system::{HISTORY, History, Resources, Sample};
 use alpheus_surface::keys::Key;
 use std::path::Path;
 

@@ -3,28 +3,32 @@
 //! lives in `OpenLauncher`, dropped whole on close.
 
 use crate::features::launcher::host::ScriptOwner;
-use crate::keys;
-use crate::shell::host::{OpenAsk, OverlayKind};
+use crate::shell::host::OpenAsk;
 use crate::shell::overlay::CloseReason;
 use crate::shell::socket::Pending;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_bar::actions::{self, Button};
 use alpheus_bar::list::Boxed;
-use alpheus_bar::painter::{self, Fonts, Frame, GridPaint};
-use alpheus_bar::run::{RunContext, Spawner, spawner};
+use alpheus_bar::run::RunContext;
 use alpheus_bar::state::Feed;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::paths;
+use alpheus_common::scope::{Spawner, spawner};
 use alpheus_config::launcher::LauncherConfig;
 use alpheus_launcher::matching::Mode;
 use alpheus_launcher::model::{Activation, Launcher, Origin, Outcome};
-use alpheus_launcher::run::{self, Done};
+use alpheus_launcher::run::{self, Done, Launch};
 use alpheus_launcher::tools::ToolAction;
 use alpheus_launcher::view::{self, BoxLayout, Click, box_frame, hit_cell, layout_size};
 use alpheus_launcher_kit::history;
 use alpheus_launcher_kit::scan::ScanEnv;
+use alpheus_paint::fonts::Fonts;
+use alpheus_paint::frame::Frame;
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, plan_configure, plan_redraw, pool_size};
+use alpheus_surface::keys;
+use alpheus_surface::paint::GridPaint;
+use alpheus_vocab::vocab::OverlayKind;
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
@@ -79,7 +83,7 @@ pub(crate) fn layout_within(
 ) -> BoxLayout {
     let e = scale.max(1) as u32;
     let (extra_w, extra_h) = frame.extra();
-    let columns = painter::columns((size.0 * e).saturating_sub(extra_w), advance_phys);
+    let columns = alpheus_paint::overlay::columns((size.0 * e).saturating_sub(extra_w), advance_phys);
     let rows = ((size.1 * e).saturating_sub(extra_h)).checked_div(row_height).map_or(0, |r| r.min(u32::from(u16::MAX)) as u16);
     match model.panel_size() {
         // The output's cap was applied when the box was asked: only the imposed cells bound it here.
@@ -119,7 +123,7 @@ pub(crate) fn resized_layout(
 /// reply (if a client is waiting) goes out first; `model` — an argument,
 /// otherwise alive until `launcher_open` itself returns — is dropped next,
 /// since the failed attempt may still have allocated scratch (the ranker's
-/// matrices, a catalog); `release` (`crate::memory::release_memory`,
+/// matrices, a catalog); `release` (`alpheus_paint::memory::release_memory`,
 /// malloc_trim) runs LAST, so it actually sees those pages freed instead of
 /// running while `model` still holds them.
 /// Pulled out so the order itself is tested, without a real pool, model or
@@ -470,7 +474,7 @@ impl App {
         log(&format!("launcher closed ({})", reason.text()));
         // The catalog, the matcher's matrices, the box's pool: give the
         // freed pages back (50 open/close cycles stay within 1 MB).
-        crate::memory::release_memory();
+        alpheus_paint::memory::release_memory();
     }
 
     pub fn launcher_is_open(&self) -> bool {

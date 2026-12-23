@@ -11,29 +11,29 @@ use alpheus_config::launcher::LauncherConfig;
 /// sizes it (`view::box_frame`, `view::layout_size`): the pixels (r, g, b), the width, the
 /// height and the frame as painted.
 pub(super) fn painted(
-    fonts: &mut alpheus_bar::painter::Fonts,
+    fonts: &mut alpheus_paint::fonts::Fonts,
     l: &Launcher,
     b: &BoxLayout,
     scale: i32,
     roles: &Roles,
-) -> (Vec<Rgb>, u32, u32, alpheus_bar::painter::Frame) {
+) -> (Vec<Rgb>, u32, u32, alpheus_paint::frame::Frame) {
     painted_with(fonts, l, b, scale, roles, true)
 }
 
 /// `painted`, the text of its rows left out when `text` is false: the shapes alone (a letter's
 /// anti-aliasing leaves faint pixels a pixel outside its cell).
 pub(super) fn painted_with(
-    fonts: &mut alpheus_bar::painter::Fonts,
+    fonts: &mut alpheus_paint::fonts::Fonts,
     l: &Launcher,
     b: &BoxLayout,
     scale: i32,
     roles: &Roles,
     text: bool,
-) -> (Vec<Rgb>, u32, u32, alpheus_bar::painter::Frame) {
+) -> (Vec<Rgb>, u32, u32, alpheus_paint::frame::Frame) {
     use alpheus_config::config::DEFAULT_HEIGHT;
 
     use crate::view::{box_frame, layout_size};
-    use alpheus_bar::painter::GridPaint;
+    use alpheus_surface::paint::GridPaint;
     let mut rows = render_checked(l, b);
     if !text {
         let blank = |r: &Grid| {
@@ -63,7 +63,7 @@ pub(super) fn painted_with(
 #[test]
 fn the_panel_s_content_is_as_far_from_the_frame_on_every_side() {
     use alpheus_config::config::{DEFAULT_HEIGHT, FontConfig};
-    let (mut fonts, _) = alpheus_bar::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    let (mut fonts, _) = alpheus_paint::fonts::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     let roles = Roles::default();
     let (bg, line) = (roles.popup_bg, roles.border_over(roles.popup_bg));
     for scale in [1, 2] {
@@ -93,7 +93,7 @@ fn every_launcher_box_measures_its_frame_to_shapes() {
     use alpheus_config::config::{DEFAULT_HEIGHT, FontConfig};
 
     use crate::view::box_frame;
-    let (mut fonts, _) = alpheus_bar::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    let (mut fonts, _) = alpheus_paint::fonts::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     let mut apps = launcher();
     let config = LauncherConfig::from_text(TOOLS_CFG).unwrap();
     apps.set_tools(crate::tools::Catalog::build(&config.tools, &every_builtin(), &mut |_| {}));

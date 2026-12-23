@@ -16,20 +16,10 @@
 
 mod state;
 
-use super::steps::{
-    Dropped, LoadCtx, boot_time_secs, change_line, change_step, deferral_after, effects, end_line, hold_after, load, poweroff_end,
-    shutdown_refusal, shutdown_step, spawn_poweroff, spawn_sound, step, warning_waits,
-};
-use crate::deadline::DeadlineTimer;
-use crate::features::notify::CloseReason;
 use crate::features::notify::{NoticeOwner, Posting};
-use crate::features::timer::lockscreen;
-use crate::features::timer::popup::{TimerAction, TimerPopup};
-use crate::features::timer::shutdown::{self, Shutdown, ShutdownChoice, ShutdownStep};
-use crate::features::timer::{Change, End, Lengths, Timer as Model, chip_with_shutdown, incoming, length_text};
 use crate::shell::debounce::verb_debounced;
 use crate::shell::host::OpenAsk;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose};
+use crate::shell::popup::{Input, PopupBody, PopupClose};
 use crate::wayland::App;
 use alpheus_bar::grid::Target;
 use alpheus_bar::state::Msg;
@@ -39,6 +29,16 @@ use alpheus_common::exec::Watched;
 use alpheus_common::launcher_ipc::{Reply, Request, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb};
 use alpheus_common::paths;
 use alpheus_config::config::ModuleId;
+use alpheus_notify::notify::CloseReason;
+use alpheus_surface::deadline::DeadlineTimer;
+use alpheus_timer::model::popup::{TimerAction, TimerPopup};
+use alpheus_timer::model::shutdown::{self, Shutdown, ShutdownChoice, ShutdownStep};
+use alpheus_timer::model::steps::{
+    Dropped, LoadCtx, boot_time_secs, change_line, change_step, deferral_after, effects, end_line, hold_after, load, poweroff_end,
+    shutdown_refusal, shutdown_step, spawn_poweroff, spawn_sound, step, warning_waits,
+};
+use alpheus_timer::model::{Change, End, Lengths, Timer as Model, chip_with_shutdown, incoming, length_text, lockscreen};
+use alpheus_vocab::vocab::Anchor as PopupAnchor;
 use smithay_client_toolkit::reexports::calloop::{PostAction, RegistrationToken};
 use std::time::{Duration, Instant};
 

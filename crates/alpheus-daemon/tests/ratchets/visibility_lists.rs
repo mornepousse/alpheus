@@ -222,7 +222,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-session-bus/src/session_bus/menu_session/mod.rs", 2),
     ("crates/alpheus-sources/src/tray.rs", 5),
     ("crates/alpheus-session-bus/src/session_bus/output.rs", 11),
-    ("crates/alpheus-bar/src/run.rs", 4),
+    ("crates/alpheus-bar/src/run.rs", 3),
     ("crates/alpheus-sources-dbus/src/dbus/mod.rs", 22),
     ("crates/alpheus-sources-dbus/src/dbus/units.rs", 2),
     ("crates/alpheus-sources/src/resources/gpu.rs", 13),

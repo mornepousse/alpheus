@@ -88,8 +88,8 @@ plain text, not a prefix ([the launcher page](launcher.md) lists the prefixes).
 
 ## How it is built
 
-The files in `crates/alpheus-daemon/src/clipboard/`, split the way alpheus splits most features: the
-pure parts, then the Wayland side (`mod.rs` only declares them).
+The pure parts are in `crates/alpheus-launcher-kit/src/clipboard/` (`history/mod.rs`, `offer/mod.rs`), the
+Wayland side in `crates/alpheus-daemon/src/features/clipboard/` (`control.rs`, `device/`, `app.rs`).
 
 - `history.rs`: the history itself, pure. `Entry`, `push` (what it added or moved), the pins and
   `ClipRow`, the one-line preview a launcher row shows. `Debug` prints ids and flags only, and every

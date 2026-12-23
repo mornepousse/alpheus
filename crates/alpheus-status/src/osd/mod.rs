@@ -19,11 +19,14 @@ use alpheus_bar::segments::{BELL, BELL_OFF, BLUETOOTH, KEYBOARD, PLAY};
 #[cfg(test)]
 use alpheus_bar::segments::{VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
 use alpheus_base::width::truncate_title;
-pub use alpheus_common::radios::parse_level;
+use alpheus_common::backends::Volume;
+#[cfg(test)]
+use alpheus_common::radios::parse_level;
 use alpheus_compositor::compositor::CompositorState;
 use alpheus_config::config::OsdConfig;
-pub use alpheus_sources::backlight::brightness_percent;
-use alpheus_sources::system::{BtState, DeviceName, Profile, ProfileState, SoundState, Volume};
+#[cfg(test)]
+use alpheus_sources::backlight::brightness_percent;
+use alpheus_sources::system::{BtState, DeviceName, Profile, ProfileState, SoundState};
 use alpheus_vocab::vocab::{MediaView, NotifyView};
 use std::time::{Duration, Instant};
 
@@ -31,9 +34,9 @@ use std::time::{Duration, Instant};
 /// device shows nothing".
 pub const GRACE: Duration = Duration::from_secs(1);
 // The pill's glyphs are the bar's (`icons.rs`): the painter draws them.
-pub use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
+use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 // The level row is shared with the quick panel's sliders, so it lives with the bar.
-pub use alpheus_bar::level::{PERCENT_CELLS, glyph_style, level, percent, volume_glyph};
+use alpheus_bar::level::{PERCENT_CELLS, glyph_style, level, percent, volume_glyph};
 
 /// What the pill says. One at a time: a newer one replaces it.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,5 +1,6 @@
 //! What every feature that starts a program shares: the scope it starts in, the context of a launch, the
-//! error text of a program that did not start. The launcher's own activations build on it.
+//! error text of a program that did not start. A feature that needs more for its own activations
+//! holds it beside this context, in its own crate.
 //!
 //! Never: a program looked up late (a missing one is said before `systemd-run` hides it).
 //! See: docs/decisions.md ("Everything a built-in spawns runs in its own scope")
@@ -8,7 +9,7 @@ use crate::actions::substitute;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::scope::has_program;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// A session command (Lock, Log out, the ⏻ menu's rows) starts through `spawn_scoped`: in its own
 /// scope like a built-in, its program looked up first (docs/decisions.md, "Everything a built-in
@@ -23,12 +24,7 @@ pub fn focus_argv(template: &[String], selector: &str) -> Vec<String> {
 pub struct RunContext<'a> {
     pub exec: &'a dyn Executor,
     pub spawner: Spawner,
-    /// None: history disabled or no state dir.
-    pub history_path: Option<&'a Path>,
-    /// The `$PATH` the scan used (`ScanEnv::path_dirs`), kept as the single copy on
-    /// `Launcher::path_dirs` and cloned out by the caller for this borrow (the
-    /// model, not `OpenLauncher`, is the single source of truth): a program is looked
-    /// up there before it is started.
+    /// The `$PATH` the caller read: a program is looked up there before it is started.
     pub path_dirs: &'a [PathBuf],
 }
 
@@ -49,8 +45,8 @@ pub fn failure(program: &str, e: ExecError) -> String {
 /// A program for the user: in its systemd scope, or bare when systemd-run
 /// itself is missing. Looked up first (`argv[0]`, the terminal for
 /// Terminal=true): `systemd-run` starts detached, so a program it cannot
-/// find would fail after the launcher closed, silently (the box
-/// says so instead, and stays open).
+/// find would fail after its caller's surface closed, silently (the
+/// caller says so instead, and stays open).
 pub fn launch(ctx: &RunContext, argv: Vec<String>) -> Result<(), String> {
     let program = argv.first().cloned().unwrap_or_default();
     if !has_program(ctx.path_dirs, &program) {

@@ -8,14 +8,13 @@
 //! See: docs/features/network.md.
 
 use alpheus_sources::clamp::action;
-pub use alpheus_sources::system::PortalAsk;
 use alpheus_sources::system::{Link, NetState, Reach};
 use alpheus_vocab::vocab::{Incoming, Urgency};
 
 #[cfg(test)]
 mod tests;
 
-pub use alpheus_config::config::NetworkConfig;
+use alpheus_config::config::NetworkConfig;
 
 /// The address opened when NetworkManager reported no usable check URI.
 pub const FALLBACK_URL: &str = "http://nmcheck.gnome.org/check_network_status.txt";

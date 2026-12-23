@@ -1,7 +1,7 @@
 //! The tests of the wallpaper's pure part.
 
 use super::*;
-use crate::features::launcher::testing::TempDir;
+use alpheus_base::testing::TempDir;
 use alpheus_config::launcher::LauncherConfig;
 
 fn argv(a: &[&str]) -> Vec<String> {

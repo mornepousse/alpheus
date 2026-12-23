@@ -246,7 +246,7 @@ from a key (see "From a key"); then Esc, or ← on an empty query, closes the bo
   panel's key hints, `Tab Group · type to search · Esc Back`, without `Tab Group` for one group;
   the empty pane says `No keybindings found` (nothing read) or `no match` (a search), dim, and
   `N lines not understood` takes the pane's last line. The phrases for a bind without a comment
-  are two closed tables in `features/launcher/tools/binds/describe.rs`, one per dialect (Mango's functions,
+  are two closed tables in `crates/alpheus-launcher/src/tools/binds/describe.rs`, one per dialect (Mango's functions,
   Sway's commands); anything else shows as written.
 
 ### The diagnostics tools
@@ -298,7 +298,7 @@ niri or a compositor not detected, and then replaces nothing; 3 as `--tools` doe
 
 ## Configuration
 
-`[tools]` and its tables in `launcher.toml` (the struct is `ToolsConfig` in `features/tools/config/mod.rs`),
+`[tools]` and its tables in `launcher.toml` (the struct is `ToolsConfig` in `crates/alpheus-config/src/tools/mod.rs`),
 and `[prefixes] tools` (default `/`; `""` turns the prefix off).
 
 | Key | Default | What it does |
@@ -350,12 +350,15 @@ twice in Mod+Space's search: drop the source once the menu is yours).
 
 ## How it is built
 
-In `crates/alpheus-daemon/src/features/tools/`:
+The pure parts are a module of the launcher's crate, `crates/alpheus-launcher/src/tools/` (`catalog/`, `nav/`,
+`panel/`, `binds/`, `read/`, `diag/`), which names no Wayland object, loop or socket; the configuration is
+`crates/alpheus-config/src/tools/`; the glue is `crates/alpheus-daemon/src/features/tools/` (`app/` and
+`join.rs`). A bare name below is a file of the first, the last two bullets before `diag/mod.rs` of the glue:
 
-- `config.rs`, `catalog/mod.rs`, `nav/mod.rs`: pure. The configuration and its bounds; the table of the 48
+- the configuration, `catalog/mod.rs`, `nav/mod.rs`: pure. The configuration and its bounds; the table of the 48
   built-ins (`BUILTINS`), the `Context` that decides which show, ready or dim (`catalog/blocked.rs`: why), and the merged categories and
   entries; the levels (including the prompt level of an `ask` entry), rows and confirmation question.
-- `panel.rs`: pure. The command panel's model: its tabs (`Tab`), the rows of the open tab (All's
+- `panel/`: pure. The command panel's model: its tabs (`Tab`), the rows of the open tab (All's
   Pinned, Recent and category sections, or one category's tools), `recent_entries` (the last 4
   distinct tools of the history that still show) and `actions`, the detail card's actions derived from
   what a tool is. `nav/mod.rs`'s `ToolsState` holds the panel, its box size (fixed for the open), the
@@ -365,26 +368,26 @@ In `crates/alpheus-daemon/src/features/tools/`:
   `Files` seam, `rows` and `group_hits` for the level's list, `notes` for its log lines; `mango.rs`;
   `sway.rs`;
   `describe.rs`: combos and the functions in words). `nav/mod.rs` holds the level (`Level::Binds`) and
-  the bindings while it is open; `app.rs` is the one file that reads the disk for it (`RealFiles`),
+  the bindings while it is open; the glue's `app/binds_disk.rs` is the one file that reads the disk for it (`RealFiles`),
   at once and once per open, on `Outcome::OpenBinds`.
-- `read.rs`: the reader. One short-lived thread named `alpheus-tools` per read of states or of a
+- `read/`: the reader. One short-lived thread named `alpheus-tools` per read of states or of a
   `choices_cmd`, through the executor's `capture`, or of the wallpaper folder (`Job::Folder`: one
   `read_dir`, at most 2,000 names, delivered as a choices read's lines).
-- `app.rs`: the wiring on the daemon's state. `context` builds the `Context` from the configuration and
+- `app/mod.rs` (the glue): the wiring on the daemon's state. `context` builds the `Context` from the configuration and
   what the app knows; `tab_argv` and `builtin_argv` say what a built-in spawns; `Scheduler` is the
   reader's one-job-at-a-time queue; `ToolsApp` holds the question's `DeadlineTimer` and the scheduler;
   and the methods of `App` open the menu, adopt the reader's mail, run a built-in after the box closed and
   arm the timer.
-- `join.rs`: the only file of the folder that calls the clipboard's, the shield's and the diagnostics
+- `join.rs` (the glue): the only file of the folder that calls the clipboard's, the shield's and the diagnostics
   tab's own functions and types; `app.rs` still has a `Join` struct carrying their three answers and
   reads `join::DIAGNOSTICS_TAB`.
 - `diag/mod.rs`: pure. The ten scans (`Scan`), the argv of each (`scan_argv`), the check of a typed port
   list, the USB events script, and the `Subnet` seam whose real form (`ProcSubnet`) reads
   `/proc/net/route` once, when the sweep is chosen.
 
-The drawing is the launcher's view: `features/launcher/view/panel/mod.rs` draws the panel in the box's cells
+The drawing is the launcher's view: `crates/alpheus-launcher/src/view/panel/mod.rs` draws the panel in the box's cells
 (search field, tab strip, the list beside the detail card, footer) and maps a click to a tab, a row
-or a chip; `features/launcher/view/binds.rs` draws the Keybindings level in the same box with the same pieces
+or a chip; `crates/alpheus-launcher/src/view/binds.rs` draws the Keybindings level in the same box with the same pieces
 (the tab strip takes names, so the groups are its tabs) and maps a click to a tab or a binding;
 `view::tools_layout` sizes the box once per open. Its rounded parts are the painter's
 shapes (`list::ShapeKind`: `Card` for the detail card, `Tile` for a tool's tile, `Chip` for a
@@ -399,7 +402,7 @@ font, one size for the text: the card's title is bold, not larger. A tile's glyp
 larger, 1.75 times, from the same face and the same shaping (cosmic-text scales the size in its
 glyph cache's key; no second font or font system), and at the text's size when that would not fit
 inside its ring.
-`features/launcher/matching/mod.rs`'s `holds_every_word` decides which chip a query picks.
+`crates/alpheus-launcher/src/matching/mod.rs`'s `holds_every_word` decides which chip a query picks.
 
 **The visual pass** (the panel's pixels only; its structure, keys and levels are as before):
 
@@ -410,7 +413,7 @@ inside its ring.
   rounding, so a click lands on the row drawn under it. The view never needs a pixel size. A fraction
   of a row is a nudge, never a blank grid row. Every other surface has every nudge at 0 and no
   overlay, which is today's drawing.
-- *One placement.* `features/launcher/view/panel/layout.rs` places the list (`list`, `covers`, `row_nudge`)
+- *One placement.* `crates/alpheus-launcher/src/view/panel/layout.rs` places the list (`list`, `covers`, `row_nudge`)
   for both `render_sheet` and `hit_sheet`; `tools/panel/mod.rs`'s `panel_page(pane_rows)` gives the page
   (its capacity in eighths and the gap) to the view, the model's navigation and `fit`, so the letters
   reach exactly the tools drawn.
@@ -447,11 +450,11 @@ The kill list is a mode of the launcher (`Mode::Processes`), not a file of the T
   `DeadlineTimer` that follows the earlier of the second sample and the end of a force-kill question,
   removed whenever no kill list is open. `launcher.toml`'s `proc_dir` only narrows which pids are
   listed (the headless test's seam); start times, ancestors and signals always use the real `/proc`.
-- `sources/peer/mod.rs`: the compositor's pid, from the kernel's peer credentials of a connection to its
+- `crates/alpheus-compositor/src/peer/mod.rs`: the compositor's pid, from the kernel's peer credentials of a connection to its
   socket made and dropped at once (non-blocking: a wedged compositor answers "no" at once). It lives
   under `sources/` because only there may the compositor's sockets be opened.
 
-The Schedule power off entry only maps a choice to `features/timer/shutdown/mod.rs` (see the timer's page).
+The Schedule power off entry only maps a choice to `crates/alpheus-timer/src/model/shutdown/mod.rs` (see the timer's page).
 
 **The path of a built-in.** Enter on its row; `tools_prepare` checks, while the box is still open, that
 the program it would spawn is on the `$PATH` (a missing one is said in the box, which stays open).
@@ -492,7 +495,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   never becomes another mode's query. The log lines are held to fixed words by
   `the_tools_logs_are_fixed_words`.
 - `the_kill_list_has_no_panicking_path_and_logs_fixed_words`: `processes/mod.rs`, `processes/app/mod.rs` and
-  `sources/peer/mod.rs` never panic (a panic's message would carry a process's name); the pure files and
+  `crates/alpheus-compositor/src/peer/mod.rs` never panic (a panic's message would carry a process's name); the pure files and
   the peer lookup log nothing, the glue fixed words only. `pid_1_alpheus_and_the_session_leader_are_never_offered`,
   `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`,
   `an_excluded_pid_is_refused_even_when_asked_for`, `a_reused_pid_is_never_signalled`,
@@ -530,7 +533,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   `panel_off_keeps_today_s_root` (`model/tools/tests.rs`) pin when a letter acts;
   `enter_without_a_picked_chip_opens_the_choices`, `a_query_picks_the_matching_chip_of_each_entry`,
   `a_click_on_a_chip_picks_it_and_runs_nothing` and `a_click_on_a_picked_chip_selects_its_row` pin
-  that a choice runs only once the user picks it; `features/launcher/view/panel_tests.rs` pins the spacing (the
+  that a choice runs only once the user picks it; `crates/alpheus-launcher/src/view/panel_tests.rs` pins the spacing (the
   half row, the gap, the card's own rows, no ink under the footer's line, a letter reaching only the
   tools drawn), `the_launcher_s_modes_keep_every_nudge_at_zero` that the other modes keep today's drawing,
   `a_click_in_a_gap_hits_nothing` and `a_click_on_the_lower_half_of_a_tab_hits_it` the hit test,
@@ -541,7 +544,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   `a_short_card_draws_nothing_under_its_bottom` the card and `every_drawn_tool_is_hit_where_it_is_painted` that a click lands on the row drawn; `every_description_starts_with_a_verb` the
   descriptions' style. The view's snapshots (`panel_home`, `panel_category`, `panel_search`) and
   `a_panel_drawn_in_a_narrower_box_keeps_its_shapes_inside` keep the drawing inside the box.
-- `features/launcher/tools/panel/mod.rs` is in the pure files of
+- `crates/alpheus-launcher/src/tools/panel/mod.rs` is in the pure files of
   `the_tools_pure_parts_have_no_panicking_path_and_log_nothing`.
 - The headless tests `tools_a_letter_runs_its_builtin_after_the_box_closed`,
   `tools_panel_slash_then_letters_search` (after `/` or Space a letter is text; the letters taken

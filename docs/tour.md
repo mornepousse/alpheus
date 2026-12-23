@@ -25,7 +25,7 @@ row of `MODULES` in `modules/mod.rs`); with no such module, `sources::dbus::star
 creating a thread or a connection. UPower is read on this thread, not on the loop, because a D-Bus
 call can block. The connection reads and calls by unique name, so a read never starts a service.
 The one exception: at a session's start, if UPower has no owner, one `StartServiceByName` is sent
-(`battery::activate_if_absent`; [`decisions.md`](decisions.md), "UPower is the one service the
+(`upower::activate_if_absent`; [`decisions.md`](decisions.md), "UPower is the one service the
 daemon may start").
 
 ## 1. The signal arrives on the D-Bus thread
@@ -34,7 +34,7 @@ UPower sends `org.freedesktop.DBus.Properties.PropertiesChanged` from the object
 `/org/freedesktop/UPower/devices/DisplayDevice` (the aggregate of the laptop's battery) with the
 property `Percentage`. The daemon receives it only because it asked the bus for it:
 
-- `MATCH_RULES` in `sources/dbus/dbusrs_bus/mod.rs` holds one or more rules per domain (battery has
+- `MATCH_RULES` in `crates/alpheus-sources-dbus/src/dbus/dbusrs_bus/mod.rs` holds one or more rules per domain (battery has
   three); the battery's device rule matches `PropertiesChanged` under
   `/org/freedesktop/UPower/devices`. A connection adds only the rules of its own domains, so the
   bus sends nothing else.
@@ -49,7 +49,7 @@ interface, member, the first string argument (for `PropertiesChanged`, the inter
 *names* of the changed properties. Changed values are never decoded: the signal only says *which*
 domain to look at, and the value is read again afterwards.
 
-`Signal::domain` (`sources/dbus/signal.rs`) then decides whether this is worth a read:
+`Signal::domain` (`crates/alpheus-sources-dbus/src/dbus/signal.rs`) then decides whether this is worth a read:
 
 - the path is under `/org/freedesktop/UPower`, so the domain is `Domain::Battery`;
 - `relevant` drops the signal when `upower_device_ignored` says the object is a raw battery
@@ -61,8 +61,8 @@ domain to look at, and the value is read again afterwards.
 
 ## 3. The thread re-reads the domain
 
-`session` (`sources/dbus/session.rs`) is the loop of one connection. After `next_signal` it calls
-`read(bus, Domain::Battery, ...)`, which calls `read_limitable` (`features/battery/bus.rs`):
+`session` (`crates/alpheus-sources-dbus/src/dbus/session.rs`) is the loop of one connection. After `next_signal` it calls
+`read(bus, Domain::Battery, ...)`, which calls `read_limitable` (`crates/alpheus-sources-dbus/src/dbus/upower.rs`):
 
 1. `bus.owner(UPOWER)`: `GetNameOwner`, because every call goes to UPower's *unique name*, never
    its well-known name (a call to the well-known name could start the service);
@@ -83,7 +83,7 @@ closure `sources::dbus::start` was given by the loop.
 ## 5. The whole state, as eight messages, through the channel
 
 That closure is built in `startup/mod.rs`, in `start_sources` (the call to `sources::dbus::start`). It
-calls `sources::dbus::messages` (`sources/dbus/session.rs`), which always expands a `SystemState`
+calls `sources::dbus::messages` (`crates/alpheus-sources-dbus/src/dbus/session.rs`), which always expands a `SystemState`
 into all eight `Msg` values (network, Bluetooth, battery, power profile, Wi-Fi, Bluetooth detail,
 VPN, failed units), `Msg::Battery(s.battery)` among them, and sends each as `Mail::Bar(msg)` on the
 calloop channel (`Mail` is defined in `startup/mod.rs`). Each receiver keeps only what differs from its
@@ -132,7 +132,7 @@ bucket) and, if so, starts the configured command through `hook_spawn`. With no 
 
 **The battery-alert feed.** `App::battery_feed` (`features/battery/app/mod.rs`) passes the reading to
 `battery_deliver`, which asks `BatteryApp::alert` (same file) and so `BatteryAlerts::feed`
-(`features/battery/alert.rs`): one alert per `[battery] warn` threshold crossed while discharging,
+(`crates/alpheus-status/src/battery/alert.rs`): one alert per `[battery] warn` threshold crossed while discharging,
 re-armed by any charge. When it returns an `Alert`, `alert_notification` (`alert.rs`) makes the
 notification and `notify_act` hands it to the notification server;
 the log line is `battery: alert at N %`. (Today `battery_deliver` is an `impl App` method that reads
@@ -166,7 +166,7 @@ each bar surface (one per output).
 1. For each module in `config.modules`, `segment` calls the module's row of `MODULES`
    (`modules/mod.rs`). The battery's row has `segment: Some(|bar, _| battery::chip(&bar.battery,
    &bar.config.battery, bar.module_colors))`.
-2. `battery::chip` (`features/battery/chip/mod.rs`) builds a [segment](GLOSSARY.md#segment): the icon chosen by
+2. `battery::chip` (`crates/alpheus-bar/src/segments/battery/mod.rs`) builds a [segment](GLOSSARY.md#segment): the icon chosen by
    `battery_icon` (a glyph per ten percent, a charging variant), the `53%` text, each piece with a
    `Style` (warn or error colour below the thresholds, green with `module_colors`), plus the
    peripherals according to `[battery] peripherals`. A battery shows `Feed::Down` as a dimmed
@@ -189,7 +189,7 @@ Back in `App::draw`:
 2. `pick_buffer` finds a free buffer of the surface's shared-memory pool (or makes one).
 3. `Fonts::paint_bar` (`painter/mod.rs`) draws the grid into it: the per-style background pass, then
    each cell's glyph with cosmic-text. The painter reads the theme's 16 roles and nothing else.
-4. `painter::opaque_rects` and `send_opaque` tell the compositor which part is opaque.
+4. `background::opaque_rects` and `send_opaque` tell the compositor which part is opaque.
 5. `surface.set_buffer_scale`, `damage_buffer`, `attach_to` (the buffer onto the surface) and
    `s.layer.commit()`: the Wayland requests that make the new pixels visible. `s.last` is updated
    with the grid.
@@ -201,27 +201,27 @@ woke, and `0` is the number of wake-ups until the next event.
 
 | Step | Where | What |
 |---|---|---|
-| signal in | `sources/dbus/dbusrs_bus/mod.rs`: `MATCH_RULES`, `next_signal` | one match rule, a blocked `poll` |
+| signal in | `crates/alpheus-sources-dbus/src/dbus/dbusrs_bus/mod.rs`: `MATCH_RULES`, `next_signal` | one match rule, a blocked `poll` |
 | decode | `dbusrs_bus::signal`, `signal.rs`: `Signal::domain`, `relevant` | names only, an allowlist |
-| read | `session.rs`: `read`, `features/battery/bus.rs`: `read_limitable` | `GetNameOwner`, `GetAll` on unique names |
+| read | `session.rs`: `read`, `crates/alpheus-sources-dbus/src/dbus/upower.rs`: `read_limitable` | `GetNameOwner`, `GetAll` on unique names |
 | dedupe | `session.rs`: `publish_if_changed` | nothing published if equal |
 | to the loop | `session.rs`: `messages`; `startup/mod.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
 | dispatch | `startup/mod.rs`: `insert_core_sources`, `App::on_bar_message` | hooks, alerts, then the bar |
 | hooks | `features/hooks/app/mod.rs`: `hooks_msg`; `features/hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
-| alerts | `features/battery/app/mod.rs`: `battery_feed`; `features/battery/alert.rs`: `BatteryAlerts::feed` | one per threshold |
+| alerts | `features/battery/app/mod.rs`: `battery_feed`; `crates/alpheus-status/src/battery/alert.rs`: `BatteryAlerts::feed` | one per threshold |
 | state | `startup/feed.rs`: `on_message`, `dispatch_msg`; `state.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
 | redraw | `startup/feed.rs`: `after_dispatch`; `wayland/mod.rs`: `redraw_all`; `wayland/surfaces.rs`: `draw` | once per loop pass |
-| segment, grid | `modules/mod.rs` row; `features/battery/chip/mod.rs`: `chip`; `layout.rs`: `Bar::grid` | cells and zones |
+| segment, grid | `modules/mod.rs` row; `crates/alpheus-bar/src/segments/battery/mod.rs`: `chip`; `layout.rs`: `Bar::grid` | cells and zones |
 | paint, commit | `painter/mod.rs`: `Fonts::paint_bar`; `wayland/surfaces.rs`: `draw` | pixels, `attach_to`, `commit` |
 
 ## Where this is tested
 
 - The signal rules: `upower_raw_battery_and_line_power_signals_are_dropped_display_device_carries_them`
-  and the fake-bus session tests in `sources/dbus/tests.rs` (the fake bus is
-  `sources/dbus/fake.rs`; no test touches the system bus).
-- The read: the tests at the end of `features/battery/bus.rs`; the chip:
-  `features/battery/chip/tests.rs`; the alerts: the tests at the end of
-  `features/battery/alert.rs` and `features/battery/app/tests.rs`.
+  and the fake-bus session tests in `crates/alpheus-sources-dbus/src/dbus/tests.rs` (the fake bus is
+  `crates/alpheus-sources-dbus/src/dbus/fake.rs`; no test touches the system bus).
+- The read: the tests at the end of `crates/alpheus-sources-dbus/src/dbus/upower.rs`; the chip:
+  `crates/alpheus-bar/src/segments/battery/tests.rs`; the alerts: the tests at the end of
+  `crates/alpheus-status/src/battery/alert.rs` and `features/battery/app/tests.rs`.
 - The bar's state and its single redraw: the tests of `state.rs` and `startup/mod.rs`
   (`on_message` with a counting `DeferredRedraw`, no Wayland).
 - The alerts' place in `on_bar_message`: the guardrail `on_bar_message_feeds_the_battery_alerts`

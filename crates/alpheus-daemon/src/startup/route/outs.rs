@@ -7,12 +7,11 @@
 //!
 //! See: docs/ARCHITECTURE.md ("Leaves"), docs/decisions.md ("The quiet features are leaves").
 
-use crate::features::auto::{Ask, Order, carry_out};
+use crate::features::auto::{Ask, carry_out};
 use crate::features::captures::{PickOut, SelectOut};
-use crate::features::config_errors::Out as ConfigOut;
 use crate::features::displays::Out as DisplaysOut;
 use crate::features::dnd::{Out as DndOut, muted_bell, sharing_enabled};
-use crate::features::failed::{Notice, Out as FailedOut, UserUnits, start_plan};
+use crate::features::failed::start_plan;
 use crate::features::launcher::Out as LauncherOut;
 use crate::features::notify::{Out as NotifyOut, Posting, serving};
 use crate::features::osd::{Out as OsdOut, osd_expire};
@@ -26,9 +25,13 @@ use crate::wayland::App;
 use alpheus_bar::state::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, Request};
+use alpheus_notify::config_errors::Out as ConfigOut;
+use alpheus_notify::failed::{Notice, Out as FailedOut};
 use alpheus_session_bus::session_bus::bus::SessionBus;
 use alpheus_session_bus::session_bus::conn::BusOutput;
 use alpheus_session_bus::session_bus::hosting::BusUser;
+use alpheus_session_bus::session_bus::user_units::UserUnits;
+use alpheus_shield::auto::Order;
 use std::time::Instant;
 
 /// Most links of a quick panel's chain of answers: each arm answers what follows it, and a chain
@@ -338,7 +341,7 @@ impl App {
     pub(crate) fn map_select(&mut self, out: SelectOut) {
         if let SelectOut::Finished { output, answer, capture } = out {
             self.popup.host_mut().touch();
-            crate::memory::release_memory();
+            alpheus_paint::memory::release_memory();
             self.select_finished(output, answer, capture);
         }
     }
@@ -350,12 +353,12 @@ impl App {
             PickOut::Nothing => {}
             PickOut::Closed { answer, capture } => {
                 self.popup.host_mut().touch();
-                crate::memory::release_memory();
+                alpheus_paint::memory::release_memory();
                 self.capture_picked(capture, answer);
             }
             PickOut::Dropped => {
                 self.popup.host_mut().touch();
-                crate::memory::release_memory();
+                alpheus_paint::memory::release_memory();
             }
         }
     }

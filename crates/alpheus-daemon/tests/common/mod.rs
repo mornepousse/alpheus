@@ -34,10 +34,10 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use std::{env, fs, thread};
 
-const MONITORS: &str = include_str!("../fixtures/hypr-monitors.json");
-const WORKSPACES: &str = include_str!("../fixtures/hypr-workspaces.json");
-const CLIENTS: &str = include_str!("../fixtures/hypr-clients.json");
-const ACTIVE: &str = include_str!("../fixtures/hypr-activewindow.json");
+const MONITORS: &str = include_str!("../../../alpheus-compositor/tests/fixtures/hypr-monitors.json");
+const WORKSPACES: &str = include_str!("../../../alpheus-compositor/tests/fixtures/hypr-workspaces.json");
+const CLIENTS: &str = include_str!("../../../alpheus-compositor/tests/fixtures/hypr-clients.json");
+const ACTIVE: &str = include_str!("../../../alpheus-compositor/tests/fixtures/hypr-activewindow.json");
 
 /// Fake Hyprland in `<runtime>/hypr/<signature>`: fixture state, event
 /// stream fed by the test.
@@ -262,7 +262,7 @@ fn make_fifo(path: &Path) {
 /// script opens the pipe read-write (never an EOF, never a block) and `exec`s `cat` on it. It is ONE
 /// process, so the daemon's PDEATHSIG takes it, and nothing is left reading the pipe.
 pub fn fake_pw_dump_in(runtime: &Path, mode: PwDump) -> PathBuf {
-    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let fixtures = fixtures::of("alpheus-sources");
     let bin = runtime.join("bin");
     fs::create_dir_all(&bin).unwrap();
     let initial = runtime.join("pw-dump-initial-full.json");
@@ -1291,9 +1291,8 @@ pub mod polkit;
 #[path = "../support/displays.rs"]
 pub mod displays;
 
-const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures");
-
-/// The workstation recorded on 2026-10-04 (tests/fixtures/dbus-*.json,
+pub mod fixtures;
+/// The workstation recorded on 2026-10-04 (alpheus-sources-dbus/tests/fixtures/dbus-*.json,
 /// anonymized), served on a private bus by one `Peer` owning
 /// NetworkManager's, UPower's and BlueZ's names: what `FakeBus::workstation`
 /// is to the unit tests, over the wire. An object the recording doesn't
@@ -1319,7 +1318,7 @@ impl Workstation {
         for name in ["org.freedesktop.NetworkManager", "org.freedesktop.UPower", "org.bluez"] {
             peer.own(name);
         }
-        let read = |file: &str| fs::read_to_string(format!("{FIXTURES}/{file}")).unwrap();
+        let read = |file: &str| fs::read_to_string(fixtures::path(file)).unwrap();
         let mut replies: Vec<((String, &str), String)> = vec![
             (("/org/freedesktop/NetworkManager".into(), "GetAll"), read("dbus-nm-root.json")),
             (("/org/freedesktop/UPower".into(), "EnumerateDevices"), read("dbus-upower-devices.json")),
@@ -1745,23 +1744,23 @@ impl Drop for MatchMonitor {
 
 /// `session` with the failed-units count's defaults, no charge keeper and nobody to tell (the other private-bus tests do not read it).
 pub fn session_plain(
-    bus: &mut dyn alpheus_daemon::sources::dbus::Bus,
-    domains: &[alpheus_daemon::sources::dbus::Domain],
-    log_state: &mut alpheus_daemon::sources::dbus::DomainLog,
-    wifi: &alpheus_daemon::sources::dbus::wifi::WifiTap,
-    bt: &alpheus_daemon::sources::dbus::bt::BtTap,
-    vpn: &alpheus_daemon::sources::dbus::vpn::VpnTap,
-    publish: &mut dyn FnMut(alpheus_daemon::sources::dbus::SystemState) -> bool,
+    bus: &mut dyn alpheus_sources_dbus::dbus::Bus,
+    domains: &[alpheus_sources_dbus::dbus::Domain],
+    log_state: &mut alpheus_sources_dbus::dbus::DomainLog,
+    wifi: &alpheus_sources_dbus::dbus::wifi::WifiTap,
+    bt: &alpheus_sources_dbus::dbus::bt::BtTap,
+    vpn: &alpheus_sources_dbus::dbus::vpn::VpnTap,
+    publish: &mut dyn FnMut(alpheus_sources_dbus::dbus::SystemState) -> bool,
 ) -> std::io::Result<()> {
-    alpheus_daemon::sources::dbus::session(
+    alpheus_sources_dbus::dbus::session(
         bus,
         domains,
         log_state,
         wifi,
         bt,
         vpn,
-        &alpheus_daemon::sources::dbus::UnitsTap::default(),
-        alpheus_daemon::sources::dbus::SessionOptions::default(),
+        &alpheus_sources_dbus::dbus::UnitsTap::default(),
+        alpheus_sources_dbus::dbus::SessionOptions::default(),
         publish,
         &mut || true,
         None,

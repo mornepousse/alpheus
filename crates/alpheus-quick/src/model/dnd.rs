@@ -8,7 +8,7 @@
 use crate::model::{Line, Live, QuickAction, moved, nav, text_row};
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style};
-pub use alpheus_common::dnd_choices::{CHOICES, DndChoice, dnd_request, label, marked};
+use alpheus_common::dnd_choices::{CHOICES, DndChoice, label, marked};
 use alpheus_surface::keys::Key;
 
 /// The entry `open` falls back on when the state marks none, or `Off`: `30 minutes`.

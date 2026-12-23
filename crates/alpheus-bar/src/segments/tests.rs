@@ -4,9 +4,10 @@ use crate::layout::lay_out;
 use crate::modules::ModuleRow as _;
 use crate::state::{Bar, Msg};
 use alpheus_base::clock::LocalTime;
+use alpheus_common::backends::Volume;
 use alpheus_compositor::compositor::example;
 use alpheus_config::config::{BarConfig, BatteryConfig, KeyboardConfig, ResourceItem, ResourcesConfig};
-use alpheus_sources::system::{BtDevice, NetRate, Reach, Resources, Sample, Volume};
+use alpheus_sources::system::{BtDevice, NetRate, Reach, Resources, Sample};
 use alpheus_sources::tray::ItemKey;
 use alpheus_sources::tray::{DISCORD, STEAM, TELEGRAM};
 use alpheus_vocab::vocab::{Battery, Capture, Charge, Indicator, NotifyView, Peripheral, PeripheralKind, PowerState};
@@ -822,7 +823,7 @@ fn the_bar_shows_the_fullest_disk() {
     let s = Sample { disks: [Some(40), Some(87), None, None], ..Sample::default() };
     let (t, _) = items(&resources_with(s), &[ResourceItem::Disk], ModuleColors::None).unwrap();
     assert_eq!(t, "\u{f02ca} 87%");
-    let s = Sample { cpu: Some(12), disks: [None; alpheus_sources::system::DISKS], ..Sample::default() };
+    let s = Sample { cpu: Some(12), disks: [None; alpheus_config::config::DISKS], ..Sample::default() };
     let (t, _) = items(&resources_with(s), &[ResourceItem::Cpu, ResourceItem::Disk], ModuleColors::None).unwrap();
     assert_eq!(t, "\u{f061a} 12%", "no reading, no disk figure");
 }

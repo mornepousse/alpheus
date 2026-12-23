@@ -225,7 +225,7 @@ fn refuse(conn: Conn, m: String) {
     reply_guarded(conn, &Reply::Error(m));
     if buffered >= RELEASE_AFTER {
         // A refused multi-MB request: its buffer is freed, give the pages back.
-        crate::memory::release_memory();
+        alpheus_paint::memory::release_memory();
     }
 }
 
@@ -282,7 +282,7 @@ fn watch_connection(state: &mut App, conn: Conn, qh: &QueueHandle<App>, inflight
             reply_guarded(conn, &Reply::Error("request deadline passed".to_string()));
             untrack_connection(&n);
             if buffered >= RELEASE_AFTER {
-                crate::memory::release_memory();
+                alpheus_paint::memory::release_memory();
             }
         }
         TimeoutAction::Drop
@@ -300,7 +300,7 @@ fn watch_connection(state: &mut App, conn: Conn, qh: &QueueHandle<App>, inflight
 fn hand_to_launcher(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
     let buffered = conn.received();
     if releases_memory_once_consumed(&request, buffered) {
-        crate::memory::release_memory();
+        alpheus_paint::memory::release_memory();
     }
     state.launcher_request(q, request, conn);
 }

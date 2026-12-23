@@ -4,10 +4,11 @@
 //! See: docs/features/privacy.md, docs/decisions.md ("The privacy popup lists apps and selects
 //!   nothing")
 
-use crate::features::privacy::Privacy;
 use crate::shell::host::OpenAsk;
-use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose};
+use crate::shell::popup::{Input, PopupBody, PopupClose};
 use crate::wayland::App;
+use alpheus_status::privacy::Privacy;
+use alpheus_vocab::vocab::Anchor as PopupAnchor;
 use std::time::Instant;
 
 /// What the popup does after a change of what is shown.

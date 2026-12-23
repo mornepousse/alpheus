@@ -3,16 +3,17 @@
 
 use super::*;
 use crate::features::quick::spawn::{spawn_logged, spawn_logged_scoped};
-use crate::features::quick::taken::bt_scope_for;
-use crate::features::quick::{Row, shown};
-use crate::features::wifi::{Attempt, Pick, Wifi};
-use crate::keys::Key;
 use alpheus_bar::run;
 use alpheus_bar::state::Bar;
+use alpheus_common::backends::Volume;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_config::config::{BarConfig, QuickConfig};
-use alpheus_sources::system::{BtView, Headset, Sink, SoundState, Volume, VpnState, WifiState};
+use alpheus_quick::model::taken::bt_scope_for;
+use alpheus_quick::model::wifi::{Attempt, Pick, Wifi};
+use alpheus_quick::model::{Row, shown};
+use alpheus_sources::system::{BtView, Headset, Sink, SoundState, VpnState, WifiState};
+use alpheus_surface::keys::Key;
 
 /// Closing the panel lets the D-Bus thread go back to reading nothing, unless
 /// an attempt on a new network is still followed: then the detail's reading stays, so a failed
@@ -194,7 +195,7 @@ fn a_pw_dump_outage_closes_the_outputs_detail() {
     let sinks = vec![a_sink(99, "Speaker", false), a_sink(122, "AG06", true)];
     let mut q = Quick::new(Focus::Sound, &quick::live(&bar, quick::DndRead::default()), sinks, None, [None, None], 20);
     let now = Instant::now();
-    assert_eq!(q.key(&quick::live(&bar, quick::DndRead::default()), crate::keys::Key::Enter, false, now), QuickAction::Redraw);
+    assert_eq!(q.key(&quick::live(&bar, quick::DndRead::default()), alpheus_surface::keys::Key::Enter, false, now), QuickAction::Redraw);
     assert!(q.detail, "the outputs detail is open");
     let mut down = Msg::Sound(None);
     if let Some(s) = taken_sinks(&mut down) {
@@ -204,7 +205,7 @@ fn a_pw_dump_outage_closes_the_outputs_detail() {
     let live = quick::live(&bar, quick::DndRead::default());
     q.fit(&live); // quick_refresh, after the message
     assert!(!q.detail, "the detail closed");
-    let enter = q.key(&live, crate::keys::Key::Enter, false, now);
+    let enter = q.key(&live, alpheus_surface::keys::Key::Enter, false, now);
     assert!(
         !matches!(&enter, QuickAction::Run { argv, .. } if argv.iter().any(|a| a == "set-default")),
         "no set-default after the outage: {enter:?}"
@@ -422,7 +423,7 @@ fn bluez_restarting_closes_the_detail_and_lets_the_connection_go() {
     assert!(!q.bt.open, "the detail closed");
     assert!(!adapter_seen(&q) && !connection_wanted(Some(&q), 0));
     assert!(!opens_for(&q.bt_leaving(), adapter_seen(&q)), "nothing reopened toward the old owner");
-    let late = quick::bt::BtOrder::Call(alpheus_sources_dbus::dbus::bt_act::ActCall::StopDiscovery { adapter: HCI0.into() });
+    let late = quick::bt::BtOrder::Call(alpheus_sources::bt_act::ActCall::StopDiscovery { adapter: HCI0.into() });
     assert!(!opens_for(&[late], adapter_seen(&q)), "nor by a call still made before the new owner shows");
     panel_bt(&mut q, &live, Some(3), Some(bt_view()), Some(3), t).expect("the new owner");
     assert!(adapter_seen(&q) && shown(&live, &q).contains(&Row::Bluetooth), "the row back");
@@ -443,7 +444,8 @@ fn a_view_without_an_adapter_of_this_open_lets_the_connection_go() {
 
 #[test]
 fn a_do_not_disturb_choice_becomes_the_request_the_command_line_sends() {
-    use crate::features::quick::dnd::DndChoice;
+    use alpheus_common::dnd_choices::DndChoice;
+
     use alpheus_common::launcher_ipc::{DndEnd, DndVerb};
     let now = 1_800_000_000;
     let at = (8, 0);
@@ -624,7 +626,7 @@ fn the_opened_answer_takes_the_ask_in_flight_once() {
 /// repainted by Shield's own `Publish`, so a second repaint would only draw twice).
 #[test]
 fn a_shield_ask_repaints_only_when_the_view_did_not_move() {
-    use crate::features::shield::ShieldView;
+    use alpheus_vocab::vocab::ShieldView;
     let view = |state| Some(ShieldView { state, switching: false, failed_until: None, can_list: true, can_allow: true });
     let check = |name: &str, before, now, expected: Out| assert_eq!(Out::after_shield(before, now), expected, "{name}");
     check("same view", view(Some(true)), view(Some(true)), Out::Refresh);
@@ -650,13 +652,13 @@ mod dnd_end {
     use alpheus_base::clock::LocalTime;
 
     /// The panel's read of the bar with the mode's own do-not-disturb state, as the wiring builds it.
-    fn live<'a>(bar: &'a Bar, dnd: &crate::features::dnd::Dnd) -> Live<'a> {
+    fn live<'a>(bar: &'a Bar, dnd: &alpheus_notify::dnd::Dnd) -> Live<'a> {
         quick::live(bar, dnd_read(dnd))
     }
 
     #[test]
     fn live_works_out_the_local_end_of_a_timed_dnd() {
-        use crate::features::dnd::Dnd;
+        use alpheus_notify::dnd::Dnd;
         let bar = Bar::new(alpheus_config::config::BarConfig::default());
         let until = 1_800_000_000u64;
         let lt = LocalTime::from_epoch(until as i64);
@@ -672,10 +674,11 @@ mod dnd_end {
 
 /// The radios' switches read at open, on a panel the wiring's own state opens.
 mod airplane_at_open {
-    use crate::features::quick::{Focus, Live, Quick, Row, app, shown};
+    use crate::features::quick::app;
     use alpheus_bar::state::Bar;
     use alpheus_common::radios::rfkill::Airplane;
     use alpheus_config::config::{BarConfig, QuickConfig};
+    use alpheus_quick::model::{Focus, Live, Quick, Row, shown};
 
     /// The bar as it starts, read as the panel reads it.
     struct World {
@@ -688,7 +691,7 @@ mod airplane_at_open {
         }
 
         fn live(&self) -> Live<'_> {
-            crate::features::quick::live(&self.bar, crate::features::quick::DndRead::default())
+            alpheus_quick::model::live(&self.bar, alpheus_quick::model::DndRead::default())
         }
     }
 

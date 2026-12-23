@@ -1,7 +1,7 @@
 use super::*;
-use alpheus_bar::painter::row_y;
 use alpheus_common::launcher_ipc::{Reply, decode_reply};
 use alpheus_config::launcher::LauncherConfig;
+use alpheus_surface::paint::row_y;
 use std::ffi::OsString;
 use std::io::Read;
 
@@ -200,8 +200,8 @@ fn open_path_dirs_uses_the_scan_s_path_for_the_app_launcher_only() {
 
 // --- the panel's box size (docs/features/tools-menu.md, "The command panel") ---
 
-use crate::keys::Key;
 use alpheus_launcher::tools::{Catalog, Context};
+use alpheus_surface::keys::Key;
 
 /// Every built-in a default launcher.toml shows with these answers.
 fn builtins() -> Context<'static> {

@@ -35,9 +35,9 @@ fn dnd_while_sharing_applies_at_the_next_capture() {
 #[test]
 fn failed_notify_applies_at_the_next_rise() {
     let both = BarConfig::from_text("modules = [\"failed\", \"notifications\"]").unwrap();
-    assert!(!crate::features::failed::notice_wanted(&both));
+    assert!(!alpheus_notify::failed::notice_wanted(&both));
     let on = with(&both, "failed.notify", "true").unwrap();
-    assert!(crate::features::failed::notice_wanted(&on), "the notice reads the configuration at each rise");
+    assert!(alpheus_notify::failed::notice_wanted(&on), "the notice reads the configuration at each rise");
     assert_eq!(way_in(keys::key("failed.notify").unwrap()), Way::Config);
 }
 
@@ -57,9 +57,9 @@ const OSD_ON: &str = "modules = [\"osd\", \"bluetooth\"]\n[osd]\nkinds = [\"volu
 #[test]
 fn osd_timeout_applies_at_the_next_pill() {
     let c = BarConfig::default();
-    assert_eq!(crate::features::osd::timeout(&c.osd), std::time::Duration::from_millis(1300));
+    assert_eq!(alpheus_status::osd::timeout(&c.osd), std::time::Duration::from_millis(1300));
     let c = with(&c, "osd.timeout_ms", "3000").unwrap();
-    assert_eq!(crate::features::osd::timeout(&c.osd), std::time::Duration::from_millis(3000), "the pill reads it as it opens");
+    assert_eq!(alpheus_status::osd::timeout(&c.osd), std::time::Duration::from_millis(3000), "the pill reads it as it opens");
     assert!(with(&c, "osd.timeout_ms", "10").is_err(), "the file's range");
 }
 

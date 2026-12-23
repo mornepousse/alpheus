@@ -1,4 +1,4 @@
 //! Configuration errors said on screen, once: the object that remembers what was said (`model/`).
 
-use alpheus_notify::config_errors as model;
-pub use model::{ConfigErrorsApp, Out};
+/// The feature's object, held by `App` under this path: the front door of a feature whose whole code is its leaf.
+pub use alpheus_notify::config_errors::ConfigErrorsApp;

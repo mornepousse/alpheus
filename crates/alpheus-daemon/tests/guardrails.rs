@@ -20,37 +20,40 @@ use code::{
 };
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
 
+use alpheus_bar::actions::{Bound, Button, bound, command, run};
 use alpheus_bar::run::{RunContext, SYSTEMD_RUN, Spawner};
+use alpheus_bar::session;
+use alpheus_bar::state::{Bar, Msg};
+use alpheus_common::backends::Volume;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream};
-use alpheus_daemon::actions::{Bound, Button, bound, command, run};
-use alpheus_daemon::appearance::SETTING_RULE;
-use alpheus_daemon::compositor::{CompositorState, Toplevel, Window, Workspace};
-use alpheus_daemon::config::{BarConfig, ModuleId, PowerEntryConfig, QuickConfig};
-use alpheus_daemon::features::battery::{Battery, Charge, PowerState};
-use alpheus_daemon::features::launcher::config::{LauncherConfig, SourceConfig};
-use alpheus_daemon::features::notify::NotifyView;
-use alpheus_daemon::features::power::{Power, PowerAction, PowerEntry};
-use alpheus_daemon::features::privacy::{Capture, Indicator};
-use alpheus_daemon::keys::Key;
-use alpheus_daemon::session;
-use alpheus_daemon::session_bus::bus::{Call, DBUS_NAME_FLAG_DO_NOT_QUEUE, Method as TrayMethod, NOTIFICATIONS_NAME_FLAGS, message};
-use alpheus_daemon::session_bus::{
-    APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, NOTIFICATIONS_NAME, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE, SYSTEMD_MANAGER,
-    SYSTEMD_NAME, SYSTEMD_PATH, WATCHER_NAME,
-};
-use alpheus_daemon::sources::dbus::bt_act::{AGENT_PATH, ActMethod, CAPABILITY};
-use alpheus_daemon::sources::dbus::dbusrs_bus::{LOGIN1_RULE, MATCH_RULES, Method, WIFI_RULES};
-use alpheus_daemon::sources::{hypr::Request, mango, niri::REQUEST, sway};
-use alpheus_daemon::state::{Bar, Msg};
-use alpheus_daemon::system::*;
+use alpheus_compositor::compositor::{CompositorState, Toplevel, Window, Workspace};
+use alpheus_compositor::hypr::Request;
+use alpheus_compositor::niri::REQUEST;
+use alpheus_compositor::{mango, sway};
+use alpheus_config::config::{BarConfig, ModuleId, PowerEntryConfig, QuickConfig};
+use alpheus_config::launcher::{LauncherConfig, SourceConfig};
 use alpheus_launcher::matching::Mode;
 use alpheus_launcher::model::{Activation, Launcher, Outcome};
-use alpheus_launcher::run::perform;
+use alpheus_launcher::run::{Launch, perform};
 use alpheus_launcher_kit::desktop::{DesktopAction, DesktopEntry};
 use alpheus_launcher_kit::history::History;
 use alpheus_launcher_kit::scan::Catalog;
 use alpheus_launcher_kit::sources::{Entries, SourceEntry};
+use alpheus_popups::power::{Power, PowerAction, PowerEntry};
+use alpheus_session_bus::session_bus::appearance::SETTING_RULE;
+use alpheus_session_bus::session_bus::bus::{Call, DBUS_NAME_FLAG_DO_NOT_QUEUE, Method as TrayMethod, NOTIFICATIONS_NAME_FLAGS, message};
+use alpheus_session_bus::session_bus::{
+    APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, NOTIFICATIONS_NAME, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE, SYSTEMD_MANAGER,
+    SYSTEMD_NAME, SYSTEMD_PATH, WATCHER_NAME,
+};
+use alpheus_sources::bt_act::ActMethod;
+use alpheus_sources::system::*;
+use alpheus_sources_dbus::dbus::bt_act::{AGENT_PATH, CAPABILITY};
+use alpheus_sources_dbus::dbus::dbusrs_bus::{LOGIN1_RULE, MATCH_RULES, Method, WIFI_RULES};
+use alpheus_surface::keys::Key;
+use alpheus_vocab::vocab::{Battery, Charge, PowerState};
+use alpheus_vocab::vocab::{Capture, Indicator, NotifyView};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -113,7 +116,7 @@ fn full_bar() -> Bar {
     b.apply(Msg::Notifications(NotifyView { unread: 2, dnd: false, serving: true }));
     // A shown microphone, so the privacy module has a zone.
     let mic = Capture { mic: Indicator { names: vec!["firefox".into()], unnamed: false }, ..Capture::default() };
-    b.privacy = alpheus_daemon::segments::CaptureView::new(mic, false);
+    b.privacy = alpheus_bar::segments::CaptureView::new(mic, false);
     b
 }
 
@@ -169,7 +172,7 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
 /// above pins the defaults; this one pins that a user's argv is run as it stands.
 #[test]
 fn every_user_binding_runs_as_written() {
-    use alpheus_daemon::grid::Target;
+    use alpheus_bar::grid::Target;
     #[rustfmt::skip]
     let tabs = [
         (ModuleId::Failed, "diagnostics"), (ModuleId::Volume, "sound"), (ModuleId::Network, "network"),
@@ -1126,7 +1129,7 @@ fn the_only_system_executor_is_wrapped_in_non_blocking() {
 /// only by the sound source (the executor wrapper merely delegates).
 #[test]
 fn the_only_stream_is_pw_dump_monitor() {
-    assert_eq!(alpheus_daemon::sources::sound::COMMAND, ["pw-dump", "-m", "-N", "-R"]);
+    assert_eq!(alpheus_sources::sound::COMMAND, ["pw-dump", "-m", "-N", "-R"]);
     for (p, t) in source_files() {
         let name = relative_path(&p);
         if production_code(&t).contains(".stream(") {
@@ -1659,7 +1662,7 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
     let get = message(&Call::Get {
         destination: ":1.9".into(),
         path: SYSTEMD_PATH.into(),
-        property: alpheus_daemon::session_bus::bus::Property::NFailedUnits,
+        property: alpheus_session_bus::session_bus::bus::Property::NFailedUnits,
     });
     assert_eq!(get.read2::<&str, &str>().unwrap(), (SYSTEMD_MANAGER, "NFailedUnits"), "one property");
     assert!(!get.get_auto_start(), "never starts the manager");
@@ -1767,7 +1770,7 @@ fn uses_crate_tells_the_crate_from_a_module_path() {
 
 /// `eprintln!`/`eprint!` panic if the other end of standard error is closed
 /// (EPIPE): forbidden in the daemon's production code, which must always go
-/// through `alpheus_daemon::log::write` (`writeln!`, a failed write simply
+/// through `alpheus_base::log::write` (`writeln!`, a failed write simply
 /// ignored). Tests are allowed to use them: they only live a fraction of a
 /// second, no risk of EPIPE like in a resident daemon.
 #[test]
@@ -1926,7 +1929,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 let Outcome::Activate(a) = o else { continue };
                 let fake = FakeExecutor::new();
                 let mut l = fresh();
-                let _ = perform(&mut l, a, &RunContext { exec: &fake, spawner, history_path: None, path_dirs: &path_dirs });
+                let _ = perform(&mut l, a, &Launch::new(RunContext { exec: &fake, spawner, path_dirs: &path_dirs }, None));
                 for c in fake.calls() {
                     assert!(!c.to_lowercase().contains("dpms"), "{c}");
                     let unwrapped = c.strip_prefix(&scope).unwrap_or(&c);
@@ -2035,7 +2038,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
         }
         let Outcome::Activate(a) = l.key(Key::Enter) else { panic!("Enter on a source entry activates nothing") };
         let spy = ArgvSpy::default();
-        let _ = perform(&mut l, a, &RunContext { exec: &spy, spawner, history_path: None, path_dirs: &path_dirs });
+        let _ = perform(&mut l, a, &Launch::new(RunContext { exec: &spy, spawner, path_dirs: &path_dirs }, None));
         let calls = spy.0.lock().unwrap().clone();
         let scoped: Vec<String> = SYSTEMD_RUN.iter().map(|s| s.to_string()).collect();
         let argv = calls.first().expect("the entry ran nothing");
@@ -2076,7 +2079,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 let Outcome::Activate(a) = l.key(key) else { panic!("{key:?} on the calculator row activates nothing") };
                 let fake = FakeExecutor::new();
                 fake.ok("wl-copy", "");
-                let ctx = RunContext { exec: &fake, spawner, history_path: None, path_dirs: &copy_dirs };
+                let ctx = Launch::new(RunContext { exec: &fake, spawner, path_dirs: &copy_dirs }, None);
                 assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_launcher::run::Done::Close));
                 assert_eq!(fake.calls(), ["wl-copy"], "{spawner:?}: one call, the copy program alone: no scope, no shell, no text in argv");
                 assert_eq!(fake.inputs(), [("wl-copy".to_string(), input.as_bytes().to_vec())], "{spawner:?} {key:?}");
@@ -2086,7 +2089,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                     l.key(Key::Char(c));
                 }
                 let Outcome::Activate(a) = l.key(key) else { unreachable!() };
-                let _ = perform(&mut l, a, &RunContext { exec: &spy, spawner, history_path: None, path_dirs: &copy_dirs });
+                let _ = perform(&mut l, a, &Launch::new(RunContext { exec: &spy, spawner, path_dirs: &copy_dirs }, None));
                 let calls = spy.0.lock().unwrap().clone();
                 assert_eq!(calls, std::slice::from_ref(&config.copy), "the argv is `copy` unchanged: {calls:?}");
             }
@@ -2109,14 +2112,14 @@ fn every_launcher_activation_stays_on_the_allowlist() {
             let Outcome::Activate(a) = l.key(key) else { panic!("{key:?} on an emoji row activates nothing") };
             let fake = FakeExecutor::new();
             fake.ok("wl-copy", "");
-            let ctx = RunContext { exec: &fake, spawner, history_path: None, path_dirs: &copy_dirs };
+            let ctx = Launch::new(RunContext { exec: &fake, spawner, path_dirs: &copy_dirs }, None);
             assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_launcher::run::Done::Close));
             assert_eq!(fake.calls(), ["wl-copy"], "{spawner:?}: one call, the copy program alone: no scope, no shell, no text in argv");
             assert_eq!(fake.inputs(), [("wl-copy".to_string(), input.as_bytes().to_vec())], "{spawner:?} {key:?}");
             let spy = ArgvSpy::default();
             let mut l = fresh();
             let Outcome::Activate(a) = l.key(key) else { unreachable!() };
-            let _ = perform(&mut l, a, &RunContext { exec: &spy, spawner, history_path: None, path_dirs: &copy_dirs });
+            let _ = perform(&mut l, a, &Launch::new(RunContext { exec: &spy, spawner, path_dirs: &copy_dirs }, None));
             let calls = spy.0.lock().unwrap().clone();
             assert_eq!(calls, std::slice::from_ref(&config.copy), "the argv is `copy` unchanged: {calls:?}");
         }
@@ -4864,7 +4867,7 @@ builtins = false
             let Outcome::Activate(a) = o else { continue };
             let spy = ArgvSpy::default();
             let mut l = open();
-            let _ = perform(&mut l, a, &RunContext { exec: &spy, spawner, history_path: None, path_dirs: &path_dirs });
+            let _ = perform(&mut l, a, &Launch::new(RunContext { exec: &spy, spawner, path_dirs: &path_dirs }, None));
             let calls = spy.0.lock().unwrap().clone();
             let argv = calls.first().expect("a tool ran nothing");
             let scoped: Vec<String> = SYSTEMD_RUN.iter().map(|s| s.to_string()).collect();

@@ -128,12 +128,7 @@ pub fn assert_listed(list: &[&str], folder: &str, excluded: &[(&str, &str)]) {
     assert!(missing.is_empty(), "{folder}/ holds files its list does not name: {missing:?}: list it or exclude it with a reason");
     for (_, went) in LEFT.iter().filter(|(from, _)| *from == folder) {
         for moved in *went {
-            if moved.starts_with("features/") {
-                let missing = folder_fully_listed(list, &Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(moved), excluded);
-                assert!(missing.is_empty(), "{moved}/ (once in {folder}/) holds files its list does not name: {missing:?}");
-            } else {
-                assert_moved_listed(list, moved, excluded);
-            }
+            assert_moved_listed(list, moved, excluded);
         }
     }
 }

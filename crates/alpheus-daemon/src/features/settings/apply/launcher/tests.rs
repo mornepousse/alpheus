@@ -1,5 +1,4 @@
 use super::*;
-use crate::features::launcher::query_history_path;
 use crate::features::settings::SettingsApp;
 use crate::features::settings::app::answer;
 use alpheus_common::launcher_ipc::{Reply, SettingsVerb};
@@ -8,6 +7,7 @@ use alpheus_common::temp_path::TempPath;
 use alpheus_config::config::BarConfig;
 use alpheus_config::launcher::SkinTone;
 use alpheus_config::launcher::read_config;
+use alpheus_launcher::queries::path_for as query_history_path;
 
 /// A started settings state with no `launcher.toml` (its own config folder) and a state directory
 /// the saved file goes to.

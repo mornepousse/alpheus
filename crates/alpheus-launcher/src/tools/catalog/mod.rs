@@ -2,12 +2,12 @@
 //! dim, and the merged categories and entries. Built at each open, dropped at close. Pure: no thread,
 //! no command, no log.
 
-use super::config::{BUILTIN_CATEGORIES, DEFAULT_ORDER, EntryConfig, ToolsConfig};
 use super::diag::{PORTS_PROMPT, Scan, TARGET_PROMPT};
 use alpheus_bar::grid::Hue;
 use alpheus_common::diagnostics::query::Preset;
 use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, PopupVerb, QuickVerb, Reply};
 use alpheus_config::config::Toggle;
+use alpheus_config::tools::{BUILTIN_CATEGORIES, DEFAULT_ORDER, EntryConfig, ToolsConfig};
 use alpheus_vocab::vocab::NightRow;
 use std::borrow::Cow;
 

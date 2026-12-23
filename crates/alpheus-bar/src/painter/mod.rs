@@ -66,24 +66,27 @@ use alpheus_common::theme::settings::{BarStyle, Decoration};
 use alpheus_common::theme::{Rgb, Roles};
 #[cfg(test)]
 use alpheus_config::config::FontConfig;
-pub use alpheus_paint::fonts::{Fonts, MAX_CACHE};
+use alpheus_paint::fonts::Fonts;
+#[cfg(test)]
+use alpheus_paint::fonts::MAX_CACHE;
 #[cfg(test)]
 use alpheus_paint::fonts::{attrs, blend};
 #[cfg(test)]
 use alpheus_paint::fonts::{find_replacement, no_upright_face};
 #[cfg(test)]
 use alpheus_paint::frame::CHIP_INSET;
-pub use alpheus_paint::frame::{Frame, FrameInk, Ink};
-pub use alpheus_paint::overlay::columns;
+#[cfg(test)]
+use alpheus_paint::frame::{Frame, FrameInk, Ink};
+#[cfg(test)]
+use alpheus_paint::overlay::columns;
 use alpheus_paint::pixels::fill;
 #[cfg(test)]
 use alpheus_paint::pixels::{mix, pixel, rect};
-pub use alpheus_surface::paint::{
-    BODY_ALPHA, CLEAR, Fill, GridPaint, OnBlock, Pieces, Px, color, fitted_radius, in_state, over, plot, round_block, round_corners, row_y,
-    underlined,
-};
+#[cfg(test)]
+use alpheus_surface::paint::{BODY_ALPHA, GridPaint, plot};
 #[cfg(test)]
 use alpheus_surface::paint::{CARD_RADIUS, OFF_TRACK_ALPHA};
+use alpheus_surface::paint::{Fill, Pieces, color, underlined};
 #[cfg(test)]
 use cosmic_text::{Color, Shaping, Weight, fontdb};
 use look::Look;

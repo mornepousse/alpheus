@@ -122,7 +122,7 @@ fn read_process(dir: &Path, pid: i32, uid: u32, page_kb: u64, uptime_cs: u64) ->
     })
 }
 
-pub(crate) use alpheus_base::sys::owner;
+use alpheus_base::sys::owner;
 
 /// What the list needs of a `stat` line.
 struct Stat {

@@ -3,8 +3,6 @@
 //! Never: log the note, or let a pad error close the bar.
 //! See: docs/features/notes.md
 
-use crate::deadline::DeadlineTimer;
-use crate::keys::Mods;
 use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::overlay::CloseReason;
 use crate::wayland::App;
@@ -18,6 +16,8 @@ use alpheus_notes::pad::keys::{self, NoteKey};
 use alpheus_notes::pad::model::NotesOutcome;
 use alpheus_notes::pad::store;
 use alpheus_notes::pad::switch;
+use alpheus_surface::deadline::DeadlineTimer;
+use alpheus_surface::keys::Mods;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::seat::keyboard::KeyEvent;
@@ -245,7 +245,7 @@ impl App {
             return;
         }
         log("notes closed (error)");
-        crate::memory::release_memory();
+        alpheus_paint::memory::release_memory();
     }
 
     /// Saves (if edited), drops everything, disarms the timer, gives the keyboard back.
@@ -266,7 +266,7 @@ impl App {
         self.notes.sync_timer(self.loop_handle.as_ref());
         log(&format!("notes closed ({})", reason.text()));
         // The pad's text, its pool and buffers: give the freed pages back.
-        crate::memory::release_memory();
+        alpheus_paint::memory::release_memory();
     }
 
     /// Whether the pad is open. Stays here: the capture overlays and the launcher ask it too.
@@ -304,7 +304,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::features::launcher::testing::TempDir;
+    use alpheus_base::testing::TempDir;
     use alpheus_common::exec::fake::FakeExecutor;
     use alpheus_notes::pad::tabs::FIRST as FILE;
 

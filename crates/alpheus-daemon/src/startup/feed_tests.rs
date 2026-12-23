@@ -2,13 +2,13 @@
 //! order, the panels when the bus is down, and the uplink riding last. A fake bus.
 
 use super::feed::messages as feed_messages;
-use crate::features::battery::PowerState;
 use alpheus_bar::state::Msg;
 use alpheus_sources::system::*;
 use alpheus_sources_dbus::dbus::fake::FakeBus;
 use alpheus_sources_dbus::dbus::props::Prop;
 use alpheus_sources_dbus::dbus::wifi::ACCESS_POINT;
 use alpheus_sources_dbus::dbus::*;
+use alpheus_vocab::vocab::PowerState;
 
 const AP: &str = "/org/freedesktop/NetworkManager/AccessPoint";
 

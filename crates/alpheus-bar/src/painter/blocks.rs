@@ -4,8 +4,7 @@
 //! premultiplied pixel helpers the powerline and floating passes share. Every pixel written here
 //! is premultiplied ARGB8888 (wl_shm: B, G, R, A).
 
-use super::{Background, color};
-pub(crate) use super::{CLEAR, OnBlock, Px, fitted_radius, in_state, over, round_block, round_corners};
+use super::Background;
 use crate::background::cell_edge;
 use crate::grid::{Group, Tint};
 use alpheus_common::theme::contrast::ratio;
@@ -14,6 +13,8 @@ use alpheus_common::theme::{Rgb, Roles};
 use alpheus_config::config::ModuleId;
 use alpheus_paint::masks::MaskCache;
 use alpheus_paint::pixels::premultiplied;
+use alpheus_surface::paint::color;
+pub(crate) use alpheus_surface::paint::{CLEAR, OnBlock, Px, fitted_radius, in_state, over, round_block, round_corners};
 
 /// The inks `pill_inks` keeps, on the stack: one per block. A block holds at least one module and
 /// bar.toml rejects a duplicate module, so a bar never has more blocks than modules.

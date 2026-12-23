@@ -2,10 +2,11 @@
 //! owner, a late click. A server on a fake outbox; no bus, no clock, no daemon.
 
 use super::*;
-use crate::features::notify::{Center, Urgency};
 use alpheus_config::config::NotificationsConfig;
+use alpheus_notify::notify::Center;
 use alpheus_session_bus::session_bus::bus::testing::FakeOutbox;
 use alpheus_session_bus::session_bus::codec::Reply;
+use alpheus_vocab::vocab::Urgency;
 
 fn note(summary: &str) -> Incoming {
     Incoming {

@@ -2,11 +2,13 @@
 //! and `flag_is_watched`, `toggle_target` and `start_worker` answer as their docs say.
 
 use super::*;
-use crate::features::quick::ShieldAsk;
-use crate::features::shield::{ERR_BUSY, ERR_SAME, ERR_UNKNOWN, Edge, Job};
-use crate::features::shield::{NoticeKind, QuickOut, ShieldView, Step};
+use crate::features::shield::Step;
 use crate::watch::Watches;
 use alpheus_common::temp_path::TempPath;
+use alpheus_shield::shield::{ERR_SAME, ERR_UNKNOWN, Edge, Job, NoticeKind};
+use alpheus_vocab::vocab::QuickOut;
+use alpheus_vocab::vocab::ShieldAsk;
+use alpheus_vocab::vocab::{ERR_BUSY, ShieldView};
 
 #[test]
 fn an_unconfigured_shield_adds_no_watch() {
@@ -24,7 +26,7 @@ fn an_unconfigured_shield_adds_no_watch() {
 
 #[test]
 fn a_shield_notice_comes_from_alpheus_at_normal_urgency() {
-    use crate::features::notify::Urgency;
+    use alpheus_vocab::vocab::Urgency;
     let c = ShieldConfig { on_text: Some("Up".into()), ..Default::default() };
     let n = incoming(&NoticeKind::On, &c);
     assert_eq!((n.app_name.as_str(), n.summary.as_str(), n.body.as_str()), ("alpheus", "Shield on", "Up"));

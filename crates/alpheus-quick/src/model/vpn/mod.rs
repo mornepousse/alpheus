@@ -14,7 +14,7 @@ use alpheus_bar::session;
 use alpheus_config::config::QuickConfig;
 use alpheus_sources::system::{VpnKind, VpnProfile, VpnScope, VpnState};
 use alpheus_surface::keys::Key;
-pub use alpheus_vocab::vocab::FAILED_SHOWN;
+use alpheus_vocab::vocab::FAILED_SHOWN;
 use std::time::Instant;
 
 /// The most profiles the detail lists.
