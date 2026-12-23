@@ -298,7 +298,7 @@ niri or a compositor not detected, and then replaces nothing; 3 as `--tools` doe
 
 ## Configuration
 
-`[tools]` and its tables in `launcher.toml` (the struct is `ToolsConfig` in `crates/alpheus-config/src/tools/mod.rs`),
+`[tools]` and its tables in `launcher.toml` (the struct is `ToolsConfig` in `crates/alpheus-config/src/tools/tools_config.rs`),
 and `[prefixes] tools` (default `/`; `""` turns the prefix off).
 
 | Key | Default | What it does |

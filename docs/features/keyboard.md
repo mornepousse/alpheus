@@ -93,7 +93,7 @@ show_mode = false  # never the bind mode
 - **The redraw.** `state::same_drawing` reads the layout and the mode beside the workspaces and
   the title, so a state that changes only the layout or the mode redraws the bar. Without the
   module both stay None and never cause a redraw.
-- **The configuration** is `KeyboardConfig` in `config/timer.rs`; `ModuleId::defaults` is the default
+- **The configuration** is `KeyboardConfig` in `crates/alpheus-config/src/modules/keyboard_config.rs`; `ModuleId::defaults` is the default
   `modules`, every module but this one.
 
 **The path of one change.** Mango writes a new monitors snapshot on the watch the compositor
@@ -103,7 +103,7 @@ Under Sway, the switch arrives as one `input` event on the subscribed connection
 compositor thread mails the last state with the new layout, without a read.
 
 The tests: `short_layout_names` and `the_keyboard_segment_shows_the_layout_and_the_mode` (`layout/tests/segments.rs`), `keyboard_defaults`,
-`keyboard_unknown_key_is_invalid`, `keyboard_is_not_a_default_module` (`crates/alpheus-config/src/config/tests/mod.rs`),
+`keyboard_unknown_key_is_invalid` (`crates/alpheus-config/src/bar/tests/keyboard_config.rs`), `keyboard_is_not_a_default_module` (`crates/alpheus-config/src/bar/tests/module_id.rs`),
 `keyboard_needs_the_keyboard_fields_only` (`state/tests/modules.rs`), `keyboard_wanted_with_the_module`
 (`startup/tests.rs`), `the_removal_order_and_the_blocks_of_the_modules_that_leave` (`layout/tests/bar.rs`), and two
 headless tests under a fake Mango (`keyboard_under_mango_shows_the_layout_and_follows_a_change`,

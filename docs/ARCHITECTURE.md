@@ -668,7 +668,7 @@ each crate's `AGENTS.md` names the files to read first and the tests that guard 
     (`the_panic_hook_is_installed_before_anything_else`).
   - `startup/wanted.rs` turns the configured modules into what must start. A module's row of
     `MODULES` (`crates/alpheus-bar/src/state/modules/table.rs`) carries its `Needs` flags
-    (`crates/alpheus-config/src/config/needs.rs`); a module that is not shown starts no thread,
+    (`crates/alpheus-config/src/bar/needs.rs`); a module that is not shown starts no thread,
     child, timer or connection.
   - `startup/route/mod.rs` is the fan-out of one bar message: `on_bar_message` walks `FEED_ORDER`,
     each feeder under its own panic guard, and the bar keeps the message after the feeders have

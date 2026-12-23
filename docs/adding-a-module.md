@@ -17,7 +17,7 @@ each term at its first use here) and [`tour.md`](tour.md) for how a message reac
 | the popup's content | `crates/alpheus-timer/src/model/popup/mod.rs` |
 | the model's tests | `crates/alpheus-timer/src/model/tests.rs` |
 | the chip in the bar | `crates/alpheus-bar/src/layout/segments/mod.rs` (`timer`) |
-| the configuration | `crates/alpheus-config/src/config/timer.rs` |
+| the configuration | `crates/alpheus-config/src/panels/timer_config.rs` |
 | the glue | `crates/alpheus-daemon/src/features/timer/app/mod.rs` |
 
 The pure half (state, decisions, drawing) is a leaf crate, or a module of a family crate when the
@@ -88,13 +88,13 @@ and the latest value is kept in a `Bar` field (`pub timer: Option<TimerChip>`). 
 The variant is in `alpheus-config`, the block in `alpheus-surface`, the row and the layout in
 `alpheus-bar`.
 
-- **The variant.** `crates/alpheus-config/src/config/module.rs`, `enum ModuleId`: add `Timer` with a
+- **The variant.** `crates/alpheus-config/src/bar/module_id.rs`, `enum ModuleId`: add `Timer` with a
   one-line doc, and the same entry at the same place in `ModuleId::ALL` just below it. The variants
   are in the default bar's order, left to right; the timer sits just before `Clock`. Add a new
   variant where the module should appear by default and do not reorder the others: moving a
   variant changes the default bar order for every user who has no `modules` of their own, and
   shifts the indices of `MODULES`.
-  `the_timer_module_sits_just_before_the_clock` (`crates/alpheus-config/src/config/tests/mod.rs`) pins the place.
+  `the_timer_module_sits_just_before_the_clock` (`crates/alpheus-config/src/bar/tests/module_id.rs`) pins the place.
 - **The block.** `crates/alpheus-surface/src/grid/mod.rs`, `enum GroupKind`: a module forms a [block](GLOSSARY.md#block) with
   the neighbours that share its kind. Add a variant (`GroupKind::Timer`, "a block of its own") or
   reuse an existing kind (sound, network, Bluetooth and battery share `Status`).
@@ -107,7 +107,7 @@ The variant is in `alpheus-config`, the block in `alpheus-surface`, the row and 
 - **The name in `bar.toml`.** It comes from serde's `rename_all = "lowercase"` on `ModuleId`; the
   string in `row(ModuleId::Timer, "timer", ...)` must equal it, which
   `names_are_the_bar_toml_spelling` checks by parsing each row's name.
-- **What it needs.** `Needs` (`crates/alpheus-config/src/config/needs.rs`) are the sources a module asks for
+- **What it needs.** `Needs` (`crates/alpheus-config/src/bar/needs.rs`) are the sources a module asks for
   (`Needs::BATTERY`, `Needs::TRAY`...): a module that is not in `modules` costs nothing because
   `wanted` (`crates/alpheus-daemon/src/startup/wanted.rs`) reads only these flags. The timer needs none (it runs on the loop with one
   [deadline timer](GLOSSARY.md#deadline-timer)), so its row sets no `needs`. A module with its own
@@ -133,13 +133,13 @@ The segment is what the module draws in the bar: `segments::timer(chip, module_c
 
 All of it is in `alpheus-config`.
 
-- `crates/alpheus-config/src/config/timer.rs` (one file per section in that folder): a struct for the section (`TimerConfig`, with `#[serde(default,
-  deny_unknown_fields)]` and a `Default`), a line in the `raw!` key list of `crates/alpheus-config/src/config/assemble/mod.rs` (the file as parsed) and a field on
+- `crates/alpheus-config/src/panels/timer_config.rs` (one file per section, in the folder of its role): a struct for the section (`TimerConfig`, with `#[serde(default,
+  deny_unknown_fields)]` and a `Default`), a line in the `raw!` key list of `crates/alpheus-config/src/bar/raw.rs` (the file as parsed) and a field on
   `BarConfig`, and a check function called while loading (`check_timer`: every length 1 to 180,
   `rounds` 1 to 12, a non-blank sound program). An invalid value is refused with a message, never
-  silently clamped. Tests: `timer_defaults_and_bounds` in `crates/alpheus-config/src/config/tests/mod.rs`, and a row or two in
+  silently clamped. Tests: `timer_defaults_and_bounds` in `crates/alpheus-config/src/bar/tests/timer_config.rs`, and a row or two in
   `crates/alpheus-daemon/tests/config_errors.rs` (an unknown key, a wrong type) so the section's error words are pinned.
-- The header comment of `crates/alpheus-config/src/config/mod.rs` lists every key with its default; add yours there.
+- The header comment of `crates/alpheus-config/src/bar/mod.rs` lists every key with its default; add yours there.
 - `docs/configuration.md`: a table for the section (`### [timer]`) with key, type, default, bounds
   and meaning, and a link to the feature page. Every default in that table comes from the code,
   never the other way round.
@@ -338,12 +338,12 @@ anything.
 |---|---|---|
 | model, `pub mod` | `crates/alpheus-timer/src/model/mod.rs`, `crates/alpheus-timer/src/lib.rs` | `crates/alpheus-timer/src/model/tests.rs` |
 | `Msg` and state | `crates/alpheus-bar/src/state/msg.rs`, `crates/alpheus-bar/src/state/bar.rs` | `a_timer_message_redraws_only_on_change` |
-| `ModuleId` variant, `ALL` | `crates/alpheus-config/src/config/module.rs` | `the_timer_module_sits_just_before_the_clock` |
+| `ModuleId` variant, `ALL` | `crates/alpheus-config/src/bar/module_id.rs` | `the_timer_module_sits_just_before_the_clock` |
 | `GroupKind` | `crates/alpheus-surface/src/grid/mod.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
 | row in `MODULES`, `Needs`, `tab` | `crates/alpheus-bar/src/state/modules/table.rs` | `one_row_per_module_in_variant_order`, `names_are_the_bar_toml_spelling` |
 | `REMOVAL` | `crates/alpheus-bar/src/layout/bar.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
 | segment | `crates/alpheus-bar/src/layout/segments/mod.rs` (`timer`) | `crates/alpheus-bar/src/layout/tests/segments.rs` |
-| config keys | `crates/alpheus-config/src/config/timer.rs` (`TimerConfig`) | `timer_defaults_and_bounds` |
+| config keys | `crates/alpheus-config/src/panels/timer_config.rs` (`TimerConfig`) | `timer_defaults_and_bounds` |
 | glue, its `App` field | `crates/alpheus-daemon/src/features/timer/app/mod.rs`, `crates/alpheus-daemon/src/wayland/mod.rs` | `crates/alpheus-daemon/src/features/timer/app/tests.rs` |
 | clock tick, start | `crates/alpheus-daemon/src/features/timer/app/mod.rs` (`timer_check_clock`, `timer_load`) | `the_timer_is_wired_through_one_path` |
 | middle click | `crates/alpheus-bar/src/input/actions/direct.rs` (`timer_middle`) | `crates/alpheus-bar/src/input/tests/direct.rs` |
