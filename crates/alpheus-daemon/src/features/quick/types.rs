@@ -57,33 +57,18 @@ pub struct Live<'a> {
     pub portal: PortalAsk,
 }
 
-/// What the panel reads of do-not-disturb: whether it is on, until when (epoch seconds) and whether
-/// a capture holds it. The wiring fills it from the mode's own state.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct DndRead {
-    on: bool,
-    until: Option<u64>,
-    by_sharing: bool,
-}
-
-impl DndRead {
-    pub fn new(on: bool, until: Option<u64>, by_sharing: bool) -> DndRead {
-        DndRead { on, until, by_sharing }
-    }
-}
-
 /// The bar's state as the panel reads it.
-pub fn live<'a>(bar: &'a Bar, dnd: impl Into<DndRead>) -> Live<'a> {
+pub(crate) fn live<'a>(bar: &'a Bar, dnd: impl Into<DndRead>) -> Live<'a> {
     live_with(bar, dnd, None)
 }
 
 /// `live`, with the native night light's row (`AutoApp::night_row`), which only the app can give.
-pub fn live_with<'a>(bar: &'a Bar, dnd: impl Into<DndRead>, night: Option<NightRow>) -> Live<'a> {
+pub(crate) fn live_with<'a>(bar: &'a Bar, dnd: impl Into<DndRead>, night: Option<NightRow>) -> Live<'a> {
     let dnd = dnd.into();
     // Do-not-disturb has a row only when the notifications module runs: without it there is no
     // server to mute. See docs/decisions.md, "Do not disturb shows in the quick panel only with the
     // notifications module".
-    let dnd_shown = if bar.config.modules.contains(&ModuleId::Notifications) { Some(dnd.on) } else { None };
+    let dnd_shown = if bar.config.modules.contains(&ModuleId::Notifications) { Some(dnd.on()) } else { None };
     Live {
         sound: match &bar.sound {
             Feed::Ready(s) => Some(s),
@@ -91,8 +76,8 @@ pub fn live_with<'a>(bar: &'a Bar, dnd: impl Into<DndRead>, night: Option<NightR
         },
         dnd: dnd_shown,
         // A capture's do-not-disturb ends with the capture, not at a time, so it shows no `until`.
-        dnd_end: match dnd.until {
-            Some(until) if dnd.on && !dnd.by_sharing => {
+        dnd_end: match dnd.until() {
+            Some(until) if dnd.on() && !dnd.by_sharing() => {
                 let t = LocalTime::from_epoch(until as i64);
                 Some((t.hour, t.minute))
             }
