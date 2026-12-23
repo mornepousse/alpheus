@@ -7,10 +7,10 @@
 //!
 //! See: docs/features/network.md.
 
-use crate::features::notify::action;
-use crate::features::notify::{Incoming, Urgency};
+use alpheus_sources::clamp::action;
 pub use alpheus_sources::system::PortalAsk;
 use alpheus_sources::system::{Link, NetState, Reach};
+use alpheus_vocab::vocab::{Incoming, Urgency};
 
 mod app;
 #[cfg(test)]

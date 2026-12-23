@@ -3,7 +3,7 @@
 
 use super::*;
 
-pub use alpheus_session_bus::session_bus::codec::clamp::{action, app_text, body_text, cap_bytes, hint_text, strip_markup, summary_text};
+pub use alpheus_sources::clamp::{action, app_text, body_text, cap_bytes, hint_text, strip_markup, summary_text};
 
 /// (category prefix, glyph), first match wins.
 const CATEGORIES: [(&str, char); 5] =

@@ -4,11 +4,11 @@
 //! See: docs/features/failed.md, docs/decisions.md ("A source that is down is not a state", "The
 //!   failed-units notice waits for both managers")
 
-use crate::features::notify::FAILED_TAG;
-use crate::features::notify::{Incoming, Urgency, action};
 #[cfg(test)]
 use alpheus_bar::state::Failed;
 use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_sources::clamp::action;
+use alpheus_vocab::vocab::{FAILED_TAG, Incoming, Urgency};
 
 /// When to send `[failed] notify`'s notice: once when the total rises above the last total
 /// notified; a total of 0 re-arms it. Like the battery alerts, a notice counts as given only while

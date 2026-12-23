@@ -8,9 +8,9 @@
 //! - repeat a click's bubble while the same click keeps failing: a start forgets it;
 //! - keep anything beyond the warning and the clicks already said: no timer, no watch.
 
-use crate::features::notify::{Incoming, Urgency};
 use alpheus_bar::actions::Button;
 use alpheus_config::config::ModuleId;
+use alpheus_vocab::vocab::{Incoming, Urgency};
 
 mod out;
 pub(crate) use out::Out;

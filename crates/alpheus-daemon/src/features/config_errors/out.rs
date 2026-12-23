@@ -1,6 +1,6 @@
 //! What the configuration errors answer to the root: a bubble through the service, or nothing.
 
-use crate::features::notify::Incoming;
+use alpheus_vocab::vocab::Incoming;
 
 /// What the root does with an answer: say a bubble (through the service) or nothing.
 #[must_use]

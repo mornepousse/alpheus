@@ -18,15 +18,13 @@
 use alpheus_bar::grid::text_width;
 use alpheus_bar::icons;
 use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUrgency};
-use alpheus_session_bus::session_bus::notifications::{Centre, Wire};
+use alpheus_sources::centre::{Centre, Wire};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 pub use alpheus_vocab::vocab::{Action, Incoming, NotifyView, Urgency};
 
-pub use alpheus_session_bus::session_bus::codec::clamp::{
-    MAX_ACTIONS, MAX_APP, MAX_BODY, MAX_HINT, MAX_KEY, MAX_LABEL, MAX_SUMMARY, RAW_MAX,
-};
+pub use alpheus_sources::clamp::{MAX_ACTIONS, MAX_APP, MAX_BODY, MAX_HINT, MAX_KEY, MAX_LABEL, MAX_SUMMARY, RAW_MAX};
 /// An identical notification arriving within this long of the last one is merged into it; the
 /// window slides with each merge.
 pub const MERGE_WINDOW: Duration = Duration::from_secs(1);
