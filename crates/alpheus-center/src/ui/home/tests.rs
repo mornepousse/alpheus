@@ -7,7 +7,7 @@ use crate::app::testing::{app, ready_app};
 use crate::app::worker::{Op, Request};
 use crate::app::{Item, SliderId};
 use crate::backends::{Connection, NodeRef};
-use crate::theme::Shape;
+use crate::look::shape::Shape;
 use crate::ui::Chrome;
 use crate::ui::shape::darker;
 use crate::ui::testing::{T, buffer_at, draw, draw_at};

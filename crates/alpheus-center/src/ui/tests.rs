@@ -639,7 +639,7 @@ fn power_tab_row_reads_power_profile() {
 #[test]
 fn profile_chips_take_the_shape() {
     let mut a = ready_app();
-    a.theme.shape = crate::theme::Shape::Round;
+    a.theme.shape = crate::look::shape::Shape::Round;
     // Beside the rail Home is the dashboard; its rows (and their chips) show in a body below 64×20.
     let (rows, _) = rail_rows(&a, 80, 19);
     let line = &rows[row_of(&rows, "Power profile")];
@@ -776,14 +776,14 @@ fn the_chosen_profile_chip_is_filled_in_the_rail() {
 fn bands_under_round_and_line_at_the_tab_level() {
     let mut a = tab_app(Tab::Sound);
     a.focus = 0;
-    a.theme.shape = crate::theme::Shape::Round;
+    a.theme.shape = crate::look::shape::Shape::Round;
     let (_, hits) = draw(&a, 120, 36);
     let r = hits.find(Target::Item(0)).unwrap();
     let b = buffer(&a, 120, 36);
     assert_eq!(b[(r.x, r.y)].symbol(), "\u{e0b6}");
     assert_eq!(b[(r.right() - 1, r.y)].symbol(), "\u{e0b4}");
     assert_eq!(b[(r.x + 3, r.y)].bg, a.theme.selection);
-    a.theme.shape = crate::theme::Shape::Line;
+    a.theme.shape = crate::look::shape::Shape::Line;
     let b = buffer(&a, 120, 36);
     assert_eq!((b[(r.x, r.y)].symbol(), b[(r.x, r.y)].fg), ("▎", a.theme.blue));
     assert_ne!(b[(r.x + 3, r.y)].bg, a.theme.selection, "no fill under the line style");

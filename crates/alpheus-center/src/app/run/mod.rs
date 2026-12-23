@@ -28,7 +28,7 @@ use crate::diagnostics::query::Preset;
 use crate::displays::profiles;
 use crate::exec::SystemExecutor;
 use crate::external_tools::{self, ProcessLauncher};
-use crate::theme::Theme;
+use crate::look::theme::Theme;
 use crate::ui;
 use alpheus_common::center_control;
 pub use alpheus_common::paths::{config_dir, runtime_dir};

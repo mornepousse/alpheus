@@ -115,7 +115,7 @@ fn theme_list(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, (head,
 }
 
 /// A chip's look: plain when it is not the chosen one, filled when its row has the focus.
-fn chip_style(selected: bool, focused: bool, th: &crate::theme::Theme) -> Style {
+fn chip_style(selected: bool, focused: bool, th: &crate::look::theme::Theme) -> Style {
     if !selected {
         Style::default().fg(th.muted)
     } else if focused {

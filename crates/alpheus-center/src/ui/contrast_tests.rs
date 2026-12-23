@@ -6,7 +6,8 @@
 use super::testing::buffer_at;
 use crate::app::action::Tab;
 use crate::app::testing::ready_app;
-use crate::theme::{Shape, Theme};
+use crate::look::shape::Shape;
+use crate::look::theme::Theme;
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::presets::PRESETS;
 use alpheus_common::theme::{Rgb, Roles};

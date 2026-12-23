@@ -17,7 +17,7 @@ use crate::app::action::Action;
 use crate::app::bluetooth::{busy_word, devices};
 use crate::app::keymap::Keymap;
 use crate::app::{App, Item, Loadable};
-use crate::theme::Shape;
+use crate::look::shape::Shape;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};

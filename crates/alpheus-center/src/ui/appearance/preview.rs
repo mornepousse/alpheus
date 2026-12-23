@@ -9,7 +9,7 @@
 //! See: docs/features/themes.md.
 
 use super::super::draw::put;
-use crate::theme::color;
+use crate::look::theme::color;
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape as StyleShape};
 use alpheus_common::theme::{Rgb, Roles};

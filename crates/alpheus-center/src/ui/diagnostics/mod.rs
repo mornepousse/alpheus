@@ -30,7 +30,7 @@ use crate::app::{App, Item, Loadable};
 use crate::backends::UnitAction;
 use crate::diagnostics::crashes::signal_name;
 use crate::diagnostics::query::Scope;
-use crate::theme::Shape;
+use crate::look::shape::Shape;
 use alpheus_common::text::clean_line;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;

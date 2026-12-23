@@ -2,7 +2,7 @@
 //!
 //! One `chip` draws a filled label the way the shape cuts it: square, round caps, an arrow tip, or
 //! coloured underlined text. `band`, `frame` and `tile_fill` do the same for rows, cards and
-//! tiles. `Shape::of` (`theme.rs`) maps the styles: islands is `Shape::Round`, powerline `Shape::Arrow`, underline
+//! tiles. `Shape::of` (`look/shape.rs`) maps the styles: islands is `Shape::Round`, powerline `Shape::Arrow`, underline
 //! `Shape::Line` and the band styles (floating, ghost, ...) `Shape::Float`; flat is `Shape::Flat`. The round and
 //! arrow caps are Nerd Font glyphs.
 //!
@@ -13,7 +13,7 @@
 //! See: docs/features/control-center.md, docs/features/themes.md.
 
 use super::draw::{clear, put};
-use crate::theme::Shape;
+use crate::look::shape::Shape;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};

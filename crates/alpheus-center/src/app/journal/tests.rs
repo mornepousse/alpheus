@@ -7,7 +7,7 @@ use crate::app::keymap::Keymap;
 use crate::backends::BackendError;
 use crate::config::Config;
 use crate::diagnostics::query::Priority;
-use crate::theme::Theme;
+use crate::look::theme::Theme;
 use ratatui::crossterm::event::{KeyEventKind, KeyEventState};
 
 fn at(secs: u64, t0: Instant) -> Instant {

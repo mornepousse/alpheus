@@ -25,7 +25,7 @@ use crate::app::keymap::Keymap;
 use crate::app::{App, Item, Keep, Loadable, Panel, PanelField, PlaceChoice, SaveDialog};
 use crate::displays::geometry::logical_size;
 use crate::displays::{Output, active_count, rotation_label, short_from_description, short_names};
-use crate::theme::Shape;
+use crate::look::shape::Shape;
 use alpheus_common::wire::night::NightBody;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;

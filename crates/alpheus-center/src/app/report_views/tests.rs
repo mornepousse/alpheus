@@ -8,7 +8,7 @@ use crate::app::worker::Update;
 use crate::backends::BackendError;
 use crate::config::Config;
 use crate::diagnostics::query::{Preset, Scope};
-use crate::theme::Theme;
+use crate::look::theme::Theme;
 use ratatui::crossterm::event::{KeyEventKind, KeyEventState};
 use std::time::Instant;
 

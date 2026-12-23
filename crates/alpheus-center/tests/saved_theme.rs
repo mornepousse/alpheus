@@ -3,7 +3,7 @@
 
 use alpheus_center::app::action::Tab;
 use alpheus_center::app::run::build_app_in;
-use alpheus_center::theme::Theme;
+use alpheus_center::look::theme::Theme;
 use alpheus_common::temp_path::TempPath;
 use std::time::Instant;
 

@@ -56,7 +56,7 @@ use crate::diagnostics::query::Scope;
 #[cfg(test)]
 use crate::displays::Output;
 use crate::fuzzy;
-use crate::theme::Theme;
+use crate::look::theme::Theme;
 use action::{Command, External, Tab};
 pub use appearance::AppearanceTab;
 pub use diagnostics::{DiagItem, DiagnosticsTab};

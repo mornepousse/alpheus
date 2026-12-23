@@ -11,7 +11,7 @@ use crate::backends::{Backends, DaemonPoke};
 use crate::config::Config;
 use crate::diagnostics::query::{Preset, Scope};
 use crate::exec::fake::FakeExecutor;
-use crate::theme::Theme;
+use crate::look::theme::Theme;
 use alpheus_common::temp_path::TempPath;
 use std::io::Read;
 use std::os::unix::net::UnixListener;

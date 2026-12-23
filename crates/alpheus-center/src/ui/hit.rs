@@ -47,7 +47,7 @@ pub enum Target {
     },
     PanelCancel,
     PanelApply,
-    /// A row of the Appearance tab's theme list (index into `theme_file::entries()`).
+    /// A row of the Appearance tab's theme list (index into `look::entry::entries()`).
     AppearanceTheme(usize),
     /// A chip of the Appearance tab's mode row.
     AppearanceMode(ModeSetting),
