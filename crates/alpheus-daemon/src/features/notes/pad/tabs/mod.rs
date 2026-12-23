@@ -7,36 +7,36 @@
 use alpheus_bar::grid;
 
 /// Tabs the pad holds at most, and so the notes files that exist.
-pub(super) const MAX_TABS: usize = 9;
+pub const MAX_TABS: usize = 9;
 /// Cells a tab's name takes at most in the title row.
-pub(super) const NAME_CELLS: u16 = 12;
+pub const NAME_CELLS: u16 = 12;
 /// Bytes of a file read to name its tab.
-pub(super) const START_BYTES: u64 = 256;
+pub const START_BYTES: u64 = 256;
 /// The name of a tab with no text.
-pub(super) const NEW_NAME: &str = "new";
+pub const NEW_NAME: &str = "new";
 /// The name of a tab whose file is not ours to read.
-pub(super) const READ_ONLY_NAME: &str = "read only";
+pub const READ_ONLY_NAME: &str = "read only";
 
 /// Tab 1's file, as it was before the tabs.
-pub(super) const FIRST: &str = "notes.txt";
+pub const FIRST: &str = "notes.txt";
 /// Every tab's file, by number minus one: the one place a notes file name is spelled.
 const FILES: [&str; MAX_TABS] =
     [FIRST, "notes-2.txt", "notes-3.txt", "notes-4.txt", "notes-5.txt", "notes-6.txt", "notes-7.txt", "notes-8.txt", "notes-9.txt"];
 /// The one slot a closed tab is set aside in.
-pub(super) const CLOSED: &str = "notes-closed.txt";
+pub const CLOSED: &str = "notes-closed.txt";
 /// The file number of the tab last open, one digit.
-pub(super) const CURRENT: &str = "notes-tab";
+pub const CURRENT: &str = "notes-tab";
 
-pub(super) const NINE_TABS: &str = "nine tabs at most";
-pub(super) const CONFIRM_CLOSE: &str = "close this tab? ctrl+w again · any other key keeps it";
-pub(super) const READ_ONLY_CLOSE: &str = "a read-only tab cannot be closed";
-pub(super) const SWITCH_NOT_SAVED: &str = "not saved: the tab stays open";
-pub(super) const NOT_KEPT: &str = "the closed tab could not be kept";
-pub(super) const NO_CLOSED: &str = "no closed tab to reopen";
-pub(super) const NOT_REOPENED: &str = "the closed tab could not be reopened";
+pub const NINE_TABS: &str = "nine tabs at most";
+pub const CONFIRM_CLOSE: &str = "close this tab? ctrl+w again · any other key keeps it";
+pub const READ_ONLY_CLOSE: &str = "a read-only tab cannot be closed";
+pub const SWITCH_NOT_SAVED: &str = "not saved: the tab stays open";
+pub const NOT_KEPT: &str = "the closed tab could not be kept";
+pub const NO_CLOSED: &str = "no closed tab to reopen";
+pub const NOT_REOPENED: &str = "the closed tab could not be reopened";
 
 /// The file of tab `number` (1 to 9); never a fallback, which would write a tab into tab 1.
-pub(super) fn file_of(number: u8) -> Option<&'static str> {
+pub fn file_of(number: u8) -> Option<&'static str> {
     usize::from(number).checked_sub(1).and_then(|i| FILES.get(i)).copied()
 }
 
@@ -68,7 +68,7 @@ fn without_mark(line: &str) -> &str {
 
 /// The tab's name from the start of its text: its first line with something on it, a mark or box
 /// and leading spaces left out, cut to `NAME_CELLS`; `new` when no line has anything.
-pub(super) fn name_of(start: &str) -> String {
+pub fn name_of(start: &str) -> String {
     start
         .lines()
         .map(|line| without_mark(line).trim())
@@ -78,7 +78,7 @@ pub(super) fn name_of(start: &str) -> String {
 
 /// How a span of the tab row is drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Look {
+pub enum Look {
     Current,
     Other,
     Warn,
@@ -86,16 +86,16 @@ pub(super) enum Look {
 
 /// A piece of the tab row: a tab's `1 ` or its name, from `column` (the row's start).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Span {
-    pub(super) tab: usize,
-    pub(super) column: u16,
-    pub(super) text: String,
-    pub(super) look: Look,
+pub struct Span {
+    pub tab: usize,
+    pub column: u16,
+    pub text: String,
+    pub look: Look,
 }
 
 /// What the title row shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) enum Row {
+pub enum Row {
     /// One tab: the word `Notes`.
     Title,
     /// The tabs, with click targets.
@@ -137,7 +137,7 @@ fn laid_out(tabs: &Tabs, current_name: &str, others: Option<u16>) -> (Vec<Span>,
 
 /// The title row for `room` cells; the first that fits of: every name whole (12 cells), the others'
 /// names cut together (11 down to 3), the others' digits only, then `position/count name`.
-pub(super) fn fit(tabs: &Tabs, current_name: &str, room: u16) -> Row {
+pub fn fit(tabs: &Tabs, current_name: &str, room: u16) -> Row {
     if tabs.list().len() < 2 {
         return Row::Title;
     }
@@ -153,13 +153,13 @@ pub(super) fn fit(tabs: &Tabs, current_name: &str, room: u16) -> Row {
 }
 
 /// The tab whose span covers `column`, if any.
-pub(super) fn tab_at(spans: &[Span], column: u16) -> Option<usize> {
+pub fn tab_at(spans: &[Span], column: u16) -> Option<usize> {
     spans.iter().find(|s| column >= s.column && column < s.column.saturating_add(grid::text_width(&s.text))).map(|s| s.tab)
 }
 
 /// What a tab key asks for. `Jump` carries the 1-based position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum TabMove {
+pub enum TabMove {
     New,
     Close,
     Next,
@@ -170,12 +170,12 @@ pub(crate) enum TabMove {
 
 /// One tab of the row.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Tab {
+pub struct Tab {
     /// Its file's number, 1 to 9: not its position, holes are allowed.
-    pub(super) number: u8,
-    pub(super) name: String,
+    pub number: u8,
+    pub name: String,
     /// Its file is not ours: shown, never closed.
-    pub(super) read_only: bool,
+    pub read_only: bool,
 }
 
 impl Tab {
@@ -186,26 +186,26 @@ impl Tab {
 
 /// The open tabs, in file order, and the one showing.
 #[derive(Debug)]
-pub(super) struct Tabs {
+pub struct Tabs {
     list: Vec<Tab>,
     current: usize,
 }
 
 impl Tabs {
     /// Whether there is more than one tab.
-    pub(super) fn several(&self) -> bool {
+    pub fn several(&self) -> bool {
         self.list.len() > 1
     }
 
     /// Tab 1 alone, empty (tests: production lists tab 1 through `listed`).
     #[cfg(test)]
-    pub(super) fn single() -> Tabs {
+    pub fn single() -> Tabs {
         Tabs { list: vec![Tab::fresh(1)], current: 0 }
     }
 
     /// The tabs for the files found: tab 1 always, then each of `numbers` from 1 to 9, sorted, once,
     /// nine at most; the current one is `wanted` when it is listed, else the first.
-    pub(super) fn listed(numbers: &[u8], wanted: Option<u8>) -> Tabs {
+    pub fn listed(numbers: &[u8], wanted: Option<u8>) -> Tabs {
         let mut all: Vec<u8> = numbers.iter().copied().filter(|n| (1..=9).contains(n)).collect();
         all.push(1);
         all.sort_unstable();
@@ -215,26 +215,26 @@ impl Tabs {
         Tabs { list, current }
     }
 
-    pub(super) fn list(&self) -> &[Tab] {
+    pub fn list(&self) -> &[Tab] {
         &self.list
     }
 
-    pub(super) fn current(&self) -> usize {
+    pub fn current(&self) -> usize {
         self.current
     }
 
     /// The file number of the tab showing.
-    pub(super) fn current_number(&self) -> u8 {
+    pub fn current_number(&self) -> u8 {
         self.list.get(self.current).map_or(1, |t| t.number)
     }
 
     /// The file name of the tab showing.
-    pub(super) fn current_file(&self) -> &'static str {
+    pub fn current_file(&self) -> &'static str {
         file_of(self.current_number()).unwrap_or(FIRST)
     }
 
     /// The name and read-only state of the tab at `index`, as its text says now.
-    pub(super) fn refresh(&mut self, index: usize, name: String, read_only: bool) {
+    pub fn refresh(&mut self, index: usize, name: String, read_only: bool) {
         if let Some(tab) = self.list.get_mut(index) {
             tab.name = name;
             tab.read_only = read_only;
@@ -242,30 +242,30 @@ impl Tabs {
     }
 
     /// The position after the current one, the last wrapping to the first.
-    pub(super) fn next(&self) -> usize {
+    pub fn next(&self) -> usize {
         if self.current + 1 < self.list.len() { self.current + 1 } else { 0 }
     }
 
     /// The position before the current one, the first wrapping to the last.
-    pub(super) fn prev(&self) -> usize {
+    pub fn prev(&self) -> usize {
         self.current.checked_sub(1).unwrap_or(self.list.len().saturating_sub(1))
     }
 
     /// The index of the tab at 1-based `position`; none beyond the count.
-    pub(super) fn jump(&self, position: u8) -> Option<usize> {
+    pub fn jump(&self, position: u8) -> Option<usize> {
         let index = usize::from(position).checked_sub(1)?;
         (index < self.list.len()).then_some(index)
     }
 
     /// Show the tab at `index`; out of range is ignored.
-    pub(super) fn select(&mut self, index: usize) {
+    pub fn select(&mut self, index: usize) {
         if index < self.list.len() {
             self.current = index;
         }
     }
 
     /// The number of a new tab: the one after the last tab's, else the lowest free hole; none at nine.
-    pub(super) fn new_number(&self) -> Option<u8> {
+    pub fn new_number(&self) -> Option<u8> {
         if self.list.len() >= MAX_TABS {
             return None;
         }
@@ -278,7 +278,7 @@ impl Tabs {
 
     /// A tab named `new` for `number`, at its sorted place; the tab showing stays the same tab. Its
     /// index.
-    pub(super) fn insert(&mut self, number: u8) -> usize {
+    pub fn insert(&mut self, number: u8) -> usize {
         let at = self.list.iter().position(|t| t.number > number).unwrap_or(self.list.len());
         self.list.insert(at, Tab::fresh(number));
         if at <= self.current {
@@ -290,7 +290,7 @@ impl Tabs {
     /// The renames a close of the tab at `index` asks for, `(from, to)` in ascending order: each
     /// later tab takes the lowest number free below it. A read-only tab never moves, and the walk goes
     /// on after it, from the number following its own.
-    pub(super) fn close_plan(&self, index: usize) -> Vec<(u8, u8)> {
+    pub fn close_plan(&self, index: usize) -> Vec<(u8, u8)> {
         let Some(closed) = self.list.get(index) else { return Vec::new() };
         let mut target = closed.number;
         let mut plan = Vec::new();
@@ -306,7 +306,7 @@ impl Tabs {
     }
 
     /// Drop the tab at `index`; the only tab stays. The tab that took its place shows, else the new last.
-    pub(super) fn remove(&mut self, index: usize) {
+    pub fn remove(&mut self, index: usize) {
         if self.list.len() < 2 || index >= self.list.len() {
             return;
         }
@@ -315,7 +315,7 @@ impl Tabs {
     }
 
     /// The tab numbered `from` is now numbered `to` (its file moved).
-    pub(super) fn renumbered(&mut self, from: u8, to: u8) {
+    pub fn renumbered(&mut self, from: u8, to: u8) {
         if let Some(tab) = self.list.iter_mut().find(|t| t.number == from) {
             tab.number = to;
         }

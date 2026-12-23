@@ -3,19 +3,19 @@
 //! Never: panic or log.
 //! See: docs/features/notes.md
 
-use crate::features::notes::lines::{lines, locate};
-use crate::features::notes::marks::{Mark, line_around, mark_of};
-use crate::features::notes::model::{Notes, Refusal};
-use crate::features::notes::tabs::{self, READ_ONLY_NAME, Row, Tabs, name_of};
+use crate::features::notes::pad::lines::{lines, locate};
+use crate::features::notes::pad::marks::{Mark, line_around, mark_of};
+use crate::features::notes::pad::model::{Notes, Refusal};
+use crate::features::notes::pad::tabs::{self, READ_ONLY_NAME, Row, Tabs, name_of};
 use alpheus_bar::grid::{Grid, Hue, Style, truncate};
 use alpheus_bar::list::{self, Boxed};
 
-pub(super) const COLUMNS: u16 = 60;
-pub(super) const TEXT_ROWS: u16 = 14;
-pub(super) const MIN_COLUMNS: u16 = 24;
-pub(super) const MIN_TEXT_ROWS: u16 = 3;
+pub const COLUMNS: u16 = 60;
+pub const TEXT_ROWS: u16 = 14;
+pub const MIN_COLUMNS: u16 = 24;
+pub const MIN_TEXT_ROWS: u16 = 3;
 /// The ring row of the title: `Notes` or the tabs.
-pub(super) const TITLE_ROW: u16 = 1;
+pub const TITLE_ROW: u16 = 1;
 
 const HINT: &str = "Type here. Esc closes; the text is kept.";
 const HELP: &str = "esc close · ctrl+t tab · ctrl+v paste · ctrl+enter tick";
@@ -25,24 +25,24 @@ const HELP_READ_ONLY: &str = "esc close · ctrl+c copy";
 
 /// Rows: ring, title, separator, `text_rows` text rows, separator, help, ring.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct NotesLayout {
-    pub(super) columns: u16,
-    pub(super) rows: u16,
-    pub(super) text_top: u16,
-    pub(super) text_rows: u16,
-    pub(super) text_columns: u16,
+pub struct NotesLayout {
+    pub columns: u16,
+    pub rows: u16,
+    pub text_top: u16,
+    pub text_rows: u16,
+    pub text_columns: u16,
 }
 
 /// 60 columns, 14 text rows, fitted to the output: never more than `output_columns − 2` columns nor
 /// less than `MIN_COLUMNS` (or the output's width if smaller), never fewer than `MIN_TEXT_ROWS` rows.
-pub(super) fn layout(output_columns: u16, output_rows: u16) -> NotesLayout {
+pub fn layout(output_columns: u16, output_rows: u16) -> NotesLayout {
     let columns = COLUMNS.min(output_columns.saturating_sub(2)).max(MIN_COLUMNS.min(output_columns));
     let text_rows = TEXT_ROWS.min(output_rows.saturating_sub(6)).max(MIN_TEXT_ROWS);
     NotesLayout { columns, rows: text_rows + 6, text_top: 3, text_rows, text_columns: columns.saturating_sub(4) }
 }
 
 /// The wrap width: one cell is kept for the caret at a row's end.
-pub(super) fn wrap_width(b: &NotesLayout) -> u16 {
+pub fn wrap_width(b: &NotesLayout) -> u16 {
     b.text_columns.saturating_sub(1).max(1)
 }
 
@@ -53,7 +53,7 @@ const TEXT_LEFT: u16 = 2;
 const STATUS_CELLS: u16 = 9;
 
 /// The cells the tab row may use: from the text's first column to the status word, a blank apart.
-pub(super) fn tab_room(b: &NotesLayout) -> u16 {
+pub fn tab_room(b: &NotesLayout) -> u16 {
     b.columns.saturating_sub(2 + TEXT_LEFT + STATUS_CELLS + 1)
 }
 
@@ -139,7 +139,7 @@ fn caret_cluster(text: &str, caret: usize, under: Option<char>) -> &str {
     }
 }
 
-pub(super) fn render(n: &Notes, b: &NotesLayout, tabs: &Tabs) -> Boxed {
+pub fn render(n: &Notes, b: &NotesLayout, tabs: &Tabs) -> Boxed {
     let end = b.columns.saturating_sub(2);
     let mut rows: Vec<Grid> = (0..b.rows).map(|_| Grid::empty(b.columns)).collect();
     let mut set = |r: u16, f: &dyn Fn(&mut Grid)| {
@@ -208,14 +208,14 @@ fn mark_style(m: Mark) -> Style {
 
 /// The text cell under (`column`, `row`) in ring coordinates, as (visible text row, column in the
 /// text area); `None` on the title, the separators, the help row and the frame.
-pub(super) fn hit(b: &NotesLayout, column: u16, row: u16) -> Option<(usize, u16)> {
+pub fn hit(b: &NotesLayout, column: u16, row: u16) -> Option<(usize, u16)> {
     let r = row.checked_sub(b.text_top).filter(|r| *r < b.text_rows)?;
     let c = column.checked_sub(TEXT_LEFT).filter(|c| *c < b.text_columns)?;
     Some((usize::from(r), c))
 }
 
 /// The tab under `column` of the title row (ring coordinates, as `hit`; the caller checks the row).
-pub(super) fn tab_hit(n: &Notes, b: &NotesLayout, tabs: &Tabs, column: u16) -> Option<usize> {
+pub fn tab_hit(n: &Notes, b: &NotesLayout, tabs: &Tabs, column: u16) -> Option<usize> {
     let column = column.checked_sub(TEXT_LEFT)?;
     match tabs::fit(tabs, &current_name(n), tab_room(b)) {
         Row::Tabs(spans) => tabs::tab_at(&spans, column),

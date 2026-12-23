@@ -4,10 +4,10 @@
 //! See: docs/features/notes.md
 
 use crate::deadline::DeadlineTimer;
-use crate::features::notes::keys::{self, NoteKey};
-use crate::features::notes::model::NotesOutcome;
-use crate::features::notes::store;
-use crate::features::notes::switch;
+use crate::features::notes::pad::keys::{self, NoteKey};
+use crate::features::notes::pad::model::NotesOutcome;
+use crate::features::notes::pad::store;
+use crate::features::notes::pad::switch;
 use crate::keys::Mods;
 use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::overlay::CloseReason;
@@ -24,12 +24,12 @@ use smithay_client_toolkit::seat::keyboard::KeyEvent;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use super::keep::{Fingerprint, Kept, after_save, kept_after_close, wants_save};
+use super::pad::keep::{Fingerprint, Kept, after_save, kept_after_close, wants_save};
 #[cfg(test)]
-use super::keep::{KEPT_DROPPED, opening_model};
+use super::pad::keep::{KEPT_DROPPED, opening_model};
 use super::surface::OpenNotes;
 #[cfg(test)]
-use crate::features::notes::{model::Notes, store::Loaded};
+use crate::features::notes::pad::{model::Notes, store::Loaded};
 
 /// The pad's state on the App: the pad while open (None at rest: nothing of it resident), its save
 /// timer, and the text a close could not write, kept for the next open; lost if the daemon
@@ -305,7 +305,7 @@ impl App {
 mod tests {
     use super::*;
     use crate::features::launcher::testing::TempDir;
-    use crate::features::notes::tabs::FIRST as FILE;
+    use crate::features::notes::pad::tabs::FIRST as FILE;
     use alpheus_common::exec::fake::FakeExecutor;
 
     #[test]
@@ -386,7 +386,7 @@ mod tests {
         after_save(&mut n, &Ok(()));
         assert!(!n.dirty && !n.save_failed && !wants_save(&n));
         assert_eq!(n.status(), "saved");
-        let ro = Notes::new(String::new(), Some(crate::features::notes::model::Refusal::NotOurs));
+        let ro = Notes::new(String::new(), Some(crate::features::notes::pad::model::Refusal::NotOurs));
         assert!(!wants_save(&ro), "a refused file is never written");
         // The model refuses edits itself; this is the second layer, so force `dirty`.
         let mut ro = ro;
@@ -408,7 +408,7 @@ mod tests {
     /// reading the file; a close that saved keeps nothing.
     #[test]
     fn a_failed_close_save_keeps_the_text_for_the_next_open() {
-        use crate::features::notes::model::Refusal;
+        use crate::features::notes::pad::model::Refusal;
         let seen = Fingerprint(Some((1, 2, 3, 4, 5)));
         let mut n = failed("a");
         let kept = kept_after_close(&n, seen, 1).expect("kept");
@@ -437,7 +437,7 @@ mod tests {
     /// row says so in fixed words.
     #[test]
     fn a_file_that_changed_wins_over_the_kept_text() {
-        use crate::features::notes::model::Refusal;
+        use crate::features::notes::pad::model::Refusal;
         let seen = Fingerprint(Some((1, 2, 3, 4, 5)));
         let kept = kept_after_close(&failed("kept qz"), seen, 1).unwrap();
         for now in

@@ -3,18 +3,18 @@
 //! Never: do I/O, panic or log; the glue tells it what happened.
 //! See: docs/features/notes.md
 
-use crate::features::notes::keys::{Motion, NoteKey};
-use crate::features::notes::lines::{lines, locate, offset_at};
-use crate::features::notes::marks::{box_of, line_around, new_box};
-use crate::features::notes::tabs::{CONFIRM_CLOSE, READ_ONLY_CLOSE, TabMove};
-use crate::features::notes::text::{Fit, Pad, TAB};
+use crate::features::notes::pad::keys::{Motion, NoteKey};
+use crate::features::notes::pad::lines::{lines, locate, offset_at};
+use crate::features::notes::pad::marks::{box_of, line_around, new_box};
+use crate::features::notes::pad::tabs::{CONFIRM_CLOSE, READ_ONLY_CLOSE, TabMove};
+use crate::features::notes::pad::text::{Fit, Pad, TAB};
 use alpheus_common::exec::MAX_INPUT;
 use std::ops::Range;
 
 /// Why a notes file is shown read only and never written: a file alpheus cannot take over safely is
 /// never truncated by the pad's first save.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Refusal {
+pub enum Refusal {
     TooLarge,
     NotUtf8,
     NotOurs,
@@ -25,7 +25,7 @@ pub(super) enum Refusal {
 }
 
 impl Refusal {
-    pub(super) fn word(self) -> &'static str {
+    pub fn word(self) -> &'static str {
         match self {
             Refusal::TooLarge => "is too large",
             Refusal::NotUtf8 => "is not UTF-8",
@@ -43,7 +43,7 @@ impl Refusal {
 
 /// What the glue does after a key.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum NotesOutcome {
+pub enum NotesOutcome {
     Nothing,
     Redraw,
     Close,
@@ -62,16 +62,16 @@ pub(crate) enum NotesOutcome {
 const DEFAULT_WIDTH: u16 = 55;
 const DEFAULT_ROWS: usize = 14;
 
-pub(super) struct Notes {
-    pub(super) pad: Pad,
+pub struct Notes {
+    pub pad: Pad,
     top: usize,
     /// The column vertical moves aim for; kept across them, reset by any other key.
     goal: Option<u16>,
-    pub(super) dirty: bool,
-    pub(super) read_only: Option<Refusal>,
+    pub dirty: bool,
+    pub read_only: Option<Refusal>,
     /// What a key on a refused pad says: why, naming its file.
     refusal: Option<String>,
-    pub(super) save_failed: bool,
+    pub save_failed: bool,
     message: Option<String>,
     /// Ctrl+W asked `close this tab?`: the next Ctrl+W answers yes, any other key no.
     confirm_close: bool,
@@ -82,13 +82,13 @@ pub(super) struct Notes {
 impl Notes {
     /// A pad on tab 1's `text`: `new_for` its file. Production opens through `new_for`.
     #[cfg(test)]
-    pub(super) fn new(text: String, read_only: Option<Refusal>) -> Notes {
-        Notes::new_for(text, read_only, crate::features::notes::tabs::FIRST)
+    pub fn new(text: String, read_only: Option<Refusal>) -> Notes {
+        Notes::new_for(text, read_only, crate::features::notes::pad::tabs::FIRST)
     }
 
     /// A pad on `text`, the caret at its end and scrolled to it; a refused `file` says why on the help
     /// row from the start.
-    pub(super) fn new_for(text: String, read_only: Option<Refusal>, file: &str) -> Notes {
+    pub fn new_for(text: String, read_only: Option<Refusal>, file: &str) -> Notes {
         let refusal = read_only.map(|r| r.message(file));
         let mut n = Notes {
             pad: Pad::new(text),
@@ -109,22 +109,22 @@ impl Notes {
 
     /// The wrap width and the number of text rows; keeps the caret visible. Contract: `width` must
     /// equal `view::wrap_width(layout)`, or the model wraps differently from what is drawn.
-    pub(super) fn set_area(&mut self, width: u16, rows: usize) {
+    pub fn set_area(&mut self, width: u16, rows: usize) {
         self.width = width.max(1);
         self.rows = rows.max(1);
         self.follow_caret();
     }
 
-    pub(super) fn top(&self) -> usize {
+    pub fn top(&self) -> usize {
         self.top
     }
 
-    pub(super) fn message(&self) -> Option<&str> {
+    pub fn message(&self) -> Option<&str> {
         self.message.as_deref()
     }
 
     /// Drops the close question (a switch, a click, the pad closing).
-    pub(super) fn cancel_confirm(&mut self) -> bool {
+    pub fn cancel_confirm(&mut self) -> bool {
         let asked = std::mem::take(&mut self.confirm_close);
         if asked {
             self.message = None;
@@ -132,12 +132,12 @@ impl Notes {
         asked
     }
 
-    pub(super) fn show_message(&mut self, m: String) {
+    pub fn show_message(&mut self, m: String) {
         self.message = Some(m);
     }
 
     /// The title row's word: read only beats not saved beats edited beats saved.
-    pub(super) fn status(&self) -> &'static str {
+    pub fn status(&self) -> &'static str {
         if self.read_only.is_some() {
             "read only"
         } else if self.save_failed {
@@ -248,7 +248,7 @@ impl Notes {
         self.edited(before, had, Some(fit))
     }
 
-    pub(super) fn key(&mut self, k: NoteKey) -> NotesOutcome {
+    pub fn key(&mut self, k: NoteKey) -> NotesOutcome {
         let had_message = self.message.take().is_some();
         let confirming = std::mem::take(&mut self.confirm_close);
         let out = self.apply(k, confirming);
@@ -370,7 +370,7 @@ impl Notes {
     }
 
     /// The clipboard's text, as typed: cleaned, cut to the cap.
-    pub(super) fn paste(&mut self, text: &str) -> NotesOutcome {
+    pub fn paste(&mut self, text: &str) -> NotesOutcome {
         self.message = None;
         if self.read_only.is_some() {
             return self.refuse();
@@ -380,7 +380,7 @@ impl Notes {
     }
 
     /// The copy command's result: a cut removes the selection once it started.
-    pub(super) fn after_copy(&mut self, cut: bool, result: Result<(), String>) -> NotesOutcome {
+    pub fn after_copy(&mut self, cut: bool, result: Result<(), String>) -> NotesOutcome {
         match result {
             Ok(()) => {
                 if cut && self.read_only.is_none() && self.pad.take_selection().is_some() {
@@ -398,7 +398,7 @@ impl Notes {
     }
 
     /// The start of the line whose box cells hold `column` on wrapped row `row` (only a line's first row has them).
-    fn box_hit(&self, ls: &[crate::features::notes::lines::Line], row: usize, column: u16) -> Option<usize> {
+    fn box_hit(&self, ls: &[crate::features::notes::pad::lines::Line], row: usize, column: u16) -> Option<usize> {
         let start = ls.get(row)?.start;
         let range = line_around(self.pad.text(), start);
         if range.start != start {
@@ -410,7 +410,7 @@ impl Notes {
     }
 
     /// A left press on visible text row `row`, cell `column`.
-    pub(super) fn click(&mut self, row: usize, column: u16) -> NotesOutcome {
+    pub fn click(&mut self, row: usize, column: u16) -> NotesOutcome {
         self.cancel_confirm();
         let ls = lines(self.pad.text(), self.width);
         let at = offset_at(self.pad.text(), &ls, self.top + row, column);
@@ -423,7 +423,7 @@ impl Notes {
     }
 
     /// The wheel: scrolls `rows` (positive: down) without moving the caret.
-    pub(super) fn scroll(&mut self, rows: i32) -> NotesOutcome {
+    pub fn scroll(&mut self, rows: i32) -> NotesOutcome {
         let total = lines(self.pad.text(), self.width).len();
         let max = total.saturating_sub(self.rows);
         let top = if rows >= 0 { self.top.saturating_add(rows as usize) } else { self.top.saturating_sub(rows.unsigned_abs() as usize) };

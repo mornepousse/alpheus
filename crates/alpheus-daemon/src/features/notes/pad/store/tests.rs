@@ -1,9 +1,9 @@
 //! The notes file's tests: reads, refusals and atomic writes.
 use super::*;
-use crate::features::notes::keys::NoteKey;
-use crate::features::notes::model::Notes;
-use crate::features::notes::tabs::{CLOSED, CURRENT, FIRST as FILE};
-use crate::features::notes::text::CAP;
+use crate::features::notes::pad::keys::NoteKey;
+use crate::features::notes::pad::model::Notes;
+use crate::features::notes::pad::tabs::{CLOSED, CURRENT, FIRST as FILE};
+use crate::features::notes::pad::text::CAP;
 use alpheus_common::temp_path::TempPath;
 use std::io;
 use std::os::unix::fs::PermissionsExt;

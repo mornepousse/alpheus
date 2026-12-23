@@ -4,29 +4,29 @@
 //! Never: write a file, or log the text.
 //! See: docs/features/notes.md
 
-use crate::features::notes::model::Notes;
-use crate::features::notes::store::Loaded;
+use crate::features::notes::pad::model::Notes;
+use crate::features::notes::pad::store::Loaded;
 use alpheus_base::log::write as log;
 
 /// The help row's words when the kept text is not opened: fixed, never the text.
-pub(super) const KEPT_DROPPED: &str = "earlier unsaved text not written: the file changed";
+pub const KEPT_DROPPED: &str = "earlier unsaved text not written: the file changed";
 
 /// What a failed close keeps (I2, I-1): the text, and the file as it was when the pad last loaded
 /// or saved it, so a later open can tell the file moved on.
-pub(super) struct Kept {
-    pub(super) text: String,
-    pub(super) seen: Fingerprint,
+pub struct Kept {
+    pub text: String,
+    pub seen: Fingerprint,
     /// The file number of the tab it belongs to.
-    pub(super) number: u8,
+    pub number: u8,
 }
 
 /// A tab's file as the pad last saw it: device, inode, mtime (s, ns) and size, or absent. A
 /// symlink is not followed (the file is refused then, and never written).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct Fingerprint(pub(super) Option<(u64, u64, i64, i64, u64)>);
+pub struct Fingerprint(pub Option<(u64, u64, i64, i64, u64)>);
 
 impl Fingerprint {
-    pub(super) fn of(state_dir: &std::path::Path, file: &str) -> Fingerprint {
+    pub fn of(state_dir: &std::path::Path, file: &str) -> Fingerprint {
         use std::os::unix::fs::MetadataExt;
         match std::fs::symlink_metadata(state_dir.join(file)) {
             Ok(m) => Fingerprint(Some((m.dev(), m.ino(), m.mtime(), m.mtime_nsec(), m.size()))),
@@ -38,13 +38,13 @@ impl Fingerprint {
 
 /// Whether the pad has something to write: edited, and not read only (a refused file is never
 /// overwritten).
-pub(super) fn wants_save(model: &Notes) -> bool {
+pub fn wants_save(model: &Notes) -> bool {
     model.dirty && model.read_only.is_none()
 }
 
 /// The flags after a save: written → `saved`; failed → `not saved`, still edited, so the next
 /// autosave or the close (shutdown included) tries again.
-pub(super) fn after_save(model: &mut Notes, result: &std::io::Result<()>) {
+pub fn after_save(model: &mut Notes, result: &std::io::Result<()>) {
     match result {
         Ok(()) => {
             model.dirty = false;
@@ -59,7 +59,7 @@ pub(super) fn after_save(model: &mut Notes, result: &std::io::Result<()>) {
 /// changed meanwhile, the file as `load` reads it (a refused one read only) and the kept text is
 /// dropped unwritten, with a help-row message: the file on disk wins (I-1). Else the file.
 /// A kept text belongs to its own tab: of another `number` it is ignored.
-pub(super) fn opening_model(kept: Option<&Kept>, number: u8, now: Fingerprint, file: &str, load: impl FnOnce() -> Loaded) -> Notes {
+pub fn opening_model(kept: Option<&Kept>, number: u8, now: Fingerprint, file: &str, load: impl FnOnce() -> Loaded) -> Notes {
     let kept = kept.filter(|k| k.number == number);
     let stale = kept.is_some_and(|k| k.seen != now);
     if let Some(k) = kept.filter(|k| k.seen == now) {
@@ -83,6 +83,6 @@ pub(super) fn opening_model(kept: Option<&Kept>, number: u8, now: Fingerprint, f
 }
 
 /// What a close keeps after its save: the text when it is still to be written (the save failed).
-pub(super) fn kept_after_close(model: &Notes, seen: Fingerprint, number: u8) -> Option<Kept> {
+pub fn kept_after_close(model: &Notes, seen: Fingerprint, number: u8) -> Option<Kept> {
     wants_save(model).then(|| Kept { text: model.pad.text().to_string(), seen, number })
 }

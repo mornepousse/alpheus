@@ -3,19 +3,10 @@
 //! See: docs/features/notes.md
 
 mod app;
-mod keep;
-mod keys;
-mod lines;
-mod marks;
-mod model;
+mod pad;
 mod paste;
-mod store;
 mod surface;
-mod switch;
-mod tabs;
 #[cfg(test)]
 mod tests;
-mod text;
-mod view;
 
 pub(crate) use app::NotesApp;

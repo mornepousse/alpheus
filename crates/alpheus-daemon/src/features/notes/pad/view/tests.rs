@@ -1,8 +1,8 @@
 //! The pad view's tests: rows, caret, selection and help row.
 use super::*;
-use crate::features::notes::keys::{Motion, NoteKey};
-use crate::features::notes::model::{Notes, Refusal};
-use crate::features::notes::tabs::Tabs;
+use crate::features::notes::pad::keys::{Motion, NoteKey};
+use crate::features::notes::pad::model::{Notes, Refusal};
+use crate::features::notes::pad::tabs::Tabs;
 use alpheus_bar::grid::{Hue, Style};
 
 fn text_of(g: &Grid) -> String {

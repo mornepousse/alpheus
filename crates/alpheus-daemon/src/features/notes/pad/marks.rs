@@ -7,7 +7,7 @@ use std::ops::Range;
 
 /// What a logical line is styled as.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Mark {
+pub enum Mark {
     Plain,
     Heading,
     Comment,
@@ -17,15 +17,15 @@ pub(super) enum Mark {
 
 /// A checkbox in a line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct BoxAt {
+pub struct BoxAt {
     /// The byte offset of the `[` in the line.
-    pub(super) start: usize,
-    pub(super) ticked: bool,
+    pub start: usize,
+    pub ticked: bool,
 }
 
 /// The box of one logical line (no `\n` in `line`): after leading spaces, `[ ] `, `[x] ` or `[X] `,
 /// the trailing space required.
-pub(super) fn box_of(line: &str) -> Option<BoxAt> {
+pub fn box_of(line: &str) -> Option<BoxAt> {
     let rest = line.trim_start_matches(' ');
     let start = line.len() - rest.len();
     let mut chars = rest.chars();
@@ -42,13 +42,13 @@ pub(super) fn box_of(line: &str) -> Option<BoxAt> {
 
 /// An unticked box with its space, as typed text (spelled in chars: the pure parts' index ban reads
 /// a quoted bracket as an index).
-pub(super) fn new_box() -> String {
+pub fn new_box() -> String {
     ['[', ' ', ']', ' '].iter().collect()
 }
 
 /// The mark of one logical line: a ticked box is Done; else, after the spaces and an unticked box,
 /// `# ` is Heading, `// ` or `/ ` Comment, `! ` Alert; else Plain.
-pub(super) fn mark_of(line: &str) -> Mark {
+pub fn mark_of(line: &str) -> Mark {
     let mut rest = line.trim_start_matches(' ');
     if let Some(b) = box_of(line) {
         if b.ticked {
@@ -69,7 +69,7 @@ pub(super) fn mark_of(line: &str) -> Mark {
 
 /// The logical line holding byte `at` of `text`, as a byte range (no `\n`); `at` past the end is
 /// the last line.
-pub(super) fn line_around(text: &str, at: usize) -> Range<usize> {
+pub fn line_around(text: &str, at: usize) -> Range<usize> {
     let bytes = text.as_bytes();
     let at = at.min(bytes.len());
     let start = bytes.get(..at).and_then(|head| head.iter().rposition(|&b| b == b'\n')).map_or(0, |i| i + 1);

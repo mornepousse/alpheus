@@ -3,12 +3,12 @@
 //! Never: panic, or log.
 //! See: docs/features/notes.md
 
-use crate::keys::Mods;
+use alpheus_surface::keys::Mods;
 use alpheus_surface::keys::{KEY_1, KEY_9};
 use xkeysym::{Keysym, key};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Motion {
+pub enum Motion {
     Left,
     Right,
     WordLeft,
@@ -24,7 +24,7 @@ pub(super) enum Motion {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum NoteKey {
+pub enum NoteKey {
     Char(char),
     Enter,
     Tab,
@@ -59,7 +59,7 @@ pub(super) enum NoteKey {
 /// Ctrl+Shift+t reopen, Ctrl+w (Shift or not) close, Ctrl+Tab / Ctrl+PageDown next, Ctrl+Shift+Tab /
 /// Ctrl+PageUp previous, Alt+digit by key position (`raw_code`) so AZERTY's `&` key is 1; AltGr
 /// (`alt` unset) still types.
-pub(super) fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods, raw_code: u32) -> Option<NoteKey> {
+pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods, raw_code: u32) -> Option<NoteKey> {
     if let Some(n) = alt_digit(raw_code, mods) {
         return Some(NoteKey::Jump(n));
     }

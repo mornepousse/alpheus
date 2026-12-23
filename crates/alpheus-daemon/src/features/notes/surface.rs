@@ -5,11 +5,11 @@
 
 use crate::features::launcher::ScanEnv;
 use crate::features::notes::app::NotesApp;
-use crate::features::notes::keep::Fingerprint;
-use crate::features::notes::model::{Notes, NotesOutcome};
-use crate::features::notes::switch::{self, Moved, Opened};
-use crate::features::notes::tabs::{self, TabMove};
-use crate::features::notes::view::{self, NotesLayout};
+use crate::features::notes::pad::keep::Fingerprint;
+use crate::features::notes::pad::model::{Notes, NotesOutcome};
+use crate::features::notes::pad::switch::{self, Moved, Opened};
+use crate::features::notes::pad::tabs::{self, TabMove};
+use crate::features::notes::pad::view::{self, NotesLayout};
 use crate::shell::host::{OpenAsk, OverlayKind};
 use crate::shell::overlay::{CloseReason, owns_surface};
 use crate::shell::popup::{box_size, cell_under_fitted};

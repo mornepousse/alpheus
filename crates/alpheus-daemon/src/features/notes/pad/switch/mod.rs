@@ -12,24 +12,24 @@ use alpheus_base::log::write as log;
 use std::path::Path;
 
 /// What opening the pad gives: the tab showing and the list.
-pub(super) struct Opened {
-    pub(super) model: Notes,
-    pub(super) seen: Fingerprint,
-    pub(super) tabs: Tabs,
+pub struct Opened {
+    pub model: Notes,
+    pub seen: Fingerprint,
+    pub tabs: Tabs,
     /// The file number the state file held: `remember` writes only a change.
-    pub(super) tab_read: Option<u8>,
+    pub tab_read: Option<u8>,
 }
 
 /// Whether a tab move changed the tab showing (the caller then resets what belongs to the old one).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Moved {
+pub enum Moved {
     Stayed,
     Entered,
 }
 
 /// The tab list read from `dir`, and the tab to show: the kept tab if a close could not save it, else the
 /// one last open, else tab 1. The names of the other tabs come from the start of their files.
-pub(super) fn open_tabs(dir: &Path, kept: Option<&Kept>) -> Opened {
+pub fn open_tabs(dir: &Path, kept: Option<&Kept>) -> Opened {
     let numbers = store::list(dir);
     let tab_read = store::read_current(dir);
     let mut tabs = Tabs::listed(&numbers, kept.map(|k| k.number).or(tab_read));
@@ -98,7 +98,7 @@ fn switch_to(model: &mut Notes, seen: &mut Fingerprint, tabs: &mut Tabs, index: 
 }
 
 /// Does what a tab key asked.
-pub(super) fn tab_move(model: &mut Notes, seen: &mut Fingerprint, tabs: &mut Tabs, m: TabMove, dir: &Path) -> Moved {
+pub fn tab_move(model: &mut Notes, seen: &mut Fingerprint, tabs: &mut Tabs, m: TabMove, dir: &Path) -> Moved {
     let target = match m {
         TabMove::Next => Some(tabs.next()),
         TabMove::Prev => Some(tabs.prev()),
@@ -190,7 +190,7 @@ fn close_tab(model: &mut Notes, seen: &mut Fingerprint, tabs: &mut Tabs, dir: &P
 }
 
 /// Remembers the tab showing for the next open, only when it is not what the state file held.
-pub(super) fn remember(tabs: &Tabs, tab_read: Option<u8>, dir: &Path) {
+pub fn remember(tabs: &Tabs, tab_read: Option<u8>, dir: &Path) {
     let number = tabs.current_number();
     if Some(number) != tab_read
         && let Err(e) = store::write_current(dir, number)

@@ -12,10 +12,10 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 /// Quiet time after the last edit before the pad is saved.
-pub(super) const SAVE_AFTER: Duration = Duration::from_secs(2);
+pub const SAVE_AFTER: Duration = Duration::from_secs(2);
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) enum Loaded {
+pub enum Loaded {
     /// The text, which `clean` leaves as is; an absent file is an empty pad.
     Text(String),
     /// Read only: why, and what is shown (cleaned, at most `CAP` bytes; empty for a file not ours
@@ -24,7 +24,7 @@ pub(super) enum Loaded {
 }
 
 /// The tab file `file` under `state_dir`, as a pad's text or the reason it stays read only.
-pub(super) fn load(state_dir: &Path, file: &str) -> Loaded {
+pub fn load(state_dir: &Path, file: &str) -> Loaded {
     match read_private(state_dir, file, CAP as u64) {
         PrivateRead::Absent => Loaded::Text(String::new()),
         PrivateRead::TooLarge(start) => Loaded::Refused(Refusal::TooLarge, shown(&start)),
@@ -62,13 +62,13 @@ fn capped(s: &str) -> String {
 }
 
 /// Saves `text` to the tab file `file`; an empty pad removes the file.
-pub(super) fn save(state_dir: &Path, file: &str, text: &str) -> io::Result<()> {
+pub fn save(state_dir: &Path, file: &str, text: &str) -> io::Result<()> {
     if text.is_empty() { remove_private(state_dir, file) } else { write_private(state_dir, file, text.as_bytes()) }
 }
 
 /// The numbers of the tabs to open: tab 1 always (absent is an empty tab), then each tab 2 to 9
 /// whose entry exists, a link or a directory too (it opens read only).
-pub(super) fn list(state_dir: &Path) -> Vec<u8> {
+pub fn list(state_dir: &Path) -> Vec<u8> {
     let present = |n: u8| file_of(n).is_some_and(|f| std::fs::symlink_metadata(state_dir.join(f)).is_ok());
     let mut numbers = vec![1];
     numbers.extend((2..=MAX_TABS as u8).filter(|n| present(*n)));
@@ -78,7 +78,7 @@ pub(super) fn list(state_dir: &Path) -> Vec<u8> {
 /// The start of the tab file `file`, to name its tab: the first `START_BYTES` as lossy UTF-8, cleaned
 /// (a scalar cut by the cap dropped whole); empty when absent; none when the file is not ours or
 /// unreadable.
-pub(super) fn first_bytes(state_dir: &Path, file: &str) -> Option<String> {
+pub fn first_bytes(state_dir: &Path, file: &str) -> Option<String> {
     match read_private(state_dir, file, START_BYTES) {
         PrivateRead::Absent => Some(String::new()),
         PrivateRead::Bytes(bytes) | PrivateRead::TooLarge(bytes) => {
@@ -94,13 +94,13 @@ pub(super) fn first_bytes(state_dir: &Path, file: &str) -> Option<String> {
 
 /// The closed tab's file moved to the slot, replacing a slot of ours; a slot that is not ours is not
 /// replaced and nothing moves.
-pub(super) fn set_aside(state_dir: &Path, file: &str) -> io::Result<()> {
+pub fn set_aside(state_dir: &Path, file: &str) -> io::Result<()> {
     rename_over_private(state_dir, file, CLOSED)
 }
 
 /// The text of a tab whose file vanished behind the pad, written to the closed slot with the private
 /// writer; a slot that is not a regular file of ours is refused (`PermissionDenied`), as for a rename.
-pub(super) fn keep_text(state_dir: &Path, text: &str) -> io::Result<()> {
+pub fn keep_text(state_dir: &Path, text: &str) -> io::Result<()> {
     match read_private(state_dir, CLOSED, 1) {
         PrivateRead::Absent | PrivateRead::Bytes(_) | PrivateRead::TooLarge(_) => write_private(state_dir, CLOSED, text.as_bytes()),
         PrivateRead::NotOurs | PrivateRead::Failed => Err(io::Error::from(io::ErrorKind::PermissionDenied)),
@@ -110,7 +110,7 @@ pub(super) fn keep_text(state_dir: &Path, text: &str) -> io::Result<()> {
 /// What a close does with the file of a tab whose text is empty: a 0-byte file is removed (the way an
 /// empty pad's save removes it, so it never replaces the closed slot); a file with something in it
 /// (changed on disk behind the pad) is set aside; no file is nothing to keep.
-pub(super) fn close_empty(state_dir: &Path, file: &str) -> io::Result<()> {
+pub fn close_empty(state_dir: &Path, file: &str) -> io::Result<()> {
     let zero = std::fs::symlink_metadata(state_dir.join(file)).is_ok_and(|m| m.file_type().is_file() && m.len() == 0);
     if zero { save(state_dir, file, "") } else { set_aside(state_dir, file) }
 }
@@ -118,7 +118,7 @@ pub(super) fn close_empty(state_dir: &Path, file: &str) -> io::Result<()> {
 /// The renames of a close's plan, `(from, to)` tab numbers, in order and never replacing. Returns the
 /// steps done and the kind of the error that stopped the rest. A tab with no file has nothing to
 /// move: its step counts as done.
-pub(super) fn renumber(state_dir: &Path, plan: &[(u8, u8)]) -> (usize, Option<io::ErrorKind>) {
+pub fn renumber(state_dir: &Path, plan: &[(u8, u8)]) -> (usize, Option<io::ErrorKind>) {
     for (done, (from, to)) in plan.iter().enumerate() {
         let (Some(from), Some(to)) = (file_of(*from), file_of(*to)) else { return (done, Some(io::ErrorKind::InvalidInput)) };
         match rename_private(state_dir, from, to) {
@@ -131,13 +131,13 @@ pub(super) fn renumber(state_dir: &Path, plan: &[(u8, u8)]) -> (usize, Option<io
 }
 
 /// The closed tab's slot moved to tab `number`'s file, which must not exist.
-pub(super) fn reopen(state_dir: &Path, number: u8) -> io::Result<()> {
+pub fn reopen(state_dir: &Path, number: u8) -> io::Result<()> {
     let file = file_of(number).ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
     rename_private(state_dir, CLOSED, file)
 }
 
 /// The file number of the tab last open, when the state file holds one digit from 1 to 9.
-pub(super) fn read_current(state_dir: &Path) -> Option<u8> {
+pub fn read_current(state_dir: &Path) -> Option<u8> {
     let PrivateRead::Bytes(bytes) = read_private(state_dir, CURRENT, 4) else { return None };
     let digit = bytes.trim_ascii();
     if digit.len() != 1 {
@@ -147,7 +147,7 @@ pub(super) fn read_current(state_dir: &Path) -> Option<u8> {
 }
 
 /// Remembers `number` (1 to 9) as the tab last open.
-pub(super) fn write_current(state_dir: &Path, number: u8) -> io::Result<()> {
+pub fn write_current(state_dir: &Path, number: u8) -> io::Result<()> {
     if !(1..=9).contains(&number) {
         return Err(io::Error::from(io::ErrorKind::InvalidInput));
     }
@@ -155,7 +155,7 @@ pub(super) fn write_current(state_dir: &Path, number: u8) -> io::Result<()> {
 }
 
 /// When the pad is due for a save: `SAVE_AFTER` after the first unsaved edit, only while open.
-pub(super) fn save_deadline(open: bool, dirty_since: Option<Instant>) -> Option<Instant> {
+pub fn save_deadline(open: bool, dirty_since: Option<Instant>) -> Option<Instant> {
     if open { dirty_since.map(|t| t + SAVE_AFTER) } else { None }
 }
 

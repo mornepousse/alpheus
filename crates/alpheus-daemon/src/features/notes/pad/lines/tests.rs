@@ -51,6 +51,6 @@ fn locate_and_offset_round_trip() {
 
 #[test]
 fn a_64_kib_line_wraps_without_panicking() {
-    let text = "a".repeat(crate::features::notes::text::CAP);
-    assert_eq!(lines(&text, 55).len(), crate::features::notes::text::CAP.div_ceil(55));
+    let text = "a".repeat(crate::features::notes::pad::text::CAP);
+    assert_eq!(lines(&text, 55).len(), crate::features::notes::pad::text::CAP.div_ceil(55));
 }

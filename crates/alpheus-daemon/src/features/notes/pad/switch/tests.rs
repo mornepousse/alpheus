@@ -1,7 +1,7 @@
 //! The tab glue's tests: opening, switching, new, reopen and remembering, on a temporary directory.
 use super::*;
-use crate::features::notes::keys::NoteKey;
-use crate::features::notes::tabs::{CLOSED, CURRENT, FIRST};
+use crate::features::notes::pad::keys::NoteKey;
+use crate::features::notes::pad::tabs::{CLOSED, CURRENT, FIRST};
 use alpheus_base::state_file::write_private;
 use alpheus_common::temp_path::TempPath;
 use std::os::unix::fs::PermissionsExt;
