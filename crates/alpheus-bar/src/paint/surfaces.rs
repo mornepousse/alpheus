@@ -1,5 +1,6 @@
-//! The band surfaces: how the one rounded band `floating` draws is filled and edged
-//! (`Surface` of a style's parts, docs/features/themes.md "Bar styles"). Two entry points, both
+//! The band surfaces: how the one rounded band `floating` draws is filled and edged.
+//!
+//! (`Surface` of a style's parts, docs/features/themes.md "Bar styles".) Two entry points, both
 //! for a `Shape::Band` bar:
 //! - `fill`, the band's background, before the cell backgrounds: `bar_bg` (solid), `bar_bg` at
 //!   half the opacity (ghost), `bar_bg` tinted at both ends (fade), a vertical gradient (raised);

@@ -1,4 +1,4 @@
-//! Every per-module fact of the bar, one row of `MODULES` per `ModuleId`.
+//! `ModuleSpec`, every per-module fact of the bar: one row of `MODULES` per `ModuleId`.
 //!
 //! The rows are in `ModuleId`'s declaration order, which is the default bar left to right (a test
 //! pins each row's `id` to its index). A row says which block the module belongs to, its fixed hue,

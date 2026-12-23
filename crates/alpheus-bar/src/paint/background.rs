@@ -1,4 +1,4 @@
-//! The bar's shapes: everything of a style that is not text.
+//! `Background`, the bar's shapes: everything of a style that is not text.
 //!
 //! The per-style background and line passes that `Fonts::paint_bar` runs around the text pass and the
 //! anti-aliased corner masks (cached per radius and scale, a few hundred bytes each); the opaque

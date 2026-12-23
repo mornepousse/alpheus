@@ -1,4 +1,4 @@
-//! Where a bar's layer surface sits, per style.
+//! `Placement`, where a bar's layer surface sits, per style.
 //!
 //! `floating` moves the surface 6 px off the output's top, left and right edges, makes it taller by
 //! its shadow and keeps input to the bar, so windows start right under the floating bar and not

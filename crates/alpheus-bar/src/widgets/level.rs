@@ -1,5 +1,4 @@
-//! The level row both the on-screen display's pill and the quick panel's sliders draw: a glyph, a
-//! bar, the percentage.
+//! The level row of the OSD's pill and the quick panel's sliders: glyph, bar, percentage.
 
 use crate::layout::grid::{Grid, Style, Tint};
 use crate::layout::segments::glyphs::{VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};

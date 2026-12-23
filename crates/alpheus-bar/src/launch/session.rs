@@ -1,4 +1,8 @@
-//! The session entries shared by the quick panel's session row and the ⏻ power menu: lock, log out, reboot and power off — their glyph, their words and their `[quick]` command.
+//! `Session`, the entries the quick panel and the power menu share.
+//!
+//! The quick panel's session row and the ⏻ power menu show the same four (lock, log out, reboot and power
+//! off): their glyph, their words and their `[quick]` command.
+//! `[quick]` command.
 //! Pure: nothing here runs a command or arms a timer; the reboot and power-off question is
 //! `confirm.rs`.
 //!

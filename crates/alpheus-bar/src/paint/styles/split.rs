@@ -1,4 +1,4 @@
-//! The split shapes' silhouettes: `float-islands`, `wings` and `tab` (and the notch's side bands).
+//! The split shapes' silhouettes: `float-islands`, `wings`, `tab`, the notch's side bands.
 //!
 //! These bars are drawn as `floating` is (one band on `bar_bg`, pills blocks inside it, the shadow
 //! below), then cut into bands: the columns between the bands are made transparent, each band's

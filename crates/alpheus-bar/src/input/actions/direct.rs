@@ -1,4 +1,4 @@
-//! The clicks the daemon answers itself: they start no command, and each question here says whether a
+//! The clicks the daemon answers itself, starting no command. Each question here says whether a
 //! press on a zone is one of them.
 
 use crate::input::button::Button;

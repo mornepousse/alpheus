@@ -1,5 +1,5 @@
-//! `BarGeometry`, what turns a bar's cells into logical px, and the opaque region each style claims over it
-//! (`opaque_rects`), which is what lets a compositor skip what is behind an opaque bar.
+//! `BarGeometry`, a bar's cells in logical px, and the opaque region each style claims. That region
+//! (`opaque_rects`) is what lets a compositor skip what is behind an opaque bar.
 
 use crate::layout::grid::Group;
 use crate::paint::rect::Rect;

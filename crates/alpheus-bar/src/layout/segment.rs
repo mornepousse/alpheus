@@ -1,4 +1,4 @@
-//! `Segment`, what one module gives the layout: its pieces, its click zone, whether it stretches.
+//! `Segment`, what one module gives the layout: pieces, click zone, whether it stretches.
 
 use crate::layout::grid::text_width;
 use crate::layout::piece::Piece;

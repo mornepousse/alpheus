@@ -1,7 +1,7 @@
-//! The images of the documentation: the sample bar under every style, painted with the real font
-//! over a fictional wallpaper. `#[ignore]`d and inert unless `ALPHEUS_RENDER_DIR` names the folder
-//! to write `style-<name>.png` into (`docs/images/`). Not a test of the painter: the pixel tests
-//! are the others'.
+//! The documentation's images: the sample bar under every style, on a wallpaper. It is painted
+//! with the real font, and the wallpaper is fictional. `#[ignore]`d and inert unless
+//! `ALPHEUS_RENDER_DIR` names the folder to write `style-<name>.png` into (`docs/images/`). Not a
+//! test of the painter: the pixel tests are the others'.
 
 use super::testing::write_png;
 use super::tests::bar_shapes::fonts;

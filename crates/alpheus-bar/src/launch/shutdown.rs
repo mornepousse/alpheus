@@ -1,5 +1,5 @@
-//! The scheduled shutdown's words: the minutes as the timer's chip writes them and the Tools menu's
-//! choices.
+//! The scheduled shutdown's words: the chip's minutes and the Tools menu's choices. The minutes are
+//! written as the timer's chip writes them.
 //!
 //! Never: decide anything (the timer's model reads a choice back and owns the deadline).
 

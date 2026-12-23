@@ -1,6 +1,6 @@
-//! What every feature that starts a program shares: the scope it starts in, the context of a launch, the
-//! error text of a program that did not start. A feature that needs more for its own activations
-//! holds it beside this context, in its own crate.
+//! `RunContext`, what every feature that starts a program shares. That is the scope it starts in,
+//! the context of a launch, the error text of a program that did not start; a feature that needs
+//! more for its own activations holds it beside this context, in its own crate.
 //!
 //! Never: a program looked up late (a missing one is said before `systemd-run` hides it).
 //! See: docs/decisions.md ("Everything a built-in spawns runs in its own scope")

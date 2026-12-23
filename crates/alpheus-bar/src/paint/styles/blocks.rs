@@ -1,4 +1,6 @@
-//! The block styles' passes (docs/features/themes.md): `islands` (the bar
+//! The block styles' passes, `islands` and `pills`, and the shared pixel helpers.
+//!
+//! In detail (docs/features/themes.md): `islands` (the bar
 //! transparent, each group a rounded `pill_bg` block with a 1 px border,
 //! inset 2 px from the bar's top and bottom), the `pills` fill and its text colour, and the
 //! premultiplied pixel helpers the powerline and floating passes share. Every pixel written here

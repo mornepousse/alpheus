@@ -1,5 +1,7 @@
-//! The decorations of the band styles: what is drawn around or under each group of a floating
-//! band (`Decoration` of a style's parts, docs/features/themes.md "Bar styles"):
+//! The decorations of the band styles: what is drawn around or under each group.
+//!
+//! The groups are those of a floating band (`Decoration` of a style's parts, docs/features/themes.md
+//! "Bar styles"):
 //! - `capsules`: each group a capsule in the islands rows, filled with its hue at 18 % over
 //!   `bar_bg` (`pill_bg` without a hue; the full hue under pills);
 //! - `wells`: the band on `pill_bg`, each group a recessed well, `bar_bg` darkened by 35 %, its top

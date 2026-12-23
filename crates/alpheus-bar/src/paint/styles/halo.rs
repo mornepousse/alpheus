@@ -1,4 +1,6 @@
-//! The `halo` pass. The band is painted exactly as `floating`'s, into a buffer as wide as the band
+//! The `halo` pass: `floating`'s band moved to its spot, and the glow around it.
+//!
+//! The band is painted exactly as `floating`'s, into a buffer as wide as the band
 //! (`BarStyle::Halo` has `placement::HALO_INSET` logical px of room around it); `place` then moves
 //! it, row by row and in place, to its spot in the surface and draws the glow in the room:
 //! `accent` at alpha 0.4 along the band's rounded silhouette, falling linearly to 0 at the inset's

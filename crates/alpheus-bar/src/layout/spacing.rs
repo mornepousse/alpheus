@@ -1,5 +1,5 @@
-//! The cells between the segments: the separators of `flat` and `underline`, the pads and gaps of the block styles,
-//! and where the free space goes.
+//! The cells between the segments: separators, pads, gaps, and where the free space goes. The
+//! separators are those of `flat` and `underline`, the pads and gaps those of the block styles.
 
 use crate::layout::grid::text_width;
 use crate::layout::segment::Segment;

@@ -1,4 +1,6 @@
-//! What the bar paints of the privacy indicators: a plain view, set by the daemon after each change.
+//! `CaptureView`, what the bar paints of the privacy indicators, set by the daemon.
+//!
+//! A plain view, set after each change.
 //!
 //! See: docs/features/privacy.md
 

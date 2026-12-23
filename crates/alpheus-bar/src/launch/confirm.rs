@@ -1,6 +1,6 @@
-//! The question before a reboot, a power off or anything else that asks first: asked by a first
-//! activation, confirmed by a second within CONFIRM, never before CONFIRM_AFTER. Pure: nothing
-//! here runs a command or arms a timer.
+//! `Activation`, the question before a reboot, a power off or anything that asks first. It is
+//! asked by a first activation, confirmed by a second within CONFIRM, never before CONFIRM_AFTER.
+//! Pure: nothing here runs a command or arms a timer.
 //!
 //! Never:
 //! - confirm too early or too late: a second activation counts only from `CONFIRM_AFTER` and until

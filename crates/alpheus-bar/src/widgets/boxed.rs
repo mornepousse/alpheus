@@ -1,4 +1,6 @@
-//! `Boxed`, a boxed surface's content with the bar's targets, beside the shape words of `alpheus-surface`.
+//! `Boxed`, a boxed surface's content with the bar's targets.
+//!
+//! It sits beside the shape words of `alpheus-surface`.
 
 use crate::layout::target::Target;
 pub use alpheus_surface::boxed::{Edge, Graph, Series, Shape, ShapeKind, boxed, padded};

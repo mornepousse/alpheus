@@ -1,5 +1,5 @@
-//! The `powerline-round` pass: `powerline`'s blocks joined by half-discs instead of arrows
-//! (starship's round separator, drawn here rather than taken from a Nerd Font).
+//! The `powerline-round` pass: `powerline`'s blocks joined by half-discs, not arrows. It is
+//! starship's round separator, drawn here rather than taken from a Nerd Font.
 //!
 //! - Every block is full height and filled with its hue, `pill_bg` or `raised` alternating
 //!   from the workspaces when it has none (`blocks::round_fill`); the free cell between two blocks of one side takes the next block's

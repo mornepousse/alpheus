@@ -1,4 +1,4 @@
-//! From the state to a screen's grid: the segments, their blocks, and what a narrow bar drops.
+//! From the state to a screen's grid: segments, blocks, and what a narrow bar drops.
 //!
 //! Each module produces a segment; the segments are laid out left to right in the configured order,
 //! separated by a dim `·` under `flat` and `underline`. The window module is elastic: it takes the

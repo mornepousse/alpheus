@@ -1,4 +1,6 @@
-//! `Bar`, the state itself: what each source last said, and `apply`, the one place a message changes it.
+//! `Bar`, the state itself: what each source last said, and `apply`, which changes it.
+//!
+//! `apply` is the one place a message changes the state.
 
 use crate::state::capture_view::CaptureView;
 use crate::state::failed::Failed;

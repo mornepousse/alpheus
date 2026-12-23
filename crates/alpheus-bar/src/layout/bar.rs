@@ -1,5 +1,7 @@
-//! The layout's entry: `Bar::grid`, from the state to one screen's grid, what a narrow bar drops and in which order,
-//! and the pass that writes the segments, their blocks and the notch's tab.
+//! The layout's entry, `Bar::grid`: from the state to one screen's grid.
+//!
+//! Also what a narrow bar drops and in which order, and the pass that writes the segments, their blocks and
+//! the notch's tab.
 
 use crate::layout::grid::{Grid, Group, GroupKind, Hue, Style, truncate};
 use crate::layout::segment::{Segment, segment};

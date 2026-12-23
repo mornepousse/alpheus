@@ -1,4 +1,6 @@
-//! The bar's painting: the painter, the per-style passes it runs, the look it reads and the background's geometry.
+//! The bar's painting: the painter, its per-style passes, the look, the geometry.
+//!
+//! The look is what the painter reads of a style; the geometry is the background's.
 
 pub mod background;
 pub mod bar_geometry;

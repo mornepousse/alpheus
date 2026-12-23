@@ -1,4 +1,4 @@
-//! `Piece`, one run of text of a segment, in one style, with the zone it may have of its own.
+//! `Piece`, one run of a segment's text, in one style, with its own zone if it has one.
 
 use crate::layout::grid::Style;
 use crate::layout::target::Target;

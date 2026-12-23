@@ -1,5 +1,4 @@
-//! The one-line text shown after a rest of the pointer on a module: what its glyphs mean, spelled
-//! out.
+//! The one-line text shown when the pointer rests on a module: its glyphs spelled out.
 //!
 //! Pure: each function reads the `Bar` and returns the text, None when there is nothing to say (a
 //! feed still waiting, a module the bar does not draw at that moment). A feed that is down reads

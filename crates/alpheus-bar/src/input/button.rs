@@ -1,4 +1,6 @@
-//! The buttons of a pointer on the bar or over a popup, the wheel's two directions among them.
+//! `Button`, a pointer's button on the bar or over a popup, wheel directions included.
+//!
+//! The wheel's two directions are buttons here.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Button {

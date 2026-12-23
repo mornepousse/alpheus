@@ -1,4 +1,4 @@
-//! The bar's grid: the cell grid of `alpheus-surface` with the zones' target a click reaches.
+//! `Grid`, the cell grid of `alpheus-surface` with the `Target` a click on a zone reaches.
 //!
 //! The grid itself (cells, styles, blocks, `write`) is in `alpheus-surface`, which knows no module
 //! and no tray item; this file names the grid whose zones reach a `Target` (`target.rs`; a zone is

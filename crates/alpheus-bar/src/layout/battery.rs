@@ -1,4 +1,6 @@
-//! The battery's chip on the bar and its tooltip: the laptop's charge, then the peripherals under `[battery]`.
+//! The battery's chip and its tooltip: the laptop's charge, then the peripherals.
+//!
+//! The peripherals are those under `[battery]`.
 //!
 //! Never: tell in the tooltip more than the chip draws (a peripheral's kind, never its name); log; panic.
 //! See: docs/features/bar.md, docs/decisions.md ("A tooltip spells out only what the bar draws")

@@ -1,4 +1,4 @@
-//! What the pointer does on the bar: the buttons and the wheel, the clicks' actions, the zone under the pointer, the tooltips.
+//! What the pointer does on the bar: buttons, wheel, clicks, the zone under it, tooltips.
 
 pub mod actions;
 pub mod button;

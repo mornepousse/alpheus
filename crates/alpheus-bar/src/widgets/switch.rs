@@ -1,4 +1,4 @@
-//! The switch a row shows on its right: the quick panel's toggles and the launcher's switch rows.
+//! The switch a row shows on its right: the quick panel's toggles, the launcher's rows.
 //!
 //! Never: draw anything but these three fixed texts.
 

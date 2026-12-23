@@ -1,6 +1,6 @@
-//! The cells of each system module: volume, network, Bluetooth, the resources, the tray,
-//! and the small blocks beside them (the bell, the privacy indicators, the Shield glyph, the
-//! failed-units count, the timer chip, the keyboard layout, the power button).
+//! The cells of each system module and of the small blocks beside them. The modules: volume,
+//! network, Bluetooth, the resources, the tray; the blocks: the bell, the privacy indicators, the
+//! Shield glyph, the failed-units count, the timer chip, the keyboard layout, the power button.
 //!
 //! One function per module, each answering None when it has nothing to show — waiting for its first
 //! reading, or nothing to report. A source that is down shows its icon and then `–`, so a module

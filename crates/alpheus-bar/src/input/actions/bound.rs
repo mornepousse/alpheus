@@ -1,4 +1,5 @@
-//! A button the user bound (`[bindings.<module>]`), read before any default.
+//! `Bound`, what a button the user bound does (`[bindings.<module>]`). It is read before any
+//! default.
 
 use super::{Action, SINK, open_tab, substitute, tab, wpctl};
 use crate::input::button::Button;

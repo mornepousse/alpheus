@@ -1,4 +1,4 @@
-//! The wheel: scroll events gathered into notches, and a notch turned into a tray item's gesture.
+//! `Wheel`, scroll events added up into notches, and a notch as a tray item's gesture.
 
 use crate::input::button::Button;
 use alpheus_sources::tray::{Gesture, Orientation};

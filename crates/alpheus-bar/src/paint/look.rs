@@ -1,4 +1,4 @@
-//! What the bar's style asks of its background pass, and the cell-background clip it implies.
+//! What a bar's style asks of its background pass, and the cell-background clip it implies.
 
 use super::painter::Clip;
 use super::styles::blocks;

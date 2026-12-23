@@ -1,4 +1,4 @@
-//! The grid drawn into a shared-memory buffer, cell by cell.
+//! `BarPaint`, the grid drawn into a shared-memory buffer, cell by cell.
 //!
 //! Each cell's background first, then a glyph shaped by cosmic-text and placed at the left edge of
 //! its cell, so the grid stays aligned even when a fallback face (emoji, CJK) has a different

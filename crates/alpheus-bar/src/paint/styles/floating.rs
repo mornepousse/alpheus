@@ -1,5 +1,6 @@
-//! The `floating` pass. The surface is the bar's band plus a shadow below it
-//! (`placement::FLOAT_SHADOW`):
+//! The `floating` pass: one rounded band, its pills blocks and the shadow below it.
+//!
+//! The surface is the bar's band plus a shadow below it (`placement::FLOAT_SHADOW`):
 //! - the band is one rounded rectangle on `bar_bg` (or what `surfaces::fill` makes of it), radius 10 px, transparent outside its arcs;
 //! - under pills, each hued block is a rounded hue rectangle inside it, inset as an island
 //!   (`blocks::island_y`, islands radius, no border);

@@ -1,4 +1,4 @@
-//! What a pointer does over an open popup.
+//! `PopupPointer`, what a pointer does over an open popup.
 
 use crate::input::button::Button;
 

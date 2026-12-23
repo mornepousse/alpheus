@@ -1,4 +1,6 @@
-//! The resources' segment: an icon and a figure per item, a byte rate in five cells, the error tint of a hot sensor.
+//! The resources' segment: an icon and a figure per item, and a byte rate.
+//!
+//! A byte rate takes five cells; a hot sensor takes the error tint.
 
 use crate::layout::grid::{Hue, Style};
 use crate::layout::piece::{Piece, piece};

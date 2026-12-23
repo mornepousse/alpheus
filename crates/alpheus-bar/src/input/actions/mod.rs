@@ -1,4 +1,4 @@
-//! A click or a wheel turn turned into a command.
+//! `Action`, a click or a wheel turn turned into a command.
 //!
 //! Going to a workspace goes through the configured command (`[workspaces] command`, `alpheus-wm
 //! workspace …` by default), never a write to the compositor; the wheel works out the neighbouring

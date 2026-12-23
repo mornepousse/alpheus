@@ -1,4 +1,4 @@
-//! The painter's test helper for the crates above: the PNG writer of the documentation's renders.
+//! The painter's test helper for the crates above: the PNG writer of the doc renders.
 //! Behind `cfg(any(test, feature = "testing"))`: never in a binary.
 
 use std::path::Path;
