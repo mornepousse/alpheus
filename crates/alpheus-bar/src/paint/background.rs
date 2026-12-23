@@ -22,6 +22,12 @@ use alpheus_common::theme::settings::{BarStyle, ModuleColors, Shape, Surface};
 pub use alpheus_paint::pixels::cell_edge;
 use alpheus_paint::pixels::{fill_rect, premultiplied};
 
+/// Alpha of `underline`'s glow at its brightest, over the line.
+const GLOW_ALPHA: f32 = 0.22;
+
+/// How much of the band's height the glow climbs, from the bottom (the mockup's `70%`).
+const GLOW_REACH: f32 = 0.7;
+
 /// What the bar's background pass needs besides the grid and the roles.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Background<'a> {
@@ -170,12 +176,6 @@ fn band_rects(style: BarStyle, geometry: &BarGeometry, out: &mut Vec<Rect>) {
 pub fn underline_blocks(px: &mut [u8], width: u32, height: u32, roles: &Roles) {
     fill_rect(px, width, height, (0, width), (0, height), premultiplied(roles.bar_bg, 255));
 }
-
-/// Alpha of `underline`'s glow at its brightest, over the line.
-const GLOW_ALPHA: f32 = 0.22;
-
-/// How much of the band's height the glow climbs, from the bottom (the mockup's `70%`).
-const GLOW_REACH: f32 = 0.7;
 
 /// `underline`'s lines, over the cell backgrounds and under the text pass, per group in its hue
 /// (`accent` without one, whatever the module colours say):

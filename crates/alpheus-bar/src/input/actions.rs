@@ -39,6 +39,23 @@ use alpheus_vocab::vocab::ModulePopup;
 
 use alpheus_base::log::write as log;
 
+/// wpctl target for the volume: the default output, like the TUI.
+pub const SINK: &str = "@DEFAULT_AUDIO_SINK@";
+/// One wheel notch.
+pub const VOLUME_UP: &str = "5%+";
+pub const VOLUME_DOWN: &str = "5%-";
+
+/// Notch size of `Gesture::Scroll` (Qt's angle delta,
+/// what Plasma sends).
+pub const SCROLL_NOTCH: i32 = 120;
+
+/// Continuous scroll (touchpad) that counts as one wheel notch.
+pub const CONTINUOUS_STEP: f64 = 30.0;
+
+/// One wheel notch in `value120` (wl_pointer v8+, sent by Hyprland and niri;
+/// `discrete` is no longer sent by recent compositors).
+const NOTCH_120: i32 = 120;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Button {
     Left,
@@ -100,12 +117,6 @@ pub fn substitute(template: &str, values: &[(&str, &str)]) -> String {
     out.push_str(rest);
     out
 }
-
-/// wpctl target for the volume: the default output, like the TUI.
-pub const SINK: &str = "@DEFAULT_AUDIO_SINK@";
-/// One wheel notch.
-pub const VOLUME_UP: &str = "5%+";
-pub const VOLUME_DOWN: &str = "5%-";
 
 fn wpctl(args: &[&str]) -> Vec<String> {
     std::iter::once("wpctl").chain(args.iter().copied()).map(String::from).collect()
@@ -342,10 +353,6 @@ pub fn clicked(bar: &Bar, output: &str, grid: &Grid, x_logical: f64, scale: i32,
     Some((target_module(target), action(bar, output, target, b)?))
 }
 
-/// Notch size of `Gesture::Scroll` (Qt's angle delta,
-/// what Plasma sends).
-pub const SCROLL_NOTCH: i32 = 120;
-
 /// A bar button on a tray icon → its gesture: Left/Right/Middle; WheelUp →
 /// Scroll(+120, Vertical), WheelDown → Scroll(-120, Vertical) (positive for
 /// wheel up).
@@ -381,13 +388,6 @@ pub fn tray_horizontal(b: Button) -> Option<Gesture> {
         Button::Left | Button::Right | Button::Middle => None,
     }
 }
-
-/// Continuous scroll (touchpad) that counts as one wheel notch.
-pub const CONTINUOUS_STEP: f64 = 30.0;
-
-/// One wheel notch in `value120` (wl_pointer v8+, sent by Hyprland and niri;
-/// `discrete` is no longer sent by recent compositors).
-const NOTCH_120: i32 = 120;
 
 #[derive(Debug, Default)]
 pub struct Wheel {

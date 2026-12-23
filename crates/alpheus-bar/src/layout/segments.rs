@@ -72,6 +72,16 @@ pub const UNREAD_MAX: u16 = 99;
 /// Longest Bluetooth device name, in cells (then "…").
 pub const DEVICE_MAX: u16 = 16;
 
+pub const MEMORY: char = '\u{f035b}'; // md-memory
+pub const CPU: char = '\u{f061a}'; // md-chip
+pub const THERMOMETER: char = '\u{f050f}'; // md-thermometer
+pub const DOWNLOAD: char = '\u{f01da}'; // md-download
+pub const UPLOAD: char = '\u{f0552}'; // md-upload
+pub const HARDDISK: char = '\u{f02ca}'; // md-harddisk
+pub const GPU: char = '\u{f08ae}'; // md-expansion-card
+/// From this temperature (°C), the error tint (waybar's critical threshold).
+pub const HOT: i16 = 85;
+
 /// A module's icon: its fixed hue when `module_colors` is `icons` or `full`,
 /// `base` otherwise. Only for a module in its normal state: warn, error and the dimmed states
 /// never go through here.
@@ -276,16 +286,6 @@ pub(crate) fn bluetooth(feed: &Feed<BtState>, mc: ModuleColors) -> Option<Segmen
     };
     Some(module_segment(ModuleId::Bluetooth, pieces))
 }
-
-pub const MEMORY: char = '\u{f035b}'; // md-memory
-pub const CPU: char = '\u{f061a}'; // md-chip
-pub const THERMOMETER: char = '\u{f050f}'; // md-thermometer
-pub const DOWNLOAD: char = '\u{f01da}'; // md-download
-pub const UPLOAD: char = '\u{f0552}'; // md-upload
-pub const HARDDISK: char = '\u{f02ca}'; // md-harddisk
-pub const GPU: char = '\u{f08ae}'; // md-expansion-card
-/// From this temperature (°C), the error tint (waybar's critical threshold).
-pub const HOT: i16 = 85;
 
 /// A byte rate, at most five cells: `0B`..`999B`, then `K`, `M`, `G` (1024 steps, one decimal under
 /// 10, none above), the number capped at 9999 (`9999G`).

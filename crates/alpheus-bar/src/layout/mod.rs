@@ -81,6 +81,10 @@ const PAD: u16 = 1;
 const GAP: u16 = 1;
 /// Block styles: blank cells between two modules of one block, in place of the separator.
 const INNER: u16 = 2;
+/// Blank cells inside each end of the notch's clock tab.
+const NOTCH_PAD: u16 = 2;
+/// Blank cells the notch keeps between its clock tab and the blocks on each side.
+const NOTCH_GAP: u16 = 2;
 
 /// How a style spaces the modules.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -324,11 +328,6 @@ fn record_block(g: &mut Grid, block: Group) {
 pub(crate) fn lay_out_styled(segs: &[Segment], columns: u16, gap_at: Option<usize>, style: BarStyle) -> Grid {
     lay_out_capped(segs, columns, gap_at, style, u16::MAX)
 }
-
-/// Blank cells inside each end of the notch's clock tab.
-const NOTCH_PAD: u16 = 2;
-/// Blank cells the notch keeps between its clock tab and the blocks on each side.
-const NOTCH_GAP: u16 = 2;
 
 /// `notch`: `segs` (the clock apart) laid out as under `float-islands`, and `clock` in a tab centred
 /// on the surface, `NOTCH_PAD` blank cells inside each end, out of the order. None when it does not
