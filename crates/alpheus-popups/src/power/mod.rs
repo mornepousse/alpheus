@@ -9,16 +9,12 @@ use alpheus_bar::grid::{Grid, Style, Tint, text_width};
 use alpheus_bar::list::{self, Boxed, Row, Shape, ShapeKind};
 use alpheus_bar::session::{self, Activation, Session};
 use alpheus_config::config::BarConfig;
-use alpheus_surface::keys::{Key, Mods};
+use alpheus_surface::keys::{KEY_1, KEY_9, Key, Mods};
 use std::borrow::Cow;
 use std::time::{Duration, Instant};
 
 /// The rows that carry a digit capsule: 1 to 9, the keys that pick them.
 pub const DIGITS: usize = 9;
-
-/// evdev's `KEY_1` and `KEY_9` (linux/input-event-codes.h): the top row's digit keys, by position.
-pub const KEY_1: u32 = 2;
-pub const KEY_9: u32 = 10;
 
 /// The digit a top-row key stands for by its position (evdev `KEY_1` to `KEY_9`, the event's
 /// `raw_code`), whatever character the layout types there, so AZERTY's `&` key is 1 without Shift.
