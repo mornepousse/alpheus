@@ -9,7 +9,6 @@
 
 use crate::features::notify::action;
 use crate::features::notify::{Incoming, Urgency};
-use alpheus_bar::state::Feed;
 pub use alpheus_sources::system::PortalAsk;
 use alpheus_sources::system::{Link, NetState, Reach};
 
@@ -45,16 +44,6 @@ pub fn bubble(wifi: bool) -> Incoming {
         resident: false,
         tag: Some("portal".into()),
     }
-}
-
-/// What the network's state asks of the Wi-Fi detail, read by `live_with`.
-pub fn ask_of(net: &Feed<NetState>, config: &NetworkConfig) -> PortalAsk {
-    let reach = match net {
-        Feed::Ready(NetState::Online { reach, .. }) => Some(reach),
-        _ => None,
-    };
-    let portal = matches!(reach, Some(Reach::Portal { .. }));
-    PortalAsk { login: portal && !config.portal.is_empty(), recheck: portal || matches!(reach, Some(Reach::Limited)) }
 }
 
 /// What the machine asks of its wiring.

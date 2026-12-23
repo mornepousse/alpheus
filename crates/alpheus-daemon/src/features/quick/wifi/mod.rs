@@ -16,7 +16,7 @@
 //! outlives the quick panel", "The Wi-Fi password lives in one boxed buffer that is wiped").
 
 use crate::features::quick::{FAILED_TAG, LOCK, Line, QuickAction, RUNNING_TAG, argv, moved, nav, note_row, run, text_row};
-use crate::keys::Key;
+use alpheus_surface::keys::Key;
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style, text_width, truncate};
 use alpheus_bar::list;

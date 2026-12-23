@@ -6,8 +6,9 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A slider sends one level per 150 ms window
 //!   and keeps showing it")
 
-use crate::features::battery::PowerState;
+use alpheus_vocab::vocab::PowerState;
 use crate::features::quick::battery::BatteryDetail;
+// Test-only, for quick/tests/mod.rs:1387 (a base file): it goes with that test.
 #[cfg(test)]
 use crate::features::dnd::Dnd;
 use alpheus_bar::level::PERCENT_CELLS;
@@ -17,9 +18,9 @@ pub(crate) use crate::features::quick::shield::ShieldAsk;
 use crate::features::quick::shield::ShieldPanel;
 use crate::features::quick::vpn::Vpn;
 use crate::features::quick::wifi::Wifi;
-use crate::kbd_backlight::{self, Kbd, KbdReread};
-use crate::keys::Key;
-use crate::rfkill::Airplane;
+use alpheus_common::radios::kbd_backlight::{self, Kbd, KbdReread};
+use alpheus_surface::keys::Key;
+use alpheus_common::radios::rfkill::Airplane;
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Target, text_width};
 use alpheus_bar::list;
@@ -772,5 +773,7 @@ pub(crate) mod taken;
 pub mod vpn;
 pub mod wifi;
 
+// The allow goes when tests/mod.rs:1133-1136 say `wifi::CONNECT_TIMEOUT` (a base file).
 #[cfg(test)]
+#[allow(unused_qualifications)]
 mod tests;

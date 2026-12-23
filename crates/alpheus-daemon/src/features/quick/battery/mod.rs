@@ -7,7 +7,7 @@
 
 use alpheus_vocab::vocab::{BATTERY_FULL, ChargeLimit, PowerState};
 use crate::features::quick::{Line, Live, Quick, QuickAction, text_row};
-use crate::keys::Key;
+use alpheus_surface::keys::Key;
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style};
 use alpheus_common::wire::battery::{BatteryBody, BatteryInfo};

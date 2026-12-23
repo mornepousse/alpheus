@@ -12,7 +12,7 @@ use super::{
 use alpheus_bar::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use alpheus_bar::level::{self, PERCENT_CELLS, volume_glyph};
 use crate::features::quick::rows::Toggle;
-use crate::rfkill::Airplane;
+use alpheus_common::radios::rfkill::Airplane;
 use alpheus_bar::grid::{Grid, Style, text_width};
 use alpheus_bar::list::{self, Boxed};
 use alpheus_bar::segments::SHIELD;

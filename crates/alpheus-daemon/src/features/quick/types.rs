@@ -7,6 +7,9 @@
 use super::*;
 
 pub use alpheus_vocab::vocab::Focus;
+use alpheus_config::config::NetworkConfig;
+use alpheus_sources::system::{NetState, Reach};
+pub use alpheus_vocab::vocab::ShieldView;
 
 /// The section a left click on `target` opens.
 pub fn focus_of(target: &Target) -> Focus {
@@ -46,7 +49,7 @@ pub struct Live<'a> {
     /// The bar's Bluetooth state; None while it is not read (no row).
     pub bluetooth: Option<&'a BtState>,
     /// Shield mode's view; None without `[shield]` (no row).
-    pub shield: Option<crate::features::shield::ShieldView>,
+    pub shield: Option<ShieldView>,
     /// The bar's battery state; None while it is not read (no Battery row).
     pub battery: Option<&'a PowerState>,
     /// `[battery] charge_limit`: the Battery detail's button needs `Some(true)`.
@@ -101,7 +104,7 @@ pub(crate) fn live_with<'a>(bar: &'a Bar, dnd: impl Into<DndRead>, night: Option
         },
         charge_limit: bar.config.battery.charge_limit,
         night,
-        portal: crate::features::portal::ask_of(&bar.network, &bar.config.network),
+        portal: ask_of(&bar.network, &bar.config.network),
     }
 }
 
@@ -190,4 +193,14 @@ pub struct Due {
 pub struct WifiNews {
     pub action: QuickAction,
     pub failed: Option<&'static str>,
+}
+
+/// What the network's state asks of the Wi-Fi detail, read by `live_with`.
+fn ask_of(net: &Feed<NetState>, config: &NetworkConfig) -> PortalAsk {
+    let reach = match net {
+        Feed::Ready(NetState::Online { reach, .. }) => Some(reach),
+        _ => None,
+    };
+    let portal = matches!(reach, Some(Reach::Portal { .. }));
+    PortalAsk { login: portal && !config.portal.is_empty(), recheck: portal || matches!(reach, Some(Reach::Limited)) }
 }

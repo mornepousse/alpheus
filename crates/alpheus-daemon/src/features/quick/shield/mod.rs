@@ -6,7 +6,7 @@
 //! See: docs/features/quick-settings.md, docs/features/shield.md
 
 use crate::features::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, note_row, text_row};
-use crate::keys::Key;
+use alpheus_surface::keys::Key;
 use alpheus_bar::actions::Button;
 use alpheus_bar::grid::{Grid, Style, text_width, truncate};
 pub use alpheus_vocab::vocab::FAILED_SHOWN;
