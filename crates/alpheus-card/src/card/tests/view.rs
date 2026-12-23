@@ -1,42 +1,13 @@
 //! Tests of the card's rows.
 
-use super::*;
-use crate::field::Notice;
-use crate::picture::Picture;
-
-fn span(text: &str, tone: Tone) -> Span {
-    Span { text: text.into(), tone }
-}
-
-fn text(row: &[Span]) -> String {
-    row.iter().map(|s| s.text.as_str()).collect()
-}
-
-fn width(row: &[Span]) -> usize {
-    text(row).width()
-}
-
-// Sample labels (the polkit prompt's; its own tests pin its rows against production).
-const TITLE: &str = "\u{f023} Authentication required";
-const KEYS: &str = "⏎ Authenticate  Esc Cancel";
-const KEYS_TAB: &str = "  Tab User";
-
-fn keys_for(users: &[String]) -> String {
-    if users.len() > 1 { format!("{KEYS}{KEYS_TAB}") } else { KEYS.to_string() }
-}
-
-fn field(prompt: &'static str, shown: Shown<'static>) -> FieldView<'static> {
-    FieldView { prompt, shown }
-}
-
-fn one(users: &[String], notice: Option<&Notice>, f: FieldView<'_>, msg: &str) -> Vec<Vec<Span>> {
-    let keys = keys_for(users);
-    rows(&View { title: TITLE, message: msg, users, chosen: 0, notice, body: Body::Field(f), keys: &keys }, COLUMNS)
-}
-
-fn alice() -> Vec<String> {
-    vec!["alice".into()]
-}
+use super::support::{KEYS, TITLE, alice, field, keys_for, one, span, text, width};
+use crate::card::body::Body;
+use crate::card::span::Span;
+use crate::card::tone::Tone;
+use crate::card::view::{COLUMNS, CURSOR, MESSAGE_ROWS, View, rows};
+use crate::input::field::field_view::FieldView;
+use crate::input::field::notice::Notice;
+use crate::input::field::shown::Shown;
 
 #[test]
 fn rows_in_order_with_one_user() {
@@ -116,26 +87,6 @@ fn a_long_field_keeps_its_tail() {
 }
 
 #[test]
-fn long_wide_message_wraps_in_three_rows() {
-    let msg = "漢".repeat(300);
-    let inner = COLUMNS as usize - 2;
-    let w = wrap(&msg, inner, MESSAGE_ROWS);
-    assert_eq!(w.len(), 3);
-    assert!(w.iter().all(|l| l.width() <= inner));
-    assert!(w[2].ends_with('…'));
-    let r = one(&alice(), None, field("", Shown::Dots(0)), &msg);
-    assert_eq!(r.len(), 8);
-}
-
-#[test]
-fn wrap_breaks_at_spaces_and_keeps_short_text() {
-    assert_eq!(wrap("aaa bbb ccc", 7, 3), ["aaa bbb", "ccc"]);
-    assert_eq!(wrap("short", 40, 3), ["short"]);
-    assert_eq!(wrap("", 40, 3), [""]);
-    assert_eq!(wrap("abcdefgh", 3, 5), ["abc", "def", "gh"]);
-}
-
-#[test]
 fn no_row_is_wider_than_the_card() {
     let inner = COLUMNS as usize - 2;
     let n = Notice::Error("x".repeat(200));
@@ -158,72 +109,6 @@ fn no_row_is_wider_than_the_card() {
     for row in &r {
         assert!(width(row) <= inner, "{} wide: {}", width(row), text(row));
     }
-}
-
-fn users_of(names: &[&str], chosen: usize) -> Vec<Span> {
-    let users: Vec<String> = names.iter().map(|s| s.to_string()).collect();
-    let keys = keys_for(&users);
-    let r = rows(
-        &View {
-            title: TITLE,
-            message: "m",
-            users: &users,
-            chosen,
-            notice: None,
-            body: Body::Field(field("", Shown::Dots(0))),
-            keys: &keys,
-        },
-        COLUMNS,
-    );
-    r[2].iter().map(|s| span(&s.text, s.tone)).collect()
-}
-
-#[test]
-fn users_row_scrolls_to_the_last_chosen_with_an_ellipsis_on_the_left() {
-    let names: Vec<String> = (0..12).map(|i| format!("user-number-{i}")).collect();
-    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
-    let row = users_of(&refs, 11);
-    assert!(width(&row) <= COLUMNS as usize - 2);
-    assert!(text(&row).starts_with('…'));
-    assert!(!text(&row).ends_with('…'));
-    assert!(row.contains(&span("[user-number-11]", Tone::Selected)));
-}
-
-#[test]
-fn users_row_scrolls_to_a_middle_chosen_with_both_sides_cut() {
-    let names: Vec<String> = (0..12).map(|i| format!("user-number-{i}")).collect();
-    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
-    let row = users_of(&refs, 6);
-    assert!(width(&row) <= COLUMNS as usize - 2);
-    assert!(text(&row).starts_with('…') && text(&row).ends_with('…'));
-    assert!(row.contains(&span("[user-number-6]", Tone::Selected)));
-}
-
-#[test]
-fn users_row_chosen_first_cuts_only_the_right() {
-    let row = users_of(&["a-long-name-one", "a-long-name-two", "a-long-name-three", "a-long-name-four"], 0);
-    assert!(text(&row).starts_with("[a-long-name-one]"));
-    assert!(text(&row).ends_with('…'));
-    assert!(width(&row) <= COLUMNS as usize - 2);
-}
-
-#[test]
-fn users_row_with_wide_names_never_passes_the_card() {
-    let names: Vec<String> = (0..10).map(|i| format!("漢字漢字漢字{i}")).collect();
-    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
-    for chosen in 0..10 {
-        let row = users_of(&refs, chosen);
-        assert!(width(&row) <= COLUMNS as usize - 2, "{}", text(&row));
-        assert!(text(&row).contains(&format!("[漢字漢字漢字{chosen}]")));
-    }
-}
-
-#[test]
-fn a_single_name_wider_than_the_row_is_cut_with_an_ellipsis() {
-    let row = users_of(&[&"n".repeat(100), "other"], 0);
-    assert!(width(&row) <= COLUMNS as usize - 2);
-    assert!(text(&row).ends_with('…'));
-    assert!(text(&row).starts_with("[n"));
 }
 
 #[test]
@@ -285,85 +170,4 @@ fn long_description_wraps_and_ends_with_ellipsis() {
     for row in &r {
         assert!(width(row) <= COLUMNS as usize - 2, "{}", text(row));
     }
-}
-
-#[test]
-fn wrap_reads_only_the_first_bytes_of_a_huge_message() {
-    // Three rows show; a megabyte description costs a few KB per key, and what lies past the cap is
-    // never read: here only spaces come before it, so the card shows the cut mark alone.
-    let msg = format!("{}late", " ".repeat(1 << 20));
-    assert_eq!(wrap(&msg, 40, 3), ["…"]);
-    // A cut inside a multi-byte character keeps the text whole.
-    let wide = "é".repeat(MESSAGE_MAX_BYTES);
-    let w = wrap(&wide, 40, 3);
-    assert_eq!(w.len(), 3);
-    assert!(w[2].ends_with('…'));
-}
-
-fn picture_view<'a>(picture: Option<&'a Picture>, pairs: &'a [(&'static str, String)], message: &'a str) -> View<'a> {
-    View {
-        title: "Wi-Fi QR code",
-        message,
-        users: &[],
-        chosen: 0,
-        notice: None,
-        body: Body::Picture(PictureView { picture, pairs }),
-        keys: "Esc close",
-    }
-}
-
-fn texts(rows: &[Vec<Span>]) -> Vec<String> {
-    rows.iter().map(|r| text(r)).collect()
-}
-
-#[test]
-fn picture_rows_order() {
-    let pic = Picture::new(1, [true].into_iter()).unwrap();
-    let pairs = [("Network", "Maison-Test".to_string()), ("Password", "fake-pass-1234".to_string())];
-    let view = picture_view(Some(&pic), &pairs, "");
-    assert_eq!(texts(&rows(&view, COLUMNS)), ["Wi-Fi QR code", "Network   Maison-Test", "Password  fake-pass-1234", "Esc close"]);
-    assert_eq!(picture_after(&view), Some(0));
-    assert_eq!(picture_after(&picture_view(None, &pairs, "Could not read the password")), None);
-    let refusal = picture_view(None, &[], "Not connected to a Wi-Fi network");
-    assert_eq!(texts(&rows(&refusal, COLUMNS)), ["Wi-Fi QR code", "Not connected to a Wi-Fi network", "Esc close"]);
-    let open = picture_view(Some(&pic), &pairs[..1], "Open network, no password");
-    assert_eq!(texts(&rows(&open, COLUMNS)), ["Wi-Fi QR code", "Network  Maison-Test", "Open network, no password", "Esc close"]);
-}
-
-#[test]
-fn a_wide_password_wraps_by_width_never_cut() {
-    let pic = Picture::new(1, [true].into_iter()).unwrap();
-    let value: String = "漢字パスワード😀".chars().cycle().take(40).collect();
-    let pairs = [("Network", "Maison-Test".to_string()), ("Password", value.clone())];
-    let out = rows(&picture_view(Some(&pic), &pairs, ""), COLUMNS);
-    let inner = usize::from(COLUMNS) - 2;
-    let lines = texts(&out);
-    let at = lines.iter().position(|l| l.starts_with("Password  ")).expect("the password row");
-    let mut joined = String::new();
-    for (i, line) in lines[at..lines.len() - 1].iter().enumerate() {
-        assert!(line.width() <= inner, "{line:?} fits");
-        assert!(!line.contains('…'), "never cut");
-        let (pad, rest) = line.split_at(10);
-        assert!(if i == 0 { pad == "Password  " } else { pad.trim().is_empty() }, "continuations are indented: {pad:?}");
-        joined.push_str(rest);
-    }
-    assert_eq!(joined, value, "every character, in order");
-    assert!(lines.len() - at > 2, "it took several rows");
-}
-
-/// A wrapped password is built in rows that never regrow: a regrowth would leave an unwiped copy of
-/// the fragment behind.
-#[test]
-fn hard_wrap_rows_are_allocated_once() {
-    let secret = "correct horse battery staple";
-    for row in hard_wrap(secret, 7) {
-        assert!(row.capacity() >= secret.len(), "a row that can regrow");
-    }
-}
-
-#[test]
-fn plain_drops_mnemonic_marks_and_keeps_doubled_ones() {
-    assert_eq!(plain("_OK"), "OK");
-    assert_eq!(plain("Save__as _now"), "Save_as now");
-    assert_eq!(plain("plain"), "plain");
 }

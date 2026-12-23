@@ -9,6 +9,8 @@
 
 use crate::secret::wipe_bytes;
 
+pub mod picture_view;
+
 /// Light modules round the code, on every side (the QR specification's quiet zone).
 pub const QUIET: u16 = 4;
 /// The smallest module side, physical px: below it a phone's camera loses the code.
