@@ -279,10 +279,11 @@ crate's `MAP.md`; a folder directly under `src/` has its `mod.rs`'s sentence on 
 (`the_map_lists_every_file`, `the_map_says_what_the_file_says`, in
 `crates/alpheus-arch/tests/it/map.rs`).
 
-When to cut a file: it holds one important type, with its `impl` and the functions that serve it.
-It is cut when a second type arrives with functions of its own, each type taking its functions to
-the file named after it. Data (a table, the constants, a plain struct) stays apart from the
-mechanics that read it.
+When to cut a file: it holds one public type, with its `impl` and the functions that serve it, and
+is named after that type, even when the type is small. It is cut as soon as a second public type
+arrives, with or without functions of its own: each public type takes its functions to the file
+named after it. A helper type that is private or restricted may stay at the top of the file it
+serves. Data (a table, the constants, a plain struct) stays apart from the mechanics that read it.
 
 ## The rules that stay
 
