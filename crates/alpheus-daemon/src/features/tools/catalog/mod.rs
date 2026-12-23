@@ -5,10 +5,10 @@
 use super::config::{BUILTIN_CATEGORIES, DEFAULT_ORDER, EntryConfig, ToolsConfig};
 use super::diag::{PORTS_PROMPT, Scan, TARGET_PROMPT};
 use crate::features::auto::NightRow;
-use crate::features::quick::Toggle;
 use alpheus_bar::grid::Hue;
 use alpheus_common::diagnostics::query::Preset;
 use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, PopupVerb, QuickVerb, Reply};
+use alpheus_config::config::Toggle;
 use std::borrow::Cow;
 
 mod blocked;

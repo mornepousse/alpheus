@@ -38,7 +38,8 @@ use alpheus_vocab::vocab::PowerState;
 pub use draw::rows;
 pub use draw::switch;
 pub(crate) use draw::{dnd_switch, note_row, session_cells, text_row};
-pub use rows::{Line, Row, Toggle, lines, shown};
+pub use alpheus_config::config::Toggle;
+pub use rows::{Line, Row, lines, shown};
 use rows::{ROWS, present};
 use std::time::{Duration, Instant};
 
