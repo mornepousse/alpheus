@@ -71,7 +71,8 @@ pub const MIXER: char = '\u{f066a}'; // md-tune_vertical
 pub const KBD_BACKLIGHT: char = '\u{f030c}'; // md-keyboard
 pub const AIRPLANE: char = '\u{f001d}'; // md-airplane
 use alpheus_sources::backlight::BRIGHTNESS_MIN;
-use follow::{COALESCE, SETTLE, TOGGLE_REREAD};
+use follow::{SETTLE, TOGGLE_REREAD};
+use pace::Pace;
 /// The tag a list's entry shows while what was asked of it runs.
 pub(crate) const RUNNING_TAG: &str = "…";
 /// The tag a list's entry shows for `FAILED_SHOWN` after what ran on it failed.
@@ -97,36 +98,67 @@ impl Level {
     }
 }
 
-/// A slider's pace: the window opened by the last command it sent, and whether a newer level
-/// waits for that window's end. Only the latest level goes, one command per window.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Pace {
-    pub until: Option<Instant>,
-    pub waiting: bool,
-}
-
-impl Pace {
-    /// A new level at `now`: true when it goes at once (a window opens), false when it waits.
-    fn ask(&mut self, now: Instant) -> bool {
-        if self.until.is_some_and(|u| now < u) {
-            self.waiting = true;
-            return false;
-        }
-        self.until = Some(now + COALESCE);
-        self.waiting = false;
-        true
-    }
-
-    /// At `now`: None while the window runs (or none is open); Some(true) when the waiting level
-    /// goes now (a new window opens); Some(false) when the window ended with nothing waiting.
-    fn due(&mut self, now: Instant) -> Option<bool> {
-        if !self.until.is_some_and(|u| u <= now) {
-            return None;
-        }
-        let send = std::mem::take(&mut self.waiting);
-        self.until = send.then_some(now + COALESCE);
-        Some(send)
-    }
+/// The open panel's own state: dropped whole with its popup.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Quick {
+    /// The selected row, by identity: a row appearing or going above it never moves it.
+    pub selected: Row,
+    /// The session button chosen on its row.
+    pub button: Session,
+    /// The outputs detail shows in place of the rows.
+    pub detail: bool,
+    /// The sink chosen in the detail, by node id.
+    pub sink: Option<u32>,
+    pub sinks: Vec<Sink>,
+    /// The default sink's headset, while the panel is open (`set_headset`).
+    pub headset: Option<Headset>,
+    pub backlight: Option<Backlight>,
+    /// The keyboard backlight, while the panel is open (`set_kbd`); None hides its row.
+    pub kbd: Option<Kbd>,
+    /// Airplane mode, while the panel is open (`set_airplane`); None hides its row.
+    pub airplane: Option<Airplane>,
+    /// When to read the radios again: TOGGLE_REREAD after a radio command.
+    pub reread_airplane: Option<Instant>,
+    /// Keep awake, night light: on, off, or unknown (`·`).
+    pub toggles: [Option<bool>; Toggle::ALL.len()],
+    /// "Reboot? ⏎" (or "Power off? ⏎") until that instant.
+    pub confirm: Option<(Question, Instant)>,
+    /// Reboot or Power off confirmed with `[power] countdown` set: the session row counts down.
+    pub ticking: Option<keys::Counting>,
+    /// The volume shown and sent while its slider moves, and the default sink's node it
+    /// was set for; None: pw-dump's own level. Kept until pw-dump reports it, or SETTLE passes.
+    pub volume_level: Option<u8>,
+    pub volume_sink: Option<String>,
+    /// The sliders' paces; the backlight is re-read once its window ends with nothing waiting.
+    pub volume: Pace,
+    pub brightness: Pace,
+    pub kbd_pace: Pace,
+    /// After a quiet window, until when the level sent stands against a live one that differs.
+    pub volume_settle: Option<Instant>,
+    pub brightness_settle: Option<Instant>,
+    pub kbd_settle: Option<Instant>,
+    /// When to re-read each toggle's state.
+    pub reread_toggles: [Option<Instant>; Toggle::ALL.len()],
+    /// The first line shown, and the rows the panel may take under its bar.
+    pub top: usize,
+    pub room: u16,
+    /// The selected line's index when the window last followed it: a Wi-Fi state that leaves it
+    /// there leaves the window (a wheel scroll) alone.
+    pub kept_at: Option<usize>,
+    /// Programs that failed to start during this open: each logged once.
+    pub failed: Vec<String>,
+    /// The Wi-Fi row and its detail (`wifi.rs`).
+    pub wifi: Wifi,
+    /// The Bluetooth row and its detail (`bt.rs`).
+    pub bt: Bt,
+    /// The VPN row and its detail (`vpn.rs`).
+    pub vpn: Vpn,
+    /// The do-not-disturb detail (`dnd.rs`).
+    pub dnd: DndDetail,
+    /// The battery detail (`features/battery/panel/mod.rs`).
+    pub battery: BatteryDetail,
+    /// The Shield detail (`shield.rs`).
+    pub shield: ShieldPanel,
 }
 
 /// ↑ ↓ Home End (and Ctrl+P, Ctrl+N) over a list of `len` entries, never wrapping: where they go
@@ -217,69 +249,6 @@ fn cycle(live: &Live, by: isize) -> QuickAction {
         Some(n) if n != active => run(&["powerprofilesctl", "set", n.name()], &format!("profile {}", n.name())),
         _ => QuickAction::Nothing,
     }
-}
-
-/// The open panel's own state: dropped whole with its popup.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Quick {
-    /// The selected row, by identity: a row appearing or going above it never moves it.
-    pub selected: Row,
-    /// The session button chosen on its row.
-    pub button: Session,
-    /// The outputs detail shows in place of the rows.
-    pub detail: bool,
-    /// The sink chosen in the detail, by node id.
-    pub sink: Option<u32>,
-    pub sinks: Vec<Sink>,
-    /// The default sink's headset, while the panel is open (`set_headset`).
-    pub headset: Option<Headset>,
-    pub backlight: Option<Backlight>,
-    /// The keyboard backlight, while the panel is open (`set_kbd`); None hides its row.
-    pub kbd: Option<Kbd>,
-    /// Airplane mode, while the panel is open (`set_airplane`); None hides its row.
-    pub airplane: Option<Airplane>,
-    /// When to read the radios again: TOGGLE_REREAD after a radio command.
-    pub reread_airplane: Option<Instant>,
-    /// Keep awake, night light: on, off, or unknown (`·`).
-    pub toggles: [Option<bool>; Toggle::ALL.len()],
-    /// "Reboot? ⏎" (or "Power off? ⏎") until that instant.
-    pub confirm: Option<(Question, Instant)>,
-    /// Reboot or Power off confirmed with `[power] countdown` set: the session row counts down.
-    pub ticking: Option<keys::Counting>,
-    /// The volume shown and sent while its slider moves, and the default sink's node it
-    /// was set for; None: pw-dump's own level. Kept until pw-dump reports it, or SETTLE passes.
-    pub volume_level: Option<u8>,
-    pub volume_sink: Option<String>,
-    /// The sliders' paces; the backlight is re-read once its window ends with nothing waiting.
-    pub volume: Pace,
-    pub brightness: Pace,
-    pub kbd_pace: Pace,
-    /// After a quiet window, until when the level sent stands against a live one that differs.
-    pub volume_settle: Option<Instant>,
-    pub brightness_settle: Option<Instant>,
-    pub kbd_settle: Option<Instant>,
-    /// When to re-read each toggle's state.
-    pub reread_toggles: [Option<Instant>; Toggle::ALL.len()],
-    /// The first line shown, and the rows the panel may take under its bar.
-    pub top: usize,
-    pub room: u16,
-    /// The selected line's index when the window last followed it: a Wi-Fi state that leaves it
-    /// there leaves the window (a wheel scroll) alone.
-    pub kept_at: Option<usize>,
-    /// Programs that failed to start during this open: each logged once.
-    pub failed: Vec<String>,
-    /// The Wi-Fi row and its detail (`wifi.rs`).
-    pub wifi: Wifi,
-    /// The Bluetooth row and its detail (`bt.rs`).
-    pub bt: Bt,
-    /// The VPN row and its detail (`vpn.rs`).
-    pub vpn: Vpn,
-    /// The do-not-disturb detail (`dnd.rs`).
-    pub dnd: DndDetail,
-    /// The battery detail (`features/battery/panel/mod.rs`).
-    pub battery: BatteryDetail,
-    /// The Shield detail (`shield.rs`).
-    pub shield: ShieldPanel,
 }
 
 pub fn argv(parts: &[&str]) -> Vec<String> {
@@ -748,3 +717,4 @@ pub fn describe(live: &Live, q: &Quick) -> String {
 
 pub mod follow;
 pub(crate) mod keys;
+pub mod pace;
