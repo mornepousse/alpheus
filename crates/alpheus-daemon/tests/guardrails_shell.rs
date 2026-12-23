@@ -78,7 +78,7 @@ fn the_check_tells_a_front_door_from_a_submodule_and_the_launcher() {
 /// `Bar::apply`: `dispatch_msg` is what applies `Msg::Clock(now)` after a compositor or a resources
 /// message (the suspend fix, whose arithmetic `a_compositor_event_or_a_resources_tick_resets_the_clock`
 /// holds on a bare `Bar`). This is the bar's clock only: the timed do-not-disturb and the focus
-/// timer are re-checked by the clock tick and their own deadlines, as before the split (R-13).
+/// timer are re-checked by the clock tick and their own deadlines (R-13).
 #[test]
 fn the_apps_pass_applies_the_bars_clock_with_a_compositor_message() {
     let read = |f: &str| production_code_without_comments(&std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(f)).unwrap());
