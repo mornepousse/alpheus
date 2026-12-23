@@ -12,8 +12,8 @@ use super::surface;
 use super::{KeyAct, Lexicon, Note, State, Verb, VoiceConfig, load_lexicon, prepare, verdict};
 use crate::deadline::DeadlineTimer;
 use crate::features::captures::{Plan, plan_read};
-use crate::log::write as log;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use alpheus_common::exec::Watched;
 use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb, Reply, Request, wipe};
 use dictate::{Cx, Dictator, Out, Ready};
@@ -70,9 +70,9 @@ fn load_held(config: &VoiceConfig, state_dir: &std::path::Path) -> Held {
     if !config.reads() {
         return Held::default();
     }
-    let saved = match crate::state_file::read_voice(state_dir) {
-        crate::state_file::PrivateRead::Bytes(bytes) => settings::parse(&bytes),
-        crate::state_file::PrivateRead::NotOurs => {
+    let saved = match alpheus_base::state_file::read_voice(state_dir) {
+        alpheus_base::state_file::PrivateRead::Bytes(bytes) => settings::parse(&bytes),
+        alpheus_base::state_file::PrivateRead::NotOurs => {
             log("voice: state not ours");
             settings::Saved::default()
         }

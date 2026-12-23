@@ -240,7 +240,7 @@ fn test_at(m: &Masked, at: usize) -> Option<TestFn> {
 }
 
 /// The start of the run of attributes that ends with the one at `at`.
-fn attributes_before(code: &str, at: usize) -> usize {
+pub fn attributes_before(code: &str, at: usize) -> usize {
     let mut start = at;
     loop {
         let before = code[..start].trim_end();

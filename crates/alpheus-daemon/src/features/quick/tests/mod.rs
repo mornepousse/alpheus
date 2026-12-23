@@ -3,7 +3,6 @@
 
 use super::draw::{LabelForm, session_form, session_label, slider};
 use super::*;
-use crate::config::ToggleConfig;
 use crate::features::battery::PowerState;
 use crate::features::osd::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use crate::features::quick::dnd::DndChoice;
@@ -17,6 +16,7 @@ use crate::system::{
     WifiDevice, WifiState,
 };
 use crate::system::{BtScope, Volume};
+use alpheus_config::config::ToggleConfig;
 
 mod airplane;
 mod bluetooth;
@@ -422,10 +422,10 @@ fn with_nothing_to_show_the_panel_is_empty() {
 
 #[test]
 fn the_section_asked_for_is_selected_at_open() {
-    assert_eq!(Focus::of(&Target::Module(ModuleId::Volume)), Focus::Sound);
-    assert_eq!(Focus::of(&Target::Module(ModuleId::Network)), Focus::Wifi, "the network module opens the Wi-Fi detail");
+    assert_eq!(focus_of(&Target::Module(ModuleId::Volume)), Focus::Sound);
+    assert_eq!(focus_of(&Target::Module(ModuleId::Network)), Focus::Wifi, "the network module opens the Wi-Fi detail");
     assert_eq!(panel_opened_on(&World::full(), Focus::Wifi).selected, Row::Wifi, "the detail opens at once (tests/focus.rs)");
-    assert_eq!(Focus::of(&Target::Module(ModuleId::Bluetooth)), Focus::Bluetooth, "the Bluetooth module opens the Bluetooth detail");
+    assert_eq!(focus_of(&Target::Module(ModuleId::Bluetooth)), Focus::Bluetooth, "the Bluetooth module opens the Bluetooth detail");
     let w = World::full();
     assert_eq!(panel_opened_on(&w, Focus::Sound).selected, Row::Volume);
     assert_eq!(panel_opened_on(&w, Focus::Top).selected, Row::Volume, "the volume is the first row");
@@ -1375,7 +1375,8 @@ fn without_the_gamma_global_and_without_a_command_the_row_is_absent() {
 
 #[test]
 fn live_asks_for_the_login_row_and_the_check_by_the_network_state() {
-    use crate::config::BarConfig;
+    use alpheus_config::config::BarConfig;
+
     use crate::system::{Link, NetState, Reach};
     let online = |reach: Reach, connectivity| Feed::Ready(NetState::Online { link: Link::Ethernet, vpns: 0, reach, connectivity });
     let read = |net: Feed<NetState>, portal: &[&str]| {

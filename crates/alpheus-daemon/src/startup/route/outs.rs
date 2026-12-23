@@ -16,11 +16,11 @@ use crate::features::failed::{Notice, Out as FailedOut, UserUnits, start_plan};
 use crate::features::launcher::Out as LauncherOut;
 use crate::features::notify::{Out as NotifyOut, Posting, serving};
 use crate::features::osd::{Out as OsdOut, osd_expire};
+use crate::features::privacy::RenderPopup;
 use crate::features::privacy::{Follow, Out as PrivacyOut};
 use crate::features::quick::Out as QuickOut;
 use crate::features::shield::ShieldApp;
 use crate::features::wallpaper::Out as WallpaperOut;
-use crate::log::write as log;
 use crate::session_bus::bus::SessionBus;
 use crate::session_bus::conn::BusOutput;
 use crate::session_bus::hosting::BusUser;
@@ -28,6 +28,7 @@ use crate::shell::popup::PopupClose;
 use crate::startup::route::ask_shield;
 use crate::state::Msg;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use std::time::Instant;
 
@@ -295,7 +296,7 @@ impl App {
     pub(crate) fn failed_deliver(&mut self, again: bool) {
         let serving = serving(self.notifications());
         let Some(notice) = self.failed_notice.as_mut() else { return };
-        if let FailedOut::Notice(n) = notice.deliver(again, crate::features::failed::total(&self.bar.failed), serving) {
+        if let FailedOut::Notice(n) = notice.deliver(again, crate::state::failed_total(&self.bar.failed), serving) {
             self.bus.post(*n, Posting::PLAIN);
         }
     }

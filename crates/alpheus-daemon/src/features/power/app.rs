@@ -5,26 +5,26 @@
 //! See: docs/features/power.md, docs/decisions.md ("The power menu has its own timer")
 
 use crate::actions::Button;
-use crate::config::BarConfig;
 use crate::features::launcher::ScanEnv;
 use crate::features::power::{Power, PowerAction, PowerEntry};
 use crate::features::quick::app::verb_debounced;
-use crate::log::write as log;
 use crate::shell::host::{OpenAsk, PopupKind};
 use crate::shell::overlay::CloseReason;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupPointer};
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::scope;
+use alpheus_config::config::BarConfig;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 /// What `--power` answers when the menu has nothing to show (no `[quick]` session command shown
 /// and no `[[power.entry]]`).
 pub(crate) fn power_refusal(config: &BarConfig) -> Option<&'static str> {
-    if !crate::features::power::any_rows(config) {
+    if !crate::segments::any_power_rows(config) {
         return Some("no power menu row is set ([quick] lock, logout, reboot, poweroff, or [[power.entry]])");
     }
     None
@@ -61,7 +61,7 @@ pub(crate) fn spawn_session(
     argv.first()?;
     Some(match scope::spawn_scoped(exec, runtime_dir, path_dirs, argv) {
         Ok(()) => format!("power: {}", entry.word()),
-        Err(e) => format!("power: {} could not start ({})", entry.word(), crate::log::exec_word(&e)),
+        Err(e) => format!("power: {} could not start ({})", entry.word(), alpheus_base::log::exec_word(&e)),
     })
 }
 
@@ -205,10 +205,10 @@ mod tests {
     //! guardrails and the headless tests.
 
     use super::*;
-    use crate::config::{PowerEntryConfig, QuickConfig};
     use crate::session::Session;
     use alpheus_common::exec::ExecError;
     use alpheus_common::exec::fake::FakeExecutor;
+    use alpheus_config::config::{PowerEntryConfig, QuickConfig};
 
     /// A directory holding the executable `programs`, and one without systemd's socket.
     fn bin(name: &str, programs: &[&str]) -> (alpheus_common::temp_path::TempPath, Vec<PathBuf>) {

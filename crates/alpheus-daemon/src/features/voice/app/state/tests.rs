@@ -1,6 +1,6 @@
 use super::*;
 use crate::features::voice::settings::Held;
-use crate::state_file;
+use alpheus_base::state_file;
 use alpheus_common::wire::voice::VoiceBody;
 use std::os::unix::fs::MetadataExt;
 
@@ -24,7 +24,7 @@ fn rig(name: &str, body: &str) -> Rig {
     let dir = std::env::temp_dir().join(format!("alpheus-voice-state-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
-    let config = crate::config::BarConfig::from_text(&format!("[voice]\n{body}\n")).unwrap().voice;
+    let config = alpheus_config::config::BarConfig::from_text(&format!("[voice]\n{body}\n")).unwrap().voice;
     Rig { voice: VoiceApp::in_dirs(&config, dir.clone(), dir.join("state")), dir }
 }
 

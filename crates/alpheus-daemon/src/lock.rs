@@ -32,7 +32,7 @@ fn flock_message(err: &io::Error, pid: &str) -> String {
     if err.raw_os_error() == Some(libc::EWOULDBLOCK) {
         format!("alpheus-demon is already running (pid {})", pid.trim())
     } else {
-        format!("lock: refused ({})", crate::log::kind_word(err.kind()))
+        format!("lock: refused ({})", alpheus_base::log::kind_word(err.kind()))
     }
 }
 
@@ -44,7 +44,7 @@ pub fn acquire(path: &Path) -> Result<InstanceLock, String> {
         .truncate(false)
         .mode(0o600)
         .open(path)
-        .map_err(|e| format!("lock: could not open the lock file ({})", crate::log::kind_word(e.kind())))?;
+        .map_err(|e| format!("lock: could not open the lock file ({})", alpheus_base::log::kind_word(e.kind())))?;
     // SAFETY: flock(2) on a valid descriptor that `f` owns.
     if unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
         let err = io::Error::last_os_error();
@@ -54,7 +54,7 @@ pub fn acquire(path: &Path) -> Result<InstanceLock, String> {
     }
     f.set_len(0)
         .and_then(|_| f.write_all(format!("{}\n", std::process::id()).as_bytes()))
-        .map_err(|e| format!("lock: could not write the pid ({})", crate::log::kind_word(e.kind())))?;
+        .map_err(|e| format!("lock: could not write the pid ({})", alpheus_base::log::kind_word(e.kind())))?;
     Ok(InstanceLock { _file: f })
 }
 

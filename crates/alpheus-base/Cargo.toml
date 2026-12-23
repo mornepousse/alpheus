@@ -1,0 +1,23 @@
+[package]
+name = "alpheus-base"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The daemon's plain helpers: nothing that names a feature, a surface, a bus or a protocol."
+
+[features]
+# Test helpers (testing::TempDir) for the tests of the crates above; never in a binary.
+testing = []
+
+[dependencies]
+alpheus-common.workspace = true
+libc.workspace = true
+unicode-normalization.workspace = true
+unicode-width.workspace = true
+
+[dev-dependencies]
+alpheus-common = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

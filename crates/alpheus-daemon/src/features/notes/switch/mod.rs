@@ -9,7 +9,7 @@ use super::store;
 use super::surface::OpenNotes;
 use super::tabs::{MAX_TABS, NINE_TABS, NO_CLOSED, NOT_KEPT, NOT_REOPENED, READ_ONLY_NAME, SWITCH_NOT_SAVED, TabMove, Tabs};
 use super::tabs::{file_of, name_of};
-use crate::log::write as log;
+use alpheus_base::log::write as log;
 use std::path::Path;
 
 /// What opening the pad gives: the tab showing and the list.

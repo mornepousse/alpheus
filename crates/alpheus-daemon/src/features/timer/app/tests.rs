@@ -520,13 +520,14 @@ fn the_warning_minute_is_still_sampled_every_few_seconds() {
 
 #[test]
 fn a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off() {
-    use crate::config::NotificationsConfig;
+    use alpheus_config::config::NotificationsConfig;
+
     use crate::features::notify::{Center, Incoming};
     use std::time::Instant;
     let now = Instant::now();
     let mut c = Center::new(&NotificationsConfig { history: 0, ..NotificationsConfig::default() }, false);
     let id = c.notify_exempt(shutdown::warning(), now, 0);
-    let mut t = TimerApp::new(&crate::config::BarConfig::default());
+    let mut t = TimerApp::new(&alpheus_config::config::BarConfig::default());
     t.warn_id = Some(id);
     assert!(t.warning_clicked(id, c.is_own(id)), "the shell's own warning is its Cancel");
     // The warning leaves (history 0: a dismissal drops it), the id is free; a peer takes it.
@@ -539,7 +540,7 @@ fn a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off() {
 
 #[test]
 fn the_warning_has_held_no_time_until_it_was_given() {
-    let mut t = TimerApp::new(&crate::config::BarConfig::default());
+    let mut t = TimerApp::new(&alpheus_config::config::BarConfig::default());
     assert_eq!(t.warned_elapsed(), Duration::ZERO, "no warning, nothing held");
     t.warned_mono = Instant::now().checked_sub(Duration::from_secs(5));
     assert!(t.warned_elapsed() >= Duration::from_secs(5), "the monotonic time since the warning");
@@ -550,7 +551,7 @@ fn a_power_off_nobody_can_hear_is_released_and_not_kept() {
     let fake = FakeExecutor::new();
     fake.watch_ok("systemctl", None);
     let child = spawn_poweroff(&fake, &["systemctl".to_string(), "poweroff".to_string()]).unwrap_or_else(|_| panic!("it starts"));
-    let mut t = TimerApp::new(&crate::config::BarConfig::default());
+    let mut t = TimerApp::new(&alpheus_config::config::BarConfig::default());
     t.shutdown_watch(None, child);
     assert!(t.poweroff.is_none(), "no loop, no watch, nothing kept");
     let children = fake.children();
@@ -565,7 +566,7 @@ mod popup_leaf {
     use crate::shell::popup::PopupPointer;
 
     fn app() -> TimerApp {
-        TimerApp::new(&crate::config::BarConfig::default())
+        TimerApp::new(&alpheus_config::config::BarConfig::default())
     }
 
     #[test]

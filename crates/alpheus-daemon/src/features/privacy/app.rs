@@ -5,6 +5,7 @@
 //!   nothing")
 
 use crate::features::privacy::Privacy;
+use crate::features::privacy::RenderPopup;
 use crate::keys::Key;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose};

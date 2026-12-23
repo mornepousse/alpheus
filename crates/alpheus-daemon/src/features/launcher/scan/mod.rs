@@ -7,7 +7,7 @@ use super::desktop::{DesktopEntry, Locale, ParseEnv, Verdict, desktop_id, parse}
 use super::files::RecentFile;
 use super::files::recent::{self, RecentPlan};
 use super::sources::{self, Entries};
-use crate::log::write as log;
+use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
 use alpheus_common::path_dirs::path_dirs;
 use alpheus_common::scope::{has_program, is_executable_file};

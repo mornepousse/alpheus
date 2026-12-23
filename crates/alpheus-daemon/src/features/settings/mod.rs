@@ -16,9 +16,9 @@
 //!
 //! See: docs/features/settings.md, docs/features/control-center.md (the Settings tab).
 
-use crate::config::{BarConfig, get_key};
 use alpheus_common::settings::keys::Key;
 use alpheus_common::wire::settings::Origin;
+use alpheus_config::config::{BarConfig, get_key};
 use std::path::{Path, PathBuf};
 
 pub mod app;
@@ -32,9 +32,10 @@ pub mod overlay;
 mod tests;
 mod theme;
 
+pub use alpheus_config::config::Stale;
 pub(crate) use app::request as settings_request;
 pub use file::{ReadFile, Saved, parse, print, read, write};
-pub use overlay::{Stale, overlay};
+pub use overlay::overlay;
 
 /// How a change reached what is running.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,22 +50,22 @@ pub enum Applied {
 
 /// The one line a failed write says: the kind of the error, never the path.
 pub(super) fn not_saved(kind: std::io::ErrorKind) {
-    crate::log::write(&format!("settings: not saved ({kind:?})"));
+    alpheus_base::log::write(&format!("settings: not saved ({kind:?})"));
 }
 
 /// The bar's fonts were rebuilt with another family than the one asked for: the family is not named.
 pub(super) fn font_replaced() {
-    crate::log::write("settings: font replaced");
+    alpheus_base::log::write("settings: font replaced");
 }
 
 /// The bar's fonts could not be rebuilt: the old ones stay.
 pub(super) fn fonts_not_rebuilt() {
-    crate::log::write("settings: fonts not rebuilt");
+    alpheus_base::log::write("settings: fonts not rebuilt");
 }
 
 /// The loop refused a new clock period: the clock keeps its old one.
 pub(super) fn clock_kept() {
-    crate::log::write("settings: clock period kept");
+    alpheus_base::log::write("settings: clock period kept");
 }
 
 /// What the daemon holds of the saved settings (the `App`'s one field for them).
@@ -87,13 +88,13 @@ pub struct SettingsApp {
     pub clock: clock_tick::ClockTick,
     /// The `[resources]` the reader on the loop has to follow: set by a change of `show` or
     /// `disk_mounts`, taken by the reader's next tick (the same timer, never a second one).
-    pub reader: Option<crate::config::ResourcesConfig>,
+    pub reader: Option<alpheus_config::config::ResourcesConfig>,
 }
 
 impl SettingsApp {
     /// The saved settings of `state_dir` laid over `config`, logged as the daemon logs.
     pub fn at_start(config: BarConfig, state_dir: &Path) -> (SettingsApp, BarConfig) {
-        let (mut app, config) = SettingsApp::at_start_with(config, state_dir, &mut crate::log::write);
+        let (mut app, config) = SettingsApp::at_start_with(config, state_dir, &mut alpheus_base::log::write);
         app.config_dir = alpheus_common::paths::config_dir();
         (app, config)
     }

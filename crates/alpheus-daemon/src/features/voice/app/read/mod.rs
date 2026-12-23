@@ -12,19 +12,19 @@
 //! - put a sentence in an argv, a log or a notice: it reaches the engine by standard input only.
 
 use super::super::argv::fill;
-use super::super::config::VoiceArg;
 use super::super::files::{answer_path, make_reading_dir, remove_reading_dir, voice_wav};
 use super::super::reader::{Act, Reader};
 use super::super::settings::saveable;
 use super::super::{Feed, KeyAct, Speed, SpeedAt, VoiceConfig, on_read_key};
 use super::dictate::start;
 use super::{Running, Source, VoiceApp, Who};
-use crate::log::write as log;
-use crate::state_file::{remove_private, write_private};
 use crate::wayland::App;
+use alpheus_base::log::write as log;
+use alpheus_base::state_file::{remove_private, write_private};
 use alpheus_common::exec::{Executor, Fed, Replies, Watched, WatchedInput};
 use alpheus_common::launcher_ipc::ReadVerb;
 use alpheus_common::launcher_ipc::wipe;
+use alpheus_config::config::VoiceArg;
 use smithay_client_toolkit::reexports::calloop::{PostAction, RegistrationToken};
 use std::cell::Cell;
 use std::collections::VecDeque;

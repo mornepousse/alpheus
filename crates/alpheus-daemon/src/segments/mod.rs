@@ -21,12 +21,7 @@
 //! `module_colors` does), docs/decisions.md ("A source that is down is not a state").
 
 use crate::compositor::CompositorState;
-use crate::config::{BarConfig, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
-use crate::features::battery::charge_style;
-use crate::features::media::MediaView;
-use crate::features::notify::NotifyView;
-use crate::features::privacy::{CAMERA, MIC, Privacy, SCREEN};
-use crate::features::timer::{ChipLook, TimerChip};
+use crate::features::privacy::Privacy;
 use crate::grid::{Hue, Style, Target, truncate};
 use crate::layout::{Piece, Segment, piece};
 use crate::session::POWER;
@@ -35,6 +30,8 @@ use crate::session_bus::icons::{Icon, TrayIcon};
 use crate::state::{Failed, Feed};
 use crate::system::{BtState, Link, NetState, Reach, Resources, SoundState};
 use alpheus_common::theme::settings::ModuleColors;
+use alpheus_config::config::{BarConfig, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
+use alpheus_vocab::vocab::{CAMERA, ChipLook, MIC, MediaView, NotifyView, SCREEN, TimerChip};
 
 // Material Design glyphs of the Nerd Font, checked by name in the post table
 // of JetBrainsMonoNerdFontMono-Regular.ttf (3.4.0).
@@ -120,11 +117,11 @@ pub(crate) fn launcher() -> Segment {
 /// lock, logout, reboot and poweroff all empty or hidden by `[power] builtins = false`, and no
 /// `[[power.entry]]`).
 pub(crate) fn power(c: &BarConfig) -> Option<Segment> {
-    crate::features::power::any_rows(c).then(|| module_segment(ModuleId::Power, vec![piece(POWER.to_string(), Style::NORMAL)]))
+    any_power_rows(c).then(|| module_segment(ModuleId::Power, vec![piece(POWER.to_string(), Style::NORMAL)]))
 }
 
 /// The quick panel's button: `[quick] glyph` alone, one click zone; none when the glyph is empty.
-pub(crate) fn quick(c: &crate::config::QuickConfig) -> Option<Segment> {
+pub(crate) fn quick(c: &alpheus_config::config::QuickConfig) -> Option<Segment> {
     (!c.glyph.is_empty()).then(|| module_segment(ModuleId::Quick, vec![piece(c.glyph.clone(), Style::NORMAL)]))
 }
 
@@ -153,10 +150,16 @@ pub(crate) fn privacy(p: &Privacy) -> Option<Segment> {
     Some(segment)
 }
 
+/// Whether the menu has any row: the ⏻ button, `--power` and the Tools built-in exist only then.
+/// `!rows(c).is_empty()` without building the list (the bar asks at every layout).
+pub(crate) fn any_power_rows(c: &BarConfig) -> bool {
+    (c.power.builtins && crate::session::any_configured(&c.quick)) || !c.power.entry.is_empty()
+}
+
 /// The failed units: `󰀦 N` in the error role, whatever `module_colors` says,
 /// one click zone, no block hue. None at 0 and while neither manager's count is known.
 pub(crate) fn failed(f: &Failed) -> Option<Segment> {
-    let n = crate::features::failed::total(f).filter(|n| *n > 0)?;
+    let n = crate::state::failed_total(f).filter(|n| *n > 0)?;
     Some(module_segment(ModuleId::Failed, vec![piece(format!("{FAILED} {n}"), Style::ERROR)]))
 }
 
@@ -261,7 +264,7 @@ pub(crate) fn bluetooth(feed: &Feed<BtState>, mc: ModuleColors) -> Option<Segmen
                     ]
                 };
                 if let Some(b) = d.battery {
-                    v.push(piece(format!(" {b}%"), charge_style(b, Style::MUTED)));
+                    v.push(piece(format!(" {b}%"), battery::charge_style(b, Style::MUTED)));
                 }
                 if devices.len() > 1 {
                     v.push(piece(format!(" +{}", devices.len() - 1), Style::MUTED));
@@ -453,6 +456,7 @@ pub(crate) fn tray(icons: &[TrayIcon], config: &TrayConfig) -> Option<Segment> {
     Some(Segment { module: ModuleId::Tray, pieces, elastic: false, target: None, withhold_hue: false })
 }
 
+pub(crate) mod battery;
 #[cfg(test)]
 mod tests;
 

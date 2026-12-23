@@ -113,6 +113,20 @@ fn row_faults(name: &str, value: &str, allowed: &[&str], tests: &BTreeSet<String
     }
 }
 
+/// How many `skip` rows each table of `classify.toml` may hold: as many as B0 had. Raised only in
+/// a judge commit.
+pub fn skip_cap(table: &str) -> usize {
+    match table {
+        "modules" => 2,
+        _ => 0,
+    }
+}
+
+/// A table with more `skip` rows than the cap.
+pub fn skip_fault(table: &str, skipped: usize, cap: usize) -> Option<String> {
+    (skipped > cap).then(|| format!("{table}: {skipped} skip rows, the cap is {cap}"))
+}
+
 fn check(derived: &BTreeSet<String>, table: &str, allowed: &[&str], what: &str) {
     let rows = classification(table);
     let classified: BTreeSet<String> = rows.keys().cloned().collect();
@@ -121,6 +135,7 @@ fn check(derived: &BTreeSet<String>, table: &str, allowed: &[&str], what: &str) 
     faults.extend(rows.iter().filter_map(|(n, v)| row_faults(n, v, allowed, &tests)));
     let skipped = rows.values().filter(|v| v.starts_with("skip")).count();
     println!("{table}: {} classified, {skipped} skipped", rows.len());
+    faults.extend(skip_fault(table, skipped, skip_cap(table)));
     assert_eq!(faults, Vec::<String>::new());
 }
 
@@ -248,4 +263,5 @@ fn the_tripwires_bite() {
     assert!(row_faults("x", "rendered: a.snap", &["golden", "skip"], &BTreeSet::new()).is_some());
     assert!(row_faults("x", "faked: no_such_test", &["faked"], &BTreeSet::new()).is_some());
     assert_eq!(row_faults("x", "skip: a reason", &["skip"], &BTreeSet::new()), None);
+    assert!(skip_fault("t", 1, 0).is_some() && skip_fault("t", 0, 0).is_none(), "a skip row over the cap");
 }

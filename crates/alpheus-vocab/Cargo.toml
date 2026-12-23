@@ -1,0 +1,12 @@
+[package]
+name = "alpheus-vocab"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Data that two crates both need and neither owns: types, constants and tiny accessors; no logic, no I/O, nothing that names a feature, a surface, a bus or a paint type."
+
+[dependencies]
+
+[lints]
+workspace = true

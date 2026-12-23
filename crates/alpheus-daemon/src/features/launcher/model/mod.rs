@@ -5,7 +5,6 @@
 use crate::compositor::Toplevel;
 use crate::features::clipboard::history::{ClipRow, MAX_PINS};
 use crate::features::launcher::calc::{Calc, evaluate, looks_like_math};
-use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::files::RecentFile;
 use crate::features::launcher::files::preview::{PreviewContent, PreviewState};
 use crate::features::launcher::history::{History, source_key, symbol_key};
@@ -24,6 +23,7 @@ use crate::keys::Key;
 use crate::list;
 use crate::session;
 use alpheus_common::launcher_ipc::{DmenuFlags, wipe};
+use alpheus_config::launcher::LauncherConfig;
 use std::path::PathBuf;
 use std::time::Instant;
 

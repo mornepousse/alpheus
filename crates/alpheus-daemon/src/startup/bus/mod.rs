@@ -18,13 +18,13 @@ mod order;
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::{Incoming, NotifyService, Posting};
 use crate::features::tray::{tray_icons_redraw, tray_menu_closed, tray_menu_gone_with_bus, tray_menu_open};
-use crate::log::write as log;
 use crate::session_bus::bus::SessionBus;
 use crate::session_bus::conn::{BusOutput, SessionConn};
 pub(crate) use crate::session_bus::hosting::{BusUser, Host, host};
 use crate::session_bus::mpris::Mpris;
 use crate::session_bus::notifications::Notifications;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 pub(crate) use order::{BUS_ORDER, BusStep};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode as Trigger, PostAction};
@@ -46,13 +46,13 @@ fn open_failed(who: BusUser, what: &str) -> String {
 /// `SessionBus::session()` itself found nothing to connect to: the one case that is really "no
 /// session bus".
 fn no_session_bus(e: &(dyn std::error::Error + 'static)) -> String {
-    format!("no session bus ({})", crate::log::error_word(e))
+    format!("no session bus ({})", alpheus_base::log::error_word(e))
 }
 
 /// The connection succeeded, but duplicating its fd for the event loop failed: a different step
 /// than `no_session_bus`, and a line of its own, so the log says which of the two failed.
 fn watch_fd_failed(e: &(dyn std::error::Error + 'static)) -> String {
-    format!("connected, but could not watch the session bus's fd ({})", crate::log::error_word(e))
+    format!("connected, but could not watch the session bus's fd ({})", alpheus_base::log::error_word(e))
 }
 
 /// The session bus as `App` holds it: the connection, its timer and its bookkeeping.

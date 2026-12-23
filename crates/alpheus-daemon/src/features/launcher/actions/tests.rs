@@ -1,9 +1,9 @@
 use super::*;
-use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::files::rank::tests::file;
 use crate::features::launcher::history::History;
 use crate::features::launcher::matching::Source;
 use crate::features::launcher::model::Launcher;
+use alpheus_config::launcher::LauncherConfig;
 
 const TWO_ACTIONS: &str = "[[file_actions]]\nname = \"Send to phone\"\nrun = [\"send\", \"{path}\"]\n\
     [[file_actions]]\nname = \"Print\"\nrun = [\"print-it\", \"{path}\"]\n";

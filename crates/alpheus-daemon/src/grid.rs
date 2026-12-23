@@ -11,8 +11,8 @@
 //!
 //! See: docs/ARCHITECTURE.md ("The core"), docs/features/bar.md.
 
-use crate::config::ModuleId;
 use crate::session_bus::ItemKey;
+use alpheus_config::config::ModuleId;
 pub use alpheus_surface::grid::*;
 
 /// The bar's grid: its zones target a module, a workspace or a tray icon.
@@ -32,7 +32,7 @@ pub enum Target {
     Module(ModuleId),
     /// The cells of a module that has no click zone of its own (the window; the clock without the
     /// calendar) but a binding: it takes no click of its own (`actions::command` and
-    /// `ModulePopup::of` ignore it), only its bindings' (`actions::bound`).
+    /// `actions::module_popup_of` ignore it), only its bindings' (`actions::bound`).
     Passive(ModuleId),
     /// One tray icon: its gestures go to the application, never a command.
     TrayItem(ItemKey),

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch"]
+members = ["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab"]
 
 [workspace.package]
 version = "0.4.11"
@@ -14,6 +14,9 @@ alpheus-center = { path = "crates/alpheus-center" }
 alpheus-paint = { path = "crates/alpheus-paint" }
 alpheus-surface = { path = "crates/alpheus-surface" }
 alpheus-card = { path = "crates/alpheus-card" }
+alpheus-base = { path = "crates/alpheus-base" }
+alpheus-config = { path = "crates/alpheus-config" }
+alpheus-vocab = { path = "crates/alpheus-vocab" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"

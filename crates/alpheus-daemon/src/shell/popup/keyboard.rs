@@ -36,7 +36,7 @@ impl App {
             // (retried once the capability appears, new_capability): routine,
             // not worth a line every time.
             Err(e) if crate::shell::overlay::should_log_keyboard_error(&e) => {
-                log(&format!("keyboard: {word}", word = crate::log::error_word(&e)));
+                log(&format!("keyboard: {word}", word = alpheus_base::log::error_word(&e)));
             }
             Err(_) => {}
         }

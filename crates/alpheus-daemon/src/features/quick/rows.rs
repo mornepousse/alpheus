@@ -8,12 +8,12 @@ use super::draw::{
     draw_shield, draw_volume, draw_vpn, draw_wifi, session_row, text_row, write_cell,
 };
 use super::{KEEP_AWAKE, Live, MIXER, Quick};
-use crate::config::{QuickConfig, ToggleConfig};
 use crate::features::battery;
 use crate::features::quick::bt::Bt;
 use crate::grid::{Grid, Style};
 use crate::segments::BELL;
 use crate::session;
+use alpheus_config::config::{QuickConfig, ToggleConfig};
 
 /// One row of the panel. The declaration order is the panel's top-to-bottom order, and `ROWS` is
 /// indexed by the variant (`Row::spec`).

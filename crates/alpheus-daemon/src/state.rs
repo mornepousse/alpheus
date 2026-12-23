@@ -18,17 +18,14 @@
 //! See: docs/ARCHITECTURE.md ("The core"), docs/tour.md (one message from the source to the
 //! pixels), docs/features/bar.md ("How it is built").
 
-use crate::clock::LocalTime;
 use crate::compositor::CompositorState;
-use crate::config::{BarConfig, ModuleId};
-use crate::features::battery::PowerState;
-use crate::features::media::MediaView;
-use crate::features::notify::NotifyView;
 use crate::features::privacy::Privacy;
-use crate::features::timer::TimerChip;
 use crate::session_bus::icons::TrayIcon;
 use crate::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
+use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_vocab::vocab::{MediaView, NotifyView, PowerState, ShieldView, TimerChip};
 use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -129,7 +126,7 @@ pub struct Bar {
     /// by the wiring like `module_colors`; `Flat` until then.
     pub style: BarStyle,
     /// Shield mode's view; None without `[shield]`. Set by `ShieldApp`, never by a message.
-    pub shield: Option<crate::features::shield::ShieldView>,
+    pub shield: Option<ShieldView>,
     /// `dividers`: the output and first cell of the block under the pointer, kept by
     /// `bar_pointer` and read by `bar_background`; None under any other style.
     pub hover: Option<(String, u16)>,
@@ -143,6 +140,19 @@ pub struct Failed {
     pub system: Option<u32>,
     /// The user manager's, from the session bus.
     pub user: Option<u32>,
+}
+
+/// The system count plus the user count, each when known; None when neither is known.
+///
+/// A count never known is left out of the sum, and nothing is drawn while neither has ever been
+/// known. See docs/decisions.md,
+/// "A source that is down is not a state".
+pub fn failed_total(f: &Failed) -> Option<u32> {
+    match (f.system, f.user) {
+        (None, None) => None,
+        // `saturating_add` stops at the largest `u32` instead of wrapping round.
+        (system, user) => Some(system.unwrap_or(0).saturating_add(user.unwrap_or(0))),
+    }
 }
 
 /// Puts `v` in `slot`; true if it changed.
@@ -340,8 +350,8 @@ mod tests {
     // ---- privacy ----
 
     fn holding_the_mic() -> SoundState {
-        let mic = crate::features::privacy::Indicator { names: vec!["firefox".into()], unnamed: false };
-        SoundState { capture: Some(crate::features::privacy::Capture { mic, ..Default::default() }), ..SoundState::default() }
+        let mic = alpheus_vocab::vocab::Indicator { names: vec!["firefox".into()], unnamed: false };
+        SoundState { capture: Some(alpheus_vocab::vocab::Capture { mic, ..Default::default() }), ..SoundState::default() }
     }
 
     #[test]
@@ -553,7 +563,7 @@ mod tests {
 
     #[test]
     fn media_message_redraws_only_on_change() {
-        use crate::features::media::MediaView;
+        use alpheus_vocab::vocab::MediaView;
         let song = |playing| Some(MediaView { playing, title: "Bohemian Rhapsody".into() });
         let mut b = Bar::new(BarConfig::default());
         assert_eq!(b.media, None, "nothing at start");
@@ -568,7 +578,7 @@ mod tests {
 
     #[test]
     fn a_timer_message_redraws_only_on_change() {
-        use crate::features::timer::{ChipLook, DONE, TIMER, TimerChip};
+        use alpheus_vocab::vocab::{ChipLook, DONE, TIMER, TimerChip};
         let chip = |text: Option<&str>| Some(TimerChip { glyph: TIMER, text: text.map(str::to_string), look: ChipLook::Running });
         let mut b = Bar::new(BarConfig::default());
         assert_eq!(b.timer, None, "nothing at start");
@@ -585,7 +595,7 @@ mod tests {
 
     #[test]
     fn notifications_message_redraws_only_on_change() {
-        use crate::features::notify::NotifyView;
+        use alpheus_vocab::vocab::NotifyView;
         let v = |unread| NotifyView { unread, dnd: false, serving: true };
         let mut b = Bar::new(BarConfig::default());
         assert_eq!(b.notifications, None, "nothing heard at start: no bell");

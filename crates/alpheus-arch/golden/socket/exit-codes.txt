@@ -1,12 +1,4 @@
 # second instance
 < exit 1
-# --version
-< exit 1
-# bad argument
-< exit 1
 # second instance
-< exit 1
-# --version
-< exit 1
-# bad argument
 < exit 1

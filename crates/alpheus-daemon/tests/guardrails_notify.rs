@@ -9,18 +9,15 @@ mod code;
 use code::{function_body, production_code_without_comments};
 #[path = "support/files.rs"]
 mod files;
-use files::files_under;
 
-/// The production files of `src/` (the moved-out `tests.rs` bodies left out).
+/// The production files of `src/` (and of `alpheus-base`, named `alpheus-base/<path>`) (the moved-out `tests.rs` bodies left out).
 fn source_files() -> Vec<(PathBuf, String)> {
-    let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
-    assert!(f.len() > 10);
+    let f = files::daemon_files();
     f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs") && n != "tests")).collect()
 }
 
 fn relative_path(p: &Path) -> String {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    p.strip_prefix(&root).expect("path outside src/").to_string_lossy().into_owned()
+    files::daemon_path(p)
 }
 
 /// Files outside `allowed` that contain one of `words` (production code, comments removed).

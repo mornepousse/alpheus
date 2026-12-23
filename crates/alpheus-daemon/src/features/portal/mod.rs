@@ -13,13 +13,11 @@ use crate::state::Feed;
 use crate::system::{Link, NetState, Reach};
 
 mod app;
-mod config;
 #[cfg(test)]
 mod tests;
 
+pub use alpheus_config::config::NetworkConfig;
 pub(crate) use app::{PortalApp, login, portal_request};
-pub use config::NetworkConfig;
-pub(crate) use config::check_network;
 
 /// The address opened when NetworkManager reported no usable check URI.
 pub const FALLBACK_URL: &str = "http://nmcheck.gnome.org/check_network_status.txt";

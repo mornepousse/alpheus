@@ -2,8 +2,8 @@
 //! (`Center::reconfigure`): what the next bubble, the stack and the history do with it.
 
 use super::{center, history, note, shown};
-use crate::config::{NotificationsConfig, NotifyRule, RuleAction};
 use crate::features::notify::{Center, Incoming};
+use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction};
 use std::time::{Duration, Instant};
 
 fn expiry(c: &Center, id: u32) -> Option<Instant> {

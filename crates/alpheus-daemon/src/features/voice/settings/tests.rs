@@ -1,5 +1,5 @@
 use super::*;
-use crate::config::BarConfig;
+use alpheus_config::config::BarConfig;
 
 fn config(text: &str) -> VoiceConfig {
     BarConfig::from_text(text).map(|c| c.voice).unwrap()

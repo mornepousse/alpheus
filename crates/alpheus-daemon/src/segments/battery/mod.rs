@@ -1,0 +1,187 @@
+//! The battery's chip on the bar and its tooltip: the laptop's charge, then the peripherals under `[battery]`.
+//!
+//! Never: tell in the tooltip more than the chip draws (a peripheral's kind, never its name); log; panic.
+//! See: docs/features/bar.md, docs/decisions.md ("A tooltip spells out only what the bar draws")
+
+use crate::grid::{Hue, Style};
+use crate::layout::{Segment, piece};
+use crate::segments::{KEYBOARD, down, icon_style, module_segment, text_style};
+use crate::state::{Bar, Feed};
+use crate::tooltips::{JOIN, unavailable};
+use alpheus_common::theme::settings::ModuleColors;
+use alpheus_config::config::{BatteryConfig, BatteryVisibility, ModuleId};
+use alpheus_vocab::vocab::{BATTERY_FULL, Battery, Charge, PeripheralKind, PowerState};
+
+/// Below this, a battery is low (warn tint).
+const LOW: u8 = 20;
+/// Below this a battery is critical (error), below LOW only low (warn).
+const CRITICAL: u8 = 10;
+
+/// By tens (index = (percent + 5) / 10): outline, 10 … 90, full.
+const BATTERY: [char; 11] = [
+    '\u{f008e}', // md-battery_outline
+    '\u{f007a}', // md-battery_10
+    '\u{f007b}', // md-battery_20
+    '\u{f007c}', // md-battery_30
+    '\u{f007d}', // md-battery_40
+    '\u{f007e}', // md-battery_50
+    '\u{f007f}', // md-battery_60
+    '\u{f0080}', // md-battery_70
+    '\u{f0081}', // md-battery_80
+    '\u{f0082}', // md-battery_90
+    BATTERY_FULL,
+];
+const BATTERY_CHARGING: [char; 11] = [
+    '\u{f089c}', // md-battery_charging_10 (no "charging_0")
+    '\u{f089c}', // md-battery_charging_10
+    '\u{f0086}', // md-battery_charging_20
+    '\u{f0087}', // md-battery_charging_30
+    '\u{f0088}', // md-battery_charging_40
+    '\u{f089d}', // md-battery_charging_50
+    '\u{f0089}', // md-battery_charging_60
+    '\u{f089e}', // md-battery_charging_70
+    '\u{f008a}', // md-battery_charging_80
+    '\u{f008b}', // md-battery_charging_90
+    '\u{f0085}', // md-battery_charging_100
+];
+/// A peripheral of a kind we have no specific icon for: a generic device,
+/// distinct from the laptop battery's full icon (checked in the font's post
+/// table like the others: advance 600, same as the other Material glyphs
+/// here — one cell wide).
+const DEVICE: char = '\u{f0fb0}'; // md-devices
+
+/// A battery's state tint by its charge: error when critical, warn when low, None otherwise.
+fn charge_state(percent: u8) -> Option<Style> {
+    if percent < CRITICAL {
+        Some(Style::ERROR)
+    } else if percent < LOW {
+        Some(Style::WARN)
+    } else {
+        None
+    }
+}
+
+/// A battery's tint by its charge: its state when there is one, `normal` otherwise.
+pub(crate) fn charge_style(percent: u8, normal: Style) -> Style {
+    charge_state(percent).unwrap_or(normal)
+}
+fn battery_icon(b: Battery) -> char {
+    let i = (usize::from(b.percent.min(100)) + 5) / 10;
+    if b.charge == Charge::Charging { BATTERY_CHARGING[i] } else { BATTERY[i] }
+}
+
+fn peripheral_icon(k: PeripheralKind) -> char {
+    match k {
+        PeripheralKind::Mouse => '\u{f037d}', // md-mouse
+        PeripheralKind::Keyboard => KEYBOARD,
+        PeripheralKind::Headset => '\u{f02ce}', // md-headset
+        PeripheralKind::Gamepad => '\u{f0296}', // md-gamepad
+        PeripheralKind::Other => DEVICE,
+    }
+}
+
+/// Whether a peripheral is shown under `visibility`, given whether it
+/// counts as low.
+fn shown(visibility: BatteryVisibility, low: bool) -> bool {
+    match visibility {
+        BatteryVisibility::Always => true,
+        BatteryVisibility::Low => low,
+        BatteryVisibility::Never => false,
+    }
+}
+
+pub(crate) fn chip(feed: &Feed<PowerState>, config: &BatteryConfig, mc: ModuleColors) -> Option<Segment> {
+    let state = match feed {
+        Feed::Waiting => return None,
+        Feed::Down => return Some(down(ModuleId::Battery, BATTERY_FULL)),
+        Feed::Ready(s) => s,
+    };
+    let mut pieces = Vec::new();
+    if let Some(b) = state.laptop {
+        // A charging battery never alarms: the accent when no module takes a hue, green when they do,
+        // at any level (2026-10-07). Warn and error apply only while discharging.
+        let state = match b.charge {
+            Charge::Charging if mc == ModuleColors::None => Some(Style::ACCENT),
+            Charge::Charging => None,
+            _ => charge_state(b.percent),
+        };
+        pieces.push(piece(format!("{} ", battery_icon(b)), state.unwrap_or_else(|| icon_style(mc, Hue::Green, Style::NORMAL))));
+        pieces.push(piece(format!("{}%", b.percent), state.unwrap_or_else(|| text_style(mc, Hue::Green, Style::NORMAL))));
+    }
+    // Every peripheral with a real percentage follows `[battery] peripherals`
+    // (default "always", warn when low, error when critical); one with only a coarse `BatteryLevel`
+    // (2026-10-05) follows `[battery] coarse` (default "low": hidden
+    // except Low or Critical), shown as the bare icon, warn when low: UPower's Low and Critical are one bool here.
+    for p in &state.peripherals {
+        let space = if pieces.is_empty() { "" } else { " " };
+        match p.percent {
+            Some(percent) if shown(config.peripherals, percent < LOW) => {
+                let state = charge_state(percent);
+                pieces.push(piece(
+                    format!("{space}{} ", peripheral_icon(p.kind)),
+                    state.unwrap_or_else(|| icon_style(mc, Hue::Green, Style::NORMAL)),
+                ));
+                pieces.push(piece(format!("{percent}%"), state.unwrap_or_else(|| text_style(mc, Hue::Green, Style::NORMAL))));
+            }
+            None if shown(config.coarse, p.low) => {
+                let style = if p.low { Style::WARN } else { icon_style(mc, Hue::Green, Style::NORMAL) };
+                pieces.push(piece(format!("{space}{}", peripheral_icon(p.kind)), style));
+            }
+            // Hidden by its setting (a percentage not shown, a coarse level not shown).
+            Some(_) | None => {}
+        }
+    }
+    if pieces.is_empty() {
+        return None;
+    }
+    Some(module_segment(ModuleId::Battery, pieces))
+}
+
+/// What a peripheral is, never what it is called.
+fn kind(k: PeripheralKind) -> &'static str {
+    match k {
+        PeripheralKind::Mouse => "Mouse",
+        PeripheralKind::Keyboard => "Keyboard",
+        PeripheralKind::Headset => "Headset",
+        PeripheralKind::Gamepad => "Gamepad",
+        PeripheralKind::Other => "Device",
+    }
+}
+
+/// The laptop's charge and state, then each peripheral the bar draws, by kind, under the same
+/// `[battery]` settings.
+pub(crate) fn tooltip(bar: &Bar) -> Option<String> {
+    let state = match &bar.battery {
+        Feed::Waiting => return None,
+        Feed::Down => return unavailable("Battery"),
+        Feed::Ready(s) => s,
+    };
+    let config = &bar.config.battery;
+    let mut parts = Vec::new();
+    if let Some(b) = state.laptop {
+        let charge = match b.charge {
+            Charge::Charging => ", charging",
+            Charge::Discharging => ", discharging",
+            Charge::Full => ", full",
+            Charge::PendingCharge => ", plugged in",
+            Charge::Unknown => "",
+        };
+        parts.push(format!("Battery {} %{charge}", b.percent));
+    }
+    for p in &state.peripherals {
+        match p.percent {
+            Some(percent) if shown(config.peripherals, percent < LOW) => {
+                parts.push(format!("{} {percent} %", kind(p.kind)));
+            }
+            None if shown(config.coarse, p.low) => {
+                parts.push(if p.low { format!("{} low", kind(p.kind)) } else { kind(p.kind).to_string() });
+            }
+            Some(_) | None => {}
+        }
+    }
+    // Every setting hides what there is: the bar draws nothing either.
+    (!parts.is_empty()).then(|| parts.join(JOIN))
+}
+
+#[cfg(test)]
+mod tests;

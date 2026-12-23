@@ -857,6 +857,25 @@ test	alpheus-center	tests/guardrails.rs	the_session_commands_in_a_scope_are_stil
 test	alpheus-center	tests/guardrails.rs	the_source_never_talks_to_the_compositor_or_the_displays_directly	66a604f1aec0c8a2
 test	alpheus-center	tests/guardrails.rs	the_systemctl_line_rule_itself_bites	241f336f70495f2b
 test	alpheus-center	tests/saved_theme.rs	the_center_passes_the_saved_theme	c7173335bf8d7509
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	a_brace_in_a_comment_of_a_test_item_leaves_the_production_code_alone	723a9aa6404d3324
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	a_brace_in_a_string_of_a_test_item_leaves_the_production_code_alone	a870d5319b902518
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	a_cfg_test_field_strips_only_the_field	bc99287efdf57c06
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	a_cfg_test_marker_inside_a_literal_or_a_comment_strips_nothing	97c4a50dcbd5bb3a
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	a_comment_between_the_cfg_test_marker_and_its_item_keeps_the_production_code	0397a1f4c43c2fd5
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	a_placeholder_no_call_interpolates_is_never_used	d2c22713389d510c
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	a_raw_string_in_a_test_item_leaves_the_production_code_after_it_alone	28c4682a2839433e
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	a_semicolon_inside_a_string_does_not_end_a_brace_less_test_item	d98eaff71f033680
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	function_body_extracts_the_brace_matched_body	1de6364e834e390d
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	log_calls_take_the_whole_statement	454cebb2a7186531
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	production_code_ends_a_brace_less_item_at_its_semicolon	0182a79db5f704e9
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	production_code_strips_each_item_following_cfg_test	309d3f5d13bf077b
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	production_code_without_comments_drops_the_tests_and_the_comments_and_keeps_the_calls	cdec164be07e7f6f
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	raw_string_opens_only_on_a_real_opening_delimiter	b1bac91eea4a4820
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	the_index_ban_sees_ranges_and_bare_indexes	291b20f947d338fd
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	without_comments_drops_comments_and_keeps_code_and_lines	9531f55c4ceb61ff
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	without_comments_keeps_a_raw_string_whole	829cf75e67d8f344
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	without_comments_reads_every_raw_string_shape	9433ab3150ce5456
+test	alpheus-common	../alpheus-daemon/tests/support/code.rs	without_comments_survives_an_unterminated_raw_string	ff8c1d93061fa7a4
 test	alpheus-common	src/backends/airplane.rs	airplane_follows_the_radios	6b2494fd33b3f7fe
 test	alpheus-common	src/backends/airplane.rs	space_runs_the_panels_command	f48f11efe7516332
 test	alpheus-common	src/backends/battery.rs	an_older_daemon_reads_as_older	6e0464dff3dde1f5
@@ -6184,7 +6203,7 @@ test	alpheus-daemon	tests/guardrails.rs	nothing_resident_while_the_launcher_is_c
 test	alpheus-daemon	tests/guardrails.rs	nothing_under_clipboard_prints	00d39e292ec71e61
 test	alpheus-daemon	tests/guardrails.rs	on_bar_message_feeds_the_battery_alerts	bffd8d0870d3cc9f
 test	alpheus-daemon	tests/guardrails.rs	only_bt_app_and_bt_act_name_btact	3be61871ab665b67
-test	alpheus-daemon	tests/guardrails.rs	only_the_runners_capture_and_never_through_a_shell	4d212ddf02749f00
+test	alpheus-daemon	tests/guardrails.rs	only_the_runners_capture_and_never_through_a_shell	ebb675ba1560f088
 test	alpheus-daemon	tests/guardrails.rs	output_power_management_never_appears	93f9ea51872a8cf5
 test	alpheus-daemon	tests/guardrails.rs	outputs_protocol_only_in_wlr_rs	9d1c225370731c3e
 test	alpheus-daemon	tests/guardrails.rs	popup_close_and_output_gone_find_their_parent_by_identity_never_by_name	f721c0400a2dd5a8
@@ -6194,7 +6213,7 @@ test	alpheus-daemon	tests/guardrails.rs	screencopy_only_in_screencopy_rs	ed85a56
 test	alpheus-daemon	tests/guardrails.rs	scrims_are_created_before_the_box_so_it_stacks_above_them	50e5046763679f92
 test	alpheus-daemon	tests/guardrails.rs	seat_and_keyboard_handlers_guard_their_launcher_calls	8757370c8231f422
 test	alpheus-daemon	tests/guardrails.rs	shutting_down_closes_and_saves_the_pad	84b201b592d3ae22
-test	alpheus-daemon	tests/guardrails.rs	spawn_with_env_only_runs_hooks	cc7c47e874d58aff
+test	alpheus-daemon	tests/guardrails.rs	spawn_with_env_only_runs_hooks	9e7ac304f5e3d24f
 test	alpheus-daemon	tests/guardrails.rs	stray_clipboard_spawns_are_found	96de2421e4ce9e8b
 test	alpheus-daemon	tests/guardrails.rs	stray_clipboard_spawns_reads_the_code_not_the_comments	9a8aad84952aca8f
 test	alpheus-daemon	tests/guardrails.rs	sway_writes_only_its_messages	09c9f8e82674dd80
@@ -6231,8 +6250,8 @@ test	alpheus-daemon	tests/guardrails.rs	the_manager_is_bound_only_when_enabled	9
 test	alpheus-daemon	tests/guardrails.rs	the_mango_and_sway_backends_have_no_panicking_path	ea1c9ce3fb159d22
 test	alpheus-daemon	tests/guardrails.rs	the_media_files_have_no_panicking_path	5848ea05385f1ec2
 test	alpheus-daemon	tests/guardrails.rs	the_notification_rules_log_nothing	0e6d8ea1671acfe2
-test	alpheus-daemon	tests/guardrails.rs	the_notification_server_has_no_panicking_path	befbd3738b3cdcde
-test	alpheus-daemon	tests/guardrails.rs	the_only_stream_is_pw_dump_monitor	acb7b2bee9e8b7ac
+test	alpheus-daemon	tests/guardrails.rs	the_notification_server_has_no_panicking_path	a71d3d95bef713e5
+test	alpheus-daemon	tests/guardrails.rs	the_only_stream_is_pw_dump_monitor	0c0b6e7cf9e66a63
 test	alpheus-daemon	tests/guardrails.rs	the_only_system_executor_is_wrapped_in_non_blocking	15382adf60bfb509
 test	alpheus-daemon	tests/guardrails.rs	the_osd_and_the_bubbles_are_created_on_the_overlay_layer	20b55c7b7ec036c3
 test	alpheus-daemon	tests/guardrails.rs	the_osd_has_no_panicking_path	6f45e3bd51193d5b
@@ -6241,7 +6260,7 @@ test	alpheus-daemon	tests/guardrails.rs	the_osd_logs_are_fixed_words	22013c6a460
 test	alpheus-daemon	tests/guardrails.rs	the_osd_only_reads	c35dbc211cc05f5e
 test	alpheus-daemon	tests/guardrails.rs	the_painting_crate_starts_no_thread_timer_watch_or_command	54f373c8bf5efde0
 test	alpheus-daemon	tests/guardrails.rs	the_panel_readers_have_no_panicking_path	da88ba611ea2778e
-test	alpheus-daemon	tests/guardrails.rs	the_panic_hook_is_installed_before_anything_else	5f868c72d1150777
+test	alpheus-daemon	tests/guardrails.rs	the_panic_hook_is_installed_before_anything_else	8f229478a39250be
 test	alpheus-daemon	tests/guardrails.rs	the_parallel_branches_are_named_only_in_tools_join	9c937d1f5185cbf3
 test	alpheus-daemon	tests/guardrails.rs	the_paste_pipe_lives_only_while_the_pad_is_open	c4cb00836748231c
 test	alpheus-daemon	tests/guardrails.rs	the_picker_model_is_pure_and_cannot_panic	ae978a3b8f81a04b
@@ -6260,7 +6279,7 @@ test	alpheus-daemon	tests/guardrails.rs	the_shutdown_ends_the_recording_before_a
 test	alpheus-daemon	tests/guardrails.rs	the_shutdown_is_wired_through_one_path	be5d59e753bea855
 test	alpheus-daemon	tests/guardrails.rs	the_shutdown_scan_is_not_fooled	3fbb772e86e02527
 test	alpheus-daemon	tests/guardrails.rs	the_startup_theme_is_resolved_again_after_the_watch_and_the_portal	3b36284a7eb6f23c
-test	alpheus-daemon	tests/guardrails.rs	the_theme_and_camera_watches_only_read	8671ad6e4b94608d
+test	alpheus-daemon	tests/guardrails.rs	the_theme_and_camera_watches_only_read	ae95896d4c49a105
 test	alpheus-daemon	tests/guardrails.rs	the_timer_has_no_panicking_path	1ee04f2fd214a1b3
 test	alpheus-daemon	tests/guardrails.rs	the_timer_is_wired_through_one_path	bfc641d16dbfa6b2
 test	alpheus-daemon	tests/guardrails.rs	the_timer_popup_closing_drops_its_tick_and_sees_the_end	37b2f31459e7c425
@@ -6273,9 +6292,9 @@ test	alpheus-daemon	tests/guardrails.rs	the_user_manager_is_asked_for_one_proper
 test	alpheus-daemon	tests/guardrails.rs	the_vpn_logs_name_no_profile	1ef9715a65275c32
 test	alpheus-daemon	tests/guardrails.rs	the_vpn_tap_follows_the_panel	edd1c75451d5198f
 test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_hooks_are_guarded	0a4761a9de7b39cf
-test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_logs_fixed_words_only	74eb40042306917f
+test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_logs_fixed_words_only	5316a231f94c64b2
 test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing	3d4f059f25ec583a
-test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_spawns_nothing_but_then	313e614e2ab5b11c
+test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_spawns_nothing_but_then	5472871b887ab46f
 test	alpheus-daemon	tests/guardrails.rs	tooltips_name_no_private_field	2ed887be6c92497b
 test	alpheus-daemon	tests/guardrails.rs	tray_d_bus_is_confined_and_allowlisted	0aedea1e67f8dc86
 test	alpheus-daemon	tests/guardrails.rs	uses_crate_tells_the_crate_from_a_module_path	e1409dec0e97689d
@@ -6297,7 +6316,7 @@ test	alpheus-daemon	tests/guardrails_captures.rs	the_capture_logs_fixed_words_on
 test	alpheus-daemon	tests/guardrails_captures.rs	the_frame_deadline_is_armed_only_while_a_frame_is_awaited	eb01c528b5686efd
 test	alpheus-daemon	tests/guardrails_captures.rs	the_picker_frame_is_kept_only_while_the_picker_is_open	a12a368457cb2a61
 test	alpheus-daemon	tests/guardrails_captures.rs	the_picker_logs_fixed_words_only	b6fa8e9c36ba6ec3
-test	alpheus-daemon	tests/guardrails_captures.rs	the_recording_signal_reaches_only_the_recorder_alpheus_started	429576460615cb51
+test	alpheus-daemon	tests/guardrails_captures.rs	the_recording_signal_reaches_only_the_recorder_alpheus_started	408b94999e4f46d6
 test	alpheus-daemon	tests/guardrails_captures.rs	the_selector_log_guardrail_helper_bites	b7d87ad31c1d4558
 test	alpheus-daemon	tests/guardrails_captures.rs	the_selector_logs_fixed_words_only	6910cd22d709e98f
 test	alpheus-daemon	tests/guardrails_center.rs	a_default_bar_click_only_asks_the_window_for_a_tab	c1edd2013e9c7662
@@ -6350,7 +6369,7 @@ test	alpheus-daemon	tests/guardrails_launcher.rs	the_query_history_is_written_on
 test	alpheus-daemon	tests/guardrails_launcher.rs	the_query_history_logs_a_fixed_word	be367cf172245cd6
 test	alpheus-daemon	tests/guardrails_launcher.rs	typing_a_symbol_keeps_the_copy_rule	905484204f606c81
 test	alpheus-daemon	tests/guardrails_network.rs	a_leaking_line_would_be_seen	ccf511cd87ba78c2
-test	alpheus-daemon	tests/guardrails_network.rs	portal_and_share_logs_carry_no_private_value	518e9893b25153bf
+test	alpheus-daemon	tests/guardrails_network.rs	portal_and_share_logs_carry_no_private_value	89cf555fd34f527b
 test	alpheus-daemon	tests/guardrails_network.rs	the_portal_is_fed_from_three_places_and_spawns_only_on_a_click	14a4e3a55c08bfc1
 test	alpheus-daemon	tests/guardrails_notes.rs	a_notes_click_starts_the_save_clock	5d6952a13f6d0891
 test	alpheus-daemon	tests/guardrails_notes.rs	a_tab_switch_saves_before_it_loads	adaf62db73bfe0b7
@@ -6391,7 +6410,7 @@ test	alpheus-daemon	tests/guardrails_secret.rs	keep_dumpable_stays_in_its_homes	
 test	alpheus-daemon	tests/guardrails_secret.rs	the_wifi_password_goes_to_stdin_only_and_is_wiped_after	26fe7b6ede6e7018
 test	alpheus-daemon	tests/guardrails_settings.rs	apps_never_logged	50358e7c4bb64bc5
 test	alpheus-daemon	tests/guardrails_settings.rs	every_settable_key_is_documented_with_its_page	21a2963c42b1bcfe
-test	alpheus-daemon	tests/guardrails_settings.rs	launcher_config_is_loaded_only_through_the_overlay	c30d7239210dd1c9
+test	alpheus-daemon	tests/guardrails_settings.rs	launcher_config_is_loaded_only_through_the_overlay	0a8391f3eab8c570
 test	alpheus-daemon	tests/guardrails_settings.rs	no_log_line_in_settings_formats_a_value	1067d72c5c6da3c8
 test	alpheus-daemon	tests/guardrails_settings.rs	settings_logs_are_fixed_words_a_key_name_or_a_count	9350d7c568a63097
 test	alpheus-daemon	tests/guardrails_settings.rs	the_file_is_read_through_the_table_of_keys	f9587848fd94e2b3
@@ -6425,7 +6444,7 @@ test	alpheus-daemon	tests/guardrails_voice.rs	the_real_paths_use_the_guard_and_t
 test	alpheus-daemon	tests/guardrails_voice.rs	the_scans_bite	09e106b7518aa5c1
 test	alpheus-daemon	tests/guardrails_voice.rs	the_voice_state_is_read_only_when_read_aloud_is_on	1fd79f7867407da4
 test	alpheus-daemon	tests/guardrails_voice.rs	the_voice_state_is_written_only_through_state_file	bdd95561d14b1f79
-test	alpheus-daemon	tests/guardrails_voice.rs	voice_args_are_built_only_from_the_config	963df972b1b9c441
+test	alpheus-daemon	tests/guardrails_voice.rs	voice_args_are_built_only_from_the_config	dda6f326e80a0c39
 test	alpheus-daemon	tests/guardrails_voice.rs	voice_logs_are_fixed_words	e22008f22d06ff69
 test	alpheus-daemon	tests/guardrails_voice.rs	voice_names_no_data_control_protocol	8f8a89f009fbec9a
 test	alpheus-daemon	tests/guardrails_voice.rs	voice_signals_and_scans_no_process	1882b95b5a09ceee
@@ -7888,7 +7907,8 @@ count	alpheus-common lib:alpheus_common	661	0
 count	alpheus-common test:boundaries	15	0
 count	alpheus-common test:durability	63	0
 count	alpheus-daemon bin:alpheus-demon	0	0
-count	alpheus-daemon lib:alpheus_daemon	4459	6
+count	alpheus-base lib:alpheus_base	14	0
+count	alpheus-daemon lib:alpheus_daemon	4445	6
 count	alpheus-daemon test:appearance_private_bus	7	7
 count	alpheus-daemon test:bluetooth_private_bus	19	19
 count	alpheus-daemon test:calendar_locale	2	2
@@ -7956,16 +7976,17 @@ count	alpheus-keyring-prompt bin:alpheus-keyring-prompt	0	0
 count	alpheus-keyring-prompt lib:alpheus_keyring_prompt	69	0
 count	alpheus-keyring-prompt test:private_bus	13	13
 count	alpheus-launch bin:alpheus-launch	0	0
-count	alpheus-launch lib:alpheus_launch	0	0
+count	alpheus-launch lib:alpheus_launch	32	0
 count	alpheus-launch test:alpheus_wm	12	0
 count	alpheus-launch test:client	37	0
 count	alpheus-lock bin:alpheus-lock	0	0
+count	alpheus-lock bin:alpheus-lock-fake	0	0
 count	alpheus-lock lib:alpheus_lock	97	1
-count	alpheus-lock test:acceptance	0	0
+count	alpheus-lock test:acceptance	1	1
 count	alpheus-lock test:frame	1	0
 count	alpheus-lock test:guardrails	21	0
-count	alpheus-lock test:headless_lock	0	0
-count	alpheus-lock test:memory	0	0
+count	alpheus-lock test:headless_lock	31	28
+count	alpheus-lock test:memory	5	5
 count	alpheus-paint lib:alpheus_paint	30	0
 count	alpheus-pinentry bin:alpheus-pinentry	0	0
 count	alpheus-pinentry lib:alpheus_pinentry	34	0
@@ -7979,7 +8000,8 @@ count	alpheus-wifi-qr bin:alpheus-wifi-qr	0	0
 count	alpheus-wifi-qr lib:alpheus_wifi_qr	39	0
 toml	Cargo.toml	profile	{ release = { codegen-units = 1, lto = true, strip = true } }
 toml	Cargo.toml	workspace.lints	{ clippy = { cast_lossless = "warn", dbg_macro = "warn", explicit_iter_loop = "warn", implicit_clone = "warn", manual_let_else = "warn", match_same_arms = "warn", self_named_module_files = "deny", semicolon_if_nothing_returned = "warn", todo = "warn", undocumented_unsafe_blocks = "warn", uninlined_format_args = "warn", unnested_or_patterns = "warn" }, rust = { unsafe_op_in_unsafe_fn = "warn", unused_qualifications = "warn" } }
-toml	Cargo.toml	workspace.members	["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch"]
+toml	Cargo.toml	workspace.members	["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-surface", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt", "crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab"]
+toml	crates/alpheus-base/Cargo.toml	features	{ testing = [] }
 toml	crates/alpheus-common/Cargo.toml	features	{ testing = [] }
 toml	crates/alpheus-daemon/Cargo.toml	bin[0]	{ name = "alpheus-demon", path = "src/main.rs" }
 toml	crates/alpheus-keyring-prompt/Cargo.toml	bin[0]	{ name = "alpheus-keyring-prompt", path = "src/main.rs" }

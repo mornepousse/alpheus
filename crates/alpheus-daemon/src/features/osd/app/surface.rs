@@ -17,10 +17,10 @@ use crate::features::notify::focused_output;
 use crate::features::notify::{bubble_holds, bubble_start_scale};
 use crate::features::osd::{Pill, rows};
 use crate::list::Boxed;
-use crate::log::write as log;
 use crate::painter::{Fonts, FrameInk, GridPaint};
 use crate::shell::popup::box_size;
 use crate::wayland::{App, pick_buffer};
+use alpheus_base::log::write as log;
 use alpheus_common::theme::Roles;
 use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};
 use smithay_client_toolkit::compositor::Region;
@@ -255,7 +255,7 @@ impl App {
         let region = match Region::new(&self.compositor) {
             Ok(r) => r,
             Err(e) => {
-                log(&format!("osd: input region: {word}, not shown", word = crate::log::error_word(&e)));
+                log(&format!("osd: input region: {word}, not shown", word = alpheus_base::log::error_word(&e)));
                 return;
             }
         };
@@ -268,7 +268,7 @@ impl App {
         let pool = match SlotPool::new((2 * bytes).max(4096), &self.shm) {
             Ok(p) => p,
             Err(e) => {
-                log(&format!("osd: no shared buffer ({word}), not shown", word = crate::log::error_word(&e)));
+                log(&format!("osd: no shared buffer ({word}), not shown", word = alpheus_base::log::error_word(&e)));
                 return;
             }
         };

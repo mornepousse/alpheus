@@ -4,7 +4,7 @@
 
 use super::nav::{Counts, Job, StateJob};
 use crate::features::launcher::{LIST_DEADLINE, MAX_SOURCE_BYTES, MAX_SOURCE_LINES, capture_lines, capture_status};
-use crate::log::write as log;
+use alpheus_base::log::write as log;
 use alpheus_common::exec::{CaptureEnd, ExecError, Executor};
 use std::fmt;
 use std::io;

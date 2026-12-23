@@ -13,14 +13,14 @@
 //! docs/decisions.md ("The user's choice wins over a capture", "A timed do-not-disturb ends on the
 //! wall clock").
 
-use crate::config::{BarConfig, ModuleId};
 use crate::deadline::DeadlineTimer;
 use crate::features::dnd::Dnd;
-use crate::log::write as log;
-use crate::state_file;
+use alpheus_base::log::write as log;
+use alpheus_base::state_file;
 use alpheus_common::dnd_file::{parse_saved, saved_text};
 use alpheus_common::launcher_ipc::{DND_MAX_SECS, DND_MIN_SECS, DndEnd, DndVerb};
 use alpheus_common::paths;
+use alpheus_config::config::{BarConfig, ModuleId};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -180,7 +180,7 @@ impl DndApp {
         };
         // Saved before the line is logged, so whoever waits for the line finds the file written.
         if let Err(e) = state_file::save_dnd(&self.dir, next.saved().map(saved_text).as_deref()) {
-            log(&format!("notifications: do not disturb could not be saved ({word})", word = crate::log::error_word(&e)));
+            log(&format!("notifications: do not disturb could not be saved ({word})", word = alpheus_base::log::error_word(&e)));
         }
         // Logged whether a server runs or not (no session bus, mako holding the name): the bell's own
         // line needs a server.
@@ -218,7 +218,7 @@ impl DndApp {
         if loaded.saved() != read
             && let Err(e) = state_file::save_dnd(dir, loaded.saved().map(saved_text).as_deref())
         {
-            log(&format!("notifications: do not disturb could not be saved ({word})", word = crate::log::error_word(&e)));
+            log(&format!("notifications: do not disturb could not be saved ({word})", word = alpheus_base::log::error_word(&e)));
         }
         self.set_model(loaded);
         Out::Timer

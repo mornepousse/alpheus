@@ -4,8 +4,8 @@
 //! See: docs/features/notes.md
 
 use crate::features::notes::text::CAP;
-use crate::log::write as log;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use smithay_client_toolkit::data_device_manager::WritePipe;
 use smithay_client_toolkit::data_device_manager::data_device::DataDeviceHandler;
 use smithay_client_toolkit::data_device_manager::data_offer::{DataOfferError, DataOfferHandler, DragOffer};

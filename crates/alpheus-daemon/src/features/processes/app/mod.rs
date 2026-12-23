@@ -16,8 +16,8 @@
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::Launcher;
 use crate::features::processes::{self, Excluded, MAX_PROCESSES, ProcSample, Sig, SignalError, Signaller};
-use crate::log::write as log;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use alpheus_common::compositor::Compositor;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::cell::RefCell;

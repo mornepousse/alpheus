@@ -7,10 +7,10 @@
 //! See: docs/features/timer.md, and
 //! docs/decisions.md ("The timer counts wall-clock time", "A late end is applied once").
 
-use crate::config::{TimerConfig, TimerIdle};
 use crate::features::notify::{Incoming, Urgency};
 use crate::segments::PAUSE;
 use crate::session::POWER;
+use alpheus_config::config::{TimerConfig, TimerIdle};
 use shutdown::Shutdown;
 
 /// One second, in milliseconds. Every time and length in this file is in milliseconds.
@@ -24,13 +24,11 @@ const SAVED_AHEAD_MS: u64 = 25 * 3_600_000;
 /// The most Pomodoro rounds (`[timer] rounds`); a saved round above it is refused.
 const ROUNDS_MAX: u8 = 12;
 
-// The chip's glyphs: Material Design icons of the Nerd Font (the bar's icon font). The comment on
-// each line is the icon's name.
-pub const TIMER: char = '\u{f051b}'; // md-timer_outline
+pub use alpheus_vocab::vocab::{ChipLook, DONE, TIMER, TimerChip};
+// The rest of the chip's glyphs: Material Design icons of the Nerd Font; the comment is the icon's name.
 pub const WORK: char = '\u{f051f}'; // md-timer_sand
 pub const BREAK: char = '\u{f0176}'; // md-coffee
 pub const STOPWATCH: char = '\u{f13ab}'; // md-timer
-pub const DONE: char = '\u{f009e}'; // md-bell_ring
 
 /// The parts of a Pomodoro: a work session, a short break, and the long break that closes a set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -167,25 +165,6 @@ pub enum End {
     },
     /// The stopwatch reached its one-day cap and stopped itself.
     StopwatchCap,
-}
-
-/// How the chip is drawn, which the bar turns into colours.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ChipLook {
-    Idle,
-    Running,
-    Paused,
-    Done,
-    /// A scheduled shutdown is in its last minute.
-    Warn,
-}
-
-/// The chip is the timer's small block in the bar. It shows a glyph and, except at rest, a text.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TimerChip {
-    pub glyph: char,
-    pub text: Option<String>,
-    pub look: ChipLook,
 }
 
 /// The phase after `phase` of `round`, and the round it belongs to. A work phase on the last round

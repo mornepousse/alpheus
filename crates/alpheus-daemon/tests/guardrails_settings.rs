@@ -131,7 +131,7 @@ fn daemon_files() -> Vec<(String, String)> {
 /// file alone holds.
 #[test]
 fn launcher_config_is_loaded_only_through_the_overlay() {
-    let owners = ["features/launcher/config/mod.rs", "features/launcher/config/saved.rs", "features/settings/launcher.rs"];
+    let owners = ["features/settings/launcher.rs"];
     let (mut over, mut reads) = (0, 0);
     for (name, code) in daemon_files() {
         if !owners.contains(&name.as_str()) {

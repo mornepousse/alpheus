@@ -155,7 +155,7 @@ pub(super) fn tap_for(key: Option<bool>, quick: bool) -> Option<Arc<ChargeTap>> 
     match ChargeTap::new() {
         Ok(t) => Some(Arc::new(t)),
         Err(e) => {
-            crate::log::write(&format!("battery: no charge tap ({word})", word = crate::log::error_word(&e)));
+            alpheus_base::log::write(&format!("battery: no charge tap ({word})", word = alpheus_base::log::error_word(&e)));
             None
         }
     }

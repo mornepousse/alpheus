@@ -16,9 +16,11 @@
 //! fully dim", "Media titles are cut by display width, never inside a cluster").
 
 use crate::grid::char_width;
-use crate::text::clean;
+use alpheus_base::text::clean;
 use std::time::Instant;
 use unicode_normalization::UnicodeNormalization;
+
+pub use alpheus_vocab::vocab::{Control, MediaView};
 
 /// Every MPRIS player's well-known name starts with this.
 pub const MPRIS_PREFIX: &str = "org.mpris.MediaPlayer2.";
@@ -61,17 +63,6 @@ impl Status {
             Status::Stopped => 0,
         }
     }
-}
-
-/// What a click or a key asks the active player.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Control {
-    PlayPause,
-    /// An explicit `Pause` or `Play`, which only the automatic behaviours send (never a click).
-    Pause,
-    Play,
-    Next,
-    Previous,
 }
 
 /// A decoded D-Bus variant, built by `session_bus/codec/mod.rs`, so that this file never names `dbus`.
@@ -388,13 +379,6 @@ impl Players {
     pub fn is_empty(&self) -> bool {
         self.list.is_empty()
     }
-}
-
-/// What the bar shows: `▶`/`⏸` and the title, already truncated.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MediaView {
-    pub playing: bool,
-    pub title: String,
 }
 
 /// The bar's view of the active player; None when there is none (the module takes no cell).

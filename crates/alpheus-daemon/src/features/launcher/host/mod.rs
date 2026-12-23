@@ -3,8 +3,6 @@
 //! `guarded`: a launcher error closes the launcher, never the bar.
 
 use crate::compositor::Toplevel;
-use crate::config::FontConfig;
-use crate::features::launcher::config::{LauncherConfig, config_path};
 use crate::features::launcher::files::recent::RecentPlan;
 use crate::features::launcher::history::History;
 use crate::features::launcher::model::{Launcher, Origin, Outcome};
@@ -13,7 +11,6 @@ use crate::features::launcher::scan::{Catalog, ScanEnv, SourcePlan};
 use crate::features::launcher::surface::{history_path_for, reply_on_close};
 use crate::features::launcher::symbols;
 use crate::features::tools::clipboard_state;
-use crate::log::write as log;
 #[cfg(test)]
 use crate::shell::debounce::TOGGLE_DEBOUNCE;
 use crate::shell::debounce::toggle_is_debounced;
@@ -22,8 +19,11 @@ use crate::shell::overlay::CloseReason;
 use crate::shell::socket::Conn;
 use crate::state::Feed;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{DmenuFlags, Reply, Request};
 use alpheus_common::paths;
+use alpheus_config::config::FontConfig;
+use alpheus_config::launcher::{LauncherConfig, config_path};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction};
 use smithay_client_toolkit::reexports::client::QueueHandle;
@@ -237,7 +237,7 @@ pub(crate) fn read_config(config_dir: &Path, saved: &toml::Table, log: &mut dyn 
     let (mut config, warning, stale) = LauncherConfig::load_over(&config_path(config_dir), saved);
     if let Some(w) = warning {
         log(&w);
-        config.ignored = Some(format!("launcher.toml ignored: {}", crate::config::screen_text(&w)));
+        config.ignored = Some(format!("launcher.toml ignored: {}", alpheus_config::config::screen_text(&w)));
     }
     for s in &stale {
         log(&format!("settings: a saved setting was not applied: {}", s.key));
@@ -550,7 +550,7 @@ impl App {
                 // mount): the box keeps the windows and history it already
                 // has, a message replaces the (empty) catalog, one log
                 // line — never closed, never retried in a loop.
-                log(&format!("launcher scan: {word}", word = crate::log::error_word(&e)));
+                log(&format!("launcher scan: {word}", word = alpheus_base::log::error_word(&e)));
                 if let Some(open) = self.launcher.as_mut() {
                     scan_failed(&mut open.model, &e);
                 }
@@ -643,7 +643,7 @@ fn watch_client(app: &mut App) {
     let fd = match pending.fd().try_clone_to_owned() {
         Ok(fd) => fd,
         Err(e) => {
-            log(&format!("launcher: client watch: {word}", word = crate::log::error_word(&e)));
+            log(&format!("launcher: client watch: {word}", word = alpheus_base::log::error_word(&e)));
             return;
         }
     };
@@ -653,7 +653,7 @@ fn watch_client(app: &mut App) {
         Ok(PostAction::Continue)
     }) {
         Ok(token) => open.set_client_watch(handle, token),
-        Err(e) => log(&format!("launcher: client watch: {}", crate::log::error_word(&e.error))),
+        Err(e) => log(&format!("launcher: client watch: {}", alpheus_base::log::error_word(&e.error))),
     }
 }
 

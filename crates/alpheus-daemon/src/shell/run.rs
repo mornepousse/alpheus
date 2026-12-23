@@ -5,7 +5,7 @@
 //! See: docs/decisions.md ("Everything a built-in spawns runs in its own scope")
 
 use crate::actions::substitute;
-use crate::log::write as log;
+use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::scope::has_program;
 use std::path::{Path, PathBuf};

@@ -16,12 +16,16 @@ use files::files_under;
 /// Every production file of `features/voice/` with its path under `src/` (the `tests.rs` gone).
 fn voice_files() -> Vec<(String, String)> {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let found: Vec<_> = files_under(&src.join("features/voice"))
+    let mut found: Vec<_> = files_under(&src.join("features/voice"))
         .into_iter()
         .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs")))
         .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), production_code_without_comments(&t)))
         .collect();
     assert!(found.len() >= 10, "the voice files were found: {}", found.len());
+    // The feature's config, which the config tree holds: read with the feature's files.
+    let config = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-config/src/config/voice/mod.rs");
+    let text = std::fs::read_to_string(&config).expect("alpheus-config/config/voice/mod.rs");
+    found.push(("alpheus-config/config/voice/mod.rs".to_string(), production_code_without_comments(&text)));
     found
 }
 
@@ -240,13 +244,13 @@ fn the_reading_s_callbacks_are_guarded_and_area_stops_it() {
 }
 
 /// A `{voice}` argument is made from a configured entry and nothing else: `VoiceArg(` is built in
-/// `config.rs` only, so no request, state file or sentence can put a text in an argv through it.
+/// `alpheus-config/config/voice/mod.rs` only, so no request, state file or sentence can put a text in an argv through it.
 #[test]
 fn voice_args_are_built_only_from_the_config() {
     let mut built = 0;
     for (name, code) in voice_files() {
         let n = code.matches("VoiceArg(").count();
-        if name == "features/voice/config/mod.rs" {
+        if name == "alpheus-config/config/voice/mod.rs" {
             built += n;
         } else {
             assert_eq!(n, 0, "{name} builds a VoiceArg");

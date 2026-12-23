@@ -1,5 +1,5 @@
 use super::*;
-use crate::inotify::{Event, HEADER};
+use alpheus_base::inotify::{Event, HEADER};
 use alpheus_common::theme::settings::THEME_FILE;
 
 #[test]
@@ -443,7 +443,7 @@ fn a_failed_restore_of_the_themes_mask_rearms_the_theme() {
 #[test]
 fn no_flag_is_watched_without_a_shield_app() {
     assert_eq!(flag_to_watch(None), None);
-    let c = crate::config::ShieldConfig {
+    let c = alpheus_config::config::ShieldConfig {
         flag: "/var/lib/test-shield/on".into(),
         on: vec!["x".into()],
         off: vec!["x".into()],

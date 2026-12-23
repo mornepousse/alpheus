@@ -3,7 +3,6 @@
 //! lives in `OpenLauncher`, dropped whole on close.
 
 use crate::actions::{self, Button};
-use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::history;
 use crate::features::launcher::host::ScriptOwner;
 use crate::features::launcher::matching::Mode;
@@ -14,7 +13,6 @@ use crate::features::launcher::view::{self, BoxLayout, Click};
 use crate::features::tools::ToolAction;
 use crate::keys;
 use crate::list::Boxed;
-use crate::log::write as log;
 use crate::painter::{self, Fonts, Frame, GridPaint};
 use crate::shell::host::{OpenAsk, OverlayKind};
 use crate::shell::overlay::CloseReason;
@@ -23,8 +21,10 @@ use crate::shell::run::{RunContext, Spawner, spawner};
 use crate::shell::socket::Pending;
 use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
+use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::paths;
+use alpheus_config::launcher::LauncherConfig;
 use alpheus_paint::overlay::cell_and_eighth_under_fitted;
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, plan_configure, plan_redraw, pool_size};
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
@@ -320,7 +320,7 @@ impl OpenLauncher {
         if let Some(s) = scrims.iter_mut().find(|s| s.layer.wl_surface() == surface)
             && let Err(e) = s.show(pool, size)
         {
-            log(&format!("scrim buffer: {word}", word = crate::log::error_word(&e)));
+            log(&format!("scrim buffer: {word}", word = alpheus_base::log::error_word(&e)));
         }
         false
     }

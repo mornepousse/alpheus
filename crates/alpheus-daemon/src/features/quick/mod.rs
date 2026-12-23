@@ -8,8 +8,6 @@
 
 use crate::actions::Button;
 use crate::backlight::Reread;
-use crate::clock::LocalTime;
-use crate::config::{ModuleId, QuickConfig};
 use crate::features::auto::NightRow;
 use crate::features::battery::{BatteryDetail, PowerState};
 use crate::features::dnd::Dnd;
@@ -30,8 +28,10 @@ pub use crate::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Se
 use crate::sources::dbus::bt_act::{ActCall, ActError, AgentId, AgentRequest};
 use crate::state::{Bar, Feed};
 use crate::system::{BtState, BtView, Headset, HeadsetMode, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState};
+use alpheus_base::clock::LocalTime;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_common::quick_argv;
+use alpheus_config::config::{ModuleId, QuickConfig};
 pub use draw::rows;
 pub use rows::{Line, Row, Toggle, lines, shown};
 use rows::{ROWS, present};
@@ -56,7 +56,7 @@ const _: () = assert!(PERCENT_AT + PERCENT_CELLS - GLYPH_AT - 3 - PERCENT_CELLS 
 pub const MORE_AT: u16 = 32;
 /// wpctl's targets: the default output, as the bar's own clicks name it, and the default input.
 pub const SINK: &str = crate::actions::SINK;
-pub const SOURCE: &str = "@DEFAULT_AUDIO_SOURCE@";
+pub use alpheus_vocab::vocab::SOURCE;
 // The row glyphs: Nerd Font Material Design icons; the session row's are
 // session.rs's (shared with the power menu).
 pub const PROFILE: char = '\u{f0f85}';
@@ -77,7 +77,7 @@ pub(crate) const RUNNING_TAG: &str = "…";
 pub(crate) const FAILED_TAG: &str = "failed";
 
 mod types;
-pub use types::{Backlight, Due, Focus, Live, Question, QuickAction, WifiNews, live, live_with};
+pub use types::{Backlight, Due, Focus, Live, Question, QuickAction, WifiNews, focus_of, live, live_with};
 
 /// A slider's move: by a step, or to a level.
 #[derive(Debug, Clone, Copy)]

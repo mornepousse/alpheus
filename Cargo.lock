@@ -48,9 +48,20 @@ dependencies = [
 name = "alpheus-arch"
 version = "0.4.11"
 dependencies = [
+ "insta",
  "serde",
  "serde_json",
  "toml",
+]
+
+[[package]]
+name = "alpheus-base"
+version = "0.4.11"
+dependencies = [
+ "alpheus-common",
+ "libc",
+ "unicode-normalization",
+ "unicode-width",
 ]
 
 [[package]]
@@ -85,15 +96,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-config"
+version = "0.4.11"
+dependencies = [
+ "alpheus-base",
+ "alpheus-common",
+ "serde",
+ "toml",
+]
+
+[[package]]
 name = "alpheus-daemon"
 version = "0.4.11"
 dependencies = [
+ "alpheus-base",
  "alpheus-card",
  "alpheus-common",
+ "alpheus-config",
  "alpheus-keyring-prompt",
  "alpheus-launch",
  "alpheus-paint",
  "alpheus-surface",
+ "alpheus-vocab",
  "cosmic-text",
  "dbus",
  "insta",
@@ -187,14 +211,17 @@ dependencies = [
 name = "alpheus-surface"
 version = "0.4.11"
 dependencies = [
+ "alpheus-base",
  "alpheus-common",
  "alpheus-paint",
  "cosmic-text",
  "smithay-client-toolkit",
- "unicode-normalization",
- "unicode-width",
  "xkeysym",
 ]
+
+[[package]]
+name = "alpheus-vocab"
+version = "0.4.11"
 
 [[package]]
 name = "alpheus-wifi-qr"

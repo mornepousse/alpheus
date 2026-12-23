@@ -26,17 +26,18 @@
 //! (`[actions]`, `[workspaces]`), docs/compositors.md (`alpheus-wm` and what it stands for).
 
 use crate::compositor::Workspace;
-use crate::config::{Binding, ModuleId, Verb};
-use crate::features::media::Control;
 use crate::grid::{Grid, Target};
+use crate::modules::ModuleRow as _;
 use crate::painter::column_under;
 use crate::session_bus::{Gesture, Orientation};
-use crate::shell::popup::ModulePopup;
 use crate::state::{Bar, Feed};
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::CenterAsk;
+use alpheus_config::config::{Binding, ModuleId, Verb};
+use alpheus_vocab::vocab::Control;
+use alpheus_vocab::vocab::ModulePopup;
 
-use crate::log::write as log;
+use alpheus_base::log::write as log;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Button {
@@ -133,8 +134,16 @@ fn open_center(bar: &Bar) -> Option<Action> {
     Some(Action::Run(set.iter().map(|a| substitute(a, &[("{tab}", "home")])).collect()))
 }
 
+/// The popup a press of `b` on `target` toggles: a left press on its module's zone. `quick`:
+/// the quick module is in `modules` (without it, those three modules keep their own clicks).
+pub fn module_popup_of(target: &Target, b: Button, quick: bool) -> Option<ModulePopup> {
+    let (Target::Module(m), Button::Left) = (target, b) else { return None };
+    let spec = m.spec();
+    spec.popup.filter(|_| quick || !spec.popup_needs_quick)
+}
+
 /// Whether a left click on `m` opens its popup rather than its tab: it has one, and the quick panel
-/// is there when the popup needs it (`ModulePopup::of`).
+/// is there when the popup needs it (`module_popup_of`).
 fn popup_applies(bar: &Bar, m: ModuleId) -> bool {
     let spec = m.spec();
     spec.popup.is_some() && (!spec.popup_needs_quick || bar.config.modules.contains(&ModuleId::Quick))
@@ -157,7 +166,7 @@ fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action> {
         (ModuleId::Volume, Button::WheelUp) => run(wpctl(&["set-volume", "-l", "1.0", SINK, VOLUME_UP])),
         (ModuleId::Volume, Button::WheelDown) => run(wpctl(&["set-volume", "-l", "1.0", SINK, VOLUME_DOWN])),
         // The default source's mute, the quick panel's microphone command.
-        (ModuleId::Privacy, Button::Middle) => run(wpctl(&["set-mute", crate::features::quick::SOURCE, "toggle"])),
+        (ModuleId::Privacy, Button::Middle) => run(wpctl(&["set-mute", alpheus_vocab::vocab::SOURCE, "toggle"])),
         _ => None,
     }
 }
@@ -297,7 +306,7 @@ fn run_logged(exec: &dyn Executor, argv: &[String], log: &mut dyn FnMut(&str)) -
     let Some((prog, args)) = argv.split_first() else { return Ok(()) };
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     exec.spawn(prog, &args).map_err(|e| {
-        let word = crate::log::exec_word(&e);
+        let word = alpheus_base::log::exec_word(&e);
         log(&format!("action: could not start ({word})"));
         word
     })

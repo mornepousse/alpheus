@@ -16,7 +16,7 @@
 
 use crate::list::Boxed;
 use crate::shell::overlay::CloseReason;
-use crate::shell::popup::{Anchor, Input, ModulePopup, PopupBody, PopupClose};
+use crate::shell::popup::{Anchor, Input, PopupBody, PopupClose};
 
 mod apply;
 mod ask;
@@ -30,16 +30,17 @@ mod tests;
 mod types;
 mod wanted;
 
+pub(crate) use alpheus_vocab::vocab::{OverlayKind, PopupKind};
 #[cfg(test)]
 pub(crate) use apply::refresh;
 pub(crate) use apply::{Applier, settle};
 pub(crate) use ask::OpenAsk;
 pub(crate) use facts::Facts;
-pub(crate) use kind::PopupKind;
+pub(crate) use kind::popup_kind;
 pub(crate) use popup_ask::PopupAsk;
 pub(crate) use refusal::Refusal;
 pub(crate) use step::Step;
-pub(crate) use types::{Answer, Asked, OverlayKind, Shown, Why};
+pub(crate) use types::{Answer, Asked, Shown, Why};
 use wanted::Wanted;
 
 /// Steps one refresh may run: a seatbelt, worst case an ask and a close is seven.

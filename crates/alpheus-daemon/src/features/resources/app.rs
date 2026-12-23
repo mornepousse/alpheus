@@ -4,19 +4,19 @@
 //!   panic.
 //! See: docs/features/resources.md, docs/decisions.md ("The resources popup has no timer of its own")
 
-use crate::clock::LocalTime;
-use crate::config::ResourcesConfig;
 use crate::features::resources::{ResourcesAction, ResourcesPopup};
 use crate::keys::Key;
 use crate::list::Boxed;
-use crate::log::write as log;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose, PopupPointer};
 use crate::startup::on_message;
 use crate::state::Msg;
 use crate::system::{Resources, Sample};
 use crate::wayland::App;
+use alpheus_base::clock::LocalTime;
+use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
+use alpheus_config::config::ResourcesConfig;
 
 /// Runs `argv` (`[actions] resources`, as written), never waiting for it, and returns the log line
 /// to write: "resources: monitor", or `"resources: monitor could not start (<kind word>)"`. The line
@@ -30,7 +30,7 @@ pub(crate) fn spawn_monitor(exec: &dyn Executor, argv: &[String]) -> Option<Stri
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     Some(match exec.spawn(program, &args) {
         Ok(()) => "resources: monitor".to_string(),
-        Err(e) => format!("resources: monitor could not start ({})", crate::log::exec_word(&e)),
+        Err(e) => format!("resources: monitor could not start ({})", alpheus_base::log::exec_word(&e)),
     })
 }
 

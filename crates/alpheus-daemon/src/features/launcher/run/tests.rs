@@ -1,6 +1,5 @@
 use super::*;
 use crate::compositor::Toplevel;
-use crate::features::launcher::config::{LauncherConfig, SourceConfig};
 use crate::features::launcher::desktop::DesktopAction;
 use crate::features::launcher::history::History;
 use crate::features::launcher::scan::Catalog;
@@ -9,6 +8,7 @@ use crate::features::launcher::testing::TempDir;
 use crate::shell::run::Spawner;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::launcher_ipc::DmenuFlags;
+use alpheus_config::launcher::{LauncherConfig, SourceConfig};
 use std::path::PathBuf;
 
 const NOW: u64 = 1_800_000_000;
@@ -585,7 +585,7 @@ fn type_with_a_missing_program_says_so_and_stays_open() {
 
 #[test]
 fn the_history_keeps_the_neutral_form() {
-    use crate::features::launcher::config::SkinTone;
+    use alpheus_config::launcher::SkinTone;
     let bin = stubs("tone-history", &["wl-copy"]);
     let dirs = [bin.to_path_buf()];
     let fake = FakeExecutor::new();
@@ -604,7 +604,7 @@ fn the_history_keeps_the_neutral_form() {
 
 #[test]
 fn a_french_match_takes_the_tone_too() {
-    use crate::features::launcher::config::SkinTone;
+    use alpheus_config::launcher::SkinTone;
     let mut l = symbols_launcher(LauncherConfig { skin_tone: SkinTone::Dark, ..LauncherConfig::default() }, "pouce leve");
     let a = activation(&mut l, crate::keys::Key::Enter);
     assert_eq!(a, Activation::Copy { text: "\u{1f44d}\u{1f3ff}".into(), record: Some("sym:\u{1f44d}".into()) });

@@ -3,6 +3,9 @@
 
 /// Production files whose inline test modules hold more than the ceiling (workspace path, lines).
 pub const OVER: &[(&str, usize)] = &[
+    ("crates/alpheus-base/src/log.rs", 88),
+    ("crates/alpheus-base/src/sys.rs", 82),
+    ("crates/alpheus-base/src/state_file.rs", 389),
     ("crates/alpheus-center/src/app/action.rs", 110),
     ("crates/alpheus-center/src/app/keymap.rs", 108),
     ("crates/alpheus-center/src/app/mouse.rs", 261),
@@ -56,7 +59,6 @@ pub const OVER: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/power/app.rs", 195),
     ("crates/alpheus-daemon/src/features/privacy/camera.rs", 340),
     ("crates/alpheus-daemon/src/features/quick/bt_app.rs", 143),
-    ("crates/alpheus-daemon/src/log.rs", 88),
     ("crates/alpheus-daemon/src/placement.rs", 156),
     ("crates/alpheus-daemon/src/session.rs", 110),
     ("crates/alpheus-daemon/src/session_bus/host/mod.rs", 114),
@@ -70,8 +72,6 @@ pub const OVER: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/sources/mango.rs", 279),
     ("crates/alpheus-daemon/src/sources/sway/mod.rs", 127),
     ("crates/alpheus-daemon/src/state.rs", 322),
-    ("crates/alpheus-daemon/src/state_file.rs", 389),
-    ("crates/alpheus-daemon/src/sys.rs", 82),
     ("crates/alpheus-lock/src/auth.rs", 378),
     ("crates/alpheus-lock/src/field.rs", 263),
     ("crates/alpheus-lock/src/instance.rs", 154),

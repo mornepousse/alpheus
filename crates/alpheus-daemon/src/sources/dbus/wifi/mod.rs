@@ -21,8 +21,8 @@ use super::dbusrs_bus::WIFI_RULES;
 use super::props::Props;
 pub use super::tap::WifiTap;
 use super::{Bus, NM, is_service_gone, network, optional};
-use crate::log::write as log;
 use crate::system::{AccessPoint, Saved, SavedWifi, Security, WifiDevice, WifiScope, WifiState};
+use alpheus_base::log::write as log;
 use alpheus_common::backends::network::valid_uuid;
 use std::collections::BTreeMap;
 use std::io;
@@ -231,7 +231,7 @@ impl WifiReader {
 
     fn note(&mut self, e: &io::Error) {
         if !std::mem::replace(&mut self.logged, true) {
-            log(&format!("D-Bus Wi-Fi: {}", crate::log::kind_word(e.kind())));
+            log(&format!("D-Bus Wi-Fi: {}", alpheus_base::log::kind_word(e.kind())));
         }
     }
 

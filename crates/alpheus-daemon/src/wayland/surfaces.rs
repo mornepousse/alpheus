@@ -100,7 +100,7 @@ impl App {
                         s.buffers.clear();
                     }
                 }
-                Err(e) => log(&format!("pool {size}: {word}", word = crate::log::error_word(&e))),
+                Err(e) => log(&format!("pool {size}: {word}", word = alpheus_base::log::error_word(&e))),
             }
         }
     }
@@ -155,7 +155,7 @@ impl App {
         if first_failure(&mut s.opaque_failing, sent.is_err())
             && let Err(e) = sent
         {
-            log(&format!("opaque region: {word}", word = crate::log::error_word(&e)));
+            log(&format!("opaque region: {word}", word = alpheus_base::log::error_word(&e)));
         }
         surface.set_buffer_scale(e);
         surface.damage_buffer(0, 0, w as i32, h as i32);

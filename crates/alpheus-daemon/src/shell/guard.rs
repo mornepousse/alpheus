@@ -2,7 +2,7 @@
 //!
 //! Never: the panic's message in the log (it can quote a query, a menu line or a password).
 
-use crate::log::write as log;
+use alpheus_base::log::write as log;
 
 fn guarded_with<R>(what: &str, f: impl FnOnce() -> R, log: &mut dyn FnMut(&str)) -> Option<R> {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {

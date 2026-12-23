@@ -16,7 +16,6 @@
 //! outlives the quick panel", "The Wi-Fi password lives in one boxed buffer that is wiped").
 
 use crate::actions::Button;
-use crate::config::QuickConfig;
 use crate::features::portal::PortalAsk;
 pub use crate::features::quick::FAILED_SHOWN;
 use crate::features::quick::{FAILED_TAG, LOCK, Line, QuickAction, RUNNING_TAG, argv, moved, nav, note_row, run, text_row};
@@ -25,10 +24,11 @@ use crate::keys::Key;
 use crate::list;
 use crate::session;
 use crate::system::{AccessPoint, SavedWifi, Security, WifiDevice, WifiScope, WifiState};
-use crate::text;
+use alpheus_base::text;
 use alpheus_common::backends::WifiSecurity;
 use alpheus_common::backends::network::{EnterKind, EnterView, enter_kind};
 use alpheus_common::quick_argv::{WifiEnter, wifi_enter_argv};
+use alpheus_config::config::QuickConfig;
 use std::cmp::Reverse;
 use std::ops::RangeInclusive;
 use std::path::PathBuf;

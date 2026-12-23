@@ -2,11 +2,11 @@
 //! the managed window on the matching tool (docs/decisions.md, "A tab opens in the managed window").
 
 use super::QuickAction;
-use crate::config::QuickConfig;
 use crate::shell::host::PopupKind;
 use crate::shell::popup::PopupClose;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen, Request};
+use alpheus_config::config::QuickConfig;
 
 /// What a `More…`-like row does.
 #[derive(Debug, Clone, PartialEq, Eq)]

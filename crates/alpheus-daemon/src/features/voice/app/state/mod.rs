@@ -7,7 +7,7 @@
 use super::{VoiceApp, log};
 use crate::features::voice::Speed;
 use crate::features::voice::settings::{self, Change};
-use crate::state_file;
+use alpheus_base::state_file;
 use alpheus_common::launcher_ipc::{Reply, VoiceSet};
 use alpheus_common::wire;
 use std::io::ErrorKind;

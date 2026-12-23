@@ -16,7 +16,7 @@
 
 use crate::features::launcher::matching::{Mode, Source};
 use crate::features::launcher::model::{Activation, Origin};
-use crate::state_file::{PrivateRead, read_private, write_private};
+use alpheus_base::state_file::{PrivateRead, read_private, write_private};
 use std::io;
 use std::path::{Path, PathBuf};
 

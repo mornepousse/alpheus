@@ -6,11 +6,11 @@
 //! See: docs/features/shield.md, docs/decisions.md ("A Shield switch succeeds when the flag reaches its
 //!   target")
 
-use crate::config::ShieldConfig;
 use crate::deadline::DeadlineTimer;
 use crate::features::shield::usb::Parsed;
 use crate::features::shield::{ERR_BUSY, ERR_SAME, ERR_UNKNOWN, NoticeKind, Reason, Shield, VerbCtx};
 use crate::shell::socket::Pending;
+use alpheus_config::config::ShieldConfig;
 use std::path::Path;
 use std::time::Instant;
 

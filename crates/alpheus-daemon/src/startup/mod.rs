@@ -35,8 +35,6 @@
 //! See: docs/ARCHITECTURE.md ("Entry points", "Threads"), docs/tour.md, docs/cli.md (the exit
 //! codes and the lock), docs/measurements.md (the per-source figures).
 
-use crate::clock::{self, LocalTime};
-use crate::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
 use crate::features::captures::SelectOut;
 use crate::features::launcher::sources::Entries;
 use crate::features::launcher::{launcher_scan_mail, scan::Catalog};
@@ -44,7 +42,6 @@ use crate::features::tools::{Counts, StateJob};
 use crate::features::wallpaper::WallpaperConfig;
 use crate::lock;
 use crate::modules::{Needs, needs_of};
-use crate::nonblocking::NonBlocking;
 use crate::painter::Fonts;
 use crate::pipewire::Scope;
 use crate::shell::overlay::CloseReason;
@@ -55,10 +52,13 @@ use crate::sources::dbus::Domain;
 use crate::sources::resources;
 use crate::state::{Bar, Msg};
 use crate::wayland::App;
+use alpheus_base::clock::{self, LocalTime};
+use alpheus_base::nonblocking::NonBlocking;
 use alpheus_common::exec::{Executor, SystemExecutor};
 use alpheus_common::launcher_ipc;
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, ThemeSource, effective_mode, resolve_dir};
+use alpheus_config::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
 // `Scheme`: calloop's `Mode` is already in scope.
 use alpheus_common::theme::{Mode as Scheme, Roles};
 use alpheus_common::{paths, shutdown};
@@ -139,10 +139,8 @@ pub enum Mail {
 /// start, and bar.toml's own warning again apart (said in a bubble, `features::config_errors`).
 pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig, Option<String>) {
     let (mut config, warning) = BarConfig::load(&directory.join("bar.toml"));
-    let (launcher, launcher_warning, _) = crate::features::launcher::config::LauncherConfig::load_over(
-        &crate::features::launcher::config::config_path(directory),
-        &toml::Table::new(),
-    );
+    let (launcher, launcher_warning, _) =
+        alpheus_config::launcher::LauncherConfig::load_over(&alpheus_config::launcher::config_path(directory), &toml::Table::new());
     let mut warnings: Vec<String> = warning.iter().cloned().chain(launcher_warning).collect();
     warnings.extend(resolve_shield(&mut config.shield, directory).into_iter().chain(std::mem::take(&mut config.notes)));
     (config, warnings, launcher.wallpaper, warning)
@@ -155,8 +153,8 @@ fn wallpaper_over_saved(directory: &Path, settings: &crate::features::settings::
     if settings.saved.launcher.is_empty() {
         return plain;
     }
-    let path = crate::features::launcher::config::config_path(directory);
-    let (launcher, _, stale) = crate::features::launcher::config::LauncherConfig::load_over(&path, &settings.saved.launcher);
+    let path = alpheus_config::launcher::config_path(directory);
+    let (launcher, _, stale) = alpheus_config::launcher::LauncherConfig::load_over(&path, &settings.saved.launcher);
     for s in &stale {
         log(&format!("settings: a saved setting was not applied: {}", s.key));
     }
@@ -186,7 +184,7 @@ pub fn describe(settings: &ThemeSettings, mode: Scheme) -> String {
     format!("{source}, {mode}{auto}")
 }
 
-use crate::log::write as log;
+use alpheus_base::log::write as log;
 
 /// The Wayland connection closed gently (EPIPE on write, ECONNRESET on read
 /// — the socket closing), rather than with a real protocol error. That is
@@ -224,14 +222,14 @@ pub enum Ending {
 
 pub fn run() -> Ending {
     // First: a panic anywhere, any thread, logs its place, never its message (private text).
-    crate::log::install_panic_hook();
+    alpheus_base::log::install_panic_hook();
     limit_malloc_arenas();
     // Block signals BEFORE any thread: all of them inherit the mask; only
     // the guard thread receives them (sigwait).
     let signals = match shutdown::block_signals() {
         Ok(s) => s,
         Err(e) => {
-            log(&format!("signals: {word}", word = crate::log::error_word(&e)));
+            log(&format!("signals: {word}", word = alpheus_base::log::error_word(&e)));
             return Ending::Exit(1);
         }
     };
@@ -269,7 +267,7 @@ pub fn run() -> Ending {
     if let Some(server) = &launcher_server {
         match watch_launcher_socket(&core.handle, server, core.qh.clone()) {
             Ok(()) => log("launcher socket ready"),
-            Err(e) => log(&format!("launcher socket: {word} — the bar runs without a launcher", word = crate::log::error_word(&e))),
+            Err(e) => log(&format!("launcher socket: {word} — the bar runs without a launcher", word = alpheus_base::log::error_word(&e))),
         }
     }
     // After the socket watch: a `started` hook may call `alpheus-launch`.
@@ -398,14 +396,14 @@ fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel:
     let conn = match Connection::connect_to_env() {
         Ok(c) => c,
         Err(e) => {
-            log(&format!("no Wayland session: {word}", word = crate::log::error_word(&e)));
+            log(&format!("no Wayland session: {word}", word = alpheus_base::log::error_word(&e)));
             return None;
         }
     };
     let (globals, file) = match registry_queue_init::<App>(&conn) {
         Ok(x) => x,
         Err(e) => {
-            log(&format!("Wayland registry: {word}", word = crate::log::error_word(&e)));
+            log(&format!("Wayland registry: {word}", word = alpheus_base::log::error_word(&e)));
             return None;
         }
     };
@@ -427,7 +425,7 @@ fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel:
     let event_loop: EventLoop<'static, App> = match EventLoop::try_new() {
         Ok(b) => b,
         Err(e) => {
-            log(&format!("event loop: {word}", word = crate::log::error_word(&e)));
+            log(&format!("event loop: {word}", word = alpheus_base::log::error_word(&e)));
             return None;
         }
     };
@@ -513,7 +511,7 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
             resources::Roots {
                 root: "/".into(),
                 home: std::env::var_os("HOME").filter(|h| !h.is_empty()).map(PathBuf::from),
-                statfs: crate::sys::statvfs,
+                statfs: alpheus_base::sys::statvfs,
             },
             &plan.resources_config,
         );
@@ -603,19 +601,19 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
         if state.quick_enabled() && want.dbus.contains(&Domain::Network) {
             match sources::dbus::wifi::WifiTap::new() {
                 Ok(t) => state.quick.wifi_tap = Some(Arc::new(t)),
-                Err(e) => log(&format!("quick: no Wi-Fi tap ({word})", word = crate::log::error_word(&e))),
+                Err(e) => log(&format!("quick: no Wi-Fi tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
             // The VPN row and detail: read on the network domain, with the Wi-Fi's.
             match sources::dbus::vpn::VpnTap::new() {
                 Ok(t) => state.quick.vpn_tap = Some(Arc::new(t)),
-                Err(e) => log(&format!("quick: no VPN tap ({word})", word = crate::log::error_word(&e))),
+                Err(e) => log(&format!("quick: no VPN tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
         }
         // The Bluetooth row and detail, the same way as the Wi-Fi tap above.
         if state.quick_enabled() && want.dbus.contains(&Domain::Bluetooth) {
             match sources::dbus::bt::BtTap::new() {
                 Ok(t) => state.quick.bt_tap = Some(Arc::new(t)),
-                Err(e) => log(&format!("quick: no Bluetooth tap ({word})", word = crate::log::error_word(&e))),
+                Err(e) => log(&format!("quick: no Bluetooth tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
         }
         // The battery detail's button: the keeper's tap, only with `charge_limit = true` and the panel.
@@ -624,7 +622,7 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
         if want.dbus.contains(&Domain::Units) {
             match sources::dbus::UnitsTap::new() {
                 Ok(t) => state.units_tap = Some(Arc::new(t)),
-                Err(e) => log(&format!("failed: no units tap ({word})", word = crate::log::error_word(&e))),
+                Err(e) => log(&format!("failed: no units tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
         }
         let tx_read = tx.clone();
@@ -694,10 +692,10 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
     while keeps_running(state.stop, &state.settings) {
         if let Err(e) = event_loop.dispatch(dispatch_timeout(state.bus.idle_queued(), &mut spins), state) {
             if end_of_session(&e) {
-                log(&format!("end of session: {word}", word = crate::log::error_word(&e)));
+                log(&format!("end of session: {word}", word = alpheus_base::log::error_word(&e)));
                 session_ended = true;
             } else {
-                log(&format!("loop: {word}", word = crate::log::error_word(&e)));
+                log(&format!("loop: {word}", word = alpheus_base::log::error_word(&e)));
                 dispatch_failure = true;
             }
             break;

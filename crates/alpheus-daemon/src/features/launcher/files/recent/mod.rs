@@ -6,7 +6,7 @@
 use super::mounts;
 use super::xbel::{self, MAX_XBEL};
 use super::{FileFacts, FileKind, RecentFile};
-use crate::log::write as log;
+use alpheus_base::log::write as log;
 use std::ffi::OsString;
 use std::io::Read;
 use std::os::unix::fs::MetadataExt;

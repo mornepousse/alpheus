@@ -65,7 +65,7 @@ pub fn spawn_job(
         let mail = match catch_unwind(AssertUnwindSafe(|| run_job(exec.as_ref(), job, generation, &argv))) {
             Ok(mail) => mail,
             Err(_) => {
-                crate::log::write("shield: worker failed");
+                alpheus_base::log::write("shield: worker failed");
                 ShieldMail::worker_failed(job, generation)
             }
         };

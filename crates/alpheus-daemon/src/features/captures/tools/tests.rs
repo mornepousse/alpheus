@@ -2,11 +2,11 @@
 //! (`deliver/mod.rs`); the executor is always a `FakeExecutor`: no tool runs.
 
 use super::*;
-use crate::config::CapturesConfig;
 use crate::features::captures::deliver::{Delivery, Work, remove_stale, run};
 use crate::features::captures::{Finish, Goal, Job, Scope};
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
+use alpheus_config::config::CapturesConfig;
 use std::os::unix::fs::PermissionsExt;
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\nthe area";

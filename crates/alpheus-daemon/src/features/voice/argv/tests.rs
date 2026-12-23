@@ -1,4 +1,17 @@
 use super::*;
+use alpheus_config::config::{VoiceConfig, VoiceEntry};
+
+/// `VoiceArg::for_test`: an argument built the only way there is, from a configured entry.
+trait ForTest {
+    fn for_test(value: &str) -> VoiceArg;
+}
+
+impl ForTest for VoiceArg {
+    fn for_test(value: &str) -> VoiceArg {
+        let voices = vec![VoiceEntry { name: "v".into(), value: value.into() }];
+        VoiceConfig { voices, ..VoiceConfig::default() }.voice_arg(0).expect("the entry just set")
+    }
+}
 
 fn t(a: &[&str]) -> Vec<String> {
     a.iter().map(|s| s.to_string()).collect()

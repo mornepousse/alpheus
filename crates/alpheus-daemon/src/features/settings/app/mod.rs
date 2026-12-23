@@ -17,11 +17,11 @@ use super::class::restarts;
 use super::file::{Saved, inline, print, write};
 use super::{SettingsApp, overlay};
 use super::{launcher, theme};
-use crate::config::{BarConfig, Raw, finish, get_key, set_key};
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply, SettingsVerb};
 use alpheus_common::settings::keys::{self, File, KEYS, Key, Page};
 use alpheus_common::wire::settings::{self, Row, SettingsBody};
+use alpheus_config::config::{BarConfig, Raw, finish, get_key, set_key};
 
 /// The reply, and the keys whose running value has to follow.
 type Answer = (Reply, Vec<&'static Key>);

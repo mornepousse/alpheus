@@ -1,0 +1,179 @@
+---
+source: crates/alpheus-arch/tests/it/vocab.rs
+expression: public_api(&files)
+---
+# lib.rs
+pub mod vocab;
+# vocab/battery.rs
+pub const BATTERY_FULL: char = '         ';
+pub enum Charge
+    Charging,
+    Discharging,
+    Full,
+    PendingCharge,
+    Unknown,
+pub struct Battery
+pub percent: u8,
+pub charge: Charge,
+pub enum PeripheralKind
+    Mouse,
+    Keyboard,
+    Headset,
+    Gamepad,
+    Other,
+pub struct Peripheral
+pub kind: PeripheralKind,
+pub name: String,
+pub percent: Option<u8>,
+pub low: bool,
+pub struct ChargeLimit
+pub limited: bool,
+pub start: Option<u8>,
+pub end: Option<u8>,
+pub health: Option<u8>,
+pub cycles: Option<u32>,
+pub one_shot: bool,
+pub struct PowerState
+pub laptop: Option<Battery>,
+pub peripherals: Vec<Peripheral>,
+pub limit: Option<ChargeLimit>,
+pub on_mains: Option<bool>,
+# vocab/capture.rs
+pub const MIC: char = '         ';
+pub const CAMERA: char = '         ';
+pub const SCREEN: char = '         ';
+pub struct Capture
+pub mic: Indicator,
+pub camera: Indicator,
+pub screen: Indicator,
+impl Capture
+pub fn is_empty(&self) -> bool
+# vocab/indicator.rs
+pub const MAX_NAMES: usize = 8;
+pub struct Indicator
+pub names: Vec<String>,
+pub unnamed: bool,
+impl Indicator
+pub fn active(&self) -> bool
+# vocab/media.rs
+pub struct MediaView
+pub playing: bool,
+pub title: String,
+pub enum Control
+    PlayPause,
+    Pause,
+    Play,
+    Next,
+    Previous,
+# vocab/mod.rs
+pub use battery::{BATTERY_FULL, Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
+pub use capture::{CAMERA, Capture, MIC, SCREEN};
+pub use indicator::{Indicator, MAX_NAMES};
+pub use media::{Control, MediaView};
+pub use notify::{Action, Incoming, NotifyView, Urgency};
+pub use popup::{Anchor, ModulePopup, OverlayKind, Placement, PopupKind};
+pub use quick::{Focus, SOURCE};
+pub use shield::{ShieldAsk, ShieldView};
+pub use timer::{ChipLook, DONE, TIMER, TimerChip};
+# vocab/notify.rs
+pub enum Urgency
+    Low,
+    Normal,
+    Critical,
+impl Urgency
+pub fn from_level(n: i64) -> Urgency
+pub struct Action
+pub key: String,
+pub label: String,
+pub struct Incoming
+pub app_name: String,
+pub replaces_id: u32,
+pub summary: String,
+pub body: String,
+pub actions: Vec<Action>,
+pub urgency: Urgency,
+pub expire_ms: i32,
+pub desktop_entry: Option<String>,
+pub category: Option<String>,
+pub transient: bool,
+pub resident: bool,
+pub tag: Option<String>,
+pub struct NotifyView
+pub unread: u16,
+pub dnd: bool,
+pub serving: bool,
+# vocab/popup/mod.rs
+pub use module_popup::ModulePopup;
+pub use placement::Placement;
+pub use popup_kind::PopupKind;
+pub struct Anchor
+pub output: String,
+pub start: u16,
+pub end: u16,
+pub enum OverlayKind
+    Launcher,
+    Notes,
+    Select,
+    Pick,
+# vocab/popup/module_popup.rs
+pub enum ModulePopup
+    Calendar,
+    Media,
+    Panel,
+    Quick,
+    Power,
+    Privacy,
+    Resources,
+    Timer,
+# vocab/popup/placement.rs
+pub struct Placement
+pub anchor_x: i32,
+pub anchor_width: i32,
+pub bar_height: i32,
+pub width: i32,
+pub height: i32,
+impl Placement
+pub fn inside(self, (inset, top): (u32, u32)) -> Self
+# vocab/popup/popup_kind.rs
+pub enum PopupKind
+    Module(ModulePopup),
+    Menu,
+    Tooltip,
+impl PopupKind
+pub const QUICK: PopupKind = PopupKind::Module(ModulePopup::Quick);
+pub const CALENDAR: PopupKind = PopupKind::Module(ModulePopup::Calendar);
+pub fn grabs(self) -> bool
+# vocab/quick.rs
+pub const SOURCE: &str = "                      ";
+pub enum Focus
+    Top,
+    Sound,
+    Wifi,
+    Bluetooth,
+    Vpn,
+    Shield,
+    Battery,
+    Dnd,
+# vocab/shield.rs
+pub enum ShieldAsk
+    Toggle,
+    Allow(u32),
+pub struct ShieldView
+pub state: Option<bool>,
+pub switching: bool,
+pub failed_until: Option<Instant>,
+pub can_list: bool,
+pub can_allow: bool,
+# vocab/timer.rs
+pub const TIMER: char = '         ';
+pub const DONE: char = '         ';
+pub enum ChipLook
+    Idle,
+    Running,
+    Paused,
+    Done,
+    Warn,
+pub struct TimerChip
+pub glyph: char,
+pub text: Option<String>,
+pub look: ChipLook,

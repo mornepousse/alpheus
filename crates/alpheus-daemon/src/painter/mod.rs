@@ -53,8 +53,6 @@ mod surfaces;
 use crate::background;
 pub use crate::background::{Background, BarGeometry, Rect, opaque_rects};
 #[cfg(test)]
-use crate::config::FontConfig;
-#[cfg(test)]
 use crate::grid::{CONT, Hue};
 use crate::grid::{Grid, Group, Tint};
 #[cfg(test)]
@@ -64,6 +62,8 @@ use crate::placement::{band_inset, band_top, shadow_rows, shadowed};
 use alpheus_common::theme::settings::Shape as StyleShape;
 use alpheus_common::theme::settings::{BarStyle, Decoration};
 use alpheus_common::theme::{Rgb, Roles};
+#[cfg(test)]
+use alpheus_config::config::FontConfig;
 pub use alpheus_paint::fonts::{Fonts, MAX_CACHE};
 #[cfg(test)]
 use alpheus_paint::fonts::{attrs, blend};

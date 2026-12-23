@@ -7,9 +7,9 @@
 //! the kind (the compiler lists them), and the module's `popup` in `modules/mod.rs`.
 
 use super::*;
-use crate::clock::LocalTime;
 use crate::features::calendar::{Calendar, locale_first_day};
-use crate::features::quick::Focus;
+use crate::features::quick::focus_of;
+use alpheus_base::clock::LocalTime;
 
 impl App {
     /// A press on its module (`click`, wayland/mod.rs): asks to open `p` under `anchor`, or closes
@@ -24,7 +24,7 @@ impl App {
                 self.popup.calendar_out(out);
             }
             ModulePopup::Quick => {
-                let out = self.quick_toggle(Some(anchor), Focus::of(target));
+                let out = self.quick_toggle(Some(anchor), focus_of(target));
                 self.map_quick(out);
             }
             ModulePopup::Media => self.media_toggle(anchor),

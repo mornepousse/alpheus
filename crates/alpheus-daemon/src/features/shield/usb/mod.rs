@@ -138,7 +138,7 @@ fn parse_line(line: &str) -> Option<UsbDevice> {
         Some(token) if !token.quoted && is_vid_pid(&token.text) => token.text.clone(),
         _ => return None,
     };
-    let name: String = crate::text::clean(name_value(&tokens)).trim().chars().take(NAME_CHARS).collect();
+    let name: String = alpheus_base::text::clean(name_value(&tokens)).trim().chars().take(NAME_CHARS).collect();
     let name = if name.trim().is_empty() { "?".to_string() } else { name };
     Some(UsbDevice { id, vid_pid, name })
 }

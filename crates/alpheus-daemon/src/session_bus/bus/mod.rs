@@ -468,7 +468,7 @@ pub fn invoked_signal(id: u32, key: &str) -> Option<Message> {
 /// accepts; were one ever refused, the signal is dropped (and logged), never a panic.
 fn notifications_signal(member: &str) -> Option<Message> {
     Message::new_signal(NOTIFICATIONS_PATH, NOTIFICATIONS_INTERFACE, member)
-        .inspect_err(|_| crate::log::write(&format!("notifications: {member} not built")))
+        .inspect_err(|_| alpheus_base::log::write(&format!("notifications: {member} not built")))
         .ok()
 }
 

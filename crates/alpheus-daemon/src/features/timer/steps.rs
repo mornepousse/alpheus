@@ -168,7 +168,7 @@ pub(crate) fn spawn_sound(exec: &dyn Executor, argv: &[String]) -> Option<String
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     match exec.spawn(program, &args) {
         Ok(()) => None,
-        Err(e) => Some(format!("timer: sound could not start ({})", crate::log::exec_word(&e))),
+        Err(e) => Some(format!("timer: sound could not start ({})", alpheus_base::log::exec_word(&e))),
     }
 }
 
@@ -330,7 +330,7 @@ pub(crate) fn spawn_poweroff(exec: &dyn Executor, argv: &[String]) -> Result<Box
     let Some((program, args)) = argv.split_first() else { return Err("timer: shutdown has no poweroff command".into()) };
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     exec.spawn_watched_free(program, &args)
-        .map_err(|e| format!("timer: shutdown power off could not start ({})", crate::log::exec_word(&e)))
+        .map_err(|e| format!("timer: shutdown power off could not start ({})", alpheus_base::log::exec_word(&e)))
 }
 
 /// How a power off command that ended with `exit` (`Watched::try_exit`: None when a signal ended

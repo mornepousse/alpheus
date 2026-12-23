@@ -7,8 +7,8 @@
 //!   module that stays another's user of it changes nothing;
 //! - start or stop anything here: this only decides, the caller restarts after the reply.
 
-use crate::config::{BarConfig, ModuleId};
 use crate::modules::{Needs, needs_of};
+use alpheus_config::config::{BarConfig, ModuleId};
 
 /// A source a `Needs` flag starts, with the phrases that say it starts or stops.
 macro_rules! sources {

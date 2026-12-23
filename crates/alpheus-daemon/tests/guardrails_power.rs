@@ -10,19 +10,16 @@ mod code;
 use code::{function_body, production_code_without_comments};
 #[path = "support/files.rs"]
 mod files;
-use files::files_under;
 
-/// The production files of `src/` (the moved-out `tests.rs` bodies left out), as `guardrails.rs` reads them.
+/// The production files of `src/` (and of `alpheus-base`, named `alpheus-base/<path>`) (the moved-out `tests.rs` bodies left out), as `guardrails.rs` reads them.
 fn source_files() -> Vec<(PathBuf, String)> {
-    let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
-    assert!(f.len() > 10);
+    let f = files::daemon_files();
     f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
 }
 
-/// Path of `p` relative to `src/`.
+/// Path of `p` relative to `src/` (and of `alpheus-base`, named `alpheus-base/<path>`).
 fn relative_path(p: &Path) -> String {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    p.strip_prefix(&root).expect("path outside src/").to_string_lossy().into_owned()
+    files::daemon_path(p)
 }
 
 /// The power menu's countdown lives and dies with the menu: it is a field of the menu's `Power`

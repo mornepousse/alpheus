@@ -18,54 +18,25 @@
 //! See: docs/adding-a-module.md (the recipe, step by step), docs/features/bar.md (the table of
 //! modules a reader sees), docs/ARCHITECTURE.md ("The core").
 
-use crate::config::{ModuleId, OsdConfig};
-use crate::features::battery;
 use crate::grid::{GroupKind, Hue};
 use crate::layout::{Segment, bar_clock, window, workspaces};
 use crate::segments;
-use crate::shell::popup::ModulePopup;
 use crate::state::Bar;
 use crate::tooltips;
+use alpheus_config::config::{ModuleId, OsdConfig};
+use alpheus_vocab::vocab::ModulePopup;
 
-/// The sources a module asks for (`startup::wanted`): a module that is not in `modules` costs
-/// nothing. Plain bit flags, combined with `|` in the table.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Needs(u16);
+pub(crate) use alpheus_config::config::Needs;
 
-impl Needs {
-    pub(crate) const NONE: Needs = Needs(0);
-    /// The pw-dump child.
-    pub(crate) const SOUND: Needs = Needs(1);
-    /// The D-Bus domains (one flag each).
-    pub(crate) const NETWORK: Needs = Needs(1 << 1);
-    pub(crate) const BLUETOOTH: Needs = Needs(1 << 2);
-    pub(crate) const BATTERY: Needs = Needs(1 << 3);
-    pub(crate) const POWER_PROFILE: Needs = Needs(1 << 4);
-    pub(crate) const RESOURCES: Needs = Needs(1 << 5);
-    /// The tray's session-bus connection.
-    pub(crate) const TRAY: Needs = Needs(1 << 6);
-    pub(crate) const MEDIA: Needs = Needs(1 << 7);
-    pub(crate) const NOTIFICATIONS: Needs = Needs(1 << 8);
-    /// The camera devices' inotify watch and scan.
-    pub(crate) const CAMERA: Needs = Needs(1 << 9);
-    /// The sound source publishes for the OSD too (a microphone or a label change), not the sink's
-    /// volume alone.
-    pub(crate) const OSD_SCOPE: Needs = Needs(1 << 10);
-    /// systemd's failed-units count (the D-Bus `Units` domain): the `failed` module.
-    pub(crate) const UNITS: Needs = Needs(1 << 11);
-    /// The compositor source's keyboard layout and mode (`startup::keyboard_wanted`).
-    pub(crate) const KEYBOARD: Needs = Needs(1 << 12);
-
-    pub(crate) const fn or(self, other: Needs) -> Needs {
-        Needs(self.0 | other.0)
-    }
-
-    pub(crate) const fn contains(self, other: Needs) -> bool {
-        self.0 & other.0 == other.0
-    }
-
+/// `Needs::of`: the needs are the config tree's type, which knows no module's row, so the sum over
+/// `MODULES` is this trait's.
+pub(crate) trait NeedsOf {
     /// What `modules` ask for together.
-    pub(crate) fn of(modules: &[ModuleId]) -> Needs {
+    fn of(modules: &[ModuleId]) -> Needs;
+}
+
+impl NeedsOf for Needs {
+    fn of(modules: &[ModuleId]) -> Needs {
         modules.iter().fold(Needs::NONE, |n, m| n.or(m.spec().needs))
     }
 }
@@ -83,9 +54,11 @@ pub(crate) fn needs_of(modules: &[ModuleId], osd: &OsdConfig) -> Needs {
 
 /// One module's facts.
 pub(crate) struct ModuleSpec {
-    /// The module itself; equals the row's index.
+    /// The module itself; equals the row's index. Read by the tests that pin the row to `ModuleId`.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub id: ModuleId,
-    /// Name in bar.toml.
+    /// Name in bar.toml; `ModuleId::name` is what the code reads, a test pins the two.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub name: &'static str,
     /// The block the module belongs to. Media is a block of its own; the bell joins the status block.
     pub group: GroupKind,
@@ -109,8 +82,15 @@ pub(crate) struct ModuleSpec {
     pub tooltip: Option<fn(&Bar) -> Option<String>>,
 }
 
-impl ModuleId {
-    pub(crate) const fn spec(self) -> &'static ModuleSpec {
+/// `ModuleId::spec`: the id is the config tree's type, the table is here, so the lookup is this
+/// trait's.
+pub(crate) trait ModuleRow {
+    /// The module's row of `MODULES`.
+    fn spec(self) -> &'static ModuleSpec;
+}
+
+impl ModuleRow for ModuleId {
+    fn spec(self) -> &'static ModuleSpec {
         &MODULES[self as usize]
     }
 }
@@ -131,7 +111,7 @@ const fn row(id: ModuleId, name: &'static str, group: GroupKind) -> ModuleSpec {
     }
 }
 
-pub(crate) const COUNT: usize = 21;
+pub(crate) const COUNT: usize = ModuleId::ALL.len();
 
 pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     ModuleSpec {
@@ -221,11 +201,11 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     ModuleSpec {
         hue: Some(Hue::Green),
         tab: Some("power"),
-        segment: Some(|bar, _| battery::chip(&bar.battery, &bar.config.battery, bar.module_colors)),
+        segment: Some(|bar, _| segments::battery::chip(&bar.battery, &bar.config.battery, bar.module_colors)),
         popup: Some(ModulePopup::Quick),
         popup_needs_quick: true,
         needs: Needs::BATTERY,
-        tooltip: Some(battery::tooltip),
+        tooltip: Some(segments::battery::tooltip),
         ..row(ModuleId::Battery, "battery", GroupKind::Status)
     },
     ModuleSpec {
@@ -284,5 +264,7 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     },
 ];
 
+#[cfg(test)]
+mod facts_tests;
 #[cfg(test)]
 mod tests;

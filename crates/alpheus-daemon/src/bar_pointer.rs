@@ -95,15 +95,6 @@ impl App {
     }
 }
 
-impl crate::shell::popup::Placement {
-    /// The anchor rect moved into a band that sits `inset` px inside its surface from the left
-    /// (`halo`) and `top` px from the top (`halo`, `notch`).
-    pub fn inside(self, (inset, top): (u32, u32)) -> Self {
-        let (inset, top) = (i32::try_from(inset).unwrap_or(0), i32::try_from(top).unwrap_or(0));
-        Self { anchor_x: self.anchor_x + inset, bar_height: self.bar_height + top, ..self }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

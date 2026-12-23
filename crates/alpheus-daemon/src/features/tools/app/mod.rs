@@ -18,7 +18,6 @@
 //! job at a time on a short-lived thread").
 
 use crate::actions::substitute;
-use crate::config::{BarConfig, ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::Launcher;
 use crate::features::launcher::LauncherConfig;
@@ -35,15 +34,16 @@ use crate::features::tools::diag::{self, Scan, Subnet};
 use crate::features::tools::nav::{Counts, Job, StateJob};
 use crate::features::tools::read::{self, JobEvent};
 use crate::features::wallpaper::{WallpaperConfig, resolve_dir};
-use crate::log::write as log;
 use crate::shell::run::{self, RunContext};
 use crate::startup::Mail;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use alpheus_common::exec::ExecError;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request, TimerVerb};
 use alpheus_common::local_time::unix_secs;
 use alpheus_common::paths;
 use alpheus_common::scope::has_program;
+use alpheus_config::config::{BarConfig, ModuleId, QuickConfig};
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -75,7 +75,7 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         night_light: join.night || !Toggle::NightLight.config(&bar.quick).toggle.is_empty(),
         wifi_qr: false,
         lock: !bar.quick.lock.is_empty(),
-        session: crate::features::power::any_rows(bar),
+        session: crate::segments::any_power_rows(bar),
         shield: join.shield,
         clipboard: join.clipboard,
         diagnostics: join.diagnostics,

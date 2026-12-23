@@ -4,7 +4,7 @@ use crate::compositor::Toplevel;
 
 use crate::keys::Key;
 
-use crate::features::launcher::config::LauncherConfig;
+use alpheus_config::launcher::LauncherConfig;
 
 use crate::features::launcher::desktop::{DesktopAction, DesktopEntry};
 

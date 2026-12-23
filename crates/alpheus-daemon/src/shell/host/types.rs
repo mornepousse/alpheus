@@ -3,15 +3,6 @@
 
 use super::*;
 
-/// The surfaces that take the screen alone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum OverlayKind {
-    Launcher,
-    Notes,
-    Select,
-    Pick,
-}
-
 /// What an ask is for, in an answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Asked {

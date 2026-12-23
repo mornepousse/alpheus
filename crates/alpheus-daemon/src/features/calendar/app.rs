@@ -12,8 +12,8 @@
 use crate::features::calendar::Calendar;
 use crate::keys::Key;
 use crate::list::Boxed;
-use crate::log::write as log;
 use crate::shell::popup::{Anchor as PopupAnchor, PopupClose, PopupPointer};
+use alpheus_base::log::write as log;
 
 /// What the calendar asks of the root.
 #[must_use]
@@ -97,7 +97,7 @@ impl CalendarApp {
 mod tests {
     //! The calendar alone: no host, no Wayland, one `check` helper over what a key or a press answers.
     use super::*;
-    use crate::clock::LocalTime;
+    use alpheus_base::clock::LocalTime;
 
     fn anchor() -> PopupAnchor {
         PopupAnchor { output: "DP-1".into(), start: 0, end: 4 }

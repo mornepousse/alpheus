@@ -1,16 +1,17 @@
 use super::*;
-use crate::clock::LocalTime;
 use crate::compositor::example;
-use crate::config::{BarConfig, KeyboardConfig, ResourceItem, ResourcesConfig};
 use crate::features::battery::{Battery, BatteryConfig, Charge, Peripheral, PeripheralKind, PowerState};
 use crate::features::notify::NotifyView;
 use crate::features::privacy::{Capture, Indicator};
 use crate::grid::Grid;
 use crate::layout::lay_out;
+use crate::modules::ModuleRow as _;
 use crate::session_bus::ItemKey;
 use crate::session_bus::icons::{DISCORD, STEAM, TELEGRAM};
 use crate::state::{Bar, Msg};
 use crate::system::{BtDevice, NetRate, Reach, Resources, Sample, Volume};
+use alpheus_base::clock::LocalTime;
+use alpheus_config::config::{BarConfig, KeyboardConfig, ResourceItem, ResourcesConfig};
 
 // The segments under `module_colors = "none"` (no module takes its hue), shadowing the real ones: the
 // tests of the modules' own shapes stay as they were; the hue tests call `super::…` with a setting.
@@ -24,7 +25,7 @@ fn bluetooth(f: &Feed<BtState>) -> Option<Segment> {
     super::bluetooth(f, ModuleColors::None)
 }
 fn battery(f: &Feed<PowerState>, c: &BatteryConfig) -> Option<Segment> {
-    crate::features::battery::chip(f, c, ModuleColors::None)
+    battery::chip(f, c, ModuleColors::None)
 }
 fn resources(r: &Resources) -> Option<Segment> {
     super::resources(r, &ResourcesConfig::default().show, ModuleColors::None)
@@ -498,9 +499,9 @@ fn none_tints_nothing_and_icons_tints_only_the_icons() {
 fn battery_and_resources_take_their_hues() {
     let d = &BatteryConfig::default();
     let f = discharging(55);
-    assert_eq!(draw(&crate::features::battery::chip(&f, d, ModuleColors::None).unwrap()).1, ".....");
-    assert_eq!(draw(&crate::features::battery::chip(&f, d, ICONS).unwrap()).1, "gg...", "green icon");
-    assert_eq!(draw(&crate::features::battery::chip(&f, d, FULL).unwrap()).1, "ggggg", "green icon and number");
+    assert_eq!(draw(&battery::chip(&f, d, ModuleColors::None).unwrap()).1, ".....");
+    assert_eq!(draw(&battery::chip(&f, d, ICONS).unwrap()).1, "gg...", "green icon");
+    assert_eq!(draw(&battery::chip(&f, d, FULL).unwrap()).1, "ggggg", "green icon and number");
     let s = Sample { cpu: Some(50), memory: Some(61), temperature: Some(67), ..Sample::default() };
     let r = resources_with(s);
     let none = draw(&super::resources(&r, &ResourcesConfig::default().show, ModuleColors::None).unwrap());
@@ -516,12 +517,8 @@ fn battery_and_resources_take_their_hues() {
 fn states_win_over_the_hues() {
     let d = &BatteryConfig::default();
     for mc in [ICONS, FULL, ModuleColors::Pills] {
-        assert_eq!(
-            draw(&crate::features::battery::chip(&discharging(15), d, mc).unwrap()).1,
-            "wwwww",
-            "low battery stays warn under {mc:?}"
-        );
-        assert_eq!(draw(&crate::features::battery::chip(&discharging(9), d, mc).unwrap()).1, "eeee", "critical stays error under {mc:?}");
+        assert_eq!(draw(&battery::chip(&discharging(15), d, mc).unwrap()).1, "wwwww", "low battery stays warn under {mc:?}");
+        assert_eq!(draw(&battery::chip(&discharging(9), d, mc).unwrap()).1, "eeee", "critical stays error under {mc:?}");
         let charging = Feed::Ready(PowerState {
             laptop: Some(Battery { percent: 93, charge: Charge::Charging }),
             peripherals: vec![],
@@ -532,11 +529,7 @@ fn states_win_over_the_hues() {
             ModuleColors::Icons => "gg...",
             ModuleColors::Full | ModuleColors::Pills => "ggggg",
         };
-        assert_eq!(
-            draw(&crate::features::battery::chip(&charging, d, mc).unwrap()).1,
-            want,
-            "charging: accent under None, green otherwise ({mc:?})"
-        );
+        assert_eq!(draw(&battery::chip(&charging, d, mc).unwrap()).1, want, "charging: accent under None, green otherwise ({mc:?})");
         let hot = Sample { cpu: Some(50), memory: None, temperature: Some(85), ..Sample::default() };
         assert_eq!(
             draw(&super::resources(&resources_with(hot), &ResourcesConfig::default().show, mc).unwrap()).1[5..],

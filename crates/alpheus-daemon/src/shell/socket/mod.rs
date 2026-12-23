@@ -4,7 +4,7 @@
 //!
 //! See: docs/features/launcher.md ("How it is built").
 
-use crate::log::write as log;
+use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{IpcError, Reply, Request, RequestDecoder, encode_reply, zero};
 use std::io::{self, Read, Write};
 use std::net::Shutdown;
@@ -84,7 +84,7 @@ fn send_within(stream: &UnixStream, bytes: &[u8], limit: Duration) -> io::Result
 fn finish(stream: UnixStream, r: &Reply) {
     let mut bytes = encode_reply(r);
     if let Err(e) = send_within(&stream, &bytes, REPLY_TIMEOUT) {
-        log(&format!("launcher socket: reply not delivered: {word}", word = crate::log::error_word(&e)));
+        log(&format!("launcher socket: reply not delivered: {word}", word = alpheus_base::log::error_word(&e)));
     }
     // A chosen text may be a `--password`: its encoded copy is overwritten before it is freed.
     if matches!(r, Reply::Chosen(_)) {
@@ -161,7 +161,7 @@ impl Server {
                 return Ok(None);
             }
             Err(e) => {
-                log(&format!("launcher socket: peer credentials unreadable: {word}", word = crate::log::error_word(&e)));
+                log(&format!("launcher socket: peer credentials unreadable: {word}", word = alpheus_base::log::error_word(&e)));
                 return Ok(None);
             }
         }
@@ -273,7 +273,7 @@ impl Pending {
     pub fn hung_up(&self) -> bool {
         let mut fds = [libc::pollfd { fd: self.stream.as_raw_fd(), events: 0, revents: 0 }];
         // Timeout 0: never blocks.
-        let ready = crate::sys::poll(&mut fds, 0).is_ok_and(|r| r > 0);
+        let ready = alpheus_base::sys::poll(&mut fds, 0).is_ok_and(|r| r > 0);
         let [p] = fds;
         ready && p.revents & (libc::POLLHUP | libc::POLLERR | libc::POLLNVAL) != 0
     }

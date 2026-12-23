@@ -8,19 +8,17 @@ mod code;
 use code::{function_body, log_calls, production_code, production_code_without_comments};
 #[path = "support/files.rs"]
 mod files;
-use files::{files_under, listed};
+use files::listed;
 
-/// The production files of `src/` (the moved-out `tests.rs` bodies left out), as `guardrails.rs` reads them.
+/// The production files of `src/` (and of `alpheus-base`, named `alpheus-base/<path>`) (the moved-out `tests.rs` bodies left out), as `guardrails.rs` reads them.
 fn source_files() -> Vec<(PathBuf, String)> {
-    let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
-    assert!(f.len() > 10);
+    let f = files::daemon_files();
     f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))).collect()
 }
 
-/// Path of `p` relative to `src/`.
+/// Path of `p` relative to `src/` (and of `alpheus-base`, named `alpheus-base/<path>`).
 fn relative_path(p: &Path) -> String {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    p.strip_prefix(&root).expect("path outside src/").to_string_lossy().into_owned()
+    files::daemon_path(p)
 }
 
 /// One capture file's text, by its path under `src/`.
@@ -163,7 +161,7 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
         // control-center window's; this crate's executor wrapper only forwards it.
         if code.contains("spawn_watched_free(") {
             assert!(
-                ["features/timer/steps.rs", "features/center/run.rs", "nonblocking.rs"].contains(&name.as_str()),
+                ["features/timer/steps.rs", "features/center/run.rs", "alpheus-base/nonblocking.rs"].contains(&name.as_str()),
                 "a free watched child in {name}"
             );
         }
@@ -174,7 +172,7 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
                 [
                     "features/captures/tools/mod.rs",
                     "features/captures/record/mod.rs",
-                    "nonblocking.rs",
+                    "alpheus-base/nonblocking.rs",
                     "features/voice/app/dictate/mod.rs",
                     "features/voice/app/read/mod.rs",
                     "features/launcher/files/show/mod.rs"
@@ -185,15 +183,16 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
         }
         // A fed engine: the reading's, and this crate's executor wrapper that only forwards it.
         if code.contains("spawn_fed(") {
-            assert!(["nonblocking.rs", "features/voice/app/read/mod.rs"].contains(&name.as_str()), "a fed child in {name}");
+            assert!(["alpheus-base/nonblocking.rs", "features/voice/app/read/mod.rs"].contains(&name.as_str()), "a fed child in {name}");
         }
         if code.contains("spawn_watched_with_input(") {
             assert!(
-                ["nonblocking.rs", "features/voice/app/dictate/mod.rs", "features/voice/app/read/mod.rs"].contains(&name.as_str()),
+                ["alpheus-base/nonblocking.rs", "features/voice/app/dictate/mod.rs", "features/voice/app/read/mod.rs"]
+                    .contains(&name.as_str()),
                 "a watched child with input in {name}"
             );
         }
-        if name.starts_with("features/captures/") || name.starts_with("features/wallpaper/") || name == "features/wallpaper/mod.rs" {
+        if name.starts_with("features/captures/") || name.starts_with("features/wallpaper/") || name == "alpheus-config/wallpaper.rs" {
             for p in ["kill(", "SIGINT", "SIGTERM", "SIGKILL", "pkill", "killall", "pgrep", "pidof", "/proc/"] {
                 assert!(!code.contains(p), "{p} in {name}");
             }

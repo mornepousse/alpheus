@@ -12,6 +12,9 @@ name = "alpheus-demon"
 path = "src/main.rs"
 
 [dependencies]
+alpheus-vocab.workspace = true
+alpheus-config.workspace = true
+alpheus-base.workspace = true
 alpheus-common.workspace = true
 alpheus-paint.workspace = true
 alpheus-surface.workspace = true
@@ -32,6 +35,7 @@ xkeysym.workspace = true
 [dev-dependencies]
 jpeg-encoder.workspace = true
 sha2.workspace = true
+alpheus-base = { workspace = true, features = ["testing"] }
 alpheus-common = { workspace = true, features = ["testing"] }
 insta.workspace = true
 # The bridge's library: end-to-end tests drive the daemon exactly as the

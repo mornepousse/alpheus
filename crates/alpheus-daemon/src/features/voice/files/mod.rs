@@ -4,7 +4,7 @@
 //!
 //! Never: keep one past its use; `remove_stale` clears what a killed daemon left, and only that.
 
-use crate::state_file::{dir_is_ours, remove_private};
+use alpheus_base::state_file::{dir_is_ours, remove_private};
 use std::path::{Path, PathBuf};
 
 pub const DICTATION_WAV: &str = "dictation.wav";

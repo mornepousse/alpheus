@@ -23,8 +23,8 @@
 use super::bus::{Call, CallError, CallId, Outbox};
 use super::codec::{Reply, Signal};
 use super::{MPRIS_OWNER_RULE, MPRIS_PROPERTIES_RULE, MPRIS_SEEKED_RULE};
-use crate::config::MediaConfig;
 use crate::features::media::{self, Control, MAX_PLAYERS, MPRIS_PREFIX, MediaView, Need, Players, PositionSync, Status, Value};
+use alpheus_config::config::MediaConfig;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::time::Instant;
@@ -87,7 +87,7 @@ pub struct Mpris {
 
 impl Mpris {
     pub fn start(out: &mut impl Outbox, cfg: &MediaConfig) -> Mpris {
-        Mpris::start_logged(out, cfg, crate::log::write)
+        Mpris::start_logged(out, cfg, alpheus_base::log::write)
     }
 
     /// The two rules first, sent with no reply (nothing pending for them), so no arrival slips

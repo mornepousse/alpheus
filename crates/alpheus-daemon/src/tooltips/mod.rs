@@ -16,11 +16,12 @@
 //!
 //! See: docs/features/bar.md (what each module's tooltip says), docs/decisions.md.
 
-use crate::clock;
-use crate::config::{Binding, ModuleId, ResourceItem, Verb};
+use crate::modules::ModuleRow as _;
 use crate::segments;
 use crate::state::{Bar, Feed};
 use crate::system::{BtState, Link, NetState, Reach, SoundState};
+use alpheus_base::clock;
+use alpheus_config::config::{Binding, ModuleId, ResourceItem, Verb};
 
 /// The parts of a tooltip joined as one line.
 pub(crate) const JOIN: &str = " · ";
@@ -134,7 +135,7 @@ pub(crate) fn window(bar: &Bar) -> Option<String> {
 
 /// How many units failed, and under which manager; never which.
 pub(crate) fn failed(bar: &Bar) -> Option<String> {
-    let total = crate::features::failed::total(&bar.failed).filter(|n| *n > 0)?;
+    let total = crate::state::failed_total(&bar.failed).filter(|n| *n > 0)?;
     let noun = if total == 1 { "unit" } else { "units" };
     let by: Vec<String> = [("system", bar.failed.system), ("user", bar.failed.user)]
         .into_iter()
@@ -174,7 +175,7 @@ pub(crate) fn shield(bar: &Bar) -> Option<String> {
 /// The focus timer and its state, never its time: the tooltip is taken once and not refreshed, so
 /// a time would freeze beside the chip that counts.
 pub(crate) fn timer(bar: &Bar) -> Option<String> {
-    use crate::features::timer::ChipLook;
+    use alpheus_vocab::vocab::ChipLook;
     let chip = bar.timer.as_ref()?;
     let state = match chip.look {
         ChipLook::Idle => return Some("Focus timer".to_string()),

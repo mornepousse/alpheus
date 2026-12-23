@@ -26,7 +26,7 @@ impl SeatHandler for App {
             let surface = self.compositor.create_surface(qh);
             match self.seats.get_pointer_with_theme::<_, ()>(qh, &seat, self.shm.wl_shm(), surface, ThemeSpec::default()) {
                 Ok(p) => self.pointer = Some(p),
-                Err(e) => log(&format!("pointer unavailable: {word}", word = crate::log::error_word(&e))),
+                Err(e) => log(&format!("pointer unavailable: {word}", word = alpheus_base::log::error_word(&e))),
             }
         }
         // A keyboard appearing while the launcher or a grabbing popup is open

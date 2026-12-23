@@ -12,14 +12,14 @@
 //! reaches it through the environment, never the arguments", "Each hook has a token bucket",
 //! "A source that is down is not a state").
 
-use crate::config::{HooksConfig, ModuleId, OsdConfig};
 use crate::features::battery::{Battery, Charge, PowerState};
 use crate::features::privacy::Capture;
 use crate::modules::{Needs, needs_of};
 use crate::state::{Failed, Msg};
 use crate::system::{BtState, Link, NetState, Profile, ProfileState};
-use crate::text;
+use alpheus_base::text;
 use alpheus_common::theme::Mode;
+use alpheus_config::config::{HooksConfig, ModuleId, OsdConfig};
 use std::time::{Duration, Instant};
 
 /// How many events there are: the length of `HookId::ALL`.
@@ -575,7 +575,7 @@ impl Hooks {
     /// whenever it arrives, only moves the seed: it is no change, just one more count known.
     fn failed_edge(&mut self, seed: bool) -> Option<Event> {
         // `?` after a value that may be None ends the function with None: no count known yet.
-        let total = crate::features::failed::total(&self.failed)?;
+        let total = crate::state::failed_total(&self.failed)?;
         let old = self.failed_total.replace(total);
         if seed {
             return None;

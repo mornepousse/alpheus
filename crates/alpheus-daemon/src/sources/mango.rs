@@ -91,7 +91,7 @@ impl Stream {
 /// Blocks until one of the two connections is readable or hung up. No timeout: no wake-up at rest.
 fn wait(streams: &[Stream; 2]) -> io::Result<[bool; 2]> {
     let mut fds = streams.each_ref().map(|s| libc::pollfd { fd: s.socket.as_raw_fd(), events: libc::POLLIN, revents: 0 });
-    crate::sys::poll(&mut fds, -1)?;
+    alpheus_base::sys::poll(&mut fds, -1)?;
     Ok(fds.map(|f| f.revents != 0))
 }
 

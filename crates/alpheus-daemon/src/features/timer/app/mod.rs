@@ -20,7 +20,6 @@ use super::steps::{
     Dropped, LoadCtx, boot_time_secs, change_line, change_step, deferral_after, effects, end_line, hold_after, load, poweroff_end,
     shutdown_refusal, shutdown_step, spawn_poweroff, spawn_sound, step, warning_waits,
 };
-use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
 use crate::features::notify::CloseReason;
 use crate::features::notify::{NoticeOwner, Posting};
@@ -30,15 +29,16 @@ use crate::features::timer::popup::{TimerAction, TimerPopup};
 use crate::features::timer::shutdown::{self, Shutdown, ShutdownChoice, ShutdownStep};
 use crate::features::timer::{Change, End, Lengths, Timer as Model, chip_with_shutdown, incoming, length_text};
 use crate::grid::Target;
-use crate::log::write as log;
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Anchor as PopupAnchor, Input, PopupBody, PopupClose};
 use crate::state::Msg;
-use crate::state_file;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
+use alpheus_base::state_file;
 use alpheus_common::exec::Watched;
 use alpheus_common::launcher_ipc::{Reply, Request, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb};
 use alpheus_common::paths;
+use alpheus_config::config::ModuleId;
 use smithay_client_toolkit::reexports::calloop::{PostAction, RegistrationToken};
 use std::time::{Duration, Instant};
 
@@ -123,7 +123,7 @@ impl TimerApp {
         log(&format!("timer shown ({})", self.model.word()));
     }
 
-    pub(crate) fn new(config: &crate::config::BarConfig) -> TimerApp {
+    pub(crate) fn new(config: &alpheus_config::config::BarConfig) -> TimerApp {
         TimerApp {
             enabled: config.modules.contains(&ModuleId::Timer),
             model: Model::Idle { done: false },

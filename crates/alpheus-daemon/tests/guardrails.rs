@@ -350,18 +350,16 @@ fn the_notification_rules_log_nothing() {
     ) {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
         let prod = production_code(&text);
-        for log in ["log(", "log::write", "crate::log"] {
+        for log in ["log(", "log::write", "alpheus_base::log"] {
             assert!(!prod.contains(log), "{file} logs nothing ({log})");
         }
     }
 }
 
-/// Every `.rs` file under `src/`, `tests.rs` included: for the scans of raw
+/// Every `.rs` file under `src/` (and of `alpheus-base`, named `alpheus-base/<path>`), `tests.rs` included: for the scans of raw
 /// text, which must also see test code (no real call, no forbidden word).
 fn all_source_files() -> Vec<(PathBuf, String)> {
-    let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
-    assert!(f.len() > 10);
-    f
+    files::daemon_files()
 }
 
 /// The production files: `all_source_files()` without the `tests.rs` files (the moved-out `#[cfg(test)] mod tests;` bodies).
@@ -375,14 +373,13 @@ fn common_sources(names: &[&str]) -> Vec<(String, String)> {
     names.iter().map(|n| (format!("alpheus-common/{n}"), read(n).unwrap_or_else(|e| panic!("{n}: {e}")))).collect()
 }
 
-/// Path of `p` relative to `src/` (e.g. `sources/hypr.rs`, or
+/// Path of `p` relative to `src/` (and of `alpheus-base`, named `alpheus-base/<path>`) (e.g. `sources/hypr.rs`, or
 /// `sources/hypr/mod.rs` if `sources::hypr` ever becomes a directory):
 /// unlike the last two path components, this form stays correct no matter
 /// how deeply nested — a plain `components().rev().take(2)` would lose the
 /// `sources/` prefix as soon as a module gained a subdirectory.
 fn relative_path(p: &Path) -> String {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    p.strip_prefix(&root).expect("path outside src/").to_string_lossy().into_owned()
+    files::daemon_path(p)
 }
 
 /// A `UnixStream::connect` (or opening a compositor socket) is only allowed
@@ -954,13 +951,16 @@ fn only_the_runners_capture_and_never_through_a_shell() {
         let prod = production_code(&t);
         if prod.contains(".capture(") {
             assert!(
-                matches!(name.as_str(), "features/launcher/sources.rs" | "features/shield/run/mod.rs" | "nonblocking.rs"),
+                matches!(name.as_str(), "features/launcher/sources.rs" | "features/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"),
                 ".capture( in {name}: it blocks"
             );
         }
         // `run_silent` waits with no bound of its own: the Shield worker's thread alone (and the delegate).
         if prod.contains(".run_silent(") {
-            assert!(matches!(name.as_str(), "features/shield/run/mod.rs" | "nonblocking.rs"), ".run_silent( in {name}: it blocks");
+            assert!(
+                matches!(name.as_str(), "features/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"),
+                ".run_silent( in {name}: it blocks"
+            );
         }
         if name == "features/launcher/sources.rs" {
             runner = Some(prod);
@@ -1100,7 +1100,7 @@ fn the_only_stream_is_pw_dump_monitor() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         if production_code(&t).contains(".stream(") {
-            assert!(["sources/sound.rs", "nonblocking.rs"].contains(&name.as_str()), "a stream started in {name}");
+            assert!(["sources/sound.rs", "alpheus-base/nonblocking.rs"].contains(&name.as_str()), "a stream started in {name}");
         }
     }
 }
@@ -1683,7 +1683,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "list/mod.rs",
     "watch/mod.rs",
     "appearance/mod.rs",
-    "state_file.rs",
+    "alpheus-base/state_file.rs",
     "features/notify/app.rs",
     "startup/bus/mod.rs",
     "features/failed/app/mod.rs",
@@ -1691,7 +1691,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "background.rs",
     "painter/",
     "placement.rs",
-    "text.rs",
+    "alpheus-base/text.rs",
     "features/quick/mod.rs",
     "features/quick/rows.rs",
     "features/quick/keys.rs",
@@ -1759,7 +1759,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notes/paste.rs",
     "features/notes/switch/mod.rs",
     "features/clipboard/",
-    "features/tools/config/mod.rs",
+    "alpheus-config/tools/mod.rs",
     "features/tools/catalog/mod.rs",
     "features/tools/catalog/blocked.rs",
     "features/tools/nav/",
@@ -1876,7 +1876,7 @@ fn eprint_forbidden_outside_tests() {
     for (p, t) in source_files() {
         let prod = production_code(&t);
         for word in ["eprintln!(", "eprint!("] {
-            assert!(!prod.contains(word), "{word} (panics on EPIPE) in {}: use crate::log::write", p.display());
+            assert!(!prod.contains(word), "{word} (panics on EPIPE) in {}: use alpheus_base::log::write", p.display());
         }
     }
 }
@@ -2310,7 +2310,7 @@ fn the_daemon_paints_with_roles_never_the_legacy_palette() {
 }
 
 /// The config directory and the video devices are only watched,
-/// never written by the daemon; inotify lives in inotify.rs (the wrapper), watch/mod.rs (the theme) and
+/// never written by the daemon; inotify lives in alpheus-base/inotify.rs (the wrapper), watch/mod.rs (the theme) and
 /// privacy/camera.rs (the cameras) alone.
 #[test]
 fn the_theme_and_camera_watches_only_read() {
@@ -2319,7 +2319,7 @@ fn the_theme_and_camera_watches_only_read() {
         let name = relative_path(&p);
         let prod = production_code(&t);
         // privacy/camera.rs holds the second inotify instance, on /dev's video nodes.
-        if name == "watch/mod.rs" || name == "features/privacy/camera.rs" || name == "inotify.rs" {
+        if name == "watch/mod.rs" || name == "features/privacy/camera.rs" || name == "alpheus-base/inotify.rs" {
             found |= name == "watch/mod.rs";
             for never in
                 ["fs::write", "create_dir", "OpenOptions", "remove_file", "remove_dir", "fs::rename", "set_permissions", "File::create"]
@@ -2328,7 +2328,7 @@ fn the_theme_and_camera_watches_only_read() {
             }
         } else {
             for raw in ["inotify_", "Inotify::new", "inotify::"] {
-                assert!(!prod.contains(raw), "inotify ({raw}) outside inotify.rs, watch.rs and privacy/camera.rs: {name}");
+                assert!(!prod.contains(raw), "inotify ({raw}) outside alpheus-base/inotify.rs, watch.rs and privacy/camera.rs: {name}");
             }
         }
     }
@@ -2431,7 +2431,7 @@ fn the_notification_server_has_no_panicking_path() {
             "features/notify/service/changed.rs",
             "features/battery/alert.rs",
             "features/battery/app/mod.rs",
-            "state_file.rs",
+            "alpheus-base/state_file.rs",
             "session_bus/codec/mod.rs",
             "session_bus/codec/menu.rs",
             "session_bus/codec/signal.rs",
@@ -2509,7 +2509,7 @@ const OSD_LOG_PLACEHOLDERS: [&str; 7] = ["{word}", "{place}", "{what}", "{w}", "
 
 /// The first `log(` call in `code` that is not fixed words, if any: its argument must be a string
 /// literal, or `&format!` of one whose placeholders are `OSD_LOG_PLACEHOLDERS` (`word` bound to
-/// `crate::log::error_word(&e)` and nothing else).
+/// `alpheus_base::log::error_word(&e)` and nothing else).
 fn osd_unfixed_log(code: &str) -> Option<String> {
     let mut rest = code;
     while let Some(i) = rest.find("log(") {
@@ -2535,7 +2535,7 @@ fn osd_unfixed_log(code: &str) -> Option<String> {
                 _ => {}
             }
         }
-        let mut text = call[..end].replace(", word = crate::log::error_word(&e)", "");
+        let mut text = call[..end].replace(", word = alpheus_base::log::error_word(&e)", "");
         for ok in OSD_LOG_PLACEHOLDERS {
             text = text.replace(ok, "");
         }
@@ -2621,7 +2621,7 @@ fn the_osd_logs_are_fixed_words() {
 fn the_osd_log_guardrail_bites() {
     assert_eq!(osd_unfixed_log("log(\"osd: sound baseline\");"), None);
     assert_eq!(osd_unfixed_log("log(&format!(\"osd surface on {place}: {what}\"));"), None);
-    assert_eq!(osd_unfixed_log("log(&format!(\"osd: input region: {word}, not shown\", word = crate::log::error_word(&e)));"), None);
+    assert_eq!(osd_unfixed_log("log(&format!(\"osd: input region: {word}, not shown\", word = alpheus_base::log::error_word(&e)));"), None);
     assert!(osd_unfixed_log("log(&format!(\"osd: layout {layout}\"));").is_some());
     assert!(osd_unfixed_log("log(&format!(\"osd: {word}\", word = name));").is_some(), "word bound to something else");
     assert!(osd_unfixed_log("log(&format!(\"osd: {}\", name));").is_some());
@@ -3362,7 +3362,7 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
     }
     for name in ["features/processes/mod.rs", "sources/peer/mod.rs"] {
         let production = production_of(name);
-        for p in ["log(", "log::write", "crate::log", "println!", "dbg!"] {
+        for p in ["log(", "log::write", "alpheus_base::log", "println!", "dbg!"] {
             assert!(!production.contains(p), "{p} in {name}'s production code: it logs nothing");
         }
     }
@@ -3392,26 +3392,26 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
     assert!(!glue.contains("Command::new") && !glue.contains("thread::"), "no process, no thread");
 }
 
-/// The module tooltips (`tooltips/mod.rs`, and the battery's in `features/battery/chip/mod.rs`) tell what the bar
+/// The module tooltips (`tooltips/mod.rs`, and the battery's in `segments/battery/mod.rs`) tell what the bar
 /// already draws, nothing more
 /// (docs/decisions.md, "A tooltip spells out only what the bar draws"): no field holding a network's name, a sink or source label, the sink list, the window
 /// list, a notification's sender, app name or summary, a device label or a window's app id is read
 /// there. Like every pure file, they log nothing and have no panicking path. A peripheral's `name`
 /// cannot be told from the other `name`s by a word search: the unit test
-/// `the_battery_tooltip_names_kinds_never_devices` (`features/battery/chip/tests.rs`) guards `Peripheral.name`.
-/// `chip/mod.rs` indexes its eleven glyphs by a clamped percentage, so the index check reads only its
+/// `the_battery_tooltip_names_kinds_never_devices` (`segments/battery/tests.rs`) guards `Peripheral.name`.
+/// `segments/battery/mod.rs` indexes its eleven glyphs by a clamped percentage, so the index check reads only its
 /// `tooltip` and `kind`.
 #[test]
 fn tooltips_name_no_private_field() {
     let files = source_files();
     let read = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    for name in ["tooltips/mod.rs", "features/battery/chip/mod.rs"] {
+    for name in ["tooltips/mod.rs", "segments/battery/mod.rs"] {
         let production = production_code(read(name));
         let words = "ssid sink_name source_name sinks toplevels identity bus_name class app_name summary sender label";
         for word in words.split(' ') {
             assert!(!production.to_lowercase().contains(word), "{word} in {name}: a tooltip tells only what the bar draws");
         }
-        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log"] {
+        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log"] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
         let code = production_code_without_comments(read(name));
@@ -3431,7 +3431,8 @@ fn tooltips_name_no_private_field() {
 /// The wallpaper picker's pure files: no panicking path (a file name or the folder may sit in a
 /// message), no log (a name, the folder or an argv never reaches one), no slicing by range.
 /// Production code only; the setter and the glue are pinned by their own test.
-const WALLPAPER_PURE: &[&str] = &["features/wallpaper/mod.rs", "features/wallpaper/decode/mod.rs", "features/wallpaper/job/mod.rs"];
+const WALLPAPER_PURE: &[&str] =
+    &["features/wallpaper/mod.rs", "alpheus-config/wallpaper.rs", "features/wallpaper/decode/mod.rs", "features/wallpaper/job/mod.rs"];
 
 #[test]
 fn the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing() {
@@ -3447,7 +3448,7 @@ fn the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing() {
     for name in WALLPAPER_PURE.iter().copied() {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log", "eprintln!(", "println!("] {
+        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log", "eprintln!(", "println!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
         for code in production_code_without_comments(t).lines() {
@@ -3519,7 +3520,7 @@ fn clipboard_no_panic_no_log_files_have_no_panicking_path_and_log_nothing() {
     for name in CLIPBOARD_NO_PANIC_NO_LOG.iter().copied() {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log"] {
+        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log"] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
         for code in production_code_without_comments(t).lines() {
@@ -4045,9 +4046,9 @@ fn spawn_with_env_only_runs_hooks() {
         }
     }
     seen.sort();
-    // nonblocking.rs declares and delegates it (twice); features/hooks/app/mod.rs calls it once.
-    assert_eq!(seen.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["features/hooks/app/mod.rs", "nonblocking.rs"]);
-    assert_eq!(seen[0].1, 1, "features/hooks/app.rs starts a hook in one place");
+    // alpheus-base/nonblocking.rs declares and delegates it (twice); features/hooks/app/mod.rs calls it once.
+    assert_eq!(seen.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["alpheus-base/nonblocking.rs", "features/hooks/app/mod.rs"]);
+    assert_eq!(seen[1].1, 1, "features/hooks/app.rs starts a hook in one place");
 }
 
 /// The hooks see a sound or compositor message before the privacy indicators
@@ -4176,7 +4177,7 @@ fn the_selector_model_is_pure_and_cannot_panic() {
     let files = source_files();
     let t = &files.iter().find(|(p, _)| relative_path(p) == "features/captures/select/mod.rs").expect("select/mod.rs").1;
     let production = production_code(t);
-    for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log", "Instant", "SystemTime"] {
+    for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log", "Instant", "SystemTime"] {
         assert!(!production.contains(p), "{p} in features/captures/select.rs's production code");
     }
     for code in production_code_without_comments(t).lines() {
@@ -4517,8 +4518,8 @@ fn the_panic_hook_is_installed_before_anything_else() {
     let run = function_body(&startup, "pub fn run() -> Ending {");
     // A comment line is blank in this view, so the first line with anything on it is the first call.
     let first_call = run.lines().map(str::trim).find(|l| !l.is_empty() && l != &"{");
-    assert_eq!(first_call, Some("crate::log::install_panic_hook();"), "{run}");
-    let log = &files.iter().find(|(p, _)| relative_path(p) == "log.rs").expect("log.rs").1;
+    assert_eq!(first_call, Some("alpheus_base::log::install_panic_hook();"), "{run}");
+    let log = &files.iter().find(|(p, _)| relative_path(p) == "alpheus-base/log.rs").expect("alpheus-base/log.rs").1;
     for hook in both_bodies(log, "pub fn install_panic_hook(") {
         for leak in ["payload", "info.to_string", "{info}", "{info:", "message()"] {
             assert!(!hook.contains(leak), "the hook must never print the panic's message ({leak}): {hook}");
@@ -4674,12 +4675,12 @@ fn the_log_word_guardrail_helper_bites() {
         assert!(log_word_leak(leak).is_some(), "not seen: {leak}");
     }
     for fine in [
-        "log(&format!(\"power: {} could not start ({})\", s.word(), crate::log::exec_word(&e)));",
-        "log(&format!(\"x {word}\", word = crate::log::error_word(&e)));",
+        "log(&format!(\"power: {} could not start ({})\", s.word(), alpheus_base::log::exec_word(&e)));",
+        "log(&format!(\"x {word}\", word = alpheus_base::log::error_word(&e)));",
         "log(&format!(\"notes: not saved ({:?})\", e.kind()));",
         "log(\"source down: panic\");",
         "return Ok(StateForm::Process(name.to_string()));",
-        "Err(e) => (Default::default(), Some(format!(\"x: {}\", crate::log::kind_word(e.kind())))),",
+        "Err(e) => (Default::default(), Some(format!(\"x: {}\", alpheus_base::log::kind_word(e.kind())))),",
     ] {
         assert_eq!(log_word_leak(fine), None, "wrongly seen: {fine}");
     }
@@ -5064,7 +5065,8 @@ fn the_tools_reads_belong_to_the_tools_mode_and_stop_with_the_box() {
 fn the_picker_model_is_pure_and_cannot_panic() {
     let t = captures_file("features/captures/pick/mod.rs");
     let production = production_code(&t);
-    for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log", "Instant", "SystemTime", "std::fs", "std::env"] {
+    for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log", "Instant", "SystemTime", "std::fs", "std::env"]
+    {
         assert!(!production.contains(p), "{p} in features/captures/pick.rs's production code");
     }
     for code in production_code_without_comments(&t).lines() {
@@ -5115,7 +5117,7 @@ fn the_wallpaper_spawns_nothing_but_then() {
     let mut launches = Vec::new();
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !(name.starts_with("features/wallpaper/") || name == "features/wallpaper/mod.rs") {
+        if !(name.starts_with("features/wallpaper/") || name == "alpheus-config/wallpaper.rs") {
             continue;
         }
         let code = production_code_without_comments(&t);
@@ -5172,7 +5174,7 @@ fn the_wallpaper_logs_fixed_words_only() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !(name.starts_with("features/wallpaper/") || name == "features/wallpaper/mod.rs") {
+        if !(name.starts_with("features/wallpaper/") || name == "alpheus-config/wallpaper.rs") {
             continue;
         }
         let code = production_code_without_comments(&t);
@@ -5182,12 +5184,12 @@ fn the_wallpaper_logs_fixed_words_only() {
             let literal = arg.len() >= 2 && arg.starts_with('"') && arg.ends_with('"') && !arg[1..arg.len() - 1].contains('"');
             assert!(literal && !arg.contains('{'), "a log call in {name} that is not a fixed word: {call}");
         }
-        // The pure file builds its config errors with `format!` (keys, never values); the setter and
-        // the glue have no text to build at all.
+        // The config file builds its config errors with `format!` (keys, never values); the picker,
+        // the setter and the glue have no text to build at all.
         for p in ["eprintln!(", "println!(", "dbg!(", "log::write("] {
             assert!(!code.contains(p), "{p} in {name}");
         }
-        if name.starts_with("features/wallpaper/") && name != "features/wallpaper/mod.rs" {
+        if name != "alpheus-config/wallpaper.rs" {
             assert!(!code.contains("format!("), "format! in {name}");
         }
         for p in [".expect(", ".unwrap()", "panic!("] {

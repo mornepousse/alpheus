@@ -25,7 +25,7 @@ pub(super) fn apply_placement(compositor: &CompositorState, layer: &LayerSurface
                 // Copied by the request: the region may be destroyed (dropped) right after.
                 layer.set_input_region(Some(region.wl_region()));
             }
-            Err(e) => log(&format!("input region: {word}", word = crate::log::error_word(&e))),
+            Err(e) => log(&format!("input region: {word}", word = alpheus_base::log::error_word(&e))),
         },
     }
 }

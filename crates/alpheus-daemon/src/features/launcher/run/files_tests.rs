@@ -2,12 +2,12 @@
 //! and never a line in `launcher-history`. Invented paths, a fake executor, stubs on a temporary `$PATH`.
 
 use super::*;
-use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::files::rank::tests::file;
 use crate::features::launcher::model::FileAction;
 use crate::features::launcher::testing::TempDir;
 use crate::shell::run::Spawner;
 use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_config::launcher::LauncherConfig;
 
 const SCOPE: &str = "systemd-run --user --scope --quiet --collect --";
 const REPORT: &str = "/home/user/Documents/report.pdf";

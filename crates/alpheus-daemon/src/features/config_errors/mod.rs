@@ -8,8 +8,8 @@
 //! - keep anything beyond the warning and the clicks already said: no timer, no watch.
 
 use crate::actions::Button;
-use crate::config::ModuleId;
 use crate::features::notify::{Incoming, Urgency};
+use alpheus_config::config::ModuleId;
 
 mod out;
 pub(crate) use out::Out;
@@ -35,7 +35,7 @@ impl ConfigErrorsApp {
     /// the name) after an error, None ever after; without a server it stays armed.
     pub(crate) fn take_bar_notice(&mut self, serving: bool) -> Out {
         let Some(warning) = self.bar_toml.take_if(|_| serving) else { return Out::Nothing };
-        let body = format!("{}\n{FIXED}", crate::config::screen_text(&warning));
+        let body = format!("{}\n{FIXED}", alpheus_config::config::screen_text(&warning));
         Out::say(bubble("bar.toml ignored, defaults in use".into(), body))
     }
 }

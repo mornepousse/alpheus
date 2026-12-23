@@ -79,7 +79,7 @@ fn the_value_is_uppercase_hex_by_default() {
     assert_eq!(value_text(Rgb(0x1a, 0x2b, 0xfc), DEFAULT_FORMAT), "#1A2BFC");
     assert_eq!(value_text(Rgb(0, 0, 0), DEFAULT_FORMAT), "#000000");
     assert_eq!(value_text(Rgb(255, 255, 255), "{hex}"), "#FFFFFF");
-    assert_eq!(DEFAULT_FORMAT, crate::config::CapturesConfig::default().pick_format, "the config's default");
+    assert_eq!(DEFAULT_FORMAT, alpheus_config::config::CapturesConfig::default().pick_format, "the config's default");
 }
 
 #[test]

@@ -6,10 +6,10 @@ fn the_uri_is_reencoded_and_holds_no_quote() {
     assert_eq!(path_uri("/home/user/a-b_c.d~e/f"), "file:///home/user/a-b_c.d~e/f", "the unreserved set stays");
 }
 
-use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::files::rank::tests::file;
 use crate::shell::run::{SYSTEMD_RUN, Spawner};
 use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_config::launcher::LauncherConfig;
 use smithay_client_toolkit::reexports::calloop::EventLoop;
 use std::cell::Cell;
 use std::io::Write;

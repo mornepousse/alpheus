@@ -14,14 +14,14 @@
 //! See: docs/features/auto.md
 
 use super::AutoApp;
-use crate::clock::{LocalTime, utc_offset_minutes};
-use crate::config::BarConfig;
 use crate::features::auto::NightLightConfig;
 use crate::features::auto::gamma::Gamma;
 use crate::features::auto::night::{DAY_KELVIN, LocalMinute, NightLight, NightRow};
 use crate::wayland::App;
+use alpheus_base::clock::{LocalTime, utc_offset_minutes};
 use alpheus_common::launcher_ipc::{NightSet, Reply, Request};
 use alpheus_common::wire::night::{NightBody, NightState, encode};
+use alpheus_config::config::BarConfig;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput;

@@ -3,11 +3,11 @@
 
 use super::shape_tests::{COLUMNS, Painted, background, fonts, opaque, two_blocks};
 use super::*;
-use crate::config::DEFAULT_HEIGHT;
 use crate::grid::Grid;
 use crate::placement::Placement;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_common::theme::{Rgb, Roles};
+use alpheus_config::config::DEFAULT_HEIGHT;
 
 /// `style`'s empty bar painted at `scale` on the surface its placement gives it.
 fn bar(p: &mut Fonts, style: BarStyle, opacity: f32, roles: &Roles, scale: i32) -> Painted {

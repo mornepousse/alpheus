@@ -11,14 +11,14 @@
 //! docs/decisions.md ("The bubbles move to the focused output only when the stack changes").
 
 use crate::actions::{Action, substitute};
-use crate::clock::{DAY_MINUTES, SHORT_MONTHS, civil_from_days};
-use crate::config::{NOTIFY_RULE_APP_MAX, NotificationsConfig};
 use crate::features::media::truncate_title;
 use crate::features::notify::{Center, Entry, Rule, Shown, Timeouts};
 use crate::grid::{Grid, Style, text_width};
 use crate::list::{self, Boxed};
+use alpheus_base::clock::{DAY_MINUTES, SHORT_MONTHS, civil_from_days};
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_common::wire::settings::MAX_APPS;
+use alpheus_config::config::{NOTIFY_RULE_APP_MAX, NotificationsConfig};
 use std::time::Instant;
 
 /// Logical px between two bubbles, and between the bar and the first one.
@@ -274,9 +274,9 @@ mod tests {
     //! Tests of the bubbles' layout: the rows, the stack, the hit map, the click rule and the
     //! output rules. No Wayland and no bus: each test passes the time it wants.
     use super::*;
-    use crate::config::NotificationsConfig;
     use crate::features::notify::{Action, CloseReason, Effect, Incoming, Urgency};
     use crate::grid::text_width;
+    use alpheus_config::config::NotificationsConfig;
     use std::time::Instant;
 
     /// A live notification as `Center` keeps it (fictional apps and texts), at 14:02.
@@ -332,7 +332,7 @@ mod tests {
     /// wider, the app name cut before it; the same day, its time.
     #[test]
     fn an_entry_from_another_day_shows_its_date() {
-        use crate::clock::days_from_civil;
+        use alpheus_base::clock::days_from_civil;
         let day = |y, m, d| u32::try_from(days_from_civil(y, m, d)).unwrap() * DAY_MINUTES;
         let late = day(2026, 10, 8) + 23 * 60 + 59;
         assert_eq!(clock(late, late), "23:59", "the same day");

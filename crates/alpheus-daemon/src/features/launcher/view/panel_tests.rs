@@ -8,11 +8,11 @@ use super::tests::{
     PINNED, capsules, card, every_builtin, launcher, panel_box, panel_box_under, panel_box_with, snapshot_with_shapes, tiles, typed,
 };
 use super::*;
-use crate::config::{DEFAULT_HEIGHT, FontConfig};
 use crate::features::tools::ITEM_GAP;
 use crate::keys::Key;
 use crate::list::EIGHTHS;
 use alpheus_common::theme::Roles;
+use alpheus_config::config::{DEFAULT_HEIGHT, FontConfig};
 use std::borrow::Cow;
 
 /// Renders `l` in `b`, every row as wide as the box less its ring.

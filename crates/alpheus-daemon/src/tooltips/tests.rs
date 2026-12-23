@@ -1,11 +1,11 @@
 use super::*;
-use crate::clock::LocalTime;
 use crate::compositor::{CompositorState, Window};
-use crate::config::{BarConfig, ModuleId, ResourceItem};
 use crate::features::notify::NotifyView;
 use crate::modules::MODULES;
 use crate::state::{Failed, Feed};
 use crate::system::{BtDevice, BtState, GpuBusy, Link, NetRate, NetState, Reach, Sample, SoundState, Volume};
+use alpheus_base::clock::LocalTime;
+use alpheus_config::config::{BarConfig, ModuleId, ResourceItem};
 
 fn bar() -> Bar {
     Bar::new(BarConfig::default())
@@ -172,7 +172,7 @@ fn waiting_feeds_have_no_tooltip() {
     let b = bar();
     for (name, f) in [
         ("clock", clock as fn(&Bar) -> Option<String>),
-        ("battery", crate::features::battery::tooltip),
+        ("battery", segments::battery::tooltip),
         ("volume", volume),
         ("network", network),
         ("bluetooth", bluetooth),
@@ -232,7 +232,7 @@ fn the_volume_tooltip_names_its_clicks() {
 
 #[test]
 fn a_binding_changes_the_legend() {
-    use crate::config::{Binding, ButtonBindings, Verb};
+    use alpheus_config::config::{Binding, ButtonBindings, Verb};
     let mut b = bar();
     ready_volume(&mut b, 40);
     let buttons = ButtonBindings {

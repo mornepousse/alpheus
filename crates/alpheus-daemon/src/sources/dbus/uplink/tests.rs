@@ -178,7 +178,8 @@ mod session {
 
 #[test]
 fn the_options_carry_the_list_only_with_the_key() {
-    use crate::config::BarConfig;
+    use alpheus_config::config::BarConfig;
+
     use crate::features::auto::ShieldAuto;
     use crate::sources::dbus::{SessionOptions, Trusted};
     let mut config = BarConfig::default();

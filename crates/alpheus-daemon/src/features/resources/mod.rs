@@ -6,7 +6,6 @@
 //!   samples")
 
 use crate::actions::Button;
-use crate::config::{ResourceItem, ResourcesConfig};
 use crate::grid::{Grid, Hue, Style, Tint, char_width, text_width};
 use crate::keys::Key;
 use crate::list::{self, Boxed, Graph, Row, Series};
@@ -14,6 +13,7 @@ use crate::segments::{CPU, DOWNLOAD, GPU, HARDDISK, HOT, MEMORY, THERMOMETER, UP
 use crate::shell::popup::PopupPointer;
 use crate::system::{DISKS, HISTORY, History, Resources, Sample};
 use alpheus_common::theme::settings::ModuleColors;
+use alpheus_config::config::{ResourceItem, ResourcesConfig};
 use std::path::Path;
 
 /// A row's cells, its pad cell at each end included: 40 cells; the column positions

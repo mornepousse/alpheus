@@ -6,8 +6,8 @@
 
 use crate::deadline::DeadlineTimer;
 use crate::features::privacy::camera::{CameraWatch, scan, scan_deadline};
-use crate::log::write as log;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode as Trigger, PostAction};
 use std::path::Path;
@@ -87,7 +87,7 @@ pub(crate) fn start(state: &mut App, handle: &LoopHandle<'static, App>, dev_dir:
     let fd = match watch.watch_fd() {
         Ok(fd) => fd,
         Err(e) => {
-            log(&format!("privacy: camera devices not watched (inotify fd: {word})", word = crate::log::error_word(&e)));
+            log(&format!("privacy: camera devices not watched (inotify fd: {word})", word = alpheus_base::log::error_word(&e)));
             return;
         }
     };

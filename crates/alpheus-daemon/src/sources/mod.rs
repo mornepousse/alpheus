@@ -26,7 +26,7 @@ pub mod sound;
 pub mod sway;
 
 use crate::compositor::CompositorState;
-use crate::log::write as log;
+use alpheus_base::log::write as log;
 use std::ffi::OsString;
 use std::io;
 use std::marker::PhantomData;
@@ -149,7 +149,7 @@ pub fn supervise<T>(
             // `run`, further below); the tests pass a closure that doesn't
             // need it.
             if first || succeeded {
-                log(&format!("source down: {}", if panicked { "panic" } else { crate::log::error_word(&e) }));
+                log(&format!("source down: {}", if panicked { "panic" } else { alpheus_base::log::error_word(&e) }));
             }
         }
         first = false;
@@ -227,7 +227,7 @@ pub fn start(c: Option<Compositor>, keyboard: bool, send: impl Fn(Option<Composi
         Some(Compositor::Sway { socket }) => spawn_source("compositor", move |p| sway::session(&socket, keyboard, p), send),
     };
     if let Err(e) = r {
-        log(&format!("compositor thread: {word}", word = crate::log::error_word(&e)));
+        log(&format!("compositor thread: {word}", word = alpheus_base::log::error_word(&e)));
     }
 }
 

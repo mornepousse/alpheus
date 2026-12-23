@@ -5,11 +5,11 @@
 //! See: docs/features/power.md, docs/decisions.md ("The power menu runs the `[quick]` commands, and
 //!   `[power]` adds rows")
 
-use crate::config::BarConfig;
 use crate::grid::{Grid, Style, Tint, text_width};
 use crate::keys::{Key, Mods};
 use crate::list::{self, Boxed, Row, Shape, ShapeKind};
 use crate::session::{self, Activation, Session};
+use alpheus_config::config::BarConfig;
 use std::borrow::Cow;
 use std::time::{Duration, Instant};
 
@@ -135,12 +135,6 @@ pub fn rows(c: &BarConfig) -> Vec<PowerRow> {
         countdown: e.countdown.unwrap_or(if e.confirm { p.countdown } else { 0 }),
     });
     fixed.chain(user).collect()
-}
-
-/// Whether the menu has any row: the ⏻ button, `--power` and the Tools built-in exist only then.
-/// `!rows(c).is_empty()` without building the list (the bar asks at every layout).
-pub fn any_rows(c: &BarConfig) -> bool {
-    (c.power.builtins && session::any_configured(&c.quick)) || !c.power.entry.is_empty()
 }
 
 /// What a key, the pointer or the timer asks of the wiring (`app.rs`).

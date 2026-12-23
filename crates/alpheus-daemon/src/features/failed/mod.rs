@@ -4,23 +4,11 @@
 //! See: docs/features/failed.md, docs/decisions.md ("A source that is down is not a state", "The
 //!   failed-units notice waits for both managers")
 
-use crate::config::{BarConfig, ModuleId};
 use crate::features::notify::FAILED_TAG;
 use crate::features::notify::{Incoming, Urgency, action};
+#[cfg(test)]
 use crate::state::Failed;
-
-/// The system count plus the user count, each when known; None when neither is known.
-///
-/// A count never known is left out of the sum, and nothing is drawn while neither has ever been
-/// known. See docs/decisions.md,
-/// "A source that is down is not a state".
-pub fn total(f: &Failed) -> Option<u32> {
-    match (f.system, f.user) {
-        (None, None) => None,
-        // `saturating_add` stops at the largest `u32` instead of wrapping round.
-        (system, user) => Some(system.unwrap_or(0).saturating_add(user.unwrap_or(0))),
-    }
-}
+use alpheus_config::config::{BarConfig, ModuleId};
 
 /// When to send `[failed] notify`'s notice: once when the total rises above the last total
 /// notified; a total of 0 re-arms it. Like the battery alerts, a notice counts as given only while
@@ -57,7 +45,7 @@ impl Notice {
     pub(crate) fn deliver(&mut self, again: bool, total: Option<u32>, serving: bool) -> Out {
         let total = if again { self.last } else { total };
         let Some(n) = self.feed(total, serving) else { return Out::Nothing };
-        crate::log::write("failed: notice");
+        alpheus_base::log::write("failed: notice");
         Out::Notice(Box::new(incoming(n)))
     }
 
@@ -139,7 +127,7 @@ pub(crate) fn start_plan(host: crate::session_bus::hosting::Host) -> bool {
     match host {
         Host::Nothing => false,
         Host::NoBus => {
-            crate::log::write("failed: no session bus");
+            alpheus_base::log::write("failed: no session bus");
             false
         }
         Host::OnBus | Host::OwnBus => true,

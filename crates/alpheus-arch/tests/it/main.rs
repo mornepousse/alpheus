@@ -5,6 +5,7 @@
 mod edges;
 mod goldens;
 mod keep;
+mod reach;
 mod rules;
 mod source;
 mod tripwires;

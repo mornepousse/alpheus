@@ -3,7 +3,6 @@
 //! command's report).
 
 use super::*;
-use crate::config::ShieldConfig;
 use crate::features::shield::app::ShieldApp;
 use crate::features::shield::run::run_job;
 use crate::features::shield::{Edge, Finish, ShieldMail, Step, read_flag};
@@ -12,6 +11,7 @@ use crate::startup::route::ask_shield;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, Captured};
 use alpheus_common::temp_path::TempPath;
+use alpheus_config::config::ShieldConfig;
 
 const UNTRUSTED: Uplink = Uplink::Wifi { id: 7, trusted: false };
 const TRUSTED: Uplink = Uplink::Wifi { id: 8, trusted: true };

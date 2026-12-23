@@ -2,7 +2,7 @@
 //! with no dependency. Pure. Never: a network lookup; a result the caller cannot tell from a day
 //! with no sunrise or no sunset (`Sun::MidnightSun`, `Sun::PolarNight`).
 
-use crate::clock::days_from_civil;
+use alpheus_base::clock::days_from_civil;
 
 /// The sun's zenith at sunrise and sunset: 90 degrees plus refraction and the solar radius.
 const ZENITH_DEGREES: f64 = 90.833;

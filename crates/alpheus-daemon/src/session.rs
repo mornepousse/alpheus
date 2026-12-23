@@ -13,7 +13,7 @@
 //! See: docs/features/power.md, docs/features/quick-settings.md ("Reboot and power off"),
 //! docs/configuration.md (`[quick]`'s four commands).
 
-use crate::config::QuickConfig;
+use alpheus_config::config::QuickConfig;
 use std::time::{Duration, Instant};
 
 // The session glyphs: Nerd Font Material Design icons, and the power symbol.

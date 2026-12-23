@@ -16,11 +16,11 @@
 //! See: docs/features/bar.md (the sound module), docs/features/privacy.md (the graph),
 //! docs/features/quick-settings.md (the sinks and the headset row), docs/features/osd.md.
 
-use crate::log::write as log;
 use crate::memory::release_memory;
 use crate::pipewire::{self, Scope, SoundTap};
 use crate::sources::spawn_source;
 use crate::system::SoundState;
+use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};
 use std::io;
 use std::sync::Arc;
@@ -53,7 +53,7 @@ pub fn session(exec: &dyn Executor, scope: Scope, tap: &SoundTap, publish: &mut 
 /// draws publishes nothing; `tap`: shared with the loop, which opens and closes the panel's scope.
 pub fn start(exec: Arc<dyn Executor>, scope: Scope, tap: Arc<SoundTap>, send: impl Fn(Option<SoundState>) -> bool + Send + 'static) {
     if let Err(e) = spawn_source("sound", move |p| session(exec.as_ref(), scope, &tap, p), send) {
-        log(&format!("sound thread: {word}", word = crate::log::error_word(&e)));
+        log(&format!("sound thread: {word}", word = alpheus_base::log::error_word(&e)));
     }
 }
 

@@ -1,12 +1,12 @@
 use super::*;
-use crate::config::FontConfig;
 use crate::layout::bar_clock;
 use crate::placement::Placement;
 use crate::state::{Bar, Msg};
 use alpheus_common::theme::settings::BarStyle;
+use alpheus_config::config::FontConfig;
 
-const NOON: crate::clock::LocalTime =
-    crate::clock::LocalTime { year: 2026, month: 11, day: 15, weekday: 0, hour: 13, minute: 17, second: 9 };
+const NOON: alpheus_base::clock::LocalTime =
+    alpheus_base::clock::LocalTime { year: 2026, month: 11, day: 15, weekday: 0, hour: 13, minute: 17, second: 9 };
 
 fn clock_text(config: BarConfig) -> String {
     let mut bar = Bar::new(config);

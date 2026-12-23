@@ -4,12 +4,12 @@
 
 use crate::compositor::Toplevel;
 use crate::features::clipboard::history::ClipRow;
-use crate::features::launcher::config::SourceConfig;
 use crate::features::launcher::desktop::{DesktopEntry, ExecContext, exec_argv};
 use crate::features::launcher::history::{History, source_id};
 use crate::features::launcher::sources::SourceEntry;
 use crate::features::launcher::symbols::{self, Row};
 use crate::features::processes::ProcRow;
+use alpheus_config::launcher::SourceConfig;
 use nucleo_matcher::pattern::{AtomKind, CaseMatching, Normalization, Pattern};
 use nucleo_matcher::{Config, Matcher, Utf32Str};
 use std::borrow::Cow;

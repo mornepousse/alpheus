@@ -7,10 +7,10 @@
 
 use super::*;
 use crate::actions::{self, Action, Bound};
-use crate::config::ModuleId;
 use crate::grid::Grid;
 use crate::state::Bar;
 use alpheus_common::launcher_ipc::{PopupVerb, Reply};
+use alpheus_config::config::ModuleId;
 use std::time::{Duration, Instant};
 
 /// A second `--popup` this soon after the first one opened its popup is a re-fired key press.
@@ -61,7 +61,7 @@ pub(super) fn resolve(bar: &Bar, output: &str, grid: Option<&Grid>, verb: PopupV
     let quick = bar.config.modules.contains(&ModuleId::Quick);
     let click = match actions::bound(bar, output, &target, Button::Left) {
         Some(b) => Click::Bound(b),
-        None => match ModulePopup::of(&target, Button::Left, quick) {
+        None => match module_popup_of(&target, Button::Left, quick) {
             Some(p) => Click::Popup(p),
             None => Click::Action(actions::action(bar, output, &target, Button::Left)),
         },

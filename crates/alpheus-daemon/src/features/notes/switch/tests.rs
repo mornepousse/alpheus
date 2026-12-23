@@ -2,7 +2,7 @@
 use super::*;
 use crate::features::notes::keys::NoteKey;
 use crate::features::notes::tabs::{CLOSED, CURRENT, FIRST};
-use crate::state_file::write_private;
+use alpheus_base::state_file::write_private;
 use alpheus_common::temp_path::TempPath;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;

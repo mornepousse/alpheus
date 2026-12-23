@@ -7,9 +7,9 @@
 
 use super::Quick;
 use crate::features::wifi::starts_attempt;
-use crate::log::write as log;
 use crate::shell::popup::PopupBody;
 use crate::wayland::App;
+use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::paths;
 use alpheus_common::scope;
@@ -71,7 +71,7 @@ pub(crate) fn log_spawn(result: Result<(), ExecError>, q: Option<&mut Quick>, pr
                 }
                 None => true,
             };
-            first.then(|| format!("quick: {what} could not start ({})", crate::log::exec_word(&e)))
+            first.then(|| format!("quick: {what} could not start ({})", alpheus_base::log::exec_word(&e)))
         }
     }
 }
@@ -95,7 +95,8 @@ pub(crate) fn quick_spawn_secret(exec: &dyn Executor, q: &mut Quick, argv: &[Str
             if e == ExecError::NotFound {
                 q.wifi.never_started();
             }
-            q.note_failure(&program).then(|| format!("quick: {what} could not start or take its input ({})", crate::log::exec_word(&e)))
+            q.note_failure(&program)
+                .then(|| format!("quick: {what} could not start or take its input ({})", alpheus_base::log::exec_word(&e)))
         }
         None => None,
     }

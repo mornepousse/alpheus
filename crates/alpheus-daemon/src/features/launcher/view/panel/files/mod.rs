@@ -3,7 +3,6 @@
 //! A name is arbitrary bytes, but the grid cleans every text it writes (`grid::write`), so a control
 //! or bidi character in one never reaches a cell (`a_name_with_control_characters_is_drawn_safely`).
 
-use crate::clock::LocalTime;
 use crate::features::launcher::actions::{ActionRow, row_actions};
 use crate::features::launcher::files::preview::PreviewContent;
 use crate::features::launcher::files::{FileKind, RecentFile};
@@ -14,6 +13,7 @@ use crate::features::launcher::view::Hint;
 use crate::features::launcher::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Trail};
 use crate::grid::Style;
 use crate::icons::{FILE_ICON, FOLDER_ICON};
+use alpheus_base::clock::LocalTime;
 use std::borrow::Cow;
 
 /// The folder line: the home shown as `~`. It is cut to the room it has when drawn (`Item::path`,

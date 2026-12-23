@@ -6,10 +6,10 @@
 //! See: docs/features/failed.md, docs/decisions.md ("The failed-units count is asked for one property,
 //!   never the whole interface")
 
-use crate::log::write as log;
 use crate::session_bus::bus::{Call, CallError, CallId, Outbox, Property};
 use crate::session_bus::codec::{Reply, Signal};
 use crate::session_bus::{SYSTEMD_NAME, SYSTEMD_OWNER_RULE, SYSTEMD_PATH, SYSTEMD_PROPERTIES_RULE};
+use alpheus_base::log::write as log;
 
 /// What `Subscribe` answers when a client already subscribed (a `daemon-reexec` keeps it).
 const ALREADY_SUBSCRIBED: &str = "org.freedesktop.systemd1.AlreadySubscribed";

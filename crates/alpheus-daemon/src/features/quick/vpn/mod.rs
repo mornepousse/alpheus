@@ -6,7 +6,6 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("alpheus never handles a VPN secret")
 
 use crate::actions::Button;
-use crate::config::QuickConfig;
 pub use crate::features::quick::FAILED_SHOWN;
 use crate::features::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, text_row};
 use crate::features::wifi::NM_GONE;
@@ -15,6 +14,7 @@ use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
 use crate::session;
 use crate::system::{VpnKind, VpnProfile, VpnScope, VpnState};
+use alpheus_config::config::QuickConfig;
 use std::time::Instant;
 
 /// The most profiles the detail lists.

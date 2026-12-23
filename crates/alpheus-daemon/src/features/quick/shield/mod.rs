@@ -14,6 +14,8 @@ use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
 use std::time::Instant;
 
+pub use alpheus_vocab::vocab::ShieldAsk;
+
 /// The most device rows the detail lists (the Bluetooth detail's bound).
 pub const ROWS_MAX: usize = 32;
 pub const NOTE_READING: &str = "Reading…";
@@ -23,15 +25,6 @@ pub const NOTE_OFF: &str = "Shield is off";
 pub const NOTE_UNKNOWN: &str = "Shield state unknown";
 /// The tag column: `vid:pid` (nine cells) is the widest tag.
 const TAG_ROOM: u16 = 9;
-
-/// What a key or a click on the Shield row or its detail asks of the wiring.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ShieldAsk {
-    /// Switch to the other state (`App::shield_switch`).
-    Toggle,
-    /// Allow the blocked device with this USBGuard id (`App::shield_allow`).
-    Allow(u32),
-}
 
 /// What the detail knows of the blocked devices.
 #[derive(Debug, Clone, PartialEq, Eq)]
