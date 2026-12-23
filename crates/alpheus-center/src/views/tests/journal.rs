@@ -1,4 +1,4 @@
-//! Tests of the journal view's drawing (`ui/journal/mod.rs`): the header, the entries and the picker as
+//! Tests of the journal view's drawing (`views/journal.rs`): the header, the entries and the picker as
 //! snapshots, the times, and the keys the shortcut bar offers.
 
 use crate::app::App;
@@ -205,8 +205,8 @@ fn an_older_entry_shows_its_date() {
 
 #[test]
 fn an_entry_shows_its_date_unless_it_is_from_today_by_both_day_and_month() {
-    use crate::ui::journal::entry_time;
     use crate::ui::testing::T; // Sunday 15 November
+    use crate::views::journal::entry_time;
     let (nov_15, oct_15) = (1_794_751_331_000_000, 1_792_072_931_000_000);
     assert_eq!(entry_time(nov_15, Some(T)), "14:02:11", "today: the clock alone");
     assert_eq!(entry_time(oct_15, Some(T)), "Oct 15 14:02:11", "the same day of the month, a month ago");

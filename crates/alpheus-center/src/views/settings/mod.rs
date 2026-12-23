@@ -327,7 +327,7 @@ pub fn question(buf: &mut Buffer, area: Rect, app: &App, text: &str, yes_focused
 }
 
 /// The keys the shortcut bar offers on this tab: `r Reset` only on a row that has a saved value.
-pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Keymap) {
+pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Keymap) {
     pairs.push((format!("{}/{}", km.label(Action::Decrease), km.label(Action::Increase)), "Change"));
     pairs.push((km.label(Action::Activate), "Edit"));
     if app.settings_focus_saved() {
@@ -335,10 +335,3 @@ pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Key
     }
     pairs.push(("Ctrl+PgUp/PgDn".into(), "Page"));
 }
-
-#[cfg(test)]
-mod automations_tests;
-#[cfg(test)]
-mod notifications_tests;
-#[cfg(test)]
-mod tests;

@@ -8,8 +8,8 @@
 //!
 //! Never:
 //! - run a tool: the worker runs `wpctl`, `brightnessctl`, `nmcli` and the others;
-//! - draw anything: `ui/home/mod.rs` draws the dashboard and `ui/row.rs` the rows, from these items,
-//!   and both find an item by its position in this list (`ui/home/mod.rs` names the positions).
+//! - draw anything: `views/home/mod.rs` draws the dashboard and `ui/row.rs` the rows, from these items,
+//!   and both find an item by its position in this list (`views/home/mod.rs` names the positions).
 //!
 //! See: docs/features/control-center.md.
 

@@ -17,7 +17,7 @@
 //!   socket file;
 //! - run a fix: a failing health row shows what would fix it, and nothing here runs it;
 //! - write to a compositor: `socket_answers` connects to a socket and closes it at once;
-//! - draw anything: `ui/diagnostics/mod.rs` draws the tab from this state.
+//! - draw anything: `views/diagnostics/mod.rs` draws the tab from this state.
 //!
 //! See: docs/features/control-center.md.
 

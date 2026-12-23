@@ -32,7 +32,7 @@ use ratatui::style::{Modifier, Style};
 /// devices are the items between them, in the same order. A list that has not loaded shows `…`, a
 /// failed read shows its error, an adapter that is off shows `Bluetooth is off`, and an empty list
 /// shows `none`.
-pub(super) fn rows(app: &App, rows: &mut Vec<Row>) {
+pub(crate) fn rows(app: &App, rows: &mut Vec<Row>) {
     rows.push(Row::Item(0));
     rows.push(Row::Blank);
     rows.push(Row::Heading("Paired devices"));
@@ -74,7 +74,7 @@ pub fn draw_device(buf: &mut Buffer, body: Rect, y: u16, i: usize, mac: &str, fo
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on this tab: switch Bluetooth,
 /// connect or disconnect the device under the cursor or open the pairing tool, and search the devices.
-pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Keymap) {
+pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Keymap) {
     match app.focused() {
         Some(Item::BtDevice(mac)) => {
             let connected = devices(app).into_iter().any(|(d, c)| c && d.mac == mac);
@@ -87,6 +87,3 @@ pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Key
     }
     pairs.push((km.label(Action::Search), "Search"));
 }
-
-#[cfg(test)]
-mod tests;

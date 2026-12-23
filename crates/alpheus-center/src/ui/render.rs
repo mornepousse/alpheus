@@ -5,7 +5,7 @@
 //! `rail::RAIL_MIN_H`) has the tab bar on top, the tab in the middle, then the status line and the
 //! shortcut bar at the foot; the rail one (`rail.rs`) has a left rail of tabs, a header with a live
 //! summary and, on the last row, the same shortcuts drawn as keycaps. The tab's body is drawn by
-//! `row.rs` (and the tab's own `ui/<tab>.rs`), the overlays last (`overlays.rs`) so that their
+//! `row.rs` (and the tab's own `views/<tab>`), the overlays last (`overlays.rs`) so that their
 //! regions win a click. Below `MIN_W` by `MIN_H` only a message is drawn.
 //!
 //! Never:
@@ -21,11 +21,12 @@
 use super::draw::{self, put};
 use super::hit::Target;
 use super::hit_map::HitMap;
-use super::home::LocalTime;
-use super::{appearance, bluetooth, diagnostics, displays, home, network, overlays, power, rail, row, settings, sound};
+use super::{overlays, rail, row};
 use crate::app::App;
 use crate::state::intent::action::Action;
 use crate::state::tab::Tab;
+use crate::views::home::LocalTime;
+use crate::views::{appearance, bluetooth, diagnostics, displays, home, network, power, settings, sound};
 use ratatui::Frame;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;

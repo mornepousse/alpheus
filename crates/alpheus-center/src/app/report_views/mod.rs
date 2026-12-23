@@ -9,7 +9,7 @@
 //! - copy on an Enter typed ahead of the text: Enter is ignored for `COPY_GRACE` after the text
 //!   appears;
 //! - copy when `[diagnostics] copy` is empty (`report_can_copy`);
-//! - draw anything: `ui/report_views/mod.rs` draws the two views from this state.
+//! - draw anything: `views/report_views.rs` draws the two views from this state.
 //!
 //! See: docs/features/control-center.md.
 

@@ -35,7 +35,7 @@ use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
 /// Adds the Displays tab's rows to `rows`; `map_rows` is the height of the map.
-pub(super) fn rows(app: &App, map_rows: usize, rows: &mut Vec<Row>) {
+pub(crate) fn rows(app: &App, map_rows: usize, rows: &mut Vec<Row>) {
     rows.push(Row::Item(0));
     rows.push(Row::Blank);
     match &app.data.displays {
@@ -64,7 +64,7 @@ pub(super) fn rows(app: &App, map_rows: usize, rows: &mut Vec<Row>) {
 }
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on this tab.
-pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Keymap) {
+pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Keymap) {
     match app.focused() {
         Some(Item::DisplayProfiles) => {
             pairs.push((format!("{}/{}", km.label(Action::Left), km.label(Action::Right)), "Choose"));
@@ -385,7 +385,7 @@ fn field_label(f: PanelField) -> &'static str {
 }
 
 /// Displayed value of a panel field.
-fn field_value(app: &App, p: &Panel, f: PanelField) -> String {
+pub(in crate::views) fn field_value(app: &App, p: &Panel, f: PanelField) -> String {
     match f {
         PanelField::Mode => {
             let modes = app.panel_modes(p);
@@ -533,4 +533,18 @@ pub fn focused_output(app: &App) -> Option<String> {
 }
 
 #[cfg(test)]
-mod tests;
+mod tests {
+    //! The one test that reads the private columns of `Cols`; the others are in `views/tests/displays.rs`.
+
+    use super::Cols;
+
+    #[test]
+    fn an_output_row_gives_up_its_scale_then_its_connector_as_the_placement_needs_room() {
+        // The placement's 10 cells must fit: the scale column starts at 64, the next layout at 51.
+        assert_eq!(Cols::fit(74, 10).pos, 64, "exactly enough for the full layout");
+        assert_eq!(Cols::fit(73, 10).pos, 51, "one cell short: no scale");
+        assert_eq!(Cols::fit(61, 10).pos, 51, "exactly enough without the scale");
+        let compact = Cols::fit(60, 10);
+        assert_eq!((compact.pos, compact.conn), (41, None), "one cell short: no connector either");
+    }
+}

@@ -23,7 +23,7 @@ use crate::ui::row::Row;
 use alpheus_common::wire::battery::BatteryBody;
 
 /// Adds the Power tab's rows to `rows`: the Battery section, then the buttons (`items`, in order).
-pub(super) fn rows(app: &App, items: &[Item], rows: &mut Vec<Row>) {
+pub(crate) fn rows(app: &App, items: &[Item], rows: &mut Vec<Row>) {
     let mut first = 0;
     match &app.data.battery {
         Loadable::Ready(BatteryBody::On(b)) => {
@@ -59,9 +59,6 @@ pub(super) fn rows(app: &App, items: &[Item], rows: &mut Vec<Row>) {
 }
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on this tab: activate the focused button.
-pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, km: &Keymap) {
+pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, km: &Keymap) {
     pairs.push((km.label(Action::Activate), "Activate"));
 }
-
-#[cfg(test)]
-mod tests;

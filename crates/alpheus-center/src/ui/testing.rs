@@ -1,9 +1,9 @@
 //! What the tests draw with: a fixed time and a whole screen drawn on a `TestBackend`.
 
 use super::hit_map::HitMap;
-use super::home::LocalTime;
 use super::render::render_at;
 use crate::app::App;
+use crate::views::home::LocalTime;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;

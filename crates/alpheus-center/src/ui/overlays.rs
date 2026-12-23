@@ -12,7 +12,6 @@
 use super::draw::{centered, clear, put, truncate};
 use super::hit::Target;
 use super::hit_map::HitMap;
-use super::{diagnostics, displays, settings};
 use crate::app::App;
 use crate::state::intent::action::Action;
 use crate::state::overlay::Overlay;
@@ -20,6 +19,7 @@ use crate::state::overlay::asked::Asked;
 use crate::state::overlay::confirm::Confirm;
 use crate::state::overlay::palette::Palette;
 use crate::state::tab::Tab;
+use crate::views::{diagnostics, displays, settings};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
@@ -50,7 +50,7 @@ pub fn render(buf: &mut Buffer, area: Rect, app: &App, hits: &mut HitMap) {
 }
 
 /// Overlay frame: background cleared, border, title; returns the inside.
-pub(super) fn frame(buf: &mut Buffer, r: Rect, title: &str, app: &App, hits: &mut HitMap) -> Rect {
+pub(crate) fn frame(buf: &mut Buffer, r: Rect, title: &str, app: &App, hits: &mut HitMap) -> Rect {
     let th = &app.theme;
     let style = Style::default().fg(th.fg).bg(th.surface);
     clear(buf, r, style);

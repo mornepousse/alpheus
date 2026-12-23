@@ -31,7 +31,7 @@ const CANNOT_LIST: &str = "Cannot list the devices";
 const IS_OFF: &str = "Shield is off";
 
 /// Adds the Shield section to `rows`, after the tab's other rows: nothing when it is hidden.
-pub(in crate::ui) fn rows(app: &App, rows: &mut Vec<Row>) {
+pub(crate) fn rows(app: &App, rows: &mut Vec<Row>) {
     let body = &app.data.shield;
     if !visible(body) {
         return;
@@ -72,7 +72,7 @@ pub(in crate::ui) fn rows(app: &App, rows: &mut Vec<Row>) {
 /// clickable (Enter and a click allow it).
 // It takes more arguments than clippy's default limit allows.
 #[allow(clippy::too_many_arguments)]
-pub(in crate::ui) fn draw_device(
+pub(crate) fn draw_device(
     buf: &mut Buffer,
     body: Rect,
     y: u16,

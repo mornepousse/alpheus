@@ -1,7 +1,7 @@
-//! Tests of the Home dashboard (`ui/home/mod.rs`): the layout at several sizes, the clickable regions,
+//! Tests of the Home dashboard (`views/home/mod.rs`): the layout at several sizes, the clickable regions,
 //! the hints, and the whole screen at 80 by 24 as a snapshot.
 
-use super::*;
+use crate::app::App;
 use crate::app::testing::{app, ready_app};
 use crate::app::worker::{Op, Request};
 use crate::backends::{Connection, NodeRef};
@@ -9,12 +9,18 @@ use crate::look::shape::Shape;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;
 use crate::state::item::slider_id::SliderId;
+use crate::state::item::toggle_id::ToggleId;
+use crate::state::loadable::Loadable;
 use crate::state::tab::Tab;
+use crate::ui::hit::Target;
+use crate::ui::hit_map::HitMap;
 use crate::ui::ink::darker;
 use crate::ui::render::Chrome;
 use crate::ui::testing::{T, buffer_at, draw, draw_at};
+use crate::views::home::{BRIGHTNESS, VOLUME, clock, fits, greeting, profile_index, small, summary};
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+use ratatui::layout::Rect;
 use std::time::Instant;
 
 // The items' indices of the default layout (no keyboard backlight): `home_item_indices_match_the_app`.

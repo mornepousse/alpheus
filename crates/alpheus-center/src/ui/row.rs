@@ -1,7 +1,7 @@
 //! The body of a tab, drawn as rows: one focusable item per row, headings and lists around it.
 //!
 //! `render` sends the Theme and Diagnostics tabs, and Home when it fits as a dashboard, to their own
-//! drawing; every other tab is a list of `Row`s that its `ui/<tab>.rs` builds (`rows`) and that
+//! drawing; every other tab is a list of `Row`s that its `views/<tab>` builds (`rows`) and that
 //! this file scrolls so that the focused row stays visible and draws (`draw_item`). An item is
 //! drawn in the classic way (a `▶` marker, brackets) or in the rail way (`controls.rs`: a band
 //! under the focus, gauges, switches, chips), and every region it makes clickable goes into the
@@ -13,22 +13,13 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::appearance;
-use super::bluetooth;
 use super::controls;
-use super::diagnostics;
-use super::displays::{self, MapCell};
 use super::draw::{put, truncate};
 use super::hit::Target;
 use super::hit_map::HitMap;
-use super::home::{self, LocalTime};
 use super::ink::{self, Ink};
-use super::network;
-use super::power;
 use super::rail::tab_hue;
 use super::render::Chrome;
-use super::settings;
-use super::sound;
 use crate::app::App;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
@@ -38,6 +29,15 @@ use crate::state::item::slider_id::SliderId;
 use crate::state::item::toggle_id::{ToggleId, toggle_label};
 use crate::state::loadable::Loadable;
 use crate::state::tab::Tab;
+use crate::views::appearance;
+use crate::views::bluetooth;
+use crate::views::diagnostics;
+use crate::views::displays::{self, MapCell};
+use crate::views::home::{self, LocalTime};
+use crate::views::network;
+use crate::views::power;
+use crate::views::settings;
+use crate::views::sound;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
@@ -46,7 +46,7 @@ use ratatui::style::{Color, Modifier, Style};
 const BAR_W: u16 = 24;
 
 /// One line of a tab's body.
-pub(super) enum Row {
+pub(crate) enum Row {
     Blank,
     Heading(&'static str),
     Text(String),

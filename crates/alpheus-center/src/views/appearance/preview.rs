@@ -35,7 +35,7 @@ fn frame(buf: &mut Buffer, clip: Rect, r: Rect, bg: Style, border: Style) {
 /// The bar of the previewed theme: workspaces (one visible on another output), a title, four modules (sound, network, battery,
 /// memory) tinted by `colors` with the theme's hues, and a clock. The battery is low, so it shows
 /// the warn colour whatever the setting (a state wins over its hue).
-pub(super) fn mini_bar(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleColors) {
+pub(in crate::views) fn mini_bar(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleColors) {
     let bg = Style::default().fg(color(p.fg)).bg(color(p.bar_bg));
     let border = Style::default().fg(color(p.border_over(p.bar_bg))).bg(color(p.bar_bg));
     frame(buf, clip, r, bg, border);
@@ -77,19 +77,19 @@ const CLOCK_W: u16 = 5;
 /// over `pills`' contrast-picked text, and whether it is a workspace visible on another output
 /// (the bar's `Tint::Pill`: `pill_bg`, or `raised` on a `pill_bg` block).
 #[derive(Clone, Copy)]
-pub(super) struct Run {
-    pub(super) text: &'static str,
-    pub(super) fg: Rgb,
-    pub(super) bg: Option<Rgb>,
-    pub(super) state: bool,
-    pub(super) visible: bool,
+pub(in crate::views) struct Run {
+    pub(in crate::views) text: &'static str,
+    pub(in crate::views) fg: Rgb,
+    pub(in crate::views) bg: Option<Rgb>,
+    pub(in crate::views) state: bool,
+    pub(in crate::views) visible: bool,
 }
 
 /// A block of the mini bar, as the real bar groups its modules, and the hue
 /// `pills` fills it with (its first module's).
-pub(super) struct Block {
-    pub(super) runs: Vec<Run>,
-    pub(super) hue: Option<Rgb>,
+pub(in crate::views) struct Block {
+    pub(in crate::views) runs: Vec<Run>,
+    pub(in crate::views) hue: Option<Rgb>,
 }
 
 impl Block {
@@ -193,13 +193,13 @@ fn right_width(right: &[Block], powerline: bool) -> u16 {
 }
 
 /// The title's index in the left side (after the workspaces).
-pub(super) const TITLE: usize = 1;
+pub(in crate::views) const TITLE: usize = 1;
 /// The shortest title worth showing; shorter, it is dropped.
-pub(super) const TITLE_MIN: usize = 3;
+pub(in crate::views) const TITLE_MIN: usize = 3;
 
 /// Makes both sides fit `width` cells with a blank between them. What gives way, in order: the
 /// title is shortened, then dropped; then the clock; then the modules. The workspaces stay.
-pub(super) fn fit(left: &mut Vec<Block>, right: &mut Vec<Block>, width: u16, powerline: bool) {
+pub(in crate::views) fn fit(left: &mut Vec<Block>, right: &mut Vec<Block>, width: u16, powerline: bool) {
     let fits = |left: &[Block], right: &[Block]| {
         right.is_empty() || width.saturating_sub(right_width(right, powerline)) > left_end(left, powerline)
     };
@@ -305,7 +305,7 @@ fn split_first(text: &str) -> (&str, &str) {
 ///   shows there. `ghost` cannot blend in cells: its bar is drawn on `bar_bg`.
 /// - Decorations: `│` before a group (rails, dividers), `(` and `)` around it (brackets), `●` for
 ///   the module's icon (dots), a filled first cell (chips), blocks as islands (capsules, wells).
-pub(super) fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleColors, style: BarStyle) {
+pub(in crate::views) fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleColors, style: BarStyle) {
     let parts = style.parts();
     let shape = parts.shape;
     let bar = if shape == StyleShape::Full { Some(p.bar_bg) } else { None };
@@ -507,7 +507,7 @@ impl Mini<'_> {
 /// The active workspace's run (the one with its own background) in the left side laid out from
 /// `x` (each block: a lead cell, its runs, a trail cell, then one cell of gap or arrow): its x and
 /// width; None without one.
-pub(super) fn active_span(left: &[Block], x: u16) -> Option<(u16, u16)> {
+pub(in crate::views) fn active_span(left: &[Block], x: u16) -> Option<(u16, u16)> {
     let mut bx = x;
     for b in left {
         let mut cx = bx + 1;
@@ -524,7 +524,7 @@ pub(super) fn active_span(left: &[Block], x: u16) -> Option<(u16, u16)> {
 }
 
 /// The menu of the previewed theme: a selected row, a checked row and a plain one.
-pub(super) fn mini_menu(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles) {
+pub(in crate::views) fn mini_menu(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles) {
     let bg = Style::default().fg(color(p.fg)).bg(color(p.popup_bg));
     let border = Style::default().fg(color(p.border_over(p.popup_bg))).bg(color(p.popup_bg));
     frame(buf, clip, r, bg, border);

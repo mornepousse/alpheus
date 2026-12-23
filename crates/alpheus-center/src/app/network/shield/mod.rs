@@ -7,7 +7,7 @@
 //!
 //! Never:
 //! - run `usbguard` or any tool: the daemon's configured commands do the work;
-//! - draw: `ui/network/shield.rs` draws these items.
+//! - draw: `views/network/shield.rs` draws these items.
 //!
 //! See: docs/features/control-center.md (Network), docs/features/shield.md.
 

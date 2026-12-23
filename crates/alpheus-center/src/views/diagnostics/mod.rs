@@ -45,7 +45,7 @@ const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Au
 const UNIT_W: usize = 30;
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on this tab, by the view that is open.
-pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Keymap) {
+pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Keymap) {
     match &app.diag.view {
         View::Journal(j) => journal::hints(pairs, j),
         View::Report(_) => report_views::report_hints(pairs, app, km),
@@ -536,6 +536,3 @@ pub fn unit_confirm(
     let w = put(buf, inner, x, y, "[ Confirm ]", if yes_focused { on } else { off });
     hits.push(Rect::new(x, y, w, 1), Target::ConfirmYes);
 }
-
-#[cfg(test)]
-mod tests;

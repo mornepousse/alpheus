@@ -1,21 +1,27 @@
-//! Tests of the Appearance tab's drawing (`ui/appearance/mod.rs`): the list, the three chip rows with their
+//! Tests of the Appearance tab's drawing (`views/appearance/mod.rs`): the list, the three chip rows with their
 //! clickable regions, the preview of each style and module-colours setting, how the mini bar gives
 //! way in a narrow window, and the tab's screens as snapshots.
 
-use super::preview::{Block, Run, TITLE, TITLE_MIN, active_span, fit};
-use super::*;
+use crate::app::App;
 use crate::app::appearance::tests::open;
+use crate::app::appearance::{STYLES, colors_label, mode_label, style_label};
 use crate::app::testing::ready_app;
 use crate::state::intent::action::Action;
 use crate::state::tab::Tab;
+use crate::ui::hit::Target;
 use crate::ui::testing::draw;
+use crate::views::appearance::preview::{Block, Run, TITLE, TITLE_MIN, active_span, fit};
+use crate::views::appearance::{CHIPS_X, FAMILY_X};
 use alpheus_common::theme::Rgb;
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::presets::preset;
-use alpheus_common::theme::settings::{BarStyle, Family, ModuleColors};
+use alpheus_common::theme::settings::{BarStyle, Family, ModeSetting, ModuleColors};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
+use ratatui::buffer::Buffer;
+use ratatui::layout::Rect;
 use ratatui::style::Color;
+use ratatui::style::Modifier;
 use std::time::Instant;
 
 const WALL: &str = "bar_bg = \"#101820\"

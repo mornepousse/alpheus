@@ -1,11 +1,13 @@
-//! Tests of the Displays tab's drawing (`ui/displays/mod.rs`): its whole screen at 80 by 24 as a
+//! Tests of the Displays tab's drawing (`views/displays/mod.rs`): its whole screen at 80 by 24 as a
 //! snapshot, the columns an output row keeps, and a panel reference that is not connected. The
 //! rest of the tab's drawing is tested in `ui/tests/render.rs`.
 
-use super::*;
 use crate::app::testing::ready_app;
+use crate::app::{Panel, PanelField, PlaceChoice};
+use crate::state::loadable::Loadable;
 use crate::state::tab::Tab;
 use crate::ui::testing::draw;
+use crate::views::displays::field_value;
 use alpheus_common::wire::night::NightBody;
 use std::time::Instant;
 
@@ -14,16 +16,6 @@ fn the_displays_tab_at_80_by_24_matches_its_snapshot() {
     let mut a = ready_app();
     a.go_tab(Tab::Displays, Instant::now());
     insta::assert_snapshot!("displays_tab", draw(&a, 80, 24).0.join("\n"));
-}
-
-#[test]
-fn an_output_row_gives_up_its_scale_then_its_connector_as_the_placement_needs_room() {
-    // The placement's 10 cells must fit: the scale column starts at 64, the next layout at 51.
-    assert_eq!(Cols::fit(74, 10).pos, 64, "exactly enough for the full layout");
-    assert_eq!(Cols::fit(73, 10).pos, 51, "one cell short: no scale");
-    assert_eq!(Cols::fit(61, 10).pos, 51, "exactly enough without the scale");
-    let compact = Cols::fit(60, 10);
-    assert_eq!((compact.pos, compact.conn), (41, None), "one cell short: no connector either");
 }
 
 #[test]

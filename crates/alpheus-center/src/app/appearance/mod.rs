@@ -18,7 +18,7 @@
 //! - touch D-Bus: the tab reads the mode the daemon publishes in `$XDG_RUNTIME_DIR` instead;
 //! - write anything but `theme.toml`'s keys (`theme`, `mode`, `module_colors`, `style`): a setting
 //!   the user left alone is not written, and a failed write changes nothing but the status line;
-//! - draw anything: `ui/appearance/mod.rs` draws the tab from this state.
+//! - draw anything: `views/appearance/mod.rs` draws the tab from this state.
 //!
 //! See: docs/features/themes.md, docs/features/control-center.md.
 

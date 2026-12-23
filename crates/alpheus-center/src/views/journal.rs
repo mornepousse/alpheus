@@ -29,7 +29,7 @@ use ratatui::style::{Color, Modifier, Style};
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers in the journal view: a picker, the filter being typed, or the
 /// view itself.
-pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, j: &JournalView) {
+pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, j: &JournalView) {
     if j.picker.is_some() {
         pairs.push(("Enter".into(), "Choose"));
         pairs.push(("Esc".into(), "Close"));
@@ -245,6 +245,3 @@ fn picker(buf: &mut Buffer, area: Rect, app: &App, p: &Picker) {
         let _ = w;
     }
 }
-
-#[cfg(test)]
-mod tests;

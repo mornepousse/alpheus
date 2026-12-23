@@ -1,8 +1,8 @@
-//! Tests of the Diag overview's drawing (`ui/diagnostics/mod.rs`): the overview in several states and
+//! Tests of the Diag overview's drawing (`views/diagnostics/mod.rs`): the overview in several states and
 //! sizes, its clickable regions and hints, the unit confirmation, and the whole screen at 80 by 24 as
 //! a snapshot.
 
-use super::*;
+use crate::app::App;
 use crate::app::diagnostics::{DiagItem, View};
 use crate::app::testing::{diag_app, ready_app};
 use crate::app::worker::Update;
@@ -12,6 +12,7 @@ use crate::diagnostics::units::FailedUnit;
 use crate::state::item::Item;
 use crate::state::overlay::Overlay;
 use crate::state::tab::Tab;
+use crate::ui::hit::Target;
 use crate::ui::testing::{buffer_at, draw};
 use std::time::Instant;
 

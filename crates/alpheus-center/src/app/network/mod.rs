@@ -13,7 +13,7 @@
 //! Never:
 //! - run a tool: `nmcli` is run by the worker, and the network tool (`nmtui` by default) by
 //!   `run/tools/`;
-//! - draw anything: `ui/network/mod.rs` draws the tab from the same items, in the same order.
+//! - draw anything: `views/network/mod.rs` draws the tab from the same items, in the same order.
 //!
 //! See: docs/features/control-center.md.
 
@@ -32,7 +32,7 @@ use crate::state::item::toggle_id::ToggleId;
 /// listed), the Wi-Fi switch, the "Choose a network" button, the VPN profiles (when there are any), the
 /// Shield section's items (`shield::items`) and the "Edit connections" button.
 ///
-/// `ui/network/mod.rs` finds each by its kind, never by a fixed position.
+/// `views/network/mod.rs` finds each by its kind, never by a fixed position.
 pub(super) fn items(app: &App) -> Vec<Item> {
     let mut v = Vec::new();
     if app.airplane_shown() {

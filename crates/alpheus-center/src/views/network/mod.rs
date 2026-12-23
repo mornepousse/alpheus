@@ -15,7 +15,7 @@ use crate::ui::hit::Target;
 use crate::ui::hit_map::HitMap;
 use crate::ui::row::Row;
 
-pub(super) mod shield;
+pub(crate) mod shield;
 use crate::app::App;
 use crate::app::keymap::Keymap;
 use crate::app::network::wifi;
@@ -37,7 +37,7 @@ use ratatui::style::Style;
 /// to 10) and the device; the classic layout writes the kind first (padded to 10), then the name,
 /// then the device in parentheses. A list that has not loaded shows `…`, a failed read shows its
 /// error, and an empty one shows `none`.
-pub(super) fn rows(app: &App, rail: bool, rows: &mut Vec<Row>) {
+pub(crate) fn rows(app: &App, rail: bool, rows: &mut Vec<Row>) {
     // Each item is found by its kind (`app/network/mod.rs` lists them in the order drawn).
     let items = app.items();
     let at = |want: &Item| items.iter().position(|i| i == want);
@@ -83,7 +83,7 @@ pub(super) fn rows(app: &App, rail: bool, rows: &mut Vec<Row>) {
 /// The airplane row when every radio is held off by a kill switch: its label and `hard blocked`.
 // It takes more arguments than clippy's default limit allows.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn draw_hard_blocked(
+pub(crate) fn draw_hard_blocked(
     buf: &mut Buffer,
     body: Rect,
     y: u16,
@@ -130,7 +130,7 @@ fn vpn_rows(items: &[Item], rows: &mut Vec<Row>) -> bool {
 /// Draws a row of this tab's own kinds of item: the label from `lx`, the state from `vx`.
 // It takes more arguments than clippy's default limit allows.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn draw_row(
+pub(crate) fn draw_row(
     buf: &mut Buffer,
     body: Rect,
     y: u16,
@@ -188,11 +188,8 @@ fn bars(signal: u8) -> String {
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on this tab: switch Wi-Fi, open the network tool, and search
 /// the connections.
-pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, km: &Keymap) {
+pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, km: &Keymap) {
     pairs.push((km.label(Action::Toggle), "Toggle"));
     pairs.push((km.label(Action::Activate), "Open"));
     pairs.push((km.label(Action::Search), "Search"));
 }
-
-#[cfg(test)]
-mod tests;

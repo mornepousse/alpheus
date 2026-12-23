@@ -9,7 +9,7 @@
 //!
 //! Never:
 //! - run `nmcli` here (the worker does) or a rescan on a read;
-//! - put an SSID in a log line; draw (`ui/network/mod.rs` does, from `App::wifi_items`).
+//! - put an SSID in a log line; draw (`views/network/mod.rs` does, from `App::wifi_items`).
 //!
 //! See: docs/features/control-center.md.
 

@@ -45,7 +45,7 @@ use ratatui::style::{Color, Modifier, Style};
 use ratatui::widgets::{Block, BorderType, Borders, Widget};
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on this tab; `adjust` is the label of the two adjust keys.
-pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, km: &Keymap, adjust: String) {
+pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, km: &Keymap, adjust: String) {
     pairs.push((km.label(Action::Toggle), "Toggle"));
     pairs.push((adjust, "Adjust"));
 }
@@ -55,8 +55,8 @@ pub const MIN_W: u16 = 64;
 pub const MIN_H: u16 = 20;
 
 // The first two items never move; the rest follow `App::items()` (`Slots`, checked by a test).
-const VOLUME: usize = 0;
-const BRIGHTNESS: usize = 1;
+pub(in crate::views) const VOLUME: usize = 0;
+pub(in crate::views) const BRIGHTNESS: usize = 1;
 
 /// Where the dashboard's items sit in `App::items()`: the keyboard backlight, Keep awake and Night
 /// light are listed only when there is something to show.
@@ -87,7 +87,7 @@ fn slots(app: &App) -> Slots {
 
 /// The energy profile's item: after the last tile.
 #[cfg(test)]
-fn profile_index(app: &App) -> usize {
+pub(in crate::views) fn profile_index(app: &App) -> usize {
     slots(app).profile
 }
 
@@ -113,7 +113,7 @@ pub struct LocalTime {
 
 /// A field of the C library's `tm` as a byte, or None if it does not fit (a value the library
 /// should never give).
-fn small(value: libc::c_int) -> Option<u8> {
+pub(in crate::views) fn small(value: libc::c_int) -> Option<u8> {
     u8::try_from(value).ok()
 }
 
@@ -715,7 +715,7 @@ fn clock_width(scale: u16) -> u16 {
 
 /// The clock strip: the time in big digits, the date, the greeting and the summary beside it, a rule
 /// under it. With no time, the summary alone.
-fn clock(buf: &mut Buffer, r: Rect, app: &App, now: Option<LocalTime>) {
+pub(in crate::views) fn clock(buf: &mut Buffer, r: Rect, app: &App, now: Option<LocalTime>) {
     let th = &app.theme;
     // The digits' first row: a margin above them when the strip has 5 rows.
     let top = r.y + r.height.saturating_sub(4);
@@ -767,6 +767,3 @@ fn clock(buf: &mut Buffer, r: Rect, app: &App, now: Option<LocalTime>) {
         put(buf, r, dx, top + 2, &truncate(&sum, usize::from(r.right().saturating_sub(dx + 1))), quiet);
     }
 }
-
-#[cfg(test)]
-mod tests;

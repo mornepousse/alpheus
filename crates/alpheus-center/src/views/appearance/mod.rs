@@ -29,7 +29,7 @@ use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on this tab: choose in the list or along the focused row, apply.
-pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Keymap) {
+pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Keymap) {
     if app.appearance.focus != Focus::List {
         pairs.push((format!("{}/{}", km.label(Action::Left), km.label(Action::Right)), "Choose"));
     } else {
@@ -50,9 +50,9 @@ const PREVIEW_MIN: u16 = 22;
 /// The preview's frame under a style other than `flat`: the blocks need more room than the flat line.
 const PREVIEW_BLOCKS_W: u16 = 54;
 /// Column of the chips of the mode, module-colours and style rows, from the body's left edge.
-const CHIPS_X: u16 = 16;
+pub(in crate::views) const CHIPS_X: u16 = 16;
 /// Column of a family's name on its first chip line, from the body's left edge.
-const FAMILY_X: u16 = 7;
+pub(in crate::views) const FAMILY_X: u16 = 7;
 /// Column of the "dark only" tags in a list row.
 const TAG_X: u16 = 18;
 /// Inner width of the mini menu.
@@ -299,9 +299,6 @@ fn style_layout(width: u16) -> (Vec<StyleChip>, u16, [u16; 3]) {
     (chips, line, firsts)
 }
 
-mod preview;
+pub(super) mod preview;
 
 use preview::{mini_bar, mini_blocks, mini_menu};
-
-#[cfg(test)]
-mod tests;

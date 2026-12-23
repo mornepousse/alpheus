@@ -22,7 +22,7 @@ use crate::ui::row::Row;
 ///
 /// A list that has not loaded shows `…`, a failed read shows its error, and an empty one shows
 /// `none`.
-pub(super) fn rows(app: &App, items: &[Item], rows: &mut Vec<Row>) {
+pub(crate) fn rows(app: &App, items: &[Item], rows: &mut Vec<Row>) {
     let (sinks, sources) = app.visible_nodes();
     // `i` counts through the nodes in the order of `sound::items`.
     let mut i = 0;
@@ -48,11 +48,8 @@ pub(super) fn rows(app: &App, items: &[Item], rows: &mut Vec<Row>) {
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on this tab: choose the default,
 /// change the volume (`adjust` is the pair of keys the caller built from the keymap), and search.
-pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, km: &Keymap, adjust: String) {
+pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, km: &Keymap, adjust: String) {
     pairs.push((km.label(Action::Activate), "Default"));
     pairs.push((adjust, "Volume"));
     pairs.push((km.label(Action::Search), "Search"));
 }
-
-#[cfg(test)]
-mod tests;

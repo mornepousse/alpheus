@@ -1,13 +1,15 @@
-//! Tests of the boot and bug report views' drawing (`ui/report_views/mod.rs`): the two views, the Copy
+//! Tests of the boot and bug report views' drawing (`views/report_views.rs`): the two views, the Copy
 //! button and the wrapping of a long line.
 
-use super::*;
+use crate::app::App;
 use crate::app::diagnostics::DiagItem;
 use crate::app::testing::diag_app;
 use crate::app::worker::{DiagRead, DiagResult, Update};
 use crate::backends::BackendError;
 use crate::diagnostics::analyze::Blame;
+use crate::ui::hit::Target;
 use crate::ui::testing::{buffer_at, draw};
+use crate::views::report_views::duration;
 use std::time::Instant;
 
 fn rows(a: &App, w: u16, h: u16) -> String {

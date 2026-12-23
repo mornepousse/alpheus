@@ -28,7 +28,7 @@ use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on the bug report: copy when it can be copied, and scroll.
-pub(super) fn report_hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Keymap) {
+pub(crate) fn report_hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Keymap) {
     if app.report_can_copy() {
         pairs.push((km.label(Action::Activate), "Copy"));
     }
@@ -36,7 +36,7 @@ pub(super) fn report_hints(pairs: &mut Vec<(String, &'static str)>, app: &App, k
 }
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on the boot report: scroll.
-pub(super) fn boot_hints(pairs: &mut Vec<(String, &'static str)>) {
+pub(crate) fn boot_hints(pairs: &mut Vec<(String, &'static str)>) {
     pairs.push(("PgUp/PgDn".into(), "Scroll"));
 }
 
@@ -157,6 +157,3 @@ fn report(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, chrome: Ch
         }
     }
 }
-
-#[cfg(test)]
-mod tests;
