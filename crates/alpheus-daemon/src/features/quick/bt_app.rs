@@ -359,7 +359,7 @@ pub(crate) mod tests {
     #[test]
     fn the_connection_is_wanted_while_the_detail_is_open_an_action_runs_or_a_call_is_in_flight() {
         let (t, bar) = (Instant::now(), bar_bt_on());
-        let live = quick::live(&bar, &crate::features::dnd::Dnd::default());
+        let live = quick::live(&bar, quick::DndRead::default());
         let mut q = Quick::new(Focus::Top, &live, vec![], None, [None, None], 20);
         assert!(!connection_wanted(None, 0) && !connection_wanted(None, 2), "no panel: never (leaving was sent first)");
         q.follow_bt(&live, Some(bt_view()), t);

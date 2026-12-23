@@ -5,7 +5,7 @@
 //!   line, or panic.
 //! See: docs/features/quick-settings.md
 
-use crate::features::quick::{self, Live, Quick, QuickAction, WifiNews};
+use crate::features::quick::{Live, Quick, QuickAction, WifiNews};
 use alpheus_bar::state::{Bar, Msg};
 use alpheus_sources::system::{BtScope, BtView, Headset, Sink, SoundState, VpnState, WifiState};
 use std::time::Instant;
@@ -79,12 +79,6 @@ pub(crate) fn open_current(open: Option<u64>, current: Option<u64>) -> bool {
         (Some(open), Some(current)) => open == current,
         _ => true,
     }
-}
-
-/// The lines of the panel as it is drawn: the bar's state with the native night row, so what a
-/// message follows (`follow_selection`) is what the user sees.
-pub(super) fn panel_live<'a>(bar: &'a Bar, dnd: &crate::features::dnd::Dnd, auto: &crate::features::auto::AutoApp) -> Live<'a> {
-    quick::live_with(bar, dnd, crate::features::auto::night_row_now(auto))
 }
 
 /// The open panel's part of a Wi-Fi message: `Quick::follow_wifi` on a state of this open, nothing
