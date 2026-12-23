@@ -7,7 +7,7 @@ use alpheus_notify::notify::{Center, Incoming}; => use alpheus_notify::notify::C
 alpheus_launcher::tools::BuiltinCommands => alpheus_config::tools::BuiltinCommands
 [crates/alpheus-daemon/src/features/quick/app/tests.rs]
 alpheus_quick::model::dnd::DndChoice => alpheus_common::dnd_choices::DndChoice
-[crates/alpheus-quick/src/model/tests/mod.rs]
+[crates/alpheus-quick/src/panel/tests/]
 crate::model::dnd::DndChoice => alpheus_common::dnd_choices::DndChoice
 [crates/alpheus-bar/src/paint/background.rs crates/alpheus-bar/src/paint/tests/background.rs]
 crate::painter::fitted_radius => alpheus_surface::paint::fitted_radius

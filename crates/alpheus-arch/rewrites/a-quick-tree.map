@@ -1,0 +1,53 @@
+# The quick panel's tree by role (2026-12-23): alpheus-quick's one module, `model`, went under three role folders:
+# `panel` (the open panel's state: `quick/` with `Quick`, its keys and what it follows, `types.rs`, `taken.rs`,
+# `dnd_read.rs`, `more.rs`), `layout` (`rows.rs`, `draw.rs`) and `details` (`wifi/`, `bt/`, `shield/`, `vpn.rs`,
+# `dnd.rs`, `battery.rs`), and each role's tests under its tests/ folder; the Shield's tests stay a child of
+# their module, whose private field they fill. Pure moves: a test's body changed only where it names a path. The
+# re-exports of `model/mod.rs` are gone, so a caller names the file that owns the item; the four names another
+# feature's glue takes keep a front door in their role's `mod.rs` (`panel::{Quick, focus_of}`,
+# `details::{battery_body, qr_argv}`). This file's name sorts first: the maps are undone in the files' order, and
+# these paths are the newest (judge-edits.map and wave-d.map undo what `alpheus-quick/model/` held before).
+[crates/alpheus-quick/src/]
+crate::model::WIDTH => crate::panel::quick::WIDTH
+crate::model::more:: => crate::panel::more::
+crate::model::rows( => crate::layout::draw::rows(
+crate::model::bt:: => crate::details::bt::
+crate::model::Focus => crate::panel::types::Focus
+# The allowlist guard named the model `quick`; it names the panel's file `quick` and the rows' file `rows`.
+[crates/alpheus-daemon/tests/guardrails_quick.rs]
+quick::COALESCE => quick::follow::COALESCE
+quick::lines( => rows::lines(
+quick::shown( => rows::shown(
+quick::Row:: => rows::Row::
+alpheus_quick::model::wifi:: => alpheus_quick::details::wifi::
+[crates/alpheus-daemon/src/]
+alpheus_quick::model::Focus => alpheus_quick::panel::types::Focus
+alpheus_quick::model::Live => alpheus_quick::panel::types::Live
+alpheus_quick::model::focus_of => alpheus_quick::panel::types::focus_of
+alpheus_quick::model::live( => alpheus_quick::panel::types::live(
+alpheus_quick::model::DndRead => alpheus_quick::panel::dnd_read::DndRead
+# The guards list the crate's files where they are. Each role folder's `mod.rs` is a new file, a list of modules:
+# the two guards that list the whole crate name the three beside `lib.rs`.
+[crates/alpheus-daemon/tests/guardrails.rs crates/alpheus-daemon/tests/guardrails_quick_panic.rs]
+"alpheus-quick/lib.rs", => "alpheus-quick/lib.rs", "alpheus-quick/panel/mod.rs", "alpheus-quick/layout/mod.rs", "alpheus-quick/details/mod.rs",
+# `Listing` left the Shield detail's file for `details/shield/listing.rs`: the guards that list the detail name both.
+[crates/alpheus-daemon/tests/guardrails.rs crates/alpheus-daemon/tests/guardrails_quick_panic.rs crates/alpheus-daemon/tests/guardrails_shield.rs]
+"alpheus-quick/details/shield/mod.rs", => "alpheus-quick/details/shield/mod.rs", "alpheus-quick/details/shield/listing.rs",
+[crates/alpheus-daemon/tests/]
+alpheus-quick/model/mod.rs => alpheus-quick/panel/quick/mod.rs
+alpheus-quick/model/keys.rs => alpheus-quick/panel/quick/keys.rs
+alpheus-quick/model/follow.rs => alpheus-quick/panel/quick/follow.rs
+alpheus-quick/model/types.rs => alpheus-quick/panel/types.rs
+alpheus-quick/model/dnd_read.rs => alpheus-quick/panel/dnd_read.rs
+alpheus-quick/model/taken.rs => alpheus-quick/panel/taken.rs
+alpheus-quick/model/more.rs => alpheus-quick/panel/more.rs
+alpheus-quick/model/rows.rs => alpheus-quick/layout/rows.rs
+alpheus-quick/model/draw.rs => alpheus-quick/layout/draw.rs
+alpheus-quick/model/battery/mod.rs => alpheus-quick/details/battery.rs
+alpheus-quick/model/shield/mod.rs => alpheus-quick/details/shield/mod.rs
+alpheus-quick/model/vpn/mod.rs => alpheus-quick/details/vpn.rs
+alpheus-quick/model/dnd.rs => alpheus-quick/details/dnd.rs
+alpheus-quick/model/bt/ => alpheus-quick/details/bt/
+alpheus-quick/model/wifi => alpheus-quick/details/wifi
+alpheus-quick/model/{{mod,keys}}.rs => alpheus-quick/panel/quick/{{mod,keys}}.rs
+[]

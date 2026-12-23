@@ -60,7 +60,7 @@ actions::toggles_dnd( => actions::bound::toggles_dnd(
 actions::opens_tools( => actions::bound::opens_tools(
 actions::timer_middle( => actions::bound::timer_middle(
 actions::media_control( => actions::bound::media_control(
-[crates/alpheus-quick/src/model/bt/tests.rs crates/alpheus-launcher/src/tools/nav/tests/mod.rs crates/alpheus-daemon/tests/guardrails.rs]
+[crates/alpheus-quick/src/details/tests/bt.rs crates/alpheus-launcher/src/tools/nav/tests/mod.rs crates/alpheus-daemon/tests/guardrails.rs]
 session::expire( => confirm::expire(
 session::CONFIRM => confirm::CONFIRM
 # The guard of the quick panel's panics lists the file the question went to, beside the one it left.
