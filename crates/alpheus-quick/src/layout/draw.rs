@@ -5,7 +5,8 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("The selected slider row is banded across
 //!   the whole row")
 
-use crate::layout::rows::{Line, Row, lines};
+use crate::layout::line::{Line, lines};
+use crate::layout::row::Row;
 use crate::panel::live::Live;
 use crate::panel::question::Question;
 use crate::panel::quick::{AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, MORE_AT, NIGHT_LIGHT, PERCENT_AT, Quick, RUNNING_TAG, WIDTH};
@@ -23,6 +24,15 @@ use alpheus_common::radios::rfkill::Airplane;
 use alpheus_config::config::Toggle;
 use alpheus_sources::system::HeadsetMode;
 use alpheus_vocab::vocab::NightRow;
+
+/// How the buttons are labelled, the same for every cell of the row: the richest form that fits all of
+/// them (a mix of "󰌾 Lock", "Log out" and "󰐥 Off" reads as a mistake).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum LabelForm {
+    GlyphAndWord,
+    Word,
+    Glyph,
+}
 
 /// The panel's cells: `WIDTH + 2` wide, the lines in the window, the separators for the painter.
 pub fn rows(live: &Live, q: &Quick) -> Boxed {
@@ -259,15 +269,6 @@ pub(crate) fn session_word(s: Session) -> &'static str {
         Session::Reboot => "Reboot",
         Session::Poweroff => "Off",
     }
-}
-
-/// How the buttons are labelled, the same for every cell of the row: the richest form that fits all of
-/// them (a mix of "󰌾 Lock", "Log out" and "󰐥 Off" reads as a mistake).
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum LabelForm {
-    GlyphAndWord,
-    Word,
-    Glyph,
 }
 
 /// The richest form whose labels all fit their `cells`.

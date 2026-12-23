@@ -2,7 +2,8 @@
 
 use super::quick::*;
 use crate::layout::draw::rows;
-use crate::layout::rows::{Line, Row, lines, shown};
+use crate::layout::line::{Line, lines};
+use crate::layout::row::{Row, shown};
 use crate::panel::due::Due;
 use crate::panel::focus::Focus;
 use crate::panel::question::Question;

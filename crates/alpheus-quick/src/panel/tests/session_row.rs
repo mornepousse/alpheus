@@ -3,7 +3,7 @@
 
 use super::quick::*;
 use crate::layout::draw::rows;
-use crate::layout::rows::{Row, shown};
+use crate::layout::row::{Row, shown};
 use crate::panel::focus::Focus;
 use crate::panel::quick::*;
 use crate::panel::quick_action::QuickAction;

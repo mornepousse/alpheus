@@ -4,7 +4,7 @@
 use super::quick::*;
 use super::vpn_panel::vpn_state;
 use crate::layout::draw::rows;
-use crate::layout::rows::Row;
+use crate::layout::row::Row;
 use crate::panel::focus::{Focus, focus_of};
 use crate::panel::quick::*;
 use crate::panel::quick_action::QuickAction;

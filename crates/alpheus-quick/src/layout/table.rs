@@ -8,7 +8,7 @@ use crate::layout::draw::{
     dnd_switch, draw_airplane, draw_bluetooth, draw_brightness, draw_headset, draw_kbd, draw_mark, draw_mic, draw_night, draw_profile,
     draw_shield, draw_volume, draw_vpn, draw_wifi, session_row, text_row, write_cell,
 };
-use crate::layout::rows::Row;
+use crate::layout::row::Row;
 use crate::panel::live::Live;
 use crate::panel::quick::{KEEP_AWAKE, MIXER, Quick};
 use alpheus_bar::launch::session;

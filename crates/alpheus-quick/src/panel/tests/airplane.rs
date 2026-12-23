@@ -1,7 +1,8 @@
 //! Tests of the airplane row inside the quick panel: its place, the one `rfkill` command, the hard block, and the re-read after a radio row.
 
 use super::quick::*;
-use crate::layout::rows::{Line, Row, lines, shown};
+use crate::layout::line::{Line, lines};
+use crate::layout::row::{Row, shown};
 use crate::panel::due::Due;
 use crate::panel::focus::Focus;
 use crate::panel::quick::follow::TOGGLE_REREAD;

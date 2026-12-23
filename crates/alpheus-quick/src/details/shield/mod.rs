@@ -6,7 +6,7 @@
 //! See: docs/features/quick-settings.md, docs/features/shield.md
 
 use crate::layout::draw::{note_row, text_row};
-use crate::layout::rows::Line;
+use crate::layout::line::Line;
 use crate::panel::quick::{FAILED_TAG, RUNNING_TAG, moved, nav};
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;

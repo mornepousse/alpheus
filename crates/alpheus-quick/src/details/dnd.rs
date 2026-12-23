@@ -6,7 +6,7 @@
 //!   by the current state")
 
 use crate::layout::draw::text_row;
-use crate::layout::rows::Line;
+use crate::layout::line::Line;
 use crate::panel::live::Live;
 use crate::panel::quick::{moved, nav};
 use crate::panel::quick_action::QuickAction;

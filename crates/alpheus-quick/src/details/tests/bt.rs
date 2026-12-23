@@ -2,7 +2,7 @@
 //! deadlines, the pairing codes; no D-Bus.
 
 use crate::details::bt::*;
-use crate::layout::rows::Line;
+use crate::layout::line::Line;
 use crate::panel::question::Question;
 use crate::panel::quick::{WIDTH, argv};
 use crate::panel::quick_action::QuickAction;

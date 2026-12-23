@@ -8,7 +8,7 @@
 
 use crate::details::wifi::VALUE_CELLS;
 use crate::layout::draw::{note_row, text_row};
-use crate::layout::rows::Line;
+use crate::layout::line::Line;
 use crate::panel::question::Question;
 use crate::panel::quick::{FAILED_TAG, RUNNING_TAG, moved, nav, run};
 use crate::panel::quick_action::QuickAction;

@@ -10,7 +10,7 @@ use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_config::config::{BarConfig, QuickConfig};
 use alpheus_quick::details::wifi::{Attempt, Pick, Wifi};
-use alpheus_quick::layout::rows::{Row, shown};
+use alpheus_quick::layout::row::{Row, shown};
 use alpheus_quick::panel::taken::bt_scope_for;
 use alpheus_sources::system::{BtView, Headset, Sink, SoundState, VpnState, WifiState};
 use alpheus_surface::keys::Key;
@@ -678,7 +678,7 @@ mod airplane_at_open {
     use alpheus_bar::state::bar::Bar;
     use alpheus_common::radios::rfkill::Airplane;
     use alpheus_config::config::{BarConfig, QuickConfig};
-    use alpheus_quick::layout::rows::{Row, shown};
+    use alpheus_quick::layout::row::{Row, shown};
     use alpheus_quick::panel::focus::Focus;
     use alpheus_quick::panel::live::Live;
     use alpheus_quick::panel::quick::Quick;

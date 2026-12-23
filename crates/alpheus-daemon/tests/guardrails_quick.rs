@@ -6,7 +6,7 @@ use alpheus_common::backends::Volume;
 use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::radios::rfkill::Airplane;
 use alpheus_config::config::{QuickConfig, ToggleConfig};
-use alpheus_quick::layout::rows;
+use alpheus_quick::layout::{line, row};
 use alpheus_quick::panel::backlight::Backlight;
 use alpheus_quick::panel::focus::Focus;
 use alpheus_quick::panel::live::Live;
@@ -106,7 +106,7 @@ fn every_quick_command_stays_on_the_allowlist() {
         record(a);
     };
     let keys = [Key::Up, Key::Down, Key::Left, Key::Right, Key::Char(' '), Key::Char('s'), Key::Enter, Key::Home, Key::End, Key::Escape];
-    for row in rows::shown(&live, &fresh()) {
+    for row in row::shown(&live, &fresh()) {
         for k in keys {
             let mut q = fresh();
             q.selected = row;
@@ -120,7 +120,7 @@ fn every_quick_command_stays_on_the_allowlist() {
         q.set_airplane(Some(Airplane::On));
         q
     };
-    for row in rows::shown(&live, &fresh_on()) {
+    for row in row::shown(&live, &fresh_on()) {
         for k in keys {
             let mut q = fresh_on();
             q.selected = row;
@@ -128,7 +128,7 @@ fn every_quick_command_stays_on_the_allowlist() {
             record(q.key(&live, k, false, later));
         }
     }
-    for y in 0..rows::lines(&live, &fresh_on()).len() as u16 {
+    for y in 0..line::lines(&live, &fresh_on()).len() as u16 {
         for x in 0..quick::WIDTH + 2 {
             for b in [Button::Left, Button::Right, Button::Middle] {
                 let mut q = fresh_on();
@@ -141,7 +141,7 @@ fn every_quick_command_stays_on_the_allowlist() {
     for k in [Key::Enter, Key::Up, Key::Enter, Key::Down, Key::Enter] {
         record(q.key(&live, k, false, t));
     }
-    let lines = rows::lines(&live, &fresh()).len() as u16;
+    let lines = line::lines(&live, &fresh()).len() as u16;
     for y in 0..lines {
         for x in 0..quick::WIDTH + 2 {
             for b in [Button::Left, Button::Right, Button::Middle] {
@@ -186,7 +186,7 @@ fn every_quick_command_stays_on_the_allowlist() {
             let mut q = fresh();
             q.set_wifi(Some(wifi_state(enabled)), t);
             q.wifi.share = Some("/fake/bin/alpheus-wifi-qr".into());
-            q.selected = rows::Row::Wifi;
+            q.selected = row::Row::Wifi;
             q
         };
         for k in keys {
@@ -205,7 +205,7 @@ fn every_quick_command_stays_on_the_allowlist() {
                 record(q.key(&live, k, false, later));
             }
         }
-        let n = rows::lines(&live, &opened).len() as u16;
+        let n = line::lines(&live, &opened).len() as u16;
         for y in 0..n {
             for x in 0..quick::WIDTH + 2 {
                 for b in [Button::Left, Button::Right, Button::Middle] {
@@ -229,7 +229,7 @@ fn every_quick_command_stays_on_the_allowlist() {
                 record(q.key(&portal, k, false, t));
             }
         }
-        for y in 0..rows::lines(&portal, &with_portal).len() as u16 {
+        for y in 0..line::lines(&portal, &with_portal).len() as u16 {
             for x in 0..quick::WIDTH + 2 {
                 record(with_portal.clone().press(&portal, (x, y), Button::Left, t));
             }
@@ -270,7 +270,7 @@ fn every_quick_command_stays_on_the_allowlist() {
         let fresh_vpn = || {
             let mut q = fresh();
             q.set_vpn(Some(vpn_state(active)), t);
-            q.selected = rows::Row::Vpn;
+            q.selected = row::Row::Vpn;
             q
         };
         for k in keys {
@@ -288,7 +288,7 @@ fn every_quick_command_stays_on_the_allowlist() {
                 record(q.key(&live, k, false, later));
             }
         }
-        let n = rows::lines(&live, &opened).len() as u16;
+        let n = line::lines(&live, &opened).len() as u16;
         for y in 0..n {
             for x in 0..quick::WIDTH + 2 {
                 for b in [Button::Left, Button::Right, Button::Middle] {
@@ -304,7 +304,7 @@ fn every_quick_command_stays_on_the_allowlist() {
     let mut q = Quick::new(Focus::Top, &bt_off, sinks.clone(), Some(backlight.clone()), [Some(false), None], 40);
     q.bt.view =
         Some(BtView { adapter: Some(BtAdapter { path: "/org/bluez/hci0".into(), powered: false, blocked: true }), ..BtView::default() });
-    q.selected = rows::Row::Bluetooth;
+    q.selected = row::Row::Bluetooth;
     record(q.key(&bt_off, Key::Char(' '), false, t));
     // The paced paths: a second slider key inside the window waits; the
     // window's end (`due`) or the panel closing (`flush`) sends it. Each path is driven on its own.
@@ -314,7 +314,7 @@ fn every_quick_command_stays_on_the_allowlist() {
     };
     let soon = t + Duration::from_millis(1);
     let (mut by_due, mut by_flush) = (Vec::new(), Vec::new());
-    for row in rows::shown(&live, &fresh()) {
+    for row in row::shown(&live, &fresh()) {
         for k in keys {
             let mut q = fresh();
             q.selected = row;

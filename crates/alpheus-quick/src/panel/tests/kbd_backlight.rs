@@ -1,7 +1,8 @@
 //! Tests of the keyboard backlight row inside the quick panel: shown only with a device, the `brightnessctl` leds-class commands, the keys, the pacing and the re-read.
 
 use super::quick::*;
-use crate::layout::rows::{Line, Row, lines, shown};
+use crate::layout::line::{Line, lines};
+use crate::layout::row::{Row, shown};
 use crate::panel::due::Due;
 use crate::panel::focus::Focus;
 use crate::panel::live::Live;

@@ -1,7 +1,8 @@
 //! Tests of the Battery row (`panel.rs`): its text, when it shows and where.
 
 use crate::details::battery::*;
-use crate::layout::rows::{Line, Row, lines, shown};
+use crate::layout::line::{Line, lines};
+use crate::layout::row::{Row, shown};
 use crate::panel::focus::Focus;
 use crate::panel::live::Live;
 use crate::panel::quick::Quick;

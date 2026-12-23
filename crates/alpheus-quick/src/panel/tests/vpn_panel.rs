@@ -3,7 +3,8 @@
 use super::quick::*;
 use crate::details::vpn;
 use crate::layout::draw::rows;
-use crate::layout::rows::{Line, Row, lines, shown};
+use crate::layout::line::{Line, lines};
+use crate::layout::row::{Row, shown};
 use crate::panel::focus::Focus;
 use crate::panel::quick::*;
 use crate::panel::quick_action::QuickAction;
