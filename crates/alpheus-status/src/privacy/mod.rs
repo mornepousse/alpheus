@@ -8,7 +8,7 @@
 use alpheus_bar::layout::grid::{Grid, Hue, Style, text_width};
 use alpheus_bar::widgets::boxed::{self, Boxed};
 #[cfg(test)]
-use alpheus_compositor::models::hypr::CAST_HOLD;
+use alpheus_compositor::models::hypr::model::CAST_HOLD;
 use std::borrow::Cow;
 use std::time::{Duration, Instant};
 

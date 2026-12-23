@@ -4,6 +4,3 @@ pub mod hypr;
 pub mod mango;
 pub mod niri;
 pub mod sway;
-
-#[cfg(test)]
-mod tests;

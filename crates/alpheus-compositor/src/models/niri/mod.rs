@@ -6,17 +6,22 @@
 //! types are not stable from one version to another (hence a hand-rolled
 //! parser rather than the niri-ipc crate).
 
+mod fields;
+#[cfg(test)]
+mod tests;
+
 use crate::state::compositor_state::CompositorState;
 use crate::state::toplevel::Toplevel;
 use crate::state::window::Window;
 use crate::state::workspace::Workspace;
+use fields::{field_bool, field_u64, read};
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
 /// Casts kept; a new id past it is ignored.
-pub(super) const MAX_CASTS: usize = 64;
+const MAX_CASTS: usize = 64;
 
 #[derive(Debug, Clone, Deserialize)]
 struct WorkspaceN {
@@ -59,19 +64,7 @@ pub struct Model {
     /// lists the previous window first); only ids still in `windows`.
     recent: Vec<u64>,
     /// `stream_id → is_active` of the casts niri reports; casting is any active one.
-    pub(super) casts: HashMap<u64, bool>,
-}
-
-fn field_u64(body: &Value, key: &str) -> Result<u64, String> {
-    body.get(key).and_then(Value::as_u64).ok_or_else(|| format!("field \"{key}\" missing"))
-}
-
-fn field_bool(body: &Value, key: &str) -> Result<bool, String> {
-    body.get(key).and_then(Value::as_bool).ok_or_else(|| format!("field \"{key}\" missing"))
-}
-
-fn read<T: serde::de::DeserializeOwned>(name: &str, v: Option<&Value>) -> Result<T, String> {
-    serde_json::from_value(v.cloned().unwrap_or(Value::Null)).map_err(|e| format!("unreadable {name}: {e}"))
+    casts: HashMap<u64, bool>,
 }
 
 impl Model {

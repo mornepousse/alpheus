@@ -1,20 +1,9 @@
 //! The windows of Sway's tree, walked without recursion, and the readers of a node's fields.
 
-use super::{MAX_DEPTH, MAX_WINDOWS, SCRATCH_OUTPUT, SCRATCHPAD};
+use super::{Found, MAX_DEPTH, MAX_WINDOWS, SCRATCH_OUTPUT, SCRATCHPAD};
 use crate::state::nesting::{MAX_NESTING, too_deep};
 use alpheus_base::text::clean;
 use serde_json::Value;
-
-/// A window of the tree: a node with a `pid`.
-pub(in crate::models) struct Found {
-    pub(in crate::models) id: u64,
-    pub(in crate::models) class: String,
-    pub(in crate::models) title: String,
-    /// The enclosing workspace's raw name (the counts' key).
-    pub(in crate::models) workspace: String,
-    pub(in crate::models) focused: bool,
-    pub(in crate::models) pid: Option<u32>,
-}
 
 /// Lossy: a badly encoded title must not make the whole state unreadable. A reply nested past
 /// MAX_NESTING is unreadable, refused before serde_json recurses into it. The error names
@@ -55,7 +44,7 @@ fn by_focus(node: &Value) -> Vec<&Value> {
 /// The tree's windows, most recently focused first: never the scratchpad's, at most MAX_WINDOWS,
 /// nothing below MAX_DEPTH. An explicit stack, never recursion (the compositor thread's stack is
 /// 256 KiB).
-pub(in crate::models) fn windows(tree: &Value) -> Vec<Found> {
+pub(super) fn windows(tree: &Value) -> Vec<Found> {
     let mut out = Vec::new();
     let mut stack: Vec<(&Value, usize, String)> = vec![(tree, 0, String::new())];
     while let Some((node, depth, workspace)) = stack.pop() {

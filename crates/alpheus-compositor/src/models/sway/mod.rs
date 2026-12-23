@@ -7,8 +7,9 @@
 //! with `Model::keyboard(true)` only, the keyboard layout (GET_INPUTS once, then the `input`
 //! events) and the bind mode (the `mode` events: none before the first).
 
-pub(super) mod tree;
-mod wire;
+#[cfg(test)]
+mod tests;
+mod tree;
 
 use crate::state::compositor_state::CompositorState;
 use crate::state::nesting::too_deep;
@@ -18,8 +19,7 @@ use crate::state::workspace::Workspace;
 use alpheus_base::text::clean;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
-use tree::{Found, flag, parse, text, windows};
-use wire::{Input, InputEvent, ModeEvent, WindowEvent, read};
+use tree::{flag, parse, text, windows};
 
 /// Bounds: what is past them is dropped, never an error.
 pub const MAX_WORKSPACES: usize = 64;
@@ -28,13 +28,66 @@ pub const MAX_DEPTH: usize = 64;
 const SCRATCHPAD: &str = "__i3_scratch";
 const SCRATCH_OUTPUT: &str = "__i3";
 
+/// A window of the tree: a node with a `pid`.
+struct Found {
+    id: u64,
+    class: String,
+    title: String,
+    /// The enclosing workspace's raw name (the counts' key).
+    workspace: String,
+    focused: bool,
+    pid: Option<u32>,
+}
+
+/// The part of a window event the history reads; everything else is skipped.
+#[derive(serde::Deserialize)]
+struct WindowEvent {
+    change: String,
+    container: Container,
+}
+
+#[derive(serde::Deserialize)]
+struct Container {
+    id: u64,
+}
+
+/// One input device of GET_INPUTS, or an `input` event's: the keyboard's active layout.
+#[derive(serde::Deserialize)]
+struct Input {
+    #[serde(rename = "type")]
+    kind: String,
+    xkb_active_layout_name: Option<String>,
+}
+
+impl Input {
+    /// A keyboard's layout name, cleaned; a pointer, or a keyboard with no name: None.
+    fn layout(&self) -> Option<String> {
+        if self.kind != "keyboard" {
+            return None;
+        }
+        Some(clean(self.xkb_active_layout_name.as_deref()?)).filter(|n| !n.is_empty())
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct InputEvent {
+    change: String,
+    input: Input,
+}
+
+/// A `mode` event: `change` is the mode's name.
+#[derive(serde::Deserialize)]
+struct ModeEvent {
+    change: String,
+}
+
 /// Sway keeps a focus order per container only; the model keeps one across workspaces, fed by
 /// the window events' `focus` changes and each tree's focused window.
 #[derive(Debug, Default)]
 pub struct Model {
     /// Con ids that had focus, oldest first, the most recent last; at most MAX_WINDOWS, and after
     /// each tree only ids it holds.
-    pub(super) mru: Vec<u64>,
+    mru: Vec<u64>,
     /// The keyboard is wanted: `inputs`, `input_event` and `mode_event` are read, and the states
     /// carry `layout` and `mode`. Off, they read nothing.
     keyboard: bool,
@@ -175,6 +228,15 @@ impl Model {
         let ranked: HashSet<u64> = recent.iter().map(|w| w.id).chain(newest.map(|w| w.id)).collect();
         recent.iter().rev().copied().chain(found.iter().filter(|w| !ranked.contains(&w.id))).chain(newest).collect()
     }
+}
+
+/// `T` from `bytes`; nested past MAX_NESTING or unreadable: None (refused before serde_json
+/// recurses).
+fn read<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Option<T> {
+    if too_deep(bytes) {
+        return None;
+    }
+    serde_json::from_slice(bytes).ok()
 }
 
 /// One snapshot alone, with no focus history: the order of the `focus` arrays.

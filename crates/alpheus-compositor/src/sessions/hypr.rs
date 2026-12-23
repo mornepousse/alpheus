@@ -18,11 +18,11 @@
 //! See: docs/compositors.md ("Hyprland"), docs/features/bar.md, docs/decisions.md (the entries on
 //! a compositor that fires a key bind twice).
 
-use crate::models::hypr::Model;
+use crate::models::hypr::Snapshot;
 use crate::models::hypr::effect::Effect;
 use crate::models::hypr::event::parse_line;
+use crate::models::hypr::model::Model;
 use crate::models::hypr::responses::Responses;
-use crate::models::hypr::snapshot::Snapshot;
 use crate::state::compositor_state::CompositorState;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixStream;

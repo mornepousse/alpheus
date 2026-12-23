@@ -5,8 +5,9 @@
 //! gives no focus history: the model keeps one (`mru`). The keyboard layout and bind mode
 //! (`keyboardlayout`, `keymode`, per monitor) reach the state only with `Model::new(true)`.
 
+#[cfg(test)]
+mod tests;
 pub mod watch;
-mod wire;
 
 use crate::state::compositor_state::CompositorState;
 use crate::state::nesting::{MAX_NESTING, too_deep};
@@ -14,14 +15,84 @@ use crate::state::toplevel::Toplevel;
 use crate::state::window::Window;
 use crate::state::workspace::Workspace;
 use alpheus_base::text::clean;
+use serde::Deserialize;
+use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use watch::Watch;
-use wire::{Client, Line, Monitor, Tag};
 
 /// Bounds: what is past them is dropped, never an error.
 pub const MAX_OUTPUTS: usize = 16;
 pub const MAX_TAGS: u32 = 32;
 pub const MAX_CLIENTS: usize = 512;
+
+#[derive(Debug, Clone, Deserialize)]
+struct Tag {
+    #[serde(default)]
+    index: u32,
+    #[serde(default)]
+    is_active: bool,
+    #[serde(default)]
+    is_urgent: bool,
+    #[serde(default)]
+    client_count: u32,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+struct ActiveClient {
+    #[serde(default)]
+    title: Option<String>,
+    #[serde(default)]
+    appid: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct Monitor {
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    active: bool,
+    #[serde(default)]
+    tag_num: Option<u32>,
+    #[serde(default)]
+    tags: Vec<Tag>,
+    #[serde(default)]
+    active_tags: Vec<i64>,
+    #[serde(default)]
+    active_client: Option<ActiveClient>,
+    /// The bind mode ("default"); published only with `Model::keyboard`.
+    #[serde(default)]
+    keymode: Option<String>,
+    /// The layout's name ("English (US)"); published only with `Model::keyboard`.
+    #[serde(default)]
+    keyboardlayout: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct Client {
+    #[serde(default)]
+    id: Option<u64>,
+    #[serde(default)]
+    title: Option<String>,
+    #[serde(default)]
+    appid: Option<String>,
+    #[serde(default)]
+    pid: Option<u32>,
+    #[serde(default)]
+    tags: Vec<u32>,
+    #[serde(default)]
+    is_focused: bool,
+}
+
+/// One line of either watch: its list, or Mango's refusal.
+#[derive(Deserialize)]
+struct Line {
+    #[serde(default)]
+    error: Option<Value>,
+    #[serde(default)]
+    monitors: Option<Vec<Monitor>>,
+    #[serde(default)]
+    clients: Option<Vec<Client>>,
+}
 
 #[derive(Debug, Default)]
 pub struct Model {
@@ -30,7 +101,7 @@ pub struct Model {
     /// The focused client of the last clients snapshot.
     focused: Option<u64>,
     /// Ids that had focus, oldest first, the most recent last; only ids of the last snapshot.
-    pub(super) mru: Vec<u64>,
+    mru: Vec<u64>,
     /// The keyboard is wanted: `state` carries the layout and the mode. Off, a layout switch
     /// changes no state: the compositor thread still reads and parses the snapshot, but it
     /// publishes nothing, so the main loop does not wake.

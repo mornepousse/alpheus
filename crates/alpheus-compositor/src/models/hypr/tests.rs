@@ -1,8 +1,8 @@
+use crate::models::hypr::Snapshot;
 use crate::models::hypr::effect::Effect;
 use crate::models::hypr::event::{Event, parse_line};
+use crate::models::hypr::model::{CAST_HOLD, Model};
 use crate::models::hypr::responses::Responses;
-use crate::models::hypr::snapshot::Snapshot;
-use crate::models::hypr::{CAST_HOLD, Model};
 use crate::state::compositor_state::CompositorState;
 use crate::state::window::Window;
 use crate::state::workspace::Workspace;
