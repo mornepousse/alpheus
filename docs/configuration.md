@@ -6,7 +6,7 @@ documents: `crates/alpheus-config/src/bar/mod.rs` and the sections' folders besi
 `crates/alpheus-config/src/launcher/launcher_config.rs` and `crates/alpheus-config/src/tools/tools_config.rs` (`launcher.toml`),
 `crates/alpheus-common/src/theme/settings/mod.rs` (`theme.toml`),
 `crates/alpheus-common/src/config/center/mod.rs` (`config.toml`) and
-`crates/alpheus-common/src/displays/profiles/mod.rs` (`displays.toml`).
+`crates/alpheus-common/src/displays/profiles/file.rs` (`displays.toml`).
 
 - [Where the files are and when they are read](#where-the-files-are-and-when-they-are-read)
 - [`bar.toml`](#bartoml): the bar and everything else the daemon runs
