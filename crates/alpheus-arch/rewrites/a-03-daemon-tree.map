@@ -4,6 +4,18 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# The two deep folders made flat (2026-12-24): a builder no longer fills another type's private fields, it calls
+# that type's constructor (`FrameData::new`, `PendingFrame::new`, `Conn::new`, `Pending::new`, plain field
+# assignment), so each type's file sits beside the others. features/captures/screencopy/ holds `frame_data.rs`,
+# `pending_frame.rs` and `manager.rs` (`Screencopy`: a `screencopy.rs` there trips clippy's `module_inception`);
+# shell/socket/ holds `pending.rs`, `conn.rs` and `server.rs`. The guards read the same code in its new file.
+[crates/alpheus-daemon/tests/guardrails_captures.rs]
+features/captures/screencopy/frame_data/pending_frame/mod.rs => features/captures/screencopy/pending_frame.rs
+[crates/alpheus-daemon/tests/guardrails.rs]
+"shell/socket/pending/conn/mod.rs" => "shell/socket/conn.rs"
+[crates/alpheus-daemon/tests/guardrails_launcher.rs]
+"shell/socket/pending/conn/server.rs" => "shell/socket/server.rs"
+[]
 # shell/socket/: the socket's file had four public types and is cut one type a file: `limits.rs`, `progress.rs`,
 # `pending/mod.rs` (`Pending`), `pending/conn/mod.rs` (`Conn`), `pending/conn/server.rs` (`Server`); `socket/mod.rs` is a
 # list. The guard that held the one bind call to `shell/socket/mod.rs` holds it to the file that holds `Server`, by its
