@@ -5,9 +5,11 @@ locked buffer. Every way out but a checked password leaves the session locked.
 
 - Layer: L6, a root (a program). It may name any layer below; another root only by a row of `ALLOWED`
   (`crates/alpheus-arch/tests/it/edges.rs`). It names today: common, paint, surface.
-- Read first: `crates/alpheus-lock/src/lib.rs`, `crates/alpheus-lock/src/session/mod.rs`,
-  `crates/alpheus-lock/src/auth.rs`.
-- Never in a log: the password, or anything typed; it never leaves `crates/alpheus-lock/src/secret.rs`'s buffer.
+- Read first: `crates/alpheus-lock/src/lib.rs`, `crates/alpheus-lock/src/session/app/mod.rs`,
+  `crates/alpheus-lock/src/auth/child/children.rs`. Five roles: `auth/` the check (children, PAM, wire), `password/`
+  what is typed, `process/` the locker's own, `screen/` the drawing, `session/` the lock on Wayland.
+- Never in a log: the password, or anything typed; it never leaves `crates/alpheus-lock/src/password/secret.rs`'s
+  buffer.
 
 ## Tests
 

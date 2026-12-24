@@ -74,8 +74,10 @@ A font that cannot be loaded leaves the colour alone and says so in the log. A m
   so a resume or a clock jump shows the right time. Key repeat and the 2 s message run only while
   typing or right after an attempt. Idle, the loop does not wake.
 
-Code: `crates/alpheus-lock/src/` (`session.rs` the Wayland side, `screen.rs` and `layout.rs` the
-drawing, `auth.rs`, `pam.rs`, `wire.rs`, `secret.rs` the authentication, `harden.rs`, `instance.rs`).
+Code: `crates/alpheus-lock/src/`, by role: `session/` the Wayland side (`app/` the lock and its
+surfaces), `screen/` the drawing (`painter.rs`, `layout.rs`), `auth/` the authentication (the
+children in `child/`, `pam.rs`, `wire.rs`), `password/` the field and the locked buffer
+(`secret.rs`), `process/` the hardening and the one instance (`harden.rs`, `instance.rs`).
 
 ## The rules its tests enforce
 
@@ -91,7 +93,7 @@ drawing, `auth.rs`, `pam.rs`, `wire.rs`, `secret.rs` the authentication, `harden
     `no_unit_test_touches_wayland`;
   - `the_content_takes_no_pointer`, `no_buffer_is_sized_from_the_output`,
     `the_lock_depends_on_no_daemon`.
-- `crates/alpheus-lock/src/pam.rs` tests: the service file is looked for in each directory, a
+- `crates/alpheus-lock/src/auth/pam.rs` tests: the service file is looked for in each directory, a
   directory or a file the user cannot open does not count (`an_unreadable_service_file_is_not_installed`,
   skipped as root), and a missing service refuses before anything is locked. In `guardrails.rs`,
   `the_binary_checks_the_pam_service_before_locking`: in `main.rs`, comments stripped, the
