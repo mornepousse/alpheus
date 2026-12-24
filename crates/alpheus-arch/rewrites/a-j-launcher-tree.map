@@ -2,6 +2,56 @@
 # This file's name sorts before `a-k-launcher-kit-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. The next crate's map sorts before this one (`a-i-…`).
 #
+# `tools/`, its first three folders. `binds/mod.rs` keeps `Binds` and what lists it; `Dialect`, `Roots`, `Bind`, `Cut`,
+# `Files`, the bounds (`limits.rs`), the walk (`load.rs`) and `Parse` each have a file. `diag/mod.rs` and `read/mod.rs`
+# are lists: `scan.rs`, `argv.rs`, `subnet.rs`, `proc_subnet.rs`; `why.rs`, `job_event.rs` (with `run_job`), `spawn.rs`.
+[crates/alpheus-launcher/src/]
+use crate::tools::diag::{PORTS_PROMPT, Scan, TARGET_PROMPT}; => use crate::tools::diag::scan::{PORTS_PROMPT, Scan, TARGET_PROMPT};
+use crate::tools::diag::{PORTS_PROMPT, Scan}; => use crate::tools::diag::scan::{PORTS_PROMPT, Scan};
+use crate::tools::diag::{Scan, TARGET_PROMPT}; => use crate::tools::diag::scan::{Scan, TARGET_PROMPT};
+# A name of the three folders, said through its folder (`binds::Dialect`, `tools::diag::Scan`), is said through its file.
+[crates/alpheus-launcher/src/ crates/alpheus-daemon/src/features/tools/]
+binds::Dialect => binds::dialect::Dialect
+binds::Roots => binds::roots::Roots
+binds::roots => binds::roots::roots
+binds::Bind => binds::bind::Bind
+binds::Cut => binds::cut::Cut
+binds::Files => binds::files::Files
+binds::MAX_FILES => binds::limits::MAX_FILES
+binds::MAX_BYTES => binds::limits::MAX_BYTES
+binds::MAX_BINDS => binds::limits::MAX_BINDS
+binds::MAX_GROUPS => binds::limits::MAX_GROUPS
+binds::MAX_LINE => binds::limits::MAX_LINE
+binds::MAX_VARS => binds::limits::MAX_VARS
+binds::MAX_VAR => binds::limits::MAX_VAR
+binds::load => binds::load::load
+binds::normal => binds::load::normal
+binds::Parse => binds::parse::Parse
+diag::Scan => diag::scan::Scan
+diag::TARGET_PROMPT => diag::scan::TARGET_PROMPT
+diag::PORTS_PROMPT => diag::scan::PORTS_PROMPT
+diag::split_ports => diag::argv::split_ports
+diag::valid_ports => diag::argv::valid_ports
+diag::scan_argv => diag::argv::scan_argv
+diag::usb_events_argv => diag::argv::usb_events_argv
+diag::Subnet => diag::subnet::Subnet
+diag::subnet_from_route => diag::subnet::subnet_from_route
+diag::ProcSubnet => diag::proc_subnet::ProcSubnet
+read::Why => read::why::Why
+read::state_of => read::why::state_of
+read::choices_of => read::why::choices_of
+read::JobEvent => read::job_event::JobEvent
+read::run_job => read::job_event::run_job
+read::THREAD => read::spawn::THREAD
+read::spawn_job => read::spawn::spawn_job
+# The guards that read the reader's one file read the two that hold what they look for: the thread is in `spawn.rs`,
+# the notes of a read in `job_event.rs`.
+[crates/alpheus-daemon/tests/guardrails_tools.rs]
+&[("alpheus-launcher/tools/read/mod.rs", logs), ("features/tools/app/mod.rs", logs), ("features/tools/join.rs", join)], => &[ ("alpheus-launcher/tools/read/job_event.rs", logs), ("alpheus-launcher/tools/read/spawn.rs", logs), ("features/tools/app/mod.rs", logs), ("features/tools/join.rs", join), ],
+["alpheus-launcher/tools/read/mod.rs", "features/tools/app/mod.rs", "features/tools/join.rs"], => ["alpheus-launcher/tools/read/job_event.rs", "alpheus-launcher/tools/read/spawn.rs", "features/tools/app/mod.rs", "features/tools/join.rs", ],
+[crates/alpheus-daemon/tests/guardrails.rs]
+("alpheus-launcher/tools/read/mod.rs", "thread::Builder", 1) => ("alpheus-launcher/tools/read/spawn.rs", "thread::Builder", 1)
+#
 # `view/`: `mod.rs` is a list over `box_layout.rs` (`BoxLayout` and how the box is sized), `click.rs` (`Click`, `hit`,
 # `hit_cell`), `glyph_check.rs`, `hints.rs`, `icons.rs` and `render.rs`; the sheet is the folder `view/sheet/`, one type per
 # file; the files' and the launcher's panels are files of `view/panel/`. The tests are `view/tests/` (the old `tests.rs` is
