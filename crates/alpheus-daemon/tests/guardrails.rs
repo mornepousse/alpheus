@@ -29,7 +29,7 @@ use code::{
     without_comments,
 };
 use dbus_lists::DBUS_FILES;
-use launcher_kit_lists::{CLIPBOARD_NO_PANIC_NO_LOG, KILL_LIST_PURE};
+use launcher_kit_lists::{CLIPBOARD_NO_PANIC_NO_LOG, KILL_LIST_GLUE, KILL_LIST_PURE};
 use osd_lists::OSD_FILES;
 use quick_lists::QUICK_MODEL_FILES;
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
@@ -3155,7 +3155,7 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
     let files = source_files();
     let production_of =
         |name: &str| production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
-    for name in KILL_LIST_PURE.iter().copied().chain(["features/processes/app/mod.rs", "alpheus-compositor/sessions/peer.rs"]) {
+    for name in KILL_LIST_PURE.iter().copied().chain(KILL_LIST_GLUE).chain(["alpheus-compositor/sessions/peer.rs"]) {
         let production = production_of(name);
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
@@ -3167,8 +3167,8 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
             assert!(!production.contains(p), "{p} in {name}'s production code: it logs nothing");
         }
     }
-    let glue =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "features/processes/app/mod.rs").expect("glue").1);
+    let glue_of = |n: &str| production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == n).expect("glue").1);
+    let glue = KILL_LIST_GLUE.map(glue_of).concat();
     // The one count line: how many rows the list opened with, a number and never a name.
     let count_line = "log(&format!(\"kill list: {count} listed\", count = rows.len()));";
     assert_eq!(glue.matches(count_line).count(), 1, "the kill list's one count line");

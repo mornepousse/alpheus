@@ -34,3 +34,8 @@ pub const KILL_LIST_PURE: &[&str] = &[
     "alpheus-launcher-kit/processes/signaller.rs",
     "alpheus-launcher-kit/processes/snapshot.rs",
 ];
+
+/// The kill list's glue, file by file: what `features/processes/app/mod.rs` was before the real signaller left it for
+/// `signaller/`. `the_kill_list_has_no_panicking_path_and_logs_fixed_words` reads the three as one text.
+pub const KILL_LIST_GLUE: [&str; 3] =
+    ["features/processes/app/mod.rs", "features/processes/app/signaller/mod.rs", "features/processes/app/signaller/pidfd.rs"];

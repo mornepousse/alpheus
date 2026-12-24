@@ -4,6 +4,15 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# features/processes/: the real signaller left `app/mod.rs` for `app/signaller/` (`mod.rs`, `pidfd.rs`, its tests a child
+# that reads its private pin); the kill list's guard reads the three glue files (`KILL_LIST_GLUE`) as one text. The older
+# pair scoped to the test file's old path is repeated for the tests that moved.
+[crates/alpheus-daemon/tests/guardrails.rs]
+chain(["features/processes/app/mod.rs", "alpheus-compositor/sessions/peer.rs"]) => chain(KILL_LIST_GLUE).chain(["alpheus-compositor/sessions/peer.rs"])
+let glue = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "features/processes/app/mod.rs").expect("glue").1); => let glue_of = |n: &str| production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == n).expect("glue").1); let glue = KILL_LIST_GLUE.map(glue_of).concat();
+[crates/alpheus-daemon/src/features/processes/app/signaller/tests.rs]
+processes::send( => processes::signaller::send(
+[]
 # features/dnd/: the end's arithmetic left `app/mod.rs` for `app/end.rs`; the Shield's log guard reads both.
 [crates/alpheus-daemon/tests/guardrails_shield.rs]
 "features/dnd/app/mod.rs", => "features/dnd/app/mod.rs", "features/dnd/app/end.rs",

@@ -13,6 +13,8 @@
 //! See: docs/features/tools-menu.md ("Kill a process"), docs/decisions.md ("Only the user's own
 //! processes are offered, and a reused pid is never signalled").
 
+mod signaller;
+
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::compositor::Compositor;
@@ -21,14 +23,11 @@ use alpheus_launcher_kit::processes::excluded::Excluded;
 use alpheus_launcher_kit::processes::proc_sample::ProcSample;
 use alpheus_launcher_kit::processes::rows::rows as process_rows;
 use alpheus_launcher_kit::processes::sig::Sig;
-use alpheus_launcher_kit::processes::signal_error::SignalError;
 use alpheus_launcher_kit::processes::signaller::{Signaller, send as send_signal};
-use alpheus_launcher_kit::processes::snapshot::{MAX_PROCESSES, ancestors, snapshot as process_snapshot, start_time_in};
+use alpheus_launcher_kit::processes::snapshot::{MAX_PROCESSES, ancestors, snapshot as process_snapshot};
 use alpheus_surface::deadline::DeadlineTimer;
+use signaller::RealSignaller;
 use smithay_client_toolkit::reexports::client::QueueHandle;
-use std::cell::RefCell;
-use std::io;
-use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -39,117 +38,18 @@ pub const REAL_PROC: &str = "/proc";
 /// How long after the list opens the second sample is read (it fills in the CPU).
 pub const SAMPLE_AFTER: Duration = Duration::from_millis(300);
 
-/// The kill list's `Signaller`: the start time from `stat` under `root`, and the signal through a
-/// pidfd.
-///
-/// `start_time` opens the pidfd first and reads the start time second, and `signal` sends through
-/// that descriptor: a pidfd names the process it was opened on for ever, so a pid reused after the
-/// check can no longer receive the signal (the start-time check alone leaves that window open).
-/// `kill(2)` by pid is the fallback for a kernel without `pidfd_open` (ENOSYS) and for nothing else:
-/// any other failure to pin the process sends nothing.
-pub struct RealSignaller {
+/// The glue's state on `App`: the timer, the first sample while the second is due, the seams.
+pub struct ProcessesApp {
+    pub(crate) timer: DeadlineTimer,
+    /// The first read, kept only until the second one makes the CPU figures.
+    first: Option<Vec<ProcSample>>,
+    /// When the second read is due; None once taken (or with no list open).
+    sample_due: Option<Instant>,
+    signaller: Box<dyn Signaller>,
+    /// What this open must not offer or signal, read once at the open.
+    excluded: Excluded,
+    /// Which pids the list shows: `/proc`, or a test's folder of links to some of its entries (`proc_dir`).
     root: PathBuf,
-    /// What `start_time` pinned last; `signal` takes it.
-    pinned: RefCell<Pin>,
-}
-
-/// What `start_time` left for `signal`.
-enum Pin {
-    /// Nothing: `signal` without a `start_time` first sends nothing.
-    None,
-    /// A pidfd opened on this pid before its start time was read.
-    Fd(i32, OwnedFd),
-    /// A kernel without `pidfd_open`: the pid itself is all there is.
-    Fallback(i32),
-    /// The pidfd could not be opened for a reason that is not a missing kernel feature: nothing is sent.
-    Failed,
-}
-
-impl RealSignaller {
-    pub fn new(root: PathBuf) -> RealSignaller {
-        RealSignaller { root, pinned: RefCell::new(Pin::None) }
-    }
-}
-
-/// What `kill(2)` or `pidfd_send_signal(2)` failing with `errno` means for the list.
-pub fn signal_error_of(errno: i32) -> SignalError {
-    match errno {
-        libc::ESRCH => SignalError::Gone,
-        libc::EPERM => SignalError::Denied,
-        _ => SignalError::Other,
-    }
-}
-
-/// What opening a pidfd came to.
-enum PidfdOpen<T> {
-    Pinned(T),
-    /// ENOSYS: this kernel has no `pidfd_open`.
-    Unsupported,
-    /// ESRCH: the process is gone.
-    Gone,
-    /// Any other error: the process cannot be pinned, so it is not signalled.
-    Failed,
-}
-
-/// `pidfd_open`'s result, or its errno, as one of the four outcomes: only ENOSYS allows `kill(2)`.
-fn classify_pidfd_open<T>(result: Result<T, i32>) -> PidfdOpen<T> {
-    match result {
-        Ok(fd) => PidfdOpen::Pinned(fd),
-        Err(libc::ENOSYS) => PidfdOpen::Unsupported,
-        Err(libc::ESRCH) => PidfdOpen::Gone,
-        Err(_) => PidfdOpen::Failed,
-    }
-}
-
-/// A pidfd for `pid`, or the errno `pidfd_open(2)` failed with.
-fn pidfd_open(pid: i32) -> Result<OwnedFd, i32> {
-    // SAFETY: pidfd_open(2) takes two integers and no pointer; a result of 0 or more is a new
-    // descriptor that nothing else owns, wrapped at once.
-    let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
-    if fd < 0 {
-        return Err(io::Error::last_os_error().raw_os_error().unwrap_or(0));
-    }
-    // SAFETY: `fd` is the descriptor just returned and owned by nothing else.
-    Ok(unsafe { OwnedFd::from_raw_fd(fd as i32) })
-}
-
-impl Signaller for RealSignaller {
-    fn signal(&self, pid: i32, sig: Sig) -> Result<(), SignalError> {
-        let number = match sig {
-            Sig::Term => libc::SIGTERM,
-            Sig::Kill => libc::SIGKILL,
-        };
-        let pinned = std::mem::replace(&mut *self.pinned.borrow_mut(), Pin::None);
-        let r = match pinned {
-            Pin::Fd(pinned_pid, fd) if pinned_pid == pid => {
-                // SAFETY: pidfd_send_signal(2) takes the descriptor, a signal number, a null
-                // `siginfo` (the default) and no flags; `fd` is open for the whole call.
-                let r =
-                    unsafe { libc::syscall(libc::SYS_pidfd_send_signal, fd.as_raw_fd(), number, std::ptr::null::<libc::siginfo_t>(), 0) };
-                i32::try_from(r).unwrap_or(-1)
-            }
-            // No pidfd on this kernel: the pid itself, the one case `kill(2)` is used.
-            // SAFETY: kill(2) takes two integers and no pointer; `processes::send` has already
-            // refused a pid of 1 or below, so this never names init or a process group.
-            Pin::Fallback(pinned_pid) if pinned_pid == pid => unsafe { libc::kill(pid, number) },
-            // Not pinned, pinned for another pid, or not pinnable: nothing is sent.
-            _ => return Err(SignalError::Other),
-        };
-        if r == 0 { Ok(()) } else { Err(signal_error_of(io::Error::last_os_error().raw_os_error().unwrap_or(0))) }
-    }
-
-    fn start_time(&self, pid: i32) -> Option<u64> {
-        // Pinned before the start time is read: the process read is the one signalled.
-        let pin = match classify_pidfd_open(pidfd_open(pid)) {
-            PidfdOpen::Pinned(fd) => Pin::Fd(pid, fd),
-            PidfdOpen::Unsupported => Pin::Fallback(pid),
-            PidfdOpen::Gone => return None,
-            PidfdOpen::Failed => Pin::Failed,
-        };
-        let start = start_time_in(&self.root, pid)?;
-        *self.pinned.borrow_mut() = pin;
-        Some(start)
-    }
 }
 
 /// The process name of a compositor, as `stat` shows it.
@@ -198,20 +98,6 @@ pub fn wanted(model: Option<&Launcher>, sample_due: Option<Instant>) -> Option<I
 pub fn apply_signal(model: &mut Launcher, signaller: &dyn Signaller, excluded: &Excluded, pid: i32, start: u64, sig: Sig) {
     let result = send_signal(signaller, pid, start, sig, excluded);
     model.signal_result(pid, sig, result);
-}
-
-/// The glue's state on `App`: the timer, the first sample while the second is due, the seams.
-pub struct ProcessesApp {
-    pub(crate) timer: DeadlineTimer,
-    /// The first read, kept only until the second one makes the CPU figures.
-    first: Option<Vec<ProcSample>>,
-    /// When the second read is due; None once taken (or with no list open).
-    sample_due: Option<Instant>,
-    signaller: Box<dyn Signaller>,
-    /// What this open must not offer or signal, read once at the open.
-    excluded: Excluded,
-    /// Which pids the list shows: `/proc`, or a test's folder of links to some of its entries (`proc_dir`).
-    root: PathBuf,
 }
 
 impl ProcessesApp {
