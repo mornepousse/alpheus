@@ -40,7 +40,7 @@ pub fn is_test_file(path: &Path) -> bool {
 /// and launcher configs; `alpheus-vocab`: the words shared with the other crates; `alpheus-compositor`: the normalised model,
 /// the four sessions and `peer`; `alpheus-sources`: `system`, `backlight`, `pipewire`, `resources`,
 /// `sound`, `supervise`, and the plain data the bus crates fill (`tray`, `uplink`, `players/`, `value`, `clamp`); `alpheus-sources-dbus`: the system bus readers and the charge-limit core,
-/// under `dbus/`; `alpheus-session-bus`: the session bus, under `session_bus/`; `alpheus-bar`: what the bar paints, `state` to `painter`;
+/// under `dbus/`; `alpheus-session-bus`: the session bus, under its six role folders; `alpheus-bar`: what the bar paints, `state` to `painter`;
 /// wave C's leaves, each its pure files: `alpheus-displays`: `model/` and `control/`; `alpheus-popups`: `calendar/`,
 /// `resources/` and `power/`; `alpheus-status`: `battery/`, `media/`, `privacy/` and `osd/`; wave F's kit, `alpheus-launcher-kit`:
 /// the sources the launcher lists, `calc/` to `symbols/`, and its last crate, `alpheus-launcher`: the launcher's pure half,
@@ -263,7 +263,7 @@ pub fn common_sources(names: &[&str]) -> Vec<(String, String)> {
 /// (`the_notification_server_has_no_panicking_path`): the model in `alpheus-notify`, the glue in the
 /// daemon, the server and its codec on the session bus.
 #[allow(dead_code)]
-pub const NOTIFY_NO_PANIC: [&str; 27] = [
+pub const NOTIFY_NO_PANIC: [&str; 34] = [
     "alpheus-notify/lib.rs",
     "alpheus-notify/config_errors/mod.rs",
     "alpheus-notify/config_errors/out.rs",
@@ -272,7 +272,8 @@ pub const NOTIFY_NO_PANIC: [&str; 27] = [
     "alpheus-notify/notify/mod.rs",
     "features/notify/mod.rs",
     "alpheus-notify/notify/text.rs",
-    "alpheus-session-bus/session_bus/notifications/mod.rs",
+    "alpheus-session-bus/notify/notifications.rs",
+    "alpheus-session-bus/notify/no_centre.rs",
     "features/notify/app.rs",
     "alpheus-notify/dnd.rs",
     "features/dnd/app/mod.rs",
@@ -288,9 +289,15 @@ pub const NOTIFY_NO_PANIC: [&str; 27] = [
     "alpheus-status/battery/mod.rs",
     "features/battery/app/mod.rs",
     "alpheus-base/state_file.rs",
-    "alpheus-session-bus/session_bus/codec/mod.rs",
-    "alpheus-session-bus/session_bus/codec/menu.rs",
-    "alpheus-session-bus/session_bus/codec/signal.rs",
+    "alpheus-session-bus/codec/reply.rs",
+    "alpheus-session-bus/codec/values.rs",
+    "alpheus-session-bus/codec/inbound.rs",
+    "alpheus-session-bus/codec/label.rs",
+    "alpheus-session-bus/codec/menu/layout.rs",
+    "alpheus-session-bus/codec/menu/menu_node.rs",
+    "alpheus-session-bus/codec/menu/menu_props.rs",
+    "alpheus-session-bus/codec/menu/toggle.rs",
+    "alpheus-session-bus/codec/signal.rs",
 ];
 
 /// The Mango and Sway backends in `alpheus-compositor/src`

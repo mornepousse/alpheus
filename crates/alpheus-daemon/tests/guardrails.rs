@@ -900,7 +900,7 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
     assert!(dispatch < drain, "drained after the dispatch returns, never inside it: {run}");
 }
 
-/// The settle rounds (session_bus/conn.rs) stop after `SETTLE_ROUNDS`, and
+/// The settle rounds (conn/session_conn.rs) stop after `SETTLE_ROUNDS`, and
 /// what the last round's flush drained waits in the bus's `ready`, which no fd event announces (the
 /// socket was read already). After every callback, `bus_sync` routes it from one idle read.
 /// libdbus's flush reads only when its write has to wait, so no private bus builds that
@@ -1551,9 +1551,9 @@ fn tray_d_bus_is_confined_and_allowlisted() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         if uses_crate(&t, "dbus_crossroads") {
-            assert_eq!(name, "alpheus-session-bus/session_bus/watcher.rs", "dbus-crossroads used in {name}");
+            assert_eq!(name, "alpheus-session-bus/tray/watcher.rs", "dbus-crossroads used in {name}");
         }
-        if !name.starts_with("alpheus-session-bus/session_bus/") {
+        if !name.starts_with("alpheus-session-bus/") {
             continue;
         }
         tray_files += 1;
@@ -1587,7 +1587,7 @@ fn tray_d_bus_is_confined_and_allowlisted() {
         }
     }
     assert!(tray_files >= 2, "the tray's sources were not found");
-    assert_eq!(built, ["alpheus-session-bus/session_bus/bus/mod.rs"], "every tray call is built by bus::message, from a Call");
+    assert_eq!(built, ["alpheus-session-bus/wire/messages.rs"], "every tray call is built by bus::message, from a Call");
     let names: Vec<&str> = TrayMethod::ALL.iter().map(|m| m.name()).collect();
     assert_eq!(
         names,
@@ -1677,11 +1677,8 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
     assert_eq!(sub.destination().as_deref(), Some(":1.9"), "to its unique name, never the well-known one");
     assert!(!sub.get_auto_start());
     assert_eq!(SYSTEMD_NAME, "org.freedesktop.systemd1");
-    let file = source_files()
-        .into_iter()
-        .find(|(p, _)| relative_path(p) == "alpheus-session-bus/session_bus/user_units/mod.rs")
-        .expect("app/mod.rs")
-        .1;
+    let file =
+        source_files().into_iter().find(|(p, _)| relative_path(p) == "alpheus-session-bus/follow/user_units.rs").expect("app/mod.rs").1;
     let prod = production_code(&file);
     assert!(!uses_crate(&prod, "dbus"), "failed/app.rs goes through the tray's typed calls and codec");
     assert!(!prod.contains("method_call(") && !prod.contains("get_all") && !prod.contains("GetAll"), "one Get, built by bus::message");
@@ -2323,9 +2320,9 @@ fn the_notification_server_has_no_panicking_path() {
         assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");
     }
     assert!(!common_sources(&["dnd_file.rs"]).iter().any(|(_, t)| panics(&production_code(t))), "a panic in dnd_file.rs");
-    let bus = text("alpheus-session-bus/session_bus/bus/mod.rs");
+    let bus = text("alpheus-session-bus/wire/messages.rs");
     let start = bus.find("pub fn notify_reply").expect("the notification builders in bus.rs");
-    let end = bus.find("pub fn session_address").expect("the builders end before session_address");
+    let end = bus.find("pub mod testing").expect("the builders end before the test helpers");
     assert!(!panics(&bus[start..end]), "a panicking call in bus.rs's notification builders");
 }
 
@@ -4464,12 +4461,12 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ("features/displays/app/mod.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("alpheus-sources/sound/pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
         (
-            "alpheus-session-bus/session_bus/codec/mod.rs",
+            "alpheus-session-bus/codec/values.rs",
             "{what}: {e}",
             "a `CallError::BadReply` whose text only `CallError::word` reaches the log from",
         ),
         (
-            "alpheus-session-bus/session_bus/bus/mod.rs",
+            "alpheus-session-bus/wire/messages.rs",
             "tray call {method:?} to {destination} {path}: {e}",
             "a panic message: the hook never prints one",
         ),

@@ -8,7 +8,7 @@
 /// Every entry must name something that exists (a file, or a folder ending in `/`): a misspelt
 /// entry would otherwise skip its file without a word (`unmatched_entries`).
 pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
-    "alpheus-session-bus/session_bus/",
+    "alpheus-session-bus/",
     "alpheus-sources/session/players/",
     "alpheus-sources/session/clamp.rs",
     "alpheus-sources/session/value.rs",
@@ -39,7 +39,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notify/app.rs",
     "features/notify/mod.rs",
     "startup/bus/mod.rs",
-    "alpheus-session-bus/session_bus/user_units/mod.rs",
+    "alpheus-session-bus/follow/user_units.rs",
     "features/shield/app/",
     "features/shield/mod.rs",
     "alpheus-bar/paint/background.rs",
