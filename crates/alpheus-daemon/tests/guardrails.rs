@@ -345,7 +345,7 @@ fn the_notification_rules_log_nothing() {
             "alpheus-notify/notify/mod.rs",
             "features/notify/mod.rs",
             "alpheus-notify/notify/text.rs",
-            "alpheus-status/battery/mod.rs",
+            "alpheus-status/battery/battery_alerts.rs",
             "alpheus-notify/notify/bubbles.rs",
             "alpheus-notify/dnd.rs",
             "alpheus-notify/lib.rs",
@@ -393,7 +393,7 @@ fn relative_path(p: &Path) -> String {
     files::daemon_path(p)
 }
 
-/// The text of the daemon file `name`, in the daemon's `src/` or in a moved crate (`alpheus-status/osd/mod.rs`).
+/// The text of the daemon file `name`, in the daemon's `src/` or in a moved crate (`alpheus-status/osd/pill.rs`).
 fn text_of(name: &str) -> String {
     all_source_files().into_iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1
 }
@@ -2213,7 +2213,7 @@ fn the_theme_and_camera_watches_only_read() {
         let name = relative_path(&p);
         let prod = production_code(&t);
         // privacy/camera.rs holds the second inotify instance, on /dev's video nodes.
-        if name == "watch/mod.rs" || name == "alpheus-status/privacy/camera.rs" || name == "alpheus-base/inotify.rs" {
+        if name == "watch/mod.rs" || name.starts_with("alpheus-status/privacy/camera/") || name == "alpheus-base/inotify.rs" {
             found |= name == "watch/mod.rs";
             for never in
                 ["fs::write", "create_dir", "OpenOptions", "remove_file", "remove_dir", "fs::rename", "set_permissions", "File::create"]
@@ -2352,7 +2352,7 @@ fn the_osd_only_reads() {
             assert!(!prod.contains(never), "{never} in {name}: the OSD only reads");
         }
     }
-    assert_eq!(checked, 5, "the osd's model, its glue (mod.rs, app, surface) and backlight.rs");
+    assert_eq!(checked, 13, "the osd's model, its glue (mod.rs, app, surface) and backlight.rs");
 }
 
 /// No panic in the OSD's production code: with its tests left out, each file has no `.expect(`, `.unwrap()` nor `panic!(`.
@@ -2460,7 +2460,7 @@ fn the_osd_logs_are_fixed_words() {
         assert!(arg.starts_with('"'), "a drop's reason is a literal: {}", &arg[..arg.find(')').unwrap_or(0)]);
     }
     let model =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "alpheus-status/osd/mod.rs").expect("mod.rs").1);
+        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "alpheus-status/osd/pill.rs").expect("pill.rs").1);
     let describe = function_body(&model, "pub fn describe(");
     // Each arm is a literal, or a format of numbers: a level's percent and its "muted" word.
     let mut arms = 0;
@@ -3576,7 +3576,8 @@ fn the_keyboards_own_repeat_is_told_from_a_press() {
 fn the_privacy_module_has_no_panicking_path() {
     let files = source_files();
     let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    let mut texts = vec![production_code(&files::PRIVACY_MODEL.map(|f| raw(f).as_str()).concat()), production_code(raw("features/privacy/app.rs"))];
+    let mut texts =
+        vec![production_code(&files::PRIVACY_MODEL.map(|f| raw(f).as_str()).concat()), production_code(raw("features/privacy/app.rs"))];
     // The graph's privacy functions only: each body in both views, so neither a token in a comment
     // nor a comment's brace ending a body early can hide a line from the scan.
     for f in ["fn flag(", "fn graph_node(", "pub fn apply_privacy(", "fn track(", "fn bound(", "fn bound_line(", "fn held("] {
@@ -3727,7 +3728,7 @@ fn the_camera_watch_has_no_panicking_path() {
 fn the_camera_watch_opens_nothing_under_dev() {
     let sources = camera_sources();
     let dev = &sources[0];
-    assert_eq!(dev.0, "alpheus-status/privacy/camera.rs");
+    assert_eq!(dev.0, "alpheus-status/privacy/camera/");
     for never in ["File::open", "OpenOptions", "fs::read("] {
         assert!(!dev.1.contains(never), "{never} in privacy/camera.rs's production code");
     }
@@ -3825,7 +3826,7 @@ fn on_bar_message_feeds_the_battery_alerts() {
     let body = function_body(&route, "pub(crate) fn on_bar_message(");
     assert!(body.contains("self.battery.on_reading(Some("), "the battery's reading is a feeder: {body}");
     assert!(feeder_before_bar(&route, "Battery"), "the battery is fed before the bar keeps the message");
-    for text in ["alpheus-status/battery/mod.rs", "features/battery/app/mod.rs"].map(|f| production_code(raw(f))) {
+    for text in ["alpheus-status/battery/battery_alerts.rs", "features/battery/app/mod.rs"].map(|f| production_code(raw(f))) {
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!text.contains(p), "{p} in the battery alerts");
         }
