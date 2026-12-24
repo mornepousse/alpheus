@@ -206,7 +206,7 @@ large ones, one at a time. `alpheus-arch` is the judge and has no production cod
 - `alpheus-sources-dbus` (6300): tidied; its map is to write (`MAPPED`).
 - `alpheus-session-bus` (5500): tidied; its map is to write (`MAPPED`).
 - `alpheus-launcher-kit` (4000): tidied; its map is to write (`MAPPED`).
-- `alpheus-lock` (4500): to do.
+- `alpheus-lock` (4500): tidied; its map is to write (`MAPPED`).
 - `alpheus-status` (2400): tidied; its map is to write (`MAPPED`).
 - `alpheus-notify` (1900): tidied; its map is to write (`MAPPED`).
 - `alpheus-surface` (1900): tidied; its map is to write (`MAPPED`).
