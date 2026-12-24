@@ -1,10 +1,10 @@
 //! Tests of the displays' wiring: the DRM directory, `displays.toml` reading, the verbs against a
 //! controller with a fake sender, and the waiting client. No Wayland and no real `/sys`.
 
-use crate::features::displays::app::{
-    DisplayLinks, InvalidFile, Out, TryClient, execute, is_displaylink, read_profiles, read_profiles_with, taken, try_reply, unavailable,
-    verb, verb_guarded,
-};
+use crate::features::displays::actions::execute;
+use crate::features::displays::app::{Out, TryClient, taken, try_reply, unavailable, verb, verb_guarded};
+use crate::features::displays::links::{DisplayLinks, is_displaylink};
+use crate::features::displays::profiles_file::{InvalidFile, read_profiles, read_profiles_with};
 use crate::shell::socket::pending::Pending;
 use alpheus_common::displays::wire::Snapshot;
 use alpheus_common::displays::wire::status::Status;

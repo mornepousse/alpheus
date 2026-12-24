@@ -8,23 +8,23 @@
 //! See: docs/features/displays.md, docs/decisions.md ("The displays are changed by the daemon, and its
 //! trial lives there")
 
+use crate::features::displays::actions::execute;
+use crate::features::displays::links::{DisplayLinks, is_displaylink};
+use crate::features::displays::profiles_file::{InvalidFile, read_profiles};
 use crate::features::displays::wlr::Wlr;
 use crate::shell::guard::guarded;
 use crate::shell::socket::pending::Pending;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
-use alpheus_common::displays::profiles::{self, Profile};
 use alpheus_common::displays::wire::status::Status;
 use alpheus_common::displays::wire::{ERROR_NO_MANAGER, ERROR_NO_TRIAL, ERROR_OFF, Snapshot, decode_desired, encode_snapshot};
 use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::request::Request;
 use alpheus_common::paths;
-use alpheus_common::theme::settings::MAX_FILE;
 use alpheus_config::panels::displays_config::DisplaysConfig;
 use alpheus_displays::control::action::Action;
 use alpheus_displays::control::controller::Controller;
 use alpheus_displays::control::event::Event;
-use alpheus_displays::control::reply_to::ReplyTo;
 use alpheus_displays::model::head::{Head, to_output};
 use alpheus_displays::model::target::Target;
 use alpheus_surface::deadline::DeadlineTimer;
@@ -33,22 +33,12 @@ use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode, Pos
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use std::cell::Cell;
-use std::collections::VecDeque;
-use std::hash::{DefaultHasher, Hash, Hasher};
-use std::io::Read;
-use std::os::unix::fs::OpenOptionsExt;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Instant;
 
-/// Entries of `drm_dir` looked at, at most (a machine has a handful).
-const MAX_DRM_ENTRIES: usize = 512;
 /// The line for an invalid or unreadable displays.toml: never its error, which may quote a
 /// screen's identity.
 const LOG_INVALID_FILE: &str = "displays: displays.toml invalid";
-/// Characters of a profile name in its log line.
-const MAX_LOGGED_NAME: usize = 64;
-/// A displays.toml parsed past this many bytes hands its parse's peak back to the system.
-const RELEASE_AFTER: usize = 8 * 1024;
 
 /// What the root does with an answer: tell the hooks the profiles the compositor accepted.
 #[must_use]
@@ -83,20 +73,6 @@ pub(crate) struct OutputsApp {
 pub(crate) struct TryClient {
     pending: Option<Pending>,
     watch: Option<(LoopHandle<'static, App>, RegistrationToken)>,
-}
-
-/// The fingerprint of the invalid displays.toml last logged: one line per change of the file.
-#[derive(Debug, Default)]
-pub(crate) struct InvalidFile {
-    last: Option<u64>,
-}
-
-/// The DisplayLink flag of each head, read once per new head name (`is_displaylink` is
-/// injected for the tests).
-#[derive(Debug, Default)]
-pub(crate) struct DisplayLinks {
-    /// The heads of the last `done`, with their flag.
-    known: Vec<(String, bool)>,
 }
 
 /// The profiles accepted so far, handed over once.
@@ -258,34 +234,6 @@ pub(super) fn verb_guarded(f: impl FnOnce() -> Option<Reply>) -> Option<Reply> {
     }
 }
 
-/// Runs the controller's actions; `send` builds and sends one configuration (false: it could
-/// not be built, answered as invalid at once). Returns the try's answer when one came; the
-/// profiles the compositor accepted are pushed on `applied`.
-pub(crate) fn execute(
-    controller: &mut Controller,
-    actions: Vec<Action>,
-    now: Instant,
-    send: &mut dyn FnMut(u64, &[Target]) -> bool,
-    applied: &mut Vec<String>,
-) -> Option<Result<(), &'static str>> {
-    let mut answer = None;
-    let mut queue: VecDeque<Action> = actions.into();
-    while let Some(action) = queue.pop_front() {
-        match action {
-            Action::Send(generation, targets) => {
-                if !send(generation, &targets) {
-                    queue.extend(controller.on_event(Event::Invalid(generation), now));
-                }
-            }
-            Action::Log(line) => log(line),
-            Action::LogProfile(name) => log(&profile_line(&name)),
-            Action::Reply(ReplyTo::Try, a) => answer = Some(a),
-            Action::ProfileApplied(name) => applied.push(name),
-        }
-    }
-    answer
-}
-
 /// A try's answer on the socket.
 pub(super) fn try_reply(answer: Result<(), &'static str>) -> Reply {
     match answer {
@@ -397,114 +345,5 @@ impl TryClient {
         if let Some((handle, token)) = self.watch.take() {
             handle.remove(token);
         }
-    }
-}
-
-/// `displays: profile "<name>" does not resolve`, the name (the user's own words) on one line.
-fn profile_line(name: &str) -> String {
-    let name: String = name.chars().take(MAX_LOGGED_NAME).map(|c| if c.is_control() { ' ' } else { c }).collect();
-    format!("displays: profile \"{name}\" does not resolve")
-}
-
-/// displays.toml's profiles, and a fingerprint of the file when it is invalid or unreadable
-/// (None when absent or valid). At most `MAX_FILE` bytes of a regular file are read; the open
-/// never blocks (a FIFO is opened non-blocking, then refused).
-pub(crate) fn read_profiles(path: &Path) -> (Vec<Profile>, Option<u64>) {
-    read_profiles_with(path, &mut alpheus_paint::memory::release_memory)
-}
-
-/// `read_profiles`; `release` runs after a parse of more than `RELEASE_AFTER` bytes.
-pub(super) fn read_profiles_with(path: &Path, release: &mut dyn FnMut()) -> (Vec<Profile>, Option<u64>) {
-    match read_regular(path) {
-        Ok(text) => {
-            let read = if let Ok(p) = profiles::parse(&text) {
-                (p, None)
-            } else {
-                let mut h = DefaultHasher::new();
-                text.hash(&mut h);
-                (Vec::new(), Some(h.finish()))
-            };
-            // The parse peaks at many times the file's size; glibc would keep that high-water.
-            if text.len() > RELEASE_AFTER {
-                drop(text);
-                release();
-            }
-            read
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Vec::new(), None),
-        Err(_) => (Vec::new(), Some(0)),
-    }
-}
-
-fn read_regular(path: &Path) -> std::io::Result<String> {
-    let file = std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK).open(path)?;
-    if !file.metadata()?.is_file() {
-        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "not a regular file"));
-    }
-    let mut text = String::new();
-    file.take(MAX_FILE).read_to_string(&mut text)?;
-    Ok(text)
-}
-
-impl InvalidFile {
-    /// Notes the file's state (`read_profiles`' fingerprint); true when its line is due.
-    pub(crate) fn note(&mut self, invalid: Option<u64>) -> bool {
-        let due = invalid.is_some() && invalid != self.last;
-        self.last = invalid;
-        due
-    }
-}
-
-/// Whether the connector `name` is on a DRM card driven by `evdi` (DisplayLink): the
-/// `card<N>-<name>` entry of `drm_dir` whose card's driver link names `evdi`. On sysfs the
-/// connector's `device` is its card, whose `device/driver` is the driver; a `device/driver`
-/// right under the connector is accepted too. Links are read, never followed into files.
-pub(crate) fn is_displaylink(drm_dir: &Path, name: &str) -> bool {
-    let Ok(entries) = std::fs::read_dir(drm_dir) else { return false };
-    // `flatten` skips the entries that could not be read.
-    for entry in entries.flatten().take(MAX_DRM_ENTRIES) {
-        let file_name = entry.file_name();
-        let Some(entry_name) = file_name.to_str() else { continue };
-        if connector_of(entry_name) != Some(name) {
-            continue;
-        }
-        for link in ["device/device/driver", "device/driver"] {
-            let Ok(target) = std::fs::read_link(entry.path().join(link)) else { continue };
-            let Some(driver) = target.file_name() else { continue };
-            if driver.to_string_lossy().ends_with("evdi") {
-                return true;
-            }
-        }
-    }
-    false
-}
-
-/// The connector of a `card<N>-<connector>` entry.
-fn connector_of(entry: &str) -> Option<&str> {
-    let rest = entry.strip_prefix("card")?;
-    let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
-    if digits == 0 {
-        return None;
-    }
-    // The digits are ASCII, so `digits` is a character boundary and the slice cannot panic.
-    let connector = rest[digits..].strip_prefix('-')?;
-    if connector.is_empty() {
-        return None;
-    }
-    Some(connector)
-}
-
-impl DisplayLinks {
-    /// Sets `displaylink` on every head; only a name not in the last `done` is read.
-    pub(crate) fn mark(&mut self, heads: &mut [Head], mut read: impl FnMut(&str) -> bool) {
-        let mut known = Vec::with_capacity(heads.len());
-        for h in heads.iter_mut() {
-            h.displaylink = match self.known.iter().find(|(n, _)| *n == h.name) {
-                Some(&(_, flag)) => flag,
-                None => read(&h.name),
-            };
-            known.push((h.name.clone(), h.displaylink));
-        }
-        self.known = known;
     }
 }
