@@ -3,6 +3,7 @@
 //!
 //! See: docs/ARCHITECTURE.md ("The core").
 
+use super::placing::still_placing;
 use super::*;
 use alpheus_paint::overlay;
 
@@ -166,4 +167,64 @@ impl App {
         s.layer.commit();
         s.last = Some(grid);
     }
+}
+
+/// Text logged for an output: its Wayland name if known, otherwise a
+/// readable fallback with its protocol id — a `wl_output` older than
+/// protocol version 4 does not announce a name, and "bar placed on " (empty)
+/// says nothing to whoever reads the log. Pure function (the rest,
+/// `log_name`, derives the id from the real `wl_output`): testable with no
+/// Wayland connection.
+pub(super) fn log_text(name: &str, id: u32) -> String {
+    if name.is_empty() { format!("an output with no name (id {id})") } else { name.to_string() }
+}
+
+fn log_name(name: &str, output: &wl_output::WlOutput) -> String {
+    log_text(name, output.id().protocol_id())
+}
+
+/// Whether bar `draw` may paint: configured, with a width, and not waiting for the configure of a
+/// new placement.
+pub(super) fn drawable(configured: bool, width: u32, placing: bool) -> bool {
+    configured && width != 0 && !placing
+}
+
+/// Sends `wanted` as a surface's opaque region when it differs from the one last `sent`, then
+/// records it: `set` makes and sets the region. When that fails, `clear` withdraws the surface's
+/// claim, so a stale region never covers what is now transparent, and nothing is recorded as sent:
+/// the next frame tries again.
+pub(super) fn send_opaque<E>(
+    sent: &mut Vec<Rect>,
+    wanted: &mut Vec<Rect>,
+    set: impl FnOnce(&[Rect]) -> Result<(), E>,
+    clear: impl FnOnce(),
+) -> Result<(), E> {
+    if *wanted == *sent {
+        return Ok(());
+    }
+    match set(wanted) {
+        Ok(()) => {
+            std::mem::swap(sent, wanted);
+            Ok(())
+        }
+        Err(e) => {
+            clear();
+            sent.clear();
+            Err(e)
+        }
+    }
+}
+
+/// Records whether the last attempt `failed` in `failing`; true only for the first failure after a
+/// success (or ever): what is logged, so a region that keeps failing never floods the log.
+pub(super) fn first_failure(failing: &mut bool, failed: bool) -> bool {
+    let first = failed && !*failing;
+    *failing = failed;
+    first
+}
+
+/// The background a bar paints with: the bar's style and module colours (set by the wiring from
+/// theme.toml), the theme's opacity, the grid's blocks.
+pub(crate) fn bar_background<'a>(bar: &Bar, output: &str, settings: &ThemeSettings, grid: &'a Grid) -> Background<'a> {
+    bar.background(output, settings.opacity, grid)
 }

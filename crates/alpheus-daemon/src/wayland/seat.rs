@@ -64,3 +64,13 @@ impl SeatHandler for App {
         }
     }
 }
+
+/// Whether `seat` is the one the bar tracks (`App::seat`): the same check
+/// repeated in `new_capability`, `remove_capability` and `remove_seat` — on
+/// a multi-seat session, only a change on OUR seat is ours to react to, a
+/// capability lost or gained on another seat is not. Generic over `PartialEq`, like `should_restore`
+/// below: a `wl_seat::WlSeat` cannot be instantiated outside a real
+/// connection, so this stays testable without Wayland.
+pub(crate) fn tracks_seat<T: PartialEq>(tracked: &Option<T>, seat: &T) -> bool {
+    tracked.as_ref() == Some(seat)
+}

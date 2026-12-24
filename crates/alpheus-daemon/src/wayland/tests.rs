@@ -1,4 +1,7 @@
+use super::placing::still_placing;
 use super::restore::should_restore;
+use super::seat::tracks_seat;
+use super::surfaces::{bar_background, drawable, first_failure, log_text, send_opaque};
 use super::*;
 use alpheus_bar::state::msg::Msg;
 

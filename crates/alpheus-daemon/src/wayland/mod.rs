@@ -304,48 +304,6 @@ struct Bindings {
     xdg: Option<XdgShell>,
 }
 
-/// Text logged for an output: its Wayland name if known, otherwise a
-/// readable fallback with its protocol id — a `wl_output` older than
-/// protocol version 4 does not announce a name, and "bar placed on " (empty)
-/// says nothing to whoever reads the log. Pure function (the rest,
-/// `log_name`, derives the id from the real `wl_output`): testable with no
-/// Wayland connection.
-fn log_text(name: &str, id: u32) -> String {
-    if name.is_empty() { format!("an output with no name (id {id})") } else { name.to_string() }
-}
-
-fn log_name(name: &str, output: &wl_output::WlOutput) -> String {
-    log_text(name, output.id().protocol_id())
-}
-
-/// Whether `seat` is the one the bar tracks (`App::seat`): the same check
-/// repeated in `new_capability`, `remove_capability` and `remove_seat` — on
-/// a multi-seat session, only a change on OUR seat is ours to react to, a
-/// capability lost or gained on another seat is not. Generic over `PartialEq`, like `should_restore`
-/// below: a `wl_seat::WlSeat` cannot be instantiated outside a real
-/// connection, so this stays testable without Wayland.
-pub(crate) fn tracks_seat<T: PartialEq>(tracked: &Option<T>, seat: &T) -> bool {
-    tracked.as_ref() == Some(seat)
-}
-
-/// Whether bar `draw` may paint: configured, with a width, and not waiting for the configure of a
-/// new placement.
-fn drawable(configured: bool, width: u32, placing: bool) -> bool {
-    configured && width != 0 && !placing
-}
-
-/// Whether a bar is still waiting for its placement after a configure `height` logical px tall.
-/// Only a configure that clearly answers the PREVIOUS placement (`previous`, its surface height)
-/// keeps the hold: two quick restyles, or a configure already in flight. The placements differ by
-/// floating's shadow, so their heights tell them apart. Any other configure ends it: the latest
-/// placement's height, 0 (the size left to the client), or a height the compositor clamped or
-/// rounded. A bar must never freeze waiting for an exact echo: only the FIRST configure after a
-/// placement (`answered`, those already received since it, is 0) can keep it; the second ends it
-/// whatever its height, so a compositor that refuses the resize cannot hold the bar.
-fn still_placing(placing: bool, height: u32, previous: u32, answered: u8) -> bool {
-    placing && answered == 0 && height == previous
-}
-
 /// Position of the first of `items` whose `key` projection equals `target` — generic over any
 /// `PartialEq` identity so every lookup that must go by surface IDENTITY (never a bar's `name`,
 /// which `update_output` can change after the fact, or which two bars could briefly share) is
@@ -367,46 +325,6 @@ impl Surface {
     pub(crate) fn output_height(&self, outputs: &OutputState) -> u32 {
         outputs.info(&self.output).and_then(|o| o.logical_size).map_or(720, |(_, h)| h.max(1) as u32)
     }
-}
-
-/// Sends `wanted` as a surface's opaque region when it differs from the one last `sent`, then
-/// records it: `set` makes and sets the region. When that fails, `clear` withdraws the surface's
-/// claim, so a stale region never covers what is now transparent, and nothing is recorded as sent:
-/// the next frame tries again.
-fn send_opaque<E>(
-    sent: &mut Vec<Rect>,
-    wanted: &mut Vec<Rect>,
-    set: impl FnOnce(&[Rect]) -> Result<(), E>,
-    clear: impl FnOnce(),
-) -> Result<(), E> {
-    if *wanted == *sent {
-        return Ok(());
-    }
-    match set(wanted) {
-        Ok(()) => {
-            std::mem::swap(sent, wanted);
-            Ok(())
-        }
-        Err(e) => {
-            clear();
-            sent.clear();
-            Err(e)
-        }
-    }
-}
-
-/// Records whether the last attempt `failed` in `failing`; true only for the first failure after a
-/// success (or ever): what is logged, so a region that keeps failing never floods the log.
-fn first_failure(failing: &mut bool, failed: bool) -> bool {
-    let first = failed && !*failing;
-    *failing = failed;
-    first
-}
-
-/// The background a bar paints with: the bar's style and module colours (set by the wiring from
-/// theme.toml), the theme's opacity, the grid's blocks.
-pub(crate) fn bar_background<'a>(bar: &Bar, output: &str, settings: &ThemeSettings, grid: &'a Grid) -> Background<'a> {
-    bar.background(output, settings.opacity, grid)
 }
 
 impl Bindings {
@@ -448,25 +366,6 @@ impl Bindings {
             xdg,
         })
     }
-}
-
-/// Asked of the compositor actually on the other end of the connection (its own `hyprland_*`
-/// globals), never of the environment: an inherited HYPRLAND_INSTANCE_SIGNATURE would mistake sway
-/// for Hyprland.
-fn exclusive_during_grab(globals: &GlobalList) -> bool {
-    crate::shell::popup::bar_exclusive_during_grab(
-        globals.contents().with_list(|l| crate::shell::popup::is_hyprland(l.iter().map(|g| g.interface.as_str()))),
-    )
-}
-
-/// The globals the bar cannot draw without: the compositor, layer-shell, shared memory and its
-/// first pool; an error names the one that is missing.
-fn bind_core(globals: &GlobalList, qh: &QueueHandle<App>) -> Result<(CompositorState, LayerShell, Shm, SlotPool), String> {
-    let compositor = CompositorState::bind(globals, qh).map_err(|e| format!("wl_compositor: {}", alpheus_base::log::error_word(&e)))?;
-    let layers = LayerShell::bind(globals, qh).map_err(|e| format!("layer-shell unavailable: {}", alpheus_base::log::error_word(&e)))?;
-    let shm = Shm::bind(globals, qh).map_err(|e| format!("wl_shm: {}", alpheus_base::log::error_word(&e)))?;
-    let pool = SlotPool::new(64 * 1024, &shm).map_err(|e| format!("shared buffer: {}", alpheus_base::log::error_word(&e)))?;
-    Ok((compositor, layers, shm, pool))
 }
 
 impl App {
@@ -709,12 +608,6 @@ impl App {
     }
 }
 
-delegate_dispatch2!(App);
-// wp_viewporter and wp_viewport have no events.
-delegate_noop!(App: ignore WpViewporter);
-delegate_noop!(App: ignore WpViewport);
-delegate_registry!(App);
-
 impl crate::startup::DeferredRedraw for App {
     fn bar_mut(&mut self) -> &mut Bar {
         &mut self.bar
@@ -756,6 +649,7 @@ pub(crate) use binder::Binder;
 pub(crate) use buffers::*;
 pub(crate) use clicks::closed_by_done;
 use clicks::*;
+use globals::{bind_core, exclusive_during_grab};
 use restore::{pending_restores, should_restore_once};
 pub(crate) use surface_id::SurfaceId;
 #[cfg(test)]

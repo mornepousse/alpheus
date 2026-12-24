@@ -97,6 +97,18 @@ impl App {
     }
 }
 
+/// Whether a bar is still waiting for its placement after a configure `height` logical px tall.
+/// Only a configure that clearly answers the PREVIOUS placement (`previous`, its surface height)
+/// keeps the hold: two quick restyles, or a configure already in flight. The placements differ by
+/// floating's shadow, so their heights tell them apart. Any other configure ends it: the latest
+/// placement's height, 0 (the size left to the client), or a height the compositor clamped or
+/// rounded. A bar must never freeze waiting for an exact echo: only the FIRST configure after a
+/// placement (`answered`, those already received since it, is 0) can keep it; the second ends it
+/// whatever its height, so a compositor that refuses the resize cannot hold the bar.
+pub(super) fn still_placing(placing: bool, height: u32, previous: u32, answered: u8) -> bool {
+    placing && answered == 0 && height == previous
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
