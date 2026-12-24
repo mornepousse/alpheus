@@ -1162,7 +1162,7 @@ as off, `sharing` reads as off (a capture still running turns it back on when ev
 contents that cannot be read read as on, because an existing file was always "on". When what was read
 differs from what is saved, the file is rewritten or removed at once.
 
-Date: 2026-11-15 · Source: tests `loaded_drops_a_past_end_and_a_sharing_state`, `saved_forms_round_trip` and `an_end_with_a_sign_or_no_space_after_until_is_unreadable` (`crates/alpheus-common/src/dnd_file.rs`); headless `a_past_or_sharing_dnd_file_is_cleaned_at_start`
+Date: 2026-11-15 · Source: tests `loaded_drops_a_past_end_and_a_sharing_state`, `saved_forms_round_trip` and `an_end_with_a_sign_or_no_space_after_until_is_unreadable` (`crates/alpheus-common/src/dnd/tests/file.rs`); headless `a_past_or_sharing_dnd_file_is_cleaned_at_start`
 
 Status: awaiting confirmation at the trial
 
@@ -1460,7 +1460,7 @@ The ● sits on `Off` when do-not-disturb is off, on `Until I turn it off` when 
 otherwise on nothing. The detail opens on the ● entry, else on `30 minutes`, also when the ● entry is
 `Off` (nothing to turn off). Why `30 minutes` is the fallback is not recorded.
 
-Date: 2026-11-15 · Source: tests `the_mark_sits_on_the_entry_the_state_matches` and `the_six_choices_and_their_labels` (`crates/alpheus-common/src/dnd_choices.rs`); `marked`, `DndDetail::open`
+Date: 2026-11-15 · Source: tests `the_mark_sits_on_the_entry_the_state_matches` and `the_six_choices_and_their_labels` (`crates/alpheus-common/src/dnd/tests/choices.rs`); `marked`, `DndDetail::open`
 
 Status: awaiting confirmation at the trial
 
