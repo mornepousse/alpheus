@@ -1,9 +1,23 @@
 //! Tests of the binds parser: Mango's chain of `source=` files, groups, descriptions, `env=`
 //! variables, combos, and every bound; Sway's `set` variables, modes, flags and include globs. Files come from a `FakeFiles` map; no real file is read.
 
+use super::bind::*;
+use super::cut::*;
+use super::dialect::*;
+use super::files::*;
+use super::limits::*;
+use super::load::*;
+use super::roots::*;
 use super::*;
+use crate::matching::hit::Hit;
+use crate::matching::source::Source;
+use crate::tools::nav::{RowId, ToolRow};
+use crate::tools::panel::{Label, PanelRow};
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::ffi::OsString;
+use std::path::Path;
+use std::path::PathBuf;
 
 /// A map of path → text standing for the disk, counting the reads of each path.
 #[derive(Default)]

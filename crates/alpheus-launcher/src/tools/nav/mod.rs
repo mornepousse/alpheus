@@ -2,10 +2,11 @@
 //! how the question is asked and expires. Pure: no thread, no command, no log; the model owns the
 //! query and the selection, the host runs the jobs.
 
-use super::binds::{self, Binds};
-use super::catalog::{BUILTINS, Blocked, BuiltinAction, Catalog, Choices, EntryKind, Item};
-use super::panel::{self, Panel, PanelRow, window};
 use crate::matching::tool_hit_row::ToolHitRow;
+use crate::tools::binds;
+use crate::tools::binds::Binds;
+use crate::tools::catalog::{BUILTINS, Blocked, BuiltinAction, Catalog, Choices, EntryKind, Item};
+use crate::tools::panel::{self, Panel, PanelRow, window};
 use alpheus_bar::launch::confirm::{self, Activation as Ask};
 use alpheus_config::tools::tools_config::ToolsConfig;
 use alpheus_launcher_kit::sources::lines::PATH_JOIN;

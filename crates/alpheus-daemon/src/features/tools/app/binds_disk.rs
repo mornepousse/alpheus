@@ -2,7 +2,9 @@
 //! synchronous read of its config when the level opens.
 
 use alpheus_common::compositor::Compositor;
-use alpheus_launcher::tools::binds::{self, Dialect, Files};
+use alpheus_launcher::tools::binds;
+use alpheus_launcher::tools::binds::dialect::Dialect;
+use alpheus_launcher::tools::binds::files::Files;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
@@ -23,10 +25,10 @@ pub(crate) fn binds_refusal(c: Option<&Compositor>) -> Option<&'static str> {
 }
 
 /// At most this many entries of a folder `list` gives (an include glob's): the walk reads
-/// `binds::MAX_FILES` of them at most anyway.
+/// `binds::limits::MAX_FILES` of them at most anyway.
 const MAX_LISTED: usize = 256;
 
-/// The disk, for `binds::load`: the Keybindings level's one read, synchronous, when it opens. A
+/// The disk, for `binds::load::load`: the Keybindings level's one read, synchronous, when it opens. A
 /// path starting with `~` (Mango's `source=~/…`) is under `home`.
 pub(crate) struct RealFiles {
     pub(crate) home: Option<PathBuf>,
@@ -81,6 +83,6 @@ pub(crate) fn load_binds(
     files: &dyn Files,
 ) -> binds::Binds {
     let Some(dialect) = binds_dialect(compositor) else { return binds::Binds::default() };
-    let roots = binds::roots(dialect, var, binds_files);
-    binds::load(dialect, &roots, files)
+    let roots = binds::roots::roots(dialect, var, binds_files);
+    binds::load::load(dialect, &roots, files)
 }

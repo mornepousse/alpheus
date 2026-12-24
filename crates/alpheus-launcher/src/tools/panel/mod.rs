@@ -3,7 +3,7 @@
 //!
 //! See: docs/features/tools-menu.md ("The command panel").
 
-use super::catalog::{BUILTINS, BuiltinAction, Catalog, Choices, Entry, EntryKind, Item};
+use crate::tools::catalog::{BUILTINS, BuiltinAction, Catalog, Choices, Entry, EntryKind, Item};
 
 /// How many tools the All tab's Recent section holds at most.
 pub const RECENT_MAX: usize = 4;

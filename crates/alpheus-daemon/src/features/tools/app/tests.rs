@@ -10,12 +10,13 @@ use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
 use alpheus_common::scope::Spawner;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_config::launcher::launcher_config::LauncherConfig;
-use alpheus_launcher::tools::binds::{Dialect, Files};
+use alpheus_launcher::tools::binds::dialect::Dialect;
+use alpheus_launcher::tools::binds::files::Files;
 use alpheus_launcher::tools::catalog::Clip;
 use alpheus_launcher::tools::catalog::{BUILTINS, Builtin, Catalog, Context, EntryKind};
-use alpheus_launcher::tools::diag::Subnet;
+use alpheus_launcher::tools::diag::subnet::Subnet;
 use alpheus_launcher::tools::nav::{Counts, StateJob};
-use alpheus_launcher::tools::read::{JobEvent, run_job};
+use alpheus_launcher::tools::read::job_event::{JobEvent, run_job};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
@@ -453,7 +454,7 @@ fn diag_with<'a>(
 
 #[test]
 fn each_scan_runs_in_the_held_terminal_with_its_target_whole() {
-    use alpheus_launcher::tools::diag::Scan;
+    use alpheus_launcher::tools::diag::scan::Scan;
     let bin = Bin::new("scan", &["foot"]);
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();
@@ -484,7 +485,7 @@ fn each_scan_runs_in_the_held_terminal_with_its_target_whole() {
 
 #[test]
 fn host_discovery_without_a_subnet_says_so_and_runs_nothing() {
-    use alpheus_launcher::tools::diag::Scan;
+    use alpheus_launcher::tools::diag::scan::Scan;
     let bin = Bin::new("nosubnet", &["foot"]);
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();

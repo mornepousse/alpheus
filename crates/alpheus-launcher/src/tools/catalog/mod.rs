@@ -2,7 +2,7 @@
 //! dim, and the merged categories and entries. Built at each open, dropped at close. Pure: no thread,
 //! no command, no log.
 
-use super::diag::{PORTS_PROMPT, Scan, TARGET_PROMPT};
+use crate::tools::diag::scan::{PORTS_PROMPT, Scan, TARGET_PROMPT};
 use alpheus_bar::layout::grid::Hue;
 use alpheus_common::diagnostics::query::Preset;
 use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, PopupVerb, QuickVerb, Reply};

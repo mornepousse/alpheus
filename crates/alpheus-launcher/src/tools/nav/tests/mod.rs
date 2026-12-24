@@ -845,7 +845,7 @@ fn into_scan_choices(l: &mut Launcher) {
 
 #[test]
 fn a_scan_asks_its_target_then_runs_with_it_whole() {
-    use crate::tools::diag::{Scan, TARGET_PROMPT};
+    use crate::tools::diag::scan::{Scan, TARGET_PROMPT};
     let mut l = diag_box();
     into_scan_choices(&mut l);
     select(&mut l, Scan::Quick.label());
@@ -865,7 +865,7 @@ fn a_scan_asks_its_target_then_runs_with_it_whole() {
 
 #[test]
 fn the_sweep_runs_at_once_and_a_port_scan_asks_for_the_ports_too() {
-    use crate::tools::diag::{PORTS_PROMPT, Scan};
+    use crate::tools::diag::scan::{PORTS_PROMPT, Scan};
     let mut l = diag_box();
     into_scan_choices(&mut l);
     select(&mut l, Scan::HostDiscovery.label());
@@ -893,7 +893,7 @@ fn a_typed_scan_target_never_shows_in_debug_output() {
 
 #[test]
 fn a_flat_search_choice_of_the_scan_asks_too() {
-    use crate::tools::diag::{Scan, TARGET_PROMPT};
+    use crate::tools::diag::scan::{Scan, TARGET_PROMPT};
     let mut l = diag_box();
     typed(&mut l, "Aggressive");
     assert_eq!(l.key(Key::Enter), Outcome::Redraw, "the choice's prompt opens");
@@ -955,7 +955,7 @@ fn the_usb_reset_asks_for_a_second_enter() {
 
 #[test]
 fn a_mod_space_hit_on_the_sweep_runs_it_and_one_on_a_scan_asks() {
-    use crate::tools::diag::{Scan, TARGET_PROMPT};
+    use crate::tools::diag::scan::{Scan, TARGET_PROMPT};
     let config = LauncherConfig::from_text("").unwrap();
     let c = Context { nmap: true, ..Context::default() };
     let catalog = Catalog::build(&config.tools, &c, &mut |_| {});
