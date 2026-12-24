@@ -58,6 +58,9 @@ mod keys;
 mod processes;
 mod rank;
 mod session;
+mod tool_from_all;
+mod tool_menu;
+mod tool_panel;
 mod tools;
 
 use files::Recall;
