@@ -1,9 +1,13 @@
-use super::feed::messages;
 use super::*;
+use crate::startup::feed::{DeferredRedraw, dispatch_msg, messages};
+use crate::startup::wanted::{keyboard_wanted_for, wanted};
 use crate::startup::windows_feed::{WindowsFeed, note_compositor_message};
 use alpheus_common::backends::Volume;
 use alpheus_compositor::state::example::example;
-use alpheus_config::{bar::module_id::ModuleId, modules::resources::ResourcesConfig, notify::osd_kind::OsdKind};
+use alpheus_config::bar::needs::Needs;
+use alpheus_config::{
+    bar::module_id::ModuleId, modules::resources::ResourcesConfig, notify::osd_config::OsdConfig, notify::osd_kind::OsdKind,
+};
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::resources::sample::Sample;

@@ -273,7 +273,7 @@ modules and the walk through one event are in [`docs/ARCHITECTURE.md`](../ARCHIT
 - `shell/popup/mod.rs`: the bar's popups, each an `xdg_popup` attached to the bar's own layer surface and placed
   under the cells it hangs from, drawn as rows of cells into a pool of its own. One at a time, and
   everything is dropped whole on close.
-- `startup/mod.rs`: assembling the daemon — the signals, the single-instance lock, the settings, the
+- `startup/run/mod.rs`: assembling the daemon — the signals, the single-instance lock, the settings, the
   fonts, Wayland, the loop, and only the sources the modules need.
 
 **What the bar reads, and what it writes.**

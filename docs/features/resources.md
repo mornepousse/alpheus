@@ -114,7 +114,7 @@ Two files in `crates/alpheus-daemon/src/features/resources/`, and the figures th
   `resources_toggle` opens it, `resources_key` and `resources_pointer` hand input to the model,
   `resources_action` closes the popup or runs `Monitor…` through the daemon's executor
   (`spawn_monitor`), and `resources_tick` is what the bar's resources timer's callback (in
-  `startup/mod.rs`) calls with each reading: it applies the reading to the bar, then repaints the
+  `startup/run/mod.rs`) calls with each reading: it applies the reading to the bar, then repaints the
   popup when it is the open one.
 - `system::Resources` holds the latest `Sample` and a `History`, a ring of the last 60 samples
   (about 3.3 KB, inline, written in place with no allocation). This folder does not read the system:
@@ -130,7 +130,7 @@ can name the user; `resources: monitor could not start (<kind word>)` on a faile
 the popup. The right click is not that path: `actions::run::run` logs `action: could not start (<kind
 word>)` (see "Using it").
 
-**The path of a tick.** The timer's callback in `startup/mod.rs` calls `resources_tick` with the new
+**The path of a tick.** The timer's callback in `startup/run/mod.rs` calls `resources_tick` with the new
 reading. The popup owns no timer: opening it adds no wake-up.
 
 ## Rules it keeps

@@ -152,7 +152,7 @@ glue, the server and the surfaces are `crates/alpheus-daemon/src/features/notify
 - Elsewhere: `crates/alpheus-session-bus/src/notify/notifications.rs` (the server's D-Bus side), `crates/alpheus-session-bus/src/codec/inbound.rs` (decoding
   the calls and calling the cleaners), `state_file.rs` (the do-not-disturb file), `layout/segments/mod.rs` (the
   bell), `crates/alpheus-quick/src/details/dnd.rs` (the duration detail), `features/notify/service/` (`NotifyService`, the one door a notice goes
-  through to the server), `startup/mod.rs` (the clock tick that re-checks a timed end).
+  through to the server), `startup/run/mod.rs` (the clock tick that re-checks a timed end).
 
 **Where the server lives.** It uses the one session connection (opened for it if nothing
 else has), so it adds no connection of its own, and no thread.

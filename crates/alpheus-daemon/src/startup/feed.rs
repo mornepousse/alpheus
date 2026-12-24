@@ -3,7 +3,8 @@
 //!
 //! See: docs/tour.md.
 
-use super::*;
+use alpheus_bar::state::{bar::Bar, msg::Msg};
+use alpheus_base::sys::clock::LocalTime;
 
 /// What the loop needs to redraw at most once per pass through
 /// `loop.dispatch()`, even if a burst of events (e.g. niri, which sends

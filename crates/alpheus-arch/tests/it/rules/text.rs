@@ -35,7 +35,7 @@ fn file<'a>(files: &'a BTreeMap<String, Masked>, path: &str) -> &'a Masked {
     files.get(path).unwrap_or_else(|| panic!("{path} is no production file"))
 }
 
-const STARTUP: &str = "crates/alpheus-daemon/src/startup/mod.rs";
+const STARTUP: &str = "crates/alpheus-daemon/src/startup/run/mod.rs";
 
 /// The boot order (core §1): the panic hook first, the stop signals blocked before the lock, the
 /// socket and anything that starts a thread (`build_app`, the sources), the hooks' baseline after
@@ -86,7 +86,7 @@ const SHUTDOWN_ORDER: &[&str] = &[
 #[test]
 fn shutdown_order_is_the_documented_order() {
     let files = production_files();
-    let stop = body_of(&file(&files, "crates/alpheus-daemon/src/startup/stop.rs").code, "fn shut_down(").expect("shut_down");
+    let stop = body_of(&file(&files, "crates/alpheus-daemon/src/startup/run/stop.rs").code, "fn shut_down(").expect("shut_down");
     assert_eq!(out_of_order(stop, SHUTDOWN_ORDER), None);
 }
 

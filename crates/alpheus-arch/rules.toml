@@ -53,7 +53,7 @@ text = "Signals blocked before threads; the panic hook first (core §1)"
 pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_panic_hook_is_installed_before_anything_else",
     "test:crates/alpheus-common/src/process/tests/shutdown.rs::blocked_signal_awaited_by_the_watchdog_thread",
-    "test:crates/alpheus-daemon/src/startup/tests.rs::exec_self_unblocks_the_signals_first",
+    "test:crates/alpheus-daemon/src/startup/run/tests.rs::exec_self_unblocks_the_signals_first",
     "test:crates/alpheus-arch/tests/it/rules/text.rs::boot_order_is_the_documented_order",
 ]
 
@@ -77,15 +77,15 @@ pins = [
 id = "R-09"
 text = "The loop does not block while an idle waits; bounded spins (core §2.1)"
 pins = [
-    "test:crates/alpheus-daemon/src/startup/tests.rs::the_loop_does_not_block_while_an_idle_waits",
+    "test:crates/alpheus-daemon/src/startup/run/tests.rs::the_loop_does_not_block_while_an_idle_waits",
 ]
 
 [[rule]]
 id = "R-10"
 text = "End of session is exit 0, a dispatch failure exit 1 (core §2.2)"
 pins = [
-    "test:crates/alpheus-daemon/src/startup/tests.rs::end_of_session_traverses_calloop_nesting",
-    "test:crates/alpheus-daemon/src/startup/tests.rs::exit_code_dispatch_failure_returns_1",
+    "test:crates/alpheus-daemon/src/startup/run/tests.rs::end_of_session_traverses_calloop_nesting",
+    "test:crates/alpheus-daemon/src/startup/run/tests.rs::exit_code_dispatch_failure_returns_1",
     "test:crates/alpheus-daemon/tests/headless_session.rs::compositor_crash_is_an_end_of_session_exit_code_0",
 ]
 
@@ -93,15 +93,15 @@ pins = [
 id = "R-11"
 text = "A callback never draws; one redraw per pass; the OSD once (core §2.3)"
 pins = [
-    "test:crates/alpheus-daemon/src/startup/tests.rs::a_burst_of_messages_redraws_only_once",
-    "test:crates/alpheus-daemon/src/startup/tests.rs::the_osd_is_drawn_once_per_pass_with_or_without_a_bar_redraw",
+    "test:crates/alpheus-daemon/src/startup/run/tests.rs::a_burst_of_messages_redraws_only_once",
+    "test:crates/alpheus-daemon/src/startup/run/tests.rs::the_osd_is_drawn_once_per_pass_with_or_without_a_bar_redraw",
 ]
 
 [[rule]]
 id = "R-12"
 text = "Windows are fed once per pass (core §2.4)"
 pins = [
-    "test:crates/alpheus-daemon/src/startup/tests.rs::a_burst_of_compositor_messages_feeds_the_launcher_once",
+    "test:crates/alpheus-daemon/src/startup/run/tests.rs::a_burst_of_compositor_messages_feeds_the_launcher_once",
 ]
 
 [[rule]]
@@ -111,7 +111,7 @@ pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_clock_rechecks_a_timed_dnd",
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_dnd_tick_fires_before_checking",
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_timer_is_wired_through_one_path",
-    "test:crates/alpheus-daemon/src/startup/tests.rs::a_compositor_event_or_a_resources_tick_resets_the_clock",
+    "test:crates/alpheus-daemon/src/startup/run/tests.rs::a_compositor_event_or_a_resources_tick_resets_the_clock",
     "test:crates/alpheus-daemon/tests/guardrails_shell.rs::the_apps_pass_applies_the_bars_clock_with_a_compositor_message",
 ]
 

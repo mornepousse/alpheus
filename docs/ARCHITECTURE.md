@@ -258,7 +258,7 @@ fonts, connects to Wayland and builds `wayland::App` and the calloop `EventLoop`
 `insert_core_sources` adds the [mail](GLOSSARY.md#mail) channel, the clock and the
 resources timer; `start_modules` and `start_sources` start what the configured modules
 [need](GLOSSARY.md#needs); `start_guard` starts the signal thread; `main_loop` dispatches until
-`App::stop` is set, then `shut_down`. The loop lives in `startup/mod.rs`; `wayland/mod.rs` holds `App` and
+`App::stop` is set, then `shut_down`. The loop lives in `startup/run/mod.rs`; `wayland/mod.rs` holds `App` and
 the Wayland handlers.
 
 **The control center.** `crates/alpheus/src/main.rs` calls `app::run::run` (in `crates/alpheus-center/src`), which builds the `App`,
@@ -661,7 +661,7 @@ each crate's `AGENTS.md` names the files to read first and the tests that guard 
 - **`startup/`** assembles the daemon and owns the loop ([Entry points](#entry-points)). It is glue
   because it names the calloop loop and `App`.
   - `startup/mail.rs` holds `Mail`, the one channel the other threads send the loop, and
-    `startup/mod.rs` holds `insert_core_sources`, whose callback matches each variant: `Mail::Bar` goes to
+    `startup/run/mod.rs` holds `insert_core_sources`, whose callback matches each variant: `Mail::Bar` goes to
     `App::on_bar_message`; the launcher's scan, the Tools reader, Shield's worker, the capture and
     wallpaper threads each reach their own feature; `Mail::Stop`, from the `guard` thread, ends the
     loop. The panic hook is installed before any thread starts
@@ -675,7 +675,7 @@ each crate's `AGENTS.md` names the files to read first and the tests that guard 
     read it ("The feed orders"). `startup/route/outs.rs` has one `map_<feature>` per leaf: it maps
     the leaf's `Out` and decides nothing (`the_mappers_route_and_do_not_decide`).
   - `startup/feed.rs` keeps the bar to one redraw per loop pass ("From state to pixels" below);
-    `startup/stop.rs` is the shutdown.
+    `startup/run/stop.rs` is the shutdown.
   - `startup/bus/` is the daemon's side of the session bus: `BusApp` is the `bus` field of `App`,
     and `bus_output` tells the features what the connection delivered, in the order of `BUS_ORDER`
     (`startup/bus/order.rs`). The connection is `SessionConn`
@@ -735,12 +735,12 @@ The daemon is one event loop plus a few threads that block without a timeout:
 
 | Thread | What it does | Started in | Lives |
 |---|---|---|---|
-| main (the loop) | calloop: Wayland, mail, deadline timers, the socket, inotify, a watched child's pidfd | `main_loop` (`startup/mod.rs`) | always |
-| `guard` | waits for SIGTERM, SIGHUP and SIGINT; asks the loop to stop; forces the exit after 1 s (3 s while alpheus records) | `start_guard` (`startup/mod.rs`) | always |
+| main (the loop) | calloop: Wayland, mail, deadline timers, the socket, inotify, a watched child's pidfd | `main_loop` (`startup/run/mod.rs`) | always |
+| `guard` | waits for SIGTERM, SIGHUP and SIGINT; asks the loop to stop; forces the exit after 1 s (3 s while alpheus records) | `start_guard` (`startup/run/mod.rs`) | always |
 | `compositor` | one compositor session, read-only | `sources/compositor.rs` (`spawn_source`) | always |
 | `sound` | reads the `pw-dump -m -N -R` child's output | `crates/alpheus-sources/src/sound/session.rs` (`spawn_source`) | when the sound source is needed |
 | `D-Bus` | the system bus, one connection, blocked on it | `crates/alpheus-sources-dbus/src/session/start.rs` | when a domain is needed |
-| a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `build_app` (`startup/mod.rs`) | always |
+| a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `build_app` (`startup/run/mod.rs`) | always |
 | the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `crates/alpheus-launcher-kit/src/scan/spawn.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
 | `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `crates/alpheus-launcher/src/files/preview/loader.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
 | `alpheus-tools` | one Tools entry's state or choices | `crates/alpheus-launcher/src/tools/read/spawn.rs` | only while the Tools box is open |

@@ -3,8 +3,13 @@
 //!
 //! See: docs/ARCHITECTURE.md ("The core").
 
-use super::*;
 use alpheus_bar::state::modules::needs::NeedsOf as _;
+use alpheus_bar::state::modules::needs::needs_of;
+use alpheus_config::bar::needs::Needs;
+use alpheus_config::{bar::module_id::ModuleId, modules::resources::ResourcesConfig, notify::osd_config::OsdConfig};
+use alpheus_sources::sound::pipewire::scope::Scope;
+use alpheus_sources_dbus::wire::domain::Domain;
+use std::time::Duration;
 
 /// The sources this bar.toml needs: a module that isn't shown costs nothing
 /// (no thread, no child process, no timer).

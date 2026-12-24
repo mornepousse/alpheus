@@ -173,7 +173,7 @@ pub struct App {
     /// The clipboard history; None with `[clipboard] enabled` off (nothing bound) or
     /// without a data-control protocol.
     pub(crate) clipboard: Option<crate::features::clipboard::app::ClipboardApp>,
-    /// The event loop's handle (startup/mod.rs sets it): keyboard repeat, socket
+    /// The event loop's handle (startup/run/mod.rs sets it): keyboard repeat, socket
     /// connections, the dmenu client watch, the tray's deadline timer.
     pub loop_handle: Option<LoopHandle<'static, App>>,
     /// For the tray's frame requests, made outside any Wayland callback, and the bubbles' surface.
@@ -208,7 +208,7 @@ pub struct App {
     pub(crate) wallpaper: crate::features::wallpaper::app::Wallpaper,
     /// The managed control-center window; `None` inside while closed.
     pub(crate) center: crate::features::center::Center,
-    /// The loop's mailbox (startup/mod.rs sets it): a scan posts its catalog there.
+    /// The loop's mailbox (startup/run/mod.rs sets it): a scan posts its catalog there.
     pub(crate) mail: Option<channel::Sender<Mail>>,
     /// The popup host: the open popup, the shared keyboard, xdg_wm_base and the press race's memory
     /// (shell/popup/popups/mod.rs).

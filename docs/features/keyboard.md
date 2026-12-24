@@ -105,7 +105,7 @@ compositor thread mails the last state with the new layout, without a read.
 The tests: `short_layout_names` and `the_keyboard_segment_shows_the_layout_and_the_mode` (`layout/tests/segments.rs`), `keyboard_defaults`,
 `keyboard_unknown_key_is_invalid` (`crates/alpheus-config/src/bar/tests/keyboard_config.rs`), `keyboard_is_not_a_default_module` (`crates/alpheus-config/src/bar/tests/module_id.rs`),
 `keyboard_needs_the_keyboard_fields_only` (`state/tests/modules.rs`), `keyboard_wanted_with_the_module`
-(`startup/tests.rs`), `the_removal_order_and_the_blocks_of_the_modules_that_leave` (`layout/tests/bar.rs`), and two
+(`startup/run/tests.rs`), `the_removal_order_and_the_blocks_of_the_modules_that_leave` (`layout/tests/bar.rs`), and two
 headless tests under a fake Mango (`keyboard_under_mango_shows_the_layout_and_follows_a_change`,
 `keyboard_under_mango_draws_a_layout_only_change`,
 `keyboard_off_under_mango_redraws_nothing_on_a_layout_change`); `a_layout_or_mode_only_change_redraws`

@@ -665,7 +665,7 @@ impl App {
         }
     }
 
-    /// The daemon stops (`startup/mod.rs`, before the executor's commands are killed): a tool still open
+    /// The daemon stops (`startup/run/mod.rs`, before the executor's commands are killed): a tool still open
     /// is closed with its files; a recording gets SIGINT and at most `STOP_LIMIT` to finish its
     /// file, and its ending is logged, never notified (docs/decisions.md, "Recording is the external
     /// tool's, driven and stopped by alpheus").

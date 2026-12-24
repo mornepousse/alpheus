@@ -6,7 +6,7 @@ and the function that does it, so you can open the code and read along. The map 
 in [`ARCHITECTURE.md`](ARCHITECTURE.md); words in the [glossary](GLOSSARY.md) are linked at their
 first use.
 
-Lines are not given because they move; search for the name. A short path (`startup/mod.rs`) is
+Lines are not given because they move; search for the name. A short path (`startup/run/mod.rs`) is
 under `crates/alpheus-daemon/src/`; a path in another crate is written in full.
 
 The path is the common one for every bar module that a source feeds: a source thread reads the
@@ -86,7 +86,7 @@ crate: the crate knows a `SystemState`, not the bar's messages.
 
 ## 5. The whole state, as eight messages, through the channel
 
-That closure is built in `startup/mod.rs`, in `start_sources` (the call to
+That closure is built in `startup/run/mod.rs`, in `start_sources` (the call to
 `alpheus_sources_dbus::session::start::start`). It calls `messages` (`startup/feed.rs`), which always expands a
 `SystemState` into all eight `Msg` values (network, Bluetooth, battery, power profile, Wi-Fi,
 Bluetooth detail, VPN, failed units), `Msg::Battery(s.battery)` among them, plus the uplink's when
@@ -97,7 +97,7 @@ what wakes the event loop; this is the only wake-up the whole chain costs.
 
 ## 6. The loop receives the mail
 
-`insert_core_sources` (`startup/mod.rs`) registered the channel as a loop source. Its callback matches
+`insert_core_sources` (`startup/run/mod.rs`) registered the channel as a loop source. Its callback matches
 `Mail::Bar(m)` and calls `App::on_bar_message(m)`. The callback does not draw; it only updates the
 state and raises a `dirty` flag (steps 7 and 8), so a burst of messages in one pass redraws once.
 
@@ -164,7 +164,7 @@ it will be drawn. When `apply` returns true, `on_message` sets `*target.dirty_mu
 ## 8. Back to the end of the pass
 
 The loop callback returns. If other messages arrived in the same pass they are handled the same
-way, each only updating state. `main_loop` (`startup/mod.rs`) then reaches the code after
+way, each only updating state. `main_loop` (`startup/run/mod.rs`) then reaches the code after
 `event_loop.dispatch`: `after_dispatch` (`startup/feed.rs`) takes the `dirty` flag and, if it was set,
 calls `DeferredRedraw::redraw_now`, which for `App` (`wayland/mod.rs`) is `redraw_all`: `draw(i)` for
 each bar surface (one per output).
@@ -218,7 +218,7 @@ woke, and `0` is the number of wake-ups until the next event.
 | read | `session/connected.rs`: `read`, `crates/alpheus-sources-dbus/src/battery/upower.rs`: `read_limitable` | `GetNameOwner`, `GetAll` on unique names |
 | dedupe | `session/connected.rs`: `publish_if_changed` | nothing published if equal |
 | to the loop | `startup/feed.rs`: `messages`; `startup/mail.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
-| dispatch | `startup/mod.rs`: `insert_core_sources`; `startup/route/mod.rs`: `App::on_bar_message`, `FEED_ORDER` | hooks, alerts, then the bar |
+| dispatch | `startup/run/mod.rs`: `insert_core_sources`; `startup/route/mod.rs`: `App::on_bar_message`, `FEED_ORDER` | hooks, alerts, then the bar |
 | hooks | `features/hooks/app.rs`: `HooksApp::on_message`; `features/hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
 | alerts | `features/battery/app.rs`: `BatteryApp::on_reading`; `crates/alpheus-status/src/battery/battery_alerts.rs`: `BatteryAlerts::feed` | one per threshold, an `Out::Notice` the root posts |
 | state | `startup/feed.rs`: `on_message`, `dispatch_msg`; `crates/alpheus-bar/src/state/bar.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
@@ -235,7 +235,7 @@ woke, and `0` is the number of wake-ups until the next event.
   `crates/alpheus-bar/src/layout/tests/battery.rs`; the alerts: the tests at the end of
   `crates/alpheus-status/src/battery/battery_alerts.rs` and `features/battery/tests/app.rs`.
 - The bar's state and its single redraw: the tests at the end of
-  `crates/alpheus-bar/src/state/tests/bar.rs` and `startup/tests.rs`
+  `crates/alpheus-bar/src/state/tests/bar.rs` and `startup/run/tests.rs`
   (`a_burst_of_messages_redraws_only_once`, with a counting `DeferredRedraw`, no Wayland).
 - The order of the feeders: `feed_order_is_the_documented_order` (`startup/route/tests.rs`). The
   alerts' place in it: the guardrail `on_bar_message_feeds_the_battery_alerts`

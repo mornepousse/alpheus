@@ -35,6 +35,11 @@
 //! See: docs/ARCHITECTURE.md ("Entry points", "Threads"), docs/tour.md, docs/cli.md (the exit
 //! codes and the lock), docs/measurements.md (the per-source figures).
 
+use super::feed::{after_dispatch, messages, on_message};
+use super::mail::Mail;
+use super::shield::resolve_shield;
+use super::wanted::{Wanted, camera_wanted, keyboard_wanted, resources_period, sound_scope, wanted_for};
+use super::windows_feed::after_dispatch_windows;
 use crate::features::captures::SelectOut;
 use crate::features::launcher::launcher_scan_mail;
 use crate::lock;
@@ -51,11 +56,8 @@ use alpheus_common::exec::{Executor, SystemExecutor};
 use alpheus_common::launcher_ipc;
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, ThemeSource, effective_mode, resolve_dir};
-use alpheus_config::bar::needs::Needs;
 use alpheus_config::wallpaper::WallpaperConfig;
-use alpheus_config::{
-    bar::bar_config::BarConfig, bar::module_id::ModuleId, modules::resources::ResourcesConfig, notify::osd_config::OsdConfig,
-};
+use alpheus_config::{bar::bar_config::BarConfig, modules::resources::ResourcesConfig};
 use alpheus_paint::fonts::Fonts;
 use alpheus_sources::resources::reader;
 use alpheus_sources::resources::reader::roots::Roots;
@@ -683,22 +685,9 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
     (dispatch_failure, session_ended)
 }
 
-pub(crate) mod bus;
-mod feed;
-pub mod mail;
-pub(crate) mod route;
-mod shield;
 mod stop;
 pub use stop::exec_self;
 use stop::{exit_code, shut_down, shutdown_grace};
-mod wanted;
-pub mod windows_feed;
-pub use feed::*;
-use mail::Mail;
-pub(crate) use shield::resolve_shield;
-pub use wanted::*;
-use windows_feed::after_dispatch_windows;
-#[cfg(test)]
-mod feed_tests;
+
 #[cfg(test)]
 mod tests;

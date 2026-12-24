@@ -2,7 +2,7 @@
 //!
 //! `LocalTime::now` reads the system's timezone through `localtime_r`, and `format` takes the
 //! directives `%a %A %e %d %b %B %m %Y %H %M %S %%`, where `%e` is the day without a leading zero
-//! or space. The minute tick is the daemon's (`startup/mod.rs` arms it); `next_tick` only says when.
+//! or space. The minute tick is the daemon's (`startup/run/mod.rs` arms it); `next_tick` only says when.
 //!
 //! Never:
 //! - add a dependency for it: the names are a table here, which is also why they are English and
